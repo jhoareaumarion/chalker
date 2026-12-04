@@ -9,7 +9,7 @@
 Chalker is a phone-first web app made mostly of forms, used in a gym on a mobile connection, by a handful of people. What the UI approach must make possible:
 
 - A session form with 1 to 10 parts that can be added, removed, reordered and retyped, and Strength parts with up to 20 sets (#38, #43).
-- A paste, review, confirm step inside that form (#45).
+- Later, a paste, review, confirm step inside that form (#45; deferred by the owner, not in v1, see ADR 0008).
 - A skill tree drawn as nodes and links (#41).
 - A Content-Security-Policy without inline scripts (#22).
 - An automated test that enumerates every route (#22).
@@ -19,13 +19,13 @@ Chalker is a phone-first web app made mostly of forms, used in a gym on a mobile
 
 **Server-rendered HTML with ASP.NET Core Razor Pages.** Every screen has a URL and is a complete page. Every change of state is an HTML form POST.
 
-**htmx 2.x as progressive enhancement.** htmx replaces a region of the page with HTML returned by the server, so that adding a part or opening the review step does not reload the page and lose the scroll position. It is vendored as one static file under `wwwroot`; there is no CDN, no npm and no JavaScript build. It is configured with `allowEval: false` and `includeIndicatorStyles: false` so that it needs neither `unsafe-eval` nor inline styles.
+**htmx 2.x as progressive enhancement.** htmx replaces a region of the page with HTML returned by the server, so that adding a part or a set does not reload the page and lose the scroll position. It is vendored as one static file under `wwwroot`; there is no CDN, no npm and no JavaScript build. It is configured with `allowEval: false` and `includeIndicatorStyles: false` so that it needs neither `unsafe-eval` nor inline styles.
 
 **At most one small first-party script file** for conveniences that must feel instant (for example the EMOM total duration while typing). The server render is always correct without it.
 
 **Plain CSS**, served as static files, with no preprocessor or utility-class compiler. A prebuilt stylesheet may be vendored.
 
-**The session form is one form and the server keeps no draft.** Add part, remove part, move part, change type, add set, review pasted text, confirm and cancel are POSTs that carry the whole form and return it re-rendered. Nothing is stored until "Save", which validates every part and writes the session in one transaction.
+**The session form is one form and the server keeps no draft.** Add part, remove part, move part, change type and add set are POSTs that carry the whole form and return it re-rendered. The deferred paste-and-review step would work the same way. Nothing is stored until "Save", which validates every part and writes the session in one transaction.
 
 **The skill tree is SVG rendered by the server.** Nodes are links to the skill page. Positions come from the skill catalogue (ADR 0007). Panning is the native scrolling of the container. No graph library.
 

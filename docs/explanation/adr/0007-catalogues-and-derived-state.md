@@ -31,7 +31,12 @@ Chalker ships with 20 lifts and a tree of 27 skills in 6 families, both signed o
 **Derived, never stored:**
 
 - *Skill state*: a pure function of the catalogue and the set of achieved keys. Achieved if marked; available if not achieved and every prerequisite is achieved (or there is none); otherwise locked.
-- *PR status*: a pure function of an athlete's records for one lift and one rep count, ordered by date and then by creation time. A record is a PR if its load is strictly greater than every record before it in that order; its gain is the difference with the previous PR. The current PR is the heaviest record, and the earliest one when loads are equal (#35).
+- *PR status*: a pure function of an athlete's records for one lift and one rep count. It works with two orders of the same records:
+  - *Display order*: load, heaviest first; then date, earliest first; then creation time, earliest first. This is the order of a lift's history (#36).
+  - *Time order*: date, then creation time.
+  - The **current PR** is the first record in display order: the heaviest, and on equal loads the one with the earlier date (#35).
+  - A record is a **PR at its date** when its load is strictly greater than every record before it in time order. The current PR always is one. The others are **past PRs**. Each PR at its date has a gain: the difference with the PR at its date that precedes it in time order; the first has none.
+  - On entry (#28) the message depends only on the other records' loads, whatever their dates: strictly heavier than all of them is a new PR, with a gain over the previous heaviest load; equal to the heaviest "equals the current PR"; lighter is not a PR. A backdated record that is not the heaviest is saved without a "new PR" message and appears in the history as a past PR if it was one at its date.
 
 Both functions live in `Chalker.Domain` and are recomputed on each page view. The volumes are tiny: tens of records per lift, 27 skills.
 
@@ -48,6 +53,7 @@ Both functions live in `Chalker.Domain` and are recomputed on each page view. Th
 - Changing the tree is a pull request on `seed/skills.json`, checked by tests, live at the next deployment, with no migration.
 - Nothing in the database guarantees that an achievement's skill key exists. The application accepts only keys present in the catalogue; a key that later disappears is ignored when rendering. The `migrate` step logs how many achievements refer to unknown keys.
 - Removing or renaming a lift stays an operator action in the database (#27 puts it out of scope).
-- The PR ordering rule settles a point the stories leave open (two records on the same date): see "Open points" in the [architecture overview](../architecture.md#open-points-and-how-the-design-reads-the-backlog).
+- The PR rules follow the owner's decision "PR must be ordered by value then date", with past PRs shown in the history. Creation time as the last tie-breaker (same load and same date, or same date in time order) is this design's addition, so that every case has one answer.
+- The gain announced on entry and the gain shown in the history can differ for a backdated record that becomes the heaviest: the first compares with the previous heaviest load, the second with the PR that precedes it in time. Adding, editing or deleting a record can also change which later records are past PRs. Nothing is stored, so nothing needs repair.
 - Group comparisons (epic #5) can aggregate records in SQL; the derivation function stays the definition of a PR.
 - Levels within a skill (#15) would extend the file format and the achievements table; nothing here prevents it.

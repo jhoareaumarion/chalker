@@ -39,7 +39,7 @@ The health endpoints do not exist on port 8080, so a request for them from the i
 
 **Logs.** One JSON object per line on standard output, using the framework's JSON console formatter. Each request produces one line: method, route template, status, duration, athlete identifier (the internal UUID, never a name), trace identifier. Sign-in, sign-out, group refusal and rate-limit rejections are logged as events. Tokens, cookies, session identifiers and connection strings are never logged; the default level for framework categories is Warning.
 
-**Metrics and traces: none in v1.** #16 puts metrics out of scope, and pod restarts and readiness are already visible through kube-state-metrics. The path `/metrics` on port 8081 is reserved for the day metrics are wanted.
+**Metrics and traces: none in v1** (confirmed by the owner). #16 puts metrics out of scope, and pod restarts and readiness are already visible through kube-state-metrics. The path `/metrics` on port 8081 is reserved for the day metrics are wanted.
 
 ## Alternatives considered
 

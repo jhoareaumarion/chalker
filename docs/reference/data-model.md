@@ -58,10 +58,10 @@ The shared lift catalogue (#25, #27).
 | `id` | uuid | primary key |
 | `name` | varchar(60) | not null; 2 to 60 characters after trimming; displayed as entered |
 | `name_key` | varchar(60) | not null, unique; `name` trimmed and case-folded |
-| `created_by_athlete_id` | uuid | null for a seeded lift; else references `athletes(id)` |
+| `created_by_athlete_id` | uuid | null for a seeded lift; else references `athletes(id)`; recorded for the operator only |
 | `created_at` | timestamptz | not null |
 
-Lifts are never deleted by the application.
+Lifts are never deleted by the application. The author of a lift is never displayed, on any screen, to any athlete including the author (#27); the column exists so that the operator can trace a bad entry in the database.
 
 ### `auth_sessions`
 
@@ -112,8 +112,10 @@ Common columns:
 | `note` | varchar(300) | `strength` only; optional |
 | `level` | text | null, `rx` or `scaled`; must be null for `free_form` and `strength` |
 | `scaling_note` | varchar(300) | allowed only when `level` is `scaled` |
-| `source_kind` | text | not null; `manual` or `text` |
-| `source_text` | varchar(2000) | required when `source_kind` is `text`, else null; the pasted text exactly as received; never changed by an edit |
+| `source_kind` | text | not null; `manual` or `text`; always `manual` in v1 |
+| `source_text` | varchar(2000) | required when `source_kind` is `text`, else null; the pasted text exactly as received; never changed by an edit; always null in v1 |
+
+`source_kind` and `source_text` are reserved for features that are deferred: creating a part from pasted text (#45 to #48) and from an image (#49, which will add the value `image`). They are part of the first migration on purpose, so that those features can be added without rewriting existing rows: every part saved before then is already correctly marked `manual`.
 
 Columns by type. A column is null for every other type; check constraints enforce both directions.
 
@@ -122,14 +124,14 @@ Columns by type. A column is null for every other type; check constraints enforc
 | `amrap` | `duration_seconds` | integer | required; 1 to 7200 |
 | | `rounds` | integer | required; 0 or more |
 | | `extra_reps` | integer | required; 0 or more; `rounds + extra_reps > 0` |
-| `for_time` | `time_cap_seconds` | integer | optional; greater than 0 |
+| `for_time` | `time_cap_seconds` | integer | optional; 1 to 7200 (0:01 to 120:00) |
 | | `outcome` | text | required; `finished` or `capped`; `capped` requires a time cap |
-| | `time_seconds` | integer | required when `finished`, else null; greater than 0; not greater than the cap when there is one |
+| | `time_seconds` | integer | required when `finished`, else null; 1 to 35999 (0:01 to 599:59); not greater than the cap when there is one |
 | | `reps_at_cap` | integer | required when `capped`, else null; 0 or more |
 | `emom` | `interval_seconds` | integer | required; 10 to 600 |
 | | `interval_count` | integer | required; 1 to 120 |
 | | `intervals_completed` | integer | required; 0 to `interval_count`; equal to `interval_count` means "completed all intervals" |
-| | `load_kg` | numeric(5,2) | optional; greater than 0 |
+| | `load_kg` | numeric(5,2) | optional; greater than 0, at most 500 |
 | `strength` | `lift_id` | uuid | required; references `lifts(id)` |
 
 A Strength part has 1 to 20 rows in `strength_sets`; that count is an application rule.
@@ -161,7 +163,7 @@ Strength sets never create rep-max records (#43).
 | `created_at` | timestamptz | not null |
 | `updated_at` | timestamptz | not null |
 
-Index: (`athlete_id`, `lift_id`, `reps`, `performed_on`, `created_at`).
+Index: (`athlete_id`, `lift_id`, `reps`, `performed_on`, `created_at`). `created_at` is set once and is not changed by an edit; it is the last tie-breaker of the PR rules below.
 
 ### `skill_achievements`
 
@@ -185,8 +187,11 @@ None of these is stored.
 | --- | --- | --- |
 | Score summary of a part | the part's typed columns | AMRAP: "5+12", or "87 reps" when rounds is 0. For Time: the time as m:ss, or "Cap + 143 reps". EMOM: the French for "Completed", or "6/10" with the French for intervals; then "@ 60 kg" when a load is set. Strength: lift name, then consecutive identical sets grouped, "3 x 5 @ 100 kg". Followed by the level when there is one. |
 | EMOM total duration | `interval_seconds * interval_count` | shown as m:ss |
-| PR mark and gain of a record | the athlete's records for the same lift and rep count | Order by `performed_on`, then `created_at`. A record is a PR when its load is strictly greater than every record before it. The gain is the difference with the previous PR; the first PR has none. |
-| Current PR for a lift and rep count | the same records | The greatest load; among equal loads, the earliest date. |
+| History order of a lift's records for a rep count | the athlete's records for that lift and rep count | `load_kg` descending, then `performed_on` ascending, then `created_at` ascending. |
+| Current PR for a lift and rep count | the same records | The first record in history order: the greatest load; among equal loads, the earliest date; among equal dates, the earliest created. |
+| PR at its date, and its gain | the same records, in time order (`performed_on`, then `created_at`) | A record is a PR at its date when its load is strictly greater than every record before it in time order. Its gain is the difference with the preceding PR at its date; the first has none. The current PR is always one of them. |
+| Past PR | the same | A PR at its date that is not the current PR. |
+| Message when a record is entered | the loads of the athlete's other records for that lift and rep count, whatever their dates | Strictly heavier than all: new PR, with the gain over the previous heaviest load (none for a first record). Equal to the heaviest: equals the current PR. Lighter: not a PR, with the current PR. A backdated record that is not the heaviest gets no "new PR" message, even if it is a past PR. |
 | Skill state for an athlete | skill catalogue and the athlete's achievements | Achieved if a row exists. Available if not achieved and every prerequisite is achieved, or there is none. Locked otherwise. |
 | Family progress | the same | Count of achieved skills over the family's total. |
 

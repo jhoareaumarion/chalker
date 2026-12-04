@@ -8,6 +8,8 @@
 
 #21 leaves the database engine to the design, within the convention of `homelab-kubernetes-apps`: an app that needs a database runs its own Deployment with a PVC and a sealed secret under `apps/<name>/db/`. That repository runs PostgreSQL for every app with a database; most recent ones use `postgres:18`, and database volumes are usually on the `nfs-client` storage class.
 
+**Owner constraint:** the owner has confirmed that Chalker's PostgreSQL volume is on the homelab's NFS storage, like the other apps. This is not a choice of this ADR. The known risk: PostgreSQL relies on the file system honouring `fsync` and file locking, and NFS can weaken both, so a NAS or network failure during a write can corrupt the database, and a second server started on the same directory may not be stopped by the lock.
+
 #21 also requires that a schema change is applied automatically before the new version serves traffic, and that a failed migration leaves the previous version serving.
 
 Versions on 2026-12-04: PostgreSQL 18.7 (supported until November 2030); PostgreSQL 19.0 was released this autumn. On NuGet: `Microsoft.EntityFrameworkCore` 10.0.15, `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4, `Npgsql` 10.0.4.
@@ -49,4 +51,4 @@ Versions on 2026-12-04: PostgreSQL 18.7 (supported until November 2030); Postgre
 - Data-protection keys are stored unencrypted in the database. Anyone who can read the database can already read every athlete's data; encrypting the keys would add a certificate to manage for no real gain here.
 - No separate "session key" secret is needed (#18 lists one among the possible secrets): the only secrets are the OIDC client secret and the database password.
 - Tests need a real PostgreSQL (ADR 0010).
-- PostgreSQL on NFS is the homelab's existing practice, not a recommendation of this ADR. It is the owner's call for #21 and it raises the value of the backups in #24.
+- PostgreSQL on NFS (owner constraint, see Context) is mitigated, not removed: the `Recreate` strategy keeps a second server off the data directory, and the backups of #24 are the recovery path if the volume is corrupted. Until #24 is delivered there is none.

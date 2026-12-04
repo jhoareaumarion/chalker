@@ -44,7 +44,7 @@ A missing or malformed required setting stops the process at startup with a mess
 | `Chalker__Database__Name` | yes | | Database name. |
 | `Chalker__Database__Username` | yes | | |
 | `Chalker__Database__Password` | yes, secret | | |
-| `Chalker__TimeZone` | no | `Europe/Paris` | IANA zone that defines "today" and in which timestamps are displayed. |
+| `Chalker__TimeZone` | no | `Europe/Paris` | IANA zone that defines "today" (date defaults and "not in the future") and in which timestamps are displayed. One zone for every athlete; there is no per-athlete setting. |
 | `Chalker__TrustedProxies` | no | empty | Comma-separated CIDR ranges from which `X-Forwarded-For` is believed. Empty: the header is ignored and the connection's address is the client. |
 | `Chalker__RateLimit__RequestsPerSecond` | no | `20` | Per client address; beyond it the answer is 429. |
 | `Logging__LogLevel__Default` | no | `Information` | Standard ASP.NET Core logging setting. |
@@ -77,7 +77,7 @@ Every other registered route answers a request without a session with a redirect
 
 | Need | Detail |
 | --- | --- |
-| PostgreSQL 18 | Reachable with the settings above. The user must be able to create tables in the database. |
+| PostgreSQL 18 | Reachable with the settings above. The user must be able to create tables in the database. Its volume is on the homelab's NFS storage (owner's decision; risk and mitigations in ADR 0003). |
 | Keycloak client | Confidential; standard flow; PKCE S256; redirect URI `<PublicUrl>/signin-oidc`; post-logout redirect URI `<PublicUrl>/signout-callback-oidc`; a group-membership mapper adding the group claim to the ID token, without the full group path. |
 | TLS and HTTP-to-HTTPS redirect | At the gateway. The application listens in plain HTTP. |
 | Probes | Liveness on `8081/healthz`, readiness on `8081/readyz`. |

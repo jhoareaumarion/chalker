@@ -38,7 +38,7 @@ tests/
 docs/
 ```
 
-`Chalker.Domain` holds what can be reasoned about without a database or HTTP: the entities and value types (load, duration, rep count), validation rules, score formatting, PR derivation, the skill tree with its states and layout, and the workout text parser.
+`Chalker.Domain` holds what can be reasoned about without a database or HTTP: the entities and value types (load, duration, rep count), validation rules, score formatting, PR derivation, and the skill tree with its states and layout. The workout text parser will live here too when it is picked up; it is deferred (ADR 0008).
 
 `Chalker.Web` holds everything else, in folders by concern: `Pages/` by feature area (Sessions, Prs, Lifts, Skills, Profile), `Auth/`, `Data/` (DbContext, mappings, migrations, seeding), `Security/` (headers, rate limiting), `Operations/` (health, the `migrate` command, logging).
 
@@ -47,7 +47,7 @@ The domain classes are the classes EF Core maps. There is no separate persistenc
 ## Alternatives considered
 
 - **.NET 11.** Three weeks old on the decision date, at patch level 0, and it ends support on the same day as .NET 10. It buys no extra time and gives up a year of patches and library maturity.
-- **A single project.** Fewer files, but nothing stops a page from doing domain arithmetic or the parser from touching the database. The project boundary is the cheapest enforcement there is, and it keeps the parser and derivation tests free of infrastructure.
+- **A single project.** Fewer files, but nothing stops a page from doing domain arithmetic or a derivation from touching the database. The project boundary is the cheapest enforcement there is, and it keeps the validation and derivation tests free of infrastructure.
 - **Four or more projects (Domain, Application, Infrastructure, Web).** The layering exists to swap infrastructure or host several front ends. Chalker has one database and one front end; the extra projects would be ceremony.
 
 ## Consequences

@@ -4,7 +4,7 @@ Status: designed on 2026-12-04, before any code exists. This page describes the 
 
 ## What Chalker is
 
-A private training log for the owner and a few friends. An athlete logs sessions made of parts (AMRAP, EMOM, For Time, Strength, Free-form), keeps rep-max records per lift with a derived PR history, and marks gymnastics skills as achieved on a seeded tree. It is a phone-first web application in French, reachable from the internet, where nothing is visible without a Keycloak account in the right group.
+A private training log for the owner and a few friends. An athlete logs sessions made of parts (AMRAP, EMOM, For Time, Strength, Free-form) by filling in structured fields, keeps rep-max records per lift with a derived PR history, and marks gymnastics skills as achieved on a seeded tree. It is a phone-first web application in French, reachable from the internet, where nothing is visible without a Keycloak account in the right group.
 
 The design is sized for that: one container, one database, one maintainer, no on-call.
 
@@ -41,7 +41,7 @@ There is one deployable, the `Chalker.Web` image. It contains the whole applicat
 
 | Component | Responsibility | Decided in |
 | --- | --- | --- |
-| `Chalker.Domain` | Entities and value types (load, duration), validation rules, score formatting, PR derivation, skill catalogue with states and layout, workout text parser. No database, no HTTP. | [0001](adr/0001-dotnet-10-and-solution-layout.md), [0007](adr/0007-catalogues-and-derived-state.md), [0008](adr/0008-workout-text-parsing.md) |
+| `Chalker.Domain` | Entities and value types (load, duration), validation rules, score formatting, PR derivation, skill catalogue with states and layout. No database, no HTTP. (The workout text parser would live here; it is deferred, see [0008](adr/0008-workout-text-parsing.md).) | [0001](adr/0001-dotnet-10-and-solution-layout.md), [0007](adr/0007-catalogues-and-derived-state.md) |
 | `Chalker.Web` / Pages | Razor Pages by feature area: Sessions, PRs, Lifts, Skills, Profile. Server-rendered HTML; htmx swaps fragments. | [0002](adr/0002-server-rendered-razor-pages-with-htmx.md) |
 | `Chalker.Web` / Auth | OIDC sign-in, server-side session store, group gate, athlete provisioning, sign-out. | [0004](adr/0004-oidc-server-side-session-and-group-gate.md) |
 | `Chalker.Web` / Data | One EF Core `DbContext`, the ownership filter and write interceptor, migrations, lift seeding. | [0003](adr/0003-postgresql-ef-core-and-migrations.md), [0005](adr/0005-per-athlete-isolation.md) |
@@ -72,9 +72,9 @@ On port 8080: the OIDC callback paths (`/signin-oidc`, `/signout-callback-oidc`)
 
 **Logging a session.** The session form is one HTML form holding the session and all its parts. Structural actions (add, remove or move a part, change its type, add a set) post the form and get it back re-rendered; nothing is stored. "Save" validates every part with the domain rules and writes the session, its parts and sets in one transaction, or nothing.
 
-**Pasting a workout.** Inside a part, the athlete posts a text. The text parser returns a part proposal: a type, its fields (each a value or "missing"), a level, and notes. The review fragment shows the original text and the proposal. Confirm copies the proposal into the part's fields; Cancel discards it. The form's ordinary validation then applies, and the original text is stored with the part when the session is saved. A future image source (#49) produces the same proposals and reuses this step unchanged.
+**Not in v1: pasting a workout.** Every part is entered by hand in structured fields. Parsing pasted text (#45 to #48) is deferred by the owner, and the import from an image (#49) comes after it. The proposed direction is kept in [0008](adr/0008-workout-text-parsing.md): any source produces a part proposal that the athlete reviews and confirms into the same form. The database is ready for it: each part records its origin (`source_kind`, `manual` for every part in v1) and has a column for the original text, so the feature can be added later without changing existing rows.
 
-**PRs.** A record is a row: lift, reps, load, date. Nothing about PR status is stored. The PR board, the history marks and the "new PR" message are computed from the athlete's records each time by one domain function.
+**PRs.** A record is a row: lift, reps, load, date. Nothing about PR status is stored. A lift's history lists the records for a rep count by load, heaviest first, then by date. The first is the current PR; a record that was the heaviest at its date is a past PR. The PR board, the history marks and the "new PR" message are computed from the athlete's records each time by one domain function.
 
 **Skills.** The tree is loaded from `seed/skills.json` into memory at startup. The database stores only achievements (athlete, skill key, date, note). States are computed per athlete from the tree and the achievements. The tree view is SVG rendered by the server from the same catalogue.
 
@@ -99,7 +99,7 @@ These follow from [0002](adr/0002-server-rendered-razor-pages-with-htmx.md) and 
 7. **Native form controls.** Date: the native date input. Load: a text input with a decimal keypad, accepting comma or point. Durations: minutes and seconds. Choices: radio buttons, checkboxes, selects. No custom date pickers, sliders or script-driven comboboxes. The lift filter is a text field whose result list comes from the server.
 8. **Validation is shown by the server.** After a submit, messages appear next to the fields concerned, in French. Do not design flows that depend on validating before submit.
 9. **Confirmations are a step, not a script.** Deleting, removing an achievement, or marking a locked skill must work as a server-rendered confirmation. A native dialog may enhance it.
-10. **The session form is one form.** Adding, removing and reordering parts, changing a part's type, adding a set, and the paste, review, confirm sequence each cause a round trip that returns the updated form. Reordering is "move up" and "move down", not drag and drop.
+10. **The session form is one form.** Adding, removing and reordering parts, changing a part's type, and adding a set each cause a round trip that returns the updated form. Parts are filled in by hand: there is no "paste workout" action in v1. Reordering is "move up" and "move down", not drag and drop.
 11. **Sign-out is a button in a form**, not a link.
 12. **The skill tree is a static drawing with links.** Server-rendered SVG on a grid: one node per skill, easier above harder, links as lines, each node a link to the skill page. Panning is native scrolling of its container. No zoom control, no drag, no animation. States are shown by an icon or label as well as colour.
 13. **French, with the agreed English terms.** `lang="fr"`, French date format, decimal comma, kilograms. AMRAP, EMOM, For Time, Rx, Scaled, PR, 1RM, 3RM, 5RM, and lift and skill names stay as they are.
@@ -108,22 +108,22 @@ These follow from [0002](adr/0002-server-rendered-razor-pages-with-htmx.md) and 
 
 ## Open points and how the design reads the backlog
 
-Points where a story is silent or two stories differ, and the reading this design takes. Each is the product owner's to confirm.
+Only what is still open. Decisions the owner has confirmed (time zone, PR ordering, lift author never displayed, input bounds, PostgreSQL on NFS, no metrics, parsing deferred) are recorded in the ADRs and reference pages, not here.
 
-| Point | Stories | Reading taken by the design |
+| Point | Stories | Reading taken by the design, to be confirmed |
 | --- | --- | --- |
+| Backup target, frequency, retention and failure notice are deferred by the owner. Until then a corrupted NFS volume has no recovery path. | #24, #21 | One logical dump of the database is a complete backup; nothing else is designed. |
 | The public list is wider than the story says: static assets, static error pages and the sign-out callback must be reachable without a session. Health endpoints are on another port. | #22, #16, #18 | The route-enumeration test's public list is: OIDC callbacks, `/assets/...`, error pages. Probes target port 8081. |
 | "401 (API)": there is no JSON API. | #22 | An htmx fragment request without a session gets 401. |
-| Two records on the same date; "on or before" (#28) against "earlier-dated" (#36). | #28, #36 | Records are ordered by date, then creation time. A PR is strictly heavier than everything before it in that order. |
-| "Today" and "not in the future" need a time zone; the stories say dates have none. | #26, #28, #37 | One configured zone, default `Europe/Paris`. |
-| No range is given for the For Time cap and finishing time, or an upper bound for the EMOM load. | #32, #33 | Suggested: cap 0:01 to 120:00 like the AMRAP duration, time up to 599:59, load up to 500 kg like a record. Until confirmed, the database only requires positive values. |
+| The lift history marks only the current PR; past PRs with their gain are the owner's wish but not yet a criterion. | #36 | The derivation provides past PRs and gains ([0007](adr/0007-catalogues-and-derived-state.md)); the history page shows them once the story says so. |
+| Records with the same load and the same date, and same-date records in time order. | #28, #35, #36 | Creation time breaks the tie, earliest first. |
 | "The build fails" on a bad skill tree. | #29 | A unit test on the seed file fails the pull request check and blocks the image; the application also refuses to start. |
 | Removing or renaming a skill is not covered. | #29 | Keys are permanent; names may change; a removed skill's achievements are kept but hidden. |
-| A lift shows who added it, which shows one athlete's display name to the others. | #27 | Accepted as the one piece of cross-athlete data in v1. |
 | "Session key" among the secrets. | #18 | Not needed: keys are in the database. Secrets are the OIDC client secret and the database password. |
-| A session that expires while a form is open loses the typed content. | #17 | Accepted. |
+| A session that expires while a form is open loses the typed content. | #17 | Accepted as a limitation. |
 | A failed migration must leave the old version serving. | #21 | Requires the expand-then-contract migration rule, which costs an extra release for a destructive change. |
-| Stories #45 to #48 are not ready. | #45 to #48 | The parser's shape is decided; its rules follow the example texts once the owner confirms them. |
+| URL paths. | all pages | English (`/sessions`, `/prs`, `/lifts`, `/skills`, `/profile`). |
+| Workout text parsing and image import are deferred. | #45 to #48, #49 | Not in v1. Direction kept in [0008](adr/0008-workout-text-parsing.md); the origin columns exist from the first migration. |
 
 ## Documentation that the implementation must add
 

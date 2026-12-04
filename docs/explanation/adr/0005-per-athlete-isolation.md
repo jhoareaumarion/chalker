@@ -42,7 +42,7 @@ In v1 every session, record and achievement is private to its athlete, and a req
 ## Consequences
 
 - A query that forgets to filter is safe by default. A query that needs to cross athletes cannot be written by accident.
-- The shared tables are the places to review with care. `lifts` shows who added a lift (#27), so an athlete's display name is visible to the group. That is the only cross-athlete data in v1.
+- The shared tables are the places to review with care. `lifts` records who added a lift (#27) so that the operator can find it in the database, but no page ever displays it, not even to its author. No screen in v1 shows one athlete's name or data to another; a test asserts that the lift pages do not contain the author's display name.
 - Epic #5 adds queries in the sharing namespace that turn off `Ownership` and apply a consent rule instead. The model, the keys and the tests do not change.
 - The filter depends on the request's athlete being resolved before any query runs. A background task has no athlete and sees nothing, which is the safe failure.
 - UUID version 7 embeds its creation time. Sessions already record it, so nothing new is revealed.

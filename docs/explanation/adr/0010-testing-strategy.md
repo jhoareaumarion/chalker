@@ -6,13 +6,13 @@
 
 ## Context
 
-One maintainer, no on-call: the tests are the safety net. Several acceptance criteria are themselves tests: the route enumeration and the isolation helper (#22), the seed-tree check (#29). Others are easiest to prove at a particular level: parser examples in memory, sign-in over HTTP, "no horizontal scrolling at 360 px" in a browser.
+One maintainer, no on-call: the tests are the safety net. Several acceptance criteria are themselves tests: the route enumeration and the isolation helper (#22), the seed-tree check (#29). Others are easiest to prove at a particular level: PR derivation in memory, sign-in over HTTP, "no horizontal scrolling at 360 px" in a browser.
 
 Versions on NuGet on 2026-12-04: `xunit.v3` 4.0.4, `Microsoft.AspNetCore.Mvc.Testing` 10.0.15, `Testcontainers.PostgreSql` 4.17.0, `Microsoft.Playwright` 1.65.2.
 
 ## Decision
 
-**Layer 1: domain unit tests (`Chalker.Domain.Tests`).** No database, no HTTP. They cover validation rules, score formatting, PR derivation, skill states and layout, the seed-tree validator run on the committed files, the parser's example table (ADR 0008), and the rule that `Chalker.Domain` references no infrastructure. Most acceptance criteria that are rules are proven here.
+**Layer 1: domain unit tests (`Chalker.Domain.Tests`).** No database, no HTTP. They cover validation rules, score formatting, PR derivation, skill states and layout, the seed-tree validator run on the committed files, and the rule that `Chalker.Domain` references no infrastructure. Most acceptance criteria that are rules are proven here. Deferred with the feature: the text parser's table of example texts and expected proposals (ADR 0008) will belong to this layer.
 
 **Layer 2: integration tests (`Chalker.Web.Tests`).** The real application, in process, through `WebApplicationFactory`, against a real PostgreSQL 18 started by Testcontainers and migrated by the same code as `migrate`.
 
@@ -27,7 +27,7 @@ Versions on NuGet on 2026-12-04: `xunit.v3` 4.0.4, `Microsoft.AspNetCore.Mvc.Tes
 
 **Layer 3: browser tests (`Chalker.E2E.Tests`).** Playwright, Chromium only, against the running application with the stub identity provider and a throwaway database. Deliberately small:
 
-- one happy path per feature area, at a 360 px viewport, asserting that the page does not scroll horizontally (#26, #35, #41, #45);
+- one happy path per feature area, at a 360 px viewport, asserting that the page does not scroll horizontally (#26, #35, #41; #45 when it is picked up);
 - the htmx interactions of the session form;
 - any CSP violation or console error fails the test.
 
@@ -40,7 +40,7 @@ Versions on NuGet on 2026-12-04: `xunit.v3` 4.0.4, `Microsoft.AspNetCore.Mvc.Tes
 - **EF Core's in-memory provider or SQLite for tests.** Fast, but neither enforces check constraints, `numeric` precision or the unique rules the same way, and the model leans on them (ADR 0006).
 - **A test authentication handler that injects a user.** Much simpler, and it would leave the OIDC configuration, the group gate and the session store untested, where a mistake is a security hole. Signing in through the stub costs a few milliseconds.
 - **A real Keycloak in a container for every run.** Slow to start and it tests Keycloak. A manual check against the homelab's Keycloak is part of #17's review; a Keycloak with an imported realm is useful for local development and belongs in the tutorial.
-- **No browser tests; check 360 px by hand.** Four stories carry that criterion and the CSP is easy to break invisibly. A handful of browser tests is cheaper than repeating the manual check for every pull request.
+- **No browser tests; check 360 px by hand.** Several stories carry that criterion and the CSP is easy to break invisibly. A handful of browser tests is cheaper than repeating the manual check for every pull request.
 - **Component-level HTML snapshot tests.** They break on every markup change and prove little.
 
 ## Consequences

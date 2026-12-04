@@ -6,7 +6,7 @@
 
 ## Context
 
-A session has 1 to 10 ordered parts. A part is one of five types (Free-form, AMRAP, For Time, EMOM, Strength), each with a few parameters and its own score shape. Only Strength has structured content (a lift and sets). The workout text is always kept; when a part came from pasted text, the original is kept unchanged. Later stories will compare results over time (#9) and chart them (#10).
+A session has 1 to 10 ordered parts. A part is one of five types (Free-form, AMRAP, For Time, EMOM, Strength), each with a few parameters and its own score shape. Only Strength has structured content (a lift and sets). The workout text is always kept. Creating a part from pasted text, with the original kept unchanged, is deferred by the owner (#45 to #48) but must remain possible, as must the image import (#49). Later stories will compare results over time (#9) and chart them (#10).
 
 ## Decision
 
@@ -17,7 +17,7 @@ The columns and constraints are in the [data model reference](../../reference/da
 - **Durations are whole seconds; loads are `numeric(5,2)` kilograms.** No floating point, no unit column.
 - **The score is stored as its components** (rounds and extra reps; outcome with time or reps; all intervals or a count). The display form ("5+12", "Cap + 143 reps", "6/10 ... @ 60 kg") is produced by one function in the domain, used by the list and the detail page alike.
 - **Level is nullable** (`rx`, `scaled` or none). None is what Free-form and Strength parts have, and what scored parts saved before #39 have.
-- **Origin is two columns**: `source_kind` (`manual` or `text`; `image` later) and `source_text`, the pasted text exactly as received. `source_text` is written when the part is created from a confirmed proposal and is not changed by later edits of the description or fields. `description` is the athlete's editable text.
+- **Origin is two columns**: `source_kind` (`manual` or `text`; `image` later) and `source_text`, the pasted text exactly as received. `source_text` is written when the part is created from a confirmed proposal and is not changed by later edits of the description or fields. `description` is the athlete's editable text. Paste-and-parse is deferred (ADR 0008), so in v1 every part is `manual` and `source_text` is null. Both columns are created with the table all the same: adding the feature, or the image import (#49), then needs no change to existing rows.
 - **Order is a `position` column**, rewritten for the whole session on save.
 - **Editing a session replaces its parts as a whole** inside one transaction. Parts have no identity that outlives an edit and no URL of their own.
 - **Deletion is real deletion**, cascading from session to parts to sets. The stories exclude a trash and an edit history.

@@ -53,6 +53,7 @@ The homelab runs Keycloak 26.8.2 at `https://auth.hoareau-marion.eu`, realm `mil
 - The pod must reach the Keycloak public URL from inside the cluster (discovery, keys, token endpoint). The homelab's oauth2-proxy instances already do this with the same issuer URL.
 - If Keycloak is down, existing sessions keep working and new sign-ins get the French error page. Readiness does not depend on Keycloak.
 - The public error pages and the static assets must be reachable without a session, which the first criterion of #22 does not list. See "Open points" in the [architecture overview](../architecture.md#open-points-and-how-the-design-reads-the-backlog).
+- The display name is shown only to the athlete it belongs to (the signed-in header, the profile). No screen in v1 shows it to another athlete.
 - Later group features (epic #5) need no change here: every member already has an athlete identity.
 - Identity-library logging of personal data stays off, and a test checks that no token or session identifier reaches the logs during a sign-in.
 
