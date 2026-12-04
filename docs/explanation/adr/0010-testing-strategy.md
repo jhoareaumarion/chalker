@@ -1,6 +1,6 @@
 # 0010. Three test layers; real PostgreSQL and a stub identity provider
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-04
 - Date: 2026-12-04
 - Issues: #6, #17, #22, and every data story from M1
 
@@ -8,11 +8,11 @@
 
 One maintainer, no on-call: the tests are the safety net. Several acceptance criteria are themselves tests: the route enumeration and the isolation helper (#22), the seed-tree check (#29). Others are easiest to prove at a particular level: PR derivation in memory, sign-in over HTTP, "no horizontal scrolling at 360 px" in a browser.
 
-Versions on NuGet on 2026-12-04: `xunit.v3` 4.0.4, `Microsoft.AspNetCore.Mvc.Testing` 10.0.15, `Testcontainers.PostgreSql` 4.17.0, `Microsoft.Playwright` 1.65.2.
+Versions on NuGet on 2026-12-04: `xunit.v3` 4.0.4, `Microsoft.AspNetCore.Mvc.Testing` 11.0.0, `Testcontainers.PostgreSql` 4.17.0, `Microsoft.Playwright` 1.65.2. The runtime is .NET 11 (ADR 0001). `xunit.v3` targets .NET 8 and `Testcontainers.PostgreSql` up to .NET 10; both are expected to run on .NET 11 unchanged.
 
 ## Decision
 
-**Layer 1: domain unit tests (`Chalker.Domain.Tests`).** No database, no HTTP. They cover validation rules, score formatting, PR derivation, skill states and layout, the seed-tree validator run on the committed files, and the rule that `Chalker.Domain` references no infrastructure. Most acceptance criteria that are rules are proven here. Deferred with the feature: the text parser's table of example texts and expected proposals (ADR 0008) will belong to this layer.
+**Layer 1: domain unit tests (`Chalker.Domain.Tests`).** No database, no HTTP. They cover validation rules, score formatting, PR derivation, skill states and layout, the seed-tree validator run on the committed files, the completeness of the French resource files (no empty value; a resource for every validation code, skill family and skill state, ADR 0009), and the rule that `Chalker.Domain` references no infrastructure. Most acceptance criteria that are rules are proven here. Deferred with the feature: the text parser's table of example texts and expected proposals (ADR 0008) will belong to this layer.
 
 **Layer 2: integration tests (`Chalker.Web.Tests`).** The real application, in process, through `WebApplicationFactory`, against a real PostgreSQL 18 started by Testcontainers and migrated by the same code as `migrate`.
 
@@ -22,6 +22,7 @@ Versions on NuGet on 2026-12-04: `xunit.v3` 4.0.4, `Microsoft.AspNetCore.Mvc.Tes
   - every endpoint that is not a GET refuses a request without an antiforgery token with 403;
   - security headers on every response;
   - no stack trace, SQL or token in error responses; no token or session identifier in captured logs.
+- *Text*: in the test environment a missing French resource throws (ADR 0009), so every page a test renders is also checked for missing keys.
 - *Isolation (ADR 0005)*: the model test, the source test, the isolation helper, and the coverage test that requires an isolation case for every route with an identifier.
 - *Page behaviour*: each story's flows, asserted on the returned HTML.
 
@@ -53,4 +54,4 @@ Versions on NuGet on 2026-12-04: `xunit.v3` 4.0.4, `Microsoft.AspNetCore.Mvc.Tes
 
 ## Not verified
 
-- Package versions were read from NuGet; none was installed or run.
+- Package versions were read from NuGet; none was installed or run. That the test libraries run on .NET 11 will be shown by the first pipeline run (#6).

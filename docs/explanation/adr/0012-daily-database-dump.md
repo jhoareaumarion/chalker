@@ -1,6 +1,6 @@
 # 0012. Daily database dump to a separate volume in the cluster
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-04
 - Date: 2026-12-04
 - Issues: #24, #21
 

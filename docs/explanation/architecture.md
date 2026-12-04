@@ -1,12 +1,12 @@
 # Architecture overview
 
-Status: designed on 2026-12-04, before any code exists. This page describes the intended architecture; each significant choice has an [ADR](adr/README.md) with the alternatives that lost. Once code exists, this page must describe what is built.
+Status: designed on 2026-12-04, before any code exists. This page describes the intended architecture; each significant choice has an [ADR](adr/README.md) with the alternatives that lost. The owner accepted the ADRs on 2026-12-04, two of them with a change (.NET 11 in 0001, `IStringLocalizer` in 0009); the workout text parser (0008) is deferred. Once code exists, this page must describe what is built.
 
 ## What Chalker is
 
 A private training log for the owner and a few friends. An athlete logs sessions made of parts (AMRAP, EMOM, For Time, Strength, Free-form) by filling in structured fields, keeps rep-max records per lift with a derived PR history, and marks gymnastics skills as achieved on a seeded tree. It is a phone-first web application in French, reachable from the internet, where nothing is visible without a Keycloak account in the right group.
 
-The design is sized for that: one container, one database, one maintainer, no on-call.
+The design is sized for that: one container, one database, one maintainer, no on-call. It is built on .NET 11 (ASP.NET Core and EF Core 11) and PostgreSQL 18.
 
 ## The system in one picture
 
@@ -41,8 +41,9 @@ There is one deployable, the `Chalker.Web` image. It contains the whole applicat
 
 | Component | Responsibility | Decided in |
 | --- | --- | --- |
-| `Chalker.Domain` | Entities and value types (load, duration), validation rules, score formatting, PR derivation, skill catalogue with states and layout. No database, no HTTP. (The workout text parser would live here; it is deferred, see [0008](adr/0008-workout-text-parsing.md).) | [0001](adr/0001-dotnet-10-and-solution-layout.md), [0007](adr/0007-catalogues-and-derived-state.md) |
+| `Chalker.Domain` | Entities and value types (load, duration), validation rules (which return codes, not sentences), score formatting, PR derivation, skill catalogue with states and layout. No database, no HTTP. (The workout text parser would live here; it is deferred, see [0008](adr/0008-workout-text-parsing.md).) | [0001](adr/0001-dotnet-11-and-solution-layout.md), [0007](adr/0007-catalogues-and-derived-state.md) |
 | `Chalker.Web` / Pages | Razor Pages by feature area: Sessions, PRs, Lifts, Skills, Profile. Server-rendered HTML; htmx swaps fragments. | [0002](adr/0002-server-rendered-razor-pages-with-htmx.md) |
+| `Chalker.Web` / Resources | The French interface text, in resource files by feature area, read through `IStringLocalizer`. Pages and code contain no sentences. | [0009](adr/0009-french-only-ui-and-fixed-locale.md) |
 | `Chalker.Web` / Auth | OIDC sign-in, server-side session store, group gate, athlete provisioning, sign-out. | [0004](adr/0004-oidc-server-side-session-and-group-gate.md) |
 | `Chalker.Web` / Data | One EF Core `DbContext`, the ownership filter and write interceptor, migrations, lift seeding. | [0003](adr/0003-postgresql-ef-core-and-migrations.md), [0005](adr/0005-per-athlete-isolation.md) |
 | `Chalker.Web` / Security | Response headers and CSP, antiforgery, rate limiting, public-endpoint list. | [0002](adr/0002-server-rendered-razor-pages-with-htmx.md), [0004](adr/0004-oidc-server-side-session-and-group-gate.md), [0011](adr/0011-runtime-shape.md) |
@@ -60,11 +61,11 @@ The tables are described in the [data model reference](../reference/data-model.m
 4. Authorisation: unless the endpoint is on the public list, the session must belong to an athlete (a member of the Keycloak group). Otherwise: the 403 page.
 5. A POST must carry a valid antiforgery token, or gets 403.
 6. The page handler works through the `DbContext`, whose ownership filter limits every query to the current athlete. Another athlete's resource is simply not found: 404.
-7. The page renders HTML in French. One JSON log line is written.
+7. The page renders HTML, taking every piece of text from the French resources. One JSON log line is written.
 
 ### Reachable without signing in
 
-On port 8080: the OIDC callback paths (`/signin-oidc`, `/signout-callback-oidc`), static assets (`/assets/...`: stylesheets, scripts, icons, with no user data), and the static error pages. Nothing else. `/healthz` and `/readyz` exist only on port 8081, which the Service does not expose.
+On port 8080: the OIDC callback paths (`/signin-oidc`, `/signout-callback-oidc`), static assets (`/assets/...`: stylesheets, scripts, icons, with no user data), and the error pages (rendered pages with fixed text and no data). Nothing else. `/healthz` and `/readyz` exist only on port 8081, which the Service does not expose.
 
 ## The main flows
 
@@ -88,7 +89,7 @@ On port 8080: the OIDC callback paths (`/signin-oidc`, `/signout-callback-oidc`)
 
 ## Rules for the user interface
 
-These follow from [0002](adr/0002-server-rendered-razor-pages-with-htmx.md) and [0009](adr/0009-french-only-ui-and-fixed-locale.md). Mockups and pages must respect them. They say nothing about how screens look.
+These follow from [0002](adr/0002-server-rendered-razor-pages-with-htmx.md) and [0009](adr/0009-french-only-ui-and-fixed-locale.md), both accepted by the owner. Mockups and pages must respect them. They say nothing about how screens look.
 
 1. **Pages, not an app shell.** Every screen has its own URL and is a complete HTML document rendered by the server. No client-side routing and no state kept in the browser between pages. URL paths are in English (`/sessions`, `/prs`, `/lifts`, `/skills`, `/profile`).
 2. **Interactions are links and form submissions.** Anything a screen does must be achievable as a full page load or as "send a request, replace one region of the page with the HTML that comes back". No optimistic updates, no client-side lists, sorting or filtering of data that the server has not sent as HTML.
@@ -102,27 +103,31 @@ These follow from [0002](adr/0002-server-rendered-razor-pages-with-htmx.md) and 
 10. **The session form is one form.** Adding, removing and reordering parts, changing a part's type, and adding a set each cause a round trip that returns the updated form. Parts are filled in by hand: there is no "paste workout" action in v1. Reordering is "move up" and "move down", not drag and drop.
 11. **Sign-out is a button in a form**, not a link.
 12. **The skill tree is a static drawing with links.** Server-rendered SVG on a grid: one node per skill, easier above harder, links as lines, each node a link to the skill page. Panning is native scrolling of its container. No zoom control, no drag, no animation. States are shown by an icon or label as well as colour.
-13. **French, with the agreed English terms.** `lang="fr"`, French date format, decimal comma, kilograms. AMRAP, EMOM, For Time, Rx, Scaled, PR, 1RM, 3RM, 5RM, and lift and skill names stay as they are.
-14. **360 px wide without horizontal scrolling**, the skill tree's own scrolling container excepted.
-15. **Icons** come from a self-hosted SVG sprite or inline SVG markup, not an icon font from elsewhere.
+13. **French, with the agreed English terms.** `lang="fr"`, French date format, decimal comma, kilograms. AMRAP, EMOM, For Time, Rx, Scaled, PR, 1RM, 3RM, 5RM, and lift and skill names stay as they are. French is the only language: no language switch, and no layout that depends on the browser's language.
+14. **Text is content, kept apart from structure.** In the application every label, message and placeholder comes from a resource file ([0009](adr/0009-french-only-ui-and-fixed-locale.md)), so a mockup's French wording is a proposal that will be copied into those files, and may be edited there. Keep text out of images, out of CSS (`content:`) and out of scripts. A sentence with a variable part is one text with a slot, not fragments glued around a value. A text that changes with a count has a singular and a plural form; show both where it matters.
+15. **360 px wide without horizontal scrolling**, the skill tree's own scrolling container excepted.
+16. **Icons** come from a self-hosted SVG sprite or inline SVG markup, not an icon font from elsewhere.
 
-## Open points and how the design reads the backlog
+## Open points
 
-Only what is still open. Decisions the owner has confirmed (time zone, PR ordering, lift author never displayed, input bounds, PostgreSQL on NFS, no metrics, parsing deferred) are recorded in the ADRs and reference pages, not here.
+The owner accepted the ADRs on 2026-12-04, and the product owner has brought the stories into line with them. That settled what earlier versions of this table listed: the public routes and the 401 for partial-page requests (#22), past PRs in a lift's history (#36), the wording of the skill-tree check and the behaviour on renaming or removing a skill (#29), the "session key" secret (#18), the same-date tie-breaker for PRs (ADR 0007), the expired-session limitation (ADR 0002), the two-release rule for destructive schema changes (ADR 0003), backups (ADR 0012).
+
+Still open, for the product owner or the owner:
 
 | Point | Stories | Reading taken by the design, to be confirmed |
 | --- | --- | --- |
-| The public list is wider than the story says: static assets, static error pages and the sign-out callback must be reachable without a session. Health endpoints are on another port. | #22, #16, #18 | The route-enumeration test's public list is: OIDC callbacks, `/assets/...`, error pages. Probes target port 8081. |
-| "401 (API)": there is no JSON API. | #22 | An htmx fragment request without a session gets 401. |
-| The lift history marks only the current PR; past PRs with their gain are the owner's wish but not yet a criterion. | #36 | The derivation provides past PRs and gains ([0007](adr/0007-catalogues-and-derived-state.md)); the history page shows them once the story says so. |
-| Records with the same load and the same date, and same-date records in time order. | #28, #35, #36 | Creation time breaks the tie, earliest first. |
-| "The build fails" on a bad skill tree. | #29 | A unit test on the seed file fails the pull request check and blocks the image; the application also refuses to start. |
-| Removing or renaming a skill is not covered. | #29 | Keys are permanent; names may change; a removed skill's achievements are kept but hidden. |
-| "Session key" among the secrets. | #18 | Not needed: keys are in the database. Secrets are the OIDC client secret and the database password. |
-| A session that expires while a form is open loses the typed content. | #17 | Accepted as a limitation. |
-| A failed migration must leave the old version serving. | #21 | Requires the expand-then-contract migration rule, which costs an extra release for a destructive change. |
-| URL paths. | all pages | English (`/sessions`, `/prs`, `/lifts`, `/skills`, `/profile`). |
-| Workout text parsing and image import are deferred. | #45 to #48, #49 | Not in v1. Direction kept in [0008](adr/0008-workout-text-parsing.md); the origin columns exist from the first migration. |
+| URL paths. No accepted ADR rules on their language. | all pages | English (`/sessions`, `/prs`, `/lifts`, `/skills`, `/profile`). |
+| Workout text parsing and image import are deferred, not decided. | #45 to #48, #49 | Not in v1. Direction kept in [0008](adr/0008-workout-text-parsing.md); the origin columns exist from the first migration. |
+
+To be checked on the real system while building M0; each is recorded as "not verified" in its ADR:
+
+| Check | Where | Why it matters |
+| --- | --- | --- |
+| The libraries and the base image behave on .NET 11 as described. | #6 | Nothing was compiled or run during the design ([0001](adr/0001-dotnet-11-and-solution-layout.md), [0011](adr/0011-runtime-shape.md)). |
+| The gateway passes the real client address. | #22 | Otherwise all athletes share one rate-limit bucket ([0011](adr/0011-runtime-shape.md)). |
+| ASP.NET Core 11's header-based cross-site protection works behind the gateway and leaves the OIDC callback alone. | #17, #22 | [0004](adr/0004-oidc-server-side-session-and-group-gate.md). |
+| Keycloak's logout and group mapper behave as the how-to will describe. | #19, #20 | Written from memory of earlier Keycloak versions ([0004](adr/0004-oidc-server-side-session-and-group-gate.md)). |
+| htmx and the sign-out redirect work under the strict Content-Security-Policy. | #22 | [0002](adr/0002-server-rendered-razor-pages-with-htmx.md). |
 
 ## Documentation that the implementation must add
 
@@ -133,5 +138,6 @@ Created with the code they describe, not before:
 - How-to: write a migration (expand, then contract). With #21.
 - How-to: add a lift to the seed, add a skill to the tree. With #25 and #29.
 - How-to: add a page with an identifier (isolation case, public list). With #22.
+- How-to: add or change interface text (resource files, key names, plural forms). With #17, the first story that displays text.
 - How-to, in `docs/how-to/`: restore the database from a dump, and take a dump by hand before a risky release. With #24, which is not done until the restore has been performed once into an empty environment and the page reflects what was actually done.
 - Reference: keep the data model and configuration pages in step with the code.

@@ -229,7 +229,7 @@ Families in display order, each with its skills in display order.
 
 | Field | Rule |
 | --- | --- |
-| family `key` | unique; lower-case slug; its French display name is interface text held in the application |
+| family `key` | unique; lower-case slug; its French display name is a resource of the application, looked up by this key |
 | skill `key` | unique across all families; lower-case slug; permanent once released |
 | skill `name` | displayed as written, in English; may be changed |
 | `requires` | keys of the skills that come before this one; may point to another family; no cycles |

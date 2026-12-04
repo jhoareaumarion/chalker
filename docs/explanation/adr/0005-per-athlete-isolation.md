@@ -1,6 +1,6 @@
 # 0005. Per-athlete isolation by an ownership query filter
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-04
 - Date: 2026-12-04
 - Issues: #22, #26, #28, #34, #37, #40, epic #5
 
@@ -49,4 +49,4 @@ In v1 every session, record and achievement is private to its athlete, and a req
 
 ## Not verified
 
-- Named query filters are documented as new in EF Core 10 (checked in the EF Core 10 release notes). Their interaction with included child collections was not prototyped; the model and isolation tests cover it from the first data story (#26).
+- Named query filters were introduced in EF Core 10 (its release notes) and Chalker uses EF Core 11 (ADR 0001). The EF Core 11 list of breaking changes was read and contains nothing about query filters, so the feature is taken to be unchanged; this was not run. Their interaction with included child collections was not prototyped; the model and isolation tests cover it from the first data story (#26).

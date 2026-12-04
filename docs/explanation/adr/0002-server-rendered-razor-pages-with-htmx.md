@@ -1,6 +1,6 @@
 # 0002. Server-rendered Razor Pages with htmx as enhancement
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-04
 - Date: 2026-12-04
 - Issues: #2, #22, #26, #38, #41, #45
 
@@ -50,7 +50,7 @@ htmx version checked on 2026-12-04: 2.0.11 is `latest` on npm; 4.0.2 is publishe
 - A session that expires while a form is open loses what was typed when the form is posted (the POST is answered by a sign-in). Accepted for a 24-hour session and short forms.
 - The CSP constrains the mockups and every future page: see "Rules for the user interface" in the architecture overview.
 - `form-action` must include the Keycloak origin, because Chromium applies `form-action` to the redirect that follows the sign-out POST. The value is derived from the configured authority.
-- Decimal input needs care: see ADR 0009.
+- Pages contain no text of their own: every label and message comes from resource files through the localiser (ADR 0009). Decimal input needs care: see the same ADR.
 - The route-enumeration test is straightforward, because every page and handler is an endpoint in the ASP.NET Core endpoint data source.
 
 ## Not verified

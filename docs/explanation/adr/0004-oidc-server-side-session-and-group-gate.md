@@ -1,6 +1,6 @@
 # 0004. OIDC against Keycloak, server-side sessions, group gate and CSRF
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-04
 - Date: 2026-12-04
 - Issues: #17, #19, #20, #22, #23
 
@@ -14,7 +14,7 @@ The homelab runs Keycloak 26.8.2 at `https://auth.hoareau-marion.eu`, realm `mil
 
 ## Decision
 
-**Protocol.** ASP.NET Core's own OpenID Connect handler (`Microsoft.AspNetCore.Authentication.OpenIdConnect`, same version as the framework) with the cookie handler. Response type `code`, PKCE S256, state and nonce validated by the handler, scopes `openid profile`. Signature, issuer, audience and expiry of the ID token are validated against the discovery document of the configured authority. Claims are read from the ID token only; the userinfo endpoint is not called.
+**Protocol.** ASP.NET Core's own OpenID Connect handler (`Microsoft.AspNetCore.Authentication.OpenIdConnect`, same version as the framework) with the cookie handler. Response type `code`, response mode `query`, PKCE S256, state and nonce validated by the handler, scopes `openid profile`. The response mode is set explicitly: the handler's default returns the code in a cross-site form POST, which this design has no need of and which would have to be reconciled with the cross-site request protection below. Signature, issuer, audience and expiry of the ID token are validated against the discovery document of the configured authority. Claims are read from the ID token only; the userinfo endpoint is not called.
 
 **Session.** The cookie holds only a random session identifier. The authentication ticket is stored in PostgreSQL (table `auth_sessions`, through the cookie handler's ticket-store extension point), keyed by a hash of the identifier.
 
@@ -32,7 +32,7 @@ The homelab runs Keycloak 26.8.2 at `https://auth.hoareau-marion.eu`, realm `mil
 - A signed-in user who is not a member gets the 403 page, whose sign-out button works like any other. No athlete row exists for them. A missing claim is treated as non-membership.
 - Membership is evaluated at sign-in only, so removal from the group takes effect within 24 hours, as #19 specifies.
 
-**CSRF.** ASP.NET Core antiforgery tokens on every POST, validated globally. The framework answers a failed validation with 400; Chalker maps it to 403, as #22 requires. No GET changes state. Sign-out is a POST.
+**CSRF.** Two protections, both from the framework. ASP.NET Core antiforgery tokens on every POST, validated globally: this is the one #22 specifies and tests. In addition, ASP.NET Core 11 (ADR 0001) rejects by default a form POST that the browser marks as coming from another site; Chalker leaves it on and gives it no exceptions. The framework answers either failure with 400; Chalker maps both to 403, as #22 requires. No GET changes state. Sign-out is a POST.
 
 **Public URL.** The scheme and host used to build redirect URIs come from configuration (`Chalker__PublicUrl`), not from request headers.
 
@@ -51,12 +51,13 @@ The homelab runs Keycloak 26.8.2 at `https://auth.hoareau-marion.eu`, realm `mil
 - The athlete row is written only at sign-in. A new display name appears at the next sign-in.
 - A session row may have no athlete (a non-member). Expired rows are deleted during sign-in; no scheduled job is needed.
 - The pod must reach the Keycloak public URL from inside the cluster (discovery, keys, token endpoint). The homelab's oauth2-proxy instances already do this with the same issuer URL.
-- If Keycloak is down, existing sessions keep working and new sign-ins get the French error page. Readiness does not depend on Keycloak.
-- The public error pages and the static assets must be reachable without a session, which the first criterion of #22 does not list. See "Open points" in the [architecture overview](../architecture.md#open-points-and-how-the-design-reads-the-backlog).
+- If Keycloak is down, existing sessions keep working and new sign-ins get the error page (in French, from the same resources as the rest, ADR 0009). Readiness does not depend on Keycloak.
+- The error pages and the static assets are reachable without a session; #22 lists them among the public routes. The error pages are rendered pages with fixed text and no data.
 - The display name is shown only to the athlete it belongs to (the signed-in header, the profile). No screen in v1 shows it to another athlete.
 - Later group features (epic #5) need no change here: every member already has an athlete identity.
 - Identity-library logging of personal data stays off, and a test checks that no token or session identifier reaches the logs during a sign-in.
 
 ## Not verified
 
+- The header-based cross-site protection of ASP.NET Core 11 was read in its documentation, not run. Two points to check in #17 and #22: that it does not interfere with the OIDC callback now that the response mode is `query`, and that behind the gateway it sees the public scheme and host (its fallback for old browsers compares the `Origin` header with the request's own origin, so the public URL must be applied to the request before it runs).
 - Keycloak 26.8's exact logout behaviour without `id_token_hint` and the name of the mapper option are from memory of earlier 26.x versions. The how-to must be checked against the running Keycloak.

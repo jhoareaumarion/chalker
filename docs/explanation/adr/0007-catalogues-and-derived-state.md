@@ -1,6 +1,6 @@
 # 0007. Catalogues from seed files; PR status and skill states derived
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-04
 - Date: 2026-12-04
 - Issues: #3, #4, #25, #27, #28, #29, #35, #36, #37, #41
 
@@ -22,7 +22,7 @@ Chalker ships with 20 lifts and a tree of 27 skills in 6 families, both signed o
 
 - Keys are permanent. A skill may be renamed (its `name` changes, its key does not).
 - A skill removed from the file leaves its achievements stored but not shown.
-- French family names are interface text, looked up by family key (ADR 0009).
+- French family names are interface text: resources looked up by family key (ADR 0009).
 
 **Validation of the tree.** One validator in the domain checks that keys are unique, every prerequisite exists and there is no cycle. It is run by a unit test on the committed file, which fails the pull request check and so prevents an image from being built, and again when the application and the `migrate` command start, which then refuse to run. The same test file asserts the signed-off numbers: 27 skills, 6 families, the family totals, and exactly 7 skills available to a new athlete.
 

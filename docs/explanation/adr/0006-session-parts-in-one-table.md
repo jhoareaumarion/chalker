@@ -1,6 +1,6 @@
 # 0006. Session parts in one table with typed columns
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-04
 - Date: 2026-12-04
 - Issues: #2, #26, #31, #32, #33, #38, #39, #43, #45
 

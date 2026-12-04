@@ -9,6 +9,7 @@ Status: as designed on 2026-12-04. This page is the contract between the Chalker
 | Registry | `ghcr.io/jhoareaumarion/chalker` |
 | Tags | `X.Y.Z` for a release tag `vX.Y.Z`; the commit SHA for each merge to `main` |
 | Platform | linux/amd64 |
+| Runtime | .NET 11, on the `aspnet:11.0-resolute-chiseled-extra` base image (Ubuntu 26.04, with ICU and time-zone data) |
 | User | non-root (the base image's default user) |
 | Writable paths | `/tmp` only; mount an `emptyDir` there when the root file system is read-only |
 
@@ -51,6 +52,8 @@ A missing or malformed required setting stops the process at startup with a mess
 
 Nothing is read from files in the image. There is no `appsettings.Production.json` with environment-specific values.
 
+The interface language is not a setting. The culture is fixed to `fr-FR` for text, formats and parsing; the French text is compiled into the image as resource files (ADR [0009](../explanation/adr/0009-french-only-ui-and-fixed-locale.md)). No environment variable, cookie, URL or browser header changes it.
+
 ## Endpoints
 
 ### Management port (8081)
@@ -69,7 +72,7 @@ Nothing is read from files in the image. There is no `appsettings.Production.jso
 | `/signin-oidc` | OIDC redirect URI (callback from Keycloak) |
 | `/signout-callback-oidc` | post-logout redirect URI |
 | `/assets/...` | stylesheets, scripts, icons; no user data |
-| `/error/...` | static error pages in French |
+| `/error/...` | error pages: rendered pages with fixed French text and no user data |
 
 Every other registered route answers a request without a session with a redirect to Keycloak, or with 401 when the request comes from htmx (header `HX-Request`).
 

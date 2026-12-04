@@ -1,6 +1,6 @@
 # 0011. Container image, configuration, management port and logs
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-04
 - Date: 2026-12-04
 - Issues: #6, #16, #18, #22
 
@@ -16,7 +16,7 @@ What the cluster offers, read from the GitOps repository on 2026-12-04: a Cilium
 
 ## Decision
 
-**Image.** A multi-stage `Dockerfile`: build with the .NET 10 SDK image, run on `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra`, pinned by digest. This base has no shell and no package manager, runs as a non-root user by default, and its `extra` variant includes ICU and time-zone data, which ADR 0009 needs. The application is published framework-dependent, without trimming or native compilation. One image serves both modes, web and `migrate` (ADR 0003).
+**Image.** A multi-stage `Dockerfile`: build with the .NET 11 SDK image, run on `mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled-extra`, pinned by digest (.NET 11 by the owner's decision, ADR 0001; its chiseled images are built on Ubuntu 26.04, where the .NET 10 ones proposed first were on Ubuntu 24.04). This base has no shell and no package manager, runs as a non-root user by default, and its `extra` variant includes ICU and time-zone data, which ADR 0009 needs. The application is published framework-dependent, without trimming or native compilation. One image serves both modes, web and `migrate` (ADR 0003).
 
 **File system.** The application writes nothing to its image. The only writable path is an `emptyDir` on `/tmp`. Data-protection keys and sessions are in the database (ADR 0003, 0004).
 
@@ -63,4 +63,4 @@ The health endpoints do not exist on port 8080, so a request for them from the i
 ## Not verified
 
 - Whether the Cilium gateway forwards the original client address in `X-Forwarded-For` in this cluster, and from which source network the application sees gateway traffic.
-- The image was not built: the base image tag was confirmed to exist in Microsoft's registry and its `extra` contents in the image documentation, nothing more.
+- The image was not built. The tag `11.0-resolute-chiseled-extra` was confirmed to exist in Microsoft's registry on 2026-12-04. That the `extra` variant contains ICU and time-zone data, and that the image runs as a non-root user, is stated in the image documentation for the chiseled family and was read for the Ubuntu 24.04 images; it was not checked on the Ubuntu 26.04 image itself. The image check in the pipeline (ADR 0010) settles it.

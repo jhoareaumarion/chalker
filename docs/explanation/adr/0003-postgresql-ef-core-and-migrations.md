@@ -1,6 +1,6 @@
 # 0003. PostgreSQL with EF Core; migrations and seeding in an init container
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-04
 - Date: 2026-12-04
 - Issues: #21, #18, #24, #25
 
@@ -12,13 +12,13 @@
 
 #21 also requires that a schema change is applied automatically before the new version serves traffic, and that a failed migration leaves the previous version serving.
 
-Versions on 2026-12-04: PostgreSQL 18.7 (supported until November 2030); PostgreSQL 19.0 was released this autumn. On NuGet: `Microsoft.EntityFrameworkCore` 10.0.15, `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4, `Npgsql` 10.0.4.
+Versions on 2026-12-04: PostgreSQL 18.7 (supported until November 2030); PostgreSQL 19.0 was released this autumn. On NuGet: `Microsoft.EntityFrameworkCore` 11.0.0, `Npgsql.EntityFrameworkCore.PostgreSQL` 11.0.0 (it targets .NET 11 and EF Core 11), `Npgsql` 11.0.0. These follow the owner's choice of .NET 11 (ADR 0001); the proposal named the 10.x versions.
 
 ## Decision
 
 **Engine.** PostgreSQL 18, one instance for Chalker, deployed as the convention prescribes. All persistent state lives in it: domain data, sign-in sessions and the ASP.NET Core data-protection keys. The application pod has no volume of its own.
 
-**Data access.** EF Core 10 with the Npgsql provider. One `DbContext`. Schema changes are EF Core migrations, committed with the code that needs them.
+**Data access.** EF Core 11 with the Npgsql provider. One `DbContext`. Schema changes are EF Core migrations, committed with the code that needs them.
 
 **Migrations at deploy time.** The image has two modes: the web server (default) and `migrate`, which applies pending migrations, applies the lift seed (ADR 0007), and exits. The Deployment runs `migrate` as an init container from the same image before the web container starts.
 
