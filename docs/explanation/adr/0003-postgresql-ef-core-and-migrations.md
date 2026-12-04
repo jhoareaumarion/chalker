@@ -1,0 +1,52 @@
+# 0003. PostgreSQL with EF Core; migrations and seeding in an init container
+
+- Status: proposed
+- Date: 2026-12-04
+- Issues: #21, #18, #24, #25
+
+## Context
+
+#21 leaves the database engine to the design, within the convention of `homelab-kubernetes-apps`: an app that needs a database runs its own Deployment with a PVC and a sealed secret under `apps/<name>/db/`. That repository runs PostgreSQL for every app with a database; most recent ones use `postgres:18`, and database volumes are usually on the `nfs-client` storage class.
+
+#21 also requires that a schema change is applied automatically before the new version serves traffic, and that a failed migration leaves the previous version serving.
+
+Versions on 2026-12-04: PostgreSQL 18.7 (supported until November 2030); PostgreSQL 19.0 was released this autumn. On NuGet: `Microsoft.EntityFrameworkCore` 10.0.15, `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4, `Npgsql` 10.0.4.
+
+## Decision
+
+**Engine.** PostgreSQL 18, one instance for Chalker, deployed as the convention prescribes. All persistent state lives in it: domain data, sign-in sessions and the ASP.NET Core data-protection keys. The application pod has no volume of its own.
+
+**Data access.** EF Core 10 with the Npgsql provider. One `DbContext`. Schema changes are EF Core migrations, committed with the code that needs them.
+
+**Migrations at deploy time.** The image has two modes: the web server (default) and `migrate`, which applies pending migrations, applies the lift seed (ADR 0007), and exits. The Deployment runs `migrate` as an init container from the same image before the web container starts.
+
+- The web process never changes the schema.
+- `/readyz` reports ready only when the database is reachable and has no migration pending for this build.
+- The Deployment uses a rolling update with `maxUnavailable: 0`, so the old pod serves until the new one is ready. A failed migration leaves the new pod in `Init:Error` and the old pod serving.
+
+**Migration policy: expand, then contract.** While a rollout is in progress, and after a rollback, the previous version runs against the new schema. Every migration must therefore leave the previous release working. Dropping or renaming a column or table takes two releases: stop using it, then remove it.
+
+**Deployment constraints for #18 and #21**, stated here because the design depends on them:
+
+- The PostgreSQL Deployment uses the `Recreate` strategy, so two servers never open the same data directory.
+- From version 18 the `postgres` image keeps its data in `/var/lib/postgresql/18/docker` and expects the volume mounted at `/var/lib/postgresql`.
+- The migrate init container gets the same database configuration as the web container.
+
+## Alternatives considered
+
+- **SQLite on a PVC.** One pod fewer, but it departs from the homelab convention, puts the data file on NFS (where SQLite's locking is unreliable), prevents a rolling update (two pods cannot share the file safely) and makes backup a file-copy problem. PostgreSQL gets `pg_dump` and the owner's existing habits.
+- **PostgreSQL 19.** At 19.0 on the decision date. Version 18 is what the homelab already runs and has four years of support left.
+- **Dapper or raw ADO.NET with SQL migration scripts.** Less machinery, but the ownership filter of ADR 0005 would have to be rewritten by hand in every query, which is the convention-based isolation #22 asks us to avoid.
+- **Migrating in the web process at startup.** One manifest entry fewer. Rejected because a slow migration would run under the liveness probe, and because a separate step shows a failure as `Init:Error` with its own logs. The `migrate` mode is also what a developer or a restore procedure runs by hand.
+- **An Argo CD PreSync hook Job.** Runs once per sync, not once per pod start, and adds a hook resource to maintain. The init container needs nothing from Argo CD.
+- **EF Core `HasData` for seed rows.** Ties every seed change to a migration and cannot express "insert if absent, never delete".
+
+## Consequences
+
+- A schema change that is not backward compatible needs two releases. The how-to for writing a migration must say so.
+- Rolling back the image does not roll back the schema. The expand-then-contract rule is what makes an image rollback safe.
+- One `pg_dump` of the Chalker database is a complete backup, including sessions and data-protection keys (#24). A restored database signs nobody out unexpectedly and needs no extra secret.
+- Data-protection keys are stored unencrypted in the database. Anyone who can read the database can already read every athlete's data; encrypting the keys would add a certificate to manage for no real gain here.
+- No separate "session key" secret is needed (#18 lists one among the possible secrets): the only secrets are the OIDC client secret and the database password.
+- Tests need a real PostgreSQL (ADR 0010).
+- PostgreSQL on NFS is the homelab's existing practice, not a recommendation of this ADR. It is the owner's call for #21 and it raises the value of the backups in #24.

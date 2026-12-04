@@ -1,0 +1,94 @@
+# Configuration and runtime interface
+
+Status: as designed on 2026-12-04. This page is the contract between the Chalker image and the manifests in `homelab-kubernetes-apps`. It must be kept in step with the code. Background: ADRs [0003](../explanation/adr/0003-postgresql-ef-core-and-migrations.md), [0004](../explanation/adr/0004-oidc-server-side-session-and-group-gate.md) and [0011](../explanation/adr/0011-runtime-shape.md).
+
+## Image
+
+| Item | Value |
+| --- | --- |
+| Registry | `ghcr.io/jhoareaumarion/chalker` |
+| Tags | `X.Y.Z` for a release tag `vX.Y.Z`; the commit SHA for each merge to `main` |
+| Platform | linux/amd64 |
+| User | non-root (the base image's default user) |
+| Writable paths | `/tmp` only; mount an `emptyDir` there when the root file system is read-only |
+
+## Modes
+
+| Arguments | Behaviour |
+| --- | --- |
+| none | Runs the web server. Never changes the schema. |
+| `migrate` | Applies pending schema migrations, inserts missing seeded lifts, exits 0. Exits non-zero on any failure. Meant for an init container. Needs the database settings; does not need the `Auth` settings. |
+
+## Ports
+
+| Port | Serves | Expose |
+| --- | --- | --- |
+| 8080 | the application | Service and HTTPRoute |
+| 8081 | `/healthz`, `/readyz` | container port only, for probes; not in the Service |
+
+## Environment variables
+
+A missing or malformed required setting stops the process at startup with a message naming the key.
+
+| Variable | Required | Default | Meaning |
+| --- | --- | --- | --- |
+| `Chalker__PublicUrl` | yes | | The URL athletes use, for example `https://chalker.hoareau-marion.eu`. Redirect URIs and cookie security are built from it. |
+| `Chalker__Auth__Authority` | yes | | The OIDC issuer URL: the Keycloak realm, for example `https://auth.hoareau-marion.eu/realms/<realm>`. Must be reachable from the pod. |
+| `Chalker__Auth__ClientId` | yes | | The Keycloak client identifier. |
+| `Chalker__Auth__ClientSecret` | yes, secret | | The client secret. |
+| `Chalker__Auth__GroupClaim` | no | `groups` | The ID-token claim that lists the user's groups. |
+| `Chalker__Auth__RequiredGroup` | no | `chalker` | The value that must be present in that claim, compared exactly. |
+| `Chalker__Auth__SessionLifetime` | no | `24:00:00` | Absolute lifetime of a Chalker session. |
+| `Chalker__Database__Host` | yes | | PostgreSQL host name. |
+| `Chalker__Database__Port` | no | `5432` | |
+| `Chalker__Database__Name` | yes | | Database name. |
+| `Chalker__Database__Username` | yes | | |
+| `Chalker__Database__Password` | yes, secret | | |
+| `Chalker__TimeZone` | no | `Europe/Paris` | IANA zone that defines "today" and in which timestamps are displayed. |
+| `Chalker__TrustedProxies` | no | empty | Comma-separated CIDR ranges from which `X-Forwarded-For` is believed. Empty: the header is ignored and the connection's address is the client. |
+| `Chalker__RateLimit__RequestsPerSecond` | no | `20` | Per client address; beyond it the answer is 429. |
+| `Logging__LogLevel__Default` | no | `Information` | Standard ASP.NET Core logging setting. |
+
+Nothing is read from files in the image. There is no `appsettings.Production.json` with environment-specific values.
+
+## Endpoints
+
+### Management port (8081)
+
+| Path | Answer |
+| --- | --- |
+| `GET /healthz` | 200 while the process is running. No body content of interest, no version. |
+| `GET /readyz` | 200 when the database is reachable and has no migration pending for this build; otherwise 503. Does not depend on Keycloak. |
+
+`/metrics` is reserved on this port and not served in v1.
+
+### Application port (8080), without a session
+
+| Path | Purpose |
+| --- | --- |
+| `/signin-oidc` | OIDC redirect URI (callback from Keycloak) |
+| `/signout-callback-oidc` | post-logout redirect URI |
+| `/assets/...` | stylesheets, scripts, icons; no user data |
+| `/error/...` | static error pages in French |
+
+Every other registered route answers a request without a session with a redirect to Keycloak, or with 401 when the request comes from htmx (header `HX-Request`).
+
+## What the cluster must provide
+
+| Need | Detail |
+| --- | --- |
+| PostgreSQL 18 | Reachable with the settings above. The user must be able to create tables in the database. |
+| Keycloak client | Confidential; standard flow; PKCE S256; redirect URI `<PublicUrl>/signin-oidc`; post-logout redirect URI `<PublicUrl>/signout-callback-oidc`; a group-membership mapper adding the group claim to the ID token, without the full group path. |
+| TLS and HTTP-to-HTTPS redirect | At the gateway. The application listens in plain HTTP. |
+| Probes | Liveness on `8081/healthz`, readiness on `8081/readyz`. |
+| Init container | The same image with the argument `migrate` and the same `Chalker__Database__*` variables. |
+| Rollout | Rolling update with `maxUnavailable: 0`; `terminationGracePeriodSeconds: 30`. |
+| Security context | `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, no added capabilities. |
+
+## Signals
+
+On SIGTERM the server stops accepting connections, lets requests in flight finish, and exits within 30 seconds.
+
+## Logs
+
+One JSON object per line on standard output. Request lines carry the method, route template, status code, duration, the athlete's internal identifier and a trace identifier. Tokens, cookies, session identifiers and secrets are never written.

@@ -1,0 +1,37 @@
+# Chalker documentation
+
+The documentation follows [Diataxis](https://diataxis.fr/): four sections, each answering a different need. Put a page where its reader's need is, not where its topic is.
+
+| Section | The reader wants to | Goes here | Does not go here |
+| --- | --- | --- | --- |
+| `tutorials/` | learn by doing, start to finish | A guided first run, such as "run Chalker locally and log a session" | Options, alternatives, background |
+| `how-to/` | get a specific task done | Task recipes: set up the Keycloak client, add a skill to the tree, write a migration, restore a backup | Explanations of why |
+| `reference/` | look up a fact | Descriptions of what exists: data model, configuration keys, seed file formats | Opinions, instructions |
+| `explanation/` | understand why it is built this way | Architecture overview, architecture decision records (ADRs) | Step-by-step instructions |
+
+A section's directory is created with its first real page. There are no placeholder pages.
+
+`docs/mockups/` is outside this structure: it holds static HTML mockups of the screens and has its own owner.
+
+## Pages
+
+### Explanation
+
+- [Architecture overview](explanation/architecture.md): the components, how a request flows, how Chalker is deployed, and the rules the user interface must respect. Start here.
+- [Architecture decision records](explanation/adr/README.md): one page per decision that is costly to reverse, with the alternatives that were rejected.
+
+### Reference
+
+- [Data model](reference/data-model.md): tables, constraints, derived values and the seed file formats.
+- [Configuration and runtime interface](reference/configuration.md): environment variables, ports, endpoints and what the container expects from the cluster.
+
+### How-to and tutorials
+
+None yet: there is no code to operate. The first pages expected here are listed in the [architecture overview](explanation/architecture.md#documentation-that-the-implementation-must-add).
+
+## Conventions
+
+- Documentation, code and issues are in English. The user interface is in French.
+- The product vocabulary (session, part, lift, record, PR, skill, athlete) is used with the meaning given in the epics and is never paraphrased.
+- Reference pages describe the system as built. When the code and a reference page disagree, one of them is a bug; fix it in the same pull request.
+- An accepted ADR is not rewritten. To change a decision, add a new ADR and mark the old one "superseded by NNNN".

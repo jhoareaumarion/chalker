@@ -1,0 +1,138 @@
+# Architecture overview
+
+Status: designed on 2026-12-04, before any code exists. This page describes the intended architecture; each significant choice has an [ADR](adr/README.md) with the alternatives that lost. Once code exists, this page must describe what is built.
+
+## What Chalker is
+
+A private training log for the owner and a few friends. An athlete logs sessions made of parts (AMRAP, EMOM, For Time, Strength, Free-form), keeps rep-max records per lift with a derived PR history, and marks gymnastics skills as achieved on a seeded tree. It is a phone-first web application in French, reachable from the internet, where nothing is visible without a Keycloak account in the right group.
+
+The design is sized for that: one container, one database, one maintainer, no on-call.
+
+## The system in one picture
+
+```mermaid
+flowchart LR
+    phone[Athlete's browser]
+    kc[Keycloak<br/>auth.hoareau-marion.eu]
+    subgraph cluster[k3s homelab]
+        gw[Cilium gateway<br/>TLS, chalker-https listener]
+        subgraph ns[namespace chalker]
+            subgraph pod[chalker pod]
+                init[init: migrate<br/>schema + lift seed]
+                web[web :8080<br/>management :8081]
+            end
+            db[(PostgreSQL 18<br/>PVC)]
+        end
+        kubelet[kubelet probes]
+        alloy[Alloy] --> loki[Loki / Grafana]
+    end
+    phone -- HTTPS --> gw -- HTTP :8080 --> web
+    phone -- sign-in redirect --> kc
+    web -- discovery, keys, token --> kc
+    init --> db
+    web --> db
+    kubelet -- :8081 /healthz /readyz --> web
+    web -. stdout JSON .-> alloy
+```
+
+There is one deployable, the `Chalker.Web` image. It contains the whole application and runs in two modes: the web server, and `migrate`, which the pod runs first as an init container. All state is in PostgreSQL. The pod itself is disposable.
+
+## Components
+
+| Component | Responsibility | Decided in |
+| --- | --- | --- |
+| `Chalker.Domain` | Entities and value types (load, duration), validation rules, score formatting, PR derivation, skill catalogue with states and layout, workout text parser. No database, no HTTP. | [0001](adr/0001-dotnet-10-and-solution-layout.md), [0007](adr/0007-catalogues-and-derived-state.md), [0008](adr/0008-workout-text-parsing.md) |
+| `Chalker.Web` / Pages | Razor Pages by feature area: Sessions, PRs, Lifts, Skills, Profile. Server-rendered HTML; htmx swaps fragments. | [0002](adr/0002-server-rendered-razor-pages-with-htmx.md) |
+| `Chalker.Web` / Auth | OIDC sign-in, server-side session store, group gate, athlete provisioning, sign-out. | [0004](adr/0004-oidc-server-side-session-and-group-gate.md) |
+| `Chalker.Web` / Data | One EF Core `DbContext`, the ownership filter and write interceptor, migrations, lift seeding. | [0003](adr/0003-postgresql-ef-core-and-migrations.md), [0005](adr/0005-per-athlete-isolation.md) |
+| `Chalker.Web` / Security | Response headers and CSP, antiforgery, rate limiting, public-endpoint list. | [0002](adr/0002-server-rendered-razor-pages-with-htmx.md), [0004](adr/0004-oidc-server-side-session-and-group-gate.md), [0011](adr/0011-runtime-shape.md) |
+| `Chalker.Web` / Operations | Health endpoints on the management port, `migrate` command, logging, configuration validation. | [0011](adr/0011-runtime-shape.md) |
+| `seed/` | `lifts.json` and `skills.json`: the catalogue content signed off by the owner. | [0007](adr/0007-catalogues-and-derived-state.md) |
+| PostgreSQL 18 | Domain data, sign-in sessions, data-protection keys. | [0003](adr/0003-postgresql-ef-core-and-migrations.md) |
+
+The tables are described in the [data model reference](../reference/data-model.md), the settings in the [configuration reference](../reference/configuration.md).
+
+## How a request is handled
+
+1. The gateway terminates TLS and forwards to port 8080.
+2. Rate limiting, then security headers, apply to everything.
+3. The session cookie is resolved to a session row. No session: a page request is redirected to Keycloak, an htmx request gets 401.
+4. Authorisation: unless the endpoint is on the public list, the session must belong to an athlete (a member of the Keycloak group). Otherwise: the 403 page.
+5. A POST must carry a valid antiforgery token, or gets 403.
+6. The page handler works through the `DbContext`, whose ownership filter limits every query to the current athlete. Another athlete's resource is simply not found: 404.
+7. The page renders HTML in French. One JSON log line is written.
+
+### Reachable without signing in
+
+On port 8080: the OIDC callback paths (`/signin-oidc`, `/signout-callback-oidc`), static assets (`/assets/...`: stylesheets, scripts, icons, with no user data), and the static error pages. Nothing else. `/healthz` and `/readyz` exist only on port 8081, which the Service does not expose.
+
+## The main flows
+
+**Sign-in.** Any page without a session redirects to Keycloak (authorisation code with PKCE). On return, the ID token is validated, the group claim is checked, the athlete is created or refreshed by issuer and `sub`, and a 24-hour session row is written. The browser holds only an opaque cookie. Sign-out deletes the row and ends the Keycloak session.
+
+**Logging a session.** The session form is one HTML form holding the session and all its parts. Structural actions (add, remove or move a part, change its type, add a set) post the form and get it back re-rendered; nothing is stored. "Save" validates every part with the domain rules and writes the session, its parts and sets in one transaction, or nothing.
+
+**Pasting a workout.** Inside a part, the athlete posts a text. The text parser returns a part proposal: a type, its fields (each a value or "missing"), a level, and notes. The review fragment shows the original text and the proposal. Confirm copies the proposal into the part's fields; Cancel discards it. The form's ordinary validation then applies, and the original text is stored with the part when the session is saved. A future image source (#49) produces the same proposals and reuses this step unchanged.
+
+**PRs.** A record is a row: lift, reps, load, date. Nothing about PR status is stored. The PR board, the history marks and the "new PR" message are computed from the athlete's records each time by one domain function.
+
+**Skills.** The tree is loaded from `seed/skills.json` into memory at startup. The database stores only achievements (athlete, skill key, date, note). States are computed per athlete from the tree and the achievements. The tree view is SVG rendered by the server from the same catalogue.
+
+## Deployment, upgrade and rollback
+
+- Manifests live in `homelab-kubernetes-apps` under `apps/chalker/` and `apps/chalker/db/` (#18, #21), following that repository's conventions: Argo CD application, HTTPRoute on `ingress-gateway` with a `chalker-https` listener, cert-manager certificate, Sealed Secrets, Renovate bumping the image tag.
+- The Chalker Deployment has one replica and rolls with `maxUnavailable: 0`. A new pod runs `migrate`, then starts the web container, and receives traffic only when `/readyz` passes. If `migrate` fails, the old pod keeps serving.
+- The PostgreSQL Deployment uses `Recreate`.
+- **Upgrade** is merging Renovate's pull request. **Rollback** is reverting it: the image goes back, the schema does not. This is safe because every migration must keep the previous release working ([0003](adr/0003-postgresql-ef-core-and-migrations.md)).
+- **Backup** (#24, details deferred by the owner): one logical dump of the Chalker database contains everything. There are no files to back up.
+
+## Rules for the user interface
+
+These follow from [0002](adr/0002-server-rendered-razor-pages-with-htmx.md) and [0009](adr/0009-french-only-ui-and-fixed-locale.md). Mockups and pages must respect them. They say nothing about how screens look.
+
+1. **Pages, not an app shell.** Every screen has its own URL and is a complete HTML document rendered by the server. No client-side routing and no state kept in the browser between pages. URL paths are in English (`/sessions`, `/prs`, `/lifts`, `/skills`, `/profile`).
+2. **Interactions are links and form submissions.** Anything a screen does must be achievable as a full page load or as "send a request, replace one region of the page with the HTML that comes back". No optimistic updates, no client-side lists, sorting or filtering of data that the server has not sent as HTML.
+3. **Everything works without the enhancement.** htmx and the one first-party script make things smoother; the page after a plain form submit is always correct and complete. Values that the page shows as computed (the EMOM total, a score summary) are computed by the server; a script may only refresh them sooner.
+4. **Nothing inline.** No `<script>` with a body, no `onclick`-style attributes, no `<style>` blocks, no `style` attributes. Styling is by class in linked stylesheets. SVG uses presentation attributes or classes.
+5. **Everything self-hosted.** No fonts, icons, scripts or stylesheets from a CDN or any other origin. No images from other origins.
+6. **No JavaScript build and no CSS preprocessor.** Plain CSS files. A prebuilt stylesheet may be vendored. No component framework, no utility-class compiler.
+7. **Native form controls.** Date: the native date input. Load: a text input with a decimal keypad, accepting comma or point. Durations: minutes and seconds. Choices: radio buttons, checkboxes, selects. No custom date pickers, sliders or script-driven comboboxes. The lift filter is a text field whose result list comes from the server.
+8. **Validation is shown by the server.** After a submit, messages appear next to the fields concerned, in French. Do not design flows that depend on validating before submit.
+9. **Confirmations are a step, not a script.** Deleting, removing an achievement, or marking a locked skill must work as a server-rendered confirmation. A native dialog may enhance it.
+10. **The session form is one form.** Adding, removing and reordering parts, changing a part's type, adding a set, and the paste, review, confirm sequence each cause a round trip that returns the updated form. Reordering is "move up" and "move down", not drag and drop.
+11. **Sign-out is a button in a form**, not a link.
+12. **The skill tree is a static drawing with links.** Server-rendered SVG on a grid: one node per skill, easier above harder, links as lines, each node a link to the skill page. Panning is native scrolling of its container. No zoom control, no drag, no animation. States are shown by an icon or label as well as colour.
+13. **French, with the agreed English terms.** `lang="fr"`, French date format, decimal comma, kilograms. AMRAP, EMOM, For Time, Rx, Scaled, PR, 1RM, 3RM, 5RM, and lift and skill names stay as they are.
+14. **360 px wide without horizontal scrolling**, the skill tree's own scrolling container excepted.
+15. **Icons** come from a self-hosted SVG sprite or inline SVG markup, not an icon font from elsewhere.
+
+## Open points and how the design reads the backlog
+
+Points where a story is silent or two stories differ, and the reading this design takes. Each is the product owner's to confirm.
+
+| Point | Stories | Reading taken by the design |
+| --- | --- | --- |
+| The public list is wider than the story says: static assets, static error pages and the sign-out callback must be reachable without a session. Health endpoints are on another port. | #22, #16, #18 | The route-enumeration test's public list is: OIDC callbacks, `/assets/...`, error pages. Probes target port 8081. |
+| "401 (API)": there is no JSON API. | #22 | An htmx fragment request without a session gets 401. |
+| Two records on the same date; "on or before" (#28) against "earlier-dated" (#36). | #28, #36 | Records are ordered by date, then creation time. A PR is strictly heavier than everything before it in that order. |
+| "Today" and "not in the future" need a time zone; the stories say dates have none. | #26, #28, #37 | One configured zone, default `Europe/Paris`. |
+| No range is given for the For Time cap and finishing time, or an upper bound for the EMOM load. | #32, #33 | Suggested: cap 0:01 to 120:00 like the AMRAP duration, time up to 599:59, load up to 500 kg like a record. Until confirmed, the database only requires positive values. |
+| "The build fails" on a bad skill tree. | #29 | A unit test on the seed file fails the pull request check and blocks the image; the application also refuses to start. |
+| Removing or renaming a skill is not covered. | #29 | Keys are permanent; names may change; a removed skill's achievements are kept but hidden. |
+| A lift shows who added it, which shows one athlete's display name to the others. | #27 | Accepted as the one piece of cross-athlete data in v1. |
+| "Session key" among the secrets. | #18 | Not needed: keys are in the database. Secrets are the OIDC client secret and the database password. |
+| A session that expires while a form is open loses the typed content. | #17 | Accepted. |
+| A failed migration must leave the old version serving. | #21 | Requires the expand-then-contract migration rule, which costs an extra release for a destructive change. |
+| Stories #45 to #48 are not ready. | #45 to #48 | The parser's shape is decided; its rules follow the example texts once the owner confirms them. |
+
+## Documentation that the implementation must add
+
+Created with the code they describe, not before:
+
+- Tutorial: run Chalker locally (database, a local identity provider, first sign-in). With #6 and #17.
+- How-to: set up the Keycloak client and group mapper. With #17 and #19.
+- How-to: write a migration (expand, then contract). With #21.
+- How-to: add a lift to the seed, add a skill to the tree. With #25 and #29.
+- How-to: add a page with an identifier (isolation case, public list). With #22.
+- How-to: restore a backup. With #24.
+- Reference: keep the data model and configuration pages in step with the code.
