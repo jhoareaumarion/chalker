@@ -6,7 +6,7 @@ Status: first pass, 2026-12-04. Not rendered in a browser by the author (no brow
 
 ## How to open them
 
-Open `index.html` straight from the file system. There is no build step and no network request.
+Open `index.html` straight from the file system. There is no build step and no network request: the display font is a local file.
 
 - `index.html` is the gallery: every page, grouped by area, with the issues it illustrates.
 - To see the phone layout, narrow the window to 360 px or use the browser's device toolbar. Above 800 px the bottom tab bar moves into the top bar.
@@ -20,6 +20,7 @@ index.html            gallery (English)
 README.md             this file
 assets/chalker.css    the one stylesheet: tokens, layout, components, skill tree, mockup chrome
 assets/mockup.js      mockup-only: the gallery's theme preview. Not part of the design.
+assets/fonts/         the display font (WOFF2), its licence (OFL.txt) and its provenance (README.md)
 *.html                one page per screen or state (French UI)
 ```
 
@@ -35,7 +36,7 @@ From `docs/explanation/architecture.md`, "Rules for the user interface":
 
 - Every screen is a complete page with its own URL. Interactions are links and form submissions.
 - No inline script, no event-handler attribute, no `style` attribute, no `<style>` block. One linked stylesheet, one linked script.
-- Nothing from another origin: system fonts only, inline SVG icons.
+- Nothing from another origin: one display font file shipped with the app, system fonts for the rest, inline SVG icons.
 - Native form controls only: `type="date"`, text inputs with `inputmode="numeric"` or `inputmode="decimal"`, radio buttons, selects, textareas.
 - Validation is shown by the server after a submit. Forms carry `novalidate` so the browser does not show its own messages (the `max` on date inputs only greys out future days in the native picker).
 - Deleting, removing an achievement and marking a locked skill are confirmation pages, not script dialogs.
@@ -46,7 +47,7 @@ From `docs/explanation/architecture.md`, "Rules for the user interface":
 
 ## Design principles
 
-1. **Chalk and floor tape.** The look comes from the box, not from an admin template: a chalk-dust page (light) or a slate board (dark), ink-thick borders, and one accent, floor-tape yellow, kept for the primary action, the current PR and the brand stripe under the top bar. Headings, buttons, tags and scores use a condensed bold face in capitals, like a stencilled rig or a whiteboard header.
+1. **Chalk and floor tape.** The look comes from the box, not from an admin template: a chalk-dust page (light) or a slate board (dark), ink-thick borders, and one accent, floor-tape yellow, kept for the primary action, the current PR and the brand stripe under the top bar. Headings, buttons, tags and scores use Barlow Condensed Bold, in capitals for labels, like a stencilled rig or a whiteboard header.
 2. **Thumbs first.** Every control is at least 48 px high. The primary action of a screen sits at the bottom, within reach of one thumb: a sticky bar above the tab bar on lists, and a sticky "save" bar on forms.
 3. **Focused tasks.** Forms and confirmations drop the tab bar and show only a back link ("Annuler") and the action bar, so there is one way forward and one way out.
 4. **Numbers are the content.** Scores and loads are the largest text on a card, in tabular figures. Numeric fields bring up the numeric or decimal keypad and are 18 px or more, which also avoids the zoom-on-focus of iOS.
@@ -78,7 +79,28 @@ Computed contrast ratios (WCAG formula): body text 15.5:1 light and 15.7:1 dark;
 
 ### Type
 
-System fonts only. Body: `system-ui` stack. Display (headings, buttons, tags, scores): a condensed stack, `"Avenir Next Condensed", "Roboto Condensed", "sans-serif-condensed", Bahnschrift, "Arial Narrow"`, falling back to the body font. The condensed face differs by platform; a single self-hosted font would make it identical everywhere (open question below).
+Two families. The decision was delegated to the designer by the owner.
+
+- **Display: Barlow Condensed Bold, self-hosted.** Headings, buttons, tags, tab labels, scores and loads. One WOFF2 file, one weight (700), Latin subset, 22 KB, SIL Open Font License 1.1. File, licence text, source and checksum are in `assets/fonts/`.
+- **Body: the system font** (`system-ui` stack). Paragraphs, hints, field labels and everything typed into a field. No download, and it is the face each phone renders best at small sizes.
+- **Monospace** (system) only for mockup notes.
+
+Why ship a display font. The identity of Chalker rests on the condensed capitals and the large condensed numbers. With system fonts only, there is no condensed face that exists on both iOS and Android: an iPhone would show Avenir Next Condensed, most Android phones would fall back to regular-width Roboto, and the two would not look like the same product. Width matters for layout too: the PR board fits three loads such as "102,5 kg" across 360 px because the digits are narrow. Barlow Condensed was chosen because its design is taken from road signs and number plates, lettering made to be read at a glance, which is the situation of a phone held at arm's length between two sets; it has every French accent and a tabular-figures feature, and its licence allows shipping it in a public repository.
+
+What it costs, and how the cost is kept low.
+
+- 22 KB once, then cached. The product should serve `/assets/fonts/` with a long, immutable cache lifetime and add `<link rel="preload" as="font" type="font/woff2" crossorigin>` to the layout so the file is requested with the stylesheet. The mockups have no preload because it does not work from `file://`.
+- `font-display: swap`: text is never invisible. Until the file arrives, the old condensed system stack is used as fallback (it stays in `--font-display` after Barlow), so the swap is small on iOS and a visible width change on Android, on the first visit only.
+- One weight. Every display use is weight 700; the stylesheet has no other weight for this family, so the browser never fakes a bolder one.
+- Body text is not a web font, so reading and typing never wait for a download.
+- Maintenance: one binary file and its licence in the repository; no update is expected (the family has been stable since 2020).
+
+The alternative, system fonts only, costs nothing to download and cannot flash, but gives up a consistent identity and makes the tight numeric layouts depend on whichever fallback a phone has. A second weight or a body font was considered and rejected: more bytes for no gain in legibility.
+
+The default digits of Barlow Condensed are proportional. Wherever numbers are compared or stacked (scores, loads, dates in lists, counts) the stylesheet sets `font-variant-numeric: tabular-nums`.
+
+Content-Security-Policy: `default-src 'self'` already allows a font served by the app itself; no directive has to change.
+
 
 | Token | Size | Use |
 | --- | --- | --- |
@@ -280,12 +302,11 @@ Skills
 ## Open questions
 
 - Home page: keep the shortcuts, or reduce to name and primary action? (product owner)
-- Self-host one condensed display font so the identity is the same on every device, or stay with system fonts? (product owner, architect)
 - "Cap atteint" without script, and adding a lift from inside the session form: which option above? (product owner, architect)
 - Tree: is the wide single grid acceptable on phones, or should families stack? (product owner; the architect for the layout rule of ADR 0007)
 
 ## What was checked
 
-By script, on every HTML file: tags balanced and attributes quoted (XML-style well-formedness); no `style` attribute, `<style>` block, inline handler, script body or external URL; every `href`, `src`, `action` and `formaction` resolves to an existing file and every fragment to an existing id; no duplicate id; every `for`, `aria-labelledby` and `aria-describedby` points to an existing id; every input, select, textarea, button and link has an accessible name; one `h1` per page; every page is linked from the gallery; no page outside the deferred group links to a deferred page; every class used exists in the stylesheet; contrast ratios of the token pairs in both themes.
+By script, on every HTML file: tags balanced and attributes quoted (XML-style well-formedness); no `style` attribute, `<style>` block, inline handler, script body or external URL; every `href`, `src`, `action` and `formaction` resolves to an existing file and every fragment to an existing id; no duplicate id; every `for`, `aria-labelledby` and `aria-describedby` points to an existing id; every input, select, textarea, button and link has an accessible name; one `h1` per page; every page is linked from the gallery; no page outside the deferred group links to a deferred page; every class used exists in the stylesheet; the only `url()` in the stylesheet is the local font file, which exists, with its licence text beside it; contrast ratios of the token pairs in both themes.
 
-Not checked: rendering. No browser was available, so layout at 360 px, the dark theme, the `:has()` rules, the sticky bars, the theme-preview script and the SVG tree have been reasoned about and sized by calculation but not seen. A visual pass in a browser at 360 px, in both themes, is the first thing to do before these mockups are accepted.
+Not checked: rendering. No browser was available, so layout at 360 px, the dark theme, the `:has()` rules, the sticky bars, the theme-preview script, the SVG tree and the display font (its loading from the stylesheet, its metrics in the tight layouts, and whether the subset kept tabular figures) have been reasoned about and sized by calculation but not seen. A visual pass in a browser at 360 px, in both themes, is the first thing to do before these mockups are accepted.
