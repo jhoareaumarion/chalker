@@ -91,7 +91,7 @@ On port 8080: the OIDC callback paths (`/signin-oidc`, `/signout-callback-oidc`)
 
 These follow from [0002](adr/0002-server-rendered-razor-pages-with-htmx.md) and [0009](adr/0009-french-only-ui-and-fixed-locale.md), both accepted by the owner. Mockups and pages must respect them. They say nothing about how screens look.
 
-1. **Pages, not an app shell.** Every screen has its own URL and is a complete HTML document rendered by the server. No client-side routing and no state kept in the browser between pages. URL paths are in English (`/sessions`, `/prs`, `/lifts`, `/skills`, `/profile`).
+1. **Pages, not an app shell.** Every screen has its own URL and is a complete HTML document rendered by the server. No client-side routing and no state kept in the browser between pages. URL paths are in English (`/sessions`, `/prs`, `/lifts`, `/skills`, `/profile`), confirmed by the owner on 2026-12-04.
 2. **Interactions are links and form submissions.** Anything a screen does must be achievable as a full page load or as "send a request, replace one region of the page with the HTML that comes back". No optimistic updates, no client-side lists, sorting or filtering of data that the server has not sent as HTML.
 3. **Everything works without the enhancement.** htmx and the one first-party script make things smoother; the page after a plain form submit is always correct and complete. Values that the page shows as computed (the EMOM total, a score summary) are computed by the server; a script may only refresh them sooner.
 4. **Nothing inline.** No `<script>` with a body, no `onclick`-style attributes, no `<style>` blocks, no `style` attributes. Styling is by class in linked stylesheets. SVG uses presentation attributes or classes.
@@ -116,7 +116,6 @@ Still open, for the product owner or the owner:
 
 | Point | Stories | Reading taken by the design, to be confirmed |
 | --- | --- | --- |
-| URL paths. No accepted ADR rules on their language. | all pages | English (`/sessions`, `/prs`, `/lifts`, `/skills`, `/profile`). |
 | Workout text parsing and image import are deferred, not decided. | #45 to #48, #49 | Not in v1. Direction kept in [0008](adr/0008-workout-text-parsing.md); the origin columns exist from the first migration. |
 
 To be checked on the real system while building M0; each is recorded as "not verified" in its ADR:
