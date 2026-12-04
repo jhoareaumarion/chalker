@@ -47,8 +47,8 @@ Versions on 2026-12-04: PostgreSQL 18.7 (supported until November 2030); Postgre
 
 - A schema change that is not backward compatible needs two releases. The how-to for writing a migration must say so.
 - Rolling back the image does not roll back the schema. The expand-then-contract rule is what makes an image rollback safe.
-- One `pg_dump` of the Chalker database is a complete backup, including sessions and data-protection keys (#24). A restored database signs nobody out unexpectedly and needs no extra secret.
+- One logical dump of the Chalker database is a complete backup: there are no files elsewhere, and no extra secret is needed to use a restored database. How and when it is taken is ADR 0012; it leaves out the sign-in sessions, so a restore signs everyone out.
 - Data-protection keys are stored unencrypted in the database. Anyone who can read the database can already read every athlete's data; encrypting the keys would add a certificate to manage for no real gain here.
 - No separate "session key" secret is needed (#18 lists one among the possible secrets): the only secrets are the OIDC client secret and the database password.
 - Tests need a real PostgreSQL (ADR 0010).
-- PostgreSQL on NFS (owner constraint, see Context) is mitigated, not removed: the `Recreate` strategy keeps a second server off the data directory, and the backups of #24 are the recovery path if the volume is corrupted. Until #24 is delivered there is none.
+- PostgreSQL on NFS (owner constraint, see Context) is mitigated, not removed: the `Recreate` strategy keeps a second server off the data directory, and the daily dump of ADR 0012 is the recovery path if the volume is corrupted, at the cost of up to a day of entries. The dumps are on the same NFS server, so losing that server loses the database and its backups together. The owner accepts this residual risk for now.

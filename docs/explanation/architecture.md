@@ -84,7 +84,7 @@ On port 8080: the OIDC callback paths (`/signin-oidc`, `/signout-callback-oidc`)
 - The Chalker Deployment has one replica and rolls with `maxUnavailable: 0`. A new pod runs `migrate`, then starts the web container, and receives traffic only when `/readyz` passes. If `migrate` fails, the old pod keeps serving.
 - The PostgreSQL Deployment uses `Recreate`.
 - **Upgrade** is merging Renovate's pull request. **Rollback** is reverting it: the image goes back, the schema does not. This is safe because every migration must keep the previous release working ([0003](adr/0003-postgresql-ef-core-and-migrations.md)).
-- **Backup** (#24, details deferred by the owner): one logical dump of the Chalker database contains everything. There are no files to back up.
+- **Backup** (#24, [0012](adr/0012-daily-database-dump.md)): a daily job dumps the database to a dedicated volume on the same NFS server, separate from the database's volume, and keeps 14 days. One dump contains everything; there are no files to back up. It covers corruption, a bad migration and accidental deletion. It does not cover the loss of the NFS server, a residual risk the owner accepts for now; an off-site copy and point-in-time recovery are out of scope for v1.
 
 ## Rules for the user interface
 
@@ -112,7 +112,6 @@ Only what is still open. Decisions the owner has confirmed (time zone, PR orderi
 
 | Point | Stories | Reading taken by the design, to be confirmed |
 | --- | --- | --- |
-| Backup target, frequency, retention and failure notice are deferred by the owner. Until then a corrupted NFS volume has no recovery path. | #24, #21 | One logical dump of the database is a complete backup; nothing else is designed. |
 | The public list is wider than the story says: static assets, static error pages and the sign-out callback must be reachable without a session. Health endpoints are on another port. | #22, #16, #18 | The route-enumeration test's public list is: OIDC callbacks, `/assets/...`, error pages. Probes target port 8081. |
 | "401 (API)": there is no JSON API. | #22 | An htmx fragment request without a session gets 401. |
 | The lift history marks only the current PR; past PRs with their gain are the owner's wish but not yet a criterion. | #36 | The derivation provides past PRs and gains ([0007](adr/0007-catalogues-and-derived-state.md)); the history page shows them once the story says so. |
@@ -134,5 +133,5 @@ Created with the code they describe, not before:
 - How-to: write a migration (expand, then contract). With #21.
 - How-to: add a lift to the seed, add a skill to the tree. With #25 and #29.
 - How-to: add a page with an identifier (isolation case, public list). With #22.
-- How-to: restore a backup. With #24.
+- How-to, in `docs/how-to/`: restore the database from a dump, and take a dump by hand before a risky release. With #24, which is not done until the restore has been performed once into an empty environment and the page reflects what was actually done.
 - Reference: keep the data model and configuration pages in step with the code.

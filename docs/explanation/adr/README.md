@@ -25,3 +25,4 @@ An ADR records one decision that is hard to reverse or that shapes the work that
 | [0009](0009-french-only-ui-and-fixed-locale.md) | French-only UI without a localisation framework; fixed culture and time zone | proposed |
 | [0010](0010-testing-strategy.md) | Three test layers; real PostgreSQL and a stub identity provider in tests | proposed |
 | [0011](0011-runtime-shape.md) | Container image, configuration, management port, logs | proposed |
+| [0012](0012-daily-database-dump.md) | Daily database dump to a separate volume on the same NFS server, 14 days kept | proposed |

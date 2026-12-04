@@ -23,7 +23,7 @@ A section's directory is created with its first real page. There are no placehol
 ### Reference
 
 - [Data model](reference/data-model.md): tables, constraints, derived values and the seed file formats.
-- [Configuration and runtime interface](reference/configuration.md): environment variables, ports, endpoints and what the container expects from the cluster.
+- [Configuration and runtime interface](reference/configuration.md): environment variables, ports, endpoints, what the container expects from the cluster, and what the backup job needs.
 
 ### How-to and tutorials
 

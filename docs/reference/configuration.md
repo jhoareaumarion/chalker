@@ -85,6 +85,18 @@ Every other registered route answers a request without a session with a redirect
 | Rollout | Rolling update with `maxUnavailable: 0`; `terminationGracePeriodSeconds: 30`. |
 | Security context | `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, no added capabilities. |
 
+## Backup job
+
+The daily dump (ADR [0012](../explanation/adr/0012-daily-database-dump.md)) is not a mode of the Chalker image and reads none of the `Chalker__*` variables. It needs:
+
+| Need | Detail |
+| --- | --- |
+| Image | The PostgreSQL image of the database Deployment, same major version, bumped together with it. |
+| Database access | Host, database name, user and password of the Chalker database, the password taken from the database's existing Sealed Secret. Read access to every table is enough. |
+| Volume | A dedicated volume for dumps, separate from the database's volume, mounted by this job only. |
+| Schedule and retention | Once a day; 14 days of dumps kept; old dumps removed only after a new dump has succeeded. |
+| Excluded data | The rows of `auth_sessions`. |
+
 ## Signals
 
 On SIGTERM the server stops accepting connections, lets requests in flight finish, and exits within 30 seconds.
