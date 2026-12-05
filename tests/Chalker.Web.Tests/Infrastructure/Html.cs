@@ -11,3 +11,24 @@ public static class Html
     public static Task<HttpResponseMessage> Get(this HttpClient client, string path) =>
         client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
 }
+
+public static class Forms
+{
+    /// <summary>The antiforgery token of the first form on <paramref name="path"/>.</summary>
+    public static async Task<string> AntiforgeryToken(this HttpClient browser, string path = "/")
+    {
+        var page = await (await browser.Get(path)).ReadHtml();
+        return page.QuerySelector("input[name=__RequestVerificationToken]")!.GetAttribute("value")!;
+    }
+
+    public static Task<HttpResponseMessage> Post(this HttpClient browser, string path, string? antiforgeryToken, params (string Name, string Value)[] fields)
+    {
+        var values = fields.Select(f => new KeyValuePair<string, string>(f.Name, f.Value)).ToList();
+        if (antiforgeryToken is not null)
+        {
+            values.Add(new("__RequestVerificationToken", antiforgeryToken));
+        }
+
+        return browser.PostAsync(new Uri(path, UriKind.Relative), new FormUrlEncodedContent(values), TestContext.Current.CancellationToken);
+    }
+}

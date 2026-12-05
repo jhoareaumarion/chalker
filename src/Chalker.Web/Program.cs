@@ -4,6 +4,7 @@ using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
 using Chalker.Web.Resources;
+using Chalker.Web.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Localization;
@@ -68,7 +69,13 @@ builder.Services.AddAuthorization(o =>
     o.FallbackPolicy = Authentication.AthletePolicy;
     o.AddPolicy(Authentication.SignedInPolicy, p => p.RequireAuthenticatedUser());
 });
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages().AddMvcOptions(o => o.Filters.Add<AntiforgeryFailureIsForbidden>());
+builder.Services.AddAntiforgery(o =>
+{
+    o.Cookie.Name = "__Host-chalker-af";
+    o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    o.Cookie.SameSite = SameSiteMode.Strict;
+});
 
 builder.WebHost.ConfigureKestrel(k =>
 {
@@ -111,7 +118,27 @@ app.Use(async (context, next) =>
     }
 });
 
-app.UseStaticFiles();
+// Pages are never cached, so the back button after sign-out shows nothing (ADR 0004).
+// Static assets set their own lifetime below.
+app.Use((context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        if (!context.Response.Headers.ContainsKey(Microsoft.Net.Http.Headers.HeaderNames.CacheControl))
+        {
+            context.Response.Headers.CacheControl = "no-store";
+        }
+
+        return Task.CompletedTask;
+    });
+    return next(context);
+});
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = c => c.Context.Response.Headers.CacheControl =
+        c.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache",
+});
 app.UseRouting();
 app.UseRequestLocalization(new RequestLocalizationOptions
 {

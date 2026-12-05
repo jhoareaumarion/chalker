@@ -24,4 +24,7 @@
   <data name="NameSource" xml:space="preserve">
     <value>Ton nom vient de ton compte de connexion. Il ne se modifie pas dans Chalker.</value>
   </data>
+  <data name="SignOutHint" xml:space="preserve">
+    <value>La déconnexion ferme aussi ta session de connexion : il faudra saisir ton mot de passe la prochaine fois.</value>
+  </data>
 </root>

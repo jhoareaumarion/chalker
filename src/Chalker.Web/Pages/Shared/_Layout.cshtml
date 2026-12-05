@@ -13,7 +13,8 @@
 <li><a href="/profile" aria-current="@(ViewData["Nav"] as string == "profile" ? "page" : null)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-profile"/></svg><span>@T["Nav.Profile"]</span></a></li>
 </ul>
 </nav>
-<div class="topbar-who"><span>@User.Identity?.Name</span></div>
+<div class="topbar-who"><span>@User.Identity?.Name</span>
+<partial name="_SignOutButton" model="@("btn-sm")" /></div>
 </header>
 <main id="contenu" class="page">
 @RenderBody()
