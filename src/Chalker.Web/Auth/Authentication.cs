@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Chalker.Domain;
+using Chalker.Web.Data;
 using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -78,7 +79,7 @@ internal static class Authentication
     /// Replaces the token's principal with the few claims Chalker keeps, and keeps only the ID token
     /// (needed as id_token_hint at sign-out). Access and refresh tokens are discarded.
     /// </summary>
-    private static Task OnTokenValidated(TokenValidatedContext context)
+    private static async Task OnTokenValidated(TokenValidatedContext context)
     {
         var token = context.Principal!;
         var subject = token.FindFirst(ChalkerClaims.Subject)?.Value ?? "";
@@ -95,10 +96,14 @@ internal static class Authentication
             new(ChalkerClaims.Name, displayName),
         };
 
+        var services = context.HttpContext.RequestServices;
+        var athlete = await AthleteProvisioning.SignIn(
+            services.GetRequiredService<ChalkerDbContext>(), issuer, subject, displayName, services.GetRequiredService<TimeProvider>().GetUtcNow());
+        claims.Add(new Claim(ChalkerClaims.AthleteId, athlete.Id.ToString()));
+
         context.Principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "oidc", ChalkerClaims.Name, "role"));
         context.Properties!.StoreTokens([new AuthenticationToken { Name = "id_token", Value = context.TokenEndpointResponse!.IdToken }]);
-        Log(context.HttpContext).LogInformation("Signed in");
-        return Task.CompletedTask;
+        Log(context.HttpContext).LogInformation("Athlete {AthleteId} signed in", athlete.Id);
     }
 
     /// <summary>A failed callback (bad state, invalid token, Keycloak down) shows an error page; no session is created.</summary>

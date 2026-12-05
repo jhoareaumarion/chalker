@@ -11,3 +11,10 @@ internal static class ChalkerClaims
     /// <summary>The internal athlete identifier. Present only for members of the Chalker group.</summary>
     public const string AthleteId = "chalker_athlete";
 }
+
+internal static class ClaimsPrincipalExtensions
+{
+    /// <summary>The signed-in athlete, or null for a user outside the Chalker group.</summary>
+    public static Guid? AthleteId(this System.Security.Claims.ClaimsPrincipal user) =>
+        Guid.TryParse(user.FindFirst(ChalkerClaims.AthleteId)?.Value, out var id) ? id : null;
+}

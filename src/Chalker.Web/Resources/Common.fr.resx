@@ -21,6 +21,12 @@
   <data name="SkipLink" xml:space="preserve">
     <value>Aller au contenu</value>
   </data>
+  <data name="Nav.Label" xml:space="preserve">
+    <value>Navigation principale</value>
+  </data>
+  <data name="Nav.Profile" xml:space="preserve">
+    <value>Profil</value>
+  </data>
   <data name="Date.Long" xml:space="preserve">
     <value>d MMMM yyyy</value>
   </data>

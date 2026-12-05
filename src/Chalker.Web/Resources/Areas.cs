@@ -7,3 +7,6 @@ public sealed class Common;
 
 /// <summary>Sign-in and the error pages.</summary>
 public sealed class Errors;
+
+/// <summary>The profile page.</summary>
+public sealed class Profile;

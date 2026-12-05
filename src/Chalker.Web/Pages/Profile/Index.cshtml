@@ -1,0 +1,18 @@
+@page "/profile"
+@model IndexModel
+@inject IStringLocalizer<Profile> T
+@inject IStringLocalizer<Common> Common
+@{
+    ViewData["Title"] = T["Title"].Value;
+    ViewData["Nav"] = "profile";
+}
+<div class="stack-lg">
+<h1>@T["Title"]</h1>
+<div class="card">
+<dl class="dl">
+<dt>@T["Name"]</dt><dd>@Model.DisplayName</dd>
+<dt>@T["JoinedAt"]</dt><dd>@Model.JoinedAt.ToString(Common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture)</dd>
+</dl>
+</div>
+<p class="muted small">@T["NameSource"]</p>
+</div>
