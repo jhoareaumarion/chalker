@@ -197,17 +197,39 @@ None of these is stored.
 
 ## Seed files
 
-Both files are at the root of the repository, in `seed/`, and are embedded in the build.
+Both files are at the root of the repository, in `seed/`, and are embedded in the build. Both are loaded into memory at startup as catalogues; only lift names are copied to the database.
 
 ### `seed/lifts.json`
 
-A JSON array of lift names, exactly as displayed.
+The seeded lifts, in no particular order, each with its family and the muscles it works (#25, #35, #36).
 
 ```json
-["Back squat", "Front squat", "Overhead squat"]
+{
+  "lifts": [
+    {
+      "name": "Back squat",
+      "family": "squat",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings", "erectors"],
+        "support": ["calves", "abs"]
+      }
+    }
+  ]
+}
 ```
 
+| Field | Rule |
+| --- | --- |
+| `name` | displayed as written, in English; unique by `name_key` |
+| `family` | `squat`, `deadlift`, `press`, `clean` or `snatch`; the board shows families in that order. The family names are displayed in English (#35); "Autres lifts" is a resource |
+| `muscles` | the three levels; each a list of muscle ids in display order; a level may be empty; a muscle appears at most once |
+
+Muscle ids are the twelve groups of the muscle map: `quads`, `glutes`, `hamstrings`, `calves`, `erectors`, `abs`, `lats`, `traps`, `pecs`, `delts`, `triceps`, `forearms`. Their French names ("Quadriceps", "Fessiers"…) are resources looked up by id (ADR 0009). The levels come from the design system's `lifts.json` ([muscle map](../ui-design/design-system/components/muscle-map.md)); the seed file holds only the ids.
+
 At each deployment the `migrate` step inserts every name whose `name_key` is absent. It never updates or deletes. Removing a name from the file does not remove the lift.
+
+**Lift catalogue.** Like the skill catalogue, the application loads the file into memory at startup. Families and muscle levels are not copied to the database. A lift's family and muscles are found by its `name_key`, and only for a seeded lift (`created_by_athlete_id` null). A lift an athlete added always goes to "Autres lifts" without a map, even if its name later appears in the file. Changing a level is a pull request on the file, live at the next deployment, with no migration. A unit test asserts that the file holds the 20 signed-off lifts (#25), and that every family and muscle id is known. A file that breaks these rules stops the application and the `migrate` command from starting.
 
 ### `seed/skills.json`
 
