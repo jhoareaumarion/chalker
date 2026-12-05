@@ -1,0 +1,17 @@
+@inject IStringLocalizer<Common> T
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<partial name="_Head" />
+</head>
+<body>
+<a class="skip-link" href="#contenu">@T["SkipLink"]</a>
+<header class="topbar">
+<a class="brand" href="/"><partial name="_BrandMark" /> @T["App.Name"]</a>
+<div class="topbar-who"><span>@User.Identity?.Name</span></div>
+</header>
+<main id="contenu" class="page">
+@RenderBody()
+</main>
+</body>
+</html>

@@ -1,0 +1,9 @@
+namespace Chalker.Web.Resources;
+
+// One marker type per resource file (ADR 0009): IStringLocalizer<Common> reads Resources/Common.fr.resx.
+
+/// <summary>Navigation, buttons, dates, the home page.</summary>
+public sealed class Common;
+
+/// <summary>Sign-in and the error pages.</summary>
+public sealed class Errors;

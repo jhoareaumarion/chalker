@@ -1,6 +1,15 @@
+using System.Globalization;
+using Chalker.Web;
+using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Resources;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Localization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
@@ -38,8 +47,24 @@ catch (SettingsException e)
     return 2;
 }
 
+// French is the only culture, for text, formats and parsing (ADR 0009).
+var french = CultureInfo.GetCultureInfo("fr-FR");
+CultureInfo.DefaultThreadCurrentCulture = french;
+CultureInfo.DefaultThreadCurrentUICulture = french;
+
 builder.Services.AddSingleton(settings);
+builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<Clock>();
 builder.Services.AddDbContext<ChalkerDbContext>(o => o.UseNpgsql(settings.Database.ConnectionString));
+builder.Services.AddDataProtection().SetApplicationName("Chalker").PersistKeysToDbContext<ChalkerDbContext>();
+
+builder.Services.AddLocalization();
+builder.Services.AddSingleton<ResourceManagerStringLocalizerFactory>();
+builder.Services.Replace(ServiceDescriptor.Singleton<IStringLocalizerFactory, StrictStringLocalizerFactory>());
+
+builder.Services.AddChalkerAuthentication(settings);
+builder.Services.AddAuthorization(o =>
+    o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 builder.Services.AddRazorPages();
 
 builder.WebHost.ConfigureKestrel(k =>
@@ -56,7 +81,46 @@ var app = builder.Build();
 // The management port serves /healthz and /readyz and nothing else; the application port never serves them.
 app.MapWhen(c => c.Connection.LocalPort == Ports.Management, m => m.Run(Health.Handle));
 
+// TLS ends at the gateway: the public scheme and host come from configuration, never from request headers.
+app.Use((context, next) =>
+{
+    context.Request.Scheme = settings.PublicUrl.Scheme;
+    context.Request.Host = HostString.FromUriComponent(settings.PublicUrl.Authority);
+    return next(context);
+});
+
+app.UseExceptionHandler("/error/500");
+app.UseStatusCodePagesWithReExecute("/error/{0}");
+
+// Keycloak unreachable when a sign-in starts: the French "sign-in unavailable" page, not an error.
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next(context);
+    }
+    catch (Exception e) when (Authentication.IsIdentityProviderUnreachable(e) && !context.Response.HasStarted)
+    {
+        context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Chalker.Auth")
+            .LogWarning("Sign-in unavailable: the identity provider cannot be reached");
+        context.Response.Clear();
+        context.Response.Redirect(Authentication.SigninUnavailablePath);
+    }
+});
+
+app.UseStaticFiles();
+app.UseRouting();
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(french),
+    SupportedCultures = [french],
+    SupportedUICultures = [french],
+    RequestCultureProviders = [],
+});
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapRazorPages();
+
 await app.RunAsync();
 return 0;
 

@@ -25,9 +25,14 @@ A section's directory is created with its first real page. There are no placehol
 - [Data model](reference/data-model.md): tables, constraints, derived values and the seed file formats.
 - [Configuration and runtime interface](reference/configuration.md): environment variables, ports, endpoints, what the container expects from the cluster, and what the backup job needs.
 
-### How-to and tutorials
+### Tutorials
 
-None yet: there is no code to operate. The first pages expected here are listed in the [architecture overview](explanation/architecture.md#documentation-that-the-implementation-must-add).
+- [Run Chalker locally](tutorials/run-locally.md): PostgreSQL and Keycloak in Docker, first sign-in.
+
+### How-to
+
+- [Set up the Keycloak client](how-to/set-up-keycloak-client.md): the client, the group and the group mapper.
+- [Add or change interface text](how-to/change-interface-text.md): resource files, keys, plural forms.
 
 ## Conventions
 

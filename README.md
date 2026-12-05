@@ -6,7 +6,7 @@ It is built with .NET 11 (ASP.NET Core Razor Pages, EF Core) and PostgreSQL 18, 
 
 ## Run it locally
 
-You need the .NET SDK named in `global.json`.
+You need the .NET SDK named in `global.json`. To run the application with a database and a local Keycloak, follow the tutorial [Run Chalker locally](docs/tutorials/run-locally.md). To build and test:
 
 ```sh
 dotnet build

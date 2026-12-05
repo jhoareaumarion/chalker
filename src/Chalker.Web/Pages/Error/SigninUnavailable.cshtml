@@ -1,0 +1,16 @@
+@page "/error/signin-unavailable"
+@model SigninUnavailableModel
+@inject IStringLocalizer<Errors> T
+@{
+    Layout = "_PlainLayout";
+    ViewData["Title"] = T["SigninUnavailable.Title"].Value;
+}
+<div class="stack-lg">
+<div class="stack-sm">
+<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg>
+<h1>@T["SigninUnavailable.Title"]</h1>
+</div>
+<p>@T["SigninUnavailable.Body"]</p>
+<p>@T["SigninUnavailable.Hint"]</p>
+<a class="btn btn-primary btn-block" href="/">@T["SigninUnavailable.Retry"]</a>
+</div>

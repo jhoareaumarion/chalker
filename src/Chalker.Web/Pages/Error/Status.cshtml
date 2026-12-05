@@ -1,0 +1,15 @@
+@page "/error/{status:int:range(400,599)}"
+@model StatusModel
+@inject IStringLocalizer<Errors> T
+@{
+    Layout = "_PlainLayout";
+    ViewData["Title"] = T[$"Status.{Model.TextCode}.Title"].Value;
+}
+<div class="stack-lg">
+<div class="stack-sm">
+<p class="big-code num" aria-hidden="true">@Model.Status</p>
+<h1>@T[$"Status.{Model.TextCode}.Title"]</h1>
+</div>
+<p>@T[$"Status.{Model.TextCode}.Body"]</p>
+<a class="btn btn-primary btn-block" href="/">@T["BackHome"]</a>
+</div>

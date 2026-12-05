@@ -1,0 +1,17 @@
+@* For the public error pages: fixed text only, no user data, no navigation. *@
+@inject IStringLocalizer<Common> T
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<partial name="_Head" />
+</head>
+<body>
+<a class="skip-link" href="#contenu">@T["SkipLink"]</a>
+<header class="topbar">
+<span class="brand"><partial name="_BrandMark" /> @T["App.Name"]</span>
+</header>
+<main id="contenu" class="page page-plain">
+@RenderBody()
+</main>
+</body>
+</html>

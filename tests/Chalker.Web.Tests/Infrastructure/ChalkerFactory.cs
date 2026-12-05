@@ -4,7 +4,10 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Chalker.Web.Tests.Infrastructure;
 
@@ -23,6 +26,12 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
     public Dictionary<string, string?> Settings { get; } = [];
 
     public bool Migrate { get; set; } = true;
+
+    public StubIdentityProvider Idp { get; } = new();
+
+    public FakeTimeProvider Time { get; } = new(DateTimeOffset.UtcNow);
+
+    public CapturedLogs Logs { get; } = new();
 
     public async ValueTask InitializeAsync()
     {
@@ -50,7 +59,7 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
         var settings = new Dictionary<string, string?>
         {
             ["Chalker:PublicUrl"] = PublicUrl.ToString(),
-            ["Chalker:Auth:Authority"] = "https://idp.test/realms/test",
+            ["Chalker:Auth:Authority"] = StubIdentityProvider.Issuer,
             ["Chalker:Auth:ClientId"] = "chalker",
             ["Chalker:Auth:ClientSecret"] = "client-secret",
             ["Chalker:Database:Host"] = postgres.Server.Host,
@@ -70,13 +79,24 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
             builder.UseSetting(key, value);
         }
 
+        builder.ConfigureLogging(logging => logging.ClearProviders().AddProvider(Logs));
         builder.ConfigureTestServices(services =>
-            services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter, LocalPortStartupFilter>());
+        {
+            services.AddSingleton<IStartupFilter, LocalPortStartupFilter>();
+            services.AddSingleton<TimeProvider>(Time);
+            services.Configure<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme, o =>
+            {
+                o.Backchannel = new HttpClient(Idp, disposeHandler: false);
+                o.TimeProvider = Time;
+            });
+        });
     }
 
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
+        Idp.Dispose();
+        Logs.Dispose();
         GC.SuppressFinalize(this);
     }
 

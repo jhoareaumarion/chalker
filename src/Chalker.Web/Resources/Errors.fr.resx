@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SigninUnavailable.Title" xml:space="preserve">
+    <value>Connexion indisponible</value>
+  </data>
+  <data name="SigninUnavailable.Body" xml:space="preserve">
+    <value>Le service de connexion ne répond pas pour le moment. Tes séances, tes PRs et tes skills ne sont pas touchés.</value>
+  </data>
+  <data name="SigninUnavailable.Hint" xml:space="preserve">
+    <value>Réessaie dans quelques minutes.</value>
+  </data>
+  <data name="SigninUnavailable.Retry" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
+  <data name="Status.400.Title" xml:space="preserve">
+    <value>Demande invalide</value>
+  </data>
+  <data name="Status.400.Body" xml:space="preserve">
+    <value>Chalker n'a pas pu traiter cette demande. Si tu étais en train de te connecter, recommence depuis l'accueil.</value>
+  </data>
+  <data name="Status.403.Title" xml:space="preserve">
+    <value>Action refusée</value>
+  </data>
+  <data name="Status.403.Body" xml:space="preserve">
+    <value>Cette action n'a pas été acceptée. Recharge la page et réessaie.</value>
+  </data>
+  <data name="Status.404.Title" xml:space="preserve">
+    <value>Page introuvable</value>
+  </data>
+  <data name="Status.404.Body" xml:space="preserve">
+    <value>Cette page n'existe pas ou n'est plus disponible.</value>
+  </data>
+  <data name="Status.405.Title" xml:space="preserve">
+    <value>Action refusée</value>
+  </data>
+  <data name="Status.405.Body" xml:space="preserve">
+    <value>Cette action n'est pas possible sur cette page.</value>
+  </data>
+  <data name="Status.429.Title" xml:space="preserve">
+    <value>Trop de demandes</value>
+  </data>
+  <data name="Status.429.Body" xml:space="preserve">
+    <value>Tu as envoyé beaucoup de demandes en peu de temps. Attends quelques secondes puis réessaie.</value>
+  </data>
+  <data name="Status.500.Title" xml:space="preserve">
+    <value>Erreur inattendue</value>
+  </data>
+  <data name="Status.500.Body" xml:space="preserve">
+    <value>Quelque chose s'est mal passé de notre côté. Tes données enregistrées ne sont pas touchées. Réessaie dans un moment.</value>
+  </data>
+  <data name="BackHome" xml:space="preserve">
+    <value>Retour à l'accueil</value>
+  </data>
+</root>
