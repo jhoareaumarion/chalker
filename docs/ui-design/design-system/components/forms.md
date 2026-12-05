@@ -26,26 +26,43 @@ Native controls only (architecture rule 7): text inputs, the native date input, 
 
 | Class | Element | Notes |
 | --- | --- | --- |
-| `.input` | `input` of type text, date, search | 48 px tall, 18 px text, full width unless sized |
+| `.input` | `input` of type text, date, search | 48 px tall, 18 px text (never less: iOS zooms under 16 px), 1 px grey outline, full width unless sized |
 | `.select` | `select` | Native arrow and native list |
 | `.textarea` | `textarea` | 120 px tall at least, resizable vertically; `.textarea-sm` 72 px for notes |
 | `.input-num` | with `.input` | Centred, bold, tabular figures: reps, loads, minutes, seconds |
-| `.input-w4`, `.input-w6` | with `.input` | 72 px (up to 3 digits) and 104 px (a load, up to 6 characters); 96 px under 360 px wide |
+| `.input-w4`, `.input-w6` | with `.input` | 72 px (up to 3 digits) and 96 px at 320 px wide, 104 px from 360 px (a load, up to 6 characters) |
 
-Numbers are text inputs with `inputmode="numeric"` (whole numbers) or `inputmode="decimal"` (loads), `autocomplete="off"` and a `maxlength`; never `type="number"` (ADR 0009).
+Numbers are text inputs with `inputmode="numeric"` (whole numbers) or `inputmode="decimal"` (loads), `autocomplete="off"` and a `maxlength`; never `type="number"` (ADR 0009). See [keyboards on a phone](#keyboards-on-a-phone).
 
 ### States
 
 | State | Look | How it is set |
 | --- | --- | --- |
-| Default | Surface fill, 2 px ink outline | |
-| Focus | Focus ring | `:focus-visible` |
-| Refused | 3 px danger outline, danger tint, and an `.error-msg` under the control | `aria-invalid="true"` and `aria-describedby` pointing to the message, both rendered by the server |
+| Default | Surface fill, 1 px grey outline | |
+| Focus | Focus ring, also after a tap: it shows where typing goes | `:focus-visible` |
+| Refused | 2 px danger outline, danger tint, and an `.error-msg` under the control | `aria-invalid="true"` and `aria-describedby` pointing to the message, both rendered by the server |
 | Unavailable | Dashed outline in secondary ink, no fill | `disabled` |
 
 There is no "valid" state and no validation while typing: the server decides after a submit.
 
 **Error message** (`.error-msg`): a small warning icon and a sentence in danger colour, bold, 15 px. It replaces nothing: the hint stays. It says what is wrong and, when it helps, what is accepted or what the current value is ("La date ne peut pas être dans le futur. Aujourd'hui : 4 décembre 2026.").
+
+## Keyboards on a phone
+
+The keyboard a phone shows is part of the design. Each field asks for the right one:
+
+| Field | Attributes |
+| --- | --- |
+| Reps, minutes, seconds, rounds, intervals | `type="text" inputmode="numeric" autocomplete="off"` and a `maxlength` |
+| A load in kg (decimal comma) | `type="text" inputmode="decimal" autocomplete="off"` and a `maxlength` |
+| A date | `type="date"` (the native picker), `max` set to today |
+| A session title, a lift name | `type="text" autocomplete="off" autocapitalize="sentences"` and a `maxlength` |
+| Notes, workout text | `textarea` with `autocapitalize="sentences"`; line breaks are kept |
+| The lift filter | `type="search" autocomplete="off"`; the keyboard's search key submits the filter |
+
+- Never `autofocus` on a phone page: it opens the keyboard over the page before the athlete has read it.
+- No field asks for something the server already knows.
+- The Return key of a single-line field submits the form it is in (implicit submission). In the session form that would press the form's *first* submit button, which is a structural button; see the README, open items for the architect.
 
 ## Number with a unit
 
@@ -65,7 +82,7 @@ Always two fields in one fieldset, minutes then seconds, inside `.duration`: inp
 
 ## Segmented choice
 
-`.seg`: a group of native radio buttons drawn as large equal segments, for two or three short, mutually exclusive options that deserve to be seen at once (Rx / Scaled, Terminé / Cap atteint, 1RM / 3RM / 5RM).
+`.seg`: a group of native radio buttons drawn as large equal segments, for two or three short, mutually exclusive options that deserve to be seen at once (Rx / Scaled, Terminé / Cap atteint, 1RM / 3RM / 5RM). Each radio covers its whole segment, so the whole segment is the target; segments are 8 px apart, and wrap onto a new line rather than shrink under 88 px wide (at 320 px, "Terminé / Cap atteint" may take two lines inside a form part).
 
 ```html
 <fieldset class="field">
@@ -77,7 +94,8 @@ Always two fields in one fieldset, minutes then seconds, inside `.duration`: inp
 </fieldset>
 ```
 
-- Checked: inverted, with a tick drawn before the label.
+- Checked: inverted, bold, with a tick drawn before the label.
+- Pressed: the pressed fill, on an unchecked segment.
 - Focus: the ring is on the label of the focused radio. Arrow keys move the choice, as for any radio group.
 - Unavailable option: dashed, struck through, and a hint under the group says why ("« Cap atteint » est possible seulement si un time cap est renseigné.").
 - More than three options, or long labels: use a `.select`.
@@ -92,13 +110,13 @@ Fields that depend on a choice are shown without script. The wrapper takes `.con
 
 ## Checkbox and plain radio
 
-`label.check` wrapping the native control and its text: a 24 px native checkbox or radio, in a 48 px row; the whole row is the target. For an on/off setting, or a choice among options too long for segments. No screen of version 1 uses one yet.
+`label.check` wrapping the native control and its text: a 24 px native checkbox or radio, in a 48 px row; the whole row is the target and shows the pressed fill. For an on/off setting, or a choice among options too long for segments. No screen of version 1 uses one yet.
 
 Unavailable: dimmed and struck through, `disabled` on the input.
 
 ## Filter
 
-`form.filter` with `role="search"`: one `.field` with a search input, and an icon button whose name is "Filtrer". The list under it comes from the server. A status line (`role="status"`) says how many items match and offers "Effacer le filtre".
+`form.filter` with `role="search"`: one `.field` with a search input, and, 8 px after it, an icon button whose name is "Filtrer". The list under it comes from the server. A status line (`role="status"`) says how many items match and offers "Effacer le filtre".
 
 ## Error summary
 

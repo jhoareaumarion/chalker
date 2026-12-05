@@ -47,6 +47,8 @@
 .spec-sw-line { background: var(--line); }
 .spec-sw-line-soft { background: var(--line-soft); }
 .spec-sw-accent { background: var(--accent); }
+.spec-sw-accent-pressed { background: var(--accent-pressed); }
+.spec-sw-pressed { background: var(--pressed); }
 .spec-sw-on-accent { background: var(--on-accent); }
 .spec-sw-accent-edge { background: var(--accent-edge); }
 .spec-sw-inverse-bg { background: var(--inverse-bg); }
@@ -87,7 +89,9 @@
 .spec-box-radius { border-radius: var(--radius); }
 .spec-box-radius-sm { border-radius: var(--radius-sm); }
 .spec-box-strong { border-width: var(--border-strong); border-color: var(--danger); border-radius: var(--radius); }
-.spec-box-key { background: var(--accent); border-color: var(--accent-edge); border-radius: var(--radius); box-shadow: var(--shadow-key); }
+.spec-box-key { background: var(--accent); border-color: var(--accent-edge); border-radius: var(--radius); }
+.spec-box-pressed { background: var(--pressed); border-radius: var(--radius); }
+.spec-gap-pair { display: flex; gap: var(--tap-gap); }
 .spec-box-focus { border-radius: var(--radius); outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
 .spec-box-tap { width: var(--tap); border-style: dashed; }
 .spec-box-tap-lg { width: var(--tap-lg); height: var(--tap-lg); border-style: dashed; }

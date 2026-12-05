@@ -46,7 +46,7 @@ One word per thing, everywhere. The product vocabulary of the stories is in Engl
 ## Capitals
 
 - Sentence case everywhere in the text: "Nouvelle séance", "Enregistrer un max". Only the first word and proper names take a capital.
-- The capitals seen on headings, buttons and tags are applied by the stylesheet. Never type a label in capitals.
+- The stylesheet changes no letter: what is written is what is shown. The one exception is the wordmark. Never type a label in capitals.
 - Accents are kept on capitals: "À corriger", "Échec".
 - Lift and skill names are written as in the catalogue: "Back squat", "Chest-to-bar pull-up".
 

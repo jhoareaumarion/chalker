@@ -226,7 +226,7 @@ PRs
 18. **No author on lifts**, by the owner's decision during this pass; this differs from the third criterion of #27 as it was written.
 19. **Filter without match** pre-fills the "add a lift" form with the typed text.
 20. **Lift history order.** Heaviest first, then by date, oldest first among equal loads, so that the top row is always the current PR (the earliest of the heaviest, as on the board). This follows the owner's decision and replaces "newest first" in #36 as it was written.
-21. **Current PR and past PRs.** Top row: "PR actuel" with a star, yellow tag, larger load and a tape edge. Records that were a PR on their day: outlined "Ancien PR" tag. Both show the gain over the previous PR, or "premier record".
+21. **Current PR and past PRs.** Top row: "PR actuel" with a star, yellow tag, larger load and a yellow left edge. Records that were a PR on their day: outlined "Ancien PR" tag. Both show the gain over the previous PR, or "premier record".
 22. **Where the feedback appears.** After saving, the athlete lands on the lift page, on the tab of the rep count just recorded, with the message on top.
 23. **Editing a record** does not allow changing the lift (not in the list of #40).
 24. **A lift page for a lift without records** exists (reached from the catalogue).

@@ -4,15 +4,15 @@ Specimen: [`../specimens/containers.html`](../specimens/containers.html). Styles
 
 ## Card
 
-`.card`: a surface with a 2 px ink outline, 10 px corners and 16 px padding. It groups what belongs to one thing: one session, one lift, one block of a detail page, one small form.
+`.card`: a surface on the page, edged by a hairline, with 10 px corners and 16 px padding. It groups what belongs to one thing: one session, one lift, one block of a detail page, one small form.
 
 | Class | Look | Use |
 | --- | --- | --- |
-| `.card` | Solid outline, surface fill | The default |
-| `.card .card-flat` | Dashed outline, no fill | Something that is absent on purpose: "Fin de branche : aucun skill ne dépend de celui-ci." |
+| `.card` | Surface fill, hairline edge | The default |
+| `.card .card-flat` | No fill, dashed grey outline | Something that is absent on purpose: "Fin de branche : aucun skill ne dépend de celui-ci." |
 | `.card .card-link` | As `.card`; the whole card is one target | A card that leads to one page |
 
-**Whole-card link.** The card contains one link, in its title, with `.stretched`; its hit area covers the card. Hover tints the card; focus rings the whole card. Rules: one link per card and no other control inside it; the link text is the title of the thing, so the link makes sense out of context.
+**Whole-card link.** The card contains one link, in its title, with `.stretched`; its hit area covers the card. The whole card shows the pressed fill while it is held; hover tints it; focus rings the whole card. Rules: one link per card and no other control inside it; the link text is the title of the thing, so the link makes sense out of context.
 
 Cards are not nested. Inside a card, inset blocks use the page colour and the small radius (`.wod-text`, `.pr-cell`).
 
@@ -20,7 +20,7 @@ A list of cards is a `ul.stack-sm` of `li.card`.
 
 ## List and rows
 
-`ul.list` (or `ol.list` when the order matters): several `.row` in one outlined surface, separated by soft lines. For many similar items with one line or two each: lifts, skills, prerequisites.
+`ul.list` (or `ol.list` when the order matters): several `.row` in one surface edged by a hairline, separated by hairlines. For many similar items with one line or two each: lifts, skills, prerequisites.
 
 ```html
 <ul class="list">
@@ -32,12 +32,12 @@ A list of cards is a `ul.stack-sm` of `li.card`.
 </ul>
 ```
 
-- `.row`: 56 px tall at least. It is an `a` when it leads somewhere, a `div` otherwise.
+- `.row`: 56 px tall at least, full width: the whole row is the target. It is an `a` when it leads somewhere, a `div` otherwise. Rows touch, separated by a hairline; that is the one place where two targets have no gap.
 - `.row-main` takes the room and wraps; `.row-title` is the name; a second line is `.muted.small`.
 - `.row-end`: a date, a state or a chevron, in secondary ink, never wrapping under the title.
 - A leading `.state-badge` is optional.
 - `.row.is-locked` dims the title of a locked skill; the padlock badge and the word carry the state.
-- Hover tints a link row; focus draws the ring inside the row.
+- A link row shows the pressed fill while held; hover tints it; focus draws the ring inside the row.
 
 Choose a list of rows over a list of cards when items have no inner structure. Choose cards when each item has several parts (a session and its parts, a lift and its three cells).
 
@@ -51,10 +51,10 @@ Choose a list of rows over a list of cards when items have no inner structure. C
 
 ## Empty state
 
-`.empty`: a dashed, centred block that stands where a list would be.
+`.empty`: a centred block, without a frame, that stands where a list would be.
 
 - Content, in order: a 48 px icon of the area, an `h2` that says what is missing, one sentence that says what will appear here, and, when the athlete can fix it from here, the button that does ("Nouvelle séance").
-- Dashed like everything that is "not there yet".
+- The button is full width (`.btn-block`) and stands in the middle of the screen, within reach of the thumb; on first use it replaces the action bar.
 - An empty state that results from a filter has no primary button: the way out is to change the filter, or the form that follows it.
 - Wording: [voice and copy](../content/voice-and-copy.md#empty-states).
 

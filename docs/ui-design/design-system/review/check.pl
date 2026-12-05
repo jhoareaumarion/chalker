@@ -50,7 +50,7 @@ my @specless = grep { my $c = $_; !grep { $html{$_} =~ /\bclass="(?:[^"]* )?\Q$c
 @specless ? bad("product class with no specimen: @specless") : ok("every product class appears in at least one specimen page");
 my @old = qw(back back-link where who chalk dust load when what note sep state-achieved state-available state-locked row-locked
   part-invalid pr-cell-none record-current node-achieved node-available node-locked edge-pending arrow-pending lift-name
-  session-title tile-label part-no session-date bar flag file issues btn-quiet family-grid fam shrink);
+  session-title tile-label part-no session-date bar flag file issues btn-quiet family-grid fam shrink tape);
 my @left = grep { $used{$_} || $product->{$_} } @old;
 @left ? bad("old class name still present: @left") : ok("none of the " . scalar(@old) . " retired class names is left in pages or product CSS");
 
@@ -166,6 +166,9 @@ my @pairs = (
   ["--ink", "--info-bg", 7, "text in information alert"], ["--ink", "--ok-bg", 7, "text in success alert"],
   ["--ink", "--warn-bg", 7, "text in warning alert"], ["--ink", "--danger-bg", 7, "text in error alert, invalid field"],
   ["--on-accent", "--accent", 7, "text on accent: primary button, PR tag, PR alert"],
+  ["--on-accent", "--accent-pressed", 7, "text on the primary button while pressed"],
+  ["--ink", "--pressed", 7, "text on a pressed control, row or card"],
+  ["--ink-2", "--pressed", 7, "secondary text on a pressed row or card (house rule 7:1)"],
   ["--inverse-ink", "--inverse-bg", 7, "text on inverse: type tag, selected segment and tab, achieved node"],
   ["--on-danger", "--danger", 4.5, "text on solid danger button"],
   ["--danger", "--bg", 4.5, "error text, danger button on page"], ["--danger", "--surface", 4.5, "error text, danger button on card"],
@@ -174,19 +177,22 @@ my @pairs = (
   ["--info", "--info-bg", 3, "icon and border of information alert"],
   ["--ok", "--bg", 3, "success alert border against page"], ["--warn", "--bg", 3, "warning alert border against page"],
   ["--info", "--bg", 3, "information alert border against page"], ["--danger", "--bg", 3, "error border against page"],
-  ["--line", "--bg", 3, "control and card border against page"], ["--line", "--surface", 3, "control border against card"],
+  ["--line", "--bg", 3, "control border against page"], ["--line", "--surface", 3, "control border against card"],
   ["--ink-2", "--bg", 3, "dashed border of unavailable control, locked state"], ["--ink-2", "--surface", 3, "same, on card"],
   ["--focus", "--bg", 3, "focus ring against page"], ["--focus", "--surface", 3, "focus ring against card"],
   ["--accent-edge", "--bg", 3, "edge of accent surfaces against page"], ["--accent-edge", "--surface", 3, "edge of accent surfaces against card"],
-  ["--accent-edge", "--accent", 3, "edge and key shadow against the accent fill (dark theme; identical to text on accent in light)"],
+  ["--accent-edge", "--accent", 3, "edge of accent surfaces against the accent fill"],
   ["--inverse-bg", "--surface", 3, "selected segment, achieved badge against card"],
   ["--on-accent", "--accent", 3, "tick glyph on accent in achieved node"],
-  ["--ink", "--bg", 3, "progress value, tree links"],
+  ["--ink", "--bg", 3, "tree links"],
+  ["--ink", "--line-soft", 3, "progress value against its track"],
+  ["--ink", "--surface", 3, "current tab-bar bar against the bar"],
 );
 my @decor = (
   ["--line-soft", "--surface", "row separators (decorative, not required)"],
-  ["--accent", "--surface", "accent bar of current tab (decorative: ink, underline and aria-current carry the state)"],
-  ["--accent", "--bg", "accent fill against page (the edge carries the boundary)"],
+  ["--accent", "--surface", "accent edge of the current PR row (decorative: star tag, larger load and words carry the state)"],
+  ["--accent", "--bg", "accent fill against page (the --accent-edge hairline carries the boundary)"],
+  ["--pressed", "--surface", "pressed fill against the resting card (feedback while held, not information)"],
   ["--ink-2", "--accent", "secondary grey on accent: forbidden, remapped to --on-accent by the CSS"],
   ["--ink-2", "--info-bg", "secondary grey on a tinted alert: forbidden, remapped to --ink by the CSS"],
 );

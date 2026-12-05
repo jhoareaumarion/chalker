@@ -11,7 +11,7 @@ A confirmation is a focused-task page (architecture rule 9):
 1. `h1`: the question, naming the action and the thing ("Supprimer cette séance ?", "Retirer Toes-to-bar de tes skills acquis ?").
 2. A card that shows the thing concerned (date, title, what it contains), so the athlete can check it is the right one.
 3. A warning alert with the consequence: what is lost, whether it can be undone, and what does not change ("Tes PRs ne changent pas.").
-4. An action bar: "Annuler" first, the confirm button last. For a destructive action the confirm is `.btn-danger-solid` and repeats the verb ("Supprimer"). For a non-destructive one (marking a locked skill) it is a primary button ("Marquer quand même").
+4. An action bar: "Annuler" as a ghost button, then the confirm button, stacked on a phone so that the confirm is at the bottom, nearest the thumb. For a destructive action the confirm is `.btn-danger-solid` and repeats the verb ("Supprimer"). For a non-destructive one (marking a locked skill) it is a primary button ("Marquer quand même").
 
 Rules:
 

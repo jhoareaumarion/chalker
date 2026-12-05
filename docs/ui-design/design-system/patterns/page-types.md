@@ -8,10 +8,11 @@ Every screen is a complete page with its own URL (architecture rule 1). There ar
 
 For looking and choosing: home, the list of sessions, a session's detail, the PR board, the lift catalogue, a lift's history, the skills list and tree, a skill, the profile.
 
-- Top bar with the wordmark, tape, main navigation (tab bar on a phone).
+- Top bar with the wordmark, main navigation (tab bar at the bottom on a phone).
 - The area the page belongs to is current in the navigation, at any depth.
 - A page below the top of its area starts with a back text link to its parent list.
-- If the page has one main thing to do, it is a primary button in an action bar above the tab bar ("Enregistrer un max" on the PR board), or a full-width primary button at the top when the page is short (home). Other actions are secondary buttons in the content.
+- If the page has one main thing to do, it is a primary button in an action bar just above the tab bar, in the thumb zone ("Nouvelle séance" on home and on the list of sessions, "Enregistrer un max" on the PR board), whatever the length of the page. Never at the top. Other actions are secondary buttons in the content, stacked at full width at the end of the block they act on; a destructive entry ("Supprimer") comes last.
+- On first use, the button of the empty state is the primary action and the page has no action bar.
 - A small form may live on a browse page when it is the natural next step and has one or two fields: marking an available skill on its own page, adding a lift under the catalogue. It is a card with its own submit button, not an action bar.
 
 ## Focused-task page
@@ -20,7 +21,8 @@ For doing one thing that has a clear end: creating or editing a session, recordi
 
 - Focus bar instead of the top bar: "Annuler" and the wordmark as text. No tab bar, no sign-out.
 - The `h1` names the task ("Nouvelle séance") or asks the question ("Supprimer cette séance ?").
-- One form. Its submit button is the primary button in the action bar, stuck to the bottom of the screen, within reach of the thumb.
+- One form. Its submit button is the primary button in the action bar, full width, stuck to the bottom of the screen, within reach of the thumb.
+- On a confirmation the action bar stacks "Annuler" (ghost) above the confirm button; the confirm is at the bottom, nearest the thumb.
 - "Annuler" goes back to where the athlete came from and changes nothing. It is a link, not a submit.
 - After a successful submit the athlete lands on a browse page that shows the result, with a feedback alert: see [confirmation and feedback](confirmation-and-feedback.md).
 
@@ -30,8 +32,8 @@ Why drop the navigation: on a phone, a tab bar under a form invites a stray tap 
 
 For when there is no signed-in athlete to show anything to: access denied, sign-in unavailable, page not found, error.
 
-- Top bar with the wordmark only, tape. No navigation, no name, no data.
-- A short `h1` that says what happened, one or two sentences, and one primary button for the way out ("Se déconnecter", "Réessayer", "Retour à l'accueil").
+- Top bar with the wordmark only. No navigation, no name, no data.
+- A short `h1` that says what happened, one or two sentences, and one full-width primary button for the way out ("Se déconnecter", "Réessayer", "Retour à l'accueil").
 - Specimens of the not-found and error pages: [`../specimens/page-error.html`](../specimens/page-error.html).
 
 ## Choosing

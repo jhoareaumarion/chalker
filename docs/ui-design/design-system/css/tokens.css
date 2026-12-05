@@ -17,18 +17,20 @@
 :root {
   color-scheme: light dark;
 
-  /* Colour: light theme, "chalk dust and floor tape" ------------------ */
-  --bg: #f3efe6;            /* page: chalk-dusted paper */
+  /* Colour: light theme ---------------------------------------------- */
+  --bg: #f3efe6;            /* page */
   --surface: #fffdf8;       /* cards, inputs, bars */
   --ink: #15181a;           /* text */
-  --ink-2: #4a5157;         /* secondary text, on --bg and --surface only */
-  --line: #15181a;          /* borders of cards and controls */
-  --line-soft: #cfc8b8;     /* decorative separators only */
-  --accent: #ffd400;        /* floor-tape yellow: primary action, current PR, brand stripe */
+  --ink-2: #3d4449;         /* secondary text, on --bg and --surface only */
+  --line: #767d82;          /* 1px boundary of controls (inputs, secondary buttons) */
+  --line-soft: #cfc8b8;     /* hairlines: cards, lists, bars; decorative only */
+  --accent: #ffd400;        /* the one accent: primary action, current PR */
+  --accent-pressed: #e6bf00; /* the accent while pressed */
   --on-accent: #15181a;     /* text and icons on the accent */
-  --accent-edge: #15181a;   /* border and hard shadow of accent surfaces */
+  --accent-edge: #8f7600;   /* 1px edge of accent surfaces, both themes */
   --inverse-bg: #15181a;    /* type tags, selected segment or tab, achieved skill */
   --inverse-ink: #fffdf8;
+  --pressed: #e4ddcf;       /* fill of a neutral control or row while pressed */
   --ok: #136b3a;
   --ok-bg: #dff2e3;
   --danger: #b3261e;
@@ -46,29 +48,28 @@
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
 
   /* Type: text sizes --------------------------------------------------- */
-  --text-xs: 0.8125rem;     /* 13px: tags, captions, tab-bar labels */
-  --text-sm: 0.9375rem;     /* 15px: hints, secondary lines */
-  --text-md: 1rem;          /* 16px: body */
-  --text-lg: 1.125rem;      /* 18px: inputs, buttons, item titles */
-  --text-xl: 1.375rem;      /* 22px: section headings, counts */
-  --text-2xl: 1.75rem;      /* 28px: page title on a phone */
+  --text-xs: 0.8125rem;     /* 13px: tags, tab-bar labels, dates in PR cells */
+  --text-sm: 0.9375rem;     /* 15px: hints, eyebrows, secondary lines, small buttons */
+  --text-md: 1rem;          /* 16px: body, buttons, segments, tabs */
+  --text-lg: 1.125rem;      /* 18px: inputs (never under 16px: iOS zooms), primary button, item titles, h3 */
+  --text-xl: 1.375rem;      /* 22px: section headings (h2), counts */
+  --text-2xl: 1.75rem;      /* 28px: page title (h1) */
 
-  /* Type: display sizes (condensed numbers and the wordmark) ---------- */
+  /* Type: display sizes (Barlow Condensed: numbers and the wordmark) - */
   --display-sm: 1.25rem;    /* 20px: loads on the PR board */
   --display-md: 1.5rem;     /* 24px: loads in a history, computed values, wordmark */
   --display-lg: 1.875rem;   /* 30px: the current PR in a history */
-  --display-xl: 2.25rem;    /* 36px: scores; page title from 800px wide */
+  --display-xl: 2.25rem;    /* 36px: scores, total progress */
   --display-2xl: 4.5rem;    /* 72px: status code of an error page */
 
   /* Type: line height and tracking ------------------------------------ */
   --lh-num: 1;              /* big numbers on one line */
-  --lh-tight: 1.15;         /* headings, buttons, display text */
+  --lh-tight: 1.15;         /* headings, controls, display text */
   --lh-snug: 1.25;          /* item titles */
   --lh-body: 1.45;          /* running text */
-  --track-sm: 0.02em;       /* headings, scores */
-  --track-md: 0.04em;       /* buttons, segments, tabs */
-  --track-lg: 0.06em;       /* tags, eyebrows, tab-bar labels */
-  --track-xl: 0.08em;       /* wordmark */
+  --track-sm: 0.02em;       /* scores, tree family labels (display face only) */
+  --track-md: 0.04em;       /* units after a score, error code */
+  --track-xl: 0.08em;       /* wordmark, the only capitals in the product */
 
   /* Spacing (4px base) -------------------------------------------------- */
   --s1: 0.25rem;            /* 4px */
@@ -82,21 +83,22 @@
   /* Shape ---------------------------------------------------------------- */
   --radius: 0.625rem;       /* 10px: cards, controls */
   --radius-sm: 0.375rem;    /* 6px: tags, inset blocks */
-  --border: 2px;            /* every card and control */
-  --border-strong: 3px;     /* invalid field, flagged part */
+  --border: 1px;            /* every boundary: hairlines and control outlines */
+  --border-strong: 2px;     /* invalid field, flagged part, busy ring */
+  --edge: 0.25rem;          /* 4px: current tab-bar item, current PR, part on the detail page */
   --focus-width: 3px;
   --focus-offset: 2px;
 
   /* Sizes ---------------------------------------------------------------- */
-  --tap: 3rem;              /* 48px: minimum height and width of any control */
+  --tap: 3rem;              /* 48px: minimum height and width of any target */
   --tap-lg: 3.5rem;         /* 56px: primary button, list row */
+  --tap-gap: 0.5rem;        /* 8px: minimum space between two adjacent targets */
   --icon: 1.5rem;           /* 24px */
   --icon-sm: 1.125rem;      /* 18px */
   --tabbar-h: 4rem;         /* 64px: bottom tab bar */
   --page-max: 44rem;        /* 704px: content column */
 
-  /* Elevation: one hard "pressed key" shadow, no blur ------------------- */
-  --shadow-key: 0 3px 0 var(--accent-edge);
+  /* Elevation: none. Layers are told apart by surface and hairline. */
 
   /* Stacking -------------------------------------------------------------- */
   --z-actionbar: 10;
@@ -104,20 +106,22 @@
   --z-skip: 30;
 }
 
-/* Dark theme: a slate board with chalk writing. */
+/* Dark theme. */
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #131719;
     --surface: #1d2326;
     --ink: #f2efe6;
-    --ink-2: #b7bcb8;
-    --line: #9aa19e;
+    --ink-2: #ccd1cd;
+    --line: #7d8582;
     --line-soft: #3a4246;
     --accent: #ffd400;
+    --accent-pressed: #e6bf00;
     --on-accent: #15181a;
     --accent-edge: #8f7600;
     --inverse-bg: #f2efe6;
     --inverse-ink: #15181a;
+    --pressed: #343d42;
     --ok: #7ee19a;
     --ok-bg: #173a25;
     --danger: #ff9a90;

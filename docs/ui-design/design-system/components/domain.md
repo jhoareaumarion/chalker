@@ -12,7 +12,7 @@ Each line: the type tag carrying the duration or the cap (`.tag.tag-type`: "AMRA
 
 ## Part view
 
-On the session detail, one `section.card.part-view` per part, with a thick ink edge on the left.
+On the session detail, one `section.card.part-view` per part, with a quiet 4 px hairline-coloured edge on the left, so that parts are told apart while scrolling.
 
 1. `.part-head`: "Partie n" as an `.eyebrow`, then an `h2` made of the type tag and, for Strength, the lift name.
 2. The facts as a `dl.dl` (duration, cap, intervals, load).
@@ -24,12 +24,12 @@ On the session detail, one `section.card.part-view` per part, with a thick ink e
 
 In the session form, one `section.part` per part.
 
-- `.part-bar`: an `h2` with "Partie n", the type tag and, when a field of the part was refused, an "À corriger" `.tag-error`; then `.part-tools`: move up, move down, remove, as icon buttons. A tool that does not apply (up on the first part, remove on the only part) stays in place, unavailable.
+- `.part-bar`: an `h2` with "Partie n", the type tag and, when a field of the part was refused, an "À corriger" `.tag-error`; then `.part-tools`: move up, move down, remove, as 48 px icon buttons 8 px apart. A tool that does not apply (up on the first part, remove on the only part) stays in place, unavailable.
 - `.type-row`: the "Type" select and its "Changer" button. With htmx the change may be sent on selection and the button hidden; without it the button is what submits.
 - Then the fields of the type, in a `.stack`.
-- `.part.is-invalid`: a 3 px danger outline around the whole part, so a refused part is found while scrolling a long form.
+- `.part.is-invalid`: a 2 px danger outline around the whole part, so a refused part is found while scrolling a long form.
 
-**Sets table** (`table.sets`, Strength): columns "Série", "Reps", "Charge (kg)" and a hidden-header column for the remove button; the set number is a row header in the display face. Inputs are named by `aria-label` ("Série 2 : charge en kg"). Under the table, a full-width "Ajouter une série" and a hint with the count ("2 sur 20").
+**Sets table** (`table.sets`, Strength): columns "Série", "Reps", "Charge (kg)" and a hidden-header column for the remove button; the set number is a row header in the display face. Inputs are named by `aria-label` ("Série 2 : charge en kg"). The inputs and the remove button of a row are 8 px apart: at 320 px, 28 + 72 + 96 + 48 + 3 × 8 = 268 px, inside the 278 px of a part. Under the table, a full-width "Ajouter une série" and a hint with the count ("2 sur 20").
 
 **Add a part** (`section.add-part`): a dashed block with an `h2` "Ajouter une partie" and the count ("5 sur 10"), then `.add-grid`: one button per type, three per row. Each button is named in full ("Ajouter une partie AMRAP"). At ten parts the buttons are unavailable.
 
@@ -48,7 +48,7 @@ One `.card.card-link` per lift: an `h2.item-title.item-title-split` with the lif
 On a lift page, under the 1RM / 3RM / 5RM tabs: `ul.list` of `li.record`, heaviest first.
 
 - A row: `.record-load` (the load, then a PR tag if any, then the `.gain`), the date, an optional `.record-note`, and a "Modifier" text link named with the date and the load.
-- `.record.is-current`: the current PR. Tape-coloured left edge, 30 px load, "PR actuel" tag with the star. There is at most one.
+- `.record.is-current`: the current PR. A 4 px yellow left edge, 30 px load, "PR actuel" tag with the star. There is at most one.
 - A record that was the PR on its day carries the outlined "Ancien PR" tag. Other records carry no tag.
 
 ## Skill rows, states, progress
@@ -61,14 +61,14 @@ A server-rendered SVG (`svg.tree`) inside `div.tree-scroll`, a focusable region 
 
 | Element | Class | Look |
 | --- | --- | --- |
-| Family header | `text.fam-label`, `text.fam-count`, `line.fam-rule` | Stencilled name, "3/6 acquis", a rule as wide as the family's columns |
+| Family header | `text.fam-label`, `text.fam-count`, `line.fam-rule` | Name in the condensed face, sentence case, "3/6 acquis", a hairline as wide as the family's columns |
 | Node | `a.node` with `.is-achieved`, `.is-available` or `.is-locked` | A 144 by 66 rounded rectangle with a glyph and the name on one to three lines |
 | Achieved | `.is-achieved` | Inverted fill; a tick on an accent disc |
-| Available | `.is-available` | Surface fill, ink outline; a target |
+| Available | `.is-available` | Surface fill, grey outline; a target |
 | Locked | `.is-locked` | Page fill, dashed outline in secondary ink; a padlock |
 | Link | `path.edge`, `polygon.arrow` | Solid ink from an achieved skill; `.is-pending`, dashed in secondary ink, from a skill not yet achieved |
 
-- Each node is a link to its skill page, named "skill : state" with `aria-label`. Focus thickens the rectangle's outline in the focus colour; hover thickens it in its own colour.
+- Each node is a link to its skill page, named "skill : state" with `aria-label`. Focus thickens the rectangle's outline in the focus colour; hover and press thicken it in its own colour.
 - Links between nodes are in a group hidden from assistive technology.
 - Sizes inside the drawing are SVG user units (13 px names, 16 px family labels), not `rem`: the drawing is a fixed picture.
 - The tree keeps its own colours in forced-colours mode.

@@ -42,14 +42,16 @@
 </div></div>
 <main class="spec-page">
 <h1>Actions</h1>
-<p class="spec-note">Documentation: ../components/actions.md. Hover shows only with a mouse; focus shows when tabbing; pressed shows while clicking. Those three cannot be frozen in a static page: try them.</p>
+<p class="spec-note">Documentation: ../components/actions.md. Hover shows only with a mouse; focus shows when tabbing; pressed (a darker fill) shows while a finger or the mouse button is down. Those three cannot be frozen in a static page: try them, on a phone for pressed.</p>
 
 <section class="spec" aria-labelledby="s-btn">
-<h2 id="s-btn">Button: variants</h2>
+<h2 id="s-btn">Button: the four levels</h2>
+<p class="spec-note">Loudest to quietest. Primary: accent fill, 56 px, one per page. Secondary (.btn): 1 px outline, 48 px. Ghost (.btn-ghost): no outline, underlined, for the way out ("Annuler"). Danger: outlined to enter a destruction, solid only to confirm it. Body face, sentence case.</p>
 <div class="spec-demo" lang="fr">
 <ul class="spec-row">
 <li><button type="button" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> Enregistrer la séance</button></li>
 <li><button type="button" class="btn"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Modifier</button></li>
+<li><a class="btn btn-ghost" href="#s-btn">Annuler</a></li>
 <li><button type="button" class="btn btn-danger"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</button></li>
 <li><button type="button" class="btn btn-danger-solid"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</button></li>
 <li><button type="button" class="btn btn-sm">Se déconnecter</button></li>
@@ -96,7 +98,7 @@
 
 <section class="spec" aria-labelledby="s-btnrow">
 <h2 id="s-btnrow">Button row</h2>
-<p class="spec-note">.btn-row: equal buttons side by side, wrapping under 8 rem each.</p>
+<p class="spec-note">.btn-row: secondary actions at the end of a block, stacked at full width on a phone (12 px apart), side by side from 800 px. The destructive entry is last. Resize the window to see both.</p>
 <div class="spec-demo" lang="fr">
 <div class="btn-row">
 <a class="btn" href="#s-btnrow"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Modifier</a>
@@ -128,7 +130,7 @@
 
 <section class="spec" aria-labelledby="s-actionbar">
 <h2 id="s-actionbar">Action bar</h2>
-<p class="spec-note">.actionbar sticks to the bottom of the screen and holds the one primary action of the page, or "cancel + confirm" on a confirmation. From 800 px wide it becomes a bordered bar with the buttons at the end. Drawn here in three phone-sized frames, short on purpose so that the content scrolls under the bar: a task, a confirmation, and a browse page where the bar sits above the tab bar.</p>
+<p class="spec-note">.actionbar sticks to the bottom of the screen, in the thumb zone, and holds the one action the page exists for, at full width. On a confirmation it also holds "Annuler" as a ghost button, stacked above the confirm button so that the confirm is nearest the thumb and the two are 8 px apart. From 800 px wide the buttons sit on one line at the end, confirm last. Drawn here in three phone-sized frames, short on purpose so that the content scrolls under the bar: a task, a confirmation, and a browse page where the bar sits above the tab bar.</p>
 <div class="spec-row spec-row-top">
 <iframe class="spec-iframe" src="frames/task.html" width="360" height="360" title="Action bar with the primary action, 360 px wide"></iframe>
 <iframe class="spec-iframe" src="frames/confirm.html" width="360" height="360" title="Action bar with cancel and confirm, 360 px wide"></iframe>
@@ -144,7 +146,7 @@
 <h2 id="dlg-h">Supprimer cette séance&#8239;?</h2>
 <p>La suppression est définitive&#160;: la séance et ses 5 parties ne pourront pas être récupérées. Tes PRs ne changent pas.</p>
 <div class="btn-row">
-<button type="button" class="btn">Annuler</button>
+<button type="button" class="btn btn-ghost">Annuler</button>
 <button type="button" class="btn btn-danger-solid"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</button>
 </div>
 </dialog>

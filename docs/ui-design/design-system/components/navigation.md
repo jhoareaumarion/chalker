@@ -10,26 +10,22 @@ Specimen: [`../specimens/navigation.html`](../specimens/navigation.html). Styles
 
 `header.topbar`: the wordmark, and the main navigation.
 
-- **Wordmark** (`a.brand`): the chalk mark and "Chalker" in the display face. It links to the home page and is 48 px tall. On public pages (access denied, sign-in unavailable, not found, error) it is a `span`, or a link where a home page makes sense, and it is alone in the bar.
+- **Wordmark** (`a.brand`): the chalk mark and "Chalker" in the display face, in capitals: the only capitals in the product. It links to the home page and is 48 px tall. On public pages (access denied, sign-in unavailable, not found, error) it is a `span`, or a link where a home page makes sense, and it is alone in the bar.
 - **Name and sign-out** (`.topbar-who`): the display name and a small "Se déconnecter" button, shown from 800 px wide only. On a phone both are on the "Profil" page. Sign-out is a button in a form, never a link (architecture rule 11).
-
-## Tape
-
-`div.tape`: the yellow and dark diagonal stripe under the bar, 8 px tall. It is the brand signature and appears on every page, directly under the top bar or the focus bar. It is decoration: no role, no text.
 
 ## Main navigation
 
 `nav.mainnav` with `aria-label="Navigation principale"`, inside the top bar in the markup.
 
 - **Four destinations, fixed**: Séances, PRs, Skills, Profil, each with its icon and its word. Home is reached by the wordmark; "Lifts" from the PR board. A fifth item does not fit the thumb zone at 320 px with a readable label: a new area needs a decision, not a fifth tab.
-- **On a phone** it is a bar fixed to the bottom of the screen, 64 px tall, icons above labels, each item a quarter of the width.
+- **On a phone** it is a bar fixed to the bottom of the screen, in the thumb zone, 64 px tall plus the safe area, icons above 13 px labels, each item a quarter of the width. Each item shows the pressed fill while it is held.
 - **From 800 px** it is a row of links in the top bar, icons before labels.
-- **Current destination**: `aria-current="page"`, a tape-coloured bar (above the item on a phone, below it on wide screens), stronger ink, and an underline. A page deeper in an area (a session's detail) keeps its area current.
+- **Current destination**: `aria-current="page"`, a 4 px ink bar (above the item on a phone, below it on wide screens), full ink instead of secondary, and a bold label. Not yellow: the accent is kept for the primary action, which often sits in the action bar just above. A page deeper in an area (a session's detail) keeps its area current.
 - Labels are never hidden: no icon-only navigation.
 
 ## Focus bar
 
-`header.focusbar`: replaces the top bar on focused tasks. It holds one `.text-link` with the chevron-left icon and "Annuler", which leads back to where the athlete came from, and `.focusbar-where` at the end, the wordmark as plain text, so the athlete still sees where they are. No navigation and no sign-out: one way out, one way forward.
+`header.focusbar`: replaces the top bar on focused tasks. It is at the top of the screen, out of easy reach of the thumb, on purpose: leaving a task should take a deliberate gesture. On a confirmation, a second "Annuler" sits in the action bar, within reach. It holds one `.text-link` with the chevron-left icon and "Annuler", which leads back to where the athlete came from, and `.focusbar-where` at the end, the wordmark as plain text, so the athlete still sees where they are. No navigation and no sign-out: one way out, one way forward.
 
 ## Page head and section head
 
@@ -46,4 +42,5 @@ A detail page starts with the back `.text-link` to its list, then an optional `.
 
 - The athlete always has a way back that is not the browser's button: the tab bar on browse pages, "Annuler" on tasks, the back text link on details.
 - Navigation never changes state. Everything in a bar is a link, except sign-out.
-- The order in the markup is: skip link, bar (with navigation), tape, `main`. The tab bar is drawn at the bottom but read first.
+- The order in the markup is: skip link, bar (with navigation), `main`. The tab bar is drawn at the bottom but read first.
+- Bars are edged by a hairline, not a rule: the top bar and the focus bar at their bottom, the tab bar and the action bar at their top.

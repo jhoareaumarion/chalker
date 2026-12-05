@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chalker colour proposal, design system 0.2</title>
+<style>
+/* Reviewing aid, not product. Self-contained: no external request. */
+.light {
+  --bg: #f3efe6;
+  --surface: #fffdf8;
+  --ink: #15181a;
+  --ink-2: #3d4449;
+  --line: #767d82;
+  --line-soft: #cfc8b8;
+  --accent: #ffd400;
+  --accent-pressed: #e6bf00;
+  --on-accent: #15181a;
+  --accent-edge: #8f7600;
+  --inverse-bg: #15181a;
+  --inverse-ink: #fffdf8;
+  --pressed: #e4ddcf;
+  --ok: #136b3a;
+  --ok-bg: #dff2e3;
+  --danger: #b3261e;
+  --danger-bg: #fbe4e1;
+  --on-danger: #fffdf8;
+  --warn: #6b4a00;
+  --warn-bg: #fff3bf;
+  --info: #1d4f91;
+  --info-bg: #e6ecf2;
+  --focus: #0b57d0;
+}
+.dark {
+  --bg: #131719;
+  --surface: #1d2326;
+  --ink: #f2efe6;
+  --ink-2: #ccd1cd;
+  --line: #7d8582;
+  --line-soft: #3a4246;
+  --accent: #ffd400;
+  --accent-pressed: #e6bf00;
+  --on-accent: #15181a;
+  --accent-edge: #8f7600;
+  --inverse-bg: #f2efe6;
+  --inverse-ink: #15181a;
+  --pressed: #343d42;
+  --ok: #7ee19a;
+  --ok-bg: #173a25;
+  --danger: #ff9a90;
+  --danger-bg: #4a1c19;
+  --on-danger: #1d2326;
+  --warn: #ffd866;
+  --warn-bg: #3d3400;
+  --info: #9cc4f0;
+  --info-bg: #22303b;
+  --focus: #8fc7ff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #e9e9e9; color: #15181a; }
+header.top { padding: 24px 16px; max-width: 72rem; margin: 0 auto; }
+header.top h1 { margin: 0 0 8px; font-size: 28px; }
+header.top p { margin: 4px 0; max-width: 46rem; }
+.themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr)); gap: 16px; padding: 0 16px 32px; max-width: 72rem; margin: 0 auto; }
+.theme { background: var(--bg); color: var(--ink); padding: 16px; border-radius: 10px; }
+.theme h2 { margin: 0 0 12px; font-size: 22px; }
+.theme h3 { margin: 24px 0 8px; font-size: 18px; }
+ul.sws { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 8px; }
+ul.sws li { display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line-soft); border-radius: 10px; padding: 8px; font-size: 13px; }
+.sw { flex: none; width: 48px; height: 48px; border-radius: 6px; border: 1px solid var(--line-soft); }
+.sw-bg { background: var(--bg); }
+.sw-surface { background: var(--surface); }
+.sw-ink { background: var(--ink); }
+.sw-ink-2 { background: var(--ink-2); }
+.sw-line { background: var(--line); }
+.sw-line-soft { background: var(--line-soft); }
+.sw-accent { background: var(--accent); }
+.sw-accent-pressed { background: var(--accent-pressed); }
+.sw-on-accent { background: var(--on-accent); }
+.sw-accent-edge { background: var(--accent-edge); }
+.sw-inverse-bg { background: var(--inverse-bg); }
+.sw-inverse-ink { background: var(--inverse-ink); }
+.sw-pressed { background: var(--pressed); }
+.sw-ok { background: var(--ok); }
+.sw-ok-bg { background: var(--ok-bg); }
+.sw-danger { background: var(--danger); }
+.sw-danger-bg { background: var(--danger-bg); }
+.sw-on-danger { background: var(--on-danger); }
+.sw-warn { background: var(--warn); }
+.sw-warn-bg { background: var(--warn-bg); }
+.sw-info { background: var(--info); }
+.sw-info-bg { background: var(--info-bg); }
+.sw-focus { background: var(--focus); }
+.tok { font-weight: 700; font-size: 13px; }
+.role { color: var(--ink-2); }
+.badge { font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 6px; background: var(--inverse-bg); color: var(--inverse-ink); }
+.was { color: var(--ink-2); white-space: nowrap; }
+.chip { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; border: 1px solid var(--line-soft); }
+.chip[data-c="#15181a"] { background: #15181a; }
+.chip[data-c="#9aa19e"] { background: #9aa19e; }
+.chip[data-c="#b7bcb8"] { background: #b7bcb8; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); border-radius: 10px; overflow: hidden; }
+th, td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line-soft); }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pair { display: inline-block; padding: 2px 8px; border-radius: 6px; font-weight: 700; white-space: nowrap; }
+.pf-accent-edge { color: var(--accent-edge); }
+.pf-danger { color: var(--danger); }
+.pf-focus { color: var(--focus); }
+.pf-ink { color: var(--ink); }
+.pf-ink-2 { color: var(--ink-2); }
+.pf-inverse-ink { color: var(--inverse-ink); }
+.pf-line { color: var(--line); }
+.pf-on-accent { color: var(--on-accent); }
+.pf-on-danger { color: var(--on-danger); }
+.pb-accent { background: var(--accent); }
+.pb-accent-pressed { background: var(--accent-pressed); }
+.pb-bg { background: var(--bg); }
+.pb-danger { background: var(--danger); }
+.pb-inverse-bg { background: var(--inverse-bg); }
+.pb-pressed { background: var(--pressed); }
+.pb-surface { background: var(--surface); }
+.pass { font-weight: 700; } .FAIL { font-weight: 700; color: var(--danger); }
+.demo { max-width: 22.5rem; display: grid; gap: 12px; }
+.eyebrow { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.card { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 10px; padding: 16px; }
+.card p { margin: 0 0 4px; } .title { font-weight: 700; font-size: 18px; } .muted { color: var(--ink-2); }
+.num { font: 700 30px/1 "Barlow Condensed", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif; font-variant-numeric: tabular-nums; margin: 8px 0 !important; }
+.tag { display: inline-block; font-size: 13px; font-weight: 600; padding: 1px 8px; border-radius: 6px; border: 1px solid var(--line); }
+.tag.pr { background: var(--accent); color: var(--on-accent); border-color: var(--accent-edge); }
+.tag.type { background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); }
+.lbl { font-weight: 700; margin-bottom: -8px; }
+.input { min-height: 48px; padding: 8px 12px; font-size: 18px; font-weight: 700; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; width: 6.5rem; text-align: center; }
+.seg { display: flex; gap: 8px; } .seg span { flex: 1; min-height: 48px; display: flex; align-items: center; justify-content: center; font-weight: 600; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.seg .on { background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); font-weight: 700; }
+.bar { display: flex; flex-direction: column; gap: 8px; }
+.b { min-height: 48px; display: flex; align-items: center; justify-content: center; font-weight: 600; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+.b.primary { min-height: 56px; font-size: 18px; font-weight: 700; background: var(--accent); color: var(--on-accent); border-color: var(--accent-edge); }
+.b.pressed2 { background: var(--accent-pressed); }
+.b.pressed { background: var(--pressed); }
+.b.ghost { border-color: transparent; background: transparent; text-decoration: underline; }
+.b.danger { color: var(--danger); border-color: var(--danger); }
+.tabs { display: flex; background: var(--surface); border-top: 1px solid var(--line-soft); }
+.tabs span { flex: 1; min-height: 64px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: var(--ink-2); border-top: 4px solid transparent; }
+.tabs .cur { color: var(--ink); font-weight: 700; border-top-color: var(--ink); }
+footer { max-width: 72rem; margin: 0 auto; padding: 0 16px 32px; font-size: 14px; }
+</style>
+</head>
+<body>
+<header class="top">
+<h1>Chalker colour proposal: design system 0.2</h1>
+<p>The 23 colour tokens of draft 0.2 in both themes, with the five that change or are new marked. Every ratio on this page is computed with the WCAG formula by the script that generated it, the same one that <code>review/check.pl</code> uses.</p>
+<p><strong>What changes:</strong> secondary text a little darker in light and lighter in dark, so it keeps 7:1 on the new pressed fill. Control outlines go from ink to a mid grey, drawn at 1 px instead of 2 px. The edge of yellow surfaces becomes one dark gold in both themes. Two new tokens for the pressed state. Page, card, ink, the yellow accent and every status colour are unchanged.</p>
+<p>Reviewing aid only, never shipped. Open it straight from the file system; it makes no network request.</p>
+</header>
+<div class="themes">
+<section class="theme light" aria-labelledby="h-light"><h2 id="h-light">Light</h2>
+<ul class="sws">
+<li><span class="sw sw-bg"></span><div><code class="tok">--bg</code> <br><code>#f3efe6</code> <br><span class="role">Page</span></div></li>
+<li><span class="sw sw-surface"></span><div><code class="tok">--surface</code> <br><code>#fffdf8</code> <br><span class="role">Cards, inputs, bars</span></div></li>
+<li><span class="sw sw-ink"></span><div><code class="tok">--ink</code> <br><code>#15181a</code> <br><span class="role">Text, icons</span></div></li>
+<li><span class="sw sw-ink-2"></span><div><code class="tok">--ink-2</code> <span class="badge">changed</span><br><code>#3d4449</code> <span class="was"><span class="chip" data-c="#4a5157"></span>was <code>#4a5157</code></span><br><span class="role">Secondary text (7:1 house rule)</span></div></li>
+<li><span class="sw sw-line"></span><div><code class="tok">--line</code> <span class="badge">changed</span><br><code>#767d82</code> <span class="was"><span class="chip" data-c="#15181a"></span>was <code>#15181a</code></span><br><span class="role">1 px outline of controls</span></div></li>
+<li><span class="sw sw-line-soft"></span><div><code class="tok">--line-soft</code> <br><code>#cfc8b8</code> <br><span class="role">Hairlines: cards, lists, bars (decorative)</span></div></li>
+<li><span class="sw sw-accent"></span><div><code class="tok">--accent</code> <br><code>#ffd400</code> <br><span class="role">Primary action, current PR</span></div></li>
+<li><span class="sw sw-accent-pressed"></span><div><code class="tok">--accent-pressed</code> <span class="badge">new</span><br><code>#e6bf00</code> <br><span class="role">Primary button while pressed</span></div></li>
+<li><span class="sw sw-on-accent"></span><div><code class="tok">--on-accent</code> <br><code>#15181a</code> <br><span class="role">Text on the accent</span></div></li>
+<li><span class="sw sw-accent-edge"></span><div><code class="tok">--accent-edge</code> <span class="badge">changed</span><br><code>#8f7600</code> <span class="was"><span class="chip" data-c="#15181a"></span>was <code>#15181a</code></span><br><span class="role">1 px edge of accent surfaces</span></div></li>
+<li><span class="sw sw-inverse-bg"></span><div><code class="tok">--inverse-bg</code> <br><code>#15181a</code> <br><span class="role">Type tag, selected segment and tab</span></div></li>
+<li><span class="sw sw-inverse-ink"></span><div><code class="tok">--inverse-ink</code> <br><code>#fffdf8</code> <br><span class="role">Text on inverse</span></div></li>
+<li><span class="sw sw-pressed"></span><div><code class="tok">--pressed</code> <span class="badge">new</span><br><code>#e4ddcf</code> <br><span class="role">Any neutral control, row or card while pressed</span></div></li>
+<li><span class="sw sw-ok"></span><div><code class="tok">--ok</code> <br><code>#136b3a</code> <br><span class="role">Success border, icon</span></div></li>
+<li><span class="sw sw-ok-bg"></span><div><code class="tok">--ok-bg</code> <br><code>#dff2e3</code> <br><span class="role">Success fill</span></div></li>
+<li><span class="sw sw-danger"></span><div><code class="tok">--danger</code> <br><code>#b3261e</code> <br><span class="role">Error text, danger buttons</span></div></li>
+<li><span class="sw sw-danger-bg"></span><div><code class="tok">--danger-bg</code> <br><code>#fbe4e1</code> <br><span class="role">Error fill, invalid field</span></div></li>
+<li><span class="sw sw-on-danger"></span><div><code class="tok">--on-danger</code> <br><code>#fffdf8</code> <br><span class="role">Text on solid danger</span></div></li>
+<li><span class="sw sw-warn"></span><div><code class="tok">--warn</code> <br><code>#6b4a00</code> <br><span class="role">Warning border, icon</span></div></li>
+<li><span class="sw sw-warn-bg"></span><div><code class="tok">--warn-bg</code> <br><code>#fff3bf</code> <br><span class="role">Warning fill</span></div></li>
+<li><span class="sw sw-info"></span><div><code class="tok">--info</code> <br><code>#1d4f91</code> <br><span class="role">Information border, icon</span></div></li>
+<li><span class="sw sw-info-bg"></span><div><code class="tok">--info-bg</code> <br><code>#e6ecf2</code> <br><span class="role">Information fill</span></div></li>
+<li><span class="sw sw-focus"></span><div><code class="tok">--focus</code> <br><code>#0b57d0</code> <br><span class="role">Focus ring only</span></div></li>
+</ul>
+<h3>Contrast of the pairings that matter</h3>
+<table><thead><tr><th scope="col">Pair</th><th scope="col">Sample</th><th scope="col">Ratio</th><th scope="col">Min</th></tr></thead><tbody><tr><td><code>--ink</code> on <code>--bg</code></td><td><span class="pair pf-ink pb-bg">Aa 105 kg</span></td><td class="n">15.54</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--ink</code> on <code>--surface</code></td><td><span class="pair pf-ink pb-surface">Aa 105 kg</span></td><td class="n">17.54</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--ink-2</code> on <code>--bg</code></td><td><span class="pair pf-ink-2 pb-bg">Aa 105 kg</span></td><td class="n">8.63</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--ink-2</code> on <code>--surface</code></td><td><span class="pair pf-ink-2 pb-surface">Aa 105 kg</span></td><td class="n">9.74</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--ink-2</code> on <code>--pressed</code></td><td><span class="pair pf-ink-2 pb-pressed">Aa 105 kg</span></td><td class="n">7.33</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--ink</code> on <code>--pressed</code></td><td><span class="pair pf-ink pb-pressed">Aa 105 kg</span></td><td class="n">13.20</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--on-accent</code> on <code>--accent</code></td><td><span class="pair pf-on-accent pb-accent">Aa 105 kg</span></td><td class="n">12.46</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--on-accent</code> on <code>--accent-pressed</code></td><td><span class="pair pf-on-accent pb-accent-pressed">Aa 105 kg</span></td><td class="n">10.04</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--inverse-ink</code> on <code>--inverse-bg</code></td><td><span class="pair pf-inverse-ink pb-inverse-bg">Aa 105 kg</span></td><td class="n">17.54</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--on-danger</code> on <code>--danger</code></td><td><span class="pair pf-on-danger pb-danger">Aa 105 kg</span></td><td class="n">6.43</td><td class="n">4.5 <span class="pass">pass</span></td></tr><tr><td><code>--danger</code> on <code>--surface</code></td><td><span class="pair pf-danger pb-surface">Aa 105 kg</span></td><td class="n">6.43</td><td class="n">4.5 <span class="pass">pass</span></td></tr><tr><td><code>--line</code> on <code>--bg</code></td><td><span class="pair pf-line pb-bg">Aa 105 kg</span></td><td class="n">3.64</td><td class="n">3 <span class="pass">pass</span></td></tr><tr><td><code>--line</code> on <code>--surface</code></td><td><span class="pair pf-line pb-surface">Aa 105 kg</span></td><td class="n">4.11</td><td class="n">3 <span class="pass">pass</span></td></tr><tr><td><code>--accent-edge</code> on <code>--accent</code></td><td><span class="pair pf-accent-edge pb-accent">Aa 105 kg</span></td><td class="n">3.08</td><td class="n">3 <span class="pass">pass</span></td></tr><tr><td><code>--accent-edge</code> on <code>--bg</code></td><td><span class="pair pf-accent-edge pb-bg">Aa 105 kg</span></td><td class="n">3.85</td><td class="n">3 <span class="pass">pass</span></td></tr><tr><td><code>--focus</code> on <code>--surface</code></td><td><span class="pair pf-focus pb-surface">Aa 105 kg</span></td><td class="n">6.28</td><td class="n">3 <span class="pass">pass</span></td></tr></tbody></table>
+<h3>In use, at phone width</h3>
+<div class="demo" lang="fr">
+<p class="eyebrow">Jeudi 3 décembre 2026</p>
+<div class="card"><p class="title">Back squat</p><p class="muted">3RM · 2 oct. 2026</p><p class="num">102,5 <small>kg</small></p><span class="tag pr">★ PR actuel</span> <span class="tag type">AMRAP 12:00</span></div>
+<label class="lbl">Charge</label><div class="input">97,5</div>
+<div class="seg"><span class="on">✓ Rx</span><span>Scaled</span></div>
+<div class="bar"><span class="b ghost">Annuler</span><span class="b danger">Supprimer</span></div>
+<div class="bar"><span class="b sec">Modifier</span><span class="b sec pressed">Modifier (pressé)</span></div>
+<div class="bar"><span class="b primary">Enregistrer le max</span></div>
+<div class="bar"><span class="b primary pressed2">Enregistrer le max (pressé)</span></div>
+<div class="tabs"><span class="cur">Séances</span><span>PRs</span><span>Skills</span><span>Profil</span></div>
+</div>
+</section>
+<section class="theme dark" aria-labelledby="h-dark"><h2 id="h-dark">Dark</h2>
+<ul class="sws">
+<li><span class="sw sw-bg"></span><div><code class="tok">--bg</code> <br><code>#131719</code> <br><span class="role">Page</span></div></li>
+<li><span class="sw sw-surface"></span><div><code class="tok">--surface</code> <br><code>#1d2326</code> <br><span class="role">Cards, inputs, bars</span></div></li>
+<li><span class="sw sw-ink"></span><div><code class="tok">--ink</code> <br><code>#f2efe6</code> <br><span class="role">Text, icons</span></div></li>
+<li><span class="sw sw-ink-2"></span><div><code class="tok">--ink-2</code> <span class="badge">changed</span><br><code>#ccd1cd</code> <span class="was"><span class="chip" data-c="#b7bcb8"></span>was <code>#b7bcb8</code></span><br><span class="role">Secondary text (7:1 house rule)</span></div></li>
+<li><span class="sw sw-line"></span><div><code class="tok">--line</code> <span class="badge">changed</span><br><code>#7d8582</code> <span class="was"><span class="chip" data-c="#9aa19e"></span>was <code>#9aa19e</code></span><br><span class="role">1 px outline of controls</span></div></li>
+<li><span class="sw sw-line-soft"></span><div><code class="tok">--line-soft</code> <br><code>#3a4246</code> <br><span class="role">Hairlines: cards, lists, bars (decorative)</span></div></li>
+<li><span class="sw sw-accent"></span><div><code class="tok">--accent</code> <br><code>#ffd400</code> <br><span class="role">Primary action, current PR</span></div></li>
+<li><span class="sw sw-accent-pressed"></span><div><code class="tok">--accent-pressed</code> <span class="badge">new</span><br><code>#e6bf00</code> <br><span class="role">Primary button while pressed</span></div></li>
+<li><span class="sw sw-on-accent"></span><div><code class="tok">--on-accent</code> <br><code>#15181a</code> <br><span class="role">Text on the accent</span></div></li>
+<li><span class="sw sw-accent-edge"></span><div><code class="tok">--accent-edge</code> <span class="badge">changed</span><br><code>#8f7600</code> <br><span class="role">1 px edge of accent surfaces</span></div></li>
+<li><span class="sw sw-inverse-bg"></span><div><code class="tok">--inverse-bg</code> <br><code>#f2efe6</code> <br><span class="role">Type tag, selected segment and tab</span></div></li>
+<li><span class="sw sw-inverse-ink"></span><div><code class="tok">--inverse-ink</code> <br><code>#15181a</code> <br><span class="role">Text on inverse</span></div></li>
+<li><span class="sw sw-pressed"></span><div><code class="tok">--pressed</code> <span class="badge">new</span><br><code>#343d42</code> <br><span class="role">Any neutral control, row or card while pressed</span></div></li>
+<li><span class="sw sw-ok"></span><div><code class="tok">--ok</code> <br><code>#7ee19a</code> <br><span class="role">Success border, icon</span></div></li>
+<li><span class="sw sw-ok-bg"></span><div><code class="tok">--ok-bg</code> <br><code>#173a25</code> <br><span class="role">Success fill</span></div></li>
+<li><span class="sw sw-danger"></span><div><code class="tok">--danger</code> <br><code>#ff9a90</code> <br><span class="role">Error text, danger buttons</span></div></li>
+<li><span class="sw sw-danger-bg"></span><div><code class="tok">--danger-bg</code> <br><code>#4a1c19</code> <br><span class="role">Error fill, invalid field</span></div></li>
+<li><span class="sw sw-on-danger"></span><div><code class="tok">--on-danger</code> <br><code>#1d2326</code> <br><span class="role">Text on solid danger</span></div></li>
+<li><span class="sw sw-warn"></span><div><code class="tok">--warn</code> <br><code>#ffd866</code> <br><span class="role">Warning border, icon</span></div></li>
+<li><span class="sw sw-warn-bg"></span><div><code class="tok">--warn-bg</code> <br><code>#3d3400</code> <br><span class="role">Warning fill</span></div></li>
+<li><span class="sw sw-info"></span><div><code class="tok">--info</code> <br><code>#9cc4f0</code> <br><span class="role">Information border, icon</span></div></li>
+<li><span class="sw sw-info-bg"></span><div><code class="tok">--info-bg</code> <br><code>#22303b</code> <br><span class="role">Information fill</span></div></li>
+<li><span class="sw sw-focus"></span><div><code class="tok">--focus</code> <br><code>#8fc7ff</code> <br><span class="role">Focus ring only</span></div></li>
+</ul>
+<h3>Contrast of the pairings that matter</h3>
+<table><thead><tr><th scope="col">Pair</th><th scope="col">Sample</th><th scope="col">Ratio</th><th scope="col">Min</th></tr></thead><tbody><tr><td><code>--ink</code> on <code>--bg</code></td><td><span class="pair pf-ink pb-bg">Aa 105 kg</span></td><td class="n">15.69</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--ink</code> on <code>--surface</code></td><td><span class="pair pf-ink pb-surface">Aa 105 kg</span></td><td class="n">13.83</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--ink-2</code> on <code>--bg</code></td><td><span class="pair pf-ink-2 pb-bg">Aa 105 kg</span></td><td class="n">11.65</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--ink-2</code> on <code>--surface</code></td><td><span class="pair pf-ink-2 pb-surface">Aa 105 kg</span></td><td class="n">10.27</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--ink-2</code> on <code>--pressed</code></td><td><span class="pair pf-ink-2 pb-pressed">Aa 105 kg</span></td><td class="n">7.17</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--ink</code> on <code>--pressed</code></td><td><span class="pair pf-ink pb-pressed">Aa 105 kg</span></td><td class="n">9.65</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--on-accent</code> on <code>--accent</code></td><td><span class="pair pf-on-accent pb-accent">Aa 105 kg</span></td><td class="n">12.46</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--on-accent</code> on <code>--accent-pressed</code></td><td><span class="pair pf-on-accent pb-accent-pressed">Aa 105 kg</span></td><td class="n">10.04</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--inverse-ink</code> on <code>--inverse-bg</code></td><td><span class="pair pf-inverse-ink pb-inverse-bg">Aa 105 kg</span></td><td class="n">15.51</td><td class="n">7 <span class="pass">pass</span></td></tr><tr><td><code>--on-danger</code> on <code>--danger</code></td><td><span class="pair pf-on-danger pb-danger">Aa 105 kg</span></td><td class="n">7.78</td><td class="n">4.5 <span class="pass">pass</span></td></tr><tr><td><code>--danger</code> on <code>--surface</code></td><td><span class="pair pf-danger pb-surface">Aa 105 kg</span></td><td class="n">7.78</td><td class="n">4.5 <span class="pass">pass</span></td></tr><tr><td><code>--line</code> on <code>--bg</code></td><td><span class="pair pf-line pb-bg">Aa 105 kg</span></td><td class="n">4.77</td><td class="n">3 <span class="pass">pass</span></td></tr><tr><td><code>--line</code> on <code>--surface</code></td><td><span class="pair pf-line pb-surface">Aa 105 kg</span></td><td class="n">4.20</td><td class="n">3 <span class="pass">pass</span></td></tr><tr><td><code>--accent-edge</code> on <code>--accent</code></td><td><span class="pair pf-accent-edge pb-accent">Aa 105 kg</span></td><td class="n">3.08</td><td class="n">3 <span class="pass">pass</span></td></tr><tr><td><code>--accent-edge</code> on <code>--bg</code></td><td><span class="pair pf-accent-edge pb-bg">Aa 105 kg</span></td><td class="n">4.09</td><td class="n">3 <span class="pass">pass</span></td></tr><tr><td><code>--focus</code> on <code>--surface</code></td><td><span class="pair pf-focus pb-surface">Aa 105 kg</span></td><td class="n">8.92</td><td class="n">3 <span class="pass">pass</span></td></tr></tbody></table>
+<h3>In use, at phone width</h3>
+<div class="demo" lang="fr">
+<p class="eyebrow">Jeudi 3 décembre 2026</p>
+<div class="card"><p class="title">Back squat</p><p class="muted">3RM · 2 oct. 2026</p><p class="num">102,5 <small>kg</small></p><span class="tag pr">★ PR actuel</span> <span class="tag type">AMRAP 12:00</span></div>
+<label class="lbl">Charge</label><div class="input">97,5</div>
+<div class="seg"><span class="on">✓ Rx</span><span>Scaled</span></div>
+<div class="bar"><span class="b ghost">Annuler</span><span class="b danger">Supprimer</span></div>
+<div class="bar"><span class="b sec">Modifier</span><span class="b sec pressed">Modifier (pressé)</span></div>
+<div class="bar"><span class="b primary">Enregistrer le max</span></div>
+<div class="bar"><span class="b primary pressed2">Enregistrer le max (pressé)</span></div>
+<div class="tabs"><span class="cur">Séances</span><span>PRs</span><span>Skills</span><span>Profil</span></div>
+</div>
+</section>
+</div>
+<footer><p>Not shown here: the Barlow Condensed file (this page uses the condensed system fallback), hover and focus. The full pairing table is in <code>foundations/colour.md</code>.</p></footer>
+</body>
+</html>

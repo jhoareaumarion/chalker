@@ -20,14 +20,16 @@
   --bg: #f3efe6;
   --surface: #fffdf8;
   --ink: #15181a;
-  --ink-2: #4a5157;
-  --line: #15181a;
+  --ink-2: #3d4449;
+  --line: #767d82;
   --line-soft: #cfc8b8;
   --accent: #ffd400;
+  --accent-pressed: #e6bf00;
   --on-accent: #15181a;
-  --accent-edge: #15181a;
+  --accent-edge: #8f7600;
   --inverse-bg: #15181a;
   --inverse-ink: #fffdf8;
+  --pressed: #e4ddcf;
   --ok: #136b3a;
   --ok-bg: #dff2e3;
   --danger: #b3261e;
@@ -38,7 +40,6 @@
   --info: #1d4f91;
   --info-bg: #e6ecf2;
   --focus: #0b57d0;
-  --shadow-key: 0 3px 0 var(--accent-edge);
 }
 
 [data-theme="dark"] {
@@ -46,14 +47,16 @@
   --bg: #131719;
   --surface: #1d2326;
   --ink: #f2efe6;
-  --ink-2: #b7bcb8;
-  --line: #9aa19e;
+  --ink-2: #ccd1cd;
+  --line: #7d8582;
   --line-soft: #3a4246;
   --accent: #ffd400;
+  --accent-pressed: #e6bf00;
   --on-accent: #15181a;
   --accent-edge: #8f7600;
   --inverse-bg: #f2efe6;
   --inverse-ink: #15181a;
+  --pressed: #343d42;
   --ok: #7ee19a;
   --ok-bg: #173a25;
   --danger: #ff9a90;
@@ -64,7 +67,6 @@
   --info: #9cc4f0;
   --info-bg: #22303b;
   --focus: #8fc7ff;
-  --shadow-key: 0 3px 0 var(--accent-edge);
 }
 
 /* The three "follow system / light / dark" buttons. */

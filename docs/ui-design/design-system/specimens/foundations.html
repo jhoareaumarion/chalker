@@ -46,10 +46,10 @@
 
 <section class="spec" aria-labelledby="s-colour">
 <h2 id="s-colour">Colour: both themes side by side</h2>
-<p class="spec-note">21 colour tokens per theme. Each panel forces its theme with the reviewing attribute, whatever the device setting. The samples under the swatches are the documented pairings: text on page and card, tags, buttons, the five alerts.</p>
+<p class="spec-note">23 colour tokens per theme. Each panel forces its theme with the reviewing attribute, whatever the device setting. The samples under the swatches are the documented pairings: text on page and card, tags, buttons, the five alerts.</p>
 <div class="spec-cols spec-demo">
 <div class="spec-theme stack" data-theme="light">
-<h3>Light: chalk-dusted paper</h3>
+<h3>Light</h3>
 <ul class="spec-swatches">
 <li><div class="spec-swatch spec-sw-bg"></div><span class="spec-code">--bg</span></li>
 <li><div class="spec-swatch spec-sw-surface"></div><span class="spec-code">--surface</span></li>
@@ -58,10 +58,12 @@
 <li><div class="spec-swatch spec-sw-line"></div><span class="spec-code">--line</span></li>
 <li><div class="spec-swatch spec-sw-line-soft"></div><span class="spec-code">--line-soft</span></li>
 <li><div class="spec-swatch spec-sw-accent"></div><span class="spec-code">--accent</span></li>
+<li><div class="spec-swatch spec-sw-accent-pressed"></div><span class="spec-code">--accent-pressed</span></li>
 <li><div class="spec-swatch spec-sw-on-accent"></div><span class="spec-code">--on-accent</span></li>
 <li><div class="spec-swatch spec-sw-accent-edge"></div><span class="spec-code">--accent-edge</span></li>
 <li><div class="spec-swatch spec-sw-inverse-bg"></div><span class="spec-code">--inverse-bg</span></li>
 <li><div class="spec-swatch spec-sw-inverse-ink"></div><span class="spec-code">--inverse-ink</span></li>
+<li><div class="spec-swatch spec-sw-pressed"></div><span class="spec-code">--pressed</span></li>
 <li><div class="spec-swatch spec-sw-ok"></div><span class="spec-code">--ok</span></li>
 <li><div class="spec-swatch spec-sw-ok-bg"></div><span class="spec-code">--ok-bg</span></li>
 <li><div class="spec-swatch spec-sw-danger"></div><span class="spec-code">--danger</span></li>
@@ -77,7 +79,7 @@
 <p>Texte principal sur la page. <span class="muted">Texte secondaire.</span></p>
 <div class="card stack-sm"><p>Texte principal sur une carte. <span class="muted">Texte secondaire.</span></p><p class="error-msg"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><span>La date ne peut pas être dans le futur.</span></p></div>
 <div class="spec-row"><span class="tag tag-type">AMRAP 12:00</span><span class="tag tag-rx">Rx</span><span class="tag tag-scaled">Scaled</span><span class="tag tag-pr"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-star"/></svg> PR actuel</span><span class="tag tag-pr-past">Ancien PR</span><span class="tag tag-error"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg> À corriger</span></div>
-<div class="spec-row"><span class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Nouvelle séance</span><span class="btn">Modifier</span><span class="btn btn-danger">Supprimer</span><span class="btn btn-danger-solid">Supprimer</span></div>
+<div class="spec-row"><span class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Nouvelle séance</span><span class="btn">Modifier</span><span class="btn btn-ghost">Annuler</span><span class="btn btn-danger">Supprimer</span><span class="btn btn-danger-solid">Supprimer</span></div>
 <div class="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><p class="alert-body">Information.</p></div>
 <div class="alert alert-success"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><p class="alert-body">Lift ajouté au catalogue.</p></div>
 <div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><p class="alert-body">La suppression est définitive.</p></div>
@@ -86,7 +88,7 @@
 </div>
 </div>
 <div class="spec-theme stack" data-theme="dark">
-<h3>Dark: slate board</h3>
+<h3>Dark</h3>
 <ul class="spec-swatches">
 <li><div class="spec-swatch spec-sw-bg"></div><span class="spec-code">--bg</span></li>
 <li><div class="spec-swatch spec-sw-surface"></div><span class="spec-code">--surface</span></li>
@@ -95,10 +97,12 @@
 <li><div class="spec-swatch spec-sw-line"></div><span class="spec-code">--line</span></li>
 <li><div class="spec-swatch spec-sw-line-soft"></div><span class="spec-code">--line-soft</span></li>
 <li><div class="spec-swatch spec-sw-accent"></div><span class="spec-code">--accent</span></li>
+<li><div class="spec-swatch spec-sw-accent-pressed"></div><span class="spec-code">--accent-pressed</span></li>
 <li><div class="spec-swatch spec-sw-on-accent"></div><span class="spec-code">--on-accent</span></li>
 <li><div class="spec-swatch spec-sw-accent-edge"></div><span class="spec-code">--accent-edge</span></li>
 <li><div class="spec-swatch spec-sw-inverse-bg"></div><span class="spec-code">--inverse-bg</span></li>
 <li><div class="spec-swatch spec-sw-inverse-ink"></div><span class="spec-code">--inverse-ink</span></li>
+<li><div class="spec-swatch spec-sw-pressed"></div><span class="spec-code">--pressed</span></li>
 <li><div class="spec-swatch spec-sw-ok"></div><span class="spec-code">--ok</span></li>
 <li><div class="spec-swatch spec-sw-ok-bg"></div><span class="spec-code">--ok-bg</span></li>
 <li><div class="spec-swatch spec-sw-danger"></div><span class="spec-code">--danger</span></li>
@@ -114,7 +118,7 @@
 <p>Texte principal sur la page. <span class="muted">Texte secondaire.</span></p>
 <div class="card stack-sm"><p>Texte principal sur une carte. <span class="muted">Texte secondaire.</span></p><p class="error-msg"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><span>La date ne peut pas être dans le futur.</span></p></div>
 <div class="spec-row"><span class="tag tag-type">AMRAP 12:00</span><span class="tag tag-rx">Rx</span><span class="tag tag-scaled">Scaled</span><span class="tag tag-pr"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-star"/></svg> PR actuel</span><span class="tag tag-pr-past">Ancien PR</span><span class="tag tag-error"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg> À corriger</span></div>
-<div class="spec-row"><span class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Nouvelle séance</span><span class="btn">Modifier</span><span class="btn btn-danger">Supprimer</span><span class="btn btn-danger-solid">Supprimer</span></div>
+<div class="spec-row"><span class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Nouvelle séance</span><span class="btn">Modifier</span><span class="btn btn-ghost">Annuler</span><span class="btn btn-danger">Supprimer</span><span class="btn btn-danger-solid">Supprimer</span></div>
 <div class="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><p class="alert-body">Information.</p></div>
 <div class="alert alert-success"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><p class="alert-body">Lift ajouté au catalogue.</p></div>
 <div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><p class="alert-body">La suppression est définitive.</p></div>
@@ -127,7 +131,7 @@
 
 <section class="spec" aria-labelledby="s-type">
 <h2 id="s-type">Type</h2>
-<p class="spec-note">Body: the system font. Display: Barlow Condensed Bold (one weight), for headings, buttons, tags and numbers.</p>
+<p class="spec-note">Body: the system font, for every word: headings, buttons, tabs, tags, labels, sentence case. Display: Barlow Condensed Bold (one weight), for numbers and the wordmark only.</p>
 <div class="spec-demo stack-sm" lang="fr">
 <p class="spec-type-xs">--text-xs, 13 px. Tirage, poussée, gainage&#160;: 0123456789</p>
 <p class="spec-type-sm">--text-sm, 15 px. Tirage, poussée, gainage&#160;: 0123456789</p>
@@ -153,7 +157,7 @@
 </section>
 
 <section class="spec" aria-labelledby="s-space">
-<h2 id="s-space">Spacing, shape, sizes, elevation</h2>
+<h2 id="s-space">Spacing, shape, sizes, pressed</h2>
 <div class="spec-demo stack-sm">
 <p class="spec-code">--s1 to --s7: 4, 8, 12, 16, 24, 32, 48 px</p>
 <div class="spec-space spec-space-1"></div><div class="spec-space spec-space-2"></div><div class="spec-space spec-space-3"></div><div class="spec-space spec-space-4"></div><div class="spec-space spec-space-5"></div><div class="spec-space spec-space-6"></div><div class="spec-space spec-space-7"></div>
@@ -163,10 +167,12 @@
 <li class="stack-sm"><div class="spec-box spec-box-radius"></div><p class="spec-code">--radius, --border</p></li>
 <li class="stack-sm"><div class="spec-box spec-box-radius-sm"></div><p class="spec-code">--radius-sm</p></li>
 <li class="stack-sm"><div class="spec-box spec-box-strong"></div><p class="spec-code">--border-strong</p></li>
-<li class="stack-sm"><div class="spec-box spec-box-key"></div><p class="spec-code">--shadow-key</p></li>
+<li class="stack-sm"><div class="spec-box spec-box-key"></div><p class="spec-code">--accent, --accent-edge</p></li>
+<li class="stack-sm"><div class="spec-box spec-box-pressed"></div><p class="spec-code">--pressed</p></li>
 <li class="stack-sm"><div class="spec-box spec-box-focus"></div><p class="spec-code">focus ring</p></li>
 <li class="stack-sm"><div class="spec-box spec-box-tap"></div><p class="spec-code">--tap, 48 px</p></li>
 <li class="stack-sm"><div class="spec-box spec-box-tap-lg"></div><p class="spec-code">--tap-lg, 56 px</p></li>
+<li class="stack-sm"><div class="spec-gap-pair"><div class="spec-box spec-box-tap"></div><div class="spec-box spec-box-tap"></div></div><p class="spec-code">--tap-gap, 8 px between targets</p></li>
 </ul>
 </div>
 </section>

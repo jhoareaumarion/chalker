@@ -1,5 +1,5 @@
 /*
- * Chalker: base, layout and components.
+ * Chalker: base, layout and components. Draft 0.2.
  *
  * Reference implementation: this file is copied unchanged into the
  * application, after tokens.css (see ../README.md, "Copying into the
@@ -9,6 +9,12 @@
  * Content-Security-Policy). No text lives in this file: every "content"
  * is an empty string that draws a shape.
  *
+ * Mobile first: the rules outside a media query are the phone at 320px.
+ * Media queries only add, from 360px and from 800px. One thumb, one hand:
+ * the primary action is at the bottom of the screen, every target is at
+ * least 48px with 8px between neighbours, and everything that can be
+ * tapped shows that it is pressed.
+ *
  * Class convention
  *   .component            a block                    .btn, .card, .pr-cell
  *   .component-part       a piece of that block      .row-title, .alert-body
@@ -16,16 +22,16 @@
  *   .is-state             a condition, always with   .state-badge.is-locked,
  *                         its component              .record.is-current
  *   ARIA and native states are styled from the attribute, not a class:
- *   [aria-current], [aria-invalid="true"], :disabled, :checked.
+ *   [aria-current], [aria-invalid="true"], :disabled, :checked, :active.
  *
  * Sections
  *   0. Display font (self-hosted)
- *   1. Base elements and utilities
+ *   1. Base elements, touch behaviour and utilities
  *   2. Layout: shell, navigation, focused-task layout, action bar
  *   3. Components
  *   4. Domain blocks: sessions, PRs, skills
  *   5. Skill tree (SVG)
- *   6. Environment: narrow and wide screens, hover, forced colours,
+ *   6. Environment: from 360px, from 800px, hover, forced colours,
  *      reduced motion, print
  */
 
@@ -34,8 +40,8 @@
 /* ------------------------------------------------------------------ */
 
 /* Barlow Condensed Bold, Latin subset, SIL Open Font License 1.1.
-   One file, one weight: every display use is weight 700. Source, version,
-   checksum and licence: ../assets/fonts/README.md and OFL.txt.
+   One file, one weight, for numbers and the wordmark only. Source,
+   version, checksum and licence: ../assets/fonts/README.md and OFL.txt.
    "swap" shows the condensed system fallback at once and swaps when the
    file arrives; the application also preloads the file. The digits are
    proportional by default: numbers that are compared or stacked ask for
@@ -50,12 +56,19 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* 1. Base elements and utilities                                      */
+/* 1. Base elements, touch behaviour and utilities                     */
 /* ------------------------------------------------------------------ */
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* The browser's own grey tap flash is replaced by a pressed state drawn
+   on each tappable component (:active rules below), so the feedback
+   follows the shape and the theme of what was tapped. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
 
 body {
   margin: 0;
@@ -67,16 +80,17 @@ body {
   overflow-wrap: anywhere;
 }
 
-/* Headings look like stencilled labels by default. A heading that names
-   an item (a session, a lift) takes .item-title; a heading that labels a
-   block takes .eyebrow. The element is chosen for the outline, the class
-   for the look. */
+/* No double-tap-to-zoom delay on anything that can be tapped. Pinch zoom
+   stays available everywhere. */
+a, button, input, select, textarea, label, summary { touch-action: manipulation; }
+
+/* Headings are plain bold text in the body face, in sentence case. The
+   element is chosen for the outline; .item-title and .eyebrow change the
+   look. */
 h1, h2, h3 {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-weight: 700;
   line-height: var(--lh-tight);
-  letter-spacing: var(--track-sm);
-  text-transform: uppercase;
   margin: 0;
 }
 h1 { font-size: var(--text-2xl); }
@@ -87,8 +101,11 @@ p { margin: 0; }
 ul, ol, dl, dd { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 
-a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 
+/* Focus ring: keyboard and switch access only. A tap on a link or a button
+   does not match :focus-visible, so touch never leaves a ring behind; a
+   tap into a field does, which is right: it shows where typing goes. */
 :focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: var(--focus-offset);
@@ -138,40 +155,40 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .stack-sm > * + * { margin-top: var(--s2); }
 .stack-lg > * + * { margin-top: var(--s5); }
 
-/* Eyebrow: the small stencilled line above or instead of a title
-   (a date, "Partie 2", "Progression"). */
+/* Eyebrow: the small line above or instead of a title (a date,
+   "Partie 2", "Progression"). Sentence case, secondary ink. */
 .eyebrow {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: 600;
   line-height: var(--lh-tight);
-  letter-spacing: var(--track-lg);
-  text-transform: uppercase;
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
 }
 
-/* Item title: the name of one thing in a list, in the body face. */
+/* Item title: the name of one thing in a list. */
 .item-title {
-  font-family: var(--font-body);
   font-size: var(--text-lg);
   font-weight: 700;
   line-height: var(--lh-snug);
-  letter-spacing: 0;
-  text-transform: none;
 }
 .item-title-split { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
 .untitled { font-style: italic; font-weight: 600; }
 
 /* Text link with an icon, as tall as any control ("Séances", "Annuler",
-   "Modifier", "Tous les lifts"). */
+   "Modifier", "Tous les lifts"). Its target reaches 4px past the text on
+   each side, without moving the text off its column. */
 .text-link {
   display: inline-flex;
   align-items: center;
   gap: var(--s1);
   min-height: var(--tap);
+  padding: 0 var(--s1);
+  margin: 0 calc(-1 * var(--s1));
   font-weight: 600;
+  border-radius: var(--radius-sm);
 }
+.text-link:active { background: var(--pressed); }
 
 /* ------------------------------------------------------------------ */
 /* 2. Layout                                                           */
@@ -190,26 +207,23 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border: var(--border) solid var(--accent-edge);
   border-radius: var(--radius);
 }
-.skip-link:focus { top: var(--s2); }
+.skip-link:focus { top: calc(var(--s2) + env(safe-area-inset-top, 0px)); }
 
-/* Top bar: wordmark; on wide screens it also holds the navigation. */
+/* Top bar: wordmark; on wide screens it also holds the navigation. The
+   bars respect the safe areas of a phone with a notch or rounded corners
+   (the layout declares viewport-fit=cover). */
 .topbar {
   display: flex;
   align-items: center;
   gap: var(--s4);
-  padding: var(--s1) var(--s4);
+  padding: calc(var(--s1) + env(safe-area-inset-top, 0px)) max(var(--s3), env(safe-area-inset-right, 0px)) var(--s1) max(var(--s3), env(safe-area-inset-left, 0px));
   background: var(--surface);
-  border-bottom: var(--border) solid var(--line);
+  border-bottom: var(--border) solid var(--line-soft);
 }
 .topbar-who { display: none; }
 
-/* The floor-tape stripe under the top bar is the brand signature. */
-.tape {
-  height: 0.5rem;
-  background: repeating-linear-gradient(135deg, var(--accent) 0 0.75rem, var(--on-accent) 0.75rem 1.5rem);
-  border-bottom: var(--border) solid var(--line);
-}
-
+/* The wordmark is the one place where the display face sets letters, and
+   the only capitals in the product. */
 .brand {
   display: inline-flex;
   align-items: center;
@@ -226,7 +240,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .brand-chalk { fill: var(--ink); }
 .brand-dust { fill: var(--ink-2); }
 
-/* Main navigation: fixed bottom tab bar on phones. */
+/* Main navigation: fixed bottom tab bar on phones, in the thumb zone. */
 .mainnav {
   position: fixed;
   z-index: var(--z-nav);
@@ -234,8 +248,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   right: 0;
   bottom: 0;
   background: var(--surface);
-  border-top: var(--border) solid var(--line);
-  padding-bottom: env(safe-area-inset-bottom, 0);
+  border-top: var(--border) solid var(--line-soft);
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 .mainnav ul { display: flex; }
 .mainnav li { flex: 1 1 0; min-width: 0; }
@@ -247,32 +261,36 @@ button, input, select, textarea { font: inherit; color: inherit; }
   gap: 2px;
   min-height: var(--tabbar-h);
   padding: var(--s1);
-  font-family: var(--font-display);
   font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: var(--track-lg);
-  text-transform: uppercase;
+  font-weight: 600;
   text-decoration: none;
   color: var(--ink-2);
-  border-top: 0.25rem solid transparent;
+  border-top: var(--edge) solid transparent;
+  -webkit-user-select: none;
+  user-select: none;
 }
-/* Current page: tape-coloured bar, stronger ink and an underline (not
-   colour alone; aria-current carries it to assistive technology). */
+/* Current page: an ink bar, full ink and bold (a shape, not colour alone;
+   aria-current carries it to assistive technology). The accent is kept
+   for the primary action and the current PR. */
 .mainnav a[aria-current="page"] {
   color: var(--ink);
-  border-top-color: var(--accent);
-  background: var(--bg);
-  text-decoration: underline;
+  font-weight: 700;
+  border-top-color: var(--ink);
 }
+.mainnav a:active { background: var(--pressed); }
 .mainnav a:focus-visible { outline-offset: -4px; }
 
+/* The page. --pad-l and --pad-r are the gutters, widened where a phone in
+   landscape has a notch on that side. */
 .page {
-  --page-pad: var(--s4);
+  --page-pad: var(--s3);
+  --pad-l: max(var(--page-pad), env(safe-area-inset-left, 0px));
+  --pad-r: max(var(--page-pad), env(safe-area-inset-right, 0px));
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: var(--s4) var(--page-pad) calc(var(--tabbar-h) + var(--s6));
+  padding: var(--s4) var(--pad-r) calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--s6)) var(--pad-l);
 }
-.page-plain { padding-bottom: var(--s6); }
+.page-plain { padding-bottom: calc(var(--s6) + env(safe-area-inset-bottom, 0px)); }
 
 .page-head {
   display: flex;
@@ -292,16 +310,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 
 /* Focused-task layout (forms, confirmations): no tab bar, a way out on
-   top and the primary action stuck to the bottom of the screen. */
+   top and the action that ends the task stuck to the bottom of the screen. */
 .focusbar {
   display: flex;
   align-items: center;
   gap: var(--s2);
-  padding: var(--s1) var(--s2);
+  padding: calc(var(--s1) + env(safe-area-inset-top, 0px)) max(var(--s2), env(safe-area-inset-right, 0px)) var(--s1) max(var(--s2), env(safe-area-inset-left, 0px));
   background: var(--surface);
-  border-bottom: var(--border) solid var(--line);
+  border-bottom: var(--border) solid var(--line-soft);
 }
-.focusbar .text-link { padding: 0 var(--s3) 0 var(--s1); }
+.focusbar .text-link { margin: 0; padding: 0 var(--s3) 0 var(--s1); }
 .focusbar-where {
   margin-left: auto;
   padding-right: var(--s2);
@@ -312,26 +330,40 @@ button, input, select, textarea { font: inherit; color: inherit; }
   color: var(--ink-2);
 }
 
+/* Action bar: the end of a task, in the thumb zone. On a phone the
+   buttons are stacked at full width, in markup order, so the last one,
+   the action the page exists for, is the one nearest the thumb. A way
+   out ("Annuler") comes before it, as a ghost button. */
 .actionbar {
   position: sticky;
   z-index: var(--z-actionbar);
   bottom: 0;
   display: flex;
-  gap: var(--s3);
-  margin: var(--s5) calc(-1 * var(--page-pad)) 0;
-  padding: var(--s3) var(--page-pad) calc(var(--s3) + env(safe-area-inset-bottom, 0));
+  flex-direction: column;
+  gap: var(--tap-gap);
+  margin: var(--s5) calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
+  padding: var(--s3) var(--pad-r) calc(var(--s3) + env(safe-area-inset-bottom, 0px)) var(--pad-l);
   background: var(--surface);
-  border-top: var(--border) solid var(--line);
+  border-top: var(--border) solid var(--line-soft);
 }
-.actionbar > * { flex: 1 1 0; min-width: 0; }
-/* On pages that keep the tab bar, the action bar sits just above it. */
-.actionbar-above-tabs { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0)); }
+.actionbar > * { width: 100%; }
+/* On pages that keep the tab bar, the action bar sits just above it. The
+   tab bar already clears the home indicator, so this bar does not. */
+.actionbar-above-tabs {
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: var(--s3);
+}
 
 /* ------------------------------------------------------------------ */
 /* 3. Components                                                       */
 /* ------------------------------------------------------------------ */
 
-/* Buttons ----------------------------------------------------------- */
+/* Buttons -----------------------------------------------------------
+   Four levels, from loudest to quietest: primary (accent fill, 56px),
+   secondary (outlined, the default), ghost (no outline, underlined) and
+   danger (danger outline; solid only to confirm a destruction). Body
+   face, sentence case. Every button is at least 48 by 48px and shows a
+   pressed fill while it is held. */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -340,12 +372,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   min-height: var(--tap);
   min-width: var(--tap);
   padding: var(--s2) var(--s4);
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  letter-spacing: var(--track-md);
+  font-size: var(--text-md);
+  font-weight: 600;
   line-height: var(--lh-tight);
-  text-transform: uppercase;
   text-align: center;
   text-decoration: none;
   color: var(--ink);
@@ -353,21 +382,34 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border: var(--border) solid var(--line);
   border-radius: var(--radius);
   cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
 }
-.btn:active { transform: translateY(2px); }
+.btn:active { background: var(--pressed); }
 .btn-primary {
   --ink-2: var(--on-accent);
+  min-height: var(--tap-lg);
+  font-size: var(--text-lg);
+  font-weight: 700;
   background: var(--accent);
   color: var(--on-accent);
   border-color: var(--accent-edge);
-  box-shadow: var(--shadow-key);
-  min-height: var(--tap-lg);
 }
-.btn-primary:active { box-shadow: none; transform: translateY(3px); }
+.btn-primary:active { background: var(--accent-pressed); }
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
 .btn-danger { color: var(--danger); border-color: var(--danger); }
-.btn-danger-solid { background: var(--danger); color: var(--on-danger); border-color: var(--danger); }
+.btn-danger:active { background: var(--danger-bg); }
+.btn-danger-solid { background: var(--danger); color: var(--on-danger); border-color: var(--danger); font-weight: 700; }
+.btn-danger-solid:active { background: var(--danger); filter: brightness(0.85); }
 .btn-block { display: flex; width: 100%; }
-.btn-sm { font-size: var(--text-md); padding: var(--s1) var(--s3); }
+/* Small: smaller text and padding, never a smaller target. */
+.btn-sm { font-size: var(--text-sm); padding: var(--s1) var(--s3); }
 .btn-icon { padding: 0; width: var(--tap); }
 .btn:disabled,
 .btn[aria-disabled="true"] {
@@ -375,9 +417,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: transparent;
   border-style: dashed;
   border-color: var(--ink-2);
-  box-shadow: none;
+  text-decoration: none;
+  filter: none;
   cursor: not-allowed;
-  transform: none;
 }
 /* Busy: the request this button sent has not come back yet. htmx puts
    .htmx-request on the element that sent the request; .is-busy is the
@@ -391,7 +433,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   flex: none;
   width: 1em;
   height: 1em;
-  border: 3px solid currentColor;
+  border: var(--border-strong) solid currentColor;
   border-right-width: 0;
   border-bottom-width: 0;
   border-radius: 50%;
@@ -399,31 +441,37 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 @keyframes btn-busy { to { transform: rotate(360deg); } }
 
-.btn-row { display: flex; flex-wrap: wrap; gap: var(--s3); }
-.btn-row > * { flex: 1 1 8rem; }
+/* Button row: secondary actions at the end of a block. Stacked at full
+   width on a phone, side by side from 800px. The destructive entry, if
+   any, is last. */
+.btn-row { display: flex; flex-direction: column; gap: var(--s3); }
 
 /* Cards and lists ---------------------------------------------------- */
+/* A card is a surface on the page, edged by a hairline. */
 .card {
   position: relative;
   background: var(--surface);
-  border: var(--border) solid var(--line);
+  border: var(--border) solid var(--line-soft);
   border-radius: var(--radius);
   padding: var(--s4);
 }
-.card-flat { background: transparent; border-style: dashed; }
+.card-flat { background: transparent; border-style: dashed; border-color: var(--line); }
 
 /* A whole card that is one link: the title link is stretched. */
 .card-link a.stretched::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
 .card-link a.stretched { text-decoration: none; }
 .card-link a.stretched:focus-visible { outline: none; }
 .card-link:has(a.stretched:focus-visible) { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+.card-link:active { background: var(--pressed); }
 
-.list { border: var(--border) solid var(--line); border-radius: var(--radius); background: var(--surface); }
-.list > li + li { border-top: 1px solid var(--line-soft); }
+.list { border: var(--border) solid var(--line-soft); border-radius: var(--radius); background: var(--surface); }
+.list > li + li { border-top: var(--border) solid var(--line-soft); }
 .list a.row { text-decoration: none; }
 .list > li:first-child > .row { border-radius: var(--radius) var(--radius) 0 0; }
 .list > li:last-child > .row { border-radius: 0 0 var(--radius) var(--radius); }
+.list > li:only-child > .row { border-radius: var(--radius); }
 .list a.row:focus-visible { outline-offset: -3px; }
+.list a.row:active { background: var(--pressed); }
 .row {
   display: flex;
   align-items: center;
@@ -439,7 +487,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
 
 /* Definition lists (details of a part, of a profile) ------------------ */
-.dl { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); gap: var(--s2) var(--s3); }
+.dl { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); gap: var(--s2) var(--s3); }
 .dl dt { color: var(--ink-2); font-size: var(--text-sm); padding-top: 2px; }
 .dl dd { font-weight: 600; min-width: 0; }
 
@@ -449,12 +497,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   align-items: center;
   gap: var(--s1);
   padding: 1px var(--s2);
-  font-family: var(--font-display);
   font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: var(--track-lg);
+  font-weight: 600;
   line-height: var(--lh-body);
-  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   border: var(--border) solid var(--line);
   border-radius: var(--radius-sm);
@@ -510,18 +556,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: var(--accent);
   color: var(--on-accent);
   border-color: var(--accent-edge);
-  box-shadow: var(--shadow-key);
 }
 .alert-pr > .icon { color: var(--on-accent); }
 .alert-pr .score { display: block; margin-top: var(--s1); }
-.error-summary a { font-weight: 700; }
+/* Each link of an error summary is a full-height target. */
+.error-summary a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; }
 
 /* Empty states ---------------------------------------------------------------- */
+/* No frame: a centred icon, a heading, one sentence and, on first use,
+   the button that fills the space. */
 .empty {
   text-align: center;
-  padding: var(--s6) var(--s4);
-  border: var(--border) dashed var(--line);
-  border-radius: var(--radius);
+  padding: var(--s6) var(--s2);
 }
 .empty .icon { width: 3rem; height: 3rem; color: var(--ink-2); }
 .empty h2 { margin-top: var(--s3); }
@@ -551,6 +597,7 @@ legend { padding: 0; }
 }
 .error-msg .icon { margin-top: 1px; }
 
+/* Text is 18px in every field: under 16px iOS zooms the page on focus. */
 .input, .select, .textarea {
   display: block;
   width: 100%;
@@ -567,7 +614,7 @@ legend { padding: 0; }
 .textarea-sm { min-height: 4.5rem; }
 .input-num { font-variant-numeric: tabular-nums; font-weight: 700; text-align: center; }
 .input-w4 { width: 4.5rem; }
-.input-w6 { width: 6.5rem; }
+.input-w6 { width: 6rem; }
 .input[aria-invalid="true"], .select[aria-invalid="true"], .textarea[aria-invalid="true"] {
   border-color: var(--danger);
   border-width: var(--border-strong);
@@ -600,31 +647,34 @@ legend { padding: 0; }
   border-radius: var(--radius);
 }
 
-/* Segmented choice: native radio buttons drawn as large segments.
-   The checked segment is inverted and gets a tick drawn as a shape, so
-   the choice does not rely on colour and no glyph lives in the CSS. */
-.seg { display: flex; flex-wrap: wrap; gap: var(--s2); }
+/* Segmented choice: native radio buttons drawn as large segments. The
+   radio covers its segment, so the whole segment is the target. The
+   checked segment is inverted and gets a tick drawn as a shape, so the
+   choice does not rely on colour and no glyph lives in the CSS. Segments
+   wrap onto a new line rather than shrink under 88px. */
+.seg { display: flex; flex-wrap: wrap; gap: var(--tap-gap); }
 .seg > .seg-item { flex: 1 1 0; min-width: 5.5rem; position: relative; }
 .seg input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .seg label {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--s3);
+  gap: var(--s2);
   min-height: var(--tap);
+  height: 100%;
   padding: var(--s2) var(--s3);
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  letter-spacing: var(--track-md);
+  font-size: var(--text-md);
+  font-weight: 600;
   line-height: var(--lh-tight);
-  text-transform: uppercase;
   text-align: center;
   background: var(--surface);
   border: var(--border) solid var(--line);
   border-radius: var(--radius);
+  -webkit-user-select: none;
+  user-select: none;
 }
-.seg input:checked + label { --ink-2: var(--inverse-ink); background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); }
+.seg input:active + label { background: var(--pressed); }
+.seg input:checked + label { --ink-2: var(--inverse-ink); background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); font-weight: 700; }
 .seg input:checked + label::before {
   content: "";
   flex: none;
@@ -648,7 +698,7 @@ legend { padding: 0; }
 }
 
 /* Checkbox or plain radio with its label: the native control, enlarged,
-   in a row as tall as any control. */
+   in a row as tall as any control; the whole row is the target. */
 .check {
   display: flex;
   align-items: center;
@@ -656,7 +706,9 @@ legend { padding: 0; }
   min-height: var(--tap);
   font-weight: 600;
   cursor: pointer;
+  border-radius: var(--radius-sm);
 }
+.check:active { background: var(--pressed); }
 .check input {
   flex: none;
   width: 1.5rem;
@@ -665,15 +717,15 @@ legend { padding: 0; }
   accent-color: var(--inverse-bg);
   cursor: pointer;
 }
-.check:has(input:disabled) { color: var(--ink-2); text-decoration: line-through; cursor: not-allowed; }
+.check:has(input:disabled) { color: var(--ink-2); text-decoration: line-through; cursor: not-allowed; background: transparent; }
 .check input:disabled { cursor: not-allowed; }
 
 /* Filter form: one field and its submit button on a line. */
-.filter { display: flex; gap: var(--s2); align-items: flex-end; }
+.filter { display: flex; gap: var(--tap-gap); align-items: flex-end; }
 .filter .field { flex: 1 1 auto; min-width: 0; }
 
 /* Link tabs (1RM / 3RM / 5RM, list / tree): real links, one per URL. */
-.tabs { display: flex; gap: var(--s2); }
+.tabs { display: flex; gap: var(--tap-gap); }
 .tabs > li { flex: 1 1 0; min-width: 0; }
 .tabs a {
   display: flex;
@@ -682,32 +734,33 @@ legend { padding: 0; }
   gap: var(--s2);
   min-height: var(--tap);
   padding: var(--s1) var(--s2);
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  letter-spacing: var(--track-md);
+  font-size: var(--text-md);
+  font-weight: 600;
   line-height: var(--lh-tight);
-  text-transform: uppercase;
   text-decoration: none;
   background: var(--surface);
   border: var(--border) solid var(--line);
   border-radius: var(--radius);
+  -webkit-user-select: none;
+  user-select: none;
 }
-.tabs a[aria-current] { --ink-2: var(--inverse-ink); background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); text-decoration: underline; text-underline-offset: 4px; }
+.tabs a:active { background: var(--pressed); }
+.tabs a[aria-current] { --ink-2: var(--inverse-ink); background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 
 /* Progress ------------------------------------------------------------------------ */
+/* A track in the hairline colour, the value in ink. No outline. */
 progress.progress-bar {
   display: block;
   width: 100%;
-  height: 0.75rem;
+  height: 0.5rem;
   appearance: none;
   -webkit-appearance: none;
-  border: var(--border) solid var(--line);
+  border: 0;
   border-radius: 1rem;
-  background: var(--surface);
+  background: var(--line-soft);
   overflow: hidden;
 }
-progress.progress-bar::-webkit-progress-bar { background: var(--surface); }
+progress.progress-bar::-webkit-progress-bar { background: var(--line-soft); }
 progress.progress-bar::-webkit-progress-value { background: var(--ink); }
 progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 
@@ -721,7 +774,7 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
   padding: var(--s5) var(--s4) var(--s4);
   background: var(--surface);
   color: var(--ink);
-  border: var(--border) solid var(--line);
+  border: var(--border) solid var(--line-soft);
   border-radius: var(--radius);
 }
 .dialog::backdrop { background: rgb(21 24 26 / 0.7); }
@@ -732,18 +785,17 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 
 /* Session card: one line per part -------------------------------------- */
 .parts-summary > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s2); padding: var(--s1) 0; }
-.parts-summary > li + li { border-top: 1px dashed var(--line-soft); }
+.parts-summary > li + li { border-top: var(--border) solid var(--line-soft); }
 .parts-summary-score { font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Session detail: one card per part ------------------------------------- */
-.part-view { border-left: 0.375rem solid var(--ink); }
+.part-view { border-left: var(--edge) solid var(--line-soft); }
 .part-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .wod-text {
   white-space: pre-wrap;
   padding: var(--s3);
   background: var(--bg);
   border-radius: var(--radius-sm);
-  border-left: 0.25rem solid var(--line-soft);
 }
 .score-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .sets-view { font-variant-numeric: tabular-nums; }
@@ -751,9 +803,9 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 
 /* Session form: one block per part --------------------------------------- */
 .part {
-  --part-pad: var(--s3);
+  --part-pad: var(--s2);
   background: var(--surface);
-  border: var(--border) solid var(--line);
+  border: var(--border) solid var(--line-soft);
   border-radius: var(--radius);
   padding: 0 var(--part-pad) var(--s4);
 }
@@ -764,29 +816,31 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
   gap: var(--s2);
   margin: 0 calc(-1 * var(--part-pad)) var(--s3);
   padding: var(--s2) var(--s2) var(--s2) var(--part-pad);
-  border-bottom: var(--border) solid var(--line);
+  border-bottom: var(--border) solid var(--line-soft);
   background: var(--bg);
-  border-radius: calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0 0;
+  border-radius: calc(var(--radius) - var(--border)) calc(var(--radius) - var(--border)) 0 0;
 }
 .part-bar h2 { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); font-size: var(--text-lg); }
-.part-tools { display: flex; gap: var(--s1); flex: none; }
-.type-row { display: flex; gap: var(--s2); align-items: flex-end; }
+.part-tools { display: flex; gap: var(--tap-gap); flex: none; }
+.type-row { display: flex; gap: var(--tap-gap); align-items: flex-end; }
 .type-row .field { flex: 1 1 auto; min-width: 0; }
 
+/* Sets table: 8px between the inputs and the remove button of a row. At
+   320px: 28 + 72 + 96 + 48 + 3 x 8 = 268px, inside 278px. */
 .sets { width: 100%; border-collapse: collapse; }
-.sets th { text-align: left; font-size: var(--text-sm); color: var(--ink-2); font-weight: 600; padding: 0 var(--s1) var(--s1) 0; }
-.sets td { padding: var(--s1) var(--s1) var(--s1) 0; vertical-align: middle; }
+.sets th { text-align: left; font-size: var(--text-sm); color: var(--ink-2); font-weight: 600; padding: 0 var(--s2) var(--s1) 0; }
+.sets td { padding: var(--s1) var(--s2) var(--s1) 0; vertical-align: middle; }
 .sets td:last-child, .sets th:last-child { padding-right: 0; text-align: right; }
 .sets .set-no { font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg); color: var(--ink); width: 1.75rem; }
 
 .add-part { border: var(--border) dashed var(--line); border-radius: var(--radius); padding: var(--s3); }
-.add-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.add-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--tap-gap); }
 .add-grid .btn { padding-left: var(--s1); padding-right: var(--s1); }
 
 /* PR board ----------------------------------------------------------------------- */
 .pr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); margin-top: var(--s3); }
-.pr-cell { padding: var(--s2); background: var(--bg); border-radius: var(--radius-sm); text-align: center; min-width: 0; }
-.pr-cell dt { font-family: var(--font-display); font-size: var(--text-xs); font-weight: 700; letter-spacing: var(--track-xl); color: var(--ink-2); }
+.pr-cell { padding: var(--s2) var(--s1); background: var(--bg); border-radius: var(--radius-sm); text-align: center; min-width: 0; }
+.pr-cell dt { font-size: var(--text-xs); font-weight: 600; color: var(--ink-2); }
 .pr-cell-load { font-family: var(--font-display); font-size: var(--display-sm); font-weight: 700; line-height: var(--lh-tight); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pr-cell-load small { font-size: 0.6em; }
 .pr-cell-date { font-size: var(--text-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -796,7 +850,7 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .record { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s3); align-items: center; padding: var(--s3); }
 .record-load { font-family: var(--font-display); font-size: var(--display-md); font-weight: 700; line-height: var(--lh-tight); font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .record-note { min-width: 0; }
-.record.is-current { border-left: 0.5rem solid var(--accent); box-shadow: inset 2px 0 0 var(--ink); }
+.record.is-current { border-left: var(--edge) solid var(--accent); }
 .record.is-current .record-load { font-size: var(--display-lg); }
 
 /* Skills ----------------------------------------------------------------------------- */
@@ -817,8 +871,9 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .state-badge.is-locked { background: transparent; color: var(--ink-2); border-style: dashed; border-color: var(--ink-2); }
 
 .legend { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); }
-.jump { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); align-items: center; }
-.jump a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s2); font-weight: 600; }
+.jump { display: flex; flex-wrap: wrap; gap: var(--tap-gap); align-items: center; }
+.jump a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s2); font-weight: 600; border-radius: var(--radius-sm); }
+.jump a:active { background: var(--pressed); }
 
 /* ------------------------------------------------------------------ */
 /* 5. Skill tree (server-rendered SVG)                                 */
@@ -828,59 +883,62 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
    drawn on a fixed grid and scrolls in its container. */
 .tree-scroll {
   overflow: auto;
-  margin: 0 calc(-1 * var(--page-pad));
-  padding: var(--s3) var(--page-pad);
-  border-top: var(--border) solid var(--line);
-  border-bottom: var(--border) solid var(--line);
+  margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
+  padding: var(--s3) var(--pad-r) var(--s3) var(--pad-l);
+  border-top: var(--border) solid var(--line-soft);
+  border-bottom: var(--border) solid var(--line-soft);
   background: var(--surface);
   -webkit-overflow-scrolling: touch;
 }
 .tree { display: block; font-family: var(--font-body); }
-.tree .fam-label { font-family: var(--font-display); font-size: 16px; font-weight: 700; letter-spacing: var(--track-xl); text-transform: uppercase; fill: var(--ink); }
+.tree .fam-label { font-family: var(--font-display); font-size: 16px; font-weight: 700; letter-spacing: var(--track-sm); fill: var(--ink); }
 .tree .fam-count { font-family: var(--font-display); font-size: 14px; font-weight: 700; fill: var(--ink-2); }
-.tree .fam-rule { stroke: var(--ink); stroke-width: 2; }
-.tree .edge { fill: none; stroke: var(--ink); stroke-width: 2; }
+.tree .fam-rule { stroke: var(--line-soft); stroke-width: 1; }
+.tree .edge { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .tree .edge.is-pending { stroke: var(--ink-2); stroke-dasharray: 5 5; }
 .tree .arrow { fill: var(--ink); }
 .tree .arrow.is-pending { fill: var(--ink-2); }
-.tree .node rect { stroke-width: 2.5; }
+.tree .node rect { stroke-width: 1.5; }
 .tree .node text { font-size: 13px; font-weight: 600; }
 .tree .node.is-achieved rect { fill: var(--inverse-bg); stroke: var(--inverse-bg); }
 .tree .node.is-achieved text { fill: var(--inverse-ink); }
 .tree .node.is-achieved .glyph-bg { fill: var(--accent); }
 .tree .node.is-achieved .glyph { stroke: var(--on-accent); }
-.tree .node.is-available rect { fill: var(--surface); stroke: var(--ink); }
+.tree .node.is-available rect { fill: var(--surface); stroke: var(--line); }
 .tree .node.is-available text { fill: var(--ink); }
-.tree .node.is-available .glyph-bg { fill: none; stroke: var(--ink); stroke-width: 2; }
+.tree .node.is-available .glyph-bg { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .tree .node.is-available .glyph-dot { fill: var(--ink); }
-.tree .node.is-locked rect { fill: var(--bg); stroke: var(--ink-2); stroke-dasharray: 6 4; stroke-width: 2; }
+.tree .node.is-locked rect { fill: var(--bg); stroke: var(--ink-2); stroke-dasharray: 6 4; }
 .tree .node.is-locked text { fill: var(--ink-2); }
 .tree .node.is-locked .glyph { stroke: var(--ink-2); }
 .tree .glyph { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tree a:focus-visible { outline: none; }
 .tree a:focus-visible rect { stroke: var(--focus); stroke-width: 5; stroke-dasharray: none; }
+.tree a:active rect { stroke-width: 4; }
 
 /* ------------------------------------------------------------------ */
 /* 6. Environment                                                      */
 /* ------------------------------------------------------------------ */
 
-/* Narrow phones, 320 to 359px wide: tighter gutters so that the sets
-   table and the three PR cells still fit without sideways scrolling. */
-@media (max-width: 22.4375rem) {
-  .page { --page-pad: var(--s3); }
-  .part { --part-pad: var(--s2); }
-  .input-w6 { width: 6rem; }
-  .pr-cell { padding: var(--s2) var(--s1); }
-  .dl { grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); }
+/* From 360px, the reference phone: a little more room. Below it every
+   width, gutter and padding above is already sized for 320px. */
+@media (min-width: 22.5rem) {
+  .page { --page-pad: var(--s4); }
+  .topbar { padding-left: max(var(--s4), env(safe-area-inset-left, 0px)); padding-right: max(var(--s4), env(safe-area-inset-right, 0px)); }
+  .part { --part-pad: var(--s3); }
+  .input-w6 { width: 6.5rem; }
+  .pr-cell { padding: var(--s2); }
+  .dl { grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); }
 }
 
-/* Wide screens, from 800px: the tab bar moves into the top bar. */
+/* Wide screens, from 800px: the tab bar moves into the top bar, the
+   action bar and button rows lay their buttons on one line. */
 @media (min-width: 50rem) {
-  .topbar { padding: var(--s1) var(--s5); }
+  .topbar { padding-left: var(--s5); padding-right: var(--s5); }
   .mainnav {
     position: static;
     border-top: 0;
-    padding-bottom: 0;
+    padding: 0;
     background: transparent;
     margin-left: var(--s4);
   }
@@ -892,9 +950,9 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
     padding: 0 var(--s4);
     font-size: var(--text-md);
     border-top: 0;
-    border-bottom: 0.25rem solid transparent;
+    border-bottom: var(--edge) solid transparent;
   }
-  .mainnav a[aria-current="page"] { border-bottom-color: var(--accent); }
+  .mainnav a[aria-current="page"] { border-bottom-color: var(--ink); }
   .topbar-who {
     display: flex;
     align-items: center;
@@ -905,50 +963,55 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
   .page { --page-pad: var(--s5); padding-top: var(--s6); padding-bottom: var(--s7); }
   .actionbar,
   .actionbar-above-tabs {
+    flex-direction: row;
+    justify-content: flex-end;
     bottom: 0;
     margin-left: 0;
     margin-right: 0;
-    padding-left: var(--s4);
-    padding-right: var(--s4);
-    border: var(--border) solid var(--line);
+    padding: var(--s3) var(--s4);
+    border: var(--border) solid var(--line-soft);
     border-bottom: 0;
     border-radius: var(--radius) var(--radius) 0 0;
-    justify-content: flex-end;
   }
-  .actionbar > * { flex: 0 1 18rem; }
-  h1 { font-size: var(--display-xl); }
+  .actionbar > * { width: auto; flex: 0 1 18rem; }
+  .btn-row { flex-direction: row; flex-wrap: wrap; }
+  .btn-row > * { flex: 0 1 auto; }
 }
 
 /* Hover, only where a pointer can hover: a touch screen must not keep a
-   "stuck" hover after a tap. Hover thickens the outline; it never changes
-   the meaning of a colour. */
+   "stuck" hover after a tap. Hover thickens the outline or the underline,
+   or tints a surface; it never changes the meaning of a colour. */
 @media (hover: hover) {
-  a:hover { text-decoration-thickness: 3px; }
+  a:hover { text-decoration-thickness: 2px; }
   .btn:not(:disabled):not([aria-disabled="true"]):hover,
   .tabs a:hover,
   .seg input:not(:disabled):hover + label { box-shadow: inset 0 0 0 1px currentColor; }
-  .btn-primary:not(:disabled):not([aria-disabled="true"]):hover { box-shadow: var(--shadow-key), inset 0 0 0 1px var(--accent-edge); }
+  .btn-primary:not(:disabled):not([aria-disabled="true"]):hover { box-shadow: inset 0 0 0 1px var(--accent-edge); }
+  .btn-ghost:not(:disabled):not([aria-disabled="true"]):hover { box-shadow: none; text-decoration-thickness: 2px; }
   .mainnav a:hover { color: var(--ink); }
   .card-link:hover,
   .list a.row:hover { background: var(--bg); }
-  .tree a:hover rect { stroke-width: 4; }
+  .card-link:active,
+  .list a.row:active { background: var(--pressed); }
+  .tree a:hover rect { stroke-width: 3; }
 }
 
-/* Forced colours (Windows contrast themes): backgrounds and shadows are
-   replaced by the system, so every state that leaned on a fill gets a
-   border, an outline or a system colour instead. */
+/* Forced colours (Windows contrast themes): backgrounds are replaced by
+   the system, so every state that leaned on a fill gets a border, an
+   outline or a system colour instead. */
 @media (forced-colors: active) {
   .mainnav a { border-top-color: Canvas; border-bottom-color: Canvas; }
   .mainnav a[aria-current="page"] { border-top-color: Highlight; }
   .seg input:checked + label,
   .tabs a[aria-current] { border-width: 4px; border-color: Highlight; }
-  .tag-type, .tag-pr { border-width: 3px; }
+  .tag-type, .tag-pr { border-width: 2px; }
   .state-badge.is-achieved { border-width: 4px; }
   .record.is-current { border-left-color: Highlight; }
-  .btn-primary, .btn-danger-solid { border-width: 3px; }
+  .btn-primary, .btn-danger-solid { border-width: 2px; }
+  .btn-ghost { border-color: Canvas; }
+  progress.progress-bar { border: 1px solid CanvasText; }
   progress.progress-bar::-webkit-progress-value { background: Highlight; }
   progress.progress-bar::-moz-progress-bar { background: Highlight; }
-  .tape { border-bottom-width: 4px; }
   /* The tree keeps its own colours: its states are fills inside one
      drawing, and both themes already meet the contrast rules. */
   .tree { forced-color-adjust: none; }
@@ -965,7 +1028,7 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 
 /* Print: the content, without the navigation and the sticky bars. */
 @media print {
-  .skip-link, .mainnav, .tape, .actionbar, .focusbar { display: none; }
+  .skip-link, .mainnav, .actionbar, .focusbar { display: none; }
   .page { max-width: none; padding: 0; }
   .card, .list, .part { break-inside: avoid; }
 }
