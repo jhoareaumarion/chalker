@@ -2,11 +2,11 @@
 
 Specimen: [`../specimens/domain.html#s-liftfig`](../specimens/domain.html#s-liftfig). Styles: "Lift figure" in section 5 of [`../css/chalker.css`](../css/chalker.css). Files: [`../assets/lifts/`](../assets/lifts/). Generator: [`../tools/lift_figures.py`](../tools/lift_figures.py).
 
-Status: proposal, 2026-12-05, at the owner's request ("a wireframe man posing for the movement, the active muscle groups in a gradient"). Not yet a story: see [Open points](#open-points).
+Status: proposal, 2026-12-05, at the owner's request ("a wireframe man posing for the movement, the active muscle groups in a gradient"; then "3D wireframe men"). Not yet a story: see [Open points](#open-points).
 
 ## What it is
 
-One drawing per catalogue lift: a jointed mannequin seen from the side, in the characteristic position of the lift (bottom of the squat, bar off the floor, lockout, catch), with the plate seen end on. The muscles the lift works are shaded on three levels, from pale yellow to red-orange.
+One drawing per catalogue lift: a 3D wireframe mannequin, seen at three-quarters from slightly above, in the characteristic position of the lift (bottom of the squat, bar off the floor, lockout, catch), with the barbell and its plates. The muscles the lift works are coloured on the mesh on three levels, from pale yellow to red-orange.
 
 They are the only illustrations in the product. They name nothing and carry no information the text does not: the lift name is the title next to them, and the muscles are written out.
 
@@ -53,7 +53,7 @@ Nowhere else: not in the record form, not in a session.
 
 ## Colour
 
-Three figure-only tokens, the same in both themes, documented in [colour](../foundations/colour.md): `--heat-1` `#ffe98a` (en soutien), `--heat-2` `#ffb000` (secondaires), `--heat-3` `#e2470f` (principaux). The figures carry these values baked in; the legend swatches read the tokens. Each zone of the figure has a darker edge of its own hue, so a pale zone is still a shape on the white body.
+Three figure-only tokens, the same in both themes, documented in [colour](../foundations/colour.md): `--heat-1` `#ffe98a` (en soutien), `--heat-2` `#ffb000` (secondaires), `--heat-3` `#e2470f` (principaux). The figures carry these values baked in; the legend swatches read the tokens. On the mesh each face is shaded by the light and outlined by the wire, so a pale zone still reads as a shape on the body.
 
 The level is never told by colour alone: it is written in the list. In forced-colours mode the swatches keep their colours and take a system-coloured border.
 
@@ -106,14 +106,15 @@ Where no study compares the lift directly (thruster, push press, jerks, Sots pre
 
 ## Drawing
 
-- Side view, facing right, one leg and one arm (the far leg is drawn only for the split, greyed). A 45 cm plate seen end on, as a thin ring.
-- Jointed mannequin: a capsule per segment, open circles at the shoulder, elbow and knee, a round head with a small nose for the direction. No face, no hands, no hair, no gender.
-- Lines and fills come from the theme's tokens (`--ink`, `--ink-2`, `--surface`, `--pressed`, `--line`, `--line-soft`), baked per file.
-- Each file has a square viewBox fitted to its drawing, standing on a floor line. The athlete is therefore not at the same scale from one lift to the next: a standing press is smaller than a deep squat in the same box. This keeps the 56 px thumbnails readable.
+- A 3D mesh: each body segment is an elliptical tube (12 to 16 sectors) with rounded ends, the head and hands are spheres, the bar a thin cylinder with two 45 cm plates. Both legs and both arms, with the stance and grip width of the lift (wide for the sumo deadlift and the snatch grip, split for the jerk). No face, no hair, no gender.
+- One camera for every lift: three-quarters from the front (38°), 16° from above, orthographic, on a floor grid. A face turned away from the viewer is dropped; the others are painted far to near, filled with a shade of their colour (one light, from the upper left) and outlined. The outlines are the wireframe.
+- Colours per theme: the body is near white in light and slate grey in dark, the wire is `--ink-2` in light and near white in dark, the floor grid `--line-soft`, the plates a light grey that does not compete with the athlete. The heat colours are the same in both themes, shaded.
+- Each file has a square viewBox fitted to its drawing. The athlete is therefore not at the same scale from one lift to the next: a standing press is smaller than a deep squat in the same box. This keeps the 56 px thumbnails readable.
+- Weight: about 60 KB per file, 14 KB compressed; serve `assets/lifts/` compressed (gzip or Brotli) and cached. The ten thumbnails of a full board are about 140 KB over the wire.
 
 ## Adding or changing a figure
 
-1. Add a pose function and a line to `LIFTS` in [`../tools/lift_figures.py`](../tools/lift_figures.py) (or reuse a pose).
+1. Add a pose function (side-plane joints, as in a side view), its stance and grip in `WIDTHS`, and a line to `LIFTS` in [`../tools/lift_figures.py`](../tools/lift_figures.py); or reuse a pose.
 2. Run `uv run --python 3.12 docs/ui-design/design-system/tools/lift_figures.py` from the repository root (standard library only). It rewrites every file in `assets/lifts/` and `lifts.json`.
 3. Look at the result in the [specimen](../specimens/domain.html#s-liftfig), in both themes, and add the line to the table above with its source.
 
