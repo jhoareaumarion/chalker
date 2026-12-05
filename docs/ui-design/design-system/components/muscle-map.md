@@ -1,52 +1,49 @@
-# Lift figures
+# Muscle map
 
-Specimen: [`../specimens/domain.html#s-liftfig`](../specimens/domain.html#s-liftfig). Styles: "Lift figures and families" in section 5 of [`../css/chalker.css`](../css/chalker.css). Files: [`../assets/lifts/`](../assets/lifts/). Generator: [`../tools/lift_figures.py`](../tools/lift_figures.py).
+Specimen: [`../specimens/domain.html#s-liftfig`](../specimens/domain.html#s-liftfig). Styles: "Lift families and the muscle map" in section 5 of [`../css/chalker.css`](../css/chalker.css). Reference drawing: [`../assets/body-map.svg`](../assets/body-map.svg). Data: [`../assets/lifts.json`](../assets/lifts.json). Generator: [`../tools/body_map.py`](../tools/body_map.py).
 
-Status: proposal, 2026-12-05, at the owner's request ("a wireframe man posing for the movement, the active muscle groups in a gradient"; then "3D wireframe men", bigger, in the colours of the design system, lifts grouped by family). Not yet a story: see [Open points](#open-points).
+Status: proposal, 2026-12-05, at the owner's request: first a posed wireframe figure per lift, then "something close to the Strava muscle map". Not yet a story: see [Open points](#open-points).
 
 ## What it is
 
-A 3D wireframe mannequin drawn as see-through glass and wire: the far side of the mesh shows faintly through the body, the near side is tinted glass with its wire, and the outline is drawn bold (with a soft glow in the dark theme). It is seen at three-quarters from slightly above, on a floor grid, in the characteristic position of a lift (bottom of the squat, bar off the floor, lockout, catch), with the barbell and its plates in wire only.
+A flat body chart, front and back side by side, cut into muscle groups with a small gap between parts. Every part is neutral; the muscles a lift works are coloured on three levels, from pale yellow to red-orange. The same drawing serves every lift: only the colouring changes. Its own drawing, in the manner of the muscle maps of training apps; not a copy of any of them.
 
-Two sets of drawings:
-
-- **One per family**, for the PR board: Squat, Deadlift, Press, Clean, Snatch. Pose only, no muscles (the muscles differ from lift to lift within a family).
-- **One per catalogue lift**, for the lift page, with the muscles the lift works coloured on the mesh on three levels, from pale yellow to red-orange.
-
-They are the only illustrations in the product. They name nothing and carry no information the text does not: the family or lift name is next to them, and the muscles are written out.
+It is a diagram drawn by the server, like the skill tree: inline SVG, coloured by `chalker.css` from the tokens, so it follows the theme with nothing else to do. It carries nothing the text does not: the lift page writes the muscles out, and on the board it is a glance, not the information.
 
 ## Where it appears
 
 | Place | Size | Content |
 | --- | --- | --- |
-| PR board ([`prs.html`](../../mockups/prs.html)) | The full width of the family card, 16:10 | One card per family that has at least one record: the family figure, the family name (`h2`), then one row per lift (`h3` name as stretched link, chevron, the three PR cells), in alphabetical order. Families in a fixed order: Squat, Deadlift, Press, Clean, Snatch, then "Autres lifts" for the lifts the athletes added, which has no figure. |
-| Lift page ([`lift.html`](../../mockups/lift.html)) | The full width of a card under the title, 4:3 | The lift figure, then "Muscles sollicités" as a definition list: "Principaux", "Secondaires", "En soutien", each with a swatch of its colour; stacked on a phone, three columns from 800 px. A level with no muscle is left out. A lift without a figure has no card at all. |
+| PR board ([`prs.html`](../../mockups/prs.html)) | 44 px wide (about 62 px tall), first in each lift row | One card per family that has at least one record: the family name (`h2`), then one row per lift: the small map, the lift name (`h3`, stretched link), a chevron, the three PR cells. Families in a fixed order: Squat, Deadlift, Press, Clean, Snatch, then "Autres lifts" for the lifts the athletes added, which have no map. |
+| Lift page ([`lift.html`](../../mockups/lift.html)) | Across a card under the title, at most 208 px wide (about 290 px tall) | The map, then "Muscles sollicités" as a definition list: "Principaux", "Secondaires", "En soutien", each with a swatch of its colour; stacked on a phone, three columns from 800 px. A level with no muscle is left out. A lift without a map has no card at all. |
 
 Nowhere else: not in the record form, not in a session.
 
 The families of the catalogue:
 
-| Family | Lifts | Board figure |
-| --- | --- | --- |
-| Squat | Back squat, Front squat, Overhead squat, Thruster | back squat, bottom |
-| Deadlift | Deadlift, Sumo deadlift, Romanian deadlift, Hip thrust | deadlift, bar off the floor |
-| Press | Bench press, Strict press, Push press, Push jerk, Split jerk | split jerk, the receive |
-| Clean | Clean, Squat clean, Power clean, Hang power clean, Clean and jerk | front-rack squat, the catch |
-| Snatch | Snatch, Power snatch, Hang power snatch, Sots press | overhead squat, the catch |
+| Family | Lifts |
+| --- | --- |
+| Squat | Back squat, Front squat, Overhead squat, Thruster |
+| Deadlift | Deadlift, Sumo deadlift, Romanian deadlift, Hip thrust |
+| Press | Bench press, Strict press, Push press, Push jerk, Split jerk |
+| Clean | Clean, Squat clean, Power clean, Hang power clean, Clean and jerk |
+| Snatch | Snatch, Power snatch, Hang power snatch, Sots press |
 
 ## Markup
+
+The parts of the map, with their order and their `data-muscle`, are in [`../assets/body-map.svg`](../assets/body-map.svg). The server writes that markup inline, without `xmlns` and `data-muscle`, and adds `bm-1`, `bm-2` or `bm-3` to each part of a muscle the lift works. Muscle ids: `quads`, `glutes`, `hamstrings`, `calves`, `erectors`, `abs`, `lats`, `traps`, `pecs`, `delts`, `triceps`, `forearms`. Parts without an id (head, neck, biceps, hands, knees, shins, feet, adductors) are never coloured.
 
 ```html
 <!-- PR board: one family -->
 <section class="card lift-group" aria-labelledby="g-squat">
-  <picture class="lift-group-fig">
-    <source srcset="/assets/lifts/group-squat-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="/assets/lifts/group-squat.svg" alt="" width="480" height="300">
-  </picture>
   <h2 class="lift-group-title" id="g-squat">Squat</h2>
   <ul>
     <li class="card-link lift-row">
-      <h3 class="item-title item-title-split"><a class="stretched" href="…">Back squat</a><svg class="icon" …><use href="…#i-chevron"/></svg></h3>
+      <h3 class="item-title item-title-split item-title-map">
+        <svg class="bodymap bodymap-sm" viewBox="0 0 150 210" aria-hidden="true" focusable="false">…parts…</svg>
+        <a class="stretched" href="…">Back squat</a>
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="…#i-chevron"/></svg>
+      </h3>
       <dl class="pr-grid">…three .pr-cell…</dl>
     </li>
   </ul>
@@ -54,7 +51,12 @@ The families of the catalogue:
 
 <!-- lift page -->
 <section class="card lift-anatomy" aria-labelledby="muscles-h">
-  <picture class="lift-anatomy-fig">…back-squat.svg and back-squat-dark.svg, width 480, height 360…</picture>
+  <div class="lift-anatomy-map">
+    <svg class="bodymap" viewBox="0 0 150 210" aria-hidden="true" focusable="false">
+      <g><path class="bm-part" d="…"/><path class="bm-part bm-3" d="…"/>…</g>
+      <g>…</g>
+    </svg>
+  </div>
   <div class="lift-anatomy-body stack-sm">
     <h2 id="muscles-h">Muscles sollicités</h2>
     <dl class="muscle-levels">
@@ -67,16 +69,17 @@ The families of the catalogue:
 </section>
 ```
 
-- `alt=""` always: the figure is decorative next to the names and the list. Do not describe the pose in an alt text.
-- The figures are pictures, not inline SVG: two files per drawing, `<slug>.svg` for the light theme and `<slug>-dark.svg` for the dark one, chosen by `<picture>`. Colours are written in the files as attributes; the only element beyond paths is a blur filter for the glow of the dark theme. No `<style>`, no class, no script, so no stylesheet and no Content-Security-Policy rule is involved. Serve them from `assets/lifts/` like the icon sprite.
-- Each row of a family card is a link to the lift page, like the cards it replaces; the family card itself is not a link.
+- `aria-hidden="true"` on the map, always: the names and the written list carry the meaning.
+- No `style` attribute and no colour in the markup: only classes, so the Content-Security-Policy needs nothing and both themes come from the tokens.
+- Each row of a family card is a link to the lift page; the family card itself is not a link.
 - Muscle names are joined with ", ", the first capitalised, the others in lower case.
+- The map is the same about 6 KB of markup for every lift; on a board of ten lifts that is 60 KB of HTML before compression, about 10 KB after. Worth a partial view in the application.
 
 ## Colour
 
-Every colour of the figures is a design token. The wire, the outline and the glass are the neutrals of each theme: `--ink` and `--ink-2` for the lines, `--surface`, `--line-soft` and `--bg` for the glass, `--line-soft` for the floor grid. The muscles use three figure-only tokens, the same in both themes, documented in [colour](../foundations/colour.md): `--heat-1` `#ffe98a` (en soutien), `--heat-2` `#ffb000` (secondaires), `--heat-3` `#e2470f` (principaux). The figures carry these values baked in; the legend swatches read the tokens. On the mesh each muscle face is shaded by the light and outlined in a darker tone of its own colour, so a pale zone still reads as a shape on the glass.
+Neutral parts are `--line-soft`. The muscles use three tokens, the same in both themes, documented in [colour](../foundations/colour.md): `--heat-1` `#ffe98a` (en soutien), `--heat-2` `#ffb000` (secondaires), `--heat-3` `#e2470f` (principaux). The legend swatches use the same tokens.
 
-The level is never told by colour alone: it is written in the list. In forced-colours mode the swatches keep their colours and take a system-coloured border.
+The level is never told by colour alone: it is written in the list. In forced-colours mode the map and the swatches keep their colours (`forced-color-adjust: none`), and the swatches take a system-coloured border.
 
 ## Levels and sources
 
@@ -107,7 +110,7 @@ Why three levels and not a continuous gradient: published EMG values are normali
 | Hang power snatch | Fessiers, lombaires, trapèzes | Quadriceps, ischio-jambiers, abdominaux, épaules, triceps | Mollets | [11] |
 | Sots press | Épaules, triceps | Quadriceps, fessiers, lombaires, abdominaux, trapèzes | | press [8] in the overhead squat position [3]; no direct study |
 
-The source of truth for these levels is the `LIFTS` table of the generator; it also writes them to [`../assets/lifts/lifts.json`](../assets/lifts/lifts.json). Change them there, regenerate, and update this table.
+The source of truth for these levels is the `LIFTS` table of the generator; it also writes them to [`../assets/lifts.json`](../assets/lifts.json). Change them there, regenerate, and update this table.
 
 Sources (abstracts or full text read on 2026-12-05):
 
@@ -127,21 +130,19 @@ Where no study compares the lift directly (thruster, push press, jerks, Sots pre
 
 ## Drawing
 
-- A 3D mesh: each body segment is an elliptical tube (12 to 16 sectors) with rounded ends, the head and hands are spheres, the bar a thin cylinder with two 45 cm plates. Both legs and both arms, with the stance and grip width of the lift (wide for the sumo deadlift and the snatch grip, split for the jerk). No face, no hair, no gender.
-- One camera for every drawing: three-quarters from the front (38°), 14° from above, orthographic, on a floor grid.
-- Drawn far to near: the far side of the body as faint wire (seen through), the bar and plates as wire, the near side as tinted glass shaded by one light from the upper left, each face outlined; then the outline, made of the faces seen edge-on, in `--ink` (with a blurred halo in the dark theme).
-- Family figures are 16:10, lift figures 4:3, each viewBox fitted to its drawing. The athlete is therefore not at the same scale from one drawing to the next.
-- Weight: about 80 to 100 KB per file, 20 to 26 KB compressed, coordinates written as relative integers. Serve `assets/lifts/` compressed (gzip or Brotli) and cached. A board with five families loads about 120 KB of figures over the wire.
+- Front view on the left, back view on the right, in one 150 by 210 viewBox. No labels in the drawing: front and back read from the face of the body (pectorals and abdominals, or shoulder blades and glutes).
+- Each part is a closed smooth curve through a few points, mirrored left and right; the parts never touch, and the gaps draw the body. No outline, no shading, no face.
+- Twelve muscle groups, as the levels table: quadriceps, glutes, hamstrings, calves, lower back (erectors), abdominals (with the obliques), latissimus, trapezius, pectorals, shoulders (deltoids), triceps, forearms.
 
-## Adding or changing a figure
+## Adding a lift or changing a level
 
-1. Add a pose function (side-plane joints, as in a side view), its stance and grip in `WIDTHS`, and a line to `LIFTS` in [`../tools/lift_figures.py`](../tools/lift_figures.py); or reuse a pose.
-2. Run `uv run --python 3.12 docs/ui-design/design-system/tools/lift_figures.py` from the repository root (standard library only). It rewrites every file in `assets/lifts/` and `lifts.json`.
-3. Look at the result in the [specimen](../specimens/domain.html#s-liftfig), in both themes, and add the line to the table above with its source.
+1. Change `LIFTS` in [`../tools/body_map.py`](../tools/body_map.py) (lift, family, muscles by level).
+2. Run `uv run --python 3.12 docs/ui-design/design-system/tools/body_map.py` from the repository root (standard library only). It rewrites `assets/body-map.svg` and `assets/lifts.json`.
+3. Add the line to the table above with its source, and look at the [specimen](../specimens/domain.html#s-liftfig) in both themes.
 
 ## Open points
 
-- **Families and figures in the data.** The board needs each lift's family, and the lift page its figure and muscles. Lifts are rows in a shared table and athletes can add their own (#27), which go to "Autres lifts". `lifts.json` written here holds the families and, keyed by the exact catalogue name, each lift's family, figure and muscles; a `family` column on `lifts` filled from the seed is another way. That is for the architect and the developer to decide. Whether an athlete may pick a family when adding a lift is for the product owner; the design assumes not.
+- **Families and muscles in the data.** The board needs each lift's family, and the map each lift's muscles by level. Lifts are rows in a shared table and athletes can add their own (#27), which go to "Autres lifts" without a map. `lifts.json` written here holds them, keyed by the exact catalogue name; a `family` column and a muscle table filled from the seed is another way. That is for the architect and the developer to decide. Whether an athlete may pick a family when adding a lift is for the product owner; the design assumes not.
 - **A family with a single lift on the board** shows the same name twice ("Deadlift", then the "Deadlift" row). Accepted: the row is the link and carries the PRs.
 - **Story.** No issue covers this yet; #35 (board, now grouped by family) and #36 (lift page) would each gain criteria. For the product owner to write up.
-- **Seen in a browser.** The figures were rendered and looked at as images; the two pages using them have not been seen in a browser (see the design system [status](../README.md)).
+- **Seen in a browser.** The two pages were screenshotted in headless Chromium at 320 and 360 px in both themes; the specimen page was not.

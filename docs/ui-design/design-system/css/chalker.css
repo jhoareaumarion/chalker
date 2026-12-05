@@ -846,17 +846,26 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .pr-cell-date { font-size: var(--text-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pr-cell.is-empty .pr-cell-load { color: var(--ink-2); font-weight: 400; }
 
-/* Lift figures and families -------------------------------------------------------- */
-/* The figures are pictures (assets/lifts/*.svg, one file per theme), shown
-   through <picture>. They carry no meaning the text does not: alt="" always. */
+/* Lift families and the muscle map -------------------------------------------------- */
+/* The map is inline SVG drawn by the server (assets/body-map.svg): every part
+   is neutral, the parts of a lift's muscles take bm-1, bm-2 or bm-3. It
+   carries nothing the text does not: aria-hidden always. */
 .lift-group { padding: 0; overflow: hidden; }
-.lift-group-fig, .lift-anatomy-fig { display: block; background: var(--bg); border-bottom: var(--border) solid var(--line-soft); }
-.lift-group-fig img, .lift-anatomy-fig img { display: block; width: 100%; height: auto; }
 .lift-group-title { padding: var(--s3) var(--s4) 0; font-size: var(--text-xl); }
 .lift-row { position: relative; padding: var(--s3) var(--s4) var(--s4); }
 .lift-row + .lift-row { border-top: var(--border) solid var(--line-soft); }
 .lift-row .pr-grid { margin-top: var(--s2); }
+.item-title-map { justify-content: flex-start; gap: var(--s3); }
+.item-title-map > a { flex: 1 1 auto; min-width: 0; }
+.bodymap { display: block; width: 100%; height: auto; }
+.bodymap-sm { flex: none; width: 2.75rem; }
+.bm-part { fill: var(--line-soft); }
+.bm-1 { fill: var(--heat-1); }
+.bm-2 { fill: var(--heat-2); }
+.bm-3 { fill: var(--heat-3); }
 .lift-anatomy { padding: 0; overflow: hidden; }
+.lift-anatomy-map { padding: var(--s4) var(--s4) var(--s3); background: var(--bg); border-bottom: var(--border) solid var(--line-soft); }
+.lift-anatomy-map .bodymap { max-width: 13rem; margin: 0 auto; }
 .lift-anatomy-body { padding: var(--s3) var(--s4) var(--s4); }
 .lift-anatomy h2 { font-size: var(--text-lg); }
 .muscle-levels { display: grid; gap: var(--s2); margin-top: var(--s2); }
@@ -1039,6 +1048,7 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
   .tree { forced-color-adjust: none; }
   /* The swatches keep their colour; the level is also written next to them. */
   .heat { forced-color-adjust: none; border-color: CanvasText; }
+  .bodymap { forced-color-adjust: none; }
 }
 @media (forced-colors: active) and (min-width: 50rem) {
   .mainnav a[aria-current="page"] { border-top-color: Canvas; border-bottom-color: Highlight; }

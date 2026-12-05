@@ -6,7 +6,7 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 
 ## Tokens
 
-26 colour tokens, each with a light and a dark value. Draft 0.2 changed three values (`--ink-2`, `--line`, `--accent-edge` in light) and added two tokens (`--pressed`, `--accent-pressed`). The three `--heat-*` tokens were added on 2026-12-05 for the [lift figures](../components/lift-figures.md).
+26 colour tokens, each with a light and a dark value. Draft 0.2 changed three values (`--ink-2`, `--line`, `--accent-edge` in light) and added two tokens (`--pressed`, `--accent-pressed`). The three `--heat-*` tokens were added on 2026-12-05 for the [muscle map](../components/muscle-map.md).
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 | `--warn` / `--warn-bg` | `#6b4a00` / `#fff3bf` | `#ffd866` / `#3d3400` | Warning alert: border and icon / fill. |
 | `--info` / `--info-bg` | `#1d4f91` / `#e6ecf2` | `#9cc4f0` / `#22303b` | Information alert: border and icon / fill. |
 | `--focus` | `#0b57d0` | `#8fc7ff` | The focus ring, and nothing else. |
-| `--heat-1` / `--heat-2` / `--heat-3` | `#ffe98a` / `#ffb000` / `#e2470f` | same | Lift figures only: muscles en soutien / secondaires / principaux, in the figures and the swatches of their legend. Never for text, never for a state. The level is always written as well. |
+| `--heat-1` / `--heat-2` / `--heat-3` | `#ffe98a` / `#ffb000` / `#e2470f` | same | Muscle map only: muscles en soutien / secondaires / principaux, in the map and the swatches of its legend. Never for text, never for a state. The level is always written as well. |
 
 ## Rules
 

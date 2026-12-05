@@ -1,37 +1,23 @@
 {
-  "groups": [
-    {
-      "group": "Squat",
-      "figure": "lifts/group-squat.svg",
-      "figure_dark": "lifts/group-squat-dark.svg"
-    },
-    {
-      "group": "Deadlift",
-      "figure": "lifts/group-deadlift.svg",
-      "figure_dark": "lifts/group-deadlift-dark.svg"
-    },
-    {
-      "group": "Press",
-      "figure": "lifts/group-press.svg",
-      "figure_dark": "lifts/group-press-dark.svg"
-    },
-    {
-      "group": "Clean",
-      "figure": "lifts/group-clean.svg",
-      "figure_dark": "lifts/group-clean-dark.svg"
-    },
-    {
-      "group": "Snatch",
-      "figure": "lifts/group-snatch.svg",
-      "figure_dark": "lifts/group-snatch-dark.svg"
-    }
+  "families": [
+    "Squat",
+    "Deadlift",
+    "Press",
+    "Clean",
+    "Snatch"
   ],
   "lifts": [
     {
       "lift": "Back squat",
-      "group": "Squat",
-      "figure": "lifts/back-squat.svg",
-      "figure_dark": "lifts/back-squat-dark.svg",
+      "family": "Squat",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 2,
+        "erectors": 2,
+        "abs": 1,
+        "calves": 1
+      },
       "principal": [
         "Quadriceps",
         "Fessiers"
@@ -47,9 +33,16 @@
     },
     {
       "lift": "Front squat",
-      "group": "Squat",
-      "figure": "lifts/front-squat.svg",
-      "figure_dark": "lifts/front-squat-dark.svg",
+      "family": "Squat",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "erectors": 2,
+        "abs": 2,
+        "traps": 1,
+        "hamstrings": 1,
+        "calves": 1
+      },
       "principal": [
         "Quadriceps",
         "Fessiers"
@@ -66,9 +59,17 @@
     },
     {
       "lift": "Overhead squat",
-      "group": "Squat",
-      "figure": "lifts/overhead-squat.svg",
-      "figure_dark": "lifts/overhead-squat-dark.svg",
+      "family": "Squat",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "abs": 2,
+        "erectors": 2,
+        "delts": 2,
+        "traps": 2,
+        "triceps": 1,
+        "hamstrings": 1
+      },
       "principal": [
         "Quadriceps",
         "Fessiers"
@@ -86,9 +87,16 @@
     },
     {
       "lift": "Thruster",
-      "group": "Squat",
-      "figure": "lifts/thruster.svg",
-      "figure_dark": "lifts/thruster-dark.svg",
+      "family": "Squat",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "delts": 3,
+        "triceps": 2,
+        "erectors": 2,
+        "abs": 2,
+        "traps": 1
+      },
       "principal": [
         "Quadriceps",
         "Fessiers",
@@ -105,9 +113,18 @@
     },
     {
       "lift": "Deadlift",
-      "group": "Deadlift",
-      "figure": "lifts/deadlift.svg",
-      "figure_dark": "lifts/deadlift-dark.svg",
+      "family": "Deadlift",
+      "map": {
+        "glutes": 3,
+        "hamstrings": 3,
+        "erectors": 3,
+        "quads": 2,
+        "traps": 2,
+        "lats": 2,
+        "forearms": 2,
+        "calves": 1,
+        "abs": 1
+      },
       "principal": [
         "Fessiers",
         "Ischio-jambiers",
@@ -126,9 +143,17 @@
     },
     {
       "lift": "Sumo deadlift",
-      "group": "Deadlift",
-      "figure": "lifts/sumo-deadlift.svg",
-      "figure_dark": "lifts/sumo-deadlift-dark.svg",
+      "family": "Deadlift",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "erectors": 3,
+        "hamstrings": 2,
+        "traps": 2,
+        "lats": 2,
+        "forearms": 2,
+        "abs": 1
+      },
       "principal": [
         "Quadriceps",
         "Fessiers",
@@ -146,9 +171,16 @@
     },
     {
       "lift": "Romanian deadlift",
-      "group": "Deadlift",
-      "figure": "lifts/romanian-deadlift.svg",
-      "figure_dark": "lifts/romanian-deadlift-dark.svg",
+      "family": "Deadlift",
+      "map": {
+        "hamstrings": 3,
+        "glutes": 3,
+        "erectors": 3,
+        "lats": 2,
+        "forearms": 2,
+        "traps": 1,
+        "abs": 1
+      },
       "principal": [
         "Fessiers",
         "Ischio-jambiers",
@@ -165,9 +197,14 @@
     },
     {
       "lift": "Hip thrust",
-      "group": "Deadlift",
-      "figure": "lifts/hip-thrust.svg",
-      "figure_dark": "lifts/hip-thrust-dark.svg",
+      "family": "Deadlift",
+      "map": {
+        "glutes": 3,
+        "hamstrings": 2,
+        "quads": 2,
+        "erectors": 1,
+        "abs": 1
+      },
       "principal": [
         "Fessiers"
       ],
@@ -182,9 +219,14 @@
     },
     {
       "lift": "Bench press",
-      "group": "Press",
-      "figure": "lifts/bench-press.svg",
-      "figure_dark": "lifts/bench-press-dark.svg",
+      "family": "Press",
+      "map": {
+        "pecs": 3,
+        "triceps": 3,
+        "delts": 2,
+        "lats": 1,
+        "forearms": 1
+      },
       "principal": [
         "Pectoraux",
         "Triceps"
@@ -199,9 +241,16 @@
     },
     {
       "lift": "Strict press",
-      "group": "Press",
-      "figure": "lifts/strict-press.svg",
-      "figure_dark": "lifts/strict-press-dark.svg",
+      "family": "Press",
+      "map": {
+        "delts": 3,
+        "triceps": 3,
+        "traps": 2,
+        "abs": 2,
+        "pecs": 1,
+        "erectors": 1,
+        "glutes": 1
+      },
       "principal": [
         "Épaules",
         "Triceps"
@@ -218,9 +267,17 @@
     },
     {
       "lift": "Push press",
-      "group": "Press",
-      "figure": "lifts/push-press.svg",
-      "figure_dark": "lifts/push-press-dark.svg",
+      "family": "Press",
+      "map": {
+        "delts": 3,
+        "triceps": 3,
+        "quads": 2,
+        "glutes": 2,
+        "traps": 2,
+        "abs": 2,
+        "erectors": 1,
+        "calves": 1
+      },
       "principal": [
         "Épaules",
         "Triceps"
@@ -238,9 +295,17 @@
     },
     {
       "lift": "Push jerk",
-      "group": "Press",
-      "figure": "lifts/push-jerk.svg",
-      "figure_dark": "lifts/push-jerk-dark.svg",
+      "family": "Press",
+      "map": {
+        "delts": 3,
+        "triceps": 3,
+        "quads": 2,
+        "glutes": 2,
+        "traps": 2,
+        "abs": 2,
+        "erectors": 1,
+        "calves": 1
+      },
       "principal": [
         "Épaules",
         "Triceps"
@@ -258,9 +323,17 @@
     },
     {
       "lift": "Split jerk",
-      "group": "Press",
-      "figure": "lifts/split-jerk.svg",
-      "figure_dark": "lifts/split-jerk-dark.svg",
+      "family": "Press",
+      "map": {
+        "delts": 3,
+        "triceps": 3,
+        "quads": 2,
+        "glutes": 2,
+        "traps": 2,
+        "abs": 2,
+        "erectors": 1,
+        "calves": 1
+      },
       "principal": [
         "Épaules",
         "Triceps"
@@ -278,9 +351,17 @@
     },
     {
       "lift": "Clean",
-      "group": "Clean",
-      "figure": "lifts/clean.svg",
-      "figure_dark": "lifts/clean-dark.svg",
+      "family": "Clean",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "hamstrings": 2,
+        "calves": 2,
+        "forearms": 1,
+        "abs": 1
+      },
       "principal": [
         "Quadriceps",
         "Fessiers",
@@ -298,9 +379,17 @@
     },
     {
       "lift": "Squat clean",
-      "group": "Clean",
-      "figure": "lifts/squat-clean.svg",
-      "figure_dark": "lifts/squat-clean-dark.svg",
+      "family": "Clean",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "hamstrings": 2,
+        "calves": 2,
+        "forearms": 1,
+        "abs": 1
+      },
       "principal": [
         "Quadriceps",
         "Fessiers",
@@ -318,9 +407,17 @@
     },
     {
       "lift": "Power clean",
-      "group": "Clean",
-      "figure": "lifts/power-clean.svg",
-      "figure_dark": "lifts/power-clean-dark.svg",
+      "family": "Clean",
+      "map": {
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "quads": 2,
+        "hamstrings": 2,
+        "calves": 2,
+        "forearms": 1,
+        "abs": 1
+      },
       "principal": [
         "Fessiers",
         "Lombaires",
@@ -338,9 +435,17 @@
     },
     {
       "lift": "Hang power clean",
-      "group": "Clean",
-      "figure": "lifts/hang-power-clean.svg",
-      "figure_dark": "lifts/hang-power-clean-dark.svg",
+      "family": "Clean",
+      "map": {
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "quads": 2,
+        "hamstrings": 2,
+        "calves": 2,
+        "forearms": 1,
+        "abs": 1
+      },
       "principal": [
         "Fessiers",
         "Lombaires",
@@ -358,9 +463,18 @@
     },
     {
       "lift": "Clean and jerk",
-      "group": "Clean",
-      "figure": "lifts/clean-and-jerk.svg",
-      "figure_dark": "lifts/clean-and-jerk-dark.svg",
+      "family": "Clean",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "delts": 2,
+        "triceps": 2,
+        "hamstrings": 2,
+        "calves": 2,
+        "abs": 2
+      },
       "principal": [
         "Quadriceps",
         "Fessiers",
@@ -378,9 +492,18 @@
     },
     {
       "lift": "Snatch",
-      "group": "Snatch",
-      "figure": "lifts/snatch.svg",
-      "figure_dark": "lifts/snatch-dark.svg",
+      "family": "Snatch",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "delts": 2,
+        "triceps": 2,
+        "hamstrings": 2,
+        "abs": 2,
+        "calves": 2
+      },
       "principal": [
         "Quadriceps",
         "Fessiers",
@@ -398,9 +521,18 @@
     },
     {
       "lift": "Power snatch",
-      "group": "Snatch",
-      "figure": "lifts/power-snatch.svg",
-      "figure_dark": "lifts/power-snatch-dark.svg",
+      "family": "Snatch",
+      "map": {
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "quads": 2,
+        "hamstrings": 2,
+        "delts": 2,
+        "triceps": 2,
+        "abs": 2,
+        "calves": 2
+      },
       "principal": [
         "Fessiers",
         "Lombaires",
@@ -418,9 +550,18 @@
     },
     {
       "lift": "Hang power snatch",
-      "group": "Snatch",
-      "figure": "lifts/hang-power-snatch.svg",
-      "figure_dark": "lifts/hang-power-snatch-dark.svg",
+      "family": "Snatch",
+      "map": {
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "quads": 2,
+        "hamstrings": 2,
+        "delts": 2,
+        "triceps": 2,
+        "abs": 2,
+        "calves": 1
+      },
       "principal": [
         "Fessiers",
         "Lombaires",
@@ -439,9 +580,16 @@
     },
     {
       "lift": "Sots press",
-      "group": "Snatch",
-      "figure": "lifts/sots-press.svg",
-      "figure_dark": "lifts/sots-press-dark.svg",
+      "family": "Snatch",
+      "map": {
+        "delts": 3,
+        "triceps": 3,
+        "quads": 2,
+        "glutes": 2,
+        "traps": 2,
+        "abs": 2,
+        "erectors": 2
+      },
       "principal": [
         "Épaules",
         "Triceps"

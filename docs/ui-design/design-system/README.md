@@ -42,7 +42,7 @@ components/
   status.md               tags, alerts, error summary, skill states, progress
   numbers.md              scores, loads, counts
   domain.md               session card, part view, session-form part, PR board, records, skill tree
-  lift-figures.md         the lift figures and families: where they appear, muscle levels and their sources
+  muscle-map.md           lift families and the muscle map: where they appear, muscle levels and their sources
 patterns/
   page-types.md           browse, focused task, public page
   forms-and-validation.md server validation, round trips, htmx
@@ -56,9 +56,10 @@ css/
 assets/
   fonts/                  Barlow Condensed Bold (WOFF2), its licence and provenance
   icons.svg               the canonical icon sprite
-  lifts/                  the lift and family figures, two SVG pictures each (light, -dark), and lifts.json
+  body-map.svg            the reference muscle map, every part neutral, muscle parts tagged data-muscle
+  lifts.json              each catalogue lift's family and muscles by level
 tools/
-  lift_figures.py         generates assets/lifts/ (design tool, never shipped)
+  body_map.py             generates assets/body-map.svg and assets/lifts.json (design tool, never shipped)
 specimens/                every component in every state, as static HTML (open index.html);
                           frames/ holds the full pages shown inside inline frames
 review/                   reviewing aids, never shipped: theme preview (CSS, JS), check.pl, and
@@ -73,8 +74,8 @@ The mockups of the screens are next door, in [`../mockups/`](../mockups/README.m
 
 `css/` and `assets/` are the reference implementation (owner's decision): the application ships these files unchanged. They are written for production: plain CSS, no preprocessor, no `@import`, no external request, nothing that needs `unsafe-inline`.
 
-1. Copy `css/tokens.css`, `css/chalker.css`, `assets/icons.svg`, `assets/lifts/*.svg` and `assets/fonts/` (the WOFF2 file and `OFL.txt`) into the static files of the web project, **keeping `css/` and `assets/` as sibling folders**: `chalker.css` loads the font from `../assets/fonts/`.
-2. Do **not** copy `review/`, `specimens/`, `tools/` or anything from the mockups folder. `assets/lifts/lifts.json` is data for whoever maps lifts to figures, not a file to serve. `data-theme` must not appear in the application.
+1. Copy `css/tokens.css`, `css/chalker.css`, `assets/icons.svg` and `assets/fonts/` (the WOFF2 file and `OFL.txt`) into the static files of the web project, **keeping `css/` and `assets/` as sibling folders**: `chalker.css` loads the font from `../assets/fonts/`.
+2. Do **not** copy `review/`, `specimens/`, `tools/` or anything from the mockups folder. `assets/body-map.svg` is the markup the server writes inline for the muscle map, and `assets/lifts.json` the data behind it: sources for the application, not files to serve. `data-theme` must not appear in the application.
 3. In the layout, link the two stylesheets in this order: `tokens.css`, then `chalker.css`.
 4. Preload the font from the layout: `<link rel="preload" href="…/assets/fonts/barlow-condensed-700-latin.woff2" as="font" type="font/woff2" crossorigin>`.
 5. Serve `assets/` with a long, immutable cache lifetime, and the stylesheets with whatever cache-busting the project uses for static files.

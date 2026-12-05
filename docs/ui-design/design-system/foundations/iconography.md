@@ -58,4 +58,5 @@ Add one only when a new concept appears that no existing icon covers and that a 
 
 - **The brand mark** is a stick of chalk with three specks of dust, drawn inline next to the wordmark (`.brand-mark`). It uses `--ink` and `--ink-2`, not the accent.
 - **The glyphs inside skill-tree nodes** (tick, target, padlock) are redrawn at the node's coordinates by the server as part of the tree SVG. They mirror `i-check`, `i-target` and `i-lock`.
-- The [lift figures](../components/lift-figures.md) are the only illustrations in the product: pictures of a 3D wireframe mannequin in the position of a lift, on the PR board and the lift page. There is no other illustration and no photograph.
+- **The muscle map** is drawn by the server as inline SVG, like the skill tree: a flat front and back body chart, coloured by classes. See [muscle map](../components/muscle-map.md).
+- There is no illustration and no photograph anywhere in the product.

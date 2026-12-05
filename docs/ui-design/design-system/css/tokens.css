@@ -41,9 +41,9 @@
   --info: #1d4f91;
   --info-bg: #e6ecf2;
   --focus: #0b57d0;         /* focus ring */
-  --heat-1: #ffe98a;        /* lift figure: muscle in support (same in both themes) */
-  --heat-2: #ffb000;        /* lift figure: secondary muscle */
-  --heat-3: #e2470f;        /* lift figure: principal muscle */
+  --heat-1: #ffe98a;        /* muscle map: muscle in support (same in both themes) */
+  --heat-2: #ffb000;        /* muscle map: secondary muscle */
+  --heat-3: #e2470f;        /* muscle map: principal muscle */
 
   /* Type: families ----------------------------------------------------- */
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
