@@ -5,6 +5,7 @@ using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace Chalker.Web.Auth;
@@ -14,6 +15,14 @@ internal static class Authentication
 {
     public const string CookieName = "__Host-chalker";
     public const string SigninUnavailablePath = "/error/signin-unavailable";
+    public const string AccessDeniedPath = "/error/access-denied";
+
+    /// <summary>The fallback for every endpoint: a signed-in member of the Chalker group.</summary>
+    public static AuthorizationPolicy AthletePolicy { get; } =
+        new AuthorizationPolicyBuilder().RequireAuthenticatedUser().RequireClaim(ChalkerClaims.AthleteId).Build();
+
+    /// <summary>Any signed-in user, member or not: for sign-out.</summary>
+    public const string SignedInPolicy = "SignedIn";
 
     public static void AddChalkerAuthentication(this IServiceCollection services, ChalkerSettings settings)
     {
@@ -35,6 +44,11 @@ internal static class Authentication
                 o.Cookie.SameSite = SameSiteMode.Lax;
                 o.ExpireTimeSpan = settings.Auth.SessionLifetime;
                 o.SlidingExpiration = false;
+                o.Events.OnRedirectToAccessDenied = c =>
+                {
+                    c.Response.Redirect(AccessDeniedPath);
+                    return Task.CompletedTask;
+                };
             })
             .AddOpenIdConnect(o =>
             {
@@ -96,14 +110,25 @@ internal static class Authentication
             new(ChalkerClaims.Name, displayName),
         };
 
+        // Group gate (#19): only a member becomes an athlete. A non-member still gets a session, so that
+        // the 403 page can offer a working sign-out, but no athlete row is created for them.
         var services = context.HttpContext.RequestServices;
-        var athlete = await AthleteProvisioning.SignIn(
-            services.GetRequiredService<ChalkerDbContext>(), issuer, subject, displayName, services.GetRequiredService<TimeProvider>().GetUtcNow());
-        claims.Add(new Claim(ChalkerClaims.AthleteId, athlete.Id.ToString()));
+        var auth = services.GetRequiredService<ChalkerSettings>().Auth;
+        var isMember = token.FindAll(auth.GroupClaim).Any(c => string.Equals(c.Value, auth.RequiredGroup, StringComparison.Ordinal));
+        if (isMember)
+        {
+            var athlete = await AthleteProvisioning.SignIn(
+                services.GetRequiredService<ChalkerDbContext>(), issuer, subject, displayName, services.GetRequiredService<TimeProvider>().GetUtcNow());
+            claims.Add(new Claim(ChalkerClaims.AthleteId, athlete.Id.ToString()));
+            Log(context.HttpContext).LogInformation("Athlete {AthleteId} signed in", athlete.Id);
+        }
+        else
+        {
+            Log(context.HttpContext).LogWarning("Sign-in refused: not a member of the required group");
+        }
 
         context.Principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "oidc", ChalkerClaims.Name, "role"));
         context.Properties!.StoreTokens([new AuthenticationToken { Name = "id_token", Value = context.TokenEndpointResponse!.IdToken }]);
-        Log(context.HttpContext).LogInformation("Athlete {AthleteId} signed in", athlete.Id);
     }
 
     /// <summary>A failed callback (bad state, invalid token, Keycloak down) shows an error page; no session is created.</summary>

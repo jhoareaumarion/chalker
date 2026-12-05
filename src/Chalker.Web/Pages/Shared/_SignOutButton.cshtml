@@ -1,0 +1,7 @@
+@* Sign-out is a POST with an antiforgery token (#20), never a link. Model: extra button classes. *@
+@model string
+@inject IStringLocalizer<Common> T
+<form method="post" action="/signout">
+@Html.AntiForgeryToken()
+<button type="submit" class="btn @Model"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-logout"/></svg> @T["SignOut"]</button>
+</form>

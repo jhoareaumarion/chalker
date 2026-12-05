@@ -63,4 +63,13 @@
   <data name="BackHome" xml:space="preserve">
     <value>Retour à l'accueil</value>
   </data>
+  <data name="AccessDenied.Title" xml:space="preserve">
+    <value>Tu n'as pas accès à Chalker</value>
+  </data>
+  <data name="AccessDenied.Body" xml:space="preserve">
+    <value>Chalker est un carnet d'entraînement privé, réservé à un petit groupe. Le compte utilisé pour te connecter n'en fait pas partie.</value>
+  </data>
+  <data name="AccessDenied.Hint" xml:space="preserve">
+    <value>Si tu penses que c'est une erreur, contacte la personne qui gère Chalker. Sinon, déconnecte-toi pour utiliser un autre compte.</value>
+  </data>
 </root>

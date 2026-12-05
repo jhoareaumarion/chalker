@@ -64,7 +64,10 @@ builder.Services.Replace(ServiceDescriptor.Singleton<IStringLocalizerFactory, St
 
 builder.Services.AddChalkerAuthentication(settings);
 builder.Services.AddAuthorization(o =>
-    o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+{
+    o.FallbackPolicy = Authentication.AthletePolicy;
+    o.AddPolicy(Authentication.SignedInPolicy, p => p.RequireAuthenticatedUser());
+});
 builder.Services.AddRazorPages();
 
 builder.WebHost.ConfigureKestrel(k =>

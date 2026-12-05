@@ -39,4 +39,7 @@
   <data name="Home.Welcome" xml:space="preserve">
     <value>Bienvenue, {0}</value>
   </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>Se déconnecter</value>
+  </data>
 </root>

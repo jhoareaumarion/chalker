@@ -36,6 +36,9 @@ public sealed class StubIdentityProvider : HttpMessageHandler
     /// <summary>When true, every back-channel request fails as if Keycloak were down.</summary>
     public bool Down { get; set; }
 
+    /// <summary>The ID-token claim that carries the user's groups.</summary>
+    public string GroupClaim { get; set; } = "groups";
+
     public static Uri AuthorizationEndpoint => new(Issuer + "/protocol/openid-connect/auth");
 
     public static Uri EndSessionEndpoint => new(Issuer + "/protocol/openid-connect/logout");
@@ -119,7 +122,7 @@ public sealed class StubIdentityProvider : HttpMessageHandler
 
         if (user.Groups.Length > 0)
         {
-            claims["groups"] = user.Groups;
+            claims[GroupClaim] = user.Groups;
         }
 
         var issuedAt = faults.Expired ? now.AddHours(-2) : now;
