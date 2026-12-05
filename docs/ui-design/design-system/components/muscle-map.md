@@ -2,7 +2,7 @@
 
 Specimen: [`../specimens/domain.html#s-liftfig`](../specimens/domain.html#s-liftfig). Styles: "Lift families and the muscle map" in section 5 of [`../css/chalker.css`](../css/chalker.css). Reference drawing: [`../assets/body-map.svg`](../assets/body-map.svg). Data: [`../assets/lifts.json`](../assets/lifts.json). Generator: [`../tools/body_map.py`](../tools/body_map.py).
 
-Status: proposal, 2026-12-05, at the owner's request: first a posed wireframe figure per lift, then "something close to the Strava muscle map". Not yet a story: see [Open points](#open-points).
+Status: proposal, 2026-12-05, at the owner's request: first a posed wireframe figure per lift, then "something close to the Strava muscle map". Covered by stories #35 (PR board, grouped by family) and #36 (lift page).
 
 ## What it is
 
@@ -175,7 +175,7 @@ Where no study compares the lift directly (thruster, push press, jerks, Sots pre
 
 ## Open points
 
-- **Families and muscles in the data.** The board needs each lift's family, and the map each lift's muscles by level. Lifts are rows in a shared table and athletes can add their own (#27), which go to "Autres lifts" without a map. `lifts.json` written here holds them, keyed by the exact catalogue name; a `family` column and a muscle table filled from the seed is another way. That is for the architect and the developer to decide. Whether an athlete may pick a family when adding a lift is for the product owner; the design assumes not.
+- **Families and muscles in the data.** The board needs each lift's family, and the map each lift's muscles by level. Lifts are rows in a shared table and athletes can add their own (#27), which go to "Autres lifts" without a map. `lifts.json` written here holds them, keyed by the exact catalogue name; a `family` column and a muscle table filled from the seed is another way. That is for the architect and the developer to decide. An athlete does not pick a family or muscles when adding a lift: out of scope (owner, 2026-12-05).
 - **A family with a single lift on the board** shows the same name twice ("Deadlift", then the "Deadlift" row). Accepted: the row is the link and carries the PRs.
-- **Story.** No issue covers this yet; #35 (board, now grouped by family) and #36 (lift page) would each gain criteria. For the product owner to write up.
+- **Story.** Covered by #35 (board, grouped by family, with a small map per row) and #36 (the "Muscles sollicités" card on the lift page, above the PR history).
 - **Seen in a browser.** The two pages were screenshotted in headless Chromium at 320 and 360 px in both themes; the specimen page was not.
