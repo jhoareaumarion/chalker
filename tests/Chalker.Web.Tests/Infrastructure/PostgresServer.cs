@@ -26,7 +26,8 @@ public sealed class PostgresServer : IAsyncLifetime
             return;
         }
 
-        _container = new PostgreSqlBuilder("postgres:18").Build();
+        // Every factory has its own database and connection pool: allow more than the default 100.
+        _container = new PostgreSqlBuilder("postgres:18").WithCommand("-c", "max_connections=500").Build();
         await _container.StartAsync();
         Server = new NpgsqlConnectionStringBuilder(_container.GetConnectionString());
     }
