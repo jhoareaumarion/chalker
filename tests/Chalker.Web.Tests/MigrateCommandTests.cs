@@ -21,6 +21,18 @@ public class MigrateCommandTests(PostgresServer postgres)
     }
 
     [Fact]
+    public async Task Migrate_logs_the_names_of_the_migrations_it_applies()
+    {
+        var database = await postgres.CreateDatabase();
+        using var logs = new CapturedLogs();
+
+        await MigrateCommand.Run(Config(database), logs.CreateLogger("Chalker.Migrate"));
+
+        var line = Assert.Single(logs.Lines, l => l.Contains("pending migration", StringComparison.Ordinal));
+        Assert.Contains("Migrations=20261205184557_Initial", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Migrate_exits_1_and_applies_nothing_when_a_migration_fails()
     {
         var database = await postgres.CreateDatabase();

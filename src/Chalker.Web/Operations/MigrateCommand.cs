@@ -19,7 +19,7 @@ internal static class MigrateCommand
             await using var db = new ChalkerDbContext(options);
 
             var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
-            logger.LogInformation("Applying {Count} pending migration(s): {Migrations}", pending.Count, pending);
+            logger.LogInformation("Applying {Count} pending migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
             await db.Database.MigrateAsync();
             logger.LogInformation("Database is up to date");
             return 0;
