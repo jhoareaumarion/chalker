@@ -11,7 +11,7 @@ Specimen: [`../specimens/text-and-numbers.html`](../specimens/text-and-numbers.h
 | `.score-unit` | 55 % of the number | The unit or the words after a score: "kg", "intervalles @ 60 kg" |
 | `.pr-cell-load` | 20 px | A load in a cell of the PR board; its `small` holds "kg" |
 | `.record-load` | 24 px; 30 px on the current PR | A load in a lift's history |
-| `.count` | 22 px | A count next to a heading or in a tile: "3/6", "9 lifts suivis" |
+| `.count` | 22 px | A count next to a heading: "3/6", "9 lifts suivis" |
 | `.count .count-xl` | 36 px | The total progress on the skills page: "13/27" |
 | `.gain` | 15 px, body face, bold | The difference with the previous PR: "+2,5 kg", or "premier record" |
 | `.big-code` | 72 px | The status code of an error page; decorative |

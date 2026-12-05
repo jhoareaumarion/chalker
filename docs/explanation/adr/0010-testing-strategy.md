@@ -2,7 +2,7 @@
 
 - Status: accepted by the owner on 2026-12-04
 - Date: 2026-12-04
-- Issues: #6, #17, #22, and every data story from M1
+- Issues: #6, #17, #22, and every data story from M1 Rep-max PRs
 
 ## Context
 

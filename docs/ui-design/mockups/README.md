@@ -70,8 +70,9 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `home.html` | Home after sign-in: display name, "Nouvelle séance", last sessions, two shortcuts | #17, #23 |
-| `home-first.html` | Home with nothing logged (also what M0 delivers) | #17, #23 |
+| `home.html` | Home after sign-in: date, display name and the blank dashboard slots | #53 (shell: #17, #23) |
+| `home-first.html` | Home after the very first sign-in: the same slots, with "Bienvenue" | #53 (shell: #17, #23) |
+| `section-blank.html` | Blank page of a tab whose feature is not built yet (here Séances): title and navigation only | #53 |
 | `profile.html` | Display name, join date, sign-out button | #23, #20 |
 | `access-denied.html` | 403 "no access" with sign-out button | #19 |
 | `signin-unavailable.html` | Sign-in unavailable | #17 |
@@ -200,7 +201,7 @@ Each is a choice made while drawing, for the product owner or the developer to c
 
 Shell
 
-1. **Home page content.** No story defines it beyond showing the display name. The mockup adds "Nouvelle séance", the two last sessions and two shortcuts (PR count, skill progress). Dropping them leaves the name and the primary action.
+1. **Home page content.** Settled by the owner on 2026-12-05: the home page is the athlete's dashboard. In the MVP (#53, milestone M2 Home page) it shows the date, the display name and four blank slots, three plus a wide one for the future chart; #52 fills them later. There is no "Nouvelle séance" action, no last sessions and no shortcuts on it: session logging comes after the MVP (M3). The navigation keeps its four tabs; a tab whose feature is not built yet opens a blank page with only its title (`section-blank.html`), which its feature's story later replaces.
 2. **Navigation.** Four destinations; "Lifts" is reached from the PR board, not from the tab bar. The home page is reached by the wordmark.
 3. **403 page** does not show the account name, to stay clear of "no application data is returned".
 4. **Sign-in unavailable** is also proposed for a rejected callback (wrong or missing state, #17).
@@ -252,7 +253,6 @@ Skills
 
 ## Open questions
 
-- Home page: keep the shortcuts, or reduce to name and primary action? (product owner)
 - "Cap atteint" without script, and adding a lift from inside the session form: which option above? (product owner, architect)
 - Tree: is the wide single grid acceptable on phones, or should families stack? (product owner; the architect for the layout rule of ADR 0007)
 

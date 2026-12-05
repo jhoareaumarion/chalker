@@ -11,7 +11,7 @@ For looking and choosing: home, the list of sessions, a session's detail, the PR
 - Top bar with the wordmark, main navigation (tab bar at the bottom on a phone).
 - The area the page belongs to is current in the navigation, at any depth.
 - A page below the top of its area starts with a back text link to its parent list.
-- If the page has one main thing to do, it is a primary button in an action bar just above the tab bar, in the thumb zone ("Nouvelle séance" on home and on the list of sessions, "Enregistrer un max" on the PR board), whatever the length of the page. Never at the top. Other actions are secondary buttons in the content, stacked at full width at the end of the block they act on; a destructive entry ("Supprimer") comes last.
+- If the page has one main thing to do, it is a primary button in an action bar just above the tab bar, in the thumb zone ("Nouvelle séance" on the list of sessions, "Enregistrer un max" on the PR board), whatever the length of the page. Never at the top. Other actions are secondary buttons in the content, stacked at full width at the end of the block they act on; a destructive entry ("Supprimer") comes last.
 - On first use, the button of the empty state is the primary action and the page has no action bar.
 - A small form may live on a browse page when it is the natural next step and has one or two fields: marking an available skill on its own page, adding a lift under the catalogue. It is a card with its own submit button, not an action bar.
 

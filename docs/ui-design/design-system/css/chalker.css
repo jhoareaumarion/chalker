@@ -484,7 +484,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .row-end { flex: none; display: flex; align-items: center; gap: var(--s2); color: var(--ink-2); }
 .row.is-locked .row-title { color: var(--ink-2); }
 
-.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+/* Dashboard slots: the blank blocks of the home page, reserved for the
+   athlete's metrics (#53; #52 fills them). Decorative: the wrapper is
+   aria-hidden and the slots hold nothing. One column on a phone; three
+   from 800px, with the wide slot (the future chart) on its own row. */
+.dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+.dash-slot { min-height: 6rem; }
+.dash-slot-wide { min-height: 10rem; }
 
 /* Definition lists (details of a part, of a profile) ------------------ */
 .dl { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); gap: var(--s2) var(--s3); }
@@ -980,6 +986,8 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
    action bar and button rows lay their buttons on one line. */
 @media (min-width: 50rem) {
   .muscle-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dash { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dash-slot-wide { grid-column: 1 / -1; }
   .topbar { padding-left: var(--s5); padding-right: var(--s5); }
   .mainnav {
     position: static;

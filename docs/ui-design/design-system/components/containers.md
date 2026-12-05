@@ -45,9 +45,23 @@ Choose a list of rows over a list of cards when items have no inner structure. C
 
 `dl.dl`: label and value pairs in two columns, labels in secondary ink, values in weight 600. For the facts of one thing (intervals, total duration, load; display name, member since). The label column is 9 rem at most (7 rem under 360 px) and long values wrap.
 
-## Tiles
+## Dashboard slots
 
-`ul.tiles`: two `.card.card-link` side by side, each with an `.eyebrow`, a `.count` and one stretched link. Used once, for the shortcuts of the home page. Two tiles, not more: three do not fit a phone.
+`div.dash`: the blank blocks of the home page, which reserve the place of the athlete's metrics (#53). #52 fills them once the owner has chosen the metrics.
+
+```html
+<div class="dash" aria-hidden="true">
+  <div class="card card-flat dash-slot"></div>
+  <div class="card card-flat dash-slot"></div>
+  <div class="card card-flat dash-slot"></div>
+  <div class="card card-flat dash-slot dash-slot-wide"></div>
+</div>
+```
+
+- Each slot is a `.card.card-flat` (dashed outline, no fill): something absent on purpose. It has no title, text, number or placeholder data.
+- The wrapper is `aria-hidden="true"` and nothing in it can be focused: screen readers skip the slots.
+- On a phone the slots stack in one column. From 800 px, three slots sit side by side and the wide slot (`.dash-slot-wide`, the future chart) takes its own row.
+- Slots are 96 px tall, and the wide slot is 160 px.
 
 ## Empty state
 

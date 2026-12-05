@@ -4,7 +4,7 @@
 - Date: 2026-12-04
 - Issues: #45, #46, #47, #48, #49
 
-> **Deferred.** The owner has put parsing off for now ("let parsing off for now"); stories #45 to #48 have left milestone M1 and v1 is manual structured entry only. Nothing in this ADR is to be built yet. The text below is kept as the proposed direction for when the feature is picked up, and must be re-read against the stories as they stand then. The one part of it that v1 does carry is in the data model: `session_parts.source_kind` and `source_text` exist from the first migration (ADR 0006).
+> **Deferred.** The owner has put parsing off for now ("let parsing off for now"); stories #45 to #48 have left the session logging milestone (M1 then, M3 since 2026-12-05) and v1 is manual structured entry only. Nothing in this ADR is to be built yet. The text below is kept as the proposed direction for when the feature is picked up, and must be re-read against the stories as they stand then. The one part of it that v1 does carry is in the data model: `session_parts.source_kind` and `source_text` exist from the first migration (ADR 0006).
 
 ## Context
 
