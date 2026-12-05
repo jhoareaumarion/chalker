@@ -3,7 +3,7 @@
 # Build with the SDK named in global.json.
 FROM mcr.microsoft.com/dotnet/sdk:11.0@sha256:df45bb838cf806ad4436aac1bf2246187824dd6b87c7c6d08b35238a33a57112 AS build
 WORKDIR /src
-COPY global.json Directory.Build.props Directory.Packages.props ./
+COPY .editorconfig global.json Directory.Build.props Directory.Packages.props ./
 COPY src/Chalker.Domain/Chalker.Domain.csproj src/Chalker.Domain/
 COPY src/Chalker.Web/Chalker.Web.csproj src/Chalker.Web/
 RUN dotnet restore src/Chalker.Web/Chalker.Web.csproj
