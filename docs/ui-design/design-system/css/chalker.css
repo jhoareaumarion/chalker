@@ -846,35 +846,20 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .pr-cell-date { font-size: var(--text-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pr-cell.is-empty .pr-cell-load { color: var(--ink-2); font-weight: 400; }
 
-/* Lift figure ---------------------------------------------------------------------- */
+/* Lift figures and families -------------------------------------------------------- */
 /* The figures are pictures (assets/lifts/*.svg, one file per theme), shown
    through <picture>. They carry no meaning the text does not: alt="" always. */
-.item-title-thumb { justify-content: flex-start; }
-.item-title-thumb > a { flex: 1 1 auto; min-width: 0; }
-.lift-thumb {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: var(--tap-lg);
-  height: var(--tap-lg);
-  background: var(--bg);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-.lift-thumb img { display: block; width: 100%; height: 100%; }
-.lift-thumb .icon { color: var(--ink-2); }
-.lift-anatomy {
-  display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr);
-  gap: var(--s3);
-  align-items: center;
-  padding: var(--s3);
-}
-.lift-anatomy-fig { display: block; background: var(--bg); border-radius: var(--radius-sm); }
-.lift-anatomy-fig img { display: block; width: 100%; height: auto; }
-.lift-anatomy h2 { font-size: var(--text-md); }
-.lift-anatomy-note { grid-column: 1 / -1; }
-.muscle-levels { display: grid; gap: var(--s2); margin-top: var(--s2); font-size: var(--text-sm); }
+.lift-group { padding: 0; overflow: hidden; }
+.lift-group-fig, .lift-anatomy-fig { display: block; background: var(--bg); border-bottom: var(--border) solid var(--line-soft); }
+.lift-group-fig img, .lift-anatomy-fig img { display: block; width: 100%; height: auto; }
+.lift-group-title { padding: var(--s3) var(--s4) 0; font-size: var(--text-xl); }
+.lift-row { position: relative; padding: var(--s3) var(--s4) var(--s4); }
+.lift-row + .lift-row { border-top: var(--border) solid var(--line-soft); }
+.lift-row .pr-grid { margin-top: var(--s2); }
+.lift-anatomy { padding: 0; overflow: hidden; }
+.lift-anatomy-body { padding: var(--s3) var(--s4) var(--s4); }
+.lift-anatomy h2 { font-size: var(--text-lg); }
+.muscle-levels { display: grid; gap: var(--s2); margin-top: var(--s2); }
 .muscle-levels dt { display: flex; align-items: center; gap: var(--s2); font-weight: 600; }
 .muscle-levels dd { padding-left: calc(0.875rem + var(--s2)); color: var(--ink-2); }
 .heat { flex: none; width: 0.875rem; height: 0.875rem; border: var(--border) solid var(--line); border-radius: 0.1875rem; }
@@ -964,13 +949,13 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
   .part { --part-pad: var(--s3); }
   .input-w6 { width: 6.5rem; }
   .pr-cell { padding: var(--s2); }
-  .lift-anatomy { grid-template-columns: 8rem minmax(0, 1fr); }
   .dl { grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); }
 }
 
 /* Wide screens, from 800px: the tab bar moves into the top bar, the
    action bar and button rows lay their buttons on one line. */
 @media (min-width: 50rem) {
+  .muscle-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .topbar { padding-left: var(--s5); padding-right: var(--s5); }
   .mainnav {
     position: static;

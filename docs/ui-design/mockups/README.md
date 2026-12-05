@@ -94,14 +94,14 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `prs.html`, `prs-empty.html` | PR board and its empty state; each card starts with the lift figure, and "Zercher squat" shows a lift without one | #35 |
+| `prs.html`, `prs-empty.html` | PR board, grouped by family with a figure per family ("Zercher squat" shows a lift the athletes added, under "Autres lifts"), and its empty state | #35 |
 | `lifts.html`, `lifts-filtered.html`, `lifts-no-match.html` | Catalogue, filter, no match | #25, #27 |
 | `lift-add-duplicate.html`, `lift-added.html` | Add a lift: refused duplicate, success | #27 |
 | `pr-record.html`, `pr-record-errors.html` | Record a rep-max and its validation errors | #28 |
 | `pr-saved-new.html` | Feedback: new current PR | #28, #36 |
 | `pr-saved-not-pr.html` | Feedback: saved, not the current PR | #28, #36 |
 | `pr-saved-backdated.html` | Feedback: backdated record that is a past PR | #28, #36 |
-| `lift.html` | Lift history: the lift figure with the muscles worked, current PR, past PRs, gains | #36, #40 |
+| `lift.html` | Lift history: the lift figure with the muscles worked, then current PR, past PRs, gains | #36, #40 |
 | `pr-edit.html`, `pr-delete.html` | Edit a record, delete confirmation | #40 |
 
 ### Skill tree

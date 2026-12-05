@@ -35,13 +35,13 @@ In the session form, one `section.part` per part.
 
 Every tool and every add button is a submit button of the one session form: it makes a round trip that returns the form (architecture rule 10).
 
-## PR board card
+## PR board: family card
 
-One `.card.card-link` per lift: an `h2.item-title.item-title-split.item-title-thumb` with the 56 px [lift figure](lift-figures.md) in `.lift-thumb` (the barbell icon in the same box for a lift without a figure), the lift name as stretched link and a chevron, then `dl.pr-grid` with three `.pr-cell` (1RM, 3RM, 5RM).
+One `section.card.lift-group` per family of lifts that has a record (Squat, Deadlift, Press, Clean, Snatch, then "Autres lifts"): the family figure in `picture.lift-group-fig` across the top (see [lift figures](lift-figures.md); none for "Autres lifts"), the family name in `h2.lift-group-title`, then one `li.card-link.lift-row` per lift: an `h3.item-title.item-title-split` with the lift name as stretched link and a chevron, then `dl.pr-grid` with three `.pr-cell` (1RM, 3RM, 5RM).
 
 - A cell: the rep-max as `dt`, the load as `dd.pr-cell-load` with "kg" in `small`, the date as `dd.pr-cell-date` in the numeric format.
 - `.pr-cell.is-empty`: a dash in secondary ink, with a hidden "aucun record"; no date.
-- It is a card with three cells and not a table with four columns, so that three loads with their full dates fit a narrow phone and a long lift name wraps above them.
+- A row has three cells and is not a table with four columns, so that three loads with their full dates fit a narrow phone and a long lift name wraps above them.
 
 ## Record history
 

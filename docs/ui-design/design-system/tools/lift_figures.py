@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Generate the lift figures: one 3D wireframe mannequin per catalogue lift,
-seen at three-quarters from slightly above, with the muscles the lift works
-coloured on the mesh on three levels.
+seen at three-quarters from slightly above, drawn as see-through glass and
+wire, with the muscles the lift works coloured on the mesh on three levels;
+and one figure per family of lifts for the PR board, without muscles.
 
 Design tool, NOT application code. The application only ships the SVG files
 this writes (../assets/lifts/*.svg); lifts.json is data for whoever maps
@@ -14,9 +15,9 @@ direction the athlete faces, y up, z to the athlete's right. A pose is set
 in the side plane (x, y) as in a side view, then given its width: both legs
 and arms, the stance, the grip, the bar across.
 
-The mesh is drawn with a painter's algorithm: faces turned away from the
-viewer are dropped, the others are sorted far to near, filled with a shade
-of their colour and outlined, which leaves the wireframe visible.
+The mesh is drawn far to near: the far side as faint wire seen through the
+body, the near side as tinted glass with its wire, then the outline (the
+faces seen edge-on) in bold, with a soft glow in the dark theme.
 
 The muscle levels and their sources are documented in
 ../components/lift-figures.md. Change a level here and there together.
@@ -40,7 +41,7 @@ FOOT, HEEL, ANKLE_H = 20, 6, 8
 DEPTH = {
     "thigh": [(-0.08, 19), (0.25, 18), (0.7, 13.5), (1.0, 11)],
     "shank": [(0.0, 11), (0.3, 11.5), (0.75, 8), (1.0, 7)],
-    "torso": [(-0.05, 21), (0.3, 19.5), (0.62, 22.5), (0.85, 22), (1.0, 17)],
+    "torso": [(-0.05, 22), (0.35, 18.5), (0.68, 24), (0.9, 21), (1.0, 16)],
     "upper_arm": [(-0.05, 11), (0.3, 9.5), (1.0, 8)],
     "forearm": [(0.0, 8), (0.3, 8), (0.78, 6), (1.0, 6)],
     "neck": [(0.0, 11), (1.0, 10)],
@@ -49,7 +50,7 @@ DEPTH = {
 WIDTH = {
     "thigh": [(-0.08, 18), (0.25, 17), (0.7, 13), (1.0, 10.5)],
     "shank": [(0.0, 11), (0.3, 11), (0.75, 7.5), (1.0, 7)],
-    "torso": [(-0.05, 32), (0.3, 28), (0.62, 31), (0.85, 36), (1.0, 31)],
+    "torso": [(-0.05, 31), (0.35, 26), (0.7, 34), (0.9, 38), (1.0, 30)],
     "upper_arm": [(-0.05, 12), (0.3, 10), (1.0, 8)],
     "forearm": [(0.0, 8), (0.3, 8.5), (0.78, 6), (1.0, 6)],
     "neck": [(0.0, 11), (1.0, 10)],
@@ -529,20 +530,50 @@ def build(name, j, muscles):
 
 
 # --------------------------------------------------------------------------
-# Camera, shading, SVG
+# Camera, glass and wire, SVG
 
-YAW, PITCH = -38, 16        # degrees: three-quarters from the front, from above
+YAW, PITCH = -38, 14        # degrees: three-quarters from the front, from above
 LIGHT = unit((-0.45, 0.75, 0.6))
 
-HEAT = {1: "#ffe98a", 2: "#ffb000", 3: "#e2470f"}
+# Families on the PR board: (name, slug of the board figure, pose).
+GROUPS = [
+    ("Squat", "group-squat", "pose_back_squat"),
+    ("Deadlift", "group-deadlift", "pose_deadlift"),
+    ("Press", "group-press", "pose_split"),
+    ("Clean", "group-clean", "pose_front_squat"),
+    ("Snatch", "group-snatch", "pose_overhead_squat"),
+]
+GROUP_OF = {
+    "Back squat": "Squat", "Front squat": "Squat", "Overhead squat": "Squat", "Thruster": "Squat",
+    "Deadlift": "Deadlift", "Sumo deadlift": "Deadlift", "Romanian deadlift": "Deadlift", "Hip thrust": "Deadlift",
+    "Bench press": "Press", "Strict press": "Press", "Push press": "Press", "Push jerk": "Press", "Split jerk": "Press",
+    "Clean": "Clean", "Squat clean": "Clean", "Power clean": "Clean", "Hang power clean": "Clean", "Clean and jerk": "Clean",
+    "Snatch": "Snatch", "Power snatch": "Snatch", "Hang power snatch": "Snatch", "Sots press": "Snatch",
+}
+
+HEAT = {1: "#ffe98a", 2: "#ffb000", 3: "#e2470f"}       # --heat-1..3
+# Every colour is a design token of the theme (../css/tokens.css).
 THEMES = {
-    # face colours as (lit, shadow) pairs, and the wire
-    "light": {"body": ("#fffdf8", "#aaa396"), "prop": ("#e4ddcf", "#9d978b"),
-              "plate": ("#d3d8da", "#858d91"), "bar": ("#9aa1a5", "#4d5458"),
-              "wire": "#3d4449", "floor": "#cfc8b8", "shade": 0.55},
-    "dark": {"body": ("#5d6a71", "#20272a"), "prop": ("#3a4246", "#1d2326"),
-             "plate": ("#7d878b", "#323a3e"), "bar": ("#d6dad7", "#7d8582"),
-             "wire": "#e6e3da", "floor": "#3a4246", "shade": 0.5},
+    "light": {
+        "glass": ("#fffdf8", "#cfc8b8"),     # --surface lit, --line-soft in shadow
+        "glass_op": 0.62,
+        "wire": "#3d4449", "wire_op": 0.5,   # --ink-2
+        "back_op": 0.16,                      # the far side of the mesh, seen through
+        "rim": "#15181a", "rim_op": 0.9,      # --ink: the outline
+        "glow": None,
+        "floor": "#cfc8b8",                   # --line-soft
+        "metal": "#3d4449",                   # bar and plates: wire only
+    },
+    "dark": {
+        "glass": ("#3a4246", "#131719"),     # --line-soft lit, --bg in shadow
+        "glass_op": 0.55,
+        "wire": "#ccd1cd", "wire_op": 0.45,  # --ink-2
+        "back_op": 0.14,
+        "rim": "#f2efe6", "rim_op": 0.95,     # --ink
+        "glow": "#f2efe6",                    # a soft halo along the outline
+        "floor": "#3a4246",                   # --line-soft
+        "metal": "#ccd1cd",
+    },
 }
 
 
@@ -561,65 +592,119 @@ def hexmix(c1, c2, k):
     return "#" + "".join(f"{round(x + (y - x) * k):02x}" for x, y in zip(a, b))
 
 
-def colours(kind, theme):
-    t = THEMES[theme]
-    if kind.startswith("m"):
-        hi = HEAT[int(kind[1])]
-        return hi, hexmix(hi, "#000000", t["shade"])
-    return t[kind]
+S = 10   # coordinates are written in millimetres, as integers
 
 
-def render(mesh, theme, title):
+def num(a, b):
+    return f"{a}" + (f"{b}" if b < 0 else f" {b}")
+
+
+def path(vp):
+    """A closed outline in relative integer coordinates: much smaller files."""
+    q = [(round(p[0] * S), round(-p[1] * S)) for p in vp]
+    d = "M" + num(*q[0]) + "l"
+    steps = []
+    for (ax, ay), (bx, by) in zip(q, q[1:]):
+        dx, dy = bx - ax, by - ay
+        steps.append(num(dx, dy))
+    out = d
+    for st in steps:
+        out += st if st.startswith("-") else (" " + st if out[-1] != "l" else st)
+    return out + "z"
+
+
+def render(mesh, theme, title, aspect=4 / 3):
+    """See-through wireframe: the far side of the mesh as faint wire, the
+    near side as tinted glass with its wire, the outline drawn bold (and
+    glowing in the dark theme). Muscles tint the glass and the wire."""
     t = THEMES[theme]
     faces = []
     for f in mesh.faces:
         vp = [view(p) for p in f.pts]
-        vn = unit(sub(view(f.normal), (0, 0, 0)))
-        if vn[2] <= 0.0:
-            continue                      # turned away from the viewer
-        lit = 0.25 + 0.75 * max(0.0, dot(vn, LIGHT))
-        hi, lo = colours(f.kind, theme)
+        vn = view(f.normal)
         depth = sum(p[2] for p in vp) / len(vp)
-        faces.append((depth, vp, hexmix(lo, hi, lit)))
+        faces.append((depth, vp, vn, f.kind))
     faces.sort(key=lambda x: x[0])
-    xs = [p[0] for _, vp, _ in faces for p in vp]
-    ys = [-p[1] for _, vp, _ in faces for p in vp]
+    xs = [p[0] for _, vp, _, _ in faces for p in vp]
+    ys = [-p[1] for _, vp, _, _ in faces for p in vp]
     lo_x, hi_x, top, bottom = min(xs), max(xs), min(ys), max(ys)
-    side = max(hi_x - lo_x, bottom - top) + 8
-    x0 = (lo_x + hi_x) / 2 - side / 2
-    y0 = (top + bottom) / 2 - side / 2
-    # floor grid, under everything
+    w = max(hi_x - lo_x, (bottom - top) * aspect) + 4
+    h = w / aspect
+    x0 = (lo_x + hi_x) / 2 - w / 2
+    y0 = (top + bottom) / 2 - h / 2
+
+    back, metal_back, rim = [], [], []
+    front = []
+    for depth, vp, vn, kind in faces:
+        facing = vn[2] > 0
+        if kind in ("plate", "bar", "prop"):
+            (metal_back if not facing else front).append((vp, vn, kind))
+            continue
+        if not facing:
+            back.append(path(vp))
+            continue
+        front.append((vp, vn, kind))
+        if vn[2] < 0.28:
+            rim.append(path(vp))
+
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{round(x0 * S)} {round(y0 * S)} {round(w * S)} {round(h * S)}" width="{round(w * 3)}" height="{round(h * 3)}">',
+           f"<title>{title}</title>"]
+    if t["glow"]:
+        out.append('<defs><filter id="g" x="-20%" y="-20%" width="140%" height="140%">'
+                   '<feGaussianBlur stdDeviation="16"/></filter></defs>')
     grid = []
-    for k in range(-5, 6):
-        for a, b in (((k * 20, 0, -100), (k * 20, 0, 100)), ((-100, 0, k * 20), (100, 0, k * 20))):
+    for k in range(-6, 7):
+        for a, b in (((k * 20, 0, -120), (k * 20, 0, 120)), ((-120, 0, k * 20), (120, 0, k * 20))):
             pa, pb = view(a), view(b)
-            grid.append(f"M{pa[0]:.1f} {-pa[1]:.1f}L{pb[0]:.1f} {-pb[1]:.1f}")
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0:.1f} {y0:.1f} {side:.1f} {side:.1f}" width="160" height="160">',
-           f"<title>{title}</title>",
-           f'<path fill="none" stroke="{t["floor"]}" stroke-width="0.4" d="{"".join(grid)}"/>',
-           f'<g stroke="{t["wire"]}" stroke-width="0.28" stroke-linejoin="round">']
-    for _, vp, fill in faces:
-        d = "M" + " ".join(f"{p[0]:.1f} {-p[1]:.1f}" for p in vp) + "Z"
-        out.append(f'<path fill="{fill}" d="{d}"/>')
-    out.append("</g>\n</svg>\n")
+            grid.append(f"M{round(pa[0] * S)} {round(-pa[1] * S)}L{round(pb[0] * S)} {round(-pb[1] * S)}")
+    out.append(f'<path fill="none" stroke="{t["floor"]}" stroke-width="3.5" d="{"".join(grid)}"/>')
+    out.append(f'<path fill="none" stroke="{t["metal"]}" stroke-opacity="0.25" stroke-width="3" d="{"".join(path(vp) for vp, _, _ in metal_back)}"/>')
+    out.append(f'<path fill="none" stroke="{t["wire"]}" stroke-opacity="{t["back_op"]}" stroke-width="3" d="{"".join(back)}"/>')
+    if t["glow"] and rim:
+        out.append(f'<path fill="none" stroke="{t["glow"]}" stroke-opacity="0.35" stroke-width="22" filter="url(#g)" d="{"".join(rim)}"/>')
+    out.append(f'<g stroke="{t["wire"]}" stroke-opacity="{t["wire_op"]}" stroke-width="3" stroke-linejoin="round" fill-opacity="{t["glass_op"]}">')
+    for vp, vn, kind in front:
+        if kind in ("plate", "bar", "prop"):
+            out.append(f'<path fill="none" stroke="{t["metal"]}" stroke-opacity="0.8" d="{path(vp)}"/>')
+            continue
+        lit = max(0.0, dot(unit(vn), LIGHT))
+        if kind.startswith("m"):
+            heat = HEAT[int(kind[1])]
+            fill = hexmix(hexmix(heat, "#000000", 0.35), heat, 0.35 + 0.65 * lit)
+            out.append(f'<path fill="{fill}" fill-opacity="0.82" stroke="{hexmix(heat, "#000000", 0.45) if theme == "light" else heat}" stroke-opacity="0.9" d="{path(vp)}"/>')
+        else:
+            lo, hi = t["glass"][1], t["glass"][0]
+            out.append(f'<path fill="{hexmix(lo, hi, 0.25 + 0.75 * lit)}" d="{path(vp)}"/>')
+    out.append("</g>")
+    # the outline: the edges of the faces seen edge-on
+    out.append(f'<path fill="none" stroke="{t["rim"]}" stroke-opacity="{t["rim_op"]}" stroke-width="5.5" stroke-linejoin="round" d="{"".join(rim)}"/>')
+    out.append("</svg>\n")
     return "\n".join(out)
+
+
+def write(slug, mesh, name, aspect):
+    for theme, suffix in (("light", ""), ("dark", "-dark")):
+        with open(os.path.join(OUT, slug + suffix + ".svg"), "w", encoding="utf-8") as f:
+            f.write(render(mesh, theme, name, aspect))
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    data = []
+    poses = {p.__name__: p for _, _, p, _ in LIFTS}
+    data = {"groups": [], "lifts": []}
+    for name, slug, pose in GROUPS:
+        write(slug, build(pose, poses[pose](), {}), name, 16 / 10)
+        data["groups"].append({"group": name, "figure": f"lifts/{slug}.svg", "figure_dark": f"lifts/{slug}-dark.svg"})
     for name, slug, pose, muscles in LIFTS:
-        mesh = build(pose.__name__, pose(), muscles)
-        for theme, suffix in (("light", ""), ("dark", "-dark")):
-            with open(os.path.join(OUT, slug + suffix + ".svg"), "w", encoding="utf-8") as f:
-                f.write(render(mesh, theme, name))
+        write(slug, build(pose.__name__, pose(), muscles), name, 4 / 3)
         levels = {k: [MUSCLE_FR[m] for m in LIST_ORDER if muscles.get(m) == k] for k in (3, 2, 1)}
-        data.append({"lift": name, "figure": f"lifts/{slug}.svg", "figure_dark": f"lifts/{slug}-dark.svg",
-                     "principal": levels[3], "secondary": levels[2], "support": levels[1]})
+        data["lifts"].append({"lift": name, "group": GROUP_OF[name],
+                              "figure": f"lifts/{slug}.svg", "figure_dark": f"lifts/{slug}-dark.svg",
+                              "principal": levels[3], "secondary": levels[2], "support": levels[1]})
     with open(os.path.join(OUT, "lifts.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
         f.write("\n")
-    print(f"{len(data)} lifts, {2 * len(data)} figures written to {OUT}")
+    print(f"{len(GROUPS)} groups and {len(LIFTS)} lifts written to {OUT}")
 
 
 if __name__ == "__main__":
