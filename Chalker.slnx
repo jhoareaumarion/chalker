@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Chalker.Domain/Chalker.Domain.csproj" />
+    <Project Path="src/Chalker.Web/Chalker.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Chalker.Domain.Tests/Chalker.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

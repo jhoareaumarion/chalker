@@ -1,0 +1,155 @@
+/*
+ * Chalker design tokens.
+ *
+ * Reference implementation: this file is copied unchanged into the
+ * application (see ../README.md, "Copying into the application").
+ * Plain CSS custom properties, no preprocessor, no external request.
+ *
+ * The theme follows the device setting and nothing else: one light set,
+ * one dark set inside a prefers-color-scheme media query. There is no
+ * theme attribute here. The reviewing aid that forces a theme on the
+ * mockups and specimens lives in ../review/ and is never shipped.
+ *
+ * Every value is documented in ../foundations/. Change a value here and
+ * there in the same change, and re-run the contrast check.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Colour: light theme ---------------------------------------------- */
+  --bg: #f3efe6;            /* page */
+  --surface: #fffdf8;       /* cards, inputs, bars */
+  --ink: #15181a;           /* text */
+  --ink-2: #3d4449;         /* secondary text, on --bg and --surface only */
+  --line: #767d82;          /* 1px boundary of controls (inputs, secondary buttons) */
+  --line-soft: #cfc8b8;     /* hairlines: cards, lists, bars; decorative only */
+  --accent: #ffd400;        /* the one accent: primary action, current PR */
+  --accent-pressed: #e6bf00; /* the accent while pressed */
+  --on-accent: #15181a;     /* text and icons on the accent */
+  --accent-edge: #8f7600;   /* 1px edge of accent surfaces, both themes */
+  --inverse-bg: #15181a;    /* type tags, selected segment or tab, achieved skill */
+  --inverse-ink: #fffdf8;
+  --pressed: #e4ddcf;       /* fill of a neutral control or row while pressed */
+  --ok: #136b3a;
+  --ok-bg: #dff2e3;
+  --danger: #b3261e;
+  --danger-bg: #fbe4e1;
+  --on-danger: #fffdf8;     /* text on a solid danger button */
+  --warn: #6b4a00;
+  --warn-bg: #fff3bf;
+  --info: #1d4f91;
+  --info-bg: #e6ecf2;
+  --focus: #0b57d0;         /* focus ring */
+  /* Muscle map (components/muscle-map.md) */
+  --body-fill: #f1f5f9;      /* silhouette base fill */
+  --body-stroke: #94a3b8;    /* silhouette outline, 1.25px */
+  --muscle-off: #e2e8f0;     /* muscle not worked (intensity 0) */
+  --muscle-1-core: #fdba74;  /* en soutien (intensity 1): radial core ... */
+  --muscle-1-edge: #ea8c3a;  /* ... to edge */
+  --muscle-2-core: #fb923c;  /* secondaire (intensity 2) */
+  --muscle-2-edge: #ea580c;
+  --muscle-3-core: #ff8a00;  /* principal (intensity 3) */
+  --muscle-3-edge: #dc2626;
+
+  /* Type: families ----------------------------------------------------- */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Barlow Condensed", "Avenir Next Condensed", "Roboto Condensed", "sans-serif-condensed", Bahnschrift, "Arial Narrow", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+
+  /* Type: text sizes --------------------------------------------------- */
+  --text-xs: 0.8125rem;     /* 13px: tags, tab-bar labels, dates in PR cells */
+  --text-sm: 0.9375rem;     /* 15px: hints, eyebrows, secondary lines, small buttons */
+  --text-md: 1rem;          /* 16px: body, buttons, segments, tabs */
+  --text-lg: 1.125rem;      /* 18px: inputs (never under 16px: iOS zooms), primary button, item titles, h3 */
+  --text-xl: 1.375rem;      /* 22px: section headings (h2), counts */
+  --text-2xl: 1.75rem;      /* 28px: page title (h1) */
+
+  /* Type: display sizes (Barlow Condensed: numbers and the wordmark) - */
+  --display-sm: 1.25rem;    /* 20px: loads on the PR board */
+  --display-md: 1.5rem;     /* 24px: loads in a history, computed values, wordmark */
+  --display-lg: 1.875rem;   /* 30px: the current PR in a history */
+  --display-xl: 2.25rem;    /* 36px: scores, total progress */
+  --display-2xl: 4.5rem;    /* 72px: status code of an error page */
+
+  /* Type: line height and tracking ------------------------------------ */
+  --lh-num: 1;              /* big numbers on one line */
+  --lh-tight: 1.15;         /* headings, controls, display text */
+  --lh-snug: 1.25;          /* item titles */
+  --lh-body: 1.45;          /* running text */
+  --track-sm: 0.02em;       /* scores, tree family labels (display face only) */
+  --track-md: 0.04em;       /* units after a score, error code */
+  --track-xl: 0.08em;       /* wordmark, the only capitals in the product */
+
+  /* Spacing (4px base) -------------------------------------------------- */
+  --s1: 0.25rem;            /* 4px */
+  --s2: 0.5rem;             /* 8px */
+  --s3: 0.75rem;            /* 12px */
+  --s4: 1rem;               /* 16px */
+  --s5: 1.5rem;             /* 24px */
+  --s6: 2rem;               /* 32px */
+  --s7: 3rem;               /* 48px */
+
+  /* Shape ---------------------------------------------------------------- */
+  --radius: 0.625rem;       /* 10px: cards, controls */
+  --radius-sm: 0.375rem;    /* 6px: tags, inset blocks */
+  --border: 1px;            /* every boundary: hairlines and control outlines */
+  --border-strong: 2px;     /* invalid field, flagged part, busy ring */
+  --edge: 0.25rem;          /* 4px: current tab-bar item, current PR, part on the detail page */
+  --focus-width: 3px;
+  --focus-offset: 2px;
+
+  /* Sizes ---------------------------------------------------------------- */
+  --tap: 3rem;              /* 48px: minimum height and width of any target */
+  --tap-lg: 3.5rem;         /* 56px: primary button, list row */
+  --tap-gap: 0.5rem;        /* 8px: minimum space between two adjacent targets */
+  --icon: 1.5rem;           /* 24px */
+  --icon-sm: 1.125rem;      /* 18px */
+  --tabbar-h: 4rem;         /* 64px: bottom tab bar */
+  --page-max: 44rem;        /* 704px: content column */
+
+  /* Elevation: none. Layers are told apart by surface and hairline. */
+
+  /* Stacking -------------------------------------------------------------- */
+  --z-actionbar: 10;
+  --z-nav: 20;
+  --z-skip: 30;
+}
+
+/* Dark theme. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131719;
+    --surface: #1d2326;
+    --ink: #f2efe6;
+    --ink-2: #ccd1cd;
+    --line: #7d8582;
+    --line-soft: #3a4246;
+    --accent: #ffd400;
+    --accent-pressed: #e6bf00;
+    --on-accent: #15181a;
+    --accent-edge: #8f7600;
+    --inverse-bg: #f2efe6;
+    --inverse-ink: #15181a;
+    --pressed: #343d42;
+    --ok: #7ee19a;
+    --ok-bg: #173a25;
+    --danger: #ff9a90;
+    --danger-bg: #4a1c19;
+    --on-danger: #1d2326;
+    --warn: #ffd866;
+    --warn-bg: #3d3400;
+    --info: #9cc4f0;
+    --info-bg: #22303b;
+    --focus: #8fc7ff;
+    --body-fill: #2b2b2b;
+    --body-stroke: #7a7a7a;
+    --muscle-off: #3f3f46;
+    --muscle-1-core: #854d27;
+    --muscle-1-edge: #54331d;
+    --muscle-2-core: #ff7a00;
+    --muscle-2-edge: #c2410c;
+    --muscle-3-core: #ffb74d;
+    --muscle-3-edge: #ff5500;
+  }
+}

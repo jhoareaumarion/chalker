@@ -1,0 +1,23 @@
+# Chalker
+
+Chalker is a private training log for a small group of friends who do CrossFit and open gym. An athlete logs sessions, keeps rep-max records per lift with their PR history, and marks gymnastics skills as achieved on a skill tree. It is a phone-first web application in French, self-hosted on a homelab, where nothing is visible without a Keycloak account in the Chalker group.
+
+It is built with .NET 11 (ASP.NET Core Razor Pages, EF Core) and PostgreSQL 18, and ships as one container image: `ghcr.io/jhoareaumarion/chalker`.
+
+## Run it locally
+
+You need the .NET SDK named in `global.json`.
+
+```sh
+dotnet build
+dotnet test
+dotnet run --project src/Chalker.Web
+```
+
+## Documentation
+
+Start with the [documentation index](docs/README.md): the architecture overview, the decision records, the configuration and data-model references, and the how-to guides.
+
+## Releases
+
+Every merge to `main` publishes an image tagged with the commit SHA. Pushing a tag `vX.Y.Z` publishes the image `X.Y.Z`, which Renovate proposes to the homelab's GitOps repository.

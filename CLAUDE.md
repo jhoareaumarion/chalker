@@ -1,0 +1,45 @@
+# Chalker
+
+Private training log for a small group of friends (CrossFit, open gym). Phone-first web app, French UI, English code and docs. One maintainer, a handful of users: keep it simple.
+
+## Stack and layout
+
+.NET 11 (SDK pinned in `global.json`), ASP.NET Core Razor Pages, EF Core 11 with Npgsql, PostgreSQL 18. Package versions live in `Directory.Packages.props`.
+
+```
+src/Chalker.Domain/        entities and rules; no ASP.NET Core, EF Core or Npgsql
+src/Chalker.Web/           the only deployable: Pages/, Resources/, Auth/, Data/, Security/, Operations/
+tests/Chalker.Domain.Tests/
+tests/Chalker.Web.Tests/   integration and security tests (real PostgreSQL)
+docs/                      Diataxis: tutorials/, how-to/, reference/, explanation/ (ADRs)
+```
+
+## Commands
+
+```sh
+dotnet format --verify-no-changes   # lint
+dotnet build
+dotnet test
+```
+
+## Conventions
+
+- Work on `main`: commit and push directly, no feature branch or pull request.
+- Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`).
+- Decisions are in `docs/explanation/adr/`; configuration in `docs/reference/configuration.md`; tables in `docs/reference/data-model.md`. Keep the reference pages in step with the code.
+- Every interface text is French and comes from a resource file (ADR 0009); code, comments, issues and docs are English.
+
+## Product vocabulary
+
+Use these words with exactly this meaning; do not paraphrase them.
+
+| Term | Meaning |
+| --- | --- |
+| athlete | A member of the Chalker Keycloak group who has signed in. The only role in the app. |
+| operator | The owner acting outside the app: deploys, manages Keycloak access, owns backups. |
+| session | One training session on a date, made of one or more parts. |
+| part | One block of a session: AMRAP, EMOM, For Time, Strength or Free-form, with its own fields and score. |
+| lift | An entry of the shared lift catalogue (Back Squat, Snatch, ...). |
+| record | A rep-max result an athlete enters: lift, reps (1, 3 or 5), load, date. |
+| PR | Personal record: the heaviest record for a lift and rep count. Derived from the records, never stored. |
+| skill | A gymnastics skill in the seeded skill tree, which an athlete marks as achieved. |
