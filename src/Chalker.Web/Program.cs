@@ -24,17 +24,7 @@ if (args is ["migrate"])
 {
     using var loggerFactory = LoggerFactory.Create(l => l.AddConfiguration(builder.Configuration.GetSection("Logging")).AddJsonConsole());
     var logger = loggerFactory.CreateLogger("Chalker.Migrate");
-    try
-    {
-        return await MigrateCommand.Run(builder.Configuration, logger);
-    }
-#pragma warning disable CA1031 // Any failure must end the init container with a non-zero code.
-    catch (Exception e)
-#pragma warning restore CA1031
-    {
-        logger.LogCritical("Migration failed: {Error}", e.Message);
-        return 1;
-    }
+    return await MigrateCommand.Run(builder.Configuration, logger);
 }
 
 ChalkerSettings settings;

@@ -5,20 +5,31 @@ namespace Chalker.Web.Operations;
 
 /// <summary>
 /// <c>migrate</c>: applies pending migrations and exits. Run by the init container before the web
-/// container starts; the web process never changes the schema.
+/// container starts; the web process never changes the schema. Any failure ends with exit code 1,
+/// so the new pod never starts and the previous release keeps serving.
 /// </summary>
 internal static class MigrateCommand
 {
     public static async Task<int> Run(IConfiguration config, ILogger logger)
     {
-        var database = DatabaseSettings.Load(config);
-        var options = new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(database.ConnectionString).Options;
-        await using var db = new ChalkerDbContext(options);
+        try
+        {
+            var database = DatabaseSettings.Load(config);
+            var options = new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(database.ConnectionString).Options;
+            await using var db = new ChalkerDbContext(options);
 
-        var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
-        logger.LogInformation("Applying {Count} pending migration(s): {Migrations}", pending.Count, pending);
-        await db.Database.MigrateAsync();
-        logger.LogInformation("Database is up to date");
-        return 0;
+            var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
+            logger.LogInformation("Applying {Count} pending migration(s): {Migrations}", pending.Count, pending);
+            await db.Database.MigrateAsync();
+            logger.LogInformation("Database is up to date");
+            return 0;
+        }
+#pragma warning disable CA1031 // Any failure must end the init container with a non-zero code.
+        catch (Exception e)
+#pragma warning restore CA1031
+        {
+            logger.LogCritical("Migration failed: {Error}", e.Message);
+            return 1;
+        }
     }
 }
