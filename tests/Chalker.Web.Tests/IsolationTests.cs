@@ -1,0 +1,168 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using Chalker.Web.Auth;
+using Chalker.Web.Data;
+using Chalker.Web.Tests.Infrastructure;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Chalker.Web.Tests;
+
+// ADR 0005 and #22: per-athlete isolation is structural, and checked by tests.
+public class IsolationTests(PostgresServer postgres) : IAsyncLifetime
+{
+    /// <summary>Tables every athlete shares. Any other table must carry the Ownership query filter.</summary>
+    private static readonly HashSet<string> SharedTables = ["athletes", "lifts", "auth_sessions", "data_protection_keys"];
+
+    /// <summary>
+    /// Routes with an identifier that have an isolation case (a test calling AssertOnlyTheOwnerCanReach),
+    /// or that are shared on purpose (the lift catalogue). Empty in M0: no page takes an identifier yet.
+    /// </summary>
+    private static readonly HashSet<string> RoutesWithIsolationCase = [];
+
+    private readonly NotesFactory _app = new(postgres);
+
+    public ValueTask InitializeAsync() => _app.InitializeAsync();
+
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    [Fact]
+    public void Every_table_is_athlete_owned_or_on_the_shared_list()
+    {
+        using var scope = _app.Services.CreateScope();
+        var model = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Model;
+
+        foreach (var entity in model.GetEntityTypes())
+        {
+            var table = entity.GetTableName()!;
+            var owned = entity.GetDeclaredQueryFilters().Any(f => f.Key == "Ownership");
+            Assert.True(SharedTables.Contains(table) || owned, $"Table {table} is neither shared nor filtered by Ownership (ADR 0005).");
+        }
+    }
+
+    [Fact]
+    public void Filters_are_bypassed_and_raw_SQL_is_used_only_in_the_sharing_namespace()
+    {
+        var source = Path.Combine(RepositoryRoot(), "src");
+        var sharing = Path.Combine(source, "Chalker.Web", "Data", "Sharing") + Path.DirectorySeparatorChar;
+        var migrations = Path.Combine(source, "Chalker.Web", "Data", "Migrations") + Path.DirectorySeparatorChar;
+
+        var offenders = Directory.GetFiles(source, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.StartsWith(sharing, StringComparison.Ordinal) && !f.StartsWith(migrations, StringComparison.Ordinal))
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(f => Regex.IsMatch(File.ReadAllText(f), @"IgnoreQueryFilters|FromSql|SqlQuery|ExecuteSql"))
+            .ToList();
+
+        Assert.Empty(offenders);
+    }
+
+    [Fact]
+    public void Every_route_with_an_identifier_has_an_isolation_case()
+    {
+        var withIdentifier = _app.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .Where(e => e.RoutePattern.Parameters.Any(p => p.Name.EndsWith("id", StringComparison.OrdinalIgnoreCase)))
+            .Select(e => e.RoutePattern.RawText!)
+            .Where(r => !r.StartsWith(NotesFactory.Prefix, StringComparison.Ordinal));
+
+        Assert.All(withIdentifier, route => Assert.Contains(route, RoutesWithIsolationCase));
+    }
+
+    // The helper itself: it passes for a resource that only its owner can reach...
+    [Fact]
+    public async Task The_isolation_helper_passes_when_another_athlete_gets_404() =>
+        await _app.AssertOnlyTheOwnerCanReach(async athleteA =>
+        {
+            var created = await athleteA.Post(NotesFactory.Prefix + "private", null);
+            var path = created.Headers.Location!.OriginalString;
+            return new IsolationCase(
+                [(HttpMethod.Get, path), (HttpMethod.Post, path)],
+                async owner => Assert.Equal("unchanged", await (await owner.Get(path)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken)));
+        });
+
+    // ...and fails for one that leaks.
+    [Fact]
+    public async Task The_isolation_helper_fails_when_another_athlete_can_read_the_resource() =>
+        await Assert.ThrowsAnyAsync<Exception>(() => _app.AssertOnlyTheOwnerCanReach(async athleteA =>
+        {
+            var created = await athleteA.Post(NotesFactory.Prefix + "leaky", null);
+            var path = created.Headers.Location!.OriginalString;
+            return new IsolationCase([(HttpMethod.Get, path)], _ => Task.CompletedTask);
+        }));
+
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(directory!.FullName, "Chalker.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory.FullName;
+    }
+
+    /// <summary>
+    /// A test-only resource, outside the application's routes: POST /test/notes/{private|leaky} creates a note
+    /// owned by the signed-in athlete; GET /test/notes/{id} reads it (the leaky kind ignores the owner);
+    /// POST /test/notes/{id} changes it.
+    /// </summary>
+    private sealed class NotesFactory(PostgresServer postgres) : ChalkerFactory(postgres)
+    {
+        public const string Prefix = "/test/notes/";
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.ConfigureServices(s => s.AddSingleton<IStartupFilter, Notes>());
+        }
+
+        private sealed class Notes : IStartupFilter
+        {
+            private readonly Dictionary<string, (Guid Owner, bool Leaky, string Text)> _notes = [];
+
+            public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+            {
+                next(app);
+                app.Use(async (HttpContext context, RequestDelegate _) =>
+                {
+                    var path = context.Request.Path.Value ?? "";
+                    var athlete = context.User.AthleteId();
+                    if (!path.StartsWith(Prefix, StringComparison.Ordinal) || athlete is null)
+                    {
+                        context.Response.StatusCode = 404;
+                        return;
+                    }
+
+                    var key = path[Prefix.Length..];
+                    lock (_notes)
+                    {
+                        if (key is "private" or "leaky")
+                        {
+                            var id = Guid.NewGuid().ToString();
+                            _notes[id] = (athlete.Value, key == "leaky", "unchanged");
+                            context.Response.Redirect(Prefix + id);
+                            return;
+                        }
+
+                        if (!_notes.TryGetValue(key, out var note) || (!note.Leaky && note.Owner != athlete))
+                        {
+                            context.Response.StatusCode = 404;
+                            return;
+                        }
+
+                        if (HttpMethods.IsPost(context.Request.Method))
+                        {
+                            _notes[key] = note with { Text = "changed" };
+                        }
+                    }
+
+                    await context.Response.WriteAsync(_notes[key].Text);
+                });
+            };
+        }
+    }
+}

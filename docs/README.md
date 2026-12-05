@@ -33,6 +33,7 @@ A section's directory is created with its first real page. There are no placehol
 
 - [Set up the Keycloak client](how-to/set-up-keycloak-client.md): the client, the group and the group mapper.
 - [Add or change interface text](how-to/change-interface-text.md): resource files, keys, plural forms.
+- [Add a page with an identifier](how-to/add-a-page-with-an-identifier.md): ownership, 404, the isolation case, the public list.
 
 ## Conventions
 

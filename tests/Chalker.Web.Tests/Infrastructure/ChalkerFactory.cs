@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 
@@ -38,8 +39,10 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
         _database = await postgres.CreateDatabase();
         if (Migrate)
         {
-            await using var scope = Services.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database.MigrateAsync();
+            // Migrate before the application starts, as the init container does in the cluster.
+            var connection = new Npgsql.NpgsqlConnectionStringBuilder(postgres.Server.ConnectionString) { Database = _database };
+            await using var db = new ChalkerDbContext(new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(connection.ConnectionString).Options);
+            await db.Database.MigrateAsync();
         }
     }
 
@@ -79,10 +82,11 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
             builder.UseSetting(key, value);
         }
 
-        builder.ConfigureLogging(logging => logging.ClearProviders().AddProvider(Logs));
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IStartupFilter, LocalPortStartupFilter>();
+            services.RemoveAll<ILoggerProvider>();
+            services.AddSingleton<ILoggerProvider>(Logs);
             services.AddSingleton<TimeProvider>(Time);
             services.Configure<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme, o =>
             {

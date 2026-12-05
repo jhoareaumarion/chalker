@@ -64,6 +64,7 @@ builder.Services.AddSingleton<ResourceManagerStringLocalizerFactory>();
 builder.Services.Replace(ServiceDescriptor.Singleton<IStringLocalizerFactory, StrictStringLocalizerFactory>());
 
 builder.Services.AddChalkerAuthentication(settings);
+builder.Services.AddChalkerRateLimiting(settings);
 builder.Services.AddAuthorization(o =>
 {
     o.FallbackPolicy = Authentication.AthletePolicy;
@@ -98,6 +99,11 @@ app.Use((context, next) =>
     context.Request.Host = HostString.FromUriComponent(settings.PublicUrl.Authority);
     return next(context);
 });
+
+app.UseTrustedForwardedFor(settings);
+app.UseRequestLog();
+app.UseRateLimiter();
+app.UseSecurityHeaders(settings);
 
 app.UseExceptionHandler("/error/500");
 app.UseStatusCodePagesWithReExecute("/error/{0}");
@@ -140,6 +146,7 @@ app.UseStaticFiles(new StaticFileOptions
         c.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache",
 });
 app.UseRouting();
+app.UseCrossSiteRequestRefusal();
 app.UseRequestLocalization(new RequestLocalizationOptions
 {
     DefaultRequestCulture = new RequestCulture(french),
