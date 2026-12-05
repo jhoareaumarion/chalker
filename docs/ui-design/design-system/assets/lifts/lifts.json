@@ -1,0 +1,408 @@
+[
+  {
+    "lift": "Back squat",
+    "figure": "lifts/back-squat.svg",
+    "figure_dark": "lifts/back-squat-dark.svg",
+    "principal": [
+      "Quadriceps",
+      "Fessiers"
+    ],
+    "secondary": [
+      "Ischio-jambiers",
+      "Lombaires"
+    ],
+    "support": [
+      "Mollets",
+      "Abdominaux"
+    ]
+  },
+  {
+    "lift": "Front squat",
+    "figure": "lifts/front-squat.svg",
+    "figure_dark": "lifts/front-squat-dark.svg",
+    "principal": [
+      "Quadriceps",
+      "Fessiers"
+    ],
+    "secondary": [
+      "Lombaires",
+      "Abdominaux"
+    ],
+    "support": [
+      "Ischio-jambiers",
+      "Mollets",
+      "Trapèzes"
+    ]
+  },
+  {
+    "lift": "Overhead squat",
+    "figure": "lifts/overhead-squat.svg",
+    "figure_dark": "lifts/overhead-squat-dark.svg",
+    "principal": [
+      "Quadriceps",
+      "Fessiers"
+    ],
+    "secondary": [
+      "Lombaires",
+      "Abdominaux",
+      "Trapèzes",
+      "Épaules"
+    ],
+    "support": [
+      "Ischio-jambiers",
+      "Triceps"
+    ]
+  },
+  {
+    "lift": "Thruster",
+    "figure": "lifts/thruster.svg",
+    "figure_dark": "lifts/thruster-dark.svg",
+    "principal": [
+      "Quadriceps",
+      "Fessiers",
+      "Épaules"
+    ],
+    "secondary": [
+      "Lombaires",
+      "Abdominaux",
+      "Triceps"
+    ],
+    "support": [
+      "Trapèzes"
+    ]
+  },
+  {
+    "lift": "Deadlift",
+    "figure": "lifts/deadlift.svg",
+    "figure_dark": "lifts/deadlift-dark.svg",
+    "principal": [
+      "Fessiers",
+      "Ischio-jambiers",
+      "Lombaires"
+    ],
+    "secondary": [
+      "Quadriceps",
+      "Grand dorsal",
+      "Trapèzes",
+      "Avant-bras"
+    ],
+    "support": [
+      "Mollets",
+      "Abdominaux"
+    ]
+  },
+  {
+    "lift": "Sumo deadlift",
+    "figure": "lifts/sumo-deadlift.svg",
+    "figure_dark": "lifts/sumo-deadlift-dark.svg",
+    "principal": [
+      "Quadriceps",
+      "Fessiers",
+      "Lombaires"
+    ],
+    "secondary": [
+      "Ischio-jambiers",
+      "Grand dorsal",
+      "Trapèzes",
+      "Avant-bras"
+    ],
+    "support": [
+      "Abdominaux"
+    ]
+  },
+  {
+    "lift": "Romanian deadlift",
+    "figure": "lifts/romanian-deadlift.svg",
+    "figure_dark": "lifts/romanian-deadlift-dark.svg",
+    "principal": [
+      "Fessiers",
+      "Ischio-jambiers",
+      "Lombaires"
+    ],
+    "secondary": [
+      "Grand dorsal",
+      "Avant-bras"
+    ],
+    "support": [
+      "Abdominaux",
+      "Trapèzes"
+    ]
+  },
+  {
+    "lift": "Hip thrust",
+    "figure": "lifts/hip-thrust.svg",
+    "figure_dark": "lifts/hip-thrust-dark.svg",
+    "principal": [
+      "Fessiers"
+    ],
+    "secondary": [
+      "Quadriceps",
+      "Ischio-jambiers"
+    ],
+    "support": [
+      "Lombaires",
+      "Abdominaux"
+    ]
+  },
+  {
+    "lift": "Bench press",
+    "figure": "lifts/bench-press.svg",
+    "figure_dark": "lifts/bench-press-dark.svg",
+    "principal": [
+      "Pectoraux",
+      "Triceps"
+    ],
+    "secondary": [
+      "Épaules"
+    ],
+    "support": [
+      "Grand dorsal",
+      "Avant-bras"
+    ]
+  },
+  {
+    "lift": "Strict press",
+    "figure": "lifts/strict-press.svg",
+    "figure_dark": "lifts/strict-press-dark.svg",
+    "principal": [
+      "Épaules",
+      "Triceps"
+    ],
+    "secondary": [
+      "Abdominaux",
+      "Trapèzes"
+    ],
+    "support": [
+      "Fessiers",
+      "Lombaires",
+      "Pectoraux"
+    ]
+  },
+  {
+    "lift": "Push press",
+    "figure": "lifts/push-press.svg",
+    "figure_dark": "lifts/push-press-dark.svg",
+    "principal": [
+      "Épaules",
+      "Triceps"
+    ],
+    "secondary": [
+      "Quadriceps",
+      "Fessiers",
+      "Abdominaux",
+      "Trapèzes"
+    ],
+    "support": [
+      "Mollets",
+      "Lombaires"
+    ]
+  },
+  {
+    "lift": "Push jerk",
+    "figure": "lifts/push-jerk.svg",
+    "figure_dark": "lifts/push-jerk-dark.svg",
+    "principal": [
+      "Épaules",
+      "Triceps"
+    ],
+    "secondary": [
+      "Quadriceps",
+      "Fessiers",
+      "Abdominaux",
+      "Trapèzes"
+    ],
+    "support": [
+      "Mollets",
+      "Lombaires"
+    ]
+  },
+  {
+    "lift": "Split jerk",
+    "figure": "lifts/split-jerk.svg",
+    "figure_dark": "lifts/split-jerk-dark.svg",
+    "principal": [
+      "Épaules",
+      "Triceps"
+    ],
+    "secondary": [
+      "Quadriceps",
+      "Fessiers",
+      "Abdominaux",
+      "Trapèzes"
+    ],
+    "support": [
+      "Mollets",
+      "Lombaires"
+    ]
+  },
+  {
+    "lift": "Clean",
+    "figure": "lifts/clean.svg",
+    "figure_dark": "lifts/clean-dark.svg",
+    "principal": [
+      "Quadriceps",
+      "Fessiers",
+      "Lombaires",
+      "Trapèzes"
+    ],
+    "secondary": [
+      "Ischio-jambiers",
+      "Mollets"
+    ],
+    "support": [
+      "Abdominaux",
+      "Avant-bras"
+    ]
+  },
+  {
+    "lift": "Squat clean",
+    "figure": "lifts/squat-clean.svg",
+    "figure_dark": "lifts/squat-clean-dark.svg",
+    "principal": [
+      "Quadriceps",
+      "Fessiers",
+      "Lombaires",
+      "Trapèzes"
+    ],
+    "secondary": [
+      "Ischio-jambiers",
+      "Mollets"
+    ],
+    "support": [
+      "Abdominaux",
+      "Avant-bras"
+    ]
+  },
+  {
+    "lift": "Power clean",
+    "figure": "lifts/power-clean.svg",
+    "figure_dark": "lifts/power-clean-dark.svg",
+    "principal": [
+      "Fessiers",
+      "Lombaires",
+      "Trapèzes"
+    ],
+    "secondary": [
+      "Quadriceps",
+      "Ischio-jambiers",
+      "Mollets"
+    ],
+    "support": [
+      "Abdominaux",
+      "Avant-bras"
+    ]
+  },
+  {
+    "lift": "Hang power clean",
+    "figure": "lifts/hang-power-clean.svg",
+    "figure_dark": "lifts/hang-power-clean-dark.svg",
+    "principal": [
+      "Fessiers",
+      "Lombaires",
+      "Trapèzes"
+    ],
+    "secondary": [
+      "Quadriceps",
+      "Ischio-jambiers",
+      "Mollets"
+    ],
+    "support": [
+      "Abdominaux",
+      "Avant-bras"
+    ]
+  },
+  {
+    "lift": "Clean and jerk",
+    "figure": "lifts/clean-and-jerk.svg",
+    "figure_dark": "lifts/clean-and-jerk-dark.svg",
+    "principal": [
+      "Quadriceps",
+      "Fessiers",
+      "Lombaires",
+      "Trapèzes"
+    ],
+    "secondary": [
+      "Ischio-jambiers",
+      "Mollets",
+      "Abdominaux",
+      "Épaules",
+      "Triceps"
+    ],
+    "support": []
+  },
+  {
+    "lift": "Snatch",
+    "figure": "lifts/snatch.svg",
+    "figure_dark": "lifts/snatch-dark.svg",
+    "principal": [
+      "Quadriceps",
+      "Fessiers",
+      "Lombaires",
+      "Trapèzes"
+    ],
+    "secondary": [
+      "Ischio-jambiers",
+      "Mollets",
+      "Abdominaux",
+      "Épaules",
+      "Triceps"
+    ],
+    "support": []
+  },
+  {
+    "lift": "Power snatch",
+    "figure": "lifts/power-snatch.svg",
+    "figure_dark": "lifts/power-snatch-dark.svg",
+    "principal": [
+      "Fessiers",
+      "Lombaires",
+      "Trapèzes"
+    ],
+    "secondary": [
+      "Quadriceps",
+      "Ischio-jambiers",
+      "Mollets",
+      "Abdominaux",
+      "Épaules",
+      "Triceps"
+    ],
+    "support": []
+  },
+  {
+    "lift": "Hang power snatch",
+    "figure": "lifts/hang-power-snatch.svg",
+    "figure_dark": "lifts/hang-power-snatch-dark.svg",
+    "principal": [
+      "Fessiers",
+      "Lombaires",
+      "Trapèzes"
+    ],
+    "secondary": [
+      "Quadriceps",
+      "Ischio-jambiers",
+      "Abdominaux",
+      "Épaules",
+      "Triceps"
+    ],
+    "support": [
+      "Mollets"
+    ]
+  },
+  {
+    "lift": "Sots press",
+    "figure": "lifts/sots-press.svg",
+    "figure_dark": "lifts/sots-press-dark.svg",
+    "principal": [
+      "Épaules",
+      "Triceps"
+    ],
+    "secondary": [
+      "Quadriceps",
+      "Fessiers",
+      "Lombaires",
+      "Abdominaux",
+      "Trapèzes"
+    ],
+    "support": []
+  }
+]

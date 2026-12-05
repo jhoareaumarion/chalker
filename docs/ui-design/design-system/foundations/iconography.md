@@ -58,4 +58,4 @@ Add one only when a new concept appears that no existing icon covers and that a 
 
 - **The brand mark** is a stick of chalk with three specks of dust, drawn inline next to the wordmark (`.brand-mark`). It uses `--ink` and `--ink-2`, not the accent.
 - **The glyphs inside skill-tree nodes** (tick, target, padlock) are redrawn at the node's coordinates by the server as part of the tree SVG. They mirror `i-check`, `i-target` and `i-lock`.
-- There is no illustration and no photograph anywhere in the product.
+- The [lift figures](../components/lift-figures.md) are the only illustrations in the product: pictures of a mannequin in the position of a lift, on the PR board and the lift page. There is no other illustration and no photograph.

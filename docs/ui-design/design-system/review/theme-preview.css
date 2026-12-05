@@ -40,6 +40,9 @@
   --info: #1d4f91;
   --info-bg: #e6ecf2;
   --focus: #0b57d0;
+  --heat-1: #ffe98a;
+  --heat-2: #ffb000;
+  --heat-3: #e2470f;
 }
 
 [data-theme="dark"] {
@@ -67,6 +70,9 @@
   --info: #9cc4f0;
   --info-bg: #22303b;
   --focus: #8fc7ff;
+  --heat-1: #ffe98a;
+  --heat-2: #ffb000;
+  --heat-3: #e2470f;
 }
 
 /* The three "follow system / light / dark" buttons. */

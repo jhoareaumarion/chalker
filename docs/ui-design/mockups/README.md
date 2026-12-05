@@ -13,6 +13,7 @@ Open `index.html` straight from the file system. There is no build step and no n
 - `index.html` is the gallery: every page, grouped by area, with the issues it illustrates.
 - To see the phone layout, narrow the window to 360 px or use the browser's device toolbar. Above 800 px the bottom tab bar moves into the top bar.
 - The pages follow the system light or dark setting. The three buttons on the gallery force a theme for all mockup and specimen pages in that browser; this is a reviewing tool, not part of the design.
+- The lift figures on `prs.html` and `lift.html` are pictures chosen by the device setting (`<picture>`), so the gallery's theme buttons do not switch them; change the system or browser setting to see the dark ones.
 - The folder must stay next to `../design-system/`: the pages link its stylesheets by relative path.
 - Links, buttons and forms lead to the mockup of the next state. Forms use `GET` so that this works from files; in the product every change of state is a `POST` with an antiforgery token. Nothing is stored.
 
@@ -93,14 +94,14 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `prs.html`, `prs-empty.html` | PR board and its empty state | #35 |
+| `prs.html`, `prs-empty.html` | PR board and its empty state; each card starts with the lift figure, and "Zercher squat" shows a lift without one | #35 |
 | `lifts.html`, `lifts-filtered.html`, `lifts-no-match.html` | Catalogue, filter, no match | #25, #27 |
 | `lift-add-duplicate.html`, `lift-added.html` | Add a lift: refused duplicate, success | #27 |
 | `pr-record.html`, `pr-record-errors.html` | Record a rep-max and its validation errors | #28 |
 | `pr-saved-new.html` | Feedback: new current PR | #28, #36 |
 | `pr-saved-not-pr.html` | Feedback: saved, not the current PR | #28, #36 |
 | `pr-saved-backdated.html` | Feedback: backdated record that is a past PR | #28, #36 |
-| `lift.html` | Lift history: current PR, past PRs, gains | #36, #40 |
+| `lift.html` | Lift history: the lift figure with the muscles worked, current PR, past PRs, gains | #36, #40 |
 | `pr-edit.html`, `pr-delete.html` | Edit a record, delete confirmation | #40 |
 
 ### Skill tree

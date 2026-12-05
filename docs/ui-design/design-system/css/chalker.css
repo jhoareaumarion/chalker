@@ -846,6 +846,42 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .pr-cell-date { font-size: var(--text-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pr-cell.is-empty .pr-cell-load { color: var(--ink-2); font-weight: 400; }
 
+/* Lift figure ---------------------------------------------------------------------- */
+/* The figures are pictures (assets/lifts/*.svg, one file per theme), shown
+   through <picture>. They carry no meaning the text does not: alt="" always. */
+.item-title-thumb { justify-content: flex-start; }
+.item-title-thumb > a { flex: 1 1 auto; min-width: 0; }
+.lift-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tap-lg);
+  height: var(--tap-lg);
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.lift-thumb img { display: block; width: 100%; height: 100%; }
+.lift-thumb .icon { color: var(--ink-2); }
+.lift-anatomy {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: var(--s3);
+  align-items: center;
+  padding: var(--s3);
+}
+.lift-anatomy-fig { display: block; background: var(--bg); border-radius: var(--radius-sm); }
+.lift-anatomy-fig img { display: block; width: 100%; height: auto; }
+.lift-anatomy h2 { font-size: var(--text-md); }
+.lift-anatomy-note { grid-column: 1 / -1; }
+.muscle-levels { display: grid; gap: var(--s2); margin-top: var(--s2); font-size: var(--text-sm); }
+.muscle-levels dt { display: flex; align-items: center; gap: var(--s2); font-weight: 600; }
+.muscle-levels dd { padding-left: calc(0.875rem + var(--s2)); color: var(--ink-2); }
+.heat { flex: none; width: 0.875rem; height: 0.875rem; border: var(--border) solid var(--line); border-radius: 0.1875rem; }
+.heat-1 { background: var(--heat-1); }
+.heat-2 { background: var(--heat-2); }
+.heat-3 { background: var(--heat-3); }
+
 /* Record history ------------------------------------------------------------------ */
 .record { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s3); align-items: center; padding: var(--s3); }
 .record-load { font-family: var(--font-display); font-size: var(--display-md); font-weight: 700; line-height: var(--lh-tight); font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
@@ -928,6 +964,7 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
   .part { --part-pad: var(--s3); }
   .input-w6 { width: 6.5rem; }
   .pr-cell { padding: var(--s2); }
+  .lift-anatomy { grid-template-columns: 8rem minmax(0, 1fr); }
   .dl { grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); }
 }
 
@@ -1015,6 +1052,8 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
   /* The tree keeps its own colours: its states are fills inside one
      drawing, and both themes already meet the contrast rules. */
   .tree { forced-color-adjust: none; }
+  /* The swatches keep their colour; the level is also written next to them. */
+  .heat { forced-color-adjust: none; border-color: CanvasText; }
 }
 @media (forced-colors: active) and (min-width: 50rem) {
   .mainnav a[aria-current="page"] { border-top-color: Canvas; border-bottom-color: Highlight; }

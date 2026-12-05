@@ -37,7 +37,7 @@ Every tool and every add button is a submit button of the one session form: it m
 
 ## PR board card
 
-One `.card.card-link` per lift: an `h2.item-title.item-title-split` with the lift name as stretched link and a chevron, then `dl.pr-grid` with three `.pr-cell` (1RM, 3RM, 5RM).
+One `.card.card-link` per lift: an `h2.item-title.item-title-split.item-title-thumb` with the 56 px [lift figure](lift-figures.md) in `.lift-thumb` (the barbell icon in the same box for a lift without a figure), the lift name as stretched link and a chevron, then `dl.pr-grid` with three `.pr-cell` (1RM, 3RM, 5RM).
 
 - A cell: the rep-max as `dt`, the load as `dd.pr-cell-load` with "kg" in `small`, the date as `dd.pr-cell-date` in the numeric format.
 - `.pr-cell.is-empty`: a dash in secondary ink, with a hidden "aucun record"; no date.
