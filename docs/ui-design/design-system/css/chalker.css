@@ -863,6 +863,8 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .bm-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .bm-body { fill: var(--body-fill); stroke: var(--body-stroke); stroke-width: 1.25px; vector-effect: non-scaling-stroke; }
 .bodymap-sm .bm-body { stroke-width: 0.75px; }
+.bm-detail { fill: none; stroke: var(--body-stroke); stroke-width: 0.6px; stroke-linecap: round; stroke-opacity: 0.7; vector-effect: non-scaling-stroke; }
+.bodymap-sm .bm-detail { display: none; }
 .bm-neck { fill: url(#bm-neck-fade); }
 .bm-stop-neck-top { stop-color: var(--muscle-off); stop-opacity: 0; }
 .bm-stop-neck-bottom { stop-color: var(--muscle-off); }

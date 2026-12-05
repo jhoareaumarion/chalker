@@ -35,23 +35,44 @@ ASSETS = os.path.normpath(os.path.join(HERE, "..", "assets"))
 
 # Right half of the silhouette, from the top of the head round to the
 # crotch; mirrored for the left half. The same contour serves front and back.
-OUTLINE = [
+OUTLINE_TOP = [
     (0, 1.6), (5, 2.6), (8.4, 7.2), (9, 13), (8, 18.6), (6, 22.2), (5, 25.4),
     (5.6, 29), (11, 31.8), (18, 33.8), (23.4, 35), (27.4, 37.4), (29.8, 42.4),
-    (30.6, 50.5), (31.2, 60), (32.2, 68), (33.8, 72.4), (36.2, 82), (37.6, 93.5), (37.4, 102.4),
-    (38.4, 105.6), (39.6, 110), (39.7, 115.2), (39, 119.4),                # back of the hand
-    (38.4, 122.2), (37.4, 120.2), (36.6, 123.4), (35.6, 120.8),           # fingers
-    (34.6, 123.2), (33.6, 120.6), (32.6, 122), (32, 118.4),
-    (30.6, 116.6), (29, 114.6), (29.6, 111), (30, 106.6),                   # thumb, palm
-    (29.4, 102), (28.4, 97.6), (26.4, 88.2), (24.6, 79.4), (24, 74.4),
+    (30.6, 50.5), (31.2, 60), (32.2, 68), (33.8, 72.4), (36.2, 82), (37.4, 93.5),
+]
+# The hand hangs relaxed beside the thigh, fingers together, the thumb
+# forward of the index (on the inner side in both views).
+HAND = [
+    (37.2, 101.6), (38.2, 105.6), (38.7, 110.4), (38.4, 115.4), (37.4, 119.4),
+    (35.6, 121.9), (33.6, 121.6), (32.2, 118.8), (31.7, 115.2), (31.3, 112.6),
+    (30.2, 113.6), (29.2, 112.4), (29, 109), (29.4, 105.4), (29.4, 101.8),
+]
+OUTLINE_MID = [
+    (28.4, 97.6), (26.4, 88.2), (24.6, 79.4), (24, 74.4),
     (23.4, 70), (22.6, 62), (21.6, 55.4), (20.2, 50.6),                     # inner arm to the armpit
     (19.6, 56.4), (17.6, 68.4), (16.6, 80), (17.8, 90.4), (20.2, 100.2), (21.2, 110.4),
     (21.2, 122.4), (19.6, 138.4), (17.2, 150), (17.6, 156.2), (16.8, 161.6),
-    (18.6, 168.4), (18.2, 178), (15.6, 186.2), (14.6, 191.2),
-    (16.4, 195.2), (15.8, 199.2), (12.2, 201.6), (7.6, 201.6), (6.6, 198.2),  # foot
-    (8, 190.4), (7.6, 182), (7, 170), (7.6, 160), (6.6, 152),
+    (18.6, 168.4), (18.2, 178),
+]
+# Front: the foot faces the viewer, toes down, a little turned out.
+FOOT_FRONT = [
+    (15.6, 186.2), (15.2, 189.4), (16.3, 191.6), (17.2, 195), (17.5, 198.4), (16.5, 200.9),
+    (13.6, 202), (10.2, 202.4), (7.6, 201.8), (6.6, 199.4), (7, 195.6), (7.2, 192.2), (7.9, 188.6),
+]
+# Back: the heel, narrower, under the Achilles tendon.
+FOOT_BACK = [
+    (15.6, 186.2), (14.6, 190), (15.2, 194.2), (15.1, 198.2), (13.6, 200.9),
+    (11, 201.8), (8.6, 201), (7.4, 198), (7.8, 193.8), (7.6, 189.4),
+]
+OUTLINE_END = [
+    (7.6, 182), (7, 170), (7.6, 160), (6.6, 152),
     (5, 140), (3, 125), (1.6, 112.4), (0, 109.4),
 ]
+
+# Fine lines inside the silhouette: the parting of the fingers, and of the
+# toes in the front view. Right side, mirrored.
+FINGER_LINES = [[(33.6, 116), (33.9, 120.6)], [(35.4, 115.6), (35.6, 120.8)], [(37, 114.8), (36.8, 119.2)]]
+TOE_LINES = [[(13.6, 199.2), (13.6, 201.4)], [(11, 199.4), (10.8, 201.8)]]
 
 # Muscles: (anatomical id, data group or None, [shapes]). Data groups are
 # the ids of the levels (LIST_ORDER); a part without a group is never
@@ -123,10 +144,20 @@ def place(points, cx, side):
     return [(cx + side * x, TOP + y) for x, y in points]
 
 
-def outline(cx):
-    right = place(OUTLINE, cx, 1)
+def outline(cx, foot):
+    right = place(OUTLINE_TOP + HAND + OUTLINE_MID + foot + OUTLINE_END, cx, 1)
     left = [(2 * cx - x, y) for x, y in reversed(right[1:-1])]
     return smooth(right + left)
+
+
+def details(cx, front):
+    lines = FINGER_LINES + (TOE_LINES if front else [])
+    d = ""
+    for side in (1, -1):
+        for line in lines:
+            pts = place(line, cx, side)
+            d += f"M{pts[0][0]:.1f} {pts[0][1]:.1f}L{pts[1][0]:.1f} {pts[1][1]:.1f}"
+    return d
 
 
 NECK = [(-4.6, 22.4), (4.6, 22.4), (5.2, 30.2), (-5.2, 30.2)]
@@ -153,7 +184,8 @@ def render(levels=None, prefix="", cls="bodymap", data=True):
     out = [f'<svg class="{cls}" viewBox="0 0 {VIEW_W} {VIEW_H}" aria-hidden="true" focusable="false">']
     for view, cx, name in ((FRONT, CENTRES[0], "front"), (BACK, CENTRES[1], "back")):
         out.append(f'<g id="{prefix}{name}">')
-        out.append(f'<path class="bm-body" d="{outline(cx)}"/>')
+        out.append(f'<path class="bm-body" d="{outline(cx, FOOT_FRONT if name == "front" else FOOT_BACK)}"/>')
+        out.append(f'<path class="bm-detail" d="{details(cx, name == "front")}"/>')
         out.append(f'<path class="bm-neck" d="{smooth([(cx + x, TOP + y) for x, y in NECK])}"/>')
         for side, side_name in ((1, "right"), (-1, "left")):
             for anat, group, shapes in view:
@@ -176,6 +208,7 @@ def preview(levels, theme):
         for k in (1, 2, 3))
     svg = svg.replace('aria-hidden="true" focusable="false">', f'xmlns="http://www.w3.org/2000/svg"><defs>{grads}</defs>', 1)
     svg = svg.replace('class="bm-body"', f'fill="{t["body-fill"]}" stroke="{t["body-stroke"]}" stroke-width="0.9"')
+    svg = svg.replace('class="bm-detail"', f'fill="none" stroke="{t["body-stroke"]}" stroke-width="0.4" stroke-linecap="round" stroke-opacity="0.7"')
     svg = svg.replace('class="bm-neck"', f'fill="{t["off"]}" fill-opacity="0.5"')
     svg = svg.replace('data-intensity="0"', f'fill="{t["off"]}"')
     for k in (1, 2, 3):
