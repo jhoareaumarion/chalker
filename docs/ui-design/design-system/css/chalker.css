@@ -847,9 +847,10 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .pr-cell.is-empty .pr-cell-load { color: var(--ink-2); font-weight: 400; }
 
 /* Lift families and the muscle map -------------------------------------------------- */
-/* The map is inline SVG drawn by the server (assets/body-map.svg): every part
-   is neutral, the parts of a lift's muscles take bm-1, bm-2 or bm-3. It
-   carries nothing the text does not: aria-hidden always. */
+/* The map is inline SVG drawn by the server (assets/body-map.svg): a
+   silhouette, then one <g data-intensity="0..3"> per muscle; the gradients
+   are defined once per page in .bm-defs. It carries nothing the text does
+   not: aria-hidden always. */
 .lift-group { padding: 0; overflow: hidden; }
 .lift-group-title { padding: var(--s3) var(--s4) 0; font-size: var(--text-xl); }
 .lift-row { position: relative; padding: var(--s3) var(--s4) var(--s4); }
@@ -858,11 +859,23 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .item-title-map { justify-content: flex-start; gap: var(--s3); }
 .item-title-map > a { flex: 1 1 auto; min-width: 0; }
 .bodymap { display: block; width: 100%; height: auto; }
-.bodymap-sm { flex: none; width: 2.75rem; }
-.bm-part { fill: var(--line-soft); }
-.bm-1 { fill: var(--heat-1); }
-.bm-2 { fill: var(--heat-2); }
-.bm-3 { fill: var(--heat-3); }
+.bodymap-sm { flex: none; width: 3rem; }
+.bm-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.bm-body { fill: var(--body-fill); stroke: var(--body-stroke); stroke-width: 1.25px; vector-effect: non-scaling-stroke; }
+.bodymap-sm .bm-body { stroke-width: 0.75px; }
+.bm-neck { fill: url(#bm-neck-fade); }
+.bm-stop-neck-top { stop-color: var(--muscle-off); stop-opacity: 0; }
+.bm-stop-neck-bottom { stop-color: var(--muscle-off); }
+.bodymap [data-intensity="0"] { fill: var(--muscle-off); }
+.bodymap [data-intensity="1"] { fill: url(#bm-grad-1); }
+.bodymap [data-intensity="2"] { fill: url(#bm-grad-2); }
+.bodymap [data-intensity="3"] { fill: url(#bm-grad-3); }
+.bm-stop-1-core { stop-color: var(--muscle-1-core); }
+.bm-stop-1-edge { stop-color: var(--muscle-1-edge); }
+.bm-stop-2-core { stop-color: var(--muscle-2-core); }
+.bm-stop-2-edge { stop-color: var(--muscle-2-edge); }
+.bm-stop-3-core { stop-color: var(--muscle-3-core); }
+.bm-stop-3-edge { stop-color: var(--muscle-3-edge); }
 .lift-anatomy { padding: 0; overflow: hidden; }
 .lift-anatomy-map { padding: var(--s4) var(--s4) var(--s3); background: var(--bg); border-bottom: var(--border) solid var(--line-soft); }
 .lift-anatomy-map .bodymap { max-width: 13rem; margin: 0 auto; }
@@ -872,9 +885,9 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .muscle-levels dt { display: flex; align-items: center; gap: var(--s2); font-weight: 600; }
 .muscle-levels dd { padding-left: calc(0.875rem + var(--s2)); color: var(--ink-2); }
 .heat { flex: none; width: 0.875rem; height: 0.875rem; border: var(--border) solid var(--line); border-radius: 0.1875rem; }
-.heat-1 { background: var(--heat-1); }
-.heat-2 { background: var(--heat-2); }
-.heat-3 { background: var(--heat-3); }
+.heat-1 { background: radial-gradient(circle at 50% 45%, var(--muscle-1-core), var(--muscle-1-edge)); }
+.heat-2 { background: radial-gradient(circle at 50% 45%, var(--muscle-2-core), var(--muscle-2-edge)); }
+.heat-3 { background: radial-gradient(circle at 50% 45%, var(--muscle-3-core), var(--muscle-3-edge)); }
 
 /* Record history ------------------------------------------------------------------ */
 .record { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s3); align-items: center; padding: var(--s3); }

@@ -4,10 +4,12 @@ are coloured by how much a lift works them, on three levels.
 
 Design tool, NOT application code. It writes:
 
-- ../assets/body-map.svg: the reference drawing, every part neutral, each
-  muscle part carrying data-muscle="<id>". The application renders this
-  markup inline and adds bm-1, bm-2 or bm-3 to the parts of a lift's
-  muscles; chalker.css colours them from the tokens (both themes).
+- ../assets/body-map.svg: the reference markup: the gradient <defs>, then
+  the map with every muscle at data-intensity="0". Each muscle is a <g>
+  with a semantic id ("vastus-lateralis-left") and its data group
+  (data-muscle="quads"). The application writes the <defs> once per page
+  and one map per lift with the intensities of the lift; chalker.css
+  colours everything from the tokens, in both themes.
 - ../assets/lifts.json: for each catalogue lift, its family and its muscles
   by level, in French as displayed, and by id for the map.
 
@@ -23,56 +25,86 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.normpath(os.path.join(HERE, "..", "assets"))
 
 # --------------------------------------------------------------------------
-# The drawing. Units: a body 200 tall, centre line at x = 0, y down. Each
-# part is a closed smooth curve through the given points. Parts marked
-# mirror are drawn on both sides (the points give the side x > 0). Parts
-# never touch: the gaps between them are what draws the body.
+# The drawing. Units: a body 200 tall, centre line at x = 0, y down. Every
+# shape is a closed smooth curve through the given points; shapes marked
+# for both sides are given for the side x > 0 and mirrored.
+#
+# Each figure is a continuous silhouette (hands with fingers, feet, a neck
+# that fades into the shoulders) filled with --body-fill and outlined with
+# --body-stroke, and inside it the muscle bellies, separated by gaps.
 
+# Right half of the silhouette, from the top of the head round to the
+# crotch; mirrored for the left half. The same contour serves front and back.
+OUTLINE = [
+    (0, 1.6), (5, 2.6), (8.4, 7.2), (9, 13), (8, 18.6), (6, 22.2), (5, 25.4),
+    (5.6, 29), (11, 31.8), (18, 33.8), (23.4, 35), (27.4, 37.4), (29.8, 42.4),
+    (30.6, 50.5), (31.2, 60), (32.2, 68), (33.8, 72.4), (36.2, 82), (37.6, 93.5), (37.4, 102.4),
+    (38.4, 105.6), (39.6, 110), (39.7, 115.2), (39, 119.4),                # back of the hand
+    (38.4, 122.2), (37.4, 120.2), (36.6, 123.4), (35.6, 120.8),           # fingers
+    (34.6, 123.2), (33.6, 120.6), (32.6, 122), (32, 118.4),
+    (30.6, 116.6), (29, 114.6), (29.6, 111), (30, 106.6),                   # thumb, palm
+    (29.4, 102), (28.4, 97.6), (26.4, 88.2), (24.6, 79.4), (24, 74.4),
+    (23.4, 70), (22.6, 62), (21.6, 55.4), (20.2, 50.6),                     # inner arm to the armpit
+    (19.6, 56.4), (17.6, 68.4), (16.6, 80), (17.8, 90.4), (20.2, 100.2), (21.2, 110.4),
+    (21.2, 122.4), (19.6, 138.4), (17.2, 150), (17.6, 156.2), (16.8, 161.6),
+    (18.6, 168.4), (18.2, 178), (15.6, 186.2), (14.6, 191.2),
+    (16.4, 195.2), (15.8, 199.2), (12.2, 201.6), (7.6, 201.6), (6.6, 198.2),  # foot
+    (8, 190.4), (7.6, 182), (7, 170), (7.6, 160), (6.6, 152),
+    (5, 140), (3, 125), (1.6, 112.4), (0, 109.4),
+]
+
+# Muscles: (anatomical id, data group or None, [shapes]). Data groups are
+# the ids of the levels (LIST_ORDER); a part without a group is never
+# coloured (intensity 0).
 FRONT = [
-    # (muscle id or None, mirror, points)
-    (None, False, [(0, 3), (7, 5), (9, 13), (7, 21), (0, 24), (-7, 21), (-9, 13), (-7, 5)]),          # head
-    (None, False, [(-4.5, 25.5), (4.5, 25.5), (5, 30), (0, 31.5), (-5, 30)]),                          # neck
-    ("traps", True, [(6.5, 28), (11, 31), (17, 33.5), (8, 33.5)]),
-    ("delts", True, [(19, 34), (24.5, 35), (28.5, 41), (28, 49.5), (24.5, 52), (21.5, 45), (19.5, 39)]),
-    ("pecs", True, [(1.5, 37), (16.5, 35.5), (20.5, 40.5), (20, 49), (13, 55.5), (3, 55), (1.2, 46)]),
-    (None, True, [(22.5, 53), (26, 54.5), (28.8, 60), (28.8, 67.5), (26.5, 71.5), (23.6, 66), (22.4, 58)]),  # biceps
-    ("forearms", True, [(26.5, 74), (30, 74.5), (33.8, 84), (35, 95.5), (33.5, 102), (30.5, 101), (28.6, 91.5), (25.8, 82)]),
-    (None, True, [(30.5, 104.5), (34, 104.5), (36, 112.5), (33.5, 118.5), (30.5, 116), (29.6, 110)]),    # hand
-    ("abs", True, [(1.3, 58), (7.2, 58), (7.4, 65.5), (1.3, 65.5)]),
-    ("abs", True, [(1.3, 67.5), (7.4, 67.5), (7.4, 75), (1.3, 75)]),
-    ("abs", True, [(1.3, 77), (7.4, 77), (7.2, 84.5), (1.3, 84.5)]),
-    ("abs", True, [(1.3, 86.5), (7, 86.5), (5.5, 97), (1.3, 100)]),
-    ("abs", True, [(9.2, 59), (15.5, 57.5), (17, 71), (16, 85), (12, 93), (9.2, 84), (8.8, 70)]),       # obliques
-    ("quads", True, [(4.5, 108), (9.5, 103.5), (16, 102.5), (19, 111.5), (19, 128), (16.3, 144.5), (11.3, 149.5), (7.2, 145), (5.2, 130), (3.4, 118)]),
-    (None, True, [(1, 107), (3, 107.5), (4.4, 126), (5.6, 139), (3, 133), (1, 119)]),                  # adductors
-    (None, True, [(7.5, 151.5), (14.6, 149.5), (16.2, 156.5), (12.3, 160.8), (8.3, 158.8)]),            # knee
-    (None, True, [(8.4, 162.5), (13.2, 161), (14.3, 171), (13.2, 185.5), (11, 189.5), (9.3, 182), (8.3, 171)]),  # shin
-    ("calves", True, [(15.2, 161.5), (18, 166.5), (17.4, 177.5), (15.2, 184), (15.6, 171)]),
-    (None, True, [(8.2, 192), (12.8, 191.2), (15, 196.5), (13, 200.5), (7.5, 200.5), (7, 196)]),       # foot
+    ("trapezius-upper", "traps", [[(6.3, 28.6), (10.5, 31.1), (16.5, 33.7), (9, 33.9), (6.4, 31.6)]]),
+    ("deltoid-anterior", "delts", [[(19.5, 35.3), (24.5, 35.7), (28.2, 40.6), (28.6, 47), (26.5, 52), (24, 48), (21.2, 41.6)]]),
+    ("pectoralis", "pecs", [[(1.6, 37.6), (10, 35.9), (17.5, 36.3), (21, 41.6), (20.6, 47.6), (16, 53), (8.5, 55.5), (2.6, 54.5), (1.4, 46)]]),
+    ("biceps", None, [[(22.6, 52.6), (26.6, 54.1), (29.2, 59.6), (29.4, 66), (27, 70.5), (24.2, 66.5), (22.6, 59)]]),
+    ("forearm", "forearms", [[(27.8, 74.4), (31, 74.6), (34.6, 83), (36, 94), (34.8, 100.6), (33, 92.4), (29.8, 83.2)],
+                             [(25.2, 76.2), (27.2, 79.6), (30.6, 90), (32, 100.4), (30.6, 101), (28, 92.6), (25, 83.2)]]),
+    ("rectus-abdominis", "abs", [
+        [(1.2, 58.2), (6.4, 57.8), (6.9, 61.6), (6.8, 65.4), (1.2, 65.6)],
+        [(1.2, 67.4), (6.8, 67.2), (7, 71), (6.9, 74.6), (1.2, 74.8)],
+        [(1.2, 76.6), (6.9, 76.4), (6.9, 80), (6.6, 83.6), (1.2, 83.8)],
+        [(1.2, 85.6), (6.4, 85.4), (6, 91), (4.4, 96.6), (1.2, 99.8)]]),
+    ("obliques", "abs", [[(8.8, 59.6), (14.8, 57.7), (16.4, 66), (16.2, 78), (15, 88), (11.8, 94), (9, 86.5), (8.4, 72)]]),
+    ("rectus-femoris", "quads", [[(7.2, 108.6), (10.8, 104.8), (14, 108.4), (14.6, 122), (13.2, 135.4), (11.2, 142.6), (9.4, 136), (8, 122.4)]]),
+    ("vastus-lateralis", "quads", [[(15.4, 104.8), (18.8, 110.4), (19.6, 124), (18, 138), (15.6, 147), (14, 142.2), (15.8, 128), (15.8, 112.4)]]),
+    ("vastus-medialis", "quads", [[(7.6, 131.6), (10.2, 140.6), (12, 148.8), (8.8, 150.4), (6.6, 143)]]),
+    ("adductors", None, [[(1.4, 110.4), (4.6, 109.2), (6.6, 120), (6.8, 130.6), (4.8, 134.6), (2.4, 124)]]),
+    ("tibialis-anterior", None, [[(9.8, 162.2), (12.8, 160.6), (13.6, 168), (12.6, 180), (11.2, 186.2), (10.2, 178), (9.6, 168)]]),
+    ("gastrocnemius-front", "calves", [[(14.6, 161.4), (17.4, 166.4), (17, 176), (15, 182), (14.6, 170)],
+                                       [(7.8, 159.8), (9, 163.4), (8.8, 172), (7.9, 176.4), (7.4, 168)]]),
 ]
 
 BACK = [
-    (None, False, [(0, 3), (7, 5), (9, 13), (7, 21), (0, 24), (-7, 21), (-9, 13), (-7, 5)]),          # head
-    (None, False, [(-4.5, 25.5), (4.5, 25.5), (4.5, 27.5), (-4.5, 27.5)]),                              # neck
-    ("traps", True, [(0.8, 28.5), (6, 28.8), (17.5, 34), (12, 38.5), (6, 46.5), (0.8, 53)]),
-    ("delts", True, [(19.2, 35), (24.6, 35.2), (28.6, 41), (28, 49.5), (24.2, 52), (21.4, 44.5)]),
-    ("lats", True, [(7, 48.5), (13, 40.5), (19.8, 45), (20.6, 55), (18, 68), (12.5, 80), (8.6, 73.5), (7.2, 60)]),
-    ("erectors", True, [(1, 62), (5.6, 58.5), (7.4, 73.5), (9.8, 86.5), (6, 92), (1, 92)]),
-    ("triceps", True, [(22.4, 52.5), (27, 53.8), (29.6, 60.5), (29, 69.8), (26.2, 72), (23.2, 64)]),
-    ("forearms", True, [(26.5, 74), (30, 74.5), (33.8, 84), (35, 95.5), (33.5, 102), (30.5, 101), (28.6, 91.5), (25.8, 82)]),
-    (None, True, [(30.5, 104.5), (34, 104.5), (36, 112.5), (33.5, 118.5), (30.5, 116), (29.6, 110)]),    # hand
-    (None, True, [(11, 84), (17, 82), (19.2, 92), (12, 92.5)]),                                         # obliques, from behind
-    ("glutes", True, [(1.5, 95.5), (9, 94.5), (17.2, 95), (20, 104), (17, 113.5), (9, 116), (1.5, 112.5)]),
-    ("hamstrings", True, [(3.8, 118.5), (10, 118), (17.4, 116.5), (18.4, 128), (16.2, 145), (11.2, 149.5), (7, 146), (5, 132)]),
-    (None, True, [(7.5, 151.5), (14.6, 151), (15.6, 156), (11.5, 157), (8, 156)]),                      # back of the knee
-    ("calves", True, [(7.6, 158.5), (14.6, 158), (17.4, 165), (16.2, 175.5), (13, 183), (10, 180), (8.2, 169)]),
-    (None, True, [(10.2, 184), (13.4, 184.5), (13, 190.5), (10.6, 190.5)]),                             # achilles
-    (None, True, [(8.5, 192.5), (13, 192), (14.6, 197.5), (12.5, 200.5), (8.5, 200.5)]),               # heel
+    ("trapezius", "traps", [[(0.8, 27.2), (5.6, 27.6), (11, 31.2), (18, 34.3), (13.5, 37.9), (8, 43), (4, 50), (0.8, 56)]]),
+    ("deltoid-posterior", "delts", [[(19.6, 35.5), (24.6, 35.7), (28.4, 40.8), (28.4, 47.5), (25.6, 51), (22.6, 45.5), (20.4, 40)]]),
+    ("triceps", "triceps", [[(22.6, 52.6), (26.8, 53.7), (29.6, 60), (29.4, 68), (27.4, 71.2), (24.4, 67), (22.8, 59)]]),
+    ("forearm-back", "forearms", [[(27.8, 74.4), (31, 74.6), (34.6, 83), (36, 94), (34.8, 100.6), (33, 92.4), (29.8, 83.2)],
+                                  [(25.2, 76.2), (27.2, 79.6), (30.6, 90), (32, 100.4), (30.6, 101), (28, 92.6), (25, 83.2)]]),
+    ("latissimus", "lats", [[(6.2, 52.4), (12.6, 41.6), (19.4, 46), (20.4, 54), (18.6, 66), (15.4, 77), (11.4, 83.6), (8.8, 74), (7.2, 62)]]),
+    ("erector-spinae", "erectors", [[(1.2, 60.2), (4.6, 57.2), (6.4, 70), (8.4, 82), (8.2, 91.8), (4, 93.6), (1.2, 93)]]),
+    ("gluteus-medius", "glutes", [[(11.6, 90.4), (17.2, 88.8), (19.8, 95.6), (15.6, 94.4)]]),
+    ("gluteus-maximus", "glutes", [[(1.4, 96.4), (8, 95), (14.6, 96), (19, 101), (19.6, 108.2), (16.4, 114.4), (9, 116.6), (1.4, 114)]]),
+    ("biceps-femoris", "hamstrings", [[(11.6, 119), (17.4, 117.6), (18.8, 128), (17.4, 141), (14.8, 148.4), (12.8, 141), (12, 130)]]),
+    ("semitendinosus", "hamstrings", [[(3.4, 119.6), (9.8, 119.2), (10.6, 130), (11.2, 142), (9.6, 149), (6.6, 143), (4.6, 131)]]),
+    ("gastrocnemius", "calves", [[(7.4, 157.6), (11, 156.6), (11.6, 166), (10.8, 176), (9.2, 180), (7.8, 172), (7, 164)],
+                                 [(12.4, 156.6), (16, 157.6), (17.6, 164), (16.6, 173), (14, 178), (12.6, 168)]]),
 ]
 
-VIEW_W, VIEW_H = 150, 210
-CENTRES = (37, 113)   # x of the front and of the back figure
-TOP = 4
+VIEW_W, VIEW_H = 168, 210
+CENTRES = (42, 126)   # x of the front and of the back figure
+TOP = 3.5
+
+# Theme values, for previews only: the product reads them from tokens.css.
+PREVIEW = {
+    "light": {"body-fill": "#f1f5f9", "body-stroke": "#94a3b8", "off": "#e2e8f0",
+              1: ("#fdba74", "#ea8c3a"), 2: ("#fb923c", "#ea580c"), 3: ("#ff8a00", "#dc2626")},
+    "dark": {"body-fill": "#2b2b2b", "body-stroke": "#7a7a7a", "off": "#3f3f46",
+             1: ("#854d27", "#54331d"), 2: ("#ff7a00", "#c2410c"), 3: ("#ffb74d", "#ff5500")},
+}
 
 
 def smooth(points):
@@ -87,28 +119,68 @@ def smooth(points):
     return d + "Z"
 
 
-def parts(view, cx):
-    for muscle, mirror, pts in view:
-        sides = (1, -1) if mirror else (1,)
-        for s in sides:
-            yield muscle, smooth([(cx + s * x, TOP + y) for x, y in pts])
+def place(points, cx, side):
+    return [(cx + side * x, TOP + y) for x, y in points]
 
 
-def render(levels=None, cls="bodymap", data=False):
-    """The map as inline SVG. levels: {muscle id: 1..3}. With data=True,
-    each muscle part carries data-muscle (the reference drawing)."""
+def outline(cx):
+    right = place(OUTLINE, cx, 1)
+    left = [(2 * cx - x, y) for x, y in reversed(right[1:-1])]
+    return smooth(right + left)
+
+
+NECK = [(-4.6, 22.4), (4.6, 22.4), (5.2, 30.2), (-5.2, 30.2)]
+
+
+def defs():
+    """The gradients, once per page (they are shared by every map on it)."""
+    g = ['<svg class="bm-defs" aria-hidden="true" focusable="false"><defs>']
+    for k in (1, 2, 3):
+        g.append(f'<radialGradient id="bm-grad-{k}" cx="50%" cy="45%" r="62%">'
+                 f'<stop offset="0" class="bm-stop-{k}-core"/><stop offset="1" class="bm-stop-{k}-edge"/></radialGradient>')
+    g.append('<linearGradient id="bm-neck-fade" x1="0" y1="0" x2="0" y2="1">'
+             '<stop offset="0" class="bm-stop-neck-top"/><stop offset="1" class="bm-stop-neck-bottom"/></linearGradient>')
+    g.append("</defs></svg>")
+    return "".join(g)
+
+
+def render(levels=None, prefix="", cls="bodymap", data=True):
+    """The map as inline SVG. levels: {data group: 1..3}. prefix keeps ids
+    unique when several maps share a page. Each muscle is a <g> with a
+    semantic id ("quads" parts are rectus-femoris, vastus-lateralis and
+    vastus-medialis), its data group and its intensity."""
     levels = levels or {}
     out = [f'<svg class="{cls}" viewBox="0 0 {VIEW_W} {VIEW_H}" aria-hidden="true" focusable="false">']
     for view, cx, name in ((FRONT, CENTRES[0], "front"), (BACK, CENTRES[1], "back")):
-        out.append("<g>")
-        for muscle, d in parts(view, cx):
-            lvl = levels.get(muscle) if muscle else None
-            c = "bm-part" + (f" bm-{lvl}" if lvl else "")
-            attr = f' data-muscle="{muscle}"' if (data and muscle) else ""
-            out.append(f'<path class="{c}"{attr} d="{d}"/>')
+        out.append(f'<g id="{prefix}{name}">')
+        out.append(f'<path class="bm-body" d="{outline(cx)}"/>')
+        out.append(f'<path class="bm-neck" d="{smooth([(cx + x, TOP + y) for x, y in NECK])}"/>')
+        for side, side_name in ((1, "right"), (-1, "left")):
+            for anat, group, shapes in view:
+                lvl = levels.get(group, 0) if group else 0
+                attrs = f' data-muscle="{group}"' if (data and group) else ""
+                out.append(f'<g id="{prefix}{anat}-{side_name}"{attrs} data-intensity="{lvl}">'
+                           + "".join(f'<path d="{smooth(place(s, cx, side))}"/>' for s in shapes) + "</g>")
         out.append("</g>")
     out.append("</svg>")
-    return "".join(out) if not data else "\n".join(out) + "\n"
+    return "".join(out)
+
+
+def preview(levels, theme):
+    """A standalone SVG with the colours of a theme written in, for looking
+    at the drawing outside a browser. Never used by the product."""
+    t = PREVIEW[theme]
+    svg = render(levels, data=False)
+    grads = "".join(
+        f'<radialGradient id="p{k}" cx="50%" cy="45%" r="62%"><stop offset="0" stop-color="{t[k][0]}"/><stop offset="1" stop-color="{t[k][1]}"/></radialGradient>'
+        for k in (1, 2, 3))
+    svg = svg.replace('aria-hidden="true" focusable="false">', f'xmlns="http://www.w3.org/2000/svg"><defs>{grads}</defs>', 1)
+    svg = svg.replace('class="bm-body"', f'fill="{t["body-fill"]}" stroke="{t["body-stroke"]}" stroke-width="0.9"')
+    svg = svg.replace('class="bm-neck"', f'fill="{t["off"]}" fill-opacity="0.5"')
+    svg = svg.replace('data-intensity="0"', f'fill="{t["off"]}"')
+    for k in (1, 2, 3):
+        svg = svg.replace(f'data-intensity="{k}"', f'fill="url(#p{k})"')
+    return svg
 
 
 # --------------------------------------------------------------------------
@@ -162,8 +234,14 @@ def lift_data():
 
 
 def main():
+    ref = ('<!-- Reference markup of the muscle map. The page carries the <defs> SVG\n'
+           '     once, then one map per lift: every muscle <g> takes data-intensity\n'
+           '     0 to 3 from the lift\'s levels; ids take a prefix when several maps\n'
+           '     share a page. Colours come from tokens.css through chalker.css. -->\n')
     with open(os.path.join(ASSETS, "body-map.svg"), "w", encoding="utf-8") as f:
-        f.write(render(data=True).replace('<svg class="bodymap"', '<svg xmlns="http://www.w3.org/2000/svg" class="bodymap"', 1))
+        f.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d">\n' % (VIEW_W, VIEW_H) + ref
+                + defs().replace('<svg class="bm-defs" aria-hidden="true" focusable="false">', "").replace("</svg>", "")
+                + "\n" + render() + "\n</svg>\n")
     with open(os.path.join(ASSETS, "lifts.json"), "w", encoding="utf-8") as f:
         json.dump({"families": FAMILIES, "lifts": lift_data()}, f, ensure_ascii=False, indent=2)
         f.write("\n")

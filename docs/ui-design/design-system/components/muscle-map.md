@@ -14,8 +14,8 @@ It is a diagram drawn by the server, like the skill tree: inline SVG, coloured b
 
 | Place | Size | Content |
 | --- | --- | --- |
-| PR board ([`prs.html`](../../mockups/prs.html)) | 44 px wide (about 62 px tall), first in each lift row | One card per family that has at least one record: the family name (`h2`), then one row per lift: the small map, the lift name (`h3`, stretched link), a chevron, the three PR cells. Families in a fixed order: Squat, Deadlift, Press, Clean, Snatch, then "Autres lifts" for the lifts the athletes added, which have no map. |
-| Lift page ([`lift.html`](../../mockups/lift.html)) | Across a card under the title, at most 208 px wide (about 290 px tall) | The map, then "Muscles sollicités" as a definition list: "Principaux", "Secondaires", "En soutien", each with a swatch of its colour; stacked on a phone, three columns from 800 px. A level with no muscle is left out. A lift without a map has no card at all. |
+| PR board ([`prs.html`](../../mockups/prs.html)) | 48 px wide (60 px tall), first in each lift row | One card per family that has at least one record: the family name (`h2`), then one row per lift: the small map, the lift name (`h3`, stretched link), a chevron, the three PR cells. Families in a fixed order: Squat, Deadlift, Press, Clean, Snatch, then "Autres lifts" for the lifts the athletes added, which have no map. |
+| Lift page ([`lift.html`](../../mockups/lift.html)) | Across a card under the title, at most 208 px wide (260 px tall) | The map, then "Muscles sollicités" as a definition list: "Principaux", "Secondaires", "En soutien", each with a swatch of its colour; stacked on a phone, three columns from 800 px. A level with no muscle is left out. A lift without a map has no card at all. |
 
 Nowhere else: not in the record form, not in a session.
 
@@ -40,7 +40,7 @@ The parts of the map, with their order and their `data-muscle`, are in [`../asse
   <ul>
     <li class="card-link lift-row">
       <h3 class="item-title item-title-split item-title-map">
-        <svg class="bodymap bodymap-sm" viewBox="0 0 150 210" aria-hidden="true" focusable="false">…parts…</svg>
+        <svg class="bodymap bodymap-sm" viewBox="0 0 168 210" aria-hidden="true" focusable="false">…as below, ids prefixed "front-squat-"…</svg>
         <a class="stretched" href="…">Back squat</a>
         <svg class="icon" aria-hidden="true" focusable="false"><use href="…#i-chevron"/></svg>
       </h3>
@@ -52,9 +52,15 @@ The parts of the map, with their order and their `data-muscle`, are in [`../asse
 <!-- lift page -->
 <section class="card lift-anatomy" aria-labelledby="muscles-h">
   <div class="lift-anatomy-map">
-    <svg class="bodymap" viewBox="0 0 150 210" aria-hidden="true" focusable="false">
-      <g><path class="bm-part" d="…"/><path class="bm-part bm-3" d="…"/>…</g>
-      <g>…</g>
+    <svg class="bodymap" viewBox="0 0 168 210" aria-hidden="true" focusable="false">
+      <g id="back-squat-front">
+        <path class="bm-body" d="…"/>                <!-- silhouette -->
+        <path class="bm-neck" d="…"/>                <!-- neck fade -->
+        <g id="back-squat-rectus-femoris-right" data-muscle="quads" data-intensity="3"><path d="…"/></g>
+        <g id="back-squat-biceps-right" data-intensity="0"><path d="…"/></g>
+        …
+      </g>
+      <g id="back-squat-back">…</g>
     </svg>
   </div>
   <div class="lift-anatomy-body stack-sm">
@@ -73,11 +79,36 @@ The parts of the map, with their order and their `data-muscle`, are in [`../asse
 - No `style` attribute and no colour in the markup: only classes, so the Content-Security-Policy needs nothing and both themes come from the tokens.
 - Each row of a family card is a link to the lift page; the family card itself is not a link.
 - Muscle names are joined with ", ", the first capitalised, the others in lower case.
-- The map is the same about 6 KB of markup for every lift; on a board of ten lifts that is 60 KB of HTML before compression, about 10 KB after. Worth a partial view in the application.
+- Once per page, before the first map, the gradients (from `assets/body-map.svg`):
+
+  ```html
+  <svg class="bm-defs" aria-hidden="true" focusable="false"><defs>
+    <radialGradient id="bm-grad-1" cx="50%" cy="45%" r="62%"><stop offset="0" class="bm-stop-1-core"/><stop offset="1" class="bm-stop-1-edge"/></radialGradient>
+    …bm-grad-2, bm-grad-3, bm-neck-fade…
+  </defs></svg>
+  ```
+
+  The stops take their `stop-color` from classes, never from a `style` attribute: `.bm-stop-1-core { stop-color: var(--muscle-1-core); }`. A theme switch changes the variables, so the gradients follow with nothing re-rendered.
+- Every muscle is a `<g>` with a semantic id (`quads` is `rectus-femoris`, `vastus-lateralis` and `vastus-medialis`, each `-left` and `-right`), its group in `data-muscle`, and `data-intensity` 0 to 3. CSS colours by `data-intensity` alone: change the attribute and the muscle changes.
+- Ids must be unique in a page, so each map's ids take a prefix (the lift's slug, then a number if the lift appears twice). The gradient ids are not prefixed: there is one set per page.
+- A map is about 28 KB of markup, about 10 KB compressed; the maps of a board repeat each other, so ten of them still compress to about 12 KB. Worth a partial view in the application.
 
 ## Colour
 
-Neutral parts are `--line-soft`. The muscles use three tokens, the same in both themes, documented in [colour](../foundations/colour.md): `--heat-1` `#ffe98a` (en soutien), `--heat-2` `#ffb000` (secondaires), `--heat-3` `#e2470f` (principaux). The legend swatches use the same tokens.
+Nine tokens, each with a light and a dark value, documented in [colour](../foundations/colour.md):
+
+| State | Light | Dark |
+| --- | --- | --- |
+| Silhouette fill `--body-fill` | `#f1f5f9` | `#2b2b2b` |
+| Silhouette outline `--body-stroke` (1.25 px, at any size; 0.75 px on the board) | `#94a3b8` | `#7a7a7a` |
+| Not worked, intensity 0 `--muscle-off` | `#e2e8f0` | `#3f3f46` |
+| En soutien, 1: radial `--muscle-1-core` → `-edge` | `#fdba74` → `#ea8c3a` | `#854d27` → `#54331d` |
+| Secondaires, 2 | `#fb923c` → `#ea580c` | `#ff7a00` → `#c2410c` |
+| Principaux, 3 | `#ff8a00` → `#dc2626` | `#ffb74d` → `#ff5500` |
+
+Each gradient is centred a little above the middle of the muscle (45 %), so a belly reads lit from above. The legend swatches use the same gradients. The map sits on the card colour of the app (`--bg` band in the lift card, `--surface` on the board), not on a background of its own.
+
+In the dark theme intensity 1 is a deep brown: on the board it reads as "worked a little" next to the bright principals, which is the intent, but it is close to `--muscle-off` at 48 px. Kept as specified; worth a look on a real phone.
 
 The level is never told by colour alone: it is written in the list. In forced-colours mode the map and the swatches keep their colours (`forced-color-adjust: none`), and the swatches take a system-coloured border.
 
@@ -130,9 +161,11 @@ Where no study compares the lift directly (thruster, push press, jerks, Sots pre
 
 ## Drawing
 
-- Front view on the left, back view on the right, in one 150 by 210 viewBox. No labels in the drawing: front and back read from the face of the body (pectorals and abdominals, or shoulder blades and glutes).
-- Each part is a closed smooth curve through a few points, mirrored left and right; the parts never touch, and the gaps draw the body. No outline, no shading, no face.
-- Twelve muscle groups, as the levels table: quadriceps, glutes, hamstrings, calves, lower back (erectors), abdominals (with the obliques), latissimus, trapezius, pectorals, shoulders (deltoids), triceps, forearms.
+- Front view on the left, back view on the right, in one 168 by 210 viewBox. No labels: front and back read from the body (pectorals and abdominals, or trapezius and glutes).
+- Each figure is one continuous silhouette, mirrored from one contour: head, a neck that fades into the shoulders, hands with four fingers and a thumb, feet. Inside it, the muscle bellies: tapered closed curves, mirrored left and right, separated by gaps where the silhouette fill shows.
+- Front: upper trapezius, anterior deltoids, pectorals, biceps, forearms (two bellies), rectus abdominis in six, external obliques, rectus femoris, vastus lateralis, vastus medialis, adductors, tibialis anterior, the inner and outer calf.
+- Back: trapezius, posterior deltoids, triceps, forearms, latissimus dorsi, erector spinae, gluteus medius and maximus, biceps femoris, semitendinosus, gastrocnemius (two heads).
+- The levels are given per group (twelve: quadriceps, glutes, hamstrings, calves, lower back, abdominals with the obliques, latissimus, trapezius, pectorals, shoulders, triceps, forearms); a group colours all its parts. Biceps, adductors and tibialis are drawn but no catalogue lift lists them, so they stay at 0.
 
 ## Adding a lift or changing a level
 

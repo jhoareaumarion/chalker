@@ -6,7 +6,7 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 
 ## Tokens
 
-26 colour tokens, each with a light and a dark value. Draft 0.2 changed three values (`--ink-2`, `--line`, `--accent-edge` in light) and added two tokens (`--pressed`, `--accent-pressed`). The three `--heat-*` tokens were added on 2026-12-05 for the [muscle map](../components/muscle-map.md).
+32 colour tokens, each with a light and a dark value. Draft 0.2 changed three values (`--ink-2`, `--line`, `--accent-edge` in light) and added two tokens (`--pressed`, `--accent-pressed`). The nine muscle-map tokens (`--body-*`, `--muscle-*`) were added on 2026-12-05 for the [muscle map](../components/muscle-map.md), at the owner's values.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -29,7 +29,11 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 | `--warn` / `--warn-bg` | `#6b4a00` / `#fff3bf` | `#ffd866` / `#3d3400` | Warning alert: border and icon / fill. |
 | `--info` / `--info-bg` | `#1d4f91` / `#e6ecf2` | `#9cc4f0` / `#22303b` | Information alert: border and icon / fill. |
 | `--focus` | `#0b57d0` | `#8fc7ff` | The focus ring, and nothing else. |
-| `--heat-1` / `--heat-2` / `--heat-3` | `#ffe98a` / `#ffb000` / `#e2470f` | same | Muscle map only: muscles en soutien / secondaires / principaux, in the map and the swatches of its legend. Never for text, never for a state. The level is always written as well. |
+| `--body-fill` / `--body-stroke` | `#f1f5f9` / `#94a3b8` | `#2b2b2b` / `#7a7a7a` | Muscle map only: the silhouette and its outline. |
+| `--muscle-off` | `#e2e8f0` | `#3f3f46` | Muscle map only: a muscle the lift does not work. |
+| `--muscle-1-core` / `--muscle-1-edge` | `#fdba74` / `#ea8c3a` | `#854d27` / `#54331d` | Muscle map only: en soutien, as a radial gradient from core to edge, in the map and the swatch of its legend. |
+| `--muscle-2-core` / `--muscle-2-edge` | `#fb923c` / `#ea580c` | `#ff7a00` / `#c2410c` | Muscle map only: secondaires. |
+| `--muscle-3-core` / `--muscle-3-edge` | `#ff8a00` / `#dc2626` | `#ffb74d` / `#ff5500` | Muscle map only: principaux. Never any of these for text or for a state; the level is always written as well. |
 
 ## Rules
 
