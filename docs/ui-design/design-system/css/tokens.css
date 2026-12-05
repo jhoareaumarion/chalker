@@ -1,0 +1,132 @@
+/*
+ * Chalker design tokens.
+ *
+ * Reference implementation: this file is copied unchanged into the
+ * application (see ../README.md, "Copying into the application").
+ * Plain CSS custom properties, no preprocessor, no external request.
+ *
+ * The theme follows the device setting and nothing else: one light set,
+ * one dark set inside a prefers-color-scheme media query. There is no
+ * theme attribute here. The reviewing aid that forces a theme on the
+ * mockups and specimens lives in ../review/ and is never shipped.
+ *
+ * Every value is documented in ../foundations/. Change a value here and
+ * there in the same change, and re-run the contrast check.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Colour: light theme, "chalk dust and floor tape" ------------------ */
+  --bg: #f3efe6;            /* page: chalk-dusted paper */
+  --surface: #fffdf8;       /* cards, inputs, bars */
+  --ink: #15181a;           /* text */
+  --ink-2: #4a5157;         /* secondary text, on --bg and --surface only */
+  --line: #15181a;          /* borders of cards and controls */
+  --line-soft: #cfc8b8;     /* decorative separators only */
+  --accent: #ffd400;        /* floor-tape yellow: primary action, current PR, brand stripe */
+  --on-accent: #15181a;     /* text and icons on the accent */
+  --accent-edge: #15181a;   /* border and hard shadow of accent surfaces */
+  --inverse-bg: #15181a;    /* type tags, selected segment or tab, achieved skill */
+  --inverse-ink: #fffdf8;
+  --ok: #136b3a;
+  --ok-bg: #dff2e3;
+  --danger: #b3261e;
+  --danger-bg: #fbe4e1;
+  --on-danger: #fffdf8;     /* text on a solid danger button */
+  --warn: #6b4a00;
+  --warn-bg: #fff3bf;
+  --info: #1d4f91;
+  --info-bg: #e6ecf2;
+  --focus: #0b57d0;         /* focus ring */
+
+  /* Type: families ----------------------------------------------------- */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Barlow Condensed", "Avenir Next Condensed", "Roboto Condensed", "sans-serif-condensed", Bahnschrift, "Arial Narrow", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+
+  /* Type: text sizes --------------------------------------------------- */
+  --text-xs: 0.8125rem;     /* 13px: tags, captions, tab-bar labels */
+  --text-sm: 0.9375rem;     /* 15px: hints, secondary lines */
+  --text-md: 1rem;          /* 16px: body */
+  --text-lg: 1.125rem;      /* 18px: inputs, buttons, item titles */
+  --text-xl: 1.375rem;      /* 22px: section headings, counts */
+  --text-2xl: 1.75rem;      /* 28px: page title on a phone */
+
+  /* Type: display sizes (condensed numbers and the wordmark) ---------- */
+  --display-sm: 1.25rem;    /* 20px: loads on the PR board */
+  --display-md: 1.5rem;     /* 24px: loads in a history, computed values, wordmark */
+  --display-lg: 1.875rem;   /* 30px: the current PR in a history */
+  --display-xl: 2.25rem;    /* 36px: scores; page title from 800px wide */
+  --display-2xl: 4.5rem;    /* 72px: status code of an error page */
+
+  /* Type: line height and tracking ------------------------------------ */
+  --lh-num: 1;              /* big numbers on one line */
+  --lh-tight: 1.15;         /* headings, buttons, display text */
+  --lh-snug: 1.25;          /* item titles */
+  --lh-body: 1.45;          /* running text */
+  --track-sm: 0.02em;       /* headings, scores */
+  --track-md: 0.04em;       /* buttons, segments, tabs */
+  --track-lg: 0.06em;       /* tags, eyebrows, tab-bar labels */
+  --track-xl: 0.08em;       /* wordmark */
+
+  /* Spacing (4px base) -------------------------------------------------- */
+  --s1: 0.25rem;            /* 4px */
+  --s2: 0.5rem;             /* 8px */
+  --s3: 0.75rem;            /* 12px */
+  --s4: 1rem;               /* 16px */
+  --s5: 1.5rem;             /* 24px */
+  --s6: 2rem;               /* 32px */
+  --s7: 3rem;               /* 48px */
+
+  /* Shape ---------------------------------------------------------------- */
+  --radius: 0.625rem;       /* 10px: cards, controls */
+  --radius-sm: 0.375rem;    /* 6px: tags, inset blocks */
+  --border: 2px;            /* every card and control */
+  --border-strong: 3px;     /* invalid field, flagged part */
+  --focus-width: 3px;
+  --focus-offset: 2px;
+
+  /* Sizes ---------------------------------------------------------------- */
+  --tap: 3rem;              /* 48px: minimum height and width of any control */
+  --tap-lg: 3.5rem;         /* 56px: primary button, list row */
+  --icon: 1.5rem;           /* 24px */
+  --icon-sm: 1.125rem;      /* 18px */
+  --tabbar-h: 4rem;         /* 64px: bottom tab bar */
+  --page-max: 44rem;        /* 704px: content column */
+
+  /* Elevation: one hard "pressed key" shadow, no blur ------------------- */
+  --shadow-key: 0 3px 0 var(--accent-edge);
+
+  /* Stacking -------------------------------------------------------------- */
+  --z-actionbar: 10;
+  --z-nav: 20;
+  --z-skip: 30;
+}
+
+/* Dark theme: a slate board with chalk writing. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131719;
+    --surface: #1d2326;
+    --ink: #f2efe6;
+    --ink-2: #b7bcb8;
+    --line: #9aa19e;
+    --line-soft: #3a4246;
+    --accent: #ffd400;
+    --on-accent: #15181a;
+    --accent-edge: #8f7600;
+    --inverse-bg: #f2efe6;
+    --inverse-ink: #15181a;
+    --ok: #7ee19a;
+    --ok-bg: #173a25;
+    --danger: #ff9a90;
+    --danger-bg: #4a1c19;
+    --on-danger: #1d2326;
+    --warn: #ffd866;
+    --warn-bg: #3d3400;
+    --info: #9cc4f0;
+    --info-bg: #22303b;
+    --focus: #8fc7ff;
+  }
+}

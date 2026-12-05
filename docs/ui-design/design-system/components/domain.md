@@ -1,0 +1,79 @@
+# Domain blocks
+
+Specimen: [`../specimens/domain.html`](../specimens/domain.html). Styles: sections 4 and 5 of [`../css/chalker.css`](../css/chalker.css).
+
+These blocks exist for sessions, PRs and skills only. They are compositions of the generic components; a new screen should try those first and add a domain block only when a layout is specific to its data.
+
+## Session card
+
+A `.card.card-link` in a list of sessions: an `.eyebrow` with the date, an `h3.item-title` whose stretched link is the session title (or "Séance sans titre" in `.untitled`), then `ul.parts-summary` with one line per part, in order.
+
+Each line: the type tag carrying the duration or the cap (`.tag.tag-type`: "AMRAP 12:00", "For Time · cap 15:00"), the score in `.parts-summary-score`, then the level tag. A part without a score (Libre) shows its tag alone. Lines wrap; a long Strength summary takes as many lines as it needs.
+
+## Part view
+
+On the session detail, one `section.card.part-view` per part, with a thick ink edge on the left.
+
+1. `.part-head`: "Partie n" as an `.eyebrow`, then an `h2` made of the type tag and, for Strength, the lift name.
+2. The facts as a `dl.dl` (duration, cap, intervals, load).
+3. The workout text exactly as typed, in `.wod-text` (line breaks kept, page-coloured inset).
+4. `.score-line`: the `.score`, then the level tag. Strength shows its sets instead, as `ol.sets-view` ("3 × 5 @ 80 kg").
+5. Notes and the scaling note, as text.
+
+## Session-form part
+
+In the session form, one `section.part` per part.
+
+- `.part-bar`: an `h2` with "Partie n", the type tag and, when a field of the part was refused, an "À corriger" `.tag-error`; then `.part-tools`: move up, move down, remove, as icon buttons. A tool that does not apply (up on the first part, remove on the only part) stays in place, unavailable.
+- `.type-row`: the "Type" select and its "Changer" button. With htmx the change may be sent on selection and the button hidden; without it the button is what submits.
+- Then the fields of the type, in a `.stack`.
+- `.part.is-invalid`: a 3 px danger outline around the whole part, so a refused part is found while scrolling a long form.
+
+**Sets table** (`table.sets`, Strength): columns "Série", "Reps", "Charge (kg)" and a hidden-header column for the remove button; the set number is a row header in the display face. Inputs are named by `aria-label` ("Série 2 : charge en kg"). Under the table, a full-width "Ajouter une série" and a hint with the count ("2 sur 20").
+
+**Add a part** (`section.add-part`): a dashed block with an `h2` "Ajouter une partie" and the count ("5 sur 10"), then `.add-grid`: one button per type, three per row. Each button is named in full ("Ajouter une partie AMRAP"). At ten parts the buttons are unavailable.
+
+Every tool and every add button is a submit button of the one session form: it makes a round trip that returns the form (architecture rule 10).
+
+## PR board card
+
+One `.card.card-link` per lift: an `h2.item-title.item-title-split` with the lift name as stretched link and a chevron, then `dl.pr-grid` with three `.pr-cell` (1RM, 3RM, 5RM).
+
+- A cell: the rep-max as `dt`, the load as `dd.pr-cell-load` with "kg" in `small`, the date as `dd.pr-cell-date` in the numeric format.
+- `.pr-cell.is-empty`: a dash in secondary ink, with a hidden "aucun record"; no date.
+- It is a card with three cells and not a table with four columns, so that three loads with their full dates fit a narrow phone and a long lift name wraps above them.
+
+## Record history
+
+On a lift page, under the 1RM / 3RM / 5RM tabs: `ul.list` of `li.record`, heaviest first.
+
+- A row: `.record-load` (the load, then a PR tag if any, then the `.gain`), the date, an optional `.record-note`, and a "Modifier" text link named with the date and the load.
+- `.record.is-current`: the current PR. Tape-coloured left edge, 30 px load, "PR actuel" tag with the star. There is at most one.
+- A record that was the PR on its day carries the outlined "Ancien PR" tag. Other records carry no tag.
+
+## Skill rows, states, progress
+
+Skills in a list are `.row` items with a leading `.state-badge` and the state word at the end: see [containers](containers.md#list-and-rows) and [status](status.md#skill-state). A family section has a `.section-head` with its name and a `.count`, then a `progress.progress-bar`, then the list.
+
+## Skill tree
+
+A server-rendered SVG (`svg.tree`) inside `div.tree-scroll`, a focusable region (`role="region"`, `aria-label`, `tabindex="0"`) that scrolls natively in both directions. The drawing has a fixed size on a grid and is not scaled to the screen: it is legible without zoom and panned by scrolling (architecture rule 12). On a phone the list is the practical view; the tree is the map.
+
+| Element | Class | Look |
+| --- | --- | --- |
+| Family header | `text.fam-label`, `text.fam-count`, `line.fam-rule` | Stencilled name, "3/6 acquis", a rule as wide as the family's columns |
+| Node | `a.node` with `.is-achieved`, `.is-available` or `.is-locked` | A 144 by 66 rounded rectangle with a glyph and the name on one to three lines |
+| Achieved | `.is-achieved` | Inverted fill; a tick on an accent disc |
+| Available | `.is-available` | Surface fill, ink outline; a target |
+| Locked | `.is-locked` | Page fill, dashed outline in secondary ink; a padlock |
+| Link | `path.edge`, `polygon.arrow` | Solid ink from an achieved skill; `.is-pending`, dashed in secondary ink, from a skill not yet achieved |
+
+- Each node is a link to its skill page, named "skill : state" with `aria-label`. Focus thickens the rectangle's outline in the focus colour; hover thickens it in its own colour.
+- Links between nodes are in a group hidden from assistive technology.
+- Sizes inside the drawing are SVG user units (13 px names, 16 px family labels), not `rem`: the drawing is a fixed picture.
+- The tree keeps its own colours in forced-colours mode.
+- Above the tree: the list / tree tabs, the legend of the three states, and jump links to each family.
+
+## Deferred, not specified
+
+The "paste a workout as text and review it" step (stories #45 to #48) is deferred by the owner. Its mockups remain in the mockups folder with their own styles (`mockups/assets/mockup.css`, section 3) and their own icon. Nothing about it is part of this design system; it will be designed when the stories are taken up.

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Forms · Chalker design system specimens</title>
+<link rel="stylesheet" href="../css/tokens.css" />
+<link rel="stylesheet" href="../css/chalker.css" />
+<link rel="stylesheet" href="../review/theme-preview.css" />
+<link rel="stylesheet" href="specimen.css" />
+<script src="../review/theme-preview.js"></script>
+</head>
+<body>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+<symbol id="i-prs" viewBox="0 0 24 24"><path d="M2 12h20M6 7v10M4 9v6M18 7v10M20 9v6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+<symbol id="i-sessions" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/></symbol>
+<symbol id="i-skills" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M12 7.5V12M12 12l-6 4.5M12 12l6 4.5"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L2.8 9.5l6.1-.9z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
+<div class="spec-bar"><a href="index.html">&#8592; Specimens</a> <span>forms.html</span>
+<div class="theme-switch"><span>Theme preview (reviewing aid):</span>
+<button type="button" class="btn btn-sm" data-mock-theme="system">Follow system</button>
+<button type="button" class="btn btn-sm" data-mock-theme="light">Light</button>
+<button type="button" class="btn btn-sm" data-mock-theme="dark">Dark</button>
+</div></div>
+<main class="spec-page">
+<h1>Forms</h1>
+<p class="spec-note">Documentation: ../components/forms.md, ../patterns/forms-and-validation.md. Native controls only. Validation is shown by the server after a submit, so every error below is how the page comes back, not something that appears while typing.</p>
+
+<section class="spec" aria-labelledby="s-field">
+<h2 id="s-field">Field: label, optional mark, hint</h2>
+<div class="spec-demo stack" lang="fr">
+<div class="field"><label for="f-date">Date</label><input class="input" type="date" id="f-date" name="f-date" value="2026-12-04" max="2026-12-04" /></div>
+<div class="field"><label for="f-title">Titre <span class="optional">(facultatif)</span></label><input class="input" type="text" id="f-title" name="f-title" value="WOD du jeudi" maxlength="100" autocomplete="off" /></div>
+<div class="field"><label for="f-name">Nom du lift</label><input class="input" type="text" id="f-name" name="f-name" value="" aria-describedby="f-name-hint" maxlength="60" autocomplete="off" /><p class="hint" id="f-name-hint">De 2 à 60 caractères, de préférence le nom anglais habituel. Le lift sera ajouté pour tout le groupe.</p></div>
+<div class="field"><label for="f-lift">Lift</label><select class="select" id="f-lift" name="f-lift"><option selected="selected">Back squat</option><option>Bench press</option><option>Clean and jerk</option></select></div>
+<div class="field"><label for="f-desc">WOD</label><textarea class="textarea" id="f-desc" name="f-desc" rows="5" maxlength="2000" aria-describedby="f-desc-hint">21-15-9
+Thrusters (43 kg)
+Pull-ups</textarea><p class="hint" id="f-desc-hint">Mouvements, reps et charges, comme au tableau.</p></div>
+<div class="field"><label for="f-note">Note <span class="optional">(facultatif)</span></label><textarea class="textarea textarea-sm" id="f-note" name="f-note" rows="2" maxlength="300"></textarea></div>
+</div>
+</section>
+
+<section class="spec" aria-labelledby="s-invalid">
+<h2 id="s-invalid">Field: refused by the server</h2>
+<p class="spec-note">Thicker danger border, tinted fill, and a message with an icon tied to the field by aria-describedby. Never colour alone.</p>
+<div class="spec-demo stack" lang="fr">
+<div class="field"><label for="e-date">Date</label><input class="input" type="date" id="e-date" name="e-date" value="2026-12-05" aria-describedby="e-date-err" aria-invalid="true" max="2026-12-04" /><p class="error-msg" id="e-date-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><span>La date ne peut pas être dans le futur. Aujourd'hui&#160;: 4 décembre 2026.</span></p></div>
+<div class="field"><label for="e-lift">Lift</label><select class="select" id="e-lift" name="e-lift" aria-describedby="e-lift-err" aria-invalid="true"><option selected="selected">Choisir un lift</option><option>Back squat</option></select><p class="error-msg" id="e-lift-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><span>Choisis un lift.</span></p></div>
+<div class="field"><label for="e-desc">Description</label><textarea class="textarea textarea-sm" id="e-desc" name="e-desc" rows="2" aria-describedby="e-desc-err" aria-invalid="true"></textarea><p class="error-msg" id="e-desc-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><span>Décris ce que tu as fait.</span></p></div>
+</div>
+</section>
+
+<section class="spec" aria-labelledby="s-disabled">
+<h2 id="s-disabled">Field: unavailable</h2>
+<p class="spec-note">Same language as an unavailable button: dashed outline, secondary ink, no fill.</p>
+<div class="spec-demo stack" lang="fr">
+<div class="field"><label for="d-lift">Lift</label><input class="input" type="text" id="d-lift" name="d-lift" value="Back squat" disabled="disabled" aria-describedby="d-lift-hint" /><p class="hint" id="d-lift-hint">Le lift d'un record ne peut pas être changé.</p></div>
+<div class="field"><label for="d-sel">Type</label><select class="select" id="d-sel" name="d-sel" disabled="disabled"><option>Force</option></select></div>
+<div class="field"><label for="d-ta">Note</label><textarea class="textarea textarea-sm" id="d-ta" name="d-ta" rows="2" disabled="disabled">Barre basse, ceinture.</textarea></div>
+</div>
+</section>
+
+<section class="spec" aria-labelledby="s-num">
+<h2 id="s-num">Numbers, units, durations</h2>
+<p class="spec-note">Text inputs with a numeric or decimal keypad, never type="number". .input-num centres and uses tabular figures; .input-w4 and .input-w6 size the field to its content. A duration is always minutes and seconds in one fieldset.</p>
+<div class="spec-demo stack" lang="fr">
+<div class="field"><label for="n-load">Charge</label><div class="with-unit"><input class="input input-num input-w6" type="text" inputmode="decimal" autocomplete="off" maxlength="6" id="n-load" name="n-load" value="97,5" aria-describedby="n-load-hint" /><span class="unit">kg</span></div><p class="hint" id="n-load-hint">En kg, virgule ou point, deux décimales au plus.</p></div>
+<fieldset class="field" aria-describedby="n-dur-hint"><legend class="label">Durée</legend><div class="duration"><input class="input input-num input-w4" type="text" inputmode="numeric" autocomplete="off" maxlength="3" id="n-dur-min" name="n-dur-min" value="12" aria-label="Durée&#160;: minutes" /><span class="unit">min</span><span class="duration-sep" aria-hidden="true">:</span><input class="input input-num input-w4" type="text" inputmode="numeric" autocomplete="off" maxlength="2" id="n-dur-sec" name="n-dur-sec" value="00" aria-label="Durée&#160;: secondes" /><span class="unit">s</span></div><p class="hint" id="n-dur-hint">De 0:01 à 120:00.</p></fieldset>
+<fieldset class="field" aria-describedby="n-score-hint"><legend class="label">Score</legend><div class="inline-fields"><div class="field"><label for="n-rounds">Tours complets</label><input class="input input-num input-w6" type="text" id="n-rounds" name="n-rounds" value="5" inputmode="numeric" maxlength="4" autocomplete="off" /></div><div class="field"><label for="n-reps">Reps en plus</label><input class="input input-num input-w6" type="text" id="n-reps" name="n-reps" value="12" inputmode="numeric" maxlength="5" autocomplete="off" /></div></div><p class="hint" id="n-score-hint">Au moins l'un des deux doit être supérieur à 0.</p></fieldset>
+<p class="computed"><span>Durée totale</span> <output class="score score-md">10:00</output></p>
+</div>
+</section>
+
+<section class="spec" aria-labelledby="s-seg">
+<h2 id="s-seg">Segmented choice</h2>
+<p class="spec-note">Native radio buttons drawn as segments. Checked: inverted, with a tick drawn as a shape. Unavailable option: dashed and struck through, with a hint that says why.</p>
+<div class="spec-demo stack" lang="fr">
+<fieldset class="field"><legend class="label">Niveau</legend><div class="seg"><div class="seg-item"><input type="radio" id="g-rx" name="g-level" value="rx" checked="checked" /><label for="g-rx">Rx</label></div><div class="seg-item"><input type="radio" id="g-sc" name="g-level" value="scaled" /><label for="g-sc">Scaled</label></div></div></fieldset>
+<fieldset class="field"><legend class="label">Type de max</legend><div class="seg"><div class="seg-item"><input type="radio" id="g-1" name="g-rm" value="1" /><label for="g-1">1RM</label></div><div class="seg-item"><input type="radio" id="g-3" name="g-rm" value="3" checked="checked" /><label for="g-3">3RM</label></div><div class="seg-item"><input type="radio" id="g-5" name="g-rm" value="5" /><label for="g-5">5RM</label></div></div></fieldset>
+<fieldset class="field" aria-describedby="g-out-hint"><legend class="label">Résultat</legend><div class="seg"><div class="seg-item"><input type="radio" id="g-fin" name="g-out" value="finished" checked="checked" /><label for="g-fin">Terminé</label></div><div class="seg-item"><input type="radio" id="g-cap" name="g-out" value="capped" disabled="disabled" /><label for="g-cap">Cap atteint</label></div></div><p class="hint" id="g-out-hint">«&#160;Cap atteint&#160;» est possible seulement si un time cap est renseigné.</p></fieldset>
+</div>
+</section>
+
+<section class="spec" aria-labelledby="s-cond">
+<h2 id="s-cond">Conditional fields, without script</h2>
+<p class="spec-note">.cond wraps the choice and its dependent blocks; the radio of the first option takes .opt-a, the second .opt-b; a block shown only for one option takes .if-a or .if-b. This specimen is live: change the choice. A browser without :has() shows both blocks.</p>
+<div class="spec-demo" lang="fr">
+<div class="cond stack"><fieldset class="field"><legend class="label">Niveau</legend><div class="seg"><div class="seg-item"><input type="radio" id="c-rx" name="c-level" value="rx" class="opt-a" /><label for="c-rx">Rx</label></div><div class="seg-item"><input type="radio" id="c-sc" name="c-level" value="scaled" class="opt-b" checked="checked" /><label for="c-sc">Scaled</label></div></div></fieldset>
+<div class="if-a"><p class="hint">Rx&#160;: rien d'autre à renseigner.</p></div>
+<div class="if-b"><div class="field"><label for="c-note">Note de scaling <span class="optional">(facultatif)</span></label><textarea class="textarea textarea-sm" id="c-note" name="c-note" rows="2" maxlength="300">Ring rows à la place des tractions.</textarea></div></div></div>
+</div>
+</section>
+
+<section class="spec" aria-labelledby="s-check">
+<h2 id="s-check">Checkbox and plain radio</h2>
+<p class="spec-note">No screen of version 1 uses one yet; this is the form they take when a story needs them. The native control, enlarged, in a 48 px row; the whole row is the label.</p>
+<div class="spec-demo stack-sm" lang="fr">
+<label class="check"><input type="checkbox" name="k-1" /> Garder le texte du WOD en changeant de type</label>
+<label class="check"><input type="checkbox" name="k-2" checked="checked" /> Garder le texte du WOD en changeant de type</label>
+<label class="check"><input type="checkbox" name="k-3" disabled="disabled" /> Option indisponible</label>
+<label class="check"><input type="radio" name="k-r" checked="checked" /> Du plus lourd au plus léger</label>
+<label class="check"><input type="radio" name="k-r" /> Du plus récent au plus ancien</label>
+</div>
+</section>
+
+<section class="spec" aria-labelledby="s-filter">
+<h2 id="s-filter">Filter form</h2>
+<p class="spec-note">One search field and its icon button. The result list comes from the server, with a status line.</p>
+<div class="spec-demo stack" lang="fr">
+<form action="forms.html" method="get" class="filter" role="search"><div class="field"><label for="q">Filtrer par nom</label><input class="input" type="search" id="q" name="q" value="clean" /></div><button type="submit" class="btn"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span class="visually-hidden">Filtrer</span></button></form>
+<p class="muted small num" role="status">5 lifts sur 22 contiennent «&#160;clean&#160;». <a href="#s-filter">Effacer le filtre</a></p>
+</div>
+</section>
+
+<section class="spec" aria-labelledby="s-summary">
+<h2 id="s-summary">Error summary</h2>
+<p class="spec-note">At the top of a refused form: role="alert", receives focus on load, one link per field. Singular and plural are two texts.</p>
+<div class="spec-demo stack" lang="fr">
+<div class="alert alert-error error-summary" role="alert" aria-labelledby="sum-h" tabindex="-1"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><div class="alert-body"><p class="alert-title" id="sum-h">Le max n'a pas été enregistré&#160;: 2 points à corriger</p><ul><li><a href="#e-date">Date&#160;: la date ne peut pas être dans le futur</a></li><li><a href="#n-load">Charge&#160;: elle doit être supérieure à 0 et ne pas dépasser 500 kg</a></li></ul></div></div>
+<div class="alert alert-error error-summary" role="alert" aria-labelledby="sum-h1" tabindex="-1"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><div class="alert-body"><p class="alert-title" id="sum-h1">Le max n'a pas été enregistré&#160;: 1 point à corriger</p><ul><li><a href="#e-date">Date&#160;: la date ne peut pas être dans le futur</a></li></ul></div></div>
+</div>
+</section>
+</main>
+</body>
+</html>

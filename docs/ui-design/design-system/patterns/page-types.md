@@ -1,0 +1,62 @@
+# Page types
+
+Specimen: [`../specimens/navigation.html`](../specimens/navigation.html). Components: [navigation](../components/navigation.md), [actions](../components/actions.md).
+
+Every screen is a complete page with its own URL (architecture rule 1). There are three types of page, and a screen is exactly one of them.
+
+## Browse page
+
+For looking and choosing: home, the list of sessions, a session's detail, the PR board, the lift catalogue, a lift's history, the skills list and tree, a skill, the profile.
+
+- Top bar with the wordmark, tape, main navigation (tab bar on a phone).
+- The area the page belongs to is current in the navigation, at any depth.
+- A page below the top of its area starts with a back text link to its parent list.
+- If the page has one main thing to do, it is a primary button in an action bar above the tab bar ("Enregistrer un max" on the PR board), or a full-width primary button at the top when the page is short (home). Other actions are secondary buttons in the content.
+- A small form may live on a browse page when it is the natural next step and has one or two fields: marking an available skill on its own page, adding a lift under the catalogue. It is a card with its own submit button, not an action bar.
+
+## Focused-task page
+
+For doing one thing that has a clear end: creating or editing a session, recording or editing a max, and every confirmation.
+
+- Focus bar instead of the top bar: "Annuler" and the wordmark as text. No tab bar, no sign-out.
+- The `h1` names the task ("Nouvelle séance") or asks the question ("Supprimer cette séance ?").
+- One form. Its submit button is the primary button in the action bar, stuck to the bottom of the screen, within reach of the thumb.
+- "Annuler" goes back to where the athlete came from and changes nothing. It is a link, not a submit.
+- After a successful submit the athlete lands on a browse page that shows the result, with a feedback alert: see [confirmation and feedback](confirmation-and-feedback.md).
+
+Why drop the navigation: on a phone, a tab bar under a form invites a stray tap that loses what was typed, since the server keeps no draft. One way forward and one way out.
+
+## Public page
+
+For when there is no signed-in athlete to show anything to: access denied, sign-in unavailable, page not found, error.
+
+- Top bar with the wordmark only, tape. No navigation, no name, no data.
+- A short `h1` that says what happened, one or two sentences, and one primary button for the way out ("Se déconnecter", "Réessayer", "Retour à l'accueil").
+- Specimens of the not-found and error pages: [`../specimens/page-error.html`](../specimens/page-error.html).
+
+## Choosing
+
+| The screen… | Type |
+| --- | --- |
+| shows data and links to more | Browse |
+| has a form with more than two fields, or any form whose loss would hurt | Focused task |
+| asks "are you sure?" | Focused task |
+| can be reached without a session, or after access was refused | Public |
+
+## The flow between them
+
+```mermaid
+flowchart LR
+  B[Browse page] -- primary button --> T[Focused task]
+  T -- Annuler --> B
+  T -- submit, accepted --> R[Browse page with feedback]
+  T -- submit, refused --> T2[Same task, error summary]
+  T2 -- submit, accepted --> R
+  B -- Supprimer --> C[Confirmation, a focused task]
+  C -- Annuler --> B
+  C -- confirm --> L[Parent list]
+```
+
+## One primary action
+
+A page has at most one `.btn-primary`. If two things compete, one of them is the reason the page exists and the other is a secondary button or a link. Confirmations of destructive actions have no primary button: the confirm is `.btn-danger-solid`.

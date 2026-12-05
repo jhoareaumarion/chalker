@@ -1,0 +1,72 @@
+/*
+ * Reviewing aid, NOT part of the product. Never copy this file into the
+ * application.
+ *
+ * The product follows the device setting only (../css/tokens.css has no
+ * theme attribute). This file lets a reviewer force the light or the dark
+ * theme on the mockups and on the specimens, through a data-theme
+ * attribute that theme-preview.js sets on <html>. The same attribute on any
+ * other element themes that element and its content, which the specimens
+ * use to show both themes side by side. This file must be linked after
+ * tokens.css.
+ *
+ * The two blocks below repeat the colour tokens of ../css/tokens.css.
+ * They are generated from that file and checked against it by script:
+ * when a colour token changes, change it here too.
+ */
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3efe6;
+  --surface: #fffdf8;
+  --ink: #15181a;
+  --ink-2: #4a5157;
+  --line: #15181a;
+  --line-soft: #cfc8b8;
+  --accent: #ffd400;
+  --on-accent: #15181a;
+  --accent-edge: #15181a;
+  --inverse-bg: #15181a;
+  --inverse-ink: #fffdf8;
+  --ok: #136b3a;
+  --ok-bg: #dff2e3;
+  --danger: #b3261e;
+  --danger-bg: #fbe4e1;
+  --on-danger: #fffdf8;
+  --warn: #6b4a00;
+  --warn-bg: #fff3bf;
+  --info: #1d4f91;
+  --info-bg: #e6ecf2;
+  --focus: #0b57d0;
+  --shadow-key: 0 3px 0 var(--accent-edge);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #131719;
+  --surface: #1d2326;
+  --ink: #f2efe6;
+  --ink-2: #b7bcb8;
+  --line: #9aa19e;
+  --line-soft: #3a4246;
+  --accent: #ffd400;
+  --on-accent: #15181a;
+  --accent-edge: #8f7600;
+  --inverse-bg: #f2efe6;
+  --inverse-ink: #15181a;
+  --ok: #7ee19a;
+  --ok-bg: #173a25;
+  --danger: #ff9a90;
+  --danger-bg: #4a1c19;
+  --on-danger: #1d2326;
+  --warn: #ffd866;
+  --warn-bg: #3d3400;
+  --info: #9cc4f0;
+  --info-bg: #22303b;
+  --focus: #8fc7ff;
+  --shadow-key: 0 3px 0 var(--accent-edge);
+}
+
+/* The three "follow system / light / dark" buttons. */
+.theme-switch { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.theme-switch .btn[aria-pressed="true"] { background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); }

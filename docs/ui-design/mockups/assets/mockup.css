@@ -1,0 +1,63 @@
+/*
+ * Mockup-only styles. NOT part of the Chalker design system and never
+ * copied into the application.
+ *
+ * The mockups take every token and every product component from
+ * ../../design-system/css/ (tokens.css, then chalker.css). This file only
+ * adds what exists for reviewing the mockups:
+ *   1. the black strip and the notes drawn on each page,
+ *   2. the gallery (index.html),
+ *   3. the styles of the deferred "paste a workout" pages, which the
+ *      design system lists as deferred and does not specify.
+ * The theme preview (data-theme) is in ../../design-system/review/.
+ */
+
+/* 1. Mockup chrome --------------------------------------------------- */
+.mock-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+  align-items: center;
+  padding: var(--s1) var(--s3);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  background: var(--ink);
+  color: var(--bg);
+}
+.mock-bar a { color: inherit; display: inline-flex; align-items: center; min-height: 1.75rem; }
+.mock-flag { background: var(--accent); color: var(--on-accent); padding: 0 var(--s2); font-weight: 700; }
+.mock-note {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  padding: var(--s2) var(--s3);
+  border: 1px dashed var(--ink-2);
+  color: var(--ink-2);
+  border-radius: var(--radius-sm);
+}
+
+/* 2. Gallery (index.html) -------------------------------------------- */
+.gallery { max-width: 60rem; margin: 0 auto; padding: var(--s5) var(--s4) var(--s7); }
+.gallery h2 { margin: var(--s6) 0 var(--s3); padding-bottom: var(--s2); border-bottom: var(--border) solid var(--line); }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--s3); }
+.gallery-grid .card h3 { font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-size: var(--text-md); }
+.gallery-file { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-2); }
+.gallery-issues { font-size: var(--text-sm); font-weight: 700; }
+
+/* 3. Deferred: paste a workout and review it (#45 to #48) ------------- */
+.review { border: var(--border) solid var(--line); border-radius: var(--radius); background: var(--bg); padding: var(--s3); }
+.review .wod-text { background: var(--surface); font-family: var(--font-mono); font-size: var(--text-sm); }
+.missing { display: inline-flex; align-items: center; gap: var(--s1); font-weight: 700; }
+.tag-todo { background: var(--warn-bg); }
+.tag-provisional { background: var(--warn-bg); text-transform: none; letter-spacing: 0; white-space: normal; }
+details.source > summary {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+details.source > .wod-text { font-family: var(--font-mono); font-size: var(--text-sm); }

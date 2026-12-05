@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Navigation and layout · Chalker design system specimens</title>
+<link rel="stylesheet" href="../css/tokens.css" />
+<link rel="stylesheet" href="../css/chalker.css" />
+<link rel="stylesheet" href="../review/theme-preview.css" />
+<link rel="stylesheet" href="specimen.css" />
+<script src="../review/theme-preview.js"></script>
+</head>
+<body>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+<symbol id="i-prs" viewBox="0 0 24 24"><path d="M2 12h20M6 7v10M4 9v6M18 7v10M20 9v6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+<symbol id="i-sessions" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/></symbol>
+<symbol id="i-skills" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M12 7.5V12M12 12l-6 4.5M12 12l6 4.5"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L2.8 9.5l6.1-.9z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
+<div class="spec-bar"><a href="index.html">&#8592; Specimens</a> <span>navigation.html</span>
+<div class="theme-switch"><span>Theme preview (reviewing aid):</span>
+<button type="button" class="btn btn-sm" data-mock-theme="system">Follow system</button>
+<button type="button" class="btn btn-sm" data-mock-theme="light">Light</button>
+<button type="button" class="btn btn-sm" data-mock-theme="dark">Dark</button>
+</div></div>
+<main class="spec-page">
+<h1>Navigation and layout</h1>
+<p class="spec-note">Documentation: ../components/navigation.md, ../patterns/page-types.md. Each frame is a real page in an inline frame, so it lays itself out for the width of its frame, not of this window. A theme chosen with the buttons above reaches the frames after a reload.</p>
+
+<section class="spec" aria-labelledby="s-browse">
+<h2 id="s-browse">Browse page: top bar, tape, tab bar</h2>
+<p class="spec-note">The wordmark leads home. Four destinations. The current one has the tape-coloured bar, stronger ink, an underline and aria-current="page". The skip link is the first focusable element: click inside a frame and press Tab to see it. The same page at 320 px, at 360 px, and at 900 px where the tab bar has moved into the top bar.</p>
+<div class="spec-row spec-row-top">
+<iframe class="spec-iframe" src="frames/browse.html" width="320" height="620" title="Browse page, 320 px wide"></iframe>
+<iframe class="spec-iframe" src="frames/browse.html" width="360" height="620" title="Browse page, 360 px wide"></iframe>
+</div>
+<div class="spec-scroll" role="region" aria-label="Browse page, 900 px wide" tabindex="0"><iframe class="spec-iframe" src="frames/browse.html" width="900" height="520" title="Browse page, 900 px wide"></iframe></div>
+</section>
+
+<section class="spec" aria-labelledby="s-focus">
+<h2 id="s-focus">Focused-task page: way out on top, action at the bottom</h2>
+<p class="spec-note">Forms and confirmations drop the tab bar. One way out ("Annuler", back to where the athlete came from), one way forward (the action bar, stuck to the bottom of the screen).</p>
+<div class="spec-row spec-row-top">
+<iframe class="spec-iframe" src="frames/task.html" width="320" height="520" title="Focused task, 320 px wide"></iframe>
+<iframe class="spec-iframe" src="frames/confirm.html" width="360" height="520" title="Confirmation, 360 px wide"></iframe>
+</div>
+<div class="spec-scroll" role="region" aria-label="Focused task, 900 px wide" tabindex="0"><iframe class="spec-iframe" src="frames/task.html" width="900" height="420" title="Focused task, 900 px wide"></iframe></div>
+</section>
+
+<section class="spec" aria-labelledby="s-public">
+<h2 id="s-public">Public page: wordmark only</h2>
+<p class="spec-note">Access denied, sign-in unavailable, not found, error: no navigation, no name, no data.</p>
+<div class="spec-row spec-row-top">
+<iframe class="spec-iframe" src="frames/public.html" width="360" height="420" title="Public page, 360 px wide"></iframe>
+</div>
+</section>
+
+<section class="spec" aria-labelledby="s-jump">
+<h2 id="s-jump">Back link and jump links</h2>
+<div class="spec-demo stack" lang="fr">
+<a class="text-link" href="#s-jump"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-back"/></svg> Skills</a>
+<nav aria-label="Aller à une famille"><ul class="jump"><li><a href="#s-jump">Tirage</a></li><li><a href="#s-jump">Poussée et anneaux</a></li><li><a href="#s-jump">Handstand</a></li><li><a href="#s-jump">Gainage</a></li><li><a href="#s-jump">Jambes</a></li><li><a href="#s-jump">Corde</a></li></ul></nav>
+</div>
+</section>
+
+<section class="spec" aria-labelledby="s-stack">
+<h2 id="s-stack">Vertical rhythm</h2>
+<p class="spec-note">.stack-sm 8 px, .stack 16 px, .stack-lg 24 px between siblings. Blocks carry no outer margin of their own.</p>
+<div class="spec-cols spec-demo" lang="fr">
+<div class="stack-sm"><div class="card">.stack-sm</div><div class="card">8 px</div><div class="card">8 px</div></div>
+<div class="stack"><div class="card">.stack</div><div class="card">16 px</div><div class="card">16 px</div></div>
+<div class="stack-lg"><div class="card">.stack-lg</div><div class="card">24 px</div><div class="card">24 px</div></div>
+</div>
+</section>
+</main>
+</body>
+</html>

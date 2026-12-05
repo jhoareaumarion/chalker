@@ -11,7 +11,7 @@ The documentation follows [Diataxis](https://diataxis.fr/): four sections, each 
 
 A section's directory is created with its first real page. There are no placeholder pages.
 
-`docs/mockups/` is outside this structure: it holds static HTML mockups of the screens and has its own owner.
+`docs/ui-design/` is outside this structure and has its own owner: `ui-design/mockups/` holds static HTML mockups of the screens, and `ui-design/design-system/` holds the design system they are built from.
 
 ## Pages
 

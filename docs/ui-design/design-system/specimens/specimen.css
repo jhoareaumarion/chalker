@@ -1,0 +1,97 @@
+/*
+ * Specimen-only styles. NOT part of the product and never copied into the
+ * application. They draw the frame around each specimen; everything inside
+ * a .spec-demo is product markup styled by ../css/ alone.
+ */
+
+.spec-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s2) var(--s4);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  background: var(--surface);
+  border-bottom: 1px dashed var(--ink-2);
+}
+.spec-bar a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.spec-page { max-width: 60rem; margin: 0 auto; padding: var(--s5) var(--s4) var(--s7); }
+.spec { margin-top: var(--s7); }
+.spec > h2 { padding-bottom: var(--s2); border-bottom: var(--border) solid var(--line); }
+.spec > h3 { margin-top: var(--s5); }
+.spec-note { margin-top: var(--s2); font-family: var(--font-mono); font-size: var(--text-xs); line-height: 1.5; color: var(--ink-2); }
+.spec-code { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-2); }
+.spec-demo { margin-top: var(--s3); padding: var(--s4); border: 1px dashed var(--ink-2); border-radius: var(--radius-sm); }
+.spec-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.spec-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--s4); }
+.spec-index { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--s3); margin-top: var(--s4); }
+
+/* A real page shown in an inline frame: it lays itself out for the width
+   of the frame, so phone and wide layouts can be compared in one window. */
+.spec-iframe { display: block; flex: none; max-width: none; background: var(--bg); border: 1px dashed var(--ink-2); }
+.spec-row-top { align-items: flex-start; margin-top: var(--s3); overflow-x: auto; }
+.spec-scroll { overflow-x: auto; margin-top: var(--s3); }
+
+/* A panel that carries its own theme (data-theme on the panel). */
+.spec-theme { padding: var(--s4); background: var(--bg); color: var(--ink); border: 1px dashed var(--ink-2); border-radius: var(--radius-sm); }
+
+/* Swatches: one class per colour token, because pages carry no style attribute. */
+.spec-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--s2); }
+.spec-swatch { height: 3rem; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.spec-sw-bg { background: var(--bg); }
+.spec-sw-surface { background: var(--surface); }
+.spec-sw-ink { background: var(--ink); }
+.spec-sw-ink-2 { background: var(--ink-2); }
+.spec-sw-line { background: var(--line); }
+.spec-sw-line-soft { background: var(--line-soft); }
+.spec-sw-accent { background: var(--accent); }
+.spec-sw-on-accent { background: var(--on-accent); }
+.spec-sw-accent-edge { background: var(--accent-edge); }
+.spec-sw-inverse-bg { background: var(--inverse-bg); }
+.spec-sw-inverse-ink { background: var(--inverse-ink); }
+.spec-sw-ok { background: var(--ok); }
+.spec-sw-ok-bg { background: var(--ok-bg); }
+.spec-sw-danger { background: var(--danger); }
+.spec-sw-danger-bg { background: var(--danger-bg); }
+.spec-sw-on-danger { background: var(--on-danger); }
+.spec-sw-warn { background: var(--warn); }
+.spec-sw-warn-bg { background: var(--warn-bg); }
+.spec-sw-info { background: var(--info); }
+.spec-sw-info-bg { background: var(--info-bg); }
+.spec-sw-focus { background: var(--focus); }
+
+/* Type, spacing and shape samples. */
+.spec-type-xs { font-size: var(--text-xs); }
+.spec-type-sm { font-size: var(--text-sm); }
+.spec-type-md { font-size: var(--text-md); }
+.spec-type-lg { font-size: var(--text-lg); }
+.spec-type-xl { font-size: var(--text-xl); }
+.spec-type-2xl { font-size: var(--text-2xl); }
+.spec-display { font-family: var(--font-display); font-weight: 700; line-height: var(--lh-tight); font-variant-numeric: tabular-nums; }
+.spec-display-sm { font-size: var(--display-sm); }
+.spec-display-md { font-size: var(--display-md); }
+.spec-display-lg { font-size: var(--display-lg); }
+.spec-display-xl { font-size: var(--display-xl); }
+.spec-display-2xl { font-size: var(--display-2xl); }
+.spec-space { height: var(--s4); background: var(--ink); }
+.spec-space-1 { width: var(--s1); }
+.spec-space-2 { width: var(--s2); }
+.spec-space-3 { width: var(--s3); }
+.spec-space-4 { width: var(--s4); }
+.spec-space-5 { width: var(--s5); }
+.spec-space-6 { width: var(--s6); }
+.spec-space-7 { width: var(--s7); }
+.spec-box { width: 6rem; height: var(--tap); background: var(--surface); border: var(--border) solid var(--line); }
+.spec-box-radius { border-radius: var(--radius); }
+.spec-box-radius-sm { border-radius: var(--radius-sm); }
+.spec-box-strong { border-width: var(--border-strong); border-color: var(--danger); border-radius: var(--radius); }
+.spec-box-key { background: var(--accent); border-color: var(--accent-edge); border-radius: var(--radius); box-shadow: var(--shadow-key); }
+.spec-box-focus { border-radius: var(--radius); outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+.spec-box-tap { width: var(--tap); border-style: dashed; }
+.spec-box-tap-lg { width: var(--tap-lg); height: var(--tap-lg); border-style: dashed; }
+
+/* An open dialog is positioned by the browser over the page; in a specimen
+   it stays in the flow. */
+.spec-demo .dialog { position: static; margin: 0 auto; }
