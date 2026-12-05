@@ -1,6 +1,6 @@
 # Data model
 
-Status: as designed on 2026-12-04. The M0 tables (`athletes`, `auth_sessions`, `data_protection_keys`) exist since the migration `Initial`; the others do not yet. Each migration must match this page or change it in the same commit. The reasons behind the model are in ADRs [0005](../explanation/adr/0005-per-athlete-isolation.md), [0006](../explanation/adr/0006-session-parts-in-one-table.md) and [0007](../explanation/adr/0007-catalogues-and-derived-state.md).
+Status: as designed on 2026-12-04; the movement catalogue and part movements follow ADR [0013](../explanation/adr/0013-one-movement-catalogue.md) (proposed, 2026-12-05). The M0 tables (`athletes`, `auth_sessions`, `data_protection_keys`) exist since the migration `Initial`; the others do not yet. Each migration must match this page or change it in the same commit. The reasons behind the model are in ADRs [0005](../explanation/adr/0005-per-athlete-isolation.md), [0006](../explanation/adr/0006-session-parts-in-one-table.md) and [0007](../explanation/adr/0007-catalogues-and-derived-state.md).
 
 ## Conventions
 
@@ -22,11 +22,13 @@ erDiagram
     athletes ||--o{ sessions : logs
     sessions ||--|{ session_parts : "1 to 10"
     session_parts ||--o{ strength_sets : "Strength: 1 to 20"
-    lifts ||--o{ session_parts : "Strength part"
+    movements ||--o{ session_parts : "Strength part (a lift)"
+    session_parts ||--o{ part_movements : "AMRAP, For Time, EMOM: 0 to 15"
+    movements ||--o{ part_movements : listed
     athletes ||--o{ rep_max_records : enters
-    lifts ||--o{ rep_max_records : for
+    movements ||--o{ rep_max_records : "for (a lift)"
     athletes ||--o{ skill_achievements : marks
-    athletes |o--o{ lifts : "added by"
+    athletes |o--o{ movements : "added by"
     athletes |o--o{ auth_sessions : "signed in as"
 ```
 
@@ -49,19 +51,20 @@ One row per member who has signed in (#23).
 
 Unique: (`issuer`, `subject`). Email and username are not stored.
 
-### `lifts`
+### `movements`
 
-The shared lift catalogue (#25, #27).
+The shared movement catalogue (#25, #27, ADR 0013). A lift is a movement with `is_lift` set; only lifts appear on the lift screens, hold rep-max records and are the lift of a Strength part.
 
 | Column | Type | Rule |
 | --- | --- | --- |
 | `id` | uuid | primary key |
 | `name` | varchar(60) | not null; 2 to 60 characters after trimming; displayed as entered |
+| `is_lift` | boolean | not null; true for the lifts of the seed and for a lift an athlete adds (#27) |
 | `name_key` | varchar(60) | not null, unique; `name` trimmed and case-folded |
 | `created_by_athlete_id` | uuid | null for a seeded lift; else references `athletes(id)`; recorded for the operator only |
 | `created_at` | timestamptz | not null |
 
-Lifts are never deleted by the application. The author of a lift is never displayed, on any screen, to any athlete including the author (#27); the column exists so that the operator can trace a bad entry in the database.
+Movements are never deleted by the application. The author of a movement is never displayed, on any screen, to any athlete including the author (#27); the column exists so that the operator can trace a bad entry in the database.
 
 ### `auth_sessions`
 
@@ -132,7 +135,7 @@ Columns by type. A column is null for every other type; check constraints enforc
 | | `interval_count` | integer | required; 1 to 120 |
 | | `intervals_completed` | integer | required; 0 to `interval_count`; equal to `interval_count` means "completed all intervals" |
 | | `load_kg` | numeric(5,2) | optional; greater than 0, at most 500 |
-| `strength` | `lift_id` | uuid | required; references `lifts(id)` |
+| `strength` | `movement_id` | uuid | required; references `movements(id)`; must be a lift |
 
 A Strength part has 1 to 20 rows in `strength_sets`; that count is an application rule.
 
@@ -149,13 +152,27 @@ A Strength part has 1 to 20 rows in `strength_sets`; that count is an applicatio
 
 Strength sets never create rep-max records (#43).
 
+### `part_movements`
+
+The movements listed on an AMRAP, For Time or EMOM part (ADR 0013). Replaced with the parts when a session is edited.
+
+| Column | Type | Rule |
+| --- | --- | --- |
+| `id` | uuid | primary key |
+| `athlete_id` | uuid | not null |
+| `part_id` | uuid | not null; references `session_parts(id)`, cascade |
+| `position` | smallint | not null; 0 to 14; unique with `part_id` |
+| `movement_id` | uuid | not null; references `movements(id)`; unique with `part_id` |
+
+Only parts of type `amrap`, `for_time` and `emom` have rows here; that is an application rule. Reps, loads and distances stay in the part's `description`.
+
 ### `rep_max_records`
 
 | Column | Type | Rule |
 | --- | --- | --- |
 | `id` | uuid | primary key |
 | `athlete_id` | uuid | not null |
-| `lift_id` | uuid | not null; references `lifts(id)` |
+| `movement_id` | uuid | not null; references `movements(id)`; must be a lift |
 | `reps` | smallint | not null; 1 to 20 (the v1 screens offer 1, 3 and 5) |
 | `load_kg` | numeric(5,2) | not null; greater than 0, at most 500 |
 | `performed_on` | date | not null |
@@ -163,7 +180,7 @@ Strength sets never create rep-max records (#43).
 | `created_at` | timestamptz | not null |
 | `updated_at` | timestamptz | not null |
 
-Index: (`athlete_id`, `lift_id`, `reps`, `performed_on`, `created_at`). `created_at` is set once and is not changed by an edit; it is the last tie-breaker of the PR rules below.
+Index: (`athlete_id`, `movement_id`, `reps`, `performed_on`, `created_at`). `created_at` is set once and is not changed by an edit; it is the last tie-breaker of the PR rules below.
 
 ### `skill_achievements`
 
@@ -192,28 +209,35 @@ None of these is stored.
 | PR at its date, and its gain | the same records, in time order (`performed_on`, then `created_at`) | A record is a PR at its date when its load is strictly greater than every record before it in time order. Its gain is the difference with the preceding PR at its date; the first has none. The current PR is always one of them. |
 | Past PR | the same | A PR at its date that is not the current PR. |
 | Message when a record is entered | the loads of the athlete's other records for that lift and rep count, whatever their dates | Strictly heavier than all: new PR, with the gain over the previous heaviest load (none for a first record). Equal to the heaviest: equals the current PR. Lighter: not a PR, with the current PR. A backdated record that is not the heaviest gets no "new PR" message, even if it is a past PR. |
+| Worked muscles of a session | the levels of every movement of the session: the lift of each Strength part and the rows of `part_movements` | Each muscle takes the highest level any of them gives it; a movement without levels adds nothing. Shown as one map and written list on the session detail. |
 | Skill state for an athlete | skill catalogue and the athlete's achievements | Achieved if a row exists. Available if not achieved and every prerequisite is achieved, or there is none. Locked otherwise. |
 | Family progress | the same | Count of achieved skills over the family's total. |
 
 ## Seed files
 
-Both files are at the root of the repository, in `seed/`, and are embedded in the build. Both are loaded into memory at startup as catalogues; only lift names are copied to the database.
+Both files are at the root of the repository, in `seed/`, and are embedded in the build. Both are loaded into memory at startup as catalogues; only movement names and the lift flag are copied to the database.
 
-### `seed/lifts.json`
+### `seed/movements.json`
 
-The seeded lifts, in no particular order, each with its family and the muscles it works (#25, #35, #36).
+The seeded movements, in no particular order (#25, #35, #36, ADR 0013). Lifts carry their family; every movement carries the muscles it works.
 
 ```json
 {
-  "lifts": [
+  "movements": [
     {
       "name": "Back squat",
+      "lift": true,
       "family": "squat",
       "muscles": {
         "principal": ["quads", "glutes"],
         "secondary": ["hamstrings", "erectors"],
         "support": ["calves", "abs"]
       }
+    },
+    {
+      "name": "Pull-up",
+      "lift": false,
+      "muscles": { "principal": ["lats"], "secondary": ["forearms"], "support": ["abs"] }
     }
   ]
 }
@@ -221,15 +245,16 @@ The seeded lifts, in no particular order, each with its family and the muscles i
 
 | Field | Rule |
 | --- | --- |
-| `name` | displayed as written, in English; unique by `name_key` |
-| `family` | `squat`, `deadlift`, `press`, `clean` or `snatch`; the board shows families in that order. The family names are displayed in English (#35); "Autres lifts" is a resource |
+| `name` | displayed as written, in English; unique by `name_key` across all movements |
+| `lift` | true for a lift; copied to `is_lift` when the movement is inserted |
+| `family` | lifts only, required: `squat`, `deadlift`, `press`, `clean` or `snatch`; the board shows families in that order. Family names are displayed in English (#35); "Autres lifts" is a resource |
 | `muscles` | the three levels; each a list of muscle ids in display order; a level may be empty; a muscle appears at most once |
 
 Muscle ids are the twelve groups of the muscle map: `quads`, `glutes`, `hamstrings`, `calves`, `erectors`, `abs`, `lats`, `traps`, `pecs`, `delts`, `triceps`, `forearms`. Their French names ("Quadriceps", "Fessiers"…) are resources looked up by id (ADR 0009). The levels come from the design system's `lifts.json` ([muscle map](../ui-design/design-system/components/muscle-map.md)); the seed file holds only the ids.
 
-At each deployment the `migrate` step inserts every name whose `name_key` is absent. It never updates or deletes. Removing a name from the file does not remove the lift.
+At each deployment the `migrate` step inserts every name whose `name_key` is absent. It never updates or deletes. Removing a name from the file does not remove the movement.
 
-**Lift catalogue.** Like the skill catalogue, the application loads the file into memory at startup. Families and muscle levels are not copied to the database. A lift's family and muscles are found by its `name_key`, and only for a seeded lift (`created_by_athlete_id` null). A lift an athlete added always goes to "Autres lifts" without a map, even if its name later appears in the file. Changing a level is a pull request on the file, live at the next deployment, with no migration. A unit test asserts that the file holds the 20 signed-off lifts (#25), and that every family and muscle id is known. A file that breaks these rules stops the application and the `migrate` command from starting.
+**Movement catalogue.** Like the skill catalogue, the application loads the file into memory at startup. Families and muscle levels are not copied to the database. A movement's family and muscles are found by its `name_key`, and only for a seeded movement (`created_by_athlete_id` null). A movement an athlete added has no family and no map: a lift added this way goes to "Autres lifts", even if its name later appears in the file. Changing a level is a pull request on the file, live at the next deployment, with no migration. A unit test asserts that the file holds the 20 signed-off lifts (#25), and that every family and muscle id is known. A file that breaks these rules stops the application and the `migrate` command from starting.
 
 ### `seed/skills.json`
 

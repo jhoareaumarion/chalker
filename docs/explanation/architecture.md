@@ -18,7 +18,7 @@ flowchart LR
         gw[Cilium gateway<br/>TLS, chalker-https listener]
         subgraph ns[namespace chalker]
             subgraph pod[chalker pod]
-                init[init: migrate<br/>schema + lift seed]
+                init[init: migrate<br/>schema + movement seed]
                 web[web :8080<br/>management :8081]
             end
             db[(PostgreSQL 18<br/>PVC)]
@@ -45,10 +45,10 @@ There is one deployable, the `Chalker.Web` image. It contains the whole applicat
 | `Chalker.Web` / Pages | Razor Pages by feature area: Sessions, PRs, Lifts, Skills, Profile. Server-rendered HTML; htmx swaps fragments. | [0002](adr/0002-server-rendered-razor-pages-with-htmx.md) |
 | `Chalker.Web` / Resources | The French interface text, in resource files by feature area, read through `IStringLocalizer`. Pages and code contain no sentences. | [0009](adr/0009-french-only-ui-and-fixed-locale.md) |
 | `Chalker.Web` / Auth | OIDC sign-in, server-side session store, group gate, athlete provisioning, sign-out. | [0004](adr/0004-oidc-server-side-session-and-group-gate.md) |
-| `Chalker.Web` / Data | One EF Core `DbContext`, the ownership filter and write interceptor, migrations, lift seeding. | [0003](adr/0003-postgresql-ef-core-and-migrations.md), [0005](adr/0005-per-athlete-isolation.md) |
+| `Chalker.Web` / Data | One EF Core `DbContext`, the ownership filter and write interceptor, migrations, movement seeding. | [0003](adr/0003-postgresql-ef-core-and-migrations.md), [0005](adr/0005-per-athlete-isolation.md) |
 | `Chalker.Web` / Security | Response headers and CSP, antiforgery, rate limiting, public-endpoint list. | [0002](adr/0002-server-rendered-razor-pages-with-htmx.md), [0004](adr/0004-oidc-server-side-session-and-group-gate.md), [0011](adr/0011-runtime-shape.md) |
 | `Chalker.Web` / Operations | Health endpoints on the management port, `migrate` command, logging, configuration validation. | [0011](adr/0011-runtime-shape.md) |
-| `seed/` | `lifts.json` and `skills.json`: the catalogue content signed off by the owner. | [0007](adr/0007-catalogues-and-derived-state.md) |
+| `seed/` | `movements.json` and `skills.json`: the catalogue content signed off by the owner. | [0007](adr/0007-catalogues-and-derived-state.md), [0013](adr/0013-one-movement-catalogue.md) |
 | PostgreSQL 18 | Domain data, sign-in sessions, data-protection keys. | [0003](adr/0003-postgresql-ef-core-and-migrations.md) |
 
 The tables are described in the [data model reference](../reference/data-model.md), the settings in the [configuration reference](../reference/configuration.md).
@@ -135,7 +135,7 @@ Created with the code they describe, not before:
 - Tutorial: run Chalker locally (database, a local identity provider, first sign-in). With #6 and #17.
 - How-to: set up the Keycloak client and group mapper. With #17 and #19.
 - How-to: write a migration (expand, then contract). With #21.
-- How-to: add a lift to the seed, add a skill to the tree. With #25 and #29.
+- How-to: add a movement or lift to the seed, add a skill to the tree. With #25 and #29.
 - How-to: add a page with an identifier (isolation case, public list). With #22.
 - How-to: add or change interface text (resource files, key names, plural forms). With #17, the first story that displays text.
 - How-to, in `docs/how-to/`: restore the database from a dump, and take a dump by hand before a risky release. With #24, which is not done until the restore has been performed once into an empty environment and the page reflects what was actually done.
