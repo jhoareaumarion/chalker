@@ -19,7 +19,8 @@ docs/                      Diataxis: tutorials/, how-to/, reference/, explanatio
 ```sh
 dotnet format --verify-no-changes   # lint
 dotnet build
-dotnet test
+dotnet test                          # needs Docker, or CHALKER_TEST_POSTGRES="Host=...;Username=...;Password=..."
+dotnet ef migrations add <Name> --project src/Chalker.Web --output-dir Data/Migrations
 ```
 
 ## Conventions

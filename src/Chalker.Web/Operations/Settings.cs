@@ -1,0 +1,191 @@
+using System.Globalization;
+using System.Net;
+using Npgsql;
+
+namespace Chalker.Web.Operations;
+
+/// <summary>A required setting is missing or malformed. The message names the environment variable.</summary>
+internal sealed class SettingsException(string message) : Exception(message);
+
+internal sealed record AuthSettings(
+    Uri Authority,
+    string ClientId,
+    string ClientSecret,
+    string GroupClaim,
+    string RequiredGroup,
+    TimeSpan SessionLifetime);
+
+internal sealed record DatabaseSettings(string ConnectionString)
+{
+    public static DatabaseSettings Load(IConfiguration config)
+    {
+        var reader = new SettingsReader(config);
+        var builder = new NpgsqlConnectionStringBuilder
+        {
+            Host = reader.Required("Chalker:Database:Host"),
+            Port = reader.Int("Chalker:Database:Port", 5432),
+            Database = reader.Required("Chalker:Database:Name"),
+            Username = reader.Required("Chalker:Database:Username"),
+            Password = reader.Required("Chalker:Database:Password"),
+            Timeout = 5,
+        };
+        reader.ThrowIfInvalid();
+        return new DatabaseSettings(builder.ConnectionString);
+    }
+}
+
+/// <summary>Every setting the web server needs, read once at startup. See docs/reference/configuration.md.</summary>
+internal sealed record ChalkerSettings(
+    Uri PublicUrl,
+    AuthSettings Auth,
+    DatabaseSettings Database,
+    TimeZoneInfo TimeZone,
+    IReadOnlyList<IPNetwork> TrustedProxies,
+    int RequestsPerSecond)
+{
+    public static ChalkerSettings Load(IConfiguration config)
+    {
+        var reader = new SettingsReader(config);
+        var publicUrl = reader.AbsoluteUrl("Chalker:PublicUrl");
+        var auth = new AuthSettings(
+            reader.AbsoluteUrl("Chalker:Auth:Authority")!,
+            reader.Required("Chalker:Auth:ClientId"),
+            reader.Required("Chalker:Auth:ClientSecret"),
+            reader.Optional("Chalker:Auth:GroupClaim", "groups"),
+            reader.Optional("Chalker:Auth:RequiredGroup", "chalker"),
+            reader.TimeSpan("Chalker:Auth:SessionLifetime", System.TimeSpan.FromHours(24)));
+        var timeZone = reader.TimeZone("Chalker:TimeZone", "Europe/Paris");
+        var proxies = reader.Networks("Chalker:TrustedProxies");
+        var requestsPerSecond = reader.Int("Chalker:RateLimit:RequestsPerSecond", 20);
+
+        DatabaseSettings? database = null;
+        try
+        {
+            database = DatabaseSettings.Load(config);
+        }
+        catch (SettingsException e)
+        {
+            reader.Add(e.Message);
+        }
+
+        reader.ThrowIfInvalid();
+        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond);
+    }
+}
+
+/// <summary>Reads settings and collects every problem, so one start reports them all.</summary>
+internal sealed class SettingsReader(IConfiguration config)
+{
+    private readonly List<string> _problems = [];
+
+    public void Add(string problem) => _problems.Add(problem);
+
+    public void ThrowIfInvalid()
+    {
+        if (_problems.Count > 0)
+        {
+            throw new SettingsException(string.Join(Environment.NewLine, _problems));
+        }
+    }
+
+    public string Required(string key)
+    {
+        var value = config[key];
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            _problems.Add($"{EnvName(key)} is required.");
+            return "";
+        }
+
+        return value.Trim();
+    }
+
+    public string Optional(string key, string fallback)
+    {
+        var value = config[key];
+        return string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
+    }
+
+    public Uri? AbsoluteUrl(string key)
+    {
+        var value = Required(key);
+        if (value.Length == 0)
+        {
+            return null;
+        }
+
+        if (Uri.TryCreate(value.TrimEnd('/'), UriKind.Absolute, out var uri) && (uri.Scheme == "https" || uri.Scheme == "http"))
+        {
+            return uri;
+        }
+
+        _problems.Add($"{EnvName(key)} must be an absolute http or https URL.");
+        return null;
+    }
+
+    public int Int(string key, int fallback)
+    {
+        var value = config[key];
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return fallback;
+        }
+
+        if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var result) && result > 0)
+        {
+            return result;
+        }
+
+        _problems.Add($"{EnvName(key)} must be a positive whole number.");
+        return fallback;
+    }
+
+    public TimeSpan TimeSpan(string key, TimeSpan fallback)
+    {
+        var value = config[key];
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return fallback;
+        }
+
+        if (System.TimeSpan.TryParse(value, CultureInfo.InvariantCulture, out var result) && result > System.TimeSpan.Zero)
+        {
+            return result;
+        }
+
+        _problems.Add($"{EnvName(key)} must be a positive duration such as 24:00:00.");
+        return fallback;
+    }
+
+    public TimeZoneInfo? TimeZone(string key, string fallback)
+    {
+        var id = Optional(key, fallback);
+        if (TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone))
+        {
+            return zone;
+        }
+
+        _problems.Add($"{EnvName(key)} must be an IANA time zone such as Europe/Paris.");
+        return null;
+    }
+
+    public IReadOnlyList<IPNetwork> Networks(string key)
+    {
+        var networks = new List<IPNetwork>();
+        foreach (var part in Optional(key, "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (IPNetwork.TryParse(part, out var network))
+            {
+                networks.Add(network);
+            }
+            else
+            {
+                _problems.Add($"{EnvName(key)} must be a comma-separated list of CIDR ranges.");
+            }
+        }
+
+        return networks;
+    }
+
+    private static string EnvName(string key) => key.Replace(":", "__", StringComparison.Ordinal);
+}

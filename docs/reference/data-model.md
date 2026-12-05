@@ -1,6 +1,6 @@
 # Data model
 
-Status: as designed on 2026-12-04; no migration exists yet. The first migration of each milestone must match this page or change it in the same pull request. The reasons behind the model are in ADRs [0005](../explanation/adr/0005-per-athlete-isolation.md), [0006](../explanation/adr/0006-session-parts-in-one-table.md) and [0007](../explanation/adr/0007-catalogues-and-derived-state.md).
+Status: as designed on 2026-12-04. The M0 tables (`athletes`, `auth_sessions`, `data_protection_keys`) exist since the migration `Initial`; the others do not yet. Each migration must match this page or change it in the same commit. The reasons behind the model are in ADRs [0005](../explanation/adr/0005-per-athlete-isolation.md), [0006](../explanation/adr/0006-session-parts-in-one-table.md) and [0007](../explanation/adr/0007-catalogues-and-derived-state.md).
 
 ## Conventions
 

@@ -1,0 +1,96 @@
+using Chalker.Web.Data;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Chalker.Web.Tests.Infrastructure;
+
+/// <summary>
+/// The real application, in process, against its own migrated PostgreSQL database.
+/// A request carrying the header <see cref="LocalPortHeader"/> is treated as arriving on that port.
+/// </summary>
+public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    public const string LocalPortHeader = "X-Test-Local-Port";
+    public static readonly Uri PublicUrl = new("https://chalker.test");
+
+    private string _database = "";
+
+    /// <summary>Settings a test class changes before the application starts.</summary>
+    public Dictionary<string, string?> Settings { get; } = [];
+
+    public bool Migrate { get; set; } = true;
+
+    public async ValueTask InitializeAsync()
+    {
+        _database = await postgres.CreateDatabase();
+        if (Migrate)
+        {
+            await using var scope = Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database.MigrateAsync();
+        }
+    }
+
+    public HttpClient CreateBrowser() =>
+        CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = PublicUrl, AllowAutoRedirect = false });
+
+    public HttpClient CreateManagementClient()
+    {
+        var client = CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Add(LocalPortHeader, "8081");
+        return client;
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        var settings = new Dictionary<string, string?>
+        {
+            ["Chalker:PublicUrl"] = PublicUrl.ToString(),
+            ["Chalker:Auth:Authority"] = "https://idp.test/realms/test",
+            ["Chalker:Auth:ClientId"] = "chalker",
+            ["Chalker:Auth:ClientSecret"] = "client-secret",
+            ["Chalker:Database:Host"] = postgres.Server.Host,
+            ["Chalker:Database:Port"] = postgres.Server.Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["Chalker:Database:Name"] = _database,
+            ["Chalker:Database:Username"] = postgres.Server.Username,
+            ["Chalker:Database:Password"] = postgres.Server.Password,
+            ["Chalker:RateLimit:RequestsPerSecond"] = "100000",
+        };
+        foreach (var (key, value) in Settings)
+        {
+            settings[key] = value;
+        }
+
+        foreach (var (key, value) in settings)
+        {
+            builder.UseSetting(key, value);
+        }
+
+        builder.ConfigureTestServices(services =>
+            services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter, LocalPortStartupFilter>());
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        GC.SuppressFinalize(this);
+    }
+
+    private sealed class LocalPortStartupFilter : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, nextMiddleware) =>
+            {
+                context.Connection.LocalPort =
+                    context.Request.Headers.TryGetValue(LocalPortHeader, out var port) ? int.Parse(port!, System.Globalization.CultureInfo.InvariantCulture) : 8080;
+                return nextMiddleware(context);
+            });
+            next(app);
+        };
+    }
+}

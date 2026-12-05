@@ -11,8 +11,9 @@ You need the .NET SDK named in `global.json`.
 ```sh
 dotnet build
 dotnet test
-dotnet run --project src/Chalker.Web
 ```
+
+The integration tests need a PostgreSQL 18 server. They start one with Docker (Testcontainers), or use the server named by `CHALKER_TEST_POSTGRES`, for example `Host=localhost;Username=chalker;Password=chalker`; the user must be allowed to create databases.
 
 ## Documentation
 
