@@ -6,7 +6,7 @@ Status: as designed on 2026-12-04. This page is the contract between the Chalker
 
 | Item | Value |
 | --- | --- |
-| Registry | `ghcr.io/jhoareaumarion/chalker` |
+| Registry | `ghcr.io/jhoareaumarion/chalker`, a public package (owner's decision, 2026-12-05): no pull secret in the cluster and no token for Renovate |
 | Tags | `X.Y.Z` for a release tag `vX.Y.Z`; the commit SHA for each merge to `main` |
 | Platform | linux/amd64 |
 | Runtime | .NET 11, on the `aspnet:11.0-resolute-chiseled-extra` base image (Ubuntu 26.04, with ICU and time-zone data) |
@@ -71,7 +71,7 @@ The interface language is not a setting. The culture is fixed to `fr-FR` for tex
 | --- | --- |
 | `/signin-oidc` | OIDC redirect URI (callback from Keycloak) |
 | `/signout-callback-oidc` | post-logout redirect URI |
-| `/assets/...` | stylesheets, scripts, icons; no user data |
+| `/css/...`, `/assets/...` | stylesheets, scripts, icons, fonts; no user data. Laid out as in the design system, `css/` next to `assets/`, because `chalker.css` loads the font from `../assets/fonts/` |
 | `/error/...` | error pages: rendered pages with fixed French text and no user data |
 
 Every other registered route answers a request without a session with a redirect to Keycloak, or with 401 when the request comes from htmx (header `HX-Request`).

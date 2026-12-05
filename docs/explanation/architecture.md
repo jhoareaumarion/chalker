@@ -65,7 +65,7 @@ The tables are described in the [data model reference](../reference/data-model.m
 
 ### Reachable without signing in
 
-On port 8080: the OIDC callback paths (`/signin-oidc`, `/signout-callback-oidc`), static assets (`/assets/...`: stylesheets, scripts, icons, with no user data), and the error pages (rendered pages with fixed text and no data). Nothing else. `/healthz` and `/readyz` exist only on port 8081, which the Service does not expose.
+On port 8080: the OIDC callback paths (`/signin-oidc`, `/signout-callback-oidc`), static assets (`/css/...` and `/assets/...`: stylesheets, scripts, icons, fonts, with no user data), and the error pages (rendered pages with fixed text and no data). Nothing else. `/healthz` and `/readyz` exist only on port 8081, which the Service does not expose.
 
 ## The main flows
 
