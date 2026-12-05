@@ -141,7 +141,7 @@ for my $name (sort keys %css) {
   while ($c =~ /var\((--[\w-]+)/g) { push @sp, "$name: var($1) is not a token" unless $alltok{$1} || $c =~ /\Q$1\E\s*:/ }
   if ($name ne "css/tokens.css" && $name ne "review/theme-preview.css") { push @sp, "$name: hard-coded colour $1" while $c =~ /(#[0-9a-fA-F]{3,8})\b(?![^{]*\{)/g }
   while ($c =~ /content:\s*("[^"]*"|'[^']*')/g) { push @sp, "$name: text in CSS content $1" unless $1 eq '""' }
-  while ($c =~ /url\(\s*"?([^")]+)"?\s*\)/g) { my $u = $1; my $base = $name eq "mockup.css" ? "$MOCK/assets" : dirname("$DS/$name"); push @sp, "$name: url($u) does not resolve" unless $u !~ /^[a-z]+:|^\/\// && -e "$base/$u" }
+  while ($c =~ /url\(\s*"?([^")]+)"?\s*\)/g) { my $u = $1; my $base = $name eq "mockup.css" ? "$MOCK/assets" : dirname("$DS/$name"); if ($u =~ /^#(.+)/) { my $id = $1; push @sp, "$name: url($u) is not an id of the map defs in assets/body-map.svg" unless slurp("$DS/assets/body-map.svg") =~ /\bid="\Q$id\E"/; next } push @sp, "$name: url($u) does not resolve" unless $u !~ /^[a-z]+:|^\/\// && -e "$base/$u" }
   push @sp, "$name: \@import" if $c =~ /\@import/;
 }
 my $prodcss = nocomment($css{"css/chalker.css"});

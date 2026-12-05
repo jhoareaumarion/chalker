@@ -40,6 +40,15 @@
   --info: #1d4f91;
   --info-bg: #e6ecf2;
   --focus: #0b57d0;
+  --body-fill: #f1f5f9;
+  --body-stroke: #94a3b8;
+  --muscle-off: #e2e8f0;
+  --muscle-1-core: #fdba74;
+  --muscle-1-edge: #ea8c3a;
+  --muscle-2-core: #fb923c;
+  --muscle-2-edge: #ea580c;
+  --muscle-3-core: #ff8a00;
+  --muscle-3-edge: #dc2626;
 }
 
 [data-theme="dark"] {
@@ -67,6 +76,15 @@
   --info: #9cc4f0;
   --info-bg: #22303b;
   --focus: #8fc7ff;
+  --body-fill: #2b2b2b;
+  --body-stroke: #7a7a7a;
+  --muscle-off: #3f3f46;
+  --muscle-1-core: #854d27;
+  --muscle-1-edge: #54331d;
+  --muscle-2-core: #ff7a00;
+  --muscle-2-edge: #c2410c;
+  --muscle-3-core: #ffb74d;
+  --muscle-3-edge: #ff5500;
 }
 
 /* The three "follow system / light / dark" buttons. */

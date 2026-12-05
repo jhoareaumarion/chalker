@@ -1,0 +1,607 @@
+{
+  "families": [
+    "Squat",
+    "Deadlift",
+    "Press",
+    "Clean",
+    "Snatch"
+  ],
+  "lifts": [
+    {
+      "lift": "Back squat",
+      "family": "Squat",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 2,
+        "erectors": 2,
+        "abs": 1,
+        "calves": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers"
+      ],
+      "secondary": [
+        "Ischio-jambiers",
+        "Lombaires"
+      ],
+      "support": [
+        "Mollets",
+        "Abdominaux"
+      ]
+    },
+    {
+      "lift": "Front squat",
+      "family": "Squat",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "erectors": 2,
+        "abs": 2,
+        "traps": 1,
+        "hamstrings": 1,
+        "calves": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers"
+      ],
+      "secondary": [
+        "Lombaires",
+        "Abdominaux"
+      ],
+      "support": [
+        "Ischio-jambiers",
+        "Mollets",
+        "Trapèzes"
+      ]
+    },
+    {
+      "lift": "Overhead squat",
+      "family": "Squat",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "abs": 2,
+        "erectors": 2,
+        "delts": 2,
+        "traps": 2,
+        "triceps": 1,
+        "hamstrings": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers"
+      ],
+      "secondary": [
+        "Lombaires",
+        "Abdominaux",
+        "Trapèzes",
+        "Épaules"
+      ],
+      "support": [
+        "Ischio-jambiers",
+        "Triceps"
+      ]
+    },
+    {
+      "lift": "Thruster",
+      "family": "Squat",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "delts": 3,
+        "triceps": 2,
+        "erectors": 2,
+        "abs": 2,
+        "traps": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers",
+        "Épaules"
+      ],
+      "secondary": [
+        "Lombaires",
+        "Abdominaux",
+        "Triceps"
+      ],
+      "support": [
+        "Trapèzes"
+      ]
+    },
+    {
+      "lift": "Deadlift",
+      "family": "Deadlift",
+      "map": {
+        "glutes": 3,
+        "hamstrings": 3,
+        "erectors": 3,
+        "quads": 2,
+        "traps": 2,
+        "lats": 2,
+        "forearms": 2,
+        "calves": 1,
+        "abs": 1
+      },
+      "principal": [
+        "Fessiers",
+        "Ischio-jambiers",
+        "Lombaires"
+      ],
+      "secondary": [
+        "Quadriceps",
+        "Grand dorsal",
+        "Trapèzes",
+        "Avant-bras"
+      ],
+      "support": [
+        "Mollets",
+        "Abdominaux"
+      ]
+    },
+    {
+      "lift": "Sumo deadlift",
+      "family": "Deadlift",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "erectors": 3,
+        "hamstrings": 2,
+        "traps": 2,
+        "lats": 2,
+        "forearms": 2,
+        "abs": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers",
+        "Lombaires"
+      ],
+      "secondary": [
+        "Ischio-jambiers",
+        "Grand dorsal",
+        "Trapèzes",
+        "Avant-bras"
+      ],
+      "support": [
+        "Abdominaux"
+      ]
+    },
+    {
+      "lift": "Romanian deadlift",
+      "family": "Deadlift",
+      "map": {
+        "hamstrings": 3,
+        "glutes": 3,
+        "erectors": 3,
+        "lats": 2,
+        "forearms": 2,
+        "traps": 1,
+        "abs": 1
+      },
+      "principal": [
+        "Fessiers",
+        "Ischio-jambiers",
+        "Lombaires"
+      ],
+      "secondary": [
+        "Grand dorsal",
+        "Avant-bras"
+      ],
+      "support": [
+        "Abdominaux",
+        "Trapèzes"
+      ]
+    },
+    {
+      "lift": "Hip thrust",
+      "family": "Deadlift",
+      "map": {
+        "glutes": 3,
+        "hamstrings": 2,
+        "quads": 2,
+        "erectors": 1,
+        "abs": 1
+      },
+      "principal": [
+        "Fessiers"
+      ],
+      "secondary": [
+        "Quadriceps",
+        "Ischio-jambiers"
+      ],
+      "support": [
+        "Lombaires",
+        "Abdominaux"
+      ]
+    },
+    {
+      "lift": "Bench press",
+      "family": "Press",
+      "map": {
+        "pecs": 3,
+        "triceps": 3,
+        "delts": 2,
+        "lats": 1,
+        "forearms": 1
+      },
+      "principal": [
+        "Pectoraux",
+        "Triceps"
+      ],
+      "secondary": [
+        "Épaules"
+      ],
+      "support": [
+        "Grand dorsal",
+        "Avant-bras"
+      ]
+    },
+    {
+      "lift": "Strict press",
+      "family": "Press",
+      "map": {
+        "delts": 3,
+        "triceps": 3,
+        "traps": 2,
+        "abs": 2,
+        "pecs": 1,
+        "erectors": 1,
+        "glutes": 1
+      },
+      "principal": [
+        "Épaules",
+        "Triceps"
+      ],
+      "secondary": [
+        "Abdominaux",
+        "Trapèzes"
+      ],
+      "support": [
+        "Fessiers",
+        "Lombaires",
+        "Pectoraux"
+      ]
+    },
+    {
+      "lift": "Push press",
+      "family": "Press",
+      "map": {
+        "delts": 3,
+        "triceps": 3,
+        "quads": 2,
+        "glutes": 2,
+        "traps": 2,
+        "abs": 2,
+        "erectors": 1,
+        "calves": 1
+      },
+      "principal": [
+        "Épaules",
+        "Triceps"
+      ],
+      "secondary": [
+        "Quadriceps",
+        "Fessiers",
+        "Abdominaux",
+        "Trapèzes"
+      ],
+      "support": [
+        "Mollets",
+        "Lombaires"
+      ]
+    },
+    {
+      "lift": "Push jerk",
+      "family": "Press",
+      "map": {
+        "delts": 3,
+        "triceps": 3,
+        "quads": 2,
+        "glutes": 2,
+        "traps": 2,
+        "abs": 2,
+        "erectors": 1,
+        "calves": 1
+      },
+      "principal": [
+        "Épaules",
+        "Triceps"
+      ],
+      "secondary": [
+        "Quadriceps",
+        "Fessiers",
+        "Abdominaux",
+        "Trapèzes"
+      ],
+      "support": [
+        "Mollets",
+        "Lombaires"
+      ]
+    },
+    {
+      "lift": "Split jerk",
+      "family": "Press",
+      "map": {
+        "delts": 3,
+        "triceps": 3,
+        "quads": 2,
+        "glutes": 2,
+        "traps": 2,
+        "abs": 2,
+        "erectors": 1,
+        "calves": 1
+      },
+      "principal": [
+        "Épaules",
+        "Triceps"
+      ],
+      "secondary": [
+        "Quadriceps",
+        "Fessiers",
+        "Abdominaux",
+        "Trapèzes"
+      ],
+      "support": [
+        "Mollets",
+        "Lombaires"
+      ]
+    },
+    {
+      "lift": "Clean",
+      "family": "Clean",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "hamstrings": 2,
+        "calves": 2,
+        "forearms": 1,
+        "abs": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers",
+        "Lombaires",
+        "Trapèzes"
+      ],
+      "secondary": [
+        "Ischio-jambiers",
+        "Mollets"
+      ],
+      "support": [
+        "Abdominaux",
+        "Avant-bras"
+      ]
+    },
+    {
+      "lift": "Squat clean",
+      "family": "Clean",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "hamstrings": 2,
+        "calves": 2,
+        "forearms": 1,
+        "abs": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers",
+        "Lombaires",
+        "Trapèzes"
+      ],
+      "secondary": [
+        "Ischio-jambiers",
+        "Mollets"
+      ],
+      "support": [
+        "Abdominaux",
+        "Avant-bras"
+      ]
+    },
+    {
+      "lift": "Power clean",
+      "family": "Clean",
+      "map": {
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "quads": 2,
+        "hamstrings": 2,
+        "calves": 2,
+        "forearms": 1,
+        "abs": 1
+      },
+      "principal": [
+        "Fessiers",
+        "Lombaires",
+        "Trapèzes"
+      ],
+      "secondary": [
+        "Quadriceps",
+        "Ischio-jambiers",
+        "Mollets"
+      ],
+      "support": [
+        "Abdominaux",
+        "Avant-bras"
+      ]
+    },
+    {
+      "lift": "Hang power clean",
+      "family": "Clean",
+      "map": {
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "quads": 2,
+        "hamstrings": 2,
+        "calves": 2,
+        "forearms": 1,
+        "abs": 1
+      },
+      "principal": [
+        "Fessiers",
+        "Lombaires",
+        "Trapèzes"
+      ],
+      "secondary": [
+        "Quadriceps",
+        "Ischio-jambiers",
+        "Mollets"
+      ],
+      "support": [
+        "Abdominaux",
+        "Avant-bras"
+      ]
+    },
+    {
+      "lift": "Clean and jerk",
+      "family": "Clean",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "delts": 2,
+        "triceps": 2,
+        "hamstrings": 2,
+        "calves": 2,
+        "abs": 2
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers",
+        "Lombaires",
+        "Trapèzes"
+      ],
+      "secondary": [
+        "Ischio-jambiers",
+        "Mollets",
+        "Abdominaux",
+        "Épaules",
+        "Triceps"
+      ],
+      "support": []
+    },
+    {
+      "lift": "Snatch",
+      "family": "Snatch",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "delts": 2,
+        "triceps": 2,
+        "hamstrings": 2,
+        "abs": 2,
+        "calves": 2
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers",
+        "Lombaires",
+        "Trapèzes"
+      ],
+      "secondary": [
+        "Ischio-jambiers",
+        "Mollets",
+        "Abdominaux",
+        "Épaules",
+        "Triceps"
+      ],
+      "support": []
+    },
+    {
+      "lift": "Power snatch",
+      "family": "Snatch",
+      "map": {
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "quads": 2,
+        "hamstrings": 2,
+        "delts": 2,
+        "triceps": 2,
+        "abs": 2,
+        "calves": 2
+      },
+      "principal": [
+        "Fessiers",
+        "Lombaires",
+        "Trapèzes"
+      ],
+      "secondary": [
+        "Quadriceps",
+        "Ischio-jambiers",
+        "Mollets",
+        "Abdominaux",
+        "Épaules",
+        "Triceps"
+      ],
+      "support": []
+    },
+    {
+      "lift": "Hang power snatch",
+      "family": "Snatch",
+      "map": {
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "quads": 2,
+        "hamstrings": 2,
+        "delts": 2,
+        "triceps": 2,
+        "abs": 2,
+        "calves": 1
+      },
+      "principal": [
+        "Fessiers",
+        "Lombaires",
+        "Trapèzes"
+      ],
+      "secondary": [
+        "Quadriceps",
+        "Ischio-jambiers",
+        "Abdominaux",
+        "Épaules",
+        "Triceps"
+      ],
+      "support": [
+        "Mollets"
+      ]
+    },
+    {
+      "lift": "Sots press",
+      "family": "Snatch",
+      "map": {
+        "delts": 3,
+        "triceps": 3,
+        "quads": 2,
+        "glutes": 2,
+        "traps": 2,
+        "abs": 2,
+        "erectors": 2
+      },
+      "principal": [
+        "Épaules",
+        "Triceps"
+      ],
+      "secondary": [
+        "Quadriceps",
+        "Fessiers",
+        "Lombaires",
+        "Abdominaux",
+        "Trapèzes"
+      ],
+      "support": []
+    }
+  ]
+}

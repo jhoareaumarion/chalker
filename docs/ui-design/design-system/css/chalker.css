@@ -846,6 +846,51 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .pr-cell-date { font-size: var(--text-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pr-cell.is-empty .pr-cell-load { color: var(--ink-2); font-weight: 400; }
 
+/* Lift families and the muscle map -------------------------------------------------- */
+/* The map is inline SVG drawn by the server (assets/body-map.svg): a
+   silhouette, then one <g data-intensity="0..3"> per muscle; the gradients
+   are defined once per page in .bm-defs. It carries nothing the text does
+   not: aria-hidden always. */
+.lift-group { padding: 0; overflow: hidden; }
+.lift-group-title { padding: var(--s3) var(--s4) 0; font-size: var(--text-xl); }
+.lift-row { position: relative; padding: var(--s3) var(--s4) var(--s4); }
+.lift-row + .lift-row { border-top: var(--border) solid var(--line-soft); }
+.lift-row .pr-grid { margin-top: var(--s2); }
+.item-title-map { justify-content: flex-start; gap: var(--s3); }
+.item-title-map > a { flex: 1 1 auto; min-width: 0; }
+.bodymap { display: block; width: 100%; height: auto; }
+.bodymap-sm { flex: none; width: 3rem; }
+.bm-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.bm-body { fill: var(--body-fill); stroke: var(--body-stroke); stroke-width: 1.25px; vector-effect: non-scaling-stroke; }
+.bodymap-sm .bm-body { stroke-width: 0.75px; }
+.bm-detail { fill: none; stroke: var(--body-stroke); stroke-width: 0.6px; stroke-linecap: round; stroke-opacity: 0.7; vector-effect: non-scaling-stroke; }
+.bodymap-sm .bm-detail { display: none; }
+.bm-neck { fill: url(#bm-neck-fade); }
+.bm-stop-neck-top { stop-color: var(--muscle-off); stop-opacity: 0; }
+.bm-stop-neck-bottom { stop-color: var(--muscle-off); }
+.bodymap [data-intensity="0"] { fill: var(--muscle-off); }
+.bodymap [data-intensity="1"] { fill: url(#bm-grad-1); }
+.bodymap [data-intensity="2"] { fill: url(#bm-grad-2); }
+.bodymap [data-intensity="3"] { fill: url(#bm-grad-3); }
+.bm-stop-1-core { stop-color: var(--muscle-1-core); }
+.bm-stop-1-edge { stop-color: var(--muscle-1-edge); }
+.bm-stop-2-core { stop-color: var(--muscle-2-core); }
+.bm-stop-2-edge { stop-color: var(--muscle-2-edge); }
+.bm-stop-3-core { stop-color: var(--muscle-3-core); }
+.bm-stop-3-edge { stop-color: var(--muscle-3-edge); }
+.lift-anatomy { padding: 0; overflow: hidden; }
+.lift-anatomy-map { padding: var(--s4) var(--s4) var(--s3); background: var(--bg); border-bottom: var(--border) solid var(--line-soft); }
+.lift-anatomy-map .bodymap { max-width: 13rem; margin: 0 auto; }
+.lift-anatomy-body { padding: var(--s3) var(--s4) var(--s4); }
+.lift-anatomy h2 { font-size: var(--text-lg); }
+.muscle-levels { display: grid; gap: var(--s2); margin-top: var(--s2); }
+.muscle-levels dt { display: flex; align-items: center; gap: var(--s2); font-weight: 600; }
+.muscle-levels dd { padding-left: calc(0.875rem + var(--s2)); color: var(--ink-2); }
+.heat { flex: none; width: 0.875rem; height: 0.875rem; border: var(--border) solid var(--line); border-radius: 0.1875rem; }
+.heat-1 { background: radial-gradient(circle at 50% 45%, var(--muscle-1-core), var(--muscle-1-edge)); }
+.heat-2 { background: radial-gradient(circle at 50% 45%, var(--muscle-2-core), var(--muscle-2-edge)); }
+.heat-3 { background: radial-gradient(circle at 50% 45%, var(--muscle-3-core), var(--muscle-3-edge)); }
+
 /* Record history ------------------------------------------------------------------ */
 .record { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s3); align-items: center; padding: var(--s3); }
 .record-load { font-family: var(--font-display); font-size: var(--display-md); font-weight: 700; line-height: var(--lh-tight); font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
@@ -934,6 +979,7 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 /* Wide screens, from 800px: the tab bar moves into the top bar, the
    action bar and button rows lay their buttons on one line. */
 @media (min-width: 50rem) {
+  .muscle-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .topbar { padding-left: var(--s5); padding-right: var(--s5); }
   .mainnav {
     position: static;
@@ -1015,6 +1061,9 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
   /* The tree keeps its own colours: its states are fills inside one
      drawing, and both themes already meet the contrast rules. */
   .tree { forced-color-adjust: none; }
+  /* The swatches keep their colour; the level is also written next to them. */
+  .heat { forced-color-adjust: none; border-color: CanvasText; }
+  .bodymap { forced-color-adjust: none; }
 }
 @media (forced-colors: active) and (min-width: 50rem) {
   .mainnav a[aria-current="page"] { border-top-color: Canvas; border-bottom-color: Highlight; }
