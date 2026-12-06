@@ -648,4 +648,7 @@
   <data name="Error.QuantityOutOfRange" xml:space="preserve">
     <value>Plus de 0, jusqu'à 500 kg ou 200 cm.</value>
   </data>
+  <data name="Quantity.Pair" xml:space="preserve">
+    <value>une charge dans chaque main, pour {0}</value>
+  </data>
 </root>

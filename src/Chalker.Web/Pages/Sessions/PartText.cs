@@ -71,7 +71,7 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     public static string Line(PartMovement line)
     {
         var text = line.Reps is { } reps ? string.Create(CultureInfo.InvariantCulture, $"{reps} {line.Movement!.Name}") : line.Movement!.Name;
-        return string.Concat(text, string.Concat(line.OrderedQuantities().Select(q => $" – {QuantityText(q.Value, q.Unit)}")));
+        return string.Concat(text, string.Concat(line.OrderedQuantities().Select(q => $" – {(q.Pair ? "2×" : "")}{QuantityText(q.Value, q.Unit)}")));
     }
 
     /// <summary>A quantity as shown (#92): French number with a space between thousands, then the unit, "1 000 cal/h".</summary>

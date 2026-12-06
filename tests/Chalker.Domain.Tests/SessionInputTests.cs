@@ -164,6 +164,15 @@ public class LineQuantityInputTests
         Assert.Equal([new FormError(0, expected, Line: 0, Quantity: 0)], Errors(new QuantityFields(unit, value)));
 
     [Fact]
+    public void A_pair_is_kept_on_a_kg_quantity_only()
+    {
+        var (value, errors) = SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, null, DurationMinutes: "12", Rounds: "3", Movements: [new(Echo, null, [new("kg", "12,5", Pair: true), new("cm", "60", Pair: true)])])], Today);
+
+        Assert.Empty(errors);
+        Assert.Equal([(QuantityUnit.Kg, true), (QuantityUnit.Cm, false)], Assert.Single(Assert.Single(value!.Parts).Movements).OrderedQuantities().Select(q => (q.Unit, q.Pair)));
+    }
+
+    [Fact]
     public void A_unit_appears_once_per_line() =>
         Assert.Equal([new FormError(0, SessionError.QuantityUnitRepeated, Line: 0, Quantity: 1)], Errors(new("m", "200"), new("m", "400")));
 }

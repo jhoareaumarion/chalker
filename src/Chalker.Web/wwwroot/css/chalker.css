@@ -1141,3 +1141,14 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .quantity-row { display: flex; align-items: center; gap: var(--s2); padding: 0 0 var(--s2) var(--s3); }
 .quantity-row .field { margin: 0; }
 .select-sm { width: auto; min-width: 5.5rem; }
+/* The "×2" pair toggle of a bell load (#93): a switch, its state shown by the knob's place and the text weight */
+.switch { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--tap); cursor: pointer; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch-track { position: relative; width: 2.5rem; height: 1.5rem; border: var(--border) solid var(--line); border-radius: 999px; background: var(--surface); }
+.switch-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: calc(1.5rem - 6px); height: calc(1.5rem - 6px); border-radius: 50%; background: var(--ink-2); transition: transform .15s; }
+.switch input:checked + .switch-track { background: var(--accent); border-color: var(--accent-edge); }
+.switch input:checked + .switch-track::after { transform: translateX(1rem); background: var(--on-accent); }
+.switch input:not(:checked) ~ .switch-text { color: var(--ink-2); text-decoration: line-through; }
+.switch input:checked ~ .switch-text { font-weight: 700; }
+.switch input:focus-visible + .switch-track { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+@media (prefers-reduced-motion: reduce) { .switch-track::after { transition: none; } }

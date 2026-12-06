@@ -3,7 +3,11 @@ using Chalker.Domain;
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>A movement of the catalogue as the session form offers it.</summary>
-public sealed record MovementChoice(Guid Id, string Name, bool IsLift, string Group, QuantityUnit? DefaultUnit = null);
+public sealed record MovementChoice(Guid Id, string Name, bool IsLift, string Group, QuantityUnit? DefaultUnit = null, IReadOnlyList<string>? Implements = null)
+{
+    /// <summary>A dumbbell or kettlebell movement, whose kg quantity can be a pair (#93).</summary>
+    public bool IsBell => Implements is { } i && (i.Contains("dumbbell") || i.Contains("kettlebell"));
+}
 
 /// <summary>
 /// The whole movement catalogue for the session form (#43, #60, ADR 0013): the lifts of a Strength part, and the
@@ -29,7 +33,7 @@ public sealed class MovementChoices
             .Select(m =>
             {
                 var seeded = m.CreatedByAthleteId is null ? catalogue.Find(m.NameKey) : null;
-                return new MovementChoice(m.Id, m.Name, m.IsLift, m.IsLift ? "weights" : seeded?.Group ?? Other, seeded?.DefaultUnit ?? (m.IsLift ? QuantityUnit.Kg : null));
+                return new MovementChoice(m.Id, m.Name, m.IsLift, m.IsLift ? "weights" : seeded?.Group ?? Other, seeded?.DefaultUnit ?? (m.IsLift ? QuantityUnit.Kg : null), seeded?.Implements);
             })];
         _byId = All.ToDictionary(m => m.Id);
         Lifts = [.. All.Where(m => m.IsLift)];

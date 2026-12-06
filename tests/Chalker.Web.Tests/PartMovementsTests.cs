@@ -244,6 +244,44 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(0, await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().RepMaxRecords.IgnoreQueryFilters().CountAsync(TestContext.Current.CancellationToken));
     }
 
+    [Theory]
+    [InlineData("devil press", true)]
+    [InlineData("kb front lunge", true)]
+    [InlineData("russian kettlebell swing", true)]
+    [InlineData("farmer carry", false)]
+    [InlineData("box step-up", false)]
+    [InlineData("power snatch", false)]
+    public async Task Only_a_dumbbell_or_kettlebell_kg_load_has_the_pair_switch(string movement, bool shown)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Action", "mv-open-1")]);
+
+        Assert.Equal(shown, page.QuerySelector("#p1-mv input[role=switch][name$='Qty[0].Pair']") is not null);
+        if (shown)
+        {
+            var off = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "cal"), ("Action", "mv-open-1")]);
+            Assert.Null(off.QuerySelector("#p1-mv input[role=switch]"));
+        }
+    }
+
+    [Fact]
+    public async Task A_pair_shows_as_two_times_one_bell_and_comes_back_on()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var devil = await Id("devil press");
+
+        var detail = (await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"),
+            ("Parts[0].Movements[0]", devil), ("Parts[0].Reps[0]", "4"), ("Parts[0].Movements[1]", devil), ("Parts[0].Reps[1]", "4"),
+            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "12,5"), ("Parts[0].Qty[0].Pair", "true"),
+            ("Parts[0].Qty[1].Line", "1"), ("Parts[0].Qty[1].Unit", "kg"), ("Parts[0].Qty[1].Value", "12,5")])).Headers.Location!.OriginalString;
+
+        Assert.Equal(["4 Devil press – 2×12,5 kg", "4 Devil press – 12,5 kg"], (await (await browser.Get(detail)).ReadHtml()).QuerySelectorAll("main .movement-lines li").Select(l => l.TextContent));
+        var edit = await (await browser.Get($"{detail}/edit")).ReadHtml();
+        Assert.True(edit.QuerySelector("#p1-mv input[role=switch][name$='Qty[0].Pair']")!.HasAttribute("checked"));
+        Assert.False(edit.QuerySelector("#p1-mv input[role=switch][name$='Qty[1].Pair']")!.HasAttribute("checked"));
+    }
+
     [Fact]
     public async Task A_refused_quantity_says_why_on_its_line()
     {

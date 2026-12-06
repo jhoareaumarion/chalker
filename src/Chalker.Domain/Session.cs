@@ -127,7 +127,7 @@ public abstract class SessionPart
         Position = (short)position;
     }
 
-    internal void ListMovements(IEnumerable<(Guid MovementId, int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value)> Quantities)> lines) =>
+    internal void ListMovements(IEnumerable<(Guid MovementId, int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value, bool Pair)> Quantities)> lines) =>
         Movements = [.. lines.Select((line, i) => new PartMovement(i, line.MovementId, line.Reps, line.Quantities))];
 }
 
@@ -146,13 +146,13 @@ public sealed class PartMovement
     {
     }
 
-    internal PartMovement(int position, Guid movementId, int? reps, IEnumerable<(QuantityUnit Unit, decimal Value)> quantities)
+    internal PartMovement(int position, Guid movementId, int? reps, IEnumerable<(QuantityUnit Unit, decimal Value, bool Pair)> quantities)
     {
         Id = Guid.CreateVersion7();
         Position = (short)position;
         MovementId = movementId;
         Reps = (short?)reps;
-        Quantities = [.. quantities.Select(q => new LineQuantity(q.Unit, q.Value))];
+        Quantities = [.. quantities.Select(q => new LineQuantity(q.Unit, q.Value, q.Pair))];
     }
 
     public Guid Id { get; private set; }
@@ -187,11 +187,12 @@ public sealed class LineQuantity
     {
     }
 
-    internal LineQuantity(QuantityUnit unit, decimal value)
+    internal LineQuantity(QuantityUnit unit, decimal value, bool pair)
     {
         Id = Guid.CreateVersion7();
         Unit = unit;
         Value = value;
+        Pair = pair && unit == QuantityUnit.Kg;
     }
 
     public Guid Id { get; private set; }
@@ -203,8 +204,11 @@ public sealed class LineQuantity
 
     public QuantityUnit Unit { get; private set; }
 
-    /// <summary>Greater than 0, up to 2 decimals, at most <see cref="Quantity.Max"/>.</summary>
+    /// <summary>Greater than 0, up to 2 decimals, at most <see cref="Quantity.Max"/>; for a pair, the load of one bell.</summary>
     public decimal Value { get; private set; }
+
+    /// <summary>One dumbbell or kettlebell in each hand (#93); only on a kg quantity.</summary>
+    public bool Pair { get; private set; }
 }
 
 /// <summary>A part with a description only (#26).</summary>

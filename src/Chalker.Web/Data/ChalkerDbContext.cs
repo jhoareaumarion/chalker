@@ -157,6 +157,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             {
                 t.HasCheckConstraint("ck_part_movement_quantities_unit", "unit in ('kg', 'cal', 'cal/h', 'm', 'cm')");
                 t.HasCheckConstraint("ck_part_movement_quantities_value", "value > 0 and (unit <> 'kg' or value <= 500) and (unit <> 'cm' or value <= 200)");
+                t.HasCheckConstraint("ck_part_movement_quantities_pair", "unit = 'kg' or not pair");
             });
             quantity.Property(q => q.Id).ValueGeneratedNever();
             quantity.Property(q => q.LineId).HasColumnName("part_movement_id");
