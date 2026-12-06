@@ -8,6 +8,9 @@
     var scored = type != PartType.FreeForm;
     var descError = Model.ErrorFor("desc");
     var durError = Model.ErrorFor("dur-min");
+    var capped = Model.Part.Outcome == "capped";
+    var outError = Model.ErrorFor("out-finished");
+    var capRepsError = Model.ErrorFor("capreps");
     var roundsError = Model.ErrorFor("rounds");
     var repsError = Model.ErrorFor("reps");
 }
@@ -22,11 +25,11 @@
 </select></div><button type="submit" class="btn" name="Action" value="type-@(Model.Index + 1)">@T["Field.Type.Change"]</button></div>
 @if (type == PartType.Amrap)
 {
-<fieldset class="field" aria-describedby="@p-dur-hint@(durError is null ? "" : $" {p}-dur-err")"><legend class="label">@T["Field.Duration"]</legend>
-<div class="duration"><input class="input input-num input-w4" type="text" inputmode="numeric" autocomplete="off" maxlength="3" id="@p-dur-min" name="@(n).DurationMin" value="@Model.Part.DurationMin" aria-label="@T["Field.Duration.Minutes"]" aria-invalid="@(durError is null ? null : "true")"><span class="unit">@T["Unit.Min"]</span><span class="duration-sep" aria-hidden="true">:</span><input class="input input-num input-w4" type="text" inputmode="numeric" autocomplete="off" maxlength="2" id="@p-dur-sec" name="@(n).DurationSec" value="@Model.Part.DurationSec" aria-label="@T["Field.Duration.Seconds"]" aria-invalid="@(durError is null ? null : "true")"><span class="unit">@T["Unit.Sec"]</span></div>
-<p class="hint" id="@p-dur-hint">@T["Field.Duration.Hint"]</p>
-<partial name="_FieldError" model='(p + "-dur-err", durError)' />
-</fieldset>
+<partial name="_DurationField" model='new DurationField(p, n, "dur", Model.Part.DurationMin, Model.Part.DurationSec, false, durError)' />
+}
+@if (type == PartType.ForTime)
+{
+<partial name="_DurationField" model='new DurationField(p, n, "cap", Model.Part.CapMin, Model.Part.CapSec, true, Model.ErrorFor("cap-min"))' />
 }
 <div class="field"><label for="@p-desc">@(scored ? T["Field.Wod"] : T["Field.Description"])</label>
 <textarea class="textarea" id="@p-desc" name="@(n).Description" rows="@(scored ? 5 : 6)" maxlength="@SessionPart.DescriptionMaxLength" aria-describedby="@p-desc-hint@(descError is null ? "" : $" {p}-desc-err")" aria-invalid="@(descError is null ? null : "true")">@Model.Part.Description</textarea>
@@ -41,6 +44,20 @@
 <partial name="_FieldError" model='(p + "-rounds-err", roundsError)' />
 <partial name="_FieldError" model='(p + "-reps-err", repsError)' />
 </fieldset>
+}
+@if (type == PartType.ForTime)
+{
+<div class="cond stack"><fieldset class="field" aria-describedby="@p-out-hint@(outError is null ? "" : $" {p}-out-err")"><legend class="label">@T["Field.Outcome"]</legend>
+<div class="seg"><div class="seg-item"><input type="radio" id="@p-out-finished" name="@(n).Outcome" value="finished" class="opt-a" checked="@(!capped)"><label for="@p-out-finished">@T["Outcome.Finished"]</label></div><div class="seg-item"><input type="radio" id="@p-out-capped" name="@(n).Outcome" value="capped" class="opt-b" checked="@capped" data-requires="@p-cap-min @p-cap-sec" data-fallback="@p-out-finished"><label for="@p-out-capped">@T["Outcome.Capped"]</label></div></div>
+<p class="hint" id="@p-out-hint">@T["Field.Outcome.Hint"]</p>
+<partial name="_FieldError" model='(p + "-out-err", outError)' />
+</fieldset>
+<div class="if-a"><partial name="_DurationField" model='new DurationField(p, n, "time", Model.Part.TimeMin, Model.Part.TimeSec, false, Model.ErrorFor("time-min"))' /></div>
+<div class="if-b"><div class="field"><label for="@p-capreps">@T["Field.RepsAtCap"]</label><input class="input input-num input-w6" type="text" id="@p-capreps" name="@(n).RepsAtCap" value="@Model.Part.RepsAtCap" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="@p-capreps-hint@(capRepsError is null ? "" : $" {p}-capreps-err")" aria-invalid="@(capRepsError is null ? null : "true")">
+<p class="hint" id="@p-capreps-hint">@T["Field.RepsAtCap.Hint"]</p>
+<partial name="_FieldError" model='(p + "-capreps-err", capRepsError)' />
+</div></div>
+</div>
 }
 </div>
 </section>

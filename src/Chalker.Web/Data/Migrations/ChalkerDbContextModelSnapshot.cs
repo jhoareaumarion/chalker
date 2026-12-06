@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206114229_AddAmrapParts";
+    public override string LastMigrationId => "20261206114827_AddForTimeParts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -255,11 +255,13 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_description", "char_length(description) between 1 and 2000");
 
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+
                         t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
 
                         t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
 
-                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap')");
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time')");
                     });
 
                 b.HasDiscriminator<string>("Type").HasValue("SessionPart");
@@ -343,14 +345,55 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_description", "char_length(description) between 1 and 2000");
 
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+
                         t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
 
                         t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
 
-                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap')");
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time')");
                     });
 
                 b.HasDiscriminator().HasValue("amrap");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.ForTimePart", b =>
+            {
+                b.HasBaseType("Chalker.Domain.SessionPart");
+
+                b.Property<string>("Outcome")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("outcome");
+
+                b.Property<int?>("RepsAtCap")
+                    .HasColumnType("integer")
+                    .HasColumnName("reps_at_cap");
+
+                b.Property<int?>("TimeCapSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("time_cap_seconds");
+
+                b.Property<int?>("TimeSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("time_seconds");
+
+                b.ToTable(t =>
+                    {
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+
+                        t.HasCheckConstraint("ck_session_parts_description", "char_length(description) between 1 and 2000");
+
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+
+                        t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
+
+                        t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
+
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time')");
+                    });
+
+                b.HasDiscriminator().HasValue("for_time");
             });
 
         modelBuilder.Entity("Chalker.Domain.FreeFormPart", b =>
@@ -363,11 +406,13 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_description", "char_length(description) between 1 and 2000");
 
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+
                         t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
 
                         t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
 
-                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap')");
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time')");
                     });
 
                 b.HasDiscriminator().HasValue("free_form");

@@ -113,3 +113,75 @@ public class SessionInputTests
     public void An_amrap_needs_a_workout_description_too() =>
         Assert.Equal([new FormError(0, SessionError.DescriptionRequired)], Validate(Amrap(description: "")).Errors);
 }
+
+// #32: the rules of a For Time part.
+public class ForTimeInputTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 5);
+
+    private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) ForTime(
+        ForTimeOutcome? outcome, string capMin = "", string capSec = "", string timeMin = "", string timeSec = "", string? repsAtCap = null, string description = "21-15-9") =>
+        SessionInput.Validate(Today, null, null, [new PartFields(PartType.ForTime, description, CapMinutes: capMin, CapSeconds: capSec, Outcome: outcome, TimeMinutes: timeMin, TimeSeconds: timeSec, RepsAtCap: repsAtCap)], Today);
+
+    private static IReadOnlyList<SessionError> Codes(IReadOnlyList<FormError> errors) => [.. errors.Select(e => e.Code)];
+
+    [Fact]
+    public void A_finished_workout_without_a_cap_keeps_its_time()
+    {
+        var part = Assert.IsType<ForTimePart>(ForTime(ForTimeOutcome.Finished, timeMin: "8", timeSec: "42").Value!.Parts[0]);
+
+        Assert.Equal((null, ForTimeOutcome.Finished, 522, null), (part.TimeCapSeconds, part.Outcome, part.TimeSeconds, part.RepsAtCap));
+    }
+
+    [Fact]
+    public void A_capped_workout_keeps_the_cap_and_the_reps_and_ignores_a_typed_time()
+    {
+        var part = Assert.IsType<ForTimePart>(ForTime(ForTimeOutcome.Capped, "15", "00", "14", "00", "143").Value!.Parts[0]);
+
+        Assert.Equal((900, ForTimeOutcome.Capped, null, 143), (part.TimeCapSeconds, part.Outcome, part.TimeSeconds, part.RepsAtCap));
+        Assert.Equal(0, Assert.IsType<ForTimePart>(ForTime(ForTimeOutcome.Capped, "15", "", repsAtCap: "0").Value!.Parts[0]).RepsAtCap);
+    }
+
+    [Theory]
+    [InlineData("0", "01", true)]
+    [InlineData("599", "59", true)]
+    [InlineData("0", "00", false)]
+    [InlineData("600", "00", false)]
+    public void A_finishing_time_runs_from_0_01_to_599_59(string minutes, string seconds, bool valid) =>
+        Assert.Equal(valid ? [] : [SessionError.TimeOutOfRange], Codes(ForTime(ForTimeOutcome.Finished, timeMin: minutes, timeSec: seconds).Errors));
+
+    [Theory]
+    [InlineData("0", "00", SessionError.CapOutOfRange)]
+    [InlineData("120", "01", SessionError.CapOutOfRange)]
+    [InlineData("15", "75", SessionError.CapInvalid)]
+    public void A_cap_runs_from_0_01_to_120_00(string minutes, string seconds, SessionError expected) =>
+        Assert.Equal([expected], Codes(ForTime(ForTimeOutcome.Finished, minutes, seconds, "8", "00").Errors));
+
+    [Fact]
+    public void A_time_over_the_cap_is_refused_and_equal_to_the_cap_is_accepted()
+    {
+        Assert.Equal([SessionError.TimeOverCap], Codes(ForTime(ForTimeOutcome.Finished, "15", "00", "15", "01").Errors));
+        Assert.Empty(ForTime(ForTimeOutcome.Finished, "15", "00", "15", "00").Errors);
+    }
+
+    [Fact]
+    public void Capped_needs_a_cap_and_the_reps_completed()
+    {
+        Assert.Equal([SessionError.CappedWithoutCap], Codes(ForTime(ForTimeOutcome.Capped, repsAtCap: "143").Errors));
+        Assert.Equal([SessionError.RepsAtCapRequired], Codes(ForTime(ForTimeOutcome.Capped, "15", "00", repsAtCap: " ").Errors));
+        Assert.Equal([SessionError.RepsAtCapInvalid], Codes(ForTime(ForTimeOutcome.Capped, "15", "00", repsAtCap: "-1").Errors));
+    }
+
+    [Fact]
+    public void Finished_needs_a_time_and_an_outcome_is_required()
+    {
+        Assert.Equal([SessionError.TimeRequired], Codes(ForTime(ForTimeOutcome.Finished).Errors));
+        Assert.Equal([SessionError.OutcomeRequired], Codes(ForTime(null).Errors));
+    }
+
+    [Fact]
+    public void The_errors_follow_the_form_order_cap_then_workout_then_result() =>
+        Assert.Equal(
+            [SessionError.CapOutOfRange, SessionError.DescriptionRequired, SessionError.TimeRequired],
+            Codes(ForTime(ForTimeOutcome.Finished, "200", "00", description: "").Errors));
+}

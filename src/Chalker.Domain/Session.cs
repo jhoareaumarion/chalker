@@ -140,9 +140,53 @@ public sealed class AmrapPart : SessionPart
     public int ExtraReps { get; private set; }
 }
 
+/// <summary>How a For Time part ended. Stored as text: <c>finished</c> or <c>capped</c>.</summary>
+public enum ForTimeOutcome
+{
+    Finished,
+    Capped,
+}
+
+/// <summary>
+/// A workout done for time (#32), with an optional cap: either finished in a time (not over the cap), or
+/// stopped by the cap with the reps completed.
+/// </summary>
+public sealed class ForTimePart : SessionPart
+{
+    private ForTimePart()
+    {
+    }
+
+    private ForTimePart(string description, int? timeCapSeconds, ForTimeOutcome outcome, int? timeSeconds, int? repsAtCap)
+        : base(description)
+    {
+        TimeCapSeconds = timeCapSeconds;
+        Outcome = outcome;
+        TimeSeconds = timeSeconds;
+        RepsAtCap = repsAtCap;
+    }
+
+    public int? TimeCapSeconds { get; private set; }
+
+    public ForTimeOutcome Outcome { get; private set; }
+
+    /// <summary>Only when <see cref="ForTimeOutcome.Finished"/>.</summary>
+    public int? TimeSeconds { get; private set; }
+
+    /// <summary>Only when <see cref="ForTimeOutcome.Capped"/>.</summary>
+    public int? RepsAtCap { get; private set; }
+
+    public static ForTimePart Finished(string description, int? timeCapSeconds, int timeSeconds) =>
+        new(description, timeCapSeconds, ForTimeOutcome.Finished, timeSeconds, null);
+
+    public static ForTimePart Capped(string description, int timeCapSeconds, int repsAtCap) =>
+        new(description, timeCapSeconds, ForTimeOutcome.Capped, null, repsAtCap);
+}
+
 /// <summary>The type an athlete picks for a part, as the form sends it.</summary>
 public enum PartType
 {
     FreeForm,
     Amrap,
+    ForTime,
 }

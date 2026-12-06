@@ -168,4 +168,91 @@
   <data name="Error.ScoreRequired" xml:space="preserve">
     <value>Indique au moins un tour complet ou une rep.</value>
   </data>
+  <data name="Type.ForTime" xml:space="preserve">
+    <value>For Time</value>
+  </data>
+  <data name="Tag.ForTimeCap" xml:space="preserve">
+    <value>For Time · cap {0}</value>
+  </data>
+  <data name="Fact.TimeCap" xml:space="preserve">
+    <value>Time cap</value>
+  </data>
+  <data name="Score.Capped.One" xml:space="preserve">
+    <value>Cap + {0} rep</value>
+  </data>
+  <data name="Score.Capped.Other" xml:space="preserve">
+    <value>Cap + {0} reps</value>
+  </data>
+  <data name="Field.Cap" xml:space="preserve">
+    <value>Time cap</value>
+  </data>
+  <data name="Field.Cap.Minutes" xml:space="preserve">
+    <value>Time cap : minutes</value>
+  </data>
+  <data name="Field.Cap.Seconds" xml:space="preserve">
+    <value>Time cap : secondes</value>
+  </data>
+  <data name="Field.Cap.Hint" xml:space="preserve">
+    <value>De 0:01 à 120:00. Laisse vide s'il n'y a pas de cap.</value>
+  </data>
+  <data name="Field.Outcome" xml:space="preserve">
+    <value>Résultat</value>
+  </data>
+  <data name="Outcome.Finished" xml:space="preserve">
+    <value>Terminé</value>
+  </data>
+  <data name="Outcome.Capped" xml:space="preserve">
+    <value>Cap atteint</value>
+  </data>
+  <data name="Field.Outcome.Hint" xml:space="preserve">
+    <value>« Cap atteint » est possible seulement avec un time cap.</value>
+  </data>
+  <data name="Field.Time" xml:space="preserve">
+    <value>Temps</value>
+  </data>
+  <data name="Field.Time.Minutes" xml:space="preserve">
+    <value>Temps : minutes</value>
+  </data>
+  <data name="Field.Time.Seconds" xml:space="preserve">
+    <value>Temps : secondes</value>
+  </data>
+  <data name="Field.Time.Hint" xml:space="preserve">
+    <value>Plus de 0:00, jusqu'à 599:59.</value>
+  </data>
+  <data name="Field.RepsAtCap" xml:space="preserve">
+    <value>Reps au cap</value>
+  </data>
+  <data name="Field.RepsAtCap.Hint" xml:space="preserve">
+    <value>Les reps faites quand le cap est tombé.</value>
+  </data>
+  <data name="Error.CapInvalid" xml:space="preserve">
+    <value>Le time cap s'écrit en minutes et secondes entières, les secondes de 0 à 59.</value>
+  </data>
+  <data name="Error.CapOutOfRange" xml:space="preserve">
+    <value>Le time cap va de 0:01 à 120:00.</value>
+  </data>
+  <data name="Error.OutcomeRequired" xml:space="preserve">
+    <value>Choisis « Terminé » ou « Cap atteint ».</value>
+  </data>
+  <data name="Error.CappedWithoutCap" xml:space="preserve">
+    <value>« Cap atteint » demande un time cap : indique-le, ou choisis « Terminé ».</value>
+  </data>
+  <data name="Error.TimeRequired" xml:space="preserve">
+    <value>Indique ton temps.</value>
+  </data>
+  <data name="Error.TimeInvalid" xml:space="preserve">
+    <value>Le temps s'écrit en minutes et secondes entières, les secondes de 0 à 59.</value>
+  </data>
+  <data name="Error.TimeOutOfRange" xml:space="preserve">
+    <value>Le temps va de 0:01 à 599:59.</value>
+  </data>
+  <data name="Error.TimeOverCap" xml:space="preserve">
+    <value>Le temps dépasse le time cap. Corrige le temps ou le cap, ou choisis « Cap atteint ».</value>
+  </data>
+  <data name="Error.RepsAtCapRequired" xml:space="preserve">
+    <value>Indique les reps faites au cap.</value>
+  </data>
+  <data name="Error.RepsAtCapInvalid" xml:space="preserve">
+    <value>Les reps au cap sont un nombre entier, 0 ou plus.</value>
+  </data>
 </root>

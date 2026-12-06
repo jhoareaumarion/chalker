@@ -18,26 +18,31 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     public string Type(SessionPart part) => part switch
     {
         AmrapPart => text["Type.Amrap"],
+        ForTimePart => text["Type.ForTime"],
         _ => text["Type.FreeForm"],
     };
 
-    /// <summary>The type tag of a summary line, carrying the duration: "AMRAP 12:00".</summary>
+    /// <summary>The type tag of a summary line, carrying the duration or the cap: "AMRAP 12:00", "For Time · cap 15:00".</summary>
     public string Tag(SessionPart part) => part switch
     {
         AmrapPart amrap => $"{text["Type.Amrap"]} {Duration(amrap.DurationSeconds)}",
+        ForTimePart { TimeCapSeconds: { } cap } => text["Tag.ForTimeCap", Duration(cap)],
         _ => Type(part),
     };
 
-    /// <summary>The facts of the detail page, label then value: the duration of an AMRAP.</summary>
+    /// <summary>The facts of the detail page, label then value: the duration of an AMRAP, the cap of a For Time.</summary>
     public IReadOnlyList<(string Label, string Value)> Facts(SessionPart part) => part switch
     {
         AmrapPart amrap => [(text["Fact.Duration"], Duration(amrap.DurationSeconds))],
+        ForTimePart { TimeCapSeconds: { } cap } => [(text["Fact.TimeCap"], Duration(cap))],
         _ => [],
     };
 
-    /// <summary>The score, or null for a part without one: "5+12", "87 reps", "1 rep".</summary>
+    /// <summary>The score, or null for a part without one: "5+12", "87 reps", "1 rep", "8:42", "Cap + 143 reps".</summary>
     public string? Score(SessionPart part) => part switch
     {
+        ForTimePart { TimeSeconds: { } time } => Duration(time),
+        ForTimePart forTime => forTime.RepsAtCap == 1 ? text["Score.Capped.One", 1] : text["Score.Capped.Other", forTime.RepsAtCap ?? 0],
         AmrapPart { Rounds: 0 } amrap => Reps(amrap.ExtraReps),
         AmrapPart amrap => string.Create(CultureInfo.InvariantCulture, $"{amrap.Rounds}+{amrap.ExtraReps}"),
         _ => null,

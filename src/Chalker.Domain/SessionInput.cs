@@ -17,6 +17,16 @@ public enum SessionError
     RoundsInvalid,
     ExtraRepsInvalid,
     ScoreRequired,
+    CapInvalid,
+    CapOutOfRange,
+    OutcomeRequired,
+    CappedWithoutCap,
+    TimeRequired,
+    TimeInvalid,
+    TimeOutOfRange,
+    TimeOverCap,
+    RepsAtCapRequired,
+    RepsAtCapInvalid,
 }
 
 /// <summary>An error of the session form: of the session itself when <see cref="Part"/> is null, else of that part (0-based).</summary>
@@ -29,13 +39,22 @@ public sealed record PartFields(
     string? DurationMinutes = null,
     string? DurationSeconds = null,
     string? Rounds = null,
-    string? ExtraReps = null);
+    string? ExtraReps = null,
+    string? CapMinutes = null,
+    string? CapSeconds = null,
+    ForTimeOutcome? Outcome = null,
+    string? TimeMinutes = null,
+    string? TimeSeconds = null,
+    string? RepsAtCap = null);
 
-/// <summary>The rules of the session form (#26, #31), on the values as typed.</summary>
+/// <summary>The rules of the session form (#26, #31, #32), on the values as typed.</summary>
 public static class SessionInput
 {
     /// <summary>The longest duration a part may have: 120:00 (#31, #32).</summary>
     public const int MaxDurationSeconds = 7200;
+
+    /// <summary>The longest For Time result: 599:59 (#32).</summary>
+    public const int MaxTimeSeconds = 35999;
 
     /// <summary>The largest count a score field accepts; the inputs allow five digits.</summary>
     public const int MaxCount = 99999;
@@ -106,9 +125,56 @@ public static class SessionInput
 
                 return errors.Count > 0 ? (null, errors) : (new AmrapPart(description!, duration!.Value, rounds!.Value, extraReps!.Value), errors);
 
+            case PartType.ForTime:
+                return ForTime(fields, errors);
+
             default:
                 var text = Description(fields.Description, errors);
                 return errors.Count > 0 ? (null, errors) : (new FreeFormPart(text!), errors);
+        }
+    }
+
+    /// <summary>
+    /// For Time (#32): an optional cap, the workout, then the outcome. Only the fields of the chosen outcome are
+    /// read: a time typed and then "capped" chosen is ignored.
+    /// </summary>
+    private static (SessionPart? Part, List<SessionError> Errors) ForTime(PartFields fields, List<SessionError> errors)
+    {
+        var cap = Duration(fields.CapMinutes, fields.CapSeconds, required: false, SessionError.CapInvalid, SessionError.CapInvalid, SessionError.CapOutOfRange, MaxDurationSeconds, errors);
+        var capValid = !errors.Contains(SessionError.CapInvalid) && !errors.Contains(SessionError.CapOutOfRange);
+        var description = Description(fields.Description, errors);
+        switch (fields.Outcome)
+        {
+            case ForTimeOutcome.Finished:
+                var time = Duration(fields.TimeMinutes, fields.TimeSeconds, required: true, SessionError.TimeRequired, SessionError.TimeInvalid, SessionError.TimeOutOfRange, MaxTimeSeconds, errors);
+                if (time > cap)
+                {
+                    errors.Add(SessionError.TimeOverCap);
+                }
+
+                return errors.Count > 0 ? (null, errors) : (ForTimePart.Finished(description!, cap, time!.Value), errors);
+
+            case ForTimeOutcome.Capped:
+                if (cap is null && capValid)
+                {
+                    errors.Add(SessionError.CappedWithoutCap);
+                }
+
+                int? reps = null;
+                if (string.IsNullOrWhiteSpace(fields.RepsAtCap))
+                {
+                    errors.Add(SessionError.RepsAtCapRequired);
+                }
+                else
+                {
+                    reps = Count(fields.RepsAtCap, SessionError.RepsAtCapInvalid, errors);
+                }
+
+                return errors.Count > 0 ? (null, errors) : (ForTimePart.Capped(description!, cap!.Value, reps!.Value), errors);
+
+            default:
+                errors.Add(SessionError.OutcomeRequired);
+                return (null, errors);
         }
     }
 
