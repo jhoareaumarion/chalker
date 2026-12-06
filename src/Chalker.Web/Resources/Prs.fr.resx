@@ -132,4 +132,79 @@
   <data name="Board.Empty.Text" xml:space="preserve">
     <value>Note ton 1RM, ton 3RM ou ton 5RM sur un lift : ton tableau de PRs se construira ici.</value>
   </data>
+  <data name="Muscles.Title" xml:space="preserve">
+    <value>Muscles sollicités</value>
+  </data>
+  <data name="Muscles.Principal" xml:space="preserve">
+    <value>Principaux</value>
+  </data>
+  <data name="Muscles.Secondary" xml:space="preserve">
+    <value>Secondaires</value>
+  </data>
+  <data name="Muscles.Support" xml:space="preserve">
+    <value>En soutien</value>
+  </data>
+  <data name="Muscles.Source" xml:space="preserve">
+    <value>Indicatif, d'après des études d'électromyographie.</value>
+  </data>
+  <data name="Muscle.quads" xml:space="preserve">
+    <value>Quadriceps</value>
+  </data>
+  <data name="Muscle.glutes" xml:space="preserve">
+    <value>Fessiers</value>
+  </data>
+  <data name="Muscle.hamstrings" xml:space="preserve">
+    <value>Ischio-jambiers</value>
+  </data>
+  <data name="Muscle.calves" xml:space="preserve">
+    <value>Mollets</value>
+  </data>
+  <data name="Muscle.erectors" xml:space="preserve">
+    <value>Lombaires</value>
+  </data>
+  <data name="Muscle.abs" xml:space="preserve">
+    <value>Abdominaux</value>
+  </data>
+  <data name="Muscle.lats" xml:space="preserve">
+    <value>Grand dorsal</value>
+  </data>
+  <data name="Muscle.traps" xml:space="preserve">
+    <value>Trapèzes</value>
+  </data>
+  <data name="Muscle.pecs" xml:space="preserve">
+    <value>Pectoraux</value>
+  </data>
+  <data name="Muscle.delts" xml:space="preserve">
+    <value>Épaules</value>
+  </data>
+  <data name="Muscle.biceps" xml:space="preserve">
+    <value>Biceps</value>
+  </data>
+  <data name="Muscle.triceps" xml:space="preserve">
+    <value>Triceps</value>
+  </data>
+  <data name="Muscle.forearms" xml:space="preserve">
+    <value>Avant-bras</value>
+  </data>
+  <data name="History.Tabs" xml:space="preserve">
+    <value>Nombre de reps</value>
+  </data>
+  <data name="History.Current" xml:space="preserve">
+    <value>PR actuel :</value>
+  </data>
+  <data name="History.CurrentValue" xml:space="preserve">
+    <value>{0}, le {1}</value>
+  </data>
+  <data name="History.Legend" xml:space="preserve">
+    <value>Du plus lourd au plus léger. « Ancien PR » : le record était ton PR le jour où tu l'as fait.</value>
+  </data>
+  <data name="History.Empty" xml:space="preserve">
+    <value>Aucun record en {0} pour ce lift.</value>
+  </data>
+  <data name="Tag.Current" xml:space="preserve">
+    <value>PR actuel</value>
+  </data>
+  <data name="Tag.Past" xml:space="preserve">
+    <value>Ancien PR</value>
+  </data>
 </root>

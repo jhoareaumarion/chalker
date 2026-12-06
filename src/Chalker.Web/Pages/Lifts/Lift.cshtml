@@ -1,5 +1,6 @@
 @page "/lifts/{id:guid}"
 @using Chalker.Domain
+@using Chalker.Web.BodyMap
 @model LiftModel
 @inject IStringLocalizer<Prs> T
 @inject IStringLocalizer<Common> Common
@@ -46,5 +47,38 @@ else if (outcome is EntryOutcome.NotPr notPr)
 </div></div>
     }
 }
-<div class="actionbar"><a class="btn btn-primary" href="/prs/new?lift=@Model.Id"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Lift.Record"]</a></div>
+@if (Model.Muscles is { } muscles)
+{
+    string Names(IReadOnlyList<string> ids) => string.Join(", ", ids.Select((m, i) => i == 0 ? T["Muscle." + m].Value : T["Muscle." + m].Value.ToLower(culture)));
+@BodyMapMarkup.Defs
+<section class="card lift-anatomy" aria-labelledby="muscles-h"><div class="lift-anatomy-map">@BodyMapMarkup.Render(muscles, BodyMapMarkup.Slug(Model.Name), small: false)</div><div class="lift-anatomy-body stack-sm"><h2 id="muscles-h">@T["Muscles.Title"]</h2><dl class="muscle-levels">
+@foreach (var (level, heat, ids) in new[] { ("Principal", 3, muscles.Principal), ("Secondary", 2, muscles.Secondary), ("Support", 1, muscles.Support) }.Where(l => l.Item3.Count > 0))
+{
+<div><dt><span class="heat heat-@heat" aria-hidden="true"></span>@T["Muscles." + level]</dt><dd>@Names(ids)</dd></div>
+}
+</dl><p class="muted small">@T["Muscles.Source"]</p></div></section>
+}
+<nav aria-label="@T["History.Tabs"]"><ul class="tabs">
+@foreach (var reps in RepMaxRecord.RepChoices)
+{
+<li><a href="/lifts/@Model.Id?reps=@reps" aria-current="@(reps == Model.Reps ? "page" : null)">@(reps)RM</a></li>
+}
+</ul></nav>
+@if (Model.History.Count == 0)
+{
+<p class="muted">@T["History.Empty", $"{Model.Reps}RM"]</p>
+}
+else
+{
+    var current = Model.History[0].Record;
+<p><span class="muted">@T["History.Current"]</span> <strong class="num">@T["History.CurrentValue", Kg(current.LoadKg), Day(current.PerformedOn)]</strong></p>
+<p class="muted small">@T["History.Legend"]</p>
+<ul class="list">
+@foreach (var row in Model.History)
+{
+<li class="record@(row.IsCurrentPr ? " is-current" : "")"><p class="record-load">@Kg(row.Record.LoadKg)@if (row.IsCurrentPr) {<text> <span class="tag tag-pr"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-star"/></svg> @T["Tag.Current"]</span></text>} else if (row.IsPastPr) {<text> <span class="tag tag-pr-past">@T["Tag.Past"]</span></text>}@if (row.Gain is { } gain) {<text> <span class="gain">@T["Gain", gain.ToString("0.##", culture)]</span></text>}</p><p class="num nowrap">@Day(row.Record.PerformedOn)</p><p class="record-note muted">@row.Record.Note</p></li>
+}
+</ul>
+}
+<div class="actionbar actionbar-above-tabs"><a class="btn btn-primary" href="/prs/new?lift=@Model.Id"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Lift.Record"]</a></div>
 </div>
