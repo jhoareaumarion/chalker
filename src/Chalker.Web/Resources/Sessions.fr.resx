@@ -552,6 +552,18 @@
   <data name="Picker.AddSelection" xml:space="preserve">
     <value>Ajouter la sélection</value>
   </data>
+  <data name="Picker.AddSelection.Count" xml:space="preserve">
+    <value>Ajouter la sélection ({0})</value>
+  </data>
+  <data name="Picker.Hidden.One" xml:space="preserve">
+    <value>Dont 1 mouvement coché et masqué par la recherche : {0}.</value>
+  </data>
+  <data name="Picker.Hidden.Other" xml:space="preserve">
+    <value>Dont {0} mouvements cochés et masqués par la recherche : {1}.</value>
+  </data>
+  <data name="Picker.Search.Hint" xml:space="preserve">
+    <value>La liste se filtre pendant que tu tapes.</value>
+  </data>
   <data name="Picker.Already" xml:space="preserve">
     <value> (déjà dans la partie)</value>
   </data>

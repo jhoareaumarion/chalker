@@ -60,6 +60,8 @@
 /* ------------------------------------------------------------------ */
 
 *, *::before, *::after { box-sizing: border-box; }
+/* The hidden attribute wins over any display a class sets, such as .btn (#83). */
+[hidden] { display: none !important; }
 
 /* The browser's own grey tap flash is replaced by a pressed state drawn
    on each tappable component (:active rules below), so the feedback

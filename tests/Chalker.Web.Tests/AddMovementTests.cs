@@ -43,7 +43,8 @@ public class AddMovementTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), ("Parts[0].Query", "lunge"), ("Action", "mv-search-1")]);
 
-        Assert.Null(page.QuerySelector("#p1-new"));
+        // #83: the block is in the page for the script, hidden while the search matches.
+        Assert.NotNull(page.QuerySelector("#p1-new[hidden]"));
     }
 
     [Fact]
@@ -75,10 +76,10 @@ public class AddMovementTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Post(other, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), ("Parts[0].Query", "sandbag"), ("Action", "mv-search-1")]);
 
-        var group = Assert.Single(page.QuerySelectorAll("#p1-pick details.choice-group"));
+        var group = Assert.Single(page.QuerySelectorAll("#p1-pick details.choice-group:not([hidden])"));
         Assert.Equal("Autres mouvements 1", string.Join(' ', group.QuerySelector("summary")!.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
         Assert.Equal("Sandbag carry", group.QuerySelector("label.check")!.TextContent.Trim());
-        Assert.Equal("60 mouvements en 4 groupes.", (await Post(other, [("Parts[0].Type", "amrap"), ("Action", "mv-open-1")])).QuerySelector("#p1-pick [role=status]")!.TextContent.Trim());
+        Assert.Equal("60 mouvements en 4 groupes.", (await Post(other, [("Parts[0].Type", "amrap"), ("Action", "mv-open-1")])).QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim());
     }
 
     [Theory]
