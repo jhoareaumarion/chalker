@@ -103,7 +103,10 @@ public abstract class SessionPart
     /// <summary>0 to 9, unique within the session.</summary>
     public short Position { get; private set; }
 
-    /// <summary>The workout text as the athlete typed it, line breaks kept; null only for a Strength part.</summary>
+    /// <summary>
+    /// The workout text as the athlete typed it, line breaks kept. Null for a Strength part, and for a WOD part
+    /// described by its movement lines only (#91).
+    /// </summary>
     public string? Description { get; private set; }
 
     public PartSource SourceKind { get; private set; }
@@ -124,24 +127,31 @@ public abstract class SessionPart
         Position = (short)position;
     }
 
-    internal void ListMovements(IEnumerable<Guid> movementIds) =>
-        Movements = [.. movementIds.Select((id, i) => new PartMovement(i, id))];
+    internal void ListMovements(IEnumerable<(Guid MovementId, int? Reps)> lines) =>
+        Movements = [.. lines.Select((line, i) => new PartMovement(i, line.MovementId, line.Reps))];
 }
 
-/// <summary>A catalogue movement listed on a part (#60), in the athlete's order. Reps and loads stay in the description.</summary>
+/// <summary>
+/// One movement line of a part (#60, #91, ADR 0015), in the athlete's order: a catalogue movement and its optional
+/// reps. The same movement can be on several lines.
+/// </summary>
 public sealed class PartMovement
 {
     public const int MaxPerPart = 15;
+
+    /// <summary>The most reps a line takes (#91).</summary>
+    public const int MaxReps = 999;
 
     private PartMovement()
     {
     }
 
-    internal PartMovement(int position, Guid movementId)
+    internal PartMovement(int position, Guid movementId, int? reps)
     {
         Id = Guid.CreateVersion7();
         Position = (short)position;
         MovementId = movementId;
+        Reps = (short?)reps;
     }
 
     public Guid Id { get; private set; }
@@ -155,6 +165,9 @@ public sealed class PartMovement
     public short Position { get; private set; }
 
     public Guid MovementId { get; private set; }
+
+    /// <summary>1 to 999, or null when not given (#91).</summary>
+    public short? Reps { get; private set; }
 
     /// <summary>The movement, when loaded with the part.</summary>
     public Movement? Movement { get; private set; }
@@ -180,7 +193,7 @@ public sealed class AmrapPart : SessionPart
     {
     }
 
-    public AmrapPart(string description, int durationSeconds, int rounds, int extraReps)
+    public AmrapPart(string? description, int durationSeconds, int rounds, int extraReps)
         : base(description)
     {
         DurationSeconds = durationSeconds;
@@ -212,7 +225,7 @@ public sealed class ForTimePart : SessionPart
     {
     }
 
-    private ForTimePart(string description, int? timeCapSeconds, ForTimeOutcome outcome, int? timeSeconds, int? repsAtCap)
+    private ForTimePart(string? description, int? timeCapSeconds, ForTimeOutcome outcome, int? timeSeconds, int? repsAtCap)
         : base(description)
     {
         TimeCapSeconds = timeCapSeconds;
@@ -231,10 +244,10 @@ public sealed class ForTimePart : SessionPart
     /// <summary>Only when <see cref="ForTimeOutcome.Capped"/>.</summary>
     public int? RepsAtCap { get; private set; }
 
-    public static ForTimePart Finished(string description, int? timeCapSeconds, int timeSeconds) =>
+    public static ForTimePart Finished(string? description, int? timeCapSeconds, int timeSeconds) =>
         new(description, timeCapSeconds, ForTimeOutcome.Finished, timeSeconds, null);
 
-    public static ForTimePart Capped(string description, int timeCapSeconds, int repsAtCap) =>
+    public static ForTimePart Capped(string? description, int timeCapSeconds, int repsAtCap) =>
         new(description, timeCapSeconds, ForTimeOutcome.Capped, null, repsAtCap);
 }
 
@@ -248,7 +261,7 @@ public sealed class EmomPart : SessionPart
     {
     }
 
-    public EmomPart(string description, int intervalSeconds, int intervalCount, int intervalsCompleted, decimal? loadKg)
+    public EmomPart(string? description, int intervalSeconds, int intervalCount, int intervalsCompleted, decimal? loadKg)
         : base(description)
     {
         IntervalSeconds = intervalSeconds;

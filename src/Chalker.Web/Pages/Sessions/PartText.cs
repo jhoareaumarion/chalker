@@ -66,6 +66,10 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     };
 
     /// <summary>A Strength part's sets, identical consecutive ones grouped, numbers only (#43): "3 × 5 @ 100 kg".</summary>
+    /// <summary>A movement line on the detail (#91): reps first when given, "10 Toes to bar", else the name.</summary>
+    public static string Line(PartMovement line) =>
+        line.Reps is { } reps ? string.Create(CultureInfo.InvariantCulture, $"{reps} {line.Movement!.Name}") : line.Movement!.Name;
+
     public IEnumerable<string> Sets(StrengthPart strength) =>
         strength.GroupedSets().Select(g => text["Set.Group", g.Count, g.Reps, Kilograms(g.LoadKg)].Value);
 

@@ -110,7 +110,7 @@ Common columns:
 | `session_id` | uuid | not null; references `sessions(id)`, cascade |
 | `position` | smallint | not null; 0 to 9; unique with `session_id` |
 | `type` | text | not null; `free_form`, `amrap`, `for_time`, `emom` or `strength` |
-| `description` | varchar(2000) | the workout text as the athlete last edited it; 1 to 2000 characters; required for every type except `strength`, where it is null |
+| `description` | varchar(2000) | the workout text as the athlete last edited it; 1 to 2000 characters; required for `free_form`; null for `strength`; optional for `amrap`, `for_time` and `emom` when the part has movement lines (#91) |
 | `note` | varchar(300) | `strength` only; optional |
 | `source_kind` | text | not null; `manual` or `text`; always `manual` in v1 |
 | `source_text` | varchar(2000) | required when `source_kind` is `text`, else null; the pasted text exactly as received; never changed by an edit; always null in v1 |
@@ -151,7 +151,7 @@ Strength sets never create rep-max records (#43).
 
 ### `part_movements`
 
-The movements listed on an AMRAP, For Time or EMOM part (ADR 0013). Replaced with the parts when a session is edited.
+The movement lines of an AMRAP, For Time or EMOM part (ADR 0013, ADR 0015). The same movement can be on several lines. Replaced with the parts when a session is edited.
 
 | Column | Type | Rule |
 | --- | --- | --- |
@@ -159,9 +159,10 @@ The movements listed on an AMRAP, For Time or EMOM part (ADR 0013). Replaced wit
 | `athlete_id` | uuid | not null |
 | `part_id` | uuid | not null; references `session_parts(id)`, cascade |
 | `position` | smallint | not null; 0 to 14; unique with `part_id` |
-| `movement_id` | uuid | not null; references `movements(id)`; unique with `part_id` |
+| `movement_id` | uuid | not null; references `movements(id)` |
+| `reps` | smallint | null, or 1 to 999 (#91) |
 
-Only parts of type `amrap`, `for_time` and `emom` have rows here; that is an application rule. Reps, loads and distances stay in the part's `description`.
+Only parts of type `amrap`, `for_time` and `emom` have rows here; that is an application rule. Such a part needs its `description`, at least one line, or both (#91).
 
 ### `rep_max_records`
 

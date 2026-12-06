@@ -6,8 +6,9 @@
     var n = Model.Name;
     var number = Model.Index + 1;
     var part = Model.Part;
-    var listed = part.Movements.Select(Model.Choices.Find).OfType<MovementChoice>().ToList();
-    var listedIds = listed.Select(m => m.Id.ToString()).ToHashSet();
+    // Each line keeps the reps typed at its index (#91); an id no longer in the catalogue drops its line.
+    var lines = part.Movements.Select((id, i) => (Choice: Model.Choices.Find(id), Reps: part.RepsAt(i))).Where(l => l.Choice is not null).Select(l => (Choice: l.Choice!, l.Reps)).ToList();
+    var listed = lines.Select(l => l.Choice).ToList();
     var full = listed.Count >= PartMovement.MaxPerPart;
     var error = Model.ErrorFor("mv");
     var query = part.Query?.Trim();
@@ -30,7 +31,7 @@
         _ => null,
     };
     var total = Model.Choices.All.Count;
-    var ticked = part.Add.Select(Model.Choices.Find).OfType<MovementChoice>().Where(m => !listedIds.Contains(m.Id.ToString())).ToList();
+    var ticked = part.Add.Select(Model.Choices.Find).OfType<MovementChoice>().ToList();
     var hiddenTicked = ticked.Where(m => !Matches(m)).Select(m => m.Name).ToList();
 }
 <fieldset class="field stack-sm" id="@p-mv" tabindex="-1" aria-describedby="@p-mv-hint@(error is null ? "" : $" {p}-mv-err")"><legend class="label">@T["Movements.Legend"] <span class="optional">@T["Optional"]</span></legend>@if (part.Added is { } added)
@@ -46,7 +47,8 @@
 {
     var m = i + 1;
     var name = listed[i].Name;
-<li><div class="row"><span class="row-main row-title">@name</span><span class="row-end"><button type="submit" class="btn btn-icon" name="Action" value="mv-up-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Up", name]" title="@T["Part.Up.Short"]" disabled="@(i == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-down-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Down", name]" title="@T["Part.Down.Short"]" disabled="@(i == listed.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-remove-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Remove", name]" title="@T["Part.Remove.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></span></div><input type="hidden" name="@(n).Movements[@i]" value="@listed[i].Id"></li>
+    var lineError = Model.ErrorFor($"mv{m}-reps");
+<li><div class="row line-row"><div class="field line-reps"><label class="visually-hidden" for="@p-mv@(m)-reps">@T["Movements.Reps.Label", name]</label><input class="input input-num input-w4" type="text" id="@p-mv@(m)-reps" name="@(n).Reps[@i]" value="@lines[i].Reps" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="@T["Movements.Reps.Placeholder"]" aria-invalid="@(lineError is null ? null : "true")" aria-describedby="@(lineError is null ? null : $"{p}-mv{m}-reps-err")"></div><span class="row-main row-title">@name</span><span class="row-end"><button type="submit" class="btn btn-icon" name="Action" value="mv-up-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Up", name]" title="@T["Part.Up.Short"]" disabled="@(i == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-down-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Down", name]" title="@T["Part.Down.Short"]" disabled="@(i == listed.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-remove-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Remove", name]" title="@T["Part.Remove.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></span></div><partial name="_FieldError" model='($"{p}-mv{m}-reps-err", lineError)' /><input type="hidden" name="@(n).Movements[@i]" value="@listed[i].Id"></li>
 }
 </ol>
 }
@@ -78,8 +80,8 @@ else
 @foreach (var movement in movements)
 {
     var id = movement.Id.ToString();
-    var already = listedIds.Contains(id);
-<li data-key="@MovementChoices.SearchKey(movement.Name)" hidden="@(!Matches(movement))"><label class="check"><input type="checkbox" name="@(already ? null : n + ".Add")" value="@(already ? null : id)" checked="@(already || part.Add.Contains(id))" disabled="@already" data-name="@movement.Name"> @movement.Name@if (already) {<span class="visually-hidden">@T["Picker.Already"]</span>}</label></li>
+    var already = listed.Any(l => l.Id == movement.Id);
+<li data-key="@MovementChoices.SearchKey(movement.Name)" hidden="@(!Matches(movement))"><label class="check"><input type="checkbox" name="@(n).Add" value="@id" checked="@part.Add.Contains(id)" data-name="@movement.Name"> @movement.Name@if (already) {<span class="muted small"> @T["Picker.Listed"]</span>}</label></li>
 }
 </ul></details>
 }

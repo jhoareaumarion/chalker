@@ -87,7 +87,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             {
                 t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
                 t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength')");
-                t.HasCheckConstraint("ck_session_parts_description", "(type = 'strength') = (description is null) and (description is null or char_length(description) between 1 and 2000)");
+                t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
                 t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
                 t.HasCheckConstraint(
                     "ck_session_parts_amrap",
@@ -135,12 +135,16 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
         modelBuilder.Entity<PartMovement>(listed =>
         {
-            listed.ToTable("part_movements", t => t.HasCheckConstraint("ck_part_movements_position", "position between 0 and 14"));
+            listed.ToTable("part_movements", t =>
+            {
+                t.HasCheckConstraint("ck_part_movements_position", "position between 0 and 14");
+                t.HasCheckConstraint("ck_part_movements_reps", "reps is null or reps between 1 and 999");
+            });
             listed.Property(m => m.Id).ValueGeneratedNever();
             listed.HasOne<Athlete>().WithMany().HasForeignKey(m => m.AthleteId).OnDelete(DeleteBehavior.Restrict);
             listed.HasOne(m => m.Movement).WithMany().HasForeignKey(m => m.MovementId).OnDelete(DeleteBehavior.Restrict);
             listed.HasIndex(m => new { m.PartId, m.Position }).IsUnique();
-            listed.HasIndex(m => new { m.PartId, m.MovementId }).IsUnique();
+            listed.HasIndex(m => m.MovementId);
             listed.HasQueryFilter(OwnershipFilter, m => m.AthleteId == CurrentAthleteId);
         });
 

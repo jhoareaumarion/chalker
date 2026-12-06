@@ -499,7 +499,7 @@
     <value>Mouvements</value>
   </data>
   <data name="Movements.Hint" xml:space="preserve">
-    <value>Facultatif, jusqu'à {0}. Sert à montrer les muscles travaillés par la séance.</value>
+    <value>Jusqu'à {0} lignes, le même mouvement peut revenir. Indique les reps si tu veux. Le texte du WOD ou les mouvements suffisent.</value>
   </data>
   <data name="Movements.Open" xml:space="preserve">
     <value>Ajouter des mouvements</value>
@@ -558,8 +558,8 @@
   <data name="Picker.Search.Hint" xml:space="preserve">
     <value>La liste se filtre pendant que tu tapes.</value>
   </data>
-  <data name="Picker.Already" xml:space="preserve">
-    <value> (déjà dans la partie)</value>
+  <data name="Picker.Listed" xml:space="preserve">
+    <value>· déjà dans la partie</value>
   </data>
   <data name="Group.cardio" xml:space="preserve">
     <value>Cardio</value>
@@ -602,5 +602,17 @@
   </data>
   <data name="Movements.Added" xml:space="preserve">
     <value>{0} a été ajouté au catalogue, dans « Autres mouvements », et à cette partie. Tout le groupe peut maintenant le choisir.</value>
+  </data>
+  <data name="Movements.Reps.Label" xml:space="preserve">
+    <value>Reps de {0}</value>
+  </data>
+  <data name="Movements.Reps.Placeholder" xml:space="preserve">
+    <value>reps</value>
+  </data>
+  <data name="Error.DescriptionOrMovementsRequired" xml:space="preserve">
+    <value>Décris le WOD ou ajoute au moins un mouvement.</value>
+  </data>
+  <data name="Error.MovementRepsInvalid" xml:space="preserve">
+    <value>Indique de 1 à 999 reps, ou laisse vide.</value>
   </data>
 </root>

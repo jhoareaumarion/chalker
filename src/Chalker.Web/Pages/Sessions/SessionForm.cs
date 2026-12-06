@@ -69,8 +69,28 @@ public sealed class PartForm
 
     public List<SetForm> Sets { get; set; } = [new()];
 
-    /// <summary>The ids of the movements listed on the part (#60), in order, as the hidden fields send them.</summary>
+    /// <summary>The ids of the movement lines of the part (#60, #91), in order, as the hidden fields send them.</summary>
     public List<string> Movements { get; set; } = [];
+
+    /// <summary>The reps of each movement line, as typed, at the same index as <see cref="Movements"/> (#91).</summary>
+    public List<string?> Reps { get; set; } = [];
+
+    /// <summary>The reps typed on line <paramref name="index"/>, or null.</summary>
+    public string? RepsAt(int index) => index < Reps.Count ? Reps[index] : null;
+
+    /// <summary>Makes <see cref="Reps"/> as long as <see cref="Movements"/>, so that a line action moves both.</summary>
+    public void AlignReps()
+    {
+        while (Reps.Count < Movements.Count)
+        {
+            Reps.Add(null);
+        }
+
+        if (Reps.Count > Movements.Count)
+        {
+            Reps.RemoveRange(Movements.Count, Reps.Count - Movements.Count);
+        }
+    }
 
     /// <summary>Whether the movement picker is open.</summary>
     public bool Picking { get; set; }
@@ -119,6 +139,7 @@ public sealed class PartForm
         {
             Description = part.Description,
             Movements = [.. part.Movements.OrderBy(m => m.Position).Select(m => m.MovementId.ToString())],
+            Reps = [.. part.Movements.OrderBy(m => m.Position).Select(m => m.Reps is { } r ? Text(r) : null)],
         };
         switch (part)
         {
@@ -194,7 +215,7 @@ public sealed class PartForm
         choices.Find(Lift) is { IsLift: true } lift ? lift.Id : null,
         [.. Sets.Select(s => new SetFields(s.Reps, s.Load))],
         Note,
-        [.. Movements.Select(choices.Find).OfType<MovementChoice>().Select(m => m.Id)]);
+        [.. Movements.Select((id, i) => (Choice: choices.Find(id), Reps: RepsAt(i))).Where(l => l.Choice is not null).Select(l => new LineFields(l.Choice!.Id, l.Reps))]);
 }
 
 /// <summary>Why a missing movement was not added (#62).</summary>
@@ -224,9 +245,12 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
     public string Name => $"Parts[{Index}]";
 
     /// <summary>The id of the element an error points at, without the part prefix: <c>s2-load</c> for a set.</summary>
-    public static string FieldOf(FormError error) => error.Set is { } set
-        ? $"s{set + 1}-{(error.Code == SessionError.SetRepsInvalid ? "reps" : "load")}"
-        : FieldOf(error.Code);
+    public static string FieldOf(FormError error) => (error.Set, error.Line) switch
+    {
+        ({ } set, _) => $"s{set + 1}-{(error.Code == SessionError.SetRepsInvalid ? "reps" : "load")}",
+        (_, { } line) => $"mv{line + 1}-reps",
+        _ => FieldOf(error.Code),
+    };
 
     private static string FieldOf(SessionError error) => error switch
     {
@@ -336,7 +360,9 @@ public static class PartActions
     /// </summary>
     private static void Movements(PartForm part, string verb, string[] rest)
     {
+        part.AlignReps();
         var list = part.Movements;
+        var reps = part.Reps;
         var at = rest is [var m] ? Number(m, list.Count) : null;
         switch (verb, at)
         {
@@ -351,11 +377,13 @@ public static class PartActions
                 part.Query = null;
                 break;
             case ("add", null):
-                foreach (var id in part.Add.Distinct().Where(id => !list.Contains(id)))
+                // The same movement can be on several lines (#91): a ticked movement is added even when listed.
+                foreach (var id in part.Add.Distinct())
                 {
                     if (list.Count < PartMovement.MaxPerPart)
                     {
                         list.Add(id);
+                        reps.Add(null);
                     }
                 }
 
@@ -364,12 +392,15 @@ public static class PartActions
                 break;
             case ("up", { } i) when i > 0:
                 (list[i - 1], list[i]) = (list[i], list[i - 1]);
+                (reps[i - 1], reps[i]) = (reps[i], reps[i - 1]);
                 break;
             case ("down", { } i) when i < list.Count - 1:
                 (list[i + 1], list[i]) = (list[i], list[i + 1]);
+                (reps[i + 1], reps[i]) = (reps[i], reps[i + 1]);
                 break;
             case ("remove", { } i):
                 list.RemoveAt(i);
+                reps.RemoveAt(i);
                 break;
         }
     }

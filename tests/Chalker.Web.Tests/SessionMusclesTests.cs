@@ -59,7 +59,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get(detail)).ReadHtml();
 
         Assert.Null(page.QuerySelector("main .lift-anatomy"));
-        Assert.Contains("Sandbag carry", page.QuerySelector("main dl")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Sandbag carry", page.QuerySelector("main .movement-lines")!.TextContent, StringComparison.Ordinal);
     }
 
     [Fact]

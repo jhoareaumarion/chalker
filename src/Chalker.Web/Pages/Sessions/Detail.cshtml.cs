@@ -39,7 +39,8 @@ internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalog
     private IReadOnlyList<MuscleLevels?> MovementsOf(SessionPart part) => part switch
     {
         StrengthPart strength => [Levels(strength.Lift)],
-        _ => [.. part.Movements.OrderBy(m => m.Position).Select(m => Levels(m.Movement))],
+        // A movement counts once in its part even on several lines (ADR 0015).
+        _ => [.. part.Movements.OrderBy(m => m.Position).DistinctBy(m => m.MovementId).Select(m => Levels(m.Movement))],
     };
 
     /// <summary>Only a seeded movement has levels; one an athlete added has none, even under a seeded name.</summary>

@@ -130,7 +130,48 @@ public class SessionInputTests
 
     [Fact]
     public void An_amrap_needs_a_workout_description_too() =>
-        Assert.Equal([new FormError(0, SessionError.DescriptionRequired)], Validate(Amrap(description: "")).Errors);
+        Assert.Equal([new FormError(0, SessionError.DescriptionOrMovementsRequired)], Validate(Amrap(description: "")).Errors);
+}
+
+// #91: a WOD written as movement lines with their reps.
+public class MovementLineInputTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 5);
+    private static readonly Guid Run = Guid.NewGuid();
+    private static readonly Guid Burpee = Guid.NewGuid();
+
+    private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Amrap(string? description, params LineFields[] lines) =>
+        SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, description, DurationMinutes: "12", Rounds: "3", Movements: lines)], Today);
+
+    [Fact]
+    public void Lines_without_text_describe_the_wod_and_keep_their_order_reps_and_repeats()
+    {
+        var (value, errors) = Amrap(null, new(Run, null), new(Burpee, "10"), new(Run, " 400 "));
+
+        Assert.Empty(errors);
+        var part = Assert.Single(value!.Parts);
+        Assert.Null(part.Description);
+        Assert.Equal([(Run, (short?)null), (Burpee, (short?)10), (Run, (short?)400)], part.Movements.OrderBy(m => m.Position).Select(m => (m.MovementId, m.Reps)));
+    }
+
+    [Fact]
+    public void Neither_text_nor_lines_is_refused_with_one_message() =>
+        Assert.Equal([new FormError(0, SessionError.DescriptionOrMovementsRequired)], Amrap(" ").Errors);
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("1000")]
+    [InlineData("-3")]
+    [InlineData("dix")]
+    [InlineData("2,5")]
+    public void Reps_outside_1_to_999_are_refused_on_their_line(string reps) =>
+        Assert.Equal([new FormError(0, SessionError.MovementRepsInvalid, Line: 1)], Amrap("x", new(Run, "5"), new(Burpee, reps)).Errors);
+
+    [Fact]
+    public void Free_form_parts_still_need_their_text() =>
+        Assert.Equal(
+            [new FormError(0, SessionError.DescriptionRequired)],
+            SessionInput.Validate(Today, null, [new PartFields(PartType.FreeForm, "", Movements: [new(Run)])], Today).Errors);
 }
 
 // #32: the rules of a For Time part.
@@ -201,7 +242,7 @@ public class ForTimeInputTests
     [Fact]
     public void The_errors_follow_the_form_order_cap_then_workout_then_result() =>
         Assert.Equal(
-            [SessionError.CapOutOfRange, SessionError.DescriptionRequired, SessionError.TimeRequired],
+            [SessionError.CapOutOfRange, SessionError.DescriptionOrMovementsRequired, SessionError.TimeRequired],
             Codes(ForTime(ForTimeOutcome.Finished, "200", "00", description: "").Errors));
 }
 
