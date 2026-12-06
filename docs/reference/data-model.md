@@ -249,7 +249,7 @@ The seeded movements, in no particular order (#25, #35, #36, ADR 0013). Lifts ca
 | `name` | displayed as written, in English; unique by `name_key` across all movements |
 | `lift` | true for a lift; copied to `is_lift` when the movement is inserted |
 | `family` | lifts only, required: `squat`, `deadlift`, `press`, `clean` or `snatch`; the board shows families in that order. Family names are displayed in English (#35); "Autres lifts" is a resource |
-| `group` | other movements only, required: `cardio`, `gymnastics`, `bodyweight` or `weights`; the movement picker (#60) shows these groups in that order, then "Lifts" (every lift), then "Autres mouvements" (movements athletes added). Group names are resources ("Cardio", "Gymnastique", "Poids du corps", "Charges") |
+| `group` | other movements only, required: `cardio`, `gymnastics`, `bodyweight` or `weights`; the movement picker (#60) shows these groups in that order, then "Lifts" (every lift), then "Autres mouvements" (movements athletes added). Group names are resources ("Cardio", "Gymnastique", "Poids du corps", "Haltéro") |
 | `muscles` | the three levels; each a list of muscle ids in display order; a level may be empty; a muscle appears at most once |
 
 Muscle ids are the groups of the muscle map: `quads`, `glutes`, `hamstrings`, `calves`, `erectors`, `abs`, `lats`, `traps`, `pecs`, `delts`, `biceps`, `triceps`, `forearms`. `biceps` is new for the session movements (Bicep curl, pulling movements); the muscle map must colour it. Their French names ("Quadriceps", "Fessiers"…) are resources looked up by id (ADR 0009). The levels come from the design system's `lifts.json` ([muscle map](../ui-design/design-system/components/muscle-map.md)); the seed file holds only the ids.
