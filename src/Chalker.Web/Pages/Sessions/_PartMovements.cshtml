@@ -12,11 +12,24 @@
     var error = Model.ErrorFor("mv");
     var query = part.Query?.Trim();
     var searching = !string.IsNullOrEmpty(query);
-    var groups = Model.Choices.Search(query);
-    var matches = groups.Sum(g => g.Movements.Count);
+    // After a refused duplicate, the picker shows the movement that has the name, so that it can be picked (#62).
+    var groups = part.Existing is { } existing ? [(existing.Group, (IReadOnlyList<MovementChoice>)[existing])] : Model.Choices.Search(query);
+    var noMatch = searching && Model.Choices.Search(query).Count == 0;
+    var newName = part.NewName ?? (query is { Length: > 0 } q ? char.ToUpper(q[0], System.Globalization.CultureInfo.InvariantCulture) + q[1..] : null);
+    var newError = part.NewError switch
+    {
+        NewMovementError.NameLength => T["Picker.New.Length", Movement.NameMinLength, Movement.NameMaxLength].Value,
+        NewMovementError.Duplicate when part.Existing is { } e => T["Picker.New.Duplicate", e.Name, T["Group." + e.Group]].Value,
+        _ => null,
+    };
+    var matches = Model.Choices.Search(query).Sum(g => g.Movements.Count);
     var total = Model.Choices.All.Count;
 }
-<fieldset class="field stack-sm" id="@p-mv" aria-describedby="@p-mv-hint@(error is null ? "" : $" {p}-mv-err")"><legend class="label">@T["Movements.Legend"] <span class="optional">@T["Optional"]</span></legend><p class="hint" id="@p-mv-hint">@T["Movements.Hint", PartMovement.MaxPerPart]</p>
+<fieldset class="field stack-sm" id="@p-mv" aria-describedby="@p-mv-hint@(error is null ? "" : $" {p}-mv-err")"><legend class="label">@T["Movements.Legend"] <span class="optional">@T["Optional"]</span></legend>@if (part.Added is { } added)
+{
+<div class="alert alert-success" role="status"><p class="alert-body">@T["Movements.Added", added]</p></div>
+}
+<p class="hint" id="@p-mv-hint">@T["Movements.Hint", PartMovement.MaxPerPart]</p>
 <partial name="_FieldError" model='(p + "-mv-err", error)' />
 @if (listed.Count > 0)
 {
@@ -46,12 +59,21 @@ else
 {
 @(matches == 0 ? T["Picker.NoMatch", query!] : matches == 1 ? T["Picker.Matches.One", total, query!] : T["Picker.Matches.Other", matches, total, query!])<text> </text><button type="submit" class="btn btn-ghost btn-sm" name="Action" value="mv-clear-@number">@T["Picker.Clear"]</button>
 }</p>
+@if (noMatch || newError is not null)
+{
+<div class="stack-sm" id="@p-new"><h4>@T["Picker.New.Title"]</h4><div class="field"><label for="@p-new-name">@T["Picker.New.Label"]</label><input class="input" type="text" id="@p-new-name" name="@(n).NewName" value="@newName" maxlength="@Movement.NameMaxLength" autocomplete="off" aria-describedby="@p-new-hint@(newError is null ? "" : $" {p}-new-err")" aria-invalid="@(newError is null ? null : "true")"><p class="hint" id="@p-new-hint">@T["Picker.New.Hint", Movement.NameMinLength, Movement.NameMaxLength]</p>
+@if (newError is not null)
+{
+<p class="error-msg" id="@p-new-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@newError</span></p>
+}
+</div><button type="submit" class="btn btn-block" name="Action" value="mv-new-@number"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Picker.New.Submit"]</button></div>
+}
 @if (groups.Count > 0)
 {
 <div class="choice-groups">
 @foreach (var (group, movements) in groups)
 {
-<details class="choice-group" open="@searching"><summary><svg class="icon choice-group-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg> @T["Group." + group] <span class="choice-group-count">@movements.Count</span></summary><ul>
+<details class="choice-group" open="@(searching || part.Existing is not null)"><summary><svg class="icon choice-group-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg> @T["Group." + group] <span class="choice-group-count">@movements.Count</span></summary><ul>
 @foreach (var movement in movements)
 {
     var id = movement.Id.ToString();

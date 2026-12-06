@@ -1,4 +1,5 @@
 using Chalker.Domain;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Chalker.Web.Pages.Sessions;
 
@@ -71,6 +72,21 @@ public sealed class PartForm
 
     /// <summary>The movements ticked in the picker, not yet added.</summary>
     public List<string> Add { get; set; } = [];
+
+    /// <summary>The name of a missing movement to add to the catalogue (#62), as typed.</summary>
+    public string? NewName { get; set; }
+
+    /// <summary>Why the last missing movement was not added, if it was not.</summary>
+    [BindNever]
+    public NewMovementError? NewError { get; set; }
+
+    /// <summary>The movement or lift that already has the name typed, after a refused duplicate.</summary>
+    [BindNever]
+    public MovementChoice? Existing { get; set; }
+
+    /// <summary>The name of the movement just added to the catalogue and the part.</summary>
+    [BindNever]
+    public string? Added { get; set; }
 
     public string? Note { get; set; }
 
@@ -168,6 +184,13 @@ public sealed class PartForm
         [.. Sets.Select(s => new SetFields(s.Reps, s.Load))],
         Note,
         [.. Movements.Select(choices.Find).OfType<MovementChoice>().Select(m => m.Id)]);
+}
+
+/// <summary>Why a missing movement was not added (#62).</summary>
+public enum NewMovementError
+{
+    NameLength,
+    Duplicate,
 }
 
 /// <summary>One Strength set of the form, as typed.</summary>

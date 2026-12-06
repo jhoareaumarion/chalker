@@ -1,8 +1,10 @@
 using Chalker.Domain;
+using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Chalker.Web.Pages.Sessions;
 
@@ -11,7 +13,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// #43, #60). Adding, moving, removing a part, changing its type, adding or removing a set and the movement picker are round trips that
 /// return the same form with what was typed, without saving.
 /// </summary>
-internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue) : PageModel
+internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time) : PageModel
 {
     [BindProperty]
     public DateOnly? Date { get; set; }
@@ -41,6 +43,8 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     protected ChalkerDbContext Db => db;
 
+    protected DateTimeOffset Now => time.GetUtcNow();
+
     /// <summary>The id of the field an error belongs to, for the summary links and the messages under the fields.</summary>
     public static string FieldOf(FormError error) => error switch
     {
@@ -65,11 +69,19 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     /// Applies the structural button pressed, or checks the form. Returns the input to save, or null when the
     /// form must be shown again (after a structural button, or with <see cref="Errors"/>).
     /// </summary>
-    protected SessionInput.Valid? Submit()
+    protected async Task<SessionInput.Valid?> Submit()
     {
         if (Parts.Count == 0)
         {
             Parts.Add(new());
+        }
+
+        if (Action is ['m', 'v', '-', 'n', 'e', 'w', '-', .. var number]
+            && int.TryParse(number, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var partNumber)
+            && partNumber >= 1 && partNumber <= Parts.Count)
+        {
+            await AddMissingMovement(Parts[partNumber - 1]);
+            return null;
         }
 
         if (Action is not null)
@@ -83,4 +95,52 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         Errors = errors;
         return input;
     }
+
+    /// <summary>
+    /// Adds a movement the catalogue lacks (#62): to the catalogue for every athlete, as a movement that is not a
+    /// lift and has no muscle levels, its author kept for the operator only (#27); then to the part, and the picker
+    /// closes. A name of the wrong length, or one a movement or lift already has, is refused on the picker.
+    /// </summary>
+    private async Task AddMissingMovement(PartForm part)
+    {
+        var name = part.NewName?.Trim() ?? "";
+        if (!Movement.IsValidName(name))
+        {
+            part.NewError = NewMovementError.NameLength;
+            return;
+        }
+
+        if (Existing(name) is { } existing)
+        {
+            (part.NewError, part.Existing) = (NewMovementError.Duplicate, existing);
+            return;
+        }
+
+        var movement = Movement.AddedBy(User.AthleteId()!.Value, name, isLift: false, time.GetUtcNow());
+        db.Movements.Add(movement);
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Another athlete added the same name in the meantime.
+            db.ChangeTracker.Clear();
+            await Prepare();
+            (part.NewError, part.Existing) = (NewMovementError.Duplicate, Existing(name));
+            return;
+        }
+
+        await Prepare();
+        if (part.Movements.Count < PartMovement.MaxPerPart)
+        {
+            part.Movements.Add(movement.Id.ToString());
+        }
+
+        (part.Picking, part.Query, part.NewName, part.Added) = (false, null, null, movement.Name);
+        part.Add.Clear();
+    }
+
+    private MovementChoice? Existing(string name) =>
+        Choices.All.FirstOrDefault(m => Movement.KeyOf(m.Name) == Movement.KeyOf(name));
 }

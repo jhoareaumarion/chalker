@@ -579,4 +579,25 @@
   <data name="Muscles.Basis" xml:space="preserve">
     <value>D'après les mouvements de la séance.</value>
   </data>
+  <data name="Picker.New.Title" xml:space="preserve">
+    <value>Il manque un mouvement ?</value>
+  </data>
+  <data name="Picker.New.Label" xml:space="preserve">
+    <value>Nom du mouvement</value>
+  </data>
+  <data name="Picker.New.Hint" xml:space="preserve">
+    <value>De {0} à {1} caractères, de préférence le nom anglais habituel. Il sera proposé à tout le groupe.</value>
+  </data>
+  <data name="Picker.New.Submit" xml:space="preserve">
+    <value>Ajouter au catalogue et à la partie</value>
+  </data>
+  <data name="Picker.New.Length" xml:space="preserve">
+    <value>Le nom fait de {0} à {1} caractères.</value>
+  </data>
+  <data name="Picker.New.Duplicate" xml:space="preserve">
+    <value>« {0} » existe déjà dans le catalogue, dans le groupe {1}. Tu peux le choisir ci-dessous.</value>
+  </data>
+  <data name="Movements.Added" xml:space="preserve">
+    <value>{0} a été ajouté au catalogue, dans « Autres mouvements », et à cette partie. Tout le groupe peut maintenant le choisir.</value>
+  </data>
 </root>

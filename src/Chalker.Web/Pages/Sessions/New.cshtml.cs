@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>Log a training session (#26), with today's date to start with.</summary>
-internal sealed class NewModel(ChalkerDbContext db, Clock clock, TimeProvider time, MovementCatalogue catalogue) : SessionFormModel(db, clock, catalogue)
+internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time) : SessionFormModel(db, clock, catalogue, time)
 {
     public override (string Heading, string Submit) Texts => ("New.Title", "New.Submit");
 
@@ -18,12 +18,12 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, TimeProvider ti
     public async Task<IActionResult> OnPostAsync()
     {
         await Prepare();
-        if (Submit() is not { } input)
+        if (await Submit() is not { } input)
         {
             return Page();
         }
 
-        var session = Session.Create(input, time.GetUtcNow());
+        var session = Session.Create(input, Now);
         Db.Sessions.Add(session);
         await Db.SaveChangesAsync();
         return Redirect($"/sessions/{session.Id}");
