@@ -32,11 +32,11 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var response = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Title", "Lundi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Action", "add"));
+        var response = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Notes", "Lundi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Action", "add"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
-        Assert.Equal("Lundi", page.QuerySelector("#session-form input#title")!.GetAttribute("value"));
+        Assert.Equal("Lundi", page.QuerySelector("#session-form textarea#notes")!.TextContent);
         Assert.NotNull(page.QuerySelector("#session-form #partie-2"));
     }
 
@@ -45,13 +45,13 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var created = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Title", "Lundi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
+        var created = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
 
         Assert.Equal(HttpStatusCode.NoContent, created.StatusCode);
         var detail = Assert.Single(created.Headers.GetValues("HX-Redirect"));
         Assert.Matches("^/sessions/[0-9a-f-]{36}$", detail);
 
-        var edited = await Send(browser, $"{detail}/edit", ("Date", "2026-12-01"), ("Title", "Mardi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
+        var edited = await Send(browser, $"{detail}/edit", ("Date", "2026-12-01"), ("Notes", "Mardi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
 
         Assert.Equal(HttpStatusCode.NoContent, edited.StatusCode);
         Assert.Equal(detail, Assert.Single(edited.Headers.GetValues("HX-Redirect")));

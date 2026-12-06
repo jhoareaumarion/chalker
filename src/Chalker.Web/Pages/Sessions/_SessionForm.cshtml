@@ -7,7 +7,6 @@
     var today = Model.Today.ToString(Common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture);
     string Message(SessionError error) => error == SessionError.DateInFuture ? T["Error.DateInFuture", today] : T["Error." + error];
     var dateError = Model.ErrorFor("date");
-    var titleError = Model.ErrorFor("title");
     var notesError = Model.ErrorFor("notes");
 }
 @* With htmx (ADR 0002), a round trip replaces only this form, so the page keeps its scroll position. Without it, a plain post. *@
@@ -28,7 +27,7 @@
 </div>
 </div>
 }
-<section class="stack" aria-labelledby="h-session"><h2 id="h-session" class="visually-hidden">@T["Section"]</h2>
+@* #79: the date, the parts, then the notes; a session has no title. *@
 <div class="field"><label for="date">@T["Field.Date"]</label>
 <input class="input" type="date" id="date" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd", iso)" max="@Model.Today.ToString("yyyy-MM-dd", iso)" aria-invalid="@(dateError is null ? null : "true")" aria-describedby="@(dateError is null ? null : "date-err")">
 @if (dateError is { } e1)
@@ -36,21 +35,6 @@
 <p class="error-msg" id="date-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@Message(e1)</span></p>
 }
 </div>
-<div class="field"><label for="title">@T["Field.Title"] <span class="optional">@T["Optional"]</span></label>
-<input class="input" type="text" id="title" name="Title" value="@Model.Title" maxlength="@Session.TitleMaxLength" autocomplete="off" aria-invalid="@(titleError is null ? null : "true")" aria-describedby="@(titleError is null ? null : "title-err")">
-@if (titleError is { } e2)
-{
-<p class="error-msg" id="title-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@Message(e2)</span></p>
-}
-</div>
-<div class="field"><label for="notes">@T["Field.Notes"] <span class="optional">@T["Optional"]</span></label>
-<textarea class="textarea textarea-sm" id="notes" name="Notes" rows="3" maxlength="@Session.NotesMaxLength" aria-invalid="@(notesError is null ? null : "true")" aria-describedby="@(notesError is null ? null : "notes-err")">@Model.Notes</textarea>
-@if (notesError is { } e3)
-{
-<p class="error-msg" id="notes-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@Message(e3)</span></p>
-}
-</div>
-</section>
 @for (var i = 0; i < Model.Parts.Count; i++)
 {
 <partial name="_PartFields" model="Model.PartView(i)" />
@@ -58,5 +42,13 @@
 <section class="add-part stack-sm" aria-labelledby="add-h"><h2 id="add-h" class="visually-hidden" tabindex="-1">@T["Add.Title"]</h2>
 <button type="submit" class="btn btn-block" name="Action" value="add" data-return="@($"p{Model.Parts.Count + 1}-h")" disabled="@(Model.Parts.Count >= SessionInput.MaxParts)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Add.Title"]</button>
 <p class="hint">@(Model.Parts.Count >= SessionInput.MaxParts ? T["Add.Full", SessionInput.MaxParts] : T["Add.Hint", Model.Parts.Count, SessionInput.MaxParts])</p></section>
+<div class="field"><label for="notes">@T["Field.Notes"] <span class="optional">@T["Optional"]</span></label>
+<textarea class="textarea textarea-sm" id="notes" name="Notes" rows="3" maxlength="@Session.NotesMaxLength" aria-invalid="@(notesError is null ? null : "true")" aria-describedby="notes-hint@(notesError is null ? "" : " notes-err")">@Model.Notes</textarea>
+<p class="hint" id="notes-hint">@T["Field.Notes.Hint"]</p>
+@if (notesError is { } e3)
+{
+<p class="error-msg" id="notes-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@Message(e3)</span></p>
+}
+</div>
 <div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T[Model.Texts.Submit]</button></div>
 </form>

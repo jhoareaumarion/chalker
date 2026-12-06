@@ -27,11 +27,11 @@
   <data name="Field.Date" xml:space="preserve">
     <value>Date</value>
   </data>
-  <data name="Field.Title" xml:space="preserve">
-    <value>Titre</value>
-  </data>
   <data name="Field.Notes" xml:space="preserve">
     <value>Notes</value>
+  </data>
+  <data name="Field.Notes.Hint" xml:space="preserve">
+    <value>Pour toute la séance : ressenti, contexte, douleurs.</value>
   </data>
   <data name="Optional" xml:space="preserve">
     <value>(facultatif)</value>
@@ -60,9 +60,6 @@
   <data name="Error.DateInFuture" xml:space="preserve">
     <value>La date ne peut pas être dans le futur. Aujourd'hui : {0}.</value>
   </data>
-  <data name="Error.TitleTooLong" xml:space="preserve">
-    <value>Le titre fait 100 caractères au plus.</value>
-  </data>
   <data name="Error.NotesTooLong" xml:space="preserve">
     <value>Les notes font 2000 caractères au plus.</value>
   </data>
@@ -74,9 +71,6 @@
   </data>
   <data name="Detail.Back" xml:space="preserve">
     <value>Séances</value>
-  </data>
-  <data name="Detail.Untitled" xml:space="preserve">
-    <value>Séance sans titre</value>
   </data>
   <data name="Detail.Notes" xml:space="preserve">
     <value>Notes</value>

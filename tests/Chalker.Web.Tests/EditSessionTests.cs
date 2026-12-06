@@ -29,7 +29,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal("Modifier la séance", page.QuerySelector("main h1")!.TextContent);
         Assert.Equal("2026-12-03", page.QuerySelector("input#date")!.GetAttribute("value"));
-        Assert.Equal("WOD du jeudi", page.QuerySelector("input#title")!.GetAttribute("value"));
+        Assert.Null(page.QuerySelector("input#title"));
         Assert.Equal("Bonne séance", page.QuerySelector("textarea#notes")!.TextContent);
         Assert.Equal(["strength", "emom", "for_time", "amrap", "free_form"], page.PartTypes());
         Assert.Equal("Back squat", page.QuerySelector("select#p1-lift option[selected]")!.TextContent);
@@ -64,13 +64,13 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         var detail = await LogFullSession(browser);
         _app.Time.Advance(TimeSpan.FromHours(3));
 
-        var response = await Post(browser, $"{detail}/edit", [("Date", "2026-12-02"), ("Title", "Corrigée"), ("Notes", ""), ("Parts[0].Type", "amrap"), ("Parts[0].Description", "Cindy"), ("Parts[0].DurationMin", "20"), ("Parts[0].Rounds", "18"), ("Parts[0].ExtraReps", "3")]);
+        var response = await Post(browser, $"{detail}/edit", [("Date", "2026-12-02"), ("Notes", ""), ("Parts[0].Type", "amrap"), ("Parts[0].Description", "Cindy"), ("Parts[0].DurationMin", "20"), ("Parts[0].Rounds", "18"), ("Parts[0].ExtraReps", "3")]);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal(detail, response.Headers.Location!.OriginalString);
         var page = await (await browser.Get(detail)).ReadHtml();
-        Assert.Equal("Corrigée", page.QuerySelector("main h1")!.TextContent);
-        Assert.Equal("mercredi 2 décembre 2026", page.QuerySelector("main .eyebrow")!.TextContent);
+        Assert.Equal("Mercredi 2 décembre 2026", page.QuerySelector("main h1")!.TextContent);
+        Assert.Null(page.QuerySelector("main .prewrap"));
         Assert.Equal(["AMRAP"], page.QuerySelectorAll("main .part-view h2 .tag-type").Select(t => t.TextContent));
         Assert.Equal("18+3", page.QuerySelector("main .part-view .score")!.TextContent);
         var local = TimeZoneInfo.ConvertTime(_app.Time.GetUtcNow(), Paris);
@@ -85,12 +85,12 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var detail = await LogFullSession(browser);
 
-        var response = await Post(browser, $"{detail}/edit", [("Date", "2099-01-01"), ("Title", "X"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "")]);
+        var response = await Post(browser, $"{detail}/edit", [("Date", "2099-01-01"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "")]);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
         Assert.Equal(["#date", "#p1-desc"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
-        Assert.Equal("WOD du jeudi", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main h1")!.TextContent);
+        Assert.Equal("Jeudi 3 décembre 2026", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main h1")!.TextContent);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var detail = await LogFullSession(browser);
 
-        var page = await (await Post(browser, $"{detail}/edit", [("Title", "T"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "A"), ("Action", "add")])).ReadHtml();
+        var page = await (await Post(browser, $"{detail}/edit", [("Parts[0].Type", "free_form"), ("Parts[0].Description", "A"), ("Action", "add")])).ReadHtml();
 
         Assert.Equal(["free_form", null], page.PartTypes());
         Assert.Equal("Modifier la séance", page.QuerySelector("main h1")!.TextContent);
@@ -147,7 +147,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
                 async owner =>
                 {
                     var page = await (await owner.Get(detail)).ReadHtml();
-                    Assert.Equal("WOD du jeudi", page.QuerySelector("main h1")!.TextContent);
+                    Assert.Equal("Jeudi 3 décembre 2026", page.QuerySelector("main h1")!.TextContent);
                     Assert.Equal(5, page.QuerySelectorAll("main .part-view").Length);
                 });
         });
@@ -161,7 +161,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
     {
         var squat = await LiftId("back squat");
         var response = await Post(browser, "/sessions/new", [
-            ("Date", "2026-12-03"), ("Title", "WOD du jeudi"), ("Notes", "Bonne séance"),
+            ("Date", "2026-12-03"), ("Notes", "Bonne séance"),
             ("Parts[0].Type", "strength"), ("Parts[0].Lift", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80"), ("Parts[0].Sets[1].Reps", "3"), ("Parts[0].Sets[1].Load", "92.5"), ("Parts[0].Note", "Tempo"),
             ("Parts[1].Type", "emom"), ("Parts[1].IntervalSeconds", "60"), ("Parts[1].IntervalCount", "10"), ("Parts[1].Description", "3 power cleans"), ("Parts[1].Result", "failed"), ("Parts[1].IntervalsCompleted", "6"), ("Parts[1].Load", "62,5"),
             ("Parts[2].Type", "for_time"), ("Parts[2].CapMin", "15"), ("Parts[2].CapSec", "00"), ("Parts[2].Description", "Chipper"), ("Parts[2].Outcome", "capped"), ("Parts[2].RepsAtCap", "143"),

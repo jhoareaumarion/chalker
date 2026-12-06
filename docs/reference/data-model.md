@@ -91,12 +91,11 @@ ASP.NET Core data-protection key ring. The shape is defined by the framework's E
 | `id` | uuid | primary key |
 | `athlete_id` | uuid | not null |
 | `performed_on` | date | not null |
-| `title` | varchar(100) | null |
 | `notes` | varchar(2000) | null |
 | `created_at` | timestamptz | not null |
 | `updated_at` | timestamptz | not null; shown as "last modified" (#34) |
 
-Index: (`athlete_id`, `performed_on` desc, `created_at` desc), the order of the session list (#30). Several sessions may share a date.
+Index: (`athlete_id`, `performed_on` desc, `created_at` desc), the order of the session list (#30). Several sessions may share a date. A session has no title: its date heads it. The `title` column was dropped by the `RemoveSessionTitle` migration (#79), and the titles entered before then exist only in the daily dumps (ADR 0012).
 
 ### `session_parts`
 

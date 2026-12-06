@@ -13,7 +13,7 @@ internal sealed class IndexModel(ChalkerDbContext db) : PageModel
 {
     public const int PageSize = 20;
 
-    public sealed record Row(Guid Id, DateOnly PerformedOn, string? Title, IReadOnlyList<SessionPart> Parts);
+    public sealed record Row(Guid Id, DateOnly PerformedOn, IReadOnlyList<SessionPart> Parts);
 
     public IReadOnlyList<Row> Rows { get; private set; } = [];
 
@@ -33,6 +33,6 @@ internal sealed class IndexModel(ChalkerDbContext db) : PageModel
             .AsSplitQuery()
             .ToListAsync();
         HasMore = sessions.Count > Shown;
-        Rows = [.. sessions.Take(Shown).Select(s => new Row(s.Id, s.PerformedOn, s.Title, [.. s.Parts.OrderBy(p => p.Position)]))];
+        Rows = [.. sessions.Take(Shown).Select(s => new Row(s.Id, s.PerformedOn, [.. s.Parts.OrderBy(p => p.Position)]))];
     }
 }

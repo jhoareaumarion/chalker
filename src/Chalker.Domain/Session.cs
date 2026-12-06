@@ -3,7 +3,6 @@ namespace Chalker.Domain;
 /// <summary>One training session on a date, made of one or more parts (#26, ADR 0006).</summary>
 public sealed class Session
 {
-    public const int TitleMaxLength = 100;
     public const int NotesMaxLength = 2000;
 
     /// <summary>For EF Core, which reads the properties.</summary>
@@ -11,11 +10,10 @@ public sealed class Session
     {
     }
 
-    private Session(Guid id, DateOnly performedOn, string? title, string? notes, DateTimeOffset now)
+    private Session(Guid id, DateOnly performedOn, string? notes, DateTimeOffset now)
     {
         Id = id;
         PerformedOn = performedOn;
-        Title = title;
         Notes = notes;
         CreatedAt = now;
         UpdatedAt = now;
@@ -27,8 +25,6 @@ public sealed class Session
     public Guid AthleteId { get; private set; }
 
     public DateOnly PerformedOn { get; private set; }
-
-    public string? Title { get; private set; }
 
     public string? Notes { get; private set; }
 
@@ -43,7 +39,7 @@ public sealed class Session
     /// <summary>A session from input already checked by <see cref="SessionInput.Validate"/>; parts keep the order given.</summary>
     public static Session Create(SessionInput.Valid input, DateTimeOffset now)
     {
-        var session = new Session(Guid.CreateVersion7(now), input.PerformedOn, input.Title, input.Notes, now);
+        var session = new Session(Guid.CreateVersion7(now), input.PerformedOn, input.Notes, now);
         for (var i = 0; i < input.Parts.Count; i++)
         {
             input.Parts[i].Place(session.Id, i, now);
@@ -60,7 +56,6 @@ public sealed class Session
     public void Replace(SessionInput.Valid input, DateTimeOffset now)
     {
         PerformedOn = input.PerformedOn;
-        Title = input.Title;
         Notes = input.Notes;
         Parts.Clear();
         for (var i = 0; i < input.Parts.Count; i++)

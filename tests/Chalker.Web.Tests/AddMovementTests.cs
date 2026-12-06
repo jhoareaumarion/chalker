@@ -18,7 +18,7 @@ public class AddMovementTests(PostgresServer postgres) : IAsyncLifetime
 
     private static readonly (string, string)[] Typed =
     [
-        ("Title", "WOD du jeudi"), ("Notes", "Bonne séance"),
+        ("Notes", "Bonne séance"),
         ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Échauffement"),
         ("Parts[1].Type", "for_time"), ("Parts[1].Description", "Chipper"), ("Parts[1].CapMin", "15"), ("Parts[1].Outcome", "finished"), ("Parts[1].TimeMin", "12"), ("Parts[1].TimeSec", "30"),
     ];
@@ -57,8 +57,8 @@ public class AddMovementTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["Thruster", "Sandbag carry"], page.QuerySelectorAll("#p2-mv ol .row-title").Select(t => t.TextContent));
         Assert.Equal("Sandbag carry a été ajouté au catalogue, dans « Autres mouvements », et à cette partie. Tout le groupe peut maintenant le choisir.", page.QuerySelector("#p2-mv [role=status]")!.TextContent);
         Assert.Null(page.QuerySelector("#p2-pick"));
-        Assert.Equal(("WOD du jeudi", "Bonne séance", "Échauffement", "Chipper", "12", "30"), (
-            page.QuerySelector("input#title")!.GetAttribute("value"), page.QuerySelector("textarea#notes")!.TextContent,
+        Assert.Equal(("Bonne séance", "Échauffement", "Chipper", "12", "30"), (
+            page.QuerySelector("textarea#notes")!.TextContent,
             page.QuerySelector("textarea#p1-desc")!.TextContent, page.QuerySelector("textarea#p2-desc")!.TextContent,
             page.QuerySelector("input#p2-time-min")!.GetAttribute("value"), page.QuerySelector("input#p2-time-sec")!.GetAttribute("value")));
 

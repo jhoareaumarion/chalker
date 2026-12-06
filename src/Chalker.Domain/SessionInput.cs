@@ -7,7 +7,6 @@ public enum SessionError
 {
     DateRequired,
     DateInFuture,
-    TitleTooLong,
     NotesTooLong,
     DescriptionRequired,
     TypeRequired,
@@ -101,14 +100,14 @@ public static class SessionInput
     /// <summary>The largest count a score field accepts; the inputs allow five digits.</summary>
     public const int MaxCount = 99999;
 
-    public sealed record Valid(DateOnly PerformedOn, string? Title, string? Notes, IReadOnlyList<SessionPart> Parts);
+    public sealed record Valid(DateOnly PerformedOn, string? Notes, IReadOnlyList<SessionPart> Parts);
 
     /// <summary>
-    /// Checks the date (not after <paramref name="today"/>), the title (up to 100 characters), the notes (up to 2000)
+    /// Checks the date (not after <paramref name="today"/>), the notes (up to 2000 characters)
     /// and every part under the rules of its type. Line breaks arrive as CRLF from a browser and are kept as LF, so
     /// one line break counts as one character. Blank optional fields become null.
     /// </summary>
-    public static (Valid? Value, IReadOnlyList<FormError> Errors) Validate(DateOnly? performedOn, string? title, string? notes, IReadOnlyList<PartFields> parts, DateOnly today)
+    public static (Valid? Value, IReadOnlyList<FormError> Errors) Validate(DateOnly? performedOn, string? notes, IReadOnlyList<PartFields> parts, DateOnly today)
     {
         var errors = new List<FormError>();
 
@@ -119,18 +118,6 @@ public static class SessionInput
         else if (performedOn > today)
         {
             errors.Add(new(null, SessionError.DateInFuture));
-        }
-
-        var titleText = Clean(title);
-        if (titleText?.Length > Session.TitleMaxLength)
-        {
-            errors.Add(new(null, SessionError.TitleTooLong));
-        }
-
-        var notesText = Clean(notes);
-        if (notesText?.Length > Session.NotesMaxLength)
-        {
-            errors.Add(new(null, SessionError.NotesTooLong));
         }
 
         if (parts.Count is 0 or > MaxParts)
@@ -170,9 +157,16 @@ public static class SessionInput
             }
         }
 
+        // The notes come after the parts on the form (#79), and so do their errors.
+        var notesText = Clean(notes);
+        if (notesText?.Length > Session.NotesMaxLength)
+        {
+            errors.Add(new(null, SessionError.NotesTooLong));
+        }
+
         return errors.Count > 0
             ? (null, errors)
-            : (new Valid(performedOn!.Value, titleText, notesText, valid), errors);
+            : (new Valid(performedOn!.Value, notesText, valid), errors);
     }
 
     private static (SessionPart? Part, List<FormError> Errors) Wrap((SessionPart? Part, List<SessionError> Errors) result) =>
