@@ -25,9 +25,9 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Action", "mv-open-1")]);
 
-        Assert.Equal("77 mouvements en 3 groupes.", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim());
+        Assert.Equal("78 mouvements en 4 groupes.", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim());
         var groups = page.QuerySelectorAll("#p1-pick details.choice-group");
-        Assert.Equal(["Cardio 7", "Gym 34", "Haltéro 36"], groups.Select(g => Squash(g.QuerySelector("summary")!.TextContent)));
+        Assert.Equal(["Cardio 7", "Gym 34", "Haltéro 36", "Repos 1"], groups.Select(g => Squash(g.QuerySelector("summary")!.TextContent)));
         Assert.All(groups, g => Assert.False(g.HasAttribute("open")));
         var weights = groups[2].QuerySelectorAll("label.check").Select(l => l.TextContent.Trim()).ToList();
         Assert.Contains("Back squat", weights);
@@ -50,7 +50,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         var group = Assert.Single(page.QuerySelectorAll("#p1-pick details.choice-group[open]"));
         Assert.Equal("Gym 3", Squash(group.QuerySelector("summary")!.TextContent));
         Assert.Equal(["Box pull-up", "Chest-to-bar pull-up", "Pull-up"], group.QuerySelectorAll("li:not([hidden]) label.check").Select(l => l.TextContent.Trim()));
-        Assert.StartsWith($"3 mouvements sur 77 contiennent « {query} ».", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.StartsWith($"3 mouvements sur 78 contiennent « {query} ».", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -283,11 +283,94 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_rest_line_has_a_duration_only_shows_as_rest_and_adds_no_muscles()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, rest) = (await Id("run"), await Id("rest"));
+
+        var form = await Post(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Movements[0]", run), ("Parts[0].Movements[1]", rest), ("Action", "mv-open-1")]);
+        Assert.Equal("1:00", form.QuerySelector("#p1-mv2-reps")!.GetAttribute("placeholder"));
+        Assert.Null(form.QuerySelector("button[value='mv-qadd-1-2']"));
+        Assert.NotNull(form.QuerySelector("button[value='mv-qadd-1-1']"));
+
+        var detail = (await Save(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Outcome", "finished"), ("Parts[0].TimeMin", "20"),
+            ("Parts[0].Movements[0]", run), ("Parts[0].Reps[0]", ""), ("Parts[0].Movements[1]", rest), ("Parts[0].Reps[1]", "1:00"),
+            ("Parts[0].Movements[2]", run), ("Parts[0].Reps[2]", ""), ("Parts[0].Movements[3]", rest), ("Parts[0].Reps[3]", "")])).Headers.Location!.OriginalString;
+
+        var page = await (await browser.Get(detail)).ReadHtml();
+        Assert.Equal(["Run", "Rest – 1:00", "Run", "Rest"], page.QuerySelectorAll("main .movement-lines li").Select(l => l.TextContent));
+        var edit = await (await browser.Get($"{detail}/edit")).ReadHtml();
+        Assert.Equal("1:00", edit.QuerySelector("#p1-mv2-reps")!.GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task Rest_is_not_a_lift()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var lifts = await (await browser.Get("/lifts")).ReadHtml();
+
+        Assert.DoesNotContain("Rest", lifts.QuerySelector("main")!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("box jump over", "cm", "50 60 75", "60")]
+    [InlineData("db box step-up", "cm", "50 60 75", "60")]
+    [InlineData("devil press", "kg", "10 12,5 15 17,5 20 22,5", "12,5")]
+    [InlineData("db box step-up", "kg", "10 12,5 15 17,5 20 22,5", "12,5")]
+    [InlineData("american kettlebell swing", "kg", "4 8 12 16 24 32", "12")]
+    public async Task A_standard_quantity_offers_one_tap_values_with_the_default_chosen(string movement, string unit, string values, string chosen)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", unit), ("Action", "mv-open-1")]);
+
+        var radios = page.QuerySelectorAll("#p1-mv1-q1-value input[type=radio]");
+        Assert.Equal(values, string.Join(' ', radios.Select(r => r.GetAttribute("value"))));
+        Assert.Equal(chosen, Assert.Single(radios, r => r.HasAttribute("checked")).GetAttribute("value"));
+        Assert.Null(page.QuerySelector("input[type=text]#p1-mv1-q1-value"));
+    }
+
+    [Theory]
+    [InlineData("farmer carry", "kg")]
+    [InlineData("wall ball", "kg")]
+    [InlineData("devil press", "cm")]
+    public async Task Other_quantities_are_typed(string movement, string unit)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", unit), ("Action", "mv-open-1")]);
+
+        Assert.NotNull(page.QuerySelector("input[type=text]#p1-mv1-q1-value"));
+    }
+
+    [Fact]
+    public async Task Only_standard_values_are_accepted_but_a_value_saved_off_the_list_is_kept_as_a_choice()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var devil = await Id("devil press");
+        (string, string)[] part = [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"), ("Parts[0].Movements[0]", devil), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "25")];
+
+        var refused = await (await Save(browser, part)).ReadHtml();
+        Assert.Equal("Choisis une des valeurs proposées.", refused.QuerySelector("#p1-mv1-q1-value-err")!.TextContent);
+
+        var kept = await Save(browser, [.. part, ("Parts[0].Qty[0].Original", "25")]);
+        Assert.Equal(HttpStatusCode.Redirect, kept.StatusCode);
+        var edit = await (await browser.Get($"{kept.Headers.Location!.OriginalString}/edit")).ReadHtml();
+        var radios = edit.QuerySelectorAll("#p1-mv1-q1-value input[type=radio]");
+        Assert.Equal("10 12,5 15 17,5 20 22,5 25", string.Join(' ', radios.Select(r => r.GetAttribute("value"))));
+        Assert.Equal("25", Assert.Single(radios, r => r.HasAttribute("checked")).GetAttribute("value"));
+
+        var other = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", devil), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Action", "mv-open-1")]);
+        Assert.Equal(6, other.QuerySelectorAll("#p1-mv1-q1-value input[type=radio]").Length);
+    }
+
+    [Fact]
     public async Task A_refused_quantity_says_why_on_its_line()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await (await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"), ("Parts[0].Movements[0]", await Id("box jump over")),
+        var page = await (await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"), ("Parts[0].Movements[0]", await Id("burpee broad jump")),
             ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "cm"), ("Parts[0].Qty[0].Value", "250")])).ReadHtml();
 
         Assert.Equal(["#p1-mv1-q1-value"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
@@ -363,7 +446,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), ("Parts[0].Query", "pull"), ("Parts[0].Add[0]", thruster), ("Action", "mv-search-1")]);
 
         var picker = page.QuerySelector("#p1-pick[data-live-filter]")!;
-        Assert.Equal(77, picker.QuerySelectorAll("li[data-key]").Length);
+        Assert.Equal(78, picker.QuerySelectorAll("li[data-key]").Length);
         Assert.Equal("chesttobarpullup", picker.QuerySelector("li:has(input[data-name='Chest-to-bar pull-up'])")!.GetAttribute("data-key"));
         var hiddenThruster = picker.QuerySelector($"li[hidden] input[value='{thruster}']")!;
         Assert.True(hiddenThruster.HasAttribute("checked"));

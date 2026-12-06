@@ -48,6 +48,9 @@ One row per member who has signed in (#23).
 | `display_name` | varchar(200) | not null; `name`, else `preferred_username`; refreshed at each sign-in |
 | `joined_at` | timestamptz | not null; first sign-in |
 | `last_sign_in_at` | timestamptz | not null |
+| `default_box_cm` | numeric(5,2) | not null, 60 by default; 50, 60 or 75 (#98) |
+| `default_dumbbell_kg` | numeric(5,2) | not null, 12.5 by default; 10, 12.5, 15, 17.5, 20 or 22.5 (#98) |
+| `default_kettlebell_kg` | numeric(5,2) | not null, 12 by default; 4, 8, 12, 16, 24 or 32 (#98) |
 
 Unique: (`issuer`, `subject`). Email and username are not stored.
 
@@ -111,6 +114,7 @@ Common columns:
 | `position` | smallint | not null; 0 to 9; unique with `session_id` |
 | `type` | text | not null; `free_form`, `amrap`, `for_time`, `emom` or `strength` |
 | `description` | varchar(2000) | the workout text as the athlete last edited it; 1 to 2000 characters; required for `free_form`; null for `strength`; optional for `amrap`, `for_time` and `emom` when the part has movement lines (#91) |
+| `times` | smallint | not null, 1 by default; 1 to 10; always 1 for `free_form` (#101) |
 | `note` | varchar(300) | `strength` only; optional |
 | `source_kind` | text | not null; `manual` or `text`; always `manual` in v1 |
 | `source_text` | varchar(2000) | required when `source_kind` is `text`, else null; the pasted text exactly as received; never changed by an edit; always null in v1 |
@@ -131,10 +135,10 @@ Columns by type. A column is null for every other type; check constraints enforc
 | `emom` | `interval_seconds` | integer | required; 10 to 600 |
 | | `interval_count` | integer | required; 1 to 120 |
 | | `intervals_completed` | integer | required; 0 to `interval_count`; equal to `interval_count` means "completed all intervals" |
-| | `load_kg` | numeric(5,2) | optional; greater than 0, at most 500 |
-| `strength` | `movement_id` | uuid | required; references `movements(id)`; must be a lift |
+| | `load_kg` | numeric(5,2) | optional; greater than 0, at most 500. Also on `amrap` and `for_time`, with the same rule (#94) |
+| `strength` | `cap_seconds` | integer | required; 1 to 7200 (0:01 to 120:00); null on other types (#103) |
 
-A Strength part has 1 to 20 rows in `strength_sets`; that count is an application rule.
+A Strength (Force) part has 1 to 20 rows in `strength_sets`, each lift at least one; that count is an application rule. Its lifts are the distinct `movement_id` of its sets, in the order of their first set, and its score, the heaviest `load_kg` of each lift, is derived, never stored (ADR 0017).
 
 ### `strength_sets`
 
@@ -144,6 +148,7 @@ A Strength part has 1 to 20 rows in `strength_sets`; that count is an applicatio
 | `athlete_id` | uuid | not null |
 | `part_id` | uuid | not null; references `session_parts(id)`, cascade |
 | `position` | smallint | not null; 0 to 19; unique with `part_id` |
+| `movement_id` | uuid | not null; references `movements(id)`, restrict; must be a lift (#103) |
 | `reps` | smallint | not null; 1 to 100 |
 | `load_kg` | numeric(5,2) | not null; 0 to 500 |
 
@@ -161,6 +166,7 @@ The movement lines of an AMRAP, For Time or EMOM part (ADR 0013, ADR 0015). The 
 | `position` | smallint | not null; 0 to 14; unique with `part_id` |
 | `movement_id` | uuid | not null; references `movements(id)` |
 | `reps` | smallint | null, or 1 to 999 (#91) |
+| `rest_seconds` | smallint | null, or 5 to 1800 (0:05 to 30:00) on a rest line, which has no `reps` and no quantities (#95) |
 
 Only parts of type `amrap`, `for_time` and `emom` have rows here; that is an application rule. Such a part needs its `description`, at least one line, or both (#91).
 
@@ -213,7 +219,7 @@ None of these is stored.
 
 | Value | Derived from | Rule |
 | --- | --- | --- |
-| Score summary of a part | the part's typed columns | AMRAP: "5+12", or "87 reps" when rounds is 0. For Time: the time as m:ss, or "Cap + 143 reps". EMOM: the French for "Completed", or "6/10" with the French for intervals; then "@ 60 kg" when a load is set. Strength: lift name, then consecutive identical sets grouped, "3 x 5 @ 100 kg". |
+| Score summary of a part | the part's typed columns | AMRAP: "5+12", or "87 reps" when rounds is 0. For Time: the time as m:ss, or "Cap + 143 reps". EMOM: the French for "Completed", or "6/10" with the French for intervals. AMRAP, For Time and EMOM: then "@ 60 kg" when a load is set (#94). Strength: lift name, then consecutive identical sets grouped, "3 x 5 @ 100 kg". |
 | EMOM total duration | `interval_seconds * interval_count` | shown as m:ss |
 | History order of a lift's records for a rep count | the athlete's records for that lift and rep count | `load_kg` descending, then `performed_on` ascending, then `created_at` ascending. |
 | Current PR for a lift and rep count | the same records | The first record in history order: the greatest load; among equal loads, the earliest date; among equal dates, the earliest created. |
@@ -262,6 +268,7 @@ The seeded movements, in no particular order (#25, #35, #36, ADR 0013). Lifts ca
 | `family` | lifts only, required: `squat`, `deadlift`, `press`, `clean` or `snatch`; the board shows families in that order. Family names are displayed in English (#35); "Autres lifts" is a resource |
 | `unit` | optional: `kg`, `cal`, `cal/h`, `m` or `cm`; the unit a new quantity of the movement starts with in the session form (#92, ADR 0016). A lift without one starts with `kg` |
 | `implements` | optional list: `dumbbell` or `kettlebell` (not both), and `box`; drives the pair toggle (#93) and the standard values (#97) (ADR 0016) |
+| `rest` | optional, true for the one rest entry ("Rest", group `rest`): no muscles, unit or implement; it adds nothing to the muscle map (#95) |
 | `group` | other movements only, required: `cardio`, `gymnastics` or `weights`, the three groups the box sorts its exercises into. The movement picker (#60) shows them in that order, every lift in `weights` with the loaded movements, then "Autres mouvements" (movements athletes added). Group names are resources ("Cardio", "Gym", "Haltéro"). The groups are for picking only: what can hold a PR is still decided by the lift flag |
 | `muscles` | the three levels; each a list of muscle ids in display order; a level may be empty; a muscle appears at most once |
 

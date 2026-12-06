@@ -76,7 +76,7 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var response = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Parts[0].Type", "amrap"), ("Parts[1].Type", "strength"), ("Parts[1].Sets[0].Reps", "5"), ("Parts[1].Sets[0].Load", "80"), ("Parts[1].Sets[1].Reps", "5"), ("Parts[1].Sets[1].Load", "80"), ("Action", "mv-open-1"));
+        var response = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Parts[0].Type", "amrap"), ("Parts[1].Type", "strength"), ("Parts[1].ForceCapMin", "10"), ("Parts[1].Sets[0].Reps", "5"), ("Parts[1].Sets[0].Load", "80"), ("Parts[1].Sets[1].Reps", "5"), ("Parts[1].Sets[1].Load", "80"), ("Action", "mv-open-1"));
 
         var form = (await response.ReadHtml()).QuerySelector("#session-form")!;
         var buttons = form.QuerySelectorAll("button[name=Action]").ToList();

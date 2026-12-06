@@ -55,6 +55,12 @@ public enum SessionError
     QuantityNotANumber,
     QuantityTooPrecise,
     QuantityOutOfRange,
+    RestDurationInvalid,
+    QuantityNotStandard,
+    TimesInvalid,
+    CapRequired,
+    ForceCapInvalid,
+    ForceCapOutOfRange,
 }
 
 /// <summary>
@@ -62,16 +68,23 @@ public enum SessionError
 /// one of its Strength sets when <see cref="Set"/> is set, or of one of its movement lines when <see cref="Line"/> is
 /// (all 0-based).
 /// </summary>
-public sealed record FormError(int? Part, SessionError Code, int? Set = null, int? Line = null, int? Quantity = null);
+public sealed record FormError(int? Part, SessionError Code, int? Set = null, int? Line = null, int? Quantity = null, int? Lift = null);
 
-/// <summary>One movement line as typed (#91, #92): a catalogue movement, its reps and its quantities.</summary>
-public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null);
+/// <summary>
+/// One movement line as typed (#91, #92): a catalogue movement, its reps and its quantities. On a rest line (#95)
+/// <see cref="Reps"/> holds the duration, "1:00" or "1", and quantities are ignored.
+/// </summary>
+public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool IsRest = false);
 
 /// <summary>One quantity of a movement line as typed (#92): a unit code, a value, and the pair toggle (#93), kept on kg only.</summary>
-public sealed record QuantityFields(string? Unit, string? Value, bool Pair = false);
+/// <remarks>
+/// <see cref="Allowed"/> is the closed list of values for a standard quantity (#97): the standard values, plus a value
+/// the line already had when it was saved; null when the value is typed.
+/// </remarks>
+public sealed record QuantityFields(string? Unit, string? Value, bool Pair = false, IReadOnlyList<decimal>? Allowed = null);
 
-/// <summary>One Strength set as typed (#43).</summary>
-public sealed record SetFields(string? Reps, string? Load);
+/// <summary>One Strength set as typed (#43), with the 0-based index of its lift among the part's lifts (#103).</summary>
+public sealed record SetFields(string? Reps, string? Load, int Lift = 0);
 
 /// <summary>
 /// One part of the session form, with every value as typed. Only the fields of <see cref="Type"/> are read; a part
@@ -95,10 +108,11 @@ public sealed record PartFields(
     bool? HeldAll = null,
     string? IntervalsCompleted = null,
     string? Load = null,
-    Guid? LiftId = null,
+    IReadOnlyList<Guid?>? Lifts = null,
     IReadOnlyList<SetFields>? Sets = null,
     string? Note = null,
-    IReadOnlyList<LineFields>? Movements = null);
+    IReadOnlyList<LineFields>? Movements = null,
+    string? Times = null);
 
 /// <summary>The rules of the session form (#26, #31, #32, #33, #38, #43), on the values as typed.</summary>
 public static class SessionInput
@@ -151,7 +165,8 @@ public static class SessionInput
 
             var wod = parts[i].Type is PartType.Amrap or PartType.ForTime or PartType.Emom;
             var lines = wod ? parts[i].Movements ?? [] : [];
-            var (part, partErrors) = parts[i].Type == PartType.Strength ? Strength(parts[i]) : Wrap(ValidatePart(parts[i], lines.Count > 0));
+            // Rest lines alone do not describe a WOD (#95).
+            var (part, partErrors) = parts[i].Type == PartType.Strength ? Strength(parts[i]) : Wrap(ValidatePart(parts[i], lines.Any(l => !l.IsRest)));
             if (wod)
             {
                 // #60, #91: up to 15 lines, the same movement allowed on several; the caller passes only ids it
@@ -161,9 +176,21 @@ public static class SessionInput
                     partErrors.Add(new(null, SessionError.MovementCountInvalid));
                 }
 
-                var valid = new List<(Guid, int?, IReadOnlyList<(QuantityUnit, decimal, bool)>)>();
+                var valid = new List<(Guid, int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, int?)>();
                 for (var l = 0; l < lines.Count; l++)
                 {
+                    if (lines[l].IsRest)
+                    {
+                        var rest = RestDuration(lines[l].Reps);
+                        if (rest is 0)
+                        {
+                            partErrors.Add(new(null, SessionError.RestDurationInvalid, Line: l));
+                        }
+
+                        valid.Add((lines[l].MovementId, null, [], rest is > 0 ? rest : null));
+                        continue;
+                    }
+
                     var repsText = lines[l].Reps?.Trim() ?? "";
                     int? reps = null;
                     if (repsText.Length > 0)
@@ -179,7 +206,7 @@ public static class SessionInput
                     }
 
                     var quantities = Quantities(lines[l].Quantities ?? [], l, partErrors);
-                    valid.Add((lines[l].MovementId, reps, quantities));
+                    valid.Add((lines[l].MovementId, reps, quantities, null));
                 }
 
                 if (partErrors.Count > 0)
@@ -189,6 +216,25 @@ public static class SessionInput
                 else
                 {
                     part?.ListMovements(valid);
+                }
+            }
+
+            // #101: every type but Free-form is done 1 to 10 times; blank is once. Its error comes first, as its field.
+            if (parts[i].Type is not PartType.FreeForm)
+            {
+                var timesText = parts[i].Times?.Trim() ?? "";
+                if (timesText.Length == 0)
+                {
+                    part?.Repeat(1);
+                }
+                else if (Whole(timesText, out var times) && times is >= 1 and <= SessionPart.MaxTimes)
+                {
+                    part?.Repeat(times);
+                }
+                else
+                {
+                    partErrors.Insert(0, new(null, SessionError.TimesInvalid));
+                    part = null;
                 }
             }
 
@@ -209,6 +255,28 @@ public static class SessionInput
         return errors.Count > 0
             ? (null, errors)
             : (new Valid(performedOn!.Value, notesText, validParts), errors);
+    }
+
+    /// <summary>
+    /// The length of a rest line (#95), typed "m:ss" or as whole minutes: null when blank, 0 when invalid or outside
+    /// 0:05 to 30:00, else the seconds.
+    /// </summary>
+    private static int? RestDuration(string? text)
+    {
+        var trimmed = text?.Trim() ?? "";
+        if (trimmed.Length == 0)
+        {
+            return null;
+        }
+
+        var parts = trimmed.Split(':');
+        var ok = parts.Length switch
+        {
+            1 => Whole(parts[0], out var m) && parts[0].Length > 0 ? m * 60 : -1,
+            2 => Whole(parts[0], out var mm) && parts[1].Length == 2 && Whole(parts[1], out var ss) && ss < 60 ? (mm * 60) + ss : -1,
+            _ => -1,
+        };
+        return ok is >= PartMovement.MinRestSeconds and <= PartMovement.MaxRestSeconds ? ok : 0;
     }
 
     /// <summary>
@@ -250,6 +318,10 @@ public static class SessionInput
                 };
                 errors.Add(new(null, code, Line: line, Quantity: q));
             }
+            else if (fields[q].Allowed is { } allowed && !allowed.Contains(value))
+            {
+                errors.Add(new(null, SessionError.QuantityNotStandard, Line: line, Quantity: q));
+            }
             else if (unit is { } u)
             {
                 valid.Add((u, value, fields[q].Pair && u == QuantityUnit.Kg));
@@ -263,24 +335,33 @@ public static class SessionInput
         (result.Part, [.. result.Errors.Select(e => new FormError(null, e))]);
 
     /// <summary>
-    /// Strength (#43): a lift (the caller passes only an id it found among the lifts), 1 to 20 sets of reps (1 to
-    /// 100) and load (0 to 500 kg, up to 2 decimals), then an optional note of up to 300 characters.
+    /// Force (#43, #103): a required cap (0:01 to 120:00), one or more lifts (the caller passes only ids it found
+    /// among the lifts), each with at least one set, 20 sets in all, of reps (1 to 100) and load (0 to 500 kg, up to
+    /// 2 decimals), then an optional note of up to 300 characters.
     /// </summary>
     private static (SessionPart? Part, List<FormError> Errors) Strength(PartFields fields)
     {
         var errors = new List<FormError>();
-        if (fields.LiftId is null)
+        var capErrors = new List<SessionError>();
+        var cap = Duration(fields.CapMinutes, fields.CapSeconds, required: true, SessionError.CapRequired, SessionError.ForceCapInvalid, SessionError.ForceCapOutOfRange, MaxDurationSeconds, capErrors);
+        errors.AddRange(capErrors.Select(e => new FormError(null, e)));
+
+        var lifts = fields.Lifts is { Count: > 0 } given ? given : [null];
+        var sets = fields.Sets ?? [];
+        for (var l = 0; l < lifts.Count; l++)
         {
-            errors.Add(new(null, SessionError.LiftRequired));
+            if (lifts[l] is null)
+            {
+                errors.Add(new(null, SessionError.LiftRequired, Lift: l));
+            }
         }
 
-        var sets = fields.Sets ?? [];
-        if (sets.Count is 0 or > StrengthPart.MaxSets)
+        if (sets.Count is 0 or > StrengthPart.MaxSets || Enumerable.Range(0, lifts.Count).Any(l => !sets.Any(s => s.Lift == l)))
         {
             errors.Add(new(null, SessionError.SetCountInvalid));
         }
 
-        var valid = new List<(int Reps, decimal LoadKg)>();
+        var valid = new List<(Guid, int Reps, decimal LoadKg)>();
         for (var i = 0; i < sets.Count; i++)
         {
             var repsText = sets[i].Reps?.Trim() ?? "";
@@ -304,9 +385,10 @@ public static class SessionInput
                 errors.Add(new(null, e, i));
             }
 
-            if (repsOk && loadError is null)
+            var lift = sets[i].Lift >= 0 && sets[i].Lift < lifts.Count ? lifts[sets[i].Lift] : null;
+            if (repsOk && loadError is null && lift is { } id)
             {
-                valid.Add((int.Parse(repsText, CultureInfo.InvariantCulture), load));
+                valid.Add((id, int.Parse(repsText, CultureInfo.InvariantCulture), load));
             }
         }
 
@@ -316,7 +398,7 @@ public static class SessionInput
             errors.Add(new(null, SessionError.NoteTooLong));
         }
 
-        return errors.Count > 0 ? (null, errors) : (new StrengthPart(fields.LiftId!.Value, valid, note), errors);
+        return errors.Count > 0 ? (null, errors) : (new StrengthPart(valid, cap!.Value, note), errors);
     }
 
     /// <summary>
@@ -338,7 +420,8 @@ public static class SessionInput
                     errors.Add(SessionError.ScoreRequired);
                 }
 
-                return errors.Count > 0 ? (null, errors) : (new AmrapPart(description, duration!.Value, rounds!.Value, extraReps!.Value), errors);
+                var amrapLoad = WodLoad(fields.Load, errors);
+                return errors.Count > 0 ? (null, errors) : (new AmrapPart(description, duration!.Value, rounds!.Value, extraReps!.Value, amrapLoad), errors);
 
             case PartType.ForTime:
                 return ForTime(fields, hasLines, errors);
@@ -370,7 +453,8 @@ public static class SessionInput
                     errors.Add(SessionError.TimeOverCap);
                 }
 
-                return errors.Count > 0 ? (null, errors) : (ForTimePart.Finished(description, cap, time!.Value), errors);
+                var finishedLoad = WodLoad(fields.Load, errors);
+                return errors.Count > 0 ? (null, errors) : (ForTimePart.Finished(description, cap, time!.Value, finishedLoad), errors);
 
             case ForTimeOutcome.Capped:
                 if (cap is null && capValid)
@@ -388,7 +472,8 @@ public static class SessionInput
                     reps = Count(fields.RepsAtCap, SessionError.RepsAtCapInvalid, errors);
                 }
 
-                return errors.Count > 0 ? (null, errors) : (ForTimePart.Capped(description, cap!.Value, reps!.Value), errors);
+                var cappedLoad = WodLoad(fields.Load, errors);
+                return errors.Count > 0 ? (null, errors) : (ForTimePart.Capped(description, cap!.Value, reps!.Value, cappedLoad), errors);
 
             default:
                 errors.Add(SessionError.OutcomeRequired);
@@ -421,27 +506,33 @@ public static class SessionInput
                 break;
         }
 
-        decimal? load = null;
-        var loadText = fields.Load?.Trim() ?? "";
-        if (loadText.Length > 0)
-        {
-            var (value, problem) = Kilograms.Parse(loadText);
-            if (problem is { } p)
-            {
-                errors.Add(p switch
-                {
-                    Kilograms.Problem.NotANumber => SessionError.LoadNotANumber,
-                    Kilograms.Problem.OutOfRange => SessionError.LoadOutOfRange,
-                    _ => SessionError.LoadTooPrecise,
-                });
-            }
-            else
-            {
-                load = value;
-            }
-        }
+        var load = WodLoad(fields.Load, errors);
 
         return errors.Count > 0 ? (null, errors) : (new EmomPart(description, length!.Value, count!.Value, completed!.Value, load), errors);
+    }
+
+    /// <summary>The optional load of a whole WOD part (#33, #94): over 0, up to 500 kg, 2 decimals; null when blank.</summary>
+    private static decimal? WodLoad(string? text, List<SessionError> errors)
+    {
+        var loadText = text?.Trim() ?? "";
+        if (loadText.Length == 0)
+        {
+            return null;
+        }
+
+        var (value, problem) = Kilograms.Parse(loadText);
+        if (problem is { } p)
+        {
+            errors.Add(p switch
+            {
+                Kilograms.Problem.NotANumber => SessionError.LoadNotANumber,
+                Kilograms.Problem.OutOfRange => SessionError.LoadOutOfRange,
+                _ => SessionError.LoadTooPrecise,
+            });
+            return null;
+        }
+
+        return value;
     }
 
     /// <summary>A required whole number from <paramref name="min"/> to <paramref name="max"/>.</summary>

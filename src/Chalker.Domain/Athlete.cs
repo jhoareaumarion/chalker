@@ -30,6 +30,38 @@ public sealed class Athlete
 
     public DateTimeOffset LastSignInAt { get; private set; }
 
+    /// <summary>The box height a new box quantity starts with (#98), one of <see cref="Standards.BoxCm"/>.</summary>
+    public decimal DefaultBoxCm { get; private set; } = Standards.DefaultBoxCm;
+
+    /// <summary>The dumbbell a new dumbbell load starts with (#98), one of <see cref="Standards.DumbbellKg"/>.</summary>
+    public decimal DefaultDumbbellKg { get; private set; } = Standards.DefaultDumbbellKg;
+
+    /// <summary>The kettlebell a new kettlebell load starts with (#98), one of <see cref="Standards.KettlebellKg"/>.</summary>
+    public decimal DefaultKettlebellKg { get; private set; } = Standards.DefaultKettlebellKg;
+
+    /// <summary>The athlete's default for a standard list (#98).</summary>
+    public decimal DefaultFor(StandardKind kind) => kind switch
+    {
+        StandardKind.Box => DefaultBoxCm,
+        StandardKind.Dumbbell => DefaultDumbbellKg,
+        _ => DefaultKettlebellKg,
+    };
+
+    /// <summary>
+    /// Sets the three defaults (#98). Returns false and changes nothing when one is not a standard value. Logged
+    /// sessions keep their own values.
+    /// </summary>
+    public bool ChooseDefaults(decimal boxCm, decimal dumbbellKg, decimal kettlebellKg)
+    {
+        if (!Standards.BoxCm.Contains(boxCm) || !Standards.DumbbellKg.Contains(dumbbellKg) || !Standards.KettlebellKg.Contains(kettlebellKg))
+        {
+            return false;
+        }
+
+        (DefaultBoxCm, DefaultDumbbellKg, DefaultKettlebellKg) = (boxCm, dumbbellKg, kettlebellKg);
+        return true;
+    }
+
     public static Athlete FirstSignIn(string issuer, string subject, string displayName, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(issuer);

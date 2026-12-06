@@ -111,6 +111,17 @@ public abstract class SessionPart
 
     public PartSource SourceKind { get; private set; }
 
+    /// <summary>How many times the part was done, 1 to 10 (#101); always 1 for a Free-form part.</summary>
+    public short Times { get; private set; } = 1;
+
+    /// <summary>The most times a part can be repeated (#101).</summary>
+    public const int MaxTimes = 10;
+
+    internal void Repeat(int times) => Times = (short)times;
+
+    /// <summary>The load of the whole part, kg, when given: EMOM (#33), AMRAP and For Time (#94); null otherwise.</summary>
+    public decimal? LoadKg { get; protected set; }
+
     /// <summary>The pasted text exactly as received; always null until the deferred paste ships (ADR 0008).</summary>
     public string? SourceText { get; private set; }
 
@@ -127,8 +138,8 @@ public abstract class SessionPart
         Position = (short)position;
     }
 
-    internal void ListMovements(IEnumerable<(Guid MovementId, int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value, bool Pair)> Quantities)> lines) =>
-        Movements = [.. lines.Select((line, i) => new PartMovement(i, line.MovementId, line.Reps, line.Quantities))];
+    internal void ListMovements(IEnumerable<(Guid MovementId, int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value, bool Pair)> Quantities, int? RestSeconds)> lines) =>
+        Movements = [.. lines.Select((line, i) => new PartMovement(i, line.MovementId, line.Reps, line.Quantities, line.RestSeconds))];
 }
 
 /// <summary>
@@ -146,8 +157,9 @@ public sealed class PartMovement
     {
     }
 
-    internal PartMovement(int position, Guid movementId, int? reps, IEnumerable<(QuantityUnit Unit, decimal Value, bool Pair)> quantities)
+    internal PartMovement(int position, Guid movementId, int? reps, IEnumerable<(QuantityUnit Unit, decimal Value, bool Pair)> quantities, int? restSeconds = null)
     {
+        RestSeconds = (short?)restSeconds;
         Id = Guid.CreateVersion7();
         Position = (short)position;
         MovementId = movementId;
@@ -169,6 +181,14 @@ public sealed class PartMovement
 
     /// <summary>1 to 999, or null when not given (#91).</summary>
     public short? Reps { get; private set; }
+
+    /// <summary>The length of a rest line, 5 to 1800 seconds, when given (#95); null on any other line.</summary>
+    public short? RestSeconds { get; private set; }
+
+    /// <summary>The shortest and longest rest a line takes: 0:05 to 30:00 (#95).</summary>
+    public const int MinRestSeconds = 5;
+
+    public const int MaxRestSeconds = 1800;
 
     /// <summary>The quantities of the line, at most one per unit (#92), in no particular order.</summary>
     public List<LineQuantity> Quantities { get; private set; } = [];
@@ -231,9 +251,10 @@ public sealed class AmrapPart : SessionPart
     {
     }
 
-    public AmrapPart(string? description, int durationSeconds, int rounds, int extraReps)
+    public AmrapPart(string? description, int durationSeconds, int rounds, int extraReps, decimal? loadKg = null)
         : base(description)
     {
+        LoadKg = loadKg;
         DurationSeconds = durationSeconds;
         Rounds = rounds;
         ExtraReps = extraReps;
@@ -263,9 +284,10 @@ public sealed class ForTimePart : SessionPart
     {
     }
 
-    private ForTimePart(string? description, int? timeCapSeconds, ForTimeOutcome outcome, int? timeSeconds, int? repsAtCap)
+    private ForTimePart(string? description, int? timeCapSeconds, ForTimeOutcome outcome, int? timeSeconds, int? repsAtCap, decimal? loadKg)
         : base(description)
     {
+        LoadKg = loadKg;
         TimeCapSeconds = timeCapSeconds;
         Outcome = outcome;
         TimeSeconds = timeSeconds;
@@ -282,11 +304,11 @@ public sealed class ForTimePart : SessionPart
     /// <summary>Only when <see cref="ForTimeOutcome.Capped"/>.</summary>
     public int? RepsAtCap { get; private set; }
 
-    public static ForTimePart Finished(string? description, int? timeCapSeconds, int timeSeconds) =>
-        new(description, timeCapSeconds, ForTimeOutcome.Finished, timeSeconds, null);
+    public static ForTimePart Finished(string? description, int? timeCapSeconds, int timeSeconds, decimal? loadKg = null) =>
+        new(description, timeCapSeconds, ForTimeOutcome.Finished, timeSeconds, null, loadKg);
 
-    public static ForTimePart Capped(string? description, int timeCapSeconds, int repsAtCap) =>
-        new(description, timeCapSeconds, ForTimeOutcome.Capped, null, repsAtCap);
+    public static ForTimePart Capped(string? description, int timeCapSeconds, int repsAtCap, decimal? loadKg = null) =>
+        new(description, timeCapSeconds, ForTimeOutcome.Capped, null, repsAtCap, loadKg);
 }
 
 /// <summary>
@@ -314,7 +336,6 @@ public sealed class EmomPart : SessionPart
 
     public int IntervalsCompleted { get; private set; }
 
-    public decimal? LoadKg { get; private set; }
 
     public bool HeldAll => IntervalsCompleted == IntervalCount;
 
@@ -334,30 +355,40 @@ public sealed class StrengthPart : SessionPart
     {
     }
 
-    public StrengthPart(Guid liftId, IEnumerable<(int Reps, decimal LoadKg)> sets, string? note)
+    /// <summary>
+    /// A Force part (#43, #103, ADR 0017): its sets in order, each naming its lift (the caller checks the lift flag,
+    /// ADR 0013), a required cap and an optional note.
+    /// </summary>
+    public StrengthPart(IEnumerable<(Guid LiftId, int Reps, decimal LoadKg)> sets, int capSeconds, string? note)
         : base(null)
     {
-        MovementId = liftId;
+        CapSeconds = capSeconds;
         Note = note;
-        Sets = [.. sets.Select((set, i) => new StrengthSet(i, set.Reps, set.LoadKg))];
+        Sets = [.. sets.Select((set, i) => new StrengthSet(i, set.LiftId, set.Reps, set.LoadKg))];
     }
 
-    /// <summary>A movement that is a lift; the caller checks the flag (ADR 0013).</summary>
-    public Guid MovementId { get; private set; }
-
-    /// <summary>The lift, when loaded with the part.</summary>
-    public Movement? Lift { get; private set; }
+    /// <summary>The time cap of the block, 0:01 to 120:00 (#103).</summary>
+    public int? CapSeconds { get; private set; }
 
     public string? Note { get; private set; }
 
     /// <summary>The sets, in no particular order: sort by <see cref="StrengthSet.Position"/>.</summary>
     public List<StrengthSet> Sets { get; private set; } = [];
 
+    /// <summary>The lifts of the part, in the order of their first set (ADR 0017).</summary>
+    public IReadOnlyList<Guid> LiftIds() => [.. Sets.OrderBy(s => s.Position).Select(s => s.MovementId).Distinct()];
+
+    /// <summary>The sets of one lift, in order.</summary>
+    public IReadOnlyList<StrengthSet> SetsOf(Guid liftId) => [.. Sets.Where(s => s.MovementId == liftId).OrderBy(s => s.Position)];
+
+    /// <summary>The score (#103): the heaviest load of each lift, in the order of the lifts.</summary>
+    public IReadOnlyList<(Guid LiftId, decimal LoadKg)> Heaviest() => [.. LiftIds().Select(id => (id, SetsOf(id).Max(s => s.LoadKg)))];
+
     /// <summary>Consecutive identical sets grouped, in order: 5 @ 80, 5 @ 80, 3 @ 90 gives (2, 5, 80), (1, 3, 90).</summary>
-    public IReadOnlyList<(int Count, int Reps, decimal LoadKg)> GroupedSets()
+    public IReadOnlyList<(int Count, int Reps, decimal LoadKg)> GroupedSets(Guid liftId)
     {
         var groups = new List<(int Count, int Reps, decimal LoadKg)>();
-        foreach (var set in Sets.OrderBy(s => s.Position))
+        foreach (var set in SetsOf(liftId))
         {
             if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].LoadKg == set.LoadKg)
             {
@@ -382,10 +413,11 @@ public sealed class StrengthSet
     {
     }
 
-    internal StrengthSet(int position, int reps, decimal loadKg)
+    internal StrengthSet(int position, Guid movementId, int reps, decimal loadKg)
     {
         Id = Guid.CreateVersion7();
         Position = (short)position;
+        MovementId = movementId;
         Reps = (short)reps;
         LoadKg = loadKg;
     }
@@ -399,6 +431,12 @@ public sealed class StrengthSet
 
     /// <summary>0 to 19, unique within the part.</summary>
     public short Position { get; private set; }
+
+    /// <summary>The lift of the set (#103, ADR 0017).</summary>
+    public Guid MovementId { get; private set; }
+
+    /// <summary>The lift, when loaded with the set.</summary>
+    public Movement? Lift { get; private set; }
 
     public short Reps { get; private set; }
 

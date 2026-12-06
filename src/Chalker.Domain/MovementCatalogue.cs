@@ -7,7 +7,7 @@ namespace Chalker.Domain;
 public sealed record MuscleLevels(IReadOnlyList<string> Principal, IReadOnlyList<string> Secondary, IReadOnlyList<string> Support);
 
 /// <summary>A movement of <c>seed/movements.json</c>. A lift has a family; another movement has a group.</summary>
-public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null)
+public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false)
 {
     /// <summary>The unit a new quantity of this movement starts with (#92): its own, else kg for a lift.</summary>
     public QuantityUnit? DefaultUnit => Unit ?? (IsLift ? QuantityUnit.Kg : null);
@@ -26,7 +26,7 @@ public sealed class MovementCatalogue
     public static readonly IReadOnlyList<string> ImplementNames = ["dumbbell", "kettlebell", "box"];
 
     /// <summary>Groups of the other movements, in the order the movement picker shows them.</summary>
-    public static readonly IReadOnlyList<string> Groups = ["cardio", "gymnastics", "weights"];
+    public static readonly IReadOnlyList<string> Groups = ["cardio", "gymnastics", "weights", "rest"];
 
     /// <summary>The muscle groups of the muscle map.</summary>
     public static readonly IReadOnlyList<string> Muscles =
@@ -127,6 +127,23 @@ public sealed class MovementCatalogue
                 errors.Add($"{label}: a movement is a dumbbell or a kettlebell one, not both.");
             }
 
+            if (entry.Rest == true)
+            {
+                // #95: the rest is a line of the WOD, not a movement: no muscles, no unit, no implement.
+                if (entry.Group != "rest" || entry.Muscles is not null || entry.Unit is not null || implements.Count > 0 || entry.Lift == true)
+                {
+                    errors.Add($"{label}: a rest is in the 'rest' group and has no muscles, unit or implement.");
+                }
+
+                movements.Add(new SeedMovement(name, false, null, "rest", new MuscleLevels([], [], []), IsRest: true));
+                continue;
+            }
+
+            if (entry.Group == "rest")
+            {
+                errors.Add($"{label}: only a rest is in the 'rest' group.");
+            }
+
             var muscles = entry.Muscles;
             if (muscles is null)
             {
@@ -152,7 +169,7 @@ public sealed class MovementCatalogue
 
     private sealed record SeedFile(List<SeedEntry>? Movements);
 
-    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null);
+    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null, bool? Rest = null);
 
     private sealed record SeedMuscles(List<string>? Principal, List<string>? Secondary, List<string>? Support);
 }

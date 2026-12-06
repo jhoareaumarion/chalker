@@ -832,6 +832,12 @@
         "secondary": ["abs", "delts"],
         "support": ["quads", "glutes", "erectors"]
       }
+    },
+    {
+      "name": "Rest",
+      "rest": true,
+      "lift": false,
+      "group": "rest"
     }
   ]
 }

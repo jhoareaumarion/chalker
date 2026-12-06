@@ -177,6 +177,64 @@ public class LineQuantityInputTests
         Assert.Equal([new FormError(0, SessionError.QuantityUnitRepeated, Line: 0, Quantity: 1)], Errors(new("m", "200"), new("m", "400")));
 }
 
+// #101: a part done several times.
+public class PartTimesInputTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 5);
+
+    private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Amrap(string? times) =>
+        SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, "x", DurationMinutes: "12", Rounds: "5", Times: times)], Today);
+
+    [Theory]
+    [InlineData(null, 1)]
+    [InlineData("", 1)]
+    [InlineData("2", 2)]
+    [InlineData("10", 10)]
+    public void A_part_is_done_1_to_10_times_once_by_default(string? times, int expected) =>
+        Assert.Equal(expected, Assert.Single(Amrap(times).Value!.Parts).Times);
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("11")]
+    [InlineData("1,5")]
+    [InlineData("deux")]
+    public void Another_count_is_refused_with_a_message_on_the_field(string times) =>
+        Assert.Equal([new FormError(0, SessionError.TimesInvalid)], Amrap(times).Errors);
+
+    [Fact]
+    public void A_free_form_part_has_no_count() =>
+        Assert.Equal(1, Assert.Single(SessionInput.Validate(Today, null, [new PartFields(PartType.FreeForm, "x", Times: "3")], Today).Value!.Parts).Times);
+}
+
+// #94: the load of a whole AMRAP or For Time, as on the EMOM.
+public class WodLoadInputTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 5);
+
+    private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Validate(PartFields part) => SessionInput.Validate(Today, null, [part], Today);
+
+    [Fact]
+    public void Amrap_and_for_time_keep_an_optional_load()
+    {
+        var amrap = Validate(new PartFields(PartType.Amrap, "x", DurationMinutes: "12", Rounds: "5", Load: "40")).Value!.Parts[0];
+        var capped = Validate(new PartFields(PartType.ForTime, "x", CapMinutes: "15", Outcome: ForTimeOutcome.Capped, RepsAtCap: "143", Load: "42,5")).Value!.Parts[0];
+        var none = Validate(new PartFields(PartType.ForTime, "x", Outcome: ForTimeOutcome.Finished, TimeMinutes: "8", TimeSeconds: "42")).Value!.Parts[0];
+
+        Assert.Equal([40m, 42.5m, null], new[] { amrap.LoadKg, capped.LoadKg, none.LoadKg });
+    }
+
+    [Theory]
+    [InlineData("0", SessionError.LoadOutOfRange)]
+    [InlineData("500,5", SessionError.LoadOutOfRange)]
+    [InlineData("12,345", SessionError.LoadTooPrecise)]
+    [InlineData("lourd", SessionError.LoadNotANumber)]
+    public void A_wrong_load_gets_the_emom_messages(string load, SessionError expected)
+    {
+        Assert.Equal([new FormError(0, expected)], Validate(new PartFields(PartType.Amrap, "x", DurationMinutes: "12", Rounds: "5", Load: load)).Errors);
+        Assert.Equal([new FormError(0, expected)], Validate(new PartFields(PartType.ForTime, "x", Outcome: ForTimeOutcome.Finished, TimeMinutes: "8", Load: load)).Errors);
+    }
+}
+
 // #91: a WOD written as movement lines with their reps.
 public class MovementLineInputTests
 {
@@ -210,6 +268,36 @@ public class MovementLineInputTests
     [InlineData("2,5")]
     public void Reps_outside_1_to_999_are_refused_on_their_line(string reps) =>
         Assert.Equal([new FormError(0, SessionError.MovementRepsInvalid, Line: 1)], Amrap("x", new(Run, "5"), new(Burpee, reps)).Errors);
+
+    [Theory]
+    [InlineData("1:00", 60)]
+    [InlineData("2", 120)]
+    [InlineData("0:05", 5)]
+    [InlineData("30:00", 1800)]
+    [InlineData("", null)]
+    public void A_rest_line_takes_an_optional_duration_and_no_reps(string duration, int? seconds)
+    {
+        var rest = Guid.NewGuid();
+        var (value, errors) = Amrap("x", new(Run, "10"), new(rest, duration, [new("kg", "20")], IsRest: true));
+
+        Assert.Empty(errors);
+        var line = Assert.Single(value!.Parts).Movements.Single(m => m.MovementId == rest);
+        Assert.Equal((short?)seconds, line.RestSeconds);
+        Assert.Null(line.Reps);
+        Assert.Empty(line.Quantities);
+    }
+
+    [Theory]
+    [InlineData("0:04")]
+    [InlineData("30:01")]
+    [InlineData("1:5")]
+    [InlineData("pause")]
+    public void A_rest_outside_0_05_to_30_00_is_refused_on_its_line(string duration) =>
+        Assert.Equal([new FormError(0, SessionError.RestDurationInvalid, Line: 0)], Amrap("x", new LineFields(Guid.NewGuid(), duration, IsRest: true)).Errors);
+
+    [Fact]
+    public void Rest_lines_alone_do_not_describe_a_wod() =>
+        Assert.Equal([new FormError(0, SessionError.DescriptionOrMovementsRequired)], Amrap(null, new LineFields(Guid.NewGuid(), "1:00", IsRest: true)).Errors);
 
     [Fact]
     public void Free_form_parts_still_need_their_text() =>
@@ -363,15 +451,47 @@ public class StrengthInputTests
     private static readonly DateOnly Today = new(2026, 12, 5);
     private static readonly Guid Squat = Guid.NewGuid();
 
+    private static readonly Guid Front = Guid.NewGuid();
+
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Strength(Guid? lift, string? note, params (string Reps, string Load)[] sets) =>
-        SessionInput.Validate(Today, null, [new PartFields(PartType.Strength, null, LiftId: lift, Sets: [.. sets.Select(s => new SetFields(s.Reps, s.Load))], Note: note)], Today);
+        SessionInput.Validate(Today, null, [new PartFields(PartType.Strength, null, CapMinutes: "10", Lifts: [lift], Sets: [.. sets.Select(s => new SetFields(s.Reps, s.Load))], Note: note)], Today);
+
+    // #103: several lifts, each with its sets, a required cap, and the heaviest load of each lift as the score.
+    [Fact]
+    public void A_force_part_holds_several_lifts_in_the_order_of_their_first_set_and_scores_the_heaviest_of_each()
+    {
+        var (value, errors) = SessionInput.Validate(Today, null, [new PartFields(PartType.Strength, null, CapMinutes: "10", CapSeconds: "30", Lifts: [Squat, Front],
+            Sets: [new("5", "80"), new("3", "90"), new("3", "70", Lift: 1), new("1", "72,5", Lift: 1)])], Today);
+
+        Assert.Empty(errors);
+        var part = Assert.IsType<StrengthPart>(Assert.Single(value!.Parts));
+        Assert.Equal(630, part.CapSeconds);
+        Assert.Equal([Squat, Front], part.LiftIds());
+        Assert.Equal([(Squat, 90m), (Front, 72.5m)], part.Heaviest());
+    }
+
+    [Theory]
+    [InlineData("", "", SessionError.CapRequired)]
+    [InlineData("121", "", SessionError.ForceCapOutOfRange)]
+    [InlineData("10", "75", SessionError.ForceCapInvalid)]
+    public void The_cap_is_required_from_0_01_to_120_00(string minutes, string seconds, SessionError expected) =>
+        Assert.Equal(
+            [new FormError(0, expected)],
+            SessionInput.Validate(Today, null, [new PartFields(PartType.Strength, null, CapMinutes: minutes, CapSeconds: seconds, Lifts: [Squat], Sets: [new("5", "80")])], Today).Errors);
+
+    [Fact]
+    public void Each_lift_needs_a_lift_and_a_set() =>
+        Assert.Equal(
+            [new FormError(0, SessionError.LiftRequired, Lift: 1), new FormError(0, SessionError.SetCountInvalid)],
+            SessionInput.Validate(Today, null, [new PartFields(PartType.Strength, null, CapMinutes: "10", Lifts: [Squat, null], Sets: [new("5", "80")])], Today).Errors);
 
     [Fact]
     public void A_strength_part_keeps_its_lift_sets_in_order_and_note_and_has_no_description()
     {
         var part = Assert.IsType<StrengthPart>(Strength(Squat, " Tempo ", ("5", "80"), ("5", "80"), ("3", "92,5")).Value!.Parts[0]);
 
-        Assert.Equal((Squat, "Tempo", (string?)null), (part.MovementId, part.Note, part.Description));
+        Assert.Equal([Squat], part.LiftIds());
+        Assert.Equal(("Tempo", (string?)null), (part.Note, part.Description));
         Assert.Equal([(0, 5, 80m), (1, 5, 80m), (2, 3, 92.5m)], part.Sets.Select(s => ((int)s.Position, (int)s.Reps, s.LoadKg)));
     }
 
@@ -380,13 +500,13 @@ public class StrengthInputTests
     {
         var part = Assert.IsType<StrengthPart>(Strength(Squat, null, ("5", "100"), ("5", "100"), ("5", "100"), ("3", "110"), ("5", "100")).Value!.Parts[0]);
 
-        Assert.Equal([(3, 5, 100m), (1, 3, 110m), (1, 5, 100m)], part.GroupedSets());
+        Assert.Equal([(3, 5, 100m), (1, 3, 110m), (1, 5, 100m)], part.GroupedSets(Squat));
     }
 
     [Fact]
     public void A_lift_and_one_to_twenty_sets_are_required()
     {
-        Assert.Equal([new FormError(0, SessionError.LiftRequired)], Strength(null, null, ("5", "80")).Errors);
+        Assert.Equal([new FormError(0, SessionError.LiftRequired, Lift: 0)], Strength(null, null, ("5", "80")).Errors);
         Assert.Equal([new FormError(0, SessionError.SetCountInvalid)], Strength(Squat, null).Errors);
         Assert.Equal([new FormError(0, SessionError.SetCountInvalid)], Strength(Squat, null, [.. Enumerable.Repeat(("1", "50"), 21)]).Errors);
         Assert.Empty(Strength(Squat, null, [.. Enumerable.Repeat(("1", "50"), 20)]).Errors);

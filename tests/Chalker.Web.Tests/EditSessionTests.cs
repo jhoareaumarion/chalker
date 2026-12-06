@@ -162,7 +162,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         var squat = await LiftId("back squat");
         var response = await Post(browser, "/sessions/new", [
             ("Date", "2026-12-03"), ("Notes", "Bonne séance"),
-            ("Parts[0].Type", "strength"), ("Parts[0].Lift", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80"), ("Parts[0].Sets[1].Reps", "3"), ("Parts[0].Sets[1].Load", "92.5"), ("Parts[0].Note", "Tempo"),
+            ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80"), ("Parts[0].Sets[1].Reps", "3"), ("Parts[0].Sets[1].Load", "92.5"), ("Parts[0].Note", "Tempo"),
             ("Parts[1].Type", "emom"), ("Parts[1].IntervalSeconds", "60"), ("Parts[1].IntervalCount", "10"), ("Parts[1].Description", "3 power cleans"), ("Parts[1].Result", "failed"), ("Parts[1].IntervalsCompleted", "6"), ("Parts[1].Load", "62,5"),
             ("Parts[2].Type", "for_time"), ("Parts[2].CapMin", "15"), ("Parts[2].CapSec", "00"), ("Parts[2].Description", "Chipper"), ("Parts[2].Outcome", "capped"), ("Parts[2].RepsAtCap", "143"),
             ("Parts[3].Type", "amrap"), ("Parts[3].DurationMin", "12"), ("Parts[3].DurationSec", "30"), ("Parts[3].Description", "10 pull-ups"), ("Parts[3].Rounds", "5"), ("Parts[3].ExtraReps", "12"),

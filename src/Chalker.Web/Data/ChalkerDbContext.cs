@@ -39,6 +39,15 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
     {
         modelBuilder.Entity<Athlete>(athlete =>
         {
+            athlete.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_athletes_default_box", "default_box_cm in (50, 60, 75)");
+                t.HasCheckConstraint("ck_athletes_default_dumbbell", "default_dumbbell_kg in (10, 12.5, 15, 17.5, 20, 22.5)");
+                t.HasCheckConstraint("ck_athletes_default_kettlebell", "default_kettlebell_kg in (4, 8, 12, 16, 24, 32)");
+            });
+            athlete.Property(a => a.DefaultBoxCm).HasPrecision(5, 2).HasDefaultValue(Standards.DefaultBoxCm);
+            athlete.Property(a => a.DefaultDumbbellKg).HasPrecision(5, 2).HasDefaultValue(Standards.DefaultDumbbellKg);
+            athlete.Property(a => a.DefaultKettlebellKg).HasPrecision(5, 2).HasDefaultValue(Standards.DefaultKettlebellKg);
             athlete.ToTable("athletes");
             athlete.Property(a => a.Id).ValueGeneratedNever();
             athlete.Property(a => a.DisplayName).HasMaxLength(Athlete.DisplayNameMaxLength);
@@ -88,6 +97,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             part.ToTable("session_parts", t =>
             {
                 t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
+                t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
                 t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength')");
                 t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
                 t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
@@ -105,12 +115,12 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                 t.HasCheckConstraint(
                     "ck_session_parts_emom",
                     "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null)"
-                    + " and (type = 'emom' or load_kg is null)"
+                    + " and (type in ('emom', 'amrap', 'for_time') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500))"
                     + " and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120"
-                    + " and intervals_completed between 0 and interval_count and (load_kg is null or (load_kg > 0 and load_kg <= 500))))");
+                    + " and intervals_completed between 0 and interval_count))");
                 t.HasCheckConstraint(
                     "ck_session_parts_strength",
-                    "(type = 'strength') = (movement_id is not null) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
+                    "(type = 'strength') = (cap_seconds is not null) and (cap_seconds is null or cap_seconds between 1 and 7200) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
             });
             part.HasDiscriminator<string>("Type").HasValue<FreeFormPart>("free_form").HasValue<AmrapPart>("amrap").HasValue<ForTimePart>("for_time").HasValue<EmomPart>("emom").HasValue<StrengthPart>("strength");
             part.Property<string>("Type").HasColumnType("text");
@@ -120,11 +130,11 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             part.Property(p => p.SourceText).HasMaxLength(SessionPart.DescriptionMaxLength);
             part.HasOne<Athlete>().WithMany().HasForeignKey(p => p.AthleteId).OnDelete(DeleteBehavior.Restrict);
             part.HasIndex(p => new { p.SessionId, p.Position }).IsUnique();
-            modelBuilder.Entity<EmomPart>().Property(p => p.LoadKg).HasPrecision(5, 2);
+            part.Property(p => p.LoadKg).HasPrecision(5, 2);
+            part.Property(p => p.Times).HasDefaultValue((short)1);
             modelBuilder.Entity<StrengthPart>(strength =>
             {
                 strength.Property(p => p.Note).HasMaxLength(StrengthPart.NoteMaxLength);
-                strength.HasOne(p => p.Lift).WithMany().HasForeignKey(p => p.MovementId).OnDelete(DeleteBehavior.Restrict);
                 strength.HasMany(p => p.Sets).WithOne().HasForeignKey(s => s.PartId).OnDelete(DeleteBehavior.Cascade);
             });
             modelBuilder.Entity<ForTimePart>().Property(p => p.Outcome).HasColumnType("text")
@@ -141,6 +151,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             {
                 t.HasCheckConstraint("ck_part_movements_position", "position between 0 and 14");
                 t.HasCheckConstraint("ck_part_movements_reps", "reps is null or reps between 1 and 999");
+                t.HasCheckConstraint("ck_part_movements_rest", "rest_seconds is null or (rest_seconds between 5 and 1800 and reps is null)");
             });
             listed.Property(m => m.Id).ValueGeneratedNever();
             listed.HasOne<Athlete>().WithMany().HasForeignKey(m => m.AthleteId).OnDelete(DeleteBehavior.Restrict);
@@ -180,6 +191,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             set.Property(s => s.LoadKg).HasPrecision(5, 2);
             set.HasOne<Athlete>().WithMany().HasForeignKey(s => s.AthleteId).OnDelete(DeleteBehavior.Restrict);
             set.HasIndex(s => new { s.PartId, s.Position }).IsUnique();
+            set.HasOne(s => s.Lift).WithMany().HasForeignKey(s => s.MovementId).OnDelete(DeleteBehavior.Restrict);
             set.HasQueryFilter(OwnershipFilter, s => s.AthleteId == CurrentAthleteId);
         });
 

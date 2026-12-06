@@ -35,6 +35,17 @@
 <p class="hint if-untyped" id="@p-type-hint">@T["Field.Type.Hint"]</p>
 <partial name="_FieldError" model='(p + "-type-err", typeError)' />
 </fieldset>
+<div class="if-counted">
+@{
+    var timesError = Model.ErrorFor("times");
+    var times = Model.Part.TimesValue;
+}
+<fieldset class="field" aria-describedby="@p-times-hint@(timesError is null ? "" : $" {p}-times-err")"><legend class="label">@T["Field.Times"]</legend>
+<div class="stepper"><button type="submit" class="btn btn-icon" name="Action" value="less-@number" data-return="@p-times" aria-label="@T["Field.Times.Less"]" title="@T["Field.Times.Less"]" disabled="@(times is null or <= 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-minus"/></svg></button><input class="input input-num input-w4" type="text" id="@p-times" name="@(n).Times" value="@Model.Part.Times" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="@T["Field.Times"]" aria-invalid="@(timesError is null ? null : "true")"><button type="submit" class="btn btn-icon" name="Action" value="more-@number" data-return="@p-times" aria-label="@T["Field.Times.More"]" title="@T["Field.Times.More"]" disabled="@(times >= Chalker.Domain.SessionPart.MaxTimes)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg></button></div>
+<p class="hint" id="@p-times-hint">@T["Field.Times.Hint", Chalker.Domain.SessionPart.MaxTimes]</p>
+<partial name="_FieldError" model='(p + "-times-err", timesError)' />
+</fieldset>
+</div>
 <div class="if-amrap">
 <partial name="_DurationField" model='new DurationField(p, n, "dur", Model.Part.DurationMin, Model.Part.DurationSec, false, durError)' />
 </div>
@@ -90,10 +101,10 @@
 <partial name="_FieldError" model='(p + "-done-err", doneError)' />
 </div></div>
 </div>
+</div>
 <div class="field"><label for="@p-load">@T["Field.Load"] <span class="optional">@T["Optional"]</span></label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@p-load" name="@(n).Load" value="@Model.Part.Load" aria-describedby="@p-load-hint@(loadError is null ? "" : $" {p}-load-err")" aria-invalid="@(loadError is null ? null : "true")" inputmode="decimal" maxlength="6" autocomplete="off"><span class="unit">@T["Unit.Kg"]</span></div>
 <p class="hint" id="@p-load-hint">@T["Field.Load.Hint"]</p>
 <partial name="_FieldError" model='(p + "-load-err", loadError)' />
-</div>
 </div>
 </div>
 </section>

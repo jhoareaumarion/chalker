@@ -14,8 +14,13 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     /// <summary>m:ss, as an athlete says a time: "8:42", "12:00", "120:00".</summary>
     public static string Duration(int seconds) => string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
 
-    /// <summary>The type alone, as the detail page's part heading shows it.</summary>
-    public string Type(SessionPart part) => part switch
+    /// <summary>The type, with "2× " before it when the part was done more than once (#101).</summary>
+    public string Type(SessionPart part) => Times(part) + TypeName(part);
+
+    /// <summary>"3× " when the part was done 3 times, else nothing (#101).</summary>
+    public static string Times(SessionPart part) => part.Times > 1 ? string.Create(CultureInfo.InvariantCulture, $"{part.Times}× ") : "";
+
+    private string TypeName(SessionPart part) => part switch
     {
         AmrapPart => text["Type.Amrap"],
         ForTimePart => text["Type.ForTime"],
@@ -27,9 +32,10 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     /// <summary>The type tag of a summary line, carrying the duration or the cap: "AMRAP 12:00", "For Time · cap 15:00".</summary>
     public string Tag(SessionPart part) => part switch
     {
-        AmrapPart amrap => $"{text["Type.Amrap"]} {Duration(amrap.DurationSeconds)}",
-        ForTimePart { TimeCapSeconds: { } cap } => text["Tag.ForTimeCap", Duration(cap)],
-        EmomPart emom => $"{text["Type.Emom"]} {Duration(emom.TotalSeconds)}",
+        AmrapPart amrap => $"{Times(part)}{text["Type.Amrap"]} {Duration(amrap.DurationSeconds)}",
+        ForTimePart { TimeCapSeconds: { } cap } => Times(part) + text["Tag.ForTimeCap", Duration(cap)],
+        StrengthPart { CapSeconds: { } forceCap } => Times(part) + text["Tag.ForceCap", Duration(forceCap)],
+        EmomPart emom => $"{Times(part)}{text["Type.Emom"]} {Duration(emom.TotalSeconds)}",
         _ => Type(part),
     };
 
@@ -38,6 +44,7 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     {
         AmrapPart amrap => [(text["Fact.Duration"], Duration(amrap.DurationSeconds))],
         ForTimePart { TimeCapSeconds: { } cap } => [(text["Fact.TimeCap"], Duration(cap))],
+        StrengthPart { CapSeconds: { } forceCap } => [(text["Fact.TimeCap"], Duration(forceCap))],
         EmomPart emom => [
             (text["Fact.Intervals"], text["Fact.Intervals.Value", emom.IntervalCount, emom.IntervalSeconds]),
             (text["Fact.TotalDuration"], Duration(emom.TotalSeconds)),
@@ -52,16 +59,17 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     /// </summary>
     public string? Score(SessionPart part) => part switch
     {
-        StrengthPart strength => text["Score.Strength", strength.Lift?.Name ?? "", string.Join(", ", Sets(strength))],
-        ForTimePart { TimeSeconds: { } time } => Duration(time),
-        ForTimePart forTime => forTime.RepsAtCap == 1 ? text["Score.Capped.One", 1] : text["Score.Capped.Other", forTime.RepsAtCap ?? 0],
+        // #103: the heaviest load of each lift, "Back squat 90 kg · Front squat 70 kg".
+        StrengthPart strength => string.Join(" · ", strength.Heaviest().Select(h => text["Score.Strength", LiftName(strength, h.LiftId), Kilograms(h.LoadKg)].Value)),
+        ForTimePart { TimeSeconds: { } time } forTime => WithLoad(Duration(time), forTime.LoadKg),
+        ForTimePart forTime => WithLoad(forTime.RepsAtCap == 1 ? text["Score.Capped.One", 1] : text["Score.Capped.Other", forTime.RepsAtCap ?? 0], forTime.LoadKg),
         EmomPart emom => WithLoad(
             emom.HeldAll ? text["Score.Held"]
             : emom.IntervalCount == 1 ? text["Score.Intervals.One", emom.IntervalsCompleted, emom.IntervalCount]
             : text["Score.Intervals.Other", emom.IntervalsCompleted, emom.IntervalCount],
             emom.LoadKg),
-        AmrapPart { Rounds: 0 } amrap => Reps(amrap.ExtraReps),
-        AmrapPart amrap => string.Create(CultureInfo.InvariantCulture, $"{amrap.Rounds}+{amrap.ExtraReps}"),
+        AmrapPart { Rounds: 0 } amrap => WithLoad(Reps(amrap.ExtraReps), amrap.LoadKg),
+        AmrapPart amrap => WithLoad(string.Create(CultureInfo.InvariantCulture, $"{amrap.Rounds}+{amrap.ExtraReps}"), amrap.LoadKg),
         _ => null,
     };
 
@@ -70,6 +78,11 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     /// </summary>
     public static string Line(PartMovement line)
     {
+        if (line.RestSeconds is { } rest)
+        {
+            return $"{line.Movement!.Name} – {Duration(rest)}";
+        }
+
         var text = line.Reps is { } reps ? string.Create(CultureInfo.InvariantCulture, $"{reps} {line.Movement!.Name}") : line.Movement!.Name;
         return string.Concat(text, string.Concat(line.OrderedQuantities().Select(q => $" – {(q.Pair ? "2×" : "")}{QuantityText(q.Value, q.Unit)}")));
     }
@@ -81,8 +94,11 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
 
     /// <summary>A Strength part's sets, identical consecutive ones grouped, numbers only (#43): "3 × 5 @ 100 kg".</summary>
-    public IEnumerable<string> Sets(StrengthPart strength) =>
-        strength.GroupedSets().Select(g => text["Set.Group", g.Count, g.Reps, Kilograms(g.LoadKg)].Value);
+    public IEnumerable<string> Sets(StrengthPart strength, Guid liftId) =>
+        strength.GroupedSets(liftId).Select(g => text["Set.Group", g.Count, g.Reps, Kilograms(g.LoadKg)].Value);
+
+    /// <summary>The name of a lift of the part, from its sets as loaded.</summary>
+    public static string LiftName(StrengthPart strength, Guid liftId) => strength.SetsOf(liftId)[0].Lift?.Name ?? "";
 
     /// <summary>A load with a decimal comma and its unit: "62,5 kg".</summary>
     public string Kilograms(decimal load) => text["Load", load.ToString("0.##", CultureInfo.CurrentCulture)];

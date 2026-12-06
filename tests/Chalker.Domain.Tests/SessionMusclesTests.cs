@@ -25,7 +25,7 @@ public class SessionMusclesTests
     [Fact]
     public void A_session_with_a_single_movement_shows_exactly_its_levels_for_every_catalogue_entry()
     {
-        Assert.All(Catalogue.All, movement =>
+        Assert.All(Catalogue.All.Where(m => !m.IsRest), movement =>
         {
             var levels = SessionMuscles.Combine([[movement.Muscles]])!;
 

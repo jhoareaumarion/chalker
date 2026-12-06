@@ -388,7 +388,7 @@
     <value>Force</value>
   </data>
   <data name="Score.Strength" xml:space="preserve">
-    <value>{0} : {1}</value>
+    <value>{0} {1}</value>
   </data>
   <data name="Set.Group" xml:space="preserve">
     <value>{0} × {1} @ {2}</value>
@@ -650,5 +650,68 @@
   </data>
   <data name="Quantity.Pair" xml:space="preserve">
     <value>une charge dans chaque main, pour {0}</value>
+  </data>
+  <data name="Movements.Rest.Label" xml:space="preserve">
+    <value>Durée du repos, ligne {0} (m:ss)</value>
+  </data>
+  <data name="Error.RestDurationInvalid" xml:space="preserve">
+    <value>Le repos va de 0:05 à 30:00, ou laisse vide.</value>
+  </data>
+  <data name="Group.rest" xml:space="preserve">
+    <value>Repos</value>
+  </data>
+  <data name="Error.QuantityNotStandard" xml:space="preserve">
+    <value>Choisis une des valeurs proposées.</value>
+  </data>
+  <data name="Field.Times" xml:space="preserve">
+    <value>Nombre de fois</value>
+  </data>
+  <data name="Field.Times.Less" xml:space="preserve">
+    <value>Une fois de moins</value>
+  </data>
+  <data name="Field.Times.More" xml:space="preserve">
+    <value>Une fois de plus</value>
+  </data>
+  <data name="Field.Times.Hint" xml:space="preserve">
+    <value>De 1 à {0}.</value>
+  </data>
+  <data name="Error.TimesInvalid" xml:space="preserve">
+    <value>Le nombre de fois va de 1 à 10.</value>
+  </data>
+  <data name="Field.ForceCap" xml:space="preserve">
+    <value>Time cap</value>
+  </data>
+  <data name="Field.ForceCap.Minutes" xml:space="preserve">
+    <value>Time cap : minutes</value>
+  </data>
+  <data name="Field.ForceCap.Seconds" xml:space="preserve">
+    <value>Time cap : secondes</value>
+  </data>
+  <data name="Field.ForceCap.Hint" xml:space="preserve">
+    <value>De 0:01 à 120:00.</value>
+  </data>
+  <data name="Lift.Title" xml:space="preserve">
+    <value>Lift {0}</value>
+  </data>
+  <data name="Lift.Remove" xml:space="preserve">
+    <value>Retirer le lift {0} et ses séries</value>
+  </data>
+  <data name="Lift.Add" xml:space="preserve">
+    <value>Ajouter un lift</value>
+  </data>
+  <data name="Lift.Choose" xml:space="preserve">
+    <value>Choisis un lift</value>
+  </data>
+  <data name="Error.CapRequired" xml:space="preserve">
+    <value>Indique le time cap.</value>
+  </data>
+  <data name="Error.ForceCapInvalid" xml:space="preserve">
+    <value>Indique des minutes et des secondes (0 à 59).</value>
+  </data>
+  <data name="Error.ForceCapOutOfRange" xml:space="preserve">
+    <value>Le time cap va de 0:01 à 120:00.</value>
+  </data>
+  <data name="Tag.ForceCap" xml:space="preserve">
+    <value>Force · cap {0}</value>
   </data>
 </root>
