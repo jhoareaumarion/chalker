@@ -61,3 +61,22 @@ details.source > summary {
   text-underline-offset: 3px;
 }
 details.source > .wod-text { font-family: var(--font-mono); font-size: var(--text-sm); }
+
+/* 4. Proposal: part type as buttons (session-new-proposal.html) --------
+   Moves to chalker.css if accepted. Five types in a 3 + 2 grid on a phone,
+   one row on wider screens. The part's fields follow the checked type
+   without script; browsers without :has() show every block. */
+.seg-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seg-types > .seg-item { min-width: 0; }
+.seg-types label { padding-left: var(--s1); padding-right: var(--s1); }
+@media (min-width: 35rem) { .seg-types { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@supports selector(:has(*)) {
+  .part-typed:not(:has(.t-amrap:checked)) .if-amrap,
+  .part-typed:not(:has(.t-fortime:checked)) .if-fortime,
+  .part-typed:not(:has(.t-emom:checked)) .if-emom,
+  .part-typed:not(:has(.t-strength:checked)) .if-strength,
+  .part-typed:not(:has(.t-free:checked)) .if-free,
+  .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked)) .if-scored,
+  .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-free:checked)) .if-text,
+  .part-typed:has(.seg-types input:checked) .if-untyped { display: none; }
+}
