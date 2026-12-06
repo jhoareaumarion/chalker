@@ -1,0 +1,8 @@
+@page "/sessions/{id:guid}/edit"
+@model EditModel
+@inject IStringLocalizer<Sessions> T
+@{
+    ViewData["Title"] = T[Model.Texts.Heading].Value;
+    ViewData["Nav"] = "sessions";
+}
+<partial name="_SessionForm" model="Model" />

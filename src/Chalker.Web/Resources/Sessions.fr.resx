@@ -468,4 +468,40 @@
   <data name="Error.NoteTooLong" xml:space="preserve">
     <value>La note fait 300 caractères au plus.</value>
   </data>
+  <data name="Edit.Title" xml:space="preserve">
+    <value>Modifier la séance</value>
+  </data>
+  <data name="Edit.Submit" xml:space="preserve">
+    <value>Enregistrer les modifications</value>
+  </data>
+  <data name="Detail.Modified" xml:space="preserve">
+    <value>Dernière modification le {0} à {1}.</value>
+  </data>
+  <data name="Detail.Edit" xml:space="preserve">
+    <value>Modifier</value>
+  </data>
+  <data name="Detail.Delete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="Delete.Title" xml:space="preserve">
+    <value>Supprimer cette séance ?</value>
+  </data>
+  <data name="Delete.Parts.One" xml:space="preserve">
+    <value>1 partie : {0}</value>
+  </data>
+  <data name="Delete.Parts.Other" xml:space="preserve">
+    <value>{0} parties : {1}</value>
+  </data>
+  <data name="Delete.Warning.One" xml:space="preserve">
+    <value>La suppression est définitive : la séance et sa partie ne pourront pas être récupérées. Tes PRs ne changent pas.</value>
+  </data>
+  <data name="Delete.Warning.Other" xml:space="preserve">
+    <value>La suppression est définitive : la séance et ses {0} parties ne pourront pas être récupérées. Tes PRs ne changent pas.</value>
+  </data>
+  <data name="Delete.Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Delete.Submit" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
 </root>

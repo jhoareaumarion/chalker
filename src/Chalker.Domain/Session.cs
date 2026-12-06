@@ -52,6 +52,25 @@ public sealed class Session
 
         return session;
     }
+
+    /// <summary>
+    /// Corrects the session (#34) with input already checked by <see cref="SessionInput.Validate"/>. Its parts are
+    /// replaced as a whole (ADR 0006); <see cref="CreatedAt"/> does not change.
+    /// </summary>
+    public void Replace(SessionInput.Valid input, DateTimeOffset now)
+    {
+        PerformedOn = input.PerformedOn;
+        Title = input.Title;
+        Notes = input.Notes;
+        Parts.Clear();
+        for (var i = 0; i < input.Parts.Count; i++)
+        {
+            input.Parts[i].Place(Id, i, now);
+            Parts.Add(input.Parts[i]);
+        }
+
+        UpdatedAt = now;
+    }
 }
 
 /// <summary>Where a part came from. Stored as text: <c>manual</c>; <c>text</c> is reserved for the deferred paste (ADR 0008).</summary>

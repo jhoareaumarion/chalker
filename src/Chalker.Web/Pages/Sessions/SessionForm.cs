@@ -76,6 +76,59 @@ public sealed class PartForm
     /// <summary>An unknown value is a Free-form part, the type a new part starts with.</summary>
     public PartType PartType => Types.FirstOrDefault(t => t.Value == Type) is { Value: not null } known ? known.Type : PartType.FreeForm;
 
+    /// <summary>A saved part as the form shows it for editing (#34): every value as an athlete would type it.</summary>
+    public static PartForm From(SessionPart part)
+    {
+        var form = new PartForm { Description = part.Description };
+        switch (part)
+        {
+            case AmrapPart amrap:
+                form.Type = "amrap";
+                (form.DurationMin, form.DurationSec) = MinutesSeconds(amrap.DurationSeconds);
+                form.Rounds = Text(amrap.Rounds);
+                form.ExtraReps = Text(amrap.ExtraReps);
+                break;
+            case ForTimePart forTime:
+                form.Type = "for_time";
+                if (forTime.TimeCapSeconds is { } cap)
+                {
+                    (form.CapMin, form.CapSec) = MinutesSeconds(cap);
+                }
+
+                form.Outcome = forTime.Outcome == ForTimeOutcome.Finished ? "finished" : "capped";
+                if (forTime.TimeSeconds is { } time)
+                {
+                    (form.TimeMin, form.TimeSec) = MinutesSeconds(time);
+                }
+
+                form.RepsAtCap = forTime.RepsAtCap is { } reps ? Text(reps) : null;
+                break;
+            case EmomPart emom:
+                form.Type = "emom";
+                form.IntervalSeconds = Text(emom.IntervalSeconds);
+                form.IntervalCount = Text(emom.IntervalCount);
+                form.Result = emom.HeldAll ? "all" : "failed";
+                form.IntervalsCompleted = emom.HeldAll ? null : Text(emom.IntervalsCompleted);
+                form.Load = emom.LoadKg is { } load ? Kg(load) : null;
+                break;
+            case StrengthPart strength:
+                form.Type = "strength";
+                form.Lift = strength.MovementId.ToString();
+                form.Sets = [.. strength.Sets.OrderBy(s => s.Position).Select(s => new SetForm { Reps = Text(s.Reps), Load = Kg(s.LoadKg) })];
+                form.Note = strength.Note;
+                break;
+        }
+
+        return form;
+    }
+
+    private static (string Minutes, string Seconds) MinutesSeconds(int seconds) => (Text(seconds / 60), (seconds % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture));
+
+    private static string Text(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>A load as the athlete would type it, with a decimal comma.</summary>
+    private static string Kg(decimal kg) => kg.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
+
     /// <summary>The values to check; a lift that is not among <paramref name="lifts"/> counts as no lift.</summary>
     public PartFields ToFields(IReadOnlySet<Guid> lifts) => new(
         PartType,

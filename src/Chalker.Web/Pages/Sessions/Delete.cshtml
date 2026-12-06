@@ -1,0 +1,23 @@
+@page "/sessions/{id:guid}/delete"
+@model DeleteModel
+@inject IStringLocalizer<Sessions> T
+@inject IStringLocalizer<Common> Common
+@inject PartText Text
+@{
+    ViewData["Title"] = T["Delete.Title"].Value;
+    ViewData["Nav"] = "sessions";
+    var count = Model.Parts.Count;
+}
+<form method="post" class="stack-lg">
+<h1>@T["Delete.Title"]</h1>
+<div class="card stack-sm">
+<p class="eyebrow">@Model.Session.PerformedOn.ToString(Common["Date.WithWeekday"], System.Globalization.CultureInfo.CurrentCulture)</p>
+<p class="item-title">@if (Model.Session.Title is { } title) { @title } else { <span class="untitled">@T["Detail.Untitled"]</span> }</p>
+<p class="muted">@(count == 1 ? T["Delete.Parts.One", Text.Type(Model.Parts[0])] : T["Delete.Parts.Other", count, string.Join(", ", Model.Parts.Select(Text.Type))])</p>
+</div>
+<div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@(count == 1 ? T["Delete.Warning.One"] : T["Delete.Warning.Other", count])</p></div>
+<div class="actionbar">
+<a class="btn btn-ghost" href="/sessions/@Model.Session.Id">@T["Delete.Cancel"]</a>
+<button type="submit" class="btn btn-danger-solid"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Delete.Submit"]</button>
+</div>
+</form>

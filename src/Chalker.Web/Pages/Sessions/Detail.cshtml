@@ -4,6 +4,7 @@
 @inject IStringLocalizer<Sessions> T
 @inject IStringLocalizer<Common> Common
 @inject PartText Text
+@inject Clock Clock
 @{
     var title = Model.Session.Title ?? T["Detail.Untitled"].Value;
     ViewData["Title"] = title;
@@ -66,4 +67,13 @@ else
 }
 </section>
 }
+@{
+    var modified = Clock.ToLocal(Model.Session.UpdatedAt);
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+}
+<p class="muted small">@T["Detail.Modified", modified.ToString(Common["Date.Short"], culture), modified.ToString("HH:mm", culture)]</p>
+<div class="btn-row">
+<a class="btn" href="/sessions/@Model.Session.Id/edit"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Detail.Edit"]</a>
+<a class="btn btn-danger" href="/sessions/@Model.Session.Id/delete"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Detail.Delete"]</a>
+</div>
 </div>
