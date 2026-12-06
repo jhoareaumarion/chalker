@@ -1,0 +1,82 @@
+using System.Net;
+using Chalker.Web.Tests.Infrastructure;
+
+namespace Chalker.Web.Tests;
+
+// ADR 0002: with htmx, a round trip of the session form replaces only the form, so the page keeps its scroll position.
+public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
+{
+    private readonly ChalkerFactory _app = new(postgres);
+
+    public ValueTask InitializeAsync() => _app.InitializeAsync();
+
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    [Fact]
+    public async Task The_session_form_is_sent_by_htmx_and_replaces_only_itself()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await (await browser.Get("/sessions/new")).ReadHtml();
+
+        Assert.NotNull(page.QuerySelector("head script[src^='/assets/htmx/htmx.min.js']"));
+        Assert.Contains("\"allowEval\":false", page.QuerySelector("meta[name=htmx-config]")!.GetAttribute("content"), StringComparison.Ordinal);
+        var form = page.QuerySelector("main form#session-form")!;
+        Assert.Equal("", form.GetAttribute("hx-post"));
+        Assert.Equal("#session-form", form.GetAttribute("hx-select"));
+        Assert.Equal("outerHTML", form.GetAttribute("hx-swap"));
+    }
+
+    [Fact]
+    public async Task A_structural_button_sent_by_htmx_returns_the_form_with_what_was_typed()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var response = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Title", "Lundi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Action", "add-emom"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var page = await response.ReadHtml();
+        Assert.Equal("Lundi", page.QuerySelector("#session-form input#title")!.GetAttribute("value"));
+        Assert.NotNull(page.QuerySelector("#session-form #partie-2"));
+    }
+
+    [Fact]
+    public async Task Saving_from_htmx_loads_the_saved_session_as_a_page()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var created = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Title", "Lundi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
+
+        Assert.Equal(HttpStatusCode.NoContent, created.StatusCode);
+        var detail = Assert.Single(created.Headers.GetValues("HX-Redirect"));
+        Assert.Matches("^/sessions/[0-9a-f-]{36}$", detail);
+
+        var edited = await Send(browser, $"{detail}/edit", ("Date", "2026-12-01"), ("Title", "Mardi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
+
+        Assert.Equal(HttpStatusCode.NoContent, edited.StatusCode);
+        Assert.Equal(detail, Assert.Single(edited.Headers.GetValues("HX-Redirect")));
+    }
+
+    [Fact]
+    public async Task A_refused_save_from_htmx_returns_the_form_with_its_errors()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var response = await Send(browser, "/sessions/new", ("Date", "2099-01-01"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False(response.Headers.Contains("HX-Redirect"));
+        Assert.NotNull((await response.ReadHtml()).QuerySelector("#session-form .error-summary"));
+    }
+
+    private static async Task<HttpResponseMessage> Send(HttpClient browser, string path, params (string Name, string Value)[] fields)
+    {
+        var token = await browser.AntiforgeryToken(path);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(path, UriKind.Relative))
+        {
+            Content = new FormUrlEncodedContent([.. fields.Select(f => new KeyValuePair<string, string>(f.Name, f.Value)), new("__RequestVerificationToken", token)]),
+        };
+        request.Headers.Add("HX-Request", "true");
+        return await browser.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+}

@@ -141,6 +141,22 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         part.Add.Clear();
     }
 
+    /// <summary>
+    /// Goes to the saved session. A request from htmx would follow a redirect inside the form region, so it is told
+    /// to load the page instead (HX-Redirect).
+    /// </summary>
+    protected IActionResult ShowSession(Guid id)
+    {
+        var url = $"/sessions/{id}";
+        if (!Request.Headers.ContainsKey("HX-Request"))
+        {
+            return Redirect(url);
+        }
+
+        Response.Headers["HX-Redirect"] = url;
+        return new NoContentResult();
+    }
+
     private MovementChoice? Existing(string name) =>
         Choices.All.FirstOrDefault(m => Movement.KeyOf(m.Name) == Movement.KeyOf(name));
 }

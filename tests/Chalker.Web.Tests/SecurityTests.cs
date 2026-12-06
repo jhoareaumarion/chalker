@@ -69,8 +69,8 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
         var extensions = files.Select(Path.GetExtension).ToHashSet();
 
         Assert.Subset(new HashSet<string?> { ".css", ".woff2", ".svg", ".txt", ".js" }, extensions);
-        // Architecture rule 3: htmx (when it comes) and one first-party script, nothing else.
-        Assert.Equal(["assets/chalker.js"], files.Where(f => f.EndsWith(".js", StringComparison.Ordinal)).Select(f => Path.GetRelativePath(webRoot, f).Replace('\\', '/')));
+        // Architecture rule 3: vendored htmx and one first-party script, nothing else.
+        Assert.Equal(["assets/chalker.js", "assets/htmx/htmx.min.js"], files.Where(f => f.EndsWith(".js", StringComparison.Ordinal)).Select(f => Path.GetRelativePath(webRoot, f).Replace('\\', '/')).Order(StringComparer.Ordinal));
         Assert.Equal(HttpStatusCode.OK, (await _app.CreateBrowser().Get("/css/chalker.css")).StatusCode);
     }
 

@@ -10,7 +10,8 @@
     var titleError = Model.ErrorFor("title");
     var notesError = Model.ErrorFor("notes");
 }
-<form method="post" novalidate class="stack-lg">
+@* With htmx (ADR 0002), a round trip replaces only this form, so the page keeps its scroll position. Without it, a plain post. *@
+<form method="post" novalidate class="stack-lg" id="session-form" hx-post="" hx-select="#session-form" hx-target="this" hx-swap="outerHTML">
 <h1>@T[Model.Texts.Heading]</h1>
 @if (Model.Errors.Count > 0)
 {
