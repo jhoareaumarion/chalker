@@ -7,7 +7,7 @@ namespace Chalker.Domain;
 public sealed record MuscleLevels(IReadOnlyList<string> Principal, IReadOnlyList<string> Secondary, IReadOnlyList<string> Support);
 
 /// <summary>A movement of <c>seed/movements.json</c>. A lift has a family; another movement has a group.</summary>
-public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null)
+public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null)
 {
     /// <summary>The unit a new quantity of this movement starts with (#92): its own, else kg for a lift.</summary>
     public QuantityUnit? DefaultUnit => Unit ?? (IsLift ? QuantityUnit.Kg : null);
@@ -21,6 +21,9 @@ public sealed class MovementCatalogue
 {
     /// <summary>Lift families, in the order the PR board shows them.</summary>
     public static readonly IReadOnlyList<string> Families = ["squat", "deadlift", "press", "clean", "snatch"];
+
+    /// <summary>What a movement can be done with (#99, ADR 0016): a box movement may also be a dumbbell or kettlebell one.</summary>
+    public static readonly IReadOnlyList<string> ImplementNames = ["dumbbell", "kettlebell", "box"];
 
     /// <summary>Groups of the other movements, in the order the movement picker shows them.</summary>
     public static readonly IReadOnlyList<string> Groups = ["cardio", "gymnastics", "weights"];
@@ -117,6 +120,13 @@ public sealed class MovementCatalogue
                 errors.Add($"{label}: unknown unit '{entry.Unit}'.");
             }
 
+            var implements = entry.Implements ?? [];
+            errors.AddRange(implements.Where(i => !ImplementNames.Contains(i)).Select(i => $"{label}: unknown implement '{i}'."));
+            if (implements.Contains("dumbbell") && implements.Contains("kettlebell"))
+            {
+                errors.Add($"{label}: a movement is a dumbbell or a kettlebell one, not both.");
+            }
+
             var muscles = entry.Muscles;
             if (muscles is null)
             {
@@ -129,7 +139,7 @@ public sealed class MovementCatalogue
             errors.AddRange(listed.Where(m => !Muscles.Contains(m)).Distinct().Select(m => $"{label}: unknown muscle '{m}'."));
             errors.AddRange(listed.GroupBy(m => m).Where(g => g.Count() > 1).Select(g => $"{label}: the muscle '{g.Key}' is listed more than once."));
 
-            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit));
+            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit, implements));
         }
 
         if (movements.Count == 0 && errors.Count == 0)
@@ -142,7 +152,7 @@ public sealed class MovementCatalogue
 
     private sealed record SeedFile(List<SeedEntry>? Movements);
 
-    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null);
+    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null);
 
     private sealed record SeedMuscles(List<string>? Principal, List<string>? Secondary, List<string>? Support);
 }

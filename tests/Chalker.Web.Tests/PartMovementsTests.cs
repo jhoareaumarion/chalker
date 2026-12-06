@@ -25,9 +25,9 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Action", "mv-open-1")]);
 
-        Assert.Equal("59 mouvements en 3 groupes.", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim());
+        Assert.Equal("77 mouvements en 3 groupes.", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim());
         var groups = page.QuerySelectorAll("#p1-pick details.choice-group");
-        Assert.Equal(["Cardio 7", "Gym 22", "Haltéro 30"], groups.Select(g => Squash(g.QuerySelector("summary")!.TextContent)));
+        Assert.Equal(["Cardio 7", "Gym 34", "Haltéro 36"], groups.Select(g => Squash(g.QuerySelector("summary")!.TextContent)));
         Assert.All(groups, g => Assert.False(g.HasAttribute("open")));
         var weights = groups[2].QuerySelectorAll("label.check").Select(l => l.TextContent.Trim()).ToList();
         Assert.Contains("Back squat", weights);
@@ -48,9 +48,9 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Post(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Picking", "true"), ("Parts[0].Query", query), ("Action", "mv-search-1")]);
 
         var group = Assert.Single(page.QuerySelectorAll("#p1-pick details.choice-group[open]"));
-        Assert.Equal("Gym 2", Squash(group.QuerySelector("summary")!.TextContent));
-        Assert.Equal(["Chest-to-bar pull-up", "Pull-up"], group.QuerySelectorAll("li:not([hidden]) label.check").Select(l => l.TextContent.Trim()));
-        Assert.StartsWith($"2 mouvements sur 59 contiennent « {query} ».", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Equal("Gym 3", Squash(group.QuerySelector("summary")!.TextContent));
+        Assert.Equal(["Box pull-up", "Chest-to-bar pull-up", "Pull-up"], group.QuerySelectorAll("li:not([hidden]) label.check").Select(l => l.TextContent.Trim()));
+        Assert.StartsWith($"3 mouvements sur 77 contiennent « {query} ».", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -294,6 +294,19 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
     private static string Squash(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
+    [Theory]
+    [InlineData("db", 7)]
+    [InlineData("kb", 7)]
+    [InlineData("box", 9)]
+    public async Task The_dumbbell_kettlebell_and_box_versions_are_found_by_their_prefix(string query, int count)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), ("Parts[0].Query", query), ("Action", "mv-search-1")]);
+
+        Assert.Equal(count, page.QuerySelectorAll("#p1-pick li[data-key]:not([hidden])").Length);
+    }
+
     [Fact]
     public void The_search_key_drops_case_accents_hyphens_and_spaces()
     {
@@ -312,7 +325,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), ("Parts[0].Query", "pull"), ("Parts[0].Add[0]", thruster), ("Action", "mv-search-1")]);
 
         var picker = page.QuerySelector("#p1-pick[data-live-filter]")!;
-        Assert.Equal(59, picker.QuerySelectorAll("li[data-key]").Length);
+        Assert.Equal(77, picker.QuerySelectorAll("li[data-key]").Length);
         Assert.Equal("chesttobarpullup", picker.QuerySelector("li:has(input[data-name='Chest-to-bar pull-up'])")!.GetAttribute("data-key"));
         var hiddenThruster = picker.QuerySelector($"li[hidden] input[value='{thruster}']")!;
         Assert.True(hiddenThruster.HasAttribute("checked"));
