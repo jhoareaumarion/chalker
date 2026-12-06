@@ -1,0 +1,450 @@
+using System.Globalization;
+
+namespace Chalker.Domain;
+
+/// <summary>What can be wrong with the session form. Codes, not sentences: the page picks the French text.</summary>
+public enum SessionError
+{
+    DateRequired,
+    DateInFuture,
+    TitleTooLong,
+    NotesTooLong,
+    DescriptionRequired,
+    DescriptionTooLong,
+    DurationRequired,
+    DurationInvalid,
+    DurationOutOfRange,
+    RoundsInvalid,
+    ExtraRepsInvalid,
+    ScoreRequired,
+    CapInvalid,
+    CapOutOfRange,
+    OutcomeRequired,
+    CappedWithoutCap,
+    TimeRequired,
+    TimeInvalid,
+    TimeOutOfRange,
+    TimeOverCap,
+    RepsAtCapRequired,
+    RepsAtCapInvalid,
+    IntervalLengthRequired,
+    IntervalLengthInvalid,
+    IntervalCountRequired,
+    IntervalCountInvalid,
+    ResultRequired,
+    IntervalsCompletedRequired,
+    IntervalsCompletedInvalid,
+    LoadNotANumber,
+    LoadTooPrecise,
+    LoadOutOfRange,
+    PartCountInvalid,
+    LiftRequired,
+    SetCountInvalid,
+    SetRepsInvalid,
+    SetLoadRequired,
+    SetLoadNotANumber,
+    SetLoadTooPrecise,
+    SetLoadOutOfRange,
+    NoteTooLong,
+    MovementCountInvalid,
+}
+
+/// <summary>
+/// An error of the session form: of the session itself when <see cref="Part"/> is null, else of that part, and of
+/// one of its Strength sets when <see cref="Set"/> is set (both 0-based).
+/// </summary>
+public sealed record FormError(int? Part, SessionError Code, int? Set = null);
+
+/// <summary>One Strength set as typed (#43).</summary>
+public sealed record SetFields(string? Reps, string? Load);
+
+/// <summary>One part of the session form, with every value as typed. Only the fields of <see cref="Type"/> are read.</summary>
+public sealed record PartFields(
+    PartType Type,
+    string? Description,
+    string? DurationMinutes = null,
+    string? DurationSeconds = null,
+    string? Rounds = null,
+    string? ExtraReps = null,
+    string? CapMinutes = null,
+    string? CapSeconds = null,
+    ForTimeOutcome? Outcome = null,
+    string? TimeMinutes = null,
+    string? TimeSeconds = null,
+    string? RepsAtCap = null,
+    string? IntervalSeconds = null,
+    string? IntervalCount = null,
+    bool? HeldAll = null,
+    string? IntervalsCompleted = null,
+    string? Load = null,
+    Guid? LiftId = null,
+    IReadOnlyList<SetFields>? Sets = null,
+    string? Note = null,
+    IReadOnlyList<Guid>? Movements = null);
+
+/// <summary>The rules of the session form (#26, #31, #32, #33, #38, #43), on the values as typed.</summary>
+public static class SessionInput
+{
+    /// <summary>The longest duration a part may have: 120:00 (#31, #32).</summary>
+    public const int MaxDurationSeconds = 7200;
+
+    /// <summary>A session has 1 to 10 parts (#38).</summary>
+    public const int MaxParts = 10;
+
+    /// <summary>The longest For Time result: 599:59 (#32).</summary>
+    public const int MaxTimeSeconds = 35999;
+
+    /// <summary>The largest count a score field accepts; the inputs allow five digits.</summary>
+    public const int MaxCount = 99999;
+
+    public sealed record Valid(DateOnly PerformedOn, string? Title, string? Notes, IReadOnlyList<SessionPart> Parts);
+
+    /// <summary>
+    /// Checks the date (not after <paramref name="today"/>), the title (up to 100 characters), the notes (up to 2000)
+    /// and every part under the rules of its type. Line breaks arrive as CRLF from a browser and are kept as LF, so
+    /// one line break counts as one character. Blank optional fields become null.
+    /// </summary>
+    public static (Valid? Value, IReadOnlyList<FormError> Errors) Validate(DateOnly? performedOn, string? title, string? notes, IReadOnlyList<PartFields> parts, DateOnly today)
+    {
+        var errors = new List<FormError>();
+
+        if (performedOn is null)
+        {
+            errors.Add(new(null, SessionError.DateRequired));
+        }
+        else if (performedOn > today)
+        {
+            errors.Add(new(null, SessionError.DateInFuture));
+        }
+
+        var titleText = Clean(title);
+        if (titleText?.Length > Session.TitleMaxLength)
+        {
+            errors.Add(new(null, SessionError.TitleTooLong));
+        }
+
+        var notesText = Clean(notes);
+        if (notesText?.Length > Session.NotesMaxLength)
+        {
+            errors.Add(new(null, SessionError.NotesTooLong));
+        }
+
+        if (parts.Count is 0 or > MaxParts)
+        {
+            errors.Add(new(null, SessionError.PartCountInvalid));
+        }
+
+        var valid = new List<SessionPart>();
+        for (var i = 0; i < parts.Count; i++)
+        {
+            var (part, partErrors) = parts[i].Type == PartType.Strength ? Strength(parts[i]) : Wrap(ValidatePart(parts[i]));
+            if (parts[i].Type is PartType.Amrap or PartType.ForTime or PartType.Emom)
+            {
+                // #60: up to 15 catalogue movements, each once; the caller passes only ids it found in the catalogue.
+                var movements = (parts[i].Movements ?? []).Distinct().ToList();
+                if (movements.Count > PartMovement.MaxPerPart)
+                {
+                    partErrors.Add(new(null, SessionError.MovementCountInvalid));
+                    part = null;
+                }
+                else
+                {
+                    part?.ListMovements(movements);
+                }
+            }
+
+            errors.AddRange(partErrors.Select(e => e with { Part = i }));
+            if (part is not null)
+            {
+                valid.Add(part);
+            }
+        }
+
+        return errors.Count > 0
+            ? (null, errors)
+            : (new Valid(performedOn!.Value, titleText, notesText, valid), errors);
+    }
+
+    private static (SessionPart? Part, List<FormError> Errors) Wrap((SessionPart? Part, List<SessionError> Errors) result) =>
+        (result.Part, [.. result.Errors.Select(e => new FormError(null, e))]);
+
+    /// <summary>
+    /// Strength (#43): a lift (the caller passes only an id it found among the lifts), 1 to 20 sets of reps (1 to
+    /// 100) and load (0 to 500 kg, up to 2 decimals), then an optional note of up to 300 characters.
+    /// </summary>
+    private static (SessionPart? Part, List<FormError> Errors) Strength(PartFields fields)
+    {
+        var errors = new List<FormError>();
+        if (fields.LiftId is null)
+        {
+            errors.Add(new(null, SessionError.LiftRequired));
+        }
+
+        var sets = fields.Sets ?? [];
+        if (sets.Count is 0 or > StrengthPart.MaxSets)
+        {
+            errors.Add(new(null, SessionError.SetCountInvalid));
+        }
+
+        var valid = new List<(int Reps, decimal LoadKg)>();
+        for (var i = 0; i < sets.Count; i++)
+        {
+            var repsText = sets[i].Reps?.Trim() ?? "";
+            var repsOk = repsText.Length > 0 && Whole(repsText, out var reps) && reps is >= 1 and <= StrengthSet.MaxReps;
+            if (!repsOk)
+            {
+                errors.Add(new(null, SessionError.SetRepsInvalid, i));
+            }
+
+            var loadText = sets[i].Load?.Trim() ?? "";
+            var (load, problem) = loadText.Length == 0 ? (0, (Kilograms.Problem?)null) : Kilograms.Parse(loadText, allowZero: true);
+            var loadError = loadText.Length == 0 ? SessionError.SetLoadRequired : problem switch
+            {
+                Kilograms.Problem.NotANumber => SessionError.SetLoadNotANumber,
+                Kilograms.Problem.OutOfRange => SessionError.SetLoadOutOfRange,
+                Kilograms.Problem.TooPrecise => SessionError.SetLoadTooPrecise,
+                _ => (SessionError?)null,
+            };
+            if (loadError is { } e)
+            {
+                errors.Add(new(null, e, i));
+            }
+
+            if (repsOk && loadError is null)
+            {
+                valid.Add((int.Parse(repsText, CultureInfo.InvariantCulture), load));
+            }
+        }
+
+        var note = Clean(fields.Note);
+        if (note?.Length > StrengthPart.NoteMaxLength)
+        {
+            errors.Add(new(null, SessionError.NoteTooLong));
+        }
+
+        return errors.Count > 0 ? (null, errors) : (new StrengthPart(fields.LiftId!.Value, valid, note), errors);
+    }
+
+    /// <summary>Checks one part; the errors come in the order of the fields on the form.</summary>
+    private static (SessionPart? Part, List<SessionError> Errors) ValidatePart(PartFields fields)
+    {
+        var errors = new List<SessionError>();
+        switch (fields.Type)
+        {
+            case PartType.Amrap:
+                var duration = Duration(fields.DurationMinutes, fields.DurationSeconds, required: true, SessionError.DurationRequired, SessionError.DurationInvalid, SessionError.DurationOutOfRange, MaxDurationSeconds, errors);
+                var description = Description(fields.Description, errors);
+                var rounds = Count(fields.Rounds, SessionError.RoundsInvalid, errors);
+                var extraReps = Count(fields.ExtraReps, SessionError.ExtraRepsInvalid, errors);
+                if (rounds == 0 && extraReps == 0)
+                {
+                    errors.Add(SessionError.ScoreRequired);
+                }
+
+                return errors.Count > 0 ? (null, errors) : (new AmrapPart(description!, duration!.Value, rounds!.Value, extraReps!.Value), errors);
+
+            case PartType.ForTime:
+                return ForTime(fields, errors);
+
+            case PartType.Emom:
+                return Emom(fields, errors);
+
+            default:
+                var text = Description(fields.Description, errors);
+                return errors.Count > 0 ? (null, errors) : (new FreeFormPart(text!), errors);
+        }
+    }
+
+    /// <summary>
+    /// For Time (#32): an optional cap, the workout, then the outcome. Only the fields of the chosen outcome are
+    /// read: a time typed and then "capped" chosen is ignored.
+    /// </summary>
+    private static (SessionPart? Part, List<SessionError> Errors) ForTime(PartFields fields, List<SessionError> errors)
+    {
+        var cap = Duration(fields.CapMinutes, fields.CapSeconds, required: false, SessionError.CapInvalid, SessionError.CapInvalid, SessionError.CapOutOfRange, MaxDurationSeconds, errors);
+        var capValid = !errors.Contains(SessionError.CapInvalid) && !errors.Contains(SessionError.CapOutOfRange);
+        var description = Description(fields.Description, errors);
+        switch (fields.Outcome)
+        {
+            case ForTimeOutcome.Finished:
+                var time = Duration(fields.TimeMinutes, fields.TimeSeconds, required: true, SessionError.TimeRequired, SessionError.TimeInvalid, SessionError.TimeOutOfRange, MaxTimeSeconds, errors);
+                if (time > cap)
+                {
+                    errors.Add(SessionError.TimeOverCap);
+                }
+
+                return errors.Count > 0 ? (null, errors) : (ForTimePart.Finished(description!, cap, time!.Value), errors);
+
+            case ForTimeOutcome.Capped:
+                if (cap is null && capValid)
+                {
+                    errors.Add(SessionError.CappedWithoutCap);
+                }
+
+                int? reps = null;
+                if (string.IsNullOrWhiteSpace(fields.RepsAtCap))
+                {
+                    errors.Add(SessionError.RepsAtCapRequired);
+                }
+                else
+                {
+                    reps = Count(fields.RepsAtCap, SessionError.RepsAtCapInvalid, errors);
+                }
+
+                return errors.Count > 0 ? (null, errors) : (ForTimePart.Capped(description!, cap!.Value, reps!.Value), errors);
+
+            default:
+                errors.Add(SessionError.OutcomeRequired);
+                return (null, errors);
+        }
+    }
+
+    /// <summary>
+    /// EMOM (#33): the interval length (10 to 600 s) and count (1 to 120), the workout, the result (all held, or
+    /// failed with 0 to count − 1 intervals held), then an optional load.
+    /// </summary>
+    private static (SessionPart? Part, List<SessionError> Errors) Emom(PartFields fields, List<SessionError> errors)
+    {
+        var length = Bounded(fields.IntervalSeconds, 10, 600, SessionError.IntervalLengthRequired, SessionError.IntervalLengthInvalid, errors);
+        var count = Bounded(fields.IntervalCount, 1, 120, SessionError.IntervalCountRequired, SessionError.IntervalCountInvalid, errors);
+        var description = Description(fields.Description, errors);
+
+        int? completed = null;
+        switch (fields.HeldAll)
+        {
+            case true:
+                completed = count;
+                break;
+            case false:
+                // Without a valid count, any whole number is accepted here: the count's own error is what to fix.
+                completed = Bounded(fields.IntervalsCompleted, 0, count is { } c ? c - 1 : MaxCount, SessionError.IntervalsCompletedRequired, SessionError.IntervalsCompletedInvalid, errors);
+                break;
+            default:
+                errors.Add(SessionError.ResultRequired);
+                break;
+        }
+
+        decimal? load = null;
+        var loadText = fields.Load?.Trim() ?? "";
+        if (loadText.Length > 0)
+        {
+            var (value, problem) = Kilograms.Parse(loadText);
+            if (problem is { } p)
+            {
+                errors.Add(p switch
+                {
+                    Kilograms.Problem.NotANumber => SessionError.LoadNotANumber,
+                    Kilograms.Problem.OutOfRange => SessionError.LoadOutOfRange,
+                    _ => SessionError.LoadTooPrecise,
+                });
+            }
+            else
+            {
+                load = value;
+            }
+        }
+
+        return errors.Count > 0 ? (null, errors) : (new EmomPart(description!, length!.Value, count!.Value, completed!.Value, load), errors);
+    }
+
+    /// <summary>A required whole number from <paramref name="min"/> to <paramref name="max"/>.</summary>
+    private static int? Bounded(string? text, int min, int max, SessionError missing, SessionError invalid, List<SessionError> errors)
+    {
+        var trimmed = text?.Trim() ?? "";
+        if (trimmed.Length == 0)
+        {
+            errors.Add(missing);
+            return null;
+        }
+
+        if (!Whole(trimmed, out var value) || value < min || value > max)
+        {
+            errors.Add(invalid);
+            return null;
+        }
+
+        return value;
+    }
+
+    /// <summary>The workout text, 1 to 2000 characters. Returns null with an error added otherwise.</summary>
+    private static string? Description(string? text, List<SessionError> errors)
+    {
+        var description = Clean(text);
+        if (description is null)
+        {
+            errors.Add(SessionError.DescriptionRequired);
+        }
+        else if (description.Length > SessionPart.DescriptionMaxLength)
+        {
+            errors.Add(SessionError.DescriptionTooLong);
+            return null;
+        }
+
+        return description;
+    }
+
+    /// <summary>
+    /// A duration typed as whole minutes and seconds (0 to 59). A blank part counts as 0; both blank is "no
+    /// duration", an error only when <paramref name="required"/>. Returns the seconds, or null with an error added.
+    /// </summary>
+    private static int? Duration(string? minutes, string? seconds, bool required, SessionError missing, SessionError invalid, SessionError outOfRange, int max, List<SessionError> errors)
+    {
+        var minutesText = minutes?.Trim() ?? "";
+        var secondsText = seconds?.Trim() ?? "";
+        if (minutesText.Length == 0 && secondsText.Length == 0)
+        {
+            if (required)
+            {
+                errors.Add(missing);
+            }
+
+            return null;
+        }
+
+        if (!Whole(minutesText, out var m) || !Whole(secondsText, out var s) || s > 59)
+        {
+            errors.Add(invalid);
+            return null;
+        }
+
+        var total = (m * 60) + s;
+        if (total < 1 || total > max)
+        {
+            errors.Add(outOfRange);
+            return null;
+        }
+
+        return total;
+    }
+
+    /// <summary>A whole count, 0 or more; blank is 0. Returns null with <paramref name="invalid"/> added otherwise.</summary>
+    private static int? Count(string? text, SessionError invalid, List<SessionError> errors)
+    {
+        if (Whole(text?.Trim() ?? "", out var value))
+        {
+            return value;
+        }
+
+        errors.Add(invalid);
+        return null;
+    }
+
+    /// <summary>Digits only, at most <see cref="MaxCount"/>; blank is 0.</summary>
+    private static bool Whole(string text, out int value)
+    {
+        if (text.Length == 0)
+        {
+            value = 0;
+            return true;
+        }
+
+        return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out value) && value <= MaxCount;
+    }
+
+    /// <summary>Line breaks as LF, surrounding blank space removed, and null for a blank value.</summary>
+    private static string? Clean(string? text)
+    {
+        var cleaned = text?.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Trim();
+        return string.IsNullOrEmpty(cleaned) ? null : cleaned;
+    }
+}

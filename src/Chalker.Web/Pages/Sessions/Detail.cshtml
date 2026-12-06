@@ -3,6 +3,8 @@
 @model DetailModel
 @inject IStringLocalizer<Sessions> T
 @inject IStringLocalizer<Common> Common
+@inject PartText Text
+@inject Clock Clock
 @{
     var title = Model.Session.Title ?? T["Detail.Untitled"].Value;
     ViewData["Title"] = title;
@@ -32,8 +34,58 @@ else
 {
     var number = part.Position + 1;
 <section class="card part-view stack" aria-labelledby="pv@(number)">
-<div class="part-head"><span class="eyebrow">@T["Part", number]</span><h2 id="pv@(number)"><span class="tag tag-type">@T["Type." + part.Type]</span></h2></div>
+<div class="part-head"><span class="eyebrow">@T["Part", number]</span><h2 id="pv@(number)"><span class="tag tag-type">@Text.Type(part)</span>@if (part is StrengthPart { Lift: { } lift }) { <text> </text>@lift.Name }</h2></div>
+@{
+    var facts = Text.Facts(part);
+    var movements = part.Movements.OrderBy(m => m.Position).Select(m => m.Movement?.Name).OfType<string>().ToList();
+}
+@if (facts.Count > 0 || movements.Count > 0)
+{
+<dl class="dl">
+@foreach (var (label, value) in facts)
+{
+<dt>@label</dt><dd class="num">@value</dd>
+}
+@if (movements.Count > 0)
+{
+<dt>@T["Detail.Movements"]</dt><dd>@string.Join(", ", movements)</dd>
+}
+</dl>
+}
+@if (part is StrengthPart strength)
+{
+<ol class="sets-view">
+@foreach (var set in Text.Sets(strength))
+{
+<li>@set</li>
+}
+</ol>
+@if (strength.Note is { } note)
+{
+<p class="muted prewrap">@T["Detail.PartNote", note]</p>
+}
+}
+else
+{
 <p class="wod-text">@part.Description</p>
+@if (Text.Score(part) is { } score)
+{
+<div class="score-line"><p class="score">@score</p></div>
+}
+}
 </section>
 }
+@if (Model.Muscles is { } muscles)
+{
+<partial name="_MuscleCard" model='new Chalker.Web.BodyMap.MuscleCard(muscles, "session", T["Muscles.Basis"].Value)' />
+}
+@{
+    var modified = Clock.ToLocal(Model.Session.UpdatedAt);
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+}
+<p class="muted small">@T["Detail.Modified", modified.ToString(Common["Date.Short"], culture), modified.ToString("HH:mm", culture)]</p>
+<div class="btn-row">
+<a class="btn" href="/sessions/@Model.Session.Id/edit"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Detail.Edit"]</a>
+<a class="btn btn-danger" href="/sessions/@Model.Session.Id/delete"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Detail.Delete"]</a>
+</div>
 </div>

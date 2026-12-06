@@ -219,6 +219,376 @@
         "secondary": ["quads", "glutes", "erectors", "abs", "traps"],
         "support": []
       }
+    },
+    {
+      "name": "Run",
+      "lift": false,
+      "group": "cardio",
+      "muscles": {
+        "principal": ["quads", "glutes", "calves"],
+        "secondary": ["hamstrings"],
+        "support": ["erectors", "abs"]
+      }
+    },
+    {
+      "name": "Ski erg",
+      "lift": false,
+      "group": "cardio",
+      "muscles": {
+        "principal": ["abs", "lats", "triceps"],
+        "secondary": ["glutes", "pecs", "delts"],
+        "support": ["quads", "erectors", "forearms"]
+      }
+    },
+    {
+      "name": "Bike erg",
+      "lift": false,
+      "group": "cardio",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings", "calves"],
+        "support": ["erectors", "abs"]
+      }
+    },
+    {
+      "name": "Row erg",
+      "lift": false,
+      "group": "cardio",
+      "muscles": {
+        "principal": ["quads", "glutes", "lats"],
+        "secondary": ["hamstrings", "erectors", "traps", "biceps"],
+        "support": ["calves", "abs", "delts", "forearms"]
+      }
+    },
+    {
+      "name": "Echo bike",
+      "lift": false,
+      "group": "cardio",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings", "lats", "delts", "biceps", "triceps"],
+        "support": ["calves", "abs", "pecs", "forearms"]
+      }
+    },
+    {
+      "name": "Pull-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["traps", "pecs", "forearms"],
+        "support": ["erectors", "abs", "delts"]
+      }
+    },
+    {
+      "name": "Chest-to-bar pull-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["abs", "traps", "pecs", "delts", "forearms"],
+        "support": []
+      }
+    },
+    {
+      "name": "Muscle-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "triceps"],
+        "secondary": ["traps", "pecs", "delts", "biceps", "forearms"],
+        "support": ["abs"]
+      }
+    },
+    {
+      "name": "Box muscle-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "triceps"],
+        "secondary": ["traps", "pecs", "delts", "biceps", "forearms"],
+        "support": ["quads", "abs"]
+      }
+    },
+    {
+      "name": "Kipping muscle-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "triceps"],
+        "secondary": ["abs", "traps", "pecs", "delts", "biceps", "forearms"],
+        "support": ["glutes"]
+      }
+    },
+    {
+      "name": "Ring muscle-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "biceps", "triceps"],
+        "secondary": ["traps", "pecs", "delts", "forearms"],
+        "support": ["abs"]
+      }
+    },
+    {
+      "name": "Ring row",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "traps", "biceps"],
+        "secondary": ["delts"],
+        "support": ["glutes", "erectors", "abs", "forearms"]
+      }
+    },
+    {
+      "name": "Burpee",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["calves", "abs", "pecs", "delts", "triceps"],
+        "support": ["hamstrings", "erectors"]
+      }
+    },
+    {
+      "name": "Burpee broad jump",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes", "calves"],
+        "secondary": ["hamstrings", "abs", "pecs", "delts", "triceps"],
+        "support": ["erectors"]
+      }
+    },
+    {
+      "name": "Burpee over the bar",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["calves", "abs", "pecs", "delts", "triceps"],
+        "support": ["hamstrings", "erectors"]
+      }
+    },
+    {
+      "name": "Handstand push-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["delts", "triceps"],
+        "secondary": ["traps"],
+        "support": ["erectors", "abs", "pecs", "forearms"]
+      }
+    },
+    {
+      "name": "Wall walk",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["delts"],
+        "secondary": ["abs", "traps", "triceps"],
+        "support": ["glutes", "erectors", "pecs", "forearms"]
+      }
+    },
+    {
+      "name": "Air squat",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads"],
+        "secondary": ["glutes"],
+        "support": ["hamstrings", "calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "Push-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["pecs", "triceps"],
+        "secondary": ["abs", "delts"],
+        "support": ["quads", "glutes", "erectors"]
+      }
+    },
+    {
+      "name": "Knee push-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["pecs", "triceps"],
+        "secondary": ["delts"],
+        "support": ["abs"]
+      }
+    },
+    {
+      "name": "Wall ball",
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["quads", "glutes", "delts"],
+        "secondary": ["erectors", "abs", "triceps"],
+        "support": ["calves", "traps"]
+      }
+    },
+    {
+      "name": "Single under",
+      "lift": false,
+      "group": "cardio",
+      "muscles": {
+        "principal": ["calves"],
+        "secondary": ["quads"],
+        "support": ["glutes", "hamstrings", "abs", "delts", "forearms"]
+      }
+    },
+    {
+      "name": "Double under",
+      "lift": false,
+      "group": "cardio",
+      "muscles": {
+        "principal": ["calves"],
+        "secondary": ["quads", "glutes", "forearms"],
+        "support": ["hamstrings", "abs", "delts"]
+      }
+    },
+    {
+      "name": "Bicep curl",
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["biceps"],
+        "secondary": ["forearms"],
+        "support": ["delts"]
+      }
+    },
+    {
+      "name": "Russian twist",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["abs"],
+        "secondary": [],
+        "support": []
+      }
+    },
+    {
+      "name": "American kettlebell swing",
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["glutes", "hamstrings"],
+        "secondary": ["erectors", "abs", "delts", "forearms"],
+        "support": ["quads", "lats", "traps"]
+      }
+    },
+    {
+      "name": "Russian kettlebell swing",
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["glutes", "hamstrings"],
+        "secondary": ["erectors", "forearms"],
+        "support": ["quads", "abs", "delts"]
+      }
+    },
+    {
+      "name": "Farmer carry",
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["traps", "forearms"],
+        "secondary": ["glutes", "erectors", "abs"],
+        "support": ["quads", "calves"]
+      }
+    },
+    {
+      "name": "Handstand walk",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["traps", "delts", "forearms"],
+        "secondary": ["abs", "triceps"],
+        "support": ["erectors", "pecs"]
+      }
+    },
+    {
+      "name": "Walking lunge",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "Front lunge",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "Back lunge",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "Front rack lunge",
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings", "erectors", "abs"],
+        "support": ["calves", "traps", "delts"]
+      }
+    },
+    {
+      "name": "Overhead lunge",
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings", "erectors", "abs", "traps", "delts"],
+        "support": ["calves", "triceps"]
+      }
+    },
+    {
+      "name": "Devil press",
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["glutes", "erectors"],
+        "secondary": ["quads", "hamstrings", "abs", "traps", "pecs", "delts", "triceps"],
+        "support": ["calves", "forearms"]
+      }
+    },
+    {
+      "name": "Box step-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "Box jump over",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes", "calves"],
+        "secondary": ["hamstrings"],
+        "support": ["erectors", "abs", "delts"]
+      }
     }
   ]
 }

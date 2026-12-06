@@ -40,19 +40,37 @@ public sealed class Session
     /// <summary>The parts, in no particular order: sort by <see cref="SessionPart.Position"/>.</summary>
     public List<SessionPart> Parts { get; private set; } = [];
 
-    /// <summary>A session with one Free-form part, from input already checked by <see cref="SessionInput.Validate"/>.</summary>
+    /// <summary>A session from input already checked by <see cref="SessionInput.Validate"/>; parts keep the order given.</summary>
     public static Session Create(SessionInput.Valid input, DateTimeOffset now)
     {
         var session = new Session(Guid.CreateVersion7(now), input.PerformedOn, input.Title, input.Notes, now);
-        session.Parts.Add(SessionPart.FreeForm(Guid.CreateVersion7(now), session.Id, 0, input.Description));
+        for (var i = 0; i < input.Parts.Count; i++)
+        {
+            input.Parts[i].Place(session.Id, i, now);
+            session.Parts.Add(input.Parts[i]);
+        }
+
         return session;
     }
-}
 
-/// <summary>The type of a part. Stored as text: <c>free_form</c>.</summary>
-public enum PartType
-{
-    FreeForm,
+    /// <summary>
+    /// Corrects the session (#34) with input already checked by <see cref="SessionInput.Validate"/>. Its parts are
+    /// replaced as a whole (ADR 0006); <see cref="CreatedAt"/> does not change.
+    /// </summary>
+    public void Replace(SessionInput.Valid input, DateTimeOffset now)
+    {
+        PerformedOn = input.PerformedOn;
+        Title = input.Title;
+        Notes = input.Notes;
+        Parts.Clear();
+        for (var i = 0; i < input.Parts.Count; i++)
+        {
+            input.Parts[i].Place(Id, i, now);
+            Parts.Add(input.Parts[i]);
+        }
+
+        UpdatedAt = now;
+    }
 }
 
 /// <summary>Where a part came from. Stored as text: <c>manual</c>; <c>text</c> is reserved for the deferred paste (ADR 0008).</summary>
@@ -61,22 +79,21 @@ public enum PartSource
     Manual,
 }
 
-/// <summary>One block of a session (ADR 0006). Parts are replaced as a whole when the session is edited.</summary>
-public sealed class SessionPart
+/// <summary>
+/// One block of a session (ADR 0006): one class per type, all in one table. Parts are replaced as a whole when
+/// the session is edited, so nothing refers to a part by its identifier.
+/// </summary>
+public abstract class SessionPart
 {
     public const int DescriptionMaxLength = 2000;
 
     /// <summary>For EF Core, which reads the properties.</summary>
-    private SessionPart()
+    protected SessionPart()
     {
     }
 
-    private SessionPart(Guid id, Guid sessionId, int position, PartType type, string description)
+    protected SessionPart(string? description)
     {
-        Id = id;
-        SessionId = sessionId;
-        Position = (short)position;
-        Type = type;
         Description = description;
         SourceKind = PartSource.Manual;
     }
@@ -91,85 +108,263 @@ public sealed class SessionPart
     /// <summary>0 to 9, unique within the session.</summary>
     public short Position { get; private set; }
 
-    public PartType Type { get; private set; }
-
-    /// <summary>The workout text as the athlete typed it; line breaks are kept.</summary>
-    public string Description { get; private set; } = "";
+    /// <summary>The workout text as the athlete typed it, line breaks kept; null only for a Strength part.</summary>
+    public string? Description { get; private set; }
 
     public PartSource SourceKind { get; private set; }
 
     /// <summary>The pasted text exactly as received; always null until the deferred paste ships (ADR 0008).</summary>
     public string? SourceText { get; private set; }
 
-    public static SessionPart FreeForm(Guid id, Guid sessionId, int position, string description) =>
-        new(id, sessionId, position, PartType.FreeForm, description);
-}
-
-/// <summary>What can be wrong with the session form. Codes, not sentences: the page picks the French text.</summary>
-public enum SessionError
-{
-    DateRequired,
-    DateInFuture,
-    TitleTooLong,
-    NotesTooLong,
-    DescriptionRequired,
-    DescriptionTooLong,
-}
-
-/// <summary>The rules of the session form (#26), on the values as typed.</summary>
-public static class SessionInput
-{
-    public sealed record Valid(DateOnly PerformedOn, string? Title, string? Notes, string Description);
-
     /// <summary>
-    /// Checks the date (not after <paramref name="today"/>), the title (up to 100 characters), the notes (up to 2000)
-    /// and the Free-form description (1 to 2000). Line breaks arrive as CRLF from a browser and are kept as LF, so
-    /// one line break counts as one character. Blank optional fields become null.
+    /// The catalogue movements listed on an AMRAP, For Time or EMOM part (#60, ADR 0013), at most 15, in no
+    /// particular order: sort by <see cref="PartMovement.Position"/>.
     /// </summary>
-    public static (Valid? Value, IReadOnlyList<SessionError> Errors) Validate(DateOnly? performedOn, string? title, string? notes, string? description, DateOnly today)
+    public List<PartMovement> Movements { get; private set; } = [];
+
+    internal void Place(Guid sessionId, int position, DateTimeOffset now)
     {
-        var errors = new List<SessionError>();
-
-        if (performedOn is null)
-        {
-            errors.Add(SessionError.DateRequired);
-        }
-        else if (performedOn > today)
-        {
-            errors.Add(SessionError.DateInFuture);
-        }
-
-        var titleText = Clean(title);
-        if (titleText?.Length > Session.TitleMaxLength)
-        {
-            errors.Add(SessionError.TitleTooLong);
-        }
-
-        var notesText = Clean(notes);
-        if (notesText?.Length > Session.NotesMaxLength)
-        {
-            errors.Add(SessionError.NotesTooLong);
-        }
-
-        var descriptionText = Clean(description);
-        if (descriptionText is null)
-        {
-            errors.Add(SessionError.DescriptionRequired);
-        }
-        else if (descriptionText.Length > SessionPart.DescriptionMaxLength)
-        {
-            errors.Add(SessionError.DescriptionTooLong);
-        }
-
-        return errors.Count > 0
-            ? (null, errors)
-            : (new Valid(performedOn!.Value, titleText, notesText, descriptionText!), errors);
+        Id = Guid.CreateVersion7(now);
+        SessionId = sessionId;
+        Position = (short)position;
     }
 
-    /// <summary>Line breaks as LF, surrounding blank space removed, and null for a blank value.</summary>
-    private static string? Clean(string? text)
+    internal void ListMovements(IEnumerable<Guid> movementIds) =>
+        Movements = [.. movementIds.Select((id, i) => new PartMovement(i, id))];
+}
+
+/// <summary>A catalogue movement listed on a part (#60), in the athlete's order. Reps and loads stay in the description.</summary>
+public sealed class PartMovement
+{
+    public const int MaxPerPart = 15;
+
+    private PartMovement()
     {
-        var cleaned = text?.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Trim();
-        return string.IsNullOrEmpty(cleaned) ? null : cleaned;
     }
+
+    internal PartMovement(int position, Guid movementId)
+    {
+        Id = Guid.CreateVersion7();
+        Position = (short)position;
+        MovementId = movementId;
+    }
+
+    public Guid Id { get; private set; }
+
+    /// <summary>Set by the data layer on insert, from the signed-in athlete (ADR 0005).</summary>
+    public Guid AthleteId { get; private set; }
+
+    public Guid PartId { get; private set; }
+
+    /// <summary>0 to 14, unique within the part.</summary>
+    public short Position { get; private set; }
+
+    public Guid MovementId { get; private set; }
+
+    /// <summary>The movement, when loaded with the part.</summary>
+    public Movement? Movement { get; private set; }
+}
+
+/// <summary>A part with a description only (#26).</summary>
+public sealed class FreeFormPart : SessionPart
+{
+    private FreeFormPart()
+    {
+    }
+
+    public FreeFormPart(string description)
+        : base(description)
+    {
+    }
+}
+
+/// <summary>As many rounds as possible in a duration (#31). The score is rounds plus extra reps, at least one above 0.</summary>
+public sealed class AmrapPart : SessionPart
+{
+    private AmrapPart()
+    {
+    }
+
+    public AmrapPart(string description, int durationSeconds, int rounds, int extraReps)
+        : base(description)
+    {
+        DurationSeconds = durationSeconds;
+        Rounds = rounds;
+        ExtraReps = extraReps;
+    }
+
+    public int DurationSeconds { get; private set; }
+
+    public int Rounds { get; private set; }
+
+    public int ExtraReps { get; private set; }
+}
+
+/// <summary>How a For Time part ended. Stored as text: <c>finished</c> or <c>capped</c>.</summary>
+public enum ForTimeOutcome
+{
+    Finished,
+    Capped,
+}
+
+/// <summary>
+/// A workout done for time (#32), with an optional cap: either finished in a time (not over the cap), or
+/// stopped by the cap with the reps completed.
+/// </summary>
+public sealed class ForTimePart : SessionPart
+{
+    private ForTimePart()
+    {
+    }
+
+    private ForTimePart(string description, int? timeCapSeconds, ForTimeOutcome outcome, int? timeSeconds, int? repsAtCap)
+        : base(description)
+    {
+        TimeCapSeconds = timeCapSeconds;
+        Outcome = outcome;
+        TimeSeconds = timeSeconds;
+        RepsAtCap = repsAtCap;
+    }
+
+    public int? TimeCapSeconds { get; private set; }
+
+    public ForTimeOutcome Outcome { get; private set; }
+
+    /// <summary>Only when <see cref="ForTimeOutcome.Finished"/>.</summary>
+    public int? TimeSeconds { get; private set; }
+
+    /// <summary>Only when <see cref="ForTimeOutcome.Capped"/>.</summary>
+    public int? RepsAtCap { get; private set; }
+
+    public static ForTimePart Finished(string description, int? timeCapSeconds, int timeSeconds) =>
+        new(description, timeCapSeconds, ForTimeOutcome.Finished, timeSeconds, null);
+
+    public static ForTimePart Capped(string description, int timeCapSeconds, int repsAtCap) =>
+        new(description, timeCapSeconds, ForTimeOutcome.Capped, null, repsAtCap);
+}
+
+/// <summary>
+/// Every minute on the minute (#33): a number of intervals of a fixed length, how many were held, and an
+/// optional load. All intervals held means <see cref="IntervalsCompleted"/> equals <see cref="IntervalCount"/>.
+/// </summary>
+public sealed class EmomPart : SessionPart
+{
+    private EmomPart()
+    {
+    }
+
+    public EmomPart(string description, int intervalSeconds, int intervalCount, int intervalsCompleted, decimal? loadKg)
+        : base(description)
+    {
+        IntervalSeconds = intervalSeconds;
+        IntervalCount = intervalCount;
+        IntervalsCompleted = intervalsCompleted;
+        LoadKg = loadKg;
+    }
+
+    public int IntervalSeconds { get; private set; }
+
+    public int IntervalCount { get; private set; }
+
+    public int IntervalsCompleted { get; private set; }
+
+    public decimal? LoadKg { get; private set; }
+
+    public bool HeldAll => IntervalsCompleted == IntervalCount;
+
+    public int TotalSeconds => IntervalSeconds * IntervalCount;
+}
+
+/// <summary>
+/// Strength work (#43): one lift and 1 to 20 sets of reps and load, with an optional note. It has no workout text,
+/// and it never creates a rep-max record: PRs are entered by hand (#28).
+/// </summary>
+public sealed class StrengthPart : SessionPart
+{
+    public const int NoteMaxLength = 300;
+    public const int MaxSets = 20;
+
+    private StrengthPart()
+    {
+    }
+
+    public StrengthPart(Guid liftId, IEnumerable<(int Reps, decimal LoadKg)> sets, string? note)
+        : base(null)
+    {
+        MovementId = liftId;
+        Note = note;
+        Sets = [.. sets.Select((set, i) => new StrengthSet(i, set.Reps, set.LoadKg))];
+    }
+
+    /// <summary>A movement that is a lift; the caller checks the flag (ADR 0013).</summary>
+    public Guid MovementId { get; private set; }
+
+    /// <summary>The lift, when loaded with the part.</summary>
+    public Movement? Lift { get; private set; }
+
+    public string? Note { get; private set; }
+
+    /// <summary>The sets, in no particular order: sort by <see cref="StrengthSet.Position"/>.</summary>
+    public List<StrengthSet> Sets { get; private set; } = [];
+
+    /// <summary>Consecutive identical sets grouped, in order: 5 @ 80, 5 @ 80, 3 @ 90 gives (2, 5, 80), (1, 3, 90).</summary>
+    public IReadOnlyList<(int Count, int Reps, decimal LoadKg)> GroupedSets()
+    {
+        var groups = new List<(int Count, int Reps, decimal LoadKg)>();
+        foreach (var set in Sets.OrderBy(s => s.Position))
+        {
+            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].LoadKg == set.LoadKg)
+            {
+                groups[^1] = (groups[^1].Count + 1, set.Reps, set.LoadKg);
+            }
+            else
+            {
+                groups.Add((1, set.Reps, set.LoadKg));
+            }
+        }
+
+        return groups;
+    }
+}
+
+/// <summary>One set of a Strength part (#43): reps from 1 to 100 and a load from 0 to 500 kg.</summary>
+public sealed class StrengthSet
+{
+    public const int MaxReps = 100;
+
+    private StrengthSet()
+    {
+    }
+
+    internal StrengthSet(int position, int reps, decimal loadKg)
+    {
+        Id = Guid.CreateVersion7();
+        Position = (short)position;
+        Reps = (short)reps;
+        LoadKg = loadKg;
+    }
+
+    public Guid Id { get; private set; }
+
+    /// <summary>Set by the data layer on insert, from the signed-in athlete (ADR 0005).</summary>
+    public Guid AthleteId { get; private set; }
+
+    public Guid PartId { get; private set; }
+
+    /// <summary>0 to 19, unique within the part.</summary>
+    public short Position { get; private set; }
+
+    public short Reps { get; private set; }
+
+    public decimal LoadKg { get; private set; }
+}
+
+/// <summary>The type an athlete picks for a part, as the form sends it.</summary>
+public enum PartType
+{
+    FreeForm,
+    Amrap,
+    ForTime,
+    Emom,
+    Strength,
 }

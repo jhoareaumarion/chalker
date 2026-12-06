@@ -1,0 +1,370 @@
+using Chalker.Domain;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+
+namespace Chalker.Web.Pages.Sessions;
+
+/// <summary>One part of the session form, bound as <c>Parts[i].*</c>, with every value as typed.</summary>
+public sealed class PartForm
+{
+    /// <summary>The part types in the order the type list offers them, with their form value.</summary>
+    public static readonly IReadOnlyList<(PartType Type, string Value)> Types =
+    [
+        (PartType.FreeForm, "free_form"),
+        (PartType.Amrap, "amrap"),
+        (PartType.ForTime, "for_time"),
+        (PartType.Emom, "emom"),
+        (PartType.Strength, "strength"),
+    ];
+
+    /// <summary>The order of the "add a part" buttons: the scored types first, as in the mockups.</summary>
+    public static readonly IReadOnlyList<(PartType Type, string Value)> AddOrder = [.. Types.Skip(1), Types[0]];
+
+    public string Type { get; set; } = "free_form";
+
+    public string? Description { get; set; }
+
+    public string? DurationMin { get; set; }
+
+    public string? DurationSec { get; set; }
+
+    public string? Rounds { get; set; } = "0";
+
+    public string? ExtraReps { get; set; } = "0";
+
+    public string? CapMin { get; set; }
+
+    public string? CapSec { get; set; }
+
+    /// <summary><c>finished</c> or <c>capped</c>; a new For Time part starts as finished.</summary>
+    public string? Outcome { get; set; } = "finished";
+
+    public string? TimeMin { get; set; }
+
+    public string? TimeSec { get; set; }
+
+    public string? RepsAtCap { get; set; }
+
+    /// <summary>The length of an EMOM interval in seconds; 60 by default (#33).</summary>
+    public string? IntervalSeconds { get; set; } = "60";
+
+    public string? IntervalCount { get; set; }
+
+    /// <summary><c>all</c> or <c>failed</c>; nothing is chosen for a new EMOM part.</summary>
+    public string? Result { get; set; }
+
+    public string? IntervalsCompleted { get; set; }
+
+    public string? Load { get; set; }
+
+    /// <summary>The lift of a Strength part, as the list sends it (#43).</summary>
+    public string? Lift { get; set; }
+
+    public List<SetForm> Sets { get; set; } = [new()];
+
+    /// <summary>The ids of the movements listed on the part (#60), in order, as the hidden fields send them.</summary>
+    public List<string> Movements { get; set; } = [];
+
+    /// <summary>Whether the movement picker is open.</summary>
+    public bool Picking { get; set; }
+
+    /// <summary>The picker's search, as typed.</summary>
+    public string? Query { get; set; }
+
+    /// <summary>The movements ticked in the picker, not yet added.</summary>
+    public List<string> Add { get; set; } = [];
+
+    /// <summary>The name of a missing movement to add to the catalogue (#62), as typed.</summary>
+    public string? NewName { get; set; }
+
+    /// <summary>Why the last missing movement was not added, if it was not.</summary>
+    [BindNever]
+    public NewMovementError? NewError { get; set; }
+
+    /// <summary>The movement or lift that already has the name typed, after a refused duplicate.</summary>
+    [BindNever]
+    public MovementChoice? Existing { get; set; }
+
+    /// <summary>The name of the movement just added to the catalogue and the part.</summary>
+    [BindNever]
+    public string? Added { get; set; }
+
+    public string? Note { get; set; }
+
+    /// <summary>The EMOM total as m:ss when the length and count typed are valid, else null.</summary>
+    public string? EmomTotal =>
+        int.TryParse(IntervalSeconds, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var length) && length is >= 10 and <= 600
+        && int.TryParse(IntervalCount, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var count) && count is >= 1 and <= 120
+            ? PartText.Duration(length * count)
+            : null;
+
+    /// <summary>The largest number of intervals held on a failed EMOM, when the count typed is valid.</summary>
+    public int? MaxCompleted =>
+        int.TryParse(IntervalCount, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var count) && count is >= 1 and <= 120 ? count - 1 : null;
+
+    /// <summary>An unknown value is a Free-form part, the type a new part starts with.</summary>
+    public PartType PartType => Types.FirstOrDefault(t => t.Value == Type) is { Value: not null } known ? known.Type : PartType.FreeForm;
+
+    /// <summary>A saved part as the form shows it for editing (#34): every value as an athlete would type it.</summary>
+    public static PartForm From(SessionPart part)
+    {
+        var form = new PartForm
+        {
+            Description = part.Description,
+            Movements = [.. part.Movements.OrderBy(m => m.Position).Select(m => m.MovementId.ToString())],
+        };
+        switch (part)
+        {
+            case AmrapPart amrap:
+                form.Type = "amrap";
+                (form.DurationMin, form.DurationSec) = MinutesSeconds(amrap.DurationSeconds);
+                form.Rounds = Text(amrap.Rounds);
+                form.ExtraReps = Text(amrap.ExtraReps);
+                break;
+            case ForTimePart forTime:
+                form.Type = "for_time";
+                if (forTime.TimeCapSeconds is { } cap)
+                {
+                    (form.CapMin, form.CapSec) = MinutesSeconds(cap);
+                }
+
+                form.Outcome = forTime.Outcome == ForTimeOutcome.Finished ? "finished" : "capped";
+                if (forTime.TimeSeconds is { } time)
+                {
+                    (form.TimeMin, form.TimeSec) = MinutesSeconds(time);
+                }
+
+                form.RepsAtCap = forTime.RepsAtCap is { } reps ? Text(reps) : null;
+                break;
+            case EmomPart emom:
+                form.Type = "emom";
+                form.IntervalSeconds = Text(emom.IntervalSeconds);
+                form.IntervalCount = Text(emom.IntervalCount);
+                form.Result = emom.HeldAll ? "all" : "failed";
+                form.IntervalsCompleted = emom.HeldAll ? null : Text(emom.IntervalsCompleted);
+                form.Load = emom.LoadKg is { } load ? Kg(load) : null;
+                break;
+            case StrengthPart strength:
+                form.Type = "strength";
+                form.Lift = strength.MovementId.ToString();
+                form.Sets = [.. strength.Sets.OrderBy(s => s.Position).Select(s => new SetForm { Reps = Text(s.Reps), Load = Kg(s.LoadKg) })];
+                form.Note = strength.Note;
+                break;
+        }
+
+        return form;
+    }
+
+    private static (string Minutes, string Seconds) MinutesSeconds(int seconds) => (Text(seconds / 60), (seconds % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture));
+
+    private static string Text(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>A load as the athlete would type it, with a decimal comma.</summary>
+    private static string Kg(decimal kg) => kg.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
+
+    /// <summary>The values to check; a lift or a movement that is not in <paramref name="choices"/> counts as none.</summary>
+    public PartFields ToFields(MovementChoices choices) => new(
+        PartType,
+        Description,
+        DurationMin,
+        DurationSec,
+        Rounds,
+        ExtraReps,
+        CapMin,
+        CapSec,
+        Outcome switch { "finished" => ForTimeOutcome.Finished, "capped" => ForTimeOutcome.Capped, _ => null },
+        TimeMin,
+        TimeSec,
+        RepsAtCap,
+        IntervalSeconds,
+        IntervalCount,
+        Result switch { "all" => true, "failed" => false, _ => null },
+        IntervalsCompleted,
+        Load,
+        choices.Find(Lift) is { IsLift: true } lift ? lift.Id : null,
+        [.. Sets.Select(s => new SetFields(s.Reps, s.Load))],
+        Note,
+        [.. Movements.Select(choices.Find).OfType<MovementChoice>().Select(m => m.Id)]);
+}
+
+/// <summary>Why a missing movement was not added (#62).</summary>
+public enum NewMovementError
+{
+    NameLength,
+    Duplicate,
+}
+
+/// <summary>One Strength set of the form, as typed.</summary>
+public sealed class SetForm
+{
+    public string? Reps { get; set; }
+
+    public string? Load { get; set; }
+}
+
+/// <summary>
+/// What the session form needs to show one part: its values, its 0-based index, the number of parts, its errors
+/// (with <see cref="FormError.Part"/> already matched) and the movement catalogue.
+/// </summary>
+public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnlyList<FormError> Errors, MovementChoices Choices)
+{
+    /// <summary>The prefix of the part's element ids: <c>p1</c> for the first part.</summary>
+    public string Id => $"p{Index + 1}";
+
+    public string Name => $"Parts[{Index}]";
+
+    /// <summary>The id of the element an error points at, without the part prefix: <c>s2-load</c> for a set.</summary>
+    public static string FieldOf(FormError error) => error.Set is { } set
+        ? $"s{set + 1}-{(error.Code == SessionError.SetRepsInvalid ? "reps" : "load")}"
+        : FieldOf(error.Code);
+
+    private static string FieldOf(SessionError error) => error switch
+    {
+        SessionError.DurationRequired or SessionError.DurationInvalid or SessionError.DurationOutOfRange => "dur-min",
+        SessionError.RoundsInvalid or SessionError.ScoreRequired => "rounds",
+        SessionError.ExtraRepsInvalid => "reps",
+        SessionError.CapInvalid or SessionError.CapOutOfRange or SessionError.CappedWithoutCap => "cap-min",
+        SessionError.OutcomeRequired => "out-finished",
+        SessionError.TimeRequired or SessionError.TimeInvalid or SessionError.TimeOutOfRange or SessionError.TimeOverCap => "time-min",
+        SessionError.RepsAtCapRequired or SessionError.RepsAtCapInvalid => "capreps",
+        SessionError.IntervalLengthRequired or SessionError.IntervalLengthInvalid => "len",
+        SessionError.IntervalCountRequired or SessionError.IntervalCountInvalid => "count",
+        SessionError.ResultRequired => "res-all",
+        SessionError.IntervalsCompletedRequired or SessionError.IntervalsCompletedInvalid => "done",
+        SessionError.LoadNotANumber or SessionError.LoadTooPrecise or SessionError.LoadOutOfRange => "load",
+        SessionError.LiftRequired => "lift",
+        SessionError.SetCountInvalid => "addset",
+        SessionError.NoteTooLong => "note",
+        SessionError.MovementCountInvalid => "mv",
+        _ => "desc",
+    };
+
+    public SessionError? ErrorFor(string field) => Errors.Where(e => FieldOf(e) == field).Select(e => (SessionError?)e.Code).FirstOrDefault();
+}
+
+/// <summary>A minutes:seconds input pair of a part: <c>dur</c>, <c>cap</c> or <c>time</c>.</summary>
+public sealed record DurationField(string Id, string Name, string Key, string? Minutes, string? Seconds, bool Optional, SessionError? Error)
+{
+    /// <summary>The bound property prefix: <c>DurationMin</c>, <c>CapMin</c>, <c>TimeMin</c> and their <c>Sec</c>.</summary>
+    public string Property => Key switch
+    {
+        "cap" => "Cap",
+        "time" => "Time",
+        _ => "Duration",
+    };
+
+    /// <summary>The resource key prefix of its label and hint: <c>Field.Duration</c>, <c>Field.Cap</c>, <c>Field.Time</c>.</summary>
+    public string Text => Key switch
+    {
+        "cap" => "Field.Cap",
+        "time" => "Field.Time",
+        _ => "Field.Duration",
+    };
+}
+
+/// <summary>
+/// The structural buttons of the session form (#38, #43), each a round trip that returns the same form: <c>add-amrap</c>
+/// adds a part of that type at the end, <c>up-2</c> and <c>down-2</c> move part 2, <c>remove-2</c> removes it,
+/// <c>type-2</c> only re-renders part 2 with the type chosen in its list, <c>addset-2</c> adds a set to part 2 and
+/// <c>rmset-2-3</c> removes its set 3. Numbers are 1-based, as on screen. An action that cannot apply (moving the
+/// first part up, removing the only part or set, an eleventh part, a twenty-first set) does nothing.
+/// </summary>
+public static class PartActions
+{
+    public static void Apply(List<PartForm> parts, string action)
+    {
+        var words = action.Split('-');
+        if (words is ["add", var type])
+        {
+            if (parts.Count < SessionInput.MaxParts && PartForm.Types.Any(t => t.Value == type))
+            {
+                parts.Add(new PartForm { Type = type });
+            }
+
+            return;
+        }
+
+        if (words is ["mv", var verb, var partNumber, .. var rest] && Number(partNumber, parts.Count) is { } partIndex)
+        {
+            Movements(parts[partIndex], verb, rest);
+            return;
+        }
+
+        if (words.Length < 2 || Number(words[1], parts.Count) is not { } index)
+        {
+            return;
+        }
+
+        var part = parts[index];
+        switch (words)
+        {
+            case ["up", _] when index > 0:
+                (parts[index - 1], parts[index]) = (parts[index], parts[index - 1]);
+                break;
+            case ["down", _] when index < parts.Count - 1:
+                (parts[index + 1], parts[index]) = (parts[index], parts[index + 1]);
+                break;
+            case ["remove", _] when parts.Count > 1:
+                parts.RemoveAt(index);
+                break;
+            case ["addset", _] when part.Sets.Count < StrengthPart.MaxSets:
+                // "Add set" repeats the previous set (#43).
+                var last = part.Sets.LastOrDefault();
+                part.Sets.Add(new SetForm { Reps = last?.Reps, Load = last?.Load });
+                break;
+            case ["rmset", _, var set] when part.Sets.Count > 1 && Number(set, part.Sets.Count) is { } setIndex:
+                part.Sets.RemoveAt(setIndex);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The movement list and picker of a part (#60): <c>mv-open-2</c>, <c>mv-close-2</c>, <c>mv-search-2</c> and
+    /// <c>mv-clear-2</c> drive the picker of part 2; <c>mv-add-2</c> appends the ticked movements, up to 15, and
+    /// closes it; <c>mv-up-2-3</c>, <c>mv-down-2-3</c> and <c>mv-remove-2-3</c> act on its movement 3.
+    /// </summary>
+    private static void Movements(PartForm part, string verb, string[] rest)
+    {
+        var list = part.Movements;
+        var at = rest is [var m] ? Number(m, list.Count) : null;
+        switch (verb, at)
+        {
+            case ("open", null) or ("search", null):
+                part.Picking = true;
+                break;
+            case ("close", null):
+                (part.Picking, part.Query) = (false, null);
+                part.Add.Clear();
+                break;
+            case ("clear", null):
+                part.Query = null;
+                break;
+            case ("add", null):
+                foreach (var id in part.Add.Distinct().Where(id => !list.Contains(id)))
+                {
+                    if (list.Count < PartMovement.MaxPerPart)
+                    {
+                        list.Add(id);
+                    }
+                }
+
+                (part.Picking, part.Query) = (false, null);
+                part.Add.Clear();
+                break;
+            case ("up", { } i) when i > 0:
+                (list[i - 1], list[i]) = (list[i], list[i - 1]);
+                break;
+            case ("down", { } i) when i < list.Count - 1:
+                (list[i + 1], list[i]) = (list[i], list[i + 1]);
+                break;
+            case ("remove", { } i):
+                list.RemoveAt(i);
+                break;
+        }
+    }
+
+    /// <summary>A 1-based number from 1 to <paramref name="count"/>, as a 0-based index.</summary>
+    private static int? Number(string text, int count) =>
+        int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number) && number >= 1 && number <= count
+            ? number - 1
+            : null;
+}

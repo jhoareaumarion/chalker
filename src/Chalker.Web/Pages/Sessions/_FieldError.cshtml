@@ -1,0 +1,7 @@
+@using Chalker.Domain
+@model (string Id, SessionError? Error)
+@inject IStringLocalizer<Sessions> T
+@if (Model.Error is { } error)
+{
+<p class="error-msg" id="@Model.Id"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["Error." + error]</span></p>
+}

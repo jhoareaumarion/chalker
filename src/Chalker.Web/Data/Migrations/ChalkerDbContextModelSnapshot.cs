@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206113002_AddSessions";
+    public override string LastMigrationId => "20261206121711_AddPartMovements";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -105,6 +105,46 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("movements", t =>
                     {
                         t.HasCheckConstraint("ck_movements_name_length", "char_length(btrim(name)) between 2 and 60");
+                    });
+            });
+
+        modelBuilder.Entity("Chalker.Domain.PartMovement", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<Guid>("MovementId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("movement_id");
+
+                b.Property<Guid>("PartId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("part_id");
+
+                b.Property<short>("Position")
+                    .HasColumnType("smallint")
+                    .HasColumnName("position");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AthleteId");
+
+                b.HasIndex("MovementId");
+
+                b.HasIndex("PartId", "MovementId")
+                    .IsUnique();
+
+                b.HasIndex("PartId", "Position")
+                    .IsUnique();
+
+                b.ToTable("part_movements", t =>
+                    {
+                        t.HasCheckConstraint("ck_part_movements_position", "position between 0 and 14");
                     });
             });
 
@@ -213,7 +253,6 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("athlete_id");
 
                 b.Property<string>("Description")
-                    .IsRequired()
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)")
                     .HasColumnName("description");
@@ -238,6 +277,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Type")
                     .IsRequired()
+                    .HasMaxLength(13)
                     .HasColumnType("text")
                     .HasColumnName("type");
 
@@ -250,13 +290,69 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("session_parts", t =>
                     {
-                        t.HasCheckConstraint("ck_session_parts_description", "type <> 'free_form' or char_length(description) between 1 and 2000");
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+
+                        t.HasCheckConstraint("ck_session_parts_description", "(type = 'strength') = (description is null) and (description is null or char_length(description) between 1 and 2000)");
+
+                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type = 'emom' or load_kg is null) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count and (load_kg is null or (load_kg > 0 and load_kg <= 500))))");
+
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
 
                         t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
 
                         t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
 
-                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form')");
+                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (movement_id is not null) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
+
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength')");
+                    });
+
+                b.HasDiscriminator<string>("Type").HasValue("SessionPart");
+
+                b.UseTphMappingStrategy();
+            });
+
+        modelBuilder.Entity("Chalker.Domain.StrengthSet", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<decimal>("LoadKg")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasColumnName("load_kg");
+
+                b.Property<Guid>("PartId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("part_id");
+
+                b.Property<short>("Position")
+                    .HasColumnType("smallint")
+                    .HasColumnName("position");
+
+                b.Property<short>("Reps")
+                    .HasColumnType("smallint")
+                    .HasColumnName("reps");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AthleteId");
+
+                b.HasIndex("PartId", "Position")
+                    .IsUnique();
+
+                b.ToTable("strength_sets", t =>
+                    {
+                        t.HasCheckConstraint("ck_strength_sets_load", "load_kg >= 0 and load_kg <= 500");
+
+                        t.HasCheckConstraint("ck_strength_sets_position", "position between 0 and 19");
+
+                        t.HasCheckConstraint("ck_strength_sets_reps", "reps between 1 and 100");
                     });
             });
 
@@ -314,12 +410,222 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("data_protection_keys");
             });
 
+        modelBuilder.Entity("Chalker.Domain.AmrapPart", b =>
+            {
+                b.HasBaseType("Chalker.Domain.SessionPart");
+
+                b.Property<int>("DurationSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("duration_seconds");
+
+                b.Property<int>("ExtraReps")
+                    .HasColumnType("integer")
+                    .HasColumnName("extra_reps");
+
+                b.Property<int>("Rounds")
+                    .HasColumnType("integer")
+                    .HasColumnName("rounds");
+
+                b.ToTable(t =>
+                    {
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+
+                        t.HasCheckConstraint("ck_session_parts_description", "(type = 'strength') = (description is null) and (description is null or char_length(description) between 1 and 2000)");
+
+                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type = 'emom' or load_kg is null) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count and (load_kg is null or (load_kg > 0 and load_kg <= 500))))");
+
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+
+                        t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
+
+                        t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
+
+                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (movement_id is not null) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
+
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength')");
+                    });
+
+                b.HasDiscriminator().HasValue("amrap");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.EmomPart", b =>
+            {
+                b.HasBaseType("Chalker.Domain.SessionPart");
+
+                b.Property<int>("IntervalCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("interval_count");
+
+                b.Property<int>("IntervalSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("interval_seconds");
+
+                b.Property<int>("IntervalsCompleted")
+                    .HasColumnType("integer")
+                    .HasColumnName("intervals_completed");
+
+                b.Property<decimal?>("LoadKg")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasColumnName("load_kg");
+
+                b.ToTable(t =>
+                    {
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+
+                        t.HasCheckConstraint("ck_session_parts_description", "(type = 'strength') = (description is null) and (description is null or char_length(description) between 1 and 2000)");
+
+                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type = 'emom' or load_kg is null) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count and (load_kg is null or (load_kg > 0 and load_kg <= 500))))");
+
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+
+                        t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
+
+                        t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
+
+                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (movement_id is not null) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
+
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength')");
+                    });
+
+                b.HasDiscriminator().HasValue("emom");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.ForTimePart", b =>
+            {
+                b.HasBaseType("Chalker.Domain.SessionPart");
+
+                b.Property<string>("Outcome")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("outcome");
+
+                b.Property<int?>("RepsAtCap")
+                    .HasColumnType("integer")
+                    .HasColumnName("reps_at_cap");
+
+                b.Property<int?>("TimeCapSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("time_cap_seconds");
+
+                b.Property<int?>("TimeSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("time_seconds");
+
+                b.ToTable(t =>
+                    {
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+
+                        t.HasCheckConstraint("ck_session_parts_description", "(type = 'strength') = (description is null) and (description is null or char_length(description) between 1 and 2000)");
+
+                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type = 'emom' or load_kg is null) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count and (load_kg is null or (load_kg > 0 and load_kg <= 500))))");
+
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+
+                        t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
+
+                        t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
+
+                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (movement_id is not null) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
+
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength')");
+                    });
+
+                b.HasDiscriminator().HasValue("for_time");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.FreeFormPart", b =>
+            {
+                b.HasBaseType("Chalker.Domain.SessionPart");
+
+                b.ToTable(t =>
+                    {
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+
+                        t.HasCheckConstraint("ck_session_parts_description", "(type = 'strength') = (description is null) and (description is null or char_length(description) between 1 and 2000)");
+
+                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type = 'emom' or load_kg is null) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count and (load_kg is null or (load_kg > 0 and load_kg <= 500))))");
+
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+
+                        t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
+
+                        t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
+
+                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (movement_id is not null) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
+
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength')");
+                    });
+
+                b.HasDiscriminator().HasValue("free_form");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.StrengthPart", b =>
+            {
+                b.HasBaseType("Chalker.Domain.SessionPart");
+
+                b.Property<Guid>("MovementId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("movement_id");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("note");
+
+                b.HasIndex("MovementId");
+
+                b.ToTable(t =>
+                    {
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+
+                        t.HasCheckConstraint("ck_session_parts_description", "(type = 'strength') = (description is null) and (description is null or char_length(description) between 1 and 2000)");
+
+                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type = 'emom' or load_kg is null) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count and (load_kg is null or (load_kg > 0 and load_kg <= 500))))");
+
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+
+                        t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
+
+                        t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
+
+                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (movement_id is not null) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
+
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength')");
+                    });
+
+                b.HasDiscriminator().HasValue("strength");
+            });
+
         modelBuilder.Entity("Chalker.Domain.Movement", b =>
             {
                 b.HasOne("Chalker.Domain.Athlete", null)
                     .WithMany()
                     .HasForeignKey("CreatedByAthleteId")
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("Chalker.Domain.PartMovement", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Chalker.Domain.Movement", "Movement")
+                    .WithMany()
+                    .HasForeignKey("MovementId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Chalker.Domain.SessionPart", null)
+                    .WithMany("Movements")
+                    .HasForeignKey("PartId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Movement");
             });
 
         modelBuilder.Entity("Chalker.Domain.RepMaxRecord", b =>
@@ -361,6 +667,21 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Chalker.Domain.StrengthSet", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Chalker.Domain.StrengthPart", null)
+                    .WithMany("Sets")
+                    .HasForeignKey("PartId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Chalker.Web.Data.AuthSession", b =>
             {
                 b.HasOne("Chalker.Domain.Athlete", null)
@@ -369,9 +690,30 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade);
             });
 
+        modelBuilder.Entity("Chalker.Domain.StrengthPart", b =>
+            {
+                b.HasOne("Chalker.Domain.Movement", "Lift")
+                    .WithMany()
+                    .HasForeignKey("MovementId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Lift");
+            });
+
         modelBuilder.Entity("Chalker.Domain.Session", b =>
             {
                 b.Navigation("Parts");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.SessionPart", b =>
+            {
+                b.Navigation("Movements");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.StrengthPart", b =>
+            {
+                b.Navigation("Sets");
             });
 #pragma warning restore 612, 618
     }

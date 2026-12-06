@@ -81,10 +81,7 @@ public class RecordRepMaxTests(PostgresServer postgres) : IAsyncLifetime
         await using (var scope = _app.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
-            var movement = Domain.Movement.Seeded("Burpee", isLift: false, DateTimeOffset.UtcNow);
-            db.Movements.Add(movement);
-            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-            burpee = movement.Id;
+            burpee = await db.Movements.Where(m => m.NameKey == "burpee").Select(m => m.Id).SingleAsync(TestContext.Current.CancellationToken);
         }
 
         foreach (var lift in new[] { burpee, Guid.NewGuid() })

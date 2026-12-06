@@ -20,6 +20,28 @@ public class MovementCatalogueTests
         Assert.Equal(SignedOffLifts.Order(StringComparer.Ordinal), lifts.Order(StringComparer.Ordinal));
     }
 
+    // #60: the owner's list of movements, none of them a lift.
+    private static readonly string[] SignedOffMovements =
+    [
+        "Run", "Ski erg", "Bike erg", "Row erg", "Echo bike", "Pull-up", "Chest-to-bar pull-up", "Muscle-up", "Box muscle-up",
+        "Kipping muscle-up", "Ring muscle-up", "Ring row", "Burpee", "Burpee broad jump", "Burpee over the bar", "Handstand push-up",
+        "Wall walk", "Air squat", "Push-up", "Knee push-up", "Wall ball", "Single under", "Double under", "Bicep curl",
+        "Russian twist", "American kettlebell swing", "Russian kettlebell swing", "Farmer carry", "Handstand walk", "Walking lunge",
+        "Front lunge", "Back lunge", "Front rack lunge", "Overhead lunge", "Devil press", "Box step-up", "Box jump over",
+    ];
+
+    [Fact]
+    public void The_committed_seed_file_holds_exactly_the_37_signed_off_movements_in_their_groups()
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+
+        var movements = catalogue.All.Where(m => !m.IsLift).ToList();
+
+        Assert.Equal(SignedOffMovements.Order(StringComparer.Ordinal), movements.Select(m => m.Name).Order(StringComparer.Ordinal));
+        Assert.Equal([("cardio", 7), ("gymnastics", 22), ("weights", 8)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
+        Assert.All(movements, m => Assert.NotEmpty(m.Muscles.Principal));
+    }
+
     [Fact]
     public void Every_seeded_lift_has_a_family_and_works_at_least_one_principal_muscle()
     {
@@ -84,7 +106,7 @@ public class MovementCatalogueTests
     public void An_empty_or_unreadable_file_is_refused(string json) =>
         Assert.Throws<InvalidCatalogueException>(() => MovementCatalogue.Parse(json));
 
-    private static string SeedFile()
+    internal static string SeedFile()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(directory!.FullName, "Chalker.slnx")))

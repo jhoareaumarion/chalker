@@ -1,0 +1,78 @@
+using System.Globalization;
+using Chalker.Domain;
+using Chalker.Web.Resources;
+using Microsoft.Extensions.Localization;
+
+namespace Chalker.Web.Pages.Sessions;
+
+/// <summary>
+/// The display form of a part (ADR 0006): its type tag, its facts and its score, the same on the list and the
+/// detail page. The score is built from the stored fields, never stored itself.
+/// </summary>
+internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
+{
+    /// <summary>m:ss, as an athlete says a time: "8:42", "12:00", "120:00".</summary>
+    public static string Duration(int seconds) => string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
+
+    /// <summary>The type alone, as the detail page's part heading shows it.</summary>
+    public string Type(SessionPart part) => part switch
+    {
+        AmrapPart => text["Type.Amrap"],
+        ForTimePart => text["Type.ForTime"],
+        EmomPart => text["Type.Emom"],
+        StrengthPart => text["Type.Strength"],
+        _ => text["Type.FreeForm"],
+    };
+
+    /// <summary>The type tag of a summary line, carrying the duration or the cap: "AMRAP 12:00", "For Time · cap 15:00".</summary>
+    public string Tag(SessionPart part) => part switch
+    {
+        AmrapPart amrap => $"{text["Type.Amrap"]} {Duration(amrap.DurationSeconds)}",
+        ForTimePart { TimeCapSeconds: { } cap } => text["Tag.ForTimeCap", Duration(cap)],
+        EmomPart emom => $"{text["Type.Emom"]} {Duration(emom.TotalSeconds)}",
+        _ => Type(part),
+    };
+
+    /// <summary>The facts of the detail page, label then value: the duration of an AMRAP, the cap of a For Time.</summary>
+    public IReadOnlyList<(string Label, string Value)> Facts(SessionPart part) => part switch
+    {
+        AmrapPart amrap => [(text["Fact.Duration"], Duration(amrap.DurationSeconds))],
+        ForTimePart { TimeCapSeconds: { } cap } => [(text["Fact.TimeCap"], Duration(cap))],
+        EmomPart emom => [
+            (text["Fact.Intervals"], text["Fact.Intervals.Value", emom.IntervalCount, emom.IntervalSeconds]),
+            (text["Fact.TotalDuration"], Duration(emom.TotalSeconds)),
+            .. emom.LoadKg is { } load ? [(text["Fact.Load"].Value, Kilograms(load))] : Array.Empty<(string, string)>(),
+        ],
+        _ => [],
+    };
+
+    /// <summary>
+    /// The score, or null for a part without one: "5+12", "87 reps", "1 rep", "8:42", "Cap + 143 reps", "Tenu".
+    /// A Strength part's summary is its lift and grouped sets: "Back squat : 3 × 5 @ 100 kg, 1 × 3 @ 110 kg".
+    /// </summary>
+    public string? Score(SessionPart part) => part switch
+    {
+        StrengthPart strength => text["Score.Strength", strength.Lift?.Name ?? "", string.Join(", ", Sets(strength))],
+        ForTimePart { TimeSeconds: { } time } => Duration(time),
+        ForTimePart forTime => forTime.RepsAtCap == 1 ? text["Score.Capped.One", 1] : text["Score.Capped.Other", forTime.RepsAtCap ?? 0],
+        EmomPart emom => WithLoad(
+            emom.HeldAll ? text["Score.Held"]
+            : emom.IntervalCount == 1 ? text["Score.Intervals.One", emom.IntervalsCompleted, emom.IntervalCount]
+            : text["Score.Intervals.Other", emom.IntervalsCompleted, emom.IntervalCount],
+            emom.LoadKg),
+        AmrapPart { Rounds: 0 } amrap => Reps(amrap.ExtraReps),
+        AmrapPart amrap => string.Create(CultureInfo.InvariantCulture, $"{amrap.Rounds}+{amrap.ExtraReps}"),
+        _ => null,
+    };
+
+    /// <summary>A Strength part's sets, identical consecutive ones grouped, numbers only (#43): "3 × 5 @ 100 kg".</summary>
+    public IEnumerable<string> Sets(StrengthPart strength) =>
+        strength.GroupedSets().Select(g => text["Set.Group", g.Count, g.Reps, Kilograms(g.LoadKg)].Value);
+
+    /// <summary>A load with a decimal comma and its unit: "62,5 kg".</summary>
+    public string Kilograms(decimal load) => text["Load", load.ToString("0.##", CultureInfo.CurrentCulture)];
+
+    private string WithLoad(string score, decimal? load) => load is { } kg ? text["Score.WithLoad", score, Kilograms(kg)] : score;
+
+    private string Reps(int count) => count == 1 ? text["Score.Reps.One", count] : text["Score.Reps.Other", count];
+}

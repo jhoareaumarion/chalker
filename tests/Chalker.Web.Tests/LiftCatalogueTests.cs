@@ -20,7 +20,7 @@ public class LiftCatalogueTests(PostgresServer postgres) : IAsyncLifetime
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
     [Fact]
-    public async Task A_fresh_install_has_the_22_seeded_lifts_and_nothing_else()
+    public async Task A_fresh_install_has_the_22_seeded_lifts_and_the_37_seeded_movements()
     {
         var database = await postgres.CreateDatabase();
 
@@ -28,10 +28,9 @@ public class LiftCatalogueTests(PostgresServer postgres) : IAsyncLifetime
 
         await using var db = Open(database);
         var movements = await db.Movements.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(22, movements.Count);
+        Assert.Equal((22, 37), (movements.Count(m => m.IsLift), movements.Count(m => !m.IsLift)));
         Assert.All(movements, m =>
         {
-            Assert.True(m.IsLift);
             Assert.Null(m.CreatedByAthleteId);
             Assert.Equal(m.Name.ToLowerInvariant(), m.NameKey);
         });
@@ -53,7 +52,7 @@ public class LiftCatalogueTests(PostgresServer postgres) : IAsyncLifetime
 
         await using var after = Open(database);
         var names = await after.Movements.Select(m => m.Name).ToListAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(23, names.Count);
+        Assert.Equal(60, names.Count);
         Assert.Contains("Zercher squat", names);
     }
 
@@ -140,13 +139,7 @@ public class LiftCatalogueTests(PostgresServer postgres) : IAsyncLifetime
     [Fact]
     public async Task Only_lifts_are_listed()
     {
-        await using (var scope = _app.Services.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
-            db.Movements.Add(Movement.Seeded("Burpee", isLift: false, DateTimeOffset.UtcNow));
-            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        }
-
+        // Burpee is a seeded movement that is not a lift (#60).
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var page = await (await browser.Get("/lifts")).ReadHtml();

@@ -1,0 +1,15 @@
+@using Chalker.Web.BodyMap
+@model Chalker.Web.BodyMap.MuscleCard
+@inject IStringLocalizer<Prs> T
+@{
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    string Names(IReadOnlyList<string> ids) => string.Join(", ", ids.Select((m, i) => i == 0 ? T["Muscle." + m].Value : T["Muscle." + m].Value.ToLower(culture)));
+    var muscles = Model.Levels;
+}
+@BodyMapMarkup.Defs
+<section class="card lift-anatomy" aria-labelledby="muscles-h"><div class="lift-anatomy-map">@BodyMapMarkup.Render(muscles, Model.Prefix, small: false)</div><div class="lift-anatomy-body stack-sm"><h2 id="muscles-h">@T["Muscles.Title"]</h2><dl class="muscle-levels">
+@foreach (var (level, heat, ids) in new[] { ("Principal", 3, muscles.Principal), ("Secondary", 2, muscles.Secondary), ("Support", 1, muscles.Support) }.Where(l => l.Item3.Count > 0))
+{
+<div><dt><span class="heat heat-@heat" aria-hidden="true"></span>@T["Muscles." + level]</dt><dd>@Names(ids)</dd></div>
+}
+</dl><p class="muted small">@(Model.Basis is { } basis ? basis + " " : "")@T["Muscles.Source"]</p></div></section>

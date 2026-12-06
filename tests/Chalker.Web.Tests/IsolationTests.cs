@@ -22,7 +22,7 @@ public class IsolationTests(PostgresServer postgres) : IAsyncLifetime
     /// Routes with an identifier that have an isolation case (a test calling AssertOnlyTheOwnerCanReach),
     /// or that are shared on purpose. <c>lifts/{id:guid}</c> is a shared lift, and its <c>?saved=</c> record has an isolation case (RecordRepMaxTests).
     /// </summary>
-    private static readonly HashSet<string> RoutesWithIsolationCase = ["lifts/{id:guid}", "prs/{id:guid}/edit", "prs/{id:guid}/delete", "sessions/{id:guid}"];
+    private static readonly HashSet<string> RoutesWithIsolationCase = ["lifts/{id:guid}", "prs/{id:guid}/edit", "prs/{id:guid}/delete", "sessions/{id:guid}", "sessions/{id:guid}/edit", "sessions/{id:guid}/delete"];
 
     private readonly NotesFactory _app = new(postgres);
 
@@ -39,7 +39,7 @@ public class IsolationTests(PostgresServer postgres) : IAsyncLifetime
         foreach (var entity in model.GetEntityTypes())
         {
             var table = entity.GetTableName()!;
-            var owned = entity.GetDeclaredQueryFilters().Any(f => f.Key == "Ownership");
+            var owned = entity.GetRootType().GetDeclaredQueryFilters().Any(f => f.Key == "Ownership");
             Assert.True(SharedTables.Contains(table) || owned, $"Table {table} is neither shared nor filtered by Ownership (ADR 0005).");
         }
     }

@@ -61,13 +61,16 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Static_files_are_only_stylesheets_fonts_icons_and_licences()
+    public async Task Static_files_are_only_stylesheets_fonts_icons_licences_and_the_one_first_party_script()
     {
         var webRoot = _app.Services.GetRequiredService<IWebHostEnvironment>().WebRootPath;
+        var files = Directory.GetFiles(webRoot, "*", SearchOption.AllDirectories);
 
-        var extensions = Directory.GetFiles(webRoot, "*", SearchOption.AllDirectories).Select(Path.GetExtension).ToHashSet();
+        var extensions = files.Select(Path.GetExtension).ToHashSet();
 
-        Assert.Subset(new HashSet<string?> { ".css", ".woff2", ".svg", ".txt" }, extensions);
+        Assert.Subset(new HashSet<string?> { ".css", ".woff2", ".svg", ".txt", ".js" }, extensions);
+        // Architecture rule 3: htmx (when it comes) and one first-party script, nothing else.
+        Assert.Equal(["assets/chalker.js"], files.Where(f => f.EndsWith(".js", StringComparison.Ordinal)).Select(f => Path.GetRelativePath(webRoot, f).Replace('\\', '/')));
         Assert.Equal(HttpStatusCode.OK, (await _app.CreateBrowser().Get("/css/chalker.css")).StatusCode);
     }
 

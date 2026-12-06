@@ -2,29 +2,37 @@ using Chalker.Domain;
 
 namespace Chalker.Domain.Tests;
 
-// #26: the rules of the session form.
+// #26 and #31: the rules of the session form.
 public class SessionInputTests
 {
     private static readonly DateOnly Today = new(2026, 12, 5);
 
+    private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Validate(params PartFields[] parts) =>
+        SessionInput.Validate(Today, null, null, parts, Today);
+
+    private static PartFields FreeForm(string? description) => new(PartType.FreeForm, description);
+
+    private static PartFields Amrap(string? minutes = "12", string? seconds = "00", string? rounds = "5", string? reps = "12", string? description = "10 pull-ups") =>
+        new(PartType.Amrap, description, minutes, seconds, rounds, reps);
+
     [Fact]
     public void Valid_input_keeps_line_breaks_as_typed_and_blank_optional_fields_become_null()
     {
-        var (value, errors) = SessionInput.Validate(Today, "  ", "\r\n", "21-15-9\r\nThrusters\r\n\r\nPull-ups", Today);
+        var (value, errors) = SessionInput.Validate(Today, "  ", "\r\n", [FreeForm("21-15-9\r\nThrusters\r\n\r\nPull-ups")], Today);
 
         Assert.Empty(errors);
-        Assert.Equal(new SessionInput.Valid(Today, null, null, "21-15-9\nThrusters\n\nPull-ups"), value);
+        Assert.Null(value!.Title);
+        Assert.Null(value.Notes);
+        Assert.Equal("21-15-9\nThrusters\n\nPull-ups", Assert.IsType<FreeFormPart>(Assert.Single(value.Parts)).Description);
     }
 
     [Fact]
     public void A_line_break_counts_as_one_character()
     {
-        var description = string.Join("\r\n", Enumerable.Repeat("x", 1000));
-
-        var (value, errors) = SessionInput.Validate(Today, null, null, description, Today);
+        var (value, errors) = Validate(FreeForm(string.Join("\r\n", Enumerable.Repeat("x", 1000))));
 
         Assert.Empty(errors);
-        Assert.Equal(1999, value!.Description.Length);
+        Assert.Equal(1999, value!.Parts[0].Description!.Length);
     }
 
     [Theory]
@@ -32,30 +40,283 @@ public class SessionInputTests
     [InlineData("2026-12-06", SessionError.DateInFuture)]
     public void The_date_is_required_and_not_after_today(string? date, SessionError expected)
     {
-        var (_, errors) = SessionInput.Validate(date is null ? null : DateOnly.Parse(date, System.Globalization.CultureInfo.InvariantCulture), null, null, "Run", Today);
+        var (_, errors) = SessionInput.Validate(date is null ? null : DateOnly.Parse(date, System.Globalization.CultureInfo.InvariantCulture), null, null, [FreeForm("Run")], Today);
 
-        Assert.Equal([expected], errors);
+        Assert.Equal([new FormError(null, expected)], errors);
     }
 
     [Fact]
     public void Lengths_are_checked_at_their_limits()
     {
-        Assert.Empty(SessionInput.Validate(Today, new string('t', 100), new string('n', 2000), new string('d', 2000), Today).Errors);
+        Assert.Empty(SessionInput.Validate(Today, new string('t', 100), new string('n', 2000), [FreeForm(new string('d', 2000))], Today).Errors);
         Assert.Equal(
-            [SessionError.TitleTooLong, SessionError.NotesTooLong, SessionError.DescriptionTooLong],
-            SessionInput.Validate(Today, new string('t', 101), new string('n', 2001), new string('d', 2001), Today).Errors);
-        Assert.Equal([SessionError.DescriptionRequired], SessionInput.Validate(Today, null, null, " \n ", Today).Errors);
+            [new(null, SessionError.TitleTooLong), new(null, SessionError.NotesTooLong), new FormError(0, SessionError.DescriptionTooLong)],
+            SessionInput.Validate(Today, new string('t', 101), new string('n', 2001), [FreeForm(new string('d', 2001))], Today).Errors);
+        Assert.Equal([new FormError(0, SessionError.DescriptionRequired)], Validate(FreeForm(" \n ")).Errors);
     }
 
     [Fact]
-    public void A_new_session_has_one_free_form_part_at_position_zero()
+    public void A_session_has_one_to_ten_parts()
     {
-        var (value, _) = SessionInput.Validate(Today, "WOD", null, "Run", Today);
+        Assert.Equal([new FormError(null, SessionError.PartCountInvalid)], Validate().Errors);
+        Assert.Equal([new FormError(null, SessionError.PartCountInvalid)], Validate([.. Enumerable.Repeat(FreeForm("Run"), 11)]).Errors);
+        Assert.Equal(10, Validate([.. Enumerable.Repeat(FreeForm("Run"), 10)]).Value!.Parts.Count);
+    }
+
+    [Fact]
+    public void A_new_session_places_its_parts_in_order()
+    {
+        var (value, _) = Validate(FreeForm("Run"));
 
         var session = Session.Create(value!, DateTimeOffset.UnixEpoch);
 
-        var part = Assert.Single(session.Parts);
-        Assert.Equal((PartType.FreeForm, (short)0, "Run", PartSource.Manual, session.Id), (part.Type, part.Position, part.Description, part.SourceKind, part.SessionId));
+        var part = Assert.IsType<FreeFormPart>(Assert.Single(session.Parts));
+        Assert.Equal((0, session.Id, PartSource.Manual), (part.Position, part.SessionId, part.SourceKind));
+        Assert.NotEqual(Guid.Empty, part.Id);
         Assert.Equal(session.CreatedAt, session.UpdatedAt);
+    }
+
+    [Fact]
+    public void An_amrap_keeps_its_duration_in_seconds_and_its_score()
+    {
+        var part = Assert.IsType<AmrapPart>(Validate(Amrap("12", "30", "5", "12")).Value!.Parts[0]);
+
+        Assert.Equal((750, 5, 12, "10 pull-ups"), (part.DurationSeconds, part.Rounds, part.ExtraReps, part.Description));
+    }
+
+    [Theory]
+    [InlineData("0", "01", 1)]
+    [InlineData("120", "00", 7200)]
+    [InlineData("", "45", 45)]
+    [InlineData("7", "", 420)]
+    public void An_amrap_duration_runs_from_0_01_to_120_00(string minutes, string seconds, int expected) =>
+        Assert.Equal(expected, Assert.IsType<AmrapPart>(Validate(Amrap(minutes, seconds)).Value!.Parts[0]).DurationSeconds);
+
+    [Theory]
+    [InlineData("", "", SessionError.DurationRequired)]
+    [InlineData("0", "00", SessionError.DurationOutOfRange)]
+    [InlineData("120", "01", SessionError.DurationOutOfRange)]
+    [InlineData("12", "60", SessionError.DurationInvalid)]
+    [InlineData("-1", "00", SessionError.DurationInvalid)]
+    [InlineData("1.5", "00", SessionError.DurationInvalid)]
+    public void An_amrap_duration_outside_its_range_is_refused(string minutes, string seconds, SessionError expected) =>
+        Assert.Equal([new FormError(0, expected)], Validate(Amrap(minutes, seconds)).Errors);
+
+    [Fact]
+    public void Blank_rounds_and_reps_count_as_zero_and_one_of_them_must_be_above_zero()
+    {
+        Assert.Equal(87, Assert.IsType<AmrapPart>(Validate(Amrap(rounds: "", reps: "87")).Value!.Parts[0]).ExtraReps);
+        Assert.Equal([new FormError(0, SessionError.ScoreRequired)], Validate(Amrap(rounds: "0", reps: "")).Errors);
+    }
+
+    [Theory]
+    [InlineData("-1", "0", SessionError.RoundsInvalid)]
+    [InlineData("2.5", "0", SessionError.RoundsInvalid)]
+    [InlineData("5", "-3", SessionError.ExtraRepsInvalid)]
+    [InlineData("5", "trois", SessionError.ExtraRepsInvalid)]
+    public void Negative_or_non_integer_score_values_are_refused(string rounds, string reps, SessionError expected) =>
+        Assert.Contains(new FormError(0, expected), Validate(Amrap(rounds: rounds, reps: reps)).Errors);
+
+    [Fact]
+    public void An_amrap_needs_a_workout_description_too() =>
+        Assert.Equal([new FormError(0, SessionError.DescriptionRequired)], Validate(Amrap(description: "")).Errors);
+}
+
+// #32: the rules of a For Time part.
+public class ForTimeInputTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 5);
+
+    private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) ForTime(
+        ForTimeOutcome? outcome, string capMin = "", string capSec = "", string timeMin = "", string timeSec = "", string? repsAtCap = null, string description = "21-15-9") =>
+        SessionInput.Validate(Today, null, null, [new PartFields(PartType.ForTime, description, CapMinutes: capMin, CapSeconds: capSec, Outcome: outcome, TimeMinutes: timeMin, TimeSeconds: timeSec, RepsAtCap: repsAtCap)], Today);
+
+    private static IReadOnlyList<SessionError> Codes(IReadOnlyList<FormError> errors) => [.. errors.Select(e => e.Code)];
+
+    [Fact]
+    public void A_finished_workout_without_a_cap_keeps_its_time()
+    {
+        var part = Assert.IsType<ForTimePart>(ForTime(ForTimeOutcome.Finished, timeMin: "8", timeSec: "42").Value!.Parts[0]);
+
+        Assert.Equal((null, ForTimeOutcome.Finished, 522, null), (part.TimeCapSeconds, part.Outcome, part.TimeSeconds, part.RepsAtCap));
+    }
+
+    [Fact]
+    public void A_capped_workout_keeps_the_cap_and_the_reps_and_ignores_a_typed_time()
+    {
+        var part = Assert.IsType<ForTimePart>(ForTime(ForTimeOutcome.Capped, "15", "00", "14", "00", "143").Value!.Parts[0]);
+
+        Assert.Equal((900, ForTimeOutcome.Capped, null, 143), (part.TimeCapSeconds, part.Outcome, part.TimeSeconds, part.RepsAtCap));
+        Assert.Equal(0, Assert.IsType<ForTimePart>(ForTime(ForTimeOutcome.Capped, "15", "", repsAtCap: "0").Value!.Parts[0]).RepsAtCap);
+    }
+
+    [Theory]
+    [InlineData("0", "01", true)]
+    [InlineData("599", "59", true)]
+    [InlineData("0", "00", false)]
+    [InlineData("600", "00", false)]
+    public void A_finishing_time_runs_from_0_01_to_599_59(string minutes, string seconds, bool valid) =>
+        Assert.Equal(valid ? [] : [SessionError.TimeOutOfRange], Codes(ForTime(ForTimeOutcome.Finished, timeMin: minutes, timeSec: seconds).Errors));
+
+    [Theory]
+    [InlineData("0", "00", SessionError.CapOutOfRange)]
+    [InlineData("120", "01", SessionError.CapOutOfRange)]
+    [InlineData("15", "75", SessionError.CapInvalid)]
+    public void A_cap_runs_from_0_01_to_120_00(string minutes, string seconds, SessionError expected) =>
+        Assert.Equal([expected], Codes(ForTime(ForTimeOutcome.Finished, minutes, seconds, "8", "00").Errors));
+
+    [Fact]
+    public void A_time_over_the_cap_is_refused_and_equal_to_the_cap_is_accepted()
+    {
+        Assert.Equal([SessionError.TimeOverCap], Codes(ForTime(ForTimeOutcome.Finished, "15", "00", "15", "01").Errors));
+        Assert.Empty(ForTime(ForTimeOutcome.Finished, "15", "00", "15", "00").Errors);
+    }
+
+    [Fact]
+    public void Capped_needs_a_cap_and_the_reps_completed()
+    {
+        Assert.Equal([SessionError.CappedWithoutCap], Codes(ForTime(ForTimeOutcome.Capped, repsAtCap: "143").Errors));
+        Assert.Equal([SessionError.RepsAtCapRequired], Codes(ForTime(ForTimeOutcome.Capped, "15", "00", repsAtCap: " ").Errors));
+        Assert.Equal([SessionError.RepsAtCapInvalid], Codes(ForTime(ForTimeOutcome.Capped, "15", "00", repsAtCap: "-1").Errors));
+    }
+
+    [Fact]
+    public void Finished_needs_a_time_and_an_outcome_is_required()
+    {
+        Assert.Equal([SessionError.TimeRequired], Codes(ForTime(ForTimeOutcome.Finished).Errors));
+        Assert.Equal([SessionError.OutcomeRequired], Codes(ForTime(null).Errors));
+    }
+
+    [Fact]
+    public void The_errors_follow_the_form_order_cap_then_workout_then_result() =>
+        Assert.Equal(
+            [SessionError.CapOutOfRange, SessionError.DescriptionRequired, SessionError.TimeRequired],
+            Codes(ForTime(ForTimeOutcome.Finished, "200", "00", description: "").Errors));
+}
+
+// #33: the rules of an EMOM part.
+public class EmomInputTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 5);
+
+    private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Emom(
+        string length = "60", string count = "10", bool? heldAll = true, string? completed = null, string? load = null, string description = "3 power cleans") =>
+        SessionInput.Validate(Today, null, null, [new PartFields(PartType.Emom, description, IntervalSeconds: length, IntervalCount: count, HeldAll: heldAll, IntervalsCompleted: completed, Load: load)], Today);
+
+    private static IReadOnlyList<SessionError> Codes(IReadOnlyList<FormError> errors) => [.. errors.Select(e => e.Code)];
+
+    [Fact]
+    public void All_intervals_held_stores_the_count_as_completed()
+    {
+        var part = Assert.IsType<EmomPart>(Emom("90", "8").Value!.Parts[0]);
+
+        Assert.Equal((90, 8, 8, true, 720, (decimal?)null), (part.IntervalSeconds, part.IntervalCount, part.IntervalsCompleted, part.HeldAll, part.TotalSeconds, part.LoadKg));
+    }
+
+    [Fact]
+    public void A_failed_emom_keeps_the_intervals_held_and_the_load()
+    {
+        var part = Assert.IsType<EmomPart>(Emom(heldAll: false, completed: "6", load: "62,5").Value!.Parts[0]);
+
+        Assert.Equal((6, false, 62.5m), (part.IntervalsCompleted, part.HeldAll, part.LoadKg!.Value));
+    }
+
+    [Theory]
+    [InlineData("9", SessionError.IntervalLengthInvalid)]
+    [InlineData("601", SessionError.IntervalLengthInvalid)]
+    [InlineData("", SessionError.IntervalLengthRequired)]
+    public void The_interval_length_runs_from_10_to_600_seconds(string length, SessionError expected) =>
+        Assert.Equal([expected], Codes(Emom(length: length).Errors));
+
+    [Theory]
+    [InlineData("0", SessionError.IntervalCountInvalid)]
+    [InlineData("121", SessionError.IntervalCountInvalid)]
+    [InlineData("", SessionError.IntervalCountRequired)]
+    public void The_interval_count_runs_from_1_to_120(string count, SessionError expected) =>
+        Assert.Equal([expected], Codes(Emom(count: count).Errors));
+
+    [Theory]
+    [InlineData("10", "9", true)]
+    [InlineData("10", "0", true)]
+    [InlineData("10", "10", false)]
+    [InlineData("1", "0", true)]
+    [InlineData("1", "1", false)]
+    public void A_failed_emom_held_from_0_to_count_minus_one(string count, string completed, bool valid) =>
+        Assert.Equal(valid ? [] : [SessionError.IntervalsCompletedInvalid], Codes(Emom(count: count, heldAll: false, completed: completed).Errors));
+
+    [Fact]
+    public void A_result_is_required_and_failed_needs_the_intervals_held()
+    {
+        Assert.Equal([SessionError.ResultRequired], Codes(Emom(heldAll: null).Errors));
+        Assert.Equal([SessionError.IntervalsCompletedRequired], Codes(Emom(heldAll: false, completed: "").Errors));
+    }
+
+    [Theory]
+    [InlineData("0", SessionError.LoadOutOfRange)]
+    [InlineData("500,01", SessionError.LoadOutOfRange)]
+    [InlineData("500.5", SessionError.LoadOutOfRange)]
+    [InlineData("60.125", SessionError.LoadTooPrecise)]
+    [InlineData("soixante", SessionError.LoadNotANumber)]
+    public void The_load_is_above_0_at_most_500_with_two_decimals(string load, SessionError expected) =>
+        Assert.Equal([expected], Codes(Emom(load: load).Errors));
+}
+
+// #43: the rules of a Strength part.
+public class StrengthInputTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 5);
+    private static readonly Guid Squat = Guid.NewGuid();
+
+    private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Strength(Guid? lift, string? note, params (string Reps, string Load)[] sets) =>
+        SessionInput.Validate(Today, null, null, [new PartFields(PartType.Strength, null, LiftId: lift, Sets: [.. sets.Select(s => new SetFields(s.Reps, s.Load))], Note: note)], Today);
+
+    [Fact]
+    public void A_strength_part_keeps_its_lift_sets_in_order_and_note_and_has_no_description()
+    {
+        var part = Assert.IsType<StrengthPart>(Strength(Squat, " Tempo ", ("5", "80"), ("5", "80"), ("3", "92,5")).Value!.Parts[0]);
+
+        Assert.Equal((Squat, "Tempo", (string?)null), (part.MovementId, part.Note, part.Description));
+        Assert.Equal([(0, 5, 80m), (1, 5, 80m), (2, 3, 92.5m)], part.Sets.Select(s => ((int)s.Position, (int)s.Reps, s.LoadKg)));
+    }
+
+    [Fact]
+    public void Identical_consecutive_sets_are_grouped()
+    {
+        var part = Assert.IsType<StrengthPart>(Strength(Squat, null, ("5", "100"), ("5", "100"), ("5", "100"), ("3", "110"), ("5", "100")).Value!.Parts[0]);
+
+        Assert.Equal([(3, 5, 100m), (1, 3, 110m), (1, 5, 100m)], part.GroupedSets());
+    }
+
+    [Fact]
+    public void A_lift_and_one_to_twenty_sets_are_required()
+    {
+        Assert.Equal([new FormError(0, SessionError.LiftRequired)], Strength(null, null, ("5", "80")).Errors);
+        Assert.Equal([new FormError(0, SessionError.SetCountInvalid)], Strength(Squat, null).Errors);
+        Assert.Equal([new FormError(0, SessionError.SetCountInvalid)], Strength(Squat, null, [.. Enumerable.Repeat(("1", "50"), 21)]).Errors);
+        Assert.Empty(Strength(Squat, null, [.. Enumerable.Repeat(("1", "50"), 20)]).Errors);
+    }
+
+    [Theory]
+    [InlineData("1", "0", null)]
+    [InlineData("100", "500", null)]
+    [InlineData("0", "50", SessionError.SetRepsInvalid)]
+    [InlineData("101", "50", SessionError.SetRepsInvalid)]
+    [InlineData("", "50", SessionError.SetRepsInvalid)]
+    [InlineData("5", "", SessionError.SetLoadRequired)]
+    [InlineData("5", "500,5", SessionError.SetLoadOutOfRange)]
+    [InlineData("5", "-5", SessionError.SetLoadNotANumber)]
+    [InlineData("5", "80,125", SessionError.SetLoadTooPrecise)]
+    public void Each_set_has_reps_from_1_to_100_and_a_load_from_0_to_500(string reps, string load, SessionError? expected)
+    {
+        var errors = Strength(Squat, null, ("5", "80"), (reps, load)).Errors;
+
+        Assert.Equal(expected is { } e ? [new FormError(0, e, 1)] : [], errors);
+    }
+
+    [Fact]
+    public void The_note_is_up_to_300_characters()
+    {
+        Assert.Empty(Strength(Squat, new string('n', 300), ("5", "80")).Errors);
+        Assert.Equal([new FormError(0, SessionError.NoteTooLong)], Strength(Squat, new string('n', 301), ("5", "80")).Errors);
     }
 }
