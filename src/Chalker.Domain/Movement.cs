@@ -45,6 +45,17 @@ public sealed class Movement
         return new Movement(Guid.CreateVersion7(now), name.Trim(), isLift, null, now);
     }
 
+    /// <summary>A movement an athlete adds (#27): shared with everyone, its author kept for the operator only.</summary>
+    public static Movement AddedBy(Guid athleteId, string name, bool isLift, DateTimeOffset now)
+    {
+        if (!IsValidName(name))
+        {
+            throw new ArgumentException($"'{name}' is not a valid movement name.", nameof(name));
+        }
+
+        return new Movement(Guid.CreateVersion7(now), name.Trim(), isLift, athleteId, now);
+    }
+
     /// <summary>The uniqueness key: trimmed, case-insensitive (ADR 0007).</summary>
     public static string KeyOf(string name) => name.Trim().ToLowerInvariant();
 

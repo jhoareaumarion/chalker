@@ -1,4 +1,5 @@
 using Chalker.Domain;
+using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -33,7 +34,10 @@ internal sealed class LiftModel(ChalkerDbContext db, Clock clock, MovementCatalo
 
     public DateOnly Today { get; private set; }
 
-    public async Task<IActionResult> OnGetAsync(Guid id, Guid? saved, int? reps)
+    /// <summary>The athlete just added this lift (#27): shown only to its author, right after adding.</summary>
+    public bool JustAdded { get; private set; }
+
+    public async Task<IActionResult> OnGetAsync(Guid id, Guid? saved, int? reps, bool added = false)
     {
         var lift = await db.Movements.AsNoTracking().SingleOrDefaultAsync(m => m.Id == id && m.IsLift);
         if (lift is null)
@@ -43,6 +47,7 @@ internal sealed class LiftModel(ChalkerDbContext db, Clock clock, MovementCatalo
 
         Id = lift.Id;
         Name = lift.Name;
+        JustAdded = added && lift.CreatedByAthleteId is { } author && author == User.AthleteId();
         Muscles = lift.CreatedByAthleteId is null ? catalogue.Find(lift.NameKey)?.Muscles : null;
         Today = DateOnly.FromDateTime(clock.Now.DateTime);
         Reps = reps is { } r && RepMaxRecord.RepChoices.Contains(r) ? r : RepMaxRecord.RepChoices[0];

@@ -1,16 +1,31 @@
 using Chalker.Domain;
+using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Chalker.Web.Pages.Lifts;
 
-/// <summary>The lift catalogue (#25): every lift, alphabetically, filtered by part of the name.</summary>
-internal sealed class IndexModel(ChalkerDbContext db) : PageModel
+/// <summary>
+/// The lift catalogue (#25): every lift, alphabetically, filtered by part of the name; and adding a missing
+/// lift for the whole group (#27). The author is recorded for the operator and never shown.
+/// </summary>
+internal sealed class IndexModel(ChalkerDbContext db, TimeProvider time) : PageModel
 {
+    public enum AddError
+    {
+        NameLength,
+        Duplicate,
+    }
+
     [BindProperty(SupportsGet = true, Name = "q")]
     public string? Query { get; set; }
+
+    /// <summary>The name typed in the "add a lift" form.</summary>
+    [BindProperty]
+    public string? NewName { get; set; }
 
     /// <summary>The filter as applied: trimmed, null when empty.</summary>
     public string? Filter { get; private set; }
@@ -18,6 +33,11 @@ internal sealed class IndexModel(ChalkerDbContext db) : PageModel
     public IReadOnlyList<(Guid Id, string Name)> Lifts { get; private set; } = [];
 
     public int Total { get; private set; }
+
+    public AddError? Error { get; private set; }
+
+    /// <summary>On a duplicate: the movement that already has the name, and whether it is a lift (only a lift has a page).</summary>
+    public (Guid Id, string Name, bool IsLift)? Existing { get; private set; }
 
     public async Task OnGetAsync()
     {
@@ -27,6 +47,56 @@ internal sealed class IndexModel(ChalkerDbContext db) : PageModel
             Filter = Filter[..Movement.NameMaxLength];
         }
 
+        await List();
+    }
+
+    public async Task<IActionResult> OnPostAsync()
+    {
+        var name = NewName?.Trim() ?? "";
+        if (!Movement.IsValidName(name))
+        {
+            return await Refused(AddError.NameLength);
+        }
+
+        if (await FindExisting(name))
+        {
+            return await Refused(AddError.Duplicate);
+        }
+
+        var lift = Movement.AddedBy(User.AthleteId()!.Value, name, isLift: true, time.GetUtcNow());
+        db.Movements.Add(lift);
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Another athlete added the same name in the meantime.
+            db.ChangeTracker.Clear();
+            await FindExisting(name);
+            return await Refused(AddError.Duplicate);
+        }
+
+        return Redirect($"/lifts/{lift.Id}?added=true");
+    }
+
+    private async Task<bool> FindExisting(string name)
+    {
+        var key = Movement.KeyOf(name);
+        var existing = await db.Movements.AsNoTracking().Where(m => m.NameKey == key).Select(m => new { m.Id, m.Name, m.IsLift }).SingleOrDefaultAsync();
+        Existing = existing is null ? null : (existing.Id, existing.Name, existing.IsLift);
+        return existing is not null;
+    }
+
+    private async Task<IActionResult> Refused(AddError error)
+    {
+        Error = error;
+        await List();
+        return Page();
+    }
+
+    private async Task List()
+    {
         var lifts = db.Movements.AsNoTracking().Where(m => m.IsLift);
         Total = await lifts.CountAsync();
 

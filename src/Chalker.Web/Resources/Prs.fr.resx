@@ -240,4 +240,10 @@
   <data name="Delete.Submit" xml:space="preserve">
     <value>Supprimer</value>
   </data>
+  <data name="Added" xml:space="preserve">
+    <value>{0} a été ajouté au catalogue. Tout le groupe peut maintenant le choisir.</value>
+  </data>
+  <data name="Record.Lift.Hint" xml:space="preserve">
+    <value>Lift absent de la liste ? Ajoute-le depuis la page Lifts.</value>
+  </data>
 </root>

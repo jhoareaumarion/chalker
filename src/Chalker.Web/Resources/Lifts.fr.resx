@@ -43,9 +43,30 @@
     <value>Aucun lift trouvé</value>
   </data>
   <data name="NoMatch.Text" xml:space="preserve">
-    <value>Aucun lift du catalogue ne contient « {0} ». Vérifie l'orthographe.</value>
+    <value>Aucun lift du catalogue ne contient « {0} ». Vérifie l'orthographe ou ajoute-le ci-dessous.</value>
   </data>
   <data name="Back" xml:space="preserve">
     <value>PRs</value>
+  </data>
+  <data name="Add.Title" xml:space="preserve">
+    <value>Il manque un lift ?</value>
+  </data>
+  <data name="Add.Name" xml:space="preserve">
+    <value>Nom du lift</value>
+  </data>
+  <data name="Add.Hint" xml:space="preserve">
+    <value>De 2 à 60 caractères, de préférence le nom anglais habituel. Le lift sera ajouté pour tout le groupe.</value>
+  </data>
+  <data name="Add.Submit" xml:space="preserve">
+    <value>Ajouter au catalogue</value>
+  </data>
+  <data name="Add.Open" xml:space="preserve">
+    <value>Ouvrir {0}</value>
+  </data>
+  <data name="Add.Error.Length" xml:space="preserve">
+    <value>Le nom du lift fait de 2 à 60 caractères.</value>
+  </data>
+  <data name="Add.Error.Duplicate" xml:space="preserve">
+    <value>« {0} » existe déjà dans le catalogue.</value>
   </data>
 </root>

@@ -10,12 +10,13 @@
 <h1>@T["Record.Title"]</h1>
 <partial name="_RecordErrors" model="Model.Form" />
 <div class="field"><label for="lift">@T["Record.Lift"]</label>
-<select class="select" id="lift" name="Lift" aria-invalid="@(liftError ? "true" : null)" aria-describedby="@(liftError ? "lift-err" : null)">
+<select class="select" id="lift" name="Lift" aria-invalid="@(liftError ? "true" : null)" aria-describedby="lift-hint@(liftError ? " lift-err" : "")">
 @foreach (var (id, name) in Model.Lifts)
 {
 <option value="@id" selected="@(id == Model.Lift)">@name</option>
 }
 </select>
+<p class="hint" id="lift-hint">@T["Record.Lift.Hint"]</p>
 @if (liftError)
 {
 <p class="error-msg" id="lift-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["Error.LiftRequired"]</span></p>
