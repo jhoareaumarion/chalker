@@ -2,6 +2,7 @@
 @model IndexModel
 @inject IStringLocalizer<Common> T
 @inject IStringLocalizer<Sessions> S
+@inject PartText Text
 @{
     ViewData["Title"] = T["Nav.Sessions"].Value;
     ViewData["Nav"] = "sessions";
@@ -27,9 +28,9 @@ else
 <li class="card card-link stack-sm" id="s-@(i + 1)"><p class="eyebrow">@row.PerformedOn.ToString(S["List.Date"], culture)</p>
 <h2 class="item-title"><a class="stretched" href="/sessions/@row.Id">@if (row.Title is { } title) { @title } else { <span class="untitled">@S["Detail.Untitled"]</span> }</a></h2>
 <ul class="parts-summary">
-@foreach (var type in row.Parts)
+@foreach (var part in row.Parts)
 {
-<li><span class="tag tag-type">@S["Type." + type]</span></li>
+<li><span class="tag tag-type">@Text.Tag(part)</span>@if (Text.Score(part) is { } score) { <text> </text><span class="parts-summary-score">@score</span> }</li>
 }
 </ul></li>
 }

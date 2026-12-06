@@ -1,0 +1,46 @@
+@using Chalker.Domain
+@model Chalker.Web.Pages.Sessions.PartFormView
+@inject IStringLocalizer<Sessions> T
+@{
+    var p = Model.Id;
+    var n = Model.Name;
+    var type = Model.Part.PartType;
+    var scored = type != PartType.FreeForm;
+    var descError = Model.ErrorFor("desc");
+    var durError = Model.ErrorFor("dur-min");
+    var roundsError = Model.ErrorFor("rounds");
+    var repsError = Model.ErrorFor("reps");
+}
+<section class="part" id="partie-@(Model.Index + 1)" aria-labelledby="@p-h">
+<div class="part-bar"><h2 id="@p-h">@T["Part", Model.Index + 1] <span class="tag tag-type">@T["Type." + type]</span>@if (Model.Errors.Count > 0) { <span class="tag tag-error">@T["Part.ToFix"]</span> }</h2></div>
+<div class="stack">
+<div class="type-row"><div class="field"><label for="@p-type">@T["Field.Type"]</label><select class="select" id="@p-type" name="@(n).Type">
+@foreach (var (option, value) in PartForm.Types)
+{
+<option value="@value" selected="@(option == type)">@T["Type." + option]</option>
+}
+</select></div><button type="submit" class="btn" name="Action" value="type-@(Model.Index + 1)">@T["Field.Type.Change"]</button></div>
+@if (type == PartType.Amrap)
+{
+<fieldset class="field" aria-describedby="@p-dur-hint@(durError is null ? "" : $" {p}-dur-err")"><legend class="label">@T["Field.Duration"]</legend>
+<div class="duration"><input class="input input-num input-w4" type="text" inputmode="numeric" autocomplete="off" maxlength="3" id="@p-dur-min" name="@(n).DurationMin" value="@Model.Part.DurationMin" aria-label="@T["Field.Duration.Minutes"]" aria-invalid="@(durError is null ? null : "true")"><span class="unit">@T["Unit.Min"]</span><span class="duration-sep" aria-hidden="true">:</span><input class="input input-num input-w4" type="text" inputmode="numeric" autocomplete="off" maxlength="2" id="@p-dur-sec" name="@(n).DurationSec" value="@Model.Part.DurationSec" aria-label="@T["Field.Duration.Seconds"]" aria-invalid="@(durError is null ? null : "true")"><span class="unit">@T["Unit.Sec"]</span></div>
+<p class="hint" id="@p-dur-hint">@T["Field.Duration.Hint"]</p>
+<partial name="_FieldError" model='(p + "-dur-err", durError)' />
+</fieldset>
+}
+<div class="field"><label for="@p-desc">@(scored ? T["Field.Wod"] : T["Field.Description"])</label>
+<textarea class="textarea" id="@p-desc" name="@(n).Description" rows="@(scored ? 5 : 6)" maxlength="@SessionPart.DescriptionMaxLength" aria-describedby="@p-desc-hint@(descError is null ? "" : $" {p}-desc-err")" aria-invalid="@(descError is null ? null : "true")">@Model.Part.Description</textarea>
+<p class="hint" id="@p-desc-hint">@(scored ? T["Field.Wod.Hint"] : T["Field.Description.Hint"])</p>
+<partial name="_FieldError" model='(p + "-desc-err", descError)' />
+</div>
+@if (type == PartType.Amrap)
+{
+<fieldset class="field" aria-describedby="@p-score-hint"><legend class="label">@T["Field.Score"]</legend>
+<div class="inline-fields"><div class="field"><label for="@p-rounds">@T["Field.Rounds"]</label><input class="input input-num input-w6" type="text" id="@p-rounds" name="@(n).Rounds" value="@Model.Part.Rounds" inputmode="numeric" maxlength="5" autocomplete="off" aria-invalid="@(roundsError is null ? null : "true")" aria-describedby="@(roundsError is null ? null : $"{p}-rounds-err")"></div><div class="field"><label for="@p-reps">@T["Field.ExtraReps"]</label><input class="input input-num input-w6" type="text" id="@p-reps" name="@(n).ExtraReps" value="@Model.Part.ExtraReps" inputmode="numeric" maxlength="5" autocomplete="off" aria-invalid="@(repsError is null ? null : "true")" aria-describedby="@(repsError is null ? null : $"{p}-reps-err")"></div></div>
+<p class="hint" id="@p-score-hint">@T["Field.Score.Hint"]</p>
+<partial name="_FieldError" model='(p + "-rounds-err", roundsError)' />
+<partial name="_FieldError" model='(p + "-reps-err", repsError)' />
+</fieldset>
+}
+</div>
+</section>

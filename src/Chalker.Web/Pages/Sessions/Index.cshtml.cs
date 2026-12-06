@@ -13,7 +13,7 @@ internal sealed class IndexModel(ChalkerDbContext db) : PageModel
 {
     public const int PageSize = 20;
 
-    public sealed record Row(Guid Id, DateOnly PerformedOn, string? Title, IReadOnlyList<PartType> Parts);
+    public sealed record Row(Guid Id, DateOnly PerformedOn, string? Title, IReadOnlyList<SessionPart> Parts);
 
     public IReadOnlyList<Row> Rows { get; private set; } = [];
 
@@ -28,7 +28,7 @@ internal sealed class IndexModel(ChalkerDbContext db) : PageModel
         var sessions = await db.Sessions.AsNoTracking()
             .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.CreatedAt)
             .Take(Shown + 1)
-            .Select(s => new { s.Id, s.PerformedOn, s.Title, Parts = s.Parts.OrderBy(p => p.Position).Select(p => p.Type).ToList() })
+            .Select(s => new { s.Id, s.PerformedOn, s.Title, Parts = s.Parts.OrderBy(p => p.Position).ToList() })
             .ToListAsync();
         HasMore = sessions.Count > Shown;
         Rows = [.. sessions.Take(Shown).Select(s => new Row(s.Id, s.PerformedOn, s.Title, s.Parts))];

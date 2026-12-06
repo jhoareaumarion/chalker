@@ -12,7 +12,6 @@
     var dateError = Model.ErrorFor("date");
     var titleError = Model.ErrorFor("title");
     var notesError = Model.ErrorFor("notes");
-    var descError = Model.ErrorFor("p1-desc");
 }
 <form method="post" novalidate class="stack-lg">
 <h1>@T["New.Title"]</h1>
@@ -25,7 +24,7 @@
 <ul>
 @foreach (var error in Model.Errors)
 {
-<li><a href="#@NewModel.FieldOf(error)">@Message(error)</a></li>
+<li><a href="#@NewModel.FieldOf(error)">@(error.Part is { } part ? $"{T["Part", part + 1]} : " : "")@Message(error.Code)</a></li>
 }
 </ul>
 </div>
@@ -54,18 +53,9 @@
 }
 </div>
 </section>
-<section class="part" id="partie-1" aria-labelledby="p1-h">
-<div class="part-bar"><h2 id="p1-h">@T["Part", 1] <span class="tag tag-type">@T["Type.FreeForm"]</span></h2></div>
-<div class="stack">
-<div class="field"><label for="p1-desc">@T["Field.Description"]</label>
-<textarea class="textarea" id="p1-desc" name="Description" rows="6" maxlength="@SessionPart.DescriptionMaxLength" aria-describedby="p1-desc-hint@(descError is null ? "" : " p1-desc-err")" aria-invalid="@(descError is null ? null : "true")">@Model.Description</textarea>
-<p class="hint" id="p1-desc-hint">@T["Field.Description.Hint"]</p>
-@if (descError is { } e4)
+@for (var i = 0; i < Model.Parts.Count; i++)
 {
-<p class="error-msg" id="p1-desc-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@Message(e4)</span></p>
+<partial name="_PartFields" model="Model.PartView(i)" />
 }
-</div>
-</div>
-</section>
 <div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["New.Submit"]</button></div>
 </form>

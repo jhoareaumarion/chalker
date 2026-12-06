@@ -39,7 +39,7 @@ public class IsolationTests(PostgresServer postgres) : IAsyncLifetime
         foreach (var entity in model.GetEntityTypes())
         {
             var table = entity.GetTableName()!;
-            var owned = entity.GetDeclaredQueryFilters().Any(f => f.Key == "Ownership");
+            var owned = entity.GetRootType().GetDeclaredQueryFilters().Any(f => f.Key == "Ownership");
             Assert.True(SharedTables.Contains(table) || owned, $"Table {table} is neither shared nor filtered by Ownership (ADR 0005).");
         }
     }

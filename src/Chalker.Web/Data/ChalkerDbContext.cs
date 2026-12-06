@@ -83,12 +83,17 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             part.ToTable("session_parts", t =>
             {
                 t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
-                t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form')");
-                t.HasCheckConstraint("ck_session_parts_description", "type <> 'free_form' or char_length(description) between 1 and 2000");
+                t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap')");
+                t.HasCheckConstraint("ck_session_parts_description", "char_length(description) between 1 and 2000");
                 t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
+                t.HasCheckConstraint(
+                    "ck_session_parts_amrap",
+                    "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null)"
+                    + " and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
             });
+            part.HasDiscriminator<string>("Type").HasValue<FreeFormPart>("free_form").HasValue<AmrapPart>("amrap");
+            part.Property<string>("Type").HasColumnType("text");
             part.Property(p => p.Id).ValueGeneratedNever();
-            part.Property(p => p.Type).HasConversion(t => TypeText(t), s => ParseType(s));
             part.Property(p => p.Description).HasMaxLength(SessionPart.DescriptionMaxLength);
             part.Property(p => p.SourceKind).HasConversion(k => SourceText(k), s => ParseSource(s));
             part.Property(p => p.SourceText).HasMaxLength(SessionPart.DescriptionMaxLength);
@@ -129,18 +134,6 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
     private Guid? CurrentAthleteId => currentAthlete?.Id;
 
-    private static string TypeText(PartType type) => type switch
-    {
-        PartType.FreeForm => "free_form",
-        _ => throw new ArgumentOutOfRangeException(nameof(type)),
-    };
-
-    private static PartType ParseType(string text) => text switch
-    {
-        "free_form" => PartType.FreeForm,
-        _ => throw new ArgumentOutOfRangeException(nameof(text)),
-    };
-
     private static string SourceText(PartSource source) => source switch
     {
         PartSource.Manual => "manual",
@@ -155,7 +148,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
     private void CheckOwnership()
     {
-        foreach (var entry in ChangeTracker.Entries().Where(e => e.Metadata.GetDeclaredQueryFilters().Any(f => f.Key == OwnershipFilter)))
+        foreach (var entry in ChangeTracker.Entries().Where(e => e.Metadata.GetRootType().GetDeclaredQueryFilters().Any(f => f.Key == OwnershipFilter)))
         {
             var athlete = entry.Property("AthleteId");
             if (entry.State == EntityState.Added)

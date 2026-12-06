@@ -93,4 +93,79 @@
   <data name="List.More" xml:space="preserve">
     <value>Afficher les {0} suivantes</value>
   </data>
+  <data name="Type.Amrap" xml:space="preserve">
+    <value>AMRAP</value>
+  </data>
+  <data name="Field.Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Field.Type.Change" xml:space="preserve">
+    <value>Changer</value>
+  </data>
+  <data name="Part.ToFix" xml:space="preserve">
+    <value>À corriger</value>
+  </data>
+  <data name="Field.Duration" xml:space="preserve">
+    <value>Durée</value>
+  </data>
+  <data name="Field.Duration.Minutes" xml:space="preserve">
+    <value>Durée : minutes</value>
+  </data>
+  <data name="Field.Duration.Seconds" xml:space="preserve">
+    <value>Durée : secondes</value>
+  </data>
+  <data name="Field.Duration.Hint" xml:space="preserve">
+    <value>De 0:01 à 120:00.</value>
+  </data>
+  <data name="Unit.Min" xml:space="preserve">
+    <value>min</value>
+  </data>
+  <data name="Unit.Sec" xml:space="preserve">
+    <value>s</value>
+  </data>
+  <data name="Field.Wod" xml:space="preserve">
+    <value>WOD</value>
+  </data>
+  <data name="Field.Wod.Hint" xml:space="preserve">
+    <value>Mouvements, reps et charges, comme au tableau.</value>
+  </data>
+  <data name="Field.Score" xml:space="preserve">
+    <value>Score</value>
+  </data>
+  <data name="Field.Rounds" xml:space="preserve">
+    <value>Tours complets</value>
+  </data>
+  <data name="Field.ExtraReps" xml:space="preserve">
+    <value>Reps en plus</value>
+  </data>
+  <data name="Field.Score.Hint" xml:space="preserve">
+    <value>Au moins l'un des deux doit être supérieur à 0.</value>
+  </data>
+  <data name="Fact.Duration" xml:space="preserve">
+    <value>Durée</value>
+  </data>
+  <data name="Score.Reps.One" xml:space="preserve">
+    <value>{0} rep</value>
+  </data>
+  <data name="Score.Reps.Other" xml:space="preserve">
+    <value>{0} reps</value>
+  </data>
+  <data name="Error.DurationRequired" xml:space="preserve">
+    <value>Indique la durée.</value>
+  </data>
+  <data name="Error.DurationInvalid" xml:space="preserve">
+    <value>La durée s'écrit en minutes et secondes entières, les secondes de 0 à 59.</value>
+  </data>
+  <data name="Error.DurationOutOfRange" xml:space="preserve">
+    <value>La durée va de 0:01 à 120:00.</value>
+  </data>
+  <data name="Error.RoundsInvalid" xml:space="preserve">
+    <value>Les tours complets sont un nombre entier, 0 ou plus.</value>
+  </data>
+  <data name="Error.ExtraRepsInvalid" xml:space="preserve">
+    <value>Les reps en plus sont un nombre entier, 0 ou plus.</value>
+  </data>
+  <data name="Error.ScoreRequired" xml:space="preserve">
+    <value>Indique au moins un tour complet ou une rep.</value>
+  </data>
 </root>

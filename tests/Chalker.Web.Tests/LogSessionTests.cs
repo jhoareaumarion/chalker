@@ -160,7 +160,7 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
     private static async Task<HttpResponseMessage> Log(HttpClient browser, DateOnly date, string title, string notes, string description)
     {
         var token = await browser.AntiforgeryToken("/sessions/new");
-        return await browser.Post("/sessions/new", token, ("Date", Iso(date)), ("Title", title), ("Notes", notes), ("Description", description));
+        return await browser.Post("/sessions/new", token, ("Date", Iso(date)), ("Title", title), ("Notes", notes), ("Parts[0].Type", "free_form"), ("Parts[0].Description", description));
     }
 
     private static async Task<IHtmlDocument> Follow(HttpClient browser, HttpResponseMessage redirect)

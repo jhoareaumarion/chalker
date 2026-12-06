@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206113002_AddSessions";
+    public override string LastMigrationId => "20261206114229_AddAmrapParts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -238,6 +238,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Type")
                     .IsRequired()
+                    .HasMaxLength(13)
                     .HasColumnType("text")
                     .HasColumnName("type");
 
@@ -250,14 +251,20 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("session_parts", t =>
                     {
-                        t.HasCheckConstraint("ck_session_parts_description", "type <> 'free_form' or char_length(description) between 1 and 2000");
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+
+                        t.HasCheckConstraint("ck_session_parts_description", "char_length(description) between 1 and 2000");
 
                         t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
 
                         t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
 
-                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form')");
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap')");
                     });
+
+                b.HasDiscriminator<string>("Type").HasValue("SessionPart");
+
+                b.UseTphMappingStrategy();
             });
 
         modelBuilder.Entity("Chalker.Web.Data.AuthSession", b =>
@@ -312,6 +319,58 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("data_protection_keys");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.AmrapPart", b =>
+            {
+                b.HasBaseType("Chalker.Domain.SessionPart");
+
+                b.Property<int>("DurationSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("duration_seconds");
+
+                b.Property<int>("ExtraReps")
+                    .HasColumnType("integer")
+                    .HasColumnName("extra_reps");
+
+                b.Property<int>("Rounds")
+                    .HasColumnType("integer")
+                    .HasColumnName("rounds");
+
+                b.ToTable(t =>
+                    {
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+
+                        t.HasCheckConstraint("ck_session_parts_description", "char_length(description) between 1 and 2000");
+
+                        t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
+
+                        t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
+
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap')");
+                    });
+
+                b.HasDiscriminator().HasValue("amrap");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.FreeFormPart", b =>
+            {
+                b.HasBaseType("Chalker.Domain.SessionPart");
+
+                b.ToTable(t =>
+                    {
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+
+                        t.HasCheckConstraint("ck_session_parts_description", "char_length(description) between 1 and 2000");
+
+                        t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
+
+                        t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
+
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap')");
+                    });
+
+                b.HasDiscriminator().HasValue("free_form");
             });
 
         modelBuilder.Entity("Chalker.Domain.Movement", b =>

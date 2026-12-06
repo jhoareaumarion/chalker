@@ -59,6 +59,7 @@ builder.Services.AddSingleton(settings);
 builder.Services.AddSingleton(movements);
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Clock>();
+builder.Services.AddScoped<Chalker.Web.Pages.Sessions.PartText>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<CurrentAthlete>();
 builder.Services.AddDbContext<ChalkerDbContext>(o => o.UseNpgsql(settings.Database.ConnectionString));

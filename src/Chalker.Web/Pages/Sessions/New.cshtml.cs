@@ -5,7 +5,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Chalker.Web.Pages.Sessions;
 
-/// <summary>Log a training session with one Free-form part (#26).</summary>
+/// <summary>
+/// Log a training session (#26) with a part of any type (#31). Changing a part's type is a round trip that
+/// returns the same form with what was typed, without saving.
+/// </summary>
 internal sealed class NewModel(ChalkerDbContext db, Clock clock, TimeProvider time) : PageModel
 {
     [BindProperty]
@@ -18,22 +21,28 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, TimeProvider ti
     public string? Notes { get; set; }
 
     [BindProperty]
-    public string? Description { get; set; }
+    public List<PartForm> Parts { get; set; } = [new()];
 
-    public IReadOnlyList<SessionError> Errors { get; private set; } = [];
+    /// <summary>The structural button pressed, if any: <c>type-1</c> changes the type of part 1.</summary>
+    [BindProperty]
+    public string? Action { get; set; }
+
+    public IReadOnlyList<FormError> Errors { get; private set; } = [];
 
     public DateOnly Today { get; private set; }
 
     /// <summary>The id of the field an error belongs to, for the summary links and the messages under the fields.</summary>
-    public static string FieldOf(SessionError error) => error switch
+    public static string FieldOf(FormError error) => error switch
     {
-        SessionError.DateRequired or SessionError.DateInFuture => "date",
-        SessionError.TitleTooLong => "title",
-        SessionError.NotesTooLong => "notes",
-        _ => "p1-desc",
+        { Part: { } part } => $"p{part + 1}-{PartFormView.FieldOf(error.Code)}",
+        { Code: SessionError.DateRequired or SessionError.DateInFuture } => "date",
+        { Code: SessionError.TitleTooLong } => "title",
+        _ => "notes",
     };
 
-    public SessionError? ErrorFor(string field) => Errors.Where(e => FieldOf(e) == field).Cast<SessionError?>().FirstOrDefault();
+    public SessionError? ErrorFor(string field) => Errors.Where(e => e.Part is null && FieldOf(e) == field).Select(e => (SessionError?)e.Code).FirstOrDefault();
+
+    public PartFormView PartView(int index) => new(Parts[index], index, [.. Errors.Where(e => e.Part == index).Select(e => e.Code)]);
 
     public void OnGet()
     {
@@ -44,8 +53,18 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, TimeProvider ti
     public async Task<IActionResult> OnPostAsync()
     {
         Today = DateOnly.FromDateTime(clock.Now.DateTime);
+        if (Parts.Count == 0)
+        {
+            Parts.Add(new());
+        }
+
+        if (Action is not null)
+        {
+            return Page();
+        }
+
         // A date the browser mangled does not bind and arrives as null: it is reported as missing.
-        var (input, errors) = SessionInput.Validate(Date, Title, Notes, Description, Today);
+        var (input, errors) = SessionInput.Validate(Date, Title, Notes, [.. Parts.Select(p => p.ToFields())], Today);
         if (input is null)
         {
             Errors = errors;

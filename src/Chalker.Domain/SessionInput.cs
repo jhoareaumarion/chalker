@@ -1,0 +1,196 @@
+using System.Globalization;
+
+namespace Chalker.Domain;
+
+/// <summary>What can be wrong with the session form. Codes, not sentences: the page picks the French text.</summary>
+public enum SessionError
+{
+    DateRequired,
+    DateInFuture,
+    TitleTooLong,
+    NotesTooLong,
+    DescriptionRequired,
+    DescriptionTooLong,
+    DurationRequired,
+    DurationInvalid,
+    DurationOutOfRange,
+    RoundsInvalid,
+    ExtraRepsInvalid,
+    ScoreRequired,
+}
+
+/// <summary>An error of the session form: of the session itself when <see cref="Part"/> is null, else of that part (0-based).</summary>
+public sealed record FormError(int? Part, SessionError Code);
+
+/// <summary>One part of the session form, with every value as typed. Only the fields of <see cref="Type"/> are read.</summary>
+public sealed record PartFields(
+    PartType Type,
+    string? Description,
+    string? DurationMinutes = null,
+    string? DurationSeconds = null,
+    string? Rounds = null,
+    string? ExtraReps = null);
+
+/// <summary>The rules of the session form (#26, #31), on the values as typed.</summary>
+public static class SessionInput
+{
+    /// <summary>The longest duration a part may have: 120:00 (#31, #32).</summary>
+    public const int MaxDurationSeconds = 7200;
+
+    /// <summary>The largest count a score field accepts; the inputs allow five digits.</summary>
+    public const int MaxCount = 99999;
+
+    public sealed record Valid(DateOnly PerformedOn, string? Title, string? Notes, IReadOnlyList<SessionPart> Parts);
+
+    /// <summary>
+    /// Checks the date (not after <paramref name="today"/>), the title (up to 100 characters), the notes (up to 2000)
+    /// and every part under the rules of its type. Line breaks arrive as CRLF from a browser and are kept as LF, so
+    /// one line break counts as one character. Blank optional fields become null.
+    /// </summary>
+    public static (Valid? Value, IReadOnlyList<FormError> Errors) Validate(DateOnly? performedOn, string? title, string? notes, IReadOnlyList<PartFields> parts, DateOnly today)
+    {
+        var errors = new List<FormError>();
+
+        if (performedOn is null)
+        {
+            errors.Add(new(null, SessionError.DateRequired));
+        }
+        else if (performedOn > today)
+        {
+            errors.Add(new(null, SessionError.DateInFuture));
+        }
+
+        var titleText = Clean(title);
+        if (titleText?.Length > Session.TitleMaxLength)
+        {
+            errors.Add(new(null, SessionError.TitleTooLong));
+        }
+
+        var notesText = Clean(notes);
+        if (notesText?.Length > Session.NotesMaxLength)
+        {
+            errors.Add(new(null, SessionError.NotesTooLong));
+        }
+
+        var valid = new List<SessionPart>();
+        for (var i = 0; i < parts.Count; i++)
+        {
+            var (part, partErrors) = ValidatePart(parts[i]);
+            errors.AddRange(partErrors.Select(e => new FormError(i, e)));
+            if (part is not null)
+            {
+                valid.Add(part);
+            }
+        }
+
+        return errors.Count > 0
+            ? (null, errors)
+            : (new Valid(performedOn!.Value, titleText, notesText, valid), errors);
+    }
+
+    /// <summary>Checks one part; the errors come in the order of the fields on the form.</summary>
+    private static (SessionPart? Part, List<SessionError> Errors) ValidatePart(PartFields fields)
+    {
+        var errors = new List<SessionError>();
+        switch (fields.Type)
+        {
+            case PartType.Amrap:
+                var duration = Duration(fields.DurationMinutes, fields.DurationSeconds, required: true, SessionError.DurationRequired, SessionError.DurationInvalid, SessionError.DurationOutOfRange, MaxDurationSeconds, errors);
+                var description = Description(fields.Description, errors);
+                var rounds = Count(fields.Rounds, SessionError.RoundsInvalid, errors);
+                var extraReps = Count(fields.ExtraReps, SessionError.ExtraRepsInvalid, errors);
+                if (rounds == 0 && extraReps == 0)
+                {
+                    errors.Add(SessionError.ScoreRequired);
+                }
+
+                return errors.Count > 0 ? (null, errors) : (new AmrapPart(description!, duration!.Value, rounds!.Value, extraReps!.Value), errors);
+
+            default:
+                var text = Description(fields.Description, errors);
+                return errors.Count > 0 ? (null, errors) : (new FreeFormPart(text!), errors);
+        }
+    }
+
+    /// <summary>The workout text, 1 to 2000 characters. Returns null with an error added otherwise.</summary>
+    private static string? Description(string? text, List<SessionError> errors)
+    {
+        var description = Clean(text);
+        if (description is null)
+        {
+            errors.Add(SessionError.DescriptionRequired);
+        }
+        else if (description.Length > SessionPart.DescriptionMaxLength)
+        {
+            errors.Add(SessionError.DescriptionTooLong);
+            return null;
+        }
+
+        return description;
+    }
+
+    /// <summary>
+    /// A duration typed as whole minutes and seconds (0 to 59). A blank part counts as 0; both blank is "no
+    /// duration", an error only when <paramref name="required"/>. Returns the seconds, or null with an error added.
+    /// </summary>
+    private static int? Duration(string? minutes, string? seconds, bool required, SessionError missing, SessionError invalid, SessionError outOfRange, int max, List<SessionError> errors)
+    {
+        var minutesText = minutes?.Trim() ?? "";
+        var secondsText = seconds?.Trim() ?? "";
+        if (minutesText.Length == 0 && secondsText.Length == 0)
+        {
+            if (required)
+            {
+                errors.Add(missing);
+            }
+
+            return null;
+        }
+
+        if (!Whole(minutesText, out var m) || !Whole(secondsText, out var s) || s > 59)
+        {
+            errors.Add(invalid);
+            return null;
+        }
+
+        var total = (m * 60) + s;
+        if (total < 1 || total > max)
+        {
+            errors.Add(outOfRange);
+            return null;
+        }
+
+        return total;
+    }
+
+    /// <summary>A whole count, 0 or more; blank is 0. Returns null with <paramref name="invalid"/> added otherwise.</summary>
+    private static int? Count(string? text, SessionError invalid, List<SessionError> errors)
+    {
+        if (Whole(text?.Trim() ?? "", out var value))
+        {
+            return value;
+        }
+
+        errors.Add(invalid);
+        return null;
+    }
+
+    /// <summary>Digits only, at most <see cref="MaxCount"/>; blank is 0.</summary>
+    private static bool Whole(string text, out int value)
+    {
+        if (text.Length == 0)
+        {
+            value = 0;
+            return true;
+        }
+
+        return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out value) && value <= MaxCount;
+    }
+
+    /// <summary>Line breaks as LF, surrounding blank space removed, and null for a blank value.</summary>
+    private static string? Clean(string? text)
+    {
+        var cleaned = text?.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Trim();
+        return string.IsNullOrEmpty(cleaned) ? null : cleaned;
+    }
+}

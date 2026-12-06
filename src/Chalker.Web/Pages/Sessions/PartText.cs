@@ -1,0 +1,47 @@
+using System.Globalization;
+using Chalker.Domain;
+using Chalker.Web.Resources;
+using Microsoft.Extensions.Localization;
+
+namespace Chalker.Web.Pages.Sessions;
+
+/// <summary>
+/// The display form of a part (ADR 0006): its type tag, its facts and its score, the same on the list and the
+/// detail page. The score is built from the stored fields, never stored itself.
+/// </summary>
+internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
+{
+    /// <summary>m:ss, as an athlete says a time: "8:42", "12:00", "120:00".</summary>
+    public static string Duration(int seconds) => string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
+
+    /// <summary>The type alone, as the detail page's part heading shows it.</summary>
+    public string Type(SessionPart part) => part switch
+    {
+        AmrapPart => text["Type.Amrap"],
+        _ => text["Type.FreeForm"],
+    };
+
+    /// <summary>The type tag of a summary line, carrying the duration: "AMRAP 12:00".</summary>
+    public string Tag(SessionPart part) => part switch
+    {
+        AmrapPart amrap => $"{text["Type.Amrap"]} {Duration(amrap.DurationSeconds)}",
+        _ => Type(part),
+    };
+
+    /// <summary>The facts of the detail page, label then value: the duration of an AMRAP.</summary>
+    public IReadOnlyList<(string Label, string Value)> Facts(SessionPart part) => part switch
+    {
+        AmrapPart amrap => [(text["Fact.Duration"], Duration(amrap.DurationSeconds))],
+        _ => [],
+    };
+
+    /// <summary>The score, or null for a part without one: "5+12", "87 reps", "1 rep".</summary>
+    public string? Score(SessionPart part) => part switch
+    {
+        AmrapPart { Rounds: 0 } amrap => Reps(amrap.ExtraReps),
+        AmrapPart amrap => string.Create(CultureInfo.InvariantCulture, $"{amrap.Rounds}+{amrap.ExtraReps}"),
+        _ => null,
+    };
+
+    private string Reps(int count) => count == 1 ? text["Score.Reps.One", count] : text["Score.Reps.Other", count];
+}

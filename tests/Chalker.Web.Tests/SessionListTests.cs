@@ -102,7 +102,7 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
     {
         _app.Time.Advance(TimeSpan.FromSeconds(1));
         var token = await browser.AntiforgeryToken("/sessions/new");
-        var response = await browser.Post("/sessions/new", token, ("Date", date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)), ("Title", title), ("Notes", ""), ("Description", "Run"));
+        var response = await browser.Post("/sessions/new", token, ("Date", date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)), ("Title", title), ("Notes", ""), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         return response.Headers.Location!.OriginalString;
     }
