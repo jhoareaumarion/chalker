@@ -61,3 +61,22 @@ details.source > summary {
   text-underline-offset: 3px;
 }
 details.source > .wod-text { font-family: var(--font-mono); font-size: var(--text-sm); }
+
+/* 4. Proposal M3.1: folded parts on the session detail, quantity stepper */
+details.part-fold { padding: 0; }
+details.part-fold > summary {
+  list-style: none; cursor: pointer; min-height: var(--tap);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
+  padding: var(--s3) var(--s4);
+}
+details.part-fold > summary::-webkit-details-marker { display: none; }
+.part-fold-title { font-family: var(--font-display); font-size: var(--display-sm); line-height: var(--lh-tight); }
+.part-fold-chev { flex: none; transition: transform .15s; }
+details.part-fold[open] .part-fold-chev { transform: rotate(90deg); }
+.part-fold-body { padding: 0 var(--s4) var(--s4); }
+.part-fold-actions { display: flex; gap: var(--s2); padding-top: var(--s3); border-top: var(--border) solid var(--line-soft); }
+.part-fold-actions .btn { flex: 1; }
+.stepper { display: flex; align-items: center; gap: var(--s2); }
+.stepper .input { text-align: center; }
+@media (prefers-reduced-motion: reduce) { .part-fold-chev { transition: none; } }
+.part-fold-del { flex: 1; display: flex; } .part-fold-del .btn { flex: 1; }
