@@ -127,8 +127,8 @@ public abstract class SessionPart
         Position = (short)position;
     }
 
-    internal void ListMovements(IEnumerable<(Guid MovementId, int? Reps)> lines) =>
-        Movements = [.. lines.Select((line, i) => new PartMovement(i, line.MovementId, line.Reps))];
+    internal void ListMovements(IEnumerable<(Guid MovementId, int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value)> Quantities)> lines) =>
+        Movements = [.. lines.Select((line, i) => new PartMovement(i, line.MovementId, line.Reps, line.Quantities))];
 }
 
 /// <summary>
@@ -146,12 +146,13 @@ public sealed class PartMovement
     {
     }
 
-    internal PartMovement(int position, Guid movementId, int? reps)
+    internal PartMovement(int position, Guid movementId, int? reps, IEnumerable<(QuantityUnit Unit, decimal Value)> quantities)
     {
         Id = Guid.CreateVersion7();
         Position = (short)position;
         MovementId = movementId;
         Reps = (short?)reps;
+        Quantities = [.. quantities.Select(q => new LineQuantity(q.Unit, q.Value))];
     }
 
     public Guid Id { get; private set; }
@@ -169,8 +170,41 @@ public sealed class PartMovement
     /// <summary>1 to 999, or null when not given (#91).</summary>
     public short? Reps { get; private set; }
 
+    /// <summary>The quantities of the line, at most one per unit (#92), in no particular order.</summary>
+    public List<LineQuantity> Quantities { get; private set; } = [];
+
+    /// <summary>The quantities in the order of <see cref="Quantity.Units"/>.</summary>
+    public IEnumerable<LineQuantity> OrderedQuantities() => Quantities.OrderBy(q => q.Unit);
+
     /// <summary>The movement, when loaded with the part.</summary>
     public Movement? Movement { get; private set; }
+}
+
+/// <summary>A unit and a value on a movement line (#92, ADR 0015): "25 kg", "500 m", "15 cal".</summary>
+public sealed class LineQuantity
+{
+    private LineQuantity()
+    {
+    }
+
+    internal LineQuantity(QuantityUnit unit, decimal value)
+    {
+        Id = Guid.CreateVersion7();
+        Unit = unit;
+        Value = value;
+    }
+
+    public Guid Id { get; private set; }
+
+    /// <summary>Set by the data layer on insert, from the signed-in athlete (ADR 0005).</summary>
+    public Guid AthleteId { get; private set; }
+
+    public Guid LineId { get; private set; }
+
+    public QuantityUnit Unit { get; private set; }
+
+    /// <summary>Greater than 0, up to 2 decimals, at most <see cref="Quantity.Max"/>.</summary>
+    public decimal Value { get; private set; }
 }
 
 /// <summary>A part with a description only (#26).</summary>

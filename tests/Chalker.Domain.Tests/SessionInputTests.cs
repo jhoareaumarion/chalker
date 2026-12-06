@@ -133,6 +133,41 @@ public class SessionInputTests
         Assert.Equal([new FormError(0, SessionError.DescriptionOrMovementsRequired)], Validate(Amrap(description: "")).Errors);
 }
 
+// #92: quantities on a movement line.
+public class LineQuantityInputTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 5);
+    private static readonly Guid Echo = Guid.NewGuid();
+
+    private static IReadOnlyList<FormError> Errors(params QuantityFields[] quantities) =>
+        SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, null, DurationMinutes: "12", Rounds: "3", Movements: [new(Echo, null, quantities)])], Today).Errors;
+
+    [Fact]
+    public void Several_units_are_kept_with_their_values()
+    {
+        var (value, errors) = SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, null, DurationMinutes: "12", Rounds: "3", Movements: [new(Echo, null, [new("cal", "15"), new("cal/h", "1 000"), new("kg", "12,5")])])], Today);
+
+        Assert.Empty(errors);
+        var line = Assert.Single(Assert.Single(value!.Parts).Movements);
+        Assert.Equal([(QuantityUnit.Kg, 12.5m), (QuantityUnit.Cal, 15m), (QuantityUnit.CalPerHour, 1000m)], line.OrderedQuantities().Select(q => (q.Unit, q.Value)));
+    }
+
+    [Theory]
+    [InlineData("kg", "500,01", SessionError.QuantityOutOfRange)]
+    [InlineData("cm", "201", SessionError.QuantityOutOfRange)]
+    [InlineData("m", "0", SessionError.QuantityOutOfRange)]
+    [InlineData("m", "1,234", SessionError.QuantityTooPrecise)]
+    [InlineData("cal", "beaucoup", SessionError.QuantityNotANumber)]
+    [InlineData("cal", "", SessionError.QuantityValueRequired)]
+    [InlineData("lb", "10", SessionError.QuantityUnitRequired)]
+    public void Invalid_quantities_are_refused_on_their_line(string unit, string value, SessionError expected) =>
+        Assert.Equal([new FormError(0, expected, Line: 0, Quantity: 0)], Errors(new QuantityFields(unit, value)));
+
+    [Fact]
+    public void A_unit_appears_once_per_line() =>
+        Assert.Equal([new FormError(0, SessionError.QuantityUnitRepeated, Line: 0, Quantity: 1)], Errors(new("m", "200"), new("m", "400")));
+}
+
 // #91: a WOD written as movement lines with their reps.
 public class MovementLineInputTests
 {

@@ -22,6 +22,7 @@ internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalog
             .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Lift)
             .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets)
             .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Movement)
+            .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
             .AsSplitQuery()
             .SingleOrDefaultAsync(s => s.Id == id);
         if (session is null)

@@ -201,6 +201,62 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_new_quantity_starts_with_the_movements_unit_or_none_and_lines_keep_their_quantities_when_moved()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, burpee, snatch) = (await Id("run"), await Id("burpee"), await Id("power snatch"));
+        string[] lines = [run, burpee, snatch];
+
+        IHtmlDocument page = null!;
+        for (var line = 1; line <= 3; line++)
+        {
+            page = await Post(browser, [("Parts[0].Type", "amrap"), .. lines.Select((id, i) => ($"Parts[0].Movements[{i}]", id)), ("Action", $"mv-qadd-1-{line}")]);
+            var select = (IHtmlSelectElement)page.QuerySelector($"#p1-mv{line}-q1-unit")!;
+            Assert.Equal(line switch { 1 => "m", 2 => "", _ => "kg" }, select.Value);
+        }
+
+        var moved = await Post(browser, [("Parts[0].Type", "amrap"), .. lines.Select((id, i) => ($"Parts[0].Movements[{i}]", id)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "m"), ("Parts[0].Qty[0].Value", "400"), ("Action", "mv-down-1-1")]);
+        Assert.Equal("400", moved.QuerySelector("#p1-mv2-q1-value")!.GetAttribute("value"));
+        Assert.Null(moved.QuerySelector("#p1-mv1-q1-value"));
+    }
+
+    [Fact]
+    public async Task Quantities_follow_the_reps_on_the_detail_and_come_back_on_edit()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (snatch, echo) = (await Id("power snatch"), await Id("echo bike"));
+
+        var response = await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"),
+            ("Parts[0].Movements[0]", snatch), ("Parts[0].Reps[0]", "12"), ("Parts[0].Movements[1]", echo), ("Parts[0].Reps[1]", ""),
+            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "25"),
+            ("Parts[0].Qty[1].Line", "1"), ("Parts[0].Qty[1].Unit", "cal/h"), ("Parts[0].Qty[1].Value", "1000"),
+            ("Parts[0].Qty[2].Line", "1"), ("Parts[0].Qty[2].Unit", "cal"), ("Parts[0].Qty[2].Value", "15")]);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var detail = response.Headers.Location!.OriginalString;
+        var shown = (await (await browser.Get(detail)).ReadHtml()).QuerySelectorAll("main .movement-lines li").Select(l => l.TextContent.Replace('\u202f', ' ')).ToList();
+        Assert.Equal(["12 Power snatch – 25 kg", "Echo bike – 15 cal – 1 000 cal/h"], shown);
+
+        var edit = await (await browser.Get($"{detail}/edit")).ReadHtml();
+        Assert.Equal("cal", ((IHtmlSelectElement)edit.QuerySelector("#p1-mv2-q1-unit")!).Value);
+        Assert.Equal("1000", edit.QuerySelector("#p1-mv2-q2-value")!.GetAttribute("value"));
+        await using var scope = _app.Services.CreateAsyncScope();
+        Assert.Equal(0, await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().RepMaxRecords.IgnoreQueryFilters().CountAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_refused_quantity_says_why_on_its_line()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await (await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"), ("Parts[0].Movements[0]", await Id("box jump over")),
+            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "cm"), ("Parts[0].Qty[0].Value", "250")])).ReadHtml();
+
+        Assert.Equal(["#p1-mv1-q1-value"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+        Assert.Equal("Plus de 0, jusqu'à 500 kg ou 200 cm.", page.QuerySelector("#p1-mv1-q1-value-err")!.TextContent);
+    }
+
+    [Fact]
     public async Task More_than_fifteen_movements_are_refused()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());

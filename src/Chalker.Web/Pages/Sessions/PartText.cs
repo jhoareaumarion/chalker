@@ -65,11 +65,22 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
         _ => null,
     };
 
-    /// <summary>A Strength part's sets, identical consecutive ones grouped, numbers only (#43): "3 × 5 @ 100 kg".</summary>
-    /// <summary>A movement line on the detail (#91): reps first when given, "10 Toes to bar", else the name.</summary>
-    public static string Line(PartMovement line) =>
-        line.Reps is { } reps ? string.Create(CultureInfo.InvariantCulture, $"{reps} {line.Movement!.Name}") : line.Movement!.Name;
+    /// <summary>
+    /// A movement line on the detail (#91, #92): reps first when given, then the quantities, "12 Power snatch – 25 kg".
+    /// </summary>
+    public static string Line(PartMovement line)
+    {
+        var text = line.Reps is { } reps ? string.Create(CultureInfo.InvariantCulture, $"{reps} {line.Movement!.Name}") : line.Movement!.Name;
+        return string.Concat(text, string.Concat(line.OrderedQuantities().Select(q => $" – {QuantityText(q.Value, q.Unit)}")));
+    }
 
+    /// <summary>A quantity as shown (#92): French number with a space between thousands, then the unit, "1 000 cal/h".</summary>
+    public static string QuantityText(decimal value, QuantityUnit unit) =>
+        string.Create(CultureInfo.InvariantCulture, $"{value.ToString("#,0.##", French)} {Quantity.Code(unit)}");
+
+    private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
+
+    /// <summary>A Strength part's sets, identical consecutive ones grouped, numbers only (#43): "3 × 5 @ 100 kg".</summary>
     public IEnumerable<string> Sets(StrengthPart strength) =>
         strength.GroupedSets().Select(g => text["Set.Group", g.Count, g.Reps, Kilograms(g.LoadKg)].Value);
 

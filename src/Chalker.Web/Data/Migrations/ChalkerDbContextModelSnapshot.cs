@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206192242_MovementLines";
+    public override string LastMigrationId => "20261206193852_LineQuantities";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -63,6 +63,45 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("athletes");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.LineQuantity", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<Guid>("LineId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("line_id");
+
+                b.Property<string>("Unit")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("unit");
+
+                b.Property<decimal>("Value")
+                    .HasPrecision(7, 2)
+                    .HasColumnType("numeric(7,2)")
+                    .HasColumnName("value");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AthleteId");
+
+                b.HasIndex("LineId", "Unit")
+                    .IsUnique();
+
+                b.ToTable("part_movement_quantities", t =>
+                    {
+                        t.HasCheckConstraint("ck_part_movement_quantities_unit", "unit in ('kg', 'cal', 'cal/h', 'm', 'cm')");
+
+                        t.HasCheckConstraint("ck_part_movement_quantities_value", "value > 0 and (unit <> 'kg' or value <= 500) and (unit <> 'cm' or value <= 200)");
+                    });
             });
 
         modelBuilder.Entity("Chalker.Domain.Movement", b =>
@@ -595,6 +634,21 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.HasDiscriminator().HasValue("strength");
             });
 
+        modelBuilder.Entity("Chalker.Domain.LineQuantity", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Chalker.Domain.PartMovement", null)
+                    .WithMany("Quantities")
+                    .HasForeignKey("LineId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Chalker.Domain.Movement", b =>
             {
                 b.HasOne("Chalker.Domain.Athlete", null)
@@ -697,6 +751,11 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Lift");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.PartMovement", b =>
+            {
+                b.Navigation("Quantities");
             });
 
         modelBuilder.Entity("Chalker.Domain.Session", b =>

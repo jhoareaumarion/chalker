@@ -222,6 +222,7 @@
     },
     {
       "name": "Run",
+      "unit": "m",
       "lift": false,
       "group": "cardio",
       "muscles": {
@@ -232,6 +233,7 @@
     },
     {
       "name": "Ski erg",
+      "unit": "cal",
       "lift": false,
       "group": "cardio",
       "muscles": {
@@ -242,6 +244,7 @@
     },
     {
       "name": "Bike erg",
+      "unit": "cal",
       "lift": false,
       "group": "cardio",
       "muscles": {
@@ -252,6 +255,7 @@
     },
     {
       "name": "Row erg",
+      "unit": "cal",
       "lift": false,
       "group": "cardio",
       "muscles": {
@@ -262,6 +266,7 @@
     },
     {
       "name": "Echo bike",
+      "unit": "cal",
       "lift": false,
       "group": "cardio",
       "muscles": {
@@ -302,6 +307,7 @@
     },
     {
       "name": "Box muscle-up",
+      "unit": "cm",
       "lift": false,
       "group": "gymnastics",
       "muscles": {
@@ -422,6 +428,7 @@
     },
     {
       "name": "Wall ball",
+      "unit": "kg",
       "lift": false,
       "group": "weights",
       "muscles": {
@@ -452,6 +459,7 @@
     },
     {
       "name": "Bicep curl",
+      "unit": "kg",
       "lift": false,
       "group": "weights",
       "muscles": {
@@ -462,6 +470,7 @@
     },
     {
       "name": "Russian twist",
+      "unit": "kg",
       "lift": false,
       "group": "gymnastics",
       "muscles": {
@@ -472,6 +481,7 @@
     },
     {
       "name": "American kettlebell swing",
+      "unit": "kg",
       "lift": false,
       "group": "weights",
       "muscles": {
@@ -482,6 +492,7 @@
     },
     {
       "name": "Russian kettlebell swing",
+      "unit": "kg",
       "lift": false,
       "group": "weights",
       "muscles": {
@@ -492,6 +503,7 @@
     },
     {
       "name": "Farmer carry",
+      "unit": "kg",
       "lift": false,
       "group": "weights",
       "muscles": {
@@ -512,6 +524,7 @@
     },
     {
       "name": "Walking lunge",
+      "unit": "kg",
       "lift": false,
       "group": "gymnastics",
       "muscles": {
@@ -522,6 +535,7 @@
     },
     {
       "name": "Front lunge",
+      "unit": "kg",
       "lift": false,
       "group": "gymnastics",
       "muscles": {
@@ -532,6 +546,7 @@
     },
     {
       "name": "Back lunge",
+      "unit": "kg",
       "lift": false,
       "group": "gymnastics",
       "muscles": {
@@ -542,6 +557,7 @@
     },
     {
       "name": "Front rack lunge",
+      "unit": "kg",
       "lift": false,
       "group": "weights",
       "muscles": {
@@ -552,6 +568,7 @@
     },
     {
       "name": "Overhead lunge",
+      "unit": "kg",
       "lift": false,
       "group": "weights",
       "muscles": {
@@ -562,6 +579,7 @@
     },
     {
       "name": "Devil press",
+      "unit": "kg",
       "lift": false,
       "group": "weights",
       "muscles": {
@@ -572,6 +590,7 @@
     },
     {
       "name": "Box step-up",
+      "unit": "cm",
       "lift": false,
       "group": "gymnastics",
       "muscles": {
@@ -582,6 +601,7 @@
     },
     {
       "name": "Box jump over",
+      "unit": "cm",
       "lift": false,
       "group": "gymnastics",
       "muscles": {

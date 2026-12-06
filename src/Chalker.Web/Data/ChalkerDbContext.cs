@@ -29,6 +29,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
     public DbSet<PartMovement> PartMovements => Set<PartMovement>();
 
+    public DbSet<LineQuantity> LineQuantities => Set<LineQuantity>();
+
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -145,7 +147,24 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             listed.HasOne(m => m.Movement).WithMany().HasForeignKey(m => m.MovementId).OnDelete(DeleteBehavior.Restrict);
             listed.HasIndex(m => new { m.PartId, m.Position }).IsUnique();
             listed.HasIndex(m => m.MovementId);
+            listed.HasMany(m => m.Quantities).WithOne().HasForeignKey(q => q.LineId).OnDelete(DeleteBehavior.Cascade);
             listed.HasQueryFilter(OwnershipFilter, m => m.AthleteId == CurrentAthleteId);
+        });
+
+        modelBuilder.Entity<LineQuantity>(quantity =>
+        {
+            quantity.ToTable("part_movement_quantities", t =>
+            {
+                t.HasCheckConstraint("ck_part_movement_quantities_unit", "unit in ('kg', 'cal', 'cal/h', 'm', 'cm')");
+                t.HasCheckConstraint("ck_part_movement_quantities_value", "value > 0 and (unit <> 'kg' or value <= 500) and (unit <> 'cm' or value <= 200)");
+            });
+            quantity.Property(q => q.Id).ValueGeneratedNever();
+            quantity.Property(q => q.LineId).HasColumnName("part_movement_id");
+            quantity.Property(q => q.Unit).HasColumnType("text").HasConversion(u => Quantity.Code(u), s => Quantity.FromCode(s)!.Value);
+            quantity.Property(q => q.Value).HasPrecision(7, 2);
+            quantity.HasOne<Athlete>().WithMany().HasForeignKey(q => q.AthleteId).OnDelete(DeleteBehavior.Restrict);
+            quantity.HasIndex(q => new { q.LineId, q.Unit }).IsUnique();
+            quantity.HasQueryFilter(OwnershipFilter, q => q.AthleteId == CurrentAthleteId);
         });
 
         modelBuilder.Entity<StrengthSet>(set =>

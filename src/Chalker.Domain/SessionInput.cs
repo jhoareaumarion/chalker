@@ -49,6 +49,12 @@ public enum SessionError
     MovementCountInvalid,
     DescriptionOrMovementsRequired,
     MovementRepsInvalid,
+    QuantityUnitRequired,
+    QuantityUnitRepeated,
+    QuantityValueRequired,
+    QuantityNotANumber,
+    QuantityTooPrecise,
+    QuantityOutOfRange,
 }
 
 /// <summary>
@@ -56,10 +62,13 @@ public enum SessionError
 /// one of its Strength sets when <see cref="Set"/> is set, or of one of its movement lines when <see cref="Line"/> is
 /// (all 0-based).
 /// </summary>
-public sealed record FormError(int? Part, SessionError Code, int? Set = null, int? Line = null);
+public sealed record FormError(int? Part, SessionError Code, int? Set = null, int? Line = null, int? Quantity = null);
 
-/// <summary>One movement line as typed (#91): a catalogue movement and its reps.</summary>
-public sealed record LineFields(Guid MovementId, string? Reps = null);
+/// <summary>One movement line as typed (#91, #92): a catalogue movement, its reps and its quantities.</summary>
+public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null);
+
+/// <summary>One quantity of a movement line as typed (#92): a unit code and a value.</summary>
+public sealed record QuantityFields(string? Unit, string? Value);
 
 /// <summary>One Strength set as typed (#43).</summary>
 public sealed record SetFields(string? Reps, string? Load);
@@ -152,22 +161,25 @@ public static class SessionInput
                     partErrors.Add(new(null, SessionError.MovementCountInvalid));
                 }
 
-                var valid = new List<(Guid, int?)>();
+                var valid = new List<(Guid, int?, IReadOnlyList<(QuantityUnit, decimal)>)>();
                 for (var l = 0; l < lines.Count; l++)
                 {
                     var repsText = lines[l].Reps?.Trim() ?? "";
-                    if (repsText.Length == 0)
+                    int? reps = null;
+                    if (repsText.Length > 0)
                     {
-                        valid.Add((lines[l].MovementId, null));
+                        if (Whole(repsText, out var r) && r is >= 1 and <= PartMovement.MaxReps)
+                        {
+                            reps = r;
+                        }
+                        else
+                        {
+                            partErrors.Add(new(null, SessionError.MovementRepsInvalid, Line: l));
+                        }
                     }
-                    else if (Whole(repsText, out var reps) && reps is >= 1 and <= PartMovement.MaxReps)
-                    {
-                        valid.Add((lines[l].MovementId, reps));
-                    }
-                    else
-                    {
-                        partErrors.Add(new(null, SessionError.MovementRepsInvalid, Line: l));
-                    }
+
+                    var quantities = Quantities(lines[l].Quantities ?? [], l, partErrors);
+                    valid.Add((lines[l].MovementId, reps, quantities));
                 }
 
                 if (partErrors.Count > 0)
@@ -197,6 +209,54 @@ public static class SessionInput
         return errors.Count > 0
             ? (null, errors)
             : (new Valid(performedOn!.Value, notesText, validParts), errors);
+    }
+
+    /// <summary>
+    /// The quantities of line <paramref name="line"/> (#92): each a unit among <see cref="Quantity.Units"/>, at most
+    /// once per line, and a value under <see cref="Quantity.Parse"/>. Errors carry the line and quantity indexes.
+    /// </summary>
+    private static List<(QuantityUnit, decimal)> Quantities(IReadOnlyList<QuantityFields> fields, int line, List<FormError> errors)
+    {
+        var valid = new List<(QuantityUnit, decimal)>();
+        var seen = new HashSet<QuantityUnit>();
+        for (var q = 0; q < fields.Count; q++)
+        {
+            var unit = Quantity.FromCode(fields[q].Unit);
+            if (unit is null)
+            {
+                errors.Add(new(null, SessionError.QuantityUnitRequired, Line: line, Quantity: q));
+            }
+            else if (!seen.Add(unit.Value))
+            {
+                errors.Add(new(null, SessionError.QuantityUnitRepeated, Line: line, Quantity: q));
+                unit = null;
+            }
+
+            var text = fields[q].Value?.Trim() ?? "";
+            if (text.Length == 0)
+            {
+                errors.Add(new(null, SessionError.QuantityValueRequired, Line: line, Quantity: q));
+                continue;
+            }
+
+            var (value, problem) = Quantity.Parse(text, unit ?? QuantityUnit.M);
+            if (problem is { } p)
+            {
+                var code = p switch
+                {
+                    Kilograms.Problem.NotANumber => SessionError.QuantityNotANumber,
+                    Kilograms.Problem.TooPrecise => SessionError.QuantityTooPrecise,
+                    _ => SessionError.QuantityOutOfRange,
+                };
+                errors.Add(new(null, code, Line: line, Quantity: q));
+            }
+            else if (unit is { } u)
+            {
+                valid.Add((u, value));
+            }
+        }
+
+        return valid;
     }
 
     private static (SessionPart? Part, List<FormError> Errors) Wrap((SessionPart? Part, List<SessionError> Errors) result) =>

@@ -164,6 +164,18 @@ The movement lines of an AMRAP, For Time or EMOM part (ADR 0013, ADR 0015). The 
 
 Only parts of type `amrap`, `for_time` and `emom` have rows here; that is an application rule. Such a part needs its `description`, at least one line, or both (#91).
 
+### `part_movement_quantities`
+
+The quantities of a movement line (#92, ADR 0015): a unit and a value, at most one per unit. Replaced with the parts when a session is edited. A load here never creates a rep-max record.
+
+| Column | Type | Rule |
+| --- | --- | --- |
+| `id` | uuid | primary key |
+| `athlete_id` | uuid | not null |
+| `part_movement_id` | uuid | not null; references `part_movements(id)`, cascade |
+| `unit` | text | `kg`, `cal`, `cal/h`, `m` or `cm`; unique with `part_movement_id` |
+| `value` | numeric(7,2) | greater than 0; at most 500 for `kg` and 200 for `cm` |
+
 ### `rep_max_records`
 
 | Column | Type | Rule |
@@ -247,6 +259,7 @@ The seeded movements, in no particular order (#25, #35, #36, ADR 0013). Lifts ca
 | `name` | displayed as written, in English; unique by `name_key` across all movements |
 | `lift` | true for a lift; copied to `is_lift` when the movement is inserted |
 | `family` | lifts only, required: `squat`, `deadlift`, `press`, `clean` or `snatch`; the board shows families in that order. Family names are displayed in English (#35); "Autres lifts" is a resource |
+| `unit` | optional: `kg`, `cal`, `cal/h`, `m` or `cm`; the unit a new quantity of the movement starts with in the session form (#92, ADR 0016). A lift without one starts with `kg` |
 | `group` | other movements only, required: `cardio`, `gymnastics` or `weights`, the three groups the box sorts its exercises into. The movement picker (#60) shows them in that order, every lift in `weights` with the loaded movements, then "Autres mouvements" (movements athletes added). Group names are resources ("Cardio", "Gym", "Haltéro"). The groups are for picking only: what can hold a PR is still decided by the lift flag |
 | `muscles` | the three levels; each a list of muscle ids in display order; a level may be empty; a muscle appears at most once |
 

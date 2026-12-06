@@ -75,6 +75,12 @@ public sealed class PartForm
     /// <summary>The reps of each movement line, as typed, at the same index as <see cref="Movements"/> (#91).</summary>
     public List<string?> Reps { get; set; } = [];
 
+    /// <summary>The quantities of every line (#92), each with the 0-based index of its line, in order within a line.</summary>
+    public List<QuantityForm> Qty { get; set; } = [];
+
+    /// <summary>The quantities of line <paramref name="line"/>, in order.</summary>
+    public List<QuantityForm> QuantitiesOf(int line) => [.. Qty.Where(q => q.Line == line)];
+
     /// <summary>The reps typed on line <paramref name="index"/>, or null.</summary>
     public string? RepsAt(int index) => index < Reps.Count ? Reps[index] : null;
 
@@ -140,6 +146,7 @@ public sealed class PartForm
             Description = part.Description,
             Movements = [.. part.Movements.OrderBy(m => m.Position).Select(m => m.MovementId.ToString())],
             Reps = [.. part.Movements.OrderBy(m => m.Position).Select(m => m.Reps is { } r ? Text(r) : null)],
+            Qty = [.. part.Movements.OrderBy(m => m.Position).SelectMany((m, line) => m.OrderedQuantities().Select(q => new QuantityForm { Line = line, Unit = Quantity.Code(q.Unit), Value = Number(q.Value) }))],
         };
         switch (part)
         {
@@ -190,6 +197,9 @@ public sealed class PartForm
 
     private static string Text(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
+    /// <summary>A quantity as the athlete would type it, with a decimal comma and no thousands separator.</summary>
+    private static string Number(decimal value) => value.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
+
     /// <summary>A load as the athlete would type it, with a decimal comma.</summary>
     private static string Kg(decimal kg) => kg.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
 
@@ -215,7 +225,8 @@ public sealed class PartForm
         choices.Find(Lift) is { IsLift: true } lift ? lift.Id : null,
         [.. Sets.Select(s => new SetFields(s.Reps, s.Load))],
         Note,
-        [.. Movements.Select((id, i) => (Choice: choices.Find(id), Reps: RepsAt(i))).Where(l => l.Choice is not null).Select(l => new LineFields(l.Choice!.Id, l.Reps))]);
+        [.. Movements.Select((id, i) => (Choice: choices.Find(id), Reps: RepsAt(i), Index: i)).Where(l => l.Choice is not null)
+            .Select(l => new LineFields(l.Choice!.Id, l.Reps, [.. QuantitiesOf(l.Index).Select(q => new QuantityFields(q.Unit, q.Value))]))]);
 }
 
 /// <summary>Why a missing movement was not added (#62).</summary>
@@ -223,6 +234,16 @@ public enum NewMovementError
 {
     NameLength,
     Duplicate,
+}
+
+/// <summary>One quantity of a movement line, as typed (#92); <see cref="Unit"/> is null until the athlete has sent one.</summary>
+public sealed class QuantityForm
+{
+    public int Line { get; set; }
+
+    public string? Unit { get; set; }
+
+    public string? Value { get; set; }
 }
 
 /// <summary>One Strength set of the form, as typed.</summary>
@@ -248,6 +269,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
     public static string FieldOf(FormError error) => (error.Set, error.Line) switch
     {
         ({ } set, _) => $"s{set + 1}-{(error.Code == SessionError.SetRepsInvalid ? "reps" : "load")}",
+        (_, { } line) when error.Quantity is { } q => $"mv{line + 1}-q{q + 1}-{(error.Code is SessionError.QuantityUnitRequired or SessionError.QuantityUnitRepeated ? "unit" : "value")}",
         (_, { } line) => $"mv{line + 1}-reps",
         _ => FieldOf(error.Code),
     };
@@ -356,13 +378,31 @@ public static class PartActions
     /// <summary>
     /// The movement list and picker of a part (#60): <c>mv-open-2</c>, <c>mv-close-2</c>, <c>mv-search-2</c> and
     /// <c>mv-clear-2</c> drive the picker of part 2; <c>mv-add-2</c> appends the ticked movements, up to 15, and
-    /// closes it; <c>mv-up-2-3</c>, <c>mv-down-2-3</c> and <c>mv-remove-2-3</c> act on its movement 3.
+    /// closes it; <c>mv-up-2-3</c>, <c>mv-down-2-3</c> and <c>mv-remove-2-3</c> act on its movement 3;
+    /// <c>mv-qadd-2-3</c> adds a quantity to line 3 and <c>mv-qrm-2-3-1</c> removes its quantity 1 (#92).
     /// </summary>
     private static void Movements(PartForm part, string verb, string[] rest)
     {
         part.AlignReps();
         var list = part.Movements;
         var reps = part.Reps;
+        if (verb == "qadd" && rest is [var lineText] && Number(lineText, list.Count) is { } line)
+        {
+            // #92: one quantity per unit, so at most as many as there are units. The unit is chosen on render.
+            if (part.QuantitiesOf(line).Count < Quantity.Units.Count)
+            {
+                part.Qty.Insert(part.Qty.FindLastIndex(q => q.Line <= line) + 1, new QuantityForm { Line = line });
+            }
+
+            return;
+        }
+
+        if (verb == "qrm" && rest is [var l, var q] && Number(l, list.Count) is { } ofLine && Number(q, part.QuantitiesOf(ofLine).Count) is { } quantity)
+        {
+            part.Qty.Remove(part.QuantitiesOf(ofLine)[quantity]);
+            return;
+        }
+
         var at = rest is [var m] ? Number(m, list.Count) : null;
         switch (verb, at)
         {
@@ -393,16 +433,30 @@ public static class PartActions
             case ("up", { } i) when i > 0:
                 (list[i - 1], list[i]) = (list[i], list[i - 1]);
                 (reps[i - 1], reps[i]) = (reps[i], reps[i - 1]);
+                SwapQuantities(part, i - 1, i);
                 break;
             case ("down", { } i) when i < list.Count - 1:
                 (list[i + 1], list[i]) = (list[i], list[i + 1]);
                 (reps[i + 1], reps[i]) = (reps[i], reps[i + 1]);
+                SwapQuantities(part, i, i + 1);
                 break;
             case ("remove", { } i):
                 list.RemoveAt(i);
                 reps.RemoveAt(i);
+                part.Qty.RemoveAll(q => q.Line == i);
+                part.Qty.ForEach(q => q.Line -= q.Line > i ? 1 : 0);
                 break;
         }
+    }
+
+    private static void SwapQuantities(PartForm part, int a, int b)
+    {
+        foreach (var quantity in part.Qty)
+        {
+            quantity.Line = quantity.Line == a ? b : quantity.Line == b ? a : quantity.Line;
+        }
+
+        part.Qty = [.. part.Qty.OrderBy(q => q.Line)];
     }
 
     /// <summary>A 1-based number from 1 to <paramref name="count"/>, as a 0-based index.</summary>
