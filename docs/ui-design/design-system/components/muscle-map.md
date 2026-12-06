@@ -16,8 +16,9 @@ It is a diagram drawn by the server, like the skill tree: inline SVG, coloured b
 | --- | --- | --- |
 | PR board ([`prs.html`](../../mockups/prs.html)) | 48 px wide (60 px tall), first in each lift row | One card per family that has at least one record: the family name (`h2`), then one row per lift: the small map, the lift name (`h3`, stretched link), a chevron, the three PR cells. Families in a fixed order: Squat, Deadlift, Press, Clean, Snatch, then "Autres lifts" for the lifts the athletes added, which have no map. |
 | Lift page ([`lift.html`](../../mockups/lift.html)) | Across a card under the title, at most 208 px wide (260 px tall) | The map, then "Muscles sollicités" as a definition list: "Principaux", "Secondaires", "En soutien", each with a swatch of its colour; stacked on a phone, three columns from 800 px. A level with no muscle is left out. A lift without a map has no card at all. |
+| Session detail (#61) | As on the lift page | One map for the whole session: each muscle at the highest level any of its movements gives it (lifts of Strength parts and movements listed on parts, #60). Same card as the lift page; left out when no movement has levels. |
 
-Nowhere else: not in the record form, not in a session.
+Nowhere else: not in the record form, not in the session list.
 
 The families of the catalogue:
 
@@ -31,7 +32,7 @@ The families of the catalogue:
 
 ## Markup
 
-The parts of the map, with their order and their `data-muscle`, are in [`../assets/body-map.svg`](../assets/body-map.svg). The server writes that markup inline, without `xmlns` and `data-muscle`, and adds `bm-1`, `bm-2` or `bm-3` to each part of a muscle the lift works. Muscle ids: `quads`, `glutes`, `hamstrings`, `calves`, `erectors`, `abs`, `lats`, `traps`, `pecs`, `delts`, `triceps`, `forearms`. Parts without an id (head, neck, biceps, hands, knees, shins, feet, adductors) are never coloured.
+The parts of the map, with their order and their `data-muscle`, are in [`../assets/body-map.svg`](../assets/body-map.svg). The server writes that markup inline, without `xmlns` and `data-muscle`, and adds `bm-1`, `bm-2` or `bm-3` to each part of a muscle the lift works. Muscle ids: `quads`, `glutes`, `hamstrings`, `calves`, `erectors`, `abs`, `lats`, `traps`, `pecs`, `delts`, `biceps`, `triceps`, `forearms`. Parts without an id (head, neck, hands, knees, shins, feet, adductors) are never coloured.
 
 ```html
 <!-- PR board: one family -->
@@ -159,17 +160,111 @@ Sources (abstracts or full text read on 2026-12-05):
 
 Where no study compares the lift directly (thruster, push press, jerks, Sots press), the levels combine the studies of the movements it is made of, and the table says so.
 
+### Movements (#60)
+
+Not lifts: listed on AMRAP, For Time and EMOM parts. Same three levels, same method. Where no study measures the movement itself, the levels combine the studies of the movements it is made of, and the basis says so. Researched on 2026-12-06.
+
+| Movement | Principaux | Secondaires | En soutien | Basis |
+| --- | --- | --- | --- | --- |
+| Run | Quadriceps, fessiers, mollets | Ischio-jambiers | Lombaires, abdominaux | [12] [13] |
+| Ski erg | Abdominaux, grand dorsal, triceps | Fessiers, pectoraux, épaules | Quadriceps, lombaires, avant-bras | [14] [15] [16]: double poling; no SkiErg study read |
+| Bike erg | Quadriceps, fessiers | Ischio-jambiers, mollets | Lombaires, abdominaux | [17] [18]: cycling; no study of the erg itself |
+| Row erg | Quadriceps, fessiers, grand dorsal | Ischio-jambiers, lombaires, trapèzes, biceps | Mollets, abdominaux, épaules, avant-bras | [19] [20] [21] |
+| Echo bike | Quadriceps, fessiers | Ischio-jambiers, grand dorsal, épaules, biceps, triceps | Mollets, abdominaux, pectoraux, avant-bras | [17] [18] [22]: cycling plus arm cranking; no direct study |
+| Pull-up | Grand dorsal, biceps | Trapèzes, pectoraux, avant-bras | Lombaires, abdominaux, épaules | [23] [24] [25]: kipping: less lats and biceps, more abs |
+| Chest-to-bar pull-up | Grand dorsal, biceps | Abdominaux, trapèzes, pectoraux, épaules, avant-bras |  | [23] [24] [25]: pull-up plus the extra range; no direct study |
+| Muscle-up | Grand dorsal, triceps | Trapèzes, pectoraux, épaules, biceps, avant-bras | Abdominaux | [23] [26] [27]: pull-up plus bar dip |
+| Box muscle-up | Grand dorsal, triceps | Trapèzes, pectoraux, épaules, biceps, avant-bras | Quadriceps, abdominaux | [23] [24] [27]: muscle-up with leg help; no direct study |
+| Kipping muscle-up | Grand dorsal, triceps | Abdominaux, trapèzes, pectoraux, épaules, biceps, avant-bras | Fessiers | [25] [26] [27]: kip by analogy with the kipping pull-up; no direct study |
+| Ring muscle-up | Grand dorsal, biceps, triceps | Trapèzes, pectoraux, épaules, avant-bras | Abdominaux | [26] [27]: more biceps and forearms than on the bar |
+| Ring row | Grand dorsal, trapèzes, biceps | Épaules | Fessiers, lombaires, abdominaux, avant-bras | [28]: inverted row, by analogy |
+| Burpee | Quadriceps, fessiers | Mollets, abdominaux, pectoraux, épaules, triceps | Ischio-jambiers, lombaires | [29] [30] [31] [32] [33]: squat, jump and push-up; no direct study |
+| Burpee broad jump | Quadriceps, fessiers, mollets | Ischio-jambiers, abdominaux, pectoraux, épaules, triceps | Lombaires | [30] [31] [32]: burpee plus broad jump; no direct study |
+| Burpee over the bar | Quadriceps, fessiers | Mollets, abdominaux, pectoraux, épaules, triceps | Ischio-jambiers, lombaires | [30] [31] [32]: burpee plus a two-foot jump; no direct study |
+| Handstand push-up | Épaules, triceps | Trapèzes | Lombaires, abdominaux, pectoraux, avant-bras | [8] [34] [35]: press plus handstand; no direct study |
+| Wall walk | Épaules | Abdominaux, trapèzes, triceps | Fessiers, lombaires, pectoraux, avant-bras | [36] [32] [34] [35]: plank plus handstand; no direct study |
+| Air squat | Quadriceps | Fessiers | Ischio-jambiers, mollets, lombaires, abdominaux | [1] [29]: back squat without load |
+| Push-up | Pectoraux, triceps | Abdominaux, épaules | Quadriceps, fessiers, lombaires | [36] [32] |
+| Knee push-up | Pectoraux, triceps | Épaules | Abdominaux | [37] [36]: push-up at about 49 % of body mass; no direct EMG |
+| Wall ball | Quadriceps, fessiers, épaules | Lombaires, abdominaux, triceps | Mollets, trapèzes | [1] [8]: as the thruster; no direct study |
+| Single under | Mollets | Quadriceps | Fessiers, ischio-jambiers, abdominaux, épaules, avant-bras | [38] [39] |
+| Double under | Mollets | Quadriceps, fessiers, avant-bras | Ischio-jambiers, abdominaux, épaules | [38] [39] [40]: single under plus double-under kinematics; no direct EMG |
+| Bicep curl | Biceps | Avant-bras | Épaules | [41] [42] |
+| Russian twist | Abdominaux |  |  | [43] [44]: twisting sit-up and rotational throw; no direct study |
+| American kettlebell swing | Fessiers, ischio-jambiers | Lombaires, abdominaux, épaules, avant-bras | Quadriceps, grand dorsal, trapèzes | [45] [46] [47] [48]: shoulders from the overhead finish, no shoulder EMG |
+| Russian kettlebell swing | Fessiers, ischio-jambiers | Lombaires, avant-bras | Quadriceps, abdominaux, épaules | [45] [46] [49] [47] |
+| Farmer carry | Trapèzes, avant-bras | Fessiers, lombaires, abdominaux | Quadriceps, mollets | [50] [51] [52]: trapezius inferred, no EMG |
+| Handstand walk | Trapèzes, épaules, avant-bras | Abdominaux, triceps | Lombaires, pectoraux | [34] [35] [53]: handstand EMG; no study of the walk |
+| Walking lunge | Quadriceps, fessiers | Ischio-jambiers | Mollets, lombaires, abdominaux | [54] [55] |
+| Front lunge | Quadriceps, fessiers | Ischio-jambiers | Mollets, lombaires, abdominaux | [56] [55] [54] |
+| Back lunge | Quadriceps, fessiers | Ischio-jambiers | Mollets, lombaires, abdominaux | [57] [56] |
+| Front rack lunge | Quadriceps, fessiers | Ischio-jambiers, lombaires, abdominaux | Mollets, trapèzes, épaules | [56] [55] [1]: lunge plus front-rack load; no direct study |
+| Overhead lunge | Quadriceps, fessiers | Ischio-jambiers, lombaires, abdominaux, trapèzes, épaules | Mollets, triceps | [56] [55] [3] [8]: lunge plus overhead hold; no direct study |
+| Devil press | Fessiers, lombaires | Quadriceps, ischio-jambiers, abdominaux, trapèzes, pectoraux, épaules, triceps | Mollets, avant-bras | [36] [33] [11] [45] [46]: burpee plus dumbbell snatch; no direct study |
+| Box step-up | Quadriceps, fessiers | Ischio-jambiers | Mollets, lombaires, abdominaux | [58] [29] |
+| Box jump over | Quadriceps, fessiers, mollets | Ischio-jambiers | Lombaires, abdominaux, épaules | [30] [58]: jump plus step-up; no direct study |
+
+Sources for the movements, continuing the list above (abstracts or full text read on 2026-12-06; "abstract" marks those read as an abstract only):
+
+12. Kyröläinen H. et al. (2005), *Changes in muscle activity with increasing running speed*, J Sports Sci (abstract). https://europepmc.org/abstract/MED/16194986
+13. Hamner S. R., Seth A., Delp S. L. (2010), *Muscle contributions to propulsion and support during running*, J Biomech. https://pmc.ncbi.nlm.nih.gov/articles/PMC2973845
+14. Holmberg H.-C. et al. (2005), *Biomechanical analysis of double poling in elite cross-country skiers*, Med Sci Sports Exerc (abstract). https://europepmc.org/abstract/MED/15870635
+15. Torvik P. Ø. et al. (2022), *A comparison of double poling physiology and kinematics between long-distance and all-round cross-country skiers*, Front Sports Act Living. https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2022.849731/full
+16. Rosso V. et al. (2017), *Biomechanics of simulated versus natural cross-country sit skiing*, J Electromyogr Kinesiol (abstract). https://europepmc.org/abstract/MED/27889683
+17. Hug F., Dorel S. (2009), *Electromyographic analysis of pedaling: a review*, J Electromyogr Kinesiol (abstract). https://europepmc.org/abstract/MED/18093842
+18. Pouliquen C. et al. (2021), *Impact of power output on muscle activation and 3D kinematics during an incremental test to exhaustion in professional cyclists*, Front Sports Act Living. https://pmc.ncbi.nlm.nih.gov/articles/PMC7988189/
+19. Turpin N. A. et al. (2011), *Effect of power output on muscle coordination during rowing*, Eur J Appl Physiol (abstract). https://europepmc.org/abstract/MED/21451939
+20. Gee T. I. et al. (2022), *Reliability of electromyography during 2000 m rowing ergometry*, Sport Sci Health. https://www.springermedizin.de/reliability-of-electromyography-during-2000-m-rowing-ergometry/23458710
+21. Nowicky A. V. et al. (2005), *The impact of ergometer design on hip and trunk muscle activity patterns in elite rowers*, J Sports Sci Med. https://www.jssm.org/jssm-04-18.xml-Fulltext
+22. Alizadeh S. et al. (2024), *Neuromechanical differences between pronated and supinated forearm positions during upper-body Wingate tests*, J Sports Sci Med. https://pmc.ncbi.nlm.nih.gov/articles/PMC11149067
+23. Youdas J. W. et al. (2010), *Surface electromyographic activation patterns and elbow joint motion during a pull-up, chin-up, or perfect-pullup rotational exercise*, J Strength Cond Res (abstract). https://europepmc.org/abstract/MED/21068680
+24. Dickie J. A. et al. (2017), *Electromyographic analysis of muscle activation during pull-up variations*, J Electromyogr Kinesiol (abstract). https://europepmc.org/abstract/MED/28011412
+25. Dinunzio C. et al. (2017), *Kinematic and muscle activation differences between a standard pull-up and a dynamic CrossFit "kipping" pull-up*, Int J Exerc Sci Conf Proc. https://digitalcommons.wku.edu/ijesab/vol8/iss5/61
+26. Walker C. W. et al. (2017), *Comparison of muscle activity during a ring muscle up and bar muscle up*, Int J Exerc Sci Conf Proc. https://digitalcommons.wku.edu/ijesab/vol11/iss5/28/
+27. McKenzie A. et al. (2022), *Bench, bar, and ring dips: do kinematics and muscle activity differ?*, Int J Environ Res Public Health. https://pmc.ncbi.nlm.nih.gov/articles/PMC9603242/
+28. Youdas J. W. et al. (2016), *Activation of spinal stabilizers and shoulder complex muscles during an inverted row using a portable pull-up device and body weight resistance*, J Strength Cond Res (abstract). https://europepmc.org/abstract/MED/26422610 ; and Fenwick C. M. et al. (2009), *Comparison of different rowing exercises*, J Strength Cond Res (abstract). https://europepmc.org/abstract/MED/19197209
+29. Lubahn A. J. et al. (2011), *Hip muscle activation and knee frontal plane motion during weight bearing therapeutic exercises*, Int J Sports Phys Ther. https://pmc.ncbi.nlm.nih.gov/articles/PMC3109897
+30. Robertson D. G., Fleming D. (1987), *Kinetics of standing broad and vertical jumping*, Can J Sport Sci (abstract). https://europepmc.org/abstract/MED/3594313
+31. Snarr R. L., Esco M. R. (2013), *Electromyographic comparison of traditional and suspension push-ups*, J Hum Kinet. https://pmc.ncbi.nlm.nih.gov/articles/PMC3916913
+32. Calatayud J. et al. (2014), *Muscle activity levels in upper-body push exercises with different loads and stability conditions*, Phys Sportsmed (abstract). https://europepmc.org/abstract/MED/25419894
+33. Di Pietro A., Di Puccio F. (2024), *Biomechanical analysis of the burpee push-up using predicted ground reaction forces*, ISBS Proceedings. https://commons.nmu.edu/isbs/vol42/iss1/261
+34. Kochanowicz A. et al. (2018, 2019), handstand EMG in gymnasts: *Relationship between postural control and muscle activity during a handstand*, Hum Mov Sci, and *Changes in the muscle activity of gymnasts during a handstand on various apparatus*, J Strength Cond Res (abstracts). https://europepmc.org/abstract/MED/29471194
+35. McDonald M. et al. (2025), *Biomechanical analyses of the handstand: a systematic review*, Front Sports Act Living. https://pmc.ncbi.nlm.nih.gov/articles/PMC12745452/
+36. Marcolin G. et al. (2015), *Selective activation of shoulder, trunk, and arm muscles: a comparative analysis of different push-up variants*, J Athl Train. https://pmc.ncbi.nlm.nih.gov/articles/PMC4732391
+37. Wurm B. et al. (2010), *Kinetic analysis of several variations of push-ups*, ISBS Proceedings. https://ojs.ub.uni-konstanz.de/cpa/article/view/4457
+38. Lin Y. et al. (2022), *The influence of different rope jumping methods on adolescents' lower limb biomechanics during the ground-contact phase*, Children. https://pmc.ncbi.nlm.nih.gov/articles/PMC9139829
+39. Kaewjaratwilai T. et al. (2025), *Are there sex differences in lower-limb biomechanics and muscle activation during rope jumping in Muay Thai athletes?*, Sports. https://pmc.ncbi.nlm.nih.gov/articles/PMC12656257
+40. Zhang K. et al. (2026), *Biomechanical determinants of ceiling-tempo double-under performance in world and junior national champions*, Life. https://pmc.ncbi.nlm.nih.gov/articles/PMC13412236
+41. Marcolin G. et al. (2018), *Differences in electromyographic activity of biceps brachii and brachioradialis while performing three variants of curl*, PeerJ. https://pmc.ncbi.nlm.nih.gov/articles/PMC6047503
+42. Coratella G. et al. (2023), *Biceps brachii and brachioradialis excitation in biceps curl exercise: different handgrips, different synergy*, Sports (abstract). https://europepmc.org/abstract/MED/36976950
+43. Kawama R. et al. (2022), *Side-to-side difference in electromyographic activity of abdominal muscles during asymmetric exercises*, J Sports Sci Med. https://pmc.ncbi.nlm.nih.gov/articles/PMC9741726
+44. Oliva-Lozano J. M., Muyor J. M. (2020), *Core muscle activity during physical fitness exercises: a systematic review*, Int J Environ Res Public Health. https://pmc.ncbi.nlm.nih.gov/articles/PMC7345922/
+45. Van Gelder L. H. et al. (2015), *EMG analysis and sagittal plane kinematics of the two-handed and single-handed kettlebell swing*, Int J Sports Phys Ther. https://pmc.ncbi.nlm.nih.gov/articles/PMC4637916
+46. McGill S. M., Marshall L. W. (2012), *Kettlebell swing, snatch, and bottoms-up carry: back and hip muscle activation, motion, and low back loads*, J Strength Cond Res (abstract). https://europepmc.org/abstract/MED/21997449
+47. Andersen V. et al. (2019), *Trunk muscle activity in one- and two-armed American kettlebell swing in resistance-trained men*, Sports Med Int Open. https://pmc.ncbi.nlm.nih.gov/articles/PMC6428676
+48. Bullock G. S. et al. (2017), *Kinematic and kinetic variables differ between kettlebell swing styles*, Int J Sports Phys Ther (abstract). https://europepmc.org/abstract/MED/28593086
+49. Abuwarda K., Akl A.-R. (2024), *Assessment of trunk and shoulder muscle asymmetries during two-armed kettlebell swings*, Front Sports Act Living. https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2024.1497826/full
+50. McGill S. M. et al. (2009), *Comparison of different strongman events: trunk muscle activation and lumbar spine motion, load, and stiffness*, J Strength Cond Res (abstract). https://europepmc.org/abstract/MED/19528856
+51. Ellestad S. H. et al. (2024), *The quantification of muscle activation during the loaded carry movement pattern*, Int J Exerc Sci. https://pmc.ncbi.nlm.nih.gov/articles/PMC11042841
+52. Hassan A. et al. (2025), *Effects of load, walking direction, and lifting straps on upper limb muscle activation during the farmer's walk*, Int J Exerc Sci Conf Proc (abstract). https://digitalcommons.wku.edu/ijesab/vol15/iss7/23
+53. Angioi M. et al. (2026), *Exploring handstand walking biomechanics and shoulder pain*, Sci Rep. https://repository.essex.ac.uk/43334/
+54. Bezerra E. S. et al. (2021), *Influence of trunk position during three lunge exercises on muscular activation in trained women*, Int J Exerc Sci. https://pmc.ncbi.nlm.nih.gov/articles/PMC8136561/
+55. Riemann B. L. et al. (2012), *Biomechanical analysis of the anterior lunge during 4 external-load conditions*, J Athl Train. https://pmc.ncbi.nlm.nih.gov/articles/PMC3396296
+56. Muyor J. M. et al. (2020), *Electromyographic activity in the gluteus medius, gluteus maximus, biceps femoris, vastus lateralis, vastus medialis and rectus femoris during the monopodal squat, forward lunge and lateral step-up*, PLoS One. https://pmc.ncbi.nlm.nih.gov/articles/PMC7112217
+57. Park S. et al. (2016), *Comparative analysis of lunge techniques: forward, reverse, walking lunge*, ISBS Proceedings (n = 4). https://ojs.ub.uni-konstanz.de/cpa/article/view/6941
+58. Simenz C. J. et al. (2012), *Electromyographical analysis of lower extremity muscle activation during variations of the loaded step-up exercise*, J Strength Cond Res (abstract). https://europepmc.org/abstract/MED/22237139
+
 ## Drawing
 
 - Front view on the left, back view on the right, in one 168 by 210 viewBox. No labels: front and back read from the body (pectorals and abdominals, or trapezius and glutes).
 - Each figure is one continuous silhouette, mirrored from one contour: head, a neck that fades into the shoulders, hands hanging relaxed (fingers together, the thumb apart, the fingers parted by fine lines in `.bm-detail`), feet facing the viewer in the front view (toes parted by the same lines) and heels in the back view. The fine lines are hidden on the board's small maps. Inside it, the muscle bellies: tapered closed curves, mirrored left and right, separated by gaps where the silhouette fill shows.
 - Front: upper trapezius, anterior deltoids, pectorals, biceps, forearms (two bellies), rectus abdominis in six, external obliques, rectus femoris, vastus lateralis, vastus medialis, adductors, tibialis anterior, the inner and outer calf.
 - Back: trapezius, posterior deltoids, triceps, forearms, latissimus dorsi, erector spinae, gluteus medius and maximus, biceps femoris, semitendinosus, gastrocnemius (two heads).
-- The levels are given per group (twelve: quadriceps, glutes, hamstrings, calves, lower back, abdominals with the obliques, latissimus, trapezius, pectorals, shoulders, triceps, forearms); a group colours all its parts. Biceps, adductors and tibialis are drawn but no catalogue lift lists them, so they stay at 0.
+- The levels are given per group (thirteen: quadriceps, glutes, hamstrings, calves, lower back, abdominals with the obliques, latissimus, trapezius, pectorals, shoulders, biceps, triceps, forearms); a group colours all its parts. The biceps group was added on 2026-12-06 for the session movements (#60). Adductors and tibialis are drawn but no catalogue entry lists them, so they stay at 0.
 
 ## Adding a lift or changing a level
 
-1. Change `LIFTS` in [`../tools/body_map.py`](../tools/body_map.py) (lift, family, muscles by level).
+1. Change `LIFTS` (or `MOVEMENTS` for a movement that is not a lift) in [`../tools/body_map.py`](../tools/body_map.py) (lift, family, muscles by level).
 2. Run `uv run --python 3.12 docs/ui-design/design-system/tools/body_map.py` from the repository root (standard library only). It rewrites `assets/body-map.svg` and `assets/lifts.json`.
 3. Add the line to the table above with its source, and look at the [specimen](../specimens/domain.html#s-liftfig) in both themes.
 

@@ -603,5 +603,959 @@
       ],
       "support": []
     }
+  ],
+  "movements": [
+    {
+      "movement": "Run",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "calves": 3,
+        "hamstrings": 2,
+        "abs": 1,
+        "erectors": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers",
+        "Mollets"
+      ],
+      "secondary": [
+        "Ischio-jambiers"
+      ],
+      "support": [
+        "Lombaires",
+        "Abdominaux"
+      ]
+    },
+    {
+      "movement": "Ski erg",
+      "map": {
+        "lats": 3,
+        "triceps": 3,
+        "abs": 3,
+        "delts": 2,
+        "pecs": 2,
+        "glutes": 2,
+        "quads": 1,
+        "erectors": 1,
+        "forearms": 1
+      },
+      "principal": [
+        "Abdominaux",
+        "Grand dorsal",
+        "Triceps"
+      ],
+      "secondary": [
+        "Fessiers",
+        "Pectoraux",
+        "Épaules"
+      ],
+      "support": [
+        "Quadriceps",
+        "Lombaires",
+        "Avant-bras"
+      ]
+    },
+    {
+      "movement": "Bike erg",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "calves": 2,
+        "hamstrings": 2,
+        "abs": 1,
+        "erectors": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers"
+      ],
+      "secondary": [
+        "Ischio-jambiers",
+        "Mollets"
+      ],
+      "support": [
+        "Lombaires",
+        "Abdominaux"
+      ]
+    },
+    {
+      "movement": "Row erg",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "lats": 3,
+        "hamstrings": 2,
+        "erectors": 2,
+        "biceps": 2,
+        "traps": 2,
+        "abs": 1,
+        "delts": 1,
+        "forearms": 1,
+        "calves": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers",
+        "Grand dorsal"
+      ],
+      "secondary": [
+        "Ischio-jambiers",
+        "Lombaires",
+        "Trapèzes",
+        "Biceps"
+      ],
+      "support": [
+        "Mollets",
+        "Abdominaux",
+        "Épaules",
+        "Avant-bras"
+      ]
+    },
+    {
+      "movement": "Echo bike",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 2,
+        "triceps": 2,
+        "delts": 2,
+        "lats": 2,
+        "biceps": 2,
+        "calves": 1,
+        "pecs": 1,
+        "abs": 1,
+        "forearms": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers"
+      ],
+      "secondary": [
+        "Ischio-jambiers",
+        "Grand dorsal",
+        "Épaules",
+        "Biceps",
+        "Triceps"
+      ],
+      "support": [
+        "Mollets",
+        "Abdominaux",
+        "Pectoraux",
+        "Avant-bras"
+      ]
+    },
+    {
+      "movement": "Pull-up",
+      "map": {
+        "lats": 3,
+        "biceps": 3,
+        "traps": 2,
+        "pecs": 2,
+        "forearms": 2,
+        "delts": 1,
+        "abs": 1,
+        "erectors": 1
+      },
+      "principal": [
+        "Grand dorsal",
+        "Biceps"
+      ],
+      "secondary": [
+        "Trapèzes",
+        "Pectoraux",
+        "Avant-bras"
+      ],
+      "support": [
+        "Lombaires",
+        "Abdominaux",
+        "Épaules"
+      ]
+    },
+    {
+      "movement": "Chest-to-bar pull-up",
+      "map": {
+        "lats": 3,
+        "biceps": 3,
+        "traps": 2,
+        "pecs": 2,
+        "forearms": 2,
+        "delts": 2,
+        "abs": 2
+      },
+      "principal": [
+        "Grand dorsal",
+        "Biceps"
+      ],
+      "secondary": [
+        "Abdominaux",
+        "Trapèzes",
+        "Pectoraux",
+        "Épaules",
+        "Avant-bras"
+      ],
+      "support": []
+    },
+    {
+      "movement": "Muscle-up",
+      "map": {
+        "lats": 3,
+        "triceps": 3,
+        "biceps": 2,
+        "pecs": 2,
+        "delts": 2,
+        "traps": 2,
+        "forearms": 2,
+        "abs": 1
+      },
+      "principal": [
+        "Grand dorsal",
+        "Triceps"
+      ],
+      "secondary": [
+        "Trapèzes",
+        "Pectoraux",
+        "Épaules",
+        "Biceps",
+        "Avant-bras"
+      ],
+      "support": [
+        "Abdominaux"
+      ]
+    },
+    {
+      "movement": "Box muscle-up",
+      "map": {
+        "lats": 3,
+        "triceps": 3,
+        "biceps": 2,
+        "pecs": 2,
+        "delts": 2,
+        "traps": 2,
+        "forearms": 2,
+        "abs": 1,
+        "quads": 1
+      },
+      "principal": [
+        "Grand dorsal",
+        "Triceps"
+      ],
+      "secondary": [
+        "Trapèzes",
+        "Pectoraux",
+        "Épaules",
+        "Biceps",
+        "Avant-bras"
+      ],
+      "support": [
+        "Quadriceps",
+        "Abdominaux"
+      ]
+    },
+    {
+      "movement": "Kipping muscle-up",
+      "map": {
+        "lats": 3,
+        "triceps": 3,
+        "biceps": 2,
+        "pecs": 2,
+        "delts": 2,
+        "traps": 2,
+        "forearms": 2,
+        "abs": 2,
+        "glutes": 1
+      },
+      "principal": [
+        "Grand dorsal",
+        "Triceps"
+      ],
+      "secondary": [
+        "Abdominaux",
+        "Trapèzes",
+        "Pectoraux",
+        "Épaules",
+        "Biceps",
+        "Avant-bras"
+      ],
+      "support": [
+        "Fessiers"
+      ]
+    },
+    {
+      "movement": "Ring muscle-up",
+      "map": {
+        "lats": 3,
+        "triceps": 3,
+        "biceps": 3,
+        "pecs": 2,
+        "delts": 2,
+        "traps": 2,
+        "forearms": 2,
+        "abs": 1
+      },
+      "principal": [
+        "Grand dorsal",
+        "Biceps",
+        "Triceps"
+      ],
+      "secondary": [
+        "Trapèzes",
+        "Pectoraux",
+        "Épaules",
+        "Avant-bras"
+      ],
+      "support": [
+        "Abdominaux"
+      ]
+    },
+    {
+      "movement": "Ring row",
+      "map": {
+        "lats": 3,
+        "biceps": 3,
+        "traps": 3,
+        "delts": 2,
+        "erectors": 1,
+        "abs": 1,
+        "glutes": 1,
+        "forearms": 1
+      },
+      "principal": [
+        "Grand dorsal",
+        "Trapèzes",
+        "Biceps"
+      ],
+      "secondary": [
+        "Épaules"
+      ],
+      "support": [
+        "Fessiers",
+        "Lombaires",
+        "Abdominaux",
+        "Avant-bras"
+      ]
+    },
+    {
+      "movement": "Burpee",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "pecs": 2,
+        "triceps": 2,
+        "delts": 2,
+        "abs": 2,
+        "calves": 2,
+        "hamstrings": 1,
+        "erectors": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers"
+      ],
+      "secondary": [
+        "Mollets",
+        "Abdominaux",
+        "Pectoraux",
+        "Épaules",
+        "Triceps"
+      ],
+      "support": [
+        "Ischio-jambiers",
+        "Lombaires"
+      ]
+    },
+    {
+      "movement": "Burpee broad jump",
+      "map": {
+        "glutes": 3,
+        "quads": 3,
+        "calves": 3,
+        "hamstrings": 2,
+        "pecs": 2,
+        "triceps": 2,
+        "delts": 2,
+        "abs": 2,
+        "erectors": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers",
+        "Mollets"
+      ],
+      "secondary": [
+        "Ischio-jambiers",
+        "Abdominaux",
+        "Pectoraux",
+        "Épaules",
+        "Triceps"
+      ],
+      "support": [
+        "Lombaires"
+      ]
+    },
+    {
+      "movement": "Burpee over the bar",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "pecs": 2,
+        "triceps": 2,
+        "delts": 2,
+        "abs": 2,
+        "calves": 2,
+        "hamstrings": 1,
+        "erectors": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers"
+      ],
+      "secondary": [
+        "Mollets",
+        "Abdominaux",
+        "Pectoraux",
+        "Épaules",
+        "Triceps"
+      ],
+      "support": [
+        "Ischio-jambiers",
+        "Lombaires"
+      ]
+    },
+    {
+      "movement": "Handstand push-up",
+      "map": {
+        "delts": 3,
+        "triceps": 3,
+        "traps": 2,
+        "pecs": 1,
+        "abs": 1,
+        "erectors": 1,
+        "forearms": 1
+      },
+      "principal": [
+        "Épaules",
+        "Triceps"
+      ],
+      "secondary": [
+        "Trapèzes"
+      ],
+      "support": [
+        "Lombaires",
+        "Abdominaux",
+        "Pectoraux",
+        "Avant-bras"
+      ]
+    },
+    {
+      "movement": "Wall walk",
+      "map": {
+        "delts": 3,
+        "traps": 2,
+        "triceps": 2,
+        "abs": 2,
+        "forearms": 1,
+        "pecs": 1,
+        "erectors": 1,
+        "glutes": 1
+      },
+      "principal": [
+        "Épaules"
+      ],
+      "secondary": [
+        "Abdominaux",
+        "Trapèzes",
+        "Triceps"
+      ],
+      "support": [
+        "Fessiers",
+        "Lombaires",
+        "Pectoraux",
+        "Avant-bras"
+      ]
+    },
+    {
+      "movement": "Air squat",
+      "map": {
+        "quads": 3,
+        "glutes": 2,
+        "hamstrings": 1,
+        "erectors": 1,
+        "abs": 1,
+        "calves": 1
+      },
+      "principal": [
+        "Quadriceps"
+      ],
+      "secondary": [
+        "Fessiers"
+      ],
+      "support": [
+        "Ischio-jambiers",
+        "Mollets",
+        "Lombaires",
+        "Abdominaux"
+      ]
+    },
+    {
+      "movement": "Push-up",
+      "map": {
+        "pecs": 3,
+        "triceps": 3,
+        "delts": 2,
+        "abs": 2,
+        "erectors": 1,
+        "glutes": 1,
+        "quads": 1
+      },
+      "principal": [
+        "Pectoraux",
+        "Triceps"
+      ],
+      "secondary": [
+        "Abdominaux",
+        "Épaules"
+      ],
+      "support": [
+        "Quadriceps",
+        "Fessiers",
+        "Lombaires"
+      ]
+    },
+    {
+      "movement": "Knee push-up",
+      "map": {
+        "pecs": 3,
+        "triceps": 3,
+        "delts": 2,
+        "abs": 1
+      },
+      "principal": [
+        "Pectoraux",
+        "Triceps"
+      ],
+      "secondary": [
+        "Épaules"
+      ],
+      "support": [
+        "Abdominaux"
+      ]
+    },
+    {
+      "movement": "Wall ball",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "delts": 3,
+        "triceps": 2,
+        "abs": 2,
+        "erectors": 2,
+        "traps": 1,
+        "calves": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers",
+        "Épaules"
+      ],
+      "secondary": [
+        "Lombaires",
+        "Abdominaux",
+        "Triceps"
+      ],
+      "support": [
+        "Mollets",
+        "Trapèzes"
+      ]
+    },
+    {
+      "movement": "Single under",
+      "map": {
+        "calves": 3,
+        "quads": 2,
+        "hamstrings": 1,
+        "glutes": 1,
+        "abs": 1,
+        "delts": 1,
+        "forearms": 1
+      },
+      "principal": [
+        "Mollets"
+      ],
+      "secondary": [
+        "Quadriceps"
+      ],
+      "support": [
+        "Fessiers",
+        "Ischio-jambiers",
+        "Abdominaux",
+        "Épaules",
+        "Avant-bras"
+      ]
+    },
+    {
+      "movement": "Double under",
+      "map": {
+        "calves": 3,
+        "quads": 2,
+        "glutes": 2,
+        "forearms": 2,
+        "hamstrings": 1,
+        "delts": 1,
+        "abs": 1
+      },
+      "principal": [
+        "Mollets"
+      ],
+      "secondary": [
+        "Quadriceps",
+        "Fessiers",
+        "Avant-bras"
+      ],
+      "support": [
+        "Ischio-jambiers",
+        "Abdominaux",
+        "Épaules"
+      ]
+    },
+    {
+      "movement": "Bicep curl",
+      "map": {
+        "biceps": 3,
+        "forearms": 2,
+        "delts": 1
+      },
+      "principal": [
+        "Biceps"
+      ],
+      "secondary": [
+        "Avant-bras"
+      ],
+      "support": [
+        "Épaules"
+      ]
+    },
+    {
+      "movement": "Russian twist",
+      "map": {
+        "abs": 3
+      },
+      "principal": [
+        "Abdominaux"
+      ],
+      "secondary": [],
+      "support": []
+    },
+    {
+      "movement": "American kettlebell swing",
+      "map": {
+        "glutes": 3,
+        "hamstrings": 3,
+        "erectors": 2,
+        "abs": 2,
+        "delts": 2,
+        "forearms": 2,
+        "traps": 1,
+        "lats": 1,
+        "quads": 1
+      },
+      "principal": [
+        "Fessiers",
+        "Ischio-jambiers"
+      ],
+      "secondary": [
+        "Lombaires",
+        "Abdominaux",
+        "Épaules",
+        "Avant-bras"
+      ],
+      "support": [
+        "Quadriceps",
+        "Grand dorsal",
+        "Trapèzes"
+      ]
+    },
+    {
+      "movement": "Russian kettlebell swing",
+      "map": {
+        "glutes": 3,
+        "hamstrings": 3,
+        "erectors": 2,
+        "forearms": 2,
+        "delts": 1,
+        "abs": 1,
+        "quads": 1
+      },
+      "principal": [
+        "Fessiers",
+        "Ischio-jambiers"
+      ],
+      "secondary": [
+        "Lombaires",
+        "Avant-bras"
+      ],
+      "support": [
+        "Quadriceps",
+        "Abdominaux",
+        "Épaules"
+      ]
+    },
+    {
+      "movement": "Farmer carry",
+      "map": {
+        "forearms": 3,
+        "traps": 3,
+        "erectors": 2,
+        "abs": 2,
+        "glutes": 2,
+        "quads": 1,
+        "calves": 1
+      },
+      "principal": [
+        "Trapèzes",
+        "Avant-bras"
+      ],
+      "secondary": [
+        "Fessiers",
+        "Lombaires",
+        "Abdominaux"
+      ],
+      "support": [
+        "Quadriceps",
+        "Mollets"
+      ]
+    },
+    {
+      "movement": "Handstand walk",
+      "map": {
+        "delts": 3,
+        "traps": 3,
+        "forearms": 3,
+        "triceps": 2,
+        "abs": 2,
+        "erectors": 1,
+        "pecs": 1
+      },
+      "principal": [
+        "Trapèzes",
+        "Épaules",
+        "Avant-bras"
+      ],
+      "secondary": [
+        "Abdominaux",
+        "Triceps"
+      ],
+      "support": [
+        "Lombaires",
+        "Pectoraux"
+      ]
+    },
+    {
+      "movement": "Walking lunge",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 2,
+        "erectors": 1,
+        "abs": 1,
+        "calves": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers"
+      ],
+      "secondary": [
+        "Ischio-jambiers"
+      ],
+      "support": [
+        "Mollets",
+        "Lombaires",
+        "Abdominaux"
+      ]
+    },
+    {
+      "movement": "Front lunge",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 2,
+        "calves": 1,
+        "abs": 1,
+        "erectors": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers"
+      ],
+      "secondary": [
+        "Ischio-jambiers"
+      ],
+      "support": [
+        "Mollets",
+        "Lombaires",
+        "Abdominaux"
+      ]
+    },
+    {
+      "movement": "Back lunge",
+      "map": {
+        "glutes": 3,
+        "quads": 3,
+        "hamstrings": 2,
+        "calves": 1,
+        "abs": 1,
+        "erectors": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers"
+      ],
+      "secondary": [
+        "Ischio-jambiers"
+      ],
+      "support": [
+        "Mollets",
+        "Lombaires",
+        "Abdominaux"
+      ]
+    },
+    {
+      "movement": "Front rack lunge",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 2,
+        "erectors": 2,
+        "abs": 2,
+        "calves": 1,
+        "delts": 1,
+        "traps": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers"
+      ],
+      "secondary": [
+        "Ischio-jambiers",
+        "Lombaires",
+        "Abdominaux"
+      ],
+      "support": [
+        "Mollets",
+        "Trapèzes",
+        "Épaules"
+      ]
+    },
+    {
+      "movement": "Overhead lunge",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "delts": 2,
+        "traps": 2,
+        "abs": 2,
+        "erectors": 2,
+        "hamstrings": 2,
+        "triceps": 1,
+        "calves": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers"
+      ],
+      "secondary": [
+        "Ischio-jambiers",
+        "Lombaires",
+        "Abdominaux",
+        "Trapèzes",
+        "Épaules"
+      ],
+      "support": [
+        "Mollets",
+        "Triceps"
+      ]
+    },
+    {
+      "movement": "Devil press",
+      "map": {
+        "glutes": 3,
+        "erectors": 3,
+        "hamstrings": 2,
+        "quads": 2,
+        "delts": 2,
+        "traps": 2,
+        "triceps": 2,
+        "pecs": 2,
+        "abs": 2,
+        "forearms": 1,
+        "calves": 1
+      },
+      "principal": [
+        "Fessiers",
+        "Lombaires"
+      ],
+      "secondary": [
+        "Quadriceps",
+        "Ischio-jambiers",
+        "Abdominaux",
+        "Trapèzes",
+        "Pectoraux",
+        "Épaules",
+        "Triceps"
+      ],
+      "support": [
+        "Mollets",
+        "Avant-bras"
+      ]
+    },
+    {
+      "movement": "Box step-up",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "hamstrings": 2,
+        "calves": 1,
+        "abs": 1,
+        "erectors": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers"
+      ],
+      "secondary": [
+        "Ischio-jambiers"
+      ],
+      "support": [
+        "Mollets",
+        "Lombaires",
+        "Abdominaux"
+      ]
+    },
+    {
+      "movement": "Box jump over",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "calves": 3,
+        "hamstrings": 2,
+        "abs": 1,
+        "erectors": 1,
+        "delts": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers",
+        "Mollets"
+      ],
+      "secondary": [
+        "Ischio-jambiers"
+      ],
+      "support": [
+        "Lombaires",
+        "Abdominaux",
+        "Épaules"
+      ]
+    }
   ]
 }

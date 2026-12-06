@@ -81,7 +81,7 @@ FRONT = [
     ("trapezius-upper", "traps", [[(6.3, 28.6), (10.5, 31.1), (16.5, 33.7), (9, 33.9), (6.4, 31.6)]]),
     ("deltoid-anterior", "delts", [[(19.5, 35.3), (24.5, 35.7), (28.2, 40.6), (28.6, 47), (26.5, 52), (24, 48), (21.2, 41.6)]]),
     ("pectoralis", "pecs", [[(1.6, 37.6), (10, 35.9), (17.5, 36.3), (21, 41.6), (20.6, 47.6), (16, 53), (8.5, 55.5), (2.6, 54.5), (1.4, 46)]]),
-    ("biceps", None, [[(22.6, 52.6), (26.6, 54.1), (29.2, 59.6), (29.4, 66), (27, 70.5), (24.2, 66.5), (22.6, 59)]]),
+    ("biceps", "biceps", [[(22.6, 52.6), (26.6, 54.1), (29.2, 59.6), (29.4, 66), (27, 70.5), (24.2, 66.5), (22.6, 59)]]),
     ("forearm", "forearms", [[(27.8, 74.4), (31, 74.6), (34.6, 83), (36, 94), (34.8, 100.6), (33, 92.4), (29.8, 83.2)],
                              [(25.2, 76.2), (27.2, 79.6), (30.6, 90), (32, 100.4), (30.6, 101), (28, 92.6), (25, 83.2)]]),
     ("rectus-abdominis", "abs", [
@@ -224,10 +224,10 @@ MUSCLE_FR = {
     "quads": "Quadriceps", "glutes": "Fessiers", "hamstrings": "Ischio-jambiers",
     "calves": "Mollets", "erectors": "Lombaires", "abs": "Abdominaux",
     "lats": "Grand dorsal", "traps": "Trapèzes", "pecs": "Pectoraux",
-    "delts": "Épaules", "triceps": "Triceps", "forearms": "Avant-bras",
+    "delts": "Épaules", "biceps": "Biceps", "triceps": "Triceps", "forearms": "Avant-bras",
 }
 LIST_ORDER = ["quads", "glutes", "hamstrings", "calves", "erectors", "abs", "lats",
-              "traps", "pecs", "delts", "triceps", "forearms"]
+              "traps", "pecs", "delts", "biceps", "triceps", "forearms"]
 
 FAMILIES = ["Squat", "Deadlift", "Press", "Clean", "Snatch"]
 
@@ -257,13 +257,61 @@ LIFTS = [
 ]
 
 
+# Movements that are not lifts (#60): listed on AMRAP, For Time and EMOM
+# parts, no family, no rep-max. Same levels and sources as the lifts.
+MOVEMENTS = [
+    ("Run", {"quads": 3, "glutes": 3, "calves": 3, "hamstrings": 2, "abs": 1, "erectors": 1}),
+    ("Ski erg", {"lats": 3, "triceps": 3, "abs": 3, "delts": 2, "pecs": 2, "glutes": 2, "quads": 1, "erectors": 1, "forearms": 1}),
+    ("Bike erg", {"quads": 3, "glutes": 3, "calves": 2, "hamstrings": 2, "abs": 1, "erectors": 1}),
+    ("Row erg", {"quads": 3, "glutes": 3, "lats": 3, "hamstrings": 2, "erectors": 2, "biceps": 2, "traps": 2, "abs": 1, "delts": 1, "forearms": 1, "calves": 1}),
+    ("Echo bike", {"quads": 3, "glutes": 3, "hamstrings": 2, "triceps": 2, "delts": 2, "lats": 2, "biceps": 2, "calves": 1, "pecs": 1, "abs": 1, "forearms": 1}),
+    ("Pull-up", {"lats": 3, "biceps": 3, "traps": 2, "pecs": 2, "forearms": 2, "delts": 1, "abs": 1, "erectors": 1}),
+    ("Chest-to-bar pull-up", {"lats": 3, "biceps": 3, "traps": 2, "pecs": 2, "forearms": 2, "delts": 2, "abs": 2}),
+    ("Muscle-up", {"lats": 3, "triceps": 3, "biceps": 2, "pecs": 2, "delts": 2, "traps": 2, "forearms": 2, "abs": 1}),
+    ("Box muscle-up", {"lats": 3, "triceps": 3, "biceps": 2, "pecs": 2, "delts": 2, "traps": 2, "forearms": 2, "abs": 1, "quads": 1}),
+    ("Kipping muscle-up", {"lats": 3, "triceps": 3, "biceps": 2, "pecs": 2, "delts": 2, "traps": 2, "forearms": 2, "abs": 2, "glutes": 1}),
+    ("Ring muscle-up", {"lats": 3, "triceps": 3, "biceps": 3, "pecs": 2, "delts": 2, "traps": 2, "forearms": 2, "abs": 1}),
+    ("Ring row", {"lats": 3, "biceps": 3, "traps": 3, "delts": 2, "erectors": 1, "abs": 1, "glutes": 1, "forearms": 1}),
+    ("Burpee", {"quads": 3, "glutes": 3, "pecs": 2, "triceps": 2, "delts": 2, "abs": 2, "calves": 2, "hamstrings": 1, "erectors": 1}),
+    ("Burpee broad jump", {"glutes": 3, "quads": 3, "calves": 3, "hamstrings": 2, "pecs": 2, "triceps": 2, "delts": 2, "abs": 2, "erectors": 1}),
+    ("Burpee over the bar", {"quads": 3, "glutes": 3, "pecs": 2, "triceps": 2, "delts": 2, "abs": 2, "calves": 2, "hamstrings": 1, "erectors": 1}),
+    ("Handstand push-up", {"delts": 3, "triceps": 3, "traps": 2, "pecs": 1, "abs": 1, "erectors": 1, "forearms": 1}),
+    ("Wall walk", {"delts": 3, "traps": 2, "triceps": 2, "abs": 2, "forearms": 1, "pecs": 1, "erectors": 1, "glutes": 1}),
+    ("Air squat", {"quads": 3, "glutes": 2, "hamstrings": 1, "erectors": 1, "abs": 1, "calves": 1}),
+    ("Push-up", {"pecs": 3, "triceps": 3, "delts": 2, "abs": 2, "erectors": 1, "glutes": 1, "quads": 1}),
+    ("Knee push-up", {"pecs": 3, "triceps": 3, "delts": 2, "abs": 1}),
+    ("Wall ball", {"quads": 3, "glutes": 3, "delts": 3, "triceps": 2, "abs": 2, "erectors": 2, "traps": 1, "calves": 1}),
+    ("Single under", {"calves": 3, "quads": 2, "hamstrings": 1, "glutes": 1, "abs": 1, "delts": 1, "forearms": 1}),
+    ("Double under", {"calves": 3, "quads": 2, "glutes": 2, "forearms": 2, "hamstrings": 1, "delts": 1, "abs": 1}),
+    ("Bicep curl", {"biceps": 3, "forearms": 2, "delts": 1}),
+    ("Russian twist", {"abs": 3}),
+    ("American kettlebell swing", {"glutes": 3, "hamstrings": 3, "erectors": 2, "abs": 2, "delts": 2, "forearms": 2, "traps": 1, "lats": 1, "quads": 1}),
+    ("Russian kettlebell swing", {"glutes": 3, "hamstrings": 3, "erectors": 2, "forearms": 2, "delts": 1, "abs": 1, "quads": 1}),
+    ("Farmer carry", {"forearms": 3, "traps": 3, "erectors": 2, "abs": 2, "glutes": 2, "quads": 1, "calves": 1}),
+    ("Handstand walk", {"delts": 3, "traps": 3, "forearms": 3, "triceps": 2, "abs": 2, "erectors": 1, "pecs": 1}),
+    ("Walking lunge", {"quads": 3, "glutes": 3, "hamstrings": 2, "erectors": 1, "abs": 1, "calves": 1}),
+    ("Front lunge", {"quads": 3, "glutes": 3, "hamstrings": 2, "calves": 1, "abs": 1, "erectors": 1}),
+    ("Back lunge", {"glutes": 3, "quads": 3, "hamstrings": 2, "calves": 1, "abs": 1, "erectors": 1}),
+    ("Front rack lunge", {"quads": 3, "glutes": 3, "hamstrings": 2, "erectors": 2, "abs": 2, "calves": 1, "delts": 1, "traps": 1}),
+    ("Overhead lunge", {"quads": 3, "glutes": 3, "delts": 2, "traps": 2, "abs": 2, "erectors": 2, "hamstrings": 2, "triceps": 1, "calves": 1}),
+    ("Devil press", {"glutes": 3, "erectors": 3, "hamstrings": 2, "quads": 2, "delts": 2, "traps": 2, "triceps": 2, "pecs": 2, "abs": 2, "forearms": 1, "calves": 1}),
+    ("Box step-up", {"quads": 3, "glutes": 3, "hamstrings": 2, "calves": 1, "abs": 1, "erectors": 1}),
+    ("Box jump over", {"quads": 3, "glutes": 3, "calves": 3, "hamstrings": 2, "abs": 1, "erectors": 1, "delts": 1}),
+]
+
+
+def entry(head, muscles):
+    levels = {k: [MUSCLE_FR[m] for m in LIST_ORDER if muscles.get(m) == k] for k in (3, 2, 1)}
+    return {**head, "map": muscles,
+            "principal": levels[3], "secondary": levels[2], "support": levels[1]}
+
+
 def lift_data():
-    out = []
-    for name, family, muscles in LIFTS:
-        levels = {k: [MUSCLE_FR[m] for m in LIST_ORDER if muscles.get(m) == k] for k in (3, 2, 1)}
-        out.append({"lift": name, "family": family, "map": muscles,
-                    "principal": levels[3], "secondary": levels[2], "support": levels[1]})
-    return out
+    return [entry({"lift": name, "family": family}, muscles) for name, family, muscles in LIFTS]
+
+
+def movement_data():
+    return [entry({"movement": name}, muscles) for name, muscles in MOVEMENTS]
 
 
 def main():
@@ -276,9 +324,9 @@ def main():
                 + defs().replace('<svg class="bm-defs" aria-hidden="true" focusable="false">', "").replace("</svg>", "")
                 + "\n" + render() + "\n</svg>\n")
     with open(os.path.join(ASSETS, "lifts.json"), "w", encoding="utf-8") as f:
-        json.dump({"families": FAMILIES, "lifts": lift_data()}, f, ensure_ascii=False, indent=2)
+        json.dump({"families": FAMILIES, "lifts": lift_data(), "movements": movement_data()}, f, ensure_ascii=False, indent=2)
         f.write("\n")
-    print(f"body-map.svg and lifts.json ({len(LIFTS)} lifts) written to {ASSETS}")
+    print(f"body-map.svg and lifts.json ({len(LIFTS)} lifts, {len(MOVEMENTS)} movements) written to {ASSETS}")
 
 
 if __name__ == "__main__":
