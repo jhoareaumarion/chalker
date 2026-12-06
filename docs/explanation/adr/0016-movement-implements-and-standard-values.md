@@ -1,6 +1,6 @@
 # 0016. Movement implements, standard values and athlete defaults
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-06
 - Date: 2026-12-06
 - Issues: #92, #93, #97, #98, #99
 - Extends: [0007](0007-catalogues-and-derived-state.md) and [0013](0013-one-movement-catalogue.md) (seed rules unchanged)
