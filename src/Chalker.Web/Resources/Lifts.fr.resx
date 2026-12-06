@@ -45,4 +45,7 @@
   <data name="NoMatch.Text" xml:space="preserve">
     <value>Aucun lift du catalogue ne contient « {0} ». Vérifie l'orthographe.</value>
   </data>
+  <data name="Back" xml:space="preserve">
+    <value>PRs</value>
+  </data>
 </root>

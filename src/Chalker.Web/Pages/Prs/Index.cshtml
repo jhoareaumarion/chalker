@@ -1,0 +1,54 @@
+@page "/prs"
+@using Chalker.Web.BodyMap
+@model IndexModel
+@inject IStringLocalizer<Prs> T
+@inject IStringLocalizer<Common> Common
+@{
+    ViewData["Title"] = T["Board.Title"].Value;
+    ViewData["Nav"] = "prs";
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    var reps = Chalker.Domain.RepMaxRecord.RepChoices;
+}
+<div class="stack">
+<div class="page-head"><h1>@T["Board.Title"]</h1><a class="text-link" href="/lifts">@T["Board.AllLifts"] <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a></div>
+@if (Model.Groups.Count == 0)
+{
+<div class="empty">
+<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-prs"/></svg>
+<h2>@T["Board.Empty.Title"]</h2>
+<p>@T["Board.Empty.Text"]</p>
+<a class="btn btn-primary btn-block" href="/prs/new"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Lift.Record"]</a>
+</div>
+}
+else
+{
+<p class="muted small">@T["Board.Intro"]</p>
+@BodyMapMarkup.Defs
+<ul class="stack-sm">
+@foreach (var group in Model.Groups)
+{
+    var key = group.Family ?? "others";
+    // Family names stay in English (#35): the catalogue key, capitalised.
+    var title = group.Family is { } family ? char.ToUpperInvariant(family[0]) + family[1..] : T["Board.Others"].Value;
+<li><section class="card lift-group" aria-labelledby="g-@key"><h2 class="lift-group-title" id="g-@key">@title</h2><ul>
+@foreach (var row in group.Rows)
+{
+<li class="card-link lift-row"><h3 class="item-title item-title-split item-title-map">@if (row.Muscles is { } muscles) { @BodyMapMarkup.Render(muscles, BodyMapMarkup.Slug(row.Name), small: true) }<a class="stretched" href="/lifts/@row.Id">@row.Name</a><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></h3><dl class="pr-grid">
+@for (var i = 0; i < reps.Count; i++)
+{
+    if (row.Prs[i] is { } pr)
+    {
+<div class="pr-cell"><dt>@(reps[i])RM</dt><dd class="pr-cell-load">@pr.LoadKg.ToString("0.##", culture) <small>@T["Unit.Kg"]</small></dd><dd class="pr-cell-date">@pr.PerformedOn.ToString(Common["Date.Numeric"], culture)</dd></div>
+    }
+    else
+    {
+<div class="pr-cell is-empty"><dt>@(reps[i])RM</dt><dd class="pr-cell-load"><span aria-hidden="true">-</span><span class="visually-hidden">@T["Board.NoRecord"]</span></dd></div>
+    }
+}
+</dl></li>
+}
+</ul></section></li>
+}
+</ul>
+}
+</div>

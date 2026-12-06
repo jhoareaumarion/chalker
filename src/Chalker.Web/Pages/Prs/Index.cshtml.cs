@@ -1,0 +1,40 @@
+using Chalker.Domain;
+using Chalker.Web.Data;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+
+namespace Chalker.Web.Pages.Prs;
+
+/// <summary>
+/// The PR board (#35): the athlete's current 1RM, 3RM and 5RM per lift, one card per family in the
+/// catalogue's order, then "Autres lifts" for lifts athletes added.
+/// </summary>
+internal sealed class IndexModel(ChalkerDbContext db, MovementCatalogue catalogue) : PageModel
+{
+    public sealed record Row(Guid Id, string Name, MuscleLevels? Muscles, IReadOnlyList<RepMaxRecord?> Prs);
+
+    /// <summary>A card: the family key, or null for "Autres lifts".</summary>
+    public sealed record Group(string? Family, IReadOnlyList<Row> Rows);
+
+    public IReadOnlyList<Group> Groups { get; private set; } = [];
+
+    public async Task OnGetAsync()
+    {
+        var records = await db.RepMaxRecords.AsNoTracking().ToListAsync();
+        var liftIds = records.Select(r => r.MovementId).Distinct().ToList();
+        var lifts = await db.Movements.AsNoTracking().Where(m => liftIds.Contains(m.Id)).ToListAsync();
+
+        var rows = lifts.Select(lift =>
+        {
+            // Family and map only for a seeded movement (ADR 0013): a lift an athlete added has neither.
+            var seeded = lift.CreatedByAthleteId is null ? catalogue.Find(lift.NameKey) : null;
+            var ofLift = records.Where(r => r.MovementId == lift.Id).ToList();
+            var prs = RepMaxRecord.RepChoices.Select(reps => PrRules.CurrentPr(ofLift.Where(r => r.Reps == reps))).ToList();
+            return (Family: seeded?.Family, Row: new Row(lift.Id, lift.Name, seeded?.Muscles, prs), lift.NameKey);
+        }).ToList();
+
+        Groups = [.. MovementCatalogue.Families.Cast<string?>().Append(null)
+            .Select(family => new Group(family, [.. rows.Where(r => r.Family == family).OrderBy(r => r.NameKey, StringComparer.Ordinal).Select(r => r.Row)]))
+            .Where(g => g.Rows.Count > 0)];
+    }
+}

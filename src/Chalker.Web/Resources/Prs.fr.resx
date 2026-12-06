@@ -106,9 +106,30 @@
     <value>C'était ton PR à cette date : il apparaît comme ancien PR dans l'historique.</value>
   </data>
   <data name="Lift.Back" xml:space="preserve">
-    <value>Lifts</value>
+    <value>PRs</value>
   </data>
   <data name="Lift.Record" xml:space="preserve">
     <value>Enregistrer un max</value>
+  </data>
+  <data name="Board.Title" xml:space="preserve">
+    <value>PRs</value>
+  </data>
+  <data name="Board.AllLifts" xml:space="preserve">
+    <value>Tous les lifts</value>
+  </data>
+  <data name="Board.Intro" xml:space="preserve">
+    <value>Ton record le plus lourd par lift, en kg, avec sa date, rangé par famille.</value>
+  </data>
+  <data name="Board.Others" xml:space="preserve">
+    <value>Autres lifts</value>
+  </data>
+  <data name="Board.NoRecord" xml:space="preserve">
+    <value>aucun record</value>
+  </data>
+  <data name="Board.Empty.Title" xml:space="preserve">
+    <value>Aucun max enregistré</value>
+  </data>
+  <data name="Board.Empty.Text" xml:space="preserve">
+    <value>Note ton 1RM, ton 3RM ou ton 5RM sur un lift : ton tableau de PRs se construira ici.</value>
   </data>
 </root>

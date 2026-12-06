@@ -36,6 +36,9 @@
   <data name="Date.Short" xml:space="preserve">
     <value>d MMM yyyy</value>
   </data>
+  <data name="Date.Numeric" xml:space="preserve">
+    <value>dd/MM/yyyy</value>
+  </data>
   <data name="Date.WithWeekday" xml:space="preserve">
     <value>dddd d MMMM yyyy</value>
   </data>
