@@ -1,0 +1,15 @@
+@page "/prs/{id:guid}/edit"
+@model EditModel
+@inject IStringLocalizer<Prs> T
+@{
+    ViewData["Title"] = T["Edit.Title"].Value;
+    ViewData["Nav"] = "prs";
+}
+<form method="post" novalidate class="stack-lg">
+<h1>@T["Edit.Title"]</h1>
+<partial name="_RecordErrors" model="Model.Form" />
+<p><span class="muted">@T["Edit.Lift"]</span> <strong>@Model.LiftName</strong></p>
+<partial name="_RecordFields" model="Model.Form" />
+<a class="btn btn-danger btn-block" href="/prs/@Model.Id/delete"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Edit.Delete"]</a>
+<div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Edit.Submit"]</button></div>
+</form>

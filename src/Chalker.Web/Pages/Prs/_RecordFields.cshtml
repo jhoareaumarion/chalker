@@ -1,0 +1,47 @@
+@using Chalker.Domain
+@model Chalker.Web.Pages.Prs.RecordForm
+@inject IStringLocalizer<Prs> T
+@inject IStringLocalizer<Common> Common
+@{
+    var iso = System.Globalization.CultureInfo.InvariantCulture;
+    var today = Model.Today.ToString(Common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture);
+    var withToday = new ViewDataDictionary(ViewData) { ["Today"] = today };
+    var repsError = Model.ErrorFor("reps-1");
+    var loadError = Model.ErrorFor("load");
+    var dateError = Model.ErrorFor("date");
+    var noteError = Model.ErrorFor("note");
+}
+<fieldset class="field" aria-describedby="@(repsError is null ? null : "reps-err")"><legend class="label">@T["Record.Reps"]</legend>
+<div class="seg">
+@foreach (var reps in RepMaxRecord.RepChoices)
+{
+<div class="seg-item"><input type="radio" id="reps-@reps" name="Reps" value="@reps" checked="@(reps == Model.Reps)"><label for="reps-@reps">@(reps)RM</label></div>
+}
+</div>
+@if (repsError is { } e1)
+{
+<p class="error-msg" id="reps-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span><partial name="_RecordErrorText" model="e1" view-data="withToday" /></span></p>
+}
+</fieldset>
+<div class="field"><label for="load">@T["Record.Load"]</label>
+<div class="with-unit"><input class="input input-num input-w6" type="text" id="load" name="Load" value="@Model.Load" aria-describedby="load-hint@(loadError is null ? "" : " load-err")" aria-invalid="@(loadError is null ? null : "true")" inputmode="decimal" maxlength="6" autocomplete="off"><span class="unit">@T["Unit.Kg"]</span></div>
+<p class="hint" id="load-hint">@T["Record.Load.Hint"]</p>
+@if (loadError is { } e2)
+{
+<p class="error-msg" id="load-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span><partial name="_RecordErrorText" model="e2" view-data="withToday" /></span></p>
+}
+</div>
+<div class="field"><label for="date">@T["Record.Date"]</label>
+<input class="input" type="date" id="date" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd", iso)" max="@Model.Today.ToString("yyyy-MM-dd", iso)" aria-invalid="@(dateError is null ? null : "true")" aria-describedby="@(dateError is null ? null : "date-err")">
+@if (dateError is { } e3)
+{
+<p class="error-msg" id="date-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span><partial name="_RecordErrorText" model="e3" view-data="withToday" /></span></p>
+}
+</div>
+<div class="field"><label for="note">@T["Record.Note"] <span class="optional">@T["Record.Optional"]</span></label>
+<textarea class="textarea textarea-sm" id="note" name="Note" rows="2" maxlength="300" aria-invalid="@(noteError is null ? null : "true")" aria-describedby="@(noteError is null ? null : "note-err")">@Model.Note</textarea>
+@if (noteError is { } e4)
+{
+<p class="error-msg" id="note-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span><partial name="_RecordErrorText" model="e4" view-data="withToday" /></span></p>
+}
+</div>

@@ -1,0 +1,20 @@
+@using Chalker.Domain
+@model Chalker.Web.Pages.Prs.RecordForm
+@inject IStringLocalizer<Prs> T
+@inject IStringLocalizer<Common> Common
+@if (Model.Errors.Count > 0)
+{
+    var today = Model.Today.ToString(Common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture);
+<div class="alert alert-error error-summary" role="alert" aria-labelledby="err-h" tabindex="-1">
+<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg>
+<div class="alert-body">
+<p class="alert-title" id="err-h">@(Model.Errors.Count == 1 ? T["Errors.Title.One"] : T["Errors.Title.Other", Model.Errors.Count])</p>
+<ul>
+@foreach (var error in Model.Errors)
+{
+<li><a href="#@RecordForm.FieldOf(error)"><partial name="_RecordErrorText" model="@error" view-data="@(new ViewDataDictionary(ViewData) { ["Today"] = today })" /></a></li>
+}
+</ul>
+</div>
+</div>
+}

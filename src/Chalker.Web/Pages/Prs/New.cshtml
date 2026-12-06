@@ -1,92 +1,26 @@
 @page "/prs/new"
-@using Chalker.Domain
 @model NewModel
 @inject IStringLocalizer<Prs> T
-@inject IStringLocalizer<Common> Common
 @{
     ViewData["Title"] = T["Record.Title"].Value;
     ViewData["Nav"] = "prs";
-    var culture = System.Globalization.CultureInfo.CurrentCulture;
-    var today = Model.Today.ToString(Common["Date.Long"], culture);
-    // Field id of each error, for the summary links and the messages under the fields.
-    string FieldOf(RepMaxError e) => e switch
-    {
-        RepMaxError.LiftRequired => "lift",
-        RepMaxError.RepsRequired => "reps-1",
-        RepMaxError.LoadRequired or RepMaxError.LoadNotANumber or RepMaxError.LoadTooPrecise or RepMaxError.LoadOutOfRange => "load",
-        RepMaxError.DateRequired or RepMaxError.DateInFuture => "date",
-        _ => "note",
-    };
-    string MessageOf(RepMaxError e) => e == RepMaxError.DateInFuture ? T["Error.DateInFuture", today] : T["Error." + e];
-    string? ErrorFor(string field) => Model.Errors.Where(e => FieldOf(e) == field).Select(MessageOf).FirstOrDefault();
+    var liftError = Model.Form.ErrorFor("lift") is not null;
 }
 <form method="post" novalidate class="stack-lg">
 <h1>@T["Record.Title"]</h1>
-@if (Model.Errors.Count > 0)
-{
-<div class="alert alert-error error-summary" role="alert" aria-labelledby="err-h" tabindex="-1">
-<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg>
-<div class="alert-body">
-<p class="alert-title" id="err-h">@(Model.Errors.Count == 1 ? T["Errors.Title.One"] : T["Errors.Title.Other", Model.Errors.Count])</p>
-<ul>
-@foreach (var error in Model.Errors)
-{
-<li><a href="#@FieldOf(error)">@MessageOf(error)</a></li>
-}
-</ul>
-</div>
-</div>
-}
-@{ var liftError = ErrorFor("lift"); }
+<partial name="_RecordErrors" model="Model.Form" />
 <div class="field"><label for="lift">@T["Record.Lift"]</label>
-<select class="select" id="lift" name="Lift" aria-invalid="@(liftError is null ? null : "true")" aria-describedby="@(liftError is null ? null : "lift-err")">
+<select class="select" id="lift" name="Lift" aria-invalid="@(liftError ? "true" : null)" aria-describedby="@(liftError ? "lift-err" : null)">
 @foreach (var (id, name) in Model.Lifts)
 {
 <option value="@id" selected="@(id == Model.Lift)">@name</option>
 }
 </select>
-@if (liftError is not null)
+@if (liftError)
 {
-<p class="error-msg" id="lift-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@liftError</span></p>
+<p class="error-msg" id="lift-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["Error.LiftRequired"]</span></p>
 }
 </div>
-@{ var repsError = ErrorFor("reps-1"); }
-<fieldset class="field" aria-describedby="@(repsError is null ? null : "reps-err")"><legend class="label">@T["Record.Reps"]</legend>
-<div class="seg">
-@foreach (var reps in RepMaxRecord.RepChoices)
-{
-<div class="seg-item"><input type="radio" id="reps-@reps" name="Reps" value="@reps" checked="@(reps == Model.Reps)"><label for="reps-@reps">@(reps)RM</label></div>
-}
-</div>
-@if (repsError is not null)
-{
-<p class="error-msg" id="reps-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@repsError</span></p>
-}
-</fieldset>
-@{ var loadError = ErrorFor("load"); }
-<div class="field"><label for="load">@T["Record.Load"]</label>
-<div class="with-unit"><input class="input input-num input-w6" type="text" id="load" name="Load" value="@Model.Load" aria-describedby="load-hint@(loadError is null ? "" : " load-err")" aria-invalid="@(loadError is null ? null : "true")" inputmode="decimal" maxlength="6" autocomplete="off"><span class="unit">@T["Unit.Kg"]</span></div>
-<p class="hint" id="load-hint">@T["Record.Load.Hint"]</p>
-@if (loadError is not null)
-{
-<p class="error-msg" id="load-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@loadError</span></p>
-}
-</div>
-@{ var dateError = ErrorFor("date"); }
-<div class="field"><label for="date">@T["Record.Date"]</label>
-<input class="input" type="date" id="date" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" max="@Model.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" aria-invalid="@(dateError is null ? null : "true")" aria-describedby="@(dateError is null ? null : "date-err")">
-@if (dateError is not null)
-{
-<p class="error-msg" id="date-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@dateError</span></p>
-}
-</div>
-@{ var noteError = ErrorFor("note"); }
-<div class="field"><label for="note">@T["Record.Note"] <span class="optional">@T["Record.Optional"]</span></label>
-<textarea class="textarea textarea-sm" id="note" name="Note" rows="2" maxlength="300" aria-invalid="@(noteError is null ? null : "true")" aria-describedby="@(noteError is null ? null : "note-err")">@Model.Note</textarea>
-@if (noteError is not null)
-{
-<p class="error-msg" id="note-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@noteError</span></p>
-}
-</div>
+<partial name="_RecordFields" model="Model.Form" />
 <div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Record.Submit"]</button></div>
 </form>

@@ -50,6 +50,19 @@ public sealed class RepMaxRecord
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
+    /// <summary>
+    /// Corrects the record (#40) with input already checked by <see cref="RepMaxInput.Validate"/>. The lift and
+    /// <see cref="CreatedAt"/> do not change: creation stays the last tie-breaker of the PR rules.
+    /// </summary>
+    public void Correct(RepMaxInput.Valid input, DateTimeOffset now)
+    {
+        Reps = (short)input.Reps;
+        LoadKg = input.LoadKg;
+        PerformedOn = input.PerformedOn;
+        Note = input.Note;
+        UpdatedAt = now;
+    }
+
     /// <summary>A record from input already checked by <see cref="RepMaxInput.Validate"/>.</summary>
     public static RepMaxRecord Create(Guid movementId, RepMaxInput.Valid input, DateTimeOffset now) =>
         new(Guid.CreateVersion7(now), movementId, input.Reps, input.LoadKg, input.PerformedOn, input.Note, now);

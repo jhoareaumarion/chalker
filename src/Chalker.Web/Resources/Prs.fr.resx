@@ -207,4 +207,37 @@
   <data name="Tag.Past" xml:space="preserve">
     <value>Ancien PR</value>
   </data>
+  <data name="Edit.Title" xml:space="preserve">
+    <value>Modifier le record</value>
+  </data>
+  <data name="Edit.Lift" xml:space="preserve">
+    <value>Lift :</value>
+  </data>
+  <data name="Edit.Delete" xml:space="preserve">
+    <value>Supprimer ce record</value>
+  </data>
+  <data name="Edit.Submit" xml:space="preserve">
+    <value>Enregistrer les modifications</value>
+  </data>
+  <data name="Edit.Link" xml:space="preserve">
+    <value>Modifier</value>
+  </data>
+  <data name="Edit.Link.Label" xml:space="preserve">
+    <value>Modifier le record du {0}, {1}</value>
+  </data>
+  <data name="Delete.Title" xml:space="preserve">
+    <value>Supprimer ce record ?</value>
+  </data>
+  <data name="Delete.Max" xml:space="preserve">
+    <value>Max</value>
+  </data>
+  <data name="Delete.Warning" xml:space="preserve">
+    <value>La suppression est définitive. Ton tableau de PRs et l'historique du lift seront recalculés sans ce record.</value>
+  </data>
+  <data name="Delete.Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Delete.Submit" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
 </root>

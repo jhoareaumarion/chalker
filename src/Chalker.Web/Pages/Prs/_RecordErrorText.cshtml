@@ -1,0 +1,4 @@
+@using Chalker.Domain
+@model RepMaxError
+@inject IStringLocalizer<Prs> T
+@(Model == RepMaxError.DateInFuture ? T["Error.DateInFuture", ViewData["Today"]!] : T["Error." + Model])

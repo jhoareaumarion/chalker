@@ -1,0 +1,28 @@
+@page "/prs/{id:guid}/delete"
+@model DeleteModel
+@inject IStringLocalizer<Prs> T
+@inject IStringLocalizer<Common> Common
+@{
+    ViewData["Title"] = T["Delete.Title"].Value;
+    ViewData["Nav"] = "prs";
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+}
+<form method="post" class="stack-lg">
+<h1>@T["Delete.Title"]</h1>
+<div class="card">
+<dl class="dl">
+<dt>@T["Record.Lift"]</dt><dd>@Model.LiftName</dd>
+<dt>@T["Delete.Max"]</dt><dd class="num">@(Model.Record.Reps)RM · @T["Load", Model.Record.LoadKg.ToString("0.##", culture)]</dd>
+<dt>@T["Record.Date"]</dt><dd>@Model.Record.PerformedOn.ToString(Common["Date.Long"], culture)</dd>
+@if (Model.Record.Note is { } note)
+{
+<dt>@T["Record.Note"]</dt><dd>@note</dd>
+}
+</dl>
+</div>
+<div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Delete.Warning"]</p></div>
+<div class="actionbar">
+<a class="btn btn-ghost" href="/prs/@Model.Record.Id/edit">@T["Delete.Cancel"]</a>
+<button type="submit" class="btn btn-danger-solid"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Delete.Submit"]</button>
+</div>
+</form>

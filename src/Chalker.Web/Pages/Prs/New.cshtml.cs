@@ -30,6 +30,8 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, TimeProvider ti
 
     public DateOnly Today { get; private set; }
 
+    public RecordForm Form => new(Reps, Load, Date, Note, Today, Errors);
+
     public async Task OnGetAsync()
     {
         await Prepare();
