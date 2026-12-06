@@ -53,14 +53,7 @@ else if (outcome is EntryOutcome.NotPr notPr)
 }
 @if (Model.Muscles is { } muscles)
 {
-    string Names(IReadOnlyList<string> ids) => string.Join(", ", ids.Select((m, i) => i == 0 ? T["Muscle." + m].Value : T["Muscle." + m].Value.ToLower(culture)));
-@BodyMapMarkup.Defs
-<section class="card lift-anatomy" aria-labelledby="muscles-h"><div class="lift-anatomy-map">@BodyMapMarkup.Render(muscles, BodyMapMarkup.Slug(Model.Name), small: false)</div><div class="lift-anatomy-body stack-sm"><h2 id="muscles-h">@T["Muscles.Title"]</h2><dl class="muscle-levels">
-@foreach (var (level, heat, ids) in new[] { ("Principal", 3, muscles.Principal), ("Secondary", 2, muscles.Secondary), ("Support", 1, muscles.Support) }.Where(l => l.Item3.Count > 0))
-{
-<div><dt><span class="heat heat-@heat" aria-hidden="true"></span>@T["Muscles." + level]</dt><dd>@Names(ids)</dd></div>
-}
-</dl><p class="muted small">@T["Muscles.Source"]</p></div></section>
+<partial name="_MuscleCard" model="new Chalker.Web.BodyMap.MuscleCard(muscles, BodyMapMarkup.Slug(Model.Name))" />
 }
 <nav aria-label="@T["History.Tabs"]"><ul class="tabs">
 @foreach (var reps in RepMaxRecord.RepChoices)

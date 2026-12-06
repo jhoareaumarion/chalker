@@ -75,6 +75,10 @@ else
 }
 </section>
 }
+@if (Model.Muscles is { } muscles)
+{
+<partial name="_MuscleCard" model='new Chalker.Web.BodyMap.MuscleCard(muscles, "session", T["Muscles.Basis"].Value)' />
+}
 @{
     var modified = Clock.ToLocal(Model.Session.UpdatedAt);
     var culture = System.Globalization.CultureInfo.CurrentCulture;

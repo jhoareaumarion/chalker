@@ -106,7 +106,7 @@ public class MovementCatalogueTests
     public void An_empty_or_unreadable_file_is_refused(string json) =>
         Assert.Throws<InvalidCatalogueException>(() => MovementCatalogue.Parse(json));
 
-    private static string SeedFile()
+    internal static string SeedFile()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(directory!.FullName, "Chalker.slnx")))
