@@ -5,12 +5,21 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Data;
 
-internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> options)
+/// <summary>
+/// The one DbContext. Athlete-owned entities carry the <c>Ownership</c> query filter, and a save sets their
+/// athlete on insert and refuses a change to another athlete's row (ADR 0005). Without a current athlete
+/// (<c>migrate</c>, a user outside the group) the filter matches nothing and owned rows cannot be saved.
+/// </summary>
+internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> options, CurrentAthlete? currentAthlete = null)
     : DbContext(options), IDataProtectionKeyContext
 {
+    public const string OwnershipFilter = "Ownership";
+
     public DbSet<Athlete> Athletes => Set<Athlete>();
 
     public DbSet<Movement> Movements => Set<Movement>();
+
+    public DbSet<RepMaxRecord> RepMaxRecords => Set<RepMaxRecord>();
 
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
 
@@ -37,6 +46,22 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             movement.ToTable(t => t.HasCheckConstraint("ck_movements_name_length", "char_length(btrim(name)) between 2 and 60"));
         });
 
+        modelBuilder.Entity<RepMaxRecord>(record =>
+        {
+            record.ToTable("rep_max_records", t =>
+            {
+                t.HasCheckConstraint("ck_rep_max_records_reps", "reps between 1 and 20");
+                t.HasCheckConstraint("ck_rep_max_records_load", "load_kg > 0 and load_kg <= 500");
+            });
+            record.Property(r => r.Id).ValueGeneratedNever();
+            record.Property(r => r.LoadKg).HasPrecision(5, 2);
+            record.Property(r => r.Note).HasMaxLength(RepMaxRecord.NoteMaxLength);
+            record.HasOne<Athlete>().WithMany().HasForeignKey(r => r.AthleteId).OnDelete(DeleteBehavior.Restrict);
+            record.HasOne<Movement>().WithMany().HasForeignKey(r => r.MovementId).OnDelete(DeleteBehavior.Restrict);
+            record.HasIndex(r => new { r.AthleteId, r.MovementId, r.Reps, r.PerformedOn, r.CreatedAt });
+            record.HasQueryFilter(OwnershipFilter, r => r.AthleteId == CurrentAthleteId);
+        });
+
         modelBuilder.Entity<AuthSession>(session =>
         {
             session.ToTable("auth_sessions");
@@ -51,6 +76,37 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             foreach (var property in entity.GetProperties())
             {
                 property.SetColumnName(SnakeCase(property.Name));
+            }
+        }
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        CheckOwnership();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        CheckOwnership();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    private Guid? CurrentAthleteId => currentAthlete?.Id;
+
+    private void CheckOwnership()
+    {
+        foreach (var entry in ChangeTracker.Entries().Where(e => e.Metadata.GetDeclaredQueryFilters().Any(f => f.Key == OwnershipFilter)))
+        {
+            var athlete = entry.Property("AthleteId");
+            if (entry.State == EntityState.Added)
+            {
+                athlete.CurrentValue = CurrentAthleteId ?? throw new InvalidOperationException("An athlete-owned row needs a signed-in athlete.");
+            }
+            else if (entry.State is EntityState.Modified or EntityState.Deleted
+                && (!Equals(athlete.OriginalValue, CurrentAthleteId) || athlete.IsModified))
+            {
+                throw new InvalidOperationException("A row of another athlete cannot be changed.");
             }
         }
     }

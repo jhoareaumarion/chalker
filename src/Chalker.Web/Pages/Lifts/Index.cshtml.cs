@@ -15,7 +15,7 @@ internal sealed class IndexModel(ChalkerDbContext db) : PageModel
     /// <summary>The filter as applied: trimmed, null when empty.</summary>
     public string? Filter { get; private set; }
 
-    public IReadOnlyList<string> Names { get; private set; } = [];
+    public IReadOnlyList<(Guid Id, string Name)> Lifts { get; private set; } = [];
 
     public int Total { get; private set; }
 
@@ -37,6 +37,7 @@ internal sealed class IndexModel(ChalkerDbContext db) : PageModel
             lifts = lifts.Where(m => m.NameKey.Contains(key));
         }
 
-        Names = await lifts.OrderBy(m => m.NameKey).Select(m => m.Name).ToListAsync();
+        var found = await lifts.OrderBy(m => m.NameKey).Select(m => new { m.Id, m.Name }).ToListAsync();
+        Lifts = [.. found.Select(l => (l.Id, l.Name))];
     }
 }

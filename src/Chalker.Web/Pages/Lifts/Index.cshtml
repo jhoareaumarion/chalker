@@ -4,7 +4,7 @@
 @{
     ViewData["Title"] = T["Title"].Value;
     ViewData["Nav"] = "prs";
-    var shown = Model.Names.Count;
+    var shown = Model.Lifts.Count;
 }
 <div class="stack">
 <h1>@T["Title"]</h1>
@@ -32,9 +32,9 @@ else
 else
 {
 <ul class="list">
-@foreach (var name in Model.Names)
+@foreach (var (id, name) in Model.Lifts)
 {
-<li><span class="row"><span class="row-main row-title">@name</span></span></li>
+<li><a class="row" href="/lifts/@id"><span class="row-main row-title">@name</span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
 }
 </ul>
 }

@@ -20,9 +20,9 @@ public class IsolationTests(PostgresServer postgres) : IAsyncLifetime
 
     /// <summary>
     /// Routes with an identifier that have an isolation case (a test calling AssertOnlyTheOwnerCanReach),
-    /// or that are shared on purpose (the lift catalogue). Empty in M0: no page takes an identifier yet.
+    /// or that are shared on purpose. <c>lifts/{id:guid}</c> is a shared lift, and its <c>?saved=</c> record has an isolation case (RecordRepMaxTests).
     /// </summary>
-    private static readonly HashSet<string> RoutesWithIsolationCase = [];
+    private static readonly HashSet<string> RoutesWithIsolationCase = ["lifts/{id:guid}"];
 
     private readonly NotesFactory _app = new(postgres);
 
@@ -70,6 +70,21 @@ public class IsolationTests(PostgresServer postgres) : IAsyncLifetime
             .Where(r => !r.StartsWith(NotesFactory.Prefix, StringComparison.Ordinal));
 
         Assert.All(withIdentifier, route => Assert.Contains(route, RoutesWithIsolationCase));
+    }
+
+    [Fact]
+    public async Task Without_a_current_athlete_owned_rows_are_neither_read_nor_written()
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+        var lift = await db.Movements.FirstAsync(m => m.IsLift, TestContext.Current.CancellationToken);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var input = Chalker.Domain.RepMaxInput.Validate(1, "100", today, null, today).Value!;
+
+        db.RepMaxRecords.Add(Chalker.Domain.RepMaxRecord.Create(lift.Id, input, DateTimeOffset.UtcNow));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
+        Assert.Empty(await db.RepMaxRecords.ToListAsync(TestContext.Current.CancellationToken));
     }
 
     // The helper itself: it passes for a resource that only its owner can reach...

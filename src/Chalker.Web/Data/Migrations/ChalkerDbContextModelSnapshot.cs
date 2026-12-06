@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206093352_AddMovements";
+    public override string LastMigrationId => "20261206094415_AddRepMaxRecords";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -108,6 +108,60 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Chalker.Domain.RepMaxRecord", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<decimal>("LoadKg")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasColumnName("load_kg");
+
+                b.Property<Guid>("MovementId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("movement_id");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("note");
+
+                b.Property<DateOnly>("PerformedOn")
+                    .HasColumnType("date")
+                    .HasColumnName("performed_on");
+
+                b.Property<short>("Reps")
+                    .HasColumnType("smallint")
+                    .HasColumnName("reps");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MovementId");
+
+                b.HasIndex("AthleteId", "MovementId", "Reps", "PerformedOn", "CreatedAt");
+
+                b.ToTable("rep_max_records", t =>
+                    {
+                        t.HasCheckConstraint("ck_rep_max_records_load", "load_kg > 0 and load_kg <= 500");
+
+                        t.HasCheckConstraint("ck_rep_max_records_reps", "reps between 1 and 20");
+                    });
+            });
+
         modelBuilder.Entity("Chalker.Web.Data.AuthSession", b =>
             {
                 b.Property<byte[]>("Id")
@@ -168,6 +222,21 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("CreatedByAthleteId")
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("Chalker.Domain.RepMaxRecord", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Chalker.Domain.Movement", null)
+                    .WithMany()
+                    .HasForeignKey("MovementId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Chalker.Web.Data.AuthSession", b =>

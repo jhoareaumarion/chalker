@@ -13,3 +13,6 @@ public sealed class Profile;
 
 /// <summary>The lift catalogue.</summary>
 public sealed class Lifts;
+
+/// <summary>Rep-max records and PRs.</summary>
+public sealed class Prs;
