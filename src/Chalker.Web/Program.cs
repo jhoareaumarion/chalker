@@ -1,4 +1,5 @@
 using System.Globalization;
+using Chalker.Domain;
 using Chalker.Web;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
@@ -38,12 +39,24 @@ catch (SettingsException e)
     return 2;
 }
 
+MovementCatalogue movements;
+try
+{
+    movements = MovementSeed.LoadCatalogue();
+}
+catch (InvalidCatalogueException e)
+{
+    await Console.Error.WriteLineAsync("Chalker cannot start: " + e.Message);
+    return 2;
+}
+
 // French is the only culture, for text, formats and parsing (ADR 0009).
 var french = CultureInfo.GetCultureInfo("fr-FR");
 CultureInfo.DefaultThreadCurrentCulture = french;
 CultureInfo.DefaultThreadCurrentUICulture = french;
 
 builder.Services.AddSingleton(settings);
+builder.Services.AddSingleton(movements);
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Clock>();
 builder.Services.AddDbContext<ChalkerDbContext>(o => o.UseNpgsql(settings.Database.ConnectionString));

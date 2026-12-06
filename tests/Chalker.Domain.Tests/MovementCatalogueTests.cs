@@ -1,0 +1,97 @@
+namespace Chalker.Domain.Tests;
+
+// #25, ADR 0007, ADR 0013: the committed seed file holds the signed-off lifts and follows the data model.
+public class MovementCatalogueTests
+{
+    private static readonly string[] SignedOffLifts =
+    [
+        "Back squat", "Front squat", "Overhead squat", "Deadlift", "Sumo deadlift", "Romanian deadlift", "Hip thrust",
+        "Strict press", "Push press", "Push jerk", "Split jerk", "Bench press", "Clean", "Power clean", "Squat clean",
+        "Hang power clean", "Clean and jerk", "Snatch", "Power snatch", "Hang power snatch", "Sots press", "Thruster",
+    ];
+
+    [Fact]
+    public void The_committed_seed_file_holds_exactly_the_22_signed_off_lifts_written_as_listed()
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+
+        var lifts = catalogue.All.Where(m => m.IsLift).Select(m => m.Name).ToList();
+
+        Assert.Equal(SignedOffLifts.Order(StringComparer.Ordinal), lifts.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void Every_seeded_lift_has_a_family_and_works_at_least_one_principal_muscle()
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+
+        Assert.All(catalogue.All.Where(m => m.IsLift), lift =>
+        {
+            Assert.Contains(lift.Family, MovementCatalogue.Families);
+            Assert.NotEmpty(lift.Muscles.Principal);
+        });
+    }
+
+    [Fact]
+    public void A_seeded_movement_is_found_by_its_name_key()
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+
+        var squat = catalogue.Find(Movement.KeyOf("  BACK Squat "));
+
+        Assert.Equal("squat", squat?.Family);
+        Assert.Equal(["quads", "glutes"], squat?.Muscles.Principal);
+    }
+
+    [Theory]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "legs", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "needs a family")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "muscles": { "principal": [], "secondary": [], "support": [] } }""", "needs a family")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "group": "weights", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "not a group")]
+    [InlineData("""{ "name": "Pull-up", "lift": false, "muscles": { "principal": [], "secondary": [], "support": [] } }""", "needs a group")]
+    [InlineData("""{ "name": "Pull-up", "lift": false, "group": "gymnastics", "family": "squat", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "only a lift has a family")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "muscles": { "principal": ["quadz"], "secondary": [], "support": [] } }""", "unknown muscle 'quadz'")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "muscles": { "principal": ["quads"], "secondary": [], "support": ["quads"] } }""", "'quads' is listed more than once")]
+    [InlineData("""{ "name": "X", "lift": true, "family": "squat", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "2 to 60 characters")]
+    [InlineData("""{ "name": " Back squat", "lift": true, "family": "squat", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "leading or trailing spaces")]
+    [InlineData("""{ "name": "Back squat", "family": "squat", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "'lift' is required")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat" }""", "'muscles' is required")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "colour": "red", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "not valid")]
+    public void A_movement_that_breaks_a_rule_is_refused(string movement, string expected)
+    {
+        var error = Assert.Throws<InvalidCatalogueException>(() => MovementCatalogue.Parse($$"""{ "movements": [{{movement}}] }"""));
+
+        Assert.Contains(error.Errors, e => e.Contains(expected, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Two_names_that_differ_only_by_case_are_refused()
+    {
+        const string json = """
+            { "movements": [
+              { "name": "Back squat", "lift": true, "family": "squat", "muscles": { "principal": [], "secondary": [], "support": [] } },
+              { "name": "back SQUAT", "lift": true, "family": "squat", "muscles": { "principal": [], "secondary": [], "support": [] } }
+            ] }
+            """;
+
+        var error = Assert.Throws<InvalidCatalogueException>(() => MovementCatalogue.Parse(json));
+
+        Assert.Contains(error.Errors, e => e.Contains("listed twice", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("""{ "movements": [] }""")]
+    [InlineData("""not json""")]
+    public void An_empty_or_unreadable_file_is_refused(string json) =>
+        Assert.Throws<InvalidCatalogueException>(() => MovementCatalogue.Parse(json));
+
+    private static string SeedFile()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(directory!.FullName, "Chalker.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return Path.Combine(directory.FullName, "seed", "movements.json");
+    }
+}

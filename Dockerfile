@@ -8,6 +8,7 @@ COPY src/Chalker.Domain/Chalker.Domain.csproj src/Chalker.Domain/
 COPY src/Chalker.Web/Chalker.Web.csproj src/Chalker.Web/
 RUN dotnet restore src/Chalker.Web/Chalker.Web.csproj
 COPY src/ src/
+COPY seed/ seed/
 RUN dotnet publish src/Chalker.Web/Chalker.Web.csproj --configuration Release --no-restore --output /app
 
 # Chiseled: no shell, no package manager, non-root by default; "extra" adds ICU and time-zone data (ADR 0011).

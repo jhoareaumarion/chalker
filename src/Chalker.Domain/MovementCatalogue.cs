@@ -1,0 +1,145 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Chalker.Domain;
+
+/// <summary>The muscle levels of a movement, each a list of muscle ids in display order.</summary>
+public sealed record MuscleLevels(IReadOnlyList<string> Principal, IReadOnlyList<string> Secondary, IReadOnlyList<string> Support);
+
+/// <summary>A movement of <c>seed/movements.json</c>. A lift has a family; another movement has a group.</summary>
+public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles);
+
+/// <summary>
+/// The seeded movements, loaded from <c>seed/movements.json</c> at startup and held in memory (ADR 0007, ADR 0013).
+/// Only names and the lift flag are copied to the database; families and muscles are looked up here by name key.
+/// </summary>
+public sealed class MovementCatalogue
+{
+    /// <summary>Lift families, in the order the PR board shows them.</summary>
+    public static readonly IReadOnlyList<string> Families = ["squat", "deadlift", "press", "clean", "snatch"];
+
+    /// <summary>Groups of the other movements, in the order the movement picker shows them.</summary>
+    public static readonly IReadOnlyList<string> Groups = ["cardio", "gymnastics", "weights"];
+
+    /// <summary>The muscle groups of the muscle map.</summary>
+    public static readonly IReadOnlyList<string> Muscles =
+        ["quads", "glutes", "hamstrings", "calves", "erectors", "abs", "lats", "traps", "pecs", "delts", "biceps", "triceps", "forearms"];
+
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        ReadCommentHandling = JsonCommentHandling.Disallow,
+    };
+
+    private readonly Dictionary<string, SeedMovement> _byKey;
+
+    private MovementCatalogue(IReadOnlyList<SeedMovement> movements)
+    {
+        All = movements;
+        _byKey = movements.ToDictionary(m => Movement.KeyOf(m.Name));
+    }
+
+    public IReadOnlyList<SeedMovement> All { get; }
+
+    /// <summary>The seeded movement with this name key, if any.</summary>
+    public SeedMovement? Find(string nameKey) => _byKey.GetValueOrDefault(nameKey);
+
+    /// <summary>Reads and validates the seed file. Throws <see cref="InvalidCatalogueException"/> listing every problem.</summary>
+    public static MovementCatalogue Parse(string json)
+    {
+        SeedFile? file;
+        try
+        {
+            file = JsonSerializer.Deserialize<SeedFile>(json, Json);
+        }
+        catch (JsonException e)
+        {
+            throw new InvalidCatalogueException([$"The file is not valid: {e.Message}"]);
+        }
+
+        var errors = new List<string>();
+        var movements = new List<SeedMovement>();
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entry in file?.Movements ?? [])
+        {
+            var name = entry.Name ?? "";
+            var label = $"'{name}'";
+            if (!Movement.IsValidName(name))
+            {
+                errors.Add($"{label}: a name has {Movement.NameMinLength} to {Movement.NameMaxLength} characters.");
+            }
+            else if (name != name.Trim())
+            {
+                errors.Add($"{label}: the name has leading or trailing spaces.");
+            }
+            else if (!keys.Add(Movement.KeyOf(name)))
+            {
+                errors.Add($"{label}: the name is listed twice (names are compared trimmed and case-insensitive).");
+            }
+
+            if (entry.Lift is null)
+            {
+                errors.Add($"{label}: 'lift' is required.");
+            }
+            else if (entry.Lift.Value)
+            {
+                if (entry.Family is null || !Families.Contains(entry.Family))
+                {
+                    errors.Add($"{label}: a lift needs a family among {string.Join(", ", Families)}.");
+                }
+
+                if (entry.Group is not null)
+                {
+                    errors.Add($"{label}: a lift has a family, not a group.");
+                }
+            }
+            else
+            {
+                if (entry.Group is null || !Groups.Contains(entry.Group))
+                {
+                    errors.Add($"{label}: a movement that is not a lift needs a group among {string.Join(", ", Groups)}.");
+                }
+
+                if (entry.Family is not null)
+                {
+                    errors.Add($"{label}: only a lift has a family.");
+                }
+            }
+
+            var muscles = entry.Muscles;
+            if (muscles is null)
+            {
+                errors.Add($"{label}: 'muscles' is required.");
+                continue;
+            }
+
+            var levels = new[] { muscles.Principal ?? [], muscles.Secondary ?? [], muscles.Support ?? [] };
+            var listed = levels.SelectMany(l => l).ToList();
+            errors.AddRange(listed.Where(m => !Muscles.Contains(m)).Distinct().Select(m => $"{label}: unknown muscle '{m}'."));
+            errors.AddRange(listed.GroupBy(m => m).Where(g => g.Count() > 1).Select(g => $"{label}: the muscle '{g.Key}' is listed more than once."));
+
+            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2])));
+        }
+
+        if (movements.Count == 0 && errors.Count == 0)
+        {
+            errors.Add("The file lists no movement.");
+        }
+
+        return errors.Count > 0 ? throw new InvalidCatalogueException(errors) : new MovementCatalogue(movements);
+    }
+
+    private sealed record SeedFile(List<SeedEntry>? Movements);
+
+    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles);
+
+    private sealed record SeedMuscles(List<string>? Principal, List<string>? Secondary, List<string>? Support);
+}
+
+/// <summary>The seed file breaks a rule of the data model; the application and <c>migrate</c> refuse to start.</summary>
+public sealed class InvalidCatalogueException(IReadOnlyList<string> errors)
+    : Exception("The movement catalogue is invalid:" + Environment.NewLine + string.Join(Environment.NewLine, errors))
+{
+    public IReadOnlyList<string> Errors { get; } = errors;
+}

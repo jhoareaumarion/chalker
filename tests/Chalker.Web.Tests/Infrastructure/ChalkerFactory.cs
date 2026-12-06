@@ -39,10 +39,11 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
         _database = await postgres.CreateDatabase();
         if (Migrate)
         {
-            // Migrate before the application starts, as the init container does in the cluster.
+            // Migrate and seed before the application starts, as the init container does in the cluster.
             var connection = new Npgsql.NpgsqlConnectionStringBuilder(postgres.Server.ConnectionString) { Database = _database };
             await using var db = new ChalkerDbContext(new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(connection.ConnectionString).Options);
             await db.Database.MigrateAsync();
+            await MovementSeed.Apply(db, MovementSeed.LoadCatalogue(), DateTimeOffset.UtcNow);
         }
     }
 

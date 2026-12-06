@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205184557_Initial";
+    public override string LastMigrationId => "20261206093352_AddMovements";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -63,6 +63,49 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("athletes");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.Movement", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("CreatedByAthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by_athlete_id");
+
+                b.Property<bool>("IsLift")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_lift");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name");
+
+                b.Property<string>("NameKey")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name_key");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedByAthleteId");
+
+                b.HasIndex("NameKey")
+                    .IsUnique();
+
+                b.ToTable("movements", t =>
+                    {
+                        t.HasCheckConstraint("ck_movements_name_length", "char_length(btrim(name)) between 2 and 60");
+                    });
             });
 
         modelBuilder.Entity("Chalker.Web.Data.AuthSession", b =>
@@ -117,6 +160,14 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("data_protection_keys");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.Movement", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedByAthleteId")
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
         modelBuilder.Entity("Chalker.Web.Data.AuthSession", b =>

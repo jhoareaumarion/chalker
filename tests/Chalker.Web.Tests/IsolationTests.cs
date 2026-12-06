@@ -16,7 +16,7 @@ namespace Chalker.Web.Tests;
 public class IsolationTests(PostgresServer postgres) : IAsyncLifetime
 {
     /// <summary>Tables every athlete shares. Any other table must carry the Ownership query filter.</summary>
-    private static readonly HashSet<string> SharedTables = ["athletes", "lifts", "auth_sessions", "data_protection_keys"];
+    private static readonly HashSet<string> SharedTables = ["athletes", "movements", "auth_sessions", "data_protection_keys"];
 
     /// <summary>
     /// Routes with an identifier that have an isolation case (a test calling AssertOnlyTheOwnerCanReach),

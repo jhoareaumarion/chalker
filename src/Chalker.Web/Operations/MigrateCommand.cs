@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Operations;
 
 /// <summary>
-/// <c>migrate</c>: applies pending migrations and exits. Run by the init container before the web
+/// <c>migrate</c>: applies pending migrations, inserts the seeded movements that are missing, and exits. Run by the init container before the web
 /// container starts; the web process never changes the schema. Any failure ends with exit code 1,
 /// so the new pod never starts and the previous release keeps serving.
 /// </summary>
@@ -14,6 +14,7 @@ internal static class MigrateCommand
     {
         try
         {
+            var catalogue = MovementSeed.LoadCatalogue();
             var database = DatabaseSettings.Load(config);
             var options = new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(database.ConnectionString).Options;
             await using var db = new ChalkerDbContext(options);
@@ -21,6 +22,8 @@ internal static class MigrateCommand
             var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
             logger.LogInformation("Applying {Count} pending migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
             await db.Database.MigrateAsync();
+            var inserted = await MovementSeed.Apply(db, catalogue, DateTimeOffset.UtcNow);
+            logger.LogInformation("Inserted {Count} seeded movement(s)", inserted);
             logger.LogInformation("Database is up to date");
             return 0;
         }

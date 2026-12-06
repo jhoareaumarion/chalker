@@ -1,0 +1,41 @@
+@page "/lifts"
+@model IndexModel
+@inject IStringLocalizer<Lifts> T
+@{
+    ViewData["Title"] = T["Title"].Value;
+    ViewData["Nav"] = "prs";
+    var shown = Model.Names.Count;
+}
+<div class="stack">
+<h1>@T["Title"]</h1>
+<form method="get" class="filter" role="search">
+<div class="field"><label for="q">@T["Filter.Label"]</label><input class="input" type="search" id="q" name="q" value="@Model.Filter" maxlength="60" autocomplete="off"></div>
+<button type="submit" class="btn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg><span class="visually-hidden">@T["Filter.Submit"]</span></button>
+</form>
+@if (Model.Filter is null)
+{
+<p class="muted small num" role="status">@(Model.Total == 1 ? T["Count.One"] : T["Count.Other", Model.Total])</p>
+}
+else
+{
+<p class="muted small num" role="status">@(shown switch
+{
+    0 => T["Filtered.Zero", Model.Total],
+    1 => T["Filtered.One", Model.Total, Model.Filter],
+    _ => T["Filtered.Other", shown, Model.Total, Model.Filter],
+}) <a href="/lifts">@T["Filter.Clear"]</a></p>
+}
+@if (shown == 0)
+{
+<div class="empty"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg><h2>@T["NoMatch.Title"]</h2><p>@T["NoMatch.Text", Model.Filter ?? ""]</p></div>
+}
+else
+{
+<ul class="list">
+@foreach (var name in Model.Names)
+{
+<li><span class="row"><span class="row-main row-title">@name</span></span></li>
+}
+</ul>
+}
+</div>

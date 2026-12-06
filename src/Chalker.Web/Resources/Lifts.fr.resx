@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Lifts</value>
+  </data>
+  <data name="Filter.Label" xml:space="preserve">
+    <value>Filtrer par nom</value>
+  </data>
+  <data name="Filter.Submit" xml:space="preserve">
+    <value>Filtrer</value>
+  </data>
+  <data name="Filter.Clear" xml:space="preserve">
+    <value>Effacer le filtre</value>
+  </data>
+  <data name="Count.One" xml:space="preserve">
+    <value>1 lift</value>
+  </data>
+  <data name="Count.Other" xml:space="preserve">
+    <value>{0} lifts</value>
+  </data>
+  <data name="Filtered.Zero" xml:space="preserve">
+    <value>0 lift sur {0}.</value>
+  </data>
+  <data name="Filtered.One" xml:space="preserve">
+    <value>1 lift sur {0} contient « {1} ».</value>
+  </data>
+  <data name="Filtered.Other" xml:space="preserve">
+    <value>{0} lifts sur {1} contiennent « {2} ».</value>
+  </data>
+  <data name="NoMatch.Title" xml:space="preserve">
+    <value>Aucun lift trouvé</value>
+  </data>
+  <data name="NoMatch.Text" xml:space="preserve">
+    <value>Aucun lift du catalogue ne contient « {0} ». Vérifie l'orthographe.</value>
+  </data>
+</root>

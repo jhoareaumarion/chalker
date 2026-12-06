@@ -1,0 +1,224 @@
+{
+  "movements": [
+    {
+      "name": "Back squat",
+      "lift": true,
+      "family": "squat",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings", "erectors"],
+        "support": ["calves", "abs"]
+      }
+    },
+    {
+      "name": "Front squat",
+      "lift": true,
+      "family": "squat",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["erectors", "abs"],
+        "support": ["hamstrings", "calves", "traps"]
+      }
+    },
+    {
+      "name": "Overhead squat",
+      "lift": true,
+      "family": "squat",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["erectors", "abs", "traps", "delts"],
+        "support": ["hamstrings", "triceps"]
+      }
+    },
+    {
+      "name": "Thruster",
+      "lift": true,
+      "family": "squat",
+      "muscles": {
+        "principal": ["quads", "glutes", "delts"],
+        "secondary": ["erectors", "abs", "triceps"],
+        "support": ["traps"]
+      }
+    },
+    {
+      "name": "Deadlift",
+      "lift": true,
+      "family": "deadlift",
+      "muscles": {
+        "principal": ["glutes", "hamstrings", "erectors"],
+        "secondary": ["quads", "lats", "traps", "forearms"],
+        "support": ["calves", "abs"]
+      }
+    },
+    {
+      "name": "Sumo deadlift",
+      "lift": true,
+      "family": "deadlift",
+      "muscles": {
+        "principal": ["quads", "glutes", "erectors"],
+        "secondary": ["hamstrings", "lats", "traps", "forearms"],
+        "support": ["abs"]
+      }
+    },
+    {
+      "name": "Romanian deadlift",
+      "lift": true,
+      "family": "deadlift",
+      "muscles": {
+        "principal": ["glutes", "hamstrings", "erectors"],
+        "secondary": ["lats", "forearms"],
+        "support": ["abs", "traps"]
+      }
+    },
+    {
+      "name": "Hip thrust",
+      "lift": true,
+      "family": "deadlift",
+      "muscles": {
+        "principal": ["glutes"],
+        "secondary": ["quads", "hamstrings"],
+        "support": ["erectors", "abs"]
+      }
+    },
+    {
+      "name": "Bench press",
+      "lift": true,
+      "family": "press",
+      "muscles": {
+        "principal": ["pecs", "triceps"],
+        "secondary": ["delts"],
+        "support": ["lats", "forearms"]
+      }
+    },
+    {
+      "name": "Strict press",
+      "lift": true,
+      "family": "press",
+      "muscles": {
+        "principal": ["delts", "triceps"],
+        "secondary": ["abs", "traps"],
+        "support": ["glutes", "erectors", "pecs"]
+      }
+    },
+    {
+      "name": "Push press",
+      "lift": true,
+      "family": "press",
+      "muscles": {
+        "principal": ["delts", "triceps"],
+        "secondary": ["quads", "glutes", "abs", "traps"],
+        "support": ["calves", "erectors"]
+      }
+    },
+    {
+      "name": "Push jerk",
+      "lift": true,
+      "family": "press",
+      "muscles": {
+        "principal": ["delts", "triceps"],
+        "secondary": ["quads", "glutes", "abs", "traps"],
+        "support": ["calves", "erectors"]
+      }
+    },
+    {
+      "name": "Split jerk",
+      "lift": true,
+      "family": "press",
+      "muscles": {
+        "principal": ["delts", "triceps"],
+        "secondary": ["quads", "glutes", "abs", "traps"],
+        "support": ["calves", "erectors"]
+      }
+    },
+    {
+      "name": "Clean",
+      "lift": true,
+      "family": "clean",
+      "muscles": {
+        "principal": ["quads", "glutes", "erectors", "traps"],
+        "secondary": ["hamstrings", "calves"],
+        "support": ["abs", "forearms"]
+      }
+    },
+    {
+      "name": "Squat clean",
+      "lift": true,
+      "family": "clean",
+      "muscles": {
+        "principal": ["quads", "glutes", "erectors", "traps"],
+        "secondary": ["hamstrings", "calves"],
+        "support": ["abs", "forearms"]
+      }
+    },
+    {
+      "name": "Power clean",
+      "lift": true,
+      "family": "clean",
+      "muscles": {
+        "principal": ["glutes", "erectors", "traps"],
+        "secondary": ["quads", "hamstrings", "calves"],
+        "support": ["abs", "forearms"]
+      }
+    },
+    {
+      "name": "Hang power clean",
+      "lift": true,
+      "family": "clean",
+      "muscles": {
+        "principal": ["glutes", "erectors", "traps"],
+        "secondary": ["quads", "hamstrings", "calves"],
+        "support": ["abs", "forearms"]
+      }
+    },
+    {
+      "name": "Clean and jerk",
+      "lift": true,
+      "family": "clean",
+      "muscles": {
+        "principal": ["quads", "glutes", "erectors", "traps"],
+        "secondary": ["hamstrings", "calves", "abs", "delts", "triceps"],
+        "support": []
+      }
+    },
+    {
+      "name": "Snatch",
+      "lift": true,
+      "family": "snatch",
+      "muscles": {
+        "principal": ["quads", "glutes", "erectors", "traps"],
+        "secondary": ["hamstrings", "calves", "abs", "delts", "triceps"],
+        "support": []
+      }
+    },
+    {
+      "name": "Power snatch",
+      "lift": true,
+      "family": "snatch",
+      "muscles": {
+        "principal": ["glutes", "erectors", "traps"],
+        "secondary": ["quads", "hamstrings", "calves", "abs", "delts", "triceps"],
+        "support": []
+      }
+    },
+    {
+      "name": "Hang power snatch",
+      "lift": true,
+      "family": "snatch",
+      "muscles": {
+        "principal": ["glutes", "erectors", "traps"],
+        "secondary": ["quads", "hamstrings", "abs", "delts", "triceps"],
+        "support": ["calves"]
+      }
+    },
+    {
+      "name": "Sots press",
+      "lift": true,
+      "family": "snatch",
+      "muscles": {
+        "principal": ["delts", "triceps"],
+        "secondary": ["quads", "glutes", "erectors", "abs", "traps"],
+        "support": []
+      }
+    }
+  ]
+}
