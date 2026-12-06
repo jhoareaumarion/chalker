@@ -208,7 +208,7 @@ Seven pages for #60, #61 and #62. They were generated from `session-edit.html` a
 - The search ignores case, hyphens and spaces (owner, 2026-12-06): « pull up » finds Pull-up.
 - A movement already in the part stays visible in its group, checked and unavailable, instead of disappearing.
 - Adding a missing movement is offered only after a search without a match, pre-filled with the search, and adds the movement to the part at once.
-- The session's muscle card comes after the parts, with the lift page's markup. With the sample session's five movements almost every muscle is at least secondary: on a full session the map says "everything", which is true but not very informative. Worth a look by the owner.
+- The session's muscle card comes after the parts, with the lift page's markup. Its levels follow ADR 0014 (each part counts once, levels relative to the session); on the sample session, quadriceps, glutes, lower back and trapezius are principal and triceps support.
 
 ## Interpretations and points beyond the acceptance criteria
 

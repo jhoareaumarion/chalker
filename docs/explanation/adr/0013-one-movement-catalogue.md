@@ -1,6 +1,6 @@
 # 0013. One movement catalogue for lifts and workout movements
 
-- Status: accepted by the owner on 2026-12-06
+- Status: accepted by the owner on 2026-12-06; the session muscle rule is superseded by [0014](0014-session-muscle-load-by-part.md)
 - Date: 2026-12-05
 - Issues: #25, #27, #28, #35, #36, #43, M3 stories on part movements and the session muscle map
 - Extends: [0007](0007-catalogues-and-derived-state.md) (the lift catalogue becomes the movement catalogue; its seeding and PR rules are unchanged)
