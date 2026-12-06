@@ -22,7 +22,6 @@ Every state has a word and an icon or a shape as well as a colour.
 | State | Colour | And also |
 | --- | --- | --- |
 | Skill achieved / available / locked | Filled / outlined / dimmed | Tick in a filled disc / target in an outlined disc / padlock in a dashed disc; the words "Acquis", "Disponible", "Verrouillé" |
-| Rx / Scaled | Same | Solid outline / dashed outline; the words |
 | Current PR / past PR | Yellow / plain | Star, "PR actuel", larger load, a 4 px edge / outlined tag "Ancien PR" |
 | Selected segment or tab | Inverted | A tick (segment) or an underline (tab), bold; `:checked` or `aria-current` |
 | Current destination in the navigation | Full ink instead of secondary | A 4 px bar above the item, bold label, `aria-current="page"` |
@@ -67,7 +66,7 @@ Under `forced-colors: active` the stylesheet:
 - thickens the border of the selected segment, the current tab, the type and PR tags, the achieved badge, and the primary and solid danger buttons, since their fill is gone;
 - keeps the ghost button without an outline: its underline carries it;
 - outlines the progress track and paints its value with the system highlight;
-- keeps the dashed outlines (unavailable, locked, Scaled), which survive as they are;
+- keeps the dashed outlines (unavailable, locked), which survive as they are;
 - leaves the skill tree in its own colours (`forced-color-adjust: none`), because its three states are fills inside one drawing and both themes already meet the contrast rules.
 
 The tick of a selected segment and the busy ring are drawn with borders, so they remain visible.

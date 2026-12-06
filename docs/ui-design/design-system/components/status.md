@@ -9,13 +9,11 @@ Specimen: [`../specimens/status.html`](../specimens/status.html). Styles: sectio
 | Class | Look | Says |
 | --- | --- | --- |
 | `.tag .tag-type` | Inverted | The type of a part, with its duration or cap: "AMRAP 12:00", "For Time · cap 15:00", "EMOM 10:00", "Force", "Libre" |
-| `.tag .tag-rx` | Solid outline | Rx |
-| `.tag .tag-scaled` | Dashed outline | Scaled |
 | `.tag .tag-pr` | Accent fill, star icon | "PR actuel" |
 | `.tag .tag-pr-past` | Solid outline | "Ancien PR" |
 | `.tag .tag-error` | Danger tint, warning icon | "À corriger", in the bar of a form part with a refused field |
 
-Rules: the type tag comes first on a line, the level tag last. No tag for a default that needs no saying. No new colour for a new tag: a new tag is outlined unless it is one of the meanings above.
+Rules: the type tag comes first on a line. No tag for a default that needs no saying. No new colour for a new tag: a new tag is outlined unless it is one of the meanings above.
 
 ## Alert
 

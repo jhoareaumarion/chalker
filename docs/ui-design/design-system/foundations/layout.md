@@ -102,7 +102,7 @@ Lines carry meaning:
 | --- | --- |
 | Hairline, `--line-soft` | The edge of a surface: a card, a list, a bar. Decorative; never the only boundary of a control |
 | Solid, 1 px, `--line` | A control: something to type into or press |
-| Dashed | Not there, not yet, or unavailable: an unavailable button or field, a locked skill, the Scaled level, the "add a part" block, a computed value that cannot be edited, an intentional absence (`.card-flat`) |
+| Dashed | Not there, not yet, or unavailable: an unavailable button or field, a locked skill, the "add a part" block, a computed value that cannot be edited, an intentional absence (`.card-flat`) |
 | Solid, 2 px, danger colour | Refused by the server |
 
 ## Elevation

@@ -68,7 +68,7 @@ review/                   reviewing aids, never shipped: theme preview (CSS, JS)
 
 The mockups of the screens are next door, in [`../mockups/`](../mockups/README.md). They are built from this folder: they link `css/`, `review/` and, through the stylesheet, `assets/fonts/`. The two folders must stay side by side.
 
-**Deferred, not specified:** the "paste a workout as text and review it" step (#45 to #48). Its mockups keep their own styles in `../mockups/assets/mockup.css`.
+**Deferred, not specified:** the "paste a workout as text and review it" step (#45 to #47). Its mockups keep their own styles in `../mockups/assets/mockup.css`.
 
 ## Copying into the application
 
@@ -97,7 +97,7 @@ The copies in the application are never edited there. A change of look is made h
 | --- | --- | --- |
 | `.component` | a block | `.btn`, `.card`, `.pr-cell` |
 | `.component-part` | a piece of that block | `.row-title`, `.alert-body`, `.pr-cell-load` |
-| `.component-variant` | a lasting look, added to the component | `.btn-primary`, `.tag-rx`, `.card-flat` |
+| `.component-variant` | a lasting look, added to the component | `.btn-primary`, `.tag-pr`, `.card-flat` |
 | `.is-state` | a condition, always together with its component | `.state-badge.is-locked`, `.record.is-current`, `.part.is-invalid` |
 
 States that HTML or ARIA already express are styled from the attribute, not from a class: `[aria-current]`, `[aria-invalid="true"]`, `[aria-disabled="true"]`, `:disabled`, `:checked`. A few utilities have one-word names (`.stack`, `.muted`, `.num`, `.eyebrow`). The classes inside the tree SVG (`.node`, `.edge`, `.glyph`) only exist under `.tree`.

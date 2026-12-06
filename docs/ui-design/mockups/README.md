@@ -51,7 +51,7 @@ From `docs/explanation/architecture.md`, "Rules for the user interface":
 - The session form is one form; add, remove, move, change type and add a set are submit buttons that return the same form.
 - Sign-out is a button in a form.
 - The skill tree is static SVG with links, panned by native scrolling.
-- `lang="fr"`, French dates, decimal comma, kilograms; AMRAP, EMOM, For Time, Rx, Scaled, PR, 1RM, 3RM, 5RM and lift and skill names stay in English.
+- `lang="fr"`, French dates, decimal comma, kilograms; AMRAP, EMOM, For Time, PR, 1RM, 3RM, 5RM and lift and skill names stay in English.
 
 ## Design principles, tokens, components
 
@@ -81,12 +81,12 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `sessions.html` | 20 sessions, per-part summaries, "next 20" | #30 and the summaries of #31, #32, #33, #38, #39, #43 |
+| `sessions.html` | 20 sessions, per-part summaries, "next 20" | #30 and the summaries of #31, #32, #33, #38, #43 |
 | `sessions-empty.html` | Empty state | #30 |
-| `session-detail.html` | Five parts in order, scores with levels, last modified, edit and delete | #26, #31, #32, #33, #34, #38, #39, #43 |
+| `session-detail.html` | Five parts in order, scores, last modified, edit and delete | #26, #31, #32, #33, #34, #38, #43 |
 | `session-new.html` | Date pre-filled, one Free-form part | #26, #38 |
-| `session-edit.html` | Five parts with move up, move down, remove | #34, #38, #43, #33, #32, #39 |
-| `session-part-types.html` | Every part type and variant, at the 10-part maximum | #26, #31, #32, #33, #38, #39, #43 |
+| `session-edit.html` | Five parts with move up, move down, remove | #34, #38, #43, #33, #32 |
+| `session-part-types.html` | Every part type and variant, at the 10-part maximum | #26, #31, #32, #33, #38, #43 |
 | `session-errors.html` | Refused save: summary, field messages, flagged parts | #26, #31, #32, #33, #38, #43 |
 | `session-delete.html` | Delete confirmation | #34 |
 | `session-movements-listed.html` | A part's movements: ordered list, move and remove | #60 |
@@ -126,10 +126,10 @@ The owner has deferred workout-text parsing. These six pages are kept as a recor
 | File | Shows | Issues |
 | --- | --- | --- |
 | `session-paste.html` | Text entry inside a part | #45 |
-| `session-paste-review.html` | Review: AMRAP recognised, with Rx | #45, #48 |
+| `session-paste-review.html` | Review: AMRAP recognised | #45 |
 | `session-paste-review-missing.html` | Review: EMOM, result missing | #45, #47 |
 | `session-paste-review-overcap.html` | Review: For Time, time over the cap | #45, #46 |
-| `session-paste-review-fallback.html` | Review: Free-form fallback | #45, #48 |
+| `session-paste-review-fallback.html` | Review: Free-form fallback | #45 |
 | `session-paste-confirmed.html` | Form after confirming, missing result flagged | #45, #47 |
 
 No mockup: epic #5 and its stories (#7 to #15, #49), #44 (closed), and the platform tasks without a screen. There is no "signed out" page: after sign-out the browser is on the Keycloak login. A generic "not found" page (404) is not drawn.
@@ -157,7 +157,6 @@ One sample athlete, Enzo MUZART, on Friday 4 December 2026. 47 sessions, 9 lifts
 | Completed all intervals, Failed, Completed (score) | Tous tenus, Échec, Tenu |
 | intervals (score) | "6/10 intervalles @ 60 kg" |
 | Add set, set | Ajouter une série, série |
-| Level, scaling note | Niveau, Note de scaling |
 | Record a rep-max | Enregistrer un max |
 | Lifts | Lifts |
 | Achieved, Available, Locked | Acquis, Disponible, Verrouillé |
@@ -223,15 +222,15 @@ Shell
 
 Sessions
 
-5. **Summary format.** "AMRAP 12:00, 5+12, Rx" is drawn as a type tag carrying the duration or cap, the score, then the level tag, not as a comma-separated sentence. An EMOM shows its total duration in the tag.
+5. **Summary format.** "AMRAP 12:00, 5+12" is drawn as a type tag carrying the duration or cap, then the score, not as a comma-separated sentence. An EMOM shows its total duration in the tag.
 6. **Adding a part** is one tap on a type button ("AMRAP", "For Time", "EMOM", "Force", "Libre"), which adds the part with that type. #38 says "a new part is added and I can choose its type": the type can still be changed in the part ("Type" select and "Changer").
 7. **"Changer" button.** The type select needs a submit button to work without script. With htmx the change can be sent on selection and the button hidden.
 8. **Changing type** should keep the workout text. Not stated in the stories.
 9. **Removing a set** is offered (cross button per set, unavailable when there is one set). #43 only mentions adding.
 10. **"Cap atteint" without a cap** is drawn as a disabled radio with a hint, which is what the server renders when the cap is empty. See "Awkward on a phone" below.
-11. **Conditional fields** (scaling note, time or reps, intervals completed) are hidden by CSS while their option is not selected. The server must ignore or clear a hidden field's value (a scaling note typed, then Rx chosen).
+11. **Conditional fields** (time or reps, intervals completed) are hidden by CSS while their option is not selected. The server must ignore or clear a hidden field's value (a time typed, then "Cap atteint" chosen).
 12. **Error summary** at the top of a refused form, in addition to the message next to each field that the criteria ask for.
-13. **Notes, scaling note and part note** are shown on the detail page; Strength sets are shown grouped as in the summary.
+13. **Notes and part note** are shown on the detail page; Strength sets are shown grouped as in the summary.
 14. **Pagination** is a link to the next 20 with "Séances 1 à 20 sur 47". The total count is an addition.
 15. **Bounds used**: For Time cap 0:01 to 120:00, finishing time up to 599:59, EMOM load up to 500 kg (confirmed by the owner during this pass).
 

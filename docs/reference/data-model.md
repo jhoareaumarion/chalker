@@ -113,12 +113,10 @@ Common columns:
 | `type` | text | not null; `free_form`, `amrap`, `for_time`, `emom` or `strength` |
 | `description` | varchar(2000) | the workout text as the athlete last edited it; 1 to 2000 characters; required for every type except `strength`, where it is null |
 | `note` | varchar(300) | `strength` only; optional |
-| `level` | text | null, `rx` or `scaled`; must be null for `free_form` and `strength` |
-| `scaling_note` | varchar(300) | allowed only when `level` is `scaled` |
 | `source_kind` | text | not null; `manual` or `text`; always `manual` in v1 |
 | `source_text` | varchar(2000) | required when `source_kind` is `text`, else null; the pasted text exactly as received; never changed by an edit; always null in v1 |
 
-`source_kind` and `source_text` are reserved for features that are deferred: creating a part from pasted text (#45 to #48) and from an image (#49, which will add the value `image`). They are part of the first migration on purpose, so that those features can be added without rewriting existing rows: every part saved before then is already correctly marked `manual`.
+`source_kind` and `source_text` are reserved for features that are deferred: creating a part from pasted text (#45 to #47) and from an image (#49, which will add the value `image`). They are part of the first migration on purpose, so that those features can be added without rewriting existing rows: every part saved before then is already correctly marked `manual`.
 
 Columns by type. A column is null for every other type; check constraints enforce both directions.
 
@@ -202,7 +200,7 @@ None of these is stored.
 
 | Value | Derived from | Rule |
 | --- | --- | --- |
-| Score summary of a part | the part's typed columns | AMRAP: "5+12", or "87 reps" when rounds is 0. For Time: the time as m:ss, or "Cap + 143 reps". EMOM: the French for "Completed", or "6/10" with the French for intervals; then "@ 60 kg" when a load is set. Strength: lift name, then consecutive identical sets grouped, "3 x 5 @ 100 kg". Followed by the level when there is one. |
+| Score summary of a part | the part's typed columns | AMRAP: "5+12", or "87 reps" when rounds is 0. For Time: the time as m:ss, or "Cap + 143 reps". EMOM: the French for "Completed", or "6/10" with the French for intervals; then "@ 60 kg" when a load is set. Strength: lift name, then consecutive identical sets grouped, "3 x 5 @ 100 kg". |
 | EMOM total duration | `interval_seconds * interval_count` | shown as m:ss |
 | History order of a lift's records for a rep count | the athlete's records for that lift and rep count | `load_kg` descending, then `performed_on` ascending, then `created_at` ascending. |
 | Current PR for a lift and rep count | the same records | The first record in history order: the greatest load; among equal loads, the earliest date; among equal dates, the earliest created. |

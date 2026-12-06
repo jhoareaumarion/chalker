@@ -43,7 +43,7 @@ Edit the `<value>` in the resource file. No page changes.
 - **A variable part is a slot**, not fragments glued together: `Bienvenue, {0}` with `@T["Home.Welcome", name]`.
 - **No HTML in a resource.** Structure stays in the page.
 - **Counts need two texts**, because `.resx` has no plural forms: `Sessions.Count.One` = `1 séance`, `Sessions.Count.Other` = `{0} séances`, and the page chooses.
-- **Terms kept in English** (AMRAP, EMOM, For Time, Rx, Scaled, PR, 1RM) and lift and skill names are not resources.
+- **Terms kept in English** (AMRAP, EMOM, For Time, PR, 1RM) and lift and skill names are not resources.
 
 ## What catches a mistake
 
