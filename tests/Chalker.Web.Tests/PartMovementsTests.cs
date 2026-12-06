@@ -170,9 +170,11 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", type), ("Action", "type-1")]);
+        // #78: the list is in the page for every type, in a block CSS shows only for AMRAP, For Time and EMOM.
+        var page = await Post(browser, [("Parts[0].Type", type), ("Action", "add")]);
 
-        Assert.Null(page.QuerySelector("#p1-mv"));
+        Assert.Equal(type, page.PartTypes().First());
+        Assert.NotNull(page.QuerySelector("#partie-1 .if-scored #p1-mv"));
     }
 
     [Fact]

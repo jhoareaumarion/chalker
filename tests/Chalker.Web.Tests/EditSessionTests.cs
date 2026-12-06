@@ -31,7 +31,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("2026-12-03", page.QuerySelector("input#date")!.GetAttribute("value"));
         Assert.Equal("WOD du jeudi", page.QuerySelector("input#title")!.GetAttribute("value"));
         Assert.Equal("Bonne séance", page.QuerySelector("textarea#notes")!.TextContent);
-        Assert.Equal(["strength", "emom", "for_time", "amrap", "free_form"], page.QuerySelectorAll("select[id$='-type'] option[selected]").Select(o => o.GetAttribute("value")));
+        Assert.Equal(["strength", "emom", "for_time", "amrap", "free_form"], page.PartTypes());
         Assert.Equal("Back squat", page.QuerySelector("select#p1-lift option[selected]")!.TextContent);
         Assert.Equal([("5", "80"), ("3", "92,5")], page.QuerySelectorAll("#partie-1 tbody tr").Select(r => (r.QuerySelector("input[id$='-reps']")!.GetAttribute("value"), r.QuerySelector("input[id$='-load']")!.GetAttribute("value"))));
         Assert.Equal("Tempo", page.QuerySelector("textarea#p1-note")!.TextContent);
@@ -99,9 +99,9 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var detail = await LogFullSession(browser);
 
-        var page = await (await Post(browser, $"{detail}/edit", [("Title", "T"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "A"), ("Action", "add-emom")])).ReadHtml();
+        var page = await (await Post(browser, $"{detail}/edit", [("Title", "T"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "A"), ("Action", "add")])).ReadHtml();
 
-        Assert.Equal(["Libre", "EMOM"], page.QuerySelectorAll("section.part .part-bar .tag-type").Select(t => t.TextContent));
+        Assert.Equal(["free_form", null], page.PartTypes());
         Assert.Equal("Modifier la séance", page.QuerySelector("main h1")!.TextContent);
     }
 

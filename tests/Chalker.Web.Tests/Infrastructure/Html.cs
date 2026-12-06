@@ -14,6 +14,10 @@ public static class Html
 
 public static class Forms
 {
+    /// <summary>The type checked on each part of the session form, in order; null for a part with none (#78).</summary>
+    public static IEnumerable<string?> PartTypes(this AngleSharp.Dom.IParentNode page) =>
+        page.QuerySelectorAll("section.part").Select(part => part.QuerySelector(".seg-types input[checked]")?.GetAttribute("value"));
+
     /// <summary>The antiforgery token of the first form on <paramref name="path"/>.</summary>
     public static async Task<string> AntiforgeryToken(this HttpClient browser, string path = "/")
     {

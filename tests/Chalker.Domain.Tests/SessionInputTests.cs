@@ -63,6 +63,16 @@ public class SessionInputTests
         Assert.Equal(10, Validate([.. Enumerable.Repeat(FreeForm("Run"), 10)]).Value!.Parts.Count);
     }
 
+    // #78: a new part starts with no type; it cannot be saved until one is chosen, whatever else was typed.
+    [Fact]
+    public void A_part_without_a_type_is_refused()
+    {
+        var (value, errors) = Validate(FreeForm("Run"), new PartFields(null, "21-15-9", Rounds: "abc"));
+
+        Assert.Null(value);
+        Assert.Equal([new FormError(1, SessionError.TypeRequired)], errors);
+    }
+
     [Fact]
     public void A_new_session_places_its_parts_in_order()
     {

@@ -34,7 +34,10 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("100", page.QuerySelector("input#title")!.GetAttribute("maxlength"));
         Assert.Equal("2000", page.QuerySelector("textarea#notes")!.GetAttribute("maxlength"));
         Assert.Equal("2000", page.QuerySelector("textarea#p1-desc")!.GetAttribute("maxlength"));
-        Assert.Equal("Libre", page.QuerySelector("#partie-1 .tag-type")!.TextContent);
+        // #78: the first part starts with no type, and says how to choose one.
+        Assert.Equal([null], page.PartTypes());
+        Assert.Equal(["AMRAP", "For Time", "EMOM", "Force", "Libre"], page.QuerySelectorAll("#partie-1 .seg-types label").Select(l => l.TextContent));
+        Assert.Equal("Choisis le type : les champs de la partie s'affichent dessous.", page.QuerySelector("#partie-1 .if-untyped")!.TextContent);
     }
 
     [Fact]

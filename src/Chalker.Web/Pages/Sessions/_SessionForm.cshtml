@@ -55,12 +55,8 @@
 {
 <partial name="_PartFields" model="Model.PartView(i)" />
 }
-<section class="add-part stack-sm" aria-labelledby="add-h"><h2 id="add-h" tabindex="-1">@T["Add.Title"] <span class="muted num">@T["Add.Count", Model.Parts.Count, SessionInput.MaxParts]</span></h2>
-<div class="add-grid">
-@foreach (var (type, value) in PartForm.AddOrder)
-{
-<button type="submit" class="btn" name="Action" value="add-@value" data-return="@($"p{Model.Parts.Count + 1}-h")" aria-label="@T["Add.Type", T["Type." + type]]" disabled="@(Model.Parts.Count >= SessionInput.MaxParts)">@T["Type." + type]</button>
-}
-</div><p class="hint">@(Model.Parts.Count >= SessionInput.MaxParts ? T["Add.Full", SessionInput.MaxParts] : T["Add.Hint"])</p></section>
+<section class="add-part stack-sm" aria-labelledby="add-h"><h2 id="add-h" class="visually-hidden" tabindex="-1">@T["Add.Title"]</h2>
+<button type="submit" class="btn btn-block" name="Action" value="add" data-return="@($"p{Model.Parts.Count + 1}-h")" disabled="@(Model.Parts.Count >= SessionInput.MaxParts)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Add.Title"]</button>
+<p class="hint">@(Model.Parts.Count >= SessionInput.MaxParts ? T["Add.Full", SessionInput.MaxParts] : T["Add.Hint", Model.Parts.Count, SessionInput.MaxParts])</p></section>
 <div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T[Model.Texts.Submit]</button></div>
 </form>
