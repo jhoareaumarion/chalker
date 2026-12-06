@@ -99,8 +99,11 @@
   <data name="Field.Type" xml:space="preserve">
     <value>Type</value>
   </data>
-  <data name="Field.Type.Change" xml:space="preserve">
-    <value>Changer</value>
+  <data name="Field.Type.Hint" xml:space="preserve">
+    <value>Choisis le type : les champs de la partie s'affichent dessous.</value>
+  </data>
+  <data name="Error.TypeRequired" xml:space="preserve">
+    <value>Choisis le type de la partie.</value>
   </data>
   <data name="Part.ToFix" xml:space="preserve">
     <value>À corriger</value>
@@ -378,14 +381,8 @@
   <data name="Add.Title" xml:space="preserve">
     <value>Ajouter une partie</value>
   </data>
-  <data name="Add.Count" xml:space="preserve">
-    <value>{0} sur {1}</value>
-  </data>
-  <data name="Add.Type" xml:space="preserve">
-    <value>Ajouter une partie {0}</value>
-  </data>
   <data name="Add.Hint" xml:space="preserve">
-    <value>La nouvelle partie se place à la fin.</value>
+    <value>{0} sur {1}. La nouvelle partie se place à la fin.</value>
   </data>
   <data name="Add.Full" xml:space="preserve">
     <value>Une séance a {0} parties au plus.</value>

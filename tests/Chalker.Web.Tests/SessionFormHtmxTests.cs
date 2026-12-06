@@ -32,7 +32,7 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var response = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Title", "Lundi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Action", "add-emom"));
+        var response = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Title", "Lundi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Action", "add"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
@@ -70,7 +70,7 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     // #80: each structural button names what the focus goes to after the swap, and that element is in the form
-    // and can take the focus. Only "add a part" names the part it is about to create.
+    // and can take the focus.
     [Fact]
     public async Task Every_structural_button_names_a_focusable_place_to_return_to()
     {
@@ -85,7 +85,9 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
         foreach (var button in buttons)
         {
             var back = button.GetAttribute("data-return");
-            if (back is null || (button.GetAttribute("value")!.StartsWith("add-", StringComparison.Ordinal) && back == "p3-h"))
+            // Two buttons name what they are about to create: the next part, and the picker of a closed movement list.
+            var value = button.GetAttribute("value")!;
+            if (back is null || (value == "add" && back == "p3-h") || (value.StartsWith("mv-open-", StringComparison.Ordinal) && back.EndsWith("-pick-h", StringComparison.Ordinal)))
             {
                 continue;
             }
@@ -101,12 +103,12 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var before = (await (await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Action", "add-amrap"))).ReadHtml()).QuerySelector("#session-form")!;
+        var before = (await (await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Action", "add"))).ReadHtml()).QuerySelector("#session-form")!;
         Assert.Equal("p1-h", before.QuerySelector("button[value=up-2]")!.GetAttribute("data-return"));
         Assert.Equal("p2-h", before.QuerySelector("button[value=down-1]")!.GetAttribute("data-return"));
 
         var after = (await (await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Parts[1].Type", "amrap"), ("Action", "up-2"))).ReadHtml()).QuerySelector("#session-form")!;
-        Assert.Contains("AMRAP", after.QuerySelector("#p1-h")!.TextContent, StringComparison.Ordinal);
+        Assert.Equal(["amrap", "free_form"], after.PartTypes());
     }
 
     private static async Task<HttpResponseMessage> Send(HttpClient browser, string path, params (string Name, string Value)[] fields)

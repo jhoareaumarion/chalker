@@ -10,6 +10,7 @@ public enum SessionError
     TitleTooLong,
     NotesTooLong,
     DescriptionRequired,
+    TypeRequired,
     DescriptionTooLong,
     DurationRequired,
     DurationInvalid,
@@ -58,9 +59,12 @@ public sealed record FormError(int? Part, SessionError Code, int? Set = null);
 /// <summary>One Strength set as typed (#43).</summary>
 public sealed record SetFields(string? Reps, string? Load);
 
-/// <summary>One part of the session form, with every value as typed. Only the fields of <see cref="Type"/> are read.</summary>
+/// <summary>
+/// One part of the session form, with every value as typed. Only the fields of <see cref="Type"/> are read; a part
+/// with no type is refused (#78).
+/// </summary>
 public sealed record PartFields(
-    PartType Type,
+    PartType? Type,
     string? Description,
     string? DurationMinutes = null,
     string? DurationSeconds = null,
@@ -137,6 +141,12 @@ public static class SessionInput
         var valid = new List<SessionPart>();
         for (var i = 0; i < parts.Count; i++)
         {
+            if (parts[i].Type is null)
+            {
+                errors.Add(new(i, SessionError.TypeRequired));
+                continue;
+            }
+
             var (part, partErrors) = parts[i].Type == PartType.Strength ? Strength(parts[i]) : Wrap(ValidatePart(parts[i]));
             if (parts[i].Type is PartType.Amrap or PartType.ForTime or PartType.Emom)
             {

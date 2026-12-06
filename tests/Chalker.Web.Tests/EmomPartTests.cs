@@ -19,10 +19,10 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var token = await browser.AntiforgeryToken("/sessions/new");
 
-        var page = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "emom"), ("Action", "type-1"))).ReadHtml();
+        var page = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "emom"), ("Action", "add"))).ReadHtml();
 
-        Assert.Equal("EMOM", page.QuerySelector("#partie-1 .part-bar .tag-type")!.TextContent);
-        Assert.Equal("60", page.QuerySelector("input#p1-len")!.GetAttribute("value"));
+        Assert.Equal("emom", page.PartTypes().First());
+        Assert.Equal("60", page.QuerySelector("#partie-1 .if-emom input#p1-len")!.GetAttribute("value"));
         Assert.Equal("-", page.QuerySelector("output#p1-total")!.TextContent);
         Assert.Equal("p1-len p1-count", page.QuerySelector("output#p1-total")!.GetAttribute("data-total"));
         Assert.Empty(page.QuerySelectorAll("input[name='Parts[0].Result'][checked]"));

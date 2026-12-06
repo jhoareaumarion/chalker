@@ -6,20 +6,28 @@ namespace Chalker.Web.Pages.Sessions;
 /// <summary>One part of the session form, bound as <c>Parts[i].*</c>, with every value as typed.</summary>
 public sealed class PartForm
 {
-    /// <summary>The part types in the order the type list offers them, with their form value.</summary>
+    /// <summary>The part types in the order of the type buttons (#78), the scored ones first, with their form value.</summary>
     public static readonly IReadOnlyList<(PartType Type, string Value)> Types =
     [
-        (PartType.FreeForm, "free_form"),
         (PartType.Amrap, "amrap"),
         (PartType.ForTime, "for_time"),
         (PartType.Emom, "emom"),
         (PartType.Strength, "strength"),
+        (PartType.FreeForm, "free_form"),
     ];
 
-    /// <summary>The order of the "add a part" buttons: the scored types first, as in the mockups.</summary>
-    public static readonly IReadOnlyList<(PartType Type, string Value)> AddOrder = [.. Types.Skip(1), Types[0]];
+    /// <summary>The name a type goes by in the classes that show its fields (<c>t-amrap</c>, <c>if-amrap</c>, #78).</summary>
+    public static string ClassOf(PartType type) => type switch
+    {
+        PartType.Amrap => "amrap",
+        PartType.ForTime => "fortime",
+        PartType.Emom => "emom",
+        PartType.Strength => "strength",
+        _ => "free",
+    };
 
-    public string Type { get; set; } = "free_form";
+    /// <summary>The type chosen, as its form value; a new part has none (#78).</summary>
+    public string? Type { get; set; }
 
     public string? Description { get; set; }
 
@@ -101,8 +109,8 @@ public sealed class PartForm
     public int? MaxCompleted =>
         int.TryParse(IntervalCount, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var count) && count is >= 1 and <= 120 ? count - 1 : null;
 
-    /// <summary>An unknown value is a Free-form part, the type a new part starts with.</summary>
-    public PartType PartType => Types.FirstOrDefault(t => t.Value == Type) is { Value: not null } known ? known.Type : PartType.FreeForm;
+    /// <summary>The type chosen, or null when none is: a new part, or an unknown value (#78).</summary>
+    public PartType? ChosenType => Types.FirstOrDefault(t => t.Value == Type) is { Value: not null } known ? known.Type : null;
 
     /// <summary>A saved part as the form shows it for editing (#34): every value as an athlete would type it.</summary>
     public static PartForm From(SessionPart part)
@@ -114,6 +122,9 @@ public sealed class PartForm
         };
         switch (part)
         {
+            case FreeFormPart:
+                form.Type = "free_form";
+                break;
             case AmrapPart amrap:
                 form.Type = "amrap";
                 (form.DurationMin, form.DurationSec) = MinutesSeconds(amrap.DurationSeconds);
@@ -163,7 +174,7 @@ public sealed class PartForm
 
     /// <summary>The values to check; a lift or a movement that is not in <paramref name="choices"/> counts as none.</summary>
     public PartFields ToFields(MovementChoices choices) => new(
-        PartType,
+        ChosenType,
         Description,
         DurationMin,
         DurationSec,
@@ -231,6 +242,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
         SessionError.ResultRequired => "res-all",
         SessionError.IntervalsCompletedRequired or SessionError.IntervalsCompletedInvalid => "done",
         SessionError.LoadNotANumber or SessionError.LoadTooPrecise or SessionError.LoadOutOfRange => "load",
+        SessionError.TypeRequired => "t-amrap",
         SessionError.LiftRequired => "lift",
         SessionError.SetCountInvalid => "addset",
         SessionError.NoteTooLong => "note",
@@ -262,9 +274,9 @@ public sealed record DurationField(string Id, string Name, string Key, string? M
 }
 
 /// <summary>
-/// The structural buttons of the session form (#38, #43), each a round trip that returns the same form: <c>add-amrap</c>
-/// adds a part of that type at the end, <c>up-2</c> and <c>down-2</c> move part 2, <c>remove-2</c> removes it,
-/// <c>type-2</c> only re-renders part 2 with the type chosen in its list, <c>addset-2</c> adds a set to part 2 and
+/// The structural buttons of the session form (#38, #43), each a round trip that returns the same form: <c>add</c>
+/// adds a part with no type at the end (#78), <c>up-2</c> and <c>down-2</c> move part 2, <c>remove-2</c> removes it,
+/// <c>addset-2</c> adds a set to part 2 and
 /// <c>rmset-2-3</c> removes its set 3. Numbers are 1-based, as on screen. An action that cannot apply (moving the
 /// first part up, removing the only part or set, an eleventh part, a twenty-first set) does nothing.
 /// </summary>
@@ -273,11 +285,11 @@ public static class PartActions
     public static void Apply(List<PartForm> parts, string action)
     {
         var words = action.Split('-');
-        if (words is ["add", var type])
+        if (words is ["add"])
         {
-            if (parts.Count < SessionInput.MaxParts && PartForm.Types.Any(t => t.Value == type))
+            if (parts.Count < SessionInput.MaxParts)
             {
-                parts.Add(new PartForm { Type = type });
+                parts.Add(new PartForm());
             }
 
             return;
