@@ -28,4 +28,4 @@ All ADRs were reviewed by the owner on 2026-12-04. 0008 was not ruled on and sta
 | [0010](0010-testing-strategy.md) | Three test layers; real PostgreSQL and a stub identity provider in tests | accepted |
 | [0011](0011-runtime-shape.md) | Container image, configuration, management port, logs | accepted |
 | [0012](0012-daily-database-dump.md) | Daily database dump to a separate volume on the same NFS server, 14 days kept | accepted |
-| [0013](0013-one-movement-catalogue.md) | One movement catalogue for lifts and workout movements, with muscle levels; session muscle map derived | proposed |
+| [0013](0013-one-movement-catalogue.md) | One movement catalogue for lifts and workout movements, with muscle levels; session muscle map derived | accepted |

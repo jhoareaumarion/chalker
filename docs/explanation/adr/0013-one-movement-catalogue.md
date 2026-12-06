@@ -1,6 +1,6 @@
 # 0013. One movement catalogue for lifts and workout movements
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-06
 - Date: 2026-12-05
 - Issues: #25, #27, #28, #35, #36, #43, M3 stories on part movements and the session muscle map
 - Extends: [0007](0007-catalogues-and-derived-state.md) (the lift catalogue becomes the movement catalogue; its seeding and PR rules are unchanged)
@@ -38,7 +38,7 @@ The application enforces both. Other movements (pull-up, burpee, row…) can onl
 ## Consequences
 
 - M1 builds `movements` (with `is_lift`) and `seed/movements.json` instead of `lifts` and `seed/lifts.json`. The stories' behaviour is unchanged: the lift screens list lifts only. Doing this now, before the table exists, avoids a rename migration.
-- The owner must sign off the list of seeded movements, as for the lifts (Q10). The UI/UX designer must give each one muscle levels, with sources, in the design system's `lifts.json` and generator. The muscle-map spec's "not in a session" no longer holds.
+- The owner signed off the seeded movements on 2026-12-06 (#60): 37 movements, none of them a lift, and 22 lifts (#25). Athletes can add a missing movement (#60), as they can a lift (#27). The UI/UX designer must give each one muscle levels, with sources, in the design system's `lifts.json` and generator. The muscle-map spec's "not in a session" no longer holds.
 - `rep_max_records.movement_id` and a Strength part's `movement_id` must point to a lift. This is an application rule: a check constraint cannot look at another table. Tests cover it.
 - Where ADR 0005 and ADR 0007 name the table `lifts` and the file `seed/lifts.json`, read `movements` and `seed/movements.json`; `movements` is on the shared list in place of `lifts`. The "author never shown" rule of #27 applies to every movement.
 - `part_movements` is athlete-owned (ADR 0005) and its rows reference shared movements. The model test classifies it.
