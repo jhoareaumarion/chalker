@@ -69,6 +69,46 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
         Assert.NotNull((await response.ReadHtml()).QuerySelector("#session-form .error-summary"));
     }
 
+    // #80: each structural button names what the focus goes to after the swap, and that element is in the form
+    // and can take the focus. Only "add a part" names the part it is about to create.
+    [Fact]
+    public async Task Every_structural_button_names_a_focusable_place_to_return_to()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var response = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Parts[0].Type", "amrap"), ("Parts[1].Type", "strength"), ("Parts[1].Sets[0].Reps", "5"), ("Parts[1].Sets[0].Load", "80"), ("Parts[1].Sets[1].Reps", "5"), ("Parts[1].Sets[1].Load", "80"), ("Action", "mv-open-1"));
+
+        var form = (await response.ReadHtml()).QuerySelector("#session-form")!;
+        var buttons = form.QuerySelectorAll("button[name=Action]").ToList();
+        // Adding a set leaves its own button in place, so the focus simply returns to it.
+        Assert.All(buttons.Where(b => !b.GetAttribute("value")!.StartsWith("addset-", StringComparison.Ordinal)), b => Assert.NotNull(b.GetAttribute("data-return")));
+        foreach (var button in buttons)
+        {
+            var back = button.GetAttribute("data-return");
+            if (back is null || (button.GetAttribute("value")!.StartsWith("add-", StringComparison.Ordinal) && back == "p3-h"))
+            {
+                continue;
+            }
+
+            var target = form.QuerySelector($"#{back}");
+            Assert.True(target is not null, $"{button.GetAttribute("value")} returns to #{back}, which is not in the form");
+            Assert.True(target.GetAttribute("tabindex") == "-1" || target.LocalName is "button" or "input", $"#{back} cannot take the focus");
+        }
+    }
+
+    [Fact]
+    public async Task Moving_a_part_returns_to_the_part_where_it_now_is()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var before = (await (await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Action", "add-amrap"))).ReadHtml()).QuerySelector("#session-form")!;
+        Assert.Equal("p1-h", before.QuerySelector("button[value=up-2]")!.GetAttribute("data-return"));
+        Assert.Equal("p2-h", before.QuerySelector("button[value=down-1]")!.GetAttribute("data-return"));
+
+        var after = (await (await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Parts[1].Type", "amrap"), ("Action", "up-2"))).ReadHtml()).QuerySelector("#session-form")!;
+        Assert.Contains("AMRAP", after.QuerySelector("#p1-h")!.TextContent, StringComparison.Ordinal);
+    }
+
     private static async Task<HttpResponseMessage> Send(HttpClient browser, string path, params (string Name, string Value)[] fields)
     {
         var token = await browser.AntiforgeryToken(path);

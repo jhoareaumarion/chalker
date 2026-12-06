@@ -66,13 +66,14 @@ if (!window.htmx) {
   htmx.onLoad(enhance);
 
   // A form htmx sends replaces only itself, so the page keeps its scroll position (ADR 0002). The button that
-  // was pressed shows the busy state and cannot be pressed twice; after the swap the focus returns to the same
-  // button, or to the error summary when saving was refused.
+  // was pressed shows the busy state and cannot be pressed twice. After the swap the focus goes to the error
+  // summary when saving was refused; otherwise to what the button acted on, named by its data-return (#80), such
+  // as the part it moved or the movements of the part whose picker it closed, or else back to the same button.
   let pressed = null;
 
   document.addEventListener('htmx:beforeRequest', (event) => {
     const button = event.detail.requestConfig?.triggeringEvent?.submitter;
-    pressed = button ? { name: button.name, value: button.value } : null;
+    pressed = button ? { name: button.name, value: button.value, back: button.dataset.return } : null;
     if (button) {
       button.classList.add('is-busy');
       button.disabled = true;
@@ -85,8 +86,12 @@ if (!window.htmx) {
       return;
     }
     const summary = region.querySelector('.error-summary');
+    const back = pressed?.back ? document.getElementById(pressed.back) : null;
     if (summary) {
       summary.focus();
+    } else if (back) {
+      // Focusing scrolls the target into view when the swap left it off screen.
+      back.focus();
     } else if (pressed?.name) {
       const button = region.querySelector(`button[name="${CSS.escape(pressed.name)}"][value="${CSS.escape(pressed.value)}"]`);
       if (button && !button.disabled) {

@@ -59,7 +59,7 @@
 <div class="add-grid">
 @foreach (var (type, value) in PartForm.AddOrder)
 {
-<button type="submit" class="btn" name="Action" value="add-@value" aria-label="@T["Add.Type", T["Type." + type]]" disabled="@(Model.Parts.Count >= SessionInput.MaxParts)">@T["Type." + type]</button>
+<button type="submit" class="btn" name="Action" value="add-@value" data-return="@($"p{Model.Parts.Count + 1}-h")" aria-label="@T["Add.Type", T["Type." + type]]" disabled="@(Model.Parts.Count >= SessionInput.MaxParts)">@T["Type." + type]</button>
 }
 </div><p class="hint">@(Model.Parts.Count >= SessionInput.MaxParts ? T["Add.Full", SessionInput.MaxParts] : T["Add.Hint"])</p></section>
 <div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T[Model.Texts.Submit]</button></div>

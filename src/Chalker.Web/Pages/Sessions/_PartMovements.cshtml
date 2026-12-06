@@ -25,7 +25,7 @@
     var matches = Model.Choices.Search(query).Sum(g => g.Movements.Count);
     var total = Model.Choices.All.Count;
 }
-<fieldset class="field stack-sm" id="@p-mv" aria-describedby="@p-mv-hint@(error is null ? "" : $" {p}-mv-err")"><legend class="label">@T["Movements.Legend"] <span class="optional">@T["Optional"]</span></legend>@if (part.Added is { } added)
+<fieldset class="field stack-sm" id="@p-mv" tabindex="-1" aria-describedby="@p-mv-hint@(error is null ? "" : $" {p}-mv-err")"><legend class="label">@T["Movements.Legend"] <span class="optional">@T["Optional"]</span></legend>@if (part.Added is { } added)
 {
 <div class="alert alert-success" role="status"><p class="alert-body">@T["Movements.Added", added]</p></div>
 }
@@ -38,26 +38,26 @@
 {
     var m = i + 1;
     var name = listed[i].Name;
-<li><div class="row"><span class="row-main row-title">@name</span><span class="row-end"><button type="submit" class="btn btn-icon" name="Action" value="mv-up-@number-@m" aria-label="@T["Movements.Up", name]" title="@T["Part.Up.Short"]" disabled="@(i == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-down-@number-@m" aria-label="@T["Movements.Down", name]" title="@T["Part.Down.Short"]" disabled="@(i == listed.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-remove-@number-@m" aria-label="@T["Movements.Remove", name]" title="@T["Part.Remove.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></span></div><input type="hidden" name="@(n).Movements[@i]" value="@listed[i].Id"></li>
+<li><div class="row"><span class="row-main row-title">@name</span><span class="row-end"><button type="submit" class="btn btn-icon" name="Action" value="mv-up-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Up", name]" title="@T["Part.Up.Short"]" disabled="@(i == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-down-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Down", name]" title="@T["Part.Down.Short"]" disabled="@(i == listed.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-remove-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Remove", name]" title="@T["Part.Remove.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></span></div><input type="hidden" name="@(n).Movements[@i]" value="@listed[i].Id"></li>
 }
 </ol>
 }
 @if (!part.Picking)
 {
-<button type="submit" class="btn" name="Action" value="mv-open-@number" disabled="@full"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Movements.Open"]</button>
+<button type="submit" class="btn" name="Action" value="mv-open-@number" data-return="@p-pick-h" disabled="@full"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Movements.Open"]</button>
 }
 else
 {
 <section class="card stack" id="@p-pick" aria-labelledby="@p-pick-h"><input type="hidden" name="@(n).Picking" value="true">
-<div class="part-bar"><h3 id="@p-pick-h">@T["Picker.Title"]</h3><div class="part-tools"><button type="submit" class="btn btn-icon" name="Action" value="mv-close-@number" aria-label="@T["Picker.Close"]" title="@T["Picker.Close.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div></div>
-<div class="filter" role="search"><div class="field"><label for="@p-q">@T["Picker.Search.Label"]</label><input class="input" type="search" id="@p-q" name="@(n).Query" value="@part.Query" autocomplete="off"></div><button type="submit" class="btn" name="Action" value="mv-search-@number"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg><span class="visually-hidden">@T["Picker.Search"]</span></button></div>
+<div class="part-bar"><h3 id="@p-pick-h" tabindex="-1">@T["Picker.Title"]</h3><div class="part-tools"><button type="submit" class="btn btn-icon" name="Action" value="mv-close-@number" data-return="@p-mv" aria-label="@T["Picker.Close"]" title="@T["Picker.Close.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div></div>
+<div class="filter" role="search"><div class="field"><label for="@p-q">@T["Picker.Search.Label"]</label><input class="input" type="search" id="@p-q" name="@(n).Query" value="@part.Query" autocomplete="off"></div><button type="submit" class="btn" name="Action" value="mv-search-@number" data-return="@p-q"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg><span class="visually-hidden">@T["Picker.Search"]</span></button></div>
 <p class="muted small num" role="status">@if (!searching)
 {
 @T["Picker.Count", total, groups.Count]
 }
 else
 {
-@(matches == 0 ? T["Picker.NoMatch", query!] : matches == 1 ? T["Picker.Matches.One", total, query!] : T["Picker.Matches.Other", matches, total, query!])<text> </text><button type="submit" class="btn btn-ghost btn-sm" name="Action" value="mv-clear-@number">@T["Picker.Clear"]</button>
+@(matches == 0 ? T["Picker.NoMatch", query!] : matches == 1 ? T["Picker.Matches.One", total, query!] : T["Picker.Matches.Other", matches, total, query!])<text> </text><button type="submit" class="btn btn-ghost btn-sm" name="Action" value="mv-clear-@number" data-return="@p-q">@T["Picker.Clear"]</button>
 }</p>
 @if (noMatch || newError is not null)
 {
@@ -66,7 +66,7 @@ else
 {
 <p class="error-msg" id="@p-new-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@newError</span></p>
 }
-</div><button type="submit" class="btn btn-block" name="Action" value="mv-new-@number"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Picker.New.Submit"]</button></div>
+</div><button type="submit" class="btn btn-block" name="Action" value="mv-new-@number" data-return="@p-mv"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Picker.New.Submit"]</button></div>
 }
 @if (groups.Count > 0)
 {
@@ -84,7 +84,7 @@ else
 }
 </div>
 }
-<button type="submit" class="btn btn-block" name="Action" value="mv-add-@number" disabled="@(full || groups.Count == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Picker.AddSelection"]</button>
+<button type="submit" class="btn btn-block" name="Action" value="mv-add-@number" data-return="@p-mv" disabled="@(full || groups.Count == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Picker.AddSelection"]</button>
 </section>
 }
 </fieldset>
