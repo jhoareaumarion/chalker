@@ -11,6 +11,12 @@
     var capped = Model.Part.Outcome == "capped";
     var outError = Model.ErrorFor("out-finished");
     var capRepsError = Model.ErrorFor("capreps");
+    var lenError = Model.ErrorFor("len");
+    var countError = Model.ErrorFor("count");
+    var resError = Model.ErrorFor("res-all");
+    var doneError = Model.ErrorFor("done");
+    var loadError = Model.ErrorFor("load");
+    var failed = Model.Part.Result == "failed";
     var roundsError = Model.ErrorFor("rounds");
     var repsError = Model.ErrorFor("reps");
 }
@@ -30,6 +36,14 @@
 @if (type == PartType.ForTime)
 {
 <partial name="_DurationField" model='new DurationField(p, n, "cap", Model.Part.CapMin, Model.Part.CapSec, true, Model.ErrorFor("cap-min"))' />
+}
+@if (type == PartType.Emom)
+{
+<div class="inline-fields"><div class="field"><label for="@p-len">@T["Field.IntervalSeconds"]</label><div class="with-unit"><input class="input input-num input-w4" type="text" id="@p-len" name="@(n).IntervalSeconds" value="@Model.Part.IntervalSeconds" aria-describedby="@p-len-hint@(lenError is null ? "" : $" {p}-len-err")" aria-invalid="@(lenError is null ? null : "true")" inputmode="numeric" maxlength="3" autocomplete="off"><span class="unit">@T["Unit.Sec"]</span></div><p class="hint" id="@p-len-hint">@T["Field.IntervalSeconds.Hint"]</p>
+<partial name="_FieldError" model='(p + "-len-err", lenError)' /></div>
+<div class="field"><label for="@p-count">@T["Field.IntervalCount"]</label><input class="input input-num input-w4" type="text" id="@p-count" name="@(n).IntervalCount" value="@Model.Part.IntervalCount" aria-describedby="@p-count-hint@(countError is null ? "" : $" {p}-count-err")" aria-invalid="@(countError is null ? null : "true")" inputmode="numeric" maxlength="3" autocomplete="off"><p class="hint" id="@p-count-hint">@T["Field.IntervalCount.Hint"]</p>
+<partial name="_FieldError" model='(p + "-count-err", countError)' /></div></div>
+<p class="computed"><span>@T["Field.TotalDuration"]</span> <output class="score score-md" id="@p-total" for="@p-len @p-count" data-total="@p-len @p-count">@(Model.Part.EmomTotal ?? "-")</output></p>
 }
 <div class="field"><label for="@p-desc">@(scored ? T["Field.Wod"] : T["Field.Description"])</label>
 <textarea class="textarea" id="@p-desc" name="@(n).Description" rows="@(scored ? 5 : 6)" maxlength="@SessionPart.DescriptionMaxLength" aria-describedby="@p-desc-hint@(descError is null ? "" : $" {p}-desc-err")" aria-invalid="@(descError is null ? null : "true")">@Model.Part.Description</textarea>
@@ -57,6 +71,22 @@
 <p class="hint" id="@p-capreps-hint">@T["Field.RepsAtCap.Hint"]</p>
 <partial name="_FieldError" model='(p + "-capreps-err", capRepsError)' />
 </div></div>
+</div>
+}
+@if (type == PartType.Emom)
+{
+<div class="cond stack"><fieldset class="field" aria-describedby="@(resError is null ? null : $"{p}-res-err")"><legend class="label">@T["Field.Result"]</legend>
+<div class="seg"><div class="seg-item"><input type="radio" id="@p-res-all" name="@(n).Result" value="all" class="opt-a" checked="@(Model.Part.Result == "all")"><label for="@p-res-all">@T["Result.All"]</label></div><div class="seg-item"><input type="radio" id="@p-res-failed" name="@(n).Result" value="failed" class="opt-b" checked="@failed"><label for="@p-res-failed">@T["Result.Failed"]</label></div></div>
+<partial name="_FieldError" model='(p + "-res-err", resError)' />
+</fieldset>
+<div class="if-b"><div class="field"><label for="@p-done">@T["Field.IntervalsCompleted"]</label><input class="input input-num input-w4" type="text" id="@p-done" name="@(n).IntervalsCompleted" value="@Model.Part.IntervalsCompleted" aria-describedby="@p-done-hint@(doneError is null ? "" : $" {p}-done-err")" aria-invalid="@(doneError is null ? null : "true")" inputmode="numeric" maxlength="3" autocomplete="off">
+<p class="hint" id="@p-done-hint">@(Model.Part.MaxCompleted is { } max ? T["Field.IntervalsCompleted.Hint", max] : T["Field.IntervalsCompleted.HintUnknown"])</p>
+<partial name="_FieldError" model='(p + "-done-err", doneError)' />
+</div></div>
+</div>
+<div class="field"><label for="@p-load">@T["Field.Load"] <span class="optional">@T["Optional"]</span></label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@p-load" name="@(n).Load" value="@Model.Part.Load" aria-describedby="@p-load-hint@(loadError is null ? "" : $" {p}-load-err")" aria-invalid="@(loadError is null ? null : "true")" inputmode="decimal" maxlength="6" autocomplete="off"><span class="unit">@T["Unit.Kg"]</span></div>
+<p class="hint" id="@p-load-hint">@T["Field.Load.Hint"]</p>
+<partial name="_FieldError" model='(p + "-load-err", loadError)' />
 </div>
 }
 </div>

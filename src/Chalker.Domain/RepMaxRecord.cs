@@ -1,12 +1,9 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
-
 namespace Chalker.Domain;
 
 /// <summary>A rep-max result an athlete enters (#28): lift, reps, load, date. PR status is derived, never stored (ADR 0007).</summary>
 public sealed class RepMaxRecord
 {
-    public const decimal MaxLoad = 500m;
+    public const decimal MaxLoad = Kilograms.Max;
     public const int NoteMaxLength = 300;
 
     /// <summary>The rep counts the screens offer (#28).</summary>
@@ -83,7 +80,7 @@ public enum RepMaxError
 }
 
 /// <summary>The rules of the record form (#28), on the values as typed.</summary>
-public static partial class RepMaxInput
+public static class RepMaxInput
 {
     public sealed record Valid(int Reps, decimal LoadKg, DateOnly PerformedOn, string? Note);
 
@@ -106,20 +103,17 @@ public static partial class RepMaxInput
         {
             errors.Add(RepMaxError.LoadRequired);
         }
-        else if (!LoadPattern().IsMatch(loadText))
-        {
-            errors.Add(RepMaxError.LoadNotANumber);
-        }
         else
         {
-            loadKg = decimal.Parse(loadText.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
-            if (loadKg <= 0 || loadKg > RepMaxRecord.MaxLoad)
+            (loadKg, var problem) = Kilograms.Parse(loadText);
+            if (problem is { } p)
             {
-                errors.Add(RepMaxError.LoadOutOfRange);
-            }
-            else if (decimal.Round(loadKg, 2) != loadKg)
-            {
-                errors.Add(RepMaxError.LoadTooPrecise);
+                errors.Add(p switch
+                {
+                    Kilograms.Problem.NotANumber => RepMaxError.LoadNotANumber,
+                    Kilograms.Problem.OutOfRange => RepMaxError.LoadOutOfRange,
+                    _ => RepMaxError.LoadTooPrecise,
+                });
             }
         }
 
@@ -140,7 +134,4 @@ public static partial class RepMaxInput
 
         return errors.Count > 0 ? (null, errors) : (new Valid(reps!.Value, loadKg, performedOn!.Value, noteText), errors);
     }
-
-    [GeneratedRegex(@"^\d{1,6}([.,]\d{1,6})?$")]
-    private static partial Regex LoadPattern();
 }

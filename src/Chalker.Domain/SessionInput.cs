@@ -27,6 +27,16 @@ public enum SessionError
     TimeOverCap,
     RepsAtCapRequired,
     RepsAtCapInvalid,
+    IntervalLengthRequired,
+    IntervalLengthInvalid,
+    IntervalCountRequired,
+    IntervalCountInvalid,
+    ResultRequired,
+    IntervalsCompletedRequired,
+    IntervalsCompletedInvalid,
+    LoadNotANumber,
+    LoadTooPrecise,
+    LoadOutOfRange,
 }
 
 /// <summary>An error of the session form: of the session itself when <see cref="Part"/> is null, else of that part (0-based).</summary>
@@ -45,9 +55,14 @@ public sealed record PartFields(
     ForTimeOutcome? Outcome = null,
     string? TimeMinutes = null,
     string? TimeSeconds = null,
-    string? RepsAtCap = null);
+    string? RepsAtCap = null,
+    string? IntervalSeconds = null,
+    string? IntervalCount = null,
+    bool? HeldAll = null,
+    string? IntervalsCompleted = null,
+    string? Load = null);
 
-/// <summary>The rules of the session form (#26, #31, #32), on the values as typed.</summary>
+/// <summary>The rules of the session form (#26, #31, #32, #33), on the values as typed.</summary>
 public static class SessionInput
 {
     /// <summary>The longest duration a part may have: 120:00 (#31, #32).</summary>
@@ -128,6 +143,9 @@ public static class SessionInput
             case PartType.ForTime:
                 return ForTime(fields, errors);
 
+            case PartType.Emom:
+                return Emom(fields, errors);
+
             default:
                 var text = Description(fields.Description, errors);
                 return errors.Count > 0 ? (null, errors) : (new FreeFormPart(text!), errors);
@@ -176,6 +194,73 @@ public static class SessionInput
                 errors.Add(SessionError.OutcomeRequired);
                 return (null, errors);
         }
+    }
+
+    /// <summary>
+    /// EMOM (#33): the interval length (10 to 600 s) and count (1 to 120), the workout, the result (all held, or
+    /// failed with 0 to count − 1 intervals held), then an optional load.
+    /// </summary>
+    private static (SessionPart? Part, List<SessionError> Errors) Emom(PartFields fields, List<SessionError> errors)
+    {
+        var length = Bounded(fields.IntervalSeconds, 10, 600, SessionError.IntervalLengthRequired, SessionError.IntervalLengthInvalid, errors);
+        var count = Bounded(fields.IntervalCount, 1, 120, SessionError.IntervalCountRequired, SessionError.IntervalCountInvalid, errors);
+        var description = Description(fields.Description, errors);
+
+        int? completed = null;
+        switch (fields.HeldAll)
+        {
+            case true:
+                completed = count;
+                break;
+            case false:
+                // Without a valid count, any whole number is accepted here: the count's own error is what to fix.
+                completed = Bounded(fields.IntervalsCompleted, 0, count is { } c ? c - 1 : MaxCount, SessionError.IntervalsCompletedRequired, SessionError.IntervalsCompletedInvalid, errors);
+                break;
+            default:
+                errors.Add(SessionError.ResultRequired);
+                break;
+        }
+
+        decimal? load = null;
+        var loadText = fields.Load?.Trim() ?? "";
+        if (loadText.Length > 0)
+        {
+            var (value, problem) = Kilograms.Parse(loadText);
+            if (problem is { } p)
+            {
+                errors.Add(p switch
+                {
+                    Kilograms.Problem.NotANumber => SessionError.LoadNotANumber,
+                    Kilograms.Problem.OutOfRange => SessionError.LoadOutOfRange,
+                    _ => SessionError.LoadTooPrecise,
+                });
+            }
+            else
+            {
+                load = value;
+            }
+        }
+
+        return errors.Count > 0 ? (null, errors) : (new EmomPart(description!, length!.Value, count!.Value, completed!.Value, load), errors);
+    }
+
+    /// <summary>A required whole number from <paramref name="min"/> to <paramref name="max"/>.</summary>
+    private static int? Bounded(string? text, int min, int max, SessionError missing, SessionError invalid, List<SessionError> errors)
+    {
+        var trimmed = text?.Trim() ?? "";
+        if (trimmed.Length == 0)
+        {
+            errors.Add(missing);
+            return null;
+        }
+
+        if (!Whole(trimmed, out var value) || value < min || value > max)
+        {
+            errors.Add(invalid);
+            return null;
+        }
+
+        return value;
     }
 
     /// <summary>The workout text, 1 to 2000 characters. Returns null with an error added otherwise.</summary>

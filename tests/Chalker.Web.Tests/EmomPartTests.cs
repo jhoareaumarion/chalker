@@ -1,0 +1,122 @@
+using System.Net;
+using AngleSharp.Html.Dom;
+using Chalker.Web.Tests.Infrastructure;
+
+namespace Chalker.Web.Tests;
+
+// #33: record an EMOM and whether I held it.
+public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
+{
+    private readonly ChalkerFactory _app = new(postgres);
+
+    public ValueTask InitializeAsync() => _app.InitializeAsync();
+
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    [Fact]
+    public async Task Choosing_emom_shows_60_seconds_by_default_the_count_the_total_the_result_and_an_optional_load()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+
+        var page = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "emom"), ("Action", "type-1"))).ReadHtml();
+
+        Assert.Equal("EMOM", page.QuerySelector("#partie-1 .part-bar .tag-type")!.TextContent);
+        Assert.Equal("60", page.QuerySelector("input#p1-len")!.GetAttribute("value"));
+        Assert.Equal("-", page.QuerySelector("output#p1-total")!.TextContent);
+        Assert.Equal("p1-len p1-count", page.QuerySelector("output#p1-total")!.GetAttribute("data-total"));
+        Assert.Empty(page.QuerySelectorAll("input[name='Parts[0].Result'][checked]"));
+        Assert.NotNull(page.QuerySelector(".if-b input#p1-done"));
+        Assert.Equal("decimal", page.QuerySelector("input#p1-load")!.GetAttribute("inputmode"));
+    }
+
+    [Theory]
+    [InlineData("60", "10", "10:00")]
+    [InlineData("90", "8", "12:00")]
+    public async Task The_form_shows_the_total_duration_computed_by_the_server(string length, string count, string total)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await (await Log(browser, length, count, "", "", "")).ReadHtml();
+
+        Assert.Equal(total, page.QuerySelector("output#p1-total")!.TextContent);
+        Assert.Equal($"De 0 à {int.Parse(count, System.Globalization.CultureInfo.InvariantCulture) - 1}.", page.QuerySelector("#p1-done-hint")!.TextContent);
+    }
+
+    [Theory]
+    [InlineData("all", "", "", "Tenu", "EMOM 10:00")]
+    [InlineData("all", "", "60", "Tenu @ 60 kg", "EMOM 10:00")]
+    [InlineData("failed", "6", "62,5", "6/10 intervalles @ 62,5 kg", "EMOM 10:00")]
+    public async Task The_saved_emom_shows_its_score_on_the_detail_and_the_list(string result, string done, string load, string score, string tag)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var detail = await Follow(browser, await Log(browser, "60", "10", result, done, load));
+
+        var part = detail.QuerySelector("main .part-view")!;
+        Assert.Equal("EMOM", part.QuerySelector("h2 .tag-type")!.TextContent);
+        Assert.Equal(score, part.QuerySelector(".score")!.TextContent);
+        var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .parts-summary li"));
+        Assert.Equal(tag, line.QuerySelector(".tag-type")!.TextContent);
+        Assert.Equal(score, line.QuerySelector(".parts-summary-score")!.TextContent);
+    }
+
+    [Fact]
+    public async Task The_detail_lists_the_intervals_the_total_and_the_load()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var detail = await Follow(browser, await Log(browser, "90", "8", "all", "", "40"));
+
+        var facts = detail.QuerySelector("main .part-view .dl")!;
+        Assert.Equal(["Intervalles", "Durée totale", "Charge"], facts.QuerySelectorAll("dt").Select(d => d.TextContent));
+        Assert.Equal(["8 × 90 s", "12:00", "40 kg"], facts.QuerySelectorAll("dd").Select(d => d.TextContent));
+    }
+
+    [Fact]
+    public async Task One_failed_interval_uses_the_singular()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var detail = await Follow(browser, await Log(browser, "60", "1", "failed", "0", ""));
+
+        Assert.Equal("0/1 intervalle", detail.QuerySelector("main .part-view .score")!.TextContent);
+    }
+
+    [Fact]
+    public async Task Values_outside_their_ranges_are_refused_on_their_fields()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var response = await Log(browser, "5", "10", "failed", "10", "501");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var page = await response.ReadHtml();
+        Assert.Equal(["#p1-len", "#p1-done", "#p1-load"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+        Assert.Equal("La durée d'un intervalle est un nombre entier de secondes, de 10 à 600.", page.QuerySelector("#p1-len-err")!.TextContent);
+        Assert.Equal("La charge doit être supérieure à 0 et ne pas dépasser 500 kg.", page.QuerySelector("#p1-load-err")!.TextContent);
+        Assert.NotNull(page.QuerySelector("input#p1-res-failed[checked]"));
+    }
+
+    private static async Task<HttpResponseMessage> Log(HttpClient browser, string length, string count, string result, string done, string load)
+    {
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        return await browser.Post(
+            "/sessions/new",
+            token,
+            ("Date", "2026-12-03"),
+            ("Parts[0].Type", "emom"),
+            ("Parts[0].IntervalSeconds", length),
+            ("Parts[0].IntervalCount", count),
+            ("Parts[0].Description", "3 power cleans"),
+            ("Parts[0].Result", result),
+            ("Parts[0].IntervalsCompleted", done),
+            ("Parts[0].Load", load));
+    }
+
+    private static async Task<IHtmlDocument> Follow(HttpClient browser, HttpResponseMessage redirect)
+    {
+        Assert.Equal(HttpStatusCode.Redirect, redirect.StatusCode);
+        return await (await browser.Get(redirect.Headers.Location!.OriginalString)).ReadHtml();
+    }
+}

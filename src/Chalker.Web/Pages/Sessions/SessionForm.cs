@@ -11,6 +11,7 @@ public sealed class PartForm
         (PartType.FreeForm, "free_form"),
         (PartType.Amrap, "amrap"),
         (PartType.ForTime, "for_time"),
+        (PartType.Emom, "emom"),
     ];
 
     public string Type { get; set; } = "free_form";
@@ -38,6 +39,29 @@ public sealed class PartForm
 
     public string? RepsAtCap { get; set; }
 
+    /// <summary>The length of an EMOM interval in seconds; 60 by default (#33).</summary>
+    public string? IntervalSeconds { get; set; } = "60";
+
+    public string? IntervalCount { get; set; }
+
+    /// <summary><c>all</c> or <c>failed</c>; nothing is chosen for a new EMOM part.</summary>
+    public string? Result { get; set; }
+
+    public string? IntervalsCompleted { get; set; }
+
+    public string? Load { get; set; }
+
+    /// <summary>The EMOM total as m:ss when the length and count typed are valid, else null.</summary>
+    public string? EmomTotal =>
+        int.TryParse(IntervalSeconds, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var length) && length is >= 10 and <= 600
+        && int.TryParse(IntervalCount, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var count) && count is >= 1 and <= 120
+            ? PartText.Duration(length * count)
+            : null;
+
+    /// <summary>The largest number of intervals held on a failed EMOM, when the count typed is valid.</summary>
+    public int? MaxCompleted =>
+        int.TryParse(IntervalCount, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var count) && count is >= 1 and <= 120 ? count - 1 : null;
+
     /// <summary>An unknown value is a Free-form part, the type a new part starts with.</summary>
     public PartType PartType => Types.FirstOrDefault(t => t.Value == Type) is { Value: not null } known ? known.Type : PartType.FreeForm;
 
@@ -53,7 +77,12 @@ public sealed class PartForm
         Outcome switch { "finished" => ForTimeOutcome.Finished, "capped" => ForTimeOutcome.Capped, _ => null },
         TimeMin,
         TimeSec,
-        RepsAtCap);
+        RepsAtCap,
+        IntervalSeconds,
+        IntervalCount,
+        Result switch { "all" => true, "failed" => false, _ => null },
+        IntervalsCompleted,
+        Load);
 }
 
 /// <summary>What the session form needs to show one part: its values, its 0-based index and its errors.</summary>
@@ -74,6 +103,11 @@ public sealed record PartFormView(PartForm Part, int Index, IReadOnlyList<Sessio
         SessionError.OutcomeRequired => "out-finished",
         SessionError.TimeRequired or SessionError.TimeInvalid or SessionError.TimeOutOfRange or SessionError.TimeOverCap => "time-min",
         SessionError.RepsAtCapRequired or SessionError.RepsAtCapInvalid => "capreps",
+        SessionError.IntervalLengthRequired or SessionError.IntervalLengthInvalid => "len",
+        SessionError.IntervalCountRequired or SessionError.IntervalCountInvalid => "count",
+        SessionError.ResultRequired => "res-all",
+        SessionError.IntervalsCompletedRequired or SessionError.IntervalsCompletedInvalid => "done",
+        SessionError.LoadNotANumber or SessionError.LoadTooPrecise or SessionError.LoadOutOfRange => "load",
         _ => "desc",
     };
 

@@ -19,6 +19,7 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     {
         AmrapPart => text["Type.Amrap"],
         ForTimePart => text["Type.ForTime"],
+        EmomPart => text["Type.Emom"],
         _ => text["Type.FreeForm"],
     };
 
@@ -27,6 +28,7 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     {
         AmrapPart amrap => $"{text["Type.Amrap"]} {Duration(amrap.DurationSeconds)}",
         ForTimePart { TimeCapSeconds: { } cap } => text["Tag.ForTimeCap", Duration(cap)],
+        EmomPart emom => $"{text["Type.Emom"]} {Duration(emom.TotalSeconds)}",
         _ => Type(part),
     };
 
@@ -35,6 +37,11 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     {
         AmrapPart amrap => [(text["Fact.Duration"], Duration(amrap.DurationSeconds))],
         ForTimePart { TimeCapSeconds: { } cap } => [(text["Fact.TimeCap"], Duration(cap))],
+        EmomPart emom => [
+            (text["Fact.Intervals"], text["Fact.Intervals.Value", emom.IntervalCount, emom.IntervalSeconds]),
+            (text["Fact.TotalDuration"], Duration(emom.TotalSeconds)),
+            .. emom.LoadKg is { } load ? [(text["Fact.Load"].Value, Kilograms(load))] : Array.Empty<(string, string)>(),
+        ],
         _ => [],
     };
 
@@ -43,10 +50,20 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     {
         ForTimePart { TimeSeconds: { } time } => Duration(time),
         ForTimePart forTime => forTime.RepsAtCap == 1 ? text["Score.Capped.One", 1] : text["Score.Capped.Other", forTime.RepsAtCap ?? 0],
+        EmomPart emom => WithLoad(
+            emom.HeldAll ? text["Score.Held"]
+            : emom.IntervalCount == 1 ? text["Score.Intervals.One", emom.IntervalsCompleted, emom.IntervalCount]
+            : text["Score.Intervals.Other", emom.IntervalsCompleted, emom.IntervalCount],
+            emom.LoadKg),
         AmrapPart { Rounds: 0 } amrap => Reps(amrap.ExtraReps),
         AmrapPart amrap => string.Create(CultureInfo.InvariantCulture, $"{amrap.Rounds}+{amrap.ExtraReps}"),
         _ => null,
     };
+
+    /// <summary>A load with a decimal comma and its unit: "62,5 kg".</summary>
+    public string Kilograms(decimal load) => text["Load", load.ToString("0.##", CultureInfo.CurrentCulture)];
+
+    private string WithLoad(string score, decimal? load) => load is { } kg ? text["Score.WithLoad", score, Kilograms(kg)] : score;
 
     private string Reps(int count) => count == 1 ? text["Score.Reps.One", count] : text["Score.Reps.Other", count];
 }

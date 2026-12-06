@@ -185,3 +185,70 @@ public class ForTimeInputTests
             [SessionError.CapOutOfRange, SessionError.DescriptionRequired, SessionError.TimeRequired],
             Codes(ForTime(ForTimeOutcome.Finished, "200", "00", description: "").Errors));
 }
+
+// #33: the rules of an EMOM part.
+public class EmomInputTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 5);
+
+    private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Emom(
+        string length = "60", string count = "10", bool? heldAll = true, string? completed = null, string? load = null, string description = "3 power cleans") =>
+        SessionInput.Validate(Today, null, null, [new PartFields(PartType.Emom, description, IntervalSeconds: length, IntervalCount: count, HeldAll: heldAll, IntervalsCompleted: completed, Load: load)], Today);
+
+    private static IReadOnlyList<SessionError> Codes(IReadOnlyList<FormError> errors) => [.. errors.Select(e => e.Code)];
+
+    [Fact]
+    public void All_intervals_held_stores_the_count_as_completed()
+    {
+        var part = Assert.IsType<EmomPart>(Emom("90", "8").Value!.Parts[0]);
+
+        Assert.Equal((90, 8, 8, true, 720, (decimal?)null), (part.IntervalSeconds, part.IntervalCount, part.IntervalsCompleted, part.HeldAll, part.TotalSeconds, part.LoadKg));
+    }
+
+    [Fact]
+    public void A_failed_emom_keeps_the_intervals_held_and_the_load()
+    {
+        var part = Assert.IsType<EmomPart>(Emom(heldAll: false, completed: "6", load: "62,5").Value!.Parts[0]);
+
+        Assert.Equal((6, false, 62.5m), (part.IntervalsCompleted, part.HeldAll, part.LoadKg!.Value));
+    }
+
+    [Theory]
+    [InlineData("9", SessionError.IntervalLengthInvalid)]
+    [InlineData("601", SessionError.IntervalLengthInvalid)]
+    [InlineData("", SessionError.IntervalLengthRequired)]
+    public void The_interval_length_runs_from_10_to_600_seconds(string length, SessionError expected) =>
+        Assert.Equal([expected], Codes(Emom(length: length).Errors));
+
+    [Theory]
+    [InlineData("0", SessionError.IntervalCountInvalid)]
+    [InlineData("121", SessionError.IntervalCountInvalid)]
+    [InlineData("", SessionError.IntervalCountRequired)]
+    public void The_interval_count_runs_from_1_to_120(string count, SessionError expected) =>
+        Assert.Equal([expected], Codes(Emom(count: count).Errors));
+
+    [Theory]
+    [InlineData("10", "9", true)]
+    [InlineData("10", "0", true)]
+    [InlineData("10", "10", false)]
+    [InlineData("1", "0", true)]
+    [InlineData("1", "1", false)]
+    public void A_failed_emom_held_from_0_to_count_minus_one(string count, string completed, bool valid) =>
+        Assert.Equal(valid ? [] : [SessionError.IntervalsCompletedInvalid], Codes(Emom(count: count, heldAll: false, completed: completed).Errors));
+
+    [Fact]
+    public void A_result_is_required_and_failed_needs_the_intervals_held()
+    {
+        Assert.Equal([SessionError.ResultRequired], Codes(Emom(heldAll: null).Errors));
+        Assert.Equal([SessionError.IntervalsCompletedRequired], Codes(Emom(heldAll: false, completed: "").Errors));
+    }
+
+    [Theory]
+    [InlineData("0", SessionError.LoadOutOfRange)]
+    [InlineData("500,01", SessionError.LoadOutOfRange)]
+    [InlineData("500.5", SessionError.LoadOutOfRange)]
+    [InlineData("60.125", SessionError.LoadTooPrecise)]
+    [InlineData("soixante", SessionError.LoadNotANumber)]
+    public void The_load_is_above_0_at_most_500_with_two_decimals(string load, SessionError expected) =>
+        Assert.Equal([expected], Codes(Emom(load: load).Errors));
+}

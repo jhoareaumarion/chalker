@@ -183,10 +183,43 @@ public sealed class ForTimePart : SessionPart
         new(description, timeCapSeconds, ForTimeOutcome.Capped, null, repsAtCap);
 }
 
+/// <summary>
+/// Every minute on the minute (#33): a number of intervals of a fixed length, how many were held, and an
+/// optional load. All intervals held means <see cref="IntervalsCompleted"/> equals <see cref="IntervalCount"/>.
+/// </summary>
+public sealed class EmomPart : SessionPart
+{
+    private EmomPart()
+    {
+    }
+
+    public EmomPart(string description, int intervalSeconds, int intervalCount, int intervalsCompleted, decimal? loadKg)
+        : base(description)
+    {
+        IntervalSeconds = intervalSeconds;
+        IntervalCount = intervalCount;
+        IntervalsCompleted = intervalsCompleted;
+        LoadKg = loadKg;
+    }
+
+    public int IntervalSeconds { get; private set; }
+
+    public int IntervalCount { get; private set; }
+
+    public int IntervalsCompleted { get; private set; }
+
+    public decimal? LoadKg { get; private set; }
+
+    public bool HeldAll => IntervalsCompleted == IntervalCount;
+
+    public int TotalSeconds => IntervalSeconds * IntervalCount;
+}
+
 /// <summary>The type an athlete picks for a part, as the form sends it.</summary>
 public enum PartType
 {
     FreeForm,
     Amrap,
     ForTime,
+    Emom,
 }

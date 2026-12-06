@@ -83,7 +83,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             part.ToTable("session_parts", t =>
             {
                 t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
-                t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time')");
+                t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom')");
                 t.HasCheckConstraint("ck_session_parts_description", "char_length(description) between 1 and 2000");
                 t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
                 t.HasCheckConstraint(
@@ -97,8 +97,14 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                     + " and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200)"
                     + " and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds))"
                     + " or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+                t.HasCheckConstraint(
+                    "ck_session_parts_emom",
+                    "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null)"
+                    + " and (type = 'emom' or load_kg is null)"
+                    + " and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120"
+                    + " and intervals_completed between 0 and interval_count and (load_kg is null or (load_kg > 0 and load_kg <= 500))))");
             });
-            part.HasDiscriminator<string>("Type").HasValue<FreeFormPart>("free_form").HasValue<AmrapPart>("amrap").HasValue<ForTimePart>("for_time");
+            part.HasDiscriminator<string>("Type").HasValue<FreeFormPart>("free_form").HasValue<AmrapPart>("amrap").HasValue<ForTimePart>("for_time").HasValue<EmomPart>("emom");
             part.Property<string>("Type").HasColumnType("text");
             part.Property(p => p.Id).ValueGeneratedNever();
             part.Property(p => p.Description).HasMaxLength(SessionPart.DescriptionMaxLength);
@@ -106,6 +112,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             part.Property(p => p.SourceText).HasMaxLength(SessionPart.DescriptionMaxLength);
             part.HasOne<Athlete>().WithMany().HasForeignKey(p => p.AthleteId).OnDelete(DeleteBehavior.Restrict);
             part.HasIndex(p => new { p.SessionId, p.Position }).IsUnique();
+            modelBuilder.Entity<EmomPart>().Property(p => p.LoadKg).HasPrecision(5, 2);
             modelBuilder.Entity<ForTimePart>().Property(p => p.Outcome).HasColumnType("text")
                 .HasConversion(o => o == ForTimeOutcome.Finished ? "finished" : "capped", s => s == "finished" ? ForTimeOutcome.Finished : ForTimeOutcome.Capped);
             part.HasQueryFilter(OwnershipFilter, p => p.AthleteId == CurrentAthleteId);
