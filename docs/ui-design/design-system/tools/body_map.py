@@ -301,7 +301,7 @@ MOVEMENTS = [
 
 
 # Groups of the movement picker (#60), in display order; the lifts form a
-# group of their own, "Lifts". French names are resources of the app.
+# group of their own, "Haltéro". French names are resources of the app.
 MOVEMENT_GROUPS = {
     "cardio": ["Run", "Row erg", "Ski erg", "Bike erg", "Echo bike", "Single under", "Double under"],
     "gymnastics": ["Pull-up", "Chest-to-bar pull-up", "Muscle-up", "Box muscle-up", "Kipping muscle-up", "Ring muscle-up", "Ring row", "Handstand push-up", "Handstand walk", "Wall walk"],

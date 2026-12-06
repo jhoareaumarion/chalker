@@ -204,7 +204,7 @@ The binding rules are in the design system's [accessibility page](../design-syst
 Seven pages for #60, #61 and #62. They were generated from `session-edit.html` and `session-detail.html` and checked with `check.pl`. They were not rendered in a browser: none could be installed in the authoring environment. Choices made while drawing:
 
 - The picker sits inside the part, under its movement list, and is opened, searched, filled and closed by structural buttons of the session form, like adding a part or a set (rule: the session form is one form). Nothing typed elsewhere is lost. With htmx, these buttons swap only the picker card.
-- Groups are the design system's new choice groups: native `<details>`, closed while browsing, opened by a search. Order: Cardio, Gymnastique, Poids du corps, Poids, Lifts, then Autres mouvements.
+- Groups are the design system's new choice groups: native `<details>`, closed while browsing, opened by a search. Order: Cardio, Gymnastique, Poids du corps, Poids, Haltéro (the lifts), then Autres mouvements.
 - The search ignores case, hyphens and spaces (owner, 2026-12-06): « pull up » finds Pull-up.
 - A movement already in the part stays visible in its group, checked and unavailable, instead of disappearing.
 - Adding a missing movement is offered only after a search without a match, pre-filled with the search, and adds the movement to the part at once.
