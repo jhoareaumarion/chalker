@@ -73,7 +73,7 @@ On port 8080: the OIDC callback paths (`/signin-oidc`, `/signout-callback-oidc`)
 
 **Logging a session.** The session form is one HTML form holding the session and all its parts. Structural actions (add, remove or move a part, change its type, add a set) post the form and get it back re-rendered; nothing is stored. "Save" validates every part with the domain rules and writes the session, its parts and sets in one transaction, or nothing.
 
-**Not in v1: pasting a workout.** Every part is entered by hand in structured fields. Parsing pasted text (#45 to #48) is deferred by the owner, and the import from an image (#49) comes after it. The proposed direction is kept in [0008](adr/0008-workout-text-parsing.md): any source produces a part proposal that the athlete reviews and confirms into the same form. The database is ready for it: each part records its origin (`source_kind`, `manual` for every part in v1) and has a column for the original text, so the feature can be added later without changing existing rows.
+**Not in v1: pasting a workout.** Every part is entered by hand in structured fields. Parsing pasted text (#45 to #47) is deferred by the owner, and the import from an image (#49) comes after it. The proposed direction is kept in [0008](adr/0008-workout-text-parsing.md): any source produces a part proposal that the athlete reviews and confirms into the same form. The database is ready for it: each part records its origin (`source_kind`, `manual` for every part in v1) and has a column for the original text, so the feature can be added later without changing existing rows.
 
 **PRs.** A record is a row: lift, reps, load, date. Nothing about PR status is stored. A lift's history lists the records for a rep count by load, heaviest first, then by date. The first is the current PR; a record that was the heaviest at its date is a past PR. The PR board, the history marks and the "new PR" message are computed from the athlete's records each time by one domain function.
 
@@ -103,7 +103,7 @@ These follow from [0002](adr/0002-server-rendered-razor-pages-with-htmx.md) and 
 10. **The session form is one form.** Adding, removing and reordering parts, changing a part's type, and adding a set each cause a round trip that returns the updated form. Parts are filled in by hand: there is no "paste workout" action in v1. Reordering is "move up" and "move down", not drag and drop.
 11. **Sign-out is a button in a form**, not a link.
 12. **The skill tree is a static drawing with links.** Server-rendered SVG on a grid: one node per skill, easier above harder, links as lines, each node a link to the skill page. Panning is native scrolling of its container. No zoom control, no drag, no animation. States are shown by an icon or label as well as colour.
-13. **French, with the agreed English terms.** `lang="fr"`, French date format, decimal comma, kilograms. AMRAP, EMOM, For Time, Rx, Scaled, PR, 1RM, 3RM, 5RM, and lift and skill names stay as they are. French is the only language: no language switch, and no layout that depends on the browser's language.
+13. **French, with the agreed English terms.** `lang="fr"`, French date format, decimal comma, kilograms. AMRAP, EMOM, For Time, PR, 1RM, 3RM, 5RM, and lift and skill names stay as they are. French is the only language: no language switch, and no layout that depends on the browser's language.
 14. **Text is content, kept apart from structure.** In the application every label, message and placeholder comes from a resource file ([0009](adr/0009-french-only-ui-and-fixed-locale.md)), so a mockup's French wording is a proposal that will be copied into those files, and may be edited there. Keep text out of images, out of CSS (`content:`) and out of scripts. A sentence with a variable part is one text with a slot, not fragments glued around a value. A text that changes with a count has a singular and a plural form; show both where it matters.
 15. **360 px wide without horizontal scrolling**, the skill tree's own scrolling container excepted.
 16. **Icons** come from a self-hosted SVG sprite or inline SVG markup, not an icon font from elsewhere.
@@ -116,7 +116,7 @@ Still open, for the product owner or the owner:
 
 | Point | Stories | Reading taken by the design, to be confirmed |
 | --- | --- | --- |
-| Workout text parsing and image import are deferred, not decided. | #45 to #48, #49 | Not in v1. Direction kept in [0008](adr/0008-workout-text-parsing.md); the origin columns exist from the first migration. |
+| Workout text parsing and image import are deferred, not decided. | #45 to #47, #49 | Not in v1. Direction kept in [0008](adr/0008-workout-text-parsing.md); the origin columns exist from the first migration. |
 
 To be checked on the real system while building M0; each is recorded as "not verified" in its ADR:
 

@@ -1,6 +1,6 @@
 # 0009. French-only UI through IStringLocalizer; fixed culture and time zone
 
-- Status: accepted by the owner on 2026-12-04, with the localisation mechanism changed from the proposal
+- Status: accepted by the owner on 2026-12-04, with the localisation mechanism changed from the proposal; Rx and Scaled left the app on 2026-12-06 (#39 closed as not planned), so they are no longer displayed terms
 - Date: 2026-12-04
 - Issues: #1, #17, #26, #28, #33
 

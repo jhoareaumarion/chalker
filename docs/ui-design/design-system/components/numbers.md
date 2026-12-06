@@ -21,7 +21,7 @@ Specimen: [`../specimens/text-and-numbers.html`](../specimens/text-and-numbers.h
 
 - **One big number per block.** A card or a part has one `.score` or one load that dominates. Two numbers of the same size compete; make one of them a `.gain`, a tag or secondary text.
 - **The unit follows the number, smaller, on the same line.** It never wraps alone to the next line: number and unit are joined by a no-break space, and the load classes do not wrap.
-- **A score is shown the way an athlete would say it**, not as a sentence: "5+12", "8:42", "6/10 intervalles @ 60 kg". The level is a tag next to it, not part of the number.
+- **A score is shown the way an athlete would say it**, not as a sentence: "5+12", "8:42", "6/10 intervalles @ 60 kg".
 - **No number is shown by colour.** A gain is "+2,5 kg" in ink, not green.
 - **Missing is a dash, said aloud as words**: a PR cell without a record shows "-" with a hidden "aucun record".
 - Scores and loads are never truncated or rounded for display. If a number does not fit, the layout is wrong, not the number.

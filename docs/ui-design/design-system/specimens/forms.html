@@ -93,7 +93,6 @@ Pull-ups</textarea><p class="hint" id="f-desc-hint">Mouvements, reps et charges,
 <h2 id="s-seg">Segmented choice</h2>
 <p class="spec-note">Native radio buttons drawn as segments. Checked: inverted, with a tick drawn as a shape. Unavailable option: dashed and struck through, with a hint that says why.</p>
 <div class="spec-demo stack" lang="fr">
-<fieldset class="field"><legend class="label">Niveau</legend><div class="seg"><div class="seg-item"><input type="radio" id="g-rx" name="g-level" value="rx" checked="checked" /><label for="g-rx">Rx</label></div><div class="seg-item"><input type="radio" id="g-sc" name="g-level" value="scaled" /><label for="g-sc">Scaled</label></div></div></fieldset>
 <fieldset class="field"><legend class="label">Type de max</legend><div class="seg"><div class="seg-item"><input type="radio" id="g-1" name="g-rm" value="1" /><label for="g-1">1RM</label></div><div class="seg-item"><input type="radio" id="g-3" name="g-rm" value="3" checked="checked" /><label for="g-3">3RM</label></div><div class="seg-item"><input type="radio" id="g-5" name="g-rm" value="5" /><label for="g-5">5RM</label></div></div></fieldset>
 <fieldset class="field" aria-describedby="g-out-hint"><legend class="label">Résultat</legend><div class="seg"><div class="seg-item"><input type="radio" id="g-fin" name="g-out" value="finished" checked="checked" /><label for="g-fin">Terminé</label></div><div class="seg-item"><input type="radio" id="g-cap" name="g-out" value="capped" disabled="disabled" /><label for="g-cap">Cap atteint</label></div></div><p class="hint" id="g-out-hint">«&#160;Cap atteint&#160;» est possible seulement si un time cap est renseigné.</p></fieldset>
 </div>
@@ -103,9 +102,9 @@ Pull-ups</textarea><p class="hint" id="f-desc-hint">Mouvements, reps et charges,
 <h2 id="s-cond">Conditional fields, without script</h2>
 <p class="spec-note">.cond wraps the choice and its dependent blocks; the radio of the first option takes .opt-a, the second .opt-b; a block shown only for one option takes .if-a or .if-b. This specimen is live: change the choice. A browser without :has() shows both blocks.</p>
 <div class="spec-demo" lang="fr">
-<div class="cond stack"><fieldset class="field"><legend class="label">Niveau</legend><div class="seg"><div class="seg-item"><input type="radio" id="c-rx" name="c-level" value="rx" class="opt-a" /><label for="c-rx">Rx</label></div><div class="seg-item"><input type="radio" id="c-sc" name="c-level" value="scaled" class="opt-b" checked="checked" /><label for="c-sc">Scaled</label></div></div></fieldset>
-<div class="if-a"><p class="hint">Rx&#160;: rien d'autre à renseigner.</p></div>
-<div class="if-b"><div class="field"><label for="c-note">Note de scaling <span class="optional">(facultatif)</span></label><textarea class="textarea textarea-sm" id="c-note" name="c-note" rows="2" maxlength="300">Ring rows à la place des tractions.</textarea></div></div></div>
+<div class="cond stack"><fieldset class="field"><legend class="label">Résultat</legend><div class="seg"><div class="seg-item"><input type="radio" id="c-done" name="c-out" value="finished" class="opt-a" /><label for="c-done">Terminé</label></div><div class="seg-item"><input type="radio" id="c-cap" name="c-out" value="capped" class="opt-b" checked="checked" /><label for="c-cap">Cap atteint</label></div></div></fieldset>
+<div class="if-a"><div class="field"><label for="c-time">Temps</label><input class="input input-num input-w4" type="text" id="c-time" name="c-time" inputmode="numeric" value="8:42" /></div></div>
+<div class="if-b"><div class="field"><label for="c-reps">Reps au cap</label><input class="input input-num input-w4" type="text" id="c-reps" name="c-reps" inputmode="numeric" value="143" /></div></div></div>
 </div>
 </section>
 

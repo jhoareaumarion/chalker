@@ -25,7 +25,6 @@ One word per thing, everywhere. The product vocabulary of the stories is in Engl
 | Part types | AMRAP, For Time, EMOM (English); Force (Strength); Libre (Free-form) |
 | Set, add a set | Série, Ajouter une série |
 | Round, reps | Tour, reps |
-| Level, scaling note | Niveau; Rx, Scaled (English); Note de scaling |
 | Finished, capped | Terminé, Cap atteint |
 | Completed all intervals, failed (the choice); completed (the score) | Tous tenus, Échec; Tenu |
 | Load | Charge |
@@ -39,7 +38,7 @@ One word per thing, everywhere. The product vocabulary of the stories is in Engl
 | Profile, sign out | Profil, Se déconnecter |
 | Optional | (facultatif) |
 
-**English terms that stay English** (architecture rule 13): AMRAP, EMOM, For Time, Rx, Scaled, PR, 1RM, 3RM, 5RM, time cap, WOD, and every lift and skill name. They are not italicised, not quoted and not translated. They take French articles and plurals as the gym does: "un PR", "tes PRs", "le time cap", "un skill", "les lifts".
+**English terms that stay English** (architecture rule 13): AMRAP, EMOM, For Time, PR, 1RM, 3RM, 5RM, time cap, WOD, and every lift and skill name. They are not italicised, not quoted and not translated. They take French articles and plurals as the gym does: "un PR", "tes PRs", "le time cap", "un skill", "les lifts".
 
 **Verbs for actions**, always the same: Enregistrer (save), Modifier (edit), Supprimer (delete a thing the athlete created), Retirer (take out of a list without destroying a catalogue item: a part, a set, an achievement), Ajouter (add), Annuler (leave without changing), Marquer (a skill), Filtrer, Réessayer.
 
@@ -138,7 +137,7 @@ A sentence with a variable part is one text with a slot, not fragments around a 
 
 ### Labels and hints
 
-- A label is a noun, one to three words, no article, no colon: "Date", "Charge", "Reps en plus", "Note de scaling".
+- A label is a noun, one to three words, no article, no colon: "Date", "Charge", "Reps en plus", "Note".
 - A hint gives the format, the bounds or the consequence, in one sentence: "De 0:01 à 120:00. Laisse vide s'il n'y a pas de cap."
 - An accessible name that replaces a visible label says the group and the part, with a colon: "Durée : minutes", "Série 2 : charge en kg". The name of an icon button says the action and its object: "Retirer la partie 2".
 

@@ -8,7 +8,7 @@ These blocks exist for sessions, PRs and skills only. They are compositions of t
 
 A `.card.card-link` in a list of sessions: an `.eyebrow` with the date, an `h3.item-title` whose stretched link is the session title (or "Séance sans titre" in `.untitled`), then `ul.parts-summary` with one line per part, in order.
 
-Each line: the type tag carrying the duration or the cap (`.tag.tag-type`: "AMRAP 12:00", "For Time · cap 15:00"), the score in `.parts-summary-score`, then the level tag. A part without a score (Libre) shows its tag alone. Lines wrap; a long Strength summary takes as many lines as it needs.
+Each line: the type tag carrying the duration or the cap (`.tag.tag-type`: "AMRAP 12:00", "For Time · cap 15:00"), then the score in `.parts-summary-score`. A part without a score (Libre) shows its tag alone. Lines wrap; a long Strength summary takes as many lines as it needs.
 
 ## Part view
 
@@ -17,8 +17,8 @@ On the session detail, one `section.card.part-view` per part, with a quiet 4 px 
 1. `.part-head`: "Partie n" as an `.eyebrow`, then an `h2` made of the type tag and, for Strength, the lift name.
 2. The facts as a `dl.dl` (duration, cap, intervals, load).
 3. The workout text exactly as typed, in `.wod-text` (line breaks kept, page-coloured inset).
-4. `.score-line`: the `.score`, then the level tag. Strength shows its sets instead, as `ol.sets-view` ("3 × 5 @ 80 kg").
-5. Notes and the scaling note, as text.
+4. `.score-line`: the `.score`. Strength shows its sets instead, as `ol.sets-view` ("3 × 5 @ 80 kg").
+5. Notes, as text.
 
 ## Session-form part
 
@@ -76,4 +76,4 @@ A server-rendered SVG (`svg.tree`) inside `div.tree-scroll`, a focusable region 
 
 ## Deferred, not specified
 
-The "paste a workout as text and review it" step (stories #45 to #48) is deferred by the owner. Its mockups remain in the mockups folder with their own styles (`mockups/assets/mockup.css`, section 3) and their own icon. Nothing about it is part of this design system; it will be designed when the stories are taken up.
+The "paste a workout as text and review it" step (stories #45 to #47) is deferred by the owner. Its mockups remain in the mockups folder with their own styles (`mockups/assets/mockup.css`, section 3) and their own icon. Nothing about it is part of this design system; it will be designed when the stories are taken up.

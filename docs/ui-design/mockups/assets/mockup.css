@@ -44,7 +44,7 @@
 .gallery-file { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-2); }
 .gallery-issues { font-size: var(--text-sm); font-weight: 700; }
 
-/* 3. Deferred: paste a workout and review it (#45 to #48) ------------- */
+/* 3. Deferred: paste a workout and review it (#45 to #47) ------------- */
 .review { border: var(--border) solid var(--line); border-radius: var(--radius); background: var(--bg); padding: var(--s3); }
 .review .wod-text { background: var(--surface); font-family: var(--font-mono); font-size: var(--text-sm); }
 .missing { display: inline-flex; align-items: center; gap: var(--s1); font-weight: 700; }

@@ -18,7 +18,7 @@
  * Class convention
  *   .component            a block                    .btn, .card, .pr-cell
  *   .component-part       a piece of that block      .row-title, .alert-body
- *   .component-variant    a lasting look             .btn-primary, .tag-rx
+ *   .component-variant    a lasting look             .btn-primary, .tag-pr
  *   .is-state             a condition, always with   .state-badge.is-locked,
  *                         its component              .record.is-current
  *   ARIA and native states are styled from the attribute, not a class:
@@ -512,8 +512,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-radius: var(--radius-sm);
 }
 .tag-type { --ink-2: var(--inverse-ink); background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); }
-.tag-rx { background: var(--surface); }
-.tag-scaled { background: var(--surface); border-style: dashed; }
 .tag-pr { --ink-2: var(--on-accent); background: var(--accent); color: var(--on-accent); border-color: var(--accent-edge); }
 .tag-pr-past { background: var(--surface); }
 .tag-error { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
