@@ -338,7 +338,8 @@ public static class SessionInput
                     errors.Add(SessionError.ScoreRequired);
                 }
 
-                return errors.Count > 0 ? (null, errors) : (new AmrapPart(description, duration!.Value, rounds!.Value, extraReps!.Value), errors);
+                var amrapLoad = WodLoad(fields.Load, errors);
+                return errors.Count > 0 ? (null, errors) : (new AmrapPart(description, duration!.Value, rounds!.Value, extraReps!.Value, amrapLoad), errors);
 
             case PartType.ForTime:
                 return ForTime(fields, hasLines, errors);
@@ -370,7 +371,8 @@ public static class SessionInput
                     errors.Add(SessionError.TimeOverCap);
                 }
 
-                return errors.Count > 0 ? (null, errors) : (ForTimePart.Finished(description, cap, time!.Value), errors);
+                var finishedLoad = WodLoad(fields.Load, errors);
+                return errors.Count > 0 ? (null, errors) : (ForTimePart.Finished(description, cap, time!.Value, finishedLoad), errors);
 
             case ForTimeOutcome.Capped:
                 if (cap is null && capValid)
@@ -388,7 +390,8 @@ public static class SessionInput
                     reps = Count(fields.RepsAtCap, SessionError.RepsAtCapInvalid, errors);
                 }
 
-                return errors.Count > 0 ? (null, errors) : (ForTimePart.Capped(description, cap!.Value, reps!.Value), errors);
+                var cappedLoad = WodLoad(fields.Load, errors);
+                return errors.Count > 0 ? (null, errors) : (ForTimePart.Capped(description, cap!.Value, reps!.Value, cappedLoad), errors);
 
             default:
                 errors.Add(SessionError.OutcomeRequired);
@@ -421,27 +424,33 @@ public static class SessionInput
                 break;
         }
 
-        decimal? load = null;
-        var loadText = fields.Load?.Trim() ?? "";
-        if (loadText.Length > 0)
-        {
-            var (value, problem) = Kilograms.Parse(loadText);
-            if (problem is { } p)
-            {
-                errors.Add(p switch
-                {
-                    Kilograms.Problem.NotANumber => SessionError.LoadNotANumber,
-                    Kilograms.Problem.OutOfRange => SessionError.LoadOutOfRange,
-                    _ => SessionError.LoadTooPrecise,
-                });
-            }
-            else
-            {
-                load = value;
-            }
-        }
+        var load = WodLoad(fields.Load, errors);
 
         return errors.Count > 0 ? (null, errors) : (new EmomPart(description, length!.Value, count!.Value, completed!.Value, load), errors);
+    }
+
+    /// <summary>The optional load of a whole WOD part (#33, #94): over 0, up to 500 kg, 2 decimals; null when blank.</summary>
+    private static decimal? WodLoad(string? text, List<SessionError> errors)
+    {
+        var loadText = text?.Trim() ?? "";
+        if (loadText.Length == 0)
+        {
+            return null;
+        }
+
+        var (value, problem) = Kilograms.Parse(loadText);
+        if (problem is { } p)
+        {
+            errors.Add(p switch
+            {
+                Kilograms.Problem.NotANumber => SessionError.LoadNotANumber,
+                Kilograms.Problem.OutOfRange => SessionError.LoadOutOfRange,
+                _ => SessionError.LoadTooPrecise,
+            });
+            return null;
+        }
+
+        return value;
     }
 
     /// <summary>A required whole number from <paramref name="min"/> to <paramref name="max"/>.</summary>

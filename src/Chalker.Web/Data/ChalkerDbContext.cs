@@ -105,9 +105,9 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                 t.HasCheckConstraint(
                     "ck_session_parts_emom",
                     "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null)"
-                    + " and (type = 'emom' or load_kg is null)"
+                    + " and (type in ('emom', 'amrap', 'for_time') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500))"
                     + " and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120"
-                    + " and intervals_completed between 0 and interval_count and (load_kg is null or (load_kg > 0 and load_kg <= 500))))");
+                    + " and intervals_completed between 0 and interval_count))");
                 t.HasCheckConstraint(
                     "ck_session_parts_strength",
                     "(type = 'strength') = (movement_id is not null) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
@@ -120,7 +120,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             part.Property(p => p.SourceText).HasMaxLength(SessionPart.DescriptionMaxLength);
             part.HasOne<Athlete>().WithMany().HasForeignKey(p => p.AthleteId).OnDelete(DeleteBehavior.Restrict);
             part.HasIndex(p => new { p.SessionId, p.Position }).IsUnique();
-            modelBuilder.Entity<EmomPart>().Property(p => p.LoadKg).HasPrecision(5, 2);
+            part.Property(p => p.LoadKg).HasPrecision(5, 2);
             modelBuilder.Entity<StrengthPart>(strength =>
             {
                 strength.Property(p => p.Note).HasMaxLength(StrengthPart.NoteMaxLength);

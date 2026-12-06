@@ -158,6 +158,7 @@ public sealed class PartForm
                 (form.DurationMin, form.DurationSec) = MinutesSeconds(amrap.DurationSeconds);
                 form.Rounds = Text(amrap.Rounds);
                 form.ExtraReps = Text(amrap.ExtraReps);
+                form.Load = amrap.LoadKg is { } amrapLoad ? Kg(amrapLoad) : null;
                 break;
             case ForTimePart forTime:
                 form.Type = "for_time";
@@ -173,6 +174,7 @@ public sealed class PartForm
                 }
 
                 form.RepsAtCap = forTime.RepsAtCap is { } reps ? Text(reps) : null;
+                form.Load = forTime.LoadKg is { } forTimeLoad ? Kg(forTimeLoad) : null;
                 break;
             case EmomPart emom:
                 form.Type = "emom";

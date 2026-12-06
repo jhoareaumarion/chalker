@@ -111,6 +111,9 @@ public abstract class SessionPart
 
     public PartSource SourceKind { get; private set; }
 
+    /// <summary>The load of the whole part, kg, when given: EMOM (#33), AMRAP and For Time (#94); null otherwise.</summary>
+    public decimal? LoadKg { get; protected set; }
+
     /// <summary>The pasted text exactly as received; always null until the deferred paste ships (ADR 0008).</summary>
     public string? SourceText { get; private set; }
 
@@ -231,9 +234,10 @@ public sealed class AmrapPart : SessionPart
     {
     }
 
-    public AmrapPart(string? description, int durationSeconds, int rounds, int extraReps)
+    public AmrapPart(string? description, int durationSeconds, int rounds, int extraReps, decimal? loadKg = null)
         : base(description)
     {
+        LoadKg = loadKg;
         DurationSeconds = durationSeconds;
         Rounds = rounds;
         ExtraReps = extraReps;
@@ -263,9 +267,10 @@ public sealed class ForTimePart : SessionPart
     {
     }
 
-    private ForTimePart(string? description, int? timeCapSeconds, ForTimeOutcome outcome, int? timeSeconds, int? repsAtCap)
+    private ForTimePart(string? description, int? timeCapSeconds, ForTimeOutcome outcome, int? timeSeconds, int? repsAtCap, decimal? loadKg)
         : base(description)
     {
+        LoadKg = loadKg;
         TimeCapSeconds = timeCapSeconds;
         Outcome = outcome;
         TimeSeconds = timeSeconds;
@@ -282,11 +287,11 @@ public sealed class ForTimePart : SessionPart
     /// <summary>Only when <see cref="ForTimeOutcome.Capped"/>.</summary>
     public int? RepsAtCap { get; private set; }
 
-    public static ForTimePart Finished(string? description, int? timeCapSeconds, int timeSeconds) =>
-        new(description, timeCapSeconds, ForTimeOutcome.Finished, timeSeconds, null);
+    public static ForTimePart Finished(string? description, int? timeCapSeconds, int timeSeconds, decimal? loadKg = null) =>
+        new(description, timeCapSeconds, ForTimeOutcome.Finished, timeSeconds, null, loadKg);
 
-    public static ForTimePart Capped(string? description, int timeCapSeconds, int repsAtCap) =>
-        new(description, timeCapSeconds, ForTimeOutcome.Capped, null, repsAtCap);
+    public static ForTimePart Capped(string? description, int timeCapSeconds, int repsAtCap, decimal? loadKg = null) =>
+        new(description, timeCapSeconds, ForTimeOutcome.Capped, null, repsAtCap, loadKg);
 }
 
 /// <summary>
@@ -314,7 +319,6 @@ public sealed class EmomPart : SessionPart
 
     public int IntervalsCompleted { get; private set; }
 
-    public decimal? LoadKg { get; private set; }
 
     public bool HeldAll => IntervalsCompleted == IntervalCount;
 

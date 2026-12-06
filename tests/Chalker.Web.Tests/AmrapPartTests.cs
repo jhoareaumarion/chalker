@@ -62,6 +62,32 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(score, line.QuerySelector(".parts-summary-score")!.TextContent);
     }
 
+    // #94: a load for the whole WOD, as on the EMOM.
+    [Theory]
+    [InlineData("amrap", "5+12 @ 40 kg")]
+    [InlineData("for_time", "8:42 @ 40 kg")]
+    [InlineData("capped", "Cap + 143 reps @ 40 kg")]
+    public async Task A_whole_wod_load_follows_the_score_on_the_detail_and_the_list(string kind, string score)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        (string, string)[] fields = kind switch
+        {
+            "amrap" => [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"), ("Parts[0].ExtraReps", "12")],
+            "for_time" => [("Parts[0].Type", "for_time"), ("Parts[0].Outcome", "finished"), ("Parts[0].TimeMin", "8"), ("Parts[0].TimeSec", "42")],
+            _ => [("Parts[0].Type", "for_time"), ("Parts[0].CapMin", "15"), ("Parts[0].Outcome", "capped"), ("Parts[0].RepsAtCap", "143")],
+        };
+
+        var response = await browser.Post("/sessions/new", token, [("Date", "2026-12-03"), ("Parts[0].Description", "x"), ("Parts[0].Load", "40"), .. fields]);
+
+        var detail = await Follow(browser, response);
+        Assert.Equal(score, detail.QuerySelector("main .part-view .score")!.TextContent);
+        var list = await (await browser.Get("/sessions")).ReadHtml();
+        Assert.Equal(score, list.QuerySelector("main .parts-summary-score")!.TextContent);
+        var edit = await (await browser.Get($"{response.Headers.Location!.OriginalString}/edit")).ReadHtml();
+        Assert.Equal("40", edit.QuerySelector("#p1-load")!.GetAttribute("value"));
+    }
+
     [Fact]
     public async Task Invalid_values_are_refused_with_a_message_on_their_field()
     {

@@ -53,15 +53,15 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     public string? Score(SessionPart part) => part switch
     {
         StrengthPart strength => text["Score.Strength", strength.Lift?.Name ?? "", string.Join(", ", Sets(strength))],
-        ForTimePart { TimeSeconds: { } time } => Duration(time),
-        ForTimePart forTime => forTime.RepsAtCap == 1 ? text["Score.Capped.One", 1] : text["Score.Capped.Other", forTime.RepsAtCap ?? 0],
+        ForTimePart { TimeSeconds: { } time } forTime => WithLoad(Duration(time), forTime.LoadKg),
+        ForTimePart forTime => WithLoad(forTime.RepsAtCap == 1 ? text["Score.Capped.One", 1] : text["Score.Capped.Other", forTime.RepsAtCap ?? 0], forTime.LoadKg),
         EmomPart emom => WithLoad(
             emom.HeldAll ? text["Score.Held"]
             : emom.IntervalCount == 1 ? text["Score.Intervals.One", emom.IntervalsCompleted, emom.IntervalCount]
             : text["Score.Intervals.Other", emom.IntervalsCompleted, emom.IntervalCount],
             emom.LoadKg),
-        AmrapPart { Rounds: 0 } amrap => Reps(amrap.ExtraReps),
-        AmrapPart amrap => string.Create(CultureInfo.InvariantCulture, $"{amrap.Rounds}+{amrap.ExtraReps}"),
+        AmrapPart { Rounds: 0 } amrap => WithLoad(Reps(amrap.ExtraReps), amrap.LoadKg),
+        AmrapPart amrap => WithLoad(string.Create(CultureInfo.InvariantCulture, $"{amrap.Rounds}+{amrap.ExtraReps}"), amrap.LoadKg),
         _ => null,
     };
 

@@ -131,7 +131,7 @@ Columns by type. A column is null for every other type; check constraints enforc
 | `emom` | `interval_seconds` | integer | required; 10 to 600 |
 | | `interval_count` | integer | required; 1 to 120 |
 | | `intervals_completed` | integer | required; 0 to `interval_count`; equal to `interval_count` means "completed all intervals" |
-| | `load_kg` | numeric(5,2) | optional; greater than 0, at most 500 |
+| | `load_kg` | numeric(5,2) | optional; greater than 0, at most 500. Also on `amrap` and `for_time`, with the same rule (#94) |
 | `strength` | `movement_id` | uuid | required; references `movements(id)`; must be a lift |
 
 A Strength part has 1 to 20 rows in `strength_sets`; that count is an application rule.
@@ -213,7 +213,7 @@ None of these is stored.
 
 | Value | Derived from | Rule |
 | --- | --- | --- |
-| Score summary of a part | the part's typed columns | AMRAP: "5+12", or "87 reps" when rounds is 0. For Time: the time as m:ss, or "Cap + 143 reps". EMOM: the French for "Completed", or "6/10" with the French for intervals; then "@ 60 kg" when a load is set. Strength: lift name, then consecutive identical sets grouped, "3 x 5 @ 100 kg". |
+| Score summary of a part | the part's typed columns | AMRAP: "5+12", or "87 reps" when rounds is 0. For Time: the time as m:ss, or "Cap + 143 reps". EMOM: the French for "Completed", or "6/10" with the French for intervals. AMRAP, For Time and EMOM: then "@ 60 kg" when a load is set (#94). Strength: lift name, then consecutive identical sets grouped, "3 x 5 @ 100 kg". |
 | EMOM total duration | `interval_seconds * interval_count` | shown as m:ss |
 | History order of a lift's records for a rep count | the athlete's records for that lift and rep count | `load_kg` descending, then `performed_on` ascending, then `created_at` ascending. |
 | Current PR for a lift and rep count | the same records | The first record in history order: the greatest load; among equal loads, the earliest date; among equal dates, the earliest created. |

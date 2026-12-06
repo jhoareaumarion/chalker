@@ -177,6 +177,35 @@ public class LineQuantityInputTests
         Assert.Equal([new FormError(0, SessionError.QuantityUnitRepeated, Line: 0, Quantity: 1)], Errors(new("m", "200"), new("m", "400")));
 }
 
+// #94: the load of a whole AMRAP or For Time, as on the EMOM.
+public class WodLoadInputTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 5);
+
+    private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Validate(PartFields part) => SessionInput.Validate(Today, null, [part], Today);
+
+    [Fact]
+    public void Amrap_and_for_time_keep_an_optional_load()
+    {
+        var amrap = Validate(new PartFields(PartType.Amrap, "x", DurationMinutes: "12", Rounds: "5", Load: "40")).Value!.Parts[0];
+        var capped = Validate(new PartFields(PartType.ForTime, "x", CapMinutes: "15", Outcome: ForTimeOutcome.Capped, RepsAtCap: "143", Load: "42,5")).Value!.Parts[0];
+        var none = Validate(new PartFields(PartType.ForTime, "x", Outcome: ForTimeOutcome.Finished, TimeMinutes: "8", TimeSeconds: "42")).Value!.Parts[0];
+
+        Assert.Equal([40m, 42.5m, null], new[] { amrap.LoadKg, capped.LoadKg, none.LoadKg });
+    }
+
+    [Theory]
+    [InlineData("0", SessionError.LoadOutOfRange)]
+    [InlineData("500,5", SessionError.LoadOutOfRange)]
+    [InlineData("12,345", SessionError.LoadTooPrecise)]
+    [InlineData("lourd", SessionError.LoadNotANumber)]
+    public void A_wrong_load_gets_the_emom_messages(string load, SessionError expected)
+    {
+        Assert.Equal([new FormError(0, expected)], Validate(new PartFields(PartType.Amrap, "x", DurationMinutes: "12", Rounds: "5", Load: load)).Errors);
+        Assert.Equal([new FormError(0, expected)], Validate(new PartFields(PartType.ForTime, "x", Outcome: ForTimeOutcome.Finished, TimeMinutes: "8", Load: load)).Errors);
+    }
+}
+
 // #91: a WOD written as movement lines with their reps.
 public class MovementLineInputTests
 {
