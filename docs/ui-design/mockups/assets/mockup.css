@@ -91,3 +91,5 @@ details.part-fold[open] .part-fold-chev { transform: rotate(90deg); }
 .session-fold-lines > li + li { margin-top: var(--s1); }
 .session-fold-body { padding-top: var(--s2); }
 @media (prefers-reduced-motion: reduce) { .session-fold-chev { transition: none; } }
+.session-fold-score { text-align: center; }
+.session-fold-moves { color: var(--ink-2); }
