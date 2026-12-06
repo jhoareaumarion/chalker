@@ -663,4 +663,19 @@
   <data name="Error.QuantityNotStandard" xml:space="preserve">
     <value>Choisis une des valeurs proposées.</value>
   </data>
+  <data name="Field.Times" xml:space="preserve">
+    <value>Nombre de fois</value>
+  </data>
+  <data name="Field.Times.Less" xml:space="preserve">
+    <value>Une fois de moins</value>
+  </data>
+  <data name="Field.Times.More" xml:space="preserve">
+    <value>Une fois de plus</value>
+  </data>
+  <data name="Field.Times.Hint" xml:space="preserve">
+    <value>De 1 à {0}.</value>
+  </data>
+  <data name="Error.TimesInvalid" xml:space="preserve">
+    <value>Le nombre de fois va de 1 à 10.</value>
+  </data>
 </root>

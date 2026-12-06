@@ -31,6 +31,12 @@ public sealed class PartForm
 
     public string? Description { get; set; }
 
+    /// <summary>How many times the part was done (#101), as typed; 1 for a new part.</summary>
+    public string? Times { get; set; } = "1";
+
+    /// <summary>The count typed, when it is a whole number from 1 to 10.</summary>
+    public int? TimesValue => int.TryParse(Times, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var t) && t is >= 1 and <= SessionPart.MaxTimes ? t : null;
+
     public string? DurationMin { get; set; }
 
     public string? DurationSec { get; set; }
@@ -144,6 +150,7 @@ public sealed class PartForm
         var form = new PartForm
         {
             Description = part.Description,
+            Times = Text(part.Times),
             Movements = [.. part.Movements.OrderBy(m => m.Position).Select(m => m.MovementId.ToString())],
             Reps = [.. part.Movements.OrderBy(m => m.Position).Select(m => m.RestSeconds is { } rest ? PartText.Duration(rest) : m.Reps is { } r ? Text(r) : null)],
             Qty = [.. part.Movements.OrderBy(m => m.Position).SelectMany((m, line) => m.OrderedQuantities().Select(q => new QuantityForm { Line = line, Unit = Quantity.Code(q.Unit), Value = Number(q.Value), Pair = q.Pair, Original = Number(q.Value) }))],
@@ -247,7 +254,8 @@ public sealed class PartForm
         choices.Find(Lift) is { IsLift: true } lift ? lift.Id : null,
         [.. Sets.Select(s => new SetFields(s.Reps, s.Load))],
         Note,
-        [.. Movements.Select((id, i) => (Choice: choices.Find(id), Reps: RepsAt(i), Index: i)).Where(l => l.Choice is not null)
+        Times: Times,
+        Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Reps: RepsAt(i), Index: i)).Where(l => l.Choice is not null)
             .Select(l => new LineFields(l.Choice!.Id, l.Reps, [.. QuantitiesOf(l.Index).Select(q => new QuantityFields(q.Unit, q.Value, q.Pair && l.Choice.IsBell, Allowed(l.Choice, q)))], l.Choice.IsRest))]);
 }
 
@@ -325,6 +333,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
         SessionError.IntervalsCompletedRequired or SessionError.IntervalsCompletedInvalid => "done",
         SessionError.LoadNotANumber or SessionError.LoadTooPrecise or SessionError.LoadOutOfRange => "load",
         SessionError.TypeRequired => "t-amrap",
+        SessionError.TimesInvalid => "times",
         SessionError.LiftRequired => "lift",
         SessionError.SetCountInvalid => "addset",
         SessionError.NoteTooLong => "note",
@@ -399,6 +408,13 @@ public static class PartActions
                 break;
             case ["remove", _] when parts.Count > 1:
                 parts.RemoveAt(index);
+                break;
+            // #101: − and + on the count, from what was typed (1 when it is not a valid count).
+            case ["less", _]:
+                part.Times = Math.Max(1, (part.TimesValue ?? 2) - 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                break;
+            case ["more", _]:
+                part.Times = Math.Min(SessionPart.MaxTimes, (part.TimesValue ?? 0) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 break;
             case ["addset", _] when part.Sets.Count < StrengthPart.MaxSets:
                 // "Add set" repeats the previous set (#43).

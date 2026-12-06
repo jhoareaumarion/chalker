@@ -111,6 +111,14 @@ public abstract class SessionPart
 
     public PartSource SourceKind { get; private set; }
 
+    /// <summary>How many times the part was done, 1 to 10 (#101); always 1 for a Free-form part.</summary>
+    public short Times { get; private set; } = 1;
+
+    /// <summary>The most times a part can be repeated (#101).</summary>
+    public const int MaxTimes = 10;
+
+    internal void Repeat(int times) => Times = (short)times;
+
     /// <summary>The load of the whole part, kg, when given: EMOM (#33), AMRAP and For Time (#94); null otherwise.</summary>
     public decimal? LoadKg { get; protected set; }
 

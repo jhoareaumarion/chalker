@@ -114,6 +114,7 @@ Common columns:
 | `position` | smallint | not null; 0 to 9; unique with `session_id` |
 | `type` | text | not null; `free_form`, `amrap`, `for_time`, `emom` or `strength` |
 | `description` | varchar(2000) | the workout text as the athlete last edited it; 1 to 2000 characters; required for `free_form`; null for `strength`; optional for `amrap`, `for_time` and `emom` when the part has movement lines (#91) |
+| `times` | smallint | not null, 1 by default; 1 to 10; always 1 for `free_form` (#101) |
 | `note` | varchar(300) | `strength` only; optional |
 | `source_kind` | text | not null; `manual` or `text`; always `manual` in v1 |
 | `source_text` | varchar(2000) | required when `source_kind` is `text`, else null; the pasted text exactly as received; never changed by an edit; always null in v1 |

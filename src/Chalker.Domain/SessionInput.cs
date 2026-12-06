@@ -57,6 +57,7 @@ public enum SessionError
     QuantityOutOfRange,
     RestDurationInvalid,
     QuantityNotStandard,
+    TimesInvalid,
 }
 
 /// <summary>
@@ -107,7 +108,8 @@ public sealed record PartFields(
     Guid? LiftId = null,
     IReadOnlyList<SetFields>? Sets = null,
     string? Note = null,
-    IReadOnlyList<LineFields>? Movements = null);
+    IReadOnlyList<LineFields>? Movements = null,
+    string? Times = null);
 
 /// <summary>The rules of the session form (#26, #31, #32, #33, #38, #43), on the values as typed.</summary>
 public static class SessionInput
@@ -211,6 +213,25 @@ public static class SessionInput
                 else
                 {
                     part?.ListMovements(valid);
+                }
+            }
+
+            // #101: every type but Free-form is done 1 to 10 times; blank is once. Its error comes first, as its field.
+            if (parts[i].Type is not PartType.FreeForm)
+            {
+                var timesText = parts[i].Times?.Trim() ?? "";
+                if (timesText.Length == 0)
+                {
+                    part?.Repeat(1);
+                }
+                else if (Whole(timesText, out var times) && times is >= 1 and <= SessionPart.MaxTimes)
+                {
+                    part?.Repeat(times);
+                }
+                else
+                {
+                    partErrors.Insert(0, new(null, SessionError.TimesInvalid));
+                    part = null;
                 }
             }
 

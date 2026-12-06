@@ -62,6 +62,33 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(score, line.QuerySelector(".parts-summary-score")!.TextContent);
     }
 
+    // #101: − and + around the count, from 1 to 10; the saved count shows before the type.
+    [Fact]
+    public async Task The_count_steps_between_1_and_10_and_shows_before_the_type()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+
+        var fresh = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "amrap"), ("Action", "add"))).ReadHtml();
+        Assert.Equal("1", fresh.QuerySelector("#p1-times")!.GetAttribute("value"));
+        Assert.True(fresh.QuerySelector("button[value='less-1']")!.HasAttribute("disabled"));
+
+        var up = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "amrap"), ("Parts[0].Times", "1"), ("Action", "more-1"))).ReadHtml();
+        Assert.Equal("2", up.QuerySelector("#p1-times")!.GetAttribute("value"));
+        var top = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "amrap"), ("Parts[0].Times", "10"), ("Action", "more-1"))).ReadHtml();
+        Assert.Equal("10", top.QuerySelector("#p1-times")!.GetAttribute("value"));
+        Assert.True(top.QuerySelector("button[value='more-1']")!.HasAttribute("disabled"));
+
+        var refused = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "amrap"), ("Parts[0].Times", "11"), ("Parts[0].DurationMin", "12"), ("Parts[0].Description", "x"), ("Parts[0].Rounds", "5"))).ReadHtml();
+        Assert.Equal("Le nombre de fois va de 1 à 10.", refused.QuerySelector("#p1-times-err")!.TextContent);
+
+        var saved = await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "amrap"), ("Parts[0].Times", "2"), ("Parts[0].DurationMin", "12"), ("Parts[0].Description", "x"), ("Parts[0].Rounds", "5"));
+        var list = await (await browser.Get("/sessions")).ReadHtml();
+        Assert.Equal("2× AMRAP 12:00", list.QuerySelector("main .parts-summary .tag-type")!.TextContent);
+        var edit = await (await browser.Get($"{saved.Headers.Location!.OriginalString}/edit")).ReadHtml();
+        Assert.Equal("2", edit.QuerySelector("#p1-times")!.GetAttribute("value"));
+    }
+
     // #94: a load for the whole WOD, as on the EMOM.
     [Theory]
     [InlineData("amrap", "5+12 @ 40 kg")]

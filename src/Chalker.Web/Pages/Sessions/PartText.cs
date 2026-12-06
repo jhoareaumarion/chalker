@@ -14,8 +14,13 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     /// <summary>m:ss, as an athlete says a time: "8:42", "12:00", "120:00".</summary>
     public static string Duration(int seconds) => string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
 
-    /// <summary>The type alone, as the detail page's part heading shows it.</summary>
-    public string Type(SessionPart part) => part switch
+    /// <summary>The type, with "2× " before it when the part was done more than once (#101).</summary>
+    public string Type(SessionPart part) => Times(part) + TypeName(part);
+
+    /// <summary>"3× " when the part was done 3 times, else nothing (#101).</summary>
+    public static string Times(SessionPart part) => part.Times > 1 ? string.Create(CultureInfo.InvariantCulture, $"{part.Times}× ") : "";
+
+    private string TypeName(SessionPart part) => part switch
     {
         AmrapPart => text["Type.Amrap"],
         ForTimePart => text["Type.ForTime"],
@@ -27,9 +32,9 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     /// <summary>The type tag of a summary line, carrying the duration or the cap: "AMRAP 12:00", "For Time · cap 15:00".</summary>
     public string Tag(SessionPart part) => part switch
     {
-        AmrapPart amrap => $"{text["Type.Amrap"]} {Duration(amrap.DurationSeconds)}",
-        ForTimePart { TimeCapSeconds: { } cap } => text["Tag.ForTimeCap", Duration(cap)],
-        EmomPart emom => $"{text["Type.Emom"]} {Duration(emom.TotalSeconds)}",
+        AmrapPart amrap => $"{Times(part)}{text["Type.Amrap"]} {Duration(amrap.DurationSeconds)}",
+        ForTimePart { TimeCapSeconds: { } cap } => Times(part) + text["Tag.ForTimeCap", Duration(cap)],
+        EmomPart emom => $"{Times(part)}{text["Type.Emom"]} {Duration(emom.TotalSeconds)}",
         _ => Type(part),
     };
 

@@ -719,6 +719,7 @@ legend { padding: 0; }
   .part-typed:not(:has(.t-free:checked)) .if-free,
   .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked)) .if-scored,
   .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-free:checked)) .if-text,
+  .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-strength:checked)) .if-counted,
   .part-typed:has(.seg-types input:checked) .if-untyped { display: none; }
 }
 
@@ -1156,3 +1157,7 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .quantity-row { flex-wrap: wrap; }
 .seg-values > .seg-item { min-width: 3.25rem; flex: 0 1 auto; }
 .seg-values label { padding: var(--s2); font-size: var(--text-sm); }
+
+/* The count of a part (#101): − and + around a typeable number */
+.stepper { display: flex; align-items: center; gap: var(--s2); }
+.stepper .input { text-align: center; }

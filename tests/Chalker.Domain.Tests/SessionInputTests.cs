@@ -177,6 +177,35 @@ public class LineQuantityInputTests
         Assert.Equal([new FormError(0, SessionError.QuantityUnitRepeated, Line: 0, Quantity: 1)], Errors(new("m", "200"), new("m", "400")));
 }
 
+// #101: a part done several times.
+public class PartTimesInputTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 5);
+
+    private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Amrap(string? times) =>
+        SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, "x", DurationMinutes: "12", Rounds: "5", Times: times)], Today);
+
+    [Theory]
+    [InlineData(null, 1)]
+    [InlineData("", 1)]
+    [InlineData("2", 2)]
+    [InlineData("10", 10)]
+    public void A_part_is_done_1_to_10_times_once_by_default(string? times, int expected) =>
+        Assert.Equal(expected, Assert.Single(Amrap(times).Value!.Parts).Times);
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("11")]
+    [InlineData("1,5")]
+    [InlineData("deux")]
+    public void Another_count_is_refused_with_a_message_on_the_field(string times) =>
+        Assert.Equal([new FormError(0, SessionError.TimesInvalid)], Amrap(times).Errors);
+
+    [Fact]
+    public void A_free_form_part_has_no_count() =>
+        Assert.Equal(1, Assert.Single(SessionInput.Validate(Today, null, [new PartFields(PartType.FreeForm, "x", Times: "3")], Today).Value!.Parts).Times);
+}
+
 // #94: the load of a whole AMRAP or For Time, as on the EMOM.
 public class WodLoadInputTests
 {
