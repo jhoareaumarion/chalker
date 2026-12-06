@@ -136,9 +136,9 @@ Columns by type. A column is null for every other type; check constraints enforc
 | | `interval_count` | integer | required; 1 to 120 |
 | | `intervals_completed` | integer | required; 0 to `interval_count`; equal to `interval_count` means "completed all intervals" |
 | | `load_kg` | numeric(5,2) | optional; greater than 0, at most 500. Also on `amrap` and `for_time`, with the same rule (#94) |
-| `strength` | `movement_id` | uuid | required; references `movements(id)`; must be a lift |
+| `strength` | `cap_seconds` | integer | required; 1 to 7200 (0:01 to 120:00); null on other types (#103) |
 
-A Strength part has 1 to 20 rows in `strength_sets`; that count is an application rule.
+A Strength (Force) part has 1 to 20 rows in `strength_sets`, each lift at least one; that count is an application rule. Its lifts are the distinct `movement_id` of its sets, in the order of their first set, and its score, the heaviest `load_kg` of each lift, is derived, never stored (ADR 0017).
 
 ### `strength_sets`
 
@@ -148,6 +148,7 @@ A Strength part has 1 to 20 rows in `strength_sets`; that count is an applicatio
 | `athlete_id` | uuid | not null |
 | `part_id` | uuid | not null; references `session_parts(id)`, cascade |
 | `position` | smallint | not null; 0 to 19; unique with `part_id` |
+| `movement_id` | uuid | not null; references `movements(id)`, restrict; must be a lift (#103) |
 | `reps` | smallint | not null; 1 to 100 |
 | `load_kg` | numeric(5,2) | not null; 0 to 500 |
 

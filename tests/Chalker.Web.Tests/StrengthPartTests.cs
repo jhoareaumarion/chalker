@@ -22,10 +22,10 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", "strength"), ("Action", "add")]);
+        var page = await Post(browser, [("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Action", "add")]);
 
         Assert.Equal("strength", page.PartTypes().First());
-        Assert.Equal(22, page.QuerySelectorAll("#partie-1 .if-strength select#p1-lift option").Length);
+        Assert.Equal(23, page.QuerySelectorAll("#partie-1 .if-strength select#p1-lift option").Length);
         Assert.Single(page.QuerySelectorAll("#partie-1 .if-strength table.sets tbody tr"));
         Assert.NotNull(page.QuerySelector("button[value='rmset-1-1'][disabled]"));
         Assert.Equal("300", page.QuerySelector("textarea#p1-note")!.GetAttribute("maxlength"));
@@ -60,7 +60,7 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var squat = await LiftId("back squat");
 
-        var page = await Post(browser, [("Parts[0].Type", "strength"), ("Parts[0].Lift", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "82,5"), ("Action", "addset-1")]);
+        var page = await Post(browser, [("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "82,5"), ("Action", "addset-1")]);
 
         Assert.Equal("5", page.QuerySelector("input#p1-s2-reps")!.GetAttribute("value"));
         Assert.Equal("82,5", page.QuerySelector("input#p1-s2-load")!.GetAttribute("value"));
@@ -75,7 +75,7 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         var squat = await LiftId("back squat");
 
         var response = await Save(browser, [
-            ("Parts[0].Type", "strength"), ("Parts[0].Lift", squat.ToString()),
+            ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", squat.ToString()),
             ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "100"),
             ("Parts[0].Sets[1].Reps", "5"), ("Parts[0].Sets[1].Load", "100"),
             ("Parts[0].Sets[2].Reps", "5"), ("Parts[0].Sets[2].Load", "100"),
@@ -85,13 +85,14 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var detail = await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml();
         var part = detail.QuerySelector("main .part-view")!;
-        Assert.Equal("Force Back squat", part.QuerySelector("h2")!.TextContent);
+        Assert.Equal("Force", part.QuerySelector("h2")!.TextContent);
+        Assert.Equal("Back squat", part.QuerySelector("h3.lift-name")!.TextContent);
         Assert.Equal(["3 × 5 @ 100 kg", "1 × 3 @ 110 kg"], part.QuerySelectorAll("ol.sets-view li").Select(l => l.TextContent));
         Assert.Equal("Note : Tempo contrôlé", part.QuerySelector("p.muted")!.TextContent);
         Assert.Null(part.QuerySelector(".wod-text"));
         var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .parts-summary li"));
-        Assert.Equal("Force", line.QuerySelector(".tag-type")!.TextContent);
-        Assert.Equal("Back squat : 3 × 5 @ 100 kg, 1 × 3 @ 110 kg", line.QuerySelector(".parts-summary-score")!.TextContent);
+        Assert.Equal("Force · cap 10:00", line.QuerySelector(".tag-type")!.TextContent);
+        Assert.Equal("Back squat 110 kg", line.QuerySelector(".parts-summary-score")!.TextContent);
         Assert.Equal(0, await Count("rep_max_records"));
         Assert.Equal(4, await Count("strength_sets"));
     }
@@ -102,7 +103,7 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var snatch = await LiftId("snatch");
 
-        var response = await Save(browser, [("Parts[0].Type", "strength"), ("Parts[0].Lift", snatch.ToString()), ("Parts[0].Sets[0].Reps", "1"), ("Parts[0].Sets[0].Load", "62.5")]);
+        var response = await Save(browser, [("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", snatch.ToString()), ("Parts[0].Sets[0].Reps", "1"), ("Parts[0].Sets[0].Load", "62.5")]);
 
         var detail = await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml();
         Assert.Equal(["1 × 1 @ 62,5 kg"], detail.QuerySelectorAll("main ol.sets-view li").Select(l => l.TextContent));
@@ -113,7 +114,7 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var response = await Save(browser, [("Parts[0].Type", "strength"), ("Parts[0].Lift", Guid.NewGuid().ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80"), ("Parts[0].Sets[1].Reps", "0"), ("Parts[0].Sets[1].Load", "600")]);
+        var response = await Save(browser, [("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", Guid.NewGuid().ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80"), ("Parts[0].Sets[1].Reps", "0"), ("Parts[0].Sets[1].Load", "600")]);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
@@ -128,11 +129,39 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         await _app.AssertOnlyTheOwnerCanReach(async athleteA =>
         {
             var squat = await LiftId("back squat");
-            var saved = (await Save(athleteA, [("Parts[0].Type", "strength"), ("Parts[0].Lift", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80")])).Headers.Location!.OriginalString;
+            var saved = (await Save(athleteA, [("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80")])).Headers.Location!.OriginalString;
             return new IsolationCase(
                 [(HttpMethod.Get, saved)],
                 async owner => Assert.Equal(["1 × 5 @ 80 kg"], (await (await owner.Get(saved)).ReadHtml()).QuerySelectorAll("main ol.sets-view li").Select(l => l.TextContent)));
         });
+
+    // #103: several lifts with their own sets, a required cap, the heaviest load of each lift as the score.
+    [Fact]
+    public async Task A_force_part_holds_several_lifts_a_required_cap_and_scores_the_heaviest_of_each()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        var front = await LiftId("front squat");
+
+        var added = await Post(browser, [("Parts[0].Type", "strength"), ("Parts[0].Lifts[0]", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80"), ("Action", "addlift-1")]);
+        Assert.NotNull(added.QuerySelector("select#p1-lift2"));
+        Assert.Equal("1", added.QuerySelector("input[name='Parts[0].Sets[1].Lift']")!.GetAttribute("value"));
+
+        var noCap = await Post(browser, [("Parts[0].Type", "strength"), ("Parts[0].Lifts[0]", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80")]);
+        Assert.Equal("Indique le time cap.", noCap.QuerySelector("#p1-fcap-err")!.TextContent);
+
+        var response = await Save(browser, [
+            ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lifts[0]", squat.ToString()), ("Parts[0].Lifts[1]", front.ToString()),
+            ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80"), ("Parts[0].Sets[0].Lift", "0"),
+            ("Parts[0].Sets[1].Reps", "3"), ("Parts[0].Sets[1].Load", "90"), ("Parts[0].Sets[1].Lift", "0"),
+            ("Parts[0].Sets[2].Reps", "3"), ("Parts[0].Sets[2].Load", "70"), ("Parts[0].Sets[2].Lift", "1")]);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .parts-summary li"));
+        Assert.Equal("Back squat 90 kg · Front squat 70 kg", line.QuerySelector(".parts-summary-score")!.TextContent);
+        var edit = await (await browser.Get($"{response.Headers.Location!.OriginalString}/edit")).ReadHtml();
+        Assert.Equal(front.ToString(), edit.QuerySelector("select#p1-lift2 option[selected]")!.GetAttribute("value"));
+        Assert.Equal("10", edit.QuerySelector("#p1-fcap-min")!.GetAttribute("value"));
+    }
 
     private static async Task<IHtmlDocument> Post(HttpClient browser, (string, string)[] fields) => await (await Save(browser, fields)).ReadHtml();
 

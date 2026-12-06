@@ -28,8 +28,7 @@ internal sealed class IndexModel(ChalkerDbContext db) : PageModel
         var sessions = await db.Sessions.AsNoTracking()
             .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .Take(Shown + 1)
-            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Lift)
-            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets)
+            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets).ThenInclude(s => s.Lift)
             .AsSplitQuery()
             .ToListAsync();
         HasMore = sessions.Count > Shown;

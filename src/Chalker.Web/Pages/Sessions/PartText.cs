@@ -34,6 +34,7 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     {
         AmrapPart amrap => $"{Times(part)}{text["Type.Amrap"]} {Duration(amrap.DurationSeconds)}",
         ForTimePart { TimeCapSeconds: { } cap } => Times(part) + text["Tag.ForTimeCap", Duration(cap)],
+        StrengthPart { CapSeconds: { } forceCap } => Times(part) + text["Tag.ForceCap", Duration(forceCap)],
         EmomPart emom => $"{Times(part)}{text["Type.Emom"]} {Duration(emom.TotalSeconds)}",
         _ => Type(part),
     };
@@ -43,6 +44,7 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     {
         AmrapPart amrap => [(text["Fact.Duration"], Duration(amrap.DurationSeconds))],
         ForTimePart { TimeCapSeconds: { } cap } => [(text["Fact.TimeCap"], Duration(cap))],
+        StrengthPart { CapSeconds: { } forceCap } => [(text["Fact.TimeCap"], Duration(forceCap))],
         EmomPart emom => [
             (text["Fact.Intervals"], text["Fact.Intervals.Value", emom.IntervalCount, emom.IntervalSeconds]),
             (text["Fact.TotalDuration"], Duration(emom.TotalSeconds)),
@@ -57,7 +59,8 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     /// </summary>
     public string? Score(SessionPart part) => part switch
     {
-        StrengthPart strength => text["Score.Strength", strength.Lift?.Name ?? "", string.Join(", ", Sets(strength))],
+        // #103: the heaviest load of each lift, "Back squat 90 kg · Front squat 70 kg".
+        StrengthPart strength => string.Join(" · ", strength.Heaviest().Select(h => text["Score.Strength", LiftName(strength, h.LiftId), Kilograms(h.LoadKg)].Value)),
         ForTimePart { TimeSeconds: { } time } forTime => WithLoad(Duration(time), forTime.LoadKg),
         ForTimePart forTime => WithLoad(forTime.RepsAtCap == 1 ? text["Score.Capped.One", 1] : text["Score.Capped.Other", forTime.RepsAtCap ?? 0], forTime.LoadKg),
         EmomPart emom => WithLoad(
@@ -91,8 +94,11 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
 
     /// <summary>A Strength part's sets, identical consecutive ones grouped, numbers only (#43): "3 × 5 @ 100 kg".</summary>
-    public IEnumerable<string> Sets(StrengthPart strength) =>
-        strength.GroupedSets().Select(g => text["Set.Group", g.Count, g.Reps, Kilograms(g.LoadKg)].Value);
+    public IEnumerable<string> Sets(StrengthPart strength, Guid liftId) =>
+        strength.GroupedSets(liftId).Select(g => text["Set.Group", g.Count, g.Reps, Kilograms(g.LoadKg)].Value);
+
+    /// <summary>The name of a lift of the part, from its sets as loaded.</summary>
+    public static string LiftName(StrengthPart strength, Guid liftId) => strength.SetsOf(liftId)[0].Lift?.Name ?? "";
 
     /// <summary>A load with a decimal comma and its unit: "62,5 kg".</summary>
     public string Kilograms(decimal load) => text["Load", load.ToString("0.##", CultureInfo.CurrentCulture)];

@@ -120,7 +120,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                     + " and intervals_completed between 0 and interval_count))");
                 t.HasCheckConstraint(
                     "ck_session_parts_strength",
-                    "(type = 'strength') = (movement_id is not null) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
+                    "(type = 'strength') = (cap_seconds is not null) and (cap_seconds is null or cap_seconds between 1 and 7200) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
             });
             part.HasDiscriminator<string>("Type").HasValue<FreeFormPart>("free_form").HasValue<AmrapPart>("amrap").HasValue<ForTimePart>("for_time").HasValue<EmomPart>("emom").HasValue<StrengthPart>("strength");
             part.Property<string>("Type").HasColumnType("text");
@@ -135,7 +135,6 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             modelBuilder.Entity<StrengthPart>(strength =>
             {
                 strength.Property(p => p.Note).HasMaxLength(StrengthPart.NoteMaxLength);
-                strength.HasOne(p => p.Lift).WithMany().HasForeignKey(p => p.MovementId).OnDelete(DeleteBehavior.Restrict);
                 strength.HasMany(p => p.Sets).WithOne().HasForeignKey(s => s.PartId).OnDelete(DeleteBehavior.Cascade);
             });
             modelBuilder.Entity<ForTimePart>().Property(p => p.Outcome).HasColumnType("text")
@@ -192,6 +191,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             set.Property(s => s.LoadKg).HasPrecision(5, 2);
             set.HasOne<Athlete>().WithMany().HasForeignKey(s => s.AthleteId).OnDelete(DeleteBehavior.Restrict);
             set.HasIndex(s => new { s.PartId, s.Position }).IsUnique();
+            set.HasOne(s => s.Lift).WithMany().HasForeignKey(s => s.MovementId).OnDelete(DeleteBehavior.Restrict);
             set.HasQueryFilter(OwnershipFilter, s => s.AthleteId == CurrentAthleteId);
         });
 

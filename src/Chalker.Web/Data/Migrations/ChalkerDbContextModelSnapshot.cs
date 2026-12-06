@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206200416_PartTimes";
+    public override string LastMigrationId => "20261206200945_ForceLiftsAndCap";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -390,7 +390,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
 
-                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (movement_id is not null) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
+                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (cap_seconds is not null) and (cap_seconds is null or cap_seconds between 1 and 7200) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
 
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
@@ -417,6 +417,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("numeric(5,2)")
                     .HasColumnName("load_kg");
 
+                b.Property<Guid>("MovementId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("movement_id");
+
                 b.Property<Guid>("PartId")
                     .HasColumnType("uuid")
                     .HasColumnName("part_id");
@@ -432,6 +436,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("AthleteId");
+
+                b.HasIndex("MovementId");
 
                 b.HasIndex("PartId", "Position")
                     .IsUnique();
@@ -530,7 +536,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
 
-                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (movement_id is not null) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
+                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (cap_seconds is not null) and (cap_seconds is null or cap_seconds between 1 and 7200) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
 
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
@@ -570,7 +576,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
 
-                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (movement_id is not null) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
+                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (cap_seconds is not null) and (cap_seconds is null or cap_seconds between 1 and 7200) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
 
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
@@ -615,7 +621,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
 
-                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (movement_id is not null) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
+                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (cap_seconds is not null) and (cap_seconds is null or cap_seconds between 1 and 7200) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
 
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
@@ -643,7 +649,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
 
-                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (movement_id is not null) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
+                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (cap_seconds is not null) and (cap_seconds is null or cap_seconds between 1 and 7200) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
 
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
@@ -657,16 +663,14 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
             {
                 b.HasBaseType("Chalker.Domain.SessionPart");
 
-                b.Property<Guid>("MovementId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("movement_id");
+                b.Property<int?>("CapSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("cap_seconds");
 
                 b.Property<string>("Note")
                     .HasMaxLength(300)
                     .HasColumnType("character varying(300)")
                     .HasColumnName("note");
-
-                b.HasIndex("MovementId");
 
                 b.ToTable(t =>
                     {
@@ -682,7 +686,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
 
-                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (movement_id is not null) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
+                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (cap_seconds is not null) and (cap_seconds is null or cap_seconds between 1 and 7200) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
 
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
@@ -785,11 +789,19 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
+                b.HasOne("Chalker.Domain.Movement", "Lift")
+                    .WithMany()
+                    .HasForeignKey("MovementId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.HasOne("Chalker.Domain.StrengthPart", null)
                     .WithMany("Sets")
                     .HasForeignKey("PartId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+
+                b.Navigation("Lift");
             });
 
         modelBuilder.Entity("Chalker.Web.Data.AuthSession", b =>
@@ -798,17 +810,6 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("AthleteId")
                     .OnDelete(DeleteBehavior.Cascade);
-            });
-
-        modelBuilder.Entity("Chalker.Domain.StrengthPart", b =>
-            {
-                b.HasOne("Chalker.Domain.Movement", "Lift")
-                    .WithMany()
-                    .HasForeignKey("MovementId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
-                b.Navigation("Lift");
             });
 
         modelBuilder.Entity("Chalker.Domain.PartMovement", b =>

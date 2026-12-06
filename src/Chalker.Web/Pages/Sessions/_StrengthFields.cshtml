@@ -6,29 +6,48 @@
     var n = Model.Name;
     var number = Model.Index + 1;
     var sets = Model.Part.Sets;
-    var liftError = Model.ErrorFor("lift");
+    var lifts = Model.Part.LiftList();
     var setsError = Model.ErrorFor("addset");
     var noteError = Model.ErrorFor("note");
-    Guid.TryParse(Model.Part.Lift, out var lift);
 }
-<div class="field"><label for="@p-lift">@T["Field.Lift"]</label><select class="select" id="@p-lift" name="@(n).Lift" aria-invalid="@(liftError is null ? null : "true")" aria-describedby="@(liftError is null ? null : $"{p}-lift-err")">
+<partial name="_DurationField" model='new DurationField(p, n, "fcap", Model.Part.ForceCapMin, Model.Part.ForceCapSec, false, Model.ErrorFor("fcap-min"))' />
+@for (var l = 0; l < lifts.Count; l++)
+{
+    var k = l + 1;
+    var liftId = l == 0 ? $"{p}-lift" : $"{p}-lift{k}";
+    var liftError = Model.ErrorFor(l == 0 ? "lift" : $"lift{k}");
+    Guid.TryParse(lifts[l], out var lift);
+    var ofLift = Enumerable.Range(0, sets.Count).Where(g => sets[g].Lift == l).ToList();
+<section class="lift-group stack-sm" aria-labelledby="@liftId-h"><div class="part-bar"><h3 id="@liftId-h" class="label" tabindex="-1">@T["Lift.Title", k]</h3>@if (lifts.Count > 1)
+{
+<div class="part-tools"><button type="submit" class="btn btn-icon btn-danger" name="Action" value="rmlift-@number-@k" data-return="@p-addlift" aria-label="@T["Lift.Remove", k]" title="@T["Part.Remove.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg></button></div>
+}</div>
+<div class="field"><label for="@liftId">@T["Field.Lift"]</label><select class="select" id="@liftId" name="@(n).Lifts[@l]" aria-invalid="@(liftError is null ? null : "true")" aria-describedby="@(liftError is null ? null : $"{liftId}-err")">
+@if (lift == Guid.Empty)
+{
+<option value="" selected>@T["Lift.Choose"]</option>
+}
 @foreach (var choice in Model.Choices.Lifts)
 {
 <option value="@choice.Id" selected="@(choice.Id == lift)">@choice.Name</option>
 }
 </select>
-<partial name="_FieldError" model='(p + "-lift-err", liftError)' />
+<partial name="_FieldError" model='(liftId + "-err", liftError)' />
 </div>
 <table class="sets"><caption class="visually-hidden">@T["Sets.Caption"]</caption><thead><tr><th scope="col">@T["Sets.Set"]</th><th scope="col">@T["Sets.Reps"]</th><th scope="col">@T["Sets.Load"]</th><th scope="col"><span class="visually-hidden">@T["Sets.Action"]</span></th></tr></thead><tbody>
-@for (var i = 0; i < sets.Count; i++)
+@for (var j = 0; j < ofLift.Count; j++)
 {
+    var i = ofLift[j];
     var s = i + 1;
     var repsError = Model.ErrorFor($"s{s}-reps");
     var loadError = Model.ErrorFor($"s{s}-load");
-<tr><th scope="row" class="set-no">@s</th><td><input class="input input-num input-w4" type="text" inputmode="numeric" autocomplete="off" maxlength="3" id="@p-s@(s)-reps" name="@(n).Sets[@i].Reps" value="@sets[i].Reps" aria-label="@T["Sets.Reps.Label", s]" aria-invalid="@(repsError is null ? null : "true")" aria-describedby="@(repsError is null ? null : $"{p}-s{s}-reps-err")"><partial name="_FieldError" model='($"{p}-s{s}-reps-err", repsError)' /></td><td><input class="input input-num input-w6" type="text" inputmode="decimal" autocomplete="off" maxlength="6" id="@p-s@(s)-load" name="@(n).Sets[@i].Load" value="@sets[i].Load" aria-label="@T["Sets.Load.Label", s]" aria-invalid="@(loadError is null ? null : "true")" aria-describedby="@(loadError is null ? null : $"{p}-s{s}-load-err")"><partial name="_FieldError" model='($"{p}-s{s}-load-err", loadError)' /></td><td><button type="submit" class="btn btn-icon" name="Action" value="rmset-@number-@s" data-return="@p-addset" aria-label="@T["Sets.Remove", s]" title="@T["Sets.Remove.Short"]" disabled="@(sets.Count == 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></td></tr>
+<tr><th scope="row" class="set-no">@(j + 1)<input type="hidden" name="@(n).Sets[@i].Lift" value="@l"></th><td><input class="input input-num input-w4" type="text" inputmode="numeric" autocomplete="off" maxlength="3" id="@p-s@(s)-reps" name="@(n).Sets[@i].Reps" value="@sets[i].Reps" aria-label="@T["Sets.Reps.Label", j + 1]" aria-invalid="@(repsError is null ? null : "true")" aria-describedby="@(repsError is null ? null : $"{p}-s{s}-reps-err")"><partial name="_FieldError" model='($"{p}-s{s}-reps-err", repsError)' /></td><td><input class="input input-num input-w6" type="text" inputmode="decimal" autocomplete="off" maxlength="6" id="@p-s@(s)-load" name="@(n).Sets[@i].Load" value="@sets[i].Load" aria-label="@T["Sets.Load.Label", j + 1]" aria-invalid="@(loadError is null ? null : "true")" aria-describedby="@(loadError is null ? null : $"{p}-s{s}-load-err")"><partial name="_FieldError" model='($"{p}-s{s}-load-err", loadError)' /></td><td><button type="submit" class="btn btn-icon" name="Action" value="rmset-@number-@s" data-return="@liftId-h" aria-label="@T["Sets.Remove", j + 1]" title="@T["Sets.Remove.Short"]" disabled="@(ofLift.Count == 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></td></tr>
 }
 </tbody></table>
-<div class="stack-sm"><button type="submit" class="btn btn-block" id="@p-addset" name="Action" value="addset-@number" disabled="@(sets.Count >= StrengthPart.MaxSets)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Sets.Add"]</button><p class="hint">@T["Sets.Add.Hint", sets.Count, StrengthPart.MaxSets]</p>
+<button type="submit" class="btn btn-block" id="@(l == 0 ? $"{p}-addset" : $"{p}-addset{k}")" name="Action" value="addset-@number-@k" data-return="@liftId-h" disabled="@(sets.Count >= StrengthPart.MaxSets)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Sets.Add"]</button>
+</section>
+}
+<div class="stack-sm"><button type="submit" class="btn btn-block" id="@p-addlift" name="Action" value="addlift-@number" data-return="@p-addlift" disabled="@(sets.Count >= StrengthPart.MaxSets)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Lift.Add"]</button><p class="hint">@T["Sets.Add.Hint", sets.Count, StrengthPart.MaxSets]</p>
 <partial name="_FieldError" model='(p + "-addset-err", setsError)' />
 </div>
 <div class="field"><label for="@p-note">@T["Field.Note"] <span class="optional">@T["Optional"]</span></label><textarea class="textarea textarea-sm" id="@p-note" name="@(n).Note" rows="2" maxlength="@StrengthPart.NoteMaxLength" aria-invalid="@(noteError is null ? null : "true")" aria-describedby="@(noteError is null ? null : $"{p}-note-err")">@Model.Part.Note</textarea>

@@ -451,15 +451,47 @@ public class StrengthInputTests
     private static readonly DateOnly Today = new(2026, 12, 5);
     private static readonly Guid Squat = Guid.NewGuid();
 
+    private static readonly Guid Front = Guid.NewGuid();
+
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Strength(Guid? lift, string? note, params (string Reps, string Load)[] sets) =>
-        SessionInput.Validate(Today, null, [new PartFields(PartType.Strength, null, LiftId: lift, Sets: [.. sets.Select(s => new SetFields(s.Reps, s.Load))], Note: note)], Today);
+        SessionInput.Validate(Today, null, [new PartFields(PartType.Strength, null, CapMinutes: "10", Lifts: [lift], Sets: [.. sets.Select(s => new SetFields(s.Reps, s.Load))], Note: note)], Today);
+
+    // #103: several lifts, each with its sets, a required cap, and the heaviest load of each lift as the score.
+    [Fact]
+    public void A_force_part_holds_several_lifts_in_the_order_of_their_first_set_and_scores_the_heaviest_of_each()
+    {
+        var (value, errors) = SessionInput.Validate(Today, null, [new PartFields(PartType.Strength, null, CapMinutes: "10", CapSeconds: "30", Lifts: [Squat, Front],
+            Sets: [new("5", "80"), new("3", "90"), new("3", "70", Lift: 1), new("1", "72,5", Lift: 1)])], Today);
+
+        Assert.Empty(errors);
+        var part = Assert.IsType<StrengthPart>(Assert.Single(value!.Parts));
+        Assert.Equal(630, part.CapSeconds);
+        Assert.Equal([Squat, Front], part.LiftIds());
+        Assert.Equal([(Squat, 90m), (Front, 72.5m)], part.Heaviest());
+    }
+
+    [Theory]
+    [InlineData("", "", SessionError.CapRequired)]
+    [InlineData("121", "", SessionError.ForceCapOutOfRange)]
+    [InlineData("10", "75", SessionError.ForceCapInvalid)]
+    public void The_cap_is_required_from_0_01_to_120_00(string minutes, string seconds, SessionError expected) =>
+        Assert.Equal(
+            [new FormError(0, expected)],
+            SessionInput.Validate(Today, null, [new PartFields(PartType.Strength, null, CapMinutes: minutes, CapSeconds: seconds, Lifts: [Squat], Sets: [new("5", "80")])], Today).Errors);
+
+    [Fact]
+    public void Each_lift_needs_a_lift_and_a_set() =>
+        Assert.Equal(
+            [new FormError(0, SessionError.LiftRequired, Lift: 1), new FormError(0, SessionError.SetCountInvalid)],
+            SessionInput.Validate(Today, null, [new PartFields(PartType.Strength, null, CapMinutes: "10", Lifts: [Squat, null], Sets: [new("5", "80")])], Today).Errors);
 
     [Fact]
     public void A_strength_part_keeps_its_lift_sets_in_order_and_note_and_has_no_description()
     {
         var part = Assert.IsType<StrengthPart>(Strength(Squat, " Tempo ", ("5", "80"), ("5", "80"), ("3", "92,5")).Value!.Parts[0]);
 
-        Assert.Equal((Squat, "Tempo", (string?)null), (part.MovementId, part.Note, part.Description));
+        Assert.Equal([Squat], part.LiftIds());
+        Assert.Equal(("Tempo", (string?)null), (part.Note, part.Description));
         Assert.Equal([(0, 5, 80m), (1, 5, 80m), (2, 3, 92.5m)], part.Sets.Select(s => ((int)s.Position, (int)s.Reps, s.LoadKg)));
     }
 
@@ -468,13 +500,13 @@ public class StrengthInputTests
     {
         var part = Assert.IsType<StrengthPart>(Strength(Squat, null, ("5", "100"), ("5", "100"), ("5", "100"), ("3", "110"), ("5", "100")).Value!.Parts[0]);
 
-        Assert.Equal([(3, 5, 100m), (1, 3, 110m), (1, 5, 100m)], part.GroupedSets());
+        Assert.Equal([(3, 5, 100m), (1, 3, 110m), (1, 5, 100m)], part.GroupedSets(Squat));
     }
 
     [Fact]
     public void A_lift_and_one_to_twenty_sets_are_required()
     {
-        Assert.Equal([new FormError(0, SessionError.LiftRequired)], Strength(null, null, ("5", "80")).Errors);
+        Assert.Equal([new FormError(0, SessionError.LiftRequired, Lift: 0)], Strength(null, null, ("5", "80")).Errors);
         Assert.Equal([new FormError(0, SessionError.SetCountInvalid)], Strength(Squat, null).Errors);
         Assert.Equal([new FormError(0, SessionError.SetCountInvalid)], Strength(Squat, null, [.. Enumerable.Repeat(("1", "50"), 21)]).Errors);
         Assert.Empty(Strength(Squat, null, [.. Enumerable.Repeat(("1", "50"), 20)]).Errors);

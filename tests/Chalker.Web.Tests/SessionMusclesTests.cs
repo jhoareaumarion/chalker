@@ -40,7 +40,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
     public async Task A_session_of_a_single_lift_shows_that_lifts_levels()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        var detail = await Log(browser, [("Parts[0].Type", "strength"), ("Parts[0].Lift", await Id("back squat")), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80")]);
+        var detail = await Log(browser, [("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", await Id("back squat")), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80")]);
 
         var levels = (await (await browser.Get(detail)).ReadHtml()).QuerySelectorAll("main .muscle-levels dd").Select(d => d.TextContent);
 
@@ -66,7 +66,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
     public async Task The_map_is_recalculated_after_an_edit()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        var detail = await Log(browser, [("Parts[0].Type", "strength"), ("Parts[0].Lift", await Id("back squat")), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80")]);
+        var detail = await Log(browser, [("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", await Id("back squat")), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80")]);
 
         var response = await Log(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "10"), ("Parts[0].Description", "x"), ("Parts[0].Rounds", "3"), ("Parts[0].Movements[0]", await Id("pull-up"))], $"{detail}/edit");
 
@@ -77,7 +77,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
 
     private async Task<(string, string)[]> SampleSession() =>
     [
-        ("Parts[0].Type", "strength"), ("Parts[0].Lift", await Id("back squat")), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80"),
+        ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", await Id("back squat")), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80"),
         ("Parts[1].Type", "emom"), ("Parts[1].IntervalCount", "10"), ("Parts[1].Description", "3 power cleans"), ("Parts[1].Result", "all"), ("Parts[1].Movements[0]", await Id("power clean")),
         ("Parts[2].Type", "for_time"), ("Parts[2].Description", "Fran"), ("Parts[2].Outcome", "finished"), ("Parts[2].TimeMin", "4"), ("Parts[2].Movements[0]", await Id("thruster")), ("Parts[2].Movements[1]", await Id("pull-up")),
         ("Parts[3].Type", "amrap"), ("Parts[3].DurationMin", "10"), ("Parts[3].Description", "Cindy"), ("Parts[3].Rounds", "12"), ("Parts[3].Movements[0]", await Id("pull-up")), ("Parts[3].Movements[1]", await Id("push-up")),

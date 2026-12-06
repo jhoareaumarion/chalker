@@ -19,8 +19,7 @@ internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalog
     public async Task<IActionResult> OnGetAsync(Guid id)
     {
         var session = await db.Sessions.AsNoTracking()
-            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Lift)
-            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets)
+            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets).ThenInclude(s => s.Lift)
             .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Movement)
             .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
             .AsSplitQuery()
@@ -39,7 +38,8 @@ internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalog
     /// <summary>The levels of a part's movements: a Strength part's lift, another part's listed movements.</summary>
     private IReadOnlyList<MuscleLevels?> MovementsOf(SessionPart part) => part switch
     {
-        StrengthPart strength => [Levels(strength.Lift)],
+        // ADR 0017: a Force part's movements are its distinct lifts.
+        StrengthPart strength => [.. strength.LiftIds().Select(id => Levels(strength.SetsOf(id)[0].Lift))],
         // A movement counts once in its part even on several lines (ADR 0015).
         // A rest line is not a movement and takes no share (#95).
         _ => [.. part.Movements.OrderBy(m => m.Position).Where(m => !IsRest(m.Movement)).DistinctBy(m => m.MovementId).Select(m => Levels(m.Movement))],

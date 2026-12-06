@@ -58,6 +58,9 @@ public enum SessionError
     RestDurationInvalid,
     QuantityNotStandard,
     TimesInvalid,
+    CapRequired,
+    ForceCapInvalid,
+    ForceCapOutOfRange,
 }
 
 /// <summary>
@@ -65,7 +68,7 @@ public enum SessionError
 /// one of its Strength sets when <see cref="Set"/> is set, or of one of its movement lines when <see cref="Line"/> is
 /// (all 0-based).
 /// </summary>
-public sealed record FormError(int? Part, SessionError Code, int? Set = null, int? Line = null, int? Quantity = null);
+public sealed record FormError(int? Part, SessionError Code, int? Set = null, int? Line = null, int? Quantity = null, int? Lift = null);
 
 /// <summary>
 /// One movement line as typed (#91, #92): a catalogue movement, its reps and its quantities. On a rest line (#95)
@@ -80,8 +83,8 @@ public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyL
 /// </remarks>
 public sealed record QuantityFields(string? Unit, string? Value, bool Pair = false, IReadOnlyList<decimal>? Allowed = null);
 
-/// <summary>One Strength set as typed (#43).</summary>
-public sealed record SetFields(string? Reps, string? Load);
+/// <summary>One Strength set as typed (#43), with the 0-based index of its lift among the part's lifts (#103).</summary>
+public sealed record SetFields(string? Reps, string? Load, int Lift = 0);
 
 /// <summary>
 /// One part of the session form, with every value as typed. Only the fields of <see cref="Type"/> are read; a part
@@ -105,7 +108,7 @@ public sealed record PartFields(
     bool? HeldAll = null,
     string? IntervalsCompleted = null,
     string? Load = null,
-    Guid? LiftId = null,
+    IReadOnlyList<Guid?>? Lifts = null,
     IReadOnlyList<SetFields>? Sets = null,
     string? Note = null,
     IReadOnlyList<LineFields>? Movements = null,
@@ -332,24 +335,33 @@ public static class SessionInput
         (result.Part, [.. result.Errors.Select(e => new FormError(null, e))]);
 
     /// <summary>
-    /// Strength (#43): a lift (the caller passes only an id it found among the lifts), 1 to 20 sets of reps (1 to
-    /// 100) and load (0 to 500 kg, up to 2 decimals), then an optional note of up to 300 characters.
+    /// Force (#43, #103): a required cap (0:01 to 120:00), one or more lifts (the caller passes only ids it found
+    /// among the lifts), each with at least one set, 20 sets in all, of reps (1 to 100) and load (0 to 500 kg, up to
+    /// 2 decimals), then an optional note of up to 300 characters.
     /// </summary>
     private static (SessionPart? Part, List<FormError> Errors) Strength(PartFields fields)
     {
         var errors = new List<FormError>();
-        if (fields.LiftId is null)
+        var capErrors = new List<SessionError>();
+        var cap = Duration(fields.CapMinutes, fields.CapSeconds, required: true, SessionError.CapRequired, SessionError.ForceCapInvalid, SessionError.ForceCapOutOfRange, MaxDurationSeconds, capErrors);
+        errors.AddRange(capErrors.Select(e => new FormError(null, e)));
+
+        var lifts = fields.Lifts is { Count: > 0 } given ? given : [null];
+        var sets = fields.Sets ?? [];
+        for (var l = 0; l < lifts.Count; l++)
         {
-            errors.Add(new(null, SessionError.LiftRequired));
+            if (lifts[l] is null)
+            {
+                errors.Add(new(null, SessionError.LiftRequired, Lift: l));
+            }
         }
 
-        var sets = fields.Sets ?? [];
-        if (sets.Count is 0 or > StrengthPart.MaxSets)
+        if (sets.Count is 0 or > StrengthPart.MaxSets || Enumerable.Range(0, lifts.Count).Any(l => !sets.Any(s => s.Lift == l)))
         {
             errors.Add(new(null, SessionError.SetCountInvalid));
         }
 
-        var valid = new List<(int Reps, decimal LoadKg)>();
+        var valid = new List<(Guid, int Reps, decimal LoadKg)>();
         for (var i = 0; i < sets.Count; i++)
         {
             var repsText = sets[i].Reps?.Trim() ?? "";
@@ -373,9 +385,10 @@ public static class SessionInput
                 errors.Add(new(null, e, i));
             }
 
-            if (repsOk && loadError is null)
+            var lift = sets[i].Lift >= 0 && sets[i].Lift < lifts.Count ? lifts[sets[i].Lift] : null;
+            if (repsOk && loadError is null && lift is { } id)
             {
-                valid.Add((int.Parse(repsText, CultureInfo.InvariantCulture), load));
+                valid.Add((id, int.Parse(repsText, CultureInfo.InvariantCulture), load));
             }
         }
 
@@ -385,7 +398,7 @@ public static class SessionInput
             errors.Add(new(null, SessionError.NoteTooLong));
         }
 
-        return errors.Count > 0 ? (null, errors) : (new StrengthPart(fields.LiftId!.Value, valid, note), errors);
+        return errors.Count > 0 ? (null, errors) : (new StrengthPart(valid, cap!.Value, note), errors);
     }
 
     /// <summary>

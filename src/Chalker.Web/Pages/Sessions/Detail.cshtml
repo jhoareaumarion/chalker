@@ -24,7 +24,7 @@
 {
     var number = part.Position + 1;
 <section class="card part-view stack" aria-labelledby="pv@(number)">
-<div class="part-head"><span class="eyebrow">@T["Part", number]</span><h2 id="pv@(number)"><span class="tag tag-type">@Text.Type(part)</span>@if (part is StrengthPart { Lift: { } lift }) { <text> </text>@lift.Name }</h2></div>
+<div class="part-head"><span class="eyebrow">@T["Part", number]</span><h2 id="pv@(number)"><span class="tag tag-type">@Text.Type(part)</span></h2></div>
 @{
     var facts = Text.Facts(part);
     var lines = part.Movements.OrderBy(m => m.Position).Where(m => m.Movement is not null).Select(PartText.Line).ToList();
@@ -40,12 +40,20 @@
 }
 @if (part is StrengthPart strength)
 {
+@foreach (var liftId in strength.LiftIds())
+{
+<h3 class="lift-name">@PartText.LiftName(strength, liftId)</h3>
 <ol class="sets-view">
-@foreach (var set in Text.Sets(strength))
+@foreach (var set in Text.Sets(strength, liftId))
 {
 <li>@set</li>
 }
 </ol>
+}
+@if (Text.Score(part) is { } force)
+{
+<div class="score-line"><p class="score">@force</p></div>
+}
 @if (strength.Note is { } note)
 {
 <p class="muted prewrap">@T["Detail.PartNote", note]</p>

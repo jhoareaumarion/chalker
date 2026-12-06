@@ -70,8 +70,27 @@ public sealed class PartForm
 
     public string? Load { get; set; }
 
-    /// <summary>The lift of a Strength part, as the list sends it (#43).</summary>
+    /// <summary>The lift of a one-lift Strength part, as a form before #103 sends it; read as the first lift.</summary>
     public string? Lift { get; set; }
+
+    /// <summary>The lifts of a Force part (#103), as the lists send them, in order.</summary>
+    public List<string?> Lifts { get; set; } = [];
+
+    /// <summary>The required cap of a Force part (#103), as typed.</summary>
+    public string? ForceCapMin { get; set; }
+
+    public string? ForceCapSec { get; set; }
+
+    /// <summary>The lifts as shown: <see cref="Lifts"/>, else the single <see cref="Lift"/>; always one at least.</summary>
+    public List<string?> LiftList()
+    {
+        if (Lifts.Count == 0)
+        {
+            Lifts.Add(Lift);
+        }
+
+        return Lifts;
+    }
 
     public List<SetForm> Sets { get; set; } = [new()];
 
@@ -193,8 +212,14 @@ public sealed class PartForm
                 break;
             case StrengthPart strength:
                 form.Type = "strength";
-                form.Lift = strength.MovementId.ToString();
-                form.Sets = [.. strength.Sets.OrderBy(s => s.Position).Select(s => new SetForm { Reps = Text(s.Reps), Load = Kg(s.LoadKg) })];
+                var lifts = strength.LiftIds();
+                form.Lifts = [.. lifts.Select(id => (string?)id.ToString())];
+                form.Sets = [.. lifts.SelectMany((id, l) => strength.SetsOf(id).Select(s => new SetForm { Lift = l, Reps = Text(s.Reps), Load = Kg(s.LoadKg) }))];
+                if (strength.CapSeconds is { } forceCap)
+                {
+                    (form.ForceCapMin, form.ForceCapSec) = MinutesSeconds(forceCap);
+                }
+
                 form.Note = strength.Note;
                 break;
         }
@@ -240,8 +265,8 @@ public sealed class PartForm
         DurationSec,
         Rounds,
         ExtraReps,
-        CapMin,
-        CapSec,
+        ChosenType == PartType.Strength ? ForceCapMin : CapMin,
+        ChosenType == PartType.Strength ? ForceCapSec : CapSec,
         Outcome switch { "finished" => ForTimeOutcome.Finished, "capped" => ForTimeOutcome.Capped, _ => null },
         TimeMin,
         TimeSec,
@@ -251,8 +276,8 @@ public sealed class PartForm
         Result switch { "all" => true, "failed" => false, _ => null },
         IntervalsCompleted,
         Load,
-        choices.Find(Lift) is { IsLift: true } lift ? lift.Id : null,
-        [.. Sets.Select(s => new SetFields(s.Reps, s.Load))],
+        [.. LiftList().Select(id => choices.Find(id) is { IsLift: true } lift ? (Guid?)lift.Id : null)],
+        [.. Sets.Select(s => new SetFields(s.Reps, s.Load, s.Lift))],
         Note,
         Times: Times,
         Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Reps: RepsAt(i), Index: i)).Where(l => l.Choice is not null)
@@ -285,6 +310,9 @@ public sealed class QuantityForm
 /// <summary>One Strength set of the form, as typed.</summary>
 public sealed class SetForm
 {
+    /// <summary>The 0-based index of the set's lift among the part's lifts (#103).</summary>
+    public int Lift { get; set; }
+
     public string? Reps { get; set; }
 
     public string? Load { get; set; }
@@ -312,6 +340,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
     /// <summary>The id of the element an error points at, without the part prefix: <c>s2-load</c> for a set.</summary>
     public static string FieldOf(FormError error) => (error.Set, error.Line) switch
     {
+        _ when error.Lift is { } lift => lift == 0 ? "lift" : $"lift{lift + 1}",
         ({ } set, _) => $"s{set + 1}-{(error.Code == SessionError.SetRepsInvalid ? "reps" : "load")}",
         (_, { } line) when error.Quantity is { } q => $"mv{line + 1}-q{q + 1}-{(error.Code is SessionError.QuantityUnitRequired or SessionError.QuantityUnitRepeated ? "unit" : "value")}",
         (_, { } line) => $"mv{line + 1}-reps",
@@ -324,6 +353,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
         SessionError.RoundsInvalid or SessionError.ScoreRequired => "rounds",
         SessionError.ExtraRepsInvalid => "reps",
         SessionError.CapInvalid or SessionError.CapOutOfRange or SessionError.CappedWithoutCap => "cap-min",
+        SessionError.CapRequired or SessionError.ForceCapInvalid or SessionError.ForceCapOutOfRange => "fcap-min",
         SessionError.OutcomeRequired => "out-finished",
         SessionError.TimeRequired or SessionError.TimeInvalid or SessionError.TimeOutOfRange or SessionError.TimeOverCap => "time-min",
         SessionError.RepsAtCapRequired or SessionError.RepsAtCapInvalid => "capreps",
@@ -350,6 +380,7 @@ public sealed record DurationField(string Id, string Name, string Key, string? M
     /// <summary>The bound property prefix: <c>DurationMin</c>, <c>CapMin</c>, <c>TimeMin</c> and their <c>Sec</c>.</summary>
     public string Property => Key switch
     {
+        "fcap" => "ForceCap",
         "cap" => "Cap",
         "time" => "Time",
         _ => "Duration",
@@ -358,6 +389,7 @@ public sealed record DurationField(string Id, string Name, string Key, string? M
     /// <summary>The resource key prefix of its label and hint: <c>Field.Duration</c>, <c>Field.Cap</c>, <c>Field.Time</c>.</summary>
     public string Text => Key switch
     {
+        "fcap" => "Field.ForceCap",
         "cap" => "Field.Cap",
         "time" => "Field.Time",
         _ => "Field.Duration",
@@ -416,12 +448,24 @@ public static class PartActions
             case ["more", _]:
                 part.Times = Math.Min(SessionPart.MaxTimes, (part.TimesValue ?? 0) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 break;
-            case ["addset", _] when part.Sets.Count < StrengthPart.MaxSets:
-                // "Add set" repeats the previous set (#43).
-                var last = part.Sets.LastOrDefault();
-                part.Sets.Add(new SetForm { Reps = last?.Reps, Load = last?.Load });
+            case ["addset", _, ..] when part.Sets.Count < StrengthPart.MaxSets:
+                // "Add set" repeats the previous set of the same lift (#43, #103); without a lift number, the last lift.
+                var lifts = part.LiftList();
+                var liftIndex = words is [_, _, var liftText] && Number(liftText, lifts.Count) is { } l ? l : lifts.Count - 1;
+                var last = part.Sets.LastOrDefault(s => s.Lift == liftIndex);
+                part.Sets.Insert(part.Sets.FindLastIndex(s => s.Lift <= liftIndex) + 1, new SetForm { Lift = liftIndex, Reps = last?.Reps, Load = last?.Load });
                 break;
-            case ["rmset", _, var set] when part.Sets.Count > 1 && Number(set, part.Sets.Count) is { } setIndex:
+            case ["addlift", _] when part.Sets.Count < StrengthPart.MaxSets:
+                // #103: a new lift starts with one empty set.
+                part.LiftList().Add(null);
+                part.Sets.Add(new SetForm { Lift = part.Lifts.Count - 1 });
+                break;
+            case ["rmlift", _, var liftNumber] when part.LiftList().Count > 1 && Number(liftNumber, part.Lifts.Count) is { } removed:
+                part.Lifts.RemoveAt(removed);
+                part.Sets.RemoveAll(s => s.Lift == removed);
+                part.Sets.ForEach(s => s.Lift -= s.Lift > removed ? 1 : 0);
+                break;
+            case ["rmset", _, var set] when Number(set, part.Sets.Count) is { } setIndex && part.Sets.Count(s => s.Lift == part.Sets[setIndex].Lift) > 1:
                 part.Sets.RemoveAt(setIndex);
                 break;
         }

@@ -355,30 +355,40 @@ public sealed class StrengthPart : SessionPart
     {
     }
 
-    public StrengthPart(Guid liftId, IEnumerable<(int Reps, decimal LoadKg)> sets, string? note)
+    /// <summary>
+    /// A Force part (#43, #103, ADR 0017): its sets in order, each naming its lift (the caller checks the lift flag,
+    /// ADR 0013), a required cap and an optional note.
+    /// </summary>
+    public StrengthPart(IEnumerable<(Guid LiftId, int Reps, decimal LoadKg)> sets, int capSeconds, string? note)
         : base(null)
     {
-        MovementId = liftId;
+        CapSeconds = capSeconds;
         Note = note;
-        Sets = [.. sets.Select((set, i) => new StrengthSet(i, set.Reps, set.LoadKg))];
+        Sets = [.. sets.Select((set, i) => new StrengthSet(i, set.LiftId, set.Reps, set.LoadKg))];
     }
 
-    /// <summary>A movement that is a lift; the caller checks the flag (ADR 0013).</summary>
-    public Guid MovementId { get; private set; }
-
-    /// <summary>The lift, when loaded with the part.</summary>
-    public Movement? Lift { get; private set; }
+    /// <summary>The time cap of the block, 0:01 to 120:00 (#103).</summary>
+    public int? CapSeconds { get; private set; }
 
     public string? Note { get; private set; }
 
     /// <summary>The sets, in no particular order: sort by <see cref="StrengthSet.Position"/>.</summary>
     public List<StrengthSet> Sets { get; private set; } = [];
 
+    /// <summary>The lifts of the part, in the order of their first set (ADR 0017).</summary>
+    public IReadOnlyList<Guid> LiftIds() => [.. Sets.OrderBy(s => s.Position).Select(s => s.MovementId).Distinct()];
+
+    /// <summary>The sets of one lift, in order.</summary>
+    public IReadOnlyList<StrengthSet> SetsOf(Guid liftId) => [.. Sets.Where(s => s.MovementId == liftId).OrderBy(s => s.Position)];
+
+    /// <summary>The score (#103): the heaviest load of each lift, in the order of the lifts.</summary>
+    public IReadOnlyList<(Guid LiftId, decimal LoadKg)> Heaviest() => [.. LiftIds().Select(id => (id, SetsOf(id).Max(s => s.LoadKg)))];
+
     /// <summary>Consecutive identical sets grouped, in order: 5 @ 80, 5 @ 80, 3 @ 90 gives (2, 5, 80), (1, 3, 90).</summary>
-    public IReadOnlyList<(int Count, int Reps, decimal LoadKg)> GroupedSets()
+    public IReadOnlyList<(int Count, int Reps, decimal LoadKg)> GroupedSets(Guid liftId)
     {
         var groups = new List<(int Count, int Reps, decimal LoadKg)>();
-        foreach (var set in Sets.OrderBy(s => s.Position))
+        foreach (var set in SetsOf(liftId))
         {
             if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].LoadKg == set.LoadKg)
             {
@@ -403,10 +413,11 @@ public sealed class StrengthSet
     {
     }
 
-    internal StrengthSet(int position, int reps, decimal loadKg)
+    internal StrengthSet(int position, Guid movementId, int reps, decimal loadKg)
     {
         Id = Guid.CreateVersion7();
         Position = (short)position;
+        MovementId = movementId;
         Reps = (short)reps;
         LoadKg = loadKg;
     }
@@ -420,6 +431,12 @@ public sealed class StrengthSet
 
     /// <summary>0 to 19, unique within the part.</summary>
     public short Position { get; private set; }
+
+    /// <summary>The lift of the set (#103, ADR 0017).</summary>
+    public Guid MovementId { get; private set; }
+
+    /// <summary>The lift, when loaded with the set.</summary>
+    public Movement? Lift { get; private set; }
 
     public short Reps { get; private set; }
 
