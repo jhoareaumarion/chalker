@@ -150,7 +150,7 @@ One sample athlete, Enzo MUZART, on Friday 4 December 2026. 47 sessions, 9 lifts
 
 | Meaning in the stories | Displayed |
 | --- | --- |
-| Sessions, New session, Untitled session | Séances, Nouvelle séance, Séance sans titre |
+| Sessions, New session | Séances, Nouvelle séance |
 | Part, Add part | Partie, Ajouter une partie |
 | Free-form, Strength | Libre, Force |
 | Finished, Capped | Terminé, Cap atteint |

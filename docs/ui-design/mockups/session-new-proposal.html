@@ -90,9 +90,10 @@
 <section class="add-part stack-sm" aria-labelledby="add-h"><h2 id="add-h" class="visually-hidden" tabindex="-1">Ajouter une partie</h2>
 <button type="submit" class="btn btn-block" name="action" value="add" formaction="session-new-proposal.html#add-h"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Ajouter une partie</button><p class="hint">1 sur 10. La nouvelle partie se place à la fin.</p></section>
 
-<div class="field"><label for="notes">Notes <span class="optional">(facultatif)</span></label><textarea class="textarea textarea-sm" id="notes" name="notes" rows="3" maxlength="2000" aria-describedby="notes-hint"></textarea><p class="hint" id="notes-hint">Pour toute la séance : ressenti, contexte, douleurs.</p></div>
+
 
 <div class="mock-note" lang="en"><p>Proposal, for review. Tap each type: the part's fields change at once, with no page load and no script (CSS <code>:has()</code> on the checked radio; browsers without it show every block). The WOD text is one field shared by AMRAP, For Time, EMOM and Libre, so switching type keeps it. A new part starts with no type; saving one without a type shows "Choisis le type de la partie." There is no Titre field. "Ajouter une partie" adds one untyped part at the end; the structural buttons return to the part they act on (fragment in <code>formaction</code>).</p></div>
+<div class="field"><label for="notes">Notes <span class="optional">(facultatif)</span></label><textarea class="textarea textarea-sm" id="notes" name="notes" rows="3" maxlength="2000" aria-describedby="notes-hint"></textarea><p class="hint" id="notes-hint">Pour toute la séance : ressenti, contexte, douleurs.</p></div>
 <div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> Enregistrer la séance</button></div>
 </form>
 </main>
