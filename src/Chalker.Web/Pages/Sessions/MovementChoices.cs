@@ -39,15 +39,21 @@ public sealed class MovementChoices
 
     public MovementChoice? Find(string? id) => Guid.TryParse(id, out var guid) ? _byId.GetValueOrDefault(guid) : null;
 
-    /// <summary>The movements whose name contains the search, ignoring case, hyphens and spaces (#60), by group, empty groups left out.</summary>
+    /// <summary>The movements whose name contains the search, ignoring case, accents, hyphens and spaces (#60, #83), by group, empty groups left out.</summary>
     public IReadOnlyList<(string Group, IReadOnlyList<MovementChoice> Movements)> Search(string? query)
     {
-        var key = Normalize(query ?? "");
+        var key = SearchKey(query ?? "");
         return [.. GroupOrder
-            .Select(g => (g, (IReadOnlyList<MovementChoice>)[.. All.Where(m => m.Group == g && Normalize(m.Name).Contains(key, StringComparison.Ordinal))]))
+            .Select(g => (g, (IReadOnlyList<MovementChoice>)[.. All.Where(m => m.Group == g && SearchKey(m.Name).Contains(key, StringComparison.Ordinal))]))
             .Where(g => g.Item2.Count > 0)];
     }
 
-    private static string Normalize(string text) =>
-        string.Concat(text.Where(c => c != '-' && !char.IsWhiteSpace(c))).ToLowerInvariant();
+    /// <summary>
+    /// A text as the search compares it: lower case, without accents, hyphens or spaces. The picker sends each name's
+    /// key to the page, and chalker.js folds what is typed the same way (#83).
+    /// </summary>
+    public static string SearchKey(string text) =>
+        string.Concat(text.Normalize(System.Text.NormalizationForm.FormD)
+            .Where(c => c != '-' && !char.IsWhiteSpace(c) && System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark))
+            .ToLowerInvariant();
 }

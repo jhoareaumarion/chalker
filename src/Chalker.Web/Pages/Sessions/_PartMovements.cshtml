@@ -12,9 +12,16 @@
     var error = Model.ErrorFor("mv");
     var query = part.Query?.Trim();
     var searching = !string.IsNullOrEmpty(query);
-    // After a refused duplicate, the picker shows the movement that has the name, so that it can be picked (#62).
-    var groups = part.Existing is { } existing ? [(existing.Group, (IReadOnlyList<MovementChoice>)[existing])] : Model.Choices.Search(query);
-    var noMatch = searching && Model.Choices.Search(query).Count == 0;
+    var key = MovementChoices.SearchKey(query ?? "");
+    // After a refused duplicate the picker shows the existing movement whatever the search (#62).
+    bool Matches(MovementChoice m) => !searching || part.Existing is not null || MovementChoices.SearchKey(m.Name).Contains(key, StringComparison.Ordinal);
+    // Every group is rendered, the movements the search leaves out are hidden: their ticks stay in the form, and
+    // chalker.js can filter again as the athlete types (#83). After a refused duplicate, the picker shows only the
+    // movement that has the name, so that it can be picked (#62).
+    var allGroups = Model.Choices.Search(null);
+    var groups = part.Existing is { } existing ? [(existing.Group, (IReadOnlyList<MovementChoice>)[existing])] : allGroups;
+    var matches = Model.Choices.All.Count(Matches);
+    var noMatch = searching && matches == 0;
     var newName = part.NewName ?? (query is { Length: > 0 } q ? char.ToUpper(q[0], System.Globalization.CultureInfo.InvariantCulture) + q[1..] : null);
     var newError = part.NewError switch
     {
@@ -22,8 +29,9 @@
         NewMovementError.Duplicate when part.Existing is { } e => T["Picker.New.Duplicate", e.Name, T["Group." + e.Group]].Value,
         _ => null,
     };
-    var matches = Model.Choices.Search(query).Sum(g => g.Movements.Count);
     var total = Model.Choices.All.Count;
+    var ticked = part.Add.Select(Model.Choices.Find).OfType<MovementChoice>().Where(m => !listedIds.Contains(m.Id.ToString())).ToList();
+    var hiddenTicked = ticked.Where(m => !Matches(m)).Select(m => m.Name).ToList();
 }
 <fieldset class="field stack-sm" id="@p-mv" tabindex="-1" aria-describedby="@p-mv-hint@(error is null ? "" : $" {p}-mv-err")"><legend class="label">@T["Movements.Legend"] <span class="optional">@T["Optional"]</span></legend>@if (part.Added is { } added)
 {
@@ -48,43 +56,37 @@
 }
 else
 {
-<section class="card stack" id="@p-pick" aria-labelledby="@p-pick-h"><input type="hidden" name="@(n).Picking" value="true">
+<section class="card stack" id="@p-pick" aria-labelledby="@p-pick-h" data-live-filter data-total="@total"
+ data-text-all="@T["Picker.Count", total, allGroups.Count]" data-text-one="@T["Picker.Matches.One"]" data-text-other="@T["Picker.Matches.Other"]" data-text-none="@T["Picker.NoMatch"]"
+ data-text-add="@T["Picker.AddSelection"]" data-text-add-count="@T["Picker.AddSelection.Count"]" data-text-hidden-one="@T["Picker.Hidden.One"]" data-text-hidden-other="@T["Picker.Hidden.Other"]"><input type="hidden" name="@(n).Picking" value="true">
 <div class="part-bar"><h3 id="@p-pick-h" tabindex="-1">@T["Picker.Title"]</h3><div class="part-tools"><button type="submit" class="btn btn-icon" name="Action" value="mv-close-@number" data-return="@p-mv" aria-label="@T["Picker.Close"]" title="@T["Picker.Close.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div></div>
-<div class="filter" role="search"><div class="field"><label for="@p-q">@T["Picker.Search.Label"]</label><input class="input" type="search" id="@p-q" name="@(n).Query" value="@part.Query" autocomplete="off"></div><button type="submit" class="btn" name="Action" value="mv-search-@number" data-return="@p-q"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg><span class="visually-hidden">@T["Picker.Search"]</span></button></div>
-<p class="muted small num" role="status">@if (!searching)
-{
-@T["Picker.Count", total, groups.Count]
-}
-else
-{
-@(matches == 0 ? T["Picker.NoMatch", query!] : matches == 1 ? T["Picker.Matches.One", total, query!] : T["Picker.Matches.Other", matches, total, query!])<text> </text><button type="submit" class="btn btn-ghost btn-sm" name="Action" value="mv-clear-@number" data-return="@p-q">@T["Picker.Clear"]</button>
-}</p>
-@if (noMatch || newError is not null)
-{
-<div class="stack-sm" id="@p-new"><h4>@T["Picker.New.Title"]</h4><div class="field"><label for="@p-new-name">@T["Picker.New.Label"]</label><input class="input" type="text" id="@p-new-name" name="@(n).NewName" value="@newName" maxlength="@Movement.NameMaxLength" autocomplete="off" aria-describedby="@p-new-hint@(newError is null ? "" : $" {p}-new-err")" aria-invalid="@(newError is null ? null : "true")"><p class="hint" id="@p-new-hint">@T["Picker.New.Hint", Movement.NameMinLength, Movement.NameMaxLength]</p>
+<div class="filter" role="search"><div class="field"><label for="@p-q">@T["Picker.Search.Label"]</label><input class="input" type="search" id="@p-q" name="@(n).Query" value="@part.Query" autocomplete="off" enterkeyhint="search" aria-describedby="@p-q-hint"><p class="hint" id="@p-q-hint" hidden>@T["Picker.Search.Hint"]</p></div><button type="submit" class="btn" name="Action" value="mv-search-@number" data-return="@p-q" data-search><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg><span class="visually-hidden">@T["Picker.Search"]</span></button></div>
+<p class="muted small num" role="status"><span data-count>@(!searching ? T["Picker.Count", total, allGroups.Count] : matches == 0 ? T["Picker.NoMatch", query!] : matches == 1 ? T["Picker.Matches.One", total, query!] : T["Picker.Matches.Other", matches, total, query!])</span> <button type="submit" class="btn btn-ghost btn-sm" name="Action" value="mv-clear-@number" data-return="@p-q" data-clear hidden="@(!searching)">@T["Picker.Clear"]</button></p>
+<div class="stack-sm" id="@p-new" hidden="@(!(noMatch || newError is not null))"><h4>@T["Picker.New.Title"]</h4><div class="field"><label for="@p-new-name">@T["Picker.New.Label"]</label><input class="input" type="text" id="@p-new-name" name="@(n).NewName" value="@newName" maxlength="@Movement.NameMaxLength" autocomplete="off" aria-describedby="@p-new-hint@(newError is null ? "" : $" {p}-new-err")" aria-invalid="@(newError is null ? null : "true")"><p class="hint" id="@p-new-hint">@T["Picker.New.Hint", Movement.NameMinLength, Movement.NameMaxLength]</p>
 @if (newError is not null)
 {
 <p class="error-msg" id="@p-new-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@newError</span></p>
 }
 </div><button type="submit" class="btn btn-block" name="Action" value="mv-new-@number" data-return="@p-mv"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Picker.New.Submit"]</button></div>
-}
 @if (groups.Count > 0)
 {
 <div class="choice-groups">
 @foreach (var (group, movements) in groups)
 {
-<details class="choice-group" open="@(searching || part.Existing is not null)"><summary><svg class="icon choice-group-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg> @T["Group." + group] <span class="choice-group-count">@movements.Count</span></summary><ul>
+    var shown = movements.Count(Matches);
+<details class="choice-group" open="@((searching && shown > 0) || part.Existing is not null)" hidden="@(shown == 0)"><summary><svg class="icon choice-group-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg> @T["Group." + group] <span class="choice-group-count" data-all="@movements.Count">@shown</span></summary><ul>
 @foreach (var movement in movements)
 {
     var id = movement.Id.ToString();
     var already = listedIds.Contains(id);
-<li><label class="check"><input type="checkbox" name="@(already ? null : n + ".Add")" value="@(already ? null : id)" checked="@(already || part.Add.Contains(id))" disabled="@already"> @movement.Name@if (already) {<span class="visually-hidden">@T["Picker.Already"]</span>}</label></li>
+<li data-key="@MovementChoices.SearchKey(movement.Name)" hidden="@(!Matches(movement))"><label class="check"><input type="checkbox" name="@(already ? null : n + ".Add")" value="@(already ? null : id)" checked="@(already || part.Add.Contains(id))" disabled="@already" data-name="@movement.Name"> @movement.Name@if (already) {<span class="visually-hidden">@T["Picker.Already"]</span>}</label></li>
 }
 </ul></details>
 }
 </div>
 }
-<button type="submit" class="btn btn-block" name="Action" value="mv-add-@number" data-return="@p-mv" disabled="@(full || groups.Count == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Picker.AddSelection"]</button>
+<button type="submit" class="btn btn-block" name="Action" value="mv-add-@number" data-return="@p-mv" data-add disabled="@(full || groups.Count == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> <span data-add-label>@(ticked.Count > 0 ? T["Picker.AddSelection.Count", ticked.Count] : T["Picker.AddSelection"])</span></button>
+<p class="hint" data-hidden-ticks hidden="@(hiddenTicked.Count == 0)">@(hiddenTicked.Count == 1 ? T["Picker.Hidden.One", hiddenTicked[0]] : T["Picker.Hidden.Other", hiddenTicked.Count, string.Join(", ", hiddenTicked)])</p>
 </section>
 }
 </fieldset>
