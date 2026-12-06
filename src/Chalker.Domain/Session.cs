@@ -116,12 +116,53 @@ public abstract class SessionPart
     /// <summary>The pasted text exactly as received; always null until the deferred paste ships (ADR 0008).</summary>
     public string? SourceText { get; private set; }
 
+    /// <summary>
+    /// The catalogue movements listed on an AMRAP, For Time or EMOM part (#60, ADR 0013), at most 15, in no
+    /// particular order: sort by <see cref="PartMovement.Position"/>.
+    /// </summary>
+    public List<PartMovement> Movements { get; private set; } = [];
+
     internal void Place(Guid sessionId, int position, DateTimeOffset now)
     {
         Id = Guid.CreateVersion7(now);
         SessionId = sessionId;
         Position = (short)position;
     }
+
+    internal void ListMovements(IEnumerable<Guid> movementIds) =>
+        Movements = [.. movementIds.Select((id, i) => new PartMovement(i, id))];
+}
+
+/// <summary>A catalogue movement listed on a part (#60), in the athlete's order. Reps and loads stay in the description.</summary>
+public sealed class PartMovement
+{
+    public const int MaxPerPart = 15;
+
+    private PartMovement()
+    {
+    }
+
+    internal PartMovement(int position, Guid movementId)
+    {
+        Id = Guid.CreateVersion7();
+        Position = (short)position;
+        MovementId = movementId;
+    }
+
+    public Guid Id { get; private set; }
+
+    /// <summary>Set by the data layer on insert, from the signed-in athlete (ADR 0005).</summary>
+    public Guid AthleteId { get; private set; }
+
+    public Guid PartId { get; private set; }
+
+    /// <summary>0 to 14, unique within the part.</summary>
+    public short Position { get; private set; }
+
+    public Guid MovementId { get; private set; }
+
+    /// <summary>The movement, when loaded with the part.</summary>
+    public Movement? Movement { get; private set; }
 }
 
 /// <summary>A part with a description only (#26).</summary>

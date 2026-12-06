@@ -1,0 +1,219 @@
+using System.Net;
+using AngleSharp.Html.Dom;
+using Chalker.Domain;
+using Chalker.Web.Data;
+using Chalker.Web.Pages.Sessions;
+using Chalker.Web.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Chalker.Web.Tests;
+
+// #60: list the movements of a workout from the catalogue.
+public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
+{
+    private readonly ChalkerFactory _app = new(postgres);
+
+    public ValueTask InitializeAsync() => _app.InitializeAsync();
+
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    [Fact]
+    public async Task The_picker_shows_the_three_groups_closed_with_their_counts_sorted_by_name()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Action", "mv-open-1")]);
+
+        Assert.Equal("59 mouvements en 3 groupes.", page.QuerySelector("#p1-pick [role=status]")!.TextContent.Trim());
+        var groups = page.QuerySelectorAll("#p1-pick details.choice-group");
+        Assert.Equal(["Cardio 7", "Gym 22", "Haltéro 30"], groups.Select(g => Squash(g.QuerySelector("summary")!.TextContent)));
+        Assert.All(groups, g => Assert.False(g.HasAttribute("open")));
+        var weights = groups[2].QuerySelectorAll("label.check").Select(l => l.TextContent.Trim()).ToList();
+        Assert.Contains("Back squat", weights);
+        Assert.Contains("Wall ball", weights);
+        Assert.Equal(weights.OrderBy(n => n.ToLowerInvariant(), StringComparer.Ordinal), weights);
+        Assert.Equal("Bike erg", groups[0].QuerySelector("label.check")!.TextContent.Trim());
+    }
+
+    [Theory]
+    [InlineData("pull up")]
+    [InlineData("pullup")]
+    [InlineData("PULL-UP")]
+    public async Task The_search_ignores_case_hyphens_and_spaces_and_shows_only_matching_groups(string query)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Post(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Picking", "true"), ("Parts[0].Query", query), ("Action", "mv-search-1")]);
+
+        var group = Assert.Single(page.QuerySelectorAll("#p1-pick details.choice-group[open]"));
+        Assert.Equal("Gym 2", Squash(group.QuerySelector("summary")!.TextContent));
+        Assert.Equal(["Chest-to-bar pull-up", "Pull-up"], group.QuerySelectorAll("label.check").Select(l => l.TextContent.Trim()));
+        Assert.StartsWith($"2 mouvements sur 59 contiennent « {query} ».", page.QuerySelector("#p1-pick [role=status]")!.TextContent.Trim(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_search_without_a_match_says_so()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Post(browser, [("Parts[0].Type", "emom"), ("Parts[0].Picking", "true"), ("Parts[0].Query", "sandbag carry"), ("Action", "mv-search-1")]);
+
+        Assert.StartsWith("Aucun mouvement ne contient « sandbag carry ».", page.QuerySelector("#p1-pick [role=status]")!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Empty(page.QuerySelectorAll("#p1-pick details"));
+        Assert.NotNull(page.QuerySelector("button[value='mv-clear-1']"));
+    }
+
+    [Fact]
+    public async Task Ticked_movements_are_added_in_order_and_an_added_one_shows_checked_and_unavailable()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (thruster, pullUp) = (await Id("thruster"), await Id("pull-up"));
+
+        var page = await Post(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Description", "Fran"), ("Parts[0].Picking", "true"), ("Parts[0].Add", thruster), ("Parts[0].Add", pullUp), ("Action", "mv-add-1")]);
+
+        Assert.Equal(["Thruster", "Pull-up"], page.QuerySelectorAll("#p1-mv ol .row-title").Select(t => t.TextContent));
+        Assert.Null(page.QuerySelector("#p1-pick"));
+        Assert.Equal("Fran", page.QuerySelector("textarea#p1-desc")!.TextContent);
+
+        var reopened = await Post(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Movements[0]", thruster), ("Parts[0].Movements[1]", pullUp), ("Action", "mv-open-1")]);
+        var box = reopened.QuerySelectorAll("#p1-pick label.check").Single(l => l.TextContent.Contains("Pull-up (déjà", StringComparison.Ordinal)).QuerySelector("input")!;
+        Assert.True(box.HasAttribute("checked") && box.HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void Movements_move_up_and_down_are_removed_and_stop_at_fifteen()
+    {
+        var part = new PartForm { Type = "amrap", Movements = ["a", "b", "c"] };
+        var parts = new List<PartForm> { part };
+
+        PartActions.Apply(parts, "mv-up-1-3");
+        Assert.Equal(["a", "c", "b"], part.Movements);
+        PartActions.Apply(parts, "mv-down-1-1");
+        Assert.Equal(["c", "a", "b"], part.Movements);
+        PartActions.Apply(parts, "mv-remove-1-2");
+        Assert.Equal(["c", "b"], part.Movements);
+
+        part.Add = [.. Enumerable.Range(0, 20).Select(i => $"m{i}"), "c"];
+        PartActions.Apply(parts, "mv-add-1");
+        Assert.Equal(PartMovement.MaxPerPart, part.Movements.Count);
+        Assert.Equal(PartMovement.MaxPerPart, part.Movements.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task The_saved_movements_show_in_order_on_the_detail_and_come_back_on_edit()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (thruster, pullUp) = (await Id("thruster"), await Id("pull-up"));
+
+        var response = await Save(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Description", "Fran"), ("Parts[0].Outcome", "finished"), ("Parts[0].TimeMin", "4"), ("Parts[0].TimeSec", "10"), ("Parts[0].Movements[0]", thruster), ("Parts[0].Movements[1]", pullUp)]);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var detail = response.Headers.Location!.OriginalString;
+        var part = (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .part-view")!;
+        var dl = part.QuerySelector("dl")!;
+        Assert.Equal("Thruster, Pull-up", dl.QuerySelectorAll("dt").Single(d => d.TextContent == "Mouvements").NextElementSibling!.TextContent);
+        Assert.Equal("Fran", part.QuerySelector(".wod-text")!.TextContent);
+
+        var edit = await (await browser.Get($"{detail}/edit")).ReadHtml();
+        Assert.Equal([thruster, pullUp], edit.QuerySelectorAll("#p1-mv input[type=hidden]").Select(i => i.GetAttribute("value")!));
+    }
+
+    [Fact]
+    public async Task Editing_changes_the_movements_and_deleting_the_session_removes_them()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (thruster, pullUp) = (await Id("thruster"), await Id("pull-up"));
+        var detail = (await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "10"), ("Parts[0].Description", "Mix"), ("Parts[0].Rounds", "3"), ("Parts[0].Movements[0]", thruster)])).Headers.Location!.OriginalString;
+
+        var edited = await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "10"), ("Parts[0].Description", "Mix"), ("Parts[0].Rounds", "3"), ("Parts[0].Movements[0]", pullUp), ("Parts[0].Movements[1]", thruster)], $"{detail}/edit");
+
+        Assert.Equal(HttpStatusCode.Redirect, edited.StatusCode);
+        Assert.Equal(2, await Count());
+        var dd = (await (await browser.Get(detail)).ReadHtml()).QuerySelectorAll("main dt").Single(d => d.TextContent == "Mouvements").NextElementSibling!;
+        Assert.Equal("Pull-up, Thruster", dd.TextContent);
+
+        await Save(browser, [], $"{detail}/delete");
+        Assert.Equal(0, await Count());
+    }
+
+    [Fact]
+    public async Task The_list_is_optional_and_unknown_ids_are_ignored_but_the_description_stays_required()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var refused = await (await Save(browser, [("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].Result", "all"), ("Parts[0].Movements[0]", Guid.NewGuid().ToString())])).ReadHtml();
+        Assert.Equal(["#p1-desc"], refused.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+        Assert.Empty(refused.QuerySelectorAll("#p1-mv ol li"));
+
+        var saved = await Save(browser, [("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].Result", "all"), ("Parts[0].Description", "Burpees"), ("Parts[0].Movements[0]", Guid.NewGuid().ToString())]);
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        Assert.Equal(0, await Count());
+    }
+
+    [Fact]
+    public async Task More_than_fifteen_movements_are_refused()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var ids = await Ids(16);
+
+        var page = await (await Save(browser, [("Parts[0].Type", "free_form"), ("Parts[1].Type", "amrap"), ("Parts[1].DurationMin", "10"), ("Parts[1].Description", "x"), ("Parts[1].Rounds", "1"), ("Parts[0].Description", "x"), .. ids.Select((id, i) => ($"Parts[1].Movements[{i}]", id))])).ReadHtml();
+
+        Assert.Equal(["#p2-mv"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+        Assert.Equal("Une partie liste 15 mouvements au plus.", page.QuerySelector("#p2-mv-err")!.TextContent);
+    }
+
+    [Theory]
+    [InlineData("free_form")]
+    [InlineData("strength")]
+    public async Task Free_form_and_strength_parts_have_no_movement_list(string type)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Post(browser, [("Parts[0].Type", type), ("Action", "type-1")]);
+
+        Assert.Null(page.QuerySelector("#p1-mv"));
+    }
+
+    [Fact]
+    public Task Another_athletes_part_movements_are_isolated() =>
+        _app.AssertOnlyTheOwnerCanReach(async athleteA =>
+        {
+            var detail = (await Save(athleteA, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "10"), ("Parts[0].Description", "Mix"), ("Parts[0].Rounds", "3"), ("Parts[0].Movements[0]", await Id("burpee"))])).Headers.Location!.OriginalString;
+            return new IsolationCase(
+                [(HttpMethod.Get, detail)],
+                async owner => Assert.Contains("Burpee", (await (await owner.Get(detail)).ReadHtml()).QuerySelector("main dl")!.TextContent, StringComparison.Ordinal));
+        });
+
+    private static string Squash(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    private static async Task<IHtmlDocument> Post(HttpClient browser, (string, string)[] fields) => await (await Save(browser, fields)).ReadHtml();
+
+    private static async Task<HttpResponseMessage> Save(HttpClient browser, (string, string)[] fields, string path = "/sessions/new")
+    {
+        var token = await browser.AntiforgeryToken(path.EndsWith("/delete", StringComparison.Ordinal) ? path : "/sessions/new");
+        return await browser.Post(path, token, path.EndsWith("/delete", StringComparison.Ordinal) ? fields : [("Date", "2026-12-03"), .. fields]);
+    }
+
+    private async Task<string> Id(string nameKey)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        return (await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Movements
+            .Where(m => m.NameKey == nameKey).Select(m => m.Id).SingleAsync(TestContext.Current.CancellationToken)).ToString();
+    }
+
+    private async Task<List<string>> Ids(int count)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        var ids = await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Movements
+            .Where(m => !m.IsLift).OrderBy(m => m.NameKey).Take(count).Select(m => m.Id).ToListAsync(TestContext.Current.CancellationToken);
+        return [.. ids.Select(i => i.ToString())];
+    }
+
+    private async Task<int> Count()
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database
+            .SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM part_movements").SingleAsync(TestContext.Current.CancellationToken);
+    }
+}

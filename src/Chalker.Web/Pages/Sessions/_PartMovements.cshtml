@@ -1,0 +1,68 @@
+@using Chalker.Domain
+@model Chalker.Web.Pages.Sessions.PartFormView
+@inject IStringLocalizer<Sessions> T
+@{
+    var p = Model.Id;
+    var n = Model.Name;
+    var number = Model.Index + 1;
+    var part = Model.Part;
+    var listed = part.Movements.Select(Model.Choices.Find).OfType<MovementChoice>().ToList();
+    var listedIds = listed.Select(m => m.Id.ToString()).ToHashSet();
+    var full = listed.Count >= PartMovement.MaxPerPart;
+    var error = Model.ErrorFor("mv");
+    var query = part.Query?.Trim();
+    var searching = !string.IsNullOrEmpty(query);
+    var groups = Model.Choices.Search(query);
+    var matches = groups.Sum(g => g.Movements.Count);
+    var total = Model.Choices.All.Count;
+}
+<fieldset class="field stack-sm" id="@p-mv" aria-describedby="@p-mv-hint@(error is null ? "" : $" {p}-mv-err")"><legend class="label">@T["Movements.Legend"] <span class="optional">@T["Optional"]</span></legend><p class="hint" id="@p-mv-hint">@T["Movements.Hint", PartMovement.MaxPerPart]</p>
+<partial name="_FieldError" model='(p + "-mv-err", error)' />
+@if (listed.Count > 0)
+{
+<ol class="list">
+@for (var i = 0; i < listed.Count; i++)
+{
+    var m = i + 1;
+    var name = listed[i].Name;
+<li><div class="row"><span class="row-main row-title">@name</span><span class="row-end"><button type="submit" class="btn btn-icon" name="Action" value="mv-up-@number-@m" aria-label="@T["Movements.Up", name]" title="@T["Part.Up.Short"]" disabled="@(i == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-down-@number-@m" aria-label="@T["Movements.Down", name]" title="@T["Part.Down.Short"]" disabled="@(i == listed.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-remove-@number-@m" aria-label="@T["Movements.Remove", name]" title="@T["Part.Remove.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></span></div><input type="hidden" name="@(n).Movements[@i]" value="@listed[i].Id"></li>
+}
+</ol>
+}
+@if (!part.Picking)
+{
+<button type="submit" class="btn" name="Action" value="mv-open-@number" disabled="@full"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Movements.Open"]</button>
+}
+else
+{
+<section class="card stack" id="@p-pick" aria-labelledby="@p-pick-h"><input type="hidden" name="@(n).Picking" value="true">
+<div class="part-bar"><h3 id="@p-pick-h">@T["Picker.Title"]</h3><div class="part-tools"><button type="submit" class="btn btn-icon" name="Action" value="mv-close-@number" aria-label="@T["Picker.Close"]" title="@T["Picker.Close.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div></div>
+<div class="filter" role="search"><div class="field"><label for="@p-q">@T["Picker.Search.Label"]</label><input class="input" type="search" id="@p-q" name="@(n).Query" value="@part.Query" autocomplete="off"></div><button type="submit" class="btn" name="Action" value="mv-search-@number"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg><span class="visually-hidden">@T["Picker.Search"]</span></button></div>
+<p class="muted small num" role="status">@if (!searching)
+{
+@T["Picker.Count", total, groups.Count]
+}
+else
+{
+@(matches == 0 ? T["Picker.NoMatch", query!] : matches == 1 ? T["Picker.Matches.One", total, query!] : T["Picker.Matches.Other", matches, total, query!])<text> </text><button type="submit" class="btn btn-ghost btn-sm" name="Action" value="mv-clear-@number">@T["Picker.Clear"]</button>
+}</p>
+@if (groups.Count > 0)
+{
+<div class="choice-groups">
+@foreach (var (group, movements) in groups)
+{
+<details class="choice-group" open="@searching"><summary><svg class="icon choice-group-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg> @T["Group." + group] <span class="choice-group-count">@movements.Count</span></summary><ul>
+@foreach (var movement in movements)
+{
+    var id = movement.Id.ToString();
+    var already = listedIds.Contains(id);
+<li><label class="check"><input type="checkbox" name="@(already ? null : n + ".Add")" value="@(already ? null : id)" checked="@(already || part.Add.Contains(id))" disabled="@already"> @movement.Name@if (already) {<span class="visually-hidden">@T["Picker.Already"]</span>}</label></li>
+}
+</ul></details>
+}
+</div>
+}
+<button type="submit" class="btn btn-block" name="Action" value="mv-add-@number" disabled="@(full || groups.Count == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Picker.AddSelection"]</button>
+</section>
+}
+</fieldset>

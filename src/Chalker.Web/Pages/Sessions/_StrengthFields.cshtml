@@ -12,9 +12,9 @@
     Guid.TryParse(Model.Part.Lift, out var lift);
 }
 <div class="field"><label for="@p-lift">@T["Field.Lift"]</label><select class="select" id="@p-lift" name="@(n).Lift" aria-invalid="@(liftError is null ? null : "true")" aria-describedby="@(liftError is null ? null : $"{p}-lift-err")">
-@foreach (var (id, name) in Model.Lifts)
+@foreach (var choice in Model.Choices.Lifts)
 {
-<option value="@id" selected="@(id == lift)">@name</option>
+<option value="@choice.Id" selected="@(choice.Id == lift)">@choice.Name</option>
 }
 </select>
 <partial name="_FieldError" model='(p + "-lift-err", liftError)' />

@@ -64,13 +64,7 @@ public class AddLiftTests(PostgresServer postgres) : IAsyncLifetime
     [Fact]
     public async Task A_name_already_used_by_a_movement_that_is_not_a_lift_is_refused_without_a_link()
     {
-        await using (var scope = _app.Services.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
-            db.Movements.Add(Domain.Movement.Seeded("Pull-up", isLift: false, DateTimeOffset.UtcNow));
-            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        }
-
+        // Pull-up is a seeded movement that is not a lift (#60).
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var page = await (await Add(browser, "pull-up")).ReadHtml();

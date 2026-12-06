@@ -17,8 +17,10 @@ public static class Forms
     /// <summary>The antiforgery token of the first form on <paramref name="path"/>.</summary>
     public static async Task<string> AntiforgeryToken(this HttpClient browser, string path = "/")
     {
-        var page = await (await browser.Get(path)).ReadHtml();
-        return page.QuerySelector("input[name=__RequestVerificationToken]")!.GetAttribute("value")!;
+        var response = await browser.Get(path);
+        var page = await response.ReadHtml();
+        return page.QuerySelector("input[name=__RequestVerificationToken]")?.GetAttribute("value")
+            ?? throw new InvalidOperationException($"No form on {path}: {(int)response.StatusCode} {response.Headers.Location} {page.Title}");
     }
 
     public static Task<HttpResponseMessage> Post(this HttpClient browser, string path, string? antiforgeryToken, params (string Name, string Value)[] fields)

@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206120220_AddStrengthParts";
+    public override string LastMigrationId => "20261206121711_AddPartMovements";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -105,6 +105,46 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("movements", t =>
                     {
                         t.HasCheckConstraint("ck_movements_name_length", "char_length(btrim(name)) between 2 and 60");
+                    });
+            });
+
+        modelBuilder.Entity("Chalker.Domain.PartMovement", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<Guid>("MovementId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("movement_id");
+
+                b.Property<Guid>("PartId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("part_id");
+
+                b.Property<short>("Position")
+                    .HasColumnType("smallint")
+                    .HasColumnName("position");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AthleteId");
+
+                b.HasIndex("MovementId");
+
+                b.HasIndex("PartId", "MovementId")
+                    .IsUnique();
+
+                b.HasIndex("PartId", "Position")
+                    .IsUnique();
+
+                b.ToTable("part_movements", t =>
+                    {
+                        t.HasCheckConstraint("ck_part_movements_position", "position between 0 and 14");
                     });
             });
 
@@ -565,6 +605,29 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
+        modelBuilder.Entity("Chalker.Domain.PartMovement", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Chalker.Domain.Movement", "Movement")
+                    .WithMany()
+                    .HasForeignKey("MovementId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Chalker.Domain.SessionPart", null)
+                    .WithMany("Movements")
+                    .HasForeignKey("PartId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Movement");
+            });
+
         modelBuilder.Entity("Chalker.Domain.RepMaxRecord", b =>
             {
                 b.HasOne("Chalker.Domain.Athlete", null)
@@ -641,6 +704,11 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Chalker.Domain.Session", b =>
             {
                 b.Navigation("Parts");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.SessionPart", b =>
+            {
+                b.Navigation("Movements");
             });
 
         modelBuilder.Entity("Chalker.Domain.StrengthPart", b =>

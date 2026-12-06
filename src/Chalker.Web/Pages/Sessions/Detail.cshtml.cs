@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Pages.Sessions;
 
-/// <summary>One of my sessions with its parts in order (#26). Another athlete's session is not found (ADR 0005).</summary>
+/// <summary>One of my sessions with its parts in order (#26), with their movements (#60). Another athlete's session is not found (ADR 0005).</summary>
 internal sealed class DetailModel(ChalkerDbContext db) : PageModel
 {
     public Session Session { get; private set; } = null!;
@@ -18,6 +18,7 @@ internal sealed class DetailModel(ChalkerDbContext db) : PageModel
         var session = await db.Sessions.AsNoTracking()
             .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Lift)
             .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets)
+            .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Movement)
             .AsSplitQuery()
             .SingleOrDefaultAsync(s => s.Id == id);
         if (session is null)

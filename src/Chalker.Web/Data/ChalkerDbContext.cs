@@ -27,6 +27,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
     public DbSet<StrengthSet> StrengthSets => Set<StrengthSet>();
 
+    public DbSet<PartMovement> PartMovements => Set<PartMovement>();
+
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -127,6 +129,20 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             modelBuilder.Entity<ForTimePart>().Property(p => p.Outcome).HasColumnType("text")
                 .HasConversion(o => o == ForTimeOutcome.Finished ? "finished" : "capped", s => s == "finished" ? ForTimeOutcome.Finished : ForTimeOutcome.Capped);
             part.HasQueryFilter(OwnershipFilter, p => p.AthleteId == CurrentAthleteId);
+        });
+
+        modelBuilder.Entity<SessionPart>()
+            .HasMany(p => p.Movements).WithOne().HasForeignKey(m => m.PartId).OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<PartMovement>(listed =>
+        {
+            listed.ToTable("part_movements", t => t.HasCheckConstraint("ck_part_movements_position", "position between 0 and 14"));
+            listed.Property(m => m.Id).ValueGeneratedNever();
+            listed.HasOne<Athlete>().WithMany().HasForeignKey(m => m.AthleteId).OnDelete(DeleteBehavior.Restrict);
+            listed.HasOne(m => m.Movement).WithMany().HasForeignKey(m => m.MovementId).OnDelete(DeleteBehavior.Restrict);
+            listed.HasIndex(m => new { m.PartId, m.Position }).IsUnique();
+            listed.HasIndex(m => new { m.PartId, m.MovementId }).IsUnique();
+            listed.HasQueryFilter(OwnershipFilter, m => m.AthleteId == CurrentAthleteId);
         });
 
         modelBuilder.Entity<StrengthSet>(set =>

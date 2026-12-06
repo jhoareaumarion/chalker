@@ -9,7 +9,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// Correct one of my sessions (#34): every field of the session and its parts, under the rules of creation.
 /// Another athlete's session is not found (ADR 0005).
 /// </summary>
-internal sealed class EditModel(ChalkerDbContext db, Clock clock, TimeProvider time) : SessionFormModel(db, clock)
+internal sealed class EditModel(ChalkerDbContext db, Clock clock, TimeProvider time, MovementCatalogue catalogue) : SessionFormModel(db, clock, catalogue)
 {
     public override (string Heading, string Submit) Texts => ("Edit.Title", "Edit.Submit");
 
@@ -53,6 +53,7 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, TimeProvider t
         Id = id;
         return await Db.Sessions
             .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets)
+            .Include(s => s.Parts).ThenInclude(p => p.Movements)
             .AsSplitQuery()
             .SingleOrDefaultAsync(s => s.Id == id);
     }

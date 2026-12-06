@@ -60,6 +60,18 @@ public sealed class PartForm
 
     public List<SetForm> Sets { get; set; } = [new()];
 
+    /// <summary>The ids of the movements listed on the part (#60), in order, as the hidden fields send them.</summary>
+    public List<string> Movements { get; set; } = [];
+
+    /// <summary>Whether the movement picker is open.</summary>
+    public bool Picking { get; set; }
+
+    /// <summary>The picker's search, as typed.</summary>
+    public string? Query { get; set; }
+
+    /// <summary>The movements ticked in the picker, not yet added.</summary>
+    public List<string> Add { get; set; } = [];
+
     public string? Note { get; set; }
 
     /// <summary>The EMOM total as m:ss when the length and count typed are valid, else null.</summary>
@@ -79,7 +91,11 @@ public sealed class PartForm
     /// <summary>A saved part as the form shows it for editing (#34): every value as an athlete would type it.</summary>
     public static PartForm From(SessionPart part)
     {
-        var form = new PartForm { Description = part.Description };
+        var form = new PartForm
+        {
+            Description = part.Description,
+            Movements = [.. part.Movements.OrderBy(m => m.Position).Select(m => m.MovementId.ToString())],
+        };
         switch (part)
         {
             case AmrapPart amrap:
@@ -129,8 +145,8 @@ public sealed class PartForm
     /// <summary>A load as the athlete would type it, with a decimal comma.</summary>
     private static string Kg(decimal kg) => kg.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
 
-    /// <summary>The values to check; a lift that is not among <paramref name="lifts"/> counts as no lift.</summary>
-    public PartFields ToFields(IReadOnlySet<Guid> lifts) => new(
+    /// <summary>The values to check; a lift or a movement that is not in <paramref name="choices"/> counts as none.</summary>
+    public PartFields ToFields(MovementChoices choices) => new(
         PartType,
         Description,
         DurationMin,
@@ -148,9 +164,10 @@ public sealed class PartForm
         Result switch { "all" => true, "failed" => false, _ => null },
         IntervalsCompleted,
         Load,
-        Guid.TryParse(Lift, out var lift) && lifts.Contains(lift) ? lift : null,
+        choices.Find(Lift) is { IsLift: true } lift ? lift.Id : null,
         [.. Sets.Select(s => new SetFields(s.Reps, s.Load))],
-        Note);
+        Note,
+        [.. Movements.Select(choices.Find).OfType<MovementChoice>().Select(m => m.Id)]);
 }
 
 /// <summary>One Strength set of the form, as typed.</summary>
@@ -163,9 +180,9 @@ public sealed class SetForm
 
 /// <summary>
 /// What the session form needs to show one part: its values, its 0-based index, the number of parts, its errors
-/// (with <see cref="FormError.Part"/> already matched) and the lifts a Strength part can pick.
+/// (with <see cref="FormError.Part"/> already matched) and the movement catalogue.
 /// </summary>
-public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnlyList<FormError> Errors, IReadOnlyList<(Guid Id, string Name)> Lifts)
+public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnlyList<FormError> Errors, MovementChoices Choices)
 {
     /// <summary>The prefix of the part's element ids: <c>p1</c> for the first part.</summary>
     public string Id => $"p{Index + 1}";
@@ -194,6 +211,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
         SessionError.LiftRequired => "lift",
         SessionError.SetCountInvalid => "addset",
         SessionError.NoteTooLong => "note",
+        SessionError.MovementCountInvalid => "mv",
         _ => "desc",
     };
 
@@ -242,6 +260,12 @@ public static class PartActions
             return;
         }
 
+        if (words is ["mv", var verb, var partNumber, .. var rest] && Number(partNumber, parts.Count) is { } partIndex)
+        {
+            Movements(parts[partIndex], verb, rest);
+            return;
+        }
+
         if (words.Length < 2 || Number(words[1], parts.Count) is not { } index)
         {
             return;
@@ -266,6 +290,51 @@ public static class PartActions
                 break;
             case ["rmset", _, var set] when part.Sets.Count > 1 && Number(set, part.Sets.Count) is { } setIndex:
                 part.Sets.RemoveAt(setIndex);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The movement list and picker of a part (#60): <c>mv-open-2</c>, <c>mv-close-2</c>, <c>mv-search-2</c> and
+    /// <c>mv-clear-2</c> drive the picker of part 2; <c>mv-add-2</c> appends the ticked movements, up to 15, and
+    /// closes it; <c>mv-up-2-3</c>, <c>mv-down-2-3</c> and <c>mv-remove-2-3</c> act on its movement 3.
+    /// </summary>
+    private static void Movements(PartForm part, string verb, string[] rest)
+    {
+        var list = part.Movements;
+        var at = rest is [var m] ? Number(m, list.Count) : null;
+        switch (verb, at)
+        {
+            case ("open", null) or ("search", null):
+                part.Picking = true;
+                break;
+            case ("close", null):
+                (part.Picking, part.Query) = (false, null);
+                part.Add.Clear();
+                break;
+            case ("clear", null):
+                part.Query = null;
+                break;
+            case ("add", null):
+                foreach (var id in part.Add.Distinct().Where(id => !list.Contains(id)))
+                {
+                    if (list.Count < PartMovement.MaxPerPart)
+                    {
+                        list.Add(id);
+                    }
+                }
+
+                (part.Picking, part.Query) = (false, null);
+                part.Add.Clear();
+                break;
+            case ("up", { } i) when i > 0:
+                (list[i - 1], list[i]) = (list[i], list[i - 1]);
+                break;
+            case ("down", { } i) when i < list.Count - 1:
+                (list[i + 1], list[i]) = (list[i], list[i + 1]);
+                break;
+            case ("remove", { } i):
+                list.RemoveAt(i);
                 break;
         }
     }

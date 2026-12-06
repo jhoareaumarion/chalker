@@ -504,4 +504,76 @@
   <data name="Delete.Submit" xml:space="preserve">
     <value>Supprimer</value>
   </data>
+  <data name="Movements.Legend" xml:space="preserve">
+    <value>Mouvements</value>
+  </data>
+  <data name="Movements.Hint" xml:space="preserve">
+    <value>Facultatif, jusqu'à {0}. Sert à montrer les muscles travaillés par la séance.</value>
+  </data>
+  <data name="Movements.Open" xml:space="preserve">
+    <value>Ajouter des mouvements</value>
+  </data>
+  <data name="Movements.Up" xml:space="preserve">
+    <value>Monter {0}</value>
+  </data>
+  <data name="Movements.Down" xml:space="preserve">
+    <value>Descendre {0}</value>
+  </data>
+  <data name="Movements.Remove" xml:space="preserve">
+    <value>Retirer {0}</value>
+  </data>
+  <data name="Picker.Title" xml:space="preserve">
+    <value>Ajouter des mouvements</value>
+  </data>
+  <data name="Picker.Close" xml:space="preserve">
+    <value>Fermer le choix des mouvements</value>
+  </data>
+  <data name="Picker.Close.Short" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="Picker.Search.Label" xml:space="preserve">
+    <value>Rechercher un mouvement</value>
+  </data>
+  <data name="Picker.Search" xml:space="preserve">
+    <value>Rechercher</value>
+  </data>
+  <data name="Picker.Count" xml:space="preserve">
+    <value>{0} mouvements en {1} groupes.</value>
+  </data>
+  <data name="Picker.Matches.One" xml:space="preserve">
+    <value>1 mouvement sur {0} contient « {1} ».</value>
+  </data>
+  <data name="Picker.Matches.Other" xml:space="preserve">
+    <value>{0} mouvements sur {1} contiennent « {2} ».</value>
+  </data>
+  <data name="Picker.NoMatch" xml:space="preserve">
+    <value>Aucun mouvement ne contient « {0} ».</value>
+  </data>
+  <data name="Picker.Clear" xml:space="preserve">
+    <value>Effacer la recherche</value>
+  </data>
+  <data name="Picker.AddSelection" xml:space="preserve">
+    <value>Ajouter la sélection</value>
+  </data>
+  <data name="Picker.Already" xml:space="preserve">
+    <value> (déjà dans la partie)</value>
+  </data>
+  <data name="Group.cardio" xml:space="preserve">
+    <value>Cardio</value>
+  </data>
+  <data name="Group.gymnastics" xml:space="preserve">
+    <value>Gym</value>
+  </data>
+  <data name="Group.weights" xml:space="preserve">
+    <value>Haltéro</value>
+  </data>
+  <data name="Group.other" xml:space="preserve">
+    <value>Autres mouvements</value>
+  </data>
+  <data name="Error.MovementCountInvalid" xml:space="preserve">
+    <value>Une partie liste 15 mouvements au plus.</value>
+  </data>
+  <data name="Detail.Movements" xml:space="preserve">
+    <value>Mouvements</value>
+  </data>
 </root>

@@ -58,6 +58,10 @@ else
 <partial name="_FieldError" model='(p + "-desc-err", descError)' />
 </div>
 }
+@if (type is PartType.Amrap or PartType.ForTime or PartType.Emom)
+{
+<partial name="_PartMovements" model="Model" />
+}
 @if (type == PartType.Amrap)
 {
 <fieldset class="field" aria-describedby="@p-score-hint"><legend class="label">@T["Field.Score"]</legend>

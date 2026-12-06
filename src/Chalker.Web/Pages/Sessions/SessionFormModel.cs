@@ -8,10 +8,10 @@ namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>
 /// The session form, shared by logging (#26) and editing (#34) a session: 1 to 10 parts of any type (#31, #38,
-/// #43). Adding, moving, removing a part, changing its type and adding or removing a set are round trips that
+/// #43, #60). Adding, moving, removing a part, changing its type, adding or removing a set and the movement picker are round trips that
 /// return the same form with what was typed, without saving.
 /// </summary>
-internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock) : PageModel
+internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue) : PageModel
 {
     [BindProperty]
     public DateOnly? Date { get; set; }
@@ -33,8 +33,8 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock) : Pag
 
     public DateOnly Today { get; private set; }
 
-    /// <summary>The lifts a Strength part can pick, by name (#43, ADR 0013).</summary>
-    public IReadOnlyList<(Guid Id, string Name)> Lifts { get; private set; } = [];
+    /// <summary>The movement catalogue: the lifts of a Strength part (#43), the picker of the other parts (#60).</summary>
+    public MovementChoices Choices { get; private set; } = null!;
 
     /// <summary>The resource keys of the page heading and of the save button.</summary>
     public abstract (string Heading, string Submit) Texts { get; }
@@ -53,13 +53,12 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock) : Pag
 
     public SessionError? ErrorFor(string field) => Errors.Where(e => e.Part is null && FieldOf(e) == field).Select(e => (SessionError?)e.Code).FirstOrDefault();
 
-    public PartFormView PartView(int index) => new(Parts[index], index, Parts.Count, [.. Errors.Where(e => e.Part == index)], Lifts);
+    public PartFormView PartView(int index) => new(Parts[index], index, Parts.Count, [.. Errors.Where(e => e.Part == index)], Choices);
 
     protected async Task Prepare()
     {
         Today = DateOnly.FromDateTime(clock.Now.DateTime);
-        var lifts = await db.Movements.AsNoTracking().Where(m => m.IsLift).OrderBy(m => m.NameKey).Select(m => new { m.Id, m.Name }).ToListAsync();
-        Lifts = [.. lifts.Select(l => (l.Id, l.Name))];
+        Choices = new MovementChoices(await db.Movements.AsNoTracking().ToListAsync(), catalogue);
     }
 
     /// <summary>
@@ -80,8 +79,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock) : Pag
         }
 
         // A date the browser mangled does not bind and arrives as null: it is reported as missing.
-        var lifts = Lifts.Select(l => l.Id).ToHashSet();
-        var (input, errors) = SessionInput.Validate(Date, Title, Notes, [.. Parts.Select(p => p.ToFields(lifts))], Today);
+        var (input, errors) = SessionInput.Validate(Date, Title, Notes, [.. Parts.Select(p => p.ToFields(Choices))], Today);
         Errors = errors;
         return input;
     }

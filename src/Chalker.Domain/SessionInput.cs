@@ -46,6 +46,7 @@ public enum SessionError
     SetLoadTooPrecise,
     SetLoadOutOfRange,
     NoteTooLong,
+    MovementCountInvalid,
 }
 
 /// <summary>
@@ -78,7 +79,8 @@ public sealed record PartFields(
     string? Load = null,
     Guid? LiftId = null,
     IReadOnlyList<SetFields>? Sets = null,
-    string? Note = null);
+    string? Note = null,
+    IReadOnlyList<Guid>? Movements = null);
 
 /// <summary>The rules of the session form (#26, #31, #32, #33, #38, #43), on the values as typed.</summary>
 public static class SessionInput
@@ -136,6 +138,21 @@ public static class SessionInput
         for (var i = 0; i < parts.Count; i++)
         {
             var (part, partErrors) = parts[i].Type == PartType.Strength ? Strength(parts[i]) : Wrap(ValidatePart(parts[i]));
+            if (parts[i].Type is PartType.Amrap or PartType.ForTime or PartType.Emom)
+            {
+                // #60: up to 15 catalogue movements, each once; the caller passes only ids it found in the catalogue.
+                var movements = (parts[i].Movements ?? []).Distinct().ToList();
+                if (movements.Count > PartMovement.MaxPerPart)
+                {
+                    partErrors.Add(new(null, SessionError.MovementCountInvalid));
+                    part = null;
+                }
+                else
+                {
+                    part?.ListMovements(movements);
+                }
+            }
+
             errors.AddRange(partErrors.Select(e => e with { Part = i }));
             if (part is not null)
             {
