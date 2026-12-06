@@ -12,6 +12,7 @@ Every word Chalker shows comes from a French resource file ([ADR 0009](../explan
 | `Errors.fr.resx` | sign-in and the error pages |
 | `Profile.fr.resx` | the profile page |
 | `Lifts.fr.resx` | the lift catalogue |
+| `Prs.fr.resx` | rep-max records, the lift page, PR messages |
 
 Each file has a marker type of the same name in `Resources/Areas.cs`. A new area needs both: the `.fr.resx` file and `public sealed class <Area>;`.
 
