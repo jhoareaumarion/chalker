@@ -80,3 +80,12 @@ details.part-fold[open] .part-fold-chev { transform: rotate(90deg); }
 .stepper .input { text-align: center; }
 @media (prefers-reduced-motion: reduce) { .part-fold-chev { transition: none; } }
 .part-fold-del { flex: 1; display: flex; } .part-fold-del .btn { flex: 1; }
+.session-fold { padding-bottom: 0; }
+.session-fold .item-title a { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--tap); }
+.part-rows > li { border-top: var(--border) solid var(--line-soft); }
+details.part-row > summary { list-style: none; cursor: pointer; min-height: var(--tap); display: flex; align-items: center; gap: var(--s2); }
+details.part-row > summary::-webkit-details-marker { display: none; }
+.part-row-title { font-weight: 700; white-space: nowrap; }
+details.part-row .parts-summary-score { flex: 1; min-width: 0; text-align: right; }
+details.part-row[open] .part-fold-chev { transform: rotate(90deg); }
+.part-row-body { padding-bottom: var(--s3); }
