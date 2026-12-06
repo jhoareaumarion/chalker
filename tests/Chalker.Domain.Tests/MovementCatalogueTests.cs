@@ -28,18 +28,60 @@ public class MovementCatalogueTests
         "Wall walk", "Air squat", "Push-up", "Knee push-up", "Wall ball", "Single under", "Double under", "Bicep curl",
         "Russian twist", "American kettlebell swing", "Russian kettlebell swing", "Farmer carry", "Handstand walk", "Walking lunge",
         "Front lunge", "Back lunge", "Front rack lunge", "Overhead lunge", "Devil press", "Box step-up", "Box jump over",
+
+        // #99: dumbbell, kettlebell and box versions.
+        "DB Farmer carry", "KB Farmer carry", "DB Walking lunge", "KB Walking lunge", "DB Front lunge", "KB Front lunge", "DB Back lunge",
+        "KB Back lunge", "DB Front rack lunge", "KB Front rack lunge", "DB Overhead lunge", "KB Overhead lunge", "DB Box step-up",
+        "KB Box step-up", "Box pull-up", "Box pike push-up", "Box pistol squat", "Box dip",
     ];
 
     [Fact]
-    public void The_committed_seed_file_holds_exactly_the_37_signed_off_movements_in_their_groups()
+    public void The_committed_seed_file_holds_exactly_the_55_signed_off_movements_in_their_groups()
     {
         var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
 
         var movements = catalogue.All.Where(m => !m.IsLift).ToList();
 
         Assert.Equal(SignedOffMovements.Order(StringComparer.Ordinal), movements.Select(m => m.Name).Order(StringComparer.Ordinal));
-        Assert.Equal([("cardio", 7), ("gymnastics", 22), ("weights", 8)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
+        Assert.Equal([("cardio", 7), ("gymnastics", 34), ("weights", 14)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
         Assert.All(movements, m => Assert.NotEmpty(m.Muscles.Principal));
+    }
+
+    [Fact]
+    public void The_implement_versions_have_the_muscles_and_group_of_the_movement_they_come_from()
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+        SeedMovement Of(string name) => catalogue.Find(name.ToLowerInvariant())!;
+
+        foreach (var generic in new[] { "Farmer carry", "Walking lunge", "Front lunge", "Back lunge", "Front rack lunge", "Overhead lunge", "Box step-up" })
+        {
+            foreach (var (prefix, implement) in new[] { ("DB", "dumbbell"), ("KB", "kettlebell") })
+            {
+                var version = Of($"{prefix} {generic}");
+                Assert.Equal(Of(generic).Muscles, version.Muscles, new MusclesComparer());
+                Assert.Equal(Of(generic).Group, version.Group);
+                Assert.Contains(implement, version.Implements!);
+            }
+        }
+
+        foreach (var (box, source) in new[] { ("Box pull-up", "Pull-up"), ("Box pike push-up", "Handstand push-up"), ("Box pistol squat", "Air squat"), ("Box dip", "Push-up") })
+        {
+            Assert.Equal(Of(source).Muscles, Of(box).Muscles, new MusclesComparer());
+            Assert.Equal(["box"], Of(box).Implements!);
+        }
+
+        Assert.Equal(["dumbbell"], Of("Devil press").Implements!);
+        Assert.Equal(["kettlebell"], Of("Russian kettlebell swing").Implements!);
+        Assert.Equal(["box"], Of("Box muscle-up").Implements!);
+        Assert.Equal(["dumbbell", "box"], Of("DB Box step-up").Implements!);
+    }
+
+    private sealed class MusclesComparer : IEqualityComparer<MuscleLevels>
+    {
+        public bool Equals(MuscleLevels? x, MuscleLevels? y) =>
+            x!.Principal.SequenceEqual(y!.Principal) && x.Secondary.SequenceEqual(y.Secondary) && x.Support.SequenceEqual(y.Support);
+
+        public int GetHashCode(MuscleLevels obj) => 0;
     }
 
     [Fact]

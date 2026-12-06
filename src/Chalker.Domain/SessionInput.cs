@@ -67,8 +67,8 @@ public sealed record FormError(int? Part, SessionError Code, int? Set = null, in
 /// <summary>One movement line as typed (#91, #92): a catalogue movement, its reps and its quantities.</summary>
 public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null);
 
-/// <summary>One quantity of a movement line as typed (#92): a unit code and a value.</summary>
-public sealed record QuantityFields(string? Unit, string? Value);
+/// <summary>One quantity of a movement line as typed (#92): a unit code, a value, and the pair toggle (#93), kept on kg only.</summary>
+public sealed record QuantityFields(string? Unit, string? Value, bool Pair = false);
 
 /// <summary>One Strength set as typed (#43).</summary>
 public sealed record SetFields(string? Reps, string? Load);
@@ -161,7 +161,7 @@ public static class SessionInput
                     partErrors.Add(new(null, SessionError.MovementCountInvalid));
                 }
 
-                var valid = new List<(Guid, int?, IReadOnlyList<(QuantityUnit, decimal)>)>();
+                var valid = new List<(Guid, int?, IReadOnlyList<(QuantityUnit, decimal, bool)>)>();
                 for (var l = 0; l < lines.Count; l++)
                 {
                     var repsText = lines[l].Reps?.Trim() ?? "";
@@ -215,9 +215,9 @@ public static class SessionInput
     /// The quantities of line <paramref name="line"/> (#92): each a unit among <see cref="Quantity.Units"/>, at most
     /// once per line, and a value under <see cref="Quantity.Parse"/>. Errors carry the line and quantity indexes.
     /// </summary>
-    private static List<(QuantityUnit, decimal)> Quantities(IReadOnlyList<QuantityFields> fields, int line, List<FormError> errors)
+    private static List<(QuantityUnit, decimal, bool)> Quantities(IReadOnlyList<QuantityFields> fields, int line, List<FormError> errors)
     {
-        var valid = new List<(QuantityUnit, decimal)>();
+        var valid = new List<(QuantityUnit, decimal, bool)>();
         var seen = new HashSet<QuantityUnit>();
         for (var q = 0; q < fields.Count; q++)
         {
@@ -252,7 +252,7 @@ public static class SessionInput
             }
             else if (unit is { } u)
             {
-                valid.Add((u, value));
+                valid.Add((u, value, fields[q].Pair && u == QuantityUnit.Kg));
             }
         }
 

@@ -72,7 +72,10 @@
 {
 <option value="@code" selected="@(code == unit)">@code</option>
 }
-</select></div><div class="field"><label class="visually-hidden" for="@qid-value">@T["Quantity.Value.Label", name, k + 1]</label><input class="input input-num input-w6" type="text" id="@qid-value" name="@(n).Qty[@g].Value" value="@qty.Value" inputmode="decimal" maxlength="9" autocomplete="off" aria-invalid="@(valueError is null ? null : "true")" aria-describedby="@(valueError is null ? null : $"{qid}-value-err")"></div><button type="submit" class="btn btn-icon" name="Action" value="mv-qrm-@number-@m-@(k + 1)" data-return="@p-mv" aria-label="@T["Quantity.Remove", name, k + 1]" title="@T["Part.Remove.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div>
+</select></div><div class="field"><label class="visually-hidden" for="@qid-value">@T["Quantity.Value.Label", name, k + 1]</label><input class="input input-num input-w6" type="text" id="@qid-value" name="@(n).Qty[@g].Value" value="@qty.Value" inputmode="decimal" maxlength="9" autocomplete="off" aria-invalid="@(valueError is null ? null : "true")" aria-describedby="@(valueError is null ? null : $"{qid}-value-err")"></div>@if (listed[i].IsBell && unit == "kg")
+{
+<label class="switch"><input type="checkbox" role="switch" name="@(n).Qty[@g].Pair" value="true" checked="@qty.Pair"><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden"> @T["Quantity.Pair", name]</span></label>
+}<button type="submit" class="btn btn-icon" name="Action" value="mv-qrm-@number-@m-@(k + 1)" data-return="@p-mv" aria-label="@T["Quantity.Remove", name, k + 1]" title="@T["Part.Remove.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div>
 <partial name="_FieldError" model='($"{qid}-unit-err", unitError)' />
 <partial name="_FieldError" model='($"{qid}-value-err", valueError)' />
 }

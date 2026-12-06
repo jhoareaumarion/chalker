@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206193852_LineQuantities";
+    public override string LastMigrationId => "20261206194550_LineQuantityPair";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -79,6 +79,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("line_id");
 
+                b.Property<bool>("Pair")
+                    .HasColumnType("boolean")
+                    .HasColumnName("pair");
+
                 b.Property<string>("Unit")
                     .IsRequired()
                     .HasColumnType("text")
@@ -98,6 +102,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("part_movement_quantities", t =>
                     {
+                        t.HasCheckConstraint("ck_part_movement_quantities_pair", "unit = 'kg' or not pair");
+
                         t.HasCheckConstraint("ck_part_movement_quantities_unit", "unit in ('kg', 'cal', 'cal/h', 'm', 'cm')");
 
                         t.HasCheckConstraint("ck_part_movement_quantities_value", "value > 0 and (unit <> 'kg' or value <= 500) and (unit <> 'cm' or value <= 200)");

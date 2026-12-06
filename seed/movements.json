@@ -307,6 +307,7 @@
     },
     {
       "name": "Box muscle-up",
+      "implements": ["box"],
       "unit": "cm",
       "lift": false,
       "group": "gymnastics",
@@ -459,6 +460,7 @@
     },
     {
       "name": "Bicep curl",
+      "implements": ["dumbbell"],
       "unit": "kg",
       "lift": false,
       "group": "weights",
@@ -481,6 +483,7 @@
     },
     {
       "name": "American kettlebell swing",
+      "implements": ["kettlebell"],
       "unit": "kg",
       "lift": false,
       "group": "weights",
@@ -492,6 +495,7 @@
     },
     {
       "name": "Russian kettlebell swing",
+      "implements": ["kettlebell"],
       "unit": "kg",
       "lift": false,
       "group": "weights",
@@ -579,6 +583,7 @@
     },
     {
       "name": "Devil press",
+      "implements": ["dumbbell"],
       "unit": "kg",
       "lift": false,
       "group": "weights",
@@ -590,6 +595,7 @@
     },
     {
       "name": "Box step-up",
+      "implements": ["box"],
       "unit": "cm",
       "lift": false,
       "group": "gymnastics",
@@ -601,6 +607,7 @@
     },
     {
       "name": "Box jump over",
+      "implements": ["box"],
       "unit": "cm",
       "lift": false,
       "group": "gymnastics",
@@ -608,6 +615,222 @@
         "principal": ["quads", "glutes", "calves"],
         "secondary": ["hamstrings"],
         "support": ["erectors", "abs", "delts"]
+      }
+    },
+    {
+      "name": "DB Farmer carry",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["traps", "forearms"],
+        "secondary": ["glutes", "erectors", "abs"],
+        "support": ["quads", "calves"]
+      }
+    },
+    {
+      "name": "KB Farmer carry",
+      "unit": "kg",
+      "implements": ["kettlebell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["traps", "forearms"],
+        "secondary": ["glutes", "erectors", "abs"],
+        "support": ["quads", "calves"]
+      }
+    },
+    {
+      "name": "DB Walking lunge",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "KB Walking lunge",
+      "unit": "kg",
+      "implements": ["kettlebell"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "DB Front lunge",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "KB Front lunge",
+      "unit": "kg",
+      "implements": ["kettlebell"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "DB Back lunge",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "KB Back lunge",
+      "unit": "kg",
+      "implements": ["kettlebell"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "DB Front rack lunge",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings", "erectors", "abs"],
+        "support": ["calves", "traps", "delts"]
+      }
+    },
+    {
+      "name": "KB Front rack lunge",
+      "unit": "kg",
+      "implements": ["kettlebell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings", "erectors", "abs"],
+        "support": ["calves", "traps", "delts"]
+      }
+    },
+    {
+      "name": "DB Overhead lunge",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings", "erectors", "abs", "traps", "delts"],
+        "support": ["calves", "triceps"]
+      }
+    },
+    {
+      "name": "KB Overhead lunge",
+      "unit": "kg",
+      "implements": ["kettlebell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings", "erectors", "abs", "traps", "delts"],
+        "support": ["calves", "triceps"]
+      }
+    },
+    {
+      "name": "DB Box step-up",
+      "unit": "kg",
+      "implements": ["dumbbell", "box"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "KB Box step-up",
+      "unit": "kg",
+      "implements": ["kettlebell", "box"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "Box pull-up",
+      "unit": "cm",
+      "implements": ["box"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["traps", "pecs", "forearms"],
+        "support": ["erectors", "abs", "delts"]
+      }
+    },
+    {
+      "name": "Box pike push-up",
+      "unit": "cm",
+      "implements": ["box"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["delts", "triceps"],
+        "secondary": ["traps"],
+        "support": ["erectors", "abs", "pecs", "forearms"]
+      }
+    },
+    {
+      "name": "Box pistol squat",
+      "unit": "cm",
+      "implements": ["box"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads"],
+        "secondary": ["glutes"],
+        "support": ["hamstrings", "calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "Box dip",
+      "unit": "cm",
+      "implements": ["box"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["pecs", "triceps"],
+        "secondary": ["abs", "delts"],
+        "support": ["quads", "glutes", "erectors"]
       }
     }
   ]
