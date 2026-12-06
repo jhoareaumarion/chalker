@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206195316_RestLines";
+    public override string LastMigrationId => "20261206200039_AthleteDefaults";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -32,6 +32,27 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid")
                     .HasColumnName("id");
+
+                b.Property<decimal>("DefaultBoxCm")
+                    .ValueGeneratedOnAdd()
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasDefaultValue(60m)
+                    .HasColumnName("default_box_cm");
+
+                b.Property<decimal>("DefaultDumbbellKg")
+                    .ValueGeneratedOnAdd()
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasDefaultValue(12.5m)
+                    .HasColumnName("default_dumbbell_kg");
+
+                b.Property<decimal>("DefaultKettlebellKg")
+                    .ValueGeneratedOnAdd()
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasDefaultValue(12m)
+                    .HasColumnName("default_kettlebell_kg");
 
                 b.Property<string>("DisplayName")
                     .IsRequired()
@@ -62,7 +83,14 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Issuer", "Subject")
                     .IsUnique();
 
-                b.ToTable("athletes");
+                b.ToTable("athletes", t =>
+                    {
+                        t.HasCheckConstraint("ck_athletes_default_box", "default_box_cm in (50, 60, 75)");
+
+                        t.HasCheckConstraint("ck_athletes_default_dumbbell", "default_dumbbell_kg in (10, 12.5, 15, 17.5, 20, 22.5)");
+
+                        t.HasCheckConstraint("ck_athletes_default_kettlebell", "default_kettlebell_kg in (4, 8, 12, 16, 24, 32)");
+                    });
             });
 
         modelBuilder.Entity("Chalker.Domain.LineQuantity", b =>

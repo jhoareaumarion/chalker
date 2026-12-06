@@ -78,7 +78,7 @@
 {
     // #97: standard values as one-tap choices, the athlete's default on a new quantity, and a value saved off the list kept.
     var choices = PartForm.Allowed(listed[i], new QuantityForm { Unit = unit, Original = qty.Original })!;
-    var chosen = qty.Value is null ? PartFormView.DefaultFor(kind) : PartForm.ParseNumber(qty.Value);
+    var chosen = qty.Value is null ? Model.DefaultFor(kind) : PartForm.ParseNumber(qty.Value);
 <fieldset class="field" id="@qid-value" tabindex="-1" aria-describedby="@(valueError is null ? null : $"{qid}-value-err")"><legend class="visually-hidden">@T["Quantity.Value.Label", name, k + 1]</legend><input type="hidden" name="@(n).Qty[@g].Original" value="@qty.Original"><div class="seg seg-values">
 @for (var c = 0; c < choices.Count; c++)
 {

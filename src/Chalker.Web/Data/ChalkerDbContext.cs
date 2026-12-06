@@ -39,6 +39,15 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
     {
         modelBuilder.Entity<Athlete>(athlete =>
         {
+            athlete.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_athletes_default_box", "default_box_cm in (50, 60, 75)");
+                t.HasCheckConstraint("ck_athletes_default_dumbbell", "default_dumbbell_kg in (10, 12.5, 15, 17.5, 20, 22.5)");
+                t.HasCheckConstraint("ck_athletes_default_kettlebell", "default_kettlebell_kg in (4, 8, 12, 16, 24, 32)");
+            });
+            athlete.Property(a => a.DefaultBoxCm).HasPrecision(5, 2).HasDefaultValue(Standards.DefaultBoxCm);
+            athlete.Property(a => a.DefaultDumbbellKg).HasPrecision(5, 2).HasDefaultValue(Standards.DefaultDumbbellKg);
+            athlete.Property(a => a.DefaultKettlebellKg).HasPrecision(5, 2).HasDefaultValue(Standards.DefaultKettlebellKg);
             athlete.ToTable("athletes");
             athlete.Property(a => a.Id).ValueGeneratedNever();
             athlete.Property(a => a.DisplayName).HasMaxLength(Athlete.DisplayNameMaxLength);

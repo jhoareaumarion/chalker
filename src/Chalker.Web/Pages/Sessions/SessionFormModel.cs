@@ -53,12 +53,17 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     public SessionError? ErrorFor(string field) => Errors.Where(e => e.Part is null && FieldOf(e) == field).Select(e => (SessionError?)e.Code).FirstOrDefault();
 
-    public PartFormView PartView(int index) => new(Parts[index], index, Parts.Count, [.. Errors.Where(e => e.Part == index)], Choices);
+    public PartFormView PartView(int index) => new(Parts[index], index, Parts.Count, [.. Errors.Where(e => e.Part == index)], Choices, Athlete is { } a ? a.DefaultFor : null);
+
+    /// <summary>The signed-in athlete, for the defaults of standard quantities (#98).</summary>
+    protected Athlete? Athlete { get; private set; }
 
     protected async Task Prepare()
     {
         Today = DateOnly.FromDateTime(clock.Now.DateTime);
         Choices = new MovementChoices(await db.Movements.AsNoTracking().ToListAsync(), catalogue);
+        var id = User.AthleteId();
+        Athlete = id is null ? null : await db.Athletes.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id);
     }
 
     /// <summary>

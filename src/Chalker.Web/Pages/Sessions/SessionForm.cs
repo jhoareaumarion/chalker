@@ -286,15 +286,15 @@ public sealed class SetForm
 /// What the session form needs to show one part: its values, its 0-based index, the number of parts, its errors
 /// (with <see cref="FormError.Part"/> already matched) and the movement catalogue.
 /// </summary>
-public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnlyList<FormError> Errors, MovementChoices Choices)
+public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnlyList<FormError> Errors, MovementChoices Choices, Func<StandardKind, decimal>? Defaults = null)
 {
     /// <summary>The prefix of the part's element ids: <c>p1</c> for the first part.</summary>
     public string Id => $"p{Index + 1}";
 
     public string Name => $"Parts[{Index}]";
 
-    /// <summary>The value a new standard quantity starts with (#97).</summary>
-    public static decimal DefaultFor(StandardKind kind) => kind switch
+    /// <summary>The value a new standard quantity starts with: the athlete's default (#97, #98).</summary>
+    public decimal DefaultFor(StandardKind kind) => Defaults?.Invoke(kind) ?? kind switch
     {
         StandardKind.Box => Standards.DefaultBoxCm,
         StandardKind.Dumbbell => Standards.DefaultDumbbellKg,

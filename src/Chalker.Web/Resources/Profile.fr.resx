@@ -27,4 +27,28 @@
   <data name="SignOutHint" xml:space="preserve">
     <value>La déconnexion ferme aussi ta session de connexion : il faudra saisir ton mot de passe la prochaine fois.</value>
   </data>
+  <data name="Defaults.Title" xml:space="preserve">
+    <value>Standards par défaut</value>
+  </data>
+  <data name="Defaults.Hint" xml:space="preserve">
+    <value>Choisis ce qui est proposé quand tu ajoutes une hauteur de box ou une charge d'haltère ou de kettlebell dans une séance. Les séances déjà notées ne changent pas.</value>
+  </data>
+  <data name="Defaults.Box" xml:space="preserve">
+    <value>Hauteur de box ({0})</value>
+  </data>
+  <data name="Defaults.Dumbbell" xml:space="preserve">
+    <value>Haltère ({0})</value>
+  </data>
+  <data name="Defaults.Kettlebell" xml:space="preserve">
+    <value>Kettlebell ({0})</value>
+  </data>
+  <data name="Defaults.Save" xml:space="preserve">
+    <value>Enregistrer les standards</value>
+  </data>
+  <data name="Defaults.Saved" xml:space="preserve">
+    <value>Standards enregistrés.</value>
+  </data>
+  <data name="Defaults.Refused" xml:space="preserve">
+    <value>Choisis une des valeurs proposées pour chaque standard.</value>
+  </data>
 </root>
