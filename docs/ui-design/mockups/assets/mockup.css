@@ -85,7 +85,7 @@ details.part-fold[open] .part-fold-chev { transform: rotate(90deg); }
 .part-rows > li { border-top: var(--border) solid var(--line-soft); }
 details.part-row > summary { list-style: none; cursor: pointer; min-height: var(--tap); display: flex; align-items: center; gap: var(--s2); }
 details.part-row > summary::-webkit-details-marker { display: none; }
-.part-row-title { font-weight: 700; white-space: nowrap; }
+.part-row-title { font-weight: 700; flex: 1; }
 details.part-row .parts-summary-score { flex: 1; min-width: 0; text-align: right; }
 details.part-row[open] .part-fold-chev { transform: rotate(90deg); }
 .part-row-body { padding-bottom: var(--s3); }
