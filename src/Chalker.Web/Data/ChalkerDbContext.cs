@@ -21,6 +21,10 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
     public DbSet<RepMaxRecord> RepMaxRecords => Set<RepMaxRecord>();
 
+    public DbSet<Session> Sessions => Set<Session>();
+
+    public DbSet<SessionPart> SessionParts => Set<SessionPart>();
+
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -62,6 +66,37 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             record.HasQueryFilter(OwnershipFilter, r => r.AthleteId == CurrentAthleteId);
         });
 
+        modelBuilder.Entity<Session>(session =>
+        {
+            session.ToTable("sessions");
+            session.Property(s => s.Id).ValueGeneratedNever();
+            session.Property(s => s.Title).HasMaxLength(Session.TitleMaxLength);
+            session.Property(s => s.Notes).HasMaxLength(Session.NotesMaxLength);
+            session.HasOne<Athlete>().WithMany().HasForeignKey(s => s.AthleteId).OnDelete(DeleteBehavior.Restrict);
+            session.HasMany(s => s.Parts).WithOne().HasForeignKey(p => p.SessionId).OnDelete(DeleteBehavior.Cascade);
+            session.HasIndex(s => new { s.AthleteId, s.PerformedOn, s.CreatedAt }).IsDescending(false, true, true);
+            session.HasQueryFilter(OwnershipFilter, s => s.AthleteId == CurrentAthleteId);
+        });
+
+        modelBuilder.Entity<SessionPart>(part =>
+        {
+            part.ToTable("session_parts", t =>
+            {
+                t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
+                t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form')");
+                t.HasCheckConstraint("ck_session_parts_description", "type <> 'free_form' or char_length(description) between 1 and 2000");
+                t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
+            });
+            part.Property(p => p.Id).ValueGeneratedNever();
+            part.Property(p => p.Type).HasConversion(t => TypeText(t), s => ParseType(s));
+            part.Property(p => p.Description).HasMaxLength(SessionPart.DescriptionMaxLength);
+            part.Property(p => p.SourceKind).HasConversion(k => SourceText(k), s => ParseSource(s));
+            part.Property(p => p.SourceText).HasMaxLength(SessionPart.DescriptionMaxLength);
+            part.HasOne<Athlete>().WithMany().HasForeignKey(p => p.AthleteId).OnDelete(DeleteBehavior.Restrict);
+            part.HasIndex(p => new { p.SessionId, p.Position }).IsUnique();
+            part.HasQueryFilter(OwnershipFilter, p => p.AthleteId == CurrentAthleteId);
+        });
+
         modelBuilder.Entity<AuthSession>(session =>
         {
             session.ToTable("auth_sessions");
@@ -93,6 +128,30 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
     }
 
     private Guid? CurrentAthleteId => currentAthlete?.Id;
+
+    private static string TypeText(PartType type) => type switch
+    {
+        PartType.FreeForm => "free_form",
+        _ => throw new ArgumentOutOfRangeException(nameof(type)),
+    };
+
+    private static PartType ParseType(string text) => text switch
+    {
+        "free_form" => PartType.FreeForm,
+        _ => throw new ArgumentOutOfRangeException(nameof(text)),
+    };
+
+    private static string SourceText(PartSource source) => source switch
+    {
+        PartSource.Manual => "manual",
+        _ => throw new ArgumentOutOfRangeException(nameof(source)),
+    };
+
+    private static PartSource ParseSource(string text) => text switch
+    {
+        "manual" => PartSource.Manual,
+        _ => throw new ArgumentOutOfRangeException(nameof(text)),
+    };
 
     private void CheckOwnership()
     {

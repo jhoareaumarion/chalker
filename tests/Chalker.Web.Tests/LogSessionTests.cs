@@ -1,0 +1,181 @@
+using System.Net;
+using AngleSharp.Html.Dom;
+using Chalker.Web.Data;
+using Chalker.Web.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Chalker.Web.Tests;
+
+// #26: log a training session with a free-form description.
+public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
+{
+    private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
+
+    private readonly ChalkerFactory _app = new(postgres);
+
+    public ValueTask InitializeAsync() => _app.InitializeAsync();
+
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    private DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_app.Time.GetUtcNow(), Paris).DateTime);
+
+    [Fact]
+    public async Task New_session_is_reached_from_the_sessions_page_with_today_pre_filled()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var sessions = await (await browser.Get("/sessions")).ReadHtml();
+        Assert.Equal("Nouvelle séance", sessions.QuerySelector("main a[href='/sessions/new']")!.TextContent.Trim());
+
+        var page = await (await browser.Get("/sessions/new")).ReadHtml();
+        Assert.Equal(Iso(Today), page.QuerySelector("input#date")!.GetAttribute("value"));
+        Assert.Equal(Iso(Today), page.QuerySelector("input#date")!.GetAttribute("max"));
+        Assert.Equal("100", page.QuerySelector("input#title")!.GetAttribute("maxlength"));
+        Assert.Equal("2000", page.QuerySelector("textarea#notes")!.GetAttribute("maxlength"));
+        Assert.Equal("2000", page.QuerySelector("textarea#p1-desc")!.GetAttribute("maxlength"));
+        Assert.Equal("Libre", page.QuerySelector("#partie-1 .tag-type")!.TextContent);
+    }
+
+    [Fact]
+    public async Task Today_is_the_date_in_the_configured_time_zone()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        // 23:30 UTC is already the next day in Paris. The next one, less than a day away, so the sign-in stays valid.
+        var now = _app.Time.GetUtcNow();
+        var lateEvening = new DateTimeOffset(now.Date, TimeSpan.Zero).AddHours(23).AddMinutes(30);
+        _app.Time.SetUtcNow(lateEvening > now ? lateEvening : lateEvening.AddDays(1));
+        var parisDay = DateOnly.FromDateTime(_app.Time.GetUtcNow().UtcDateTime).AddDays(1);
+
+        var page = await (await browser.Get("/sessions/new")).ReadHtml();
+
+        Assert.Equal(Iso(parisDay), page.QuerySelector("input#date")!.GetAttribute("value"));
+        Assert.Equal(HttpStatusCode.Redirect, (await Log(browser, parisDay, "", "", "Run")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Log(browser, parisDay.AddDays(1), "", "", "Run")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_past_date_is_accepted_and_a_future_date_is_refused_on_the_date_field()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        Assert.Equal(HttpStatusCode.Redirect, (await Log(browser, Today.AddYears(-2), "", "", "Run")).StatusCode);
+        var response = await Log(browser, Today.AddDays(1), "Demain", "", "Run");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var page = await response.ReadHtml();
+        Assert.Equal("La séance n'a pas été enregistrée : 1 point à corriger", page.QuerySelector(".error-summary .alert-title")!.TextContent);
+        Assert.Equal(["#date"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+        Assert.Equal("true", page.QuerySelector("input#date")!.GetAttribute("aria-invalid"));
+        Assert.Contains("ne peut pas être dans le futur", page.QuerySelector("#date-err")!.TextContent, StringComparison.Ordinal);
+        Assert.Equal("Demain", page.QuerySelector("input#title")!.GetAttribute("value"));
+        Assert.Equal(1, await Count());
+    }
+
+    [Fact]
+    public async Task Title_notes_and_description_are_checked_and_what_was_typed_is_kept()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var response = await Log(browser, Today, new string('t', 101), new string('n', 2001), "  \r\n ");
+
+        var page = await response.ReadHtml();
+        Assert.Equal("La séance n'a pas été enregistrée : 3 points à corriger", page.QuerySelector(".error-summary .alert-title")!.TextContent);
+        Assert.Equal(["#title", "#notes", "#p1-desc"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+        Assert.Equal("Décris ce que tu as fait.", page.QuerySelector("#p1-desc-err")!.TextContent);
+        Assert.Equal(new string('n', 2001), page.QuerySelector("textarea#notes")!.TextContent);
+        Assert.Equal(0, await Count());
+
+        response = await Log(browser, Today, new string('t', 100), new string('n', 2000), new string('d', 2001));
+        page = await response.ReadHtml();
+        Assert.Equal(["#p1-desc"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+        Assert.Equal("La description fait 2000 caractères au plus.", page.QuerySelector("#p1-desc-err")!.TextContent);
+    }
+
+    [Fact]
+    public async Task A_saved_session_shows_exactly_what_was_entered_with_line_breaks()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var date = new DateOnly(2026, 12, 3);
+
+        var response = await Log(browser, date, "WOD du jeudi", "Peu dormi.\r\nBonnes sensations.", "21-15-9\r\nThrusters\r\n\r\nPull-ups");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Matches("^/sessions/[0-9a-f-]{36}$", response.Headers.Location!.OriginalString);
+        var page = await Follow(browser, response);
+        Assert.Equal("WOD du jeudi · Chalker", page.Title);
+        Assert.Equal("jeudi 3 décembre 2026", page.QuerySelector("main .eyebrow")!.TextContent);
+        Assert.Equal("WOD du jeudi", page.QuerySelector("main h1")!.TextContent);
+        Assert.Equal("Peu dormi.\nBonnes sensations.", page.QuerySelector("main .prewrap")!.TextContent);
+        var part = Assert.Single(page.QuerySelectorAll("main .part-view"));
+        Assert.Equal("Partie 1", part.QuerySelector(".eyebrow")!.TextContent);
+        Assert.Equal("Libre", part.QuerySelector(".tag-type")!.TextContent);
+        Assert.Equal("21-15-9\nThrusters\n\nPull-ups", part.QuerySelector(".wod-text")!.TextContent);
+    }
+
+    [Fact]
+    public async Task Without_title_or_notes_the_session_is_untitled_and_has_no_notes_card()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Follow(browser, await Log(browser, Today, " ", "", "Open gym"));
+
+        Assert.Equal("Séance sans titre", page.QuerySelector("main h1 .untitled")!.TextContent);
+        Assert.Null(page.QuerySelector("main .prewrap"));
+    }
+
+    [Fact]
+    public async Task Several_sessions_can_share_a_date()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        Assert.Equal(HttpStatusCode.Redirect, (await Log(browser, Today, "Matin", "", "Run")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await Log(browser, Today, "Soir", "", "Row")).StatusCode);
+
+        Assert.Equal(2, await Count());
+    }
+
+    [Fact]
+    public async Task An_unknown_session_is_not_found()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.Get($"/sessions/{Guid.NewGuid()}")).StatusCode);
+    }
+
+    [Fact]
+    public Task Another_athlete_cannot_reach_my_session() =>
+        _app.AssertOnlyTheOwnerCanReach(async athleteA =>
+        {
+            var saved = (await Log(athleteA, Today, "Mine", "", "Run")).Headers.Location!.OriginalString;
+            return new IsolationCase(
+                [(HttpMethod.Get, saved)],
+                async owner =>
+                {
+                    var page = await (await owner.Get(saved)).ReadHtml();
+                    Assert.Equal("Mine", page.QuerySelector("main h1")!.TextContent);
+                });
+        });
+
+    private static async Task<HttpResponseMessage> Log(HttpClient browser, DateOnly date, string title, string notes, string description)
+    {
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        return await browser.Post("/sessions/new", token, ("Date", Iso(date)), ("Title", title), ("Notes", notes), ("Description", description));
+    }
+
+    private static async Task<IHtmlDocument> Follow(HttpClient browser, HttpResponseMessage redirect)
+    {
+        Assert.Equal(HttpStatusCode.Redirect, redirect.StatusCode);
+        return await (await browser.Get(redirect.Headers.Location!.OriginalString)).ReadHtml();
+    }
+
+    // Outside a request there is no current athlete: count through a context that sees every athlete's rows.
+    private async Task<int> Count()
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+        return await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM sessions").SingleAsync(TestContext.Current.CancellationToken);
+    }
+
+    private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+}

@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206094415_AddRepMaxRecords";
+    public override string LastMigrationId => "20261206113002_AddSessions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -162,6 +162,104 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Chalker.Domain.Session", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("notes");
+
+                b.Property<DateOnly>("PerformedOn")
+                    .HasColumnType("date")
+                    .HasColumnName("performed_on");
+
+                b.Property<string>("Title")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("title");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AthleteId", "PerformedOn", "CreatedAt")
+                    .IsDescending(false, true, true);
+
+                b.ToTable("sessions");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.SessionPart", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("description");
+
+                b.Property<short>("Position")
+                    .HasColumnType("smallint")
+                    .HasColumnName("position");
+
+                b.Property<Guid>("SessionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("session_id");
+
+                b.Property<string>("SourceKind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("source_kind");
+
+                b.Property<string>("SourceText")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("source_text");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("type");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AthleteId");
+
+                b.HasIndex("SessionId", "Position")
+                    .IsUnique();
+
+                b.ToTable("session_parts", t =>
+                    {
+                        t.HasCheckConstraint("ck_session_parts_description", "type <> 'free_form' or char_length(description) between 1 and 2000");
+
+                        t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
+
+                        t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
+
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form')");
+                    });
+            });
+
         modelBuilder.Entity("Chalker.Web.Data.AuthSession", b =>
             {
                 b.Property<byte[]>("Id")
@@ -239,12 +337,41 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Chalker.Domain.Session", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Chalker.Domain.SessionPart", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Chalker.Domain.Session", null)
+                    .WithMany("Parts")
+                    .HasForeignKey("SessionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Chalker.Web.Data.AuthSession", b =>
             {
                 b.HasOne("Chalker.Domain.Athlete", null)
                     .WithMany()
                     .HasForeignKey("AthleteId")
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+        modelBuilder.Entity("Chalker.Domain.Session", b =>
+            {
+                b.Navigation("Parts");
             });
 #pragma warning restore 612, 618
     }
