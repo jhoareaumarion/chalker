@@ -7,7 +7,7 @@ Status: as designed on 2026-12-04. This page is the contract between the Chalker
 | Item | Value |
 | --- | --- |
 | Registry | `ghcr.io/jhoareaumarion/chalker`, a public package (owner's decision, 2026-12-05): no pull secret in the cluster and no token for Renovate |
-| Tags | `X.Y.Z` for a release tag `vX.Y.Z`; the commit SHA for each merge to `main` |
+| Tags | For each push to `main`: `X.Y.Z`, computed by GitVersion and recorded as the git tag `vX.Y.Z`, and the commit SHA |
 | Platform | linux/amd64 |
 | Runtime | .NET 11, on the `aspnet:11.0-resolute-chiseled-extra` base image (Ubuntu 26.04, with ICU and time-zone data) |
 | User | non-root (the base image's default user) |

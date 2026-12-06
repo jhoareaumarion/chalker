@@ -4,10 +4,14 @@ on:
   pull_request:
   push:
     branches: [main]
-    tags: ["v*.*.*"]
 
 permissions:
   contents: read
+
+# Runs on main queue one after the other, so each one sees the tag of the previous one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -31,6 +35,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      version: ${{ steps.version.outputs.semVer }}
     services:
       postgres:
         image: postgres:18
@@ -42,6 +48,19 @@ jobs:
         options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # GitVersion reads the history and the tags
+      - name: Install GitVersion
+        if: github.event_name == 'push'
+        uses: gittools/actions/gitversion/setup@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
+        with:
+          versionSpec: "7.0.x"
+      - name: Compute the version
+        id: version
+        if: github.event_name == 'push'
+        uses: gittools/actions/gitversion/execute@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
+        env:
+          DO_NOT_TRACK: "1"
       - uses: docker/setup-buildx-action@v4
       - id: meta
         uses: docker/metadata-action@v5
@@ -49,7 +68,7 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=sha,format=long,prefix=,enable={{is_default_branch}}
-            type=semver,pattern={{version}}
+            type=raw,value=${{ steps.version.outputs.semVer }},enable=${{ github.event_name == 'push' }}
       - name: Build
         uses: docker/build-push-action@v7
         with:
@@ -117,3 +136,21 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
+
+  tag:
+    # Records the version of the image just pushed, so the next run counts from it.
+    needs: image
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag the commit
+        env:
+          VERSION: ${{ needs.image.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -n "$VERSION"
+          git tag "v$VERSION" "$GITHUB_SHA"
+          git push origin "v$VERSION"

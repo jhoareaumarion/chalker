@@ -25,8 +25,8 @@ dotnet ef migrations add <Name> --project src/Chalker.Web --output-dir Data/Migr
 
 ## Conventions
 
-- Work on `main`: commit and push directly, no feature branch or pull request.
-- Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`).
+- Work on a branch (`feat/<issue>-<slug>`, `fix/<issue>-<slug>`, `chore/<issue>-<slug>`) and open a pull request; never push to `main`. The owner merges.
+- Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`). The pull request title becomes the squash-merge commit and sets the next version: `feat` bumps the minor, `!` or `BREAKING CHANGE` the major, anything else the patch (`GitVersion.yml`).
 - Decisions are in `docs/explanation/adr/`; configuration in `docs/reference/configuration.md`; tables in `docs/reference/data-model.md`. Keep the reference pages in step with the code.
 - Every interface text is French and comes from a resource file (ADR 0009); code, comments, issues and docs are English.
 
