@@ -130,6 +130,22 @@ Pull-ups</textarea><p class="hint" id="f-desc-hint">Mouvements, reps et charges,
 </div>
 </section>
 
+<section class="spec" aria-labelledby="s-choice">
+<h2 id="s-choice">Choice groups</h2>
+<p class="spec-note">A long catalogue in native &lt;details&gt; groups: name, chevron, count; checkboxes inside. First browsing (groups closed, one opened by the reader), then the same after a search, as the server returns it: only the matching groups, open, with only the matches.</p>
+<div class="spec-demo stack" lang="fr">
+<div class="choice-groups">
+<details class="choice-group"><summary><svg class="icon choice-group-chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg> Cardio <span class="choice-group-count">7</span></summary><ul><li><label class="check"><input type="checkbox" name="cg-add" value="run" /> Run</label></li><li><label class="check"><input type="checkbox" name="cg-add" value="row-erg" /> Row erg</label></li></ul></details>
+<details class="choice-group" open="open"><summary><svg class="icon choice-group-chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg> Gymnastique <span class="choice-group-count">10</span></summary><ul><li><label class="check"><input type="checkbox" name="cg-add" value="muscle-up" /> Muscle-up</label></li><li><label class="check"><input type="checkbox" name="cg-x" value="pull-up" checked="checked" disabled="disabled" /> Pull-up<span class="visually-hidden"> (déjà dans la partie)</span></label></li><li><label class="check"><input type="checkbox" name="cg-add" value="ring-row" checked="checked" /> Ring row</label></li></ul></details>
+<details class="choice-group"><summary><svg class="icon choice-group-chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg> Lifts <span class="choice-group-count">22</span></summary><ul><li><label class="check"><input type="checkbox" name="cg-add" value="thruster" /> Thruster</label></li></ul></details>
+</div>
+<div class="choice-groups">
+<details class="choice-group" open="open"><summary><svg class="icon choice-group-chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg> Poids du corps <span class="choice-group-count">3</span></summary><ul><li><label class="check"><input type="checkbox" name="cg-add" value="back-lunge" /> Back lunge</label></li><li><label class="check"><input type="checkbox" name="cg-add" value="front-lunge" /> Front lunge</label></li><li><label class="check"><input type="checkbox" name="cg-add" value="walking-lunge" checked="checked" /> Walking lunge</label></li></ul></details>
+<details class="choice-group" open="open"><summary><svg class="icon choice-group-chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg> Charges <span class="choice-group-count">2</span></summary><ul><li><label class="check"><input type="checkbox" name="cg-add" value="front-rack-lunge" /> Front rack lunge</label></li><li><label class="check"><input type="checkbox" name="cg-add" value="overhead-lunge" /> Overhead lunge</label></li></ul></details>
+</div>
+</div>
+</section>
+
 <section class="spec" aria-labelledby="s-summary">
 <h2 id="s-summary">Error summary</h2>
 <p class="spec-note">At the top of a refused form: role="alert", receives focus on load, one link per field. Singular and plural are two texts.</p>

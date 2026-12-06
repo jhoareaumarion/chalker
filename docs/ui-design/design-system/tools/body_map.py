@@ -300,6 +300,18 @@ MOVEMENTS = [
 ]
 
 
+# Groups of the movement picker (#60), in display order; the lifts form a
+# group of their own, "Lifts". French names are resources of the app.
+MOVEMENT_GROUPS = {
+    "cardio": ["Run", "Row erg", "Ski erg", "Bike erg", "Echo bike", "Single under", "Double under"],
+    "gymnastics": ["Pull-up", "Chest-to-bar pull-up", "Muscle-up", "Box muscle-up", "Kipping muscle-up", "Ring muscle-up", "Ring row", "Handstand push-up", "Handstand walk", "Wall walk"],
+    "bodyweight": ["Air squat", "Push-up", "Knee push-up", "Burpee", "Burpee broad jump", "Burpee over the bar", "Walking lunge", "Front lunge", "Back lunge", "Box step-up", "Box jump over", "Russian twist"],
+    "weights": ["Wall ball", "American kettlebell swing", "Russian kettlebell swing", "Farmer carry", "Devil press", "Bicep curl", "Front rack lunge", "Overhead lunge"],
+}
+GROUP_OF = {name: group for group, names in MOVEMENT_GROUPS.items() for name in names}
+assert sorted(GROUP_OF) == sorted(name for name, _ in MOVEMENTS), "every movement needs exactly one group"
+
+
 def entry(head, muscles):
     levels = {k: [MUSCLE_FR[m] for m in LIST_ORDER if muscles.get(m) == k] for k in (3, 2, 1)}
     return {**head, "map": muscles,
@@ -311,7 +323,7 @@ def lift_data():
 
 
 def movement_data():
-    return [entry({"movement": name}, muscles) for name, muscles in MOVEMENTS]
+    return [entry({"movement": name, "group": GROUP_OF[name]}, muscles) for name, muscles in MOVEMENTS]
 
 
 def main():
@@ -324,7 +336,7 @@ def main():
                 + defs().replace('<svg class="bm-defs" aria-hidden="true" focusable="false">', "").replace("</svg>", "")
                 + "\n" + render() + "\n</svg>\n")
     with open(os.path.join(ASSETS, "lifts.json"), "w", encoding="utf-8") as f:
-        json.dump({"families": FAMILIES, "lifts": lift_data(), "movements": movement_data()}, f, ensure_ascii=False, indent=2)
+        json.dump({"families": FAMILIES, "groups": list(MOVEMENT_GROUPS), "lifts": lift_data(), "movements": movement_data()}, f, ensure_ascii=False, indent=2)
         f.write("\n")
     print(f"body-map.svg and lifts.json ({len(LIFTS)} lifts, {len(MOVEMENTS)} movements) written to {ASSETS}")
 

@@ -730,6 +730,30 @@ legend { padding: 0; }
 .filter { display: flex; gap: var(--tap-gap); align-items: flex-end; }
 .filter .field { flex: 1 1 auto; min-width: 0; }
 
+/* Choice groups: a long catalogue of checkboxes sorted into groups, each a
+   native <details> that the athlete opens; no script. The summary shows the
+   group's name and how many items it holds (the movement picker, #60). */
+.choice-groups { border: var(--border) solid var(--line-soft); border-radius: var(--radius); background: var(--surface); }
+.choice-group + .choice-group { border-top: var(--border) solid var(--line-soft); }
+.choice-group > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--tap-lg);
+  padding: var(--s2) var(--s3);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--radius);
+}
+.choice-group > summary::-webkit-details-marker { display: none; }
+.choice-group > summary:active { background: var(--pressed); }
+.choice-group > summary:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -3px; }
+.choice-group-chev { flex: none; transition: transform 0.15s ease-out; }
+.choice-group[open] > summary .choice-group-chev { transform: rotate(90deg); }
+.choice-group-count { margin-left: auto; color: var(--ink-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+.choice-group > ul { padding: 0 var(--s3) var(--s2) var(--s5); }
+
 /* Link tabs (1RM / 3RM / 5RM, list / tree): real links, one per URL. */
 .tabs { display: flex; gap: var(--tap-gap); }
 .tabs > li { flex: 1 1 0; min-width: 0; }

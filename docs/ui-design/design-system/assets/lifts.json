@@ -6,6 +6,12 @@
     "Clean",
     "Snatch"
   ],
+  "groups": [
+    "cardio",
+    "gymnastics",
+    "bodyweight",
+    "weights"
+  ],
   "lifts": [
     {
       "lift": "Back squat",
@@ -607,6 +613,7 @@
   "movements": [
     {
       "movement": "Run",
+      "group": "cardio",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -630,6 +637,7 @@
     },
     {
       "movement": "Ski erg",
+      "group": "cardio",
       "map": {
         "lats": 3,
         "triceps": 3,
@@ -659,6 +667,7 @@
     },
     {
       "movement": "Bike erg",
+      "group": "cardio",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -682,6 +691,7 @@
     },
     {
       "movement": "Row erg",
+      "group": "cardio",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -715,6 +725,7 @@
     },
     {
       "movement": "Echo bike",
+      "group": "cardio",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -748,6 +759,7 @@
     },
     {
       "movement": "Pull-up",
+      "group": "gymnastics",
       "map": {
         "lats": 3,
         "biceps": 3,
@@ -775,6 +787,7 @@
     },
     {
       "movement": "Chest-to-bar pull-up",
+      "group": "gymnastics",
       "map": {
         "lats": 3,
         "biceps": 3,
@@ -799,6 +812,7 @@
     },
     {
       "movement": "Muscle-up",
+      "group": "gymnastics",
       "map": {
         "lats": 3,
         "triceps": 3,
@@ -826,6 +840,7 @@
     },
     {
       "movement": "Box muscle-up",
+      "group": "gymnastics",
       "map": {
         "lats": 3,
         "triceps": 3,
@@ -855,6 +870,7 @@
     },
     {
       "movement": "Kipping muscle-up",
+      "group": "gymnastics",
       "map": {
         "lats": 3,
         "triceps": 3,
@@ -884,6 +900,7 @@
     },
     {
       "movement": "Ring muscle-up",
+      "group": "gymnastics",
       "map": {
         "lats": 3,
         "triceps": 3,
@@ -911,6 +928,7 @@
     },
     {
       "movement": "Ring row",
+      "group": "gymnastics",
       "map": {
         "lats": 3,
         "biceps": 3,
@@ -938,6 +956,7 @@
     },
     {
       "movement": "Burpee",
+      "group": "bodyweight",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -967,6 +986,7 @@
     },
     {
       "movement": "Burpee broad jump",
+      "group": "bodyweight",
       "map": {
         "glutes": 3,
         "quads": 3,
@@ -996,6 +1016,7 @@
     },
     {
       "movement": "Burpee over the bar",
+      "group": "bodyweight",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -1025,6 +1046,7 @@
     },
     {
       "movement": "Handstand push-up",
+      "group": "gymnastics",
       "map": {
         "delts": 3,
         "triceps": 3,
@@ -1050,6 +1072,7 @@
     },
     {
       "movement": "Wall walk",
+      "group": "gymnastics",
       "map": {
         "delts": 3,
         "traps": 2,
@@ -1077,6 +1100,7 @@
     },
     {
       "movement": "Air squat",
+      "group": "bodyweight",
       "map": {
         "quads": 3,
         "glutes": 2,
@@ -1100,6 +1124,7 @@
     },
     {
       "movement": "Push-up",
+      "group": "bodyweight",
       "map": {
         "pecs": 3,
         "triceps": 3,
@@ -1125,6 +1150,7 @@
     },
     {
       "movement": "Knee push-up",
+      "group": "bodyweight",
       "map": {
         "pecs": 3,
         "triceps": 3,
@@ -1144,6 +1170,7 @@
     },
     {
       "movement": "Wall ball",
+      "group": "weights",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -1171,6 +1198,7 @@
     },
     {
       "movement": "Single under",
+      "group": "cardio",
       "map": {
         "calves": 3,
         "quads": 2,
@@ -1196,6 +1224,7 @@
     },
     {
       "movement": "Double under",
+      "group": "cardio",
       "map": {
         "calves": 3,
         "quads": 2,
@@ -1221,6 +1250,7 @@
     },
     {
       "movement": "Bicep curl",
+      "group": "weights",
       "map": {
         "biceps": 3,
         "forearms": 2,
@@ -1238,6 +1268,7 @@
     },
     {
       "movement": "Russian twist",
+      "group": "bodyweight",
       "map": {
         "abs": 3
       },
@@ -1249,6 +1280,7 @@
     },
     {
       "movement": "American kettlebell swing",
+      "group": "weights",
       "map": {
         "glutes": 3,
         "hamstrings": 3,
@@ -1278,6 +1310,7 @@
     },
     {
       "movement": "Russian kettlebell swing",
+      "group": "weights",
       "map": {
         "glutes": 3,
         "hamstrings": 3,
@@ -1303,6 +1336,7 @@
     },
     {
       "movement": "Farmer carry",
+      "group": "weights",
       "map": {
         "forearms": 3,
         "traps": 3,
@@ -1328,6 +1362,7 @@
     },
     {
       "movement": "Handstand walk",
+      "group": "gymnastics",
       "map": {
         "delts": 3,
         "traps": 3,
@@ -1353,6 +1388,7 @@
     },
     {
       "movement": "Walking lunge",
+      "group": "bodyweight",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -1376,6 +1412,7 @@
     },
     {
       "movement": "Front lunge",
+      "group": "bodyweight",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -1399,6 +1436,7 @@
     },
     {
       "movement": "Back lunge",
+      "group": "bodyweight",
       "map": {
         "glutes": 3,
         "quads": 3,
@@ -1422,6 +1460,7 @@
     },
     {
       "movement": "Front rack lunge",
+      "group": "weights",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -1449,6 +1488,7 @@
     },
     {
       "movement": "Overhead lunge",
+      "group": "weights",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -1478,6 +1518,7 @@
     },
     {
       "movement": "Devil press",
+      "group": "weights",
       "map": {
         "glutes": 3,
         "erectors": 3,
@@ -1511,6 +1552,7 @@
     },
     {
       "movement": "Box step-up",
+      "group": "bodyweight",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -1534,6 +1576,7 @@
     },
     {
       "movement": "Box jump over",
+      "group": "bodyweight",
       "map": {
         "quads": 3,
         "glutes": 3,

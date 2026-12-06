@@ -89,6 +89,10 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `session-part-types.html` | Every part type and variant, at the 10-part maximum | #26, #31, #32, #33, #38, #39, #43 |
 | `session-errors.html` | Refused save: summary, field messages, flagged parts | #26, #31, #32, #33, #38, #43 |
 | `session-delete.html` | Delete confirmation | #34 |
+| `session-movements-listed.html` | A part's movements: ordered list, move and remove | #60 |
+| `session-movements.html`, `session-movements-search.html` | Movement picker under a part: groups closed with counts; search across groups | #60 |
+| `session-movements-no-match.html`, `session-movement-duplicate.html`, `session-movement-added.html` | No match and adding a missing movement: form, refused duplicate, success | #60, #62 |
+| `session-detail-muscles.html` | Session detail with each part's movements and the session's muscle map | #60, #61 |
 
 ### Rep-max PRs
 
@@ -194,6 +198,16 @@ The binding rules are in the design system's [accessibility page](../design-syst
 - Current page in the navigation and the current tab use `aria-current`.
 - Tree nodes are links named "skill: state". The scrolling container is focusable and labelled so that it can be panned from the keyboard. The links between skills are decorative for assistive technology; the same information is on each skill page ("Prérequis", "Mène à").
 - Feedback messages after a save use `role="status"`.
+
+### Movements and the session muscle map (added 2026-12-06)
+
+Seven pages for #60, #61 and #62. They were generated from `session-edit.html` and `session-detail.html` and checked with `check.pl`. They were not rendered in a browser: none could be installed in the authoring environment. Choices made while drawing:
+
+- The picker sits inside the part, under its movement list, and is opened, searched, filled and closed by structural buttons of the session form, like adding a part or a set (rule: the session form is one form). Nothing typed elsewhere is lost. With htmx, these buttons swap only the picker card.
+- Groups are the design system's new choice groups: native `<details>`, closed while browsing, opened by a search. Order: Cardio, Gymnastique, Poids du corps, Charges, Lifts, then Autres mouvements.
+- A movement already in the part stays visible in its group, checked and unavailable, instead of disappearing.
+- Adding a missing movement is offered only after a search without a match, pre-filled with the search, and adds the movement to the part at once.
+- The session's muscle card comes after the parts, with the lift page's markup. With the sample session's five movements almost every muscle is at least secondary: on a full session the map says "everything", which is true but not very informative. Worth a look by the owner.
 
 ## Interpretations and points beyond the acceptance criteria
 

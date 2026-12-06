@@ -110,13 +110,22 @@ Fields that depend on a choice are shown without script. The wrapper takes `.con
 
 ## Checkbox and plain radio
 
-`label.check` wrapping the native control and its text: a 24 px native checkbox or radio, in a 48 px row; the whole row is the target and shows the pressed fill. For an on/off setting, or a choice among options too long for segments. No screen of version 1 uses one yet.
+`label.check` wrapping the native control and its text: a 24 px native checkbox or radio, in a 48 px row; the whole row is the target and shows the pressed fill. For an on/off setting, or a choice among options too long for segments. Used by the choice groups of the movement picker (#60).
 
 Unavailable: dimmed and struck through, `disabled` on the input.
 
 ## Filter
 
 `form.filter` with `role="search"`: one `.field` with a search input, and, 8 px after it, an icon button whose name is "Filtrer". The list under it comes from the server. A status line (`role="status"`) says how many items match and offers "Effacer le filtre".
+
+## Choice groups
+
+For a long catalogue the athlete picks several items from, sorted into groups: the movement picker of a part (#60). `.choice-groups` holds one native `details.choice-group` per group. Its `summary` shows a chevron (`.choice-group-chev`, turned down when open), the group name and, at the right, how many items it holds (`.choice-group-count`). Inside, a `ul` of `label.check` checkboxes. No script: opening a group is the browser's own behaviour, and the summary is a 56 px target.
+
+- Browsing: every group is closed, so the whole catalogue fits on one screen.
+- Searching: a filter (above) sits over the groups. The server returns only the groups with a match, opened, each showing only the matches and the count of matches.
+- An item that is already chosen stays in its group, checked and unavailable, with the visually hidden suffix "déjà dans la partie".
+- Inside a larger form, the filter is not a form of its own (forms cannot nest): it is a `div.filter role="search"` whose button submits the enclosing form with `formaction`, like every structural button of the session form.
 
 ## Error summary
 

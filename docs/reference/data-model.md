@@ -237,6 +237,7 @@ The seeded movements, in no particular order (#25, #35, #36, ADR 0013). Lifts ca
     {
       "name": "Pull-up",
       "lift": false,
+      "group": "gymnastics",
       "muscles": { "principal": ["lats"], "secondary": ["forearms"], "support": ["abs"] }
     }
   ]
@@ -248,13 +249,14 @@ The seeded movements, in no particular order (#25, #35, #36, ADR 0013). Lifts ca
 | `name` | displayed as written, in English; unique by `name_key` across all movements |
 | `lift` | true for a lift; copied to `is_lift` when the movement is inserted |
 | `family` | lifts only, required: `squat`, `deadlift`, `press`, `clean` or `snatch`; the board shows families in that order. Family names are displayed in English (#35); "Autres lifts" is a resource |
+| `group` | other movements only, required: `cardio`, `gymnastics`, `bodyweight` or `weights`; the movement picker (#60) shows these groups in that order, then "Lifts" (every lift), then "Autres mouvements" (movements athletes added). Group names are resources ("Cardio", "Gymnastique", "Poids du corps", "Charges") |
 | `muscles` | the three levels; each a list of muscle ids in display order; a level may be empty; a muscle appears at most once |
 
 Muscle ids are the groups of the muscle map: `quads`, `glutes`, `hamstrings`, `calves`, `erectors`, `abs`, `lats`, `traps`, `pecs`, `delts`, `biceps`, `triceps`, `forearms`. `biceps` is new for the session movements (Bicep curl, pulling movements); the muscle map must colour it. Their French names ("Quadriceps", "Fessiers"…) are resources looked up by id (ADR 0009). The levels come from the design system's `lifts.json` ([muscle map](../ui-design/design-system/components/muscle-map.md)); the seed file holds only the ids.
 
 At each deployment the `migrate` step inserts every name whose `name_key` is absent. It never updates or deletes. Removing a name from the file does not remove the movement.
 
-**Movement catalogue.** Like the skill catalogue, the application loads the file into memory at startup. Families and muscle levels are not copied to the database. A movement's family and muscles are found by its `name_key`, and only for a seeded movement (`created_by_athlete_id` null). A movement an athlete added has no family and no map: a lift added this way goes to "Autres lifts", even if its name later appears in the file. Changing a level is a pull request on the file, live at the next deployment, with no migration. A unit test asserts that the file holds the 22 signed-off lifts (#25) and the 37 signed-off other movements (#60), and that every family and muscle id is known. A file that breaks these rules stops the application and the `migrate` command from starting.
+**Movement catalogue.** Like the skill catalogue, the application loads the file into memory at startup. Families, groups and muscle levels are not copied to the database. A movement's family and muscles are found by its `name_key`, and only for a seeded movement (`created_by_athlete_id` null). A movement an athlete added has no family and no map: a lift added this way goes to "Autres lifts", even if its name later appears in the file. Changing a level is a pull request on the file, live at the next deployment, with no migration. A unit test asserts that the file holds the 22 signed-off lifts (#25) and the 37 signed-off other movements (#60), and that every family and muscle id is known. A file that breaks these rules stops the application and the `migrate` command from starting.
 
 ### `seed/skills.json`
 
