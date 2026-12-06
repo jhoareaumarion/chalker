@@ -48,9 +48,11 @@
     var m = i + 1;
     var name = listed[i].Name;
     var lineError = Model.ErrorFor($"mv{m}-reps");
-<li><div class="row line-row"><div class="field line-reps"><label class="visually-hidden" for="@p-mv@(m)-reps">@T["Movements.Reps.Label", name]</label><input class="input input-num input-w4" type="text" id="@p-mv@(m)-reps" name="@(n).Reps[@i]" value="@lines[i].Reps" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="@T["Movements.Reps.Placeholder"]" aria-invalid="@(lineError is null ? null : "true")" aria-describedby="@(lineError is null ? null : $"{p}-mv{m}-reps-err")"></div><span class="row-main row-title">@name</span><span class="row-end"><button type="submit" class="btn btn-icon" name="Action" value="mv-up-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Up", name]" title="@T["Part.Up.Short"]" disabled="@(i == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-down-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Down", name]" title="@T["Part.Down.Short"]" disabled="@(i == listed.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-remove-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Remove", name]" title="@T["Part.Remove.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></span></div><partial name="_FieldError" model='($"{p}-mv{m}-reps-err", lineError)' /><input type="hidden" name="@(n).Movements[@i]" value="@listed[i].Id">
+    var rest = listed[i].IsRest;
+<li><div class="row line-row"><div class="field line-reps"><label class="visually-hidden" for="@p-mv@(m)-reps">@(rest ? T["Movements.Rest.Label", m] : T["Movements.Reps.Label", name])</label><input class="input input-num input-w4" type="text" id="@p-mv@(m)-reps" name="@(n).Reps[@i]" value="@lines[i].Reps" inputmode="@(rest ? "text" : "numeric")" maxlength="@(rest ? 5 : 3)" autocomplete="off" placeholder="@(rest ? "1:00" : T["Movements.Reps.Placeholder"])" aria-invalid="@(lineError is null ? null : "true")" aria-describedby="@(lineError is null ? null : $"{p}-mv{m}-reps-err")"></div><span class="row-main row-title">@name</span><span class="row-end"><button type="submit" class="btn btn-icon" name="Action" value="mv-up-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Up", name]" title="@T["Part.Up.Short"]" disabled="@(i == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-down-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Down", name]" title="@T["Part.Down.Short"]" disabled="@(i == listed.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-remove-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Remove", name]" title="@T["Part.Remove.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></span></div><partial name="_FieldError" model='($"{p}-mv{m}-reps-err", lineError)' /><input type="hidden" name="@(n).Movements[@i]" value="@listed[i].Id">
 @{
-    var quantities = part.QuantitiesOf(i);
+    // A rest line has a duration only: no quantities (#95).
+    var quantities = rest ? [] : part.QuantitiesOf(i);
     var used = quantities.Select(q => q.Unit).OfType<string>().ToHashSet();
 }
 @for (var k = 0; k < quantities.Count; k++)
@@ -79,7 +81,7 @@
 <partial name="_FieldError" model='($"{qid}-unit-err", unitError)' />
 <partial name="_FieldError" model='($"{qid}-value-err", valueError)' />
 }
-@if (quantities.Count < Quantity.Units.Count)
+@if (!rest && quantities.Count < Quantity.Units.Count)
 {
 <button type="submit" class="btn btn-ghost btn-sm" name="Action" value="mv-qadd-@number-@m" data-return="@p-mv"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Quantity.Add"]<span class="visually-hidden"> @name</span></button>
 }

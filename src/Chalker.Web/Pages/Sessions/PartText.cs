@@ -70,6 +70,11 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     /// </summary>
     public static string Line(PartMovement line)
     {
+        if (line.RestSeconds is { } rest)
+        {
+            return $"{line.Movement!.Name} – {Duration(rest)}";
+        }
+
         var text = line.Reps is { } reps ? string.Create(CultureInfo.InvariantCulture, $"{reps} {line.Movement!.Name}") : line.Movement!.Name;
         return string.Concat(text, string.Concat(line.OrderedQuantities().Select(q => $" – {(q.Pair ? "2×" : "")}{QuantityText(q.Value, q.Unit)}")));
     }

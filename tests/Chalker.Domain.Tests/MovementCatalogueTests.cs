@@ -33,18 +33,22 @@ public class MovementCatalogueTests
         "DB Farmer carry", "KB Farmer carry", "DB Walking lunge", "KB Walking lunge", "DB Front lunge", "KB Front lunge", "DB Back lunge",
         "KB Back lunge", "DB Front rack lunge", "KB Front rack lunge", "DB Overhead lunge", "KB Overhead lunge", "DB Box step-up",
         "KB Box step-up", "Box pull-up", "Box pike push-up", "Box pistol squat", "Box dip",
+
+        // #95: a rest between movements.
+        "Rest",
     ];
 
     [Fact]
-    public void The_committed_seed_file_holds_exactly_the_55_signed_off_movements_in_their_groups()
+    public void The_committed_seed_file_holds_exactly_the_56_signed_off_movements_in_their_groups()
     {
         var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
 
         var movements = catalogue.All.Where(m => !m.IsLift).ToList();
 
         Assert.Equal(SignedOffMovements.Order(StringComparer.Ordinal), movements.Select(m => m.Name).Order(StringComparer.Ordinal));
-        Assert.Equal([("cardio", 7), ("gymnastics", 34), ("weights", 14)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
-        Assert.All(movements, m => Assert.NotEmpty(m.Muscles.Principal));
+        Assert.Equal([("cardio", 7), ("gymnastics", 34), ("rest", 1), ("weights", 14)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
+        Assert.All(movements.Where(m => !m.IsRest), m => Assert.NotEmpty(m.Muscles.Principal));
+        Assert.True(Assert.Single(movements, m => m.IsRest).Name == "Rest");
     }
 
     [Fact]

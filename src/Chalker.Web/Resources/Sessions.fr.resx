@@ -651,4 +651,13 @@
   <data name="Quantity.Pair" xml:space="preserve">
     <value>une charge dans chaque main, pour {0}</value>
   </data>
+  <data name="Movements.Rest.Label" xml:space="preserve">
+    <value>Durée du repos, ligne {0} (m:ss)</value>
+  </data>
+  <data name="Error.RestDurationInvalid" xml:space="preserve">
+    <value>Le repos va de 0:05 à 30:00, ou laisse vide.</value>
+  </data>
+  <data name="Group.rest" xml:space="preserve">
+    <value>Repos</value>
+  </data>
 </root>

@@ -55,6 +55,7 @@ public enum SessionError
     QuantityNotANumber,
     QuantityTooPrecise,
     QuantityOutOfRange,
+    RestDurationInvalid,
 }
 
 /// <summary>
@@ -64,8 +65,11 @@ public enum SessionError
 /// </summary>
 public sealed record FormError(int? Part, SessionError Code, int? Set = null, int? Line = null, int? Quantity = null);
 
-/// <summary>One movement line as typed (#91, #92): a catalogue movement, its reps and its quantities.</summary>
-public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null);
+/// <summary>
+/// One movement line as typed (#91, #92): a catalogue movement, its reps and its quantities. On a rest line (#95)
+/// <see cref="Reps"/> holds the duration, "1:00" or "1", and quantities are ignored.
+/// </summary>
+public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool IsRest = false);
 
 /// <summary>One quantity of a movement line as typed (#92): a unit code, a value, and the pair toggle (#93), kept on kg only.</summary>
 public sealed record QuantityFields(string? Unit, string? Value, bool Pair = false);
@@ -151,7 +155,8 @@ public static class SessionInput
 
             var wod = parts[i].Type is PartType.Amrap or PartType.ForTime or PartType.Emom;
             var lines = wod ? parts[i].Movements ?? [] : [];
-            var (part, partErrors) = parts[i].Type == PartType.Strength ? Strength(parts[i]) : Wrap(ValidatePart(parts[i], lines.Count > 0));
+            // Rest lines alone do not describe a WOD (#95).
+            var (part, partErrors) = parts[i].Type == PartType.Strength ? Strength(parts[i]) : Wrap(ValidatePart(parts[i], lines.Any(l => !l.IsRest)));
             if (wod)
             {
                 // #60, #91: up to 15 lines, the same movement allowed on several; the caller passes only ids it
@@ -161,9 +166,21 @@ public static class SessionInput
                     partErrors.Add(new(null, SessionError.MovementCountInvalid));
                 }
 
-                var valid = new List<(Guid, int?, IReadOnlyList<(QuantityUnit, decimal, bool)>)>();
+                var valid = new List<(Guid, int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, int?)>();
                 for (var l = 0; l < lines.Count; l++)
                 {
+                    if (lines[l].IsRest)
+                    {
+                        var rest = RestDuration(lines[l].Reps);
+                        if (rest is 0)
+                        {
+                            partErrors.Add(new(null, SessionError.RestDurationInvalid, Line: l));
+                        }
+
+                        valid.Add((lines[l].MovementId, null, [], rest is > 0 ? rest : null));
+                        continue;
+                    }
+
                     var repsText = lines[l].Reps?.Trim() ?? "";
                     int? reps = null;
                     if (repsText.Length > 0)
@@ -179,7 +196,7 @@ public static class SessionInput
                     }
 
                     var quantities = Quantities(lines[l].Quantities ?? [], l, partErrors);
-                    valid.Add((lines[l].MovementId, reps, quantities));
+                    valid.Add((lines[l].MovementId, reps, quantities, null));
                 }
 
                 if (partErrors.Count > 0)
@@ -209,6 +226,28 @@ public static class SessionInput
         return errors.Count > 0
             ? (null, errors)
             : (new Valid(performedOn!.Value, notesText, validParts), errors);
+    }
+
+    /// <summary>
+    /// The length of a rest line (#95), typed "m:ss" or as whole minutes: null when blank, 0 when invalid or outside
+    /// 0:05 to 30:00, else the seconds.
+    /// </summary>
+    private static int? RestDuration(string? text)
+    {
+        var trimmed = text?.Trim() ?? "";
+        if (trimmed.Length == 0)
+        {
+            return null;
+        }
+
+        var parts = trimmed.Split(':');
+        var ok = parts.Length switch
+        {
+            1 => Whole(parts[0], out var m) && parts[0].Length > 0 ? m * 60 : -1,
+            2 => Whole(parts[0], out var mm) && parts[1].Length == 2 && Whole(parts[1], out var ss) && ss < 60 ? (mm * 60) + ss : -1,
+            _ => -1,
+        };
+        return ok is >= PartMovement.MinRestSeconds and <= PartMovement.MaxRestSeconds ? ok : 0;
     }
 
     /// <summary>

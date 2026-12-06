@@ -145,7 +145,7 @@ public sealed class PartForm
         {
             Description = part.Description,
             Movements = [.. part.Movements.OrderBy(m => m.Position).Select(m => m.MovementId.ToString())],
-            Reps = [.. part.Movements.OrderBy(m => m.Position).Select(m => m.Reps is { } r ? Text(r) : null)],
+            Reps = [.. part.Movements.OrderBy(m => m.Position).Select(m => m.RestSeconds is { } rest ? PartText.Duration(rest) : m.Reps is { } r ? Text(r) : null)],
             Qty = [.. part.Movements.OrderBy(m => m.Position).SelectMany((m, line) => m.OrderedQuantities().Select(q => new QuantityForm { Line = line, Unit = Quantity.Code(q.Unit), Value = Number(q.Value), Pair = q.Pair }))],
         };
         switch (part)
@@ -228,7 +228,7 @@ public sealed class PartForm
         [.. Sets.Select(s => new SetFields(s.Reps, s.Load))],
         Note,
         [.. Movements.Select((id, i) => (Choice: choices.Find(id), Reps: RepsAt(i), Index: i)).Where(l => l.Choice is not null)
-            .Select(l => new LineFields(l.Choice!.Id, l.Reps, [.. QuantitiesOf(l.Index).Select(q => new QuantityFields(q.Unit, q.Value, q.Pair && l.Choice.IsBell))]))]);
+            .Select(l => new LineFields(l.Choice!.Id, l.Reps, [.. QuantitiesOf(l.Index).Select(q => new QuantityFields(q.Unit, q.Value, q.Pair && l.Choice.IsBell))], l.Choice.IsRest))]);
 }
 
 /// <summary>Why a missing movement was not added (#62).</summary>

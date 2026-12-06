@@ -41,8 +41,11 @@ internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalog
     {
         StrengthPart strength => [Levels(strength.Lift)],
         // A movement counts once in its part even on several lines (ADR 0015).
-        _ => [.. part.Movements.OrderBy(m => m.Position).DistinctBy(m => m.MovementId).Select(m => Levels(m.Movement))],
+        // A rest line is not a movement and takes no share (#95).
+        _ => [.. part.Movements.OrderBy(m => m.Position).Where(m => !IsRest(m.Movement)).DistinctBy(m => m.MovementId).Select(m => Levels(m.Movement))],
     };
+
+    private bool IsRest(Movement? movement) => movement is { CreatedByAthleteId: null } && catalogue.Find(movement.NameKey)?.IsRest == true;
 
     /// <summary>Only a seeded movement has levels; one an athlete added has none, even under a seeded name.</summary>
     private MuscleLevels? Levels(Movement? movement) =>

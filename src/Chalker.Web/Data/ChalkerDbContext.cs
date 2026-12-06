@@ -141,6 +141,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             {
                 t.HasCheckConstraint("ck_part_movements_position", "position between 0 and 14");
                 t.HasCheckConstraint("ck_part_movements_reps", "reps is null or reps between 1 and 999");
+                t.HasCheckConstraint("ck_part_movements_rest", "rest_seconds is null or (rest_seconds between 5 and 1800 and reps is null)");
             });
             listed.Property(m => m.Id).ValueGeneratedNever();
             listed.HasOne<Athlete>().WithMany().HasForeignKey(m => m.AthleteId).OnDelete(DeleteBehavior.Restrict);

@@ -240,6 +240,36 @@ public class MovementLineInputTests
     public void Reps_outside_1_to_999_are_refused_on_their_line(string reps) =>
         Assert.Equal([new FormError(0, SessionError.MovementRepsInvalid, Line: 1)], Amrap("x", new(Run, "5"), new(Burpee, reps)).Errors);
 
+    [Theory]
+    [InlineData("1:00", 60)]
+    [InlineData("2", 120)]
+    [InlineData("0:05", 5)]
+    [InlineData("30:00", 1800)]
+    [InlineData("", null)]
+    public void A_rest_line_takes_an_optional_duration_and_no_reps(string duration, int? seconds)
+    {
+        var rest = Guid.NewGuid();
+        var (value, errors) = Amrap("x", new(Run, "10"), new(rest, duration, [new("kg", "20")], IsRest: true));
+
+        Assert.Empty(errors);
+        var line = Assert.Single(value!.Parts).Movements.Single(m => m.MovementId == rest);
+        Assert.Equal((short?)seconds, line.RestSeconds);
+        Assert.Null(line.Reps);
+        Assert.Empty(line.Quantities);
+    }
+
+    [Theory]
+    [InlineData("0:04")]
+    [InlineData("30:01")]
+    [InlineData("1:5")]
+    [InlineData("pause")]
+    public void A_rest_outside_0_05_to_30_00_is_refused_on_its_line(string duration) =>
+        Assert.Equal([new FormError(0, SessionError.RestDurationInvalid, Line: 0)], Amrap("x", new LineFields(Guid.NewGuid(), duration, IsRest: true)).Errors);
+
+    [Fact]
+    public void Rest_lines_alone_do_not_describe_a_wod() =>
+        Assert.Equal([new FormError(0, SessionError.DescriptionOrMovementsRequired)], Amrap(null, new LineFields(Guid.NewGuid(), "1:00", IsRest: true)).Errors);
+
     [Fact]
     public void Free_form_parts_still_need_their_text() =>
         Assert.Equal(
