@@ -1,0 +1,163 @@
+using System.Net;
+using AngleSharp.Html.Dom;
+using Chalker.Web.Data;
+using Chalker.Web.Pages.Sessions;
+using Chalker.Web.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Chalker.Web.Tests;
+
+// #43: log strength work in a session.
+public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
+{
+    private readonly ChalkerFactory _app = new(postgres);
+
+    public ValueTask InitializeAsync() => _app.InitializeAsync();
+
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    [Fact]
+    public async Task Choosing_strength_offers_the_lifts_one_set_and_a_note_and_no_workout_text()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Post(browser, [("Parts[0].Type", "strength"), ("Action", "type-1")]);
+
+        Assert.Equal("Force", page.QuerySelector("#partie-1 .part-bar .tag-type")!.TextContent);
+        Assert.Equal(22, page.QuerySelectorAll("select#p1-lift option").Length);
+        Assert.Single(page.QuerySelectorAll("table.sets tbody tr"));
+        Assert.NotNull(page.QuerySelector("button[value='rmset-1-1'][disabled]"));
+        Assert.Equal("300", page.QuerySelector("textarea#p1-note")!.GetAttribute("maxlength"));
+        Assert.Null(page.QuerySelector("textarea#p1-desc"));
+        Assert.Contains("Force", page.QuerySelectorAll(".add-grid button").Select(b => b.TextContent));
+    }
+
+    [Fact]
+    public void Add_set_repeats_the_previous_set_up_to_twenty_and_remove_keeps_one()
+    {
+        var part = new PartForm { Type = "strength", Sets = [new() { Reps = "5", Load = "80" }] };
+        var parts = new List<PartForm> { part };
+
+        PartActions.Apply(parts, "addset-1");
+
+        Assert.Equal([("5", "80"), ("5", "80")], part.Sets.Select(s => (s.Reps, s.Load)));
+        PartActions.Apply(parts, "rmset-1-2");
+        PartActions.Apply(parts, "rmset-1-1");
+        Assert.Single(part.Sets);
+        for (var i = 0; i < 25; i++)
+        {
+            PartActions.Apply(parts, "addset-1");
+        }
+
+        Assert.Equal(20, part.Sets.Count);
+    }
+
+    [Fact]
+    public async Task Add_set_returns_the_form_with_the_new_set_pre_filled()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+
+        var page = await Post(browser, [("Parts[0].Type", "strength"), ("Parts[0].Lift", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "82,5"), ("Action", "addset-1")]);
+
+        Assert.Equal("5", page.QuerySelector("input#p1-s2-reps")!.GetAttribute("value"));
+        Assert.Equal("82,5", page.QuerySelector("input#p1-s2-load")!.GetAttribute("value"));
+        Assert.Equal("Back squat", page.QuerySelector("select#p1-lift option[selected]")!.TextContent);
+        Assert.Equal("2 sur 20. La nouvelle série reprend les reps et la charge de la précédente.", page.QuerySelector(".part .stack-sm .hint")!.TextContent);
+    }
+
+    [Fact]
+    public async Task The_saved_part_shows_the_lift_and_grouped_sets_and_creates_no_record()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+
+        var response = await Save(browser, [
+            ("Parts[0].Type", "strength"), ("Parts[0].Lift", squat.ToString()),
+            ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "100"),
+            ("Parts[0].Sets[1].Reps", "5"), ("Parts[0].Sets[1].Load", "100"),
+            ("Parts[0].Sets[2].Reps", "5"), ("Parts[0].Sets[2].Load", "100"),
+            ("Parts[0].Sets[3].Reps", "3"), ("Parts[0].Sets[3].Load", "110"),
+            ("Parts[0].Note", "Tempo contrôlé")]);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var detail = await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml();
+        var part = detail.QuerySelector("main .part-view")!;
+        Assert.Equal("Force Back squat", part.QuerySelector("h2")!.TextContent);
+        Assert.Equal(["3 × 5 @ 100 kg", "1 × 3 @ 110 kg"], part.QuerySelectorAll("ol.sets-view li").Select(l => l.TextContent));
+        Assert.Equal("Note : Tempo contrôlé", part.QuerySelector("p.muted")!.TextContent);
+        Assert.Null(part.QuerySelector(".wod-text"));
+        var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .parts-summary li"));
+        Assert.Equal("Force", line.QuerySelector(".tag-type")!.TextContent);
+        Assert.Equal("Back squat : 3 × 5 @ 100 kg, 1 × 3 @ 110 kg", line.QuerySelector(".parts-summary-score")!.TextContent);
+        Assert.Equal(0, await Count("rep_max_records"));
+        Assert.Equal(4, await Count("strength_sets"));
+    }
+
+    [Fact]
+    public async Task A_single_set_of_one_rep_reads_1_x_1_and_a_decimal_load_has_a_comma()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var snatch = await LiftId("snatch");
+
+        var response = await Save(browser, [("Parts[0].Type", "strength"), ("Parts[0].Lift", snatch.ToString()), ("Parts[0].Sets[0].Reps", "1"), ("Parts[0].Sets[0].Load", "62.5")]);
+
+        var detail = await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml();
+        Assert.Equal(["1 × 1 @ 62,5 kg"], detail.QuerySelectorAll("main ol.sets-view li").Select(l => l.TextContent));
+    }
+
+    [Fact]
+    public async Task An_unknown_lift_and_invalid_sets_are_refused_on_their_fields()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var response = await Save(browser, [("Parts[0].Type", "strength"), ("Parts[0].Lift", Guid.NewGuid().ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80"), ("Parts[0].Sets[1].Reps", "0"), ("Parts[0].Sets[1].Load", "600")]);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var page = await response.ReadHtml();
+        Assert.Equal(["#p1-lift", "#p1-s2-reps", "#p1-s2-load"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+        Assert.Equal("Les reps sont un nombre entier, de 1 à 100.", page.QuerySelector("#p1-s2-reps-err")!.TextContent);
+        Assert.Equal("La charge va de 0 à 500 kg.", page.QuerySelector("#p1-s2-load-err")!.TextContent);
+        Assert.Equal(0, await Count("sessions"));
+    }
+
+    [Fact]
+    public async Task Another_athletes_sets_are_isolated_like_the_session() =>
+        await _app.AssertOnlyTheOwnerCanReach(async athleteA =>
+        {
+            var squat = await LiftId("back squat");
+            var saved = (await Save(athleteA, [("Parts[0].Type", "strength"), ("Parts[0].Lift", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80")])).Headers.Location!.OriginalString;
+            return new IsolationCase(
+                [(HttpMethod.Get, saved)],
+                async owner => Assert.Equal(["1 × 5 @ 80 kg"], (await (await owner.Get(saved)).ReadHtml()).QuerySelectorAll("main ol.sets-view li").Select(l => l.TextContent)));
+        });
+
+    private static async Task<IHtmlDocument> Post(HttpClient browser, (string, string)[] fields) => await (await Save(browser, fields)).ReadHtml();
+
+    private static async Task<HttpResponseMessage> Save(HttpClient browser, (string, string)[] fields)
+    {
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        return await browser.Post("/sessions/new", token, [("Date", "2026-12-03"), .. fields]);
+    }
+
+    private async Task<Guid> LiftId(string nameKey)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Movements
+            .Where(m => m.NameKey == nameKey).Select(m => m.Id).SingleAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task<int> Count(string table)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+        var sql = table switch
+        {
+            "sessions" => "SELECT count(*)::int AS \"Value\" FROM sessions",
+            "strength_sets" => "SELECT count(*)::int AS \"Value\" FROM strength_sets",
+            _ => "SELECT count(*)::int AS \"Value\" FROM rep_max_records",
+        };
+        return await db.Database.SqlQueryRaw<int>(sql).SingleAsync(TestContext.Current.CancellationToken);
+    }
+}

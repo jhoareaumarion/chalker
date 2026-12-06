@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Chalker.Domain;
 
-/// <summary>A load as an athlete types it (#28, #33): greater than 0, at most 500 kg, up to 2 decimals, comma or point.</summary>
+/// <summary>A load as an athlete types it (#28, #33, #43): greater than 0 (or 0 itself where allowed), at most 500 kg, up to 2 decimals, comma or point.</summary>
 public static partial class Kilograms
 {
     public const decimal Max = 500m;
@@ -16,7 +16,7 @@ public static partial class Kilograms
     }
 
     /// <summary>Parses a non-blank, trimmed load. Returns the kilograms, or the problem with it.</summary>
-    public static (decimal Value, Problem? Problem) Parse(string text)
+    public static (decimal Value, Problem? Problem) Parse(string text, bool allowZero = false)
     {
         if (!Pattern().IsMatch(text))
         {
@@ -24,7 +24,7 @@ public static partial class Kilograms
         }
 
         var value = decimal.Parse(text.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
-        if (value <= 0 || value > Max)
+        if (value < 0 || (value == 0 && !allowZero) || value > Max)
         {
             return (0, Problem.OutOfRange);
         }

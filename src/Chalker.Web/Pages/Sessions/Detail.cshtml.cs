@@ -15,7 +15,11 @@ internal sealed class DetailModel(ChalkerDbContext db) : PageModel
 
     public async Task<IActionResult> OnGetAsync(Guid id)
     {
-        var session = await db.Sessions.AsNoTracking().Include(s => s.Parts).SingleOrDefaultAsync(s => s.Id == id);
+        var session = await db.Sessions.AsNoTracking()
+            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Lift)
+            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(s => s.Id == id);
         if (session is null)
         {
             return NotFound();

@@ -46,11 +46,18 @@
 <partial name="_FieldError" model='(p + "-count-err", countError)' /></div></div>
 <p class="computed"><span>@T["Field.TotalDuration"]</span> <output class="score score-md" id="@p-total" for="@p-len @p-count" data-total="@p-len @p-count">@(Model.Part.EmomTotal ?? "-")</output></p>
 }
+@if (type == PartType.Strength)
+{
+<partial name="_StrengthFields" model="Model" />
+}
+else
+{
 <div class="field"><label for="@p-desc">@(scored ? T["Field.Wod"] : T["Field.Description"])</label>
 <textarea class="textarea" id="@p-desc" name="@(n).Description" rows="@(scored ? 5 : 6)" maxlength="@SessionPart.DescriptionMaxLength" aria-describedby="@p-desc-hint@(descError is null ? "" : $" {p}-desc-err")" aria-invalid="@(descError is null ? null : "true")">@Model.Part.Description</textarea>
 <p class="hint" id="@p-desc-hint">@(scored ? T["Field.Wod.Hint"] : T["Field.Description.Hint"])</p>
 <partial name="_FieldError" model='(p + "-desc-err", descError)' />
 </div>
+}
 @if (type == PartType.Amrap)
 {
 <fieldset class="field" aria-describedby="@p-score-hint"><legend class="label">@T["Field.Score"]</legend>

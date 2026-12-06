@@ -38,10 +38,24 @@ public enum SessionError
     LoadTooPrecise,
     LoadOutOfRange,
     PartCountInvalid,
+    LiftRequired,
+    SetCountInvalid,
+    SetRepsInvalid,
+    SetLoadRequired,
+    SetLoadNotANumber,
+    SetLoadTooPrecise,
+    SetLoadOutOfRange,
+    NoteTooLong,
 }
 
-/// <summary>An error of the session form: of the session itself when <see cref="Part"/> is null, else of that part (0-based).</summary>
-public sealed record FormError(int? Part, SessionError Code);
+/// <summary>
+/// An error of the session form: of the session itself when <see cref="Part"/> is null, else of that part, and of
+/// one of its Strength sets when <see cref="Set"/> is set (both 0-based).
+/// </summary>
+public sealed record FormError(int? Part, SessionError Code, int? Set = null);
+
+/// <summary>One Strength set as typed (#43).</summary>
+public sealed record SetFields(string? Reps, string? Load);
 
 /// <summary>One part of the session form, with every value as typed. Only the fields of <see cref="Type"/> are read.</summary>
 public sealed record PartFields(
@@ -61,9 +75,12 @@ public sealed record PartFields(
     string? IntervalCount = null,
     bool? HeldAll = null,
     string? IntervalsCompleted = null,
-    string? Load = null);
+    string? Load = null,
+    Guid? LiftId = null,
+    IReadOnlyList<SetFields>? Sets = null,
+    string? Note = null);
 
-/// <summary>The rules of the session form (#26, #31, #32, #33, #38), on the values as typed.</summary>
+/// <summary>The rules of the session form (#26, #31, #32, #33, #38, #43), on the values as typed.</summary>
 public static class SessionInput
 {
     /// <summary>The longest duration a part may have: 120:00 (#31, #32).</summary>
@@ -118,8 +135,8 @@ public static class SessionInput
         var valid = new List<SessionPart>();
         for (var i = 0; i < parts.Count; i++)
         {
-            var (part, partErrors) = ValidatePart(parts[i]);
-            errors.AddRange(partErrors.Select(e => new FormError(i, e)));
+            var (part, partErrors) = parts[i].Type == PartType.Strength ? Strength(parts[i]) : Wrap(ValidatePart(parts[i]));
+            errors.AddRange(partErrors.Select(e => e with { Part = i }));
             if (part is not null)
             {
                 valid.Add(part);
@@ -129,6 +146,66 @@ public static class SessionInput
         return errors.Count > 0
             ? (null, errors)
             : (new Valid(performedOn!.Value, titleText, notesText, valid), errors);
+    }
+
+    private static (SessionPart? Part, List<FormError> Errors) Wrap((SessionPart? Part, List<SessionError> Errors) result) =>
+        (result.Part, [.. result.Errors.Select(e => new FormError(null, e))]);
+
+    /// <summary>
+    /// Strength (#43): a lift (the caller passes only an id it found among the lifts), 1 to 20 sets of reps (1 to
+    /// 100) and load (0 to 500 kg, up to 2 decimals), then an optional note of up to 300 characters.
+    /// </summary>
+    private static (SessionPart? Part, List<FormError> Errors) Strength(PartFields fields)
+    {
+        var errors = new List<FormError>();
+        if (fields.LiftId is null)
+        {
+            errors.Add(new(null, SessionError.LiftRequired));
+        }
+
+        var sets = fields.Sets ?? [];
+        if (sets.Count is 0 or > StrengthPart.MaxSets)
+        {
+            errors.Add(new(null, SessionError.SetCountInvalid));
+        }
+
+        var valid = new List<(int Reps, decimal LoadKg)>();
+        for (var i = 0; i < sets.Count; i++)
+        {
+            var repsText = sets[i].Reps?.Trim() ?? "";
+            var repsOk = repsText.Length > 0 && Whole(repsText, out var reps) && reps is >= 1 and <= StrengthSet.MaxReps;
+            if (!repsOk)
+            {
+                errors.Add(new(null, SessionError.SetRepsInvalid, i));
+            }
+
+            var loadText = sets[i].Load?.Trim() ?? "";
+            var (load, problem) = loadText.Length == 0 ? (0, (Kilograms.Problem?)null) : Kilograms.Parse(loadText, allowZero: true);
+            var loadError = loadText.Length == 0 ? SessionError.SetLoadRequired : problem switch
+            {
+                Kilograms.Problem.NotANumber => SessionError.SetLoadNotANumber,
+                Kilograms.Problem.OutOfRange => SessionError.SetLoadOutOfRange,
+                Kilograms.Problem.TooPrecise => SessionError.SetLoadTooPrecise,
+                _ => (SessionError?)null,
+            };
+            if (loadError is { } e)
+            {
+                errors.Add(new(null, e, i));
+            }
+
+            if (repsOk && loadError is null)
+            {
+                valid.Add((int.Parse(repsText, CultureInfo.InvariantCulture), load));
+            }
+        }
+
+        var note = Clean(fields.Note);
+        if (note?.Length > StrengthPart.NoteMaxLength)
+        {
+            errors.Add(new(null, SessionError.NoteTooLong));
+        }
+
+        return errors.Count > 0 ? (null, errors) : (new StrengthPart(fields.LiftId!.Value, valid, note), errors);
     }
 
     /// <summary>Checks one part; the errors come in the order of the fields on the form.</summary>

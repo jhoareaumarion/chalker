@@ -73,7 +73,7 @@ public class SeveralPartsTests(PostgresServer postgres) : IAsyncLifetime
 
         var single = await (await browser.Get("/sessions/new")).ReadHtml();
         Assert.Equal(3, single.QuerySelectorAll("#partie-1 .part-tools button[disabled]").Length);
-        Assert.Equal(["AMRAP", "For Time", "EMOM", "Libre"], single.QuerySelectorAll(".add-grid button").Select(b => b.TextContent));
+        Assert.Equal(["AMRAP", "For Time", "EMOM", "Force", "Libre"], single.QuerySelectorAll(".add-grid button").Select(b => b.TextContent));
 
         var two = await Post(browser, [("Parts[0].Description", "a"), ("Action", "add-amrap")]);
         Assert.Equal(["up-1"], two.QuerySelectorAll("#partie-1 .part-tools button[disabled]").Select(b => b.GetAttribute("value")));
@@ -90,7 +90,7 @@ public class SeveralPartsTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Post(browser, [.. fields, ("Action", "add-amrap")]);
 
         Assert.Equal(10, page.QuerySelectorAll("section.part").Length);
-        Assert.Equal(4, page.QuerySelectorAll(".add-grid button[disabled]").Length);
+        Assert.Equal(5, page.QuerySelectorAll(".add-grid button[disabled]").Length);
         Assert.Equal("10 sur 10", page.QuerySelector("#add-h .num")!.TextContent);
         Assert.Equal("Une séance a 10 parties au plus.", page.QuerySelector(".add-part .hint")!.TextContent);
     }

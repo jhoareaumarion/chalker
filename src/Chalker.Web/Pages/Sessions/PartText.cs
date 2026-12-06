@@ -20,6 +20,7 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
         AmrapPart => text["Type.Amrap"],
         ForTimePart => text["Type.ForTime"],
         EmomPart => text["Type.Emom"],
+        StrengthPart => text["Type.Strength"],
         _ => text["Type.FreeForm"],
     };
 
@@ -45,9 +46,13 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
         _ => [],
     };
 
-    /// <summary>The score, or null for a part without one: "5+12", "87 reps", "1 rep", "8:42", "Cap + 143 reps".</summary>
+    /// <summary>
+    /// The score, or null for a part without one: "5+12", "87 reps", "1 rep", "8:42", "Cap + 143 reps", "Tenu".
+    /// A Strength part's summary is its lift and grouped sets: "Back squat : 3 × 5 @ 100 kg, 1 × 3 @ 110 kg".
+    /// </summary>
     public string? Score(SessionPart part) => part switch
     {
+        StrengthPart strength => text["Score.Strength", strength.Lift?.Name ?? "", string.Join(", ", Sets(strength))],
         ForTimePart { TimeSeconds: { } time } => Duration(time),
         ForTimePart forTime => forTime.RepsAtCap == 1 ? text["Score.Capped.One", 1] : text["Score.Capped.Other", forTime.RepsAtCap ?? 0],
         EmomPart emom => WithLoad(
@@ -59,6 +64,10 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
         AmrapPart amrap => string.Create(CultureInfo.InvariantCulture, $"{amrap.Rounds}+{amrap.ExtraReps}"),
         _ => null,
     };
+
+    /// <summary>A Strength part's sets, identical consecutive ones grouped, numbers only (#43): "3 × 5 @ 100 kg".</summary>
+    public IEnumerable<string> Sets(StrengthPart strength) =>
+        strength.GroupedSets().Select(g => text["Set.Group", g.Count, g.Reps, Kilograms(g.LoadKg)].Value);
 
     /// <summary>A load with a decimal comma and its unit: "62,5 kg".</summary>
     public string Kilograms(decimal load) => text["Load", load.ToString("0.##", CultureInfo.CurrentCulture)];

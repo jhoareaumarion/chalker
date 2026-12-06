@@ -73,7 +73,7 @@ public abstract class SessionPart
     {
     }
 
-    protected SessionPart(string description)
+    protected SessionPart(string? description)
     {
         Description = description;
         SourceKind = PartSource.Manual;
@@ -89,8 +89,8 @@ public abstract class SessionPart
     /// <summary>0 to 9, unique within the session.</summary>
     public short Position { get; private set; }
 
-    /// <summary>The workout text as the athlete typed it; line breaks are kept.</summary>
-    public string Description { get; private set; } = "";
+    /// <summary>The workout text as the athlete typed it, line breaks kept; null only for a Strength part.</summary>
+    public string? Description { get; private set; }
 
     public PartSource SourceKind { get; private set; }
 
@@ -215,6 +215,90 @@ public sealed class EmomPart : SessionPart
     public int TotalSeconds => IntervalSeconds * IntervalCount;
 }
 
+/// <summary>
+/// Strength work (#43): one lift and 1 to 20 sets of reps and load, with an optional note. It has no workout text,
+/// and it never creates a rep-max record: PRs are entered by hand (#28).
+/// </summary>
+public sealed class StrengthPart : SessionPart
+{
+    public const int NoteMaxLength = 300;
+    public const int MaxSets = 20;
+
+    private StrengthPart()
+    {
+    }
+
+    public StrengthPart(Guid liftId, IEnumerable<(int Reps, decimal LoadKg)> sets, string? note)
+        : base(null)
+    {
+        MovementId = liftId;
+        Note = note;
+        Sets = [.. sets.Select((set, i) => new StrengthSet(i, set.Reps, set.LoadKg))];
+    }
+
+    /// <summary>A movement that is a lift; the caller checks the flag (ADR 0013).</summary>
+    public Guid MovementId { get; private set; }
+
+    /// <summary>The lift, when loaded with the part.</summary>
+    public Movement? Lift { get; private set; }
+
+    public string? Note { get; private set; }
+
+    /// <summary>The sets, in no particular order: sort by <see cref="StrengthSet.Position"/>.</summary>
+    public List<StrengthSet> Sets { get; private set; } = [];
+
+    /// <summary>Consecutive identical sets grouped, in order: 5 @ 80, 5 @ 80, 3 @ 90 gives (2, 5, 80), (1, 3, 90).</summary>
+    public IReadOnlyList<(int Count, int Reps, decimal LoadKg)> GroupedSets()
+    {
+        var groups = new List<(int Count, int Reps, decimal LoadKg)>();
+        foreach (var set in Sets.OrderBy(s => s.Position))
+        {
+            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].LoadKg == set.LoadKg)
+            {
+                groups[^1] = (groups[^1].Count + 1, set.Reps, set.LoadKg);
+            }
+            else
+            {
+                groups.Add((1, set.Reps, set.LoadKg));
+            }
+        }
+
+        return groups;
+    }
+}
+
+/// <summary>One set of a Strength part (#43): reps from 1 to 100 and a load from 0 to 500 kg.</summary>
+public sealed class StrengthSet
+{
+    public const int MaxReps = 100;
+
+    private StrengthSet()
+    {
+    }
+
+    internal StrengthSet(int position, int reps, decimal loadKg)
+    {
+        Id = Guid.CreateVersion7();
+        Position = (short)position;
+        Reps = (short)reps;
+        LoadKg = loadKg;
+    }
+
+    public Guid Id { get; private set; }
+
+    /// <summary>Set by the data layer on insert, from the signed-in athlete (ADR 0005).</summary>
+    public Guid AthleteId { get; private set; }
+
+    public Guid PartId { get; private set; }
+
+    /// <summary>0 to 19, unique within the part.</summary>
+    public short Position { get; private set; }
+
+    public short Reps { get; private set; }
+
+    public decimal LoadKg { get; private set; }
+}
+
 /// <summary>The type an athlete picks for a part, as the form sends it.</summary>
 public enum PartType
 {
@@ -222,4 +306,5 @@ public enum PartType
     Amrap,
     ForTime,
     Emom,
+    Strength,
 }

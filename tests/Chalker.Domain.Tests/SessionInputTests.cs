@@ -32,7 +32,7 @@ public class SessionInputTests
         var (value, errors) = Validate(FreeForm(string.Join("\r\n", Enumerable.Repeat("x", 1000))));
 
         Assert.Empty(errors);
-        Assert.Equal(1999, value!.Parts[0].Description.Length);
+        Assert.Equal(1999, value!.Parts[0].Description!.Length);
     }
 
     [Theory]
@@ -259,4 +259,64 @@ public class EmomInputTests
     [InlineData("soixante", SessionError.LoadNotANumber)]
     public void The_load_is_above_0_at_most_500_with_two_decimals(string load, SessionError expected) =>
         Assert.Equal([expected], Codes(Emom(load: load).Errors));
+}
+
+// #43: the rules of a Strength part.
+public class StrengthInputTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 5);
+    private static readonly Guid Squat = Guid.NewGuid();
+
+    private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Strength(Guid? lift, string? note, params (string Reps, string Load)[] sets) =>
+        SessionInput.Validate(Today, null, null, [new PartFields(PartType.Strength, null, LiftId: lift, Sets: [.. sets.Select(s => new SetFields(s.Reps, s.Load))], Note: note)], Today);
+
+    [Fact]
+    public void A_strength_part_keeps_its_lift_sets_in_order_and_note_and_has_no_description()
+    {
+        var part = Assert.IsType<StrengthPart>(Strength(Squat, " Tempo ", ("5", "80"), ("5", "80"), ("3", "92,5")).Value!.Parts[0]);
+
+        Assert.Equal((Squat, "Tempo", (string?)null), (part.MovementId, part.Note, part.Description));
+        Assert.Equal([(0, 5, 80m), (1, 5, 80m), (2, 3, 92.5m)], part.Sets.Select(s => ((int)s.Position, (int)s.Reps, s.LoadKg)));
+    }
+
+    [Fact]
+    public void Identical_consecutive_sets_are_grouped()
+    {
+        var part = Assert.IsType<StrengthPart>(Strength(Squat, null, ("5", "100"), ("5", "100"), ("5", "100"), ("3", "110"), ("5", "100")).Value!.Parts[0]);
+
+        Assert.Equal([(3, 5, 100m), (1, 3, 110m), (1, 5, 100m)], part.GroupedSets());
+    }
+
+    [Fact]
+    public void A_lift_and_one_to_twenty_sets_are_required()
+    {
+        Assert.Equal([new FormError(0, SessionError.LiftRequired)], Strength(null, null, ("5", "80")).Errors);
+        Assert.Equal([new FormError(0, SessionError.SetCountInvalid)], Strength(Squat, null).Errors);
+        Assert.Equal([new FormError(0, SessionError.SetCountInvalid)], Strength(Squat, null, [.. Enumerable.Repeat(("1", "50"), 21)]).Errors);
+        Assert.Empty(Strength(Squat, null, [.. Enumerable.Repeat(("1", "50"), 20)]).Errors);
+    }
+
+    [Theory]
+    [InlineData("1", "0", null)]
+    [InlineData("100", "500", null)]
+    [InlineData("0", "50", SessionError.SetRepsInvalid)]
+    [InlineData("101", "50", SessionError.SetRepsInvalid)]
+    [InlineData("", "50", SessionError.SetRepsInvalid)]
+    [InlineData("5", "", SessionError.SetLoadRequired)]
+    [InlineData("5", "500,5", SessionError.SetLoadOutOfRange)]
+    [InlineData("5", "-5", SessionError.SetLoadNotANumber)]
+    [InlineData("5", "80,125", SessionError.SetLoadTooPrecise)]
+    public void Each_set_has_reps_from_1_to_100_and_a_load_from_0_to_500(string reps, string load, SessionError? expected)
+    {
+        var errors = Strength(Squat, null, ("5", "80"), (reps, load)).Errors;
+
+        Assert.Equal(expected is { } e ? [new FormError(0, e, 1)] : [], errors);
+    }
+
+    [Fact]
+    public void The_note_is_up_to_300_characters()
+    {
+        Assert.Empty(Strength(Squat, new string('n', 300), ("5", "80")).Errors);
+        Assert.Equal([new FormError(0, SessionError.NoteTooLong)], Strength(Squat, new string('n', 301), ("5", "80")).Errors);
+    }
 }

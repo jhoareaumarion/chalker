@@ -2,6 +2,7 @@ using Chalker.Domain;
 using Chalker.Web.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Pages.Sessions;
 
@@ -31,10 +32,13 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, TimeProvider ti
 
     public DateOnly Today { get; private set; }
 
+    /// <summary>The lifts a Strength part can pick, by name (#43, ADR 0013).</summary>
+    public IReadOnlyList<(Guid Id, string Name)> Lifts { get; private set; } = [];
+
     /// <summary>The id of the field an error belongs to, for the summary links and the messages under the fields.</summary>
     public static string FieldOf(FormError error) => error switch
     {
-        { Part: { } part } => $"p{part + 1}-{PartFormView.FieldOf(error.Code)}",
+        { Part: { } part } => $"p{part + 1}-{PartFormView.FieldOf(error)}",
         { Code: SessionError.DateRequired or SessionError.DateInFuture } => "date",
         { Code: SessionError.TitleTooLong } => "title",
         { Code: SessionError.PartCountInvalid } => "add-h",
@@ -43,17 +47,17 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, TimeProvider ti
 
     public SessionError? ErrorFor(string field) => Errors.Where(e => e.Part is null && FieldOf(e) == field).Select(e => (SessionError?)e.Code).FirstOrDefault();
 
-    public PartFormView PartView(int index) => new(Parts[index], index, Parts.Count, [.. Errors.Where(e => e.Part == index).Select(e => e.Code)]);
+    public PartFormView PartView(int index) => new(Parts[index], index, Parts.Count, [.. Errors.Where(e => e.Part == index)], Lifts);
 
-    public void OnGet()
+    public async Task OnGetAsync()
     {
-        Today = DateOnly.FromDateTime(clock.Now.DateTime);
+        await Prepare();
         Date = Today;
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
-        Today = DateOnly.FromDateTime(clock.Now.DateTime);
+        await Prepare();
         if (Parts.Count == 0)
         {
             Parts.Add(new());
@@ -66,7 +70,7 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, TimeProvider ti
         }
 
         // A date the browser mangled does not bind and arrives as null: it is reported as missing.
-        var (input, errors) = SessionInput.Validate(Date, Title, Notes, [.. Parts.Select(p => p.ToFields())], Today);
+        var (input, errors) = SessionInput.Validate(Date, Title, Notes, [.. Parts.Select(p => p.ToFields(Lifts.Select(l => l.Id).ToHashSet()))], Today);
         if (input is null)
         {
             Errors = errors;
@@ -77,5 +81,12 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, TimeProvider ti
         db.Sessions.Add(session);
         await db.SaveChangesAsync();
         return Redirect($"/sessions/{session.Id}");
+    }
+
+    private async Task Prepare()
+    {
+        Today = DateOnly.FromDateTime(clock.Now.DateTime);
+        var lifts = await db.Movements.AsNoTracking().Where(m => m.IsLift).OrderBy(m => m.NameKey).Select(m => new { m.Id, m.Name }).ToListAsync();
+        Lifts = [.. lifts.Select(l => (l.Id, l.Name))];
     }
 }

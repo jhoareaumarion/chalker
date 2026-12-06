@@ -12,6 +12,7 @@ public sealed class PartForm
         (PartType.Amrap, "amrap"),
         (PartType.ForTime, "for_time"),
         (PartType.Emom, "emom"),
+        (PartType.Strength, "strength"),
     ];
 
     /// <summary>The order of the "add a part" buttons: the scored types first, as in the mockups.</summary>
@@ -54,6 +55,13 @@ public sealed class PartForm
 
     public string? Load { get; set; }
 
+    /// <summary>The lift of a Strength part, as the list sends it (#43).</summary>
+    public string? Lift { get; set; }
+
+    public List<SetForm> Sets { get; set; } = [new()];
+
+    public string? Note { get; set; }
+
     /// <summary>The EMOM total as m:ss when the length and count typed are valid, else null.</summary>
     public string? EmomTotal =>
         int.TryParse(IntervalSeconds, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var length) && length is >= 10 and <= 600
@@ -68,7 +76,8 @@ public sealed class PartForm
     /// <summary>An unknown value is a Free-form part, the type a new part starts with.</summary>
     public PartType PartType => Types.FirstOrDefault(t => t.Value == Type) is { Value: not null } known ? known.Type : PartType.FreeForm;
 
-    public PartFields ToFields() => new(
+    /// <summary>The values to check; a lift that is not among <paramref name="lifts"/> counts as no lift.</summary>
+    public PartFields ToFields(IReadOnlySet<Guid> lifts) => new(
         PartType,
         Description,
         DurationMin,
@@ -85,19 +94,37 @@ public sealed class PartForm
         IntervalCount,
         Result switch { "all" => true, "failed" => false, _ => null },
         IntervalsCompleted,
-        Load);
+        Load,
+        Guid.TryParse(Lift, out var lift) && lifts.Contains(lift) ? lift : null,
+        [.. Sets.Select(s => new SetFields(s.Reps, s.Load))],
+        Note);
 }
 
-/// <summary>What the session form needs to show one part: its values, its 0-based index, the number of parts and its errors.</summary>
-public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnlyList<SessionError> Errors)
+/// <summary>One Strength set of the form, as typed.</summary>
+public sealed class SetForm
+{
+    public string? Reps { get; set; }
+
+    public string? Load { get; set; }
+}
+
+/// <summary>
+/// What the session form needs to show one part: its values, its 0-based index, the number of parts, its errors
+/// (with <see cref="FormError.Part"/> already matched) and the lifts a Strength part can pick.
+/// </summary>
+public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnlyList<FormError> Errors, IReadOnlyList<(Guid Id, string Name)> Lifts)
 {
     /// <summary>The prefix of the part's element ids: <c>p1</c> for the first part.</summary>
     public string Id => $"p{Index + 1}";
 
     public string Name => $"Parts[{Index}]";
 
-    /// <summary>The id of the element an error points at, without the part prefix.</summary>
-    public static string FieldOf(SessionError error) => error switch
+    /// <summary>The id of the element an error points at, without the part prefix: <c>s2-load</c> for a set.</summary>
+    public static string FieldOf(FormError error) => error.Set is { } set
+        ? $"s{set + 1}-{(error.Code == SessionError.SetRepsInvalid ? "reps" : "load")}"
+        : FieldOf(error.Code);
+
+    private static string FieldOf(SessionError error) => error switch
     {
         SessionError.DurationRequired or SessionError.DurationInvalid or SessionError.DurationOutOfRange => "dur-min",
         SessionError.RoundsInvalid or SessionError.ScoreRequired => "rounds",
@@ -111,10 +138,13 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
         SessionError.ResultRequired => "res-all",
         SessionError.IntervalsCompletedRequired or SessionError.IntervalsCompletedInvalid => "done",
         SessionError.LoadNotANumber or SessionError.LoadTooPrecise or SessionError.LoadOutOfRange => "load",
+        SessionError.LiftRequired => "lift",
+        SessionError.SetCountInvalid => "addset",
+        SessionError.NoteTooLong => "note",
         _ => "desc",
     };
 
-    public SessionError? ErrorFor(string field) => Errors.Where(e => FieldOf(e) == field).Cast<SessionError?>().FirstOrDefault();
+    public SessionError? ErrorFor(string field) => Errors.Where(e => FieldOf(e) == field).Select(e => (SessionError?)e.Code).FirstOrDefault();
 }
 
 /// <summary>A minutes:seconds input pair of a part: <c>dur</c>, <c>cap</c> or <c>time</c>.</summary>
@@ -138,50 +168,58 @@ public sealed record DurationField(string Id, string Name, string Key, string? M
 }
 
 /// <summary>
-/// The structural buttons of the session form (#38), each a round trip that returns the same form: <c>add-amrap</c>
-/// adds a part of that type at the end, <c>up-2</c> and <c>down-2</c> move part 2, <c>remove-2</c> removes it, and
-/// <c>type-2</c> only re-renders part 2 with the type chosen in its list. Part numbers are 1-based, as on screen.
-/// An action that cannot apply (moving the first part up, removing the only part, an eleventh part) does nothing.
+/// The structural buttons of the session form (#38, #43), each a round trip that returns the same form: <c>add-amrap</c>
+/// adds a part of that type at the end, <c>up-2</c> and <c>down-2</c> move part 2, <c>remove-2</c> removes it,
+/// <c>type-2</c> only re-renders part 2 with the type chosen in its list, <c>addset-2</c> adds a set to part 2 and
+/// <c>rmset-2-3</c> removes its set 3. Numbers are 1-based, as on screen. An action that cannot apply (moving the
+/// first part up, removing the only part or set, an eleventh part, a twenty-first set) does nothing.
 /// </summary>
 public static class PartActions
 {
     public static void Apply(List<PartForm> parts, string action)
     {
-        var dash = action.LastIndexOf('-');
-        if (dash < 0)
+        var words = action.Split('-');
+        if (words is ["add", var type])
         {
-            return;
-        }
-
-        var verb = action[..dash];
-        var argument = action[(dash + 1)..];
-        if (verb == "add")
-        {
-            if (parts.Count < SessionInput.MaxParts && PartForm.Types.Any(t => t.Value == argument))
+            if (parts.Count < SessionInput.MaxParts && PartForm.Types.Any(t => t.Value == type))
             {
-                parts.Add(new PartForm { Type = argument });
+                parts.Add(new PartForm { Type = type });
             }
 
             return;
         }
 
-        if (!int.TryParse(argument, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number) || number < 1 || number > parts.Count)
+        if (words.Length < 2 || Number(words[1], parts.Count) is not { } index)
         {
             return;
         }
 
-        var index = number - 1;
-        switch (verb)
+        var part = parts[index];
+        switch (words)
         {
-            case "up" when index > 0:
+            case ["up", _] when index > 0:
                 (parts[index - 1], parts[index]) = (parts[index], parts[index - 1]);
                 break;
-            case "down" when index < parts.Count - 1:
+            case ["down", _] when index < parts.Count - 1:
                 (parts[index + 1], parts[index]) = (parts[index], parts[index + 1]);
                 break;
-            case "remove" when parts.Count > 1:
+            case ["remove", _] when parts.Count > 1:
                 parts.RemoveAt(index);
+                break;
+            case ["addset", _] when part.Sets.Count < StrengthPart.MaxSets:
+                // "Add set" repeats the previous set (#43).
+                var last = part.Sets.LastOrDefault();
+                part.Sets.Add(new SetForm { Reps = last?.Reps, Load = last?.Load });
+                break;
+            case ["rmset", _, var set] when part.Sets.Count > 1 && Number(set, part.Sets.Count) is { } setIndex:
+                part.Sets.RemoveAt(setIndex);
                 break;
         }
     }
+
+    /// <summary>A 1-based number from 1 to <paramref name="count"/>, as a 0-based index.</summary>
+    private static int? Number(string text, int count) =>
+        int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number) && number >= 1 && number <= count
+            ? number - 1
+            : null;
 }

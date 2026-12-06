@@ -26,11 +26,13 @@ internal sealed class IndexModel(ChalkerDbContext db) : PageModel
     {
         Shown = Math.Clamp(shown / PageSize, 1, 1000) * PageSize;
         var sessions = await db.Sessions.AsNoTracking()
-            .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.CreatedAt)
+            .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .Take(Shown + 1)
-            .Select(s => new { s.Id, s.PerformedOn, s.Title, Parts = s.Parts.OrderBy(p => p.Position).ToList() })
+            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Lift)
+            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets)
+            .AsSplitQuery()
             .ToListAsync();
         HasMore = sessions.Count > Shown;
-        Rows = [.. sessions.Take(Shown).Select(s => new Row(s.Id, s.PerformedOn, s.Title, s.Parts))];
+        Rows = [.. sessions.Take(Shown).Select(s => new Row(s.Id, s.PerformedOn, s.Title, [.. s.Parts.OrderBy(p => p.Position)]))];
     }
 }

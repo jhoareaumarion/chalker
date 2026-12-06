@@ -393,4 +393,79 @@
   <data name="Error.PartCountInvalid" xml:space="preserve">
     <value>Une séance a de 1 à 10 parties.</value>
   </data>
+  <data name="Type.Strength" xml:space="preserve">
+    <value>Force</value>
+  </data>
+  <data name="Score.Strength" xml:space="preserve">
+    <value>{0} : {1}</value>
+  </data>
+  <data name="Set.Group" xml:space="preserve">
+    <value>{0} × {1} @ {2}</value>
+  </data>
+  <data name="Field.Lift" xml:space="preserve">
+    <value>Lift</value>
+  </data>
+  <data name="Sets.Caption" xml:space="preserve">
+    <value>Séries</value>
+  </data>
+  <data name="Sets.Set" xml:space="preserve">
+    <value>Série</value>
+  </data>
+  <data name="Sets.Reps" xml:space="preserve">
+    <value>Reps</value>
+  </data>
+  <data name="Sets.Load" xml:space="preserve">
+    <value>Charge (kg)</value>
+  </data>
+  <data name="Sets.Action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="Sets.Reps.Label" xml:space="preserve">
+    <value>Série {0} : reps</value>
+  </data>
+  <data name="Sets.Load.Label" xml:space="preserve">
+    <value>Série {0} : charge en kg</value>
+  </data>
+  <data name="Sets.Remove" xml:space="preserve">
+    <value>Retirer la série {0}</value>
+  </data>
+  <data name="Sets.Remove.Short" xml:space="preserve">
+    <value>Retirer la série</value>
+  </data>
+  <data name="Sets.Add" xml:space="preserve">
+    <value>Ajouter une série</value>
+  </data>
+  <data name="Sets.Add.Hint" xml:space="preserve">
+    <value>{0} sur {1}. La nouvelle série reprend les reps et la charge de la précédente.</value>
+  </data>
+  <data name="Field.Note" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="Detail.PartNote" xml:space="preserve">
+    <value>Note : {0}</value>
+  </data>
+  <data name="Error.LiftRequired" xml:space="preserve">
+    <value>Choisis un lift de la liste.</value>
+  </data>
+  <data name="Error.SetCountInvalid" xml:space="preserve">
+    <value>Une partie Force a de 1 à 20 séries.</value>
+  </data>
+  <data name="Error.SetRepsInvalid" xml:space="preserve">
+    <value>Les reps sont un nombre entier, de 1 à 100.</value>
+  </data>
+  <data name="Error.SetLoadRequired" xml:space="preserve">
+    <value>Indique la charge, 0 pour le poids du corps.</value>
+  </data>
+  <data name="Error.SetLoadNotANumber" xml:space="preserve">
+    <value>La charge doit être un nombre, par exemple 97,5.</value>
+  </data>
+  <data name="Error.SetLoadTooPrecise" xml:space="preserve">
+    <value>La charge a 2 décimales au plus.</value>
+  </data>
+  <data name="Error.SetLoadOutOfRange" xml:space="preserve">
+    <value>La charge va de 0 à 500 kg.</value>
+  </data>
+  <data name="Error.NoteTooLong" xml:space="preserve">
+    <value>La note fait 300 caractères au plus.</value>
+  </data>
 </root>
