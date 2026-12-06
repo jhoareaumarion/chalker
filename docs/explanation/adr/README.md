@@ -30,3 +30,4 @@ All ADRs were reviewed by the owner on 2026-12-04. 0008 was not ruled on and sta
 | [0012](0012-daily-database-dump.md) | Daily database dump to a separate volume on the same NFS server, 14 days kept | accepted |
 | [0013](0013-one-movement-catalogue.md) | One movement catalogue for lifts and workout movements, with muscle levels; session muscle map derived | accepted; session rule superseded by 0014 |
 | [0014](0014-session-muscle-load-by-part.md) | Session muscle load: each part counts once, levels relative to the session | accepted |
+| [0015](0015-structured-movement-lines.md) | Structured movement lines on WOD parts: repeated movements, reps, quantities, rest | proposed |
