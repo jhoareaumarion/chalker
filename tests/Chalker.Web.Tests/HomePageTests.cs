@@ -95,7 +95,6 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("/sessions", "Séances")]
     [InlineData("/skills", "Skills")]
     public async Task A_destination_not_built_yet_shows_only_its_title(string path, string title)
     {

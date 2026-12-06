@@ -1,8 +1,12 @@
 @page "/sessions"
 @inject IStringLocalizer<Common> T
+@inject IStringLocalizer<Sessions> S
 @{
-    // Blank until session logging ships (M3, #53): its story replaces this page.
+    // Only the way to a new session until the list ships (#30), which replaces this page.
     ViewData["Title"] = T["Nav.Sessions"].Value;
     ViewData["Nav"] = "sessions";
 }
+<div class="stack">
 <h1>@T["Nav.Sessions"]</h1>
+<a class="btn btn-primary btn-block" href="/sessions/new"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["New.Button"]</a>
+</div>

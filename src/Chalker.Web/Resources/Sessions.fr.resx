@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="New.Title" xml:space="preserve">
+    <value>Nouvelle séance</value>
+  </data>
+  <data name="New.Submit" xml:space="preserve">
+    <value>Enregistrer la séance</value>
+  </data>
+  <data name="New.Button" xml:space="preserve">
+    <value>Nouvelle séance</value>
+  </data>
+  <data name="Section" xml:space="preserve">
+    <value>Séance</value>
+  </data>
+  <data name="Field.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Field.Title" xml:space="preserve">
+    <value>Titre</value>
+  </data>
+  <data name="Field.Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Optional" xml:space="preserve">
+    <value>(facultatif)</value>
+  </data>
+  <data name="Part" xml:space="preserve">
+    <value>Partie {0}</value>
+  </data>
+  <data name="Type.FreeForm" xml:space="preserve">
+    <value>Libre</value>
+  </data>
+  <data name="Field.Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Field.Description.Hint" xml:space="preserve">
+    <value>Ce que tu as fait. Les retours à la ligne sont conservés.</value>
+  </data>
+  <data name="Errors.Title.One" xml:space="preserve">
+    <value>La séance n'a pas été enregistrée : 1 point à corriger</value>
+  </data>
+  <data name="Errors.Title.Other" xml:space="preserve">
+    <value>La séance n'a pas été enregistrée : {0} points à corriger</value>
+  </data>
+  <data name="Error.DateRequired" xml:space="preserve">
+    <value>Indique la date.</value>
+  </data>
+  <data name="Error.DateInFuture" xml:space="preserve">
+    <value>La date ne peut pas être dans le futur. Aujourd'hui : {0}.</value>
+  </data>
+  <data name="Error.TitleTooLong" xml:space="preserve">
+    <value>Le titre fait 100 caractères au plus.</value>
+  </data>
+  <data name="Error.NotesTooLong" xml:space="preserve">
+    <value>Les notes font 2000 caractères au plus.</value>
+  </data>
+  <data name="Error.DescriptionRequired" xml:space="preserve">
+    <value>Décris ce que tu as fait.</value>
+  </data>
+  <data name="Error.DescriptionTooLong" xml:space="preserve">
+    <value>La description fait 2000 caractères au plus.</value>
+  </data>
+  <data name="Detail.Back" xml:space="preserve">
+    <value>Séances</value>
+  </data>
+  <data name="Detail.Untitled" xml:space="preserve">
+    <value>Séance sans titre</value>
+  </data>
+  <data name="Detail.Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+</root>

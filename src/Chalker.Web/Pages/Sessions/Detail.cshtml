@@ -1,0 +1,39 @@
+@page "/sessions/{id:guid}"
+@using Chalker.Domain
+@model DetailModel
+@inject IStringLocalizer<Sessions> T
+@inject IStringLocalizer<Common> Common
+@{
+    var title = Model.Session.Title ?? T["Detail.Untitled"].Value;
+    ViewData["Title"] = title;
+    ViewData["Nav"] = "sessions";
+}
+<div class="stack">
+<a class="text-link" href="/sessions"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg> @T["Detail.Back"]</a>
+<div class="stack-sm">
+<p class="eyebrow">@Model.Session.PerformedOn.ToString(Common["Date.WithWeekday"], System.Globalization.CultureInfo.CurrentCulture)</p>
+@if (Model.Session.Title is { } sessionTitle)
+{
+<h1>@sessionTitle</h1>
+}
+else
+{
+<h1><span class="untitled">@T["Detail.Untitled"]</span></h1>
+}
+</div>
+@if (Model.Session.Notes is { } notes)
+{
+<section class="card stack-sm" aria-labelledby="h-notes">
+<h2 id="h-notes" class="eyebrow">@T["Detail.Notes"]</h2>
+<p class="prewrap">@notes</p>
+</section>
+}
+@foreach (var part in Model.Parts)
+{
+    var number = part.Position + 1;
+<section class="card part-view stack" aria-labelledby="pv@(number)">
+<div class="part-head"><span class="eyebrow">@T["Part", number]</span><h2 id="pv@(number)"><span class="tag tag-type">@T["Type." + part.Type]</span></h2></div>
+<p class="wod-text">@part.Description</p>
+</section>
+}
+</div>

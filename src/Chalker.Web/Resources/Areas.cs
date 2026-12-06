@@ -16,3 +16,6 @@ public sealed class Lifts;
 
 /// <summary>Rep-max records and PRs.</summary>
 public sealed class Prs;
+
+/// <summary>Training sessions and their parts.</summary>
+public sealed class Sessions;
