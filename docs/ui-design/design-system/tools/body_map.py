@@ -300,12 +300,12 @@ MOVEMENTS = [
 ]
 
 
-# Groups of the movement picker (#60), in display order; the lifts form a
-# group of their own, "Haltéro". French names are resources of the app.
+# Groups of the movement picker (#60), in display order, as the box sorts
+# its exercises: Cardio, Gym, Haltéro. Every lift is in "weights" (Haltéro)
+# too. French names are resources of the app.
 MOVEMENT_GROUPS = {
     "cardio": ["Run", "Row erg", "Ski erg", "Bike erg", "Echo bike", "Single under", "Double under"],
-    "gymnastics": ["Pull-up", "Chest-to-bar pull-up", "Muscle-up", "Box muscle-up", "Kipping muscle-up", "Ring muscle-up", "Ring row", "Handstand push-up", "Handstand walk", "Wall walk"],
-    "bodyweight": ["Air squat", "Push-up", "Knee push-up", "Burpee", "Burpee broad jump", "Burpee over the bar", "Walking lunge", "Front lunge", "Back lunge", "Box step-up", "Box jump over", "Russian twist"],
+    "gymnastics": ["Pull-up", "Chest-to-bar pull-up", "Muscle-up", "Box muscle-up", "Kipping muscle-up", "Ring muscle-up", "Ring row", "Handstand push-up", "Handstand walk", "Wall walk", "Air squat", "Push-up", "Knee push-up", "Burpee", "Burpee broad jump", "Burpee over the bar", "Walking lunge", "Front lunge", "Back lunge", "Box step-up", "Box jump over", "Russian twist"],
     "weights": ["Wall ball", "American kettlebell swing", "Russian kettlebell swing", "Farmer carry", "Devil press", "Bicep curl", "Front rack lunge", "Overhead lunge"],
 }
 GROUP_OF = {name: group for group, names in MOVEMENT_GROUPS.items() for name in names}

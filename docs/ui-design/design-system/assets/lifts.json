@@ -9,7 +9,6 @@
   "groups": [
     "cardio",
     "gymnastics",
-    "bodyweight",
     "weights"
   ],
   "lifts": [
@@ -956,7 +955,7 @@
     },
     {
       "movement": "Burpee",
-      "group": "bodyweight",
+      "group": "gymnastics",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -986,7 +985,7 @@
     },
     {
       "movement": "Burpee broad jump",
-      "group": "bodyweight",
+      "group": "gymnastics",
       "map": {
         "glutes": 3,
         "quads": 3,
@@ -1016,7 +1015,7 @@
     },
     {
       "movement": "Burpee over the bar",
-      "group": "bodyweight",
+      "group": "gymnastics",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -1100,7 +1099,7 @@
     },
     {
       "movement": "Air squat",
-      "group": "bodyweight",
+      "group": "gymnastics",
       "map": {
         "quads": 3,
         "glutes": 2,
@@ -1124,7 +1123,7 @@
     },
     {
       "movement": "Push-up",
-      "group": "bodyweight",
+      "group": "gymnastics",
       "map": {
         "pecs": 3,
         "triceps": 3,
@@ -1150,7 +1149,7 @@
     },
     {
       "movement": "Knee push-up",
-      "group": "bodyweight",
+      "group": "gymnastics",
       "map": {
         "pecs": 3,
         "triceps": 3,
@@ -1268,7 +1267,7 @@
     },
     {
       "movement": "Russian twist",
-      "group": "bodyweight",
+      "group": "gymnastics",
       "map": {
         "abs": 3
       },
@@ -1388,7 +1387,7 @@
     },
     {
       "movement": "Walking lunge",
-      "group": "bodyweight",
+      "group": "gymnastics",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -1412,7 +1411,7 @@
     },
     {
       "movement": "Front lunge",
-      "group": "bodyweight",
+      "group": "gymnastics",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -1436,7 +1435,7 @@
     },
     {
       "movement": "Back lunge",
-      "group": "bodyweight",
+      "group": "gymnastics",
       "map": {
         "glutes": 3,
         "quads": 3,
@@ -1552,7 +1551,7 @@
     },
     {
       "movement": "Box step-up",
-      "group": "bodyweight",
+      "group": "gymnastics",
       "map": {
         "quads": 3,
         "glutes": 3,
@@ -1576,7 +1575,7 @@
     },
     {
       "movement": "Box jump over",
-      "group": "bodyweight",
+      "group": "gymnastics",
       "map": {
         "quads": 3,
         "glutes": 3,
