@@ -146,7 +146,7 @@ public sealed class PartForm
             Description = part.Description,
             Movements = [.. part.Movements.OrderBy(m => m.Position).Select(m => m.MovementId.ToString())],
             Reps = [.. part.Movements.OrderBy(m => m.Position).Select(m => m.RestSeconds is { } rest ? PartText.Duration(rest) : m.Reps is { } r ? Text(r) : null)],
-            Qty = [.. part.Movements.OrderBy(m => m.Position).SelectMany((m, line) => m.OrderedQuantities().Select(q => new QuantityForm { Line = line, Unit = Quantity.Code(q.Unit), Value = Number(q.Value), Pair = q.Pair }))],
+            Qty = [.. part.Movements.OrderBy(m => m.Position).SelectMany((m, line) => m.OrderedQuantities().Select(q => new QuantityForm { Line = line, Unit = Quantity.Code(q.Unit), Value = Number(q.Value), Pair = q.Pair, Original = Number(q.Value) }))],
         };
         switch (part)
         {
@@ -199,8 +199,28 @@ public sealed class PartForm
 
     private static string Text(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// The closed list of values of a standard quantity (#97): its standard values, and the value saved before when it
+    /// is off the list; null when the value is typed.
+    /// </summary>
+    public static IReadOnlyList<decimal>? Allowed(MovementChoice movement, QuantityForm quantity)
+    {
+        if (Standards.For(movement.Implements, Quantity.FromCode(quantity.Unit)) is not { } kind)
+        {
+            return null;
+        }
+
+        var original = ParseNumber(quantity.Original);
+        return original is { } kept && !Standards.Values(kind).Contains(kept) ? [.. Standards.Values(kind), kept] : Standards.Values(kind);
+    }
+
+    /// <summary>A number as typed with a comma or a point, or null.</summary>
+    public static decimal? ParseNumber(string? text) =>
+        decimal.TryParse(text?.Replace(',', '.'), System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : null;
+
     /// <summary>A quantity as the athlete would type it, with a decimal comma and no thousands separator.</summary>
-    private static string Number(decimal value) => value.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
+    public static string Number(decimal value) => value.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
+
 
     /// <summary>A load as the athlete would type it, with a decimal comma.</summary>
     private static string Kg(decimal kg) => kg.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
@@ -228,7 +248,7 @@ public sealed class PartForm
         [.. Sets.Select(s => new SetFields(s.Reps, s.Load))],
         Note,
         [.. Movements.Select((id, i) => (Choice: choices.Find(id), Reps: RepsAt(i), Index: i)).Where(l => l.Choice is not null)
-            .Select(l => new LineFields(l.Choice!.Id, l.Reps, [.. QuantitiesOf(l.Index).Select(q => new QuantityFields(q.Unit, q.Value, q.Pair && l.Choice.IsBell))], l.Choice.IsRest))]);
+            .Select(l => new LineFields(l.Choice!.Id, l.Reps, [.. QuantitiesOf(l.Index).Select(q => new QuantityFields(q.Unit, q.Value, q.Pair && l.Choice.IsBell, Allowed(l.Choice, q)))], l.Choice.IsRest))]);
 }
 
 /// <summary>Why a missing movement was not added (#62).</summary>
@@ -249,6 +269,9 @@ public sealed class QuantityForm
 
     /// <summary>The "×2" toggle of a bell's kg quantity (#93).</summary>
     public bool Pair { get; set; }
+
+    /// <summary>The value the quantity had when the session was saved, kept as a choice when off the list (#97).</summary>
+    public string? Original { get; set; }
 }
 
 /// <summary>One Strength set of the form, as typed.</summary>
@@ -269,6 +292,14 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
     public string Id => $"p{Index + 1}";
 
     public string Name => $"Parts[{Index}]";
+
+    /// <summary>The value a new standard quantity starts with (#97).</summary>
+    public static decimal DefaultFor(StandardKind kind) => kind switch
+    {
+        StandardKind.Box => Standards.DefaultBoxCm,
+        StandardKind.Dumbbell => Standards.DefaultDumbbellKg,
+        _ => Standards.DefaultKettlebellKg,
+    };
 
     /// <summary>The id of the element an error points at, without the part prefix: <c>s2-load</c> for a set.</summary>
     public static string FieldOf(FormError error) => (error.Set, error.Line) switch

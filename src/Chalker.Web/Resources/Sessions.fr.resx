@@ -660,4 +660,7 @@
   <data name="Group.rest" xml:space="preserve">
     <value>Repos</value>
   </data>
+  <data name="Error.QuantityNotStandard" xml:space="preserve">
+    <value>Choisis une des valeurs proposées.</value>
+  </data>
 </root>

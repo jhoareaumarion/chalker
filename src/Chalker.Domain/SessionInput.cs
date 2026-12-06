@@ -56,6 +56,7 @@ public enum SessionError
     QuantityTooPrecise,
     QuantityOutOfRange,
     RestDurationInvalid,
+    QuantityNotStandard,
 }
 
 /// <summary>
@@ -72,7 +73,11 @@ public sealed record FormError(int? Part, SessionError Code, int? Set = null, in
 public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool IsRest = false);
 
 /// <summary>One quantity of a movement line as typed (#92): a unit code, a value, and the pair toggle (#93), kept on kg only.</summary>
-public sealed record QuantityFields(string? Unit, string? Value, bool Pair = false);
+/// <remarks>
+/// <see cref="Allowed"/> is the closed list of values for a standard quantity (#97): the standard values, plus a value
+/// the line already had when it was saved; null when the value is typed.
+/// </remarks>
+public sealed record QuantityFields(string? Unit, string? Value, bool Pair = false, IReadOnlyList<decimal>? Allowed = null);
 
 /// <summary>One Strength set as typed (#43).</summary>
 public sealed record SetFields(string? Reps, string? Load);
@@ -288,6 +293,10 @@ public static class SessionInput
                     _ => SessionError.QuantityOutOfRange,
                 };
                 errors.Add(new(null, code, Line: line, Quantity: q));
+            }
+            else if (fields[q].Allowed is { } allowed && !allowed.Contains(value))
+            {
+                errors.Add(new(null, SessionError.QuantityNotStandard, Line: line, Quantity: q));
             }
             else if (unit is { } u)
             {

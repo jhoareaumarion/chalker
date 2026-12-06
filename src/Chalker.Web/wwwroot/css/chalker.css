@@ -1152,3 +1152,7 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .switch input:checked ~ .switch-text { font-weight: 700; }
 .switch input:focus-visible + .switch-track { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
 @media (prefers-reduced-motion: reduce) { .switch-track::after { transition: none; } }
+/* Standard box heights and bell weights as one-tap choices (#97) */
+.quantity-row { flex-wrap: wrap; }
+.seg-values > .seg-item { min-width: 3.25rem; flex: 0 1 auto; }
+.seg-values label { padding: var(--s2); font-size: var(--text-sm); }

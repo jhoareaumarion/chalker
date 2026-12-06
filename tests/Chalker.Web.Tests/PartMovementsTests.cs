@@ -313,12 +313,64 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.DoesNotContain("Rest", lifts.QuerySelector("main")!.TextContent, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("box jump over", "cm", "50 60 75", "60")]
+    [InlineData("db box step-up", "cm", "50 60 75", "60")]
+    [InlineData("devil press", "kg", "10 12,5 15 17,5 20 22,5", "12,5")]
+    [InlineData("db box step-up", "kg", "10 12,5 15 17,5 20 22,5", "12,5")]
+    [InlineData("american kettlebell swing", "kg", "4 8 12 16 24 32", "12")]
+    public async Task A_standard_quantity_offers_one_tap_values_with_the_default_chosen(string movement, string unit, string values, string chosen)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", unit), ("Action", "mv-open-1")]);
+
+        var radios = page.QuerySelectorAll("#p1-mv1-q1-value input[type=radio]");
+        Assert.Equal(values, string.Join(' ', radios.Select(r => r.GetAttribute("value"))));
+        Assert.Equal(chosen, Assert.Single(radios, r => r.HasAttribute("checked")).GetAttribute("value"));
+        Assert.Null(page.QuerySelector("input[type=text]#p1-mv1-q1-value"));
+    }
+
+    [Theory]
+    [InlineData("farmer carry", "kg")]
+    [InlineData("wall ball", "kg")]
+    [InlineData("devil press", "cm")]
+    public async Task Other_quantities_are_typed(string movement, string unit)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", unit), ("Action", "mv-open-1")]);
+
+        Assert.NotNull(page.QuerySelector("input[type=text]#p1-mv1-q1-value"));
+    }
+
+    [Fact]
+    public async Task Only_standard_values_are_accepted_but_a_value_saved_off_the_list_is_kept_as_a_choice()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var devil = await Id("devil press");
+        (string, string)[] part = [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"), ("Parts[0].Movements[0]", devil), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "25")];
+
+        var refused = await (await Save(browser, part)).ReadHtml();
+        Assert.Equal("Choisis une des valeurs proposées.", refused.QuerySelector("#p1-mv1-q1-value-err")!.TextContent);
+
+        var kept = await Save(browser, [.. part, ("Parts[0].Qty[0].Original", "25")]);
+        Assert.Equal(HttpStatusCode.Redirect, kept.StatusCode);
+        var edit = await (await browser.Get($"{kept.Headers.Location!.OriginalString}/edit")).ReadHtml();
+        var radios = edit.QuerySelectorAll("#p1-mv1-q1-value input[type=radio]");
+        Assert.Equal("10 12,5 15 17,5 20 22,5 25", string.Join(' ', radios.Select(r => r.GetAttribute("value"))));
+        Assert.Equal("25", Assert.Single(radios, r => r.HasAttribute("checked")).GetAttribute("value"));
+
+        var other = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", devil), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Action", "mv-open-1")]);
+        Assert.Equal(6, other.QuerySelectorAll("#p1-mv1-q1-value input[type=radio]").Length);
+    }
+
     [Fact]
     public async Task A_refused_quantity_says_why_on_its_line()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await (await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"), ("Parts[0].Movements[0]", await Id("box jump over")),
+        var page = await (await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"), ("Parts[0].Movements[0]", await Id("burpee broad jump")),
             ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "cm"), ("Parts[0].Qty[0].Value", "250")])).ReadHtml();
 
         Assert.Equal(["#p1-mv1-q1-value"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
