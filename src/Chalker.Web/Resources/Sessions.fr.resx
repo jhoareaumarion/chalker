@@ -81,4 +81,16 @@
   <data name="Detail.Notes" xml:space="preserve">
     <value>Notes</value>
   </data>
+  <data name="List.Date" xml:space="preserve">
+    <value>ddd d MMM yyyy</value>
+  </data>
+  <data name="List.Empty.Title" xml:space="preserve">
+    <value>Aucune séance pour l'instant</value>
+  </data>
+  <data name="List.Empty.Text" xml:space="preserve">
+    <value>Tes séances apparaîtront ici, la plus récente en premier.</value>
+  </data>
+  <data name="List.More" xml:space="preserve">
+    <value>Afficher les {0} suivantes</value>
+  </data>
 </root>
