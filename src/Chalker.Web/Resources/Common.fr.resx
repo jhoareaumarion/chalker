@@ -24,8 +24,14 @@
   <data name="Nav.Label" xml:space="preserve">
     <value>Navigation principale</value>
   </data>
+  <data name="Nav.Sessions" xml:space="preserve">
+    <value>Séances</value>
+  </data>
   <data name="Nav.Prs" xml:space="preserve">
     <value>PRs</value>
+  </data>
+  <data name="Nav.Skills" xml:space="preserve">
+    <value>Skills</value>
   </data>
   <data name="Nav.Profile" xml:space="preserve">
     <value>Profil</value>
