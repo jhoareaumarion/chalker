@@ -147,7 +147,7 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        foreach (var path in new[] { "/", "/profile", "/error/404", "/error/access-denied", "/error/signin-unavailable" })
+        foreach (var path in new[] { "/", "/sessions", "/skills", "/profile", "/error/404", "/error/access-denied", "/error/signin-unavailable" })
         {
             var page = await (await browser.Get(path)).ReadHtml();
             Assert.All(page.QuerySelectorAll("script"), s => Assert.True(s.HasAttribute("src") && s.TextContent.Trim().Length == 0, path));

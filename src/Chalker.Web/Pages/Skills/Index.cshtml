@@ -1,0 +1,8 @@
+@page "/skills"
+@inject IStringLocalizer<Common> T
+@{
+    // Blank until the skill tree ships (M4, #53): its story replaces this page.
+    ViewData["Title"] = T["Nav.Skills"].Value;
+    ViewData["Nav"] = "skills";
+}
+<h1>@T["Nav.Skills"]</h1>

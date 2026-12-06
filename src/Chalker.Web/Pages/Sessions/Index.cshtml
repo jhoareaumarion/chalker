@@ -1,0 +1,8 @@
+@page "/sessions"
+@inject IStringLocalizer<Common> T
+@{
+    // Blank until session logging ships (M3, #53): its story replaces this page.
+    ViewData["Title"] = T["Nav.Sessions"].Value;
+    ViewData["Nav"] = "sessions";
+}
+<h1>@T["Nav.Sessions"]</h1>
