@@ -14,6 +14,9 @@ public sealed class PartForm
         (PartType.Emom, "emom"),
     ];
 
+    /// <summary>The order of the "add a part" buttons: the scored types first, as in the mockups.</summary>
+    public static readonly IReadOnlyList<(PartType Type, string Value)> AddOrder = [.. Types.Skip(1), Types[0]];
+
     public string Type { get; set; } = "free_form";
 
     public string? Description { get; set; }
@@ -85,8 +88,8 @@ public sealed class PartForm
         Load);
 }
 
-/// <summary>What the session form needs to show one part: its values, its 0-based index and its errors.</summary>
-public sealed record PartFormView(PartForm Part, int Index, IReadOnlyList<SessionError> Errors)
+/// <summary>What the session form needs to show one part: its values, its 0-based index, the number of parts and its errors.</summary>
+public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnlyList<SessionError> Errors)
 {
     /// <summary>The prefix of the part's element ids: <c>p1</c> for the first part.</summary>
     public string Id => $"p{Index + 1}";
@@ -132,4 +135,53 @@ public sealed record DurationField(string Id, string Name, string Key, string? M
         "time" => "Field.Time",
         _ => "Field.Duration",
     };
+}
+
+/// <summary>
+/// The structural buttons of the session form (#38), each a round trip that returns the same form: <c>add-amrap</c>
+/// adds a part of that type at the end, <c>up-2</c> and <c>down-2</c> move part 2, <c>remove-2</c> removes it, and
+/// <c>type-2</c> only re-renders part 2 with the type chosen in its list. Part numbers are 1-based, as on screen.
+/// An action that cannot apply (moving the first part up, removing the only part, an eleventh part) does nothing.
+/// </summary>
+public static class PartActions
+{
+    public static void Apply(List<PartForm> parts, string action)
+    {
+        var dash = action.LastIndexOf('-');
+        if (dash < 0)
+        {
+            return;
+        }
+
+        var verb = action[..dash];
+        var argument = action[(dash + 1)..];
+        if (verb == "add")
+        {
+            if (parts.Count < SessionInput.MaxParts && PartForm.Types.Any(t => t.Value == argument))
+            {
+                parts.Add(new PartForm { Type = argument });
+            }
+
+            return;
+        }
+
+        if (!int.TryParse(argument, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number) || number < 1 || number > parts.Count)
+        {
+            return;
+        }
+
+        var index = number - 1;
+        switch (verb)
+        {
+            case "up" when index > 0:
+                (parts[index - 1], parts[index]) = (parts[index], parts[index - 1]);
+                break;
+            case "down" when index < parts.Count - 1:
+                (parts[index + 1], parts[index]) = (parts[index], parts[index + 1]);
+                break;
+            case "remove" when parts.Count > 1:
+                parts.RemoveAt(index);
+                break;
+        }
+    }
 }

@@ -37,6 +37,7 @@ public enum SessionError
     LoadNotANumber,
     LoadTooPrecise,
     LoadOutOfRange,
+    PartCountInvalid,
 }
 
 /// <summary>An error of the session form: of the session itself when <see cref="Part"/> is null, else of that part (0-based).</summary>
@@ -62,11 +63,14 @@ public sealed record PartFields(
     string? IntervalsCompleted = null,
     string? Load = null);
 
-/// <summary>The rules of the session form (#26, #31, #32, #33), on the values as typed.</summary>
+/// <summary>The rules of the session form (#26, #31, #32, #33, #38), on the values as typed.</summary>
 public static class SessionInput
 {
     /// <summary>The longest duration a part may have: 120:00 (#31, #32).</summary>
     public const int MaxDurationSeconds = 7200;
+
+    /// <summary>A session has 1 to 10 parts (#38).</summary>
+    public const int MaxParts = 10;
 
     /// <summary>The longest For Time result: 599:59 (#32).</summary>
     public const int MaxTimeSeconds = 35999;
@@ -104,6 +108,11 @@ public static class SessionInput
         if (notesText?.Length > Session.NotesMaxLength)
         {
             errors.Add(new(null, SessionError.NotesTooLong));
+        }
+
+        if (parts.Count is 0 or > MaxParts)
+        {
+            errors.Add(new(null, SessionError.PartCountInvalid));
         }
 
         var valid = new List<SessionPart>();

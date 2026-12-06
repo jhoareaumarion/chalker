@@ -6,8 +6,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>
-/// Log a training session (#26) with a part of any type (#31). Changing a part's type is a round trip that
-/// returns the same form with what was typed, without saving.
+/// Log a training session (#26) of 1 to 10 parts of any type (#31, #38). Adding, moving, removing a part or
+/// changing its type is a round trip that returns the same form with what was typed, without saving.
 /// </summary>
 internal sealed class NewModel(ChalkerDbContext db, Clock clock, TimeProvider time) : PageModel
 {
@@ -23,7 +23,7 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, TimeProvider ti
     [BindProperty]
     public List<PartForm> Parts { get; set; } = [new()];
 
-    /// <summary>The structural button pressed, if any: <c>type-1</c> changes the type of part 1.</summary>
+    /// <summary>The structural button pressed, if any (see <see cref="PartActions"/>).</summary>
     [BindProperty]
     public string? Action { get; set; }
 
@@ -37,12 +37,13 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, TimeProvider ti
         { Part: { } part } => $"p{part + 1}-{PartFormView.FieldOf(error.Code)}",
         { Code: SessionError.DateRequired or SessionError.DateInFuture } => "date",
         { Code: SessionError.TitleTooLong } => "title",
+        { Code: SessionError.PartCountInvalid } => "add-h",
         _ => "notes",
     };
 
     public SessionError? ErrorFor(string field) => Errors.Where(e => e.Part is null && FieldOf(e) == field).Select(e => (SessionError?)e.Code).FirstOrDefault();
 
-    public PartFormView PartView(int index) => new(Parts[index], index, [.. Errors.Where(e => e.Part == index).Select(e => e.Code)]);
+    public PartFormView PartView(int index) => new(Parts[index], index, Parts.Count, [.. Errors.Where(e => e.Part == index).Select(e => e.Code)]);
 
     public void OnGet()
     {
@@ -60,6 +61,7 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, TimeProvider ti
 
         if (Action is not null)
         {
+            PartActions.Apply(Parts, Action);
             return Page();
         }
 

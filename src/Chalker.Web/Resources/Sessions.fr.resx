@@ -357,4 +357,40 @@
   <data name="Error.LoadOutOfRange" xml:space="preserve">
     <value>La charge doit être supérieure à 0 et ne pas dépasser 500 kg.</value>
   </data>
+  <data name="Part.Up" xml:space="preserve">
+    <value>Monter la partie {0}</value>
+  </data>
+  <data name="Part.Up.Short" xml:space="preserve">
+    <value>Monter</value>
+  </data>
+  <data name="Part.Down" xml:space="preserve">
+    <value>Descendre la partie {0}</value>
+  </data>
+  <data name="Part.Down.Short" xml:space="preserve">
+    <value>Descendre</value>
+  </data>
+  <data name="Part.Remove" xml:space="preserve">
+    <value>Retirer la partie {0}</value>
+  </data>
+  <data name="Part.Remove.Short" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="Add.Title" xml:space="preserve">
+    <value>Ajouter une partie</value>
+  </data>
+  <data name="Add.Count" xml:space="preserve">
+    <value>{0} sur {1}</value>
+  </data>
+  <data name="Add.Type" xml:space="preserve">
+    <value>Ajouter une partie {0}</value>
+  </data>
+  <data name="Add.Hint" xml:space="preserve">
+    <value>La nouvelle partie se place à la fin.</value>
+  </data>
+  <data name="Add.Full" xml:space="preserve">
+    <value>Une séance a {0} parties au plus.</value>
+  </data>
+  <data name="Error.PartCountInvalid" xml:space="preserve">
+    <value>Une séance a de 1 à 10 parties.</value>
+  </data>
 </root>

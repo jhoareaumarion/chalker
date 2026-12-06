@@ -56,6 +56,14 @@ public class SessionInputTests
     }
 
     [Fact]
+    public void A_session_has_one_to_ten_parts()
+    {
+        Assert.Equal([new FormError(null, SessionError.PartCountInvalid)], Validate().Errors);
+        Assert.Equal([new FormError(null, SessionError.PartCountInvalid)], Validate([.. Enumerable.Repeat(FreeForm("Run"), 11)]).Errors);
+        Assert.Equal(10, Validate([.. Enumerable.Repeat(FreeForm("Run"), 10)]).Value!.Parts.Count);
+    }
+
+    [Fact]
     public void A_new_session_places_its_parts_in_order()
     {
         var (value, _) = Validate(FreeForm("Run"));
