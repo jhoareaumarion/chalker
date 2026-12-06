@@ -499,7 +499,7 @@
     <value>Mouvements</value>
   </data>
   <data name="Movements.Hint" xml:space="preserve">
-    <value>Facultatif, jusqu'à {0}. Sert à montrer les muscles travaillés par la séance.</value>
+    <value>Jusqu'à {0} lignes, le même mouvement peut revenir. Indique les reps si tu veux. Le texte du WOD ou les mouvements suffisent.</value>
   </data>
   <data name="Movements.Open" xml:space="preserve">
     <value>Ajouter des mouvements</value>
@@ -558,8 +558,8 @@
   <data name="Picker.Search.Hint" xml:space="preserve">
     <value>La liste se filtre pendant que tu tapes.</value>
   </data>
-  <data name="Picker.Already" xml:space="preserve">
-    <value> (déjà dans la partie)</value>
+  <data name="Picker.Listed" xml:space="preserve">
+    <value>· déjà dans la partie</value>
   </data>
   <data name="Group.cardio" xml:space="preserve">
     <value>Cardio</value>
@@ -602,5 +602,50 @@
   </data>
   <data name="Movements.Added" xml:space="preserve">
     <value>{0} a été ajouté au catalogue, dans « Autres mouvements », et à cette partie. Tout le groupe peut maintenant le choisir.</value>
+  </data>
+  <data name="Movements.Reps.Label" xml:space="preserve">
+    <value>Reps de {0}</value>
+  </data>
+  <data name="Movements.Reps.Placeholder" xml:space="preserve">
+    <value>reps</value>
+  </data>
+  <data name="Error.DescriptionOrMovementsRequired" xml:space="preserve">
+    <value>Décris le WOD ou ajoute au moins un mouvement.</value>
+  </data>
+  <data name="Error.MovementRepsInvalid" xml:space="preserve">
+    <value>Indique de 1 à 999 reps, ou laisse vide.</value>
+  </data>
+  <data name="Quantity.Unit.Label" xml:space="preserve">
+    <value>Unité {1} de {0}</value>
+  </data>
+  <data name="Quantity.Value.Label" xml:space="preserve">
+    <value>Valeur {1} de {0}</value>
+  </data>
+  <data name="Quantity.Unit.Choose" xml:space="preserve">
+    <value>Unité</value>
+  </data>
+  <data name="Quantity.Remove" xml:space="preserve">
+    <value>Retirer la quantité {1} de {0}</value>
+  </data>
+  <data name="Quantity.Add" xml:space="preserve">
+    <value>Quantité</value>
+  </data>
+  <data name="Error.QuantityUnitRequired" xml:space="preserve">
+    <value>Choisis une unité.</value>
+  </data>
+  <data name="Error.QuantityUnitRepeated" xml:space="preserve">
+    <value>Cette unité est déjà sur la ligne.</value>
+  </data>
+  <data name="Error.QuantityValueRequired" xml:space="preserve">
+    <value>Indique une valeur, ou retire la quantité.</value>
+  </data>
+  <data name="Error.QuantityNotANumber" xml:space="preserve">
+    <value>Indique un nombre, avec une virgule ou un point.</value>
+  </data>
+  <data name="Error.QuantityTooPrecise" xml:space="preserve">
+    <value>2 décimales au plus.</value>
+  </data>
+  <data name="Error.QuantityOutOfRange" xml:space="preserve">
+    <value>Plus de 0, jusqu'à 500 kg ou 200 cm.</value>
   </data>
 </root>

@@ -7,7 +7,11 @@ namespace Chalker.Domain;
 public sealed record MuscleLevels(IReadOnlyList<string> Principal, IReadOnlyList<string> Secondary, IReadOnlyList<string> Support);
 
 /// <summary>A movement of <c>seed/movements.json</c>. A lift has a family; another movement has a group.</summary>
-public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles);
+public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null)
+{
+    /// <summary>The unit a new quantity of this movement starts with (#92): its own, else kg for a lift.</summary>
+    public QuantityUnit? DefaultUnit => Unit ?? (IsLift ? QuantityUnit.Kg : null);
+}
 
 /// <summary>
 /// The seeded movements, loaded from <c>seed/movements.json</c> at startup and held in memory (ADR 0007, ADR 0013).
@@ -107,6 +111,12 @@ public sealed class MovementCatalogue
                 }
             }
 
+            QuantityUnit? unit = null;
+            if (entry.Unit is not null && (unit = Quantity.FromCode(entry.Unit)) is null)
+            {
+                errors.Add($"{label}: unknown unit '{entry.Unit}'.");
+            }
+
             var muscles = entry.Muscles;
             if (muscles is null)
             {
@@ -119,7 +129,7 @@ public sealed class MovementCatalogue
             errors.AddRange(listed.Where(m => !Muscles.Contains(m)).Distinct().Select(m => $"{label}: unknown muscle '{m}'."));
             errors.AddRange(listed.GroupBy(m => m).Where(g => g.Count() > 1).Select(g => $"{label}: the muscle '{g.Key}' is listed more than once."));
 
-            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2])));
+            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit));
         }
 
         if (movements.Count == 0 && errors.Count == 0)
@@ -132,7 +142,7 @@ public sealed class MovementCatalogue
 
     private sealed record SeedFile(List<SeedEntry>? Movements);
 
-    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles);
+    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null);
 
     private sealed record SeedMuscles(List<string>? Principal, List<string>? Secondary, List<string>? Support);
 }

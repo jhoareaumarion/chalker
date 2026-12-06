@@ -66,7 +66,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Ticked_movements_are_added_in_order_and_an_added_one_shows_checked_and_unavailable()
+    public async Task Ticked_movements_are_added_in_order_and_a_listed_one_can_be_added_again()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var (thruster, pullUp) = (await Id("thruster"), await Id("pull-up"));
@@ -78,8 +78,14 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Fran", page.QuerySelector("textarea#p1-desc")!.TextContent);
 
         var reopened = await Post(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Movements[0]", thruster), ("Parts[0].Movements[1]", pullUp), ("Action", "mv-open-1")]);
-        var box = reopened.QuerySelectorAll("#p1-pick label.check").Single(l => l.TextContent.Contains("Pull-up (déjà", StringComparison.Ordinal)).QuerySelector("input")!;
-        Assert.True(box.HasAttribute("checked") && box.HasAttribute("disabled"));
+        var label = reopened.QuerySelectorAll("#p1-pick label.check").Single(l => l.TextContent.Trim().StartsWith("Pull-up", StringComparison.Ordinal));
+        Assert.Contains("déjà dans la partie", label.TextContent, StringComparison.Ordinal);
+        var box = label.QuerySelector("input")!;
+        Assert.False(box.HasAttribute("checked") || box.HasAttribute("disabled"));
+
+        // #91: the same movement can be on several lines.
+        var again = await Post(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Movements[0]", thruster), ("Parts[0].Movements[1]", pullUp), ("Parts[0].Picking", "true"), ("Parts[0].Add", thruster), ("Action", "mv-add-1")]);
+        Assert.Equal(["Thruster", "Pull-up", "Thruster"], again.QuerySelectorAll("#p1-mv ol .row-title").Select(t => t.TextContent));
     }
 
     [Fact]
@@ -95,10 +101,23 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         PartActions.Apply(parts, "mv-remove-1-2");
         Assert.Equal(["c", "b"], part.Movements);
 
-        part.Add = [.. Enumerable.Range(0, 20).Select(i => $"m{i}"), "c"];
+        part.Add = [.. Enumerable.Range(0, 20).Select(i => $"m{i}")];
         PartActions.Apply(parts, "mv-add-1");
         Assert.Equal(PartMovement.MaxPerPart, part.Movements.Count);
-        Assert.Equal(PartMovement.MaxPerPart, part.Movements.Distinct().Count());
+        Assert.Equal(PartMovement.MaxPerPart, part.Reps.Count);
+    }
+
+    [Fact]
+    public void Reps_move_and_go_with_their_line()
+    {
+        var part = new PartForm { Type = "amrap", Movements = ["a", "b", "c"], Reps = ["1", "2", "3"] };
+        var parts = new List<PartForm> { part };
+
+        PartActions.Apply(parts, "mv-up-1-3");
+        Assert.Equal(["1", "3", "2"], part.Reps);
+        PartActions.Apply(parts, "mv-remove-1-1");
+        Assert.Equal(["c", "b"], part.Movements);
+        Assert.Equal(["3", "2"], part.Reps);
     }
 
     [Fact]
@@ -112,8 +131,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var detail = response.Headers.Location!.OriginalString;
         var part = (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .part-view")!;
-        var dl = part.QuerySelector("dl")!;
-        Assert.Equal("Thruster, Pull-up", dl.QuerySelectorAll("dt").Single(d => d.TextContent == "Mouvements").NextElementSibling!.TextContent);
+        Assert.Equal(["Thruster", "Pull-up"], part.QuerySelectorAll(".movement-lines li").Select(l => l.TextContent));
         Assert.Equal("Fran", part.QuerySelector(".wod-text")!.TextContent);
 
         var edit = await (await browser.Get($"{detail}/edit")).ReadHtml();
@@ -131,15 +149,15 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, edited.StatusCode);
         Assert.Equal(2, await Count());
-        var dd = (await (await browser.Get(detail)).ReadHtml()).QuerySelectorAll("main dt").Single(d => d.TextContent == "Mouvements").NextElementSibling!;
-        Assert.Equal("Pull-up, Thruster", dd.TextContent);
+        var lines = (await (await browser.Get(detail)).ReadHtml()).QuerySelectorAll("main .movement-lines li").Select(l => l.TextContent);
+        Assert.Equal(["Pull-up", "Thruster"], lines);
 
         await Save(browser, [], $"{detail}/delete");
         Assert.Equal(0, await Count());
     }
 
     [Fact]
-    public async Task The_list_is_optional_and_unknown_ids_are_ignored_but_the_description_stays_required()
+    public async Task Unknown_ids_are_ignored_so_the_part_still_needs_its_text_or_a_line()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
@@ -150,6 +168,92 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         var saved = await Save(browser, [("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].Result", "all"), ("Parts[0].Description", "Burpees"), ("Parts[0].Movements[0]", Guid.NewGuid().ToString())]);
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         Assert.Equal(0, await Count());
+    }
+
+    [Fact]
+    public async Task A_wod_of_lines_with_reps_saves_without_text_shows_reps_first_and_comes_back_on_edit()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (toes, snatch) = (await Id("burpee"), await Id("power snatch"));
+
+        var response = await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"), ("Parts[0].Movements[0]", toes), ("Parts[0].Reps[0]", "10"), ("Parts[0].Movements[1]", snatch), ("Parts[0].Reps[1]", ""), ("Parts[0].Movements[2]", toes), ("Parts[0].Reps[2]", "5")]);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var detail = response.Headers.Location!.OriginalString;
+        var part = (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .part-view")!;
+        Assert.Equal(["10 Burpee", "Power snatch", "5 Burpee"], part.QuerySelectorAll(".movement-lines li").Select(l => l.TextContent));
+        Assert.Null(part.QuerySelector(".wod-text"));
+
+        var edit = await (await browser.Get($"{detail}/edit")).ReadHtml();
+        Assert.Equal(["10", "", "5"], edit.QuerySelectorAll("#p1-mv ol input[name$='Reps[0]'], #p1-mv ol input[name$='Reps[1]'], #p1-mv ol input[name$='Reps[2]']").Select(i => i.GetAttribute("value") ?? ""));
+    }
+
+    [Fact]
+    public async Task Reps_out_of_range_are_refused_with_a_message_on_the_line()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await (await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"), ("Parts[0].Movements[0]", await Id("burpee")), ("Parts[0].Reps[0]", "1000")])).ReadHtml();
+
+        Assert.Equal(["#p1-mv1-reps"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+        Assert.Equal("Indique de 1 à 999 reps, ou laisse vide.", page.QuerySelector("#p1-mv1-reps-err")!.TextContent);
+        Assert.Equal("1000", page.QuerySelector("#p1-mv1-reps")!.GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task A_new_quantity_starts_with_the_movements_unit_or_none_and_lines_keep_their_quantities_when_moved()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, burpee, snatch) = (await Id("run"), await Id("burpee"), await Id("power snatch"));
+        string[] lines = [run, burpee, snatch];
+
+        IHtmlDocument page = null!;
+        for (var line = 1; line <= 3; line++)
+        {
+            page = await Post(browser, [("Parts[0].Type", "amrap"), .. lines.Select((id, i) => ($"Parts[0].Movements[{i}]", id)), ("Action", $"mv-qadd-1-{line}")]);
+            var select = (IHtmlSelectElement)page.QuerySelector($"#p1-mv{line}-q1-unit")!;
+            Assert.Equal(line switch { 1 => "m", 2 => "", _ => "kg" }, select.Value);
+        }
+
+        var moved = await Post(browser, [("Parts[0].Type", "amrap"), .. lines.Select((id, i) => ($"Parts[0].Movements[{i}]", id)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "m"), ("Parts[0].Qty[0].Value", "400"), ("Action", "mv-down-1-1")]);
+        Assert.Equal("400", moved.QuerySelector("#p1-mv2-q1-value")!.GetAttribute("value"));
+        Assert.Null(moved.QuerySelector("#p1-mv1-q1-value"));
+    }
+
+    [Fact]
+    public async Task Quantities_follow_the_reps_on_the_detail_and_come_back_on_edit()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (snatch, echo) = (await Id("power snatch"), await Id("echo bike"));
+
+        var response = await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"),
+            ("Parts[0].Movements[0]", snatch), ("Parts[0].Reps[0]", "12"), ("Parts[0].Movements[1]", echo), ("Parts[0].Reps[1]", ""),
+            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "25"),
+            ("Parts[0].Qty[1].Line", "1"), ("Parts[0].Qty[1].Unit", "cal/h"), ("Parts[0].Qty[1].Value", "1000"),
+            ("Parts[0].Qty[2].Line", "1"), ("Parts[0].Qty[2].Unit", "cal"), ("Parts[0].Qty[2].Value", "15")]);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var detail = response.Headers.Location!.OriginalString;
+        var shown = (await (await browser.Get(detail)).ReadHtml()).QuerySelectorAll("main .movement-lines li").Select(l => l.TextContent.Replace('\u202f', ' ')).ToList();
+        Assert.Equal(["12 Power snatch – 25 kg", "Echo bike – 15 cal – 1 000 cal/h"], shown);
+
+        var edit = await (await browser.Get($"{detail}/edit")).ReadHtml();
+        Assert.Equal("cal", ((IHtmlSelectElement)edit.QuerySelector("#p1-mv2-q1-unit")!).Value);
+        Assert.Equal("1000", edit.QuerySelector("#p1-mv2-q2-value")!.GetAttribute("value"));
+        await using var scope = _app.Services.CreateAsyncScope();
+        Assert.Equal(0, await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().RepMaxRecords.IgnoreQueryFilters().CountAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_refused_quantity_says_why_on_its_line()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await (await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"), ("Parts[0].Movements[0]", await Id("box jump over")),
+            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "cm"), ("Parts[0].Qty[0].Value", "250")])).ReadHtml();
+
+        Assert.Equal(["#p1-mv1-q1-value"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+        Assert.Equal("Plus de 0, jusqu'à 500 kg ou 200 cm.", page.QuerySelector("#p1-mv1-q1-value-err")!.TextContent);
     }
 
     [Fact]
@@ -185,7 +289,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
             var detail = (await Save(athleteA, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "10"), ("Parts[0].Description", "Mix"), ("Parts[0].Rounds", "3"), ("Parts[0].Movements[0]", await Id("burpee"))])).Headers.Location!.OriginalString;
             return new IsolationCase(
                 [(HttpMethod.Get, detail)],
-                async owner => Assert.Contains("Burpee", (await (await owner.Get(detail)).ReadHtml()).QuerySelector("main dl")!.TextContent, StringComparison.Ordinal));
+                async owner => Assert.Contains("Burpee", (await (await owner.Get(detail)).ReadHtml()).QuerySelector("main .movement-lines")!.TextContent, StringComparison.Ordinal));
         });
 
     private static string Squash(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));

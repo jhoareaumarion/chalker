@@ -130,7 +130,9 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         await Prepare();
         if (part.Movements.Count < PartMovement.MaxPerPart)
         {
+            part.AlignReps();
             part.Movements.Add(movement.Id.ToString());
+            part.Reps.Add(null);
         }
 
         (part.Picking, part.Query, part.NewName, part.Added) = (false, null, null, movement.Name);

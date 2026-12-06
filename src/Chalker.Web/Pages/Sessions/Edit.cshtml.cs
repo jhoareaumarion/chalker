@@ -52,7 +52,7 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
         Id = id;
         return await Db.Sessions
             .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets)
-            .Include(s => s.Parts).ThenInclude(p => p.Movements)
+            .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
             .AsSplitQuery()
             .SingleOrDefaultAsync(s => s.Id == id);
     }
