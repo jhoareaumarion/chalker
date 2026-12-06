@@ -1,6 +1,6 @@
 # Data model
 
-Status: as designed on 2026-12-04; the movement catalogue and part movements follow ADR [0013](../explanation/adr/0013-one-movement-catalogue.md) (accepted on 2026-12-06). The M0 tables (`athletes`, `auth_sessions`, `data_protection_keys`) exist since the migration `Initial`; the others do not yet. Each migration must match this page or change it in the same commit. The reasons behind the model are in ADRs [0005](../explanation/adr/0005-per-athlete-isolation.md), [0006](../explanation/adr/0006-session-parts-in-one-table.md) and [0007](../explanation/adr/0007-catalogues-and-derived-state.md).
+Status: as designed on 2026-12-04; the movement catalogue and part movements follow ADR [0013](../explanation/adr/0013-one-movement-catalogue.md) (accepted on 2026-12-06). The M0 tables (`athletes`, `auth_sessions`, `data_protection_keys`) exist since the migration `Initial`, `movements` since `AddMovements` (#25); the others do not yet. Each migration must match this page or change it in the same commit. The reasons behind the model are in ADRs [0005](../explanation/adr/0005-per-athlete-isolation.md), [0006](../explanation/adr/0006-session-parts-in-one-table.md) and [0007](../explanation/adr/0007-catalogues-and-derived-state.md).
 
 ## Conventions
 
@@ -61,7 +61,7 @@ The shared movement catalogue (#25, #27, ADR 0013). A lift is a movement with `i
 | `name` | varchar(60) | not null; 2 to 60 characters after trimming; displayed as entered |
 | `is_lift` | boolean | not null; true for the lifts of the seed and for a lift an athlete adds (#27); false for a movement an athlete adds during a session (#60) |
 | `name_key` | varchar(60) | not null, unique; `name` trimmed and case-folded |
-| `created_by_athlete_id` | uuid | null for a seeded lift; else references `athletes(id)`; recorded for the operator only |
+| `created_by_athlete_id` | uuid | null for a seeded movement; else references `athletes(id)`; recorded for the operator only |
 | `created_at` | timestamptz | not null |
 
 Movements are never deleted by the application. The author of a movement is never displayed, on any screen, to any athlete including the author (#27); the column exists so that the operator can trace a bad entry in the database.

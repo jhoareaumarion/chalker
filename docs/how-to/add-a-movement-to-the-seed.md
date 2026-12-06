@@ -1,0 +1,32 @@
+# Add a movement or lift to the seed
+
+The seeded movements are in `seed/movements.json` ([data model](../reference/data-model.md#seedmovementsjson), [ADR 0013](../explanation/adr/0013-one-movement-catalogue.md)). The file is embedded in the build; the `migrate` step inserts every name that is not in the database yet.
+
+## Add an entry
+
+1. Add an object to `movements`. A lift:
+
+   ```json
+   {
+     "name": "Zercher squat",
+     "lift": true,
+     "family": "squat",
+     "muscles": {
+       "principal": ["quads", "glutes"],
+       "secondary": ["abs"],
+       "support": ["erectors"]
+     }
+   }
+   ```
+
+   Another movement has `"lift": false` and a `group` (`cardio`, `gymnastics` or `weights`) instead of a `family`.
+2. Take the muscle levels from the design system's `docs/ui-design/design-system/assets/lifts.json`; add them there first if they are missing.
+3. If the entry changes a signed-off list, update the expected names in `tests/Chalker.Domain.Tests/MovementCatalogueTests.cs`, and the alphabetical list in `tests/Chalker.Web.Tests/LiftCatalogueTests.cs` for a lift.
+4. Run `dotnet test`. A wrong family, group or muscle id, a muscle listed twice, or a name listed twice fails the tests, and would stop the application and `migrate` from starting.
+
+## What a deployment does with it
+
+- A new name is inserted at the next deployment.
+- A name already in the database (compared trimmed and case-insensitive), whether seeded or added by an athlete, is left as it is. Correcting the spelling of a seeded name in the file therefore does not rename it: rename it in the database as the operator.
+- Removing an entry from the file does not remove the movement.
+- Families and muscle levels are read from the file at startup and never copied to the database: changing them needs no migration.
