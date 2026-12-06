@@ -19,10 +19,10 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var token = await browser.AntiforgeryToken("/sessions/new");
 
-        var page = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "for_time"), ("Parts[0].Description", "Fran"), ("Action", "type-1"))).ReadHtml();
+        var page = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "for_time"), ("Parts[0].Description", "Fran"), ("Action", "add"))).ReadHtml();
 
-        Assert.Equal("For Time", page.QuerySelector("#partie-1 .part-bar .tag-type")!.TextContent);
-        Assert.Equal("(facultatif)", page.QuerySelector("#partie-1 fieldset:has(#p1-cap-min) .optional")!.TextContent);
+        Assert.Equal("for_time", page.PartTypes().First());
+        Assert.Equal("(facultatif)", page.QuerySelector("#partie-1 .if-fortime fieldset:has(#p1-cap-min) .optional")!.TextContent);
         Assert.NotNull(page.QuerySelector("input#p1-out-finished[checked]"));
         var capped = page.QuerySelector("input#p1-out-capped")!;
         Assert.Equal("p1-cap-min p1-cap-sec", capped.GetAttribute("data-requires"));

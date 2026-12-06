@@ -25,7 +25,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Action", "mv-open-1")]);
 
-        Assert.Equal("59 mouvements en 3 groupes.", page.QuerySelector("#p1-pick [role=status]")!.TextContent.Trim());
+        Assert.Equal("59 mouvements en 3 groupes.", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim());
         var groups = page.QuerySelectorAll("#p1-pick details.choice-group");
         Assert.Equal(["Cardio 7", "Gym 22", "Haltéro 30"], groups.Select(g => Squash(g.QuerySelector("summary")!.TextContent)));
         Assert.All(groups, g => Assert.False(g.HasAttribute("open")));
@@ -40,7 +40,8 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     [InlineData("pull up")]
     [InlineData("pullup")]
     [InlineData("PULL-UP")]
-    public async Task The_search_ignores_case_hyphens_and_spaces_and_shows_only_matching_groups(string query)
+    [InlineData("Pùll-ùp")]
+    public async Task The_search_ignores_case_accents_hyphens_and_spaces_and_shows_only_matching_groups(string query)
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
@@ -48,8 +49,8 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         var group = Assert.Single(page.QuerySelectorAll("#p1-pick details.choice-group[open]"));
         Assert.Equal("Gym 2", Squash(group.QuerySelector("summary")!.TextContent));
-        Assert.Equal(["Chest-to-bar pull-up", "Pull-up"], group.QuerySelectorAll("label.check").Select(l => l.TextContent.Trim()));
-        Assert.StartsWith($"2 mouvements sur 59 contiennent « {query} ».", page.QuerySelector("#p1-pick [role=status]")!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Equal(["Chest-to-bar pull-up", "Pull-up"], group.QuerySelectorAll("li:not([hidden]) label.check").Select(l => l.TextContent.Trim()));
+        Assert.StartsWith($"2 mouvements sur 59 contiennent « {query} ».", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -59,8 +60,8 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Post(browser, [("Parts[0].Type", "emom"), ("Parts[0].Picking", "true"), ("Parts[0].Query", "sandbag carry"), ("Action", "mv-search-1")]);
 
-        Assert.StartsWith("Aucun mouvement ne contient « sandbag carry ».", page.QuerySelector("#p1-pick [role=status]")!.TextContent.Trim(), StringComparison.Ordinal);
-        Assert.Empty(page.QuerySelectorAll("#p1-pick details"));
+        Assert.StartsWith("Aucun mouvement ne contient « sandbag carry ».", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Empty(page.QuerySelectorAll("#p1-pick details:not([hidden])"));
         Assert.NotNull(page.QuerySelector("button[value='mv-clear-1']"));
     }
 
@@ -170,9 +171,11 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", type), ("Action", "type-1")]);
+        // #78: the list is in the page for every type, in a block CSS shows only for AMRAP, For Time and EMOM.
+        var page = await Post(browser, [("Parts[0].Type", type), ("Action", "add")]);
 
-        Assert.Null(page.QuerySelector("#p1-mv"));
+        Assert.Equal(type, page.PartTypes().First());
+        Assert.NotNull(page.QuerySelector("#partie-1 .if-scored #p1-mv"));
     }
 
     [Fact]
@@ -186,6 +189,48 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         });
 
     private static string Squash(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    [Fact]
+    public void The_search_key_drops_case_accents_hyphens_and_spaces()
+    {
+        Assert.Equal("elevationlaterale", MovementChoices.SearchKey(" Élévation-Latérale "));
+        Assert.Equal("chesttobarpullup", MovementChoices.SearchKey("Chest-to-bar pull-up"));
+    }
+
+    // #83: the picker sends every movement with its search key, hides those the search leaves out, and keeps
+    // their ticks; the texts the script fills in come from the server with their slots.
+    [Fact]
+    public async Task The_picker_sends_every_movement_for_the_script_and_keeps_ticks_the_search_hides()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var thruster = await Id("thruster");
+
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), ("Parts[0].Query", "pull"), ("Parts[0].Add[0]", thruster), ("Action", "mv-search-1")]);
+
+        var picker = page.QuerySelector("#p1-pick[data-live-filter]")!;
+        Assert.Equal(59, picker.QuerySelectorAll("li[data-key]").Length);
+        Assert.Equal("chesttobarpullup", picker.QuerySelector("li:has(input[data-name='Chest-to-bar pull-up'])")!.GetAttribute("data-key"));
+        var hiddenThruster = picker.QuerySelector($"li[hidden] input[value='{thruster}']")!;
+        Assert.True(hiddenThruster.HasAttribute("checked"));
+        Assert.Equal("Ajouter la sélection (1)", picker.QuerySelector("[data-add-label]")!.TextContent);
+        Assert.Equal("Dont 1 mouvement coché et masqué par la recherche : Thruster.", picker.QuerySelector("[data-hidden-ticks]:not([hidden])")!.TextContent);
+        Assert.Equal("{0} mouvements sur {1} contiennent « {2} ».", picker.GetAttribute("data-text-other"));
+        Assert.Equal("Ajouter la sélection ({0})", picker.GetAttribute("data-text-add-count"));
+        Assert.NotNull(picker.QuerySelector("button[data-search][value='mv-search-1']"));
+        Assert.Equal("La liste se filtre pendant que tu tapes.", picker.QuerySelector("#p1-q-hint[hidden]")!.TextContent);
+        Assert.Equal("p1-q-hint", picker.QuerySelector("input#p1-q")!.GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public async Task A_tick_hidden_by_the_search_is_still_added()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var thruster = await Id("thruster");
+
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), ("Parts[0].Query", "pull"), ("Parts[0].Add[0]", thruster), ("Action", "mv-add-1")]);
+
+        Assert.Equal(["Thruster"], page.QuerySelectorAll("#p1-mv ol .row-title").Select(t => t.TextContent));
+    }
 
     private static async Task<IHtmlDocument> Post(HttpClient browser, (string, string)[] fields) => await (await Save(browser, fields)).ReadHtml();
 

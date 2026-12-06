@@ -8,7 +8,7 @@ public class SessionInputTests
     private static readonly DateOnly Today = new(2026, 12, 5);
 
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Validate(params PartFields[] parts) =>
-        SessionInput.Validate(Today, null, null, parts, Today);
+        SessionInput.Validate(Today, null, parts, Today);
 
     private static PartFields FreeForm(string? description) => new(PartType.FreeForm, description);
 
@@ -18,11 +18,10 @@ public class SessionInputTests
     [Fact]
     public void Valid_input_keeps_line_breaks_as_typed_and_blank_optional_fields_become_null()
     {
-        var (value, errors) = SessionInput.Validate(Today, "  ", "\r\n", [FreeForm("21-15-9\r\nThrusters\r\n\r\nPull-ups")], Today);
+        var (value, errors) = SessionInput.Validate(Today, "\r\n", [FreeForm("21-15-9\r\nThrusters\r\n\r\nPull-ups")], Today);
 
         Assert.Empty(errors);
-        Assert.Null(value!.Title);
-        Assert.Null(value.Notes);
+        Assert.Null(value!.Notes);
         Assert.Equal("21-15-9\nThrusters\n\nPull-ups", Assert.IsType<FreeFormPart>(Assert.Single(value.Parts)).Description);
     }
 
@@ -40,7 +39,7 @@ public class SessionInputTests
     [InlineData("2026-12-06", SessionError.DateInFuture)]
     public void The_date_is_required_and_not_after_today(string? date, SessionError expected)
     {
-        var (_, errors) = SessionInput.Validate(date is null ? null : DateOnly.Parse(date, System.Globalization.CultureInfo.InvariantCulture), null, null, [FreeForm("Run")], Today);
+        var (_, errors) = SessionInput.Validate(date is null ? null : DateOnly.Parse(date, System.Globalization.CultureInfo.InvariantCulture), null, [FreeForm("Run")], Today);
 
         Assert.Equal([new FormError(null, expected)], errors);
     }
@@ -48,10 +47,12 @@ public class SessionInputTests
     [Fact]
     public void Lengths_are_checked_at_their_limits()
     {
-        Assert.Empty(SessionInput.Validate(Today, new string('t', 100), new string('n', 2000), [FreeForm(new string('d', 2000))], Today).Errors);
+        Assert.Empty(SessionInput.Validate(Today, new string('n', 2000), [FreeForm(new string('d', 2000))], Today).Errors);
+
+        // #79: in the order of the form, the parts then the notes.
         Assert.Equal(
-            [new(null, SessionError.TitleTooLong), new(null, SessionError.NotesTooLong), new FormError(0, SessionError.DescriptionTooLong)],
-            SessionInput.Validate(Today, new string('t', 101), new string('n', 2001), [FreeForm(new string('d', 2001))], Today).Errors);
+            [new FormError(0, SessionError.DescriptionTooLong), new(null, SessionError.NotesTooLong)],
+            SessionInput.Validate(Today, new string('n', 2001), [FreeForm(new string('d', 2001))], Today).Errors);
         Assert.Equal([new FormError(0, SessionError.DescriptionRequired)], Validate(FreeForm(" \n ")).Errors);
     }
 
@@ -61,6 +62,16 @@ public class SessionInputTests
         Assert.Equal([new FormError(null, SessionError.PartCountInvalid)], Validate().Errors);
         Assert.Equal([new FormError(null, SessionError.PartCountInvalid)], Validate([.. Enumerable.Repeat(FreeForm("Run"), 11)]).Errors);
         Assert.Equal(10, Validate([.. Enumerable.Repeat(FreeForm("Run"), 10)]).Value!.Parts.Count);
+    }
+
+    // #78: a new part starts with no type; it cannot be saved until one is chosen, whatever else was typed.
+    [Fact]
+    public void A_part_without_a_type_is_refused()
+    {
+        var (value, errors) = Validate(FreeForm("Run"), new PartFields(null, "21-15-9", Rounds: "abc"));
+
+        Assert.Null(value);
+        Assert.Equal([new FormError(1, SessionError.TypeRequired)], errors);
     }
 
     [Fact]
@@ -129,7 +140,7 @@ public class ForTimeInputTests
 
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) ForTime(
         ForTimeOutcome? outcome, string capMin = "", string capSec = "", string timeMin = "", string timeSec = "", string? repsAtCap = null, string description = "21-15-9") =>
-        SessionInput.Validate(Today, null, null, [new PartFields(PartType.ForTime, description, CapMinutes: capMin, CapSeconds: capSec, Outcome: outcome, TimeMinutes: timeMin, TimeSeconds: timeSec, RepsAtCap: repsAtCap)], Today);
+        SessionInput.Validate(Today, null, [new PartFields(PartType.ForTime, description, CapMinutes: capMin, CapSeconds: capSec, Outcome: outcome, TimeMinutes: timeMin, TimeSeconds: timeSec, RepsAtCap: repsAtCap)], Today);
 
     private static IReadOnlyList<SessionError> Codes(IReadOnlyList<FormError> errors) => [.. errors.Select(e => e.Code)];
 
@@ -201,7 +212,7 @@ public class EmomInputTests
 
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Emom(
         string length = "60", string count = "10", bool? heldAll = true, string? completed = null, string? load = null, string description = "3 power cleans") =>
-        SessionInput.Validate(Today, null, null, [new PartFields(PartType.Emom, description, IntervalSeconds: length, IntervalCount: count, HeldAll: heldAll, IntervalsCompleted: completed, Load: load)], Today);
+        SessionInput.Validate(Today, null, [new PartFields(PartType.Emom, description, IntervalSeconds: length, IntervalCount: count, HeldAll: heldAll, IntervalsCompleted: completed, Load: load)], Today);
 
     private static IReadOnlyList<SessionError> Codes(IReadOnlyList<FormError> errors) => [.. errors.Select(e => e.Code)];
 
@@ -268,7 +279,7 @@ public class StrengthInputTests
     private static readonly Guid Squat = Guid.NewGuid();
 
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Strength(Guid? lift, string? note, params (string Reps, string Load)[] sets) =>
-        SessionInput.Validate(Today, null, null, [new PartFields(PartType.Strength, null, LiftId: lift, Sets: [.. sets.Select(s => new SetFields(s.Reps, s.Load))], Note: note)], Today);
+        SessionInput.Validate(Today, null, [new PartFields(PartType.Strength, null, LiftId: lift, Sets: [.. sets.Select(s => new SetFields(s.Reps, s.Load))], Note: note)], Today);
 
     [Fact]
     public void A_strength_part_keeps_its_lift_sets_in_order_and_note_and_has_no_description()

@@ -5,8 +5,8 @@
     var p = Model.Id;
     var number = Model.Index + 1;
     var n = Model.Name;
-    var type = Model.Part.PartType;
-    var scored = type != PartType.FreeForm;
+    var type = Model.Part.ChosenType;
+    var typeError = Model.ErrorFor("t-amrap");
     var descError = Model.ErrorFor("desc");
     var durError = Model.ErrorFor("dur-min");
     var capped = Model.Part.Outcome == "capped";
@@ -21,58 +21,53 @@
     var roundsError = Model.ErrorFor("rounds");
     var repsError = Model.ErrorFor("reps");
 }
-<section class="part" id="partie-@(Model.Index + 1)" aria-labelledby="@p-h">
-<div class="part-bar"><h2 id="@p-h">@T["Part", Model.Index + 1] <span class="tag tag-type">@T["Type." + type]</span>@if (Model.Errors.Count > 0) { <span class="tag tag-error">@T["Part.ToFix"]</span> }</h2><div class="part-tools"><button type="submit" class="btn btn-icon" name="Action" value="up-@number" aria-label="@T["Part.Up", number]" title="@T["Part.Up.Short"]" disabled="@(Model.Index == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="down-@number" aria-label="@T["Part.Down", number]" title="@T["Part.Down.Short"]" disabled="@(Model.Index == Model.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg></button><button type="submit" class="btn btn-icon btn-danger" name="Action" value="remove-@number" aria-label="@T["Part.Remove", number]" title="@T["Part.Remove.Short"]" disabled="@(Model.Count == 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg></button></div></div>
+<section class="part part-typed" id="partie-@(Model.Index + 1)" aria-labelledby="@p-h">
+<div class="part-bar"><h2 id="@p-h" tabindex="-1">@T["Part", Model.Index + 1]@if (Model.Errors.Count > 0) { <span class="tag tag-error">@T["Part.ToFix"]</span> }</h2><div class="part-tools"><button type="submit" class="btn btn-icon" name="Action" value="up-@number" data-return="@($"p{Math.Max(number - 1, 1)}-h")" aria-label="@T["Part.Up", number]" title="@T["Part.Up.Short"]" disabled="@(Model.Index == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="down-@number" data-return="@($"p{Math.Min(number + 1, Model.Count)}-h")" aria-label="@T["Part.Down", number]" title="@T["Part.Down.Short"]" disabled="@(Model.Index == Model.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg></button><button type="submit" class="btn btn-icon btn-danger" name="Action" value="remove-@number" data-return="@($"p{Math.Max(number - 1, 1)}-h")" aria-label="@T["Part.Remove", number]" title="@T["Part.Remove.Short"]" disabled="@(Model.Count == 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg></button></div></div>
 <div class="stack">
-<div class="type-row"><div class="field"><label for="@p-type">@T["Field.Type"]</label><select class="select" id="@p-type" name="@(n).Type">
+<fieldset class="field" aria-describedby="@p-type-hint@(typeError is null ? "" : $" {p}-type-err")"><legend class="label">@T["Field.Type"]</legend>
+<div class="seg seg-types">
 @foreach (var (option, value) in PartForm.Types)
 {
-<option value="@value" selected="@(option == type)">@T["Type." + option]</option>
+    var key = PartForm.ClassOf(option);
+<div class="seg-item"><input type="radio" id="@p-t-@key" name="@(n).Type" value="@value" class="t-@key" checked="@(option == type)" aria-invalid="@(typeError is null ? null : "true")"><label for="@p-t-@key">@T["Type." + option]</label></div>
 }
-</select></div><button type="submit" class="btn" name="Action" value="type-@(Model.Index + 1)">@T["Field.Type.Change"]</button></div>
-@if (type == PartType.Amrap)
-{
+</div>
+<p class="hint if-untyped" id="@p-type-hint">@T["Field.Type.Hint"]</p>
+<partial name="_FieldError" model='(p + "-type-err", typeError)' />
+</fieldset>
+<div class="if-amrap">
 <partial name="_DurationField" model='new DurationField(p, n, "dur", Model.Part.DurationMin, Model.Part.DurationSec, false, durError)' />
-}
-@if (type == PartType.ForTime)
-{
+</div>
+<div class="if-fortime">
 <partial name="_DurationField" model='new DurationField(p, n, "cap", Model.Part.CapMin, Model.Part.CapSec, true, Model.ErrorFor("cap-min"))' />
-}
-@if (type == PartType.Emom)
-{
+</div>
+<div class="if-emom stack">
 <div class="inline-fields"><div class="field"><label for="@p-len">@T["Field.IntervalSeconds"]</label><div class="with-unit"><input class="input input-num input-w4" type="text" id="@p-len" name="@(n).IntervalSeconds" value="@Model.Part.IntervalSeconds" aria-describedby="@p-len-hint@(lenError is null ? "" : $" {p}-len-err")" aria-invalid="@(lenError is null ? null : "true")" inputmode="numeric" maxlength="3" autocomplete="off"><span class="unit">@T["Unit.Sec"]</span></div><p class="hint" id="@p-len-hint">@T["Field.IntervalSeconds.Hint"]</p>
 <partial name="_FieldError" model='(p + "-len-err", lenError)' /></div>
 <div class="field"><label for="@p-count">@T["Field.IntervalCount"]</label><input class="input input-num input-w4" type="text" id="@p-count" name="@(n).IntervalCount" value="@Model.Part.IntervalCount" aria-describedby="@p-count-hint@(countError is null ? "" : $" {p}-count-err")" aria-invalid="@(countError is null ? null : "true")" inputmode="numeric" maxlength="3" autocomplete="off"><p class="hint" id="@p-count-hint">@T["Field.IntervalCount.Hint"]</p>
 <partial name="_FieldError" model='(p + "-count-err", countError)' /></div></div>
 <p class="computed"><span>@T["Field.TotalDuration"]</span> <output class="score score-md" id="@p-total" for="@p-len @p-count" data-total="@p-len @p-count">@(Model.Part.EmomTotal ?? "-")</output></p>
-}
-@if (type == PartType.Strength)
-{
+</div>
+<div class="if-strength stack">
 <partial name="_StrengthFields" model="Model" />
-}
-else
-{
-<div class="field"><label for="@p-desc">@(scored ? T["Field.Wod"] : T["Field.Description"])</label>
-<textarea class="textarea" id="@p-desc" name="@(n).Description" rows="@(scored ? 5 : 6)" maxlength="@SessionPart.DescriptionMaxLength" aria-describedby="@p-desc-hint@(descError is null ? "" : $" {p}-desc-err")" aria-invalid="@(descError is null ? null : "true")">@Model.Part.Description</textarea>
-<p class="hint" id="@p-desc-hint">@(scored ? T["Field.Wod.Hint"] : T["Field.Description.Hint"])</p>
+</div>
+<div class="if-text field"><label for="@p-desc"><span class="if-scored">@T["Field.Wod"]</span><span class="if-free">@T["Field.Description"]</span></label>
+<textarea class="textarea" id="@p-desc" name="@(n).Description" rows="5" maxlength="@SessionPart.DescriptionMaxLength" aria-describedby="@p-desc-hint@(descError is null ? "" : $" {p}-desc-err")" aria-invalid="@(descError is null ? null : "true")">@Model.Part.Description</textarea>
+<p class="hint" id="@p-desc-hint"><span class="if-scored">@T["Field.Wod.Hint"]</span><span class="if-free">@T["Field.Description.Hint"]</span></p>
 <partial name="_FieldError" model='(p + "-desc-err", descError)' />
 </div>
-}
-@if (type is PartType.Amrap or PartType.ForTime or PartType.Emom)
-{
+<div class="if-scored">
 <partial name="_PartMovements" model="Model" />
-}
-@if (type == PartType.Amrap)
-{
+</div>
+<div class="if-amrap">
 <fieldset class="field" aria-describedby="@p-score-hint"><legend class="label">@T["Field.Score"]</legend>
 <div class="inline-fields"><div class="field"><label for="@p-rounds">@T["Field.Rounds"]</label><input class="input input-num input-w6" type="text" id="@p-rounds" name="@(n).Rounds" value="@Model.Part.Rounds" inputmode="numeric" maxlength="5" autocomplete="off" aria-invalid="@(roundsError is null ? null : "true")" aria-describedby="@(roundsError is null ? null : $"{p}-rounds-err")"></div><div class="field"><label for="@p-reps">@T["Field.ExtraReps"]</label><input class="input input-num input-w6" type="text" id="@p-reps" name="@(n).ExtraReps" value="@Model.Part.ExtraReps" inputmode="numeric" maxlength="5" autocomplete="off" aria-invalid="@(repsError is null ? null : "true")" aria-describedby="@(repsError is null ? null : $"{p}-reps-err")"></div></div>
 <p class="hint" id="@p-score-hint">@T["Field.Score.Hint"]</p>
 <partial name="_FieldError" model='(p + "-rounds-err", roundsError)' />
 <partial name="_FieldError" model='(p + "-reps-err", repsError)' />
 </fieldset>
-}
-@if (type == PartType.ForTime)
-{
+</div>
+<div class="if-fortime">
 <div class="cond stack"><fieldset class="field" aria-describedby="@p-out-hint@(outError is null ? "" : $" {p}-out-err")"><legend class="label">@T["Field.Outcome"]</legend>
 <div class="seg"><div class="seg-item"><input type="radio" id="@p-out-finished" name="@(n).Outcome" value="finished" class="opt-a" checked="@(!capped)"><label for="@p-out-finished">@T["Outcome.Finished"]</label></div><div class="seg-item"><input type="radio" id="@p-out-capped" name="@(n).Outcome" value="capped" class="opt-b" checked="@capped" data-requires="@p-cap-min @p-cap-sec" data-fallback="@p-out-finished"><label for="@p-out-capped">@T["Outcome.Capped"]</label></div></div>
 <p class="hint" id="@p-out-hint">@T["Field.Outcome.Hint"]</p>
@@ -84,9 +79,8 @@ else
 <partial name="_FieldError" model='(p + "-capreps-err", capRepsError)' />
 </div></div>
 </div>
-}
-@if (type == PartType.Emom)
-{
+</div>
+<div class="if-emom stack">
 <div class="cond stack"><fieldset class="field" aria-describedby="@(resError is null ? null : $"{p}-res-err")"><legend class="label">@T["Field.Result"]</legend>
 <div class="seg"><div class="seg-item"><input type="radio" id="@p-res-all" name="@(n).Result" value="all" class="opt-a" checked="@(Model.Part.Result == "all")"><label for="@p-res-all">@T["Result.All"]</label></div><div class="seg-item"><input type="radio" id="@p-res-failed" name="@(n).Result" value="failed" class="opt-b" checked="@failed"><label for="@p-res-failed">@T["Result.Failed"]</label></div></div>
 <partial name="_FieldError" model='(p + "-res-err", resError)' />
@@ -100,6 +94,6 @@ else
 <p class="hint" id="@p-load-hint">@T["Field.Load.Hint"]</p>
 <partial name="_FieldError" model='(p + "-load-err", loadError)' />
 </div>
-}
+</div>
 </div>
 </section>

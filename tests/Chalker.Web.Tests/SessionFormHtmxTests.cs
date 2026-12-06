@@ -32,11 +32,11 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var response = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Title", "Lundi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Action", "add-emom"));
+        var response = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Notes", "Lundi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Action", "add"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
-        Assert.Equal("Lundi", page.QuerySelector("#session-form input#title")!.GetAttribute("value"));
+        Assert.Equal("Lundi", page.QuerySelector("#session-form textarea#notes")!.TextContent);
         Assert.NotNull(page.QuerySelector("#session-form #partie-2"));
     }
 
@@ -45,13 +45,13 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var created = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Title", "Lundi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
+        var created = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
 
         Assert.Equal(HttpStatusCode.NoContent, created.StatusCode);
         var detail = Assert.Single(created.Headers.GetValues("HX-Redirect"));
         Assert.Matches("^/sessions/[0-9a-f-]{36}$", detail);
 
-        var edited = await Send(browser, $"{detail}/edit", ("Date", "2026-12-01"), ("Title", "Mardi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
+        var edited = await Send(browser, $"{detail}/edit", ("Date", "2026-12-01"), ("Notes", "Mardi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
 
         Assert.Equal(HttpStatusCode.NoContent, edited.StatusCode);
         Assert.Equal(detail, Assert.Single(edited.Headers.GetValues("HX-Redirect")));
@@ -67,6 +67,48 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.False(response.Headers.Contains("HX-Redirect"));
         Assert.NotNull((await response.ReadHtml()).QuerySelector("#session-form .error-summary"));
+    }
+
+    // #80: each structural button names what the focus goes to after the swap, and that element is in the form
+    // and can take the focus.
+    [Fact]
+    public async Task Every_structural_button_names_a_focusable_place_to_return_to()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var response = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Parts[0].Type", "amrap"), ("Parts[1].Type", "strength"), ("Parts[1].Sets[0].Reps", "5"), ("Parts[1].Sets[0].Load", "80"), ("Parts[1].Sets[1].Reps", "5"), ("Parts[1].Sets[1].Load", "80"), ("Action", "mv-open-1"));
+
+        var form = (await response.ReadHtml()).QuerySelector("#session-form")!;
+        var buttons = form.QuerySelectorAll("button[name=Action]").ToList();
+        // Adding a set leaves its own button in place, so the focus simply returns to it.
+        Assert.All(buttons.Where(b => !b.GetAttribute("value")!.StartsWith("addset-", StringComparison.Ordinal)), b => Assert.NotNull(b.GetAttribute("data-return")));
+        foreach (var button in buttons)
+        {
+            var back = button.GetAttribute("data-return");
+            // Two buttons name what they are about to create: the next part, and the picker of a closed movement list.
+            var value = button.GetAttribute("value")!;
+            if (back is null || (value == "add" && back == "p3-h") || (value.StartsWith("mv-open-", StringComparison.Ordinal) && back.EndsWith("-pick-h", StringComparison.Ordinal)))
+            {
+                continue;
+            }
+
+            var target = form.QuerySelector($"#{back}");
+            Assert.True(target is not null, $"{button.GetAttribute("value")} returns to #{back}, which is not in the form");
+            Assert.True(target.GetAttribute("tabindex") == "-1" || target.LocalName is "button" or "input", $"#{back} cannot take the focus");
+        }
+    }
+
+    [Fact]
+    public async Task Moving_a_part_returns_to_the_part_where_it_now_is()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var before = (await (await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Action", "add"))).ReadHtml()).QuerySelector("#session-form")!;
+        Assert.Equal("p1-h", before.QuerySelector("button[value=up-2]")!.GetAttribute("data-return"));
+        Assert.Equal("p2-h", before.QuerySelector("button[value=down-1]")!.GetAttribute("data-return"));
+
+        var after = (await (await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Parts[1].Type", "amrap"), ("Action", "up-2"))).ReadHtml()).QuerySelector("#session-form")!;
+        Assert.Equal(["amrap", "free_form"], after.PartTypes());
     }
 
     private static async Task<HttpResponseMessage> Send(HttpClient browser, string path, params (string Name, string Value)[] fields)

@@ -19,9 +19,6 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     public DateOnly? Date { get; set; }
 
     [BindProperty]
-    public string? Title { get; set; }
-
-    [BindProperty]
     public string? Notes { get; set; }
 
     [BindProperty]
@@ -50,7 +47,6 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     {
         { Part: { } part } => $"p{part + 1}-{PartFormView.FieldOf(error)}",
         { Code: SessionError.DateRequired or SessionError.DateInFuture } => "date",
-        { Code: SessionError.TitleTooLong } => "title",
         { Code: SessionError.PartCountInvalid } => "add-h",
         _ => "notes",
     };
@@ -91,7 +87,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         }
 
         // A date the browser mangled does not bind and arrives as null: it is reported as missing.
-        var (input, errors) = SessionInput.Validate(Date, Title, Notes, [.. Parts.Select(p => p.ToFields(Choices))], Today);
+        var (input, errors) = SessionInput.Validate(Date, Notes, [.. Parts.Select(p => p.ToFields(Choices))], Today);
         Errors = errors;
         return input;
     }

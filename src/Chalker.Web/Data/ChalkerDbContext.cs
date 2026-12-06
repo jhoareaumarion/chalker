@@ -74,7 +74,6 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
         {
             session.ToTable("sessions");
             session.Property(s => s.Id).ValueGeneratedNever();
-            session.Property(s => s.Title).HasMaxLength(Session.TitleMaxLength);
             session.Property(s => s.Notes).HasMaxLength(Session.NotesMaxLength);
             session.HasOne<Athlete>().WithMany().HasForeignKey(s => s.AthleteId).OnDelete(DeleteBehavior.Restrict);
             session.HasMany(s => s.Parts).WithOne().HasForeignKey(p => p.SessionId).OnDelete(DeleteBehavior.Cascade);

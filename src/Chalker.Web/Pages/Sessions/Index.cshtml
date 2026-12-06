@@ -25,8 +25,8 @@ else
 @for (var i = 0; i < Model.Rows.Count; i++)
 {
     var row = Model.Rows[i];
-<li class="card card-link stack-sm" id="s-@(i + 1)"><p class="eyebrow">@row.PerformedOn.ToString(S["List.Date"], culture)</p>
-<h2 class="item-title"><a class="stretched" href="/sessions/@row.Id">@if (row.Title is { } title) { @title } else { <span class="untitled">@S["Detail.Untitled"]</span> }</a></h2>
+<li class="card card-link stack-sm" id="s-@(i + 1)">
+<h2 class="item-title"><a class="stretched" href="/sessions/@row.Id">@SessionDate.Heading(row.PerformedOn, S["List.Date"])</a></h2>
 <ul class="parts-summary">
 @foreach (var part in row.Parts)
 {

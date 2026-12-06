@@ -22,15 +22,16 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", "strength"), ("Action", "type-1")]);
+        var page = await Post(browser, [("Parts[0].Type", "strength"), ("Action", "add")]);
 
-        Assert.Equal("Force", page.QuerySelector("#partie-1 .part-bar .tag-type")!.TextContent);
-        Assert.Equal(22, page.QuerySelectorAll("select#p1-lift option").Length);
-        Assert.Single(page.QuerySelectorAll("table.sets tbody tr"));
+        Assert.Equal("strength", page.PartTypes().First());
+        Assert.Equal(22, page.QuerySelectorAll("#partie-1 .if-strength select#p1-lift option").Length);
+        Assert.Single(page.QuerySelectorAll("#partie-1 .if-strength table.sets tbody tr"));
         Assert.NotNull(page.QuerySelector("button[value='rmset-1-1'][disabled]"));
         Assert.Equal("300", page.QuerySelector("textarea#p1-note")!.GetAttribute("maxlength"));
-        Assert.Null(page.QuerySelector("textarea#p1-desc"));
-        Assert.Contains("Force", page.QuerySelectorAll(".add-grid button").Select(b => b.TextContent));
+        // The workout text belongs to the other types: CSS hides it for Strength, and the server ignores it.
+        Assert.Null(page.QuerySelector(".if-strength textarea#p1-desc"));
+        Assert.NotNull(page.QuerySelector(".if-text textarea#p1-desc"));
     }
 
     [Fact]

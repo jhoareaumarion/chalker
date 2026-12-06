@@ -22,20 +22,19 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var token = await browser.AntiforgeryToken("/sessions/new");
 
-        var response = await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Title", "WOD"), ("Parts[0].Type", "amrap"), ("Parts[0].Description", "10 pull-ups"), ("Action", "type-1"));
+        var response = await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Notes", "Bien"), ("Parts[0].Type", "amrap"), ("Parts[0].Description", "10 pull-ups"), ("Action", "add"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
         Assert.Null(page.QuerySelector(".error-summary"));
-        Assert.Equal("AMRAP", page.QuerySelector("#partie-1 .part-bar .tag-type")!.TextContent);
-        Assert.Equal("amrap", page.QuerySelector("select#p1-type option[selected]")!.GetAttribute("value"));
-        Assert.NotNull(page.QuerySelector("input#p1-dur-min"));
-        Assert.NotNull(page.QuerySelector("input#p1-dur-sec"));
-        Assert.Equal("0", page.QuerySelector("input#p1-rounds")!.GetAttribute("value"));
-        Assert.Equal("0", page.QuerySelector("input#p1-reps")!.GetAttribute("value"));
-        Assert.Equal("WOD", page.QuerySelector("label[for=p1-desc]")!.TextContent);
+        Assert.Equal("amrap", page.PartTypes().First());
+        Assert.NotNull(page.QuerySelector("#partie-1 .if-amrap input#p1-dur-min"));
+        Assert.NotNull(page.QuerySelector("#partie-1 .if-amrap input#p1-dur-sec"));
+        Assert.Equal("0", page.QuerySelector("#partie-1 .if-amrap input#p1-rounds")!.GetAttribute("value"));
+        Assert.Equal("0", page.QuerySelector("#partie-1 .if-amrap input#p1-reps")!.GetAttribute("value"));
+        Assert.Equal("WOD", page.QuerySelector("label[for=p1-desc] .if-scored")!.TextContent);
         Assert.Equal("10 pull-ups", page.QuerySelector("textarea#p1-desc")!.TextContent);
-        Assert.Equal("WOD", page.QuerySelector("input#title")!.GetAttribute("value"));
+        Assert.Equal("Bien", page.QuerySelector("textarea#notes")!.TextContent);
         Assert.Equal(0, await SessionCount());
     }
 
@@ -99,7 +98,6 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
             "/sessions/new",
             token,
             ("Date", "2026-12-03"),
-            ("Title", ""),
             ("Notes", ""),
             ("Parts[0].Type", "amrap"),
             ("Parts[0].DurationMin", minutes),
