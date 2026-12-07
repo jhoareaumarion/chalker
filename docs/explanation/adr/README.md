@@ -24,7 +24,7 @@ All ADRs were reviewed by the owner on 2026-12-04. 0008 was not ruled on and sta
 | [0006](0006-session-parts-in-one-table.md) | Session parts in one table with typed columns | accepted |
 | [0007](0007-catalogues-and-derived-state.md) | Lifts seeded into the database, skill tree loaded from a file, PR status and skill states derived | accepted |
 | [0008](0008-workout-text-parsing.md) | Rule-based workout text parser behind a part-proposal seam (not built in v1) | deferred |
-| [0009](0009-french-only-ui-and-fixed-locale.md) | French-only UI through `IStringLocalizer` and resource files (the owner's choice of mechanism); fixed culture and time zone | accepted |
+| [0009](0009-french-only-ui-and-fixed-locale.md) | French-only UI through `IStringLocalizer` and resource files (the owner's choice of mechanism); fixed culture and time zone | accepted; stored session date rule superseded by 0018 |
 | [0010](0010-testing-strategy.md) | Three test layers; real PostgreSQL and a stub identity provider in tests | accepted |
 | [0011](0011-runtime-shape.md) | Container image, configuration, management port, logs | accepted |
 | [0012](0012-daily-database-dump.md) | Daily database dump to a separate volume on the same NFS server, 14 days kept | accepted |
@@ -33,3 +33,4 @@ All ADRs were reviewed by the owner on 2026-12-04. 0008 was not ruled on and sta
 | [0015](0015-structured-movement-lines.md) | Structured movement lines on WOD parts: repeated movements, reps, quantities, rest | accepted |
 | [0016](0016-movement-implements-and-standard-values.md) | Movement implements and default units from the seed, standard values in the domain, athlete defaults on `athletes` | accepted |
 | [0017](0017-force-part-several-lifts-and-a-cap.md) | A Force part holds several lifts and a required cap; score derived per lift | accepted |
+| [0018](0018-session-time-of-day.md) | A session has a time of day: a `time` column beside the date, wall-clock time in the configured zone | accepted |
