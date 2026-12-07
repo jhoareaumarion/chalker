@@ -33,3 +33,4 @@ All ADRs were reviewed by the owner on 2026-12-04. 0008 was not ruled on and sta
 | [0015](0015-structured-movement-lines.md) | Structured movement lines on WOD parts: repeated movements, reps, quantities, rest | accepted |
 | [0016](0016-movement-implements-and-standard-values.md) | Movement implements and default units from the seed, standard values in the domain, athlete defaults on `athletes` | accepted |
 | [0017](0017-force-part-several-lifts-and-a-cap.md) | A Force part holds several lifts and a required cap; score derived per lift | accepted |
+| [0018](0018-session-time-of-day.md) | A session has a time of day: a `time` column beside the date, wall-clock time in the configured zone | proposed |
