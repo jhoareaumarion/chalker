@@ -39,17 +39,14 @@ public sealed class PartForm
     /// <summary>The count typed, when it is a whole number from 1 to 10.</summary>
     public int? TimesValue => int.TryParse(Times, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var t) && t is >= 1 and <= SessionPart.MaxTimes ? t : null;
 
+    /// <summary>The AMRAP duration in whole minutes (#121), as typed.</summary>
     public string? DurationMin { get; set; }
-
-    public string? DurationSec { get; set; }
 
     public string? Rounds { get; set; } = "0";
 
     public string? ExtraReps { get; set; } = "0";
 
     public string? CapMin { get; set; }
-
-    public string? CapSec { get; set; }
 
     /// <summary><c>finished</c> or <c>capped</c>; a new For Time part starts as finished.</summary>
     public string? Outcome { get; set; } = "finished";
@@ -80,8 +77,6 @@ public sealed class PartForm
 
     /// <summary>The required cap of a Force part (#103), as typed.</summary>
     public string? ForceCapMin { get; set; }
-
-    public string? ForceCapSec { get; set; }
 
     /// <summary>The lifts as shown: <see cref="Lifts"/>, else the single <see cref="Lift"/>; always one at least.</summary>
     public List<string?> LiftList()
@@ -235,7 +230,7 @@ public sealed class PartForm
                 break;
             case AmrapPart amrap:
                 form.Type = "amrap";
-                (form.DurationMin, form.DurationSec) = MinutesSeconds(amrap.DurationSeconds);
+                form.DurationMin = WholeMinutes(amrap.DurationSeconds);
                 form.Rounds = Text(amrap.Rounds);
                 form.ExtraReps = Text(amrap.ExtraReps);
                 form.Load = amrap.LoadKg is { } amrapLoad ? Kg(amrapLoad) : null;
@@ -244,7 +239,7 @@ public sealed class PartForm
                 form.Type = "for_time";
                 if (forTime.TimeCapSeconds is { } cap)
                 {
-                    (form.CapMin, form.CapSec) = MinutesSeconds(cap);
+                    form.CapMin = WholeMinutes(cap);
                 }
 
                 form.Outcome = forTime.Outcome == ForTimeOutcome.Finished ? "finished" : "capped";
@@ -271,7 +266,7 @@ public sealed class PartForm
                 form.Sets = [.. lifts.SelectMany((id, l) => strength.SetsOf(id).Select(s => new SetForm { Lift = l, Reps = Text(s.Reps), Load = Kg(s.LoadKg) }))];
                 if (strength.CapSeconds is { } forceCap)
                 {
-                    (form.ForceCapMin, form.ForceCapSec) = MinutesSeconds(forceCap);
+                    form.ForceCapMin = WholeMinutes(forceCap);
                 }
 
                 form.Note = strength.Note;
@@ -282,6 +277,9 @@ public sealed class PartForm
     }
 
     private static (string Minutes, string Seconds) MinutesSeconds(int seconds) => (Text(seconds / 60), (seconds % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture));
+
+    /// <summary>A duration or cap as whole minutes, rounded down: one saved as 12:30 before #121 shows as 12.</summary>
+    private static string WholeMinutes(int seconds) => Text(seconds / 60);
 
     private static string Text(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
@@ -316,11 +314,11 @@ public sealed class PartForm
         ChosenType,
         Description,
         DurationMin,
-        DurationSec,
+        null,
         Rounds,
         ExtraReps,
         ChosenType == PartType.Strength ? ForceCapMin : CapMin,
-        ChosenType == PartType.Strength ? ForceCapSec : CapSec,
+        null,
         Outcome switch { "finished" => ForTimeOutcome.Finished, "capped" => ForTimeOutcome.Capped, _ => null },
         TimeMin,
         TimeSec,
@@ -433,9 +431,14 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
     public SessionError? ErrorFor(string field) => Errors.Where(e => FieldOf(e) == field).Select(e => (SessionError?)e.Code).FirstOrDefault();
 }
 
-/// <summary>A minutes:seconds input pair of a part: <c>dur</c>, <c>cap</c> or <c>time</c>.</summary>
+/// <summary>
+/// A duration of a part: <c>time</c> is a minutes:seconds pair; <c>dur</c>, <c>cap</c> and <c>fcap</c> are whole
+/// minutes in one box (#121).
+/// </summary>
 public sealed record DurationField(string Id, string Name, string Key, string? Minutes, string? Seconds, bool Optional, SessionError? Error)
 {
+    public bool WithSeconds => Key == "time";
+
     /// <summary>The bound property prefix: <c>DurationMin</c>, <c>CapMin</c>, <c>TimeMin</c> and their <c>Sec</c>.</summary>
     public string Property => Key switch
     {

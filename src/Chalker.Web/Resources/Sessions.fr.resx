@@ -105,14 +105,8 @@
   <data name="Field.Duration" xml:space="preserve">
     <value>Durée</value>
   </data>
-  <data name="Field.Duration.Minutes" xml:space="preserve">
-    <value>Durée : minutes</value>
-  </data>
-  <data name="Field.Duration.Seconds" xml:space="preserve">
-    <value>Durée : secondes</value>
-  </data>
   <data name="Field.Duration.Hint" xml:space="preserve">
-    <value>De 0:01 à 120:00.</value>
+    <value>De 1 à 120 min.</value>
   </data>
   <data name="Unit.Min" xml:space="preserve">
     <value>min</value>
@@ -151,10 +145,10 @@
     <value>Indique la durée.</value>
   </data>
   <data name="Error.DurationInvalid" xml:space="preserve">
-    <value>La durée s'écrit en minutes et secondes entières, les secondes de 0 à 59.</value>
+    <value>La durée s'écrit en minutes entières.</value>
   </data>
   <data name="Error.DurationOutOfRange" xml:space="preserve">
-    <value>La durée va de 0:01 à 120:00.</value>
+    <value>La durée va de 1 à 120 min.</value>
   </data>
   <data name="Error.RoundsInvalid" xml:space="preserve">
     <value>Les tours complets sont un nombre entier, 0 ou plus.</value>
@@ -183,14 +177,8 @@
   <data name="Field.Cap" xml:space="preserve">
     <value>Time cap</value>
   </data>
-  <data name="Field.Cap.Minutes" xml:space="preserve">
-    <value>Time cap : minutes</value>
-  </data>
-  <data name="Field.Cap.Seconds" xml:space="preserve">
-    <value>Time cap : secondes</value>
-  </data>
   <data name="Field.Cap.Hint" xml:space="preserve">
-    <value>De 0:01 à 120:00. Laisse vide s'il n'y a pas de cap.</value>
+    <value>De 1 à 120 min. Laisse vide s'il n'y a pas de cap.</value>
   </data>
   <data name="Field.Outcome" xml:space="preserve">
     <value>Résultat</value>
@@ -223,10 +211,10 @@
     <value>Les reps faites quand le cap est tombé.</value>
   </data>
   <data name="Error.CapInvalid" xml:space="preserve">
-    <value>Le time cap s'écrit en minutes et secondes entières, les secondes de 0 à 59.</value>
+    <value>Le time cap s'écrit en minutes entières.</value>
   </data>
   <data name="Error.CapOutOfRange" xml:space="preserve">
-    <value>Le time cap va de 0:01 à 120:00.</value>
+    <value>Le time cap va de 1 à 120 min.</value>
   </data>
   <data name="Error.OutcomeRequired" xml:space="preserve">
     <value>Choisis « Terminé » ou « Cap atteint ».</value>
@@ -672,14 +660,8 @@
   <data name="Field.ForceCap" xml:space="preserve">
     <value>Time cap</value>
   </data>
-  <data name="Field.ForceCap.Minutes" xml:space="preserve">
-    <value>Time cap : minutes</value>
-  </data>
-  <data name="Field.ForceCap.Seconds" xml:space="preserve">
-    <value>Time cap : secondes</value>
-  </data>
   <data name="Field.ForceCap.Hint" xml:space="preserve">
-    <value>De 0:01 à 120:00.</value>
+    <value>De 1 à 120 min.</value>
   </data>
   <data name="Lift.Title" xml:space="preserve">
     <value>Lift {0}</value>
@@ -697,10 +679,10 @@
     <value>Indique le time cap.</value>
   </data>
   <data name="Error.ForceCapInvalid" xml:space="preserve">
-    <value>Indique des minutes et des secondes (0 à 59).</value>
+    <value>Le time cap s'écrit en minutes entières.</value>
   </data>
   <data name="Error.ForceCapOutOfRange" xml:space="preserve">
-    <value>Le time cap va de 0:01 à 120:00.</value>
+    <value>Le time cap va de 1 à 120 min.</value>
   </data>
   <data name="Tag.ForceCap" xml:space="preserve">
     <value>Force · cap {0}</value>

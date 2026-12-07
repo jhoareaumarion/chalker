@@ -22,10 +22,11 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "for_time"), ("Parts[0].Description", "Fran"), ("Action", "add"))).ReadHtml();
 
         Assert.Equal("for_time", page.PartTypes().First());
-        Assert.Equal("(facultatif)", page.QuerySelector("#partie-1 .if-fortime fieldset:has(#p1-cap-min) .optional")!.TextContent);
+        Assert.Equal("(facultatif)", page.QuerySelector("#partie-1 .if-fortime label[for=p1-cap-min] .optional")!.TextContent);
         Assert.NotNull(page.QuerySelector("input#p1-out-finished[checked]"));
         var capped = page.QuerySelector("input#p1-out-capped")!;
-        Assert.Equal("p1-cap-min p1-cap-sec", capped.GetAttribute("data-requires"));
+        Assert.Equal("p1-cap-min", capped.GetAttribute("data-requires"));
+        Assert.Null(page.QuerySelector("#p1-cap-sec"));
         Assert.Equal("« Cap atteint » est possible seulement avec un time cap.", page.QuerySelector("#p1-out-hint")!.TextContent);
         Assert.NotNull(page.QuerySelector(".if-a input#p1-time-min"));
         Assert.NotNull(page.QuerySelector(".if-b input#p1-capreps"));
@@ -48,7 +49,7 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var detail = await Follow(browser, await Log(browser, "15", "00", "finished", "8", "42", ""));
+        var detail = await Follow(browser, await Log(browser, "15", "finished", "8", "42", ""));
 
         var part = detail.QuerySelector("main .part-view")!;
         Assert.Equal("For Time", part.QuerySelector("h2 .tag-type")!.TextContent);
@@ -66,7 +67,7 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var detail = await Follow(browser, await Log(browser, "", "", "finished", "6", "48", ""));
+        var detail = await Follow(browser, await Log(browser, "", "finished", "6", "48", ""));
 
         Assert.Null(detail.QuerySelector("main .part-view .dl"));
         Assert.Equal("For Time", (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main .session-fold-lines .session-fold-part")!.TextContent);
@@ -79,7 +80,7 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var detail = await Follow(browser, await Log(browser, "30", "00", "capped", "", "", reps));
+        var detail = await Follow(browser, await Log(browser, "30", "capped", "", "", reps));
 
         Assert.Equal(score, detail.QuerySelector("main .part-view .score")!.TextContent);
     }
@@ -89,7 +90,7 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var response = await Log(browser, "15", "00", "finished", "18", "42", "");
+        var response = await Log(browser, "15", "finished", "18", "42", "");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
@@ -102,7 +103,7 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await (await Log(browser, "", "", "capped", "", "", "50")).ReadHtml();
+        var page = await (await Log(browser, "", "capped", "", "", "50")).ReadHtml();
 
         Assert.Equal(["#p1-cap-min"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
         Assert.NotNull(page.QuerySelector("#p1-cap-err"));
@@ -115,14 +116,14 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await (await Log(browser, "121", "00", "finished", "600", "00", "")).ReadHtml();
+        var page = await (await Log(browser, "121", "finished", "600", "00", "")).ReadHtml();
 
         Assert.Equal(["#p1-cap-min", "#p1-time-min"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
-        Assert.Equal("Le time cap va de 0:01 à 120:00.", page.QuerySelector("#p1-cap-err")!.TextContent);
+        Assert.Equal("Le time cap va de 1 à 120 min.", page.QuerySelector("#p1-cap-err")!.TextContent);
         Assert.Equal("Le temps va de 0:01 à 599:59.", page.QuerySelector("#p1-time-err")!.TextContent);
     }
 
-    private static async Task<HttpResponseMessage> Log(HttpClient browser, string capMin, string capSec, string outcome, string timeMin, string timeSec, string repsAtCap)
+    private static async Task<HttpResponseMessage> Log(HttpClient browser, string capMin, string outcome, string timeMin, string timeSec, string repsAtCap)
     {
         var token = await browser.AntiforgeryToken("/sessions/new");
         return await browser.Post(
@@ -131,7 +132,6 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
             ("Date", "2026-12-03"),
             ("Parts[0].Type", "for_time"),
             ("Parts[0].CapMin", capMin),
-            ("Parts[0].CapSec", capSec),
             ("Parts[0].Description", "21-15-9"),
             ("Parts[0].Outcome", outcome),
             ("Parts[0].TimeMin", timeMin),

@@ -29,7 +29,9 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Null(page.QuerySelector(".error-summary"));
         Assert.Equal("amrap", page.PartTypes().First());
         Assert.NotNull(page.QuerySelector("#partie-1 .if-amrap input#p1-dur-min"));
-        Assert.NotNull(page.QuerySelector("#partie-1 .if-amrap input#p1-dur-sec"));
+        Assert.Null(page.QuerySelector("#p1-dur-sec"));
+        Assert.Equal("min", page.QuerySelector("#partie-1 .if-amrap input#p1-dur-min + .unit")!.TextContent);
+        Assert.Equal("De 1 à 120 min.", page.QuerySelector("#p1-dur-hint")!.TextContent);
         Assert.Equal("0", page.QuerySelector("#partie-1 .if-amrap input#p1-rounds")!.GetAttribute("value"));
         Assert.Equal("0", page.QuerySelector("#partie-1 .if-amrap input#p1-reps")!.GetAttribute("value"));
         Assert.Equal("WOD", page.QuerySelector("label[for=p1-desc] .if-scored")!.TextContent);
@@ -46,7 +48,7 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var response = await Log(browser, "12", "00", rounds, reps, "10 pull-ups\r\n15 push-ups");
+        var response = await Log(browser, "12", rounds, reps, "10 pull-ups\r\n15 push-ups");
 
         var detail = await Follow(browser, response);
         var part = detail.QuerySelector("main .part-view")!;
@@ -139,12 +141,12 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var response = await Log(browser, "130", "00", "-2", "1,5", "");
+        var response = await Log(browser, "130", "-2", "1,5", "");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
         Assert.Equal(["#p1-dur-min", "#p1-desc", "#p1-rounds", "#p1-reps"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
-        Assert.Equal("La durée va de 0:01 à 120:00.", page.QuerySelector("#p1-dur-err")!.TextContent);
+        Assert.Equal("La durée va de 1 à 120 min.", page.QuerySelector("#p1-dur-err")!.TextContent);
         Assert.Equal("Les tours complets sont un nombre entier, 0 ou plus.", page.QuerySelector("#p1-rounds-err")!.TextContent);
         Assert.Equal("Les reps en plus sont un nombre entier, 0 ou plus.", page.QuerySelector("#p1-reps-err")!.TextContent);
         Assert.Equal("true", page.QuerySelector("input#p1-rounds")!.GetAttribute("aria-invalid"));
@@ -158,12 +160,12 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await (await Log(browser, "12", "00", "0", "0", "Run")).ReadHtml();
+        var page = await (await Log(browser, "12", "0", "0", "Run")).ReadHtml();
 
         Assert.Equal("Indique au moins un tour complet ou une rep.", page.QuerySelector("#p1-rounds-err")!.TextContent);
     }
 
-    private static async Task<HttpResponseMessage> Log(HttpClient browser, string minutes, string seconds, string rounds, string reps, string description)
+    private static async Task<HttpResponseMessage> Log(HttpClient browser, string minutes, string rounds, string reps, string description)
     {
         var token = await browser.AntiforgeryToken("/sessions/new");
         return await browser.Post(
@@ -173,7 +175,6 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
             ("Notes", ""),
             ("Parts[0].Type", "amrap"),
             ("Parts[0].DurationMin", minutes),
-            ("Parts[0].DurationSec", seconds),
             ("Parts[0].Description", description),
             ("Parts[0].Rounds", rounds),
             ("Parts[0].ExtraReps", reps));

@@ -105,7 +105,7 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         var token = await browser.AntiforgeryToken("/sessions/new");
         var saved = await browser.Post("/sessions/new", token, ("Date", "2026-12-03"),
             ("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].IntervalSeconds", "60"), ("Parts[0].Description", "10 thrusters\n10 burpees"), ("Parts[0].Result", "all"),
-            ("Parts[1].Type", "amrap"), ("Parts[1].Times", "2"), ("Parts[1].DurationMin", "12"), ("Parts[1].DurationSec", "30"), ("Parts[1].Description", "x"), ("Parts[1].Rounds", "5"));
+            ("Parts[1].Type", "amrap"), ("Parts[1].Times", "2"), ("Parts[1].DurationMin", "12"), ("Parts[1].Description", "x"), ("Parts[1].Rounds", "5"));
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
 
         var card = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main li.session-fold")!;
@@ -113,8 +113,8 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         var fold = card.QuerySelector("details")!;
         Assert.False(fold.HasAttribute("open"));
         Assert.Equal("Jeu. 3 déc. 2026", fold.QuerySelector("summary h2")!.TextContent);
-        Assert.Equal(["EMOM 10′ – 10 thrusters, 10 burpees – Tenu", "2× AMRAP 12′30″ – x – 5+0"], card.QuerySelectorAll(".session-fold-lines > li").Select(l => l.TextContent));
-        Assert.Equal(["EMOM 10′", "2× AMRAP 12′30″"], fold.QuerySelectorAll("h3.session-fold-part").Select(h => h.TextContent));
+        Assert.Equal(["EMOM 10′ – 10 thrusters, 10 burpees – Tenu", "2× AMRAP 12′ – x – 5+0"], card.QuerySelectorAll(".session-fold-lines > li").Select(l => l.TextContent));
+        Assert.Equal(["EMOM 10′", "2× AMRAP 12′"], fold.QuerySelectorAll("h3.session-fold-part").Select(h => h.TextContent));
         Assert.Equal(["10 thrusters", "10 burpees"], fold.QuerySelectorAll("section")[0].QuerySelectorAll(".movement-lines li").Select(l => l.TextContent));
         Assert.Equal("Tenu", fold.QuerySelector(".session-fold-score")!.TextContent);
         Assert.Null(card.QuerySelector(".tag-type"));
