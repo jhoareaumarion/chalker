@@ -703,23 +703,23 @@ legend { padding: 0; }
   .cond:not(:has(.opt-b:checked)) .if-b { display: none; }
 }
 
-/* Part type (#78): the five types as segments in a 3 + 2 grid on a phone, one
+/* Part type (#78, #96): the six types as segments in a 3 + 3 grid on a phone, one
    row on wider screens. A part shows the fields of its checked type only;
    the server reads only those. Without :has() every block shows and the hint
    stays, which is still a correct form. */
 .seg-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .seg-types > .seg-item { min-width: 0; }
 .seg-types label { padding-left: var(--s1); padding-right: var(--s1); }
-@media (min-width: 35rem) { .seg-types { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 35rem) { .seg-types { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @supports selector(:has(*)) {
   .part-typed:not(:has(.t-amrap:checked)) .if-amrap,
   .part-typed:not(:has(.t-fortime:checked)) .if-fortime,
   .part-typed:not(:has(.t-emom:checked)) .if-emom,
   .part-typed:not(:has(.t-strength:checked)) .if-strength,
   .part-typed:not(:has(.t-free:checked)) .if-free,
-  .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked)) .if-scored,
-  .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-free:checked)) .if-text,
-  .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-strength:checked)) .if-counted,
+  .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-accessory:checked)) .if-scored,
+  .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-accessory:checked, .t-free:checked)) .if-text,
+  .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-strength:checked, .t-accessory:checked)) .if-counted,
   .part-typed:has(.seg-types input:checked) .if-untyped { display: none; }
 }
 

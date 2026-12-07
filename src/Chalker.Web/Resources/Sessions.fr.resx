@@ -720,4 +720,7 @@
   <data name="Edit.Cancel" xml:space="preserve">
     <value>Annuler</value>
   </data>
+  <data name="Type.Accessory" xml:space="preserve">
+    <value>Renfo</value>
+  </data>
 </root>

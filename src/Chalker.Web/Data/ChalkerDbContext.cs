@@ -98,7 +98,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             {
                 t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
                 t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
-                t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength')");
+                t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
                 t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
                 t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
                 t.HasCheckConstraint(
@@ -115,14 +115,14 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                 t.HasCheckConstraint(
                     "ck_session_parts_emom",
                     "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null)"
-                    + " and (type in ('emom', 'amrap', 'for_time') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500))"
+                    + " and (type in ('emom', 'amrap', 'for_time', 'accessory') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500))"
                     + " and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120"
                     + " and intervals_completed between 0 and interval_count))");
                 t.HasCheckConstraint(
                     "ck_session_parts_strength",
                     "(type = 'strength') = (cap_seconds is not null) and (cap_seconds is null or cap_seconds between 1 and 7200) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
             });
-            part.HasDiscriminator<string>("Type").HasValue<FreeFormPart>("free_form").HasValue<AmrapPart>("amrap").HasValue<ForTimePart>("for_time").HasValue<EmomPart>("emom").HasValue<StrengthPart>("strength");
+            part.HasDiscriminator<string>("Type").HasValue<FreeFormPart>("free_form").HasValue<AmrapPart>("amrap").HasValue<ForTimePart>("for_time").HasValue<EmomPart>("emom").HasValue<StrengthPart>("strength").HasValue<AccessoryPart>("accessory");
             part.Property<string>("Type").HasColumnType("text");
             part.Property(p => p.Id).ValueGeneratedNever();
             part.Property(p => p.Description).HasMaxLength(SessionPart.DescriptionMaxLength);

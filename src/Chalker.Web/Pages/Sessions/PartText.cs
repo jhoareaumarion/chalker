@@ -57,6 +57,7 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
         ForTimePart => text["Type.ForTime"],
         EmomPart => text["Type.Emom"],
         StrengthPart => text["Type.Strength"],
+        AccessoryPart => text["Type.Accessory"],
         _ => text["Type.FreeForm"],
     };
 
@@ -81,6 +82,7 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
             (text["Fact.TotalDuration"], Duration(emom.TotalSeconds)),
             .. emom.LoadKg is { } load ? [(text["Fact.Load"].Value, Kilograms(load))] : Array.Empty<(string, string)>(),
         ],
+        AccessoryPart { LoadKg: { } accessoryLoad } => [(text["Fact.Load"], Kilograms(accessoryLoad))],
         _ => [],
     };
 
@@ -90,6 +92,9 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     /// </summary>
     public string? Score(SessionPart part) => part switch
     {
+        // #96: a Renfo part has no score; its load, when given, stands in its place.
+        AccessoryPart { LoadKg: { } accessoryLoad } => Kilograms(accessoryLoad),
+        AccessoryPart => null,
         // #103: the heaviest load of each lift, "Back squat 90 kg · Front squat 70 kg".
         StrengthPart strength => string.Join(" · ", strength.Heaviest().Select(h => text["Score.Strength", LiftName(strength, h.LiftId), Kilograms(h.LoadKg)].Value)),
         ForTimePart { TimeSeconds: { } time } forTime => WithLoad(Duration(time), forTime.LoadKg),

@@ -177,6 +177,28 @@ public class LineQuantityInputTests
         Assert.Equal([new FormError(0, SessionError.QuantityUnitRepeated, Line: 0, Quantity: 1)], Errors(new("m", "200"), new("m", "400")));
 }
 
+// #96: Renfo, no score, a count, text or movements, and an optional load.
+public class AccessoryInputTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 5);
+
+    [Fact]
+    public void A_renfo_part_keeps_its_text_count_and_load_and_has_no_score()
+    {
+        var (value, errors) = SessionInput.Validate(Today, null, [new PartFields(PartType.Accessory, "3 x 12 curls", Load: "12,5", Times: "3")], Today);
+
+        Assert.Empty(errors);
+        var part = Assert.IsType<AccessoryPart>(Assert.Single(value!.Parts));
+        Assert.Equal(("3 x 12 curls", 12.5m, (short)3), (part.Description, part.LoadKg, part.Times));
+    }
+
+    [Fact]
+    public void A_renfo_part_needs_its_text_or_a_movement() =>
+        Assert.Equal(
+            [new FormError(0, SessionError.DescriptionOrMovementsRequired)],
+            SessionInput.Validate(Today, null, [new PartFields(PartType.Accessory, null)], Today).Errors);
+}
+
 // #101: a part done several times.
 public class PartTimesInputTests
 {

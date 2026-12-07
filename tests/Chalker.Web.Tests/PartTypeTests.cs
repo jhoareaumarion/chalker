@@ -13,14 +13,14 @@ public class PartTypeTests(PostgresServer postgres) : IAsyncLifetime
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
     [Fact]
-    public async Task The_type_is_five_radio_buttons_with_no_list_and_no_change_button()
+    public async Task The_type_is_six_radio_buttons_with_no_list_and_no_change_button()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var page = await (await browser.Get("/sessions/new")).ReadHtml();
 
         var radios = page.QuerySelectorAll("#partie-1 .seg-types input[type=radio][name='Parts[0].Type']");
-        Assert.Equal(["amrap", "for_time", "emom", "strength", "free_form"], radios.Select(r => r.GetAttribute("value")));
+        Assert.Equal(["amrap", "for_time", "emom", "strength", "accessory", "free_form"], radios.Select(r => r.GetAttribute("value")));
         Assert.Equal("Type", page.QuerySelector("#partie-1 fieldset:has(.seg-types) legend")!.TextContent);
         Assert.Null(page.QuerySelector("select[name$='.Type']"));
         Assert.Empty(page.QuerySelectorAll("button[name=Action][value^='type-']"));

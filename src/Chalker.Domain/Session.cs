@@ -244,6 +244,23 @@ public sealed class FreeFormPart : SessionPart
     }
 }
 
+/// <summary>
+/// Renfo (#96): accessory and strengthening work, with the count of #101 for its rounds, a workout text or movement
+/// lines, and an optional load for the whole part. It has no score.
+/// </summary>
+public sealed class AccessoryPart : SessionPart
+{
+    private AccessoryPart()
+    {
+    }
+
+    public AccessoryPart(string? description, decimal? loadKg = null)
+        : base(description)
+    {
+        LoadKg = loadKg;
+    }
+}
+
 /// <summary>As many rounds as possible in a duration (#31). The score is rounds plus extra reps, at least one above 0.</summary>
 public sealed class AmrapPart : SessionPart
 {
@@ -451,4 +468,5 @@ public enum PartType
     ForTime,
     Emom,
     Strength,
+    Accessory,
 }

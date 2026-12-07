@@ -112,7 +112,7 @@ Common columns:
 | `athlete_id` | uuid | not null |
 | `session_id` | uuid | not null; references `sessions(id)`, cascade |
 | `position` | smallint | not null; 0 to 9; unique with `session_id` |
-| `type` | text | not null; `free_form`, `amrap`, `for_time`, `emom` or `strength` |
+| `type` | text | not null; `free_form`, `amrap`, `for_time`, `emom`, `strength` or `accessory` (Renfo, #96) |
 | `description` | varchar(2000) | the workout text as the athlete last edited it; 1 to 2000 characters; required for `free_form`; null for `strength`; optional for `amrap`, `for_time` and `emom` when the part has movement lines (#91) |
 | `times` | smallint | not null, 1 by default; 1 to 10; always 1 for `free_form` (#101) |
 | `note` | varchar(300) | `strength` only; optional |
@@ -135,7 +135,7 @@ Columns by type. A column is null for every other type; check constraints enforc
 | `emom` | `interval_seconds` | integer | required; 10 to 600 |
 | | `interval_count` | integer | required; 1 to 120 |
 | | `intervals_completed` | integer | required; 0 to `interval_count`; equal to `interval_count` means "completed all intervals" |
-| | `load_kg` | numeric(5,2) | optional; greater than 0, at most 500. Also on `amrap` and `for_time`, with the same rule (#94) |
+| | `load_kg` | numeric(5,2) | optional; greater than 0, at most 500. Also on `amrap`, `for_time` and `accessory`, with the same rule (#94, #96) |
 | `strength` | `cap_seconds` | integer | required; 1 to 7200 (0:01 to 120:00); null on other types (#103) |
 
 A Strength (Force) part has 1 to 20 rows in `strength_sets`, each lift at least one; that count is an application rule. Its lifts are the distinct `movement_id` of its sets, in the order of their first set, and its score, the heaviest `load_kg` of each lift, is derived, never stored (ADR 0017).

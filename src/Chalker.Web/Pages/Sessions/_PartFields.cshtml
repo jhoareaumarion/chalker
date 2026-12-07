@@ -102,7 +102,7 @@
 </div></div>
 </div>
 </div>
-<div class="field"><label for="@p-load">@T["Field.Load"] <span class="optional">@T["Optional"]</span></label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@p-load" name="@(n).Load" value="@Model.Part.Load" aria-describedby="@p-load-hint@(loadError is null ? "" : $" {p}-load-err")" aria-invalid="@(loadError is null ? null : "true")" inputmode="decimal" maxlength="6" autocomplete="off"><span class="unit">@T["Unit.Kg"]</span></div>
+<div class="if-scored field"><label for="@p-load">@T["Field.Load"] <span class="optional">@T["Optional"]</span></label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@p-load" name="@(n).Load" value="@Model.Part.Load" aria-describedby="@p-load-hint@(loadError is null ? "" : $" {p}-load-err")" aria-invalid="@(loadError is null ? null : "true")" inputmode="decimal" maxlength="6" autocomplete="off"><span class="unit">@T["Unit.Kg"]</span></div>
 <p class="hint" id="@p-load-hint">@T["Field.Load.Hint"]</p>
 <partial name="_FieldError" model='(p + "-load-err", loadError)' />
 </div>
