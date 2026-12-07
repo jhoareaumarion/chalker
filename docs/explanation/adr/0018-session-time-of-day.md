@@ -1,6 +1,6 @@
 # 0018. A session has a time of day, as wall-clock time in the configured zone
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-07
 - Date: 2026-12-07
 - Issues: #122 (#124)
 - Supersedes: part of [0009](0009-french-only-ui-and-fixed-locale.md) ("stored session dates remain plain dates"; "a session date has no time zone")
@@ -36,4 +36,4 @@ ADR 0009 stores a session's date as a plain `date`, with "today" computed in one
 - `docs/reference/data-model.md` gains `performed_at` and the new index in the pull request that builds #122.
 - When #124 brings a per-athlete zone, only the source of "now" changes; stored sessions keep the wall-clock time they were entered with, which is what the athlete expects.
 - Sessions entered before #122 show 00:00. That cannot be told apart from a session really done at midnight; accepted by the owner.
-- ADR 0009 is marked "stored session date rule superseded by 0018" when this ADR is accepted.
+- ADR 0009 is marked "stored session date rule superseded by 0018".
