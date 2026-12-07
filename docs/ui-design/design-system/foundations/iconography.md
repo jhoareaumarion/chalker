@@ -56,7 +56,7 @@ Add one only when a new concept appears that no existing icon covers and that a 
 
 ## Other drawings
 
-- **The brand mark** is a stick of chalk with three specks of dust, drawn inline next to the wordmark (`.brand-mark`). It uses `--ink` and `--ink-2`, not the accent.
+- **The brand mark** is a stick of chalk with three specks of dust, drawn inline next to the wordmark (`.brand-mark`). It uses `--ink` and `--ink-2`, not the accent. The favicon (`assets/favicon.svg`) is the same drawing in fixed colours, the dark theme's `--ink` and `--ink-2` on a tile of the light theme's `--ink`, so it reads on light and dark browser chrome alike; keep the two in step.
 - **The glyphs inside skill-tree nodes** (tick, target, padlock) are redrawn at the node's coordinates by the server as part of the tree SVG. They mirror `i-check`, `i-target` and `i-lock`.
 - **The muscle map** is drawn by the server as inline SVG, like the skill tree: a flat front and back body chart, coloured by classes. See [muscle map](../components/muscle-map.md).
 - There is no illustration and no photograph anywhere in the product.
