@@ -172,13 +172,13 @@ Only parts of type `amrap`, `for_time` and `emom` have rows here; that is an app
 
 ### `part_movement_quantities`
 
-The quantities of a movement line (#92, ADR 0015): a unit and a value, at most one per unit. Replaced with the parts when a session is edited. A load here never creates a rep-max record.
+The quantities of a movement line (#92, ADR 0015): a unit and a value, at most one per unit. The session form keeps one per line (#120): a line saved before with several keeps its first, in unit order, when the session is edited. Replaced with the parts when a session is edited. A load here never creates a rep-max record.
 
 | Column | Type | Rule |
 | --- | --- | --- |
 | `id` | uuid | primary key |
 | `athlete_id` | uuid | not null |
-| `part_movement_id` | uuid | not null; references `part_movements(id)`, cascade |
+| `line_id` | uuid | not null; references `part_movements(id)`, cascade |
 | `unit` | text | `kg`, `cal`, `cal/h`, `m` or `cm`; unique with `part_movement_id` |
 | `value` | numeric(7,2) | greater than 0; at most 500 for `kg` and 200 for `cm` |
 | `pair` | boolean | not null, false by default; true only on `kg`: one dumbbell or kettlebell in each hand, `value` being one bell (#93) |
