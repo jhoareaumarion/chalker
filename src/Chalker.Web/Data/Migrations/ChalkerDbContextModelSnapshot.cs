@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206200945_ForceLiftsAndCap";
+    public override string LastMigrationId => "20261207055240_AccessoryPart";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -382,7 +382,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
 
-                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type in ('emom', 'amrap', 'for_time') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500)) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count))");
+                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type in ('emom', 'amrap', 'for_time', 'accessory') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500)) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count))");
 
                         t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
 
@@ -394,7 +394,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
-                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength')");
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
                     });
 
                 b.HasDiscriminator<string>("Type").HasValue("SessionPart");
@@ -506,6 +506,34 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("data_protection_keys");
             });
 
+        modelBuilder.Entity("Chalker.Domain.AccessoryPart", b =>
+            {
+                b.HasBaseType("Chalker.Domain.SessionPart");
+
+                b.ToTable(t =>
+                    {
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+
+                        t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
+
+                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type in ('emom', 'amrap', 'for_time', 'accessory') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500)) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count))");
+
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+
+                        t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
+
+                        t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
+
+                        t.HasCheckConstraint("ck_session_parts_strength", "(type = 'strength') = (cap_seconds is not null) and (cap_seconds is null or cap_seconds between 1 and 7200) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
+
+                        t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
+
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
+                    });
+
+                b.HasDiscriminator().HasValue("accessory");
+            });
+
         modelBuilder.Entity("Chalker.Domain.AmrapPart", b =>
             {
                 b.HasBaseType("Chalker.Domain.SessionPart");
@@ -528,7 +556,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
 
-                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type in ('emom', 'amrap', 'for_time') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500)) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count))");
+                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type in ('emom', 'amrap', 'for_time', 'accessory') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500)) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count))");
 
                         t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
 
@@ -540,7 +568,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
-                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength')");
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
                     });
 
                 b.HasDiscriminator().HasValue("amrap");
@@ -568,7 +596,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
 
-                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type in ('emom', 'amrap', 'for_time') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500)) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count))");
+                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type in ('emom', 'amrap', 'for_time', 'accessory') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500)) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count))");
 
                         t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
 
@@ -580,7 +608,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
-                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength')");
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
                     });
 
                 b.HasDiscriminator().HasValue("emom");
@@ -613,7 +641,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
 
-                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type in ('emom', 'amrap', 'for_time') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500)) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count))");
+                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type in ('emom', 'amrap', 'for_time', 'accessory') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500)) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count))");
 
                         t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
 
@@ -625,7 +653,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
-                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength')");
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
                     });
 
                 b.HasDiscriminator().HasValue("for_time");
@@ -641,7 +669,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
 
-                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type in ('emom', 'amrap', 'for_time') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500)) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count))");
+                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type in ('emom', 'amrap', 'for_time', 'accessory') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500)) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count))");
 
                         t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
 
@@ -653,7 +681,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
-                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength')");
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
                     });
 
                 b.HasDiscriminator().HasValue("free_form");
@@ -678,7 +706,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
 
-                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type in ('emom', 'amrap', 'for_time') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500)) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count))");
+                        t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null) and (type in ('emom', 'amrap', 'for_time', 'accessory') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500)) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120 and intervals_completed between 0 and interval_count))");
 
                         t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
 
@@ -690,7 +718,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
-                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength')");
+                        t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
                     });
 
                 b.HasDiscriminator().HasValue("strength");

@@ -89,6 +89,25 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("2", edit.QuerySelector("#p1-times")!.GetAttribute("value"));
     }
 
+    // #96: Renfo has a count, text, load and no score; the list shows "3× Renfo" and its load.
+    [Fact]
+    public async Task A_renfo_part_is_saved_without_a_score_and_listed_with_its_count_and_load()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+
+        var saved = await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "accessory"), ("Parts[0].Times", "3"), ("Parts[0].Description", "12 curls\n15 dips"), ("Parts[0].Load", "12,5"));
+
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        var line = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main .session-fold-lines li")!;
+        Assert.Equal("3× Renfo – 12 curls, 15 dips – 12,5 kg", line.TextContent);
+        var detail = await (await browser.Get(saved.Headers.Location!.OriginalString)).ReadHtml();
+        Assert.Equal("3× Renfo", detail.QuerySelector("main .part-view h2 .tag-type")!.TextContent);
+        var edit = await (await browser.Get($"{saved.Headers.Location!.OriginalString}/edit")).ReadHtml();
+        Assert.True(edit.QuerySelector("#p1-t-accessory")!.HasAttribute("checked"));
+        Assert.Equal("12,5", edit.QuerySelector("#p1-load")!.GetAttribute("value"));
+    }
+
     // #94: a load for the whole WOD, as on the EMOM.
     [Theory]
     [InlineData("amrap", "5+12 @ 40 kg")]

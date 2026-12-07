@@ -13,6 +13,7 @@ public sealed class PartForm
         (PartType.ForTime, "for_time"),
         (PartType.Emom, "emom"),
         (PartType.Strength, "strength"),
+        (PartType.Accessory, "accessory"),
         (PartType.FreeForm, "free_form"),
     ];
 
@@ -23,6 +24,7 @@ public sealed class PartForm
         PartType.ForTime => "fortime",
         PartType.Emom => "emom",
         PartType.Strength => "strength",
+        PartType.Accessory => "accessory",
         _ => "free",
     };
 
@@ -178,6 +180,10 @@ public sealed class PartForm
         {
             case FreeFormPart:
                 form.Type = "free_form";
+                break;
+            case AccessoryPart accessory:
+                form.Type = "accessory";
+                form.Load = accessory.LoadKg is { } accessoryLoad ? Kg(accessoryLoad) : null;
                 break;
             case AmrapPart amrap:
                 form.Type = "amrap";

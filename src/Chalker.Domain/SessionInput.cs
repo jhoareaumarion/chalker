@@ -163,7 +163,7 @@ public static class SessionInput
                 continue;
             }
 
-            var wod = parts[i].Type is PartType.Amrap or PartType.ForTime or PartType.Emom;
+            var wod = parts[i].Type is PartType.Amrap or PartType.ForTime or PartType.Emom or PartType.Accessory;
             var lines = wod ? parts[i].Movements ?? [] : [];
             // Rest lines alone do not describe a WOD (#95).
             var (part, partErrors) = parts[i].Type == PartType.Strength ? Strength(parts[i]) : Wrap(ValidatePart(parts[i], lines.Any(l => !l.IsRest)));
@@ -428,6 +428,12 @@ public static class SessionInput
 
             case PartType.Emom:
                 return Emom(fields, hasLines, errors);
+
+            case PartType.Accessory:
+                // #96: no score; the text or the movement lines, then the load of the whole part.
+                var accessoryText = WodText(fields.Description, hasLines, errors);
+                var accessoryLoad = WodLoad(fields.Load, errors);
+                return errors.Count > 0 ? (null, errors) : (new AccessoryPart(accessoryText, accessoryLoad), errors);
 
             default:
                 var text = Description(fields.Description, errors);
