@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Nouvelle séance · Chalker</title>
+<!-- Linked from the application stylesheet, which already holds the movement-line classes (#92, #97) that the design system copy lacks. -->
+<link rel="stylesheet" href="../../../src/Chalker.Web/wwwroot/css/tokens.css" />
+<link rel="stylesheet" href="../../../src/Chalker.Web/wwwroot/css/chalker.css" />
+<link rel="stylesheet" href="../design-system/review/theme-preview.css" />
+<link rel="stylesheet" href="assets/mockup.css" />
+<script src="../design-system/review/theme-preview.js"></script>
+</head>
+<body>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
+<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>session-form-entry.html</span> <span>proposal: faster entry</span></div>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<header class="focusbar">
+<a class="text-link" href="sessions.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg><span>Annuler</span></a>
+<span class="focusbar-where">Chalker</span>
+</header>
+<main id="contenu" class="page page-plain">
+<form action="session-form-entry.html" method="get" novalidate="novalidate" class="stack-lg">
+<h1>Nouvelle séance</h1>
+
+<div class="field"><label for="date">Date et heure</label>
+<input class="input" type="datetime-local" id="date" name="date" value="2026-12-07T18:30" max="2026-12-07T18:30" aria-describedby="date-hint" />
+<p class="hint" id="date-hint">Rempli avec maintenant. Pas dans le futur.</p></div>
+<p class="mock-note" lang="en">Change 6: one native <code>datetime-local</code> control, pre-filled with the current local time (minutes, no seconds). Same rule as today: not in the future. Sessions saved before this change have no time and show 00:00.</p>
+
+<!-- ============ Part 1: AMRAP ============ -->
+<section class="part part-typed" id="partie-1" aria-labelledby="p1-h">
+<div class="part-bar"><h2 id="p1-h">Partie 1</h2><div class="part-tools"><button type="submit" class="btn btn-icon" aria-label="Monter la partie 1" disabled="disabled"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="submit" class="btn btn-icon" aria-label="Descendre la partie 1"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button><button type="submit" class="btn btn-icon btn-danger" aria-label="Retirer la partie 1"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg></button></div></div>
+<div class="stack">
+<fieldset class="field"><legend class="label">Type</legend>
+<div class="seg seg-types">
+<div class="seg-item"><input type="radio" id="p1-t-amrap" name="p1-type" class="t-amrap" checked="checked" /><label for="p1-t-amrap">AMRAP</label></div>
+<div class="seg-item"><input type="radio" id="p1-t-fortime" name="p1-type" class="t-fortime" /><label for="p1-t-fortime">For Time</label></div>
+<div class="seg-item"><input type="radio" id="p1-t-emom" name="p1-type" class="t-emom" /><label for="p1-t-emom">EMOM</label></div>
+<div class="seg-item"><input type="radio" id="p1-t-strength" name="p1-type" class="t-strength" /><label for="p1-t-strength">Force</label></div>
+<div class="seg-item"><input type="radio" id="p1-t-accessory" name="p1-type" class="t-accessory" /><label for="p1-t-accessory">Renfo</label></div>
+<div class="seg-item"><input type="radio" id="p1-t-free" name="p1-type" class="t-free" /><label for="p1-t-free">Libre</label></div>
+</div></fieldset>
+
+<div class="if-amrap">
+<div class="field"><label for="p1-dur">Durée</label><div class="with-unit"><input class="input input-num input-w4" type="text" inputmode="numeric" autocomplete="off" maxlength="3" id="p1-dur" name="p1-dur" value="12" aria-describedby="p1-dur-hint" /><span class="unit">min</span></div>
+<p class="hint" id="p1-dur-hint">De 1 à 120 min.</p></div>
+</div>
+<p class="mock-note" lang="en">Change 5: the AMRAP "Durée" and every time cap (For Time, Force) are whole minutes, one box. Only the For Time result "Temps" keeps min:s, since it is a measured time.</p>
+
+<div class="if-text field"><label for="p1-desc">WOD</label>
+<textarea class="textarea" id="p1-desc" name="p1-desc" rows="3">AMRAP 12
+10 wall balls 9 kg
+10 pull-ups
+15 cal row
+10 DB devil press 15 kg
+10 box jump overs 60 cm</textarea></div>
+
+<fieldset class="field stack-sm" id="p1-mv"><legend class="label">Mouvements <span class="optional">(facultatif)</span></legend>
+<ol class="list">
+
+<li><div class="row line-row"><div class="field line-reps"><label class="visually-hidden" for="p1-mv1-reps">Reps de Wall ball</label><input class="input input-num input-w4" type="text" id="p1-mv1-reps" value="10" inputmode="numeric" maxlength="3" autocomplete="off" /></div><span class="row-main row-title">Wall ball</span><span class="row-end"><button type="submit" class="btn btn-icon" aria-label="Monter Wall ball" disabled="disabled"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="submit" class="btn btn-icon" aria-label="Descendre Wall ball"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button><button type="submit" class="btn btn-icon" aria-label="Retirer Wall ball"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></span></div>
+<div class="quantity-row"><div class="field"><label class="visually-hidden" for="p1-mv1-unit">Unité de Wall ball</label><select class="select select-sm" id="p1-mv1-unit"><option value="">—</option><option selected="selected">kg</option><option>cal</option><option>cal/h</option><option>m</option><option>cm</option></select></div><div class="field"><label class="visually-hidden" for="p1-mv1-value">Valeur de Wall ball</label><input class="input input-num input-w6" type="text" id="p1-mv1-value" value="" inputmode="decimal" maxlength="9" autocomplete="off" /></div></div></li>
+
+<li><div class="row line-row"><div class="field line-reps"><label class="visually-hidden" for="p1-mv2-reps">Reps de Pull-up</label><input class="input input-num input-w4" type="text" id="p1-mv2-reps" value="10" inputmode="numeric" maxlength="3" autocomplete="off" /></div><span class="row-main row-title">Pull-up</span><span class="row-end"><button type="submit" class="btn btn-icon" aria-label="Monter Pull-up"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="submit" class="btn btn-icon" aria-label="Descendre Pull-up"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button><button type="submit" class="btn btn-icon" aria-label="Retirer Pull-up"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></span></div>
+<div class="quantity-row"><div class="field"><label class="visually-hidden" for="p1-mv2-unit">Unité de Pull-up</label><select class="select select-sm" id="p1-mv2-unit"><option value="" selected="selected">—</option><option>kg</option><option>cal</option><option>cal/h</option><option>m</option><option>cm</option></select></div><div class="field"><label class="visually-hidden" for="p1-mv2-value">Valeur de Pull-up</label><input class="input input-num input-w6" type="text" id="p1-mv2-value" value="" inputmode="decimal" maxlength="9" autocomplete="off" /></div></div></li>
+
+<li><div class="row line-row"><span class="row-main row-title">Row erg</span><span class="row-end"><button type="submit" class="btn btn-icon" aria-label="Monter Row erg"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="submit" class="btn btn-icon" aria-label="Descendre Row erg"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button><button type="submit" class="btn btn-icon" aria-label="Retirer Row erg"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></span></div>
+<div class="quantity-row"><div class="field"><label class="visually-hidden" for="p1-mv3-unit">Unité de Row erg</label><select class="select select-sm" id="p1-mv3-unit"><option value="">—</option><option>kg</option><option selected="selected">cal</option><option>cal/h</option><option>m</option><option>cm</option></select></div><div class="field"><label class="visually-hidden" for="p1-mv3-value">Valeur de Row erg</label><input class="input input-num input-w6" type="text" id="p1-mv3-value" value="10" inputmode="decimal" maxlength="9" autocomplete="off" /></div></div></li>
+
+<li><div class="row line-row"><div class="field line-reps"><label class="visually-hidden" for="p1-mv4-reps">Reps de DB Devil press</label><input class="input input-num input-w4" type="text" id="p1-mv4-reps" value="10" inputmode="numeric" maxlength="3" autocomplete="off" /></div><span class="row-main row-title">Devil press</span><span class="row-end"><button type="submit" class="btn btn-icon" aria-label="Monter Devil press"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="submit" class="btn btn-icon" aria-label="Descendre Devil press"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button><button type="submit" class="btn btn-icon" aria-label="Retirer Devil press"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></span></div>
+<div class="quantity-row"><div class="field"><label class="visually-hidden" for="p1-mv4-unit">Unité de Devil press</label><select class="select select-sm" id="p1-mv4-unit"><option value="">—</option><option selected="selected">kg</option><option>cal</option><option>cal/h</option><option>m</option><option>cm</option></select></div><fieldset class="field"><legend class="visually-hidden">Valeur de Devil press</legend><div class="seg seg-values">
+<div class="seg-item"><input type="radio" id="p1-mv4-v0" name="p1-mv4-v" /><label for="p1-mv4-v0">10</label></div>
+<div class="seg-item"><input type="radio" id="p1-mv4-v1" name="p1-mv4-v" /><label for="p1-mv4-v1">12,5</label></div>
+<div class="seg-item"><input type="radio" id="p1-mv4-v2" name="p1-mv4-v" checked="checked" /><label for="p1-mv4-v2">15</label></div>
+<div class="seg-item"><input type="radio" id="p1-mv4-v3" name="p1-mv4-v" /><label for="p1-mv4-v3">17,5</label></div>
+<div class="seg-item"><input type="radio" id="p1-mv4-v4" name="p1-mv4-v" /><label for="p1-mv4-v4">20</label></div>
+<div class="seg-item"><input type="radio" id="p1-mv4-v5" name="p1-mv4-v" /><label for="p1-mv4-v5">22,5</label></div>
+</div></fieldset><label class="switch"><input type="checkbox" role="switch" checked="checked" /><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden"> une charge dans chaque main, pour Devil press</span></label></div></li>
+
+<li><div class="row line-row"><div class="field line-reps"><label class="visually-hidden" for="p1-mv5-reps">Reps de Box jump over</label><input class="input input-num input-w4" type="text" id="p1-mv5-reps" value="10" inputmode="numeric" maxlength="3" autocomplete="off" /></div><span class="row-main row-title">Box jump over</span><span class="row-end"><button type="submit" class="btn btn-icon" aria-label="Monter Box jump over"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="submit" class="btn btn-icon" aria-label="Descendre Box jump over" disabled="disabled"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button><button type="submit" class="btn btn-icon" aria-label="Retirer Box jump over"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></span></div>
+<div class="quantity-row"><div class="field"><label class="visually-hidden" for="p1-mv5-unit">Unité de Box jump over</label><select class="select select-sm" id="p1-mv5-unit"><option value="">—</option><option>kg</option><option>cal</option><option>cal/h</option><option>m</option><option selected="selected">cm</option></select></div><fieldset class="field"><legend class="visually-hidden">Valeur de Box jump over</legend><div class="seg seg-values">
+<div class="seg-item"><input type="radio" id="p1-mv5-v0" name="p1-mv5-v" /><label for="p1-mv5-v0">50</label></div>
+<div class="seg-item"><input type="radio" id="p1-mv5-v1" name="p1-mv5-v" checked="checked" /><label for="p1-mv5-v1">60</label></div>
+<div class="seg-item"><input type="radio" id="p1-mv5-v2" name="p1-mv5-v" /><label for="p1-mv5-v2">75</label></div>
+</div></fieldset></div></li>
+
+</ol>
+<button type="submit" class="btn"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Ajouter des mouvements</button>
+</fieldset>
+<p class="mock-note" lang="en">Changes 1 to 3. Every line has exactly one quantity: no "+ Quantité" button and no button to remove the quantity. The unit select opens on the movement's default unit (kg, cal, cm, m) or "—" when it has none; "—" means no quantity is saved. The value is the athlete's profile default where a standard list exists (dumbbell, kettlebell, box), 10 for cal, otherwise empty. Reps open at 10, with no placeholder. Cardio machines (Row erg, Ski erg, Bike erg, Echo bike: default unit cal) have no reps box: the quantity alone says how much. Double under and Run keep the reps box.</p>
+
+<div class="if-scored field"><label for="p1-load">Charge <span class="optional">(facultatif)</span></label><div class="with-unit"><input class="input input-num input-w6" type="text" id="p1-load" inputmode="decimal" maxlength="6" autocomplete="off" aria-describedby="p1-load-hint" /><span class="unit">kg</span></div>
+<p class="hint" id="p1-load-hint">Plus de 0, jusqu'à 500 kg. Virgule ou point, 2 décimales au plus.</p></div>
+
+<div class="if-amrap">
+<fieldset class="field" aria-describedby="p1-score-hint"><legend class="label">Score</legend>
+<div class="inline-fields"><div class="field"><label for="p1-rounds">Tours complets</label><input class="input input-num input-w6" type="text" id="p1-rounds" value="5" inputmode="numeric" maxlength="5" autocomplete="off" /></div><div class="field"><label for="p1-reps">Reps en plus</label><input class="input input-num input-w6" type="text" id="p1-reps" value="23" inputmode="numeric" maxlength="5" autocomplete="off" /></div></div>
+<p class="hint" id="p1-score-hint">Au moins l'un des deux doit être supérieur à 0.</p></fieldset>
+</div>
+<p class="mock-note" lang="en">Change 4: "Charge" now comes before the score. The score (or "Résultat" for For Time and EMOM) is the last field of every part.</p>
+</div>
+</section>
+
+<!-- ============ Part 2: For Time ============ -->
+<section class="part part-typed" id="partie-2" aria-labelledby="p2-h">
+<div class="part-bar"><h2 id="p2-h">Partie 2</h2><div class="part-tools"><button type="submit" class="btn btn-icon" aria-label="Monter la partie 2"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="submit" class="btn btn-icon" aria-label="Descendre la partie 2" disabled="disabled"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button><button type="submit" class="btn btn-icon btn-danger" aria-label="Retirer la partie 2"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg></button></div></div>
+<div class="stack">
+<fieldset class="field"><legend class="label">Type</legend>
+<div class="seg seg-types">
+<div class="seg-item"><input type="radio" id="p2-t-amrap" name="p2-type" class="t-amrap" /><label for="p2-t-amrap">AMRAP</label></div>
+<div class="seg-item"><input type="radio" id="p2-t-fortime" name="p2-type" class="t-fortime" checked="checked" /><label for="p2-t-fortime">For Time</label></div>
+<div class="seg-item"><input type="radio" id="p2-t-emom" name="p2-type" class="t-emom" /><label for="p2-t-emom">EMOM</label></div>
+<div class="seg-item"><input type="radio" id="p2-t-strength" name="p2-type" class="t-strength" /><label for="p2-t-strength">Force</label></div>
+<div class="seg-item"><input type="radio" id="p2-t-accessory" name="p2-type" class="t-accessory" /><label for="p2-t-accessory">Renfo</label></div>
+<div class="seg-item"><input type="radio" id="p2-t-free" name="p2-type" class="t-free" /><label for="p2-t-free">Libre</label></div>
+</div></fieldset>
+
+<div class="if-fortime">
+<div class="field"><label for="p2-cap">Time cap <span class="optional">(facultatif)</span></label><div class="with-unit"><input class="input input-num input-w4" type="text" inputmode="numeric" autocomplete="off" maxlength="3" id="p2-cap" value="10" aria-describedby="p2-cap-hint" /><span class="unit">min</span></div>
+<p class="hint" id="p2-cap-hint">De 1 à 120 min. Laisse vide s'il n'y a pas de cap.</p></div>
+</div>
+
+<fieldset class="field stack-sm"><legend class="label">Mouvements <span class="optional">(facultatif)</span></legend>
+<ol class="list">
+<li><div class="row line-row"><span class="row-main row-title">Echo bike</span><span class="row-end"><button type="submit" class="btn btn-icon" aria-label="Monter Echo bike" disabled="disabled"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="submit" class="btn btn-icon" aria-label="Descendre Echo bike"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button><button type="submit" class="btn btn-icon" aria-label="Retirer Echo bike"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></span></div>
+<div class="quantity-row"><div class="field"><label class="visually-hidden" for="p2-mv1-unit">Unité de Echo bike</label><select class="select select-sm" id="p2-mv1-unit"><option value="">—</option><option>kg</option><option selected="selected">cal</option><option>cal/h</option><option>m</option><option>cm</option></select></div><div class="field"><label class="visually-hidden" for="p2-mv1-value">Valeur de Echo bike</label><input class="input input-num input-w6" type="text" id="p2-mv1-value" value="10" inputmode="decimal" maxlength="9" autocomplete="off" /></div></div></li>
+<li><div class="row line-row"><div class="field line-reps"><label class="visually-hidden" for="p2-mv2-reps">Reps de Burpee</label><input class="input input-num input-w4" type="text" id="p2-mv2-reps" value="10" inputmode="numeric" maxlength="3" autocomplete="off" /></div><span class="row-main row-title">Burpee</span><span class="row-end"><button type="submit" class="btn btn-icon" aria-label="Monter Burpee"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="submit" class="btn btn-icon" aria-label="Descendre Burpee" disabled="disabled"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button><button type="submit" class="btn btn-icon" aria-label="Retirer Burpee"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></span></div>
+<div class="quantity-row"><div class="field"><label class="visually-hidden" for="p2-mv2-unit">Unité de Burpee</label><select class="select select-sm" id="p2-mv2-unit"><option value="" selected="selected">—</option><option>kg</option><option>cal</option><option>cal/h</option><option>m</option><option>cm</option></select></div><div class="field"><label class="visually-hidden" for="p2-mv2-value">Valeur de Burpee</label><input class="input input-num input-w6" type="text" id="p2-mv2-value" value="" inputmode="decimal" maxlength="9" autocomplete="off" /></div></div></li>
+</ol>
+<button type="submit" class="btn"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Ajouter des mouvements</button>
+</fieldset>
+
+<div class="if-scored field"><label for="p2-load">Charge <span class="optional">(facultatif)</span></label><div class="with-unit"><input class="input input-num input-w6" type="text" id="p2-load" inputmode="decimal" maxlength="6" autocomplete="off" /><span class="unit">kg</span></div></div>
+
+<div class="if-fortime">
+<div class="cond stack"><fieldset class="field" aria-describedby="p2-out-hint"><legend class="label">Résultat</legend>
+<div class="seg"><div class="seg-item"><input type="radio" id="p2-out-finished" name="p2-out" class="opt-a" checked="checked" /><label for="p2-out-finished">Terminé</label></div><div class="seg-item"><input type="radio" id="p2-out-capped" name="p2-out" class="opt-b" /><label for="p2-out-capped">Cap atteint</label></div></div>
+<p class="hint" id="p2-out-hint">« Cap atteint » est possible seulement avec un time cap.</p></fieldset>
+<div class="if-a"><fieldset class="field"><legend class="label">Temps</legend><div class="duration"><input class="input input-num input-w4" type="text" inputmode="numeric" maxlength="3" value="7" aria-label="Temps&#160;: minutes" /><span class="unit">min</span><span class="duration-sep" aria-hidden="true">:</span><input class="input input-num input-w4" type="text" inputmode="numeric" maxlength="2" value="42" aria-label="Temps&#160;: secondes" /><span class="unit">s</span></div>
+<p class="hint">Plus de 0:00, jusqu'à 599:59.</p></fieldset></div>
+<div class="if-b"><div class="field"><label for="p2-capreps">Reps au cap</label><input class="input input-num input-w6" type="text" id="p2-capreps" inputmode="numeric" maxlength="5" autocomplete="off" /></div></div>
+</div>
+</div>
+</div>
+</section>
+
+<div class="field"><label for="notes">Notes <span class="optional">(facultatif)</span></label>
+<textarea class="textarea textarea-sm" id="notes" rows="3"></textarea>
+<p class="hint">Pour toute la séance : ressenti, contexte, douleurs.</p></div>
+
+<div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> Enregistrer la séance</button></div>
+</form>
+</main>
+</body>
+</html>
