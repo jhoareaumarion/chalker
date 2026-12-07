@@ -4,8 +4,20 @@
     var id = $"{Model.Id}-{Model.Key}";
     var invalid = Model.Error is null ? null : "true";
 }
+@if (!Model.WithSeconds)
+{
+@* #121: whole minutes, one box. *@
+<div class="field"><label for="@id-min">@T[Model.Text]@if (Model.Optional) { <text> </text><span class="optional">@T["Optional"]</span> }</label>
+<div class="with-unit"><input class="input input-num input-w4" type="text" inputmode="numeric" autocomplete="off" maxlength="3" id="@id-min" name="@(Model.Name).@(Model.Property)Min" value="@Model.Minutes" aria-describedby="@id-hint@(Model.Error is null ? "" : $" {id}-err")" aria-invalid="@invalid"><span class="unit">@T["Unit.Min"]</span></div>
+<p class="hint" id="@id-hint">@T[Model.Text + ".Hint"]</p>
+<partial name="_FieldError" model='(id + "-err", Model.Error)' />
+</div>
+}
+else
+{
 <fieldset class="field" aria-describedby="@id-hint@(Model.Error is null ? "" : $" {id}-err")"><legend class="label">@T[Model.Text]@if (Model.Optional) { <text> </text><span class="optional">@T["Optional"]</span> }</legend>
 <div class="duration"><input class="input input-num input-w4" type="text" inputmode="numeric" autocomplete="off" maxlength="3" id="@id-min" name="@(Model.Name).@(Model.Property)Min" value="@Model.Minutes" aria-label="@T[Model.Text + ".Minutes"]" aria-invalid="@invalid"><span class="unit">@T["Unit.Min"]</span><span class="duration-sep" aria-hidden="true">:</span><input class="input input-num input-w4" type="text" inputmode="numeric" autocomplete="off" maxlength="2" id="@id-sec" name="@(Model.Name).@(Model.Property)Sec" value="@Model.Seconds" aria-label="@T[Model.Text + ".Seconds"]" aria-invalid="@invalid"><span class="unit">@T["Unit.Sec"]</span></div>
 <p class="hint" id="@id-hint">@T[Model.Text + ".Hint"]</p>
 <partial name="_FieldError" model='(id + "-err", Model.Error)' />
 </fieldset>
+}

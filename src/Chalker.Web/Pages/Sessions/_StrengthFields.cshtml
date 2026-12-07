@@ -10,7 +10,7 @@
     var setsError = Model.ErrorFor("addset");
     var noteError = Model.ErrorFor("note");
 }
-<partial name="_DurationField" model='new DurationField(p, n, "fcap", Model.Part.ForceCapMin, Model.Part.ForceCapSec, false, Model.ErrorFor("fcap-min"))' />
+<partial name="_DurationField" model='new DurationField(p, n, "fcap", Model.Part.ForceCapMin, null, false, Model.ErrorFor("fcap-min"))' />
 @for (var l = 0; l < lifts.Count; l++)
 {
     var k = l + 1;
