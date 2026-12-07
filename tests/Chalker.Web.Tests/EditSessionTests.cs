@@ -122,7 +122,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/sessions", response.Headers.Location!.OriginalString);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.Get(detail)).StatusCode);
-        Assert.Empty((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .card-link"));
+        Assert.Empty((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold"));
         Assert.Equal((0, 0, 0), (await Count("sessions"), await Count("session_parts"), await Count("strength_sets")));
     }
 
@@ -143,7 +143,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         {
             var detail = await LogFullSession(athleteA);
             return new IsolationCase(
-                [(HttpMethod.Get, $"{detail}/edit"), (HttpMethod.Post, $"{detail}/edit"), (HttpMethod.Get, $"{detail}/delete"), (HttpMethod.Post, $"{detail}/delete")],
+                [(HttpMethod.Get, $"{detail}/edit"), (HttpMethod.Post, $"{detail}/edit"), (HttpMethod.Get, $"/sessions?edit={detail["/sessions/".Length..]}"), (HttpMethod.Post, $"/sessions?edit={detail["/sessions/".Length..]}"), (HttpMethod.Get, $"{detail}/delete"), (HttpMethod.Post, $"{detail}/delete")],
                 async owner =>
                 {
                     var page = await (await owner.Get(detail)).ReadHtml();
