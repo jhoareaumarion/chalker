@@ -606,9 +606,6 @@
   <data name="Movements.Reps.Label" xml:space="preserve">
     <value>Reps de {0}</value>
   </data>
-  <data name="Movements.Reps.Placeholder" xml:space="preserve">
-    <value>reps</value>
-  </data>
   <data name="Error.DescriptionOrMovementsRequired" xml:space="preserve">
     <value>Décris le WOD ou ajoute au moins un mouvement.</value>
   </data>
@@ -616,19 +613,13 @@
     <value>Indique de 1 à 999 reps, ou laisse vide.</value>
   </data>
   <data name="Quantity.Unit.Label" xml:space="preserve">
-    <value>Unité {1} de {0}</value>
+    <value>Unité de {0}</value>
   </data>
   <data name="Quantity.Value.Label" xml:space="preserve">
-    <value>Valeur {1} de {0}</value>
+    <value>Valeur de {0}</value>
   </data>
-  <data name="Quantity.Unit.Choose" xml:space="preserve">
-    <value>Unité</value>
-  </data>
-  <data name="Quantity.Remove" xml:space="preserve">
-    <value>Retirer la quantité {1} de {0}</value>
-  </data>
-  <data name="Quantity.Add" xml:space="preserve">
-    <value>Quantité</value>
+  <data name="Quantity.Unit.None" xml:space="preserve">
+    <value>—</value>
   </data>
   <data name="Error.QuantityUnitRequired" xml:space="preserve">
     <value>Choisis une unité.</value>
@@ -637,7 +628,7 @@
     <value>Cette unité est déjà sur la ligne.</value>
   </data>
   <data name="Error.QuantityValueRequired" xml:space="preserve">
-    <value>Indique une valeur, ou retire la quantité.</value>
+    <value>Indique une valeur.</value>
   </data>
   <data name="Error.QuantityNotANumber" xml:space="preserve">
     <value>Indique un nombre, avec une virgule ou un point.</value>

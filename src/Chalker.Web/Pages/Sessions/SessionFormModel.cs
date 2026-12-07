@@ -87,19 +87,32 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
             && partNumber >= 1 && partNumber <= Parts.Count)
         {
             await AddMissingMovement(Parts[partNumber - 1]);
+            FillLines();
             return null;
         }
 
         if (Action is not null)
         {
             PartActions.Apply(Parts, Action);
+            FillLines();
             return null;
         }
+
+        FillLines();
 
         // A date the browser mangled does not bind and arrives as null: it is reported as missing.
         var (input, errors) = SessionInput.Validate(Date, Notes, [.. Parts.Select(p => p.ToFields(Choices))], Today);
         Errors = errors;
         return input;
+    }
+
+    /// <summary>Gives every movement line of the form exactly one quantity, with its defaults (#120).</summary>
+    protected void FillLines()
+    {
+        for (var i = 0; i < Parts.Count; i++)
+        {
+            Parts[i].OneQuantityPerLine(Choices, PartView(i).DefaultFor);
+        }
     }
 
     /// <summary>
@@ -142,7 +155,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         {
             part.AlignReps();
             part.Movements.Add(movement.Id.ToString());
-            part.Reps.Add(null);
+            part.Reps.Add(PartForm.DefaultReps);
         }
 
         (part.Picking, part.Query, part.NewName, part.Added) = (false, null, null, movement.Name);

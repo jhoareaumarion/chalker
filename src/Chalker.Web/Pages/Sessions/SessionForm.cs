@@ -102,7 +102,7 @@ public sealed class PartForm
     /// <summary>The reps of each movement line, as typed, at the same index as <see cref="Movements"/> (#91).</summary>
     public List<string?> Reps { get; set; } = [];
 
-    /// <summary>The quantities of every line (#92), each with the 0-based index of its line, in order within a line.</summary>
+    /// <summary>The quantity of every line (#92, #120), each with the 0-based index of its line; one per line once filled.</summary>
     public List<QuantityForm> Qty { get; set; } = [];
 
     /// <summary>The quantities of line <paramref name="line"/>, in order.</summary>
@@ -110,6 +110,54 @@ public sealed class PartForm
 
     /// <summary>The reps typed on line <paramref name="index"/>, or null.</summary>
     public string? RepsAt(int index) => index < Reps.Count ? Reps[index] : null;
+
+    /// <summary>The reps a new movement line starts with (#120).</summary>
+    public const string DefaultReps = "10";
+
+    /// <summary>The value a new cal quantity starts with (#120).</summary>
+    public const string DefaultCalories = "10";
+
+    /// <summary>
+    /// Gives every movement line exactly one quantity (#120): a line saved with several keeps its first (#92); a line
+    /// without one gets the movement's default unit, or none, with its default value: the athlete's for a standard
+    /// quantity, 10 for cal, else empty. A rest line has no quantity and a line that takes no reps has no reps.
+    /// </summary>
+    public void OneQuantityPerLine(MovementChoices choices, Func<StandardKind, decimal> defaultFor)
+    {
+        AlignReps();
+        var filled = new List<QuantityForm>();
+        for (var line = 0; line < Movements.Count; line++)
+        {
+            if (choices.Find(Movements[line]) is not { } movement)
+            {
+                continue;
+            }
+
+            if (!movement.TakesReps && !movement.IsRest)
+            {
+                Reps[line] = null;
+            }
+
+            if (movement.IsRest)
+            {
+                continue;
+            }
+
+            if (Qty.FirstOrDefault(q => q.Line == line) is { } first)
+            {
+                filled.Add(first);
+                continue;
+            }
+
+            var unit = movement.DefaultUnit;
+            var value = unit == QuantityUnit.Cal ? DefaultCalories
+                : Standards.For(movement.Implements, unit) is { } kind ? Number(defaultFor(kind))
+                : null;
+            filled.Add(new QuantityForm { Line = line, Unit = unit is { } u ? Quantity.Code(u) : null, Value = value });
+        }
+
+        Qty = filled;
+    }
 
     /// <summary>Makes <see cref="Reps"/> as long as <see cref="Movements"/>, so that a line action moves both.</summary>
     public void AlignReps()
@@ -287,7 +335,12 @@ public sealed class PartForm
         Note,
         Times: Times,
         Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Reps: RepsAt(i), Index: i)).Where(l => l.Choice is not null)
-            .Select(l => new LineFields(l.Choice!.Id, l.Reps, [.. QuantitiesOf(l.Index).Select(q => new QuantityFields(q.Unit, q.Value, q.Pair && l.Choice.IsBell, Allowed(l.Choice, q)))], l.Choice.IsRest))]);
+            .Select(l => new LineFields(
+                l.Choice!.Id,
+                l.Choice.TakesReps || l.Choice.IsRest ? l.Reps : null,
+                // #120: one quantity per line, and an empty value means no quantity, whatever the unit.
+                [.. QuantitiesOf(l.Index).Take(1).Where(q => !string.IsNullOrWhiteSpace(q.Value)).Select(q => new QuantityFields(q.Unit, q.Value, q.Pair && l.Choice.IsBell, Allowed(l.Choice, q)))],
+                l.Choice.IsRest))]);
 }
 
 /// <summary>Why a missing movement was not added (#62).</summary>
@@ -297,7 +350,7 @@ public enum NewMovementError
     Duplicate,
 }
 
-/// <summary>One quantity of a movement line, as typed (#92); <see cref="Unit"/> is null until the athlete has sent one.</summary>
+/// <summary>The quantity of a movement line, as typed (#92); a null or empty <see cref="Unit"/> is "—", no unit (#120).</summary>
 public sealed class QuantityForm
 {
     public int Line { get; set; }
@@ -480,31 +533,14 @@ public static class PartActions
     /// <summary>
     /// The movement list and picker of a part (#60): <c>mv-open-2</c>, <c>mv-close-2</c>, <c>mv-search-2</c> and
     /// <c>mv-clear-2</c> drive the picker of part 2; <c>mv-add-2</c> appends the ticked movements, up to 15, and
-    /// closes it; <c>mv-up-2-3</c>, <c>mv-down-2-3</c> and <c>mv-remove-2-3</c> act on its movement 3;
-    /// <c>mv-qadd-2-3</c> adds a quantity to line 3 and <c>mv-qrm-2-3-1</c> removes its quantity 1 (#92).
+    /// closes it; <c>mv-up-2-3</c>, <c>mv-down-2-3</c> and <c>mv-remove-2-3</c> act on its movement 3. A line's
+    /// quantity is filled in by <see cref="PartForm.OneQuantityPerLine"/>, not by a button (#120).
     /// </summary>
     private static void Movements(PartForm part, string verb, string[] rest)
     {
         part.AlignReps();
         var list = part.Movements;
         var reps = part.Reps;
-        if (verb == "qadd" && rest is [var lineText] && Number(lineText, list.Count) is { } line)
-        {
-            // #92: one quantity per unit, so at most as many as there are units. The unit is chosen on render.
-            if (part.QuantitiesOf(line).Count < Quantity.Units.Count)
-            {
-                part.Qty.Insert(part.Qty.FindLastIndex(q => q.Line <= line) + 1, new QuantityForm { Line = line });
-            }
-
-            return;
-        }
-
-        if (verb == "qrm" && rest is [var l, var q] && Number(l, list.Count) is { } ofLine && Number(q, part.QuantitiesOf(ofLine).Count) is { } quantity)
-        {
-            part.Qty.Remove(part.QuantitiesOf(ofLine)[quantity]);
-            return;
-        }
-
         var at = rest is [var m] ? Number(m, list.Count) : null;
         switch (verb, at)
         {
@@ -525,7 +561,7 @@ public static class PartActions
                     if (list.Count < PartMovement.MaxPerPart)
                     {
                         list.Add(id);
-                        reps.Add(null);
+                        reps.Add(PartForm.DefaultReps);
                     }
                 }
 
