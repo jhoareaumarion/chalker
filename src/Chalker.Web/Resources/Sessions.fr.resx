@@ -714,4 +714,10 @@
   <data name="Tag.ForceCap" xml:space="preserve">
     <value>Force · cap {0}</value>
   </data>
+  <data name="List.OfSession" xml:space="preserve">
+    <value>la séance du {0}</value>
+  </data>
+  <data name="Edit.Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
 </root>

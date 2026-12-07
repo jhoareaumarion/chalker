@@ -35,10 +35,15 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     /// <summary>The movement catalogue: the lifts of a Strength part (#43), the picker of the other parts (#60).</summary>
     public MovementChoices Choices { get; private set; } = null!;
 
+    /// <summary>Where "Annuler" leads, when the form shows one: the list, for a session edited in place (#102).</summary>
+    public virtual string? CancelUrl => null;
+
     /// <summary>The resource keys of the page heading and of the save button.</summary>
     public abstract (string Heading, string Submit) Texts { get; }
 
     protected ChalkerDbContext Db => db;
+
+    protected MovementCatalogue Catalogue => catalogue;
 
     protected DateTimeOffset Now => time.GetUtcNow();
 
@@ -148,9 +153,11 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     /// Goes to the saved session. A request from htmx would follow a redirect inside the form region, so it is told
     /// to load the page instead (HX-Redirect).
     /// </summary>
-    protected IActionResult ShowSession(Guid id)
+    protected IActionResult ShowSession(Guid id) => GoTo($"/sessions/{id}");
+
+    /// <summary>Goes to a page, the way <see cref="ShowSession"/> does.</summary>
+    protected IActionResult GoTo(string url)
     {
-        var url = $"/sessions/{id}";
         if (!Request.Headers.ContainsKey("HX-Request"))
         {
             return Redirect(url);

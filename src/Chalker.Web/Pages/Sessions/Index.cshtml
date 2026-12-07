@@ -21,26 +21,70 @@
 }
 else
 {
+@if (Model.Rows.Any(r => r.Muscles is not null))
+{
+@Chalker.Web.BodyMap.BodyMapMarkup.Defs
+}
 <ul class="stack-sm">
 @for (var i = 0; i < Model.Rows.Count; i++)
 {
     var row = Model.Rows[i];
-<li class="card card-link stack-sm" id="s-@(i + 1)">
-<h2 class="item-title"><a class="stretched" href="/sessions/@row.Id">@SessionDate.Heading(row.PerformedOn, S["List.Date"])</a></h2>
-<ul class="parts-summary">
-@foreach (var part in row.Parts)
+    var date = SessionDate.Heading(row.PerformedOn, S["List.Date"]);
+    var titled = row.Parts.Select(p => (Title: Text.Title(p), Contents: Text.Contents(p), Score: Text.Score(p))).ToList();
+@if (Model.Editing == row.Id)
 {
-<li><span class="tag tag-type">@Text.Tag(part)</span>@if (Text.Score(part) is { } score) { <text> </text><span class="parts-summary-score">@score</span> }</li>
+<li class="card session-fold" id="session-@row.Id"><span id="s-@(i + 1)"></span>
+<partial name="_SessionForm" model="Model" />
+</li>
+continue;
 }
-</ul></li>
+<li class="card session-fold" id="session-@row.Id">
+<details>
+<summary id="s-@(i + 1)"><h2 class="item-title">@date</h2><svg class="icon session-fold-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></summary>
+<div class="session-fold-body stack">
+@foreach (var part in titled)
+{
+<section class="stack-sm" aria-label="@part.Title"><h3 class="session-fold-part">@part.Title</h3>@if (part.Contents.Count > 0)
+{
+<ul class="movement-lines">
+@foreach (var content in part.Contents)
+{
+<li>@content</li>
+}
+</ul>
+}@if (part.Score is { } score)
+{
+<p class="score session-fold-score">@score</p>
+}</section>
+}
+@if (row.Muscles is { } muscles)
+{
+<partial name="_MuscleCard" model='new Chalker.Web.BodyMap.MuscleCard(muscles, $"s{i + 1}", S["Muscles.Basis"].Value, Nested: true)' />
+}
+</div>
+</details>
+<ul class="session-fold-lines">
+@foreach (var part in titled)
+{
+<li><span class="session-fold-part">@part.Title</span>@(part.Contents.Count > 0 ? Html.Raw($" – <span class=\"session-fold-moves\">{Html.Encode(string.Join(", ", part.Contents))}</span>") : null)@(part.Score is { } score ? Html.Raw($" – <span class=\"parts-summary-score num\">{Html.Encode(score)}</span>") : null)</li>
+}
+</ul>
+<div class="part-fold-actions">
+<a class="btn" href="@Model.EditUrl(row.Id)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @S["Detail.Edit"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
+<a class="btn btn-danger" href="/sessions/@row.Id/delete"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @S["Detail.Delete"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
+</div>
+</li>
 }
 </ul>
 @if (Model.HasMore)
 {
 <a class="btn btn-block" href="/sessions?shown=@(Model.Shown + IndexModel.PageSize)#s-@(Model.Shown + 1)">@S["List.More", IndexModel.PageSize]</a>
 }
+@if (Model.Editing is null)
+{
 <div class="actionbar actionbar-above-tabs">
 <a class="btn btn-primary" href="/sessions/new"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["New.Button"]</a>
 </div>
+}
 }
 </div>

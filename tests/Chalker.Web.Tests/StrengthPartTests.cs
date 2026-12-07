@@ -90,8 +90,8 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["3 × 5 @ 100 kg", "1 × 3 @ 110 kg"], part.QuerySelectorAll("ol.sets-view li").Select(l => l.TextContent));
         Assert.Equal("Note : Tempo contrôlé", part.QuerySelector("p.muted")!.TextContent);
         Assert.Null(part.QuerySelector(".wod-text"));
-        var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .parts-summary li"));
-        Assert.Equal("Force · cap 10:00", line.QuerySelector(".tag-type")!.TextContent);
+        var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines li"));
+        Assert.Equal("Force 10′", line.QuerySelector(".session-fold-part")!.TextContent);
         Assert.Equal("Back squat 110 kg", line.QuerySelector(".parts-summary-score")!.TextContent);
         Assert.Equal(0, await Count("rep_max_records"));
         Assert.Equal(4, await Count("strength_sets"));
@@ -156,7 +156,7 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
             ("Parts[0].Sets[1].Reps", "3"), ("Parts[0].Sets[1].Load", "90"), ("Parts[0].Sets[1].Lift", "0"),
             ("Parts[0].Sets[2].Reps", "3"), ("Parts[0].Sets[2].Load", "70"), ("Parts[0].Sets[2].Lift", "1")]);
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .parts-summary li"));
+        var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines li"));
         Assert.Equal("Back squat 90 kg · Front squat 70 kg", line.QuerySelector(".parts-summary-score")!.TextContent);
         var edit = await (await browser.Get($"{response.Headers.Location!.OriginalString}/edit")).ReadHtml();
         Assert.Equal(front.ToString(), edit.QuerySelector("select#p1-lift2 option[selected]")!.GetAttribute("value"));

@@ -14,6 +14,37 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     /// <summary>m:ss, as an athlete says a time: "8:42", "12:00", "120:00".</summary>
     public static string Duration(int seconds) => string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
 
+    /// <summary>A duration in minutes with a prime, seconds only when not zero: "12′", "12′30″" (#102).</summary>
+    public static string Minutes(int seconds) => seconds % 60 == 0
+        ? string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}′")
+        : string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}′{seconds % 60:00}″");
+
+    /// <summary>
+    /// The generated title of a part on the sessions list (#102): "2× AMRAP 12′", "EMOM 10′", "For Time · cap 15′",
+    /// "For Time", "2× Force 10′", "Libre".
+    /// </summary>
+    public string Title(SessionPart part) => Times(part) + part switch
+    {
+        AmrapPart amrap => $"{text["Type.Amrap"]} {Minutes(amrap.DurationSeconds)}",
+        ForTimePart { TimeCapSeconds: { } cap } => text["Tag.ForTimeCap", Minutes(cap)],
+        EmomPart emom => $"{text["Type.Emom"]} {Minutes(emom.TotalSeconds)}",
+        StrengthPart { CapSeconds: { } forceCap } => $"{text["Type.Strength"]} {Minutes(forceCap)}",
+        _ => TypeName(part),
+    };
+
+    /// <summary>
+    /// What a part is made of, one entry per line (#102): a Force part's lifts with their sets, else the lines of
+    /// its workout text, then its movement lines.
+    /// </summary>
+    public IReadOnlyList<string> Contents(SessionPart part) => part switch
+    {
+        StrengthPart strength => [.. strength.LiftIds().Select(id => $"{LiftName(strength, id)} {string.Join(", ", Sets(strength, id))}")],
+        _ => [
+            .. (part.Description ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            .. part.Movements.OrderBy(m => m.Position).Where(m => m.Movement is not null).Select(Line),
+        ],
+    };
+
     /// <summary>The type, with "2× " before it when the part was done more than once (#101).</summary>
     public string Type(SessionPart part) => Times(part) + TypeName(part);
 

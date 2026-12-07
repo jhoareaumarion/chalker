@@ -123,7 +123,7 @@ public class SeveralPartsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["Partie 1", "Partie 2", "Partie 3"], detail.QuerySelectorAll("main .part-view .part-head .eyebrow").Select(e => e.TextContent));
         Assert.Equal(["EMOM", "For Time", "Libre"], detail.QuerySelectorAll("main .part-view h2 .tag-type").Select(t => t.TextContent));
         var list = await (await browser.Get("/sessions")).ReadHtml();
-        Assert.Equal(["EMOM 10:00", "For Time", "Libre"], list.QuerySelectorAll("main .parts-summary .tag-type").Select(t => t.TextContent));
+        Assert.Equal(["EMOM 10′", "For Time", "Libre"], list.QuerySelectorAll("main .session-fold-lines .session-fold-part").Select(t => t.TextContent));
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class SeveralPartsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["#p2-dur-min"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
         Assert.Equal("Partie 2 : Indique la durée.", page.QuerySelector(".error-summary a")!.TextContent);
         Assert.Equal("Fine", page.QuerySelector("textarea#p1-desc")!.TextContent);
-        Assert.Empty((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .card-link"));
+        Assert.Empty((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold"));
     }
 
     private static async Task<IHtmlDocument> Post(HttpClient browser, (string, string)[] fields) =>

@@ -44,9 +44,9 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("all", "", "", "Tenu", "EMOM 10:00")]
-    [InlineData("all", "", "60", "Tenu @ 60 kg", "EMOM 10:00")]
-    [InlineData("failed", "6", "62,5", "6/10 intervalles @ 62,5 kg", "EMOM 10:00")]
+    [InlineData("all", "", "", "Tenu", "EMOM 10′")]
+    [InlineData("all", "", "60", "Tenu @ 60 kg", "EMOM 10′")]
+    [InlineData("failed", "6", "62,5", "6/10 intervalles @ 62,5 kg", "EMOM 10′")]
     public async Task The_saved_emom_shows_its_score_on_the_detail_and_the_list(string result, string done, string load, string score, string tag)
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
@@ -56,8 +56,8 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
         var part = detail.QuerySelector("main .part-view")!;
         Assert.Equal("EMOM", part.QuerySelector("h2 .tag-type")!.TextContent);
         Assert.Equal(score, part.QuerySelector(".score")!.TextContent);
-        var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .parts-summary li"));
-        Assert.Equal(tag, line.QuerySelector(".tag-type")!.TextContent);
+        var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines li"));
+        Assert.Equal(tag, line.QuerySelector(".session-fold-part")!.TextContent);
         Assert.Equal(score, line.QuerySelector(".parts-summary-score")!.TextContent);
     }
 

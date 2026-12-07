@@ -56,8 +56,8 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["15:00"], part.QuerySelectorAll(".dl dd").Select(d => d.TextContent));
         Assert.Equal("21-15-9", part.QuerySelector(".wod-text")!.TextContent);
         Assert.Equal("8:42", part.QuerySelector(".score")!.TextContent);
-        var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .parts-summary li"));
-        Assert.Equal("For Time · cap 15:00", line.QuerySelector(".tag-type")!.TextContent);
+        var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines li"));
+        Assert.Equal("For Time · cap 15′", line.QuerySelector(".session-fold-part")!.TextContent);
         Assert.Equal("8:42", line.QuerySelector(".parts-summary-score")!.TextContent);
     }
 
@@ -69,7 +69,7 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
         var detail = await Follow(browser, await Log(browser, "", "", "finished", "6", "48", ""));
 
         Assert.Null(detail.QuerySelector("main .part-view .dl"));
-        Assert.Equal("For Time", (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main .parts-summary .tag-type")!.TextContent);
+        Assert.Equal("For Time", (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main .session-fold-lines .session-fold-part")!.TextContent);
     }
 
     [Theory]

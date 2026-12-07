@@ -26,7 +26,7 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal("Aucune séance pour l'instant", page.QuerySelector("main .empty h2")!.TextContent);
         Assert.Equal("/sessions/new", page.QuerySelector("main .empty a.btn-primary")!.GetAttribute("href"));
-        Assert.Empty(page.QuerySelectorAll("main .card-link"));
+        Assert.Empty(page.QuerySelectorAll("main .session-fold"));
     }
 
     [Fact]
@@ -53,14 +53,12 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get("/sessions")).ReadHtml();
 
         // #79: a session has no title; the date heads its row.
-        var row = Assert.Single(page.QuerySelectorAll("main .card-link"));
-        Assert.Equal("Jeu. 3 déc. 2026", row.QuerySelector("h2.item-title a")!.TextContent);
+        var row = Assert.Single(page.QuerySelectorAll("main .session-fold"));
+        Assert.Equal("Jeu. 3 déc. 2026", row.QuerySelector("summary h2.item-title")!.TextContent);
         Assert.Null(row.QuerySelector(".eyebrow, .untitled"));
-        Assert.Equal(["Libre"], row.QuerySelectorAll(".parts-summary .tag-type").Select(t => t.TextContent));
+        Assert.Equal(["Libre"], row.QuerySelectorAll(".session-fold-lines .session-fold-part").Select(t => t.TextContent));
         Assert.Empty(row.QuerySelectorAll(".parts-summary-score"));
-        var link = row.QuerySelector("a.stretched")!.GetAttribute("href")!;
-        Assert.Equal(detail, link);
-        Assert.Equal(HttpStatusCode.OK, (await browser.Get(link)).StatusCode);
+        Assert.Equal(detail, $"/sessions/{row.Id!["session-".Length..]}");
     }
 
     [Fact]
@@ -74,14 +72,14 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
 
         var first = await (await browser.Get("/sessions")).ReadHtml();
 
-        Assert.Equal(20, first.QuerySelectorAll("main .card-link").Length);
+        Assert.Equal(20, first.QuerySelectorAll("main .session-fold").Length);
         var more = first.QuerySelector("main a.btn-block[href^='/sessions?shown=']")!;
         Assert.Equal("Afficher les 20 suivantes", more.TextContent);
         Assert.Equal("/sessions?shown=40#s-21", more.GetAttribute("href"));
 
         var next = await (await browser.Get("/sessions?shown=40")).ReadHtml();
 
-        Assert.Equal(21, next.QuerySelectorAll("main .card-link").Length);
+        Assert.Equal(21, next.QuerySelectorAll("main .session-fold").Length);
         Assert.Equal(SessionDate.Heading(Today.AddDays(-21), "ddd d MMM yyyy"), next.QuerySelector("main #s-21 .item-title")!.TextContent);
         Assert.Null(next.QuerySelector("main a.btn-block[href^='/sessions?shown=']"));
     }
@@ -99,9 +97,64 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal([mine], Links(page));
     }
 
+    // #102: closed, one line per part; open, the parts one movement per line, the score, then the muscles.
+    [Fact]
+    public async Task A_card_opens_and_closes_with_its_parts_on_one_line_each_when_closed()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        var saved = await browser.Post("/sessions/new", token, ("Date", "2026-12-03"),
+            ("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].IntervalSeconds", "60"), ("Parts[0].Description", "10 thrusters\n10 burpees"), ("Parts[0].Result", "all"),
+            ("Parts[1].Type", "amrap"), ("Parts[1].Times", "2"), ("Parts[1].DurationMin", "12"), ("Parts[1].DurationSec", "30"), ("Parts[1].Description", "x"), ("Parts[1].Rounds", "5"));
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+
+        var card = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main li.session-fold")!;
+
+        var fold = card.QuerySelector("details")!;
+        Assert.False(fold.HasAttribute("open"));
+        Assert.Equal("Jeu. 3 déc. 2026", fold.QuerySelector("summary h2")!.TextContent);
+        Assert.Equal(["EMOM 10′ – 10 thrusters, 10 burpees – Tenu", "2× AMRAP 12′30″ – x – 5+0"], card.QuerySelectorAll(".session-fold-lines > li").Select(l => l.TextContent));
+        Assert.Equal(["EMOM 10′", "2× AMRAP 12′30″"], fold.QuerySelectorAll("h3.session-fold-part").Select(h => h.TextContent));
+        Assert.Equal(["10 thrusters", "10 burpees"], fold.QuerySelectorAll("section")[0].QuerySelectorAll(".movement-lines li").Select(l => l.TextContent));
+        Assert.Equal("Tenu", fold.QuerySelector(".session-fold-score")!.TextContent);
+        Assert.Null(card.QuerySelector(".tag-type"));
+    }
+
+    // #102: Modifier puts the session form in place of the card; saving returns to the list at that card.
+    [Fact]
+    public async Task Modifier_edits_the_session_in_place_and_returns_to_its_card()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var detail = await Log(browser, new DateOnly(2026, 12, 3));
+        var id = detail["/sessions/".Length..];
+
+        var list = await (await browser.Get("/sessions")).ReadHtml();
+        var buttons = list.QuerySelectorAll($"#session-{id} .part-fold-actions a").ToList();
+        Assert.Equal(["Modifier la séance du Jeu. 3 déc. 2026", "Supprimer la séance du Jeu. 3 déc. 2026"], buttons.Select(b => b.TextContent.Trim()));
+        Assert.Equal($"/sessions?edit={id}#session-{id}", buttons[0].GetAttribute("href"));
+        Assert.Equal($"/sessions/{id}/delete", buttons[1].GetAttribute("href"));
+
+        var editing = await (await browser.Get($"/sessions?edit={id}")).ReadHtml();
+        var form = editing.QuerySelector($"#session-{id} form#session-form")!;
+        Assert.Equal("Run", form.QuerySelector("#p1-desc")!.TextContent);
+        Assert.Equal("/sessions#session-" + id, form.QuerySelector(".actionbar a")!.GetAttribute("href"));
+        Assert.Null(editing.QuerySelector($"#session-{id} details"));
+
+        var token = await browser.AntiforgeryToken($"/sessions?edit={id}");
+        var refused = await (await browser.Post($"/sessions?edit={id}", token, ("Date", ""), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"))).ReadHtml();
+        Assert.NotNull(refused.QuerySelector($"#session-{id} form#session-form .error-summary"));
+
+        var response = await browser.Post($"/sessions?edit={id}", token, ("Date", "2026-12-02"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Row"));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal($"/sessions#session-{id}", response.Headers.Location!.OriginalString);
+        var after = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector($"#session-{id}")!;
+        Assert.Equal("Mer. 2 déc. 2026", after.QuerySelector("summary h2")!.TextContent);
+        Assert.Equal("Libre – Row", after.QuerySelector(".session-fold-lines li")!.TextContent);
+    }
+
     /// <summary>Logs a session and returns its detail path. Time moves on a second, so creation times differ.</summary>
     private static IEnumerable<string?> Links(AngleSharp.Html.Dom.IHtmlDocument page) =>
-        page.QuerySelectorAll("main .card-link a.stretched").Select(a => a.GetAttribute("href"));
+        page.QuerySelectorAll("main li.session-fold").Select(li => (string?)$"/sessions/{li.Id!["session-".Length..]}");
 
     private async Task<string> Log(HttpClient browser, DateOnly date)
     {

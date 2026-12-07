@@ -11,7 +11,14 @@
 }
 @* With htmx (ADR 0002), a round trip replaces only this form, so the page keeps its scroll position. Without it, a plain post. *@
 <form method="post" novalidate class="stack-lg" id="session-form" hx-post="" hx-select="#session-form" hx-target="this" hx-swap="outerHTML">
+@if (Model.CancelUrl is null)
+{
 <h1>@T[Model.Texts.Heading]</h1>
+}
+else
+{
+<h2 id="edit-h" tabindex="-1">@T[Model.Texts.Heading]</h2>
+}
 @if (Model.Errors.Count > 0)
 {
 <div class="alert alert-error error-summary" role="alert" aria-labelledby="err-h" tabindex="-1">
@@ -50,5 +57,8 @@
 <p class="error-msg" id="notes-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@Message(e3)</span></p>
 }
 </div>
-<div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T[Model.Texts.Submit]</button></div>
+<div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T[Model.Texts.Submit]</button>@if (Model.CancelUrl is { } cancel)
+{
+<a class="btn" href="@cancel">@T["Edit.Cancel"]</a>
+}</div>
 </form>

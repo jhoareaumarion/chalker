@@ -1,6 +1,6 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
-using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Pages.Sessions;
@@ -8,12 +8,14 @@ namespace Chalker.Web.Pages.Sessions;
 /// <summary>
 /// My sessions, newest date first, then newest created first (#30). <c>?shown=n</c> shows the first n, a multiple
 /// of 20, so "the next 20" adds to the list rather than replacing it. (<c>page</c> is a route value in Razor Pages.)
+/// Each card opens and closes; <c>?edit=id</c> puts the session form in place of that card, and saving or
+/// cancelling returns to the list at that card (#102). Another athlete's session is not found (ADR 0005).
 /// </summary>
-internal sealed class IndexModel(ChalkerDbContext db) : PageModel
+internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time) : SessionFormModel(db, clock, catalogue, time)
 {
     public const int PageSize = 20;
 
-    public sealed record Row(Guid Id, DateOnly PerformedOn, IReadOnlyList<SessionPart> Parts);
+    public sealed record Row(Guid Id, DateOnly PerformedOn, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles);
 
     public IReadOnlyList<Row> Rows { get; private set; } = [];
 
@@ -22,16 +24,83 @@ internal sealed class IndexModel(ChalkerDbContext db) : PageModel
 
     public bool HasMore { get; private set; }
 
-    public async Task OnGetAsync(int shown = PageSize)
+    /// <summary>The session whose card shows the form, if any.</summary>
+    public Guid? Editing { get; private set; }
+
+    public override (string Heading, string Submit) Texts => ("Edit.Title", "Edit.Submit");
+
+    public override string? CancelUrl => Editing is { } id ? ListUrl(id) : null;
+
+    public async Task<IActionResult> OnGetAsync(int shown = PageSize, Guid? edit = null)
+    {
+        await List(shown);
+        if (edit is { } id)
+        {
+            if (await Find(id) is not { } session)
+            {
+                return NotFound();
+            }
+
+            await Prepare();
+            Editing = id;
+            Date = session.PerformedOn;
+            Notes = session.Notes;
+            Parts = [.. session.Parts.OrderBy(p => p.Position).Select(PartForm.From)];
+        }
+
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostAsync(Guid edit, int shown = PageSize)
+    {
+        if (await Find(edit) is not { } session)
+        {
+            return NotFound();
+        }
+
+        Editing = edit;
+        await Prepare();
+        if (await Submit() is not { } input)
+        {
+            await List(shown);
+            return Page();
+        }
+
+        session.Replace(input, Now);
+        await Db.SaveChangesAsync();
+        Shown = Math.Clamp(shown / PageSize, 1, 1000) * PageSize;
+        return GoTo(ListUrl(edit));
+    }
+
+    /// <summary>The list at a session's card.</summary>
+    public string ListUrl(Guid id) => Shown > PageSize ? $"/sessions?shown={Shown}#session-{id}" : $"/sessions#session-{id}";
+
+    /// <summary>The list with a session's card replaced by its form.</summary>
+    public string EditUrl(Guid id) => Shown > PageSize ? $"/sessions?shown={Shown}&edit={id}#session-{id}" : $"/sessions?edit={id}#session-{id}";
+
+    private async Task List(int shown)
     {
         Shown = Math.Clamp(shown / PageSize, 1, 1000) * PageSize;
-        var sessions = await db.Sessions.AsNoTracking()
+        var sessions = await Db.Sessions.AsNoTracking()
             .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .Take(Shown + 1)
             .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets).ThenInclude(s => s.Lift)
+            .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Movement)
+            .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
             .AsSplitQuery()
             .ToListAsync();
         HasMore = sessions.Count > Shown;
-        Rows = [.. sessions.Take(Shown).Select(s => new Row(s.Id, s.PerformedOn, [.. s.Parts.OrderBy(p => p.Position)]))];
+        var map = new SessionMap(Catalogue);
+        Rows = [.. sessions.Take(Shown).Select(s =>
+        {
+            var parts = s.Parts.OrderBy(p => p.Position).ToList();
+            return new Row(s.Id, s.PerformedOn, parts, map.Of(parts));
+        })];
     }
+
+    private async Task<Session?> Find(Guid id) => await Db.Sessions
+        .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets)
+        .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
+        .AsSplitQuery()
+        .SingleOrDefaultAsync(s => s.Id == id);
 }
