@@ -47,7 +47,7 @@ The deferred "paste a workout" mockups use one more icon, `i-paste`, which is no
 
 ## Where the symbols live
 
-- **In the application:** one self-hosted sprite file, referenced with `<use href="…/icons.svg#id">`. Symbols inherit `stroke` and `fill` from the `.icon` class of the referencing `<svg>`, so the sprite file carries geometry only.
+- **In the application:** one self-hosted sprite file, referenced with `<use href="…/icons.svg#id">`. Symbols inherit `stroke` and `fill` from the `.icon` class of the referencing `<svg>`, so the sprite file carries geometry only. The sprite is cached as immutable, so the app adds its file version to every reference (`IconSpriteTagHelper` turns `/assets/icons.svg#id` into `/assets/icons.svg?v=…#id`): an icon added later shows in a browser that cached the older sprite.
 - **In the mockups and specimens:** the same symbols are repeated inline at the top of each page, because Chromium does not load an external `<use>` from `file://`. The check script verifies that every inline copy is identical to the canonical file.
 
 ## Adding an icon
