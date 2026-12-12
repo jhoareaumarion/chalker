@@ -28,7 +28,7 @@ public class LiftCatalogueTests(PostgresServer postgres) : IAsyncLifetime
 
         await using var db = Open(database);
         var movements = await db.Movements.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
-        Assert.Equal((22, 63), (movements.Count(m => m.IsLift), movements.Count(m => !m.IsLift)));
+        Assert.Equal((24, 63), (movements.Count(m => m.IsLift), movements.Count(m => !m.IsLift)));
         Assert.All(movements, m =>
         {
             Assert.Null(m.CreatedByAthleteId);
@@ -52,7 +52,7 @@ public class LiftCatalogueTests(PostgresServer postgres) : IAsyncLifetime
 
         await using var after = Open(database);
         var names = await after.Movements.Select(m => m.Name).ToListAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(86, names.Count);
+        Assert.Equal(88, names.Count);
         Assert.Contains("Zercher squat", names);
     }
 
@@ -86,12 +86,12 @@ public class LiftCatalogueTests(PostgresServer postgres) : IAsyncLifetime
         var page = await response.ReadHtml();
         string[] expected =
         [
-            "Back squat", "Bench press", "Clean", "Clean and jerk", "Deadlift", "Front squat", "Hang power clean",
-            "Hang power snatch", "Hip thrust", "Overhead squat", "Power clean", "Power snatch", "Push jerk", "Push press",
+            "Back squat", "Bench press", "Clean", "Clean and jerk", "Deadlift", "Front squat", "Hang clean",
+            "Hang power clean", "Hang power snatch", "Hip thrust", "Muscle clean", "Overhead squat", "Power clean", "Power snatch", "Push jerk", "Push press",
             "Romanian deadlift", "Snatch", "Sots press", "Split jerk", "Squat clean", "Strict press", "Sumo deadlift", "Thruster",
         ];
         Assert.Equal(expected, page.QuerySelectorAll(".list .row-title").Select(e => e.TextContent));
-        Assert.Equal("22 lifts", page.QuerySelector("[role=status]")!.TextContent.Trim());
+        Assert.Equal("24 lifts", page.QuerySelector("[role=status]")!.TextContent.Trim());
     }
 
     [Theory]
@@ -105,9 +105,9 @@ public class LiftCatalogueTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get("/lifts?q=" + Uri.EscapeDataString(query))).ReadHtml();
 
         Assert.Equal(
-            ["Clean", "Clean and jerk", "Hang power clean", "Power clean", "Squat clean"],
+            ["Clean", "Clean and jerk", "Hang clean", "Hang power clean", "Muscle clean", "Power clean", "Squat clean"],
             page.QuerySelectorAll(".list .row-title").Select(e => e.TextContent));
-        Assert.StartsWith("5 lifts sur 22 contiennent « " + query.Trim() + " ».", page.QuerySelector("[role=status]")!.TextContent, StringComparison.Ordinal);
+        Assert.StartsWith("7 lifts sur 24 contiennent « " + query.Trim() + " ».", page.QuerySelector("[role=status]")!.TextContent, StringComparison.Ordinal);
         Assert.Equal(query.Trim(), page.QuerySelector("input#q")!.GetAttribute("value"));
     }
 
@@ -119,7 +119,7 @@ public class LiftCatalogueTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get("/lifts?q=ruster")).ReadHtml();
 
         Assert.Equal(["Thruster"], page.QuerySelectorAll(".list .row-title").Select(e => e.TextContent));
-        Assert.StartsWith("1 lift sur 22 contient", page.QuerySelector("[role=status]")!.TextContent, StringComparison.Ordinal);
+        Assert.StartsWith("1 lift sur 24 contient", page.QuerySelector("[role=status]")!.TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public class LiftCatalogueTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Empty(page.QuerySelectorAll(".list"));
         Assert.Null(page.QuerySelector(".empty b"));
         Assert.Contains("<b>zercher%_", page.QuerySelector(".empty p")!.TextContent, StringComparison.Ordinal);
-        Assert.StartsWith("0 lift sur 22.", page.QuerySelector("[role=status]")!.TextContent, StringComparison.Ordinal);
+        Assert.StartsWith("0 lift sur 24.", page.QuerySelector("[role=status]")!.TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -144,7 +144,7 @@ public class LiftCatalogueTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get("/lifts")).ReadHtml();
         Assert.DoesNotContain("Burpee", page.QuerySelectorAll(".list .row-title").Select(e => e.TextContent));
-        Assert.Equal("22 lifts", page.QuerySelector("[role=status]")!.TextContent.Trim());
+        Assert.Equal("24 lifts", page.QuerySelector("[role=status]")!.TextContent.Trim());
     }
 
     private IConfiguration Config(string database) => new ConfigurationBuilder()

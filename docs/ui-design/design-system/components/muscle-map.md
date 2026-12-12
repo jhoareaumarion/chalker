@@ -26,7 +26,7 @@ The families of the catalogue:
 | Squat | Back squat, Front squat, Overhead squat, Thruster |
 | Deadlift | Deadlift, Sumo deadlift, Romanian deadlift, Hip thrust |
 | Press | Bench press, Strict press, Push press, Push jerk, Split jerk |
-| Clean | Clean, Squat clean, Power clean, Hang power clean, Clean and jerk |
+| Clean | Clean, Squat clean, Power clean, Hang power clean, Hang clean, Muscle clean, Clean and jerk |
 | Snatch | Snatch, Power snatch, Hang power snatch, Sots press |
 
 ## Markup
@@ -120,6 +120,8 @@ Why three levels and not a continuous gradient: published EMG values are normali
 | Push press, push jerk, split jerk | Épaules, triceps | Quadriceps, fessiers, abdominaux, trapèzes | Mollets, lombaires | press [8] plus the leg drive; no direct EMG comparison found |
 | Clean, squat clean | Quadriceps, fessiers, lombaires, trapèzes | Ischio-jambiers, mollets | Abdominaux, avant-bras | [11]: high vastus lateralis, gluteus maximus, erector spinae and trapezius; full lifts load the vasti more than power variants |
 | Power clean, hang power clean | Fessiers, lombaires, trapèzes | Quadriceps, ischio-jambiers, mollets | Abdominaux, avant-bras | [11] |
+| Hang clean | Quadriceps, fessiers, lombaires, trapèzes | Ischio-jambiers, mollets | Abdominaux, avant-bras | as the clean; no study of its own |
+| Muscle clean | Trapèzes, épaules | Fessiers, ischio-jambiers, lombaires | Abdominaux, avant-bras | ADR 0020; no study of its own |
 | Clean and jerk | Quadriceps, fessiers, lombaires, trapèzes | Ischio-jambiers, mollets, abdominaux, épaules, triceps | | clean [11] plus jerk |
 | Snatch | Quadriceps, fessiers, lombaires, trapèzes | Ischio-jambiers, mollets, abdominaux, épaules, triceps | | [11] [3] |
 | Power snatch | Fessiers, lombaires, trapèzes | Quadriceps, ischio-jambiers, mollets, abdominaux, épaules, triceps | | [11] |

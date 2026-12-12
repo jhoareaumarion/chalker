@@ -31,7 +31,7 @@ public class AddLiftTests(PostgresServer postgres) : IAsyncLifetime
         var other = await _app.SignedInBrowser(StubUser.Member("other", "Otto Other"));
         var list = await Page(other, "/lifts");
         Assert.Contains("Zercher squat", list.QuerySelectorAll(".list .row-title").Select(e => e.TextContent));
-        Assert.Equal("23 lifts", list.QuerySelector("[role=status]")!.TextContent.Trim());
+        Assert.Equal("25 lifts", list.QuerySelector("[role=status]")!.TextContent.Trim());
         Assert.Contains("Zercher squat", (await Page(other, "/prs/new")).QuerySelectorAll("select#lift option").Select(o => o.TextContent));
 
         await using var scope = _app.Services.CreateAsyncScope();
@@ -58,7 +58,7 @@ public class AddLiftTests(PostgresServer postgres) : IAsyncLifetime
         var open = page.QuerySelector("#ajouter a.btn")!;
         Assert.Equal("Ouvrir Back squat", open.TextContent.Trim());
         Assert.Equal(HttpStatusCode.OK, (await browser.Get(open.GetAttribute("href")!)).StatusCode);
-        Assert.Equal("22 lifts", page.QuerySelector("[role=status]")!.TextContent.Trim());
+        Assert.Equal("24 lifts", page.QuerySelector("[role=status]")!.TextContent.Trim());
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class AddLiftTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await Add(browser, name)).ReadHtml();
 
         Assert.Equal("Le nom du lift fait de 2 à 60 caractères.", page.QuerySelector("#lift-name-err")!.TextContent);
-        Assert.Equal("22 lifts", page.QuerySelector("[role=status]")!.TextContent.Trim());
+        Assert.Equal("24 lifts", page.QuerySelector("[role=status]")!.TextContent.Trim());
     }
 
     [Fact]

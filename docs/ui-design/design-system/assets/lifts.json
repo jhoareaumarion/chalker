@@ -467,6 +467,60 @@
       ]
     },
     {
+      "lift": "Hang clean",
+      "family": "Clean",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "erectors": 3,
+        "traps": 3,
+        "hamstrings": 2,
+        "calves": 2,
+        "forearms": 1,
+        "abs": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers",
+        "Lombaires",
+        "Trapèzes"
+      ],
+      "secondary": [
+        "Ischio-jambiers",
+        "Mollets"
+      ],
+      "support": [
+        "Abdominaux",
+        "Avant-bras"
+      ]
+    },
+    {
+      "lift": "Muscle clean",
+      "family": "Clean",
+      "map": {
+        "delts": 3,
+        "traps": 3,
+        "glutes": 2,
+        "hamstrings": 2,
+        "erectors": 2,
+        "abs": 1,
+        "forearms": 1
+      },
+      "principal": [
+        "Trapèzes",
+        "Épaules"
+      ],
+      "secondary": [
+        "Fessiers",
+        "Ischio-jambiers",
+        "Lombaires"
+      ],
+      "support": [
+        "Abdominaux",
+        "Avant-bras"
+      ]
+    },
+    {
       "lift": "Clean and jerk",
       "family": "Clean",
       "map": {

@@ -249,6 +249,8 @@ LIFTS = [
     ("Squat clean", "Clean", {"quads": 3, "glutes": 3, "erectors": 3, "traps": 3, "hamstrings": 2, "calves": 2, "forearms": 1, "abs": 1}),
     ("Power clean", "Clean", {"glutes": 3, "erectors": 3, "traps": 3, "quads": 2, "hamstrings": 2, "calves": 2, "forearms": 1, "abs": 1}),
     ("Hang power clean", "Clean", {"glutes": 3, "erectors": 3, "traps": 3, "quads": 2, "hamstrings": 2, "calves": 2, "forearms": 1, "abs": 1}),
+    ("Hang clean", "Clean", {"quads": 3, "glutes": 3, "erectors": 3, "traps": 3, "hamstrings": 2, "calves": 2, "forearms": 1, "abs": 1}),
+    ("Muscle clean", "Clean", {"delts": 3, "traps": 3, "glutes": 2, "hamstrings": 2, "erectors": 2, "abs": 1, "forearms": 1}),
     ("Clean and jerk", "Clean", {"quads": 3, "glutes": 3, "erectors": 3, "traps": 3, "delts": 2, "triceps": 2, "hamstrings": 2, "calves": 2, "abs": 2}),
     ("Snatch", "Snatch", {"quads": 3, "glutes": 3, "erectors": 3, "traps": 3, "delts": 2, "triceps": 2, "hamstrings": 2, "abs": 2, "calves": 2}),
     ("Power snatch", "Snatch", {"glutes": 3, "erectors": 3, "traps": 3, "quads": 2, "hamstrings": 2, "delts": 2, "triceps": 2, "abs": 2, "calves": 2}),

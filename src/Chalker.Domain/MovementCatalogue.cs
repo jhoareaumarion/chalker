@@ -7,7 +7,7 @@ namespace Chalker.Domain;
 public sealed record MuscleLevels(IReadOnlyList<string> Principal, IReadOnlyList<string> Secondary, IReadOnlyList<string> Support);
 
 /// <summary>A movement of <c>seed/movements.json</c>. A lift has a family; another movement has a group.</summary>
-public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false)
+public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false, decimal? MaxRatio = null)
 {
     /// <summary>The unit a new quantity of this movement starts with (#92): its own, else kg for a lift.</summary>
     public QuantityUnit? DefaultUnit => Unit ?? (IsLift ? QuantityUnit.Kg : null);
@@ -51,6 +51,26 @@ public sealed class MovementCatalogue
 
     /// <summary>The seeded movement with this name key, if any.</summary>
     public SeedMovement? Find(string nameKey) => _byKey.GetValueOrDefault(nameKey);
+
+    /// <summary>
+    /// The ratios <see cref="OneRepMaxes.Of"/> takes for <paramref name="lift"/> (ADR 0020 rule 3), by movement id:
+    /// its own and those of the seeded lifts of its family. Empty for a lift without a ratio.
+    /// </summary>
+    public IReadOnlyDictionary<Guid, decimal> RatiosFor(Movement lift, IEnumerable<Movement> lifts)
+    {
+        if (Seeded(lift) is not { MaxRatio: not null, Family: var family })
+        {
+            return new Dictionary<Guid, decimal>();
+        }
+
+        return lifts.Append(lift)
+            .DistinctBy(m => m.Id)
+            .Select(m => (m.Id, Seed: Seeded(m)))
+            .Where(m => m.Seed?.Family == family && m.Seed!.MaxRatio is not null)
+            .ToDictionary(m => m.Id, m => m.Seed!.MaxRatio!.Value);
+    }
+
+    private SeedMovement? Seeded(Movement movement) => movement.CreatedByAthleteId is null ? Find(movement.NameKey) : null;
 
     /// <summary>Reads and validates the seed file. Throws <see cref="InvalidCatalogueException"/> listing every problem.</summary>
     public static MovementCatalogue Parse(string json)
@@ -127,6 +147,11 @@ public sealed class MovementCatalogue
                 errors.Add($"{label}: a movement is a dumbbell or a kettlebell one, not both.");
             }
 
+            if (entry.MaxRatio is { } ratio && (entry.Lift != true || ratio is <= 0 or > 1))
+            {
+                errors.Add($"{label}: only a lift has a 'maxRatio', above 0 and at most 1.");
+            }
+
             if (entry.Rest == true)
             {
                 // #95: the rest is a line of the WOD, not a movement: no muscles, no unit, no implement.
@@ -156,7 +181,7 @@ public sealed class MovementCatalogue
             errors.AddRange(listed.Where(m => !Muscles.Contains(m)).Distinct().Select(m => $"{label}: unknown muscle '{m}'."));
             errors.AddRange(listed.GroupBy(m => m).Where(g => g.Count() > 1).Select(g => $"{label}: the muscle '{g.Key}' is listed more than once."));
 
-            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit, implements));
+            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit, implements, MaxRatio: entry.MaxRatio));
         }
 
         if (movements.Count == 0 && errors.Count == 0)
@@ -169,7 +194,7 @@ public sealed class MovementCatalogue
 
     private sealed record SeedFile(List<SeedEntry>? Movements);
 
-    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null, bool? Rest = null);
+    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null, bool? Rest = null, decimal? MaxRatio = null);
 
     private sealed record SeedMuscles(List<string>? Principal, List<string>? Secondary, List<string>? Support);
 }

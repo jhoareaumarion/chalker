@@ -28,7 +28,7 @@ public class RecordRepMaxTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get($"/prs/new?lift={squat}")).ReadHtml();
 
-        Assert.Equal(22, page.QuerySelectorAll("select#lift option").Length);
+        Assert.Equal(24, page.QuerySelectorAll("select#lift option").Length);
         Assert.Equal("Back squat", page.QuerySelector("select#lift option[selected]")!.TextContent);
         Assert.Equal(["1", "3", "5"], page.QuerySelectorAll("input[name=Reps]").Select(i => i.GetAttribute("value")));
         Assert.Equal(["1RM", "3RM", "5RM"], page.QuerySelectorAll("input[name=Reps] + label").Select(l => l.TextContent));
