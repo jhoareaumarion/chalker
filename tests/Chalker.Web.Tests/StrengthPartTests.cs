@@ -199,8 +199,9 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
                 ("effort effort-near", "95", "94 % du 1RM, proche du max"),
             ],
             part.QuerySelectorAll("li.set-row .effort").Select(e => (e.ClassName, e.GetAttribute("data-fill"), e.GetAttribute("aria-label"))));
-        Assert.Equal("1 × 6 @ 40 kg", part.QuerySelectorAll("ol.sets-view li").Last().TextContent);
-        Assert.Null(part.QuerySelectorAll("ol.sets-view li").Last().QuerySelector(".effort"));
+        var rows = part.QuerySelectorAll("ol.sets-view li");
+        Assert.Equal("1 × 6 @ 40 kg", rows[^1].TextContent);
+        Assert.Null(rows[^1].QuerySelector(".effort"));
     }
 
     private static async Task Record(HttpClient browser, Guid lift, int reps, string load, string date)
