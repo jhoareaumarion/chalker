@@ -61,20 +61,25 @@ public enum SessionError
     CapRequired,
     ForceCapInvalid,
     ForceCapOutOfRange,
+    MovementSetCountInvalid,
 }
 
 /// <summary>
 /// An error of the session form: of the session itself when <see cref="Part"/> is null, else of that part, and of
 /// one of its Strength sets when <see cref="Set"/> is set, or of one of its movement lines when <see cref="Line"/> is
-/// (all 0-based).
+/// (all 0-based). With <see cref="Line"/>, <see cref="Set"/> names a set of the line after its first (#138).
 /// </summary>
 public sealed record FormError(int? Part, SessionError Code, int? Set = null, int? Line = null, int? Quantity = null, int? Lift = null);
 
 /// <summary>
 /// One movement line as typed (#91, #92): a catalogue movement, its reps and its quantities. On a rest line (#95)
-/// <see cref="Reps"/> holds the duration, "1:00" or "1", and quantities are ignored.
+/// <see cref="Reps"/> holds the duration, "1:00" or "1", and quantities are ignored. <see cref="Reps"/> and
+/// <see cref="Quantities"/> are those of the first set; <see cref="MoreSets"/> are the following ones (#138).
 /// </summary>
-public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool IsRest = false);
+public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool IsRest = false, IReadOnlyList<LineSetFields>? MoreSets = null);
+
+/// <summary>One further set of a movement line as typed (#138).</summary>
+public sealed record LineSetFields(string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null);
 
 /// <summary>One quantity of a movement line as typed (#92): a unit code, a value, and the pair toggle (#93), kept on kg only.</summary>
 /// <remarks>
@@ -176,7 +181,7 @@ public static class SessionInput
                     partErrors.Add(new(null, SessionError.MovementCountInvalid));
                 }
 
-                var valid = new List<(Guid, int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, int?)>();
+                var valid = new List<(Guid, IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>)>, int?)>();
                 for (var l = 0; l < lines.Count; l++)
                 {
                     if (lines[l].IsRest)
@@ -187,26 +192,17 @@ public static class SessionInput
                             partErrors.Add(new(null, SessionError.RestDurationInvalid, Line: l));
                         }
 
-                        valid.Add((lines[l].MovementId, null, [], rest is > 0 ? rest : null));
+                        valid.Add((lines[l].MovementId, [(null, [])], rest is > 0 ? rest : null));
                         continue;
                     }
 
-                    var repsText = lines[l].Reps?.Trim() ?? "";
-                    int? reps = null;
-                    if (repsText.Length > 0)
+                    LineSetFields[] sets = [new(lines[l].Reps, lines[l].Quantities), .. lines[l].MoreSets ?? []];
+                    if (sets.Length > PartMovement.MaxSets)
                     {
-                        if (Whole(repsText, out var r) && r is >= 1 and <= PartMovement.MaxReps)
-                        {
-                            reps = r;
-                        }
-                        else
-                        {
-                            partErrors.Add(new(null, SessionError.MovementRepsInvalid, Line: l));
-                        }
+                        partErrors.Add(new(null, SessionError.MovementSetCountInvalid, Line: l));
                     }
 
-                    var quantities = Quantities(lines[l].Quantities ?? [], l, partErrors);
-                    valid.Add((lines[l].MovementId, reps, quantities, null));
+                    valid.Add((lines[l].MovementId, [.. sets.Select((set, s) => LineSet(set, l, s, partErrors))], null));
                 }
 
                 if (partErrors.Count > 0)
@@ -277,6 +273,35 @@ public static class SessionInput
             _ => -1,
         };
         return ok is >= PartMovement.MinRestSeconds and <= PartMovement.MaxRestSeconds ? ok : 0;
+    }
+
+    /// <summary>
+    /// Set <paramref name="set"/> of line <paramref name="line"/> (#138): optional reps, 1 to 999, and its quantities.
+    /// Errors of the sets after the first carry their index. The unit is chosen once for the line, so its error is
+    /// reported once.
+    /// </summary>
+    private static (int?, IReadOnlyList<(QuantityUnit, decimal, bool)>) LineSet(LineSetFields fields, int line, int set, List<FormError> errors)
+    {
+        var found = new List<FormError>();
+        var repsText = fields.Reps?.Trim() ?? "";
+        int? reps = null;
+        if (repsText.Length > 0)
+        {
+            if (Whole(repsText, out var r) && r is >= 1 and <= PartMovement.MaxReps)
+            {
+                reps = r;
+            }
+            else
+            {
+                found.Add(new(null, SessionError.MovementRepsInvalid, Line: line));
+            }
+        }
+
+        var quantities = Quantities(fields.Quantities ?? [], line, found);
+        errors.AddRange(found
+            .Where(e => e.Code != SessionError.QuantityUnitRequired || !errors.Any(o => o.Code == e.Code && o.Line == line))
+            .Select(e => set == 0 ? e : e with { Set = set }));
+        return (reps, quantities);
     }
 
     /// <summary>

@@ -591,6 +591,18 @@
   <data name="Movements.Added" xml:space="preserve">
     <value>{0} a été ajouté au catalogue, dans « Autres mouvements », et à cette partie. Tout le groupe peut maintenant le choisir.</value>
   </data>
+  <data name="Movements.Set.Of" xml:space="preserve">
+    <value>{0}, série {1}</value>
+  </data>
+  <data name="Movements.Set.Add" xml:space="preserve">
+    <value>Ajouter une série : {0}</value>
+  </data>
+  <data name="Movements.Set.Remove" xml:space="preserve">
+    <value>Retirer la série {0} de {1}</value>
+  </data>
+  <data name="Error.MovementSetCountInvalid" xml:space="preserve">
+    <value>Un mouvement a 20 séries au plus.</value>
+  </data>
   <data name="Movements.Reps.Label" xml:space="preserve">
     <value>Reps de {0}</value>
   </data>

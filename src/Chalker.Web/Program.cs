@@ -8,6 +8,7 @@ using Chalker.Web.Resources;
 using Chalker.Web.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -54,6 +55,9 @@ catch (InvalidCatalogueException e)
 var french = CultureInfo.GetCultureInfo("fr-FR");
 CultureInfo.DefaultThreadCurrentCulture = french;
 CultureInfo.DefaultThreadCurrentUICulture = french;
+
+// A session form posts a few fields per set (#138): 10 parts of 15 lines of 20 sets pass the default of 1 024 values.
+builder.Services.Configure<FormOptions>(o => o.ValueCountLimit = 16 * 1024);
 
 builder.Services.AddSingleton(settings);
 builder.Services.AddSingleton(movements);
