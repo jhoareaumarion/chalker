@@ -89,6 +89,20 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal($"Burpee : {first} {unit} · {second} {unit}", line.TextContent);
     }
 
+    [Theory]
+    [InlineData("plank")]
+    [InlineData("overhead hold")]
+    public async Task A_hold_starts_in_seconds_with_no_reps(string hold)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Post(browser, [("Parts[0].Type", "accessory"), ("Parts[0].Movements[0]", await Id(hold)), ("Action", "mv-addset-1-1")]);
+
+        Assert.Empty(Reps(page));
+        Assert.Equal("s", ((IHtmlSelectElement)page.QuerySelector("#p1-mv1-q1-unit")!).Value);
+        Assert.Equal(2, page.QuerySelectorAll("#p1-mv .line-sets input.input-w6").Length);
+    }
+
     [Fact]
     public async Task A_long_session_passes_the_default_limit_of_form_values()
     {
