@@ -84,7 +84,7 @@ if (qty is not null)
 <ol class="line-sets">
 @for (var s = 0; s < sets.Count; s++)
 {
-    var (reps, quantity) = sets[s];
+    var (reps, quantity, warmup) = sets[s];
     var suffix = s == 0 ? "" : $"-s{s + 1}";
     var more = s == 0 ? -1 : part.MoreSets.FindIndex(x => x.Line == i) + s - 1;
     var who = sets.Count == 1 ? name : T["Movements.Set.Of", name, s + 1].Value;
@@ -95,6 +95,7 @@ if (qty is not null)
     var valueName = s == 0 ? $"{n}.Qty[{g}].Value" : $"{n}.MoreSets[{more}].Value";
     var originalName = s == 0 ? $"{n}.Qty[{g}].Original" : $"{n}.MoreSets[{more}].Original";
     var valueError = Model.ErrorFor($"mv{m}{suffix}-q1-value");
+    var warmupName = s == 0 ? $"{n}.Qty[{g}].Warmup" : $"{n}.MoreSets[{more}].Warmup";
 <li><div class="set-row"><span class="set-no" aria-hidden="true">@(s + 1)</span><div class="set-fields">@if (s > 0)
 {
 <input type="hidden" name="@(n).MoreSets[@more].Line" value="@i">
@@ -125,6 +126,7 @@ else
 {
 <div class="field"><label class="visually-hidden" for="@valueId">@T["Quantity.Value.Label", who]</label><input class="input input-num input-w6" type="text" id="@valueId" name="@valueName" value="@quantity.Value" inputmode="decimal" maxlength="9" autocomplete="off" aria-invalid="@(valueError is null ? null : "true")" aria-describedby="@(valueError is null ? null : $"{valueId}-err")"></div><input type="hidden" name="@originalName" value="@quantity.Original">
 }
+<label class="check"><input type="checkbox" name="@warmupName" value="true" checked="@warmup"> <span aria-hidden="true">@T["Sets.Warmup"]</span><span class="visually-hidden">@T["Movements.Set.Warmup", who]</span></label>
 }</div><button type="submit" class="btn btn-icon" name="Action" value="mv-rmset-@number-@m-@(s + 1)" data-return="@p-mv@(m)-addset" aria-label="@T["Movements.Set.Remove", s + 1, name]" title="@T["Sets.Remove.Short"]" disabled="@(sets.Count == 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div>
 <partial name="_FieldError" model='($"{repsId}-err", repsError)' />
 <partial name="_FieldError" model='($"{valueId}-err", valueError)' />

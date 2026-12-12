@@ -182,6 +182,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
             switch (element)
             {
                 case IHtmlInputElement { Type: "radio" } radio when !radio.IsChecked:
+                case IHtmlInputElement { Type: "checkbox" } box when !box.IsChecked:
                 case IHtmlInputElement { Type: "hidden" } when name == "__RequestVerificationToken":
                     break;
                 case IHtmlInputElement input:

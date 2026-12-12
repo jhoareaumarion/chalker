@@ -22,7 +22,7 @@ internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalog
     /// <summary>The names of the lifts a 1RM can come from, by id, for the source of a converted estimate.</summary>
     public IReadOnlyDictionary<Guid, string> LiftNames { get; private set; } = new Dictionary<Guid, string>();
 
-    /// <summary>The muscles the session worked (#61, ADR 0014), or null when none of its movements has levels.</summary>
+    /// <summary>The muscles the session worked (#61, ADR 0020), or null when no muscle reaches a level.</summary>
     public MuscleLevels? Muscles { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(Guid id)
@@ -40,7 +40,7 @@ internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalog
 
         Session = session;
         Parts = [.. session.Parts.OrderBy(p => p.Position)];
-        Muscles = new SessionMap(catalogue).Of(Parts);
+        Muscles = (await SessionMap.Load(db, catalogue)).Of(Parts, session.PerformedOn);
         await LoadMaxesAsync(session.PerformedOn);
         return Page();
     }

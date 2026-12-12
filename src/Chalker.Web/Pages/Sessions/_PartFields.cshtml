@@ -45,6 +45,8 @@
 <p class="hint" id="@p-times-hint">@T["Field.Times.Hint", Chalker.Domain.SessionPart.MaxTimes]</p>
 <partial name="_FieldError" model='(p + "-times-err", timesError)' />
 </fieldset>
+<label class="check"><input type="checkbox" name="@(n).Warmup" value="true" checked="@Model.Part.Warmup" aria-describedby="@p-warmup-hint"> @T["Field.Warmup"]</label>
+<p class="hint" id="@p-warmup-hint">@T["Field.Warmup.Hint"]</p>
 </div>
 <div class="if-amrap">
 <partial name="_DurationField" model='new DurationField(p, n, "dur", Model.Part.DurationMin, null, false, durError)' />

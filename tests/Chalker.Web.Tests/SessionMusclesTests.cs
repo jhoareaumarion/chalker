@@ -26,25 +26,62 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
         var card = Assert.Single(page.QuerySelectorAll("main section.lift-anatomy"));
         Assert.Equal("Muscles sollicités", card.QuerySelector("h2")!.TextContent);
         Assert.Equal(
-            ["Principaux: Quadriceps, fessiers, lombaires, trapèzes", "Secondaires: Ischio-jambiers, mollets, abdominaux, grand dorsal, pectoraux, épaules, biceps, avant-bras", "En soutien: Triceps"],
+            ["Principaux: Fessiers", "Secondaires: Quadriceps, ischio-jambiers, lombaires, grand dorsal, trapèzes, pectoraux, épaules, biceps, triceps", "En soutien: Abdominaux, avant-bras"],
             card.QuerySelectorAll(".muscle-levels > div").Select(d => $"{d.QuerySelector("dt")!.TextContent}: {d.QuerySelector("dd")!.TextContent}"));
         Assert.EndsWith("Indicatif, d'après des études d'électromyographie.", card.QuerySelector("p.muted")!.TextContent, StringComparison.Ordinal);
         var map = card.QuerySelector("svg.bodymap")!;
         Assert.Equal("true", map.GetAttribute("aria-hidden"));
-        Assert.Equal("3", map.QuerySelector("#session-erector-spinae-right")!.GetAttribute("data-intensity"));
-        Assert.Equal("1", map.QuerySelector("#session-triceps-right")!.GetAttribute("data-intensity"));
+        Assert.Equal("2", map.QuerySelector("#session-erector-spinae-right")!.GetAttribute("data-intensity"));
+        Assert.Equal("2", map.QuerySelector("#session-triceps-right")!.GetAttribute("data-intensity"));
         Assert.True(card.CompareDocumentPosition(page.QuerySelectorAll("main .part-view")[^1]) == AngleSharp.Dom.DocumentPositions.Preceding);
     }
 
     [Fact]
-    public async Task A_session_of_a_single_lift_shows_that_lifts_levels()
+    public async Task Five_hard_sets_of_a_lift_make_its_principal_muscles_principal()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        var detail = await Log(browser, [("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", await Id("back squat")), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80")]);
+        var detail = await Log(browser, await Squats(sets: 5, load: "80"));
 
-        var levels = (await (await browser.Get(detail)).ReadHtml()).QuerySelectorAll("main .muscle-levels dd").Select(d => d.TextContent);
+        Assert.Equal(["Principaux: Quadriceps, fessiers", "En soutien: Ischio-jambiers, lombaires"], await Levels(browser, detail));
+    }
 
-        Assert.Equal(["Quadriceps, fessiers", "Ischio-jambiers, lombaires", "Mollets, abdominaux"], levels);
+    // ADR 0020: a set far from failure counts a quarter.
+    [Fact]
+    public async Task Sets_that_are_light_for_my_record_count_for_less()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/prs/new");
+        var saved = await browser.Post("/prs/new", token, ("Lift", await Id("back squat")), ("Reps", "1"), ("Load", "200"), ("Date", "2026-12-01"), ("Note", ""));
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        var detail = await Log(browser, await Squats(sets: 5, load: "40"));
+
+        Assert.Equal(["En soutien: Quadriceps, fessiers"], await Levels(browser, detail));
+    }
+
+    [Fact]
+    public async Task A_warm_up_set_is_marked_and_does_not_count()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var detail = await Log(browser, [.. await Squats(sets: 5, load: "80"), ("Parts[0].Sets[0].Warmup", "true")]);
+
+        var page = await (await browser.Get(detail)).ReadHtml();
+
+        Assert.Contains("(éch.)", page.QuerySelector("main .sets-view")!.TextContent, StringComparison.Ordinal);
+        Assert.Equal(["Secondaires: Quadriceps, fessiers", "En soutien: Ischio-jambiers, lombaires"], await Levels(browser, detail));
+        var form = await (await browser.Get($"{detail}/edit")).ReadHtml();
+        Assert.Single(form.QuerySelectorAll("input[name$='.Warmup'][checked]"));
+    }
+
+    [Fact]
+    public async Task A_warm_up_part_is_tagged_and_does_not_count()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var detail = await Log(browser, [.. await Squats(sets: 5, load: "80"), ("Parts[0].Warmup", "true")]);
+
+        var page = await (await browser.Get(detail)).ReadHtml();
+
+        Assert.Contains("échauffement", page.QuerySelector("main .part-view h2")!.TextContent, StringComparison.Ordinal);
+        Assert.Null(page.QuerySelector("main .lift-anatomy"));
     }
 
     [Fact]
@@ -74,6 +111,16 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
         var principal = (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .muscle-levels dd")!.TextContent;
         Assert.Equal("Grand dorsal, biceps", principal);
     }
+
+    private async Task<(string, string)[]> Squats(int sets, string load) =>
+    [
+        ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", await Id("back squat")),
+        .. Enumerable.Range(0, sets).SelectMany(i => new[] { ($"Parts[0].Sets[{i}].Reps", "5"), ($"Parts[0].Sets[{i}].Load", load) }),
+    ];
+
+    private static async Task<IEnumerable<string>> Levels(HttpClient browser, string detail) =>
+        [.. (await (await browser.Get(detail)).ReadHtml()).QuerySelectorAll("main .muscle-levels > div")
+            .Select(d => $"{d.QuerySelector("dt")!.TextContent}: {d.QuerySelector("dd")!.TextContent}")];
 
     private async Task<(string, string)[]> SampleSession() =>
     [

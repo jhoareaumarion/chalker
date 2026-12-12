@@ -15,7 +15,7 @@ It is a diagram drawn by the server, like the skill tree: inline SVG, coloured b
 | Place | Size | Content |
 | --- | --- | --- |
 | Lift page ([`lift.html`](../../mockups/lift.html)) | Across a card under the title, at most 208 px wide (260 px tall) | The map, then "Muscles sollicités" as a definition list: "Principaux", "Secondaires", "En soutien", each with a swatch of its colour; stacked on a phone, three columns from 800 px. A level with no muscle is left out. A lift without a map has no card at all. |
-| Session detail (#61) | As on the lift page | One map for the whole session (lifts of Strength parts and movements listed on parts, #60): each part counts once, and the levels are relative to the session's busiest muscle (ADR 0014). Same card as the lift page; left out when no movement has levels. |
+| Session detail (#61) | As on the lift page | One map for the whole session (lifts of Strength parts and movements listed on parts, #60): hard sets count against fixed thresholds, and warm-up work does not (ADR 0020). Same card as the lift page; left out when no muscle reaches a level. |
 
 Nowhere else: not in the record form, not in the session list, and not on the PR board, whose rows show the [lift pictogram](lift-pictogram.md).
 
@@ -116,11 +116,10 @@ Why three levels and not a continuous gradient: published EMG values are normali
 | Romanian deadlift | Fessiers, ischio-jambiers, lombaires | Grand dorsal, avant-bras | Abdominaux, trapèzes | [5] [6] [7] |
 | Hip thrust | Fessiers | Quadriceps, ischio-jambiers | Lombaires, abdominaux | [9]: more gluteus maximus and biceps femoris than the back squat, same vastus lateralis |
 | Bench press | Pectoraux, triceps | Épaules | Grand dorsal, avant-bras | [10] |
-| Strict press | Épaules, triceps | Abdominaux, trapèzes | Fessiers, lombaires, pectoraux | [8] |
+| Strict press | Épaules | Triceps, abdominaux | Fessiers, lombaires, trapèzes, pectoraux | [8], ADR 0020 |
 | Push press, push jerk, split jerk | Épaules, triceps | Quadriceps, fessiers, abdominaux, trapèzes | Mollets, lombaires | press [8] plus the leg drive; no direct EMG comparison found |
-| Clean, squat clean | Quadriceps, fessiers, lombaires, trapèzes | Ischio-jambiers, mollets | Abdominaux, avant-bras | [11]: high vastus lateralis, gluteus maximus, erector spinae and trapezius; full lifts load the vasti more than power variants |
-| Power clean, hang power clean | Fessiers, lombaires, trapèzes | Quadriceps, ischio-jambiers, mollets | Abdominaux, avant-bras | [11] |
-| Hang clean | Quadriceps, fessiers, lombaires, trapèzes | Ischio-jambiers, mollets | Abdominaux, avant-bras | as the clean; no study of its own |
+| Clean, squat clean, hang clean | Fessiers | Quadriceps, ischio-jambiers, lombaires, trapèzes, épaules | Mollets, abdominaux, avant-bras | [11], ADR 0020 |
+| Power clean, hang power clean | Fessiers | Quadriceps, ischio-jambiers, lombaires, trapèzes, épaules | Mollets, abdominaux, avant-bras | [11], ADR 0020 |
 | Muscle clean | Trapèzes, épaules | Fessiers, ischio-jambiers, lombaires | Abdominaux, avant-bras | ADR 0020; no study of its own |
 | Clean and jerk | Quadriceps, fessiers, lombaires, trapèzes | Ischio-jambiers, mollets, abdominaux, épaules, triceps | | clean [11] plus jerk |
 | Snatch | Quadriceps, fessiers, lombaires, trapèzes | Ischio-jambiers, mollets, abdominaux, épaules, triceps | | [11] [3] |
