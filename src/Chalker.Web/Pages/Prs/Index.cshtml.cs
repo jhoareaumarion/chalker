@@ -1,4 +1,5 @@
 using Chalker.Domain;
+using Chalker.Web.BodyMap;
 using Chalker.Web.Data;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,7 @@ namespace Chalker.Web.Pages.Prs;
 /// </summary>
 internal sealed class IndexModel(ChalkerDbContext db, MovementCatalogue catalogue) : PageModel
 {
-    public sealed record Row(Guid Id, string Name, MuscleLevels? Muscles, IReadOnlyList<RepMaxRecord?> Prs);
+    public sealed record Row(Guid Id, string Name, string? PictogramSlug, IReadOnlyList<RepMaxRecord?> Prs);
 
     /// <summary>A card: the family key, or null for "Autres lifts".</summary>
     public sealed record Group(string? Family, IReadOnlyList<Row> Rows);
@@ -26,11 +27,11 @@ internal sealed class IndexModel(ChalkerDbContext db, MovementCatalogue catalogu
 
         var rows = lifts.Select(lift =>
         {
-            // Family and map only for a seeded movement (ADR 0013): a lift an athlete added has neither.
+            // Family and pictogram only for a seeded movement (ADR 0013): a lift an athlete added has neither.
             var seeded = lift.CreatedByAthleteId is null ? catalogue.Find(lift.NameKey) : null;
             var ofLift = records.Where(r => r.MovementId == lift.Id).ToList();
             var prs = RepMaxRecord.RepChoices.Select(reps => PrRules.CurrentPr(ofLift.Where(r => r.Reps == reps))).ToList();
-            return (Family: seeded?.Family, Row: new Row(lift.Id, lift.Name, seeded?.Muscles, prs), lift.NameKey);
+            return (Family: seeded?.Family, Row: new Row(lift.Id, lift.Name, seeded is null ? null : BodyMapMarkup.Slug(seeded.Name), prs), lift.NameKey);
         }).ToList();
 
         Groups = [.. MovementCatalogue.Families.Cast<string?>().Append(null)

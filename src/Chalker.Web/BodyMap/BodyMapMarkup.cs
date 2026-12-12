@@ -17,10 +17,9 @@ internal static partial class BodyMapMarkup
         new HtmlString($"""<svg class="bm-defs" aria-hidden="true" focusable="false">{Template.Defs}</svg>""");
 
     /// <summary>
-    /// One map. <paramref name="prefix"/> makes its ids unique in the page; <paramref name="small"/> is the
-    /// 48 px board size. Muscles the levels do not name stay at intensity 0.
+    /// One map. <paramref name="prefix"/> makes its ids unique in the page. Muscles the levels do not name stay at intensity 0.
     /// </summary>
-    public static IHtmlContent Render(MuscleLevels levels, string prefix, bool small)
+    public static IHtmlContent Render(MuscleLevels levels, string prefix)
     {
         var intensity = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var muscle in levels.Support)
@@ -43,11 +42,6 @@ internal static partial class BodyMapMarkup
         map = Muscle().Replace(map, m =>
             $"""<g id="{prefix}-{m.Groups["id"].Value}" data-intensity="{intensity.GetValueOrDefault(m.Groups["muscle"].Value)}">""");
         map = Side().Replace(map, m => $"""<g id="{prefix}-{m.Groups["side"].Value}">""");
-        if (small)
-        {
-            map = map.Replace("""<svg class="bodymap" """, """<svg class="bodymap bodymap-sm" """, StringComparison.Ordinal);
-        }
-
         return new HtmlString(map);
     }
 

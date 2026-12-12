@@ -1,5 +1,6 @@
 @page "/prs"
 @using Chalker.Web.BodyMap
+@using Chalker.Web.LiftPictograms
 @model IndexModel
 @inject IStringLocalizer<Prs> T
 @inject IStringLocalizer<Common> Common
@@ -23,7 +24,6 @@
 else
 {
 <p class="muted small">@T["Board.Intro"]</p>
-@BodyMapMarkup.Defs
 <ul class="stack-sm">
 @foreach (var group in Model.Groups)
 {
@@ -33,7 +33,7 @@ else
 <li><section class="card lift-group" aria-labelledby="g-@key"><h2 class="lift-group-title" id="g-@key">@title</h2><ul>
 @foreach (var row in group.Rows)
 {
-<li class="card-link lift-row"><h3 class="item-title item-title-split item-title-map">@if (row.Muscles is { } muscles) { @BodyMapMarkup.Render(muscles, BodyMapMarkup.Slug(row.Name), small: true) }<a class="stretched" href="/lifts/@row.Id">@row.Name</a><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></h3><dl class="pr-grid">
+<li class="card-link lift-row"><h3 class="item-title item-title-split item-title-picto">@if (row.PictogramSlug is { } slug) { @LiftPictogram.Render(slug) }<a class="stretched" href="/lifts/@row.Id">@row.Name</a><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></h3><dl class="pr-grid">
 @for (var i = 0; i < reps.Count; i++)
 {
     if (row.Prs[i] is { } pr)

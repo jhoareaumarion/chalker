@@ -1,7 +1,10 @@
 using System.Net;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
+using Chalker.Domain;
+using Chalker.Web.BodyMap;
 using Chalker.Web.Data;
+using Chalker.Web.LiftPictograms;
 using Chalker.Web.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -78,10 +81,10 @@ public class PrBoardTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_catalogue_lift_row_starts_with_its_decorative_muscle_map_and_an_added_lift_has_none()
+    public async Task A_catalogue_lift_row_starts_with_its_decorative_pictogram_and_an_added_lift_has_none()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        // Named like a seeded lift's future entry, but added by an athlete: still no map.
+        // Named like a seeded lift's future entry, but added by an athlete: still no pictogram.
         var added = await AddedLift("Zercher squat");
         await Post(browser, added, 1, "80", "2026-06-01");
         await Record(browser, "back squat", 1, "100", "2026-06-01");
@@ -90,21 +93,21 @@ public class PrBoardTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Board(browser);
         var rows = page.QuerySelectorAll(".lift-row").ToDictionary(r => r.QuerySelector("a.stretched")!.TextContent);
 
-        var squat = rows["Back squat"].QuerySelector("h3 > svg.bodymap.bodymap-sm")!;
+        var squat = rows["Back squat"].QuerySelector("h3 > svg.lift-picto")!;
         Assert.Same(squat, rows["Back squat"].QuerySelector("h3")!.FirstElementChild);
         Assert.Equal("true", squat.GetAttribute("aria-hidden"));
-        // Back squat: quads principal, hamstrings secondary, calves support, lats not worked.
-        Assert.Equal("3", squat.QuerySelector("[id$='-rectus-femoris-right']")!.GetAttribute("data-intensity"));
-        Assert.Equal("2", squat.QuerySelector("[id$='-biceps-femoris-left']")!.GetAttribute("data-intensity"));
-        Assert.Equal("1", squat.QuerySelector("[id$='-gastrocnemius-right']")!.GetAttribute("data-intensity"));
-        Assert.Equal("0", squat.QuerySelector("[id$='-latissimus-right']")!.GetAttribute("data-intensity"));
-        Assert.Null(rows["Zercher squat"].QuerySelector("svg.bodymap"));
+        Assert.NotEqual(squat.InnerHtml, rows["Bench press"].QuerySelector("svg.lift-picto")!.InnerHtml);
+        Assert.Null(rows["Zercher squat"].QuerySelector("svg.lift-picto"));
+        Assert.Empty(page.QuerySelectorAll("svg.bodymap, svg.bm-defs"));
+        Assert.Empty(page.QuerySelectorAll(".lift-picto [style]"));
+    }
 
-        // The gradients once, and ids unique in the page.
-        Assert.Single(page.QuerySelectorAll("svg.bm-defs"));
-        var ids = page.QuerySelectorAll("[id]").Select(e => e.Id).ToList();
-        Assert.Equal(ids.Count, ids.Distinct().Count());
-        Assert.DoesNotContain(page.QuerySelectorAll(".bodymap [style]"), _ => true);
+    [Fact]
+    public void Every_catalogue_lift_has_a_pictogram()
+    {
+        var catalogue = _app.Services.GetRequiredService<MovementCatalogue>();
+
+        Assert.All(catalogue.All.Where(m => m.IsLift), m => Assert.NotNull(LiftPictogram.Render(BodyMapMarkup.Slug(m.Name))));
     }
 
     [Fact]
@@ -146,6 +149,15 @@ public class PrBoardTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(
             File.ReadAllText(Path.Combine(root, "docs", "ui-design", "design-system", "assets", "body-map.svg")),
             File.ReadAllText(Path.Combine(root, "src", "Chalker.Web", "BodyMap", "body-map.svg")));
+    }
+
+    [Fact]
+    public void The_pictograms_shipped_with_the_app_are_the_design_system_drawings()
+    {
+        var root = RepositoryRoot();
+        Assert.Equal(
+            File.ReadAllText(Path.Combine(root, "docs", "ui-design", "design-system", "assets", "lift-pictograms.svg")),
+            File.ReadAllText(Path.Combine(root, "src", "Chalker.Web", "LiftPictograms", "lift-pictograms.svg")));
     }
 
     private static List<string> Cells(IElement row) =>

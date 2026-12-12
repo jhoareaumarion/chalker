@@ -10,7 +10,7 @@
 {
 @BodyMapMarkup.Defs
 }
-<section class="@(Model.Nested ? "session-fold-muscles" : "card") lift-anatomy" aria-labelledby="@Model.HeadingId"><div class="lift-anatomy-map">@BodyMapMarkup.Render(muscles, Model.Prefix, small: false)</div><div class="lift-anatomy-body stack-sm"><h2 id="@Model.HeadingId">@T["Muscles.Title"]</h2><dl class="muscle-levels">
+<section class="@(Model.Nested ? "session-fold-muscles" : "card") lift-anatomy" aria-labelledby="@Model.HeadingId"><div class="lift-anatomy-map">@BodyMapMarkup.Render(muscles, Model.Prefix)</div><div class="lift-anatomy-body stack-sm"><h2 id="@Model.HeadingId">@T["Muscles.Title"]</h2><dl class="muscle-levels">
 @foreach (var (level, heat, ids) in new[] { ("Principal", 3, muscles.Principal), ("Secondary", 2, muscles.Secondary), ("Support", 1, muscles.Support) }.Where(l => l.Item3.Count > 0))
 {
 <div><dt><span class="heat heat-@heat" aria-hidden="true"></span>@T["Muscles." + level]</dt><dd>@Names(ids)</dd></div>

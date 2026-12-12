@@ -20,6 +20,8 @@
     <EmbeddedResource Include="..\..\seed\movements.json" LogicalName="seed/movements.json" />
     <!-- A copy of docs/ui-design/design-system/assets/body-map.svg (a test keeps them identical). -->
     <EmbeddedResource Include="BodyMap\body-map.svg" LogicalName="body-map.svg" />
+    <!-- A copy of docs/ui-design/design-system/assets/lift-pictograms.svg (a test keeps them identical). -->
+    <EmbeddedResource Include="LiftPictograms\lift-pictograms.svg" LogicalName="lift-pictograms.svg" />
   </ItemGroup>
 
   <ItemGroup>

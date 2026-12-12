@@ -98,7 +98,7 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `prs.html`, `prs-empty.html` | PR board, grouped by family, a small muscle map in each lift row ("Zercher squat" shows a lift the athletes added, under "Autres lifts", without a map), and its empty state | #35 |
+| `prs.html`, `prs-empty.html` | PR board, grouped by family, a pictogram in each lift row ("Zercher squat" shows a lift the athletes added, under "Autres lifts", without one), and its empty state | #35 |
 | `lifts.html`, `lifts-filtered.html`, `lifts-no-match.html` | Catalogue, filter, no match | #25, #27 |
 | `lift-add-duplicate.html`, `lift-added.html` | Add a lift: refused duplicate, success | #27 |
 | `pr-record.html`, `pr-record-errors.html` | Record a rep-max and its validation errors | #28 |

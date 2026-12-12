@@ -37,7 +37,7 @@ Every tool and every add button is a submit button of the one session form: it m
 
 ## PR board: family card
 
-One `section.card.lift-group` per family of lifts that has a record (Squat, Deadlift, Press, Clean, Snatch, then "Autres lifts"): the family name in `h2.lift-group-title`, then one `li.card-link.lift-row` per lift: an `h3.item-title.item-title-split.item-title-map` with the small [muscle map](muscle-map.md) (none for a lift the athletes added), the lift name as stretched link and a chevron, then `dl.pr-grid` with three `.pr-cell` (1RM, 3RM, 5RM).
+One `section.card.lift-group` per family of lifts that has a record (Squat, Deadlift, Press, Clean, Snatch, then "Autres lifts"): the family name in `h2.lift-group-title`, then one `li.card-link.lift-row` per lift: an `h3.item-title.item-title-split.item-title-picto` with the [lift pictogram](lift-pictogram.md) (none for a lift the athletes added), the lift name as stretched link and a chevron, then `dl.pr-grid` with three `.pr-cell` (1RM, 3RM, 5RM).
 
 - A cell: the rep-max as `dt`, the load as `dd.pr-cell-load` with "kg" in `small`, the date as `dd.pr-cell-date` in the numeric format.
 - `.pr-cell.is-empty`: a dash in secondary ink, with a hidden "aucun record"; no date.
