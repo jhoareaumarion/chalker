@@ -50,6 +50,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # GitVersion reads the history and the tags
+      - uses: actions/setup-dotnet@v6
+        # The GitVersion install runs `dotnet tool install` here, so global.json applies.
+        if: github.event_name == 'push'
+        with:
+          global-json-file: global.json
       - name: Install GitVersion
         if: github.event_name == 'push'
         uses: gittools/actions/gitversion/setup@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
