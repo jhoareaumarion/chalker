@@ -117,7 +117,7 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `skill-locked.html`, `skill-locked-confirm.html`, `skill-marked-locked.html` | Locked skill, confirmation, result | #29, #37 |
 | `skill-marked.html` | After marking: achieved and what it unlocked | #37 |
 | `skill-achieved.html`, `skill-edit.html`, `skill-remove-confirm.html` | Achieved skill, change date or note, remove | #37 |
-| `skills-tree.html` | Tree view with the 27 skills and 21 links | #41 |
+| `skills-tree.html` | Tree view with the 34 skills and 30 links | #41 |
 
 ### Deferred: paste a workout as text
 
@@ -144,7 +144,7 @@ No mockup: epic #5 and its stories (#7 to #15, #49), #44 (closed), and the platf
 
 ### Sample data
 
-One sample athlete, Enzo MUZART, on Friday 4 December 2026. 47 sessions, 9 lifts with records, 13 of 27 skills achieved. The same session (Thursday 3 December, five parts) is used by the list, the detail, the edit form, the error state and the delete confirmation.
+One sample athlete, Enzo MUZART, on Friday 4 December 2026. 47 sessions, 9 lifts with records, 20 of 34 skills achieved. The same session (Thursday 3 December, five parts) is used by the list, the detail, the edit form, the error state and the delete confirmation.
 
 ### Vocabulary chosen (French)
 

@@ -297,6 +297,13 @@ MOVEMENTS = [
     ("Devil press", {"glutes": 3, "erectors": 3, "hamstrings": 2, "quads": 2, "delts": 2, "traps": 2, "triceps": 2, "pecs": 2, "abs": 2, "forearms": 1, "calves": 1}),
     ("Box step-up", {"quads": 3, "glutes": 3, "hamstrings": 2, "calves": 1, "abs": 1, "erectors": 1}),
     ("Box jump over", {"quads": 3, "glutes": 3, "calves": 3, "hamstrings": 2, "abs": 1, "erectors": 1, "delts": 1}),
+    ("Toes-to-bar", {"abs": 3, "lats": 2, "forearms": 2, "quads": 1, "delts": 1}),
+    ("Box jump", {"quads": 3, "glutes": 3, "calves": 3, "hamstrings": 2, "erectors": 1, "abs": 1}),
+    ("Box chest-to-bar pull-up", {"lats": 3, "biceps": 3, "abs": 2, "traps": 2, "pecs": 2, "delts": 2, "forearms": 2}),
+    ("Single-leg box pull-up", {"lats": 3, "biceps": 3, "traps": 2, "pecs": 2, "forearms": 2, "erectors": 1, "abs": 1, "delts": 1}),
+    ("Single-leg box chest-to-bar pull-up", {"lats": 3, "biceps": 3, "abs": 2, "traps": 2, "pecs": 2, "delts": 2, "forearms": 2}),
+    ("Single-leg box muscle-up", {"lats": 3, "triceps": 3, "traps": 2, "pecs": 2, "delts": 2, "biceps": 2, "forearms": 2, "quads": 1, "abs": 1}),
+    ("Box knee raise", {"abs": 3, "forearms": 2, "quads": 1, "lats": 1}),
 ]
 
 
@@ -305,7 +312,7 @@ MOVEMENTS = [
 # too. French names are resources of the app.
 MOVEMENT_GROUPS = {
     "cardio": ["Run", "Row erg", "Ski erg", "Bike erg", "Echo bike", "Single under", "Double under"],
-    "gymnastics": ["Pull-up", "Chest-to-bar pull-up", "Muscle-up", "Box muscle-up", "Kipping muscle-up", "Ring muscle-up", "Ring row", "Handstand push-up", "Handstand walk", "Wall walk", "Air squat", "Push-up", "Knee push-up", "Burpee", "Burpee broad jump", "Burpee over the bar", "Walking lunge", "Front lunge", "Back lunge", "Box step-up", "Box jump over", "Russian twist"],
+    "gymnastics": ["Pull-up", "Chest-to-bar pull-up", "Muscle-up", "Box muscle-up", "Kipping muscle-up", "Ring muscle-up", "Ring row", "Handstand push-up", "Handstand walk", "Wall walk", "Air squat", "Push-up", "Knee push-up", "Burpee", "Burpee broad jump", "Burpee over the bar", "Walking lunge", "Front lunge", "Back lunge", "Box step-up", "Box jump over", "Russian twist", "Toes-to-bar", "Box jump", "Box chest-to-bar pull-up", "Single-leg box pull-up", "Single-leg box chest-to-bar pull-up", "Single-leg box muscle-up", "Box knee raise"],
     "weights": ["Wall ball", "American kettlebell swing", "Russian kettlebell swing", "Farmer carry", "Devil press", "Bicep curl", "Front rack lunge", "Overhead lunge"],
 }
 GROUP_OF = {name: group for group, names in MOVEMENT_GROUPS.items() for name in names}

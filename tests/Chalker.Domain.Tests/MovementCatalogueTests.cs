@@ -34,19 +34,23 @@ public class MovementCatalogueTests
         "KB Back lunge", "DB Front rack lunge", "KB Front rack lunge", "DB Overhead lunge", "KB Overhead lunge", "DB Box step-up",
         "KB Box step-up", "Box pull-up", "Box pike push-up", "Box pistol squat", "Box dip",
 
+        // Box progressions of the hanging movements, toes-to-bar and box jump.
+        "Toes-to-bar", "Box jump", "Box chest-to-bar pull-up", "Single-leg box pull-up",
+        "Single-leg box chest-to-bar pull-up", "Single-leg box muscle-up", "Box knee raise",
+
         // #95: a rest between movements.
         "Rest",
     ];
 
     [Fact]
-    public void The_committed_seed_file_holds_exactly_the_56_signed_off_movements_in_their_groups()
+    public void The_committed_seed_file_holds_exactly_the_63_signed_off_movements_in_their_groups()
     {
         var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
 
         var movements = catalogue.All.Where(m => !m.IsLift).ToList();
 
         Assert.Equal(SignedOffMovements.Order(StringComparer.Ordinal), movements.Select(m => m.Name).Order(StringComparer.Ordinal));
-        Assert.Equal([("cardio", 7), ("gymnastics", 34), ("rest", 1), ("weights", 14)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
+        Assert.Equal([("cardio", 7), ("gymnastics", 41), ("rest", 1), ("weights", 14)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
         Assert.All(movements.Where(m => !m.IsRest), m => Assert.NotEmpty(m.Muscles.Principal));
         Assert.True(Assert.Single(movements, m => m.IsRest).Name == "Rest");
     }
@@ -68,7 +72,7 @@ public class MovementCatalogueTests
             }
         }
 
-        foreach (var (box, source) in new[] { ("Box pull-up", "Pull-up"), ("Box pike push-up", "Handstand push-up"), ("Box pistol squat", "Air squat"), ("Box dip", "Push-up") })
+        foreach (var (box, source) in new[] { ("Box pull-up", "Pull-up"), ("Box pike push-up", "Handstand push-up"), ("Box pistol squat", "Air squat"), ("Box dip", "Push-up"), ("Box chest-to-bar pull-up", "Chest-to-bar pull-up"), ("Single-leg box pull-up", "Pull-up"), ("Single-leg box chest-to-bar pull-up", "Chest-to-bar pull-up"), ("Single-leg box muscle-up", "Box muscle-up") })
         {
             Assert.Equal(Of(source).Muscles, Of(box).Muscles, new MusclesComparer());
             Assert.Equal(["box"], Of(box).Implements!);
