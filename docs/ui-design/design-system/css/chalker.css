@@ -905,15 +905,24 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .lift-row { position: relative; padding: var(--s3) var(--s4) var(--s4); }
 .lift-row + .lift-row { border-top: var(--border) solid var(--line-soft); }
 .lift-row .pr-grid { margin-top: var(--s2); }
-.item-title-map { justify-content: flex-start; gap: var(--s3); }
-.item-title-map > a { flex: 1 1 auto; min-width: 0; }
+.item-title-picto { justify-content: flex-start; gap: var(--s3); }
+.item-title-picto > a { flex: 1 1 auto; min-width: 0; }
+/* Lift pictogram (assets/lift-pictograms.svg): solid is the key position,
+   the dashed ring where the bar starts, the arrow that it goes up. */
+.lift-picto { flex: none; width: 3rem; height: 3rem; overflow: visible; }
+.lp-limb, .lp-bar, .lp-arrow, .lp-prop, .lp-start, .lp-ground { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.lp-limb { stroke-width: 2.6; }
+.lp-bar { stroke-width: 2.2; }
+.lp-arrow { stroke-width: 1.7; }
+.lp-prop { stroke-width: 1.6; }
+.lp-start { stroke-width: 1.4; stroke-dasharray: 2.2 2.4; opacity: 0.65; }
+.lp-start-hub { fill: currentColor; opacity: 0.55; }
+.lp-solid { fill: currentColor; }
+.lp-ground { stroke-width: 1; opacity: 0.25; }
 .bodymap { display: block; width: 100%; height: auto; }
-.bodymap-sm { flex: none; width: 3rem; }
 .bm-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .bm-body { fill: var(--body-fill); stroke: var(--body-stroke); stroke-width: 1.25px; vector-effect: non-scaling-stroke; }
-.bodymap-sm .bm-body { stroke-width: 0.75px; }
 .bm-detail { fill: none; stroke: var(--body-stroke); stroke-width: 0.6px; stroke-linecap: round; stroke-opacity: 0.7; vector-effect: non-scaling-stroke; }
-.bodymap-sm .bm-detail { display: none; }
 .bm-neck { fill: url(#bm-neck-fade); }
 .bm-stop-neck-top { stop-color: var(--muscle-off); stop-opacity: 0; }
 .bm-stop-neck-bottom { stop-color: var(--muscle-off); }

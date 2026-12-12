@@ -8,17 +8,16 @@ Status: proposal, 2026-12-05, at the owner's request: first a posed wireframe fi
 
 A flat body chart, front and back side by side, cut into muscle groups with a small gap between parts. Every part is neutral; the muscles a lift works are coloured on three levels, from pale yellow to red-orange. The same drawing serves every lift: only the colouring changes. Its own drawing, in the manner of the muscle maps of training apps; not a copy of any of them.
 
-It is a diagram drawn by the server, like the skill tree: inline SVG, coloured by `chalker.css` from the tokens, so it follows the theme with nothing else to do. It carries nothing the text does not: the lift page writes the muscles out, and on the board it is a glance, not the information.
+It is a diagram drawn by the server, like the skill tree: inline SVG, coloured by `chalker.css` from the tokens, so it follows the theme with nothing else to do. It carries nothing the text does not: the lift page writes the muscles out.
 
 ## Where it appears
 
 | Place | Size | Content |
 | --- | --- | --- |
-| PR board ([`prs.html`](../../mockups/prs.html)) | 48 px wide (60 px tall), first in each lift row | One card per family that has at least one record: the family name (`h2`), then one row per lift: the small map, the lift name (`h3`, stretched link), a chevron, the three PR cells. Families in a fixed order: Squat, Deadlift, Press, Clean, Snatch, then "Autres lifts" for the lifts the athletes added, which have no map. |
 | Lift page ([`lift.html`](../../mockups/lift.html)) | Across a card under the title, at most 208 px wide (260 px tall) | The map, then "Muscles sollicités" as a definition list: "Principaux", "Secondaires", "En soutien", each with a swatch of its colour; stacked on a phone, three columns from 800 px. A level with no muscle is left out. A lift without a map has no card at all. |
 | Session detail (#61) | As on the lift page | One map for the whole session (lifts of Strength parts and movements listed on parts, #60): each part counts once, and the levels are relative to the session's busiest muscle (ADR 0014). Same card as the lift page; left out when no movement has levels. |
 
-Nowhere else: not in the record form, not in the session list.
+Nowhere else: not in the record form, not in the session list, and not on the PR board, whose rows show the [lift pictogram](lift-pictogram.md).
 
 The families of the catalogue:
 
@@ -35,21 +34,6 @@ The families of the catalogue:
 The parts of the map, with their order and their `data-muscle`, are in [`../assets/body-map.svg`](../assets/body-map.svg). The server writes that markup inline, without `xmlns` and `data-muscle`, and adds `bm-1`, `bm-2` or `bm-3` to each part of a muscle the lift works. Muscle ids: `quads`, `glutes`, `hamstrings`, `calves`, `erectors`, `abs`, `lats`, `traps`, `pecs`, `delts`, `biceps`, `triceps`, `forearms`. Parts without an id (head, neck, hands, knees, shins, feet, adductors) are never coloured.
 
 ```html
-<!-- PR board: one family -->
-<section class="card lift-group" aria-labelledby="g-squat">
-  <h2 class="lift-group-title" id="g-squat">Squat</h2>
-  <ul>
-    <li class="card-link lift-row">
-      <h3 class="item-title item-title-split item-title-map">
-        <svg class="bodymap bodymap-sm" viewBox="0 0 168 210" aria-hidden="true" focusable="false">…as below, ids prefixed "front-squat-"…</svg>
-        <a class="stretched" href="…">Back squat</a>
-        <svg class="icon" aria-hidden="true" focusable="false"><use href="…#i-chevron"/></svg>
-      </h3>
-      <dl class="pr-grid">…three .pr-cell…</dl>
-    </li>
-  </ul>
-</section>
-
 <!-- lift page -->
 <section class="card lift-anatomy" aria-labelledby="muscles-h">
   <div class="lift-anatomy-map">
@@ -92,7 +76,7 @@ The parts of the map, with their order and their `data-muscle`, are in [`../asse
   The stops take their `stop-color` from classes, never from a `style` attribute: `.bm-stop-1-core { stop-color: var(--muscle-1-core); }`. A theme switch changes the variables, so the gradients follow with nothing re-rendered.
 - Every muscle is a `<g>` with a semantic id (`quads` is `rectus-femoris`, `vastus-lateralis` and `vastus-medialis`, each `-left` and `-right`), its group in `data-muscle`, and `data-intensity` 0 to 3. CSS colours by `data-intensity` alone: change the attribute and the muscle changes.
 - Ids must be unique in a page, so each map's ids take a prefix (the lift's slug, then a number if the lift appears twice). The gradient ids are not prefixed: there is one set per page.
-- A map is about 28 KB of markup, about 10 KB compressed; the maps of a board repeat each other, so ten of them still compress to about 12 KB. Worth a partial view in the application.
+- A map is about 28 KB of markup, about 10 KB compressed. Worth a partial view in the application.
 
 ## Colour
 
