@@ -75,6 +75,17 @@ public static class OneRepMaxes
 /// <summary>How hard a set was against a 1RM (ADR 0020 rule 4).</summary>
 public static class SetEffort
 {
+    /// <summary>
+    /// What a set counts in the muscle load (ADR 0020), from its reps in reserve: 1 with 0 to 4 or when unknown,
+    /// 0.5 with 5 to 10, else 0.25.
+    /// </summary>
+    public static decimal Factor(int? repsInReserve) => repsInReserve switch
+    {
+        null or <= 4 => 1m,
+        <= 10 => 0.5m,
+        _ => 0.25m,
+    };
+
     /// <returns>100 × load / 1RM, not rounded; null without a load.</returns>
     public static decimal? PercentOfMax(decimal loadKg, OneRepMax max) => loadKg > 0 ? 100 * loadKg / max.LoadKg : null;
 

@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212152110_LineSets";
+    public override string LastMigrationId => "20261212155150_AddWarmupFlags";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -191,6 +191,12 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("athlete_id");
 
+                b.Property<bool>("IsWarmup")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("is_warmup");
+
                 b.Property<Guid>("MovementId")
                     .HasColumnType("uuid")
                     .HasColumnName("movement_id");
@@ -342,6 +348,12 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(2000)")
                     .HasColumnName("description");
 
+                b.Property<bool>("IsWarmup")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("is_warmup");
+
                 b.Property<decimal?>("LoadKg")
                     .HasPrecision(5, 2)
                     .HasColumnType("numeric(5,2)")
@@ -403,6 +415,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
                         t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
+
+                        t.HasCheckConstraint("ck_session_parts_warmup", "type <> 'free_form' or not is_warmup");
                     });
 
                 b.HasDiscriminator<string>("Type").HasValue("SessionPart");
@@ -419,6 +433,12 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("AthleteId")
                     .HasColumnType("uuid")
                     .HasColumnName("athlete_id");
+
+                b.Property<bool>("IsWarmup")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("is_warmup");
 
                 b.Property<decimal>("LoadKg")
                     .HasPrecision(5, 2)
@@ -537,6 +557,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
                         t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
+
+                        t.HasCheckConstraint("ck_session_parts_warmup", "type <> 'free_form' or not is_warmup");
                     });
 
                 b.HasDiscriminator().HasValue("accessory");
@@ -577,6 +599,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
                         t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
+
+                        t.HasCheckConstraint("ck_session_parts_warmup", "type <> 'free_form' or not is_warmup");
                     });
 
                 b.HasDiscriminator().HasValue("amrap");
@@ -617,6 +641,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
                         t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
+
+                        t.HasCheckConstraint("ck_session_parts_warmup", "type <> 'free_form' or not is_warmup");
                     });
 
                 b.HasDiscriminator().HasValue("emom");
@@ -662,6 +688,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
                         t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
+
+                        t.HasCheckConstraint("ck_session_parts_warmup", "type <> 'free_form' or not is_warmup");
                     });
 
                 b.HasDiscriminator().HasValue("for_time");
@@ -690,6 +718,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
                         t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
+
+                        t.HasCheckConstraint("ck_session_parts_warmup", "type <> 'free_form' or not is_warmup");
                     });
 
                 b.HasDiscriminator().HasValue("free_form");
@@ -727,6 +757,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
 
                         t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
+
+                        t.HasCheckConstraint("ck_session_parts_warmup", "type <> 'free_form' or not is_warmup");
                     });
 
                 b.HasDiscriminator().HasValue("strength");

@@ -76,10 +76,10 @@ public sealed record FormError(int? Part, SessionError Code, int? Set = null, in
 /// <see cref="Reps"/> holds the duration, "1:00" or "1", and quantities are ignored. <see cref="Reps"/> and
 /// <see cref="Quantities"/> are those of the first set; <see cref="MoreSets"/> are the following ones (#138).
 /// </summary>
-public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool IsRest = false, IReadOnlyList<LineSetFields>? MoreSets = null);
+public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool IsRest = false, IReadOnlyList<LineSetFields>? MoreSets = null, bool Warmup = false);
 
 /// <summary>One further set of a movement line as typed (#138).</summary>
-public sealed record LineSetFields(string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null);
+public sealed record LineSetFields(string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool Warmup = false);
 
 /// <summary>One quantity of a movement line as typed (#92): a unit code, a value, and the pair toggle (#93), kept on kg only.</summary>
 /// <remarks>
@@ -89,7 +89,7 @@ public sealed record LineSetFields(string? Reps = null, IReadOnlyList<QuantityFi
 public sealed record QuantityFields(string? Unit, string? Value, bool Pair = false, IReadOnlyList<decimal>? Allowed = null);
 
 /// <summary>One Strength set as typed (#43), with the 0-based index of its lift among the part's lifts (#103).</summary>
-public sealed record SetFields(string? Reps, string? Load, int Lift = 0);
+public sealed record SetFields(string? Reps, string? Load, int Lift = 0, bool Warmup = false);
 
 /// <summary>
 /// One part of the session form, with every value as typed. Only the fields of <see cref="Type"/> are read; a part
@@ -117,7 +117,8 @@ public sealed record PartFields(
     IReadOnlyList<SetFields>? Sets = null,
     string? Note = null,
     IReadOnlyList<LineFields>? Movements = null,
-    string? Times = null);
+    string? Times = null,
+    bool Warmup = false);
 
 /// <summary>The rules of the session form (#26, #31, #32, #33, #38, #43), on the values as typed.</summary>
 public static class SessionInput
@@ -181,7 +182,7 @@ public static class SessionInput
                     partErrors.Add(new(null, SessionError.MovementCountInvalid));
                 }
 
-                var valid = new List<(Guid, IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>)>, int?)>();
+                var valid = new List<(Guid, IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool)>, int?)>();
                 for (var l = 0; l < lines.Count; l++)
                 {
                     if (lines[l].IsRest)
@@ -192,11 +193,11 @@ public static class SessionInput
                             partErrors.Add(new(null, SessionError.RestDurationInvalid, Line: l));
                         }
 
-                        valid.Add((lines[l].MovementId, [(null, [])], rest is > 0 ? rest : null));
+                        valid.Add((lines[l].MovementId, [(null, [], false)], rest is > 0 ? rest : null));
                         continue;
                     }
 
-                    LineSetFields[] sets = [new(lines[l].Reps, lines[l].Quantities), .. lines[l].MoreSets ?? []];
+                    LineSetFields[] sets = [new(lines[l].Reps, lines[l].Quantities, lines[l].Warmup), .. lines[l].MoreSets ?? []];
                     if (sets.Length > PartMovement.MaxSets)
                     {
                         partErrors.Add(new(null, SessionError.MovementSetCountInvalid, Line: l));
@@ -232,6 +233,12 @@ public static class SessionInput
                     partErrors.Insert(0, new(null, SessionError.TimesInvalid));
                     part = null;
                 }
+            }
+
+            // ADR 0020: any type but Free-form can be a warm-up.
+            if (parts[i].Warmup && parts[i].Type is not PartType.FreeForm)
+            {
+                part?.MarkWarmup();
             }
 
             errors.AddRange(partErrors.Select(e => e with { Part = i }));
@@ -280,7 +287,7 @@ public static class SessionInput
     /// Errors of the sets after the first carry their index. The unit is chosen once for the line, so its error is
     /// reported once.
     /// </summary>
-    private static (int?, IReadOnlyList<(QuantityUnit, decimal, bool)>) LineSet(LineSetFields fields, int line, int set, List<FormError> errors)
+    private static (int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool) LineSet(LineSetFields fields, int line, int set, List<FormError> errors)
     {
         var found = new List<FormError>();
         var repsText = fields.Reps?.Trim() ?? "";
@@ -301,7 +308,7 @@ public static class SessionInput
         errors.AddRange(found
             .Where(e => e.Code != SessionError.QuantityUnitRequired || !errors.Any(o => o.Code == e.Code && o.Line == line))
             .Select(e => set == 0 ? e : e with { Set = set }));
-        return (reps, quantities);
+        return (reps, quantities, fields.Warmup);
     }
 
     /// <summary>
@@ -387,6 +394,7 @@ public static class SessionInput
         }
 
         var valid = new List<(Guid, int Reps, decimal LoadKg)>();
+        var warmups = new HashSet<int>();
         for (var i = 0; i < sets.Count; i++)
         {
             var repsText = sets[i].Reps?.Trim() ?? "";
@@ -413,6 +421,11 @@ public static class SessionInput
             var lift = sets[i].Lift >= 0 && sets[i].Lift < lifts.Count ? lifts[sets[i].Lift] : null;
             if (repsOk && loadError is null && lift is { } id)
             {
+                if (sets[i].Warmup)
+                {
+                    warmups.Add(valid.Count);
+                }
+
                 valid.Add((id, int.Parse(repsText, CultureInfo.InvariantCulture), load));
             }
         }
@@ -423,7 +436,7 @@ public static class SessionInput
             errors.Add(new(null, SessionError.NoteTooLong));
         }
 
-        return errors.Count > 0 ? (null, errors) : (new StrengthPart(valid, cap!.Value, note), errors);
+        return errors.Count > 0 ? (null, errors) : (new StrengthPart(valid, cap!.Value, note, warmups), errors);
     }
 
     /// <summary>

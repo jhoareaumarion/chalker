@@ -23,14 +23,14 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     /// The generated title of a part on the sessions list (#102): "2× AMRAP 12′", "EMOM 10′", "For Time · cap 15′",
     /// "For Time", "2× Force 10′", "Libre".
     /// </summary>
-    public string Title(SessionPart part) => Times(part) + part switch
+    public string Title(SessionPart part) => Marked(part, Times(part) + part switch
     {
         AmrapPart amrap => $"{text["Type.Amrap"]} {Minutes(amrap.DurationSeconds)}",
         ForTimePart { TimeCapSeconds: { } cap } => text["Tag.ForTimeCap", Minutes(cap)],
         EmomPart emom => $"{text["Type.Emom"]} {Minutes(emom.TotalSeconds)}",
         StrengthPart { CapSeconds: { } forceCap } => $"{text["Type.Strength"]} {Minutes(forceCap)}",
         _ => TypeName(part),
-    };
+    });
 
     /// <summary>
     /// What a part is made of, one entry per line (#102): a Force part's lifts with their sets, else the lines of
@@ -46,7 +46,10 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     };
 
     /// <summary>The type, with "2× " before it when the part was done more than once (#101).</summary>
-    public string Type(SessionPart part) => Times(part) + TypeName(part);
+    public string Type(SessionPart part) => Marked(part, Times(part) + TypeName(part));
+
+    /// <summary>"AMRAP 12′ · échauffement" for a warm-up part (ADR 0020).</summary>
+    private string Marked(SessionPart part, string title) => part.IsWarmup ? text["Tag.Warmup", title] : title;
 
     /// <summary>"3× " when the part was done 3 times, else nothing (#101).</summary>
     public static string Times(SessionPart part) => part.Times > 1 ? string.Create(CultureInfo.InvariantCulture, $"{part.Times}× ") : "";
@@ -62,14 +65,14 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     };
 
     /// <summary>The type tag of a summary line, carrying the duration or the cap: "AMRAP 12:00", "For Time · cap 15:00".</summary>
-    public string Tag(SessionPart part) => part switch
+    public string Tag(SessionPart part) => Marked(part, part switch
     {
         AmrapPart amrap => $"{Times(part)}{text["Type.Amrap"]} {Duration(amrap.DurationSeconds)}",
         ForTimePart { TimeCapSeconds: { } cap } => Times(part) + text["Tag.ForTimeCap", Duration(cap)],
         StrengthPart { CapSeconds: { } forceCap } => Times(part) + text["Tag.ForceCap", Duration(forceCap)],
         EmomPart emom => $"{Times(part)}{text["Type.Emom"]} {Duration(emom.TotalSeconds)}",
-        _ => Type(part),
-    };
+        _ => Times(part) + TypeName(part),
+    });
 
     /// <summary>The facts of the detail page, label then value: the duration of an AMRAP, the cap of a For Time.</summary>
     public IReadOnlyList<(string Label, string Value)> Facts(SessionPart part) => part switch
@@ -114,8 +117,9 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     /// "12 Power snatch – 25 kg". Several sets (#138) group consecutive identical ones: "5 · 4 · 3 Wall walk – 25 kg"
     /// when they share their quantities, else "DB bench press : 2 × 10 – 12,5 kg · 8 – 15 kg".
     /// </summary>
-    public static string Line(IReadOnlyList<PartMovement> sets)
+    public string Line(IReadOnlyList<PartMovement> sets)
     {
+        string Mark(bool warmup) => warmup ? $" {text["Set.Warmup"].Value}" : "";
         var first = sets[0];
         var name = first.Movement!.Name;
         if (first.RestSeconds is { } rest)
@@ -125,34 +129,34 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
 
         if (sets.Count == 1)
         {
-            return string.Create(CultureInfo.InvariantCulture, $"{first.Reps}{(first.Reps is null ? "" : " ")}{name}{Quantities(first)}");
+            return string.Create(CultureInfo.InvariantCulture, $"{first.Reps}{(first.Reps is null ? "" : " ")}{name}{Quantities(first)}{Mark(first.IsWarmup)}");
         }
 
-        var groups = new List<(int Count, short? Reps, string Quantities)>();
+        var groups = new List<(int Count, short? Reps, string Quantities, bool Warmup)>();
         foreach (var set in sets)
         {
             var quantities = Quantities(set);
-            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].Quantities == quantities)
+            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].Quantities == quantities && groups[^1].Warmup == set.IsWarmup)
             {
-                groups[^1] = (groups[^1].Count + 1, set.Reps, quantities);
+                groups[^1] = (groups[^1].Count + 1, set.Reps, quantities, set.IsWarmup);
             }
             else
             {
-                groups.Add((1, set.Reps, quantities));
+                groups.Add((1, set.Reps, quantities, set.IsWarmup));
             }
         }
 
-        var shared = groups.All(g => g.Quantities == groups[0].Quantities);
-        var text = string.Join(" · ", groups.Select(g => SetGroup(g.Count, g.Reps, shared ? "" : g.Quantities)));
+        var shared = groups.All(g => g.Quantities == groups[0].Quantities && g.Warmup == groups[0].Warmup);
+        var listed = string.Join(" · ", groups.Select(g => SetGroup(g.Count, g.Reps, shared ? "" : g.Quantities) + (shared ? "" : Mark(g.Warmup))));
         if (!shared)
         {
-            return $"{name} : {text}";
+            return $"{name} : {listed}";
         }
 
         // Without reps, the sets have nothing to say but their number: "3 × Run – 400 m".
         return groups is [{ Reps: null } only]
-            ? string.Create(CultureInfo.InvariantCulture, $"{only.Count} × {name}{only.Quantities}")
-            : $"{text} {name}{groups[0].Quantities}";
+            ? string.Create(CultureInfo.InvariantCulture, $"{only.Count} × {name}{only.Quantities}{Mark(only.Warmup)}")
+            : $"{listed} {name}{groups[0].Quantities}{Mark(groups[0].Warmup)}";
     }
 
     /// <summary>"3 × 5 – 25 kg": the count when over 1, the reps ("—" when not given), then the quantities.</summary>
@@ -176,7 +180,7 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
 
     /// <summary>A Strength part's sets, identical consecutive ones grouped, numbers only (#43): "3 × 5 @ 100 kg".</summary>
     public IEnumerable<string> Sets(StrengthPart strength, Guid liftId) =>
-        strength.GroupedSets(liftId).Select(g => text["Set.Group", g.Count, g.Reps, Kilograms(g.LoadKg)].Value);
+        strength.GroupedSets(liftId).Select(g => text["Set.Group", g.Count, g.Reps, Kilograms(g.LoadKg)].Value + (g.Warmup ? $" {text["Set.Warmup"].Value}" : ""));
 
     /// <summary>The name of a lift of the part, from its sets as loaded.</summary>
     public static string LiftName(StrengthPart strength, Guid liftId) => strength.SetsOf(liftId)[0].Lift?.Name ?? "";

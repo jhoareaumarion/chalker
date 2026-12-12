@@ -90,11 +90,11 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
             .AsSplitQuery()
             .ToListAsync();
         HasMore = sessions.Count > Shown;
-        var map = new SessionMap(Catalogue);
+        var map = await SessionMap.Load(Db, Catalogue);
         Rows = [.. sessions.Take(Shown).Select(s =>
         {
             var parts = s.Parts.OrderBy(p => p.Position).ToList();
-            return new Row(s.Id, s.PerformedOn, parts, map.Of(parts));
+            return new Row(s.Id, s.PerformedOn, parts, map.Of(parts, s.PerformedOn));
         })];
     }
 
