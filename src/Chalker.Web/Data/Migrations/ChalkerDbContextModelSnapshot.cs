@@ -16,13 +16,13 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207055240_AccessoryPart";
+    public override string LastMigrationId => "20261212152110_LineSets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -132,7 +132,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_part_movement_quantities_pair", "unit = 'kg' or not pair");
 
-                        t.HasCheckConstraint("ck_part_movement_quantities_unit", "unit in ('kg', 'cal', 'cal/h', 'm', 'cm')");
+                        t.HasCheckConstraint("ck_part_movement_quantities_unit", "unit in ('kg', 'cal', 'cal/h', 'm', 'cm', 's', 'min')");
 
                         t.HasCheckConstraint("ck_part_movement_quantities_value", "value > 0 and (unit <> 'kg' or value <= 500) and (unit <> 'cm' or value <= 200)");
                     });
@@ -211,13 +211,19 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint")
                     .HasColumnName("rest_seconds");
 
+                b.Property<short>("SetPosition")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("smallint")
+                    .HasDefaultValue((short)0)
+                    .HasColumnName("set_position");
+
                 b.HasKey("Id");
 
                 b.HasIndex("AthleteId");
 
                 b.HasIndex("MovementId");
 
-                b.HasIndex("PartId", "Position")
+                b.HasIndex("PartId", "Position", "SetPosition")
                     .IsUnique();
 
                 b.ToTable("part_movements", t =>
@@ -227,6 +233,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_part_movements_reps", "reps is null or reps between 1 and 999");
 
                         t.HasCheckConstraint("ck_part_movements_rest", "rest_seconds is null or (rest_seconds between 5 and 1800 and reps is null)");
+
+                        t.HasCheckConstraint("ck_part_movements_set_position", "set_position between 0 and 19");
                     });
             });
 

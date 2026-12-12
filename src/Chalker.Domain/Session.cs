@@ -127,9 +127,13 @@ public abstract class SessionPart
 
     /// <summary>
     /// The catalogue movements listed on an AMRAP, For Time or EMOM part (#60, ADR 0013), at most 15, in no
-    /// particular order: sort by <see cref="PartMovement.Position"/>.
+    /// particular order: one row per set of a line (#138), see <see cref="Lines"/>.
     /// </summary>
     public List<PartMovement> Movements { get; private set; } = [];
+
+    /// <summary>The movement lines in order, each as its sets in order (#138).</summary>
+    public IReadOnlyList<IReadOnlyList<PartMovement>> Lines() =>
+        [.. Movements.GroupBy(m => m.Position).OrderBy(line => line.Key).Select(line => (IReadOnlyList<PartMovement>)[.. line.OrderBy(m => m.SetPosition)])];
 
     internal void Place(Guid sessionId, int position, DateTimeOffset now)
     {
@@ -138,17 +142,21 @@ public abstract class SessionPart
         Position = (short)position;
     }
 
-    internal void ListMovements(IEnumerable<(Guid MovementId, int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value, bool Pair)> Quantities, int? RestSeconds)> lines) =>
-        Movements = [.. lines.Select((line, i) => new PartMovement(i, line.MovementId, line.Reps, line.Quantities, line.RestSeconds))];
+    internal void ListMovements(IEnumerable<(Guid MovementId, IReadOnlyList<(int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value, bool Pair)> Quantities)> Sets, int? RestSeconds)> lines) =>
+        Movements = [.. lines.SelectMany((line, i) => line.Sets.Select((set, s) => new PartMovement(i, s, line.MovementId, set.Reps, set.Quantities, line.RestSeconds)))];
 }
 
 /// <summary>
-/// One movement line of a part (#60, #91, ADR 0015), in the athlete's order: a catalogue movement and its optional
-/// reps. The same movement can be on several lines.
+/// One set of a movement line of a part (#60, #91, #138, ADR 0015): a catalogue movement, its optional reps and
+/// quantities. The sets of a line share its <see cref="Position"/> and movement; the same movement can also be on
+/// several lines.
 /// </summary>
 public sealed class PartMovement
 {
     public const int MaxPerPart = 15;
+
+    /// <summary>The most sets a line takes (#138).</summary>
+    public const int MaxSets = 20;
 
     /// <summary>The most reps a line takes (#91).</summary>
     public const int MaxReps = 999;
@@ -157,11 +165,12 @@ public sealed class PartMovement
     {
     }
 
-    internal PartMovement(int position, Guid movementId, int? reps, IEnumerable<(QuantityUnit Unit, decimal Value, bool Pair)> quantities, int? restSeconds = null)
+    internal PartMovement(int position, int setPosition, Guid movementId, int? reps, IEnumerable<(QuantityUnit Unit, decimal Value, bool Pair)> quantities, int? restSeconds = null)
     {
         RestSeconds = (short?)restSeconds;
         Id = Guid.CreateVersion7();
         Position = (short)position;
+        SetPosition = (short)setPosition;
         MovementId = movementId;
         Reps = (short?)reps;
         Quantities = [.. quantities.Select(q => new LineQuantity(q.Unit, q.Value, q.Pair))];
@@ -174,8 +183,11 @@ public sealed class PartMovement
 
     public Guid PartId { get; private set; }
 
-    /// <summary>0 to 14, unique within the part.</summary>
+    /// <summary>The line, 0 to 14, in the athlete's order.</summary>
     public short Position { get; private set; }
+
+    /// <summary>The set within the line, 0 to 19, unique within the part and line (#138).</summary>
+    public short SetPosition { get; private set; }
 
     public Guid MovementId { get; private set; }
 

@@ -49,54 +49,90 @@
     var name = listed[i].Name;
     var lineError = Model.ErrorFor($"mv{m}-reps");
     var rest = listed[i].IsRest;
-<li><div class="row line-row">@if (rest || listed[i].TakesReps)
+<li><div class="row line-row">@if (rest)
 {
-<div class="field line-reps"><label class="visually-hidden" for="@p-mv@(m)-reps">@(rest ? T["Movements.Rest.Label", m] : T["Movements.Reps.Label", name])</label><input class="input input-num input-w4" type="text" id="@p-mv@(m)-reps" name="@(n).Reps[@i]" value="@lines[i].Reps" inputmode="@(rest ? "text" : "numeric")" maxlength="@(rest ? 5 : 3)" autocomplete="off" placeholder="@(rest ? "1:00" : null)" aria-invalid="@(lineError is null ? null : "true")" aria-describedby="@(lineError is null ? null : $"{p}-mv{m}-reps-err")"></div>
-}
-else
+<div class="field line-reps"><label class="visually-hidden" for="@p-mv@(m)-reps">@T["Movements.Rest.Label", m]</label><input class="input input-num input-w4" type="text" id="@p-mv@(m)-reps" name="@(n).Reps[@i]" value="@lines[i].Reps" inputmode="text" maxlength="5" autocomplete="off" placeholder="1:00" aria-invalid="@(lineError is null ? null : "true")" aria-describedby="@(lineError is null ? null : $"{p}-mv{m}-reps-err")"></div>
+}<span class="row-main row-title">@name</span><span class="row-end"><button type="submit" class="btn btn-icon" name="Action" value="mv-up-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Up", name]" title="@T["Part.Up.Short"]" disabled="@(i == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-down-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Down", name]" title="@T["Part.Down.Short"]" disabled="@(i == listed.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-remove-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Remove", name]" title="@T["Part.Remove.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></span></div>@if (rest)
 {
-    // Binding stops at the first missing index: a line without reps posts an empty one, or the lines after it lose theirs.
-<input type="hidden" name="@(n).Reps[@i]" value="">
-}<span class="row-main row-title">@name</span><span class="row-end"><button type="submit" class="btn btn-icon" name="Action" value="mv-up-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Up", name]" title="@T["Part.Up.Short"]" disabled="@(i == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-down-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Down", name]" title="@T["Part.Down.Short"]" disabled="@(i == listed.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg></button><button type="submit" class="btn btn-icon" name="Action" value="mv-remove-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Remove", name]" title="@T["Part.Remove.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></span></div><partial name="_FieldError" model='($"{p}-mv{m}-reps-err", lineError)' /><input type="hidden" name="@(n).Movements[@i]" value="@listed[i].Id">
-@{
-    // #120: one quantity per line, filled in by PartForm.OneQuantityPerLine; a rest line has none (#95).
-    var qty = rest ? null : part.QuantitiesOf(i).FirstOrDefault();
-}
-@if (qty is not null)
+<partial name="_FieldError" model='($"{p}-mv{m}-reps-err", lineError)' />
+}<input type="hidden" name="@(n).Movements[@i]" value="@listed[i].Id">
+@if (!rest)
 {
-    var g = part.Qty.IndexOf(qty);
-    var qid = $"{p}-mv{m}-q1";
-    var unit = string.IsNullOrEmpty(qty.Unit) ? null : qty.Unit;
-    var unitError = Model.ErrorFor(qid[(p.Length + 1)..] + "-unit");
-    var valueError = Model.ErrorFor(qid[(p.Length + 1)..] + "-value");
-<div class="quantity-row"><input type="hidden" name="@(n).Qty[@g].Line" value="@i"><div class="field"><label class="visually-hidden" for="@qid-unit">@T["Quantity.Unit.Label", name]</label><select class="select select-sm" id="@qid-unit" name="@(n).Qty[@g].Unit" aria-invalid="@(unitError is null ? null : "true")" aria-describedby="@(unitError is null ? null : $"{qid}-unit-err")">
+    // #138: the sets of the line, the first bound to Reps[i] and Qty[g], the others to MoreSets. The unit and the
+    // "×2" are chosen once for the line, on the first quantity (#120).
+    var sets = part.LineSetsOf(i);
+    var qty = sets[0].Quantity;
+    var g = qty is null ? -1 : part.Qty.IndexOf(qty);
+    var unit = string.IsNullOrEmpty(qty?.Unit) ? null : qty.Unit;
+    var setsError = Model.ErrorFor($"mv{m}-addset");
+if (qty is not null)
+{
+    var unitId = $"{p}-mv{m}-q1-unit";
+    var unitError = Model.ErrorFor($"mv{m}-q1-unit");
+<div class="quantity-row"><input type="hidden" name="@(n).Qty[@g].Line" value="@i"><div class="field"><label class="visually-hidden" for="@unitId">@T["Quantity.Unit.Label", name]</label><select class="select select-sm" id="@unitId" name="@(n).Qty[@g].Unit" aria-invalid="@(unitError is null ? null : "true")" aria-describedby="@(unitError is null ? null : $"{unitId}-err")">
 <option value="" selected="@(unit is null)">@T["Quantity.Unit.None"]</option>
 @foreach (var (_, code) in Quantity.Units)
 {
 <option value="@code" selected="@(code == unit)">@code</option>
 }
-</select></div>@if (Standards.For(listed[i].Implements, Quantity.FromCode(unit)) is { } kind)
+</select></div>@if (listed[i].IsBell && unit == "kg")
+{
+<label class="switch"><input type="checkbox" role="switch" name="@(n).Qty[@g].Pair" value="true" checked="@qty.Pair"><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden"> @T["Quantity.Pair", name]</span></label>
+}</div>
+<partial name="_FieldError" model='($"{unitId}-err", unitError)' />
+}
+<ol class="line-sets">
+@for (var s = 0; s < sets.Count; s++)
+{
+    var (reps, quantity) = sets[s];
+    var suffix = s == 0 ? "" : $"-s{s + 1}";
+    var more = s == 0 ? -1 : part.MoreSets.FindIndex(x => x.Line == i) + s - 1;
+    var who = sets.Count == 1 ? name : T["Movements.Set.Of", name, s + 1].Value;
+    var repsId = $"{p}-mv{m}{suffix}-reps";
+    var repsName = s == 0 ? $"{n}.Reps[{i}]" : $"{n}.MoreSets[{more}].Reps";
+    var repsError = Model.ErrorFor($"mv{m}{suffix}-reps");
+    var valueId = $"{p}-mv{m}{suffix}-q1-value";
+    var valueName = s == 0 ? $"{n}.Qty[{g}].Value" : $"{n}.MoreSets[{more}].Value";
+    var originalName = s == 0 ? $"{n}.Qty[{g}].Original" : $"{n}.MoreSets[{more}].Original";
+    var valueError = Model.ErrorFor($"mv{m}{suffix}-q1-value");
+<li><div class="set-row"><span class="set-no" aria-hidden="true">@(s + 1)</span><div class="set-fields">@if (s > 0)
+{
+<input type="hidden" name="@(n).MoreSets[@more].Line" value="@i">
+}@if (listed[i].TakesReps)
+{
+<div class="field line-reps"><label class="visually-hidden" for="@repsId">@T["Movements.Reps.Label", who]</label><input class="input input-num input-w4" type="text" id="@repsId" name="@repsName" value="@reps" inputmode="numeric" maxlength="3" autocomplete="off" aria-invalid="@(repsError is null ? null : "true")" aria-describedby="@(repsError is null ? null : $"{repsId}-err")"></div>
+}
+else
+{
+    // Binding stops at the first missing index: a line without reps posts an empty one, or the lines after it lose theirs.
+<input type="hidden" name="@repsName" value="">
+}@if (quantity is not null)
+{
+if (Standards.For(listed[i].Implements, Quantity.FromCode(unit)) is { } kind)
 {
     // #97: standard values as one-tap choices, the athlete's default on a new quantity, and a value saved off the list kept.
-    var choices = PartForm.Allowed(listed[i], new QuantityForm { Unit = unit, Original = qty.Original })!;
-    var chosen = qty.Value is null ? Model.DefaultFor(kind) : PartForm.ParseNumber(qty.Value);
-<fieldset class="field" id="@qid-value" tabindex="-1" aria-describedby="@(valueError is null ? null : $"{qid}-value-err")"><legend class="visually-hidden">@T["Quantity.Value.Label", name]</legend><input type="hidden" name="@(n).Qty[@g].Original" value="@qty.Original"><div class="seg seg-values">
+    var choices = PartForm.Allowed(listed[i], new QuantityForm { Unit = unit, Original = quantity.Original })!;
+    var chosen = quantity.Value is null ? Model.DefaultFor(kind) : PartForm.ParseNumber(quantity.Value);
+<fieldset class="field" id="@valueId" tabindex="-1" aria-describedby="@(valueError is null ? null : $"{valueId}-err")"><legend class="visually-hidden">@T["Quantity.Value.Label", who]</legend><input type="hidden" name="@originalName" value="@quantity.Original"><div class="seg seg-values">
 @for (var c = 0; c < choices.Count; c++)
 {
     var text = PartForm.Number(choices[c]);
-<div class="seg-item"><input type="radio" id="@qid-v@(c)" name="@(n).Qty[@g].Value" value="@text" checked="@(chosen == choices[c])"><label for="@qid-v@(c)">@text</label></div>
+<div class="seg-item"><input type="radio" id="@valueId-@(c)" name="@valueName" value="@text" checked="@(chosen == choices[c])"><label for="@valueId-@(c)">@text</label></div>
 }
 </div></fieldset>
 }
 else
 {
-<div class="field"><label class="visually-hidden" for="@qid-value">@T["Quantity.Value.Label", name]</label><input class="input input-num input-w6" type="text" id="@qid-value" name="@(n).Qty[@g].Value" value="@qty.Value" inputmode="decimal" maxlength="9" autocomplete="off" aria-invalid="@(valueError is null ? null : "true")" aria-describedby="@(valueError is null ? null : $"{qid}-value-err")"></div><input type="hidden" name="@(n).Qty[@g].Original" value="@qty.Original">
-}@if (listed[i].IsBell && unit == "kg")
-{
-<label class="switch"><input type="checkbox" role="switch" name="@(n).Qty[@g].Pair" value="true" checked="@qty.Pair"><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden"> @T["Quantity.Pair", name]</span></label>
-}</div>
-<partial name="_FieldError" model='($"{qid}-unit-err", unitError)' />
-<partial name="_FieldError" model='($"{qid}-value-err", valueError)' />
+<div class="field"><label class="visually-hidden" for="@valueId">@T["Quantity.Value.Label", who]</label><input class="input input-num input-w6" type="text" id="@valueId" name="@valueName" value="@quantity.Value" inputmode="decimal" maxlength="9" autocomplete="off" aria-invalid="@(valueError is null ? null : "true")" aria-describedby="@(valueError is null ? null : $"{valueId}-err")"></div><input type="hidden" name="@originalName" value="@quantity.Original">
+}
+}</div><button type="submit" class="btn btn-icon" name="Action" value="mv-rmset-@number-@m-@(s + 1)" data-return="@p-mv@(m)-addset" aria-label="@T["Movements.Set.Remove", s + 1, name]" title="@T["Sets.Remove.Short"]" disabled="@(sets.Count == 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div>
+<partial name="_FieldError" model='($"{repsId}-err", repsError)' />
+<partial name="_FieldError" model='($"{valueId}-err", valueError)' />
+</li>
+}
+</ol>
+<div class="set-add"><button type="submit" class="btn btn-ghost btn-sm" id="@p-mv@(m)-addset" name="Action" value="mv-addset-@number-@m" data-return="@p-mv@(m)-addset" aria-label="@T["Movements.Set.Add", name]" disabled="@(sets.Count >= PartMovement.MaxSets)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Sets.Add"]</button></div>
+<partial name="_FieldError" model='($"{p}-mv{m}-addset-err", setsError)' />
 }
 </li>
 }

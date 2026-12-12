@@ -103,6 +103,22 @@ public sealed class PartForm
     /// <summary>The quantities of line <paramref name="line"/>, in order.</summary>
     public List<QuantityForm> QuantitiesOf(int line) => [.. Qty.Where(q => q.Line == line)];
 
+    /// <summary>The sets after the first of every line (#138), each with the 0-based index of its line, in order.</summary>
+    public List<LineSetForm> MoreSets { get; set; } = [];
+
+    /// <summary>
+    /// The sets of line <paramref name="line"/> (#138), at least one: the first from <see cref="Reps"/> and
+    /// <see cref="Qty"/>, then <see cref="MoreSets"/>. All share the unit and the "×2" of the first.
+    /// </summary>
+    public List<(string? Reps, QuantityForm? Quantity)> LineSetsOf(int line)
+    {
+        var first = QuantitiesOf(line).FirstOrDefault();
+        return [
+            (RepsAt(line), first),
+            .. MoreSets.Where(s => s.Line == line).Select(s => (s.Reps, first is null ? null : new QuantityForm { Line = line, Unit = first.Unit, Pair = first.Pair, Value = s.Value, Original = s.Original })),
+        ];
+    }
+
     /// <summary>The reps typed on line <paramref name="index"/>, or null.</summary>
     public string? RepsAt(int index) => index < Reps.Count ? Reps[index] : null;
 
@@ -131,6 +147,7 @@ public sealed class PartForm
             if (!movement.TakesReps && !movement.IsRest)
             {
                 Reps[line] = null;
+                MoreSets.ForEach(s => s.Reps = s.Line == line ? null : s.Reps);
             }
 
             if (movement.IsRest)
@@ -152,6 +169,8 @@ public sealed class PartForm
         }
 
         Qty = filled;
+        // A rest line has no sets, and a set of a line that is gone goes with it.
+        MoreSets = [.. MoreSets.Where(s => s.Line >= 0 && s.Line < Movements.Count && choices.Find(Movements[s.Line]) is { IsRest: false }).OrderBy(s => s.Line)];
     }
 
     /// <summary>Makes <see cref="Reps"/> as long as <see cref="Movements"/>, so that a line action moves both.</summary>
@@ -211,13 +230,25 @@ public sealed class PartForm
     /// <summary>A saved part as the form shows it for editing (#34): every value as an athlete would type it.</summary>
     public static PartForm From(SessionPart part)
     {
+        var lines = part.Lines();
+        // The unit and the "×2" of a line are those of its first set that has a quantity (#138).
+        var units = lines.Select(sets => sets.SelectMany(s => s.OrderedQuantities()).FirstOrDefault()).ToList();
         var form = new PartForm
         {
             Description = part.Description,
             Times = Text(part.Times),
-            Movements = [.. part.Movements.OrderBy(m => m.Position).Select(m => m.MovementId.ToString())],
-            Reps = [.. part.Movements.OrderBy(m => m.Position).Select(m => m.RestSeconds is { } rest ? PartText.Duration(rest) : m.Reps is { } r ? Text(r) : null)],
-            Qty = [.. part.Movements.OrderBy(m => m.Position).SelectMany((m, line) => m.OrderedQuantities().Select(q => new QuantityForm { Line = line, Unit = Quantity.Code(q.Unit), Value = Number(q.Value), Pair = q.Pair, Original = Number(q.Value) }))],
+            Movements = [.. lines.Select(sets => sets[0].MovementId.ToString())],
+            Reps = [.. lines.Select(sets => sets[0].RestSeconds is { } rest ? PartText.Duration(rest) : RepsText(sets[0]))],
+            Qty = [.. lines.SelectMany((sets, line) => units[line] is not { } unit
+                ? []
+                : sets[0].OrderedQuantities().Any()
+                    ? sets[0].OrderedQuantities().Select(q => new QuantityForm { Line = line, Unit = Quantity.Code(q.Unit), Value = Number(q.Value), Pair = q.Pair, Original = Number(q.Value) })
+                    : [new QuantityForm { Line = line, Unit = Quantity.Code(unit.Unit), Pair = unit.Pair }])],
+            MoreSets = [.. lines.SelectMany((sets, line) => sets.Skip(1).Select(set =>
+            {
+                var value = set.OrderedQuantities().FirstOrDefault() is { } q ? Number(q.Value) : null;
+                return new LineSetForm { Line = line, Reps = RepsText(set), Value = value, Original = value };
+            }))],
         };
         switch (part)
         {
@@ -276,6 +307,8 @@ public sealed class PartForm
         return form;
     }
 
+    private static string? RepsText(PartMovement set) => set.Reps is { } reps ? Text(reps) : null;
+
     private static (string Minutes, string Seconds) MinutesSeconds(int seconds) => (Text(seconds / 60), (seconds % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture));
 
     /// <summary>A duration or cap as whole minutes, rounded down: one saved as 12:30 before #121 shows as 12.</summary>
@@ -332,13 +365,19 @@ public sealed class PartForm
         [.. Sets.Select(s => new SetFields(s.Reps, s.Load, s.Lift))],
         Note,
         Times: Times,
-        Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Reps: RepsAt(i), Index: i)).Where(l => l.Choice is not null)
-            .Select(l => new LineFields(
-                l.Choice!.Id,
-                l.Choice.TakesReps || l.Choice.IsRest ? l.Reps : null,
-                // #120: one quantity per line, and an empty value means no quantity, whatever the unit.
-                [.. QuantitiesOf(l.Index).Take(1).Where(q => !string.IsNullOrWhiteSpace(q.Value)).Select(q => new QuantityFields(q.Unit, q.Value, q.Pair && l.Choice.IsBell, Allowed(l.Choice, q)))],
-                l.Choice.IsRest))]);
+        Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Index: i)).Where(l => l.Choice is not null)
+            .Select(l => Line(l.Choice!, l.Index))]);
+
+    private LineFields Line(MovementChoice movement, int index)
+    {
+        var sets = LineSetsOf(index).Select(set => new LineSetFields(
+            movement.TakesReps || movement.IsRest ? set.Reps : null,
+            // #120: one quantity per set, and an empty value means no quantity, whatever the unit.
+            set.Quantity is { } q && !string.IsNullOrWhiteSpace(q.Value)
+                ? [new QuantityFields(q.Unit, q.Value, q.Pair && movement.IsBell, Allowed(movement, q))]
+                : [])).ToList();
+        return new LineFields(movement.Id, sets[0].Reps, sets[0].Quantities, movement.IsRest, [.. sets.Skip(1)]);
+    }
 }
 
 /// <summary>Why a missing movement was not added (#62).</summary>
@@ -361,6 +400,20 @@ public sealed class QuantityForm
     public bool Pair { get; set; }
 
     /// <summary>The value the quantity had when the session was saved, kept as a choice when off the list (#97).</summary>
+    public string? Original { get; set; }
+}
+
+/// <summary>A set of a movement line after its first (#138), as typed.</summary>
+public sealed class LineSetForm
+{
+    /// <summary>The 0-based index of the set's line.</summary>
+    public int Line { get; set; }
+
+    public string? Reps { get; set; }
+
+    public string? Value { get; set; }
+
+    /// <summary>The value the set had when the session was saved (#97).</summary>
     public string? Original { get; set; }
 }
 
@@ -399,10 +452,17 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
     {
         _ when error.Lift is { } lift => lift == 0 ? "lift" : $"lift{lift + 1}",
         ({ } set, _) => $"s{set + 1}-{(error.Code == SessionError.SetRepsInvalid ? "reps" : "load")}",
-        (_, { } line) when error.Quantity is { } q => $"mv{line + 1}-q{q + 1}-{(error.Code is SessionError.QuantityUnitRequired or SessionError.QuantityUnitRepeated ? "unit" : "value")}",
-        (_, { } line) => $"mv{line + 1}-reps",
+        // The unit is chosen once for the line (#138); a value belongs to its set.
+        (_, { } line) when error.Quantity is { } q => error.Code is SessionError.QuantityUnitRequired or SessionError.QuantityUnitRepeated
+            ? $"mv{line + 1}-q{q + 1}-unit"
+            : $"mv{line + 1}{SetOfLine(error)}-q{q + 1}-value",
+        (_, { } line) when error.Code == SessionError.MovementSetCountInvalid => $"mv{line + 1}-addset",
+        (_, { } line) => $"mv{line + 1}{SetOfLine(error)}-reps",
         _ => FieldOf(error.Code),
     };
+
+    /// <summary>"-s2" for the second set of a movement line, nothing for its first.</summary>
+    private static string SetOfLine(FormError error) => error.Set is { } set ? $"-s{set + 1}" : "";
 
     private static string FieldOf(SessionError error) => error switch
     {
@@ -536,7 +596,8 @@ public static class PartActions
     /// <summary>
     /// The movement list and picker of a part (#60): <c>mv-open-2</c>, <c>mv-close-2</c>, <c>mv-search-2</c> and
     /// <c>mv-clear-2</c> drive the picker of part 2; <c>mv-add-2</c> appends the ticked movements, up to 15, and
-    /// closes it; <c>mv-up-2-3</c>, <c>mv-down-2-3</c> and <c>mv-remove-2-3</c> act on its movement 3. A line's
+    /// closes it; <c>mv-up-2-3</c>, <c>mv-down-2-3</c> and <c>mv-remove-2-3</c> act on its movement 3;
+    /// <c>mv-addset-2-3</c> adds a set to it and <c>mv-rmset-2-3-4</c> removes its set 4 (#138). A line's
     /// quantity is filled in by <see cref="PartForm.OneQuantityPerLine"/>, not by a button (#120).
     /// </summary>
     private static void Movements(PartForm part, string verb, string[] rest)
@@ -544,7 +605,17 @@ public static class PartActions
         part.AlignReps();
         var list = part.Movements;
         var reps = part.Reps;
-        var at = rest is [var m] ? Number(m, list.Count) : null;
+        var at = rest is [var m, ..] ? Number(m, list.Count) : null;
+        if (verb is "addset" or "rmset")
+        {
+            if (at is { } line)
+            {
+                Sets(part, verb, line, rest);
+            }
+
+            return;
+        }
+
         switch (verb, at)
         {
             case ("open", null) or ("search", null):
@@ -586,12 +657,47 @@ public static class PartActions
                 reps.RemoveAt(i);
                 part.Qty.RemoveAll(q => q.Line == i);
                 part.Qty.ForEach(q => q.Line -= q.Line > i ? 1 : 0);
+                part.MoreSets.RemoveAll(s => s.Line == i);
+                part.MoreSets.ForEach(s => s.Line -= s.Line > i ? 1 : 0);
                 break;
+        }
+    }
+
+    /// <summary>
+    /// A set added to a line copies its last one (#138). Removing the first set moves the second in its place; the
+    /// only set of a line stays.
+    /// </summary>
+    private static void Sets(PartForm part, string verb, int line, string[] rest)
+    {
+        var more = part.MoreSets.Where(s => s.Line == line).ToList();
+        var count = more.Count + 1;
+        if (verb == "addset" && rest is [_] && count < PartMovement.MaxSets)
+        {
+            var (reps, quantity) = part.LineSetsOf(line)[^1];
+            part.MoreSets.Add(new LineSetForm { Line = line, Reps = reps, Value = quantity?.Value, Original = quantity?.Original });
+        }
+        else if (verb == "rmset" && rest is [_, var text] && count > 1 && Number(text, count) is { } set)
+        {
+            if (set == 0)
+            {
+                part.Reps[line] = more[0].Reps;
+                if (part.QuantitiesOf(line).FirstOrDefault() is { } quantity)
+                {
+                    (quantity.Value, quantity.Original) = (more[0].Value, more[0].Original);
+                }
+            }
+
+            part.MoreSets.Remove(more[Math.Max(set - 1, 0)]);
         }
     }
 
     private static void SwapQuantities(PartForm part, int a, int b)
     {
+        foreach (var set in part.MoreSets)
+        {
+            set.Line = set.Line == a ? b : set.Line == b ? a : set.Line;
+        }
+
         foreach (var quantity in part.Qty)
         {
             quantity.Line = quantity.Line == a ? b : quantity.Line == b ? a : quantity.Line;

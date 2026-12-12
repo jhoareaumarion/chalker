@@ -41,7 +41,7 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
         StrengthPart strength => [.. strength.LiftIds().Select(id => $"{LiftName(strength, id)} {string.Join(", ", Sets(strength, id))}")],
         _ => [
             .. (part.Description ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-            .. part.Movements.OrderBy(m => m.Position).Where(m => m.Movement is not null).Select(Line),
+            .. part.Lines().Where(sets => sets[0].Movement is not null).Select(Line),
         ],
     };
 
@@ -110,18 +110,63 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     };
 
     /// <summary>
-    /// A movement line on the detail (#91, #92): reps first when given, then the quantities, "12 Power snatch – 25 kg".
+    /// A movement line on the detail and the list (#91, #92): reps first when given, then the quantities,
+    /// "12 Power snatch – 25 kg". Several sets (#138) group consecutive identical ones: "5 · 4 · 3 Wall walk – 25 kg"
+    /// when they share their quantities, else "DB bench press : 2 × 10 – 12,5 kg · 8 – 15 kg".
     /// </summary>
-    public static string Line(PartMovement line)
+    public static string Line(IReadOnlyList<PartMovement> sets)
     {
-        if (line.RestSeconds is { } rest)
+        var first = sets[0];
+        var name = first.Movement!.Name;
+        if (first.RestSeconds is { } rest)
         {
-            return $"{line.Movement!.Name} – {Duration(rest)}";
+            return $"{name} – {Duration(rest)}";
         }
 
-        var text = line.Reps is { } reps ? string.Create(CultureInfo.InvariantCulture, $"{reps} {line.Movement!.Name}") : line.Movement!.Name;
-        return string.Concat(text, string.Concat(line.OrderedQuantities().Select(q => $" – {(q.Pair ? "2×" : "")}{QuantityText(q.Value, q.Unit)}")));
+        if (sets.Count == 1)
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"{first.Reps}{(first.Reps is null ? "" : " ")}{name}{Quantities(first)}");
+        }
+
+        var groups = new List<(int Count, short? Reps, string Quantities)>();
+        foreach (var set in sets)
+        {
+            var quantities = Quantities(set);
+            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].Quantities == quantities)
+            {
+                groups[^1] = (groups[^1].Count + 1, set.Reps, quantities);
+            }
+            else
+            {
+                groups.Add((1, set.Reps, quantities));
+            }
+        }
+
+        var shared = groups.All(g => g.Quantities == groups[0].Quantities);
+        var text = string.Join(" · ", groups.Select(g => SetGroup(g.Count, g.Reps, shared ? "" : g.Quantities)));
+        if (!shared)
+        {
+            return $"{name} : {text}";
+        }
+
+        // Without reps, the sets have nothing to say but their number: "3 × Run – 400 m".
+        return groups is [{ Reps: null } only]
+            ? string.Create(CultureInfo.InvariantCulture, $"{only.Count} × {name}{only.Quantities}")
+            : $"{text} {name}{groups[0].Quantities}";
     }
+
+    /// <summary>"3 × 5 – 25 kg": the count when over 1, the reps ("—" when not given), then the quantities.</summary>
+    private static string SetGroup(int count, short? reps, string quantities)
+    {
+        var times = count > 1 ? string.Create(CultureInfo.InvariantCulture, $"{count} × ") : "";
+        // "2 × 400 m" rather than "2 × — – 400 m" for a movement counted without reps.
+        return reps is { } r ? string.Create(CultureInfo.InvariantCulture, $"{times}{r}{quantities}")
+            : quantities.Length > 0 ? times + quantities[" – ".Length..]
+            : times + "—";
+    }
+
+    private static string Quantities(PartMovement set) =>
+        string.Concat(set.OrderedQuantities().Select(q => $" – {(q.Pair ? "2×" : "")}{QuantityText(q.Value, q.Unit)}"));
 
     /// <summary>A quantity as shown (#92): French number with a space between thousands, then the unit, "1 000 cal/h".</summary>
     public static string QuantityText(decimal value, QuantityUnit unit) =>

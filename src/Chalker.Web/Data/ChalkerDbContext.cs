@@ -150,13 +150,15 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             listed.ToTable("part_movements", t =>
             {
                 t.HasCheckConstraint("ck_part_movements_position", "position between 0 and 14");
+                t.HasCheckConstraint("ck_part_movements_set_position", "set_position between 0 and 19");
                 t.HasCheckConstraint("ck_part_movements_reps", "reps is null or reps between 1 and 999");
                 t.HasCheckConstraint("ck_part_movements_rest", "rest_seconds is null or (rest_seconds between 5 and 1800 and reps is null)");
             });
             listed.Property(m => m.Id).ValueGeneratedNever();
             listed.HasOne<Athlete>().WithMany().HasForeignKey(m => m.AthleteId).OnDelete(DeleteBehavior.Restrict);
             listed.HasOne(m => m.Movement).WithMany().HasForeignKey(m => m.MovementId).OnDelete(DeleteBehavior.Restrict);
-            listed.HasIndex(m => new { m.PartId, m.Position }).IsUnique();
+            listed.HasIndex(m => new { m.PartId, m.Position, m.SetPosition }).IsUnique();
+            listed.Property(m => m.SetPosition).HasDefaultValue((short)0);
             listed.HasIndex(m => m.MovementId);
             listed.HasMany(m => m.Quantities).WithOne().HasForeignKey(q => q.LineId).OnDelete(DeleteBehavior.Cascade);
             listed.HasQueryFilter(OwnershipFilter, m => m.AthleteId == CurrentAthleteId);
@@ -166,7 +168,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
         {
             quantity.ToTable("part_movement_quantities", t =>
             {
-                t.HasCheckConstraint("ck_part_movement_quantities_unit", "unit in ('kg', 'cal', 'cal/h', 'm', 'cm')");
+                t.HasCheckConstraint("ck_part_movement_quantities_unit", "unit in ('kg', 'cal', 'cal/h', 'm', 'cm', 's', 'min')");
                 t.HasCheckConstraint("ck_part_movement_quantities_value", "value > 0 and (unit <> 'kg' or value <= 500) and (unit <> 'cm' or value <= 200)");
                 t.HasCheckConstraint("ck_part_movement_quantities_pair", "unit = 'kg' or not pair");
             });

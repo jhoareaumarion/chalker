@@ -156,14 +156,15 @@ Strength sets never create rep-max records (#43).
 
 ### `part_movements`
 
-The movement lines of an AMRAP, For Time or EMOM part (ADR 0013, ADR 0015). The same movement can be on several lines. Replaced with the parts when a session is edited.
+The movement lines of an AMRAP, For Time, EMOM or Renfo part (ADR 0013, ADR 0015), one row per set of a line (#138, ADR 0019). The rows of a line share its `position` and `movement_id`. The same movement can be on several lines. A part has at most 15 lines of at most 20 sets; a rest line has one row. Replaced with the parts when a session is edited.
 
 | Column | Type | Rule |
 | --- | --- | --- |
 | `id` | uuid | primary key |
 | `athlete_id` | uuid | not null |
 | `part_id` | uuid | not null; references `session_parts(id)`, cascade |
-| `position` | smallint | not null; 0 to 14; unique with `part_id` |
+| `position` | smallint | not null; 0 to 14; the line |
+| `set_position` | smallint | not null, 0 by default; 0 to 19; the set within the line; unique with `part_id` and `position` (#138) |
 | `movement_id` | uuid | not null; references `movements(id)` |
 | `reps` | smallint | null, or 1 to 999 (#91) |
 | `rest_seconds` | smallint | null, or 5 to 1800 (0:05 to 30:00) on a rest line, which has no `reps` and no quantities (#95) |
@@ -172,14 +173,14 @@ Only parts of type `amrap`, `for_time` and `emom` have rows here; that is an app
 
 ### `part_movement_quantities`
 
-The quantities of a movement line (#92, ADR 0015): a unit and a value, at most one per unit. The session form keeps one per line (#120): a line saved before with several keeps its first, in unit order, when the session is edited. Replaced with the parts when a session is edited. A load here never creates a rep-max record.
+The quantities of a set of a movement line (#92, #138, ADR 0015): a unit and a value, at most one per unit. The session form keeps one per set, with the same unit and `pair` on every set of a line (#120): a line saved before with several keeps its first, in unit order, when the session is edited. Replaced with the parts when a session is edited. A load here never creates a rep-max record.
 
 | Column | Type | Rule |
 | --- | --- | --- |
 | `id` | uuid | primary key |
 | `athlete_id` | uuid | not null |
 | `line_id` | uuid | not null; references `part_movements(id)`, cascade |
-| `unit` | text | `kg`, `cal`, `cal/h`, `m` or `cm`; unique with `part_movement_id` |
+| `unit` | text | `kg`, `cal`, `cal/h`, `m`, `cm`, `s` or `min`; unique with `part_movement_id` |
 | `value` | numeric(7,2) | greater than 0; at most 500 for `kg` and 200 for `cm` |
 | `pair` | boolean | not null, false by default; true only on `kg`: one dumbbell or kettlebell in each hand, `value` being one bell (#93) |
 
@@ -266,7 +267,7 @@ The seeded movements, in no particular order (#25, #35, #36, ADR 0013). Lifts ca
 | `name` | displayed as written, in English; unique by `name_key` across all movements |
 | `lift` | true for a lift; copied to `is_lift` when the movement is inserted |
 | `family` | lifts only, required: `squat`, `deadlift`, `press`, `clean` or `snatch`; the board shows families in that order. Family names are displayed in English (#35); "Autres lifts" is a resource |
-| `unit` | optional: `kg`, `cal`, `cal/h`, `m` or `cm`; the unit a new quantity of the movement starts with in the session form (#92, ADR 0016). A lift without one starts with `kg` |
+| `unit` | optional: `kg`, `cal`, `cal/h`, `m`, `cm`, `s` or `min`; the unit a new quantity of the movement starts with in the session form (#92, ADR 0016). A lift without one starts with `kg` |
 | `implements` | optional list: `dumbbell` or `kettlebell` (not both), and `box`; drives the pair toggle (#93) and the standard values (#97) (ADR 0016) |
 | `rest` | optional, true for the one rest entry ("Rest", group `rest`): no muscles, unit or implement; it adds nothing to the muscle map (#95) |
 | `group` | other movements only, required: `cardio`, `gymnastics` or `weights`, the three groups the box sorts its exercises into. The movement picker (#60) shows them in that order, every lift in `weights` with the loaded movements, then "Autres mouvements" (movements athletes added). Group names are resources ("Cardio", "Gym", "Haltéro"). The groups are for picking only: what can hold a PR is still decided by the lift flag |

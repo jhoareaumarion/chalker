@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Chalker.Domain;
 
-/// <summary>The unit of a quantity on a movement line (#92). Stored as text: <c>kg</c>, <c>cal</c>, <c>cal/h</c>, <c>m</c>, <c>cm</c>.</summary>
+/// <summary>The unit of a quantity on a movement line (#92). Stored as text: <c>kg</c>, <c>cal</c>, <c>cal/h</c>, <c>m</c>, <c>cm</c>, <c>s</c>, <c>min</c>.</summary>
 public enum QuantityUnit
 {
     Kg,
@@ -11,6 +11,8 @@ public enum QuantityUnit
     CalPerHour,
     M,
     Cm,
+    Second,
+    Minute,
 }
 
 /// <summary>The rules of a quantity's unit and value (#92), as an athlete types them.</summary>
@@ -24,6 +26,8 @@ public static partial class Quantity
         (QuantityUnit.CalPerHour, "cal/h"),
         (QuantityUnit.M, "m"),
         (QuantityUnit.Cm, "cm"),
+        (QuantityUnit.Second, "s"),
+        (QuantityUnit.Minute, "min"),
     ];
 
     /// <summary>The largest value a unit takes: 500 kg as everywhere in the app, 200 cm, else what the column holds.</summary>

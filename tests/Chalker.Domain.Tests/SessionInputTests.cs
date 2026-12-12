@@ -558,3 +558,43 @@ public class StrengthInputTests
         Assert.Equal([new FormError(0, SessionError.NoteTooLong)], Strength(Squat, new string('n', 301), ("5", "80")).Errors);
     }
 }
+
+// #138: the sets of a movement line.
+public class LineSetInputTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 5);
+    private static readonly Guid Burpee = Guid.NewGuid();
+
+    private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Amrap(LineFields line) =>
+        SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, null, DurationMinutes: "12", Rounds: "3", Movements: [line])], Today);
+
+    [Fact]
+    public void Each_set_keeps_its_reps_and_quantity_in_order()
+    {
+        var (value, errors) = Amrap(new(Burpee, "5", [new("s", "45")], MoreSets: [new("4", [new("min", "1,5")]), new("3")]));
+
+        Assert.Empty(errors);
+        var sets = Assert.Single(Assert.Single(value!.Parts).Lines());
+        Assert.Equal([(short)5, (short)4, (short)3], sets.Select(s => s.Reps!.Value));
+        Assert.Equal([(QuantityUnit.Second, 45m), (QuantityUnit.Minute, 1.5m)], sets.SelectMany(s => s.Quantities).Select(q => (q.Unit, q.Value)));
+    }
+
+    [Fact]
+    public void Errors_name_their_set_and_the_unit_of_the_line_is_reported_once()
+    {
+        var errors = Amrap(new(Burpee, "5", [new(null, "1")], MoreSets: [new("0", [new(null, "2")])])).Errors;
+
+        Assert.Equal(
+            [new FormError(0, SessionError.QuantityUnitRequired, Line: 0, Quantity: 0), new FormError(0, SessionError.MovementRepsInvalid, Set: 1, Line: 0)],
+            errors);
+    }
+
+    [Fact]
+    public void A_line_takes_20_sets_at_most()
+    {
+        Assert.Empty(Amrap(new(Burpee, "5", MoreSets: [.. Enumerable.Repeat(new LineSetFields("5"), 19)])).Errors);
+        Assert.Equal(
+            [new FormError(0, SessionError.MovementSetCountInvalid, Line: 0)],
+            Amrap(new(Burpee, "5", MoreSets: [.. Enumerable.Repeat(new LineSetFields("5"), 20)])).Errors);
+    }
+}
