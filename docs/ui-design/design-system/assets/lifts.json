@@ -249,24 +249,24 @@
       "family": "Press",
       "map": {
         "delts": 3,
-        "triceps": 3,
-        "traps": 2,
+        "triceps": 2,
         "abs": 2,
-        "pecs": 1,
+        "glutes": 1,
         "erectors": 1,
-        "glutes": 1
+        "traps": 1,
+        "pecs": 1
       },
       "principal": [
-        "Épaules",
-        "Triceps"
+        "Épaules"
       ],
       "secondary": [
         "Abdominaux",
-        "Trapèzes"
+        "Triceps"
       ],
       "support": [
         "Fessiers",
         "Lombaires",
+        "Trapèzes",
         "Pectoraux"
       ]
     },
@@ -358,26 +358,28 @@
       "lift": "Clean",
       "family": "Clean",
       "map": {
-        "quads": 3,
         "glutes": 3,
-        "erectors": 3,
-        "traps": 3,
+        "quads": 2,
         "hamstrings": 2,
-        "calves": 2,
-        "forearms": 1,
-        "abs": 1
+        "erectors": 2,
+        "traps": 2,
+        "delts": 2,
+        "calves": 1,
+        "abs": 1,
+        "forearms": 1
       },
       "principal": [
-        "Quadriceps",
-        "Fessiers",
-        "Lombaires",
-        "Trapèzes"
+        "Fessiers"
       ],
       "secondary": [
+        "Quadriceps",
         "Ischio-jambiers",
-        "Mollets"
+        "Lombaires",
+        "Trapèzes",
+        "Épaules"
       ],
       "support": [
+        "Mollets",
         "Abdominaux",
         "Avant-bras"
       ]
@@ -386,26 +388,28 @@
       "lift": "Squat clean",
       "family": "Clean",
       "map": {
-        "quads": 3,
         "glutes": 3,
-        "erectors": 3,
-        "traps": 3,
+        "quads": 2,
         "hamstrings": 2,
-        "calves": 2,
-        "forearms": 1,
-        "abs": 1
+        "erectors": 2,
+        "traps": 2,
+        "delts": 2,
+        "calves": 1,
+        "abs": 1,
+        "forearms": 1
       },
       "principal": [
-        "Quadriceps",
-        "Fessiers",
-        "Lombaires",
-        "Trapèzes"
+        "Fessiers"
       ],
       "secondary": [
+        "Quadriceps",
         "Ischio-jambiers",
-        "Mollets"
+        "Lombaires",
+        "Trapèzes",
+        "Épaules"
       ],
       "support": [
+        "Mollets",
         "Abdominaux",
         "Avant-bras"
       ]
@@ -415,25 +419,27 @@
       "family": "Clean",
       "map": {
         "glutes": 3,
-        "erectors": 3,
-        "traps": 3,
         "quads": 2,
         "hamstrings": 2,
-        "calves": 2,
-        "forearms": 1,
-        "abs": 1
+        "erectors": 2,
+        "traps": 2,
+        "delts": 2,
+        "calves": 1,
+        "abs": 1,
+        "forearms": 1
       },
       "principal": [
-        "Fessiers",
-        "Lombaires",
-        "Trapèzes"
+        "Fessiers"
       ],
       "secondary": [
         "Quadriceps",
         "Ischio-jambiers",
-        "Mollets"
+        "Lombaires",
+        "Trapèzes",
+        "Épaules"
       ],
       "support": [
+        "Mollets",
         "Abdominaux",
         "Avant-bras"
       ]
@@ -443,25 +449,27 @@
       "family": "Clean",
       "map": {
         "glutes": 3,
-        "erectors": 3,
-        "traps": 3,
         "quads": 2,
         "hamstrings": 2,
-        "calves": 2,
-        "forearms": 1,
-        "abs": 1
+        "erectors": 2,
+        "traps": 2,
+        "delts": 2,
+        "calves": 1,
+        "abs": 1,
+        "forearms": 1
       },
       "principal": [
-        "Fessiers",
-        "Lombaires",
-        "Trapèzes"
+        "Fessiers"
       ],
       "secondary": [
         "Quadriceps",
         "Ischio-jambiers",
-        "Mollets"
+        "Lombaires",
+        "Trapèzes",
+        "Épaules"
       ],
       "support": [
+        "Mollets",
         "Abdominaux",
         "Avant-bras"
       ]
@@ -470,26 +478,28 @@
       "lift": "Hang clean",
       "family": "Clean",
       "map": {
-        "quads": 3,
         "glutes": 3,
-        "erectors": 3,
-        "traps": 3,
+        "quads": 2,
         "hamstrings": 2,
-        "calves": 2,
-        "forearms": 1,
-        "abs": 1
+        "erectors": 2,
+        "traps": 2,
+        "delts": 2,
+        "calves": 1,
+        "abs": 1,
+        "forearms": 1
       },
       "principal": [
-        "Quadriceps",
-        "Fessiers",
-        "Lombaires",
-        "Trapèzes"
+        "Fessiers"
       ],
       "secondary": [
+        "Quadriceps",
         "Ischio-jambiers",
-        "Mollets"
+        "Lombaires",
+        "Trapèzes",
+        "Épaules"
       ],
       "support": [
+        "Mollets",
         "Abdominaux",
         "Avant-bras"
       ]

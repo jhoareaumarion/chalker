@@ -1,26 +1,56 @@
 using Chalker.Domain;
+using Chalker.Web.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Pages.Sessions;
 
-/// <summary>The muscles a session worked (#61, ADR 0014), for its detail and its card on the list (#102).</summary>
-internal sealed class SessionMap(MovementCatalogue catalogue)
+/// <summary>
+/// The muscles a session worked (#61, ADR 0020), for its detail and its card on the list (#102). Loaded once per
+/// page: the movements, and the signed-in athlete's records, which estimate the effort of a set.
+/// </summary>
+internal sealed class SessionMap
 {
-    /// <summary>The combined levels of the parts' movements, or null when none of them has levels.</summary>
-    public MuscleLevels? Of(IEnumerable<SessionPart> parts) => SessionMuscles.Combine(parts.Select(MovementsOf));
+    private readonly MovementCatalogue _catalogue;
+    private readonly Dictionary<Guid, Movement> _movements;
+    private readonly List<RepMaxRecord> _records;
 
-    /// <summary>The levels of a part's movements: a Force part's lifts, another part's listed movements.</summary>
-    private IReadOnlyList<MuscleLevels?> MovementsOf(SessionPart part) => part switch
+    private SessionMap(MovementCatalogue catalogue, List<Movement> movements, List<RepMaxRecord> records)
     {
-        // ADR 0017: a Force part's movements are its distinct lifts.
-        StrengthPart strength => [.. strength.LiftIds().Select(id => Levels(strength.SetsOf(id)[0].Lift))],
-        // A movement counts once in its part even on several lines (ADR 0015).
-        // A rest line is not a movement and takes no share (#95).
-        _ => [.. part.Movements.OrderBy(m => m.Position).Where(m => !IsRest(m.Movement)).DistinctBy(m => m.MovementId).Select(m => Levels(m.Movement))],
-    };
+        _catalogue = catalogue;
+        _movements = movements.ToDictionary(m => m.Id);
+        _records = records;
+    }
 
-    private bool IsRest(Movement? movement) => movement is { CreatedByAthleteId: null } && catalogue.Find(movement.NameKey)?.IsRest == true;
+    /// <summary>The records are the athlete's own: the query filter sees to it (ADR 0005).</summary>
+    public static async Task<SessionMap> Load(ChalkerDbContext db, MovementCatalogue catalogue) =>
+        new(catalogue, await db.Movements.AsNoTracking().ToListAsync(), await db.RepMaxRecords.AsNoTracking().ToListAsync());
+
+    /// <summary>The levels of a session of this date, or null when no muscle reaches one.</summary>
+    public MuscleLevels? Of(IEnumerable<SessionPart> parts, DateOnly performedOn)
+    {
+        var lifts = _movements.Values.Where(m => m.IsLift).ToList();
+        var maxes = new Dictionary<Guid, OneRepMax?>();
+
+        // Only records up to the session's date count, so a later one does not change an old session.
+        OneRepMax? Max(Guid liftId)
+        {
+            if (!maxes.TryGetValue(liftId, out var max))
+            {
+                maxes[liftId] = max = OneRepMaxes.Of(liftId, _records, _catalogue.RatiosFor(_movements[liftId], lifts), performedOn);
+            }
+
+            return max;
+        }
+
+        decimal Effort(Guid id, int? reps, decimal? loadKg) =>
+            SetEffort.Factor(reps is { } r && loadKg is { } load && _movements[id].IsLift && Max(id) is { } max
+                ? SetEffort.RepsInReserve(r, load, max)
+                : null);
+
+        return SessionMuscles.Of(parts, id => Seeded(id)?.Muscles, id => Seeded(id)?.IsRest == true, Effort);
+    }
 
     /// <summary>Only a seeded movement has levels; one an athlete added has none, even under a seeded name.</summary>
-    private MuscleLevels? Levels(Movement? movement) =>
-        movement is { CreatedByAthleteId: null } ? catalogue.Find(movement.NameKey)?.Muscles : null;
+    private SeedMovement? Seeded(Guid id) =>
+        _movements.TryGetValue(id, out var movement) && movement.CreatedByAthleteId is null ? _catalogue.Find(movement.NameKey) : null;
 }

@@ -13,7 +13,7 @@ internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalog
 
     public IReadOnlyList<SessionPart> Parts { get; private set; } = [];
 
-    /// <summary>The muscles the session worked (#61, ADR 0014), or null when none of its movements has levels.</summary>
+    /// <summary>The muscles the session worked (#61, ADR 0020), or null when no muscle reaches a level.</summary>
     public MuscleLevels? Muscles { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(Guid id)
@@ -31,7 +31,7 @@ internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalog
 
         Session = session;
         Parts = [.. session.Parts.OrderBy(p => p.Position)];
-        Muscles = new SessionMap(catalogue).Of(Parts);
+        Muscles = (await SessionMap.Load(db, catalogue)).Of(Parts, session.PerformedOn);
         return Page();
     }
 

@@ -1,54 +1,97 @@
 namespace Chalker.Domain.Tests;
 
-// #61, ADR 0014: the muscles a session worked.
+// #61, ADR 0020: the muscles a session worked.
 public class SessionMusclesTests
 {
     private static readonly MovementCatalogue Catalogue = MovementCatalogue.Parse(File.ReadAllText(MovementCatalogueTests.SeedFile()));
-
-    private static MuscleLevels Of(string name) => Catalogue.Find(Movement.KeyOf(name))!.Muscles;
+    private static readonly string[] Names = ["Clean", "Strict press", "Back squat", "Pull-up", "Air squat", "Rest"];
+    private static readonly Dictionary<Guid, SeedMovement> Movements = Names.ToDictionary(_ => Guid.NewGuid(), n => Catalogue.Find(Movement.KeyOf(n))!);
+    private static readonly DateOnly Today = new(2026, 12, 12);
 
     [Fact]
-    public void The_sample_session_gives_four_principal_muscles_and_triceps_in_support()
+    public void Four_hard_sets_give_their_principal_muscle_four_points()
     {
-        var levels = SessionMuscles.Combine([
-            [Of("Back squat")],
-            [Of("Power clean")],
-            [Of("Thruster"), Of("Pull-up")],
-            [Of("Pull-up"), Of("Push-up")],
-        ])!;
+        var levels = Of([Force(("Strict press", 4))])!;
 
-        Assert.Equal(["quads", "glutes", "erectors", "traps"], levels.Principal);
-        Assert.Equal(["triceps"], levels.Support);
-        Assert.Equal(["hamstrings", "calves", "abs", "lats", "pecs", "delts", "biceps", "forearms"], levels.Secondary);
+        Assert.Empty(levels.Principal);
+        Assert.Equal(["delts"], levels.Secondary);
+        Assert.Equal(["abs", "triceps"], levels.Support);
     }
 
     [Fact]
-    public void A_session_with_a_single_movement_shows_exactly_its_levels_for_every_catalogue_entry()
+    public void A_muscle_reaches_principal_at_five_and_a_support_muscle_counts_nothing()
     {
-        Assert.All(Catalogue.All.Where(m => !m.IsRest), movement =>
-        {
-            var levels = SessionMuscles.Combine([[movement.Muscles]])!;
+        var levels = Of([Force(("Clean", 4), ("Strict press", 4))])!;
 
-            Assert.Equal(movement.Muscles.Principal.Order(StringComparer.Ordinal), levels.Principal.Order(StringComparer.Ordinal));
-            Assert.Equal(movement.Muscles.Secondary.Order(StringComparer.Ordinal), levels.Secondary.Order(StringComparer.Ordinal));
-            Assert.Equal(movement.Muscles.Support.Order(StringComparer.Ordinal), levels.Support.Order(StringComparer.Ordinal));
-        });
+        // Delts: 4 from the presses, 2 from the cleans.
+        Assert.Equal(["delts"], levels.Principal);
+        Assert.Equal(["glutes"], levels.Secondary);
+        Assert.Equal(["quads", "hamstrings", "erectors", "abs", "traps", "triceps"], levels.Support);
     }
 
     [Fact]
-    public void A_movement_without_levels_adds_nothing_but_takes_its_share()
+    public void An_easy_set_counts_for_less()
     {
-        var alone = SessionMuscles.Combine([[Of("Back squat")], [Of("Pull-up")]])!;
-        var shared = SessionMuscles.Combine([[Of("Back squat")], [Of("Pull-up"), null]])!;
+        var levels = Of([Force(("Clean", 4))], effort: 0.25m)!;
 
-        Assert.Contains("lats", alone.Principal);
-        Assert.Contains("lats", shared.Secondary);
+        Assert.Equal(["glutes"], levels.Support);
+        Assert.Empty(levels.Principal.Concat(levels.Secondary));
     }
 
     [Fact]
-    public void Without_any_levels_there_is_no_map()
+    public void Times_multiplies_the_sets()
     {
-        Assert.Null(SessionMuscles.Combine([]));
-        Assert.Null(SessionMuscles.Combine([[], [null, null]]));
+        var levels = Of([Force(times: "2", ("Strict press", 3))])!;
+
+        Assert.Equal(["delts"], levels.Principal);
     }
+
+    [Fact]
+    public void A_wod_counts_a_set_per_two_minutes_shared_between_its_movements()
+    {
+        // 20 minutes make 10 sets, 5 for each movement.
+        var levels = Of([Amrap("20", "Pull-up", "Air squat", "Rest")])!;
+
+        Assert.Equal(["quads", "lats"], levels.Principal);
+    }
+
+    [Fact]
+    public void A_warm_up_part_or_set_counts_nothing()
+    {
+        Assert.Null(Of([Amrap("20", ["Air squat"], warmup: true)]));
+
+        var part = Part(new PartFields(PartType.Strength, null, CapMinutes: "10", Lifts: [Id("Strict press")],
+            Sets: [new SetFields("5", "40", Warmup: true), new SetFields("5", "40")]));
+
+        Assert.Equal(["delts"], Of([part])!.Support);
+    }
+
+    [Theory]
+    [InlineData(null, 1)]
+    [InlineData(4, 1)]
+    [InlineData(5, 0.5)]
+    [InlineData(10, 0.5)]
+    [InlineData(11, 0.25)]
+    public void The_effort_factor_comes_from_the_reserve(int? reserve, double factor) =>
+        Assert.Equal((decimal)factor, SetEffort.Factor(reserve));
+
+    private static MuscleLevels? Of(IEnumerable<SessionPart> parts, decimal effort = 1) => SessionMuscles.Of(
+        parts, id => Movements[id].Muscles, id => Movements[id].IsRest, (_, _, _) => effort);
+
+    private static Guid Id(string name) => Movements.Single(m => m.Value.Name == name).Key;
+
+    private static SessionPart Part(PartFields fields) => Assert.Single(SessionInput.Validate(Today, null, [fields], Today).Value!.Parts);
+
+    private static SessionPart Force(params (string Lift, int Sets)[] lifts) => Force("1", lifts);
+
+    private static SessionPart Force(string times, params (string Lift, int Sets)[] lifts) => Part(new PartFields(PartType.Strength, null, CapMinutes: "10",
+        Lifts: [.. lifts.Select(l => (Guid?)Id(l.Lift))],
+        Sets: [.. lifts.SelectMany((l, i) => Enumerable.Repeat(new SetFields("5", "40", i), l.Sets))],
+        Times: times));
+
+    private static SessionPart Amrap(string minutes, params string[] movements) => Amrap(minutes, movements, warmup: false);
+
+    private static SessionPart Amrap(string minutes, string[] movements, bool warmup) => Part(new PartFields(PartType.Amrap, null, DurationMinutes: minutes,
+        Rounds: "1", ExtraReps: "0", Movements: [.. movements.Select(m => new LineFields(Id(m), IsRest: m == "Rest", Reps: m == "Rest" ? "1:00" : "10"))],
+        Warmup: warmup));
 }

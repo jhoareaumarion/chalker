@@ -36,6 +36,9 @@ public sealed class PartForm
     /// <summary>How many times the part was done (#101), as typed; 1 for a new part.</summary>
     public string? Times { get; set; } = "1";
 
+    /// <summary>The part is a warm-up (ADR 0020).</summary>
+    public bool Warmup { get; set; }
+
     /// <summary>The count typed, when it is a whole number from 1 to 10.</summary>
     public int? TimesValue => int.TryParse(Times, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var t) && t is >= 1 and <= SessionPart.MaxTimes ? t : null;
 
@@ -110,12 +113,12 @@ public sealed class PartForm
     /// The sets of line <paramref name="line"/> (#138), at least one: the first from <see cref="Reps"/> and
     /// <see cref="Qty"/>, then <see cref="MoreSets"/>. All share the unit and the "×2" of the first.
     /// </summary>
-    public List<(string? Reps, QuantityForm? Quantity)> LineSetsOf(int line)
+    public List<(string? Reps, QuantityForm? Quantity, bool Warmup)> LineSetsOf(int line)
     {
         var first = QuantitiesOf(line).FirstOrDefault();
         return [
-            (RepsAt(line), first),
-            .. MoreSets.Where(s => s.Line == line).Select(s => (s.Reps, first is null ? null : new QuantityForm { Line = line, Unit = first.Unit, Pair = first.Pair, Value = s.Value, Original = s.Original })),
+            (RepsAt(line), first, first?.Warmup == true),
+            .. MoreSets.Where(s => s.Line == line).Select(s => (s.Reps, first is null ? null : new QuantityForm { Line = line, Unit = first.Unit, Pair = first.Pair, Value = s.Value, Original = s.Original }, s.Warmup)),
         ];
     }
 
@@ -237,17 +240,18 @@ public sealed class PartForm
         {
             Description = part.Description,
             Times = Text(part.Times),
+            Warmup = part.IsWarmup,
             Movements = [.. lines.Select(sets => sets[0].MovementId.ToString())],
             Reps = [.. lines.Select(sets => sets[0].RestSeconds is { } rest ? PartText.Duration(rest) : RepsText(sets[0]))],
             Qty = [.. lines.SelectMany((sets, line) => units[line] is not { } unit
                 ? []
                 : sets[0].OrderedQuantities().Any()
-                    ? sets[0].OrderedQuantities().Select(q => new QuantityForm { Line = line, Unit = Quantity.Code(q.Unit), Value = Number(q.Value), Pair = q.Pair, Original = Number(q.Value) })
-                    : [new QuantityForm { Line = line, Unit = Quantity.Code(unit.Unit), Pair = unit.Pair }])],
+                    ? sets[0].OrderedQuantities().Select(q => new QuantityForm { Line = line, Unit = Quantity.Code(q.Unit), Value = Number(q.Value), Pair = q.Pair, Original = Number(q.Value), Warmup = sets[0].IsWarmup })
+                    : [new QuantityForm { Line = line, Unit = Quantity.Code(unit.Unit), Pair = unit.Pair, Warmup = sets[0].IsWarmup }])],
             MoreSets = [.. lines.SelectMany((sets, line) => sets.Skip(1).Select(set =>
             {
                 var value = set.OrderedQuantities().FirstOrDefault() is { } q ? Number(q.Value) : null;
-                return new LineSetForm { Line = line, Reps = RepsText(set), Value = value, Original = value };
+                return new LineSetForm { Line = line, Reps = RepsText(set), Value = value, Original = value, Warmup = set.IsWarmup };
             }))],
         };
         switch (part)
@@ -294,7 +298,7 @@ public sealed class PartForm
                 form.Type = "strength";
                 var lifts = strength.LiftIds();
                 form.Lifts = [.. lifts.Select(id => (string?)id.ToString())];
-                form.Sets = [.. lifts.SelectMany((id, l) => strength.SetsOf(id).Select(s => new SetForm { Lift = l, Reps = Text(s.Reps), Load = Kg(s.LoadKg) }))];
+                form.Sets = [.. lifts.SelectMany((id, l) => strength.SetsOf(id).Select(s => new SetForm { Lift = l, Reps = Text(s.Reps), Load = Kg(s.LoadKg), Warmup = s.IsWarmup }))];
                 if (strength.CapSeconds is { } forceCap)
                 {
                     form.ForceCapMin = WholeMinutes(forceCap);
@@ -362,9 +366,10 @@ public sealed class PartForm
         IntervalsCompleted,
         Load,
         [.. LiftList().Select(id => choices.Find(id) is { IsLift: true } lift ? (Guid?)lift.Id : null)],
-        [.. Sets.Select(s => new SetFields(s.Reps, s.Load, s.Lift))],
+        [.. Sets.Select(s => new SetFields(s.Reps, s.Load, s.Lift, s.Warmup))],
         Note,
         Times: Times,
+        Warmup: Warmup,
         Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Index: i)).Where(l => l.Choice is not null)
             .Select(l => Line(l.Choice!, l.Index))]);
 
@@ -375,8 +380,9 @@ public sealed class PartForm
             // #120: one quantity per set, and an empty value means no quantity, whatever the unit.
             set.Quantity is { } q && !string.IsNullOrWhiteSpace(q.Value)
                 ? [new QuantityFields(q.Unit, q.Value, q.Pair && movement.IsBell, Allowed(movement, q))]
-                : [])).ToList();
-        return new LineFields(movement.Id, sets[0].Reps, sets[0].Quantities, movement.IsRest, [.. sets.Skip(1)]);
+                : [],
+            set.Warmup)).ToList();
+        return new LineFields(movement.Id, sets[0].Reps, sets[0].Quantities, movement.IsRest, [.. sets.Skip(1)], sets[0].Warmup);
     }
 }
 
@@ -401,6 +407,9 @@ public sealed class QuantityForm
 
     /// <summary>The value the quantity had when the session was saved, kept as a choice when off the list (#97).</summary>
     public string? Original { get; set; }
+
+    /// <summary>The line's first set is a warm-up (ADR 0020).</summary>
+    public bool Warmup { get; set; }
 }
 
 /// <summary>A set of a movement line after its first (#138), as typed.</summary>
@@ -415,6 +424,8 @@ public sealed class LineSetForm
 
     /// <summary>The value the set had when the session was saved (#97).</summary>
     public string? Original { get; set; }
+
+    public bool Warmup { get; set; }
 }
 
 /// <summary>One Strength set of the form, as typed.</summary>
@@ -426,6 +437,8 @@ public sealed class SetForm
     public string? Reps { get; set; }
 
     public string? Load { get; set; }
+
+    public bool Warmup { get; set; }
 }
 
 /// <summary>
@@ -673,7 +686,7 @@ public static class PartActions
         var count = more.Count + 1;
         if (verb == "addset" && rest is [_] && count < PartMovement.MaxSets)
         {
-            var (reps, quantity) = part.LineSetsOf(line)[^1];
+            var (reps, quantity, _) = part.LineSetsOf(line)[^1];
             part.MoreSets.Add(new LineSetForm { Line = line, Reps = reps, Value = quantity?.Value, Original = quantity?.Original });
         }
         else if (verb == "rmset" && rest is [_, var text] && count > 1 && Number(text, count) is { } set)
@@ -683,7 +696,7 @@ public static class PartActions
                 part.Reps[line] = more[0].Reps;
                 if (part.QuantitiesOf(line).FirstOrDefault() is { } quantity)
                 {
-                    (quantity.Value, quantity.Original) = (more[0].Value, more[0].Original);
+                    (quantity.Value, quantity.Original, quantity.Warmup) = (more[0].Value, more[0].Original, more[0].Warmup);
                 }
             }
 

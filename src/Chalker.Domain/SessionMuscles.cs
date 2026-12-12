@@ -1,52 +1,99 @@
 namespace Chalker.Domain;
 
 /// <summary>
-/// The muscles a session worked (#61, ADR 0014), derived on each view and never stored. Each part counts once, its
-/// weight shared between its movements: a movement adds its level (3 principal, 2 secondary, 1 support) divided by
-/// the number of movements in its part. Levels are relative to the session's highest score: principal above two
-/// thirds of it, secondary above one third, support otherwise.
+/// The muscles a session worked (#61, ADR 0020), derived on each view and never stored. A muscle's score is the sum,
+/// over the sets that count, of its muscle factor (principal 1, secondary 0.5, support 0) times the set's effort
+/// factor. The levels come from fixed thresholds, so a light session looks lighter than a heavy one. Warm-up work and
+/// Free-form parts count nothing.
 /// </summary>
 public static class SessionMuscles
 {
-    /// <summary>
-    /// A common multiple of every possible part size (1 to 15 movements), so that each share is a whole number and
-    /// the thirds compare exactly.
-    /// </summary>
-    private const long Scale = 360360;
+    private const decimal Principal = 5;
+    private const decimal Secondary = 3;
+    private const decimal Support = 1;
 
-    /// <param name="parts">
-    /// For each part that counts, the levels of each of its movements; null for a movement without levels (one an
-    /// athlete added), which adds nothing but takes its share. A part without movements counts nothing.
-    /// </param>
-    /// <returns>The session's levels, each in the map's muscle order; null when no movement has levels.</returns>
-    public static MuscleLevels? Combine(IEnumerable<IReadOnlyList<MuscleLevels?>> parts)
+    /// <summary>An AMRAP, For Time or EMOM counts one set per this many seconds, shared between its movements.</summary>
+    private const decimal SecondsPerSet = 120;
+
+    /// <param name="parts">The session's parts, with their sets and movement lines.</param>
+    /// <param name="levels">A movement's levels; null for one without (added by an athlete), which adds nothing.</param>
+    /// <param name="isRest">Whether a movement is the rest entry (#95), which takes no share.</param>
+    /// <param name="effort">The effort factor of a set, from its movement, reps and load (<see cref="SetEffort.Factor"/>).</param>
+    /// <returns>The levels, each in the map's muscle order; null when no muscle reaches a level.</returns>
+    public static MuscleLevels? Of(
+        IEnumerable<SessionPart> parts,
+        Func<Guid, MuscleLevels?> levels,
+        Func<Guid, bool> isRest,
+        Func<Guid, int?, decimal?, decimal> effort)
     {
-        var scores = new Dictionary<string, long>(StringComparer.Ordinal);
-        foreach (var part in parts.Where(p => p.Count > 0))
+        var scores = new Dictionary<string, decimal>(StringComparer.Ordinal);
+
+        void Add(Guid movementId, decimal sets)
         {
-            var share = Scale / part.Count;
-            foreach (var levels in part.OfType<MuscleLevels>())
+            if (levels(movementId) is not { } muscles)
             {
-                foreach (var (muscles, level) in new[] { (levels.Principal, 3), (levels.Secondary, 2), (levels.Support, 1) })
+                return;
+            }
+
+            foreach (var (ids, factor) in new[] { (muscles.Principal, 1m), (muscles.Secondary, 0.5m) })
+            {
+                foreach (var muscle in ids)
                 {
-                    foreach (var muscle in muscles)
-                    {
-                        scores[muscle] = scores.GetValueOrDefault(muscle) + (level * share);
-                    }
+                    scores[muscle] = scores.GetValueOrDefault(muscle) + (factor * sets);
                 }
             }
         }
 
-        if (scores.Count == 0)
+        decimal Effort(PartMovement set) => effort(
+            set.MovementId,
+            set.Reps,
+            set.Quantities.FirstOrDefault(q => q.Unit == QuantityUnit.Kg && !q.Pair)?.Value);
+
+        foreach (var part in parts.Where(p => !p.IsWarmup))
         {
-            return null;
+            var lines = part.Movements.Where(m => !m.IsWarmup && !isRest(m.MovementId)).ToList();
+            switch (part)
+            {
+                case StrengthPart strength:
+                    foreach (var set in strength.Sets.Where(s => !s.IsWarmup))
+                    {
+                        Add(set.MovementId, effort(set.MovementId, set.Reps, set.LoadKg) * part.Times);
+                    }
+
+                    break;
+                case AccessoryPart:
+                    foreach (var set in lines)
+                    {
+                        Add(set.MovementId, Effort(set) * part.Times);
+                    }
+
+                    break;
+                default:
+                    // A movement counts once in its part even on several lines (ADR 0015).
+                    var movements = lines.GroupBy(m => m.MovementId).ToList();
+                    foreach (var movement in movements)
+                    {
+                        Add(movement.Key, Seconds(part) * part.Times / SecondsPerSet / movements.Count * movement.Average(Effort));
+                    }
+
+                    break;
+            }
         }
 
-        var top = scores.Values.Max();
-        var ordered = MovementCatalogue.Muscles.Where(scores.ContainsKey).ToList();
-        return new MuscleLevels(
-            [.. ordered.Where(m => 3 * scores[m] > 2 * top)],
-            [.. ordered.Where(m => 3 * scores[m] <= 2 * top && 3 * scores[m] > top)],
-            [.. ordered.Where(m => 3 * scores[m] <= top)]);
+        // Shares such as thirds are not exact in decimal: round before comparing with the thresholds.
+        var rounded = scores.ToDictionary(s => s.Key, s => Math.Round(s.Value, 6), StringComparer.Ordinal);
+        List<string> Between(decimal from, decimal below) =>
+            [.. MovementCatalogue.Muscles.Where(m => rounded.GetValueOrDefault(m) >= from && rounded.GetValueOrDefault(m) < below)];
+
+        var result = new MuscleLevels(Between(Principal, decimal.MaxValue), Between(Secondary, Principal), Between(Support, Secondary));
+        return result.Principal.Count + result.Secondary.Count + result.Support.Count > 0 ? result : null;
     }
+
+    private static int Seconds(SessionPart part) => part switch
+    {
+        AmrapPart amrap => amrap.DurationSeconds,
+        ForTimePart forTime => forTime.TimeSeconds ?? forTime.TimeCapSeconds ?? 0,
+        EmomPart emom => emom.TotalSeconds,
+        _ => 0,
+    };
 }

@@ -95,9 +95,9 @@
       "lift": true,
       "family": "press",
       "muscles": {
-        "principal": ["delts", "triceps"],
-        "secondary": ["abs", "traps"],
-        "support": ["glutes", "erectors", "pecs"]
+        "principal": ["delts"],
+        "secondary": ["triceps", "abs"],
+        "support": ["glutes", "erectors", "traps", "pecs"]
       }
     },
     {
@@ -136,9 +136,9 @@
       "family": "clean",
       "maxRatio": 1.00,
       "muscles": {
-        "principal": ["quads", "glutes", "erectors", "traps"],
-        "secondary": ["hamstrings", "calves"],
-        "support": ["abs", "forearms"]
+        "principal": ["glutes"],
+        "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
+        "support": ["calves", "abs", "forearms"]
       }
     },
     {
@@ -147,9 +147,9 @@
       "family": "clean",
       "maxRatio": 1.00,
       "muscles": {
-        "principal": ["quads", "glutes", "erectors", "traps"],
-        "secondary": ["hamstrings", "calves"],
-        "support": ["abs", "forearms"]
+        "principal": ["glutes"],
+        "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
+        "support": ["calves", "abs", "forearms"]
       }
     },
     {
@@ -158,9 +158,9 @@
       "family": "clean",
       "maxRatio": 0.85,
       "muscles": {
-        "principal": ["glutes", "erectors", "traps"],
-        "secondary": ["quads", "hamstrings", "calves"],
-        "support": ["abs", "forearms"]
+        "principal": ["glutes"],
+        "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
+        "support": ["calves", "abs", "forearms"]
       }
     },
     {
@@ -169,9 +169,9 @@
       "family": "clean",
       "maxRatio": 0.80,
       "muscles": {
-        "principal": ["glutes", "erectors", "traps"],
-        "secondary": ["quads", "hamstrings", "calves"],
-        "support": ["abs", "forearms"]
+        "principal": ["glutes"],
+        "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
+        "support": ["calves", "abs", "forearms"]
       }
     },
     {
@@ -180,9 +180,9 @@
       "family": "clean",
       "maxRatio": 0.95,
       "muscles": {
-        "principal": ["quads", "glutes", "erectors", "traps"],
-        "secondary": ["hamstrings", "calves"],
-        "support": ["abs", "forearms"]
+        "principal": ["glutes"],
+        "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
+        "support": ["calves", "abs", "forearms"]
       }
     },
     {

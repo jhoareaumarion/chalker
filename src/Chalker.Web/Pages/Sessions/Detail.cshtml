@@ -27,7 +27,7 @@
 <div class="part-head"><span class="eyebrow">@T["Part", number]</span><h2 id="pv@(number)"><span class="tag tag-type">@Text.Type(part)</span></h2></div>
 @{
     var facts = Text.Facts(part);
-    var lines = part.Lines().Where(sets => sets[0].Movement is not null).Select(PartText.Line).ToList();
+    var lines = part.Lines().Where(sets => sets[0].Movement is not null).Select(Text.Line).ToList();
 }
 @if (facts.Count > 0)
 {

@@ -119,6 +119,11 @@ public abstract class SessionPart
 
     internal void Repeat(int times) => Times = (short)times;
 
+    /// <summary>A warm-up part counts nothing in the muscle map (ADR 0020); never a Free-form part.</summary>
+    public bool IsWarmup { get; private set; }
+
+    internal void MarkWarmup() => IsWarmup = true;
+
     /// <summary>The load of the whole part, kg, when given: EMOM (#33), AMRAP and For Time (#94); null otherwise.</summary>
     public decimal? LoadKg { get; protected set; }
 
@@ -142,8 +147,8 @@ public abstract class SessionPart
         Position = (short)position;
     }
 
-    internal void ListMovements(IEnumerable<(Guid MovementId, IReadOnlyList<(int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value, bool Pair)> Quantities)> Sets, int? RestSeconds)> lines) =>
-        Movements = [.. lines.SelectMany((line, i) => line.Sets.Select((set, s) => new PartMovement(i, s, line.MovementId, set.Reps, set.Quantities, line.RestSeconds)))];
+    internal void ListMovements(IEnumerable<(Guid MovementId, IReadOnlyList<(int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value, bool Pair)> Quantities, bool Warmup)> Sets, int? RestSeconds)> lines) =>
+        Movements = [.. lines.SelectMany((line, i) => line.Sets.Select((set, s) => new PartMovement(i, s, line.MovementId, set.Reps, set.Quantities, line.RestSeconds, set.Warmup)))];
 }
 
 /// <summary>
@@ -165,8 +170,9 @@ public sealed class PartMovement
     {
     }
 
-    internal PartMovement(int position, int setPosition, Guid movementId, int? reps, IEnumerable<(QuantityUnit Unit, decimal Value, bool Pair)> quantities, int? restSeconds = null)
+    internal PartMovement(int position, int setPosition, Guid movementId, int? reps, IEnumerable<(QuantityUnit Unit, decimal Value, bool Pair)> quantities, int? restSeconds = null, bool isWarmup = false)
     {
+        IsWarmup = isWarmup;
         RestSeconds = (short?)restSeconds;
         Id = Guid.CreateVersion7();
         Position = (short)position;
@@ -190,6 +196,9 @@ public sealed class PartMovement
     public short SetPosition { get; private set; }
 
     public Guid MovementId { get; private set; }
+
+    /// <summary>A warm-up set counts nothing in the muscle map (ADR 0020).</summary>
+    public bool IsWarmup { get; private set; }
 
     /// <summary>1 to 999, or null when not given (#91).</summary>
     public short? Reps { get; private set; }
@@ -388,12 +397,12 @@ public sealed class StrengthPart : SessionPart
     /// A Force part (#43, #103, ADR 0017): its sets in order, each naming its lift (the caller checks the lift flag,
     /// ADR 0013), a required cap and an optional note.
     /// </summary>
-    public StrengthPart(IEnumerable<(Guid LiftId, int Reps, decimal LoadKg)> sets, int capSeconds, string? note)
+    public StrengthPart(IEnumerable<(Guid LiftId, int Reps, decimal LoadKg)> sets, int capSeconds, string? note, IReadOnlySet<int>? warmupSets = null)
         : base(null)
     {
         CapSeconds = capSeconds;
         Note = note;
-        Sets = [.. sets.Select((set, i) => new StrengthSet(i, set.LiftId, set.Reps, set.LoadKg))];
+        Sets = [.. sets.Select((set, i) => new StrengthSet(i, set.LiftId, set.Reps, set.LoadKg, warmupSets?.Contains(i) == true))];
     }
 
     /// <summary>The time cap of the block, 0:01 to 120:00 (#103).</summary>
@@ -413,19 +422,19 @@ public sealed class StrengthPart : SessionPart
     /// <summary>The score (#103): the heaviest load of each lift, in the order of the lifts.</summary>
     public IReadOnlyList<(Guid LiftId, decimal LoadKg)> Heaviest() => [.. LiftIds().Select(id => (id, SetsOf(id).Max(s => s.LoadKg)))];
 
-    /// <summary>Consecutive identical sets grouped, in order: 5 @ 80, 5 @ 80, 3 @ 90 gives (2, 5, 80), (1, 3, 90).</summary>
-    public IReadOnlyList<(int Count, int Reps, decimal LoadKg)> GroupedSets(Guid liftId)
+    /// <summary>Consecutive identical sets grouped, in order: 5 @ 80, 5 @ 80, 3 @ 90 gives (2, 5, 80), (1, 3, 90). Warm-up sets group apart.</summary>
+    public IReadOnlyList<(int Count, int Reps, decimal LoadKg, bool Warmup)> GroupedSets(Guid liftId)
     {
-        var groups = new List<(int Count, int Reps, decimal LoadKg)>();
+        var groups = new List<(int Count, int Reps, decimal LoadKg, bool Warmup)>();
         foreach (var set in SetsOf(liftId))
         {
-            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].LoadKg == set.LoadKg)
+            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].LoadKg == set.LoadKg && groups[^1].Warmup == set.IsWarmup)
             {
-                groups[^1] = (groups[^1].Count + 1, set.Reps, set.LoadKg);
+                groups[^1] = (groups[^1].Count + 1, set.Reps, set.LoadKg, set.IsWarmup);
             }
             else
             {
-                groups.Add((1, set.Reps, set.LoadKg));
+                groups.Add((1, set.Reps, set.LoadKg, set.IsWarmup));
             }
         }
 
@@ -442,8 +451,9 @@ public sealed class StrengthSet
     {
     }
 
-    internal StrengthSet(int position, Guid movementId, int reps, decimal loadKg)
+    internal StrengthSet(int position, Guid movementId, int reps, decimal loadKg, bool isWarmup = false)
     {
+        IsWarmup = isWarmup;
         Id = Guid.CreateVersion7();
         Position = (short)position;
         MovementId = movementId;
@@ -457,6 +467,9 @@ public sealed class StrengthSet
     public Guid AthleteId { get; private set; }
 
     public Guid PartId { get; private set; }
+
+    /// <summary>A warm-up set counts nothing in the muscle map (ADR 0020).</summary>
+    public bool IsWarmup { get; private set; }
 
     /// <summary>0 to 19, unique within the part.</summary>
     public short Position { get; private set; }

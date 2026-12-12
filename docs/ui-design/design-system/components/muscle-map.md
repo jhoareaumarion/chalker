@@ -116,11 +116,10 @@ Why three levels and not a continuous gradient: published EMG values are normali
 | Romanian deadlift | Fessiers, ischio-jambiers, lombaires | Grand dorsal, avant-bras | Abdominaux, trapèzes | [5] [6] [7] |
 | Hip thrust | Fessiers | Quadriceps, ischio-jambiers | Lombaires, abdominaux | [9]: more gluteus maximus and biceps femoris than the back squat, same vastus lateralis |
 | Bench press | Pectoraux, triceps | Épaules | Grand dorsal, avant-bras | [10] |
-| Strict press | Épaules, triceps | Abdominaux, trapèzes | Fessiers, lombaires, pectoraux | [8] |
+| Strict press | Épaules | Triceps, abdominaux | Fessiers, lombaires, trapèzes, pectoraux | [8], ADR 0020 |
 | Push press, push jerk, split jerk | Épaules, triceps | Quadriceps, fessiers, abdominaux, trapèzes | Mollets, lombaires | press [8] plus the leg drive; no direct EMG comparison found |
-| Clean, squat clean | Quadriceps, fessiers, lombaires, trapèzes | Ischio-jambiers, mollets | Abdominaux, avant-bras | [11]: high vastus lateralis, gluteus maximus, erector spinae and trapezius; full lifts load the vasti more than power variants |
-| Power clean, hang power clean | Fessiers, lombaires, trapèzes | Quadriceps, ischio-jambiers, mollets | Abdominaux, avant-bras | [11] |
-| Hang clean | Quadriceps, fessiers, lombaires, trapèzes | Ischio-jambiers, mollets | Abdominaux, avant-bras | as the clean; no study of its own |
+| Clean, squat clean, hang clean | Fessiers | Quadriceps, ischio-jambiers, lombaires, trapèzes, épaules | Mollets, abdominaux, avant-bras | [11], ADR 0020 |
+| Power clean, hang power clean | Fessiers | Quadriceps, ischio-jambiers, lombaires, trapèzes, épaules | Mollets, abdominaux, avant-bras | [11], ADR 0020 |
 | Muscle clean | Trapèzes, épaules | Fessiers, ischio-jambiers, lombaires | Abdominaux, avant-bras | ADR 0020; no study of its own |
 | Clean and jerk | Quadriceps, fessiers, lombaires, trapèzes | Ischio-jambiers, mollets, abdominaux, épaules, triceps | | clean [11] plus jerk |
 | Snatch | Quadriceps, fessiers, lombaires, trapèzes | Ischio-jambiers, mollets, abdominaux, épaules, triceps | | [11] [3] |

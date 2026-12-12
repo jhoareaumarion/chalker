@@ -708,4 +708,25 @@
   <data name="Type.Accessory" xml:space="preserve">
     <value>Renfo</value>
   </data>
+  <data name="Field.Warmup" xml:space="preserve">
+    <value>Échauffement</value>
+  </data>
+  <data name="Field.Warmup.Hint" xml:space="preserve">
+    <value>Un échauffement ne compte pas dans les muscles sollicités.</value>
+  </data>
+  <data name="Sets.Warmup" xml:space="preserve">
+    <value>Éch.</value>
+  </data>
+  <data name="Sets.Warmup.Label" xml:space="preserve">
+    <value>Série {0} : échauffement</value>
+  </data>
+  <data name="Movements.Set.Warmup" xml:space="preserve">
+    <value>{0} : échauffement</value>
+  </data>
+  <data name="Tag.Warmup" xml:space="preserve">
+    <value>{0} · échauffement</value>
+  </data>
+  <data name="Set.Warmup" xml:space="preserve">
+    <value>(éch.)</value>
+  </data>
 </root>
