@@ -548,6 +548,50 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["Thruster"], page.QuerySelectorAll("#p1-mv ol .row-title").Select(t => t.TextContent));
     }
 
+    // A cal machine line has no reps input: the lines after it must keep their reps all the same.
+    [Fact]
+    public async Task Reps_after_a_line_without_a_reps_field_are_saved_and_can_be_edited()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (bike, chestToBar, pullUp) = (await Id("bike erg"), await Id("chest-to-bar pull-up"), await Id("pull-up"));
+        var form = await Post(browser, [("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].Result", "all"), ("Parts[0].Picking", "true"), ("Parts[0].Add", bike), ("Parts[0].Add", chestToBar), ("Parts[0].Add", pullUp), ("Action", "mv-add-1")]);
+
+        var created = await Save(browser, TypeReps(form, "8", "6"));
+
+        Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
+        var edit = $"{created.Headers.Location!.OriginalString}/edit";
+        Assert.Equal(["8", "6"], RepsShown(await (await browser.Get(edit)).ReadHtml()));
+
+        var edited = await Save(browser, TypeReps(await (await browser.Get(edit)).ReadHtml(), "7", "5"), edit);
+
+        Assert.Equal(HttpStatusCode.Redirect, edited.StatusCode);
+        Assert.Equal(["7", "5"], RepsShown(await (await browser.Get(edit)).ReadHtml()));
+    }
+
+    private static IEnumerable<string?> RepsShown(IHtmlDocument page) =>
+        page.QuerySelectorAll("#p1-mv .line-reps input").Select(i => i.GetAttribute("value"));
+
+    /// <summary>The fields a browser would post from the page, with <paramref name="reps"/> typed in its reps inputs.</summary>
+    private static (string, string)[] TypeReps(IHtmlDocument page, params string[] reps)
+    {
+        var inputs = page.QuerySelectorAll("#p1-mv .line-reps input").Cast<IHtmlInputElement>().ToList();
+        Assert.Equal(reps.Length, inputs.Count);
+        for (var i = 0; i < reps.Length; i++)
+        {
+            inputs[i].Value = reps[i];
+        }
+
+        return [.. page.QuerySelectorAll("form input[name], form textarea[name], form select[name]")
+            .Where(e => e.GetAttribute("name") is not ("__RequestVerificationToken" or "Date")
+                && e is not IHtmlInputElement { Type: "radio" or "checkbox", IsChecked: false })
+            .Select(e => (e.GetAttribute("name")!, e switch
+            {
+                IHtmlInputElement input => input.Value,
+                IHtmlTextAreaElement area => area.Value,
+                _ => ((IHtmlSelectElement)e).Value!,
+            }))];
+    }
+
     private static readonly string[] Names = ["Run", "Burpee", "Power snatch", "Echo bike", "Devil press"];
 
     private static async Task<IHtmlDocument> Post(HttpClient browser, (string, string)[] fields) => await (await Save(browser, fields)).ReadHtml();
