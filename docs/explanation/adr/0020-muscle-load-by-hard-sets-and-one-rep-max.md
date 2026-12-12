@@ -22,13 +22,17 @@ Part A does not depend on part B and can be built first.
 ```csharp
 public enum OneRepMaxSource { Recorded, FromThreeRepMax, FromFiveRepMax }
 
-/// Record is the rep-max record the value comes from (its date and load).
-public sealed record OneRepMax(decimal LoadKg, OneRepMaxSource Source, RepMaxRecord Record);
+/// Record is the rep-max record the value comes from (its lift, date and load).
+/// Converted is true when that record is of a related lift (rule 3).
+public sealed record OneRepMax(decimal LoadKg, OneRepMaxSource Source, RepMaxRecord Record, bool Converted);
 
 public static class OneRepMaxes
 {
-    /// records: one athlete's records of one lift, any rep counts. Null when none applies.
-    public static OneRepMax? Of(IEnumerable<RepMaxRecord> records, DateOnly asOf);
+    /// records: one athlete's records, any lifts and rep counts.
+    /// ratios: by movement id, the ratios of the lift and its related lifts (rule 3); empty for a lift without one.
+    /// Null when no record applies.
+    public static OneRepMax? Of(Guid liftId, IEnumerable<RepMaxRecord> records,
+        IReadOnlyDictionary<Guid, decimal> ratios, DateOnly asOf);
 }
 
 public static class SetEffort
@@ -45,10 +49,20 @@ Rules:
 
 1. **As of a date.** Only records performed on or before `asOf` count. A view of a session passes the session's date, so a later record does not change what an old session shows.
 2. **Source, in this order:** the PR (`PrRules.CurrentPr`) at 1 rep; else the PR at 3 reps × 1.08; else the PR at 5 reps × 1.15.
-3. **Same lift only.** A hang power clean gets nothing from a clean record.
+3. **Own records first, then a related lift.** When the lift has no record of its own, its 1RM is converted from a lift of the same family: `source 1RM × ratio of the lift / ratio of the source`, the source 1RM being found by rule 2. With several sources, the one whose record is the most recent; on the same date, the one with the higher ratio. A converted value is never converted again. The ratios are in the movement seed:
+
+   | Lift | Ratio to the clean | Basis |
+   | --- | --- | --- |
+   | Clean, Squat clean | 1.00 | reference |
+   | Hang clean (new) | 0.95 | convention |
+   | Power clean | 0.85 | coaching: 80 to 90 % of the clean (Greg Everett) |
+   | Hang power clean | 0.80 | convention |
+   | Muscle clean (new) | 0.60 | convention |
+
+   Clean and jerk and the other families have no ratio yet: their lifts use their own records only.
 4. **Reps in reserve.** Possible reps are `30 × (max / load − 1)` (Epley, inverted), rounded to the nearest whole number, at least 1 when the load is not above the max, and 0 above it. The reserve is possible reps minus reps done, never below 0.
 5. **Where it applies:** Strength sets, and sets of a movement line whose movement is a lift with a kg load. Not to a "×2" load, and not to the load of a whole WOD part.
-6. **In the interface**, an estimate is marked as one and names its source (from a 3RM or 5RM). `LoadKg` is returned unrounded; views round it to 0.5 kg.
+6. **In the interface**, an estimate is marked as one and names its source (from a 3RM or 5RM, and the related lift when converted). `LoadKg` is returned unrounded; views round it to 0.5 kg.
 7. **Whose records:** always those of the athlete who did the session (ADR 0005).
 
 ### B. Muscle load of a session
@@ -91,7 +105,7 @@ A muscle's **score** is the sum over sets of muscle factor × effort factor.
 | 1 to under 3 | support |
 | under 1 | not shown |
 
-**Catalogue.** Levels are reviewed movement by movement with these factors in mind, and missing core holds are added. First values: clean, glutes principal; quads, hamstrings, traps, erectors and delts secondary. Strict press, delts principal; triceps and abs secondary. Hollow hold (new), abs principal.
+**Catalogue.** Levels are reviewed movement by movement with these factors in mind, and missing core holds are added. First values: clean, glutes principal; quads, hamstrings, traps, erectors and delts secondary. Strict press, delts principal; triceps and abs secondary. Hollow hold (new), abs principal. Muscle clean (new), delts and traps principal; glutes, hamstrings and erectors secondary.
 
 For the session above without any record: delts and abs 6, glutes 4, and quads, hamstrings, traps, erectors and triceps 2.
 
@@ -99,13 +113,16 @@ For the session above without any record: delts and abs 6, glutes 4, and quads, 
 
 Counting an indirect set as half a direct one fits pooled hypertrophy results better than counting it fully or not at all (Pelland et al., dose-response meta-regression). Across loads, growth is similar when sets are taken close to failure, which is why the load is used to estimate effort and is not a weight by itself.
 
-The rest is convention, to be tuned on real sessions: the 3RM and 5RM coefficients (between the usual formulas and percentage tables), the effort bands, the WOD budget, the thresholds and the catalogue values. The research measures growth over weeks, not the load of one session, and was read from summaries. No validated per-muscle method was found for mixed WODs. The rep-max formulas are least reliable at high reps and were not found validated on the Olympic lifts.
+The rest is convention, to be tuned on real sessions: the 3RM and 5RM coefficients (between the usual formulas and percentage tables), the effort bands, the WOD budget, the thresholds and the catalogue values. No study was found giving the 1RM of a hang or muscle variant as a share of the full lift. The only source for the ratios is the coaching range for the power clean; an athlete's own record always replaces them.
+
+The research measures growth over weeks, not the load of one session, and was read from summaries. No validated per-muscle method was found for mixed WODs. The rep-max formulas are least reliable at high reps and were not found validated on the Olympic lifts.
 
 ## Alternatives considered
 
 - **Keep 0014 and only retune the catalogue.** Sets and effort would still not count.
 - **Weight by load or volume (kg × reps).** A heavy lower-body lift would hide everything else, and load alone does not measure effort.
 - **Levels relative to the session.** A session of 3 sets and one of 30 look alike.
+- **Same lift only.** Most variants are never tested for a max, so their sets would count as hard whatever the load.
 - **Store the estimate.** It would need repair each time a record is added or corrected.
 
 ## Consequences
