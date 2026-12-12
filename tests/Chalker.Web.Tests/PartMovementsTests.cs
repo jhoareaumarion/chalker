@@ -27,7 +27,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal("78 mouvements en 4 groupes.", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim());
         var groups = page.QuerySelectorAll("#p1-pick details.choice-group");
-        Assert.Equal(["Cardio 7", "Gym 34", "Haltéro 36", "Repos 1"], groups.Select(g => Squash(g.QuerySelector("summary")!.TextContent)));
+        Assert.Equal(["Cardio 7", "Gym 41", "Haltéro 36", "Repos 1"], groups.Select(g => Squash(g.QuerySelector("summary")!.TextContent)));
         Assert.All(groups, g => Assert.False(g.HasAttribute("open")));
         var weights = groups[2].QuerySelectorAll("label.check").Select(l => l.TextContent.Trim()).ToList();
         Assert.Contains("Back squat", weights);

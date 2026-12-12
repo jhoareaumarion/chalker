@@ -187,6 +187,13 @@ Not lifts: listed on AMRAP, For Time and EMOM parts. Same three levels, same met
 | Devil press | Fessiers, lombaires | Quadriceps, ischio-jambiers, abdominaux, trapèzes, pectoraux, épaules, triceps | Mollets, avant-bras | [36] [33] [11] [45] [46]: burpee plus dumbbell snatch; no direct study |
 | Box step-up | Quadriceps, fessiers | Ischio-jambiers | Mollets, lombaires, abdominaux | [58] [29] |
 | Box jump over | Quadriceps, fessiers, mollets | Ischio-jambiers | Lombaires, abdominaux, épaules | [30] [58]: jump plus step-up; no direct study |
+| Toes-to-bar | Abdominaux | Grand dorsal, avant-bras | Quadriceps, épaules | [44]: hanging leg raise by analogy; no direct study |
+| Box jump | Quadriceps, fessiers, mollets | Ischio-jambiers | Lombaires, abdominaux | [30]: two-foot jump; no direct study |
+| Box chest-to-bar pull-up | Grand dorsal, biceps | Abdominaux, trapèzes, pectoraux, épaules, avant-bras |  | as the chest-to-bar pull-up, with leg help; no direct study |
+| Single-leg box pull-up | Grand dorsal, biceps | Trapèzes, pectoraux, avant-bras | Lombaires, abdominaux, épaules | as the pull-up, with one leg helping; no direct study |
+| Single-leg box chest-to-bar pull-up | Grand dorsal, biceps | Abdominaux, trapèzes, pectoraux, épaules, avant-bras |  | as the chest-to-bar pull-up, with one leg helping; no direct study |
+| Single-leg box muscle-up | Grand dorsal, triceps | Trapèzes, pectoraux, épaules, biceps, avant-bras | Quadriceps, abdominaux | as the box muscle-up; no direct study |
+| Box knee raise | Abdominaux | Avant-bras | Quadriceps, grand dorsal | [44]: hanging knee raise by analogy, feet helped by the box; no direct study |
 
 Sources for the movements, continuing the list above (abstracts or full text read on 2026-12-06; "abstract" marks those read as an abstract only):
 

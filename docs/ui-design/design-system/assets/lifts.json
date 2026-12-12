@@ -1598,6 +1598,180 @@
         "Abdominaux",
         "Épaules"
       ]
+    },
+    {
+      "movement": "Toes-to-bar",
+      "group": "gymnastics",
+      "map": {
+        "abs": 3,
+        "lats": 2,
+        "forearms": 2,
+        "quads": 1,
+        "delts": 1
+      },
+      "principal": [
+        "Abdominaux"
+      ],
+      "secondary": [
+        "Grand dorsal",
+        "Avant-bras"
+      ],
+      "support": [
+        "Quadriceps",
+        "Épaules"
+      ]
+    },
+    {
+      "movement": "Box jump",
+      "group": "gymnastics",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "calves": 3,
+        "hamstrings": 2,
+        "erectors": 1,
+        "abs": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers",
+        "Mollets"
+      ],
+      "secondary": [
+        "Ischio-jambiers"
+      ],
+      "support": [
+        "Lombaires",
+        "Abdominaux"
+      ]
+    },
+    {
+      "movement": "Box chest-to-bar pull-up",
+      "group": "gymnastics",
+      "map": {
+        "lats": 3,
+        "biceps": 3,
+        "abs": 2,
+        "traps": 2,
+        "pecs": 2,
+        "delts": 2,
+        "forearms": 2
+      },
+      "principal": [
+        "Grand dorsal",
+        "Biceps"
+      ],
+      "secondary": [
+        "Abdominaux",
+        "Trapèzes",
+        "Pectoraux",
+        "Épaules",
+        "Avant-bras"
+      ],
+      "support": []
+    },
+    {
+      "movement": "Single-leg box pull-up",
+      "group": "gymnastics",
+      "map": {
+        "lats": 3,
+        "biceps": 3,
+        "traps": 2,
+        "pecs": 2,
+        "forearms": 2,
+        "erectors": 1,
+        "abs": 1,
+        "delts": 1
+      },
+      "principal": [
+        "Grand dorsal",
+        "Biceps"
+      ],
+      "secondary": [
+        "Trapèzes",
+        "Pectoraux",
+        "Avant-bras"
+      ],
+      "support": [
+        "Lombaires",
+        "Abdominaux",
+        "Épaules"
+      ]
+    },
+    {
+      "movement": "Single-leg box chest-to-bar pull-up",
+      "group": "gymnastics",
+      "map": {
+        "lats": 3,
+        "biceps": 3,
+        "abs": 2,
+        "traps": 2,
+        "pecs": 2,
+        "delts": 2,
+        "forearms": 2
+      },
+      "principal": [
+        "Grand dorsal",
+        "Biceps"
+      ],
+      "secondary": [
+        "Abdominaux",
+        "Trapèzes",
+        "Pectoraux",
+        "Épaules",
+        "Avant-bras"
+      ],
+      "support": []
+    },
+    {
+      "movement": "Single-leg box muscle-up",
+      "group": "gymnastics",
+      "map": {
+        "lats": 3,
+        "triceps": 3,
+        "traps": 2,
+        "pecs": 2,
+        "delts": 2,
+        "biceps": 2,
+        "forearms": 2,
+        "quads": 1,
+        "abs": 1
+      },
+      "principal": [
+        "Grand dorsal",
+        "Triceps"
+      ],
+      "secondary": [
+        "Trapèzes",
+        "Pectoraux",
+        "Épaules",
+        "Biceps",
+        "Avant-bras"
+      ],
+      "support": [
+        "Quadriceps",
+        "Abdominaux"
+      ]
+    },
+    {
+      "movement": "Box knee raise",
+      "group": "gymnastics",
+      "map": {
+        "abs": 3,
+        "forearms": 2,
+        "quads": 1,
+        "lats": 1
+      },
+      "principal": [
+        "Abdominaux"
+      ],
+      "secondary": [
+        "Avant-bras"
+      ],
+      "support": [
+        "Quadriceps",
+        "Grand dorsal"
+      ]
     }
   ]
 }
