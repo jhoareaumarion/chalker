@@ -25,9 +25,9 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Action", "mv-open-1")]);
 
-        Assert.Equal("87 mouvements en 4 groupes.", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim());
+        Assert.Equal("99 mouvements en 4 groupes.", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim());
         var groups = page.QuerySelectorAll("#p1-pick details.choice-group");
-        Assert.Equal(["Cardio 7", "Gym 41", "Haltéro 38", "Repos 1"], groups.Select(g => Squash(g.QuerySelector("summary")!.TextContent)));
+        Assert.Equal(["Cardio 7", "Gym 51", "Haltéro 40", "Repos 1"], groups.Select(g => Squash(g.QuerySelector("summary")!.TextContent)));
         Assert.All(groups, g => Assert.False(g.HasAttribute("open")));
         var weights = groups[2].QuerySelectorAll("label.check").Select(l => l.TextContent.Trim()).ToList();
         Assert.Contains("Back squat", weights);
@@ -50,7 +50,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         var group = Assert.Single(page.QuerySelectorAll("#p1-pick details.choice-group[open]"));
         Assert.Equal("Gym 6", Squash(group.QuerySelector("summary")!.TextContent));
         Assert.Equal(["Box chest-to-bar pull-up", "Box pull-up", "Chest-to-bar pull-up", "Pull-up", "Single-leg box chest-to-bar pull-up", "Single-leg box pull-up"], group.QuerySelectorAll("li:not([hidden]) label.check").Select(l => l.TextContent.Trim()));
-        Assert.StartsWith($"6 mouvements sur 87 contiennent « {query} ».", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.StartsWith($"6 mouvements sur 99 contiennent « {query} ».", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -524,7 +524,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), ("Parts[0].Query", "pull"), ("Parts[0].Add[0]", thruster), ("Action", "mv-search-1")]);
 
         var picker = page.QuerySelector("#p1-pick[data-live-filter]")!;
-        Assert.Equal(87, picker.QuerySelectorAll("li[data-key]").Length);
+        Assert.Equal(99, picker.QuerySelectorAll("li[data-key]").Length);
         Assert.Equal("chesttobarpullup", picker.QuerySelector("li:has(input[data-name='Chest-to-bar pull-up'])")!.GetAttribute("data-key"));
         var hiddenThruster = picker.QuerySelector($"li[hidden] input[value='{thruster}']")!;
         Assert.True(hiddenThruster.HasAttribute("checked"));

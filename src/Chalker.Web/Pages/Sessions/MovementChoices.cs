@@ -8,8 +8,8 @@ public sealed record MovementChoice(Guid Id, string Name, bool IsLift, string Gr
     /// <summary>A dumbbell or kettlebell movement, whose kg quantity can be a pair (#93).</summary>
     public bool IsBell => Implements is { } i && (i.Contains("dumbbell") || i.Contains("kettlebell"));
 
-    /// <summary>Whether a line of the movement has reps: not a rest, nor a cardio machine counted in cal (#120).</summary>
-    public bool TakesReps => !IsRest && DefaultUnit != QuantityUnit.Cal;
+    /// <summary>Whether a line of the movement has reps: not a rest, a cardio machine counted in cal (#120), nor a hold timed in s or min.</summary>
+    public bool TakesReps => !IsRest && DefaultUnit is not (QuantityUnit.Cal or QuantityUnit.Second or QuantityUnit.Minute);
 }
 
 /// <summary>

@@ -195,6 +195,18 @@ Not lifts: listed on AMRAP, For Time and EMOM parts. Same three levels, same met
 | Single-leg box chest-to-bar pull-up | Grand dorsal, biceps | Abdominaux, trapèzes, pectoraux, épaules, avant-bras |  | as the chest-to-bar pull-up, with one leg helping; no direct study |
 | Single-leg box muscle-up | Grand dorsal, triceps | Trapèzes, pectoraux, épaules, biceps, avant-bras | Quadriceps, abdominaux | as the box muscle-up; no direct study |
 | Box knee raise | Abdominaux | Avant-bras | Quadriceps, grand dorsal | [44]: hanging knee raise by analogy, feet helped by the box; no direct study |
+| Plank | Abdominaux |  | Épaules, quadriceps | [59] [60]: abdominals and obliques lead, lower back barely active |
+| Side plank | Abdominaux | Lombaires | Fessiers, épaules | [59]: side bridge: external oblique first, then lumbar paraspinals; glutes and shoulders not measured |
+| Hollow hold | Abdominaux |  | Quadriceps | level set by ADR 0020; no direct study |
+| Arch hold | Lombaires | Fessiers | Ischio-jambiers, épaules, trapèzes | [61]: dynamic back and hip extensions, by analogy; no study of the hold |
+| L-sit | Abdominaux, quadriceps | Triceps | Épaules, grand dorsal, avant-bras | convention; no study read |
+| Handstand hold | Épaules, trapèzes | Triceps, avant-bras | Lombaires, abdominaux | [34] [35] |
+| Wall sit | Quadriceps | Fessiers | Ischio-jambiers, mollets | [1] [29]: the bottom of a squat, held, by analogy; no study read |
+| Dead hang | Avant-bras |  | Grand dorsal, trapèzes, épaules | convention; no study read |
+| Chin-over-bar hold | Grand dorsal, biceps | Trapèzes, avant-bras | Abdominaux, pectoraux | [23] [24]: the top of a pull-up, held, by analogy |
+| Ring support hold | Triceps | Pectoraux, épaules | Abdominaux, trapèzes, avant-bras | [27]: the top of a ring dip, held, by analogy |
+| Front rack hold | Abdominaux, lombaires | Trapèzes, épaules | Quadriceps, fessiers | [1]: front squat without the squat, by analogy; no study read |
+| Overhead hold | Épaules, trapèzes | Triceps, abdominaux, lombaires | Fessiers, avant-bras | [3] [8]: overhead squat and press, by analogy; no study read |
 
 Sources for the movements, continuing the list above (abstracts or full text read on 2026-12-06; "abstract" marks those read as an abstract only):
 
@@ -245,6 +257,11 @@ Sources for the movements, continuing the list above (abstracts or full text rea
 56. Muyor J. M. et al. (2020), *Electromyographic activity in the gluteus medius, gluteus maximus, biceps femoris, vastus lateralis, vastus medialis and rectus femoris during the monopodal squat, forward lunge and lateral step-up*, PLoS One. https://pmc.ncbi.nlm.nih.gov/articles/PMC7112217
 57. Park S. et al. (2016), *Comparative analysis of lunge techniques: forward, reverse, walking lunge*, ISBS Proceedings (n = 4). https://ojs.ub.uni-konstanz.de/cpa/article/view/6941
 58. Simenz C. J. et al. (2012), *Electromyographical analysis of lower extremity muscle activation during variations of the loaded step-up exercise*, J Strength Cond Res (abstract). https://europepmc.org/abstract/MED/22237139
+59. Escamilla R. F. et al. (2016), *Muscle activation among supine, prone, and side position exercises with and without a Swiss ball*, Sports Health. https://pmc.ncbi.nlm.nih.gov/articles/PMC4922527
+60. García-Jaén M. et al. (2020), *Influence of abdominal hollowing maneuver on the core musculature activation during the prone plank exercise*, Int J Environ Res Public Health. https://pmc.ncbi.nlm.nih.gov/articles/PMC7600276
+61. Konrad P. et al. (2001), *Neuromuscular evaluation of trunk-training exercises*, J Athl Train. https://pmc.ncbi.nlm.nih.gov/articles/PMC155519
+
+Sources 59 to 61 were read on 2026-12-12, in part (abstract, methods and tables). For a static hold, "read" means what the muscles do to keep the position; most have no direct study, and their levels are conventions to correct on real use.
 
 ## Drawing
 
