@@ -163,6 +163,53 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("10", edit.QuerySelector("#p1-fcap-min")!.GetAttribute("value"));
     }
 
+    // #142, ADR 0020 and 0021: the 1RM on the session's date next to each lift, and a pill per set group.
+    [Fact]
+    public async Task Each_set_shows_its_percentage_of_the_1rm_on_the_sessions_date_and_its_effort_zone()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        var front = await LiftId("front squat");
+        var powerClean = await LiftId("power clean");
+        var press = await LiftId("strict press");
+        await Record(browser, squat, 1, "140", "2026-11-01");
+        await Record(browser, squat, 1, "200", "2026-12-04"); // after the session: does not count
+        await Record(browser, front, 3, "112", "2026-11-01");
+        await Record(browser, await LiftId("clean"), 1, "100", "2026-11-01");
+
+        var response = await Save(browser, [
+            ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "20"),
+            ("Parts[0].Lifts[0]", squat.ToString()), ("Parts[0].Lifts[1]", front.ToString()), ("Parts[0].Lifts[2]", powerClean.ToString()), ("Parts[0].Lifts[3]", press.ToString()),
+            ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "100"), ("Parts[0].Sets[0].Lift", "0"),
+            ("Parts[0].Sets[1].Reps", "20"), ("Parts[0].Sets[1].Load", "140"), ("Parts[0].Sets[1].Lift", "0"),
+            ("Parts[0].Sets[2].Reps", "3"), ("Parts[0].Sets[2].Load", "80"), ("Parts[0].Sets[2].Lift", "1"),
+            ("Parts[0].Sets[3].Reps", "2"), ("Parts[0].Sets[3].Load", "80"), ("Parts[0].Sets[3].Lift", "2"),
+            ("Parts[0].Sets[4].Reps", "6"), ("Parts[0].Sets[4].Load", "40"), ("Parts[0].Sets[4].Lift", "3")]);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var part = (await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml()).QuerySelector("main .part-view")!;
+        Assert.Equal(["Back squat", "Front squat", "Power clean", "Strict press"], part.QuerySelectorAll(".lift-head h3.lift-name").Select(h => h.TextContent));
+        // Recorded; 3RM 112 × 1.08 = 120.96, shown to 0.5 kg; converted from the clean, 100 × 0.85; none for the press.
+        Assert.Equal(["1RM 140 kg", "1RM ≈\u00a0estimé à 121 kg (3RM)", "1RM ≈\u00a0estimé à 85 kg (1RM Clean)"], part.QuerySelectorAll(".lift-max").Select(p => p.TextContent));
+        Assert.Equal(
+            [
+                ("effort effort-reserve", "70", "71 % du 1RM, de la marge"),
+                ("effort effort-beyond", "100", "100 % du 1RM, au-delà du max"),
+                ("effort effort-reserve", "65", "66 % du 1RM, de la marge"),
+                ("effort effort-near", "95", "94 % du 1RM, proche du max"),
+            ],
+            part.QuerySelectorAll("li.set-row .effort").Select(e => (e.ClassName, e.GetAttribute("data-fill"), e.GetAttribute("aria-label"))));
+        Assert.Equal("1 × 6 @ 40 kg", part.QuerySelectorAll("ol.sets-view li").Last().TextContent);
+        Assert.Null(part.QuerySelectorAll("ol.sets-view li").Last().QuerySelector(".effort"));
+    }
+
+    private static async Task Record(HttpClient browser, Guid lift, int reps, string load, string date)
+    {
+        var token = await browser.AntiforgeryToken("/prs/new");
+        var response = await browser.Post("/prs/new", token, ("Lift", lift.ToString()), ("Reps", reps.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("Load", load), ("Date", date), ("Note", ""));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+    }
+
     private static async Task<IHtmlDocument> Post(HttpClient browser, (string, string)[] fields) => await (await Save(browser, fields)).ReadHtml();
 
     private static async Task<HttpResponseMessage> Save(HttpClient browser, (string, string)[] fields)

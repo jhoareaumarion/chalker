@@ -72,7 +72,20 @@ public static class OneRepMaxes
     }
 }
 
-/// <summary>How hard a set was against a 1RM (ADR 0020 rule 4).</summary>
+/// <summary>How suitable a set's load is for its reps, against the 1RM (ADR 0021).</summary>
+public enum EffortZone
+{
+    /// <summary>Two reps or more left in reserve: green.</summary>
+    InReserve,
+
+    /// <summary>From one rep beyond the predicted maximum up to one rep in reserve: yellow.</summary>
+    NearMax,
+
+    /// <summary>Two reps or more beyond the predicted maximum, or a load above the 1RM: red.</summary>
+    BeyondMax,
+}
+
+/// <summary>How hard a set was against a 1RM (ADR 0020 rule 4, ADR 0021).</summary>
 public static class SetEffort
 {
     /// <returns>100 × load / 1RM, not rounded; null without a load.</returns>
@@ -83,16 +96,28 @@ public static class SetEffort
     /// least 1 when the load is not above the max and 0 above it, minus the reps done; never below 0.
     /// </summary>
     /// <returns>Null without a load.</returns>
-    public static int? RepsInReserve(int reps, decimal loadKg, OneRepMax max)
+    public static int? RepsInReserve(int reps, decimal loadKg, OneRepMax max) =>
+        loadKg > 0 ? Math.Max(0, PossibleReps(loadKg, max) - reps) : null;
+
+    /// <summary>
+    /// The zone of the set (ADR 0021), from its margin: the possible reps of <see cref="RepsInReserve"/> minus the
+    /// reps done, not floored. Green at 2 or more, red at −2 or less or above the max, yellow between.
+    /// </summary>
+    /// <returns>Null without a load.</returns>
+    public static EffortZone? Zone(int reps, decimal loadKg, OneRepMax max)
     {
         if (loadKg <= 0)
         {
             return null;
         }
 
-        var possible = loadKg > max.LoadKg
-            ? 0
-            : Math.Max(1, (int)Math.Min(int.MaxValue, Math.Round(30 * (max.LoadKg - loadKg) / loadKg, MidpointRounding.AwayFromZero)));
-        return Math.Max(0, possible - reps);
+        var margin = (long)PossibleReps(loadKg, max) - reps;
+        return loadKg > max.LoadKg || margin <= -2 ? EffortZone.BeyondMax
+            : margin >= 2 ? EffortZone.InReserve
+            : EffortZone.NearMax;
     }
+
+    private static int PossibleReps(decimal loadKg, OneRepMax max) => loadKg > max.LoadKg
+        ? 0
+        : Math.Max(1, (int)Math.Min(int.MaxValue, Math.Round(30 * (max.LoadKg - loadKg) / loadKg, MidpointRounding.AwayFromZero)));
 }

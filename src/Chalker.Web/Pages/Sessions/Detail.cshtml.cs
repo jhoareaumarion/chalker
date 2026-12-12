@@ -13,6 +13,15 @@ internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalog
 
     public IReadOnlyList<SessionPart> Parts { get; private set; } = [];
 
+    /// <summary>
+    /// The 1RM of each lift of the Force parts on the session's date (#142, ADR 0020), from the athlete's own records
+    /// (ADR 0005). A lift without one is missing.
+    /// </summary>
+    public IReadOnlyDictionary<Guid, OneRepMax> Maxes { get; private set; } = new Dictionary<Guid, OneRepMax>();
+
+    /// <summary>The names of the lifts a 1RM can come from, by id, for the source of a converted estimate.</summary>
+    public IReadOnlyDictionary<Guid, string> LiftNames { get; private set; } = new Dictionary<Guid, string>();
+
     /// <summary>The muscles the session worked (#61, ADR 0014), or null when none of its movements has levels.</summary>
     public MuscleLevels? Muscles { get; private set; }
 
@@ -32,7 +41,36 @@ internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalog
         Session = session;
         Parts = [.. session.Parts.OrderBy(p => p.Position)];
         Muscles = new SessionMap(catalogue).Of(Parts);
+        await LoadMaxesAsync(session.PerformedOn);
         return Page();
     }
 
+    private async Task LoadMaxesAsync(DateOnly asOf)
+    {
+        var liftIds = Parts.OfType<StrengthPart>().SelectMany(p => p.LiftIds()).Distinct().ToList();
+        if (liftIds.Count == 0)
+        {
+            return;
+        }
+
+        var records = await db.RepMaxRecords.AsNoTracking().Where(r => r.PerformedOn <= asOf).ToListAsync();
+        if (records.Count == 0)
+        {
+            return;
+        }
+
+        var lifts = await db.Movements.AsNoTracking().Where(m => m.IsLift).ToListAsync();
+        var byId = lifts.ToDictionary(m => m.Id);
+        var maxes = new Dictionary<Guid, OneRepMax>();
+        foreach (var id in liftIds.Where(byId.ContainsKey))
+        {
+            if (OneRepMaxes.Of(id, records, catalogue.RatiosFor(byId[id], lifts), asOf) is { } max)
+            {
+                maxes[id] = max;
+            }
+        }
+
+        Maxes = maxes;
+        LiftNames = lifts.ToDictionary(m => m.Id, m => m.Name);
+    }
 }
