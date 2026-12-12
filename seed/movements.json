@@ -134,6 +134,7 @@
       "name": "Clean",
       "lift": true,
       "family": "clean",
+      "maxRatio": 1.00,
       "muscles": {
         "principal": ["quads", "glutes", "erectors", "traps"],
         "secondary": ["hamstrings", "calves"],
@@ -144,6 +145,7 @@
       "name": "Squat clean",
       "lift": true,
       "family": "clean",
+      "maxRatio": 1.00,
       "muscles": {
         "principal": ["quads", "glutes", "erectors", "traps"],
         "secondary": ["hamstrings", "calves"],
@@ -154,6 +156,7 @@
       "name": "Power clean",
       "lift": true,
       "family": "clean",
+      "maxRatio": 0.85,
       "muscles": {
         "principal": ["glutes", "erectors", "traps"],
         "secondary": ["quads", "hamstrings", "calves"],
@@ -164,9 +167,32 @@
       "name": "Hang power clean",
       "lift": true,
       "family": "clean",
+      "maxRatio": 0.80,
       "muscles": {
         "principal": ["glutes", "erectors", "traps"],
         "secondary": ["quads", "hamstrings", "calves"],
+        "support": ["abs", "forearms"]
+      }
+    },
+    {
+      "name": "Hang clean",
+      "lift": true,
+      "family": "clean",
+      "maxRatio": 0.95,
+      "muscles": {
+        "principal": ["quads", "glutes", "erectors", "traps"],
+        "secondary": ["hamstrings", "calves"],
+        "support": ["abs", "forearms"]
+      }
+    },
+    {
+      "name": "Muscle clean",
+      "lift": true,
+      "family": "clean",
+      "maxRatio": 0.60,
+      "muscles": {
+        "principal": ["traps", "delts"],
+        "secondary": ["glutes", "hamstrings", "erectors"],
         "support": ["abs", "forearms"]
       }
     },

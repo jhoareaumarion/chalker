@@ -1,0 +1,98 @@
+namespace Chalker.Domain;
+
+/// <summary>Where a 1RM comes from (ADR 0020 rule 2).</summary>
+public enum OneRepMaxSource
+{
+    Recorded,
+    FromThreeRepMax,
+    FromFiveRepMax,
+}
+
+/// <summary>
+/// A 1RM, recorded or estimated (ADR 0020). <see cref="Record"/> is the rep-max record the value comes from (its
+/// lift, date and load). <see cref="Converted"/> is true when that record is of a related lift (rule 3).
+/// <see cref="LoadKg"/> is not rounded: views round it to 0.5 kg.
+/// </summary>
+public sealed record OneRepMax(decimal LoadKg, OneRepMaxSource Source, RepMaxRecord Record, bool Converted);
+
+/// <summary>The only estimate of a 1RM (ADR 0020): every view that shows or uses one calls it. Nothing is stored.</summary>
+public static class OneRepMaxes
+{
+    /// <summary>A rep count's PR times its factor, in the order of preference.</summary>
+    private static readonly (int Reps, decimal Factor, OneRepMaxSource Source)[] Sources =
+    [
+        (1, 1.00m, OneRepMaxSource.Recorded),
+        (3, 1.08m, OneRepMaxSource.FromThreeRepMax),
+        (5, 1.15m, OneRepMaxSource.FromFiveRepMax),
+    ];
+
+    /// <param name="liftId">The lift whose 1RM is wanted.</param>
+    /// <param name="records">One athlete's records, any lifts and rep counts.</param>
+    /// <param name="ratios">
+    /// By movement id, the ratios of the lift and its related lifts (<see cref="MovementCatalogue.RatiosFor"/>);
+    /// empty for a lift without one.
+    /// </param>
+    /// <param name="asOf">Only records performed on or before this date count: a session passes its own.</param>
+    /// <returns>Null when no record applies.</returns>
+    public static OneRepMax? Of(Guid liftId, IEnumerable<RepMaxRecord> records, IReadOnlyDictionary<Guid, decimal> ratios, DateOnly asOf)
+    {
+        var byLift = records.Where(r => r.PerformedOn <= asOf).ToLookup(r => r.MovementId);
+        if (Own(byLift[liftId]) is { } own)
+        {
+            return own;
+        }
+
+        if (!ratios.TryGetValue(liftId, out var target))
+        {
+            return null;
+        }
+
+        // Converted once, from records only: the most recent source, then the higher ratio.
+        return ratios.Where(r => r.Key != liftId)
+            .Select(r => (Ratio: r.Value, Max: Own(byLift[r.Key])))
+            .Where(c => c.Max is not null)
+            .OrderByDescending(c => c.Max!.Record.PerformedOn)
+            .ThenByDescending(c => c.Ratio)
+            .ThenByDescending(c => c.Max!.LoadKg)
+            .Select(c => c.Max! with { LoadKg = c.Max.LoadKg * target / c.Ratio, Converted = true })
+            .FirstOrDefault();
+    }
+
+    private static OneRepMax? Own(IEnumerable<RepMaxRecord> records)
+    {
+        foreach (var (reps, factor, source) in Sources)
+        {
+            if (PrRules.CurrentPr(records.Where(r => r.Reps == reps)) is { } pr)
+            {
+                return new OneRepMax(pr.LoadKg * factor, source, pr, Converted: false);
+            }
+        }
+
+        return null;
+    }
+}
+
+/// <summary>How hard a set was against a 1RM (ADR 0020 rule 4).</summary>
+public static class SetEffort
+{
+    /// <returns>100 × load / 1RM, not rounded; null without a load.</returns>
+    public static decimal? PercentOfMax(decimal loadKg, OneRepMax max) => loadKg > 0 ? 100 * loadKg / max.LoadKg : null;
+
+    /// <summary>
+    /// The reps that were left: those possible at this load, 30 × (max / load − 1) (Epley, inverted), rounded, at
+    /// least 1 when the load is not above the max and 0 above it, minus the reps done; never below 0.
+    /// </summary>
+    /// <returns>Null without a load.</returns>
+    public static int? RepsInReserve(int reps, decimal loadKg, OneRepMax max)
+    {
+        if (loadKg <= 0)
+        {
+            return null;
+        }
+
+        var possible = loadKg > max.LoadKg
+            ? 0
+            : Math.Max(1, (int)Math.Min(int.MaxValue, Math.Round(30 * (max.LoadKg - loadKg) / loadKg, MidpointRounding.AwayFromZero)));
+        return Math.Max(0, possible - reps);
+    }
+}

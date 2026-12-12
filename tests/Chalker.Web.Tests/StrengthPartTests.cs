@@ -25,7 +25,7 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Post(browser, [("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Action", "add")]);
 
         Assert.Equal("strength", page.PartTypes().First());
-        Assert.Equal(23, page.QuerySelectorAll("#partie-1 .if-strength select#p1-lift option").Length);
+        Assert.Equal(25, page.QuerySelectorAll("#partie-1 .if-strength select#p1-lift option").Length);
         Assert.Single(page.QuerySelectorAll("#partie-1 .if-strength table.sets tbody tr"));
         Assert.NotNull(page.QuerySelector("button[value='rmset-1-1'][disabled]"));
         Assert.Equal("300", page.QuerySelector("textarea#p1-note")!.GetAttribute("maxlength"));

@@ -7,11 +7,11 @@ public class MovementCatalogueTests
     [
         "Back squat", "Front squat", "Overhead squat", "Deadlift", "Sumo deadlift", "Romanian deadlift", "Hip thrust",
         "Strict press", "Push press", "Push jerk", "Split jerk", "Bench press", "Clean", "Power clean", "Squat clean",
-        "Hang power clean", "Clean and jerk", "Snatch", "Power snatch", "Hang power snatch", "Sots press", "Thruster",
+        "Hang power clean", "Hang clean", "Muscle clean", "Clean and jerk", "Snatch", "Power snatch", "Hang power snatch", "Sots press", "Thruster",
     ];
 
     [Fact]
-    public void The_committed_seed_file_holds_exactly_the_22_signed_off_lifts_written_as_listed()
+    public void The_committed_seed_file_holds_exactly_the_24_signed_off_lifts_written_as_listed()
     {
         var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
 
@@ -131,6 +131,7 @@ public class MovementCatalogueTests
     [InlineData("""{ "name": " Back squat", "lift": true, "family": "squat", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "leading or trailing spaces")]
     [InlineData("""{ "name": "Back squat", "family": "squat", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "'lift' is required")]
     [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat" }""", "'muscles' is required")]
+    [InlineData("""{ "name": "Clean", "lift": true, "family": "clean", "maxRatio": 1.2, "muscles": { "principal": [], "secondary": [], "support": [] } }""", "only a lift has a 'maxRatio'")]
     [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "colour": "red", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "not valid")]
     public void A_movement_that_breaks_a_rule_is_refused(string movement, string expected)
     {
