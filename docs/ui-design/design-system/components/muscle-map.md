@@ -15,7 +15,7 @@ It is a diagram drawn by the server, like the skill tree: inline SVG, coloured b
 | Place | Size | Content |
 | --- | --- | --- |
 | Lift page ([`lift.html`](../../mockups/lift.html)) | Across a card under the title, at most 208 px wide (260 px tall) | The map, then "Muscles sollicités" as a definition list: "Principaux", "Secondaires", "En soutien", each with a swatch of its colour; stacked on a phone, three columns from 800 px. A level with no muscle is left out. A lift without a map has no card at all. |
-| Session detail (#61) | As on the lift page | One map for the whole session (lifts of Strength parts and movements listed on parts, #60): each part counts once, and the levels are relative to the session's busiest muscle (ADR 0014). Same card as the lift page; left out when no movement has levels. |
+| Session detail (#61) | As on the lift page | One map for the whole session (lifts of Strength parts and movements listed on parts, #60): hard sets count against fixed thresholds, and warm-up work does not (ADR 0020). Same card as the lift page; left out when no muscle reaches a level. |
 
 Nowhere else: not in the record form, not in the session list, and not on the PR board, whose rows show the [lift pictogram](lift-pictogram.md).
 

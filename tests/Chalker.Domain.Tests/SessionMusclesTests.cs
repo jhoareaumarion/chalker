@@ -52,7 +52,7 @@ public class SessionMusclesTests
         // 20 minutes make 10 sets, 5 for each movement.
         var levels = Of([Amrap("20", "Pull-up", "Air squat", "Rest")])!;
 
-        Assert.Equal(["quads", "lats"], levels.Principal);
+        Assert.Equal(["quads", "lats", "biceps"], levels.Principal);
     }
 
     [Fact]
