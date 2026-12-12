@@ -1,9 +1,9 @@
 # 0020. Session muscle load by hard sets, and one shared estimate of the 1RM
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-12
 - Date: 2026-12-12
 - Issues: #61, #138
-- Supersedes, once accepted: [0014](0014-session-muscle-load-by-part.md)
+- Supersedes: [0014](0014-session-muscle-load-by-part.md)
 
 ## Context
 

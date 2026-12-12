@@ -1,6 +1,6 @@
 # 0014. Session muscle load: each part counts once, levels relative to the session
 
-- Status: accepted by the owner on 2026-12-06
+- Status: superseded by [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md); accepted by the owner on 2026-12-06
 - Date: 2026-12-06
 - Issues: #61
 - Supersedes: the "Session muscle map, derived" paragraph of [0013](0013-one-movement-catalogue.md); the rest of 0013 stands

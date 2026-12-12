@@ -29,10 +29,10 @@ All ADRs were reviewed by the owner on 2026-12-04. 0008 was not ruled on and sta
 | [0011](0011-runtime-shape.md) | Container image, configuration, management port, logs | accepted |
 | [0012](0012-daily-database-dump.md) | Daily database dump to a separate volume on the same NFS server, 14 days kept | accepted |
 | [0013](0013-one-movement-catalogue.md) | One movement catalogue for lifts and workout movements, with muscle levels; session muscle map derived | accepted; session rule superseded by 0014 |
-| [0014](0014-session-muscle-load-by-part.md) | Session muscle load: each part counts once, levels relative to the session | accepted |
+| [0014](0014-session-muscle-load-by-part.md) | Session muscle load: each part counts once, levels relative to the session | superseded by 0020 |
 | [0015](0015-structured-movement-lines.md) | Structured movement lines on WOD parts: repeated movements, reps, quantities, rest | accepted |
 | [0016](0016-movement-implements-and-standard-values.md) | Movement implements and default units from the seed, standard values in the domain, athlete defaults on `athletes` | accepted |
 | [0017](0017-force-part-several-lifts-and-a-cap.md) | A Force part holds several lifts and a required cap; score derived per lift | accepted |
 | [0018](0018-session-time-of-day.md) | A session has a time of day: a `time` column beside the date, wall-clock time in the configured zone | accepted |
 | [0019](0019-sets-on-movement-lines.md) | A movement line holds several sets: one `part_movements` row per set; seconds and minutes as units | proposed |
-| [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md) | Session muscle load counts hard sets against fixed thresholds; one shared 1RM estimate in the domain | proposed |
+| [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md) | Session muscle load counts hard sets against fixed thresholds; one shared 1RM estimate in the domain | accepted |
