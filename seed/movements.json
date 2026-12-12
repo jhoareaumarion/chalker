@@ -834,6 +834,88 @@
       }
     },
     {
+      "name": "Toes-to-bar",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["abs"],
+        "secondary": ["lats", "forearms"],
+        "support": ["quads", "delts"]
+      }
+    },
+    {
+      "name": "Box jump",
+      "unit": "cm",
+      "implements": ["box"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes", "calves"],
+        "secondary": ["hamstrings"],
+        "support": ["erectors", "abs"]
+      }
+    },
+    {
+      "name": "Box chest-to-bar pull-up",
+      "unit": "cm",
+      "implements": ["box"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["abs", "traps", "pecs", "delts", "forearms"],
+        "support": []
+      }
+    },
+    {
+      "name": "Single-leg box pull-up",
+      "unit": "cm",
+      "implements": ["box"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["traps", "pecs", "forearms"],
+        "support": ["erectors", "abs", "delts"]
+      }
+    },
+    {
+      "name": "Single-leg box chest-to-bar pull-up",
+      "unit": "cm",
+      "implements": ["box"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["abs", "traps", "pecs", "delts", "forearms"],
+        "support": []
+      }
+    },
+    {
+      "name": "Single-leg box muscle-up",
+      "unit": "cm",
+      "implements": ["box"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "triceps"],
+        "secondary": ["traps", "pecs", "delts", "biceps", "forearms"],
+        "support": ["quads", "abs"]
+      }
+    },
+    {
+      "name": "Box knee raise",
+      "unit": "cm",
+      "implements": ["box"],
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["abs"],
+        "secondary": ["forearms"],
+        "support": ["quads", "lats"]
+      }
+    },
+    {
       "name": "Rest",
       "rest": true,
       "lift": false,
