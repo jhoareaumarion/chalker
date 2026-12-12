@@ -1772,6 +1772,265 @@
         "Quadriceps",
         "Grand dorsal"
       ]
+    },
+    {
+      "movement": "Plank",
+      "group": "gymnastics",
+      "map": {
+        "abs": 3,
+        "delts": 1,
+        "quads": 1
+      },
+      "principal": [
+        "Abdominaux"
+      ],
+      "secondary": [],
+      "support": [
+        "Quadriceps",
+        "Épaules"
+      ]
+    },
+    {
+      "movement": "Side plank",
+      "group": "gymnastics",
+      "map": {
+        "abs": 3,
+        "erectors": 2,
+        "glutes": 1,
+        "delts": 1
+      },
+      "principal": [
+        "Abdominaux"
+      ],
+      "secondary": [
+        "Lombaires"
+      ],
+      "support": [
+        "Fessiers",
+        "Épaules"
+      ]
+    },
+    {
+      "movement": "Hollow hold",
+      "group": "gymnastics",
+      "map": {
+        "abs": 3,
+        "quads": 1
+      },
+      "principal": [
+        "Abdominaux"
+      ],
+      "secondary": [],
+      "support": [
+        "Quadriceps"
+      ]
+    },
+    {
+      "movement": "Arch hold",
+      "group": "gymnastics",
+      "map": {
+        "erectors": 3,
+        "glutes": 2,
+        "hamstrings": 1,
+        "delts": 1,
+        "traps": 1
+      },
+      "principal": [
+        "Lombaires"
+      ],
+      "secondary": [
+        "Fessiers"
+      ],
+      "support": [
+        "Ischio-jambiers",
+        "Trapèzes",
+        "Épaules"
+      ]
+    },
+    {
+      "movement": "L-sit",
+      "group": "gymnastics",
+      "map": {
+        "abs": 3,
+        "quads": 3,
+        "triceps": 2,
+        "delts": 1,
+        "lats": 1,
+        "forearms": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Abdominaux"
+      ],
+      "secondary": [
+        "Triceps"
+      ],
+      "support": [
+        "Grand dorsal",
+        "Épaules",
+        "Avant-bras"
+      ]
+    },
+    {
+      "movement": "Handstand hold",
+      "group": "gymnastics",
+      "map": {
+        "delts": 3,
+        "traps": 3,
+        "triceps": 2,
+        "forearms": 2,
+        "erectors": 1,
+        "abs": 1
+      },
+      "principal": [
+        "Trapèzes",
+        "Épaules"
+      ],
+      "secondary": [
+        "Triceps",
+        "Avant-bras"
+      ],
+      "support": [
+        "Lombaires",
+        "Abdominaux"
+      ]
+    },
+    {
+      "movement": "Wall sit",
+      "group": "gymnastics",
+      "map": {
+        "quads": 3,
+        "glutes": 2,
+        "hamstrings": 1,
+        "calves": 1
+      },
+      "principal": [
+        "Quadriceps"
+      ],
+      "secondary": [
+        "Fessiers"
+      ],
+      "support": [
+        "Ischio-jambiers",
+        "Mollets"
+      ]
+    },
+    {
+      "movement": "Dead hang",
+      "group": "gymnastics",
+      "map": {
+        "forearms": 3,
+        "lats": 1,
+        "traps": 1,
+        "delts": 1
+      },
+      "principal": [
+        "Avant-bras"
+      ],
+      "secondary": [],
+      "support": [
+        "Grand dorsal",
+        "Trapèzes",
+        "Épaules"
+      ]
+    },
+    {
+      "movement": "Chin-over-bar hold",
+      "group": "gymnastics",
+      "map": {
+        "lats": 3,
+        "biceps": 3,
+        "traps": 2,
+        "forearms": 2,
+        "abs": 1,
+        "pecs": 1
+      },
+      "principal": [
+        "Grand dorsal",
+        "Biceps"
+      ],
+      "secondary": [
+        "Trapèzes",
+        "Avant-bras"
+      ],
+      "support": [
+        "Abdominaux",
+        "Pectoraux"
+      ]
+    },
+    {
+      "movement": "Ring support hold",
+      "group": "gymnastics",
+      "map": {
+        "triceps": 3,
+        "pecs": 2,
+        "delts": 2,
+        "abs": 1,
+        "traps": 1,
+        "forearms": 1
+      },
+      "principal": [
+        "Triceps"
+      ],
+      "secondary": [
+        "Pectoraux",
+        "Épaules"
+      ],
+      "support": [
+        "Abdominaux",
+        "Trapèzes",
+        "Avant-bras"
+      ]
+    },
+    {
+      "movement": "Front rack hold",
+      "group": "weights",
+      "map": {
+        "abs": 3,
+        "erectors": 3,
+        "traps": 2,
+        "delts": 2,
+        "quads": 1,
+        "glutes": 1
+      },
+      "principal": [
+        "Lombaires",
+        "Abdominaux"
+      ],
+      "secondary": [
+        "Trapèzes",
+        "Épaules"
+      ],
+      "support": [
+        "Quadriceps",
+        "Fessiers"
+      ]
+    },
+    {
+      "movement": "Overhead hold",
+      "group": "weights",
+      "map": {
+        "delts": 3,
+        "traps": 3,
+        "triceps": 2,
+        "abs": 2,
+        "erectors": 2,
+        "glutes": 1,
+        "forearms": 1
+      },
+      "principal": [
+        "Trapèzes",
+        "Épaules"
+      ],
+      "secondary": [
+        "Lombaires",
+        "Abdominaux",
+        "Triceps"
+      ],
+      "support": [
+        "Fessiers",
+        "Avant-bras"
+      ]
     }
   ]
 }

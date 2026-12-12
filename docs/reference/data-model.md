@@ -267,7 +267,7 @@ The seeded movements, in no particular order (#25, #35, #36, ADR 0013). Lifts ca
 | `name` | displayed as written, in English; unique by `name_key` across all movements |
 | `lift` | true for a lift; copied to `is_lift` when the movement is inserted |
 | `family` | lifts only, required: `squat`, `deadlift`, `press`, `clean` or `snatch`; the board shows families in that order. Family names are displayed in English (#35); "Autres lifts" is a resource |
-| `unit` | optional: `kg`, `cal`, `cal/h`, `m`, `cm`, `s` or `min`; the unit a new quantity of the movement starts with in the session form (#92, ADR 0016). A lift without one starts with `kg` |
+| `unit` | optional: `kg`, `cal`, `cal/h`, `m`, `cm`, `s` or `min`; the unit a new quantity of the movement starts with in the session form (#92, ADR 0016). A lift without one starts with `kg`. A movement whose unit is `cal`, `s` or `min` takes no reps (#120) |
 | `implements` | optional list: `dumbbell` or `kettlebell` (not both), and `box`; drives the pair toggle (#93) and the standard values (#97) (ADR 0016) |
 | `rest` | optional, true for the one rest entry ("Rest", group `rest`): no muscles, unit or implement; it adds nothing to the muscle map (#95) |
 | `group` | other movements only, required: `cardio`, `gymnastics` or `weights`, the three groups the box sorts its exercises into. The movement picker (#60) shows them in that order, every lift in `weights` with the loaded movements, then "Autres mouvements" (movements athletes added). Group names are resources ("Cardio", "Gym", "Haltéro"). The groups are for picking only: what can hold a PR is still decided by the lift flag |

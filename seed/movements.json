@@ -916,6 +916,138 @@
       }
     },
     {
+      "name": "Plank",
+      "unit": "s",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["abs"],
+        "secondary": [],
+        "support": ["delts", "quads"]
+      }
+    },
+    {
+      "name": "Side plank",
+      "unit": "s",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["abs"],
+        "secondary": ["erectors"],
+        "support": ["glutes", "delts"]
+      }
+    },
+    {
+      "name": "Hollow hold",
+      "unit": "s",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["abs"],
+        "secondary": [],
+        "support": ["quads"]
+      }
+    },
+    {
+      "name": "Arch hold",
+      "unit": "s",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["erectors"],
+        "secondary": ["glutes"],
+        "support": ["hamstrings", "delts", "traps"]
+      }
+    },
+    {
+      "name": "L-sit",
+      "unit": "s",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["abs", "quads"],
+        "secondary": ["triceps"],
+        "support": ["delts", "lats", "forearms"]
+      }
+    },
+    {
+      "name": "Handstand hold",
+      "unit": "s",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["delts", "traps"],
+        "secondary": ["triceps", "forearms"],
+        "support": ["erectors", "abs"]
+      }
+    },
+    {
+      "name": "Wall sit",
+      "unit": "s",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads"],
+        "secondary": ["glutes"],
+        "support": ["hamstrings", "calves"]
+      }
+    },
+    {
+      "name": "Dead hang",
+      "unit": "s",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["forearms"],
+        "secondary": [],
+        "support": ["lats", "traps", "delts"]
+      }
+    },
+    {
+      "name": "Chin-over-bar hold",
+      "unit": "s",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["traps", "forearms"],
+        "support": ["abs", "pecs"]
+      }
+    },
+    {
+      "name": "Ring support hold",
+      "unit": "s",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["triceps"],
+        "secondary": ["pecs", "delts"],
+        "support": ["abs", "traps", "forearms"]
+      }
+    },
+    {
+      "name": "Front rack hold",
+      "unit": "s",
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["abs", "erectors"],
+        "secondary": ["traps", "delts"],
+        "support": ["quads", "glutes"]
+      }
+    },
+    {
+      "name": "Overhead hold",
+      "unit": "s",
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["delts", "traps"],
+        "secondary": ["triceps", "abs", "erectors"],
+        "support": ["glutes", "forearms"]
+      }
+    },
+    {
       "name": "Rest",
       "rest": true,
       "lift": false,

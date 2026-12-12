@@ -304,6 +304,18 @@ MOVEMENTS = [
     ("Single-leg box chest-to-bar pull-up", {"lats": 3, "biceps": 3, "abs": 2, "traps": 2, "pecs": 2, "delts": 2, "forearms": 2}),
     ("Single-leg box muscle-up", {"lats": 3, "triceps": 3, "traps": 2, "pecs": 2, "delts": 2, "biceps": 2, "forearms": 2, "quads": 1, "abs": 1}),
     ("Box knee raise", {"abs": 3, "forearms": 2, "quads": 1, "lats": 1}),
+    ("Plank", {"abs": 3, "delts": 1, "quads": 1}),
+    ("Side plank", {"abs": 3, "erectors": 2, "glutes": 1, "delts": 1}),
+    ("Hollow hold", {"abs": 3, "quads": 1}),
+    ("Arch hold", {"erectors": 3, "glutes": 2, "hamstrings": 1, "delts": 1, "traps": 1}),
+    ("L-sit", {"abs": 3, "quads": 3, "triceps": 2, "delts": 1, "lats": 1, "forearms": 1}),
+    ("Handstand hold", {"delts": 3, "traps": 3, "triceps": 2, "forearms": 2, "erectors": 1, "abs": 1}),
+    ("Wall sit", {"quads": 3, "glutes": 2, "hamstrings": 1, "calves": 1}),
+    ("Dead hang", {"forearms": 3, "lats": 1, "traps": 1, "delts": 1}),
+    ("Chin-over-bar hold", {"lats": 3, "biceps": 3, "traps": 2, "forearms": 2, "abs": 1, "pecs": 1}),
+    ("Ring support hold", {"triceps": 3, "pecs": 2, "delts": 2, "abs": 1, "traps": 1, "forearms": 1}),
+    ("Front rack hold", {"abs": 3, "erectors": 3, "traps": 2, "delts": 2, "quads": 1, "glutes": 1}),
+    ("Overhead hold", {"delts": 3, "traps": 3, "triceps": 2, "abs": 2, "erectors": 2, "glutes": 1, "forearms": 1}),
 ]
 
 
@@ -312,8 +324,8 @@ MOVEMENTS = [
 # too. French names are resources of the app.
 MOVEMENT_GROUPS = {
     "cardio": ["Run", "Row erg", "Ski erg", "Bike erg", "Echo bike", "Single under", "Double under"],
-    "gymnastics": ["Pull-up", "Chest-to-bar pull-up", "Muscle-up", "Box muscle-up", "Kipping muscle-up", "Ring muscle-up", "Ring row", "Handstand push-up", "Handstand walk", "Wall walk", "Air squat", "Push-up", "Knee push-up", "Burpee", "Burpee broad jump", "Burpee over the bar", "Walking lunge", "Front lunge", "Back lunge", "Box step-up", "Box jump over", "Russian twist", "Toes-to-bar", "Box jump", "Box chest-to-bar pull-up", "Single-leg box pull-up", "Single-leg box chest-to-bar pull-up", "Single-leg box muscle-up", "Box knee raise"],
-    "weights": ["Wall ball", "American kettlebell swing", "Russian kettlebell swing", "Farmer carry", "Devil press", "Bicep curl", "Front rack lunge", "Overhead lunge"],
+    "gymnastics": ["Pull-up", "Chest-to-bar pull-up", "Muscle-up", "Box muscle-up", "Kipping muscle-up", "Ring muscle-up", "Ring row", "Handstand push-up", "Handstand walk", "Wall walk", "Air squat", "Push-up", "Knee push-up", "Burpee", "Burpee broad jump", "Burpee over the bar", "Walking lunge", "Front lunge", "Back lunge", "Box step-up", "Box jump over", "Russian twist", "Toes-to-bar", "Box jump", "Box chest-to-bar pull-up", "Single-leg box pull-up", "Single-leg box chest-to-bar pull-up", "Single-leg box muscle-up", "Box knee raise", "Plank", "Side plank", "Hollow hold", "Arch hold", "L-sit", "Handstand hold", "Wall sit", "Dead hang", "Chin-over-bar hold", "Ring support hold"],
+    "weights": ["Wall ball", "American kettlebell swing", "Russian kettlebell swing", "Farmer carry", "Devil press", "Bicep curl", "Front rack lunge", "Overhead lunge", "Front rack hold", "Overhead hold"],
 }
 GROUP_OF = {name: group for group, names in MOVEMENT_GROUPS.items() for name in names}
 assert sorted(GROUP_OF) == sorted(name for name, _ in MOVEMENTS), "every movement needs exactly one group"
