@@ -13,6 +13,12 @@ namespace Chalker.Web.Tests.Infrastructure;
 /// <summary>A Keycloak user as the stub issues them.</summary>
 public sealed record StubUser(string Subject, string? Name = "Enzo Muzart", string? PreferredUsername = "enzo", params string[] Groups)
 {
+    public string? GivenName { get; init; }
+
+    public string? FamilyName { get; init; }
+
+    public string? Email { get; init; }
+
     public static StubUser Member(string subject = "athlete-a", string? name = "Enzo Muzart") => new(subject, name, "enzo", "chalker");
 }
 
@@ -118,6 +124,21 @@ public sealed class StubIdentityProvider : HttpMessageHandler
         if (user.PreferredUsername is not null)
         {
             claims["preferred_username"] = user.PreferredUsername;
+        }
+
+        if (user.GivenName is not null)
+        {
+            claims["given_name"] = user.GivenName;
+        }
+
+        if (user.FamilyName is not null)
+        {
+            claims["family_name"] = user.FamilyName;
+        }
+
+        if (user.Email is not null)
+        {
+            claims["email"] = user.Email;
         }
 
         if (user.Groups.Length > 0)

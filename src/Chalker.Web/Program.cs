@@ -76,6 +76,7 @@ builder.Services.AddLocalization();
 builder.Services.AddSingleton<ResourceManagerStringLocalizerFactory>();
 builder.Services.Replace(ServiceDescriptor.Singleton<IStringLocalizerFactory, StrictStringLocalizerFactory>());
 
+builder.Services.AddHttpClient<GitHubIssues>(c => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddChalkerAuthentication(settings);
 builder.Services.AddChalkerRateLimiting(settings);
 builder.Services.AddAuthorization(o =>

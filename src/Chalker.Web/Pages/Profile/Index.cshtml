@@ -2,6 +2,7 @@
 @model IndexModel
 @inject IStringLocalizer<Profile> T
 @inject IStringLocalizer<Common> Common
+@inject IStringLocalizer<Feedback> Feedback
 @{
     ViewData["Title"] = T["Title"].Value;
     ViewData["Nav"] = "profile";
@@ -40,5 +41,9 @@
 </form>
 <partial name="_SignOutButton" model="@("btn-block")" />
 <p class="muted small">@T["SignOutHint"]</p>
-<p id="app-version" class="muted small">@T["Version", Model.AppVersion]</p>
+@if (Model.CanReportBugs)
+{
+<p><a id="report-bug" class="text-link" href="/bug-report">@Feedback["Link"]</a></p>
+}
+<p id="app-version" class="muted small">@T["Version", Model.Version]</p>
 </div>

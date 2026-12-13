@@ -8,6 +8,11 @@ internal static class ChalkerClaims
     public const string Name = "name";
     public const string PreferredUsername = "preferred_username";
 
+    // Kept in the session only, to sign bug reports (#180); never stored with the athlete.
+    public const string GivenName = "given_name";
+    public const string FamilyName = "family_name";
+    public const string Email = "email";
+
     /// <summary>The internal athlete identifier. Present only for members of the Chalker group.</summary>
     public const string AthleteId = "chalker_athlete";
 }

@@ -1,21 +1,19 @@
 using System.Globalization;
-using System.Reflection;
 using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
+using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Pages.Profile;
 
-internal sealed class IndexModel(ChalkerDbContext db, Clock clock) : PageModel
+internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettings settings) : PageModel
 {
-    // The image build sets the version (Dockerfile); the SDK may append "+<commit>", which is not shown.
-    private static readonly string Version = typeof(IndexModel).Assembly
-        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+    public string Version { get; } = AppVersion.Current;
 
-    public string AppVersion { get; } = Version;
+    public bool CanReportBugs => settings.BugReport is not null;
 
     public string DisplayName { get; private set; } = "";
 

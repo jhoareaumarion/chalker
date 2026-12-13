@@ -32,7 +32,7 @@ public class SignInTests(PostgresServer postgres) : IAsyncLifetime
         Assert.False(string.IsNullOrEmpty(query["code_challenge"]));
         Assert.False(string.IsNullOrEmpty(query["state"]));
         Assert.False(string.IsNullOrEmpty(query["nonce"]));
-        Assert.Equal("openid profile", query["scope"]);
+        Assert.Equal("openid profile email", query["scope"]);
         Assert.Equal("https://chalker.test/signin-oidc", query["redirect_uri"]);
     }
 

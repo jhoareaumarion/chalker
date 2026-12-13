@@ -34,6 +34,9 @@ internal sealed record DatabaseSettings(string ConnectionString)
     }
 }
 
+/// <summary>Where bug reports become GitHub issues (#180). Without a token there is no report page.</summary>
+internal sealed record BugReportSettings(string Token, string Repository);
+
 /// <summary>Every setting the web server needs, read once at startup. See docs/reference/configuration.md.</summary>
 internal sealed record ChalkerSettings(
     Uri PublicUrl,
@@ -42,7 +45,8 @@ internal sealed record ChalkerSettings(
     TimeZoneInfo TimeZone,
     IReadOnlyList<IPNetwork> TrustedProxies,
     int RequestsPerSecond,
-    bool WarmupEnabled = false)
+    bool WarmupEnabled = false,
+    BugReportSettings? BugReport = null)
 {
     public static ChalkerSettings Load(IConfiguration config)
     {
@@ -60,6 +64,10 @@ internal sealed record ChalkerSettings(
         var requestsPerSecond = reader.Int("Chalker:RateLimit:RequestsPerSecond", 20);
         var warmup = reader.Bool("Chalker:Features:Warmup", false);
 
+        var token = reader.Optional("Chalker:BugReport:Token", "");
+        var repository = reader.Repository("Chalker:BugReport:Repository", "jhoareaumarion/chalker-feedbacks");
+        var bugReport = token.Length == 0 ? null : new BugReportSettings(token, repository);
+
         DatabaseSettings? database = null;
         try
         {
@@ -71,7 +79,7 @@ internal sealed record ChalkerSettings(
         }
 
         reader.ThrowIfInvalid();
-        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup);
+        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup, bugReport);
     }
 }
 
@@ -123,6 +131,18 @@ internal sealed class SettingsReader(IConfiguration config)
 
         _problems.Add($"{EnvName(key)} must be an absolute http or https URL.");
         return null;
+    }
+
+    public string Repository(string key, string fallback)
+    {
+        var value = Optional(key, fallback);
+        var parts = value.Split('/');
+        if (parts.Length != 2 || parts.Any(p => p.Length == 0 || p is "." or ".." || !p.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.')))
+        {
+            _problems.Add($"{EnvName(key)} must be a GitHub repository as owner/name.");
+        }
+
+        return value;
     }
 
     public bool Bool(string key, bool fallback)
