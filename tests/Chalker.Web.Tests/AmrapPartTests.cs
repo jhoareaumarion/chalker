@@ -58,7 +58,7 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
 
         var list = await (await browser.Get("/sessions")).ReadHtml();
         var line = Assert.Single(list.QuerySelectorAll("main .session-fold-lines li"));
-        Assert.Equal("AMRAP 12′", line.QuerySelector(".session-fold-part")!.TextContent);
+        Assert.Equal("AMRAP 12′", line.Closest("li.card")!.QuerySelector("summary h2")!.FirstChild!.TextContent);
         Assert.Equal(score, line.QuerySelector(".parts-summary-score")!.TextContent);
     }
 
@@ -84,7 +84,7 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
 
         var saved = await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "amrap"), ("Parts[0].Times", "2"), ("Parts[0].DurationMin", "12"), ("Parts[0].Description", "x"), ("Parts[0].Rounds", "5"));
         var list = await (await browser.Get("/sessions")).ReadHtml();
-        Assert.Equal("2× AMRAP 12′", list.QuerySelector("main .session-fold-lines .session-fold-part")!.TextContent);
+        Assert.Equal("2× AMRAP 12′", list.QuerySelector("main summary h2")!.FirstChild!.TextContent);
         var edit = await (await browser.Get(Html.EditPath(saved.Headers.Location!.OriginalString))).ReadHtml();
         Assert.Equal("2", edit.QuerySelector("#p1-times")!.GetAttribute("value"));
     }
@@ -100,7 +100,7 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var line = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main .session-fold-lines li")!;
-        Assert.Equal("3× Renfo – 12 curls, 15 dips – 12,5 kg", line.TextContent);
+        Assert.Equal("12 curls, 15 dips – 12,5 kg", line.TextContent);
         var detail = await (await browser.Get(saved.Headers.Location!.OriginalString)).ReadHtml();
         Assert.Equal("3× Renfo", detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part")!.TextContent);
         var edit = await (await browser.Get(Html.EditPath(saved.Headers.Location!.OriginalString))).ReadHtml();

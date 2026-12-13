@@ -66,7 +66,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal(detail, response.Headers.Location!.OriginalString);
         var page = await (await browser.Get(detail)).ReadHtml();
-        Assert.Equal("Mer. 2 déc. 2026 · 00:00", page.QuerySelector("main summary h2")!.TextContent);
+        Assert.EndsWith(", Mer. 2 déc. 2026", page.QuerySelector("main summary h2")!.TextContent, StringComparison.Ordinal);
         Assert.Null(page.QuerySelector("main .prewrap"));
         Assert.Equal(["AMRAP 20′"], page.QuerySelectorAll("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part").Select(t => t.TextContent));
         Assert.Equal("18+3", page.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
@@ -84,7 +84,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
         Assert.Equal(["#date", "#p1-desc"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
-        Assert.Equal("Jeu. 3 déc. 2026 · 00:00", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main summary h2")!.TextContent);
+        Assert.EndsWith(", Jeu. 3 déc. 2026", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main summary h2")!.TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
                 async owner =>
                 {
                     var page = await (await owner.Get(detail)).ReadHtml();
-                    Assert.Equal("Jeu. 3 déc. 2026 · 00:00", page.QuerySelector("main summary h2")!.TextContent);
+                    Assert.EndsWith(", Jeu. 3 déc. 2026", page.QuerySelector("main summary h2")!.TextContent, StringComparison.Ordinal);
                     Assert.Equal(5, page.QuerySelectorAll("main .session-fold-body > section:not(.lift-anatomy)").Length);
                 });
         });

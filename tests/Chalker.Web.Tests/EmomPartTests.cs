@@ -57,7 +57,7 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(tag, part.QuerySelector("h3.session-fold-part")!.TextContent);
         Assert.Equal(score, part.QuerySelector(".score")!.TextContent);
         var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines li"));
-        Assert.Equal(tag, line.QuerySelector(".session-fold-part")!.TextContent);
+        Assert.Equal(tag, line.Closest("li.card")!.QuerySelector("summary h2")!.FirstChild!.TextContent);
         Assert.Equal(score, line.QuerySelector(".parts-summary-score")!.TextContent);
     }
 
