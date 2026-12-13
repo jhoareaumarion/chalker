@@ -475,7 +475,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
     public static string FieldOf(FormError error) => (error.Set, error.Line) switch
     {
         _ when error.Lift is { } lift => lift == 0 ? "lift" : $"lift{lift + 1}",
-        ({ } set, _) => $"s{set + 1}-{(error.Code == SessionError.SetRepsInvalid ? "reps" : "load")}",
+        ({ } set, null) => $"s{set + 1}-{(error.Code == SessionError.SetRepsInvalid ? "reps" : "load")}",
         (_, { } line) when error.Quantity is { } q => error.Code is SessionError.QuantityUnitRequired or SessionError.QuantityUnitRepeated
             ? $"mv{line + 1}{SetOfLine(error)}-q{q + 1}-unit"
             : $"mv{line + 1}{SetOfLine(error)}-q{q + 1}-value",
