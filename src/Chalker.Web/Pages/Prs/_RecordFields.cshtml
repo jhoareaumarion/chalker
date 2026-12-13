@@ -15,7 +15,7 @@
 <div class="seg">
 @foreach (var reps in RepMaxRecord.RepChoices)
 {
-<div class="seg-item"><input type="radio" id="reps-@reps" name="Reps" value="@reps" checked="@(reps == Model.Reps)"><label for="reps-@reps">@(reps)RM</label></div>
+<div class="seg-item"><input type="radio" id="reps-@reps" name="Reps" value="@reps" data-outbox-detail data-after="RM" checked="@(reps == Model.Reps)"><label for="reps-@reps">@(reps)RM</label></div>
 }
 </div>
 @if (repsError is { } e1)
@@ -24,7 +24,7 @@
 }
 </fieldset>
 <div class="field"><label for="load">@T["Record.Load"]</label>
-<div class="with-unit"><input class="input input-num input-w6" type="text" id="load" name="Load" value="@Model.Load" aria-describedby="load-hint@(loadError is null ? "" : " load-err")" aria-invalid="@(loadError is null ? null : "true")" inputmode="decimal" maxlength="6" autocomplete="off"><span class="unit">@T["Unit.Kg"]</span></div>
+<div class="with-unit"><input class="input input-num input-w6" type="text" id="load" name="Load" value="@Model.Load" data-outbox-detail data-after=" @T["Unit.Kg"]" aria-describedby="load-hint@(loadError is null ? "" : " load-err")" aria-invalid="@(loadError is null ? null : "true")" inputmode="decimal" maxlength="6" autocomplete="off"><span class="unit">@T["Unit.Kg"]</span></div>
 <p class="hint" id="load-hint">@T["Record.Load.Hint"]</p>
 @if (loadError is { } e2)
 {

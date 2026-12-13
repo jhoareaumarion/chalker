@@ -16,7 +16,7 @@ internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue) 
     public const string ProposeStep = "propose";
 
     /// <summary>A family of step 1; one with every skill achieved cannot be chosen.</summary>
-    public sealed record FamilyChoice(string Key, int Achieved, int Total, bool Checked);
+    public sealed record FamilyChoice(string Key, int Achieved, int Started, int Total, bool Checked);
 
     /// <summary>A family of step 2, with the skills it offers.</summary>
     public sealed record SkillChoices(string Family, IReadOnlyList<SkillRow> Skills);
@@ -39,7 +39,7 @@ internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue) 
         var families = catalogue.Families
             .Where(f => family.Contains(f.Key) && RenfoPlanner.Offered(f, progress).Count > 0)
             .ToList();
-        Families = [.. catalogue.Families.Select(f => new FamilyChoice(f.Key, f.Skills.Count(s => achieved.Contains(s.Key)), f.Skills.Count, families.Contains(f)))];
+        Families = [.. catalogue.Families.Select(f => new FamilyChoice(f.Key, f.Skills.Count(s => achieved.Contains(s.Key)), f.Skills.Count(s => progress.Started.Contains(s.Key)), f.Skills.Count, families.Contains(f)))];
         if (families.Count is 0 or > RenfoPlanner.MaxFamilies)
         {
             Refused = step is not null;

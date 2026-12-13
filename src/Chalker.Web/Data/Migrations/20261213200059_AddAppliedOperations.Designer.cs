@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Chalker.Web.Data.Migrations;
 
 [DbContext(typeof(ChalkerDbContext))]
-[Migration("20261213204731_AddRunCountdown")]
-partial class _20261213204731_AddRunCountdown
+[Migration("20261213200059_AddAppliedOperations")]
+partial class _20261213200059_AddAppliedOperations
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -25,17 +25,30 @@ partial class _20261213204731_AddRunCountdown
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+        modelBuilder.Entity("Chalker.Domain.AppliedOperation", b =>
+            {
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("AppliedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("applied_at");
+
+                b.HasKey("AthleteId", "Id");
+
+                b.ToTable("applied_operations");
+            });
+
         modelBuilder.Entity("Chalker.Domain.Athlete", b =>
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid")
                     .HasColumnName("id");
-
-                b.Property<short>("CountdownSeconds")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("smallint")
-                    .HasDefaultValue((short)3)
-                    .HasColumnName("countdown_seconds");
 
                 b.Property<decimal>("DefaultBoxCm")
                     .ValueGeneratedOnAdd()
@@ -876,6 +889,15 @@ partial class _20261213204731_AddRunCountdown
                     });
 
                 b.HasDiscriminator().HasValue("strength");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.AppliedOperation", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Chalker.Domain.DeviceSubscription", b =>

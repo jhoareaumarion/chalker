@@ -1,0 +1,14 @@
+# Skill pictogram and picks
+
+Specimen: [`../specimens/domain.html#s-pick`](../specimens/domain.html#s-pick). Reference drawing: [`../assets/skill-pictograms.svg`](../assets/skill-pictograms.svg). Styles: "Picks" in [`../css/chalker.css`](../css/chalker.css). Mockups: [`renfo-2-families.html`](../../mockups/renfo-2-families.html), [`renfo-3-choose.html`](../../mockups/renfo-3-choose.html).
+
+## Pictograms
+
+One drawing per skill (symbol id: the skill's key) and one per family (`family-<key>`), on the 48 by 48 grid and with the marks of the [lift pictogram](lift-pictogram.md). On a skill, a ring is the bar or the gymnastics ring, dots count the turns of the rope. Drawn in the family's colour, decorative: the name carries the meaning. A skill or family added to the tree needs its symbol; a test fails until it has one.
+
+## Picks
+
+A checkbox drawn as a tile (`label.pick`): pictogram, name, note, and a mark in the corner. The native checkbox is kept, out of sight.
+
+- Families: `ul.picks`, two per row, with `.gauge`, one segment per skill (achieved, started, not yet). A family with every skill achieved is disabled.
+- Skills: `ul.pick-carousel`, one per chosen family, swiped natively, no script. The legend says how many skills it holds; started skills come first.

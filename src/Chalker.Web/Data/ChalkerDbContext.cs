@@ -33,6 +33,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
     public DbSet<SkillAchievement> SkillAchievements => Set<SkillAchievement>();
 
+    public DbSet<AppliedOperation> AppliedOperations => Set<AppliedOperation>();
+
     public DbSet<DeviceSubscription> PushSubscriptions => Set<DeviceSubscription>();
 
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
@@ -218,6 +220,16 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             achievement.HasOne<Athlete>().WithMany().HasForeignKey(a => a.AthleteId).OnDelete(DeleteBehavior.Restrict);
             achievement.HasIndex(a => new { a.AthleteId, a.SkillKey }).IsUnique();
             achievement.HasQueryFilter(OwnershipFilter, a => a.AthleteId == CurrentAthleteId);
+        });
+
+        modelBuilder.Entity<AppliedOperation>(operation =>
+        {
+            operation.ToTable("applied_operations");
+            // One athlete's identifiers never collide with another's.
+            operation.HasKey(o => new { o.AthleteId, o.Id });
+            operation.Property(o => o.Id).ValueGeneratedNever();
+            operation.HasOne<Athlete>().WithMany().HasForeignKey(o => o.AthleteId).OnDelete(DeleteBehavior.Restrict);
+            operation.HasQueryFilter(OwnershipFilter, o => o.AthleteId == CurrentAthleteId);
         });
 
         modelBuilder.Entity<DeviceSubscription>(subscription =>

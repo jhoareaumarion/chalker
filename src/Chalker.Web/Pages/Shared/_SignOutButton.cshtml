@@ -6,4 +6,9 @@
 <button type="submit" class="btn @Model"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-logout"/></svg> @T["SignOut"]</button>
 @* Not an .error-msg: it is on every page, and that class names the errors of a form. *@
 <p class="hint" data-signout-offline hidden>@T["SignOut.Offline"]</p>
+<template data-signout-unsent-template><div class="stack-sm" role="alert" data-signout-unsent>
+<p>@T["SignOut.Unsent"]</p>
+<button type="submit" class="btn btn-danger btn-sm" data-signout-anyway>@T["SignOut.Anyway"]</button>
+<button type="button" class="btn btn-sm" data-signout-cancel>@T["SignOut.Cancel"]</button>
+</div></template>
 </form>
