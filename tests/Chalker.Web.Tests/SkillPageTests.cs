@@ -71,7 +71,7 @@ public class SkillPageTests(PostgresServer postgres) : IAsyncLifetime
 
         var section = page.QuerySelector("[aria-labelledby=h-sup]")!;
         Assert.Equal("Renfo suggéré", section.QuerySelector("h2")!.TextContent);
-        Assert.Equal(["DB Row", "Barbell row", "Bicep curl"], section.QuerySelectorAll("li").Select(l => l.TextContent));
+        Assert.Equal(["DB Row", "Barbell row", "KB Row", "Bicep curl"], section.QuerySelectorAll("li").Select(l => l.TextContent));
     }
 
     [Fact]

@@ -114,10 +114,18 @@ internal sealed class PlanModel(
                 }
 
                 part.Reps.Add(Number(RenfoPlanner.Reps));
-                // A lift with a 1RM starts at its share; else the athlete chooses the load.
-                if (movement.IsLift && OneRepMaxes.Of(movement.Id, records, Catalogue.RatiosFor(movement, lifts), Today) is { } max)
+                // A lift with a 1RM starts at its share, a dumbbell or kettlebell movement at a share of its reference lift's; else
+                // the athlete chooses the load.
+                if (movement.IsLift && Max(movement) is { } max)
                 {
                     part.Qty.Add(new QuantityForm { Line = line, Unit = Quantity.Code(QuantityUnit.Kg), Value = PartForm.Number(RenfoPlanner.Load(max.LoadKg)) });
+                }
+                else if (RenfoPlanner.BellReferences.TryGetValue(name, out var reference)
+                    && Max(lifts.Single(m => m.NameKey == Movement.KeyOf(reference.Lift))) is { } liftMax
+                    && Standards.For(Seed(name).Implements, QuantityUnit.Kg) is { } bell
+                    && RenfoPlanner.BellLoad(liftMax.LoadKg, reference, bell) is { } load)
+                {
+                    part.Qty.Add(new QuantityForm { Line = line, Unit = Quantity.Code(QuantityUnit.Kg), Value = PartForm.Number(load), Pair = reference.Pair });
                 }
             }
 
@@ -130,6 +138,8 @@ internal sealed class PlanModel(
         FillLines();
         var minutes = (int)Math.Ceiling((proposal.Seconds + warmupSeconds) / 60m);
         Estimate = new Summary(minutes, warmupSeconds / 60, proposal.Movements.Count());
+
+        OneRepMax? Max(Movement lift) => OneRepMaxes.Of(lift.Id, records, Catalogue.RatiosFor(lift, lifts), Today);
     }
 
     /// <summary>A general movement for some minutes, then sets of the movements that work the muscles of the Renfo.</summary>
