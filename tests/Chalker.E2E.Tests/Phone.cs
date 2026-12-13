@@ -83,6 +83,17 @@ public sealed class Phone : IAsyncDisposable
             }
             """);
 
+    /// <summary>Waits until the pages have been copied to the phone.</summary>
+    public Task WaitForTheCopies() =>
+        Page.EvaluateAsync(
+            """
+            async () => {
+              while (!(await caches.match('/_kept', { cacheName: 'chalker-pages' }))) {
+                await new Promise((done) => setTimeout(done, 200));
+              }
+            }
+            """).WaitAsync(TimeSpan.FromSeconds(60));
+
     public async Task AssertNoHorizontalScroll() =>
         Assert.True(
             await Page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= document.documentElement.clientWidth"),

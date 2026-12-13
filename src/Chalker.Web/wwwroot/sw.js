@@ -5,6 +5,11 @@ const CACHE = 'chalker-static';
 const PAGES = 'chalker-pages';
 // The entry of that cache that names the athlete its copies belong to. No page has this address.
 const OWNER = '/_athlete';
+// When the copies were last made.
+const KEPT = '/_kept';
+const STALE_AFTER = 10 * 60 * 1000;
+// How long a page is waited for when there is a copy to show instead.
+const PATIENCE = 4000;
 const OFFLINE = '/offline';
 // What that page needs. The fonts and icons have no version in their address.
 const SHELL = [OFFLINE, '/css/tokens.css', '/css/chalker.css', '/assets/chalker.js', '/assets/htmx/htmx.min.js',
@@ -54,8 +59,7 @@ const fresh = async (request) => {
 
 // Erases the copies when a page of another athlete arrives: on a shared phone, after a sign-in that no sign-out
 // preceded.
-const claim = async (response) => {
-  const athlete = response.headers.get('Chalker-Athlete');
+const claim = async (athlete) => {
   if (!athlete) return;
   const kept = await (await caches.open(PAGES)).match(OWNER);
   if (kept && (await kept.text()) === athlete) return;
@@ -63,18 +67,103 @@ const claim = async (response) => {
   await (await caches.open(PAGES)).put(OWNER, new Response(athlete));
 };
 
+// Copies (#193): the pages the server lists are fetched one after the other while the app is open. A change sent
+// to the server makes them stale and starts the run again; a sign-out stops it until a page of an athlete arrives.
+let generation = 0;
+let signedOut = false;
+let running = null;
+
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+// A redirect is left unfollowed: it means the sign-in has ended, and the copies stay as they are.
+const ask = async (url) => {
+  const options = { redirect: 'manual', cache: 'no-store' };
+  const response = await fetch(url, options);
+  if (response.status !== 429) return response;
+  await pause(1000);
+  return fetch(url, options);
+};
+
+// No token goes to the phone, and the page says when it was copied.
+const copyOf = (html) => new Response(
+  html.replace(/<input[^>]*name="__RequestVerificationToken"[^>]*>/g, '')
+    .replace('<body>', `<body data-kept="${new Date().toISOString()}">`),
+  { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+
+const keep = async () => {
+  const run = generation;
+  const stamp = await (await caches.match(KEPT, { cacheName: PAGES }))?.text();
+  if (stamp && Date.now() - Number(stamp) < STALE_AFTER) return;
+  const listed = await ask('/offline/pages');
+  if (!listed.ok) return;
+  const { athlete, pages } = await listed.json();
+  await claim(athlete);
+  const cache = await caches.open(PAGES);
+  for (const page of pages) {
+    await pause(150);
+    const response = await ask(page.url);
+    // Gone since it was listed.
+    if (response.status === 404) continue;
+    if (!response.ok || response.headers.get('Chalker-Athlete') !== athlete) return;
+    const html = await response.text();
+    if (run !== generation) return;
+    await cache.put(page.as, copyOf(html));
+  }
+  const listedPaths = new Set([OWNER, ...pages.map((page) => page.as)]);
+  for (const request of await cache.keys()) {
+    if (!listedPaths.has(new URL(request.url).pathname)) await cache.delete(request);
+  }
+  await cache.put(KEPT, new Response(String(Date.now())));
+};
+
+self.addEventListener('message', (event) => {
+  if (event.data !== 'keep') return;
+  running ??= (async () => {
+    let run;
+    do {
+      run = generation;
+      if (!signedOut) await keep().catch(() => {});
+    } while (run !== generation);
+  })().finally(() => { running = null; });
+  event.waitUntil(running);
+});
+
+// The copy of an address: its own, else that of its path, so that /sessions?shown=40 has one too.
+const copyFor = async (url) => {
+  const options = { cacheName: PAGES };
+  return (await caches.match(url.pathname + url.search, options)) ?? caches.match(url.pathname, { ...options, ignoreSearch: true });
+};
+
+// Pages come from the server. The copy answers when the server cannot, or takes too long.
+const navigate = async (request, url) => {
+  const copy = await copyFor(url);
+  const network = fetch(request).then(async (response) => {
+    const athlete = response.headers.get('Chalker-Athlete');
+    if (athlete) signedOut = false;
+    await claim(athlete);
+    return response;
+  });
+  if (!copy) {
+    return network.catch(() => caches.match(OFFLINE));
+  }
+  const gateway = [502, 503, 504];
+  return Promise.race([
+    network.then((response) => (gateway.includes(response.status) ? copy : response), () => copy),
+    pause(PATIENCE).then(() => copy),
+  ]);
+};
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (request.mode === 'navigate') {
-    // Pages come from the server, never from a copy.
-    event.respondWith(fetch(request).then(
-      async (response) => {
-        await claim(response);
-        return response;
-      },
-      () => caches.match(OFFLINE)));
+  if (url.origin !== self.location.origin) return;
+  if (request.method !== 'GET') {
+    // The change goes to the server untouched; the copies are now behind it.
+    generation += 1;
+    signedOut = url.pathname === '/signout';
+    event.waitUntil(url.pathname === '/signout' ? caches.delete(PAGES) : caches.open(PAGES).then((cache) => cache.delete(KEPT)));
+  } else if (request.mode === 'navigate') {
+    event.respondWith(navigate(request, url));
   } else if (url.pathname.startsWith('/css/') || url.pathname.startsWith('/assets/')) {
     event.respondWith(url.searchParams.has('v') ? versioned(request, url.pathname) : fresh(request));
   }

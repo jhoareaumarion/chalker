@@ -5,8 +5,9 @@
 <head>
 <partial name="_Head" />
 </head>
-<body>
+<body data-down="@ViewData["Down"]">
 <a class="skip-link" href="#contenu">@T["SkipLink"]</a>
+<partial name="_NetBar" />
 <header class="topbar">
 <span class="brand"><partial name="_BrandMark" /> @T["App.Name"]</span>
 </header>
