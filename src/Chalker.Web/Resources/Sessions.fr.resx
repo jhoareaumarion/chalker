@@ -834,4 +834,61 @@
   <data name="Plan.Part.Hold" xml:space="preserve">
     <value>Tenues : {0} à {1} s.</value>
   </data>
+  <data name="Edit.Back" xml:space="preserve">
+    <value>Précédent</value>
+  </data>
+  <data name="Cal.Label" xml:space="preserve">
+    <value>Calendrier</value>
+  </data>
+  <data name="Cal.Previous" xml:space="preserve">
+    <value>Période précédente</value>
+  </data>
+  <data name="Cal.Next" xml:space="preserve">
+    <value>Période suivante</value>
+  </data>
+  <data name="Cal.Month" xml:space="preserve">
+    <value>Mois</value>
+  </data>
+  <data name="Cal.Week" xml:space="preserve">
+    <value>Semaine</value>
+  </data>
+  <data name="Cal.Unfold" xml:space="preserve">
+    <value>Mois : déplier le calendrier</value>
+  </data>
+  <data name="Cal.Fold" xml:space="preserve">
+    <value>Semaine : replier le calendrier</value>
+  </data>
+  <data name="Cal.Range" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="Cal.Done.One" xml:space="preserve">
+    <value>{0} faite</value>
+  </data>
+  <data name="Cal.Done.Other" xml:space="preserve">
+    <value>{0} faites</value>
+  </data>
+  <data name="Cal.Done" xml:space="preserve">
+    <value>faite</value>
+  </data>
+  <data name="Cal.Planned" xml:space="preserve">
+    <value>planifiée</value>
+  </data>
+  <data name="Cal.Type.Wod" xml:space="preserve">
+    <value>WOD</value>
+  </data>
+  <data name="Cal.Type.Strength" xml:space="preserve">
+    <value>FORCE</value>
+  </data>
+  <data name="Cal.Type.Renfo" xml:space="preserve">
+    <value>RENFO</value>
+  </data>
+  <data name="List.When.Later" xml:space="preserve">
+    <value>À venir</value>
+  </data>
+  <data name="List.When.Today" xml:space="preserve">
+    <value>Aujourd'hui</value>
+  </data>
+  <data name="List.When.Past" xml:space="preserve">
+    <value>Passées</value>
+  </data>
 </root>

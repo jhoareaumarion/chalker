@@ -26,7 +26,16 @@ The date and a welcome line, then one section per area. Skills is the first; sec
 
 - Newest first, 20 at a time, with "the next 20" adding to the list.
 - Each session is a card that opens and closes, with one summary line per part: its type and duration or cap, its movements, its score.
-- "Modifier" opens the session form in place of the card.
+- "Modifier" opens the session on its own page (`/sessions/{id}/edit`), with "Précédent" back to the list at that session ([0030](../explanation/adr/0030-sessions-calendar-and-edit-page.md)).
+- Older sessions load as the end of the list comes near; "Afficher les 20 suivantes" is the way without script.
+- Planned sessions of later dates sit above today, under "À venir", "Aujourd'hui" and "Passées"; the list opens at today.
+
+### Calendar
+
+- A week strip stays above the list and unfolds into a month (#211). The day of the card in view is marked and the strip follows the scroll; choosing a day with a session scrolls the list to it, loading older sessions if needed.
+- A day shows one dot per session, 4 at most: filled when done, hollow when planned. Today is outlined.
+- In the week strip, a day with a single session names its type: WOD (AMRAP, For Time or EMOM), FORCE or RENFO, the first of these it holds; a free-form one has no name.
+- A period shows how many sessions were done in it.
 
 ### Planned Renfo
 

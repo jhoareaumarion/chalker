@@ -105,7 +105,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.StartsWith("Valider", plan.QuerySelector("main .part-fold-actions a")!.TextContent.Trim(), StringComparison.Ordinal);
 
         var form = await Page(browser, Html.EditPath(card));
-        Assert.Equal("Valider la séance", form.QuerySelector("main h2#edit-h")!.TextContent);
+        Assert.Equal("Valider la séance", form.QuerySelector("main h1")!.TextContent);
         Assert.Equal(Iso(Today), form.QuerySelector("input#date")!.GetAttribute("max"));
 
         Assert.Equal(HttpStatusCode.Redirect, (await SubmitAsShown(browser, Html.EditPath(card))).StatusCode);

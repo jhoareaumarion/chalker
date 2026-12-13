@@ -134,31 +134,33 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Tenu", fold.QuerySelector(".session-fold-score")!.TextContent);
     }
 
-    // #102: Modifier puts the session form in place of the card; saving returns to the list at that card.
+    // #211: Modifier opens the session on its own page; "Précédent" and saving return to the list at its card.
     [Fact]
-    public async Task Modifier_edits_the_session_in_place_and_returns_to_its_card()
+    public async Task Modifier_opens_the_session_on_its_own_page_and_returns_to_its_card()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var detail = await Log(browser, new DateOnly(2026, 12, 3));
+        await Log(browser, new DateOnly(2026, 12, 4));
         var id = Html.SessionId(detail);
 
         var list = await (await browser.Get("/sessions")).ReadHtml();
         var buttons = list.QuerySelectorAll($"#session-{id} .part-fold-actions a").ToList();
         Assert.Equal(["Modifier la séance du Jeu. 3 déc. 2026", "Supprimer la séance du Jeu. 3 déc. 2026"], buttons.Select(b => b.TextContent.Trim()));
-        Assert.Equal($"/sessions?edit={id}#session-{id}", buttons[0].GetAttribute("href"));
+        Assert.Equal($"/sessions/{id}/edit", buttons[0].GetAttribute("href"));
         Assert.Equal($"/sessions/{id}/delete", buttons[1].GetAttribute("href"));
 
-        var editing = await (await browser.Get($"/sessions?edit={id}")).ReadHtml();
-        var form = editing.QuerySelector($"#session-{id} form#session-form")!;
-        Assert.Equal("Run", form.QuerySelector("#p1-desc")!.TextContent);
-        Assert.Equal("/sessions#session-" + id, form.QuerySelector(".actionbar a")!.GetAttribute("href"));
-        Assert.Null(editing.QuerySelector($"#session-{id} details"));
+        var editing = await (await browser.Get($"/sessions/{id}/edit")).ReadHtml();
+        Assert.Equal($"/sessions#session-{id}", editing.QuerySelector("main a.text-link")!.GetAttribute("href"));
+        Assert.Equal("Précédent", editing.QuerySelector("main a.text-link")!.TextContent.Trim());
+        Assert.Equal("Run", editing.QuerySelector("form#session-form #p1-desc")!.TextContent);
+        Assert.Empty(editing.QuerySelectorAll("main [data-calendar], main .session-fold"));
+        Assert.Null(editing.QuerySelector("form#session-form .actionbar a"));
 
-        var token = await browser.AntiforgeryToken($"/sessions?edit={id}");
-        var refused = await (await browser.Post($"/sessions?edit={id}", token, ("Date", ""), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"))).ReadHtml();
-        Assert.NotNull(refused.QuerySelector($"#session-{id} form#session-form .error-summary"));
+        var token = await browser.AntiforgeryToken($"/sessions/{id}/edit");
+        var refused = await (await browser.Post($"/sessions/{id}/edit", token, ("Date", ""), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"))).ReadHtml();
+        Assert.NotNull(refused.QuerySelector("form#session-form .error-summary"));
 
-        var response = await browser.Post($"/sessions?edit={id}", token, ("Date", "2026-12-02"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Row"));
+        var response = await browser.Post($"/sessions/{id}/edit", token, ("Date", "2026-12-02"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Row"));
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal($"/sessions#session-{id}", response.Headers.Location!.OriginalString);
         var after = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector($"#session-{id}")!;

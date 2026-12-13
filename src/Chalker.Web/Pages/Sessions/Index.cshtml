@@ -7,6 +7,7 @@
     ViewData["Title"] = T["Nav.Sessions"].Value;
     ViewData["Nav"] = "sessions";
     var culture = System.Globalization.CultureInfo.CurrentCulture;
+    string When(DateOnly date) => date > Model.Today ? "Later" : date == Model.Today ? "Today" : "Past";
 }
 <div class="stack">
 <h1>@T["Nav.Sessions"]</h1>
@@ -21,11 +22,11 @@
 }
 else
 {
-@if (Model.Rows.Any(r => r.Muscles is not null))
-{
+@* Once for every map of the page, and for those of the cards the script adds (#211). *@
 @Chalker.Web.BodyMap.BodyMapMarkup.Defs
-}
-<ul class="stack-sm">
+<partial name="_Calendar" model="Model" />
+@* #211: with plans of later dates above, headings say where today is, and the script opens the list there. *@
+<ul class="stack-sm" data-session-list>
 @for (var i = 0; i < Model.Rows.Count; i++)
 {
     var row = Model.Rows[i];
@@ -33,14 +34,12 @@ else
     // A plan has no result: only the load of a Renfo part, which stands where a score would, is kept (#204).
     var titled = row.Parts.Select(p => (Title: Text.Title(p), Contents: Text.Contents(p), Score: row.Planned && p is not Chalker.Domain.AccessoryPart ? null : Text.Score(p))).ToList();
     var due = row.IsDue(Model.Today);
-@if (Model.Editing == row.Id)
+    var period = When(row.PerformedOn);
+@if (Model.Rows[0].PerformedOn > Model.Today && (i == 0 || When(Model.Rows[i - 1].PerformedOn) != period))
 {
-<li class="card session-fold" id="session-@row.Id"><span id="s-@(i + 1)"></span>
-<partial name="_SessionForm" model="Model" />
-</li>
-continue;
+<li class="eyebrow" data-when="@period">@S["List.When." + period]</li>
 }
-<li class="card session-fold@(row.Planned ? " planned" : "")" id="session-@row.Id">
+<li class="card session-fold@(row.Planned ? " planned" : "")" id="session-@row.Id" data-date="@row.PerformedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">
 <details>
 <summary id="s-@(i + 1)"><h2 class="item-title">@date</h2>@if (row.Planned) {<span class="tag">@S["List.Planned"]</span>}<svg class="icon session-fold-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></summary>
 <div class="session-fold-body stack">
@@ -75,7 +74,7 @@ continue;
 }
 </ul>
 <div class="part-fold-actions">
-<a class="btn@(due ? " btn-primary" : "")" href="@Model.EditUrl(row.Id)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@(due ? "i-check" : "i-edit")"/></svg> @S[due ? "Detail.Validate" : "Detail.Edit"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
+<a class="btn@(due ? " btn-primary" : "")" href="/sessions/@row.Id/edit"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@(due ? "i-check" : "i-edit")"/></svg> @S[due ? "Detail.Validate" : "Detail.Edit"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
 <a class="btn btn-danger" href="/sessions/@row.Id/delete"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @S["Detail.Delete"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
 </div>
 </li>
@@ -83,13 +82,11 @@ continue;
 </ul>
 @if (Model.HasMore)
 {
-<a class="btn btn-block" href="/sessions?shown=@(Model.Shown + IndexModel.PageSize)#s-@(Model.Shown + 1)">@S["List.More", IndexModel.PageSize]</a>
+<a class="btn btn-block" data-more href="/sessions?shown=@(Model.Shown + IndexModel.PageSize)#s-@(Model.Shown + 1)">@S["List.More", IndexModel.PageSize]</a>
 }
-@if (Model.Editing is null)
-{
+<p class="cal-key hint"><span><i class="cal-dot is-done" aria-hidden="true"></i> @S["Cal.Done"]</span><span><i class="cal-dot" aria-hidden="true"></i> @S["Cal.Planned"]</span></p>
 <div class="actionbar actionbar-above-tabs">
 <a class="btn btn-primary" href="/sessions/new"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["New.Button"]</a>
 </div>
-}
 }
 </div>

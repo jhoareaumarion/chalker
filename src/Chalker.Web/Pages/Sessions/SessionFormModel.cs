@@ -32,13 +32,10 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     public DateOnly Today { get; private set; }
 
-    /// <summary>Sets <see cref="Today"/>, for a page that shows no form.</summary>
-    protected void ReadToday() => Today = DateOnly.FromDateTime(clock.Now.DateTime);
-
     /// <summary>The movement catalogue: the lifts of a Strength part (#43), the picker of the other parts (#60).</summary>
     public MovementChoices Choices { get; private set; } = null!;
 
-    /// <summary>Where "Annuler" leads, when the form shows one: the list, for a session edited in place (#102).</summary>
+    /// <summary>Where "Annuler" leads, when the form shows one, under a heading of the page's own (#204).</summary>
     public virtual string? CancelUrl => null;
 
     /// <summary>The form holds a plan (#204): dated today or later, without the scored types.</summary>
@@ -71,7 +68,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     protected async Task Prepare()
     {
-        ReadToday();
+        Today = DateOnly.FromDateTime(clock.Now.DateTime);
         Choices = new MovementChoices(await db.Movements.AsNoTracking().ToListAsync(), catalogue);
         var id = User.AthleteId();
         Athlete = id is null ? null : await db.Athletes.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id);

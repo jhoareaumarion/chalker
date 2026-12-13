@@ -594,13 +594,13 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         page.QuerySelectorAll("#p1-mv .line-reps input").Select(i => i.GetAttribute("value"));
 
     [Fact]
-    public async Task A_line_saved_without_a_value_can_be_given_one_when_edited_in_place()
+    public async Task A_line_saved_without_a_value_can_be_given_one_when_edited()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var saved = await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"), ("Parts[0].Movements[0]", await Id("wall ball"))]);
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
 
-        var page = await (await browser.Get($"/sessions?edit={Html.SessionId(saved.Headers.Location!.OriginalString)}")).ReadHtml();
+        var page = await (await browser.Get(Html.EditPath(saved.Headers.Location!.OriginalString))).ReadHtml();
 
         Assert.NotNull(page.QuerySelector("#p1-mv1-q1-value"));
     }
