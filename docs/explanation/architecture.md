@@ -77,7 +77,7 @@ On port 8080: the OIDC callback paths (`/signin-oidc`, `/signout-callback-oidc`)
 
 **PRs.** A record is a row: lift, reps, load, date. Nothing about PR status is stored. A lift's history lists the records for a rep count by load, heaviest first, then by date. The first is the current PR; a record that was the heaviest at its date is a past PR. The PR board, the history marks and the "new PR" message are computed from the athlete's records each time by one domain function.
 
-**Skills.** The tree is loaded from `seed/skills.json` into memory at startup. The database stores only achievements (athlete, skill key, date, note). States are computed per athlete from the tree and the achievements. The tree view is SVG rendered by the server from the same catalogue.
+**Skills.** The tree is loaded from `seed/skills.json` into memory at startup. The database stores one row per skill an athlete has started (athlete, skill key, level, date, note). States are computed per athlete from the tree and the achievements. The tree view is SVG rendered by the server from the same catalogue.
 
 ## Offline mode
 
@@ -101,7 +101,7 @@ These follow from [0002](adr/0002-server-rendered-razor-pages-with-htmx.md) and 
 4. **Nothing inline.** No `<script>` with a body, no `onclick`-style attributes, no `<style>` blocks, no `style` attributes. Styling is by class in linked stylesheets. SVG uses presentation attributes or classes.
 5. **Everything self-hosted.** No fonts, icons, scripts or stylesheets from a CDN or any other origin. No images from other origins.
 6. **No JavaScript build and no CSS preprocessor.** Plain CSS files. A prebuilt stylesheet may be vendored. No component framework, no utility-class compiler.
-7. **Native form controls.** Date: the native date input. Load: a text input with a decimal keypad, accepting comma or point. Durations: minutes and seconds. Choices: radio buttons, checkboxes, selects. No custom date pickers, sliders or script-driven comboboxes. The lift filter is a text field whose result list comes from the server.
+7. **Native form controls.** Date: the native date input. Load: a text input with a decimal keypad, accepting comma or point. Durations: minutes and seconds. Choices: radio buttons, checkboxes, selects. The level of a skill is a native range input. No custom date pickers, custom sliders or script-driven comboboxes. The lift filter is a text field whose result list comes from the server.
 8. **Validation is shown by the server.** After a submit, messages appear next to the fields concerned, in French. Do not design flows that depend on validating before submit.
 9. **Confirmations are a step, not a script.** Deleting, removing an achievement, or marking a locked skill must work as a server-rendered confirmation. A native dialog may enhance it.
 10. **The session form is one form.** Adding, removing and reordering parts, and adding or removing a set, each cause a round trip that returns the updated form, scrolled to what the button acted on (#80). A part's type is chosen with radio buttons: the fields of every type are in the page and CSS shows those of the checked type, so choosing a type is not a round trip; the server reads only the fields of the posted type (#78, owner, 2026-12-06). Parts are filled in by hand: there is no "paste workout" action in v1. Reordering is "move up" and "move down", not drag and drop.

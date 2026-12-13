@@ -214,12 +214,13 @@ Index: (`athlete_id`, `movement_id`, `reps`, `performed_on`, `created_at`). `cre
 | `id` | uuid | primary key |
 | `athlete_id` | uuid | not null |
 | `skill_key` | varchar(64) | not null; a key of the skill catalogue; no foreign key |
-| `achieved_on` | date | not null |
+| `level` | integer | not null; at least 1; the best unbroken set, in the unit of the skill's goal. The goal or more is a full unlock. The default, the largest integer, is what a release older than `AddSkillLevels` writes: a full unlock |
+| `achieved_on` | date | not null; the date the current level was reached |
 | `note` | varchar(300) | null |
 | `created_at` | timestamptz | not null |
 | `updated_at` | timestamptz | not null |
 
-Unique: (`athlete_id`, `skill_key`). Removing an achievement deletes the row.
+Unique: (`athlete_id`, `skill_key`). Only the current level is kept, with its date and note; clearing it deletes the row.
 
 ### `push_subscriptions`
 
@@ -250,7 +251,7 @@ None of these is stored.
 | Past PR | the same | A PR at its date that is not the current PR. |
 | Message when a record is entered | the loads of the athlete's other records for that lift and rep count, whatever their dates | Strictly heavier than all: new PR, with the gain over the previous heaviest load (none for a first record). Equal to the heaviest: equals the current PR. Lighter: not a PR, with the current PR. A backdated record that is not the heaviest gets no "new PR" message, even if it is a past PR. |
 | Worked muscles of a session | none for a planned session; else the sets of every part of the session (`strength_sets`, `part_movements`), the levels of their movements, and the athlete's rep-max records up to the session's date | ADR 0020: a muscle's score is the sum over sets of muscle factor (principal 1, secondary 0.5, support 0) × effort factor (from the reps in reserve against the recorded or estimated 1RM; 1 when unknown). A WOD counts one set per 2 minutes, shared between its movements. Warm-up work of Strength and Renfo parts counts nothing (ADR 0028). Principal from 5, secondary from 3, support from 1. Shown as a map and written list on the session detail and the list. |
-| Skill state for an athlete | skill catalogue and the athlete's achievements | Achieved if a row exists. Available if not achieved and every prerequisite is achieved, or there is none. Locked otherwise. |
+| Skill state for an athlete | skill catalogue and the athlete's levels | With a row: achieved at the goal, first rep at the first level, else in progress. Without one: available if every prerequisite is achieved, or there is none; locked otherwise. |
 | Skill level for an athlete | the same | The achieved skills none of whose followers, in any family, is achieved: the top of each branch the athlete climbed (#176). |
 | Family progress | the same | Count of achieved skills over the family's total. |
 
@@ -328,6 +329,7 @@ Families in display order, each with its skills in display order.
 | skill `name` | displayed as written, in English; may be changed |
 | `requires` | keys of the skills that come before this one; may point to another family; no cycles |
 | `goal` | optional: `{ "amount": n, "unit": u }`, the unbroken set that shows the skill is achieved; `n` at least 1, `u` one of `reps`, `repsPerLeg`, `seconds`, `metres`, `climbs`. Shown in the tree and on the skill page; nothing checks it, the athlete marks the skill |
+| `levels` | optional: the amounts an athlete can record, at least 1, strictly increasing, the last one the amount of `goal`. Without it, the only level is the goal |
 | `supportedBy` | optional: up to 4 `{ "movement": name, "level": l, "evidence": e }`, the most useful first (ADR 0026). `movement` is a name of `movements.json`, not the rest entry, listed once; `l` is `principal`, `secondary` or `support`; `e` is `training`, `weakTraining`, `emg`, `coaching` or `inference`. The skill page lists the names only |
 | `place` | optional: `{ "column": 0 to 2, "row": n }`, the column in the drawing of its family (0 by default) and, to fit the columns, a row lower than its rank. No two skills of a family share a cell, and a skill is below its prerequisites |
 
