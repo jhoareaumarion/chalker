@@ -136,7 +136,7 @@ else
         chosen[s] is { } c ? PartForm.Number(c) : x.Quantity?.Value, x.Quantity?.Unit,
         x.Quantity is { Pair: true, Unit: "kg" } && listed[i].IsBell))], takesReps, T);
     var open = part.OpenAt(i) || replaced == i || Model.Errors.Any(e => PartFormView.FieldOf(e).StartsWith($"mv{m}-", StringComparison.Ordinal));
-<li class="mv-item"><details class="mv-fold" open="@open"><summary class="mv-head" id="@p-mv@(m)-line"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span class="mv-title"><span class="row-title">@name</span> <span class="mv-sum num" data-summary>@summary</span></span></summary>
+<li class="mv-item@(Model.Proposed && !part.Warmup && !rest ? " has-die" : "")"><details class="mv-fold" open="@open"><summary class="mv-head" id="@p-mv@(m)-line"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span class="mv-title"><span class="row-title">@name</span> <span class="mv-sum num" data-summary>@summary</span></span></summary>
 <div class="mv-body stack-sm">
 @if (replaced == i)
 {
@@ -299,7 +299,8 @@ else if (warmup)
 </div></details>
 @if (Model.Proposed && !part.Warmup && !rest)
 {
-<div class="mv-change"><button type="submit" class="btn btn-sm" name="Action" value="mv-edit-@number-@m" data-return="@p-pick-h" aria-label="@T["Movements.Edit", name]"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Movements.Change.Short"]</button><button type="submit" class="btn btn-sm" id="@p-mv@(m)-random" name="Action" value="mv-random-@number-@m" data-return="@p-mv@(m)-random" aria-label="@T["Movements.Random", name]">@T["Movements.Random.Short"]</button></div>
+<div class="mv-change"><button type="submit" class="btn btn-sm" name="Action" value="mv-edit-@number-@m" data-return="@p-pick-h" aria-label="@T["Movements.Edit", name]"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Movements.Change.Short"]</button></div>
+<button type="submit" class="btn btn-icon die@(part.Rolled == i ? " die-rolled" : "")" id="@p-mv@(m)-random" name="Action" value="mv-random-@number-@m" data-return="@p-mv@(m)-random" aria-label="@T["Movements.Random", name]" title="@T["Movements.Random.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-die"/></svg></button>
 }
 <details class="line-menu"><summary class="btn btn-icon" aria-label="@T["Movements.Actions", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-more"/></svg></summary><div class="line-menu-pop"><button type="submit" class="btn btn-ghost" name="Action" value="mv-up-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Up", name]" disabled="@(i == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg> @T["Part.Up.Short"]</button><button type="submit" class="btn btn-ghost" name="Action" value="mv-down-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Down", name]" disabled="@(i == listed.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg> @T["Part.Down.Short"]</button>@if (!Model.Proposed || part.Warmup || rest)
 {

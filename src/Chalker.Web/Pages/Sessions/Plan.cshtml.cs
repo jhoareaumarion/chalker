@@ -173,6 +173,7 @@ internal sealed class PlanModel(
         var next = Choices.All.First(m => Movement.KeyOf(m.Name) == key);
         part.Replacing = null;
         await Propose(part, line, next);
+        part.Rolled = line;
     }
 
     protected override async Task Replaced(PartForm part, int? line)
