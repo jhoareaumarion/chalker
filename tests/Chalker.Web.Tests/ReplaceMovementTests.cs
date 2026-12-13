@@ -23,8 +23,8 @@ public class ReplaceMovementTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Post(browser, [.. await TwoSets(), ("Action", "mv-edit-1-1")]);
 
-        Assert.Equal(["mv-up-1-1", "mv-down-1-1", "mv-edit-1-1", "mv-remove-1-1"], page.QuerySelectorAll("#p1-mv > ol > li > .line-row button").Select(b => b.GetAttribute("value")));
-        Assert.Equal("Remplacer Thruster", page.QuerySelector("#p1-mv > ol > li #p1-pick h3")!.TextContent);
+        Assert.Equal(["mv-up-1-1", "mv-down-1-1", "mv-edit-1-1", "mv-remove-1-1"], page.QuerySelectorAll("#p1-mv > ol > li > .line-menu button").Select(b => b.GetAttribute("value")));
+        Assert.Equal("Remplacer Thruster", page.QuerySelector("#p1-mv > ol > li details.mv-fold[open] #p1-pick h3")!.TextContent);
         Assert.Equal(["21", "15"], Reps(page));
         Assert.True(page.QuerySelector($"button[value='mv-swap-1-{thruster}']")!.HasAttribute("disabled"));
         Assert.Null(page.QuerySelector("#p1-pick input[type=checkbox]"));
@@ -117,7 +117,7 @@ public class ReplaceMovementTests(PostgresServer postgres) : IAsyncLifetime
         ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].Reps", "15"), ("Parts[0].MoreSets[0].Unit", "kg"), ("Parts[0].MoreSets[0].Value", "60"),
     ];
 
-    private static IEnumerable<string> Names(IHtmlDocument page) => page.QuerySelectorAll("#p1-mv > ol .line-row .row-title").Select(t => t.TextContent);
+    private static IEnumerable<string> Names(IHtmlDocument page) => page.QuerySelectorAll("#p1-mv > ol .mv-head .row-title").Select(t => t.TextContent);
 
     private static IEnumerable<string?> Reps(IHtmlDocument page) => page.QuerySelectorAll("#p1-mv .line-sets input[name$='.Reps'], #p1-mv .line-sets input[name*='.Reps[']").Select(i => i.GetAttribute("value"));
 

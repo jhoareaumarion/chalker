@@ -6,17 +6,72 @@ const enhance = (root) => {
   requireFilled(root);
   showTotals(root);
   filterAsYouType(root);
-  showCurrentChip(root);
+  wireFamilyPicker(root);
+  foldLines(root);
 };
 
-// A chip row scrolls sideways: the chip of the page being read is brought to its middle. Only the row moves.
-const showCurrentChip = (root) => {
-  for (const row of root.querySelectorAll('[data-chip-row]')) {
-    const current = row.querySelector('[aria-current]');
-    if (current) {
-      const chip = current.getBoundingClientRect();
-      const frame = row.getBoundingClientRect();
-      row.scrollLeft += chip.left + chip.width / 2 - (frame.left + frame.width / 2);
+// The family picker of the tree shows three families at a time and is swiped sideways. This opens it on the group
+// of the family drawn, adds the arrows and the dots, and moves the row once on a device to show that it slides.
+const wireFamilyPicker = (root) => {
+  for (const picker of root.querySelectorAll('[data-family-picker]')) {
+    const row = picker.querySelector('.picker-row');
+    const dots = picker.querySelector('.picker-dots');
+    const arrows = [...picker.querySelectorAll('[data-step]')];
+    const items = [...row.children];
+    const reach = () => row.scrollWidth - row.clientWidth;
+    const sync = () => {
+      const max = reach();
+      const before = row.scrollLeft > 1;
+      const after = row.scrollLeft < max - 1;
+      row.classList.toggle('more-before', before);
+      row.classList.toggle('more-after', after);
+      for (const arrow of arrows) {
+        arrow.setAttribute('aria-disabled', String(!(Number(arrow.dataset.step) < 0 ? before : after)));
+      }
+      const shown = max > 1 ? Math.round((row.scrollLeft / max) * (dots.children.length - 1)) : 0;
+      [...dots.children].forEach((group, i) => group.classList.toggle('is-shown', i === shown));
+    };
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+    // Wide screens show every family at once: no arrows and no dots there.
+    const fit = () => {
+      const wide = matchMedia('(min-width: 50rem)').matches;
+      dots.hidden = wide;
+      for (const arrow of arrows) {
+        arrow.hidden = wide;
+      }
+      sync();
+    };
+    fit();
+    window.addEventListener('resize', fit);
+
+    const current = items.findIndex((item) => item.querySelector('[aria-current]'));
+    if (current > 0) {
+      row.scrollLeft = items[current - (current % 3)].offsetLeft - items[0].offsetLeft;
+    }
+    sync();
+    row.addEventListener('scroll', sync, { passive: true });
+    for (const arrow of arrows) {
+      arrow.addEventListener('click', () => {
+        row.scrollBy({ left: Number(arrow.dataset.step) * row.clientWidth, behavior: still.matches ? 'auto' : 'smooth' });
+      });
+    }
+
+    // Storage can be refused (private browsing): the hint is then skipped.
+    try {
+      if (!still.matches && reach() > 1 && row.scrollLeft < 1 && !localStorage.getItem('chalker.family-hint')) {
+        localStorage.setItem('chalker.family-hint', '1');
+        setTimeout(() => {
+          row.classList.add('is-hinting');
+          row.scrollTo({ left: 48, behavior: 'smooth' });
+          setTimeout(() => {
+            row.scrollTo({ left: 0, behavior: 'smooth' });
+            setTimeout(() => row.classList.remove('is-hinting'), 400);
+          }, 450);
+        }, 600);
+      }
+    } catch {
+      // Nothing to do without storage.
     }
   }
 };
@@ -121,6 +176,79 @@ const filterAsYouType = (root) => {
     showTicks();
   }
 };
+
+// A movement line of the session form (#173). Whether it is unfolded goes back to the server in its data-open
+// field, so that a round trip keeps it; its summary follows what is typed, as LineSummary writes it.
+const foldLines = (root) => {
+  for (const list of root.querySelectorAll('[data-line-texts]')) {
+    for (const line of list.querySelectorAll('.mv-item')) {
+      const fold = line.querySelector('.mv-fold');
+      const state = line.querySelector('[data-open]');
+      const summary = line.querySelector('[data-summary]');
+      fold.addEventListener('toggle', () => {
+        state.value = String(fold.open);
+      });
+      const update = () => {
+        summary.textContent = lineSummary(line, list.dataset);
+      };
+      fold.addEventListener('input', update);
+      fold.addEventListener('change', update);
+    }
+  }
+};
+
+const lineSummary = (line, text) => {
+  const rest = line.querySelector('[data-rest]');
+  if (rest) {
+    return rest.value;
+  }
+  const sets = [...line.querySelectorAll('.line-sets > li')].map((set) => {
+    const unit = (set.querySelector('[data-unit]') ?? line.querySelector('.mv-unit [data-unit]'))?.value ?? '';
+    const value = set.querySelector('.set-value input, .set-values input:checked')?.value.trim() ?? '';
+    const pair = unit === 'kg' && (set.querySelector('[data-pair]') ?? line.querySelector('.mv-unit [data-pair]'))?.checked === true;
+    return { reps: set.querySelector('.line-reps input')?.value.trim(), value, unit, pair };
+  });
+
+  const reps = sets.map((set) => set.reps);
+  let counted = sets.length === 1 ? '' : format(text.textSets, sets.length);
+  if (reps.every(Boolean)) {
+    if (new Set(reps).size === 1) {
+      counted = sets.length === 1 ? format(text.textReps, reps[0]) : `${sets.length} × ${reps[0]}`;
+    } else if (sets.length <= 6) {
+      counted = reps.join('-');
+    }
+  }
+
+  const shown = (set, value) => `${set.pair ? '2 × ' : ''}${value} ${set.unit}`.trimEnd();
+  const filled = sets.filter((set) => set.value !== '');
+  const values = [...new Set(filled.map((set) => set.value))];
+  const numbers = values.map((value) => (/^(\d+([.,]\d*)?|[.,]\d+)$/.test(value) ? Number(value.replace(',', '.')) : null));
+  const oneUnit = new Set(filled.map((set) => `${set.unit} ${set.pair}`)).size === 1;
+  let quantities = [...new Set(filled.map((set) => shown(set, set.value)))].join(' · ');
+  if (values.length > 1 && oneUnit && numbers.every((number) => number !== null)) {
+    const written = (number) => String(Math.round(number * 100) / 100).replace('.', ',');
+    quantities = shown(filled[0], format(text.textRange, written(Math.min(...numbers)), written(Math.max(...numbers))));
+  }
+
+  return [counted, quantities].filter(Boolean).join(' · ');
+};
+
+// The menu of a movement line closes on a tap elsewhere and on Escape.
+const closeMenus = (except) => {
+  for (const menu of document.querySelectorAll('.line-menu[open]')) {
+    if (menu !== except) {
+      menu.open = false;
+    }
+  }
+};
+document.addEventListener('click', (event) => closeMenus(event.target.closest?.('.line-menu')));
+document.addEventListener('keydown', (event) => {
+  const menu = event.key === 'Escape' ? event.target.closest?.('.line-menu[open]') : null;
+  if (menu) {
+    menu.open = false;
+    menu.querySelector('summary').focus();
+  }
+});
 
 // An option with data-requires="id1 id2" can be chosen only while one of those inputs is filled, such as
 // "Cap atteint" and the time cap (#32). When the inputs are emptied, the option is cleared and the option named
