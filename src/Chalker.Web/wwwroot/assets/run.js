@@ -72,6 +72,8 @@
     const kept = JSON.parse(localStorage.getItem(KEY));
     if (kept?.parts.length === PARTS.length) state = kept;
   } catch { /* nothing kept, or unreadable: start again */ }
+  // A refused validation says why on the first screen.
+  if (L.lProblem) state.screen = 'start';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* the run goes on, unsaved */ } };
 
   const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -91,7 +93,7 @@
     return steps[index].load;
   }
   const changed = (i) => skips(i) > 0 || PARTS[i].steps.some((step, index) => step.kind !== 'rest'
-    && (repsOf(index, i) !== step.reps || loadOf(index, i) !== step.load));
+    && (repsOf(index, i) !== step.reps || (step.load !== null && loadOf(index, i) !== step.load)));
   const target = (step, reps = step.reps, load = step.load) => [reps && `${reps} ${L.lReps}`, load !== null && `${decimal(load)} kg`,
     step.seconds && clock(step.seconds), step.kind !== 'free' && step.detail].filter(Boolean).join(' · ');
   const planned = (index, i = state.part) => target(PARTS[i].steps[index], repsOf(index, i), loadOf(index, i));
@@ -130,9 +132,9 @@
     skip() { at().skipped[at().step] = true; advance(); },
     less(part, index) { (at().reps ??= {})[index] = Math.max(0, repsOf(index) - 1); },
     plus(part, index) { (at().reps ??= {})[index] = repsOf(index) + 1; },
-    lighter(part, index) { (at().loads ??= {})[index] = Math.max(0, (loadOf(index) ?? 20) - 2.5); },
-    // The first press on a load the plan did not give proposes an empty bar.
-    heavier(part, index) { (at().loads ??= {})[index] = loadOf(index) === null ? 20 : loadOf(index) + 2.5; },
+    // The first press on a load the plan did not give proposes 12,5 kg.
+    lighter(part, index) { (at().loads ??= {})[index] = loadOf(index) === null ? 12.5 : Math.max(0, loadOf(index) - 2.5); },
+    heavier(part, index) { (at().loads ??= {})[index] = loadOf(index) === null ? 12.5 : loadOf(index) + 2.5; },
     main() {
       if (done(state.part)) {
         if (state.part < PARTS.length - 1) go(state.part + 1);
@@ -249,7 +251,7 @@
     $('run-round').textContent = over || !step.rounds ? '' : `${L.lRound} ${step.round} / ${step.rounds}`;
     $('run-phase').textContent = over ? L.lBravo : paused ? L.lPaused : at().prep ? L.lReady : step.kind === 'rest' ? L.lRest : L.lGo;
     $('run-name').textContent = over ? `${part.title} ${L.lPartDone}` : step.name;
-    $('run-target').textContent = over ? '' : step.kind === 'free' ? step.detail : step.kind === 'rest' ? '' : [step.seconds && clock(step.seconds), step.detail].filter(Boolean).join(' · ');
+    $('run-target').textContent = over ? '' : step.kind === 'free' ? step.detail : step.kind === 'rest' ? '' : step.detail;
     $('run-sets').replaceChildren(...correctable().map(setRow));
     $('run-target').classList.toggle('prewrap', step?.kind === 'free');
 
@@ -307,8 +309,27 @@
     if (rested && !done(state.part) && stepOf().kind === 'timed') effort();
   }
 
+  // Planned time, not the clock's: that of every step passed, plus what a running timer has used of its own.
+  const plannedTime = (steps) => steps.reduce((sum, step) => sum + step.cost, 0);
+  const TOTAL = PARTS.reduce((sum, part) => sum + plannedTime(part.steps), 0);
+  function gauge() {
+    $('run-gauge').hidden = TOTAL === 0;
+    const spent = PARTS.reduce((sum, part, i) => {
+      const { step, left: stored, endsAt, prep } = at(i);
+      const now = part.steps[step];
+      const remaining = endsAt ? Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)) : stored;
+      return sum + plannedTime(part.steps.slice(0, step)) + (now?.seconds && !prep && remaining !== null ? Math.max(0, now.seconds - remaining) : 0);
+    }, 0);
+    $('run-progress').value = TOTAL ? spent / TOTAL : 0;
+    $('run-elapsed').textContent = `${clock(spent)}/${clock(TOTAL)}`;
+    // Now plus what is left: running late pushes it back, a skipped set brings it forward.
+    const end = new Date(Date.now() + (TOTAL - spent) * 1000);
+    $('run-expected').textContent = L.lFinish.replace('{0}', end.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
+  }
+
   function tick() {
     if (state.screen !== 'step') return;
+    gauge();
     const step = done(state.part) ? null : stepOf();
     $('run-timer').hidden = !step?.seconds;
     if (!step?.seconds) return;

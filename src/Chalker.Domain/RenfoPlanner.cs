@@ -77,9 +77,6 @@ public static class RenfoPlanner
     /// <summary>The time of one set, and of setting a part up, to estimate the session.</summary>
     internal const int SetSeconds = 45;
 
-    /// <summary>A warm-up set is planned at about a minute.</summary>
-    internal const int WarmupSetSeconds = 60;
-
     internal const int SetupSeconds = 60;
 
     /// <summary>Held for time though its load is in kg.</summary>

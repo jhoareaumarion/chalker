@@ -118,4 +118,18 @@ public class SessionRunTests
         var force = Assert.IsType<StrengthPart>(Assert.Single(plan.Parts));
         Assert.Equal([(5, 80m), (3, 85m)], force.Sets.Select(s => ((int)s.Reps, s.LoadKg)));
     }
+
+    // #268: the warm-up is planned as its ten minutes, whatever the number of its sets.
+    [Fact]
+    public void The_sets_of_a_warm_up_share_its_ten_minutes()
+    {
+        var plan = Plan(new PartFields(PartType.Accessory, null, Warmup: true, Movements:
+        [
+            new LineFields(Row, "12"),
+            new LineFields(Hold, null, [new QuantityFields("s", "60")]),
+            new LineFields(Row, "12"),
+        ]));
+
+        Assert.Equal([270, 60, 270], SessionRun.Steps(plan).Select(s => s.Cost));
+    }
 }

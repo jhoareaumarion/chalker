@@ -1125,4 +1125,10 @@
   <data name="Run.Now" xml:space="preserve">
     <value>Partir maintenant</value>
   </data>
+  <data name="Run.Gauge" xml:space="preserve">
+    <value>Temps écoulé sur la durée prévue</value>
+  </data>
+  <data name="Run.Finish" xml:space="preserve">
+    <value>Fin prévue à {0}</value>
+  </data>
 </root>

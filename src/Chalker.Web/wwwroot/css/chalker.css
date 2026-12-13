@@ -1619,3 +1619,6 @@ html:has(.cal) { overflow-anchor: none; }
 .run-card:has(.run-set) .run-name { display: none; }
 .run-card:has(.run-set:only-child) .run-name { display: block; }
 .run-card:has(.run-set + .run-set) .run-timer { font-size: 4rem; }
+.run-gauge { width: 80%; margin-inline: auto; text-align: center; }
+.run-gauge progress { display: block; width: 100%; }
+.run-gauge p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s3); margin: 0; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }

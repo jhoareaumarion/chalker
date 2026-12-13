@@ -203,8 +203,15 @@ public static class SessionRun
             steps.RemoveAt(steps.Count - 1);
         }
 
-        // A working part takes a minute to set up; the warm-up is planned as its minutes only.
-        if (!part.IsWarmup)
+        // The warm-up is planned as its ten minutes: what its timed steps leave is shared by its other sets. A working
+        // part takes its sets' time, and a minute to set up.
+        if (part.IsWarmup)
+        {
+            var open = steps.Count(s => s.Kind == RunStepKind.Set);
+            var each = open == 0 ? 0 : Math.Max(0, RenfoPlanner.WarmupSeconds - steps.Where(s => s.Kind != RunStepKind.Set).Sum(s => s.Cost)) / open;
+            steps = [.. steps.Select(s => s.Kind == RunStepKind.Set ? s with { Cost = each } : s)];
+        }
+        else
         {
             steps[0] = steps[0] with { Cost = steps[0].Cost + RenfoPlanner.SetupSeconds };
         }
@@ -222,7 +229,7 @@ public static class SessionRun
             part,
             seconds is null ? RunStepKind.Set : RunStepKind.Timed,
             round,
-            seconds ?? (part.IsWarmup ? RenfoPlanner.WarmupSetSeconds : RenfoPlanner.SetSeconds),
+            seconds ?? RenfoPlanner.SetSeconds,
             set.MovementId,
             set.Movement?.Name,
             set.Reps,

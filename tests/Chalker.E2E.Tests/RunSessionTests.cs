@@ -59,6 +59,9 @@ public sealed class RunSessionTests(PostgresServer postgres)
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
+        // #268: a minute to set up and the 30 s of the carry are planned.
+        await Assertions.Expect(page.Locator("#run-elapsed")).ToHaveTextAsync("0:00/1:30");
+        await Assertions.Expect(page.Locator("#run-expected")).ToContainTextAsync("Fin prévue à");
         await page.GetByRole(AriaRole.Button, new() { Name = "Lancer le chrono" }).ClickAsync();
 
         await Assertions.Expect(page.Locator("#run-phase")).ToHaveTextAsync("Prêt ?");
@@ -66,6 +69,14 @@ public sealed class RunSessionTests(PostgresServer postgres)
         var tones = await page.EvaluateAsync<int[]>("window.tones");
         Assert.Equal("880 880 880 1760", string.Join(' ', tones));
         await phone.AssertNoHorizontalScroll();
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Passer la série" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#run-elapsed")).ToHaveTextAsync("1:30/1:30");
+
+        // Nothing was done: the validation is refused, and says so.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Voir le récapitulatif" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#run-problem")).ToContainTextAsync("Rien n’est fait");
     }
 
     /// <summary>A plan of a Renfo part of one carry of 30 s, saved by posting the ordinary form.</summary>

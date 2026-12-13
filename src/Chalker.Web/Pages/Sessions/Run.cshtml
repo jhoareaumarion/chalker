@@ -69,7 +69,7 @@
 <div class="actionbar"><a class="btn btn-primary btn-block" href="/sessions/@Model.Session.Id/edit">@T["Detail.Validate"]</a></div>
 </div>
 
-<div id="run" hidden data-countdown="@Model.Countdown" data-l-ready="@T["Run.Phase.Ready"]" data-l-now="@T["Run.Now"]" data-key="@Model.Session.Id:@Model.Session.UpdatedAt.UtcTicks"
+<div id="run" hidden data-countdown="@Model.Countdown" data-l-finish="@T["Run.Finish"]" data-l-ready="@T["Run.Phase.Ready"]" data-l-now="@T["Run.Now"]" data-key="@Model.Session.Id:@Model.Session.UpdatedAt.UtcTicks"
      data-l-round="@T["Run.Round"]" data-l-reps="@T["Run.Reps"]" data-l-next="@T["Run.State.Next"]" data-l-current="@T["Run.State.Current"]"
      data-l-started="@T["Run.State.Started"]" data-l-done="@T["Run.State.Done"]" data-l-todo="@T["Run.State.Todo"]" data-l-changed="@T["Run.State.Changed"]"
      data-l-go="@T["Run.Phase.Go"]" data-l-rest="@T["Run.Phase.Rest"]" data-l-paused="@T["Run.Phase.Paused"]" data-l-bravo="@T["Run.Phase.Bravo"]"
@@ -86,6 +86,10 @@
 </section>
 <section id="run-step" class="stack-sm" hidden>
 <nav aria-label="@T["Run.Parts"]"><ol id="run-parts" class="run-parts"></ol></nav>
+<div class="run-gauge" id="run-gauge">
+<progress class="progress-bar" id="run-progress" max="1" value="0" aria-label="@T["Run.Gauge"]"></progress>
+<p><strong id="run-elapsed"></strong><span id="run-expected" class="tag"></span></p>
+</div>
 <div class="run-head"><h1 id="run-title"></h1><span id="run-round" class="tag"></span></div>
 <div class="card stack-sm run-card" aria-live="polite">
 <p id="run-phase" class="eyebrow"></p>
