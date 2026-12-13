@@ -870,6 +870,8 @@ const deviceSubscription = async () => {
   // Signing out needs the server. It erases the pages kept on the phone (#192), also turns this device's
   // notifications off, and never waits long for that.
   for (const form of document.querySelectorAll('form[data-signout]')) {
+    // A live region only here: on every page, it would be the first one a reader or a test finds.
+    form.querySelector('[data-signout-offline]').setAttribute('role', 'alert');
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const offline = form.querySelector('[data-signout-offline]');
