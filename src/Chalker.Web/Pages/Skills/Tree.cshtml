@@ -28,7 +28,7 @@ else
 <ul class="picker-row">
 @foreach (var family in Model.Families)
 {
-<li><a class="family-@family.Key" href="/skills/tree/@family.Key" aria-current="@(family.Key == Model.Family ? "page" : null)"><span class="picker-name">@T[$"Family.{family.Key}"]</span> <partial name="_Ring" model="new Ring(family.Achieved, family.Total)" /></a></li>
+<li><a class="family-@family.Key" href="/skills/tree/@family.Key" aria-current="@(family.Key == Model.Family ? "page" : null)"><span class="picker-name">@T[$"Family.{family.Key}"]</span> <partial name="_Ring" model="new Ring(family.Achieved, family.Total, family.Started)" /></a></li>
 }
 </ul>
 <button type="button" class="picker-arrow" data-step="1" aria-label="@T["Tree.NextFamilies"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></button>

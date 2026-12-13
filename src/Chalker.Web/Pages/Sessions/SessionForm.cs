@@ -230,6 +230,31 @@ public sealed class PartForm
     }
 
     /// <summary>
+    /// Sets line <paramref name="line"/> to <paramref name="movement"/> with these reps and this quantity on every
+    /// set, or the movement's default quantity when <paramref name="load"/> is null (#252). The number of sets, the
+    /// warm-up marks and the reps typed stay, unless the movement takes none.
+    /// </summary>
+    public void Reset(int line, MovementChoice movement, string? reps, (string Unit, string Value, bool Pair)? load, Func<StandardKind, decimal> defaultFor)
+    {
+        AlignReps();
+        Movements[line] = movement.Id.ToString();
+        Reps[line] = reps is null ? null : Reps[line] ?? reps;
+        var (unit, value) = load is { } l ? (l.Unit, l.Value) : DefaultQuantity(movement, defaultFor);
+        var pair = load?.Pair == true;
+        var warmup = QuantitiesOf(line).FirstOrDefault()?.Warmup == true;
+        Qty.RemoveAll(q => q.Line == line);
+        Qty.Add(new QuantityForm { Line = line, Unit = unit, Value = value, Pair = pair, Warmup = warmup });
+        foreach (var set in MoreSets.Where(s => s.Line == line))
+        {
+            set.Reps = reps is null ? null : set.Reps ?? reps;
+            (set.Unit, set.Value, set.Pair, set.Original) = (unit, value, pair, null);
+        }
+    }
+
+    /// <summary>The movements a random draw took off this part (#252), not to be drawn again before the others.</summary>
+    public List<string> Drawn { get; set; } = [];
+
+    /// <summary>
     /// Makes <see cref="Reps"/> and <see cref="Open"/> as long as <see cref="Movements"/>, so that a line action moves
     /// them all.
     /// </summary>
@@ -545,7 +570,7 @@ public sealed class SetForm
 /// What the session form needs to show one part: its values, its 0-based index, the number of parts, its errors
 /// (with <see cref="FormError.Part"/> already matched) and the movement catalogue.
 /// </summary>
-public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnlyList<FormError> Errors, MovementChoices Choices, Func<StandardKind, decimal>? Defaults = null, bool Planning = false)
+public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnlyList<FormError> Errors, MovementChoices Choices, Func<StandardKind, decimal>? Defaults = null, bool Planning = false, bool Proposed = false)
 {
     /// <summary>The prefix of the part's element ids: <c>p1</c> for the first part.</summary>
     public string Id => $"p{Index + 1}";

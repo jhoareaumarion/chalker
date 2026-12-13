@@ -9,6 +9,23 @@ const enhance = (root) => {
   filterAsYouType(root);
   wireFamilyPicker(root);
   foldLines(root);
+  nameLevels(root);
+};
+
+// A level slider (#15) names the level under the thumb while it is dragged. The server sends the words of every
+// position in data-words; without the script, the scale under the track is enough.
+const nameLevels = (root) => {
+  for (const range of root.querySelectorAll('input[type=range][data-words]')) {
+    const output = range.form.querySelector(`output[for="${range.id}"]`);
+    const words = range.dataset.words.split('|');
+    const show = () => {
+      output.value = words[range.value];
+      range.setAttribute('aria-valuetext', words[range.value]);
+    };
+    range.addEventListener('input', show);
+    // Going back to the page can restore a slider moved earlier.
+    show();
+  }
 };
 
 // The family picker of the tree shows three families at a time and is swiped sideways, one family per step. This
@@ -575,7 +592,11 @@ document.addEventListener('visibilitychange', keepPages);
     }
   };
 
+  // Remembered from one page to the next: the athlete may open another before this one has seen the server again.
+  const WAS_OFFLINE = 'wasOffline';
+
   const showBack = () => {
+    sessionStorage.removeItem(WAS_OFFLINE);
     on.hidden = false;
     setTimeout(() => { on.hidden = true; }, 4000);
   };
@@ -586,7 +607,6 @@ document.addEventListener('visibilitychange', keepPages);
     offline = false;
     clearInterval(probing);
     if (kept || down) {
-      sessionStorage.setItem('backOnline', '1');
       location.reload();
       return;
     }
@@ -598,6 +618,7 @@ document.addEventListener('visibilitychange', keepPages);
   const goOffline = () => {
     if (offline) return;
     offline = true;
+    sessionStorage.setItem(WAS_OFFLINE, '1');
     on.hidden = true;
     off.hidden = false;
     setAside(true);
@@ -614,15 +635,17 @@ document.addEventListener('visibilitychange', keepPages);
       off.querySelector('[data-net-kept]').hidden = false;
     }
     window.addEventListener('offline', goOffline);
-    window.addEventListener('online', goOnline);
+    // A phone reports its network a little before requests get through: ask again shortly after.
+    window.addEventListener('online', () => [0, 1500, 5000].forEach((delay) => setTimeout(goOnline, delay)));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') goOnline();
+    });
     document.addEventListener('click', (event) => {
       if (offline && event.target.closest?.('a[aria-disabled="true"]')) event.preventDefault();
     });
     if (kept || down || !navigator.onLine) {
-      sessionStorage.removeItem('backOnline');
       goOffline();
-    } else if (sessionStorage.getItem('backOnline')) {
-      sessionStorage.removeItem('backOnline');
+    } else if (sessionStorage.getItem(WAS_OFFLINE)) {
       showBack();
     }
   }

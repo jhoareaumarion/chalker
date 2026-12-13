@@ -42,24 +42,49 @@ public class RenfoPlannerTests
     [Fact]
     public void Two_movements_of_the_same_principal_muscle_are_not_paired()
     {
-        // Ring row: DB Row and Barbell row both work the lats first.
+        // Ring row: DB Row, Barbell row and KB Row all work the lats first.
         var proposal = RenfoPlanner.For([Skills.Get("ring-row")], Movements);
 
-        Assert.Equal(["Barbell row", "Bicep curl", "DB Row"], proposal.Movements.Order(StringComparer.Ordinal));
-        Assert.Equal([2, 1], proposal.Blocks.Select(b => b.Count));
+        Assert.Equal(["Barbell row", "Bicep curl", "DB Row", "KB Row"], proposal.Movements.Order(StringComparer.Ordinal));
+        Assert.Equal([2, 1, 1], proposal.Blocks.Select(b => b.Count));
     }
 
     [Fact]
-    public void The_skills_offered_are_those_not_achieved_the_available_ones_first()
+    public void A_drawn_movement_comes_from_the_chosen_skills_then_from_the_same_principal_muscle()
+    {
+        Skill[] chosen = [Skills.Get("ring-row")];
+
+        var own = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, ["Barbell row", "DB Row"], []);
+        Assert.Equal(["Bicep curl", "KB Row"], own.Names.Order(StringComparer.Ordinal));
+
+        string[] all = ["Barbell row", "DB Row", "KB Row", "Bicep curl"];
+        var similar = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, all, []);
+        Assert.NotEmpty(similar.Names);
+        Assert.All(similar.Names, name =>
+        {
+            Assert.DoesNotContain(name, all);
+            Assert.True(Principal(name).Intersect(Principal("Barbell row")).Any(), name);
+        });
+
+        var again = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, ["Barbell row", "DB Row"], ["Bicep curl"]);
+        Assert.Equal(["KB Row"], again.Names);
+        var over = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, ["Barbell row"], [.. similar.Names, .. all]);
+        Assert.True(over.Restarted);
+        Assert.NotEmpty(over.Names);
+    }
+
+    [Fact]
+    public void The_skills_offered_are_those_not_achieved_the_started_then_the_available_ones_first()
     {
         var pulling = Skills.Families.First(f => f.Key == "pulling");
+        var progress = Skills.Progress(new Dictionary<string, int> { ["ring-row"] = 10, ["strict-pull-up"] = 1 });
 
-        var offered = RenfoPlanner.Offered(pulling, new HashSet<string> { "ring-row" });
+        var offered = RenfoPlanner.Offered(pulling, progress);
 
         Assert.Equal(11, offered.Count);
-        Assert.Equal("box-pull-up", offered[0].Key);
+        Assert.Equal(["strict-pull-up", "box-pull-up"], offered.Take(2).Select(s => s.Key));
         Assert.DoesNotContain(offered, s => s.Key == "ring-row");
-        Assert.All(offered.Skip(1), s => Assert.Equal(SkillState.Locked, SkillCatalogue.StateOf(s, new HashSet<string> { "ring-row" })));
+        Assert.All(offered.Skip(2), s => Assert.Equal(SkillState.Locked, progress.StateOf(s)));
     }
 
     [Theory]
@@ -80,8 +105,35 @@ public class RenfoPlannerTests
     [InlineData(100, 65)]
     [InlineData(83, 55)]
     [InlineData(47.5, 30)]
-    public void The_load_is_about_65_percent_of_the_1RM(double max, double load) =>
+    [InlineData(95, 60)]
+    public void The_barbell_load_is_about_65_percent_of_the_1RM_in_steps_of_5_kg(double max, double load) =>
         Assert.Equal((decimal)load, RenfoPlanner.Load((decimal)max));
+
+    [Theory]
+    [InlineData(StandardKind.Dumbbell, 60, 15.0)] // 15.6
+    [InlineData(StandardKind.Dumbbell, 31, 10.0)] // 8.06, close enough to the lightest
+    [InlineData(StandardKind.Dumbbell, 30, null)] // 7.8, too light for any
+    [InlineData(StandardKind.Dumbbell, 200, 22.5)] // above the heaviest
+    [InlineData(StandardKind.Kettlebell, 60, 16.0)] // 15.6
+    [InlineData(StandardKind.Kettlebell, 5, null)] // 1.3
+    public void A_bell_load_is_the_closest_standard_one(StandardKind kind, double liftMax, double? load) =>
+        Assert.Equal((decimal?)load, RenfoPlanner.BellLoad((decimal)liftMax, new BellReference("Bench press", 0.40m), kind));
+
+    [Fact]
+    public void Every_bell_movement_a_skill_depends_on_has_a_reference_lift_or_none_on_purpose()
+    {
+        var proposable = Skills.All.SelectMany(s => s.SupportedBy)
+            .Select(s => Movements.Find(Movement.KeyOf(s.Movement))!)
+            .Where(m => m.Implements is { } i && (i.Contains("dumbbell") || i.Contains("kettlebell")))
+            .Select(m => m.Name)
+            .Distinct()
+            .Order(StringComparer.Ordinal);
+        // No load data to start them from.
+        string[] withoutLoad = ["DB Prone overhead raise", "KB Bottom-up press"];
+
+        Assert.Equal(proposable, RenfoPlanner.BellReferences.Keys.Concat(withoutLoad).Order(StringComparer.Ordinal));
+        Assert.All(RenfoPlanner.BellReferences.Values, r => Assert.True(Movements.Find(Movement.KeyOf(r.Lift))!.IsLift));
+    }
 
     [Fact]
     public void A_plan_is_dated_today_or_later_and_has_no_scored_part()

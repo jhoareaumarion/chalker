@@ -36,6 +36,8 @@ internal sealed class PlanModel(
 
     public override string? CancelUrl => "/skills";
 
+    public override bool Proposing => true;
+
     public async Task<IActionResult> OnGetAsync([FromQuery(Name = "skill")] List<string> skill)
     {
         if (!await Choose(skill))
@@ -70,7 +72,7 @@ internal sealed class PlanModel(
 
     private async Task<bool> Choose(IReadOnlyList<string> keys)
     {
-        var achieved = (await Db.SkillAchievements.Select(a => a.SkillKey).ToListAsync()).ToHashSet(StringComparer.Ordinal);
+        var achieved = (await Db.SkillProgress(skills)).Achieved;
         Skills = RenfoPlanner.Choose(keys, skills, achieved) ?? [];
         return Skills.Count > 0;
     }
@@ -82,7 +84,6 @@ internal sealed class PlanModel(
         var proposal = RenfoPlanner.For(Skills, Catalogue, warmupSeconds);
         var movements = await Db.Movements.AsNoTracking().ToListAsync();
         var records = await Db.RepMaxRecords.AsNoTracking().ToListAsync();
-        var lifts = movements.Where(m => m.IsLift).ToList();
 
         Parts = [];
         if (settings.WarmupEnabled)
@@ -94,12 +95,7 @@ internal sealed class PlanModel(
         foreach (var block in proposal.Blocks)
         {
             var part = new PartForm { Type = "accessory", Times = Number(RenfoPlanner.Rounds) };
-            var held = block.Count(name => RenfoPlanner.IsHeld(Seed(name)));
-            var target = string.Join(' ', new[]
-            {
-                held < block.Count ? text["Plan.Part.Reps", RenfoPlanner.Reps, RenfoPlanner.MaxReps].Value : null,
-                held > 0 ? text["Plan.Part.Hold", RenfoPlanner.HoldSeconds, RenfoPlanner.MaxHoldSeconds].Value : null,
-            }.OfType<string>());
+            var target = Target(block);
             part.Description = block.Count > 1 ? text["Plan.Part.Superset", (char)('A' + supersets++), target].Value : target;
             foreach (var name in block)
             {
@@ -114,10 +110,9 @@ internal sealed class PlanModel(
                 }
 
                 part.Reps.Add(Number(RenfoPlanner.Reps));
-                // A lift with a 1RM starts at its share; else the athlete chooses the load.
-                if (movement.IsLift && OneRepMaxes.Of(movement.Id, records, Catalogue.RatiosFor(movement, lifts), Today) is { } max)
+                if (Load(movement, movements, records) is var (unit, value, pair))
                 {
-                    part.Qty.Add(new QuantityForm { Line = line, Unit = Quantity.Code(QuantityUnit.Kg), Value = PartForm.Number(RenfoPlanner.Load(max.LoadKg)) });
+                    part.Qty.Add(new QuantityForm { Line = line, Unit = unit, Value = value, Pair = pair });
                 }
             }
 
@@ -130,6 +125,84 @@ internal sealed class PlanModel(
         FillLines();
         var minutes = (int)Math.Ceiling((proposal.Seconds + warmupSeconds) / 60m);
         Estimate = new Summary(minutes, warmupSeconds / 60, proposal.Movements.Count());
+    }
+
+    /// <summary>
+    /// The load a movement is proposed with: a lift with a 1RM starts at its share, a dumbbell or kettlebell movement
+    /// at a share of its reference lift's; else null, and the athlete chooses it.
+    /// </summary>
+    private (string Unit, string Value, bool Pair)? Load(Movement movement, List<Movement> movements, List<RepMaxRecord> records)
+    {
+        var lifts = movements.Where(m => m.IsLift).ToList();
+        OneRepMax? Max(Movement lift) => OneRepMaxes.Of(lift.Id, records, Catalogue.RatiosFor(lift, lifts), Today);
+        var kg = Quantity.Code(QuantityUnit.Kg);
+        if (movement.IsLift && Max(movement) is { } max)
+        {
+            return (kg, PartForm.Number(RenfoPlanner.Load(max.LoadKg)), false);
+        }
+
+        return RenfoPlanner.BellReferences.TryGetValue(movement.Name, out var reference)
+            && Max(lifts.Single(m => m.NameKey == Movement.KeyOf(reference.Lift))) is { } liftMax
+            && Standards.For(Seed(movement.Name).Implements, QuantityUnit.Kg) is { } bell
+            && RenfoPlanner.BellLoad(liftMax.LoadKg, reference, bell) is { } load
+                ? (kg, PartForm.Number(load), reference.Pair)
+                : null;
+    }
+
+    protected override async Task Draw(PartForm part, int line)
+    {
+        if (part.Warmup || Choices.Find(part.Movements[line]) is not { IsRest: false } current)
+        {
+            return;
+        }
+
+        var inSession = Parts.SelectMany(p => p.Movements).Select(id => Choices.Find(id)?.Name).OfType<string>();
+        var (names, restarted) = RenfoPlanner.Alternatives(current.Name, Skills, skills, Catalogue, inSession, part.Drawn);
+        if (names.Count == 0)
+        {
+            return;
+        }
+
+        if (restarted)
+        {
+            part.Drawn.Clear();
+        }
+
+        part.Drawn.Add(current.Name);
+        var key = Movement.KeyOf(names[Random.Shared.Next(names.Count)]);
+        var next = Choices.All.First(m => Movement.KeyOf(m.Name) == key);
+        part.Replacing = null;
+        await Propose(part, line, next);
+    }
+
+    protected override async Task Replaced(PartForm part, int? line)
+    {
+        if (line is { } l && !part.Warmup && Choices.Find(part.Movements[l]) is { IsRest: false } movement)
+        {
+            await Propose(part, l, movement);
+        }
+    }
+
+    /// <summary>Gives a line the reps or hold time and the load the proposal would give this movement (#252).</summary>
+    private async Task Propose(PartForm part, int line, MovementChoice choice)
+    {
+        var before = Target(Names(part));
+        var movements = await Db.Movements.AsNoTracking().ToListAsync();
+        var movement = movements.Single(m => m.Id == choice.Id);
+        var seed = Catalogue.Find(movement.NameKey);
+        var held = seed is not null && RenfoPlanner.IsHeld(seed);
+        var load = held
+            ? (Quantity.Code(QuantityUnit.Second), Number(RenfoPlanner.HoldSeconds), false)
+            : Load(movement, movements, await Db.RepMaxRecords.AsNoTracking().ToListAsync());
+        var reps = held || !choice.TakesReps ? null : Number(RenfoPlanner.Reps);
+        part.Reset(line, choice, reps, load, PartView(Parts.IndexOf(part)).DefaultFor);
+
+        // The target written on the part follows, unless the athlete rewrote it.
+        var after = Target(Names(part));
+        if (before.Length > 0 && after.Length > 0)
+        {
+            part.Description = part.Description?.Replace(before, after, StringComparison.Ordinal);
+        }
     }
 
     /// <summary>A general movement for some minutes, then sets of the movements that work the muscles of the Renfo.</summary>
@@ -164,6 +237,21 @@ internal sealed class PlanModel(
         }
 
         return part;
+    }
+
+    /// <summary>The names of the movements of a part, the rest left out.</summary>
+    private List<string> Names(PartForm part) =>
+        [.. part.Movements.Select(Choices.Find).OfType<MovementChoice>().Where(m => !m.IsRest).Select(m => m.Name)];
+
+    /// <summary>The reps and hold time to aim for in a part of these movements.</summary>
+    private string Target(IReadOnlyList<string> names)
+    {
+        var held = names.Count(name => Catalogue.Find(Movement.KeyOf(name)) is { } seed && RenfoPlanner.IsHeld(seed));
+        return string.Join(' ', new[]
+        {
+            held < names.Count ? text["Plan.Part.Reps", RenfoPlanner.Reps, RenfoPlanner.MaxReps].Value : null,
+            held > 0 ? text["Plan.Part.Hold", RenfoPlanner.HoldSeconds, RenfoPlanner.MaxHoldSeconds].Value : null,
+        }.OfType<string>());
     }
 
     private SeedMovement Seed(string name) => Catalogue.Find(Movement.KeyOf(name))!;

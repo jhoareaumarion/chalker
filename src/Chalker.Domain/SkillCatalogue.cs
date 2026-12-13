@@ -12,6 +12,14 @@ public sealed record Skill(string Key, string Name, string Family, IReadOnlyList
 {
     /// <summary>The movements that build towards it, the most useful first (ADR 0026).</summary>
     public IReadOnlyList<SkillSupport> SupportedBy { get; init; } = [];
+
+    /// <summary>
+    /// The amounts an athlete can record, in the unit of the goal, from the first rep up to <see cref="Full"/> (#15).
+    /// </summary>
+    public IReadOnlyList<int> Levels { get; init; } = [Goal?.Amount ?? 1];
+
+    /// <summary>The level of a full unlock: the goal.</summary>
+    public int Full => Levels[^1];
 }
 
 /// <summary>A movement that builds towards a skill: how much, and how well the link is supported.</summary>
@@ -54,6 +62,14 @@ public enum SkillState
 {
     Locked,
     Available,
+
+    /// <summary>At the first level.</summary>
+    FirstRep,
+
+    /// <summary>Above the first level, below the goal.</summary>
+    InProgress,
+
+    /// <summary>At the goal: the only state that unlocks what follows.</summary>
     Achieved,
 }
 
@@ -96,11 +112,8 @@ public sealed partial class SkillCatalogue
     public IEnumerable<Skill> Level(IReadOnlySet<string> achieved) =>
         All.Where(s => achieved.Contains(s.Key) && !LeadsTo(s.Key).Any(next => achieved.Contains(next.Key)));
 
-    /// <summary>Achieved if marked; available if every prerequisite is achieved (or there is none); otherwise locked.</summary>
-    public static SkillState StateOf(Skill skill, IReadOnlySet<string> achieved) =>
-        achieved.Contains(skill.Key) ? SkillState.Achieved
-        : skill.Requires.All(achieved.Contains) ? SkillState.Available
-        : SkillState.Locked;
+    /// <summary>Where an athlete stands, from the level stored for each skill.</summary>
+    public SkillProgress Progress(IReadOnlyDictionary<string, int> levels) => new(this, levels);
 
     /// <summary>Reads and validates the seed file. Throws <see cref="InvalidCatalogueException"/> listing every problem.</summary>
     /// <param name="movements">When given, every supporting movement must be one of its movements.</param>
@@ -132,6 +145,22 @@ public sealed partial class SkillCatalogue
             foreach (var entry in family.Skills ?? [])
             {
                 var skill = new Skill(entry.Key ?? "", entry.Name ?? "", familyKey, entry.Requires ?? [], entry.Place?.Column ?? 0, entry.Place?.Row, entry.Goal) { SupportedBy = entry.SupportedBy ?? [] };
+                if (entry.Levels is { } levels)
+                {
+                    if (levels.Count == 0 || levels[0] < 1 || levels.Zip(levels.Skip(1)).Any(pair => pair.First >= pair.Second))
+                    {
+                        errors.Add($"'{skill.Key}': the levels are at least 1 and strictly increasing.");
+                    }
+                    else if (levels[^1] != skill.Goal?.Amount)
+                    {
+                        errors.Add($"'{skill.Key}': the last level is the amount of the goal.");
+                    }
+                    else
+                    {
+                        skill = skill with { Levels = levels };
+                    }
+                }
+
                 if (!IsKey(skill.Key))
                 {
                     errors.Add($"'{skill.Key}': a key is a lower-case slug of at most {SkillAchievement.KeyMaxLength} characters.");
@@ -244,7 +273,7 @@ public sealed partial class SkillCatalogue
 
     private sealed record SeedFamily(string? Key, List<SeedSkill>? Skills);
 
-    private sealed record SeedSkill(string? Key, string? Name, List<string>? Requires, SeedPlace? Place = null, SkillGoal? Goal = null, List<SkillSupport>? SupportedBy = null);
+    private sealed record SeedSkill(string? Key, string? Name, List<string>? Requires, SeedPlace? Place = null, SkillGoal? Goal = null, List<SkillSupport>? SupportedBy = null, List<int>? Levels = null);
 
     private sealed record SeedPlace(int Column, int? Row = null);
 }

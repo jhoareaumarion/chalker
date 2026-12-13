@@ -32,7 +32,7 @@ else
 <fieldset class="field"><legend class="label">@T[$"Family.{choices.Family}"]</legend>
 @foreach (var row in choices.Skills)
 {
-<label class="check"><input type="checkbox" name="skill" value="@row.Skill.Key" checked="@Model.Picked.Contains(row.Skill.Key)"> <span>@row.Skill.Name <span class="muted small">@T[$"State.{row.State}"]</span></span></label>
+<label class="check"><input type="checkbox" name="skill" value="@row.Skill.Key" checked="@Model.Picked.Contains(row.Skill.Key)"> <span>@row.Skill.Name <span class="muted small">@Chalker.Web.Pages.Skills.SkillLevelText.State(T, row.Skill, row.State)@(row.Level is { } best ? $" · {best}/{row.Skill.Full}" : "")</span></span></label>
 }
 </fieldset>
 }

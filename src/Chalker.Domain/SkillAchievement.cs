@@ -1,6 +1,9 @@
 namespace Chalker.Domain;
 
-/// <summary>A skill an athlete marked as achieved (#37). The skill is referred to by its catalogue key.</summary>
+/// <summary>
+/// The level an athlete reached on a skill (#37, #15): a full unlock when it is the goal. Only the current level is
+/// kept, with its date and note. The skill is referred to by its catalogue key.
+/// </summary>
 public sealed class SkillAchievement
 {
     public const int KeyMaxLength = 64;
@@ -11,10 +14,11 @@ public sealed class SkillAchievement
     {
     }
 
-    private SkillAchievement(Guid id, string skillKey, DateOnly achievedOn, string? note, DateTimeOffset now)
+    private SkillAchievement(Guid id, string skillKey, int level, DateOnly achievedOn, string? note, DateTimeOffset now)
     {
         Id = id;
         SkillKey = skillKey;
+        Level = level;
         AchievedOn = achievedOn;
         Note = note;
         CreatedAt = now;
@@ -28,6 +32,10 @@ public sealed class SkillAchievement
 
     public string SkillKey { get; private set; } = "";
 
+    /// <summary>The best unbroken set, in the unit of the skill's goal.</summary>
+    public int Level { get; private set; }
+
+    /// <summary>The date the current level was reached.</summary>
     public DateOnly AchievedOn { get; private set; }
 
     public string? Note { get; private set; }
@@ -44,9 +52,16 @@ public sealed class SkillAchievement
         UpdatedAt = now;
     }
 
+    /// <summary>Another level replaces the current one, with its own date and note (#15).</summary>
+    public void Reach(int level, SkillAchievementInput.Valid input, DateTimeOffset now)
+    {
+        Level = level;
+        Correct(input, now);
+    }
+
     /// <summary>An achievement from input already checked by <see cref="SkillAchievementInput.Validate"/>.</summary>
-    public static SkillAchievement Create(string skillKey, SkillAchievementInput.Valid input, DateTimeOffset now) =>
-        new(Guid.CreateVersion7(now), skillKey, input.AchievedOn, input.Note, now);
+    public static SkillAchievement Create(string skillKey, int level, SkillAchievementInput.Valid input, DateTimeOffset now) =>
+        new(Guid.CreateVersion7(now), skillKey, level, input.AchievedOn, input.Note, now);
 }
 
 /// <summary>What can be wrong with the form of an achievement. Codes, not sentences: the page picks the French text.</summary>

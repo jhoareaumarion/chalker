@@ -45,6 +45,9 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     /// <summary>The form holds a plan (#204): dated today or later, without the scored types.</summary>
     public virtual bool Planning => false;
 
+    /// <summary>The form holds a proposed Renfo (#252): its movement lines can be changed in one tap.</summary>
+    public virtual bool Proposing => false;
+
     /// <summary>The resource keys of the page heading and of the save button.</summary>
     public abstract (string Heading, string Submit) Texts { get; }
 
@@ -65,7 +68,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     public SessionError? ErrorFor(string field) => Errors.Where(e => e.Part is null && FieldOf(e) == field).Select(e => (SessionError?)e.Code).FirstOrDefault();
 
-    public PartFormView PartView(int index) => new(Parts[index], index, Parts.Count, [.. Errors.Where(e => e.Part == index)], Choices, Athlete is { } a ? a.DefaultFor : null, Planning);
+    public PartFormView PartView(int index) => new(Parts[index], index, Parts.Count, [.. Errors.Where(e => e.Part == index)], Choices, Athlete is { } a ? a.DefaultFor : null, Planning, Proposing);
 
     /// <summary>The signed-in athlete, for the defaults of standard quantities (#98).</summary>
     protected Athlete? Athlete { get; private set; }
@@ -104,13 +107,26 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
             return null;
         }
 
+        if (Proposing && Action?.Split('-', 4) is ["mv", "random", var drawPart, var drawLine]
+            && int.TryParse(drawPart, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var drawNumber)
+            && drawNumber >= 1 && drawNumber <= Parts.Count
+            && int.TryParse(drawLine, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var lineNumber)
+            && lineNumber >= 1 && lineNumber <= Parts[drawNumber - 1].Movements.Count)
+        {
+            await Draw(Parts[drawNumber - 1], lineNumber - 1);
+            FillLines();
+            return null;
+        }
+
         if (Action?.Split('-', 4) is ["mv", "swap", var swapPart, var movementId]
             && int.TryParse(swapPart, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var swapNumber)
             && swapNumber >= 1 && swapNumber <= Parts.Count)
         {
             if (Choices.Find(movementId) is { } choice)
             {
+                var line = Parts[swapNumber - 1].Replacing;
                 Parts[swapNumber - 1].Replace(choice, Choices, PartView(swapNumber - 1).DefaultFor);
+                await Replaced(Parts[swapNumber - 1], line);
             }
 
             FillLines();
@@ -131,6 +147,12 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         Errors = errors;
         return input;
     }
+
+    /// <summary>Replaces the movement of a line by another drawn at random; only a proposal offers it.</summary>
+    protected virtual Task Draw(PartForm part, int line) => Task.CompletedTask;
+
+    /// <summary>What a page does once the picker has replaced the movement of a line.</summary>
+    protected virtual Task Replaced(PartForm part, int? line) => Task.CompletedTask;
 
     /// <summary>Gives every movement line of the form exactly one quantity, with its defaults (#120).</summary>
     protected void FillLines()
@@ -178,9 +200,10 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         }
 
         await Prepare();
-        if (part.Replacing is not null)
+        if (part.Replacing is { } line)
         {
             part.Replace(Choices.Find(movement.Id.ToString())!, Choices, PartView(index).DefaultFor);
+            await Replaced(part, line);
         }
         else if (part.Movements.Count < PartMovement.MaxPerPart)
         {

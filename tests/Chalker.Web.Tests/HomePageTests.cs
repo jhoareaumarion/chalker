@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
+using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -153,12 +154,13 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     private static List<string> Names(IHtmlDocument page, string family, string state) =>
         [.. Tile(page, family).QuerySelectorAll($".tile-names.{state} li").Select(e => e.TextContent)];
 
-    private static async Task Mark(HttpClient browser, params string[] keys)
+    private async Task Mark(HttpClient browser, params string[] keys)
     {
         var token = await browser.AntiforgeryToken("/profile");
         foreach (var key in keys)
         {
-            await browser.Post($"/skills/{key}", token, ("Date", "2026-03-01"));
+            var goal = _app.Services.GetRequiredService<SkillCatalogue>().Get(key).Levels.Count;
+            await browser.Post($"/skills/{key}", token, ("Position", goal.ToString(CultureInfo.InvariantCulture)), ("Date", "2026-03-01"));
         }
     }
 

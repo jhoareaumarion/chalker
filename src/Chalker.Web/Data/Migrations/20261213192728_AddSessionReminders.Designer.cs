@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Chalker.Web.Data.Migrations;
 
 [DbContext(typeof(ChalkerDbContext))]
-[Migration("20261213185657_AddSessionReminders")]
-partial class _20261213185657_AddSessionReminders
+[Migration("20261213192728_AddSessionReminders")]
+partial class _20261213192728_AddSessionReminders
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -502,6 +502,10 @@ partial class _20261213185657_AddSessionReminders
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
+                b.Property<int>("Level")
+                    .HasColumnType("integer")
+                    .HasColumnName("level");
+
                 b.Property<string>("Note")
                     .HasMaxLength(300)
                     .HasColumnType("character varying(300)")
@@ -522,7 +526,10 @@ partial class _20261213185657_AddSessionReminders
                 b.HasIndex("AthleteId", "SkillKey")
                     .IsUnique();
 
-                b.ToTable("skill_achievements");
+                b.ToTable("skill_achievements", t =>
+                    {
+                        t.HasCheckConstraint("ck_skill_achievements_level", "level >= 1");
+                    });
             });
 
         modelBuilder.Entity("Chalker.Domain.StrengthSet", b =>

@@ -164,6 +164,15 @@ Pull-ups</textarea><p class="hint" id="f-desc-hint">Mouvements, reps et charges,
 </div>
 </section>
 
+<section class="spec" aria-labelledby="s-level">
+<h2 id="s-level">Level slider (#15)</h2>
+<p class="spec-note">The native range input: it stops only on the levels, position 0 being "not yet". The values are written under the track, so it works without script; the script only refreshes the words above it while dragging.</p>
+<div class="spec-demo family-pulling" lang="fr">
+<div class="card stack"><label class="eyebrow" for="level">Ma meilleure série</label>
+<output class="score score-md lv-out" for="level">En progrès · 5 reps</output>
+<div class="lv"><input class="lv-range" type="range" id="level" min="0" max="4" step="1" value="3" /><div class="lv-scale" aria-hidden="true"><span>0</span><span>1</span><span>3</span><span>5</span><span>10</span></div></div></div>
+</div>
+</section>
 <section class="spec" aria-labelledby="s-summary">
 <h2 id="s-summary">Error summary</h2>
 <p class="spec-note">At the top of a refused form: role="alert", receives focus on load, one link per field. Singular and plural are two texts.</p>

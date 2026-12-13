@@ -25,6 +25,8 @@ A section's directory is created with its first real page. There are no placehol
 - [Data model](reference/data-model.md): tables, constraints, derived values and the seed file formats.
 - [Configuration and runtime interface](reference/configuration.md): environment variables, ports, endpoints, what the container expects from the cluster, and what the backup job needs.
 - [Features](reference/features.md): what Chalker does, screen by screen, with the rules of each feature and the decision behind it.
+- [Kettlebell movements as support of a skill](reference/kettlebell-support.md): what was added and on what research.
+- [Loads of a proposed Renfo](reference/renfo-loads.md): the shares of the 1RM behind the prefilled loads, their sources and what is decided.
 
 ### Tutorials
 

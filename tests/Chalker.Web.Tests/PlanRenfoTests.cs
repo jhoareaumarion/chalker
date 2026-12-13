@@ -39,7 +39,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["pulling", "pushing", "inversion", "core", "legs", "rope"], families.QuerySelectorAll("main input[name=family]").Select(i => i.GetAttribute("value")));
         Assert.NotNull((await Page(browser, "/skills/renfo?family=pulling&family=pushing&family=core&step=skills")).QuerySelector("main .alert-error"));
 
-        await browser.Post("/skills/ring-row", await browser.AntiforgeryToken("/skills/ring-row"), ("Date", "2026-06-01"));
+        await browser.Post("/skills/ring-row", await browser.AntiforgeryToken("/skills/ring-row"), ("Position", "5"), ("Date", "2026-06-01"));
         var skills = await Page(browser, "/skills/renfo?family=pulling&step=skills");
         var offered = skills.QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")).ToList();
         Assert.Equal(11, offered.Count);
@@ -90,6 +90,31 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Page(browser, "/sessions/plan?skill=push-up");
 
         Assert.Contains(page.QuerySelectorAll("input[name$='.Value']"), i => i.GetAttribute("value") == "65");
+    }
+
+    [Fact]
+    public async Task A_movement_of_the_proposal_changes_at_random_or_by_choice_with_the_load_proposed_for_it()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var bench = await MovementId("bench press");
+        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", bench), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
+        const string path = "/sessions/plan?skill=push-up";
+        var page = await Page(browser, path);
+        Assert.Empty(page.QuerySelectorAll("#partie-1 .mv-change"));
+        Assert.NotNull(page.QuerySelector("#partie-2 .mv-change #p2-mv1-random"));
+        var first = Line(page);
+
+        var drawn = await Act(browser, path, page, "mv-random-2-1");
+        Assert.NotEqual(first, Line(drawn));
+        Assert.NotNull(drawn.QuerySelector("input[name='Parts[1].Drawn']"));
+
+        var picked = await Act(browser, path, await Act(browser, path, drawn, "mv-edit-2-1"), $"mv-swap-2-{bench}");
+        Assert.Equal(bench, Line(picked));
+        Assert.Equal("65", picked.QuerySelector("input[name='Parts[1].Qty[0].Value']")!.GetAttribute("value"));
+        Assert.Equal("12", picked.QuerySelector("input#p2-mv1-reps")!.GetAttribute("value"));
+        Assert.Equal(0, await Sessions());
+
+        static string Line(IHtmlDocument document) => document.QuerySelector("input[name='Parts[1].Movements[0]']")!.GetAttribute("value")!;
     }
 
     [Fact]
@@ -148,9 +173,15 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
     private static async Task<IHtmlDocument> Page(HttpClient browser, string path) => await (await browser.Get(path)).ReadHtml();
 
     /// <summary>Posts the form of a page back with every value it shows, as a browser would.</summary>
-    private static async Task<HttpResponseMessage> SubmitAsShown(HttpClient browser, string path)
+    private static async Task<HttpResponseMessage> SubmitAsShown(HttpClient browser, string path) =>
+        await Submit(browser, path, await Page(browser, path));
+
+    /// <summary>Presses a button of the form as shown, and reads the page that comes back.</summary>
+    private static async Task<IHtmlDocument> Act(HttpClient browser, string path, IHtmlDocument page, string action) =>
+        await (await Submit(browser, path, page, ("Action", action))).ReadHtml();
+
+    private static async Task<HttpResponseMessage> Submit(HttpClient browser, string path, IHtmlDocument page, params (string, string)[] pressed)
     {
-        var page = await Page(browser, path);
         var fields = new List<(string, string)>();
         foreach (var element in page.QuerySelectorAll("form#session-form input[name], form#session-form textarea[name], form#session-form select[name]"))
         {
@@ -173,7 +204,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
             }
         }
 
-        return await browser.Post(path, await browser.AntiforgeryToken("/sessions/new"), [.. fields]);
+        return await browser.Post(path, await browser.AntiforgeryToken("/sessions/new"), [.. fields, .. pressed]);
     }
 
     private async Task<string> MovementId(string nameKey)

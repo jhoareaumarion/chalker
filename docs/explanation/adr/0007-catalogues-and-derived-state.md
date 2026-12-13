@@ -56,4 +56,4 @@ Both functions live in `Chalker.Domain` and are recomputed on each page view. Th
 - The PR rules follow the owner's decision "PR must be ordered by value then date", with past PRs shown in the history. Creation time as the last tie-breaker (same load and same date, or same date in time order) is this design's addition, so that every case has one answer.
 - The gain announced on entry and the gain shown in the history can differ for a backdated record that becomes the heaviest: the first compares with the previous heaviest load, the second with the PR that precedes it in time. Adding, editing or deleting a record can also change which later records are past PRs. Nothing is stored, so nothing needs repair.
 - Group comparisons (epic #5) can aggregate records in SQL; the derivation function stays the definition of a PR.
-- Levels within a skill (#15) would extend the file format and the achievements table; nothing here prevents it.
+- Levels within a skill (#15) extend the file format (`levels`) and the achievements table (`level`). A skill state is now locked, available, first rep, in progress or achieved, still derived; only achieved counts for prerequisites.

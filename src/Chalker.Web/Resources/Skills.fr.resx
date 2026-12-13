@@ -76,7 +76,7 @@
     <value>Renfo suggéré</value>
   </data>
   <data name="AchievedOn" xml:space="preserve">
-    <value>Acquis le {0}</value>
+    <value>Acquis, depuis le {0}</value>
   </data>
   <data name="Cancel" xml:space="preserve">
     <value>Annuler</value>
@@ -85,10 +85,10 @@
     <value>Date</value>
   </data>
   <data name="Field.AchievedOn" xml:space="preserve">
-    <value>Acquis le</value>
+    <value>Atteint le</value>
   </data>
   <data name="Field.Date.Hint" xml:space="preserve">
-    <value>Le jour où tu as réussi le skill. Pas de date future.</value>
+    <value>Le jour où tu as atteint ce niveau. Pas de date future.</value>
   </data>
   <data name="Field.Note" xml:space="preserve">
     <value>Note</value>
@@ -108,32 +108,26 @@
   <data name="Error.NoteTooLong" xml:space="preserve">
     <value>La note ne doit pas dépasser 300 caractères.</value>
   </data>
-  <data name="Mark.Today" xml:space="preserve">
-    <value>Acquis aujourd'hui</value>
-  </data>
   <data name="Mark.Other" xml:space="preserve">
     <value>Autre date ou une note</value>
   </data>
   <data name="Tree.Label" xml:space="preserve">
     <value>Place dans l'arbre</value>
   </data>
-  <data name="Mark.Submit" xml:space="preserve">
-    <value>Marquer comme acquis</value>
-  </data>
   <data name="Mark.Locked" xml:space="preserve">
-    <value>Il te manque {0} prérequis. Tu peux quand même marquer ce skill : une confirmation te sera demandée.</value>
+    <value>Il te manque {0} prérequis. Tu peux quand même enregistrer une série : une confirmation te sera demandée.</value>
   </data>
   <data name="Confirm.Title" xml:space="preserve">
-    <value>Marquer {0} comme acquis ?</value>
+    <value>Enregistrer {0} sur {1} ?</value>
   </data>
   <data name="Confirm.Missing" xml:space="preserve">
     <value>Ce skill est verrouillé : il te manque {0} prérequis</value>
   </data>
   <data name="Confirm.Text" xml:space="preserve">
-    <value>Tu peux le marquer quand même : la progression ne suit pas toujours l'arbre. Les prérequis ne seront pas modifiés, ils resteront non acquis tant que tu ne les marques pas toi-même.</value>
+    <value>Tu peux l'enregistrer quand même : la progression ne suit pas toujours l'arbre. Les prérequis ne seront pas modifiés.</value>
   </data>
   <data name="Confirm.Submit" xml:space="preserve">
-    <value>Marquer quand même</value>
+    <value>Enregistrer quand même</value>
   </data>
   <data name="Marked.Title" xml:space="preserve">
     <value>{0} acquis !</value>
@@ -160,10 +154,10 @@
     <value>Enregistrer les modifications</value>
   </data>
   <data name="Remove.Title" xml:space="preserve">
-    <value>Retirer {0} de tes skills acquis ?</value>
+    <value>Effacer ta progression sur {0} ?</value>
   </data>
   <data name="Remove.Warning" xml:space="preserve">
-    <value>La date et la note seront effacées. Les skills qui en dépendent et que tu n'as pas marqués redeviendront « Verrouillé ».</value>
+    <value>Le niveau, la date et la note seront effacés et {0} redeviendra « {1} ».</value>
   </data>
   <data name="Tree.Title" xml:space="preserve">
     <value>Arbre des skills</value>
@@ -283,7 +277,7 @@
     <value>Série à réussir</value>
   </data>
   <data name="Tree.Goals" xml:space="preserve">
-    <value>Sous chaque skill, la série à réussir pour le marquer comme acquis.</value>
+    <value>Sous chaque skill, la série à réussir pour l'acquérir.</value>
   </data>
   <data name="Renfo.Button" xml:space="preserve">
     <value>Prévoir un renfo</value>
@@ -313,7 +307,7 @@
     <value>Quels skills ?</value>
   </data>
   <data name="Renfo.Skills.Hint" xml:space="preserve">
-    <value>1 ou 2 par catégorie. Les skills disponibles sont en tête.</value>
+    <value>1 ou 2 par catégorie. Les skills commencés sont en tête, puis les disponibles.</value>
   </data>
   <data name="Renfo.Skills.Submit" xml:space="preserve">
     <value>Proposer un renfo</value>
@@ -324,4 +318,39 @@
   <data name="Renfo.Back" xml:space="preserve">
     <value>Changer de catégories</value>
   </data>
+  <data name="State.FirstRep" xml:space="preserve"><value>1re rep</value></data>
+  <data name="State.FirstRep.Seconds" xml:space="preserve"><value>1er palier</value></data>
+  <data name="State.FirstRep.Metres" xml:space="preserve"><value>1er mètre</value></data>
+  <data name="State.FirstRep.Climbs" xml:space="preserve"><value>1re montée</value></data>
+  <data name="State.InProgress" xml:space="preserve"><value>En progrès</value></data>
+  <data name="ReachedOn" xml:space="preserve"><value>{0} · {1}, depuis le {2}</value></data>
+  <data name="Home.CountStarted" xml:space="preserve"><value>{0}/{1} acquis · {2} en cours</value></data>
+  <data name="Level.Words" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Level.Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Level.Field" xml:space="preserve"><value>Ma meilleure série</value></data>
+  <data name="Level.Field.RepsPerLeg" xml:space="preserve"><value>Ma meilleure série (par jambe)</value></data>
+  <data name="Level.Field.Seconds" xml:space="preserve"><value>Ma meilleure série (s)</value></data>
+  <data name="Level.Field.Metres" xml:space="preserve"><value>Ma meilleure série (m)</value></data>
+  <data name="Level.Field.Climbs" xml:space="preserve"><value>Ma meilleure série (montées)</value></data>
+  <data name="Field.Level" xml:space="preserve"><value>Niveau</value></data>
+  <data name="Marked.First" xml:space="preserve"><value>1re rep enregistrée !</value></data>
+  <data name="Marked.First.Seconds" xml:space="preserve"><value>1er palier enregistré !</value></data>
+  <data name="Marked.First.Metres" xml:space="preserve"><value>1er mètre enregistré !</value></data>
+  <data name="Marked.First.Climbs" xml:space="preserve"><value>1re montée enregistrée !</value></data>
+  <data name="Marked.Level" xml:space="preserve"><value>Nouveau palier : {0} !</value></data>
+  <data name="Remove.Followers" xml:space="preserve"><value>Les skills qui en dépendent et que tu n'as pas commencés redeviendront « Verrouillé ».</value></data>
+  <data name="Tree.Started" xml:space="preserve"><value>{0} en cours</value></data>
+  <data name="Tree.LevelOf" xml:space="preserve"><value>{0} sur {1}</value></data>
+  <data name="Cheer.1" xml:space="preserve"><value>Le carnet s'en souviendra.</value></data>
+  <data name="Cheer.2" xml:space="preserve"><value>La magnésie a servi à quelque chose.</value></data>
+  <data name="Cheer.3" xml:space="preserve"><value>Voilà qui change des « presque ».</value></data>
+  <data name="Cheer.4" xml:space="preserve"><value>La gravité va devoir s'y faire.</value></data>
+  <data name="Cheer.5" xml:space="preserve"><value>Les essais ratés comptaient aussi.</value></data>
+  <data name="Cheer.6" xml:space="preserve"><value>Tu peux souffler, c'est noté.</value></data>
+  <data name="Cheer.7" xml:space="preserve"><value>Personne n'a filmé ? Dommage.</value></data>
+  <data name="Cheer.8" xml:space="preserve"><value>Quelqu'un à la box va vouloir une démo.</value></data>
+  <data name="Cheer.9" xml:space="preserve"><value>Celui-là ne s'est pas fait tout seul.</value></data>
+  <data name="Cheer.10" xml:space="preserve"><value>Maintenant, il n'y a plus qu'à le refaire.</value></data>
+  <data name="Cheer.11" xml:space="preserve"><value>Ça mérite bien une gorgée d'eau.</value></data>
+  <data name="Cheer.12" xml:space="preserve"><value>La séance valait le déplacement.</value></data>
 </root>
