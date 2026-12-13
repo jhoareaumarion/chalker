@@ -49,6 +49,8 @@ A missing or malformed required setting stops the process at startup with a mess
 | `Chalker__TrustedProxies` | no | empty | Comma-separated CIDR ranges from which `X-Forwarded-For` is believed. Empty: the header is ignored and the connection's address is the client. |
 | `Chalker__RateLimit__RequestsPerSecond` | no | `20` | Per client address; beyond it the answer is 429. |
 | `Chalker__Features__Warmup` | no | `false` | `true` turns the warm-up flag on (ADR [0022](../explanation/adr/0022-warm-up-behind-a-switch.md)): the session form offers it, the pages show it, and flagged work counts nothing in the muscle map. Off, flags already saved are kept but ignored. Any other value stops the process at startup. See [Turn a feature on or off](../how-to/turn-a-feature-on-or-off.md). |
+| `Chalker__BugReport__Token` | no, secret | empty | GitHub fine-grained token with "Issues: read and write" on the feedback repository only. Empty: no bug report page and no link to it (ADR [0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). |
+| `Chalker__BugReport__Repository` | no | `jhoareaumarion/chalker-feedbacks` | Where reports become issues, as `owner/name`. Keep it private: the issues carry names and email addresses. |
 | `Logging__LogLevel__Default` | no | `Information` | Standard ASP.NET Core logging setting. |
 
 Nothing is read from files in the image. There is no `appsettings.Production.json` with environment-specific values.
@@ -83,6 +85,7 @@ Every other registered route answers a request without a session with a redirect
 | --- | --- |
 | PostgreSQL 18 | Reachable with the settings above. The user must be able to create tables in the database. Its volume is on the homelab's NFS storage (owner's decision; risk and mitigations in ADR 0003). |
 | Keycloak client | Confidential; standard flow; PKCE S256; redirect URI `<PublicUrl>/signin-oidc`; post-logout redirect URI `<PublicUrl>/signout-callback-oidc`; a group-membership mapper adding the group claim to the ID token, without the full group path. |
+| Outbound HTTPS to `api.github.com` | Only for bug reports, when a token is set. |
 | TLS and HTTP-to-HTTPS redirect | At the gateway. The application listens in plain HTTP. |
 | Probes | Liveness on `8081/healthz`, readiness on `8081/readyz`. |
 | Init container | The same image with the argument `migrate` and the same `Chalker__Database__*` variables. |

@@ -11,6 +11,9 @@ public sealed class Errors;
 /// <summary>The profile page.</summary>
 public sealed class Profile;
 
+/// <summary>The bug report page.</summary>
+public sealed class Feedback;
+
 /// <summary>The lift catalogue.</summary>
 public sealed class Lifts;
 

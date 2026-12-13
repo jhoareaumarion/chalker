@@ -41,6 +41,8 @@ Chalker reads the groups from the ID token only.
 | Add to ID token | On |
 | Add to access token, userinfo, introspection | Off (not used) |
 
+Chalker also asks for the `profile` and `email` scopes, to name athletes and to sign bug reports. Keep both in the client's default client scopes, as Keycloak sets them up.
+
 ## 4. Give the settings to Chalker
 
 | Variable | Value |

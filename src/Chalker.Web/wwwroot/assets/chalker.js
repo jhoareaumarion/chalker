@@ -400,3 +400,21 @@ if (!window.htmx) {
   document.addEventListener('htmx:responseError', fail);
   document.addEventListener('htmx:sendError', fail);
 }
+
+// Bug report (#180): remembers the last page seen and, on the report form, sends it with a description of the device.
+{
+  const form = document.querySelector('form[data-bug-report]');
+  if (form) {
+    form.elements.From.value ||= sessionStorage.getItem('lastPage') ?? '';
+    form.elements.Device.value = [
+      `screen ${screen.width}x${screen.height} @${devicePixelRatio}`,
+      `viewport ${innerWidth}x${innerHeight}`,
+      matchMedia('(display-mode: standalone)').matches ? 'installed app' : 'browser tab',
+      matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+      `language ${navigator.language}`,
+      `time zone ${Intl.DateTimeFormat().resolvedOptions().timeZone}`,
+    ].join(', ');
+  } else if (!['/profile', '/bug-report'].includes(location.pathname)) {
+    sessionStorage.setItem('lastPage', location.pathname + location.search);
+  }
+}

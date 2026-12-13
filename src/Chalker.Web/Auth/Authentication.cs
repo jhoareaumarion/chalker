@@ -62,6 +62,7 @@ internal static class Authentication
                 o.Scope.Clear();
                 o.Scope.Add("openid");
                 o.Scope.Add("profile");
+                o.Scope.Add("email");
                 o.MapInboundClaims = false;
                 o.GetClaimsFromUserInfoEndpoint = false;
                 o.SaveTokens = false;
@@ -109,6 +110,11 @@ internal static class Authentication
             new(ChalkerClaims.Issuer, issuer),
             new(ChalkerClaims.Name, displayName),
         };
+
+        // The email claim is always there, empty without an address: a session that lacks it is older than #180.
+        claims.Add(new(ChalkerClaims.GivenName, token.FindFirst(ChalkerClaims.GivenName)?.Value ?? ""));
+        claims.Add(new(ChalkerClaims.FamilyName, token.FindFirst(ChalkerClaims.FamilyName)?.Value ?? ""));
+        claims.Add(new(ChalkerClaims.Email, token.FindFirst(ChalkerClaims.Email)?.Value ?? ""));
 
         // Group gate (#19): only a member becomes an athlete. A non-member still gets a session, so that
         // the 403 page can offer a working sign-out, but no athlete row is created for them.
