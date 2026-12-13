@@ -80,8 +80,11 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
 
         var form = (await response.ReadHtml()).QuerySelector("#session-form")!;
         var buttons = form.QuerySelectorAll("button[name=Action]").ToList();
-        // Adding a set leaves its own button in place, so the focus simply returns to it.
+        // Adding a set leaves its own button in place, so the focus simply returns to it, without scrolling: it names
+        // no other place. Removing one returns to that button.
         Assert.All(buttons.Where(b => !b.GetAttribute("value")!.StartsWith("addset-", StringComparison.Ordinal)), b => Assert.NotNull(b.GetAttribute("data-return")));
+        Assert.All(buttons.Where(b => b.GetAttribute("value")!.StartsWith("addset-", StringComparison.Ordinal)), b => Assert.Null(b.GetAttribute("data-return")));
+        Assert.Equal("p2-addset", form.QuerySelector("button[value=rmset-2-1]")!.GetAttribute("data-return"));
         foreach (var button in buttons)
         {
             var back = button.GetAttribute("data-return");
