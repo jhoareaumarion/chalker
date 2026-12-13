@@ -1,0 +1,24 @@
+@using Chalker.Domain
+@model Chalker.Web.Pages.Skills.AchievementForm
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> T
+@{
+    var iso = System.Globalization.CultureInfo.InvariantCulture;
+    var dateError = Model.Errors.Contains(SkillAchievementError.DateRequired) ? T["Error.DateRequired"].Value
+        : Model.Errors.Contains(SkillAchievementError.DateInFuture) ? T["Error.DateInFuture"].Value : null;
+    var noteError = Model.Errors.Contains(SkillAchievementError.NoteTooLong) ? T["Error.NoteTooLong"].Value : null;
+}
+<div class="field"><label for="date">@T["Field.Date"]</label>
+<input class="input" type="date" id="date" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd", iso)" max="@Model.Today.ToString("yyyy-MM-dd", iso)" aria-invalid="@(dateError is null ? null : "true")" aria-describedby="date-hint@(dateError is null ? "" : " date-err")">
+<p class="hint" id="date-hint">@T["Field.Date.Hint"]</p>
+@if (dateError is not null)
+{
+<p class="error-msg" id="date-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@dateError</span></p>
+}
+</div>
+<div class="field"><label for="note">@T["Field.Note"] <span class="optional">@T["Field.Optional"]</span></label>
+<textarea class="textarea textarea-sm" id="note" name="Note" rows="2" maxlength="300" aria-invalid="@(noteError is null ? null : "true")" aria-describedby="@(noteError is null ? null : "note-err")">@Model.Note</textarea>
+@if (noteError is not null)
+{
+<p class="error-msg" id="note-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@noteError</span></p>
+}
+</div>

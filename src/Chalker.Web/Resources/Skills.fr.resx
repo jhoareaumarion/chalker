@@ -66,4 +66,163 @@
   <data name="Skill.LeadsTo.None" xml:space="preserve">
     <value>Fin de branche : aucun skill ne part de celui-ci.</value>
   </data>
+  <data name="AchievedOn" xml:space="preserve">
+    <value>Acquis le {0}</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Field.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Field.AchievedOn" xml:space="preserve">
+    <value>Acquis le</value>
+  </data>
+  <data name="Field.Date.Hint" xml:space="preserve">
+    <value>Le jour où tu as réussi le skill. Pas de date future.</value>
+  </data>
+  <data name="Field.Note" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="Field.Optional" xml:space="preserve">
+    <value>(facultatif)</value>
+  </data>
+  <data name="Note.None" xml:space="preserve">
+    <value>Aucune</value>
+  </data>
+  <data name="Error.DateRequired" xml:space="preserve">
+    <value>Indique la date.</value>
+  </data>
+  <data name="Error.DateInFuture" xml:space="preserve">
+    <value>La date ne peut pas être dans le futur.</value>
+  </data>
+  <data name="Error.NoteTooLong" xml:space="preserve">
+    <value>La note ne doit pas dépasser 300 caractères.</value>
+  </data>
+  <data name="Mark.Title" xml:space="preserve">
+    <value>Tu l'as ?</value>
+  </data>
+  <data name="Mark.Submit" xml:space="preserve">
+    <value>Marquer comme acquis</value>
+  </data>
+  <data name="Mark.Locked" xml:space="preserve">
+    <value>Il te manque {0} prérequis. Tu peux quand même marquer ce skill : une confirmation te sera demandée.</value>
+  </data>
+  <data name="Confirm.Title" xml:space="preserve">
+    <value>Marquer {0} comme acquis ?</value>
+  </data>
+  <data name="Confirm.Missing" xml:space="preserve">
+    <value>Ce skill est verrouillé : il te manque {0} prérequis</value>
+  </data>
+  <data name="Confirm.Text" xml:space="preserve">
+    <value>Tu peux le marquer quand même : la progression ne suit pas toujours l'arbre. Les prérequis ne seront pas modifiés, ils resteront non acquis tant que tu ne les marques pas toi-même.</value>
+  </data>
+  <data name="Confirm.Submit" xml:space="preserve">
+    <value>Marquer quand même</value>
+  </data>
+  <data name="Marked.Title" xml:space="preserve">
+    <value>{0} acquis !</value>
+  </data>
+  <data name="Marked.Unlocked.One" xml:space="preserve">
+    <value>Nouveau skill disponible : {0}.</value>
+  </data>
+  <data name="Marked.Unlocked.Other" xml:space="preserve">
+    <value>Nouveaux skills disponibles : {0}.</value>
+  </data>
+  <data name="Marked.Unchanged" xml:space="preserve">
+    <value>Les prérequis n'ont pas été modifiés.</value>
+  </data>
+  <data name="Mine.Title" xml:space="preserve">
+    <value>Ton skill</value>
+  </data>
+  <data name="Mine.Edit" xml:space="preserve">
+    <value>Modifier</value>
+  </data>
+  <data name="Mine.Remove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="Edit.Submit" xml:space="preserve">
+    <value>Enregistrer les modifications</value>
+  </data>
+  <data name="Remove.Title" xml:space="preserve">
+    <value>Retirer {0} de tes skills acquis ?</value>
+  </data>
+  <data name="Remove.Warning" xml:space="preserve">
+    <value>La date et la note seront effacées. Les skills qui en dépendent et que tu n'as pas marqués redeviendront « Verrouillé ».</value>
+  </data>
+  <data name="Tabs.Label" xml:space="preserve">
+    <value>Affichage des skills</value>
+  </data>
+  <data name="Tabs.List" xml:space="preserve">
+    <value>Liste</value>
+  </data>
+  <data name="Tabs.Tree" xml:space="preserve">
+    <value>Arbre</value>
+  </data>
+  <data name="Tree.Title" xml:space="preserve">
+    <value>Arbre des skills</value>
+  </data>
+  <data name="Tree.FamilyTitle" xml:space="preserve">
+    <value>Arbre {0}</value>
+  </data>
+  <data name="Tree.AllTitle" xml:space="preserve">
+    <value>Arbre des {0} skills, du plus facile en haut au plus difficile en bas</value>
+  </data>
+  <data name="Tree.Count" xml:space="preserve">
+    <value>{0}/{1} acquis</value>
+  </data>
+  <data name="Tree.Achieved" xml:space="preserve">
+    <value>acquis</value>
+  </data>
+  <data name="Tree.Jump" xml:space="preserve">
+    <value>Aller à une famille</value>
+  </data>
+  <data name="Tree.Families" xml:space="preserve">
+    <value>Famille</value>
+  </data>
+  <data name="Tree.Lines" xml:space="preserve">
+    <value>Un trait plein part d'un skill acquis ; un trait pointillé part d'un skill qui ne l'est pas encore.</value>
+  </data>
+  <data name="Tree.ShowAll" xml:space="preserve">
+    <value>Voir l'arbre complet, toutes les familles</value>
+  </data>
+  <data name="Tree.Reference" xml:space="preserve">
+    <value>{0}, famille {1}</value>
+  </data>
+  <data name="Tree.Short.pulling" xml:space="preserve">
+    <value>Tirage</value>
+  </data>
+  <data name="Tree.Short.pushing" xml:space="preserve">
+    <value>Poussée</value>
+  </data>
+  <data name="Tree.Short.handstand" xml:space="preserve">
+    <value>Handstand</value>
+  </data>
+  <data name="Tree.Short.core" xml:space="preserve">
+    <value>Gainage</value>
+  </data>
+  <data name="Tree.Short.legs" xml:space="preserve">
+    <value>Jambes</value>
+  </data>
+  <data name="Tree.Short.rope" xml:space="preserve">
+    <value>Corde</value>
+  </data>
+  <data name="List.Progress" xml:space="preserve">
+    <value>Progression</value>
+  </data>
+  <data name="List.Progress.Unit" xml:space="preserve">
+    <value>skills acquis</value>
+  </data>
+  <data name="List.Progress.Label" xml:space="preserve">
+    <value>Skills acquis : {0} sur {1}</value>
+  </data>
+  <data name="List.Family.Label" xml:space="preserve">
+    <value>{0} : {1} sur {2}</value>
+  </data>
+  <data name="List.Recent" xml:space="preserve">
+    <value>Derniers skills acquis</value>
+  </data>
+  <data name="List.Recent.Empty" xml:space="preserve">
+    <value>Aucun skill acquis pour l'instant. Ouvre un skill « Disponible » et marque-le le jour où tu l'as.</value>
+  </data>
 </root>

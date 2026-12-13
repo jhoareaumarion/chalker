@@ -5,20 +5,63 @@
 @{
     ViewData["Title"] = Model.Skill.Name;
     ViewData["Nav"] = "skills";
-    var (css, icon) = Model.State switch
-    {
-        Chalker.Domain.SkillState.Achieved => ("is-achieved", "i-check"),
-        Chalker.Domain.SkillState.Available => ("is-available", "i-target"),
-        _ => ("is-locked", "i-lock"),
-    };
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    var iso = System.Globalization.CultureInfo.InvariantCulture;
+    var (css, icon) = Chalker.Web.Pages.Skills.SkillLook.Of(Model.State);
 }
+@if (Model.Confirming)
+{
+<form method="post" class="stack-lg">
+<h1>@T["Confirm.Title", Model.Skill.Name]</h1>
+<div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-lock"/></svg><div class="alert-body"><p class="alert-title">@T["Confirm.Missing", Model.Missing.Count]</p>
+<ul>
+@foreach (var missing in Model.Missing)
+{
+<li>@missing.Name</li>
+}
+</ul></div></div>
+<p>@T["Confirm.Text"]</p>
+<div class="card">
+<dl class="dl">
+<dt>@T["Field.Date"]</dt><dd>@Model.Date?.ToString(Common["Date.Long"], culture)</dd>
+<dt>@T["Field.Note"]</dt><dd>@(string.IsNullOrWhiteSpace(Model.Note) ? T["Note.None"].Value : Model.Note)</dd>
+</dl>
+</div>
+<input type="hidden" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd", iso)">
+<input type="hidden" name="Note" value="@Model.Note">
+<input type="hidden" name="Confirmed" value="true">
+<div class="actionbar">
+<a class="btn btn-ghost" href="/skills/@Model.Skill.Key">@T["Cancel"]</a>
+<button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Confirm.Submit"]</button>
+</div>
+</form>
+}
+else
+{
 <div class="stack-lg">
 <div class="stack-sm">
 <a class="text-link" href="/skills"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg> @Common["Nav.Skills"]</a>
 <p class="eyebrow">@T[$"Family.{Model.Skill.Family}"]</p>
 <h1>@Model.Skill.Name</h1>
-<p class="state @css"><span class="state-badge @css"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@icon"/></svg></span> @T[$"State.{Model.State}"]</p>
+<p class="state @css"><span class="state-badge @css"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@icon"/></svg></span> @(Model.Achievement is { } done ? T["AchievedOn", done.AchievedOn.ToString(Common["Date.Long"], culture)] : T[$"State.{Model.State}"])</p>
 </div>
+@if (Model.JustMarked)
+{
+<div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><div class="alert-body"><p class="alert-title">@T["Marked.Title", Model.Skill.Name]</p>
+@if (Model.Unlocked.Count == 1)
+{
+<p>@T["Marked.Unlocked.One", Model.Unlocked[0].Name]</p>
+}
+else if (Model.Unlocked.Count > 1)
+{
+<p>@T["Marked.Unlocked.Other", string.Join(", ", Model.Unlocked.Select(s => s.Name))]</p>
+}
+@if (Model.Missing.Count > 0)
+{
+<p>@T["Marked.Unchanged"]</p>
+}
+</div></div>
+}
 <section aria-labelledby="h-pre" class="stack-sm"><h2 id="h-pre">@T["Skill.Requires"]</h2>
 @if (Model.Requires.Count == 0)
 {
@@ -49,4 +92,27 @@ else
 </ul>
 }
 </section>
+@if (Model.Achievement is { } mine)
+{
+<section class="card stack" aria-labelledby="h-ach"><h2 id="h-ach" class="eyebrow">@T["Mine.Title"]</h2>
+<dl class="dl"><dt>@T["Field.AchievedOn"]</dt><dd>@mine.AchievedOn.ToString(Common["Date.Long"], culture)</dd><dt>@T["Field.Note"]</dt><dd>@if (mine.Note is { } note)
+{@note}
+else
+{<span class="muted">@T["Note.None"]</span>}</dd></dl>
+<div class="btn-row"><a class="btn" href="/skills/@Model.Skill.Key/edit"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Mine.Edit"]</a><a class="btn btn-danger" href="/skills/@Model.Skill.Key/remove"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @T["Mine.Remove"]</a></div>
+</section>
+}
+else
+{
+<form method="post" novalidate class="card stack">
+<h2>@T["Mark.Title"]</h2>
+@if (Model.State == Chalker.Domain.SkillState.Locked)
+{
+<div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-lock"/></svg><p class="alert-body">@T["Mark.Locked", Model.Missing.Count]</p></div>
+}
+<partial name="_AchievementFields" model="Model.Form" />
+<button type="submit" class="btn btn-primary btn-block"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Mark.Submit"]</button>
+</form>
+}
 </div>
+}

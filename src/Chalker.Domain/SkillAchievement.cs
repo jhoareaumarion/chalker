@@ -36,6 +36,52 @@ public sealed class SkillAchievement
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public static SkillAchievement Create(string skillKey, DateOnly achievedOn, string? note, DateTimeOffset now) =>
-        new(Guid.CreateVersion7(now), skillKey, achievedOn, note, now);
+    /// <summary>Changes the date or the note (#37) with input already checked by <see cref="SkillAchievementInput.Validate"/>.</summary>
+    public void Correct(SkillAchievementInput.Valid input, DateTimeOffset now)
+    {
+        AchievedOn = input.AchievedOn;
+        Note = input.Note;
+        UpdatedAt = now;
+    }
+
+    /// <summary>An achievement from input already checked by <see cref="SkillAchievementInput.Validate"/>.</summary>
+    public static SkillAchievement Create(string skillKey, SkillAchievementInput.Valid input, DateTimeOffset now) =>
+        new(Guid.CreateVersion7(now), skillKey, input.AchievedOn, input.Note, now);
+}
+
+/// <summary>What can be wrong with the form of an achievement. Codes, not sentences: the page picks the French text.</summary>
+public enum SkillAchievementError
+{
+    DateRequired,
+    DateInFuture,
+    NoteTooLong,
+}
+
+/// <summary>The rules of the achievement form (#37).</summary>
+public static class SkillAchievementInput
+{
+    public sealed record Valid(DateOnly AchievedOn, string? Note);
+
+    /// <summary>A date not after <paramref name="today"/> and a note of up to 300 characters.</summary>
+    public static (Valid? Value, IReadOnlyList<SkillAchievementError> Errors) Validate(DateOnly? achievedOn, string? note, DateOnly today)
+    {
+        var errors = new List<SkillAchievementError>();
+        if (achievedOn is null)
+        {
+            errors.Add(SkillAchievementError.DateRequired);
+        }
+        else if (achievedOn > today)
+        {
+            errors.Add(SkillAchievementError.DateInFuture);
+        }
+
+        // A browser posts a line break as two characters and counts it as one.
+        var text = string.IsNullOrWhiteSpace(note) ? null : note.ReplaceLineEndings("\n").Trim();
+        if (text?.Length > SkillAchievement.NoteMaxLength)
+        {
+            errors.Add(SkillAchievementError.NoteTooLong);
+        }
+
+        return errors.Count > 0 ? (null, errors) : (new Valid(achievedOn!.Value, text), errors);
+    }
 }
