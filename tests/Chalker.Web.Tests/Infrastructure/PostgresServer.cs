@@ -33,7 +33,12 @@ public sealed class PostgresServer : IAsyncLifetime
         }
 
         // Every factory has its own database and connection pool: allow more than the default 100.
-        _container = new PostgreSqlBuilder("postgres:18").WithCommand("-c", "max_connections=500").Build();
+        // The data is thrown away with the container, so it lives in memory: on a busy disk, initdb alone
+        // took over a minute. Testcontainers already turns fsync off.
+        _container = new PostgreSqlBuilder("postgres:18")
+            .WithTmpfsMount("/var/lib/postgresql")
+            .WithCommand("-c", "max_connections=500")
+            .Build();
         await _container.StartAsync();
         Server = new NpgsqlConnectionStringBuilder(_container.GetConnectionString());
     }
@@ -44,6 +49,15 @@ public sealed class PostgresServer : IAsyncLifetime
         {
             await _container.DisposeAsync();
         }
+    }
+
+    /// <summary>Frees the memory, or the disk of an external server, that a finished test's database holds.</summary>
+    public async Task DropDatabase(string name)
+    {
+        await using var connection = new NpgsqlConnection(Server.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand($"DROP DATABASE IF EXISTS {name} WITH (FORCE)", connection);
+        await command.ExecuteNonQueryAsync();
     }
 
     /// <summary>An empty database, without any table.</summary>
