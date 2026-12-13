@@ -30,6 +30,8 @@ On a Strength part, each lift with a 1RM on the session's date gets:
 - **`li.set-row`** in `ol.sets-view`: the set text, then the pill on the right. The pills line up in one column, so a ramp reads down the list.
 - **`.effort`**, the pill: 5 rem wide, rounded, `--line` outline. It holds a `.effort-label` (icon + "71 %", ink on surface) and an `.effort-label.effort-over` copy, `aria-hidden`, filled with the zone colour and clipped to `data-fill` (0 to 100, steps of 5; there is no style attribute). The zone class picks the colours: `.effort-reserve` (green, check), `.effort-near` (yellow, warning), `.effort-beyond` (red, arrow up). The pill is `role="img"` and its `aria-label` reads "71 % du 1RM, de la marge".
 
+On the other parts, a movement line of a lift with reps and a load (not a pair) gets the same pill at the end of the line, with `p.lift-max` under it. A line whose sets differ keeps its text and 1RM on top, then one `li.set-row` per group of identical sets.
+
 Rules: the number is exact and whole, and only the fill is stepped. The fill stops at 100 %. Colour is never alone: the icon and the accessible name carry the zone. No 1RM means no `.lift-max` and no pill, with nothing else in their place.
 
 ## Session-form part

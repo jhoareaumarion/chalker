@@ -204,6 +204,30 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Null(rows[^1].QuerySelector(".effort"));
     }
 
+    [Fact]
+    public async Task A_loaded_lift_of_a_movement_line_shows_the_1rm_and_its_effort()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        await Record(browser, squat, 1, "85", "2026-11-01");
+
+        var response = await Save(browser, [
+            ("Parts[0].Type", "for_time"), ("Parts[0].Outcome", "finished"), ("Parts[0].TimeMin", "10"), ("Parts[0].TimeSec", "0"),
+            ("Parts[0].Movements[0]", squat.ToString()), ("Parts[0].Reps[0]", "12"),
+            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "50"),
+            ("Parts[1].Type", "amrap"), ("Parts[1].DurationMin", "12"), ("Parts[1].Rounds", "5"),
+            ("Parts[1].Movements[0]", squat.ToString()), ("Parts[1].Reps[0]", "3"),
+            ("Parts[1].Qty[0].Line", "0"), ("Parts[1].Qty[0].Unit", "kg"), ("Parts[1].Qty[0].Value", "85")]);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var lines = (await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml()).QuerySelectorAll("main .movement-lines li");
+        Assert.Equal("100 % du 1RM, au-delà du max", lines[1].QuerySelector(".effort")!.GetAttribute("aria-label"));
+        var line = lines[0];
+        Assert.Equal("12 Back squat – 50 kg", line.QuerySelector(".set-row > span")!.TextContent);
+        Assert.Equal("1RM 85 kg", line.QuerySelector(".lift-max")!.TextContent);
+        Assert.Equal("59 % du 1RM, de la marge", line.QuerySelector(".effort")!.GetAttribute("aria-label"));
+    }
+
     private static async Task Record(HttpClient browser, Guid lift, int reps, string load, string date)
     {
         var token = await browser.AntiforgeryToken("/prs/new");

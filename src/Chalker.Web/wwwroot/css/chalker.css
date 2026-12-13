@@ -861,6 +861,8 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .lift-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s3); }
 .lift-max { margin-left: auto; color: var(--ink-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+/* The session form has its own .set-row (#138), with padding and top alignment. */
+.sets-view .set-row, .movement-lines .set-row { align-items: center; padding: var(--s1) 0; }
 .effort {
   --fill: 0%;
   --zone: var(--ink);

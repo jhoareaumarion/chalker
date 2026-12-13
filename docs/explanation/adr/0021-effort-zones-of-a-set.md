@@ -35,7 +35,7 @@ The **margin** is the possible reps of rule 4 (Epley inverted, rounded, at least
 
 Examples, with a recorded 1RM of 100 kg: 6 × 80 kg is green (8 possible); 8 × 80 kg and 1 × 100 kg are yellow; 10 × 80 kg is red; 20 × 100 kg, the owner's example, is red (1 possible, 19 beyond); 1 × 101 kg is red (above the max).
 
-**Display on the session detail** (Force parts only):
+**Display on the session detail** (Force parts, and movement lines as below):
 
 - Next to the lift's name: "1RM 140 kg"; an estimate reads "1RM ≈ 121 kg (3RM)", the brackets naming the source and, when converted, the related lift: "(1RM Clean)". The value is rounded to 0.5 kg (ADR 0020, rule 6). "≈" was preferred to an asterisk, which needs a footnote out of sight on a phone, and to italics, which hardly show at 15 px and are not read out. Screen readers hear "estimé à".
 - Each set group ends with the pill: the load as a whole percentage of the unrounded 1RM, the zone icon, and a fill in the zone colour up to the percentage, capped at 100 %. The fill width comes from a `data-fill` attribute in steps of 5 %, because the CSP forbids inline styles.
@@ -61,5 +61,5 @@ The studies were read from their abstracts. The thresholds are a convention, to 
 ## Consequences
 
 - Correcting or adding an old record can change the colours of later sessions, as for the muscle map.
-- WOD movement lines with a lift and a load could use the same pill later. They are out of scope here.
+- Movement lines of the other parts show the same 1RM and pill when the movement is a lift and a set has its reps and a load in kg that is not a pair of bells. Identical sets share one pill. The zone judges the set as written: the fatigue of rounds and of the other movements is not counted.
 - The design system gains the tokens, the `.effort`, `.lift-head`, `.lift-max` and `.set-row` classes, and a specimen.

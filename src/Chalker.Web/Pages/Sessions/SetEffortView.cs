@@ -2,6 +2,9 @@ using Chalker.Domain;
 
 namespace Chalker.Web.Pages.Sessions;
 
+/// <summary>The 1RM shown next to a lift; <paramref name="ConvertedFrom"/> is the related lift of a converted one.</summary>
+internal sealed record LiftMaxView(OneRepMax Max, string ConvertedFrom);
+
 /// <summary>
 /// What the effort pill of a set group shows (#142, ADR 0021): the whole percentage of the 1RM, the fill width in
 /// steps of 5 (the CSP forbids inline styles) capped at 100, and the zone.
