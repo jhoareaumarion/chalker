@@ -47,7 +47,7 @@ else
 }
 <li class="card session-fold@(row.Planned ? " planned" : "")" id="session-@row.Id" data-date="@day">
 <details>
-<summary id="s-@(i + 1)"><h2 class="item-title">@heading<span class="muted num"> · @SessionDate.Time(row.PerformedAt)</span><span class="visually-hidden">, @SessionDate.Heading(row.PerformedOn, S["List.Date"])</span></h2>@if (row.Planned) {<span class="tag">@S["List.Planned"]</span>}<svg class="icon session-fold-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></summary>
+<summary id="s-@(i + 1)"><h2 class="item-title">@heading<span class="visually-hidden">, @SessionDate.Heading(row.PerformedOn, S["List.Date"])</span></h2>@if (row.Planned) {<span class="tag">@S["List.Planned"]</span>}<svg class="icon session-fold-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></summary>
 <div class="session-fold-body stack">
 @if (row.Notes is { } notes)
 {

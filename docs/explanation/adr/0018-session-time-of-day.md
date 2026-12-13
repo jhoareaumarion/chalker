@@ -3,6 +3,7 @@
 - Status: accepted by the owner on 2026-12-07
 - Date: 2026-12-07
 - Issues: #122 (#124)
+- Amended on 2026-12-13 by the owner: the session list orders by the time but no longer shows it on a card.
 - Supersedes: part of [0009](0009-french-only-ui-and-fixed-locale.md) ("stored session dates remain plain dates"; "a session date has no time zone")
 
 ## Context
