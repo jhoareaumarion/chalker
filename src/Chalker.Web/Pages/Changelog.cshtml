@@ -1,0 +1,26 @@
+@page "/changelog"
+@model ChangelogModel
+@inject IStringLocalizer<Chalker.Web.Resources.Profile> T
+@inject IStringLocalizer<Common> Common
+@{
+    ViewData["Title"] = T["Changelog.Title"].Value;
+    ViewData["Nav"] = "profile";
+}
+<div class="stack">
+<a class="text-link" href="/profile"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg> @T["Title"]</a>
+<h1>@T["Changelog.Title"]</h1>
+<p class="muted small">@T["Changelog.Installed", Model.Installed]</p>
+@foreach (var day in Model.Days)
+{
+    var versions = day.Select(e => e.Version).Distinct().Count();
+<details class="stack-sm" open="@(day == Model.Days[0])">
+<summary class="btn btn-block">@day.Key.ToString(Common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture) · @T[versions == 1 ? "Changelog.Versions.One" : "Changelog.Versions.Many", versions]</summary>
+<ul class="list">
+@foreach (var entry in day)
+{
+<li class="row"><div class="row-main"><p class="eyebrow">@entry.Area · @entry.Version</p><p>@entry.Text</p></div></li>
+}
+</ul>
+</details>
+}
+</div>
