@@ -80,8 +80,8 @@ A server-rendered SVG (`svg.tree`), drawn in one of two ways. The drawing has a 
 | --- | --- | --- |
 | Family header | `text.fam-label`, `text.fam-count`, `line.fam-rule` | Name in the condensed face, sentence case, "3/6 acquis", a hairline as wide as the family's columns |
 | Node | `a.node` with `.is-achieved`, `.is-available` or `.is-locked` | A rounded rectangle with a glyph and the name. 144 by 66 with the glyph on the left in the whole tree; 98 by 92 with the glyph on top and up to four lines in one family |
-| Achieved | `.is-achieved` | Inverted fill; a tick on an accent disc |
-| Available | `.is-available` | Surface fill, grey outline; a target |
+| Achieved | `.is-achieved` | Filled in the family colour; a tick on a light disc (dark in the dark theme) |
+| Available | `.is-available` | Surface fill, outline in the family colour; a target |
 | Locked | `.is-locked` | Page fill, dashed outline in secondary ink; a padlock |
 | Link | `path.edge`, `polygon.arrow` | Solid ink from an achieved skill; `.is-pending`, dashed in secondary ink, from a skill not yet achieved |
 
@@ -90,6 +90,7 @@ A server-rendered SVG (`svg.tree`), drawn in one of two ways. The drawing has a 
 - Sizes inside the drawing are SVG user units (13 px names, 16 px family labels), not `rem`: the drawing is a fixed picture.
 - The tree keeps its own colours in forced-colours mode.
 - With every tree: the list / tree tabs and the legend of the three states. In one family the legend is under the drawing, so that the first skills show without scrolling.
+- A `.family-<key>` class sets the family colour ([colour](../foundations/colour.md)) on a node, a list row, a chip or a family group; a reference node takes the colour of its own family. Locked skills stay neutral. Outside a family, as in the legend, the badges are neutral. A new family in the seed needs its token and its class.
 
 ## Deferred, not specified
 
