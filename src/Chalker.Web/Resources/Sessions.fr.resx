@@ -1119,4 +1119,10 @@
   <data name="Run.Problem.empty" xml:space="preserve">
     <value>Rien n’est fait : la séance reste planifiée.</value>
   </data>
+  <data name="Run.Phase.Ready" xml:space="preserve">
+    <value>Prêt ?</value>
+  </data>
+  <data name="Run.Now" xml:space="preserve">
+    <value>Partir maintenant</value>
+  </data>
 </root>

@@ -11,7 +11,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// A planned session done step by step (#265, ADR 0032): every step is rendered, and /assets/run.js shows one at a
 /// time. Another athlete's session is not found (ADR 0005). A done session, or one of a later day, is not run.
 /// </summary>
-internal sealed class RunModel(ChalkerDbContext db, Clock clock, TimeProvider time) : PageModel
+internal sealed class RunModel(ChalkerDbContext db, Clock clock, TimeProvider time, CurrentAthlete athlete) : PageModel
 {
     /// <summary>A part with its steps and the letter it goes by in the row of parts; null for a warm-up.</summary>
     public sealed record Block(SessionPart Part, char? Letter, IReadOnlyList<RunStep> Steps);
@@ -35,6 +35,9 @@ internal sealed class RunModel(ChalkerDbContext db, Clock clock, TimeProvider ti
 
     public string BackUrl { get; private set; } = "/sessions";
 
+    /// <summary>The athlete's get-ready countdown (#267).</summary>
+    public short Countdown { get; private set; }
+
     public async Task<IActionResult> OnGetAsync(Guid id, string? problem = null)
     {
         if (await Find(id, tracked: false) is not { } session)
@@ -49,6 +52,7 @@ internal sealed class RunModel(ChalkerDbContext db, Clock clock, TimeProvider ti
         }
 
         Problem = problem is "changed" or "empty" ? problem : null;
+        Countdown = await db.Athletes.Where(a => a.Id == athlete.Id).Select(a => a.CountdownSeconds).SingleAsync();
         Show(session);
         return Page();
     }

@@ -53,6 +53,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             athlete.Property(a => a.DefaultBoxCm).HasPrecision(5, 2).HasDefaultValue(Standards.DefaultBoxCm);
             athlete.Property(a => a.DefaultDumbbellKg).HasPrecision(5, 2).HasDefaultValue(Standards.DefaultDumbbellKg);
             athlete.Property(a => a.DefaultKettlebellKg).HasPrecision(5, 2).HasDefaultValue(Standards.DefaultKettlebellKg);
+            athlete.Property(a => a.CountdownSeconds).HasDefaultValue(Athlete.Countdowns[0]);
             athlete.ToTable("athletes");
             athlete.Property(a => a.Id).ValueGeneratedNever();
             athlete.Property(a => a.DisplayName).HasMaxLength(Athlete.DisplayNameMaxLength);

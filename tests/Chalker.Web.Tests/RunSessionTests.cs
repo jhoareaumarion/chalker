@@ -89,6 +89,22 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains("10", card, StringComparison.Ordinal);
     }
 
+    // #267.
+    [Fact]
+    public async Task The_countdown_chosen_in_the_profile_is_the_one_of_the_run()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, _, _) = await Renfo(browser);
+        Assert.Equal("3", (await (await browser.Get(run)).ReadHtml()).QuerySelector("#run")!.GetAttribute("data-countdown"));
+
+        var token = await browser.AntiforgeryToken("/profile");
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.Post("/profile?handler=Run", token, ("Countdown", "4"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post("/profile?handler=Run", token, ("Countdown", "5"))).StatusCode);
+
+        Assert.Equal("5", (await (await browser.Get(run)).ReadHtml()).QuerySelector("#run")!.GetAttribute("data-countdown"));
+        Assert.True((await (await browser.Get("/profile")).ReadHtml()).QuerySelector("#cd-5")!.HasAttribute("checked"));
+    }
+
     // A rest may be written without its time: it is still a rest, not a set to validate.
     [Fact]
     public async Task A_rest_without_a_time_is_a_rest()

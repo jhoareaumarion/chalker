@@ -39,6 +39,22 @@
 }
 <button type="submit" class="btn btn-primary btn-block">@T["Defaults.Save"]</button>
 </form>
+@if (Model.CountdownSaved)
+{
+<div class="alert alert-success" role="status"><p class="alert-body">@T["Run.Saved"]</p></div>
+}
+<form method="post" asp-page-handler="Run" class="card stack" aria-labelledby="h-run">
+<h2 id="h-run">@T["Run.Title"]</h2>
+<fieldset class="field"><legend class="label">@T["Run.Countdown"]</legend><div class="seg">
+@foreach (var seconds in Chalker.Domain.Athlete.Countdowns)
+{
+<div class="seg-item"><input type="radio" id="cd-@seconds" name="Countdown" value="@seconds" checked="@(seconds == Model.Countdown)"><label for="cd-@seconds">@T["Run.Seconds", seconds]</label></div>
+}
+</div><p class="hint">@T["Run.Hint"]</p></fieldset>
+<button type="button" class="btn btn-block" data-hear hidden>@T["Run.Hear"]</button>
+<button type="submit" class="btn btn-primary btn-block">@T["Run.Save"]</button>
+</form>
+<script src="~/assets/run.js" asp-append-version="true" defer></script>
 @if (Model.ZoneSaved)
 {
 <div class="alert alert-success" role="status"><p class="alert-body">@T["TimeZone.Saved"]</p></div>

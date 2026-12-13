@@ -1,5 +1,8 @@
 using System.Globalization;
+using Chalker.Web.Data;
 using Chalker.Web.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 
 namespace Chalker.E2E.Tests;
@@ -40,12 +43,65 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("li.session-fold")).Not.ToContainTextAsync("Mobilité");
     }
 
+    // #267: a get-ready countdown before an effort, a beep a second and a higher one at the start.
+    [Fact]
+    public async Task An_effort_is_announced_by_a_countdown_of_beeps()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        // Notes the pitch of every tone the page plays.
+        await page.AddInitScriptAsync("""
+            window.tones = [];
+            const start = OscillatorNode.prototype.start;
+            OscillatorNode.prototype.start = function (when) { window.tones.push(this.frequency.value); start.call(this, when); };
+            """);
+        await PlanCarry(phone);
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Lancer le chrono" }).ClickAsync();
+
+        await Assertions.Expect(page.Locator("#run-phase")).ToHaveTextAsync("Prêt ?");
+        await Assertions.Expect(page.Locator("#run-phase")).ToHaveTextAsync("À toi", new() { Timeout = 10_000 });
+        var tones = await page.EvaluateAsync<int[]>("window.tones");
+        Assert.Equal("880 880 880 1760", string.Join(' ', tones));
+        await phone.AssertNoHorizontalScroll();
+    }
+
+    /// <summary>A plan of a Renfo part of one carry of 30 s, saved by posting the ordinary form.</summary>
+    private static async Task PlanCarry(Phone phone)
+    {
+        var page = phone.Page;
+        await using var scope = phone.App.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+        var carry = (await db.Movements.SingleAsync(m => m.NameKey == "farmer carry", TestContext.Current.CancellationToken)).Id.ToString();
+        string[][] fields =
+        [
+            ["Date", Soon()], ["Parts[0].Type", "accessory"], ["Parts[0].Movements[0]", carry],
+            ["Parts[0].Qty[0].Line", "0"], ["Parts[0].Qty[0].Unit", "s"], ["Parts[0].Qty[0].Value", "30"],
+        ];
+        await page.GotoAsync("/sessions/new");
+        await page.EvaluateAsync(
+            """
+            async (fields) => {
+              const body = new URLSearchParams(fields);
+              body.set('__RequestVerificationToken', document.querySelector('form:has(#date) [name=__RequestVerificationToken]').value);
+              await fetch('/sessions/new', { method: 'POST', body });
+            }
+            """,
+            fields);
+        await page.GotoAsync("/sessions");
+        await page.Locator("li.session-fold.planned summary").ClickAsync();
+    }
+
+    private static string Soon() => TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris"))
+        .AddMinutes(2).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+
     /// <summary>A plan of two text parts, a minute from now, saved from the ordinary form.</summary>
     private static async Task Plan(IPage page)
     {
         await page.GotoAsync("/sessions/new");
-        var soon = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris")).AddMinutes(2);
-        await page.Locator("#date").FillAsync(soon.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture));
+        await page.Locator("#date").FillAsync(Soon());
         await page.GetByRole(AriaRole.Radio, new() { Name = "Libre" }).CheckAsync();
         await page.Locator("#p1-desc").FillAsync("Mobilité");
         await page.Locator("button[name=Action][value=add]").ClickAsync();

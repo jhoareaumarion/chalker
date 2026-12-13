@@ -54,6 +54,13 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
     [BindProperty]
     public string? Kettlebell { get; set; }
 
+    /// <summary>The get-ready countdown of a run (#267), as the radio buttons send it.</summary>
+    [BindProperty]
+    public short Countdown { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public bool CountdownSaved { get; set; }
+
     /// <summary>Whether the defaults were just saved.</summary>
     [BindProperty(SupportsGet = true)]
     public bool Saved { get; set; }
@@ -154,6 +161,23 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
         return Page();
     }
 
+    public async Task<IActionResult> OnPostRunAsync()
+    {
+        var athlete = await Load(tracked: true);
+        if (athlete is null)
+        {
+            return NotFound();
+        }
+
+        if (!athlete.ChooseCountdown(Countdown))
+        {
+            return BadRequest();
+        }
+
+        await db.SaveChangesAsync();
+        return RedirectToPage(new { countdownSaved = true });
+    }
+
     public async Task<IActionResult> OnPostTimeZoneAsync()
     {
         var athlete = await Load(tracked: true);
@@ -203,6 +227,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
         Zones = AllZones();
         Zone = (await clock.Zone()).Id;
         (BoxCm, DumbbellKg, KettlebellKg) = (athlete.DefaultBoxCm, athlete.DefaultDumbbellKg, athlete.DefaultKettlebellKg);
+        Countdown = athlete.CountdownSeconds;
     }
 
     private static decimal? Parse(string? text) =>

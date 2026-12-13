@@ -1,6 +1,52 @@
 // The run of a planned session (ADR 0032): one step at a time, from the steps the server rendered. Progress is kept on
 // the phone and nothing is sent here. The script holds no text: the page sends it written.
 (() => {
+  // The beeps of a gym timer (#267). Browsers only let sound start after a touch, so the context is opened on the first.
+  let audio;
+  const unlock = () => {
+    if (!window.AudioContext) return;
+    audio ??= new AudioContext();
+    if (audio.state === 'suspended') audio.resume();
+  };
+  document.addEventListener('pointerdown', unlock);
+  document.addEventListener('keydown', unlock);
+  function tone(frequency, duration, delay = 0) {
+    if (!audio) return;
+    const start = audio.currentTime + delay;
+    const oscillator = audio.createOscillator(), gain = audio.createGain();
+    // A square wave cuts through the music better than a sine.
+    oscillator.type = 'square';
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(0.25, start + 0.01);
+    gain.gain.setValueAtTime(0.25, start + duration - 0.02);
+    gain.gain.linearRampToValueAtTime(0, start + duration);
+    oscillator.connect(gain).connect(audio.destination);
+    oscillator.start(start);
+    oscillator.stop(start + duration);
+  }
+  const beeps = {
+    // Ten seconds left.
+    warn() { tone(1320, 0.12); tone(1320, 0.12, 0.2); },
+    // Each second of the countdown.
+    count() { tone(880, 0.15); },
+    // What comes next starts.
+    go() { tone(1760, 0.7); },
+  };
+
+  // The profile: hear the sequence with the countdown chosen.
+  const hear = document.querySelector('[data-hear]');
+  if (hear) {
+    hear.hidden = false;
+    hear.addEventListener('click', () => {
+      unlock();
+      const seconds = Number(document.querySelector('input[name=Countdown]:checked').value);
+      beeps.warn();
+      for (let i = 1; i <= seconds; i += 1) setTimeout(beeps.count, 1000 * i);
+      setTimeout(beeps.go, 1000 * (seconds + 1));
+    });
+  }
+
   const root = document.getElementById('run');
   if (!root) return;
   const L = root.dataset;
@@ -51,7 +97,11 @@
   const left = () => (at().paused || !at().endsAt ? at().left : Math.max(0, Math.ceil((at().endsAt - Date.now()) / 1000)));
   const run = (seconds) => Object.assign(at(), { left: seconds, endsAt: Date.now() + seconds * 1000, paused: false });
   const pause = () => { if (at().endsAt) Object.assign(at(), { left: left(), endsAt: null, paused: true }); };
-  const clear = () => Object.assign(at(), { left: null, endsAt: null, paused: false });
+  const clear = () => Object.assign(at(), { left: null, endsAt: null, paused: false, prep: false });
+  // The get-ready countdown before an effort the athlete starts.
+  const countdown = Number(L.countdown);
+  const prepare = () => { at().prep = true; run(countdown); };
+  const effort = () => { at().prep = false; run(stepOf().seconds); };
   // A rest starts by itself; an effort waits for the athlete.
   const enter = () => { clear(); if (!done(state.part) && stepOf().kind === 'rest' && stepOf().seconds) run(stepOf().seconds); };
   const go = (i) => { pause(); state.part = i; state.screen = 'step'; };
@@ -88,7 +138,8 @@
       }
       const step = stepOf();
       if (at().paused) run(at().left);
-      else if (step.kind === 'timed' && at().left === null) run(step.seconds);
+      else if (at().prep) { beeps.go(); effort(); }
+      else if (step.kind === 'timed' && at().left === null) prepare();
       else advance();
     },
   };
@@ -187,7 +238,7 @@
     $('run-title').textContent = part.title;
     $('run-round').hidden = over || !step.rounds;
     $('run-round').textContent = over || !step.rounds ? '' : `${L.lRound} ${step.round} / ${step.rounds}`;
-    $('run-phase').textContent = over ? L.lBravo : paused ? L.lPaused : step.kind === 'rest' ? L.lRest : L.lGo;
+    $('run-phase').textContent = over ? L.lBravo : paused ? L.lPaused : at().prep ? L.lReady : step.kind === 'rest' ? L.lRest : L.lGo;
     $('run-name').textContent = over ? `${part.title} ${L.lPartDone}` : step.name;
     $('run-target').textContent = over ? '' : step.kind === 'free' ? step.detail : step.kind === 'rest' ? '' : [step.seconds && clock(step.seconds), step.detail].filter(Boolean).join(' · ');
     $('run-sets').replaceChildren(...correctable().map(setRow));
@@ -203,6 +254,7 @@
 
     $('run-main').textContent = over ? (last ? L.lRecap : `${L.lGoTo} ${PARTS[state.part + 1].title}`)
       : paused ? L.lResume
+      : at().prep ? L.lNow
       : step.kind === 'rest' ? L.lContinue
       : step.kind === 'timed' ? (at().left === null ? L.lStart : L.lFinished)
       : L.lSetDone;
@@ -225,16 +277,37 @@
     tick();
   }
 
+  // One beep for each second: a double one at ten seconds, then the countdown.
+  let heard = '';
+  function beep(seconds, duration) {
+    const now = `${state.part}:${at().step}:${at().prep}:${seconds}`;
+    if (at().paused || !at().endsAt || now === heard) return;
+    heard = now;
+    if (seconds > 0 && seconds <= countdown) beeps.count();
+    else if (seconds === 10 && duration > 10) beeps.warn();
+  }
+
+  // A timer has run out: the high beep starts what comes next.
+  function finish() {
+    navigator.vibrate?.([200, 100, 200]);
+    beeps.go();
+    if (at().prep) return effort();
+    const rested = stepOf().kind === 'rest';
+    advance();
+    // The countdown of the rest has already announced the effort that follows it.
+    if (rested && !done(state.part) && stepOf().kind === 'timed') effort();
+  }
+
   function tick() {
     if (state.screen !== 'step') return;
     const step = done(state.part) ? null : stepOf();
     $('run-timer').hidden = !step?.seconds;
     if (!step?.seconds) return;
     const seconds = left() ?? step.seconds;
-    $('run-timer').textContent = clock(seconds);
+    $('run-timer').textContent = at().prep ? seconds : clock(seconds);
+    beep(seconds, step.seconds);
     if (seconds === 0) {
-      navigator.vibrate?.([200, 100, 200]);
-      advance();
+      finish();
       save();
       render();
     }
