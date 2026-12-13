@@ -6,18 +6,72 @@ const enhance = (root) => {
   requireFilled(root);
   showTotals(root);
   filterAsYouType(root);
-  showCurrentChip(root);
+  wireFamilyPicker(root);
   foldLines(root);
 };
 
-// A chip row scrolls sideways: the chip of the page being read is brought to its middle. Only the row moves.
-const showCurrentChip = (root) => {
-  for (const row of root.querySelectorAll('[data-chip-row]')) {
-    const current = row.querySelector('[aria-current]');
-    if (current) {
-      const chip = current.getBoundingClientRect();
-      const frame = row.getBoundingClientRect();
-      row.scrollLeft += chip.left + chip.width / 2 - (frame.left + frame.width / 2);
+// The family picker of the tree shows three families at a time and is swiped sideways. This opens it on the group
+// of the family drawn, adds the arrows and the dots, and moves the row once on a device to show that it slides.
+const wireFamilyPicker = (root) => {
+  for (const picker of root.querySelectorAll('[data-family-picker]')) {
+    const row = picker.querySelector('.picker-row');
+    const dots = picker.querySelector('.picker-dots');
+    const arrows = [...picker.querySelectorAll('[data-step]')];
+    const items = [...row.children];
+    const reach = () => row.scrollWidth - row.clientWidth;
+    const sync = () => {
+      const max = reach();
+      const before = row.scrollLeft > 1;
+      const after = row.scrollLeft < max - 1;
+      row.classList.toggle('more-before', before);
+      row.classList.toggle('more-after', after);
+      for (const arrow of arrows) {
+        arrow.setAttribute('aria-disabled', String(!(Number(arrow.dataset.step) < 0 ? before : after)));
+      }
+      const shown = max > 1 ? Math.round((row.scrollLeft / max) * (dots.children.length - 1)) : 0;
+      [...dots.children].forEach((group, i) => group.classList.toggle('is-shown', i === shown));
+    };
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+    // Wide screens show every family at once: no arrows and no dots there.
+    const fit = () => {
+      const wide = matchMedia('(min-width: 50rem)').matches;
+      dots.hidden = wide;
+      for (const arrow of arrows) {
+        arrow.hidden = wide;
+      }
+      sync();
+    };
+    fit();
+    window.addEventListener('resize', fit);
+
+    const current = items.findIndex((item) => item.querySelector('[aria-current]'));
+    if (current > 0) {
+      row.scrollLeft = items[current - (current % 3)].offsetLeft - items[0].offsetLeft;
+    }
+    sync();
+    row.addEventListener('scroll', sync, { passive: true });
+    for (const arrow of arrows) {
+      arrow.addEventListener('click', () => {
+        row.scrollBy({ left: Number(arrow.dataset.step) * row.clientWidth, behavior: still.matches ? 'auto' : 'smooth' });
+      });
+    }
+
+    // Storage can be refused (private browsing): the hint is then skipped.
+    try {
+      if (!still.matches && reach() > 1 && row.scrollLeft < 1 && !localStorage.getItem('chalker.family-hint')) {
+        localStorage.setItem('chalker.family-hint', '1');
+        setTimeout(() => {
+          row.classList.add('is-hinting');
+          row.scrollTo({ left: 48, behavior: 'smooth' });
+          setTimeout(() => {
+            row.scrollTo({ left: 0, behavior: 'smooth' });
+            setTimeout(() => row.classList.remove('is-hinting'), 400);
+          }, 450);
+        }, 600);
+      }
+    } catch {
+      // Nothing to do without storage.
     }
   }
 };

@@ -49,10 +49,19 @@ A detail page starts with the back `.text-link` to its list, then an optional `.
 
 ## Chip row
 
-`ul.chip-row` inside a named `nav`: links between sibling views, on one line that scrolls sideways. Used for the skill families.
+`ul.chip-row` inside a named `nav`: links between sibling views, on one line that scrolls sideways. Used for the jump links of the whole skill tree.
 
 - Use it for more items than tabs can hold (tabs stop at three). Keep names short: each chip is one line.
 - The row runs to the screen edges, so that a cut chip shows there is more. The scrollbar is hidden; touch, a trackpad and keyboard focus scroll it.
 - From 50rem the chips wrap and nothing scrolls.
 - A chip with a `.family-<key>` class has a dot in the family colour.
-- The current chip has `aria-current="page"`: inverted fill (the family colour for a family chip), bold, underlined. With `data-chip-row`, the first-party script brings it to the middle of the row; without script the row starts at its first chip.
+
+## Family picker
+
+`nav.family-picker` around `ul.picker-row`: one link per skill family, drawn as a progress ring (achieved / total) with the family name under it, three to a screen. Used above the tree of one family.
+
+- The row is swiped sideways and snaps to a group of three. The edge of the next ring stays in sight and fades, which is what says the row slides.
+- The current family has `aria-current="page"`: filled with the family colour, bold. No underline.
+- With `data-family-picker`, the first-party script opens the row on the group of the current family, shows an arrow on each side and two groups of three dots under the row, and moves the row once per device (never with reduced motion). Without script the row starts at its first family and still scrolls.
+- The arrows move between groups; only a ring changes family.
+- From 50rem the six rings share the width, without arrows or dots.
