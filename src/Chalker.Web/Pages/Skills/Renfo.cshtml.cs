@@ -2,7 +2,6 @@ using Chalker.Domain;
 using Chalker.Web.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Pages.Skills;
 
@@ -35,9 +34,10 @@ internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue) 
     public async Task<IActionResult> OnGetAsync(
         [FromQuery(Name = "family")] List<string> family, [FromQuery(Name = "skill")] List<string> skill, string? step)
     {
-        var achieved = (await db.SkillAchievements.Select(a => a.SkillKey).ToListAsync()).ToHashSet(StringComparer.Ordinal);
+        var progress = await db.SkillProgress(catalogue);
+        var achieved = progress.Achieved;
         var families = catalogue.Families
-            .Where(f => family.Contains(f.Key) && RenfoPlanner.Offered(f, achieved).Count > 0)
+            .Where(f => family.Contains(f.Key) && RenfoPlanner.Offered(f, progress).Count > 0)
             .ToList();
         Families = [.. catalogue.Families.Select(f => new FamilyChoice(f.Key, f.Skills.Count(s => achieved.Contains(s.Key)), f.Skills.Count, families.Contains(f)))];
         if (families.Count is 0 or > RenfoPlanner.MaxFamilies)
@@ -47,8 +47,8 @@ internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue) 
         }
 
         Picked = skill;
-        Chosen = [.. families.Select(f => new SkillChoices(f.Key, [.. RenfoPlanner.Offered(f, achieved)
-            .Select(s => new SkillRow(s, SkillCatalogue.StateOf(s, achieved), Detail: null, ShowState: true))]))];
+        Chosen = [.. families.Select(f => new SkillChoices(f.Key, [.. RenfoPlanner.Offered(f, progress)
+            .Select(s => new SkillRow(s, progress.StateOf(s), Detail: null, ShowState: true, progress.LevelOf(s)))]))];
         if (step != ProposeStep)
         {
             return Page();

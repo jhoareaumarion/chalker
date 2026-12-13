@@ -50,16 +50,17 @@ public class RenfoPlannerTests
     }
 
     [Fact]
-    public void The_skills_offered_are_those_not_achieved_the_available_ones_first()
+    public void The_skills_offered_are_those_not_achieved_the_started_then_the_available_ones_first()
     {
         var pulling = Skills.Families.First(f => f.Key == "pulling");
+        var progress = Skills.Progress(new Dictionary<string, int> { ["ring-row"] = 10, ["strict-pull-up"] = 1 });
 
-        var offered = RenfoPlanner.Offered(pulling, new HashSet<string> { "ring-row" });
+        var offered = RenfoPlanner.Offered(pulling, progress);
 
         Assert.Equal(11, offered.Count);
-        Assert.Equal("box-pull-up", offered[0].Key);
+        Assert.Equal(["strict-pull-up", "box-pull-up"], offered.Take(2).Select(s => s.Key));
         Assert.DoesNotContain(offered, s => s.Key == "ring-row");
-        Assert.All(offered.Skip(1), s => Assert.Equal(SkillState.Locked, SkillCatalogue.StateOf(s, new HashSet<string> { "ring-row" })));
+        Assert.All(offered.Skip(2), s => Assert.Equal(SkillState.Locked, progress.StateOf(s)));
     }
 
     [Theory]

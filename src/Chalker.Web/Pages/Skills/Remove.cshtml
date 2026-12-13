@@ -10,6 +10,7 @@
 <h1>@T["Remove.Title", Model.Skill.Name]</h1>
 <div class="card">
 <dl class="dl">
+<dt>@T["Field.Level"]</dt><dd>@T["Level.Words", Chalker.Web.Pages.Skills.SkillLevelText.Set(T, Model.Skill, Model.Level), Chalker.Web.Pages.Skills.SkillLevelText.State(T, Model.Skill, Chalker.Domain.SkillProgress.StateAt(Model.Skill, Model.Level))]</dd>
 <dt>@T["Field.AchievedOn"]</dt><dd>@Model.Achievement.AchievedOn.ToString(Common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture)</dd>
 @if (Model.Achievement.Note is { } note)
 {
@@ -17,7 +18,7 @@
 }
 </dl>
 </div>
-<div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Remove.Warning"]</p></div>
+<div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Remove.Warning", Model.Skill.Name, T[$"State.{Model.After}"].Value]@(Model.HasFollowers ? $" {T["Remove.Followers"]}" : "")</p></div>
 <div class="actionbar">
 <a class="btn btn-ghost" href="/skills/@Model.Skill.Key">@T["Cancel"]</a>
 <button type="submit" class="btn btn-danger-solid"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @T["Mine.Remove"]</button>

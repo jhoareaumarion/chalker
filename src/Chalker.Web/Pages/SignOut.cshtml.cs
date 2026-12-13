@@ -28,6 +28,8 @@ internal sealed class SignOutModel(ChalkerDbContext db, ILogger<SignOutModel> lo
             await db.PushSubscriptions.Where(s => s.Endpoint == pushEndpoint).ExecuteDeleteAsync();
         }
 
+        // Erases everything the browser keeps for Chalker: the copies of pages and the service worker (#192).
+        Response.Headers["Clear-Site-Data"] = "\"storage\"";
         logger.LogInformation("Signed out");
         return SignOut(
             new AuthenticationProperties { RedirectUri = "/" },

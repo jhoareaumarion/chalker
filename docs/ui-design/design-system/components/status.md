@@ -43,18 +43,20 @@ Rules: no tag for a default that needs no saying. No new colour for a new tag: a
 
 ## Skill state
 
-Three states, each with a badge and a word.
+Five states, each with a badge and a word.
 
 | State | Badge | Word |
 | --- | --- | --- |
 | Achieved | `.state-badge.is-achieved`: filled disc, `i-check` | "Acquis" |
+| In progress | `.state-badge.is-progress`: thick ring on a tint of the family, the best set (`.lv-num`) | "En progrès" |
+| First rep | `.state-badge.is-first`: thick ring, the best set (`.lv-num`) | "1re rep" ("1er palier", "1er mètre", "1re montée" for a hold, a walk, a climb) |
 | Available | `.state-badge.is-available`: outlined disc, `i-target` | "Disponible" |
 | Locked | `.state-badge.is-locked`: dashed disc in secondary ink, `i-lock` | "Verrouillé" |
 
 - `.state-badge`: a 32 px disc with an 18 px icon and a 1 px outline. It is decoration next to the word. Where a heading already says the state, the word is visually hidden; in the other lists the word is at the end of the row.
 - `.state` with the same `is-` class: the word, 15 px bold, optionally preceded by the badge. `.state.is-locked` is in secondary ink.
-- `ul.legend`: the three states with their badges, shown once above a list or a tree of skills.
-- The same three looks are used for the nodes of the skill tree: see [domain blocks](domain.md#skill-tree).
+- `ul.legend`: the five states with their badges, shown once above a list or a tree of skills.
+- The same five looks are used for the nodes of the skill tree: see [domain blocks](domain.md#skill-tree).
 
 ## Progress bar
 

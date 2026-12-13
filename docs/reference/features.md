@@ -18,7 +18,7 @@ The date and a welcome line, then one section per area. Skills is the first; sec
 
 | Feature | What it shows | Decision |
 | --- | --- | --- |
-| Skills | The achieved count out of the total, then one tile per family, two to a row on a phone, three from 50rem. A tile shows the family's ring (achieved out of its total), "Ton niveau" (the achieved skills that no other achieved skill follows: the top of each branch; "Pas encore" if none) and "À travailler" (its available skills; "Famille complète" if none), and opens the family's tree (#176). | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
+| Skills | The achieved count out of the total, then one tile per family, two to a row on a phone, three from 50rem. A tile shows the family's ring (achieved out of its total), "Ton niveau" (the achieved skills that no other achieved skill follows: the top of each branch; "Pas encore" if none) and "À travailler" (the started skills first, with their best set, then the available ones; "Famille complète" if none). The count and "Ton niveau" are of full unlocks; the ring also shows the started share, and opens the family's tree (#176). | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
 
 ## Sessions (`/sessions`)
 
@@ -39,7 +39,7 @@ The date and a welcome line, then one section per area. Skills is the first; sec
 
 ### Planned Renfo
 
-- "Prévoir un renfo" on `/skills` asks for 1 or 2 skill families, then 1 or 2 skills in each, among those not achieved, the available ones first (#204).
+- "Prévoir un renfo" on `/skills` asks for 1 or 2 skill families, then 1 or 2 skills in each, among those not fully unlocked, the started ones first, then the available ones (#204, #15).
 - The proposal (`/sessions/plan`) fills the session form: a warm-up of the muscles it works (#220), then at most 6 movements that build towards the skills, in supersets done 4 times with a 1:30 rest, 12 reps (target 12 to 15) or 30 s (30 to 45), about 65 % of a known or estimated 1RM (barbell loads in steps of 5 kg; dumbbells and kettlebells estimated from a barbell lift, at the closest standard weight); an hour at most. Everything can be changed before saving ([0029](../explanation/adr/0029-planned-sessions-and-proposed-renfo.md)).
 - A planned session is dated today or later, has no AMRAP, For Time or EMOM part, and shows "Planifiée", no score and no muscle map. From its date on, "Modifier" reads "Valider", and saving makes it done.
 
@@ -120,15 +120,15 @@ Pasting a workout as text to get its parts proposed ([0008](../explanation/adr/0
 
 ## Profile (`/profile`)
 
-The athlete's name and join date, and default values for a box height, a dumbbell and a kettlebell, used to pre-fill movement lines.
+The athlete's name and join date, and default values for a box height, a dumbbell and a kettlebell, used to pre-fill movement lines. The athlete's time zone (the configured one until they choose) defines "now" and "today" and the day shown for when they joined; dates and times already saved do not change.
 
 ## Skills (`/skills`)
 
-The 34 gymnastics skills of the seeded tree (`seed/skills.json`), in 6 families. Each skill is achieved, available (every prerequisite achieved, or none) or locked, computed for the signed-in athlete. Each has a goal, an unbroken set to reach, written under its name in the tree and on its page; it is a guide, not checked.
+The 34 gymnastics skills of the seeded tree (`seed/skills.json`), in 6 families. Each skill is achieved, in progress, at its first rep, available (every prerequisite achieved, or none) or locked, computed for the signed-in athlete. Its levels go from the first rep up to the goal; only the goal unlocks what follows. Each has a goal, an unbroken set to reach, written under its name in the tree and on its page; the athlete records it, nothing checks it.
 
 | Feature | What it does | Decision |
 | --- | --- | --- |
 | Skill (`/skills/{key}`) | The state, the prerequisites and the skills it leads to, each with its state. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
 | Tree (`/skills`, `/skills/tree/{family}`) | The only view of all the skills. One family per page, easier above harder, each skill a link to its page; a link to another family shows as a reference; `/skills` opens the first family. `/skills/tree/all` draws every family and is offered on wide screens. | [0023](../explanation/adr/0023-skill-tree-one-family-at-a-time.md) |
-| Mark as achieved | On the skill page: date (today by default, not in the future) and note. A locked skill asks for confirmation; its prerequisites are left unchanged. After saving, the athlete is told what became available. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
-| Change, remove | The date and note of an achievement; removing it asks for confirmation. States are recomputed. | [0005](../explanation/adr/0005-per-athlete-isolation.md) |
+| Record a level | On the skill page, a native slider on the levels of the skill (position 0 is "not yet"), with today's date or another and a note (#15). A locked skill asks for confirmation; its prerequisites are left unchanged. Reaching the goal announces what became available; a lower level announces the level. Only the current level keeps a date and a note. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
+| Change, clear | The date and note of the current level; lowering it on the slider corrects a mistake. Saving 0, or "Retirer", asks for confirmation and clears the level, date and note. States are recomputed. | [0005](../explanation/adr/0005-per-athlete-isolation.md) |

@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213175000_AddSessionTime";
+    public override string LastMigrationId => "20261213184318_AddSkillLevels";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -77,6 +77,11 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("subject");
+
+                b.Property<string>("TimeZone")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("time_zone");
 
                 b.HasKey("Id");
 
@@ -491,6 +496,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
+                b.Property<int>("Level")
+                    .HasColumnType("integer")
+                    .HasColumnName("level");
+
                 b.Property<string>("Note")
                     .HasMaxLength(300)
                     .HasColumnType("character varying(300)")
@@ -511,7 +520,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("AthleteId", "SkillKey")
                     .IsUnique();
 
-                b.ToTable("skill_achievements");
+                b.ToTable("skill_achievements", t =>
+                    {
+                        t.HasCheckConstraint("ck_skill_achievements_level", "level >= 1");
+                    });
             });
 
         modelBuilder.Entity("Chalker.Domain.StrengthSet", b =>

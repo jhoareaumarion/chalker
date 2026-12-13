@@ -39,6 +39,26 @@
 }
 <button type="submit" class="btn btn-primary btn-block">@T["Defaults.Save"]</button>
 </form>
+@if (Model.ZoneSaved)
+{
+<div class="alert alert-success" role="status"><p class="alert-body">@T["TimeZone.Saved"]</p></div>
+}
+<form method="post" asp-page-handler="TimeZone" class="card stack" aria-labelledby="h-zone" novalidate>
+<h2 id="h-zone">@T["TimeZone.Title"]</h2>
+@if (Model.ZoneRefused)
+{
+<p class="error-msg" role="alert"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["TimeZone.Refused"]</span></p>
+}
+<div class="field"><label for="zone">@T["TimeZone.Label"]</label>
+<select class="select" id="zone" name="Zone" aria-describedby="zone-hint">
+@foreach (var zone in Model.Zones)
+{
+<option selected="@(zone == Model.Zone)">@zone</option>
+}
+</select>
+<p class="hint" id="zone-hint">@T["TimeZone.Hint"]</p></div>
+<button type="submit" class="btn btn-primary btn-block">@T["TimeZone.Save"]</button>
+</form>
 @if (Model.PushPublicKey is { } pushKey)
 {
 @* Shown by the script, which alone knows what this device can do and whether it is subscribed (ADR 0027). *@
@@ -70,6 +90,8 @@
 }
 <partial name="_SignOutButton" model="@("btn-block")" />
 <p class="muted small">@T["SignOutHint"]</p>
+@* Shown by the script when the browser does not promise to keep what is stored for reading offline (#192). *@
+<p class="muted small" data-not-persisted hidden>@T["Offline.NotPersisted"]</p>
 <section id="about" class="card stack" aria-labelledby="h-about">
 <h2 id="h-about">@T["About.Title"]</h2>
 @if (Model.PushPublicKey is not null)

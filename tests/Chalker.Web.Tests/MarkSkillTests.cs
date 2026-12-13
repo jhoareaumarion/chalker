@@ -1,6 +1,7 @@
 using System.Net;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
+using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Chalker.Web.Tests;
 
-// #37: mark a skill as achieved, change it, remove it.
+// #37: mark a skill as achieved, change it, remove it. Since #15 it is achieved at the last level of the slider.
 public class MarkSkillTests(PostgresServer postgres) : IAsyncLifetime
 {
     private readonly ChalkerFactory _app = new(postgres);
@@ -31,23 +32,6 @@ public class MarkSkillTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task One_tap_marks_the_skill_as_achieved_today()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-        var page = await Get(browser, "/skills/ring-row");
-        var quick = page.QuerySelector("main input[type=hidden][name=Date]")!.Closest("form")!;
-        Assert.Equal("Acquis aujourd'hui", quick.QuerySelector("button")!.TextContent.Trim());
-        var today = quick.QuerySelector("input[name=Date]")!.GetAttribute("value")!;
-        Assert.Equal(page.QuerySelector("#date")!.GetAttribute("max"), today);
-
-        var token = await browser.AntiforgeryToken("/profile");
-        var response = await browser.Post("/skills/ring-row", token, ("Date", today));
-
-        Assert.Equal("/skills/ring-row?marked=true", response.Headers.Location!.OriginalString);
-        Assert.Equal(1, await Count());
-    }
-
-    [Fact]
     public async Task Marking_an_available_skill_achieves_it_and_says_what_it_unlocked()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
@@ -56,10 +40,9 @@ public class MarkSkillTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal("/skills/ring-row?marked=true", response.Headers.Location!.OriginalString);
         var page = await Get(browser, "/skills/ring-row?marked=true");
-        Assert.Equal("Acquis le 27 juin 2026", page.QuerySelector("p.state")!.TextContent.Trim());
+        Assert.Equal("Acquis, depuis le 27 juin 2026", page.QuerySelector("p.state")!.TextContent.Trim());
         Assert.Equal("Nouveau skill disponible : Box pull-up.", page.QuerySelector("[role=status] p:not(.alert-title)")!.TextContent);
         Assert.Contains("Enfin", page.QuerySelector("[aria-labelledby=h-ach]")!.TextContent, StringComparison.Ordinal);
-        Assert.Empty(page.QuerySelectorAll("form[method=post] #date"));
     }
 
     [Fact]
@@ -83,7 +66,7 @@ public class MarkSkillTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, asked.StatusCode);
         var confirmation = await asked.ReadHtml();
-        Assert.Equal("Marquer Ring muscle-up comme acquis ?", confirmation.QuerySelector("h1")!.TextContent);
+        Assert.Equal("Enregistrer 2 reps sur Ring muscle-up\u202f?", confirmation.QuerySelector("h1")!.TextContent);
         Assert.Equal(["Ring dip", "Chest-to-bar pull-up"], confirmation.QuerySelectorAll(".alert li").Select(l => l.TextContent));
         Assert.Equal("Gros kip", confirmation.QuerySelector("input[name=Note]")!.GetAttribute("value"));
         Assert.Equal(0, await Count());
@@ -91,7 +74,7 @@ public class MarkSkillTests(PostgresServer postgres) : IAsyncLifetime
         await Mark(browser, "ring-muscle-up", "2026-06-27", "Gros kip", confirmed: true);
 
         var page = await Get(browser, "/skills/ring-muscle-up?marked=true");
-        Assert.Equal("Acquis le 27 juin 2026", page.QuerySelector("p.state")!.TextContent.Trim());
+        Assert.Equal("Acquis, depuis le 27 juin 2026", page.QuerySelector("p.state")!.TextContent.Trim());
         Assert.Contains("Les prérequis n'ont pas été modifiés.", page.QuerySelector("[role=status]")!.TextContent, StringComparison.Ordinal);
         Assert.All(page.QuerySelectorAll(".mt-col.pre .mt-node"), n => Assert.DoesNotContain("is-achieved", n.ClassList));
         Assert.Equal(1, await Count());
@@ -115,14 +98,18 @@ public class MarkSkillTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Marking_twice_keeps_the_first_achievement()
+    public async Task Saving_the_same_level_again_with_nothing_else_keeps_its_date_and_note()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        await Mark(browser, "ring-row", "2026-06-01");
+        await Mark(browser, "ring-row", "2026-06-01", "Enfin");
+        var today = (await Get(browser, "/skills/box-pull-up")).QuerySelector("#date")!.GetAttribute("max")!;
 
-        var again = await Mark(browser, "ring-row", "2026-07-01");
+        var again = await Mark(browser, "ring-row", today);
 
         Assert.Equal("/skills/ring-row", again.Headers.Location!.OriginalString);
+        var page = await Get(browser, "/skills/ring-row");
+        Assert.Equal("Acquis, depuis le 1 juin 2026", page.QuerySelector("p.state")!.TextContent.Trim());
+        Assert.Contains("Enfin", page.QuerySelector("[aria-labelledby=h-ach]")!.TextContent, StringComparison.Ordinal);
         Assert.Equal(1, await Count());
     }
 
@@ -137,7 +124,7 @@ public class MarkSkillTests(PostgresServer postgres) : IAsyncLifetime
         await browser.Post("/skills/ring-row/edit", token, ("Date", "2026-05-02"), ("Note", "Après"));
 
         var page = await Get(browser, "/skills/ring-row");
-        Assert.Equal("Acquis le 2 mai 2026", page.QuerySelector("p.state")!.TextContent.Trim());
+        Assert.Equal("Acquis, depuis le 2 mai 2026", page.QuerySelector("p.state")!.TextContent.Trim());
         Assert.Contains("Après", page.QuerySelector("[aria-labelledby=h-ach]")!.TextContent, StringComparison.Ordinal);
     }
 
@@ -148,7 +135,7 @@ public class MarkSkillTests(PostgresServer postgres) : IAsyncLifetime
         await Mark(browser, "ring-row", "2026-06-01");
 
         var confirmation = await Get(browser, "/skills/ring-row/remove");
-        Assert.Equal("Retirer Ring row de tes skills acquis ?", confirmation.QuerySelector("h1")!.TextContent);
+        Assert.Equal("Effacer ta progression sur Ring row\u202f?", confirmation.QuerySelector("h1")!.TextContent);
         Assert.Equal(1, await Count());
 
         var token = await browser.AntiforgeryToken("/skills/ring-row/remove");
@@ -173,10 +160,12 @@ public class MarkSkillTests(PostgresServer postgres) : IAsyncLifetime
                 async owner => Assert.Contains("Secret", (await Get(owner, "/skills/ring-row")).QuerySelector("main")!.TextContent, StringComparison.Ordinal));
         });
 
-    private static async Task<HttpResponseMessage> Mark(HttpClient browser, string key, string date, string note = "", bool confirmed = false)
+    /// <summary>Saves the last level of the slider: a full unlock.</summary>
+    private async Task<HttpResponseMessage> Mark(HttpClient browser, string key, string date, string note = "", bool confirmed = false)
     {
+        var goal = _app.Services.GetRequiredService<SkillCatalogue>().Get(key).Levels.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var token = await browser.AntiforgeryToken("/profile");
-        return await browser.Post($"/skills/{key}", token, ("Date", date), ("Note", note), ("Confirmed", confirmed ? "true" : "false"));
+        return await browser.Post($"/skills/{key}", token, ("Position", goal), ("Date", date), ("Note", note), ("Confirmed", confirmed ? "true" : "false"));
     }
 
     private static async Task<IHtmlDocument> Get(HttpClient browser, string path)

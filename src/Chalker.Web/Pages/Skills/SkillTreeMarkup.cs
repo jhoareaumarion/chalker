@@ -12,7 +12,7 @@ namespace Chalker.Web.Pages.Skills;
 /// The skill tree as inline SVG with links (#41, architecture rule 12, ADR 0023). Sizes are SVG user units;
 /// colours come from <c>chalker.css</c> through the classes.
 /// </summary>
-internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, IReadOnlySet<string> achieved, IStringLocalizer<Resources.Skills> text)
+internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, SkillProgress progress, IStringLocalizer<Resources.Skills> text)
 {
     private const int NodeWidth = 98;
     private const int NodeHeight = 108;
@@ -51,7 +51,7 @@ internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, IReadOnl
             var used = columns * ColumnPitch - (ColumnPitch - NodeWidth);
             var width = Math.Max(used, FamilyMinWidth);
             boxes.AddRange(family.Skills.Select(s => new Box(new SkillNode(s, s.Column, ranks[s.Key]), x + (width - used) / 2 + s.Column * ColumnPitch, HeaderHeight + ranks[s.Key] * RowPitch)));
-            var count = text["Tree.Count", family.Skills.Count(s => achieved.Contains(s.Key)), family.Skills.Count].Value;
+            var count = text["Tree.Count", family.Skills.Count(s => progress.Achieved.Contains(s.Key)), family.Skills.Count].Value;
             headers.Append(CultureInfo.InvariantCulture, $"<g id=\"fam-{family.Key}\" class=\"family-{family.Key}\"><text class=\"fam-label\" x=\"{x}\" y=\"22\">{Encode(text[$"Family.{family.Key}"].Value)}</text><text class=\"fam-count\" x=\"{x}\" y=\"42\">{Encode(count)}</text><line class=\"fam-rule\" x1=\"{x}\" y1=\"52\" x2=\"{x + width}\" y2=\"52\"/></g>\n");
             x += width + FamilyGap;
         }
@@ -71,7 +71,7 @@ internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, IReadOnl
         {
             var (from, to) = (byKey[link.From], byKey[link.To]);
             var (childX, childY) = (to.X + NodeWidth / 2, to.Y);
-            var pending = achieved.Contains(link.From) ? "" : " is-pending";
+            var pending = progress.Achieved.Contains(link.From) ? "" : " is-pending";
             svg.Append(CultureInfo.InvariantCulture, $"<path class=\"edge{pending}\" d=\"{Route(from, to, boxes)}\"/><polygon class=\"arrow{pending}\" points=\"{childX - 6},{childY - 6} {childX + 6},{childY - 6} {childX},{childY}\"/>\n");
         }
 
@@ -104,9 +104,15 @@ internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, IReadOnl
     {
         var (node, x, y) = box;
         var skill = node.Skill;
-        var state = SkillCatalogue.StateOf(skill, achieved);
+        var state = progress.StateOf(skill);
+        var level = progress.LevelOf(skill);
         var centre = x + NodeWidth / 2;
-        var label = $"{skill.Name} : {text[$"State.{state}"].Value}";
+        var label = $"{skill.Name} : {text.State(skill, state)}";
+        if (state is SkillState.FirstRep or SkillState.InProgress)
+        {
+            label = $"{label}, {text["Tree.LevelOf", level!.Value, text.Set(skill, skill.Full)].Value}";
+        }
+
         var href = $"/skills/{skill.Key}";
         var lines = Wrap(skill.Name);
         // The line under the name: the goal, or for a reference the family it belongs to.
@@ -117,13 +123,13 @@ internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, IReadOnl
             label = text["Tree.Reference", label, text[$"Family.{skill.Family}"].Value].Value;
             (note, noteClass) = ($"→ {text[$"Tree.Short.{skill.Family}"].Value}", "ref");
         }
-        else if (skill.Goal is { } target)
+        else if (skill.Goal is { } target && state is not (SkillState.FirstRep or SkillState.InProgress))
         {
             label = $"{label}, {text.Long(target)}";
         }
 
         svg.Append(CultureInfo.InvariantCulture, $"<a class=\"node family-{skill.Family} {SkillLook.Of(state).Css}{(node.IsReference ? " is-ref" : "")}\" href=\"{href}\" aria-label=\"{Encode(label)}\"><rect x=\"{x}\" y=\"{y}\" width=\"{NodeWidth}\" height=\"{NodeHeight}\" rx=\"10\"/>");
-        Glyph(svg, state, centre, y + 18);
+        Glyph(svg, skill, state, level, centre, y + 18);
         var total = lines.Count + (note is null ? 0 : 1);
         var baseline = y + 69 - (total - 1) * 15 / 2.0;
         foreach (var line in lines)
@@ -140,9 +146,11 @@ internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, IReadOnl
         svg.Append("</a>\n");
     }
 
-    private static void Glyph(StringBuilder svg, SkillState state, int x, int y) => svg.Append(state switch
+    /// <summary>A started skill writes its best set, in a ring filled by the rank of that level.</summary>
+    private static void Glyph(StringBuilder svg, Skill skill, SkillState state, int? level, int x, int y) => svg.Append(state switch
     {
         SkillState.Achieved => string.Create(CultureInfo.InvariantCulture, $"<circle class=\"glyph-bg\" cx=\"{x}\" cy=\"{y}\" r=\"11\"/><path class=\"glyph\" d=\"M{x - 5} {y + 0.5}l3.5 3.5 6.5 -7\"/>"),
+        SkillState.FirstRep or SkillState.InProgress => string.Create(CultureInfo.InvariantCulture, $"<circle class=\"glyph-bg\" cx=\"{x}\" cy=\"{y}\" r=\"10\"/><circle class=\"glyph-arc\" cx=\"{x}\" cy=\"{y}\" r=\"10\" pathLength=\"100\" stroke-dasharray=\"{skill.Levels.Count(l => l <= level) * 100 / skill.Levels.Count} 100\" transform=\"rotate(-90 {x} {y})\"/><text class=\"lv-glyph\" x=\"{x}\" y=\"{y + 4}\" text-anchor=\"middle\">{level}</text>"),
         SkillState.Available => string.Create(CultureInfo.InvariantCulture, $"<circle class=\"glyph-bg\" cx=\"{x}\" cy=\"{y}\" r=\"10\"/><circle class=\"glyph-dot\" cx=\"{x}\" cy=\"{y}\" r=\"3.5\"/>"),
         _ => string.Create(CultureInfo.InvariantCulture, $"<rect class=\"glyph\" x=\"{x - 7}\" y=\"{y - 1}\" width=\"14\" height=\"10\" rx=\"2\"/><path class=\"glyph\" d=\"M{x - 4} {y - 1}v-3a4 4 0 0 1 8 0v3\"/>"),
     });

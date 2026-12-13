@@ -98,9 +98,17 @@ public static class RenfoPlanner
         return target < bells.Min() - LightestMarginKg ? null : bells.MinBy(kg => (Math.Abs(kg - target), kg));
     }
 
-    /// <summary>The skills of a family one can plan for: those not achieved, the available ones first, else in tree order.</summary>
-    public static IReadOnlyList<Skill> Offered(SkillFamily family, IReadOnlySet<string> achieved) =>
-        [.. family.Skills.Where(s => !achieved.Contains(s.Key)).OrderBy(s => SkillCatalogue.StateOf(s, achieved) == SkillState.Available ? 0 : 1)];
+    /// <summary>
+    /// The skills of a family one can plan for: those not achieved, the started ones first, then the available ones,
+    /// else in tree order.
+    /// </summary>
+    public static IReadOnlyList<Skill> Offered(SkillFamily family, SkillProgress progress) =>
+        [.. family.Skills.Where(s => !progress.Achieved.Contains(s.Key)).OrderBy(s => progress.StateOf(s) switch
+        {
+            SkillState.FirstRep or SkillState.InProgress => 0,
+            SkillState.Available => 1,
+            _ => 2,
+        })];
 
     /// <summary>
     /// The skills of these keys, in tree order: 1 or 2 families and 1 or 2 skills in each, none achieved. Null when

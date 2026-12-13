@@ -39,7 +39,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["pulling", "pushing", "inversion", "core", "legs", "rope"], families.QuerySelectorAll("main input[name=family]").Select(i => i.GetAttribute("value")));
         Assert.NotNull((await Page(browser, "/skills/renfo?family=pulling&family=pushing&family=core&step=skills")).QuerySelector("main .alert-error"));
 
-        await browser.Post("/skills/ring-row", await browser.AntiforgeryToken("/skills/ring-row"), ("Date", "2026-06-01"));
+        await browser.Post("/skills/ring-row", await browser.AntiforgeryToken("/skills/ring-row"), ("Position", "5"), ("Date", "2026-06-01"));
         var skills = await Page(browser, "/skills/renfo?family=pulling&step=skills");
         var offered = skills.QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")).ToList();
         Assert.Equal(11, offered.Count);

@@ -40,7 +40,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
 
     public async Task OnGetAsync(int shown = PageSize, string? cal = null, DateOnly? at = null)
     {
-        Today = DateOnly.FromDateTime(clock.Now.DateTime);
+        Today = await clock.Today();
         var all = await db.Sessions.AsNoTracking()
             .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .Select(s => new CalendarSession(
@@ -76,7 +76,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     }
 
     /// <summary>The number of rows of the pages that hold <paramref name="rows"/> rows.</summary>
-    private static int Pages(int rows) => (((rows - 1) / PageSize) + 1) * PageSize;
+    internal static int Pages(int rows) => (((rows - 1) / PageSize) + 1) * PageSize;
 
     private static string CardAddress(int shown, Guid id) => shown > PageSize ? $"/sessions?shown={shown}#session-{id}" : $"/sessions#session-{id}";
 

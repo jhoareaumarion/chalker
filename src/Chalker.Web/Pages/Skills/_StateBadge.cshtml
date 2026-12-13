@@ -1,0 +1,8 @@
+@model Chalker.Web.Pages.Skills.StateBadge
+@{
+    var (css, icon) = Chalker.Web.Pages.Skills.SkillLook.Of(Model.State);
+}
+<span class="state-badge @css">@if (icon is null)
+{<span class="lv-num">@Model.Level</span>}
+else
+{<svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@icon"/></svg>}</span>
