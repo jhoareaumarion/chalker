@@ -70,8 +70,12 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
         var extensions = files.Select(Path.GetExtension).ToHashSet();
 
         Assert.Subset(new HashSet<string?> { ".css", ".woff2", ".svg", ".png", ".webmanifest", ".txt", ".js" }, extensions);
-        // Architecture rule 3: vendored htmx, the first-party script, the outbox (ADR 0025) and the service worker, nothing else.
-        Assert.Equal(["assets/chalker.js", "assets/htmx/htmx.min.js", "assets/outbox.js", "sw.js"], files.Where(f => f.EndsWith(".js", StringComparison.Ordinal)).Select(f => Path.GetRelativePath(webRoot, f).Replace('\\', '/')).Order(StringComparer.Ordinal));
+        // Architecture rule 3: vendored htmx, the first-party scripts and the service worker (ADR 0027), nothing else.
+        Assert.Equal(["assets/account.js", "assets/chalker.js", "assets/htmx/htmx.min.js", "assets/movement-picker.js", "assets/offline.js", "assets/outbox.js", "assets/session-form.js", "assets/sessions.js", "assets/skills.js", "sw.js"], files.Where(f => f.EndsWith(".js", StringComparison.Ordinal)).Select(f => Path.GetRelativePath(webRoot, f).Replace('\\', '/')).Order(StringComparer.Ordinal));
+        // The service worker keeps every script, or a page opened without a network would miss one.
+        var worker = File.ReadAllText(Path.Combine(webRoot, "sw.js"));
+        Assert.All(files.Where(f => f.EndsWith(".js", StringComparison.Ordinal) && !f.EndsWith("sw.js", StringComparison.Ordinal)),
+            f => Assert.Contains($"'/{Path.GetRelativePath(webRoot, f).Replace('\\', '/')}'", worker, StringComparison.Ordinal));
         Assert.Equal(HttpStatusCode.OK, (await _app.CreateBrowser().Get("/css/chalker.css")).StatusCode);
     }
 

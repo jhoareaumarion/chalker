@@ -11,7 +11,7 @@ An athlete wants to find a session and see how often they train without scrollin
 
 ## Decision
 
-**The server renders the whole calendar with the list.** Every week from the month of the oldest session to the month of the newest, or of today, is in the page, and all but one week (or one month) is hidden. A stretch of more than 12 months without a session is left out. `chalker.js` moves between weeks and months, follows the scroll and unfolds the month, without a request.
+**The server renders the whole calendar with the list.** Every week from the month of the oldest session to the month of the newest, or of today, is in the page, and all but one week (or one month) is hidden. A stretch of more than 12 months without a session is left out. `sessions.js` moves between weeks and months, follows the scroll and unfolds the month, without a request.
 
 **Older sessions are added by the script**, which asks for the list with more rows (`?shown=`) and inserts the items it lacks, so that open cards stay open.
 

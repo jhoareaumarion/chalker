@@ -21,7 +21,7 @@
     var other = calendar.MonthView ? "week" : "month";
     var otherAt = calendar.MonthView ? shown : SessionCalendar.MonthOf(calendar.ShownWeek.Monday.AddDays(3));
 }
-@* #211, ADR 0030: every week is here and one week, or one month, is shown; chalker.js moves between them and follows the scroll. *@
+@* #211, ADR 0030: every week is here and one week, or one month, is shown; sessions.js moves between them and follows the scroll. *@
 <section class="cal" data-calendar data-view="@current" aria-label="@S["Cal.Label"]">
 <div class="cal-head">
 <a class="btn btn-sm" data-step="-1" href="@(shownIndex > 0 ? View(current, At(shownIndex - 1)) : null)" aria-label="@S["Cal.Previous"]"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a>

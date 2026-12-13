@@ -8,7 +8,7 @@ internal sealed record SummarySet(string? Reps, string? Value, string? Unit, boo
 
 /// <summary>
 /// What a folded movement line says of its sets (#173), such as "4 × 12 · 25 kg" or "10-8-6 · 40 à 60 kg".
-/// chalker.js writes the same text while the athlete types: change both together.
+/// session-form.js writes the same text while the athlete types: change both together.
 /// </summary>
 internal static class LineSummary
 {

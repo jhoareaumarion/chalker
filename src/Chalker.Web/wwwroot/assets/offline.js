@@ -1,0 +1,120 @@
+// Opening without a network: the service worker, the offline bar and persistent storage.
+
+// Lets the app open without a network (ADR 0025). The same worker shows the notifications.
+navigator.serviceWorker?.register('/sw.js').catch(() => {});
+
+// Has the service worker copy the pages to the phone while a signed-in athlete uses the app (#193).
+const keepPages = async () => {
+  if (document.body.dataset.kept || !document.querySelector('.mainnav') || document.visibilityState !== 'visible') return;
+  const registration = await navigator.serviceWorker?.ready;
+  registration?.active?.postMessage('keep');
+};
+keepPages();
+document.addEventListener('visibilitychange', keepPages);
+
+// The offline signal (#193): a bar while the server cannot be reached, another for a moment once it can again.
+// Offline, only what the outbox takes can be written, such as a new record: the other buttons and links that would
+// write are set aside.
+{
+  const off = document.querySelector('[data-net="off"]');
+  const on = document.querySelector('[data-net="on"]');
+  const { kept, down } = document.body.dataset;
+  const writes = 'form[method="post"]:not([data-signout]):not([data-outbox]) button, a[href]';
+  const writing = /\/(new|edit|delete|remove|plan)$|^\/bug-report/;
+  let offline = false;
+  let probing;
+
+  const setAside = (aside) => {
+    for (const control of document.querySelectorAll(writes)) {
+      if (control instanceof HTMLButtonElement) {
+        if (aside && !control.disabled) {
+          control.disabled = true;
+          control.dataset.aside = '';
+        } else if (!aside && 'aside' in control.dataset) {
+          control.disabled = false;
+          delete control.dataset.aside;
+        }
+      } else if (writing.test(new URL(control.href).pathname) && new URL(control.href).pathname !== '/prs/new') {
+        if (aside) control.setAttribute('aria-disabled', 'true');
+        else control.removeAttribute('aria-disabled');
+      }
+    }
+  };
+
+  const reachable = async () => {
+    try {
+      return (await fetch('/offline', { cache: 'no-store', signal: AbortSignal.timeout(2000) })).ok;
+    } catch {
+      return false;
+    }
+  };
+
+  // Remembered from one page to the next: the athlete may open another before this one has seen the server again.
+  const WAS_OFFLINE = 'wasOffline';
+
+  const showBack = () => {
+    sessionStorage.removeItem(WAS_OFFLINE);
+    on.hidden = false;
+    setTimeout(() => { on.hidden = true; }, 4000);
+  };
+
+  // A copy is replaced by the page itself; a page from the server only loses its bar.
+  const goOnline = async () => {
+    if (!offline || !(await reachable()) || !offline) return;
+    offline = false;
+    clearInterval(probing);
+    if (kept || down) {
+      document.dispatchEvent(new Event('chalker:online'));
+      location.reload();
+      return;
+    }
+    off.hidden = true;
+    setAside(false);
+    document.dispatchEvent(new Event('chalker:online'));
+    showBack();
+  };
+
+  const goOffline = () => {
+    if (offline) return;
+    offline = true;
+    sessionStorage.setItem(WAS_OFFLINE, '1');
+    on.hidden = true;
+    off.hidden = false;
+    setAside(true);
+    document.dispatchEvent(new Event('chalker:offline'));
+    // The browser may report a network while the server cannot be reached.
+    probing = setInterval(goOnline, 15000);
+  };
+
+  if (off) {
+    for (const bar of [off, on]) bar.setAttribute('role', 'status');
+    if (kept) {
+      const time = off.querySelector('time');
+      time.dateTime = kept;
+      time.textContent = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(kept));
+      off.querySelector('[data-net-kept]').hidden = false;
+    }
+    window.addEventListener('offline', goOffline);
+    // A post of the outbox that got no answer (#196).
+    document.addEventListener('chalker:unreachable', goOffline);
+    // A phone reports its network a little before requests get through: ask again shortly after.
+    window.addEventListener('online', () => [0, 1500, 5000].forEach((delay) => setTimeout(goOnline, delay)));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') goOnline();
+    });
+    document.addEventListener('click', (event) => {
+      if (offline && event.target.closest?.('a[aria-disabled="true"]')) event.preventDefault();
+    });
+    if (kept || down || !navigator.onLine) {
+      goOffline();
+    } else if (sessionStorage.getItem(WAS_OFFLINE)) {
+      showBack();
+    }
+  }
+}
+
+// Asks the browser not to evict what is stored; the profile says so when it refuses (#192).
+navigator.storage?.persist?.().then((kept) => {
+  const notice = document.querySelector('[data-not-persisted]');
+  if (notice) notice.hidden = kept;
+}).catch(() => {});
