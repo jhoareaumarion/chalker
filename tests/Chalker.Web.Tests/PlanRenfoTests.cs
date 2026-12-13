@@ -35,6 +35,9 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var tree = await Page(browser, "/skills");
         Assert.Equal("Prévoir un renfo", tree.QuerySelector("main .title-row a[href='/skills/renfo']")!.TextContent.Trim());
 
+        var home = await Page(browser, "/");
+        Assert.Equal("Prévoir un renfo", home.QuerySelector("[aria-labelledby=h-skills] .title-row a[href='/skills/renfo']")!.TextContent.Trim());
+
         var families = await Page(browser, "/skills/renfo");
         Assert.Equal(["pulling", "pushing", "inversion", "core", "legs", "rope"], families.QuerySelectorAll("main input[name=family]").Select(i => i.GetAttribute("value")));
         Assert.NotNull((await Page(browser, "/skills/renfo?family=pulling&family=pushing&family=core&step=skills")).QuerySelector("main .alert-error"));
