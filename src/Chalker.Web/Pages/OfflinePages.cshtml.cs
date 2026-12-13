@@ -22,7 +22,7 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
 
     public async Task<IActionResult> OnGetAsync()
     {
-        var since = DateOnly.FromDateTime(clock.Now.DateTime).AddMonths(-Months);
+        var since = (await clock.Today()).AddMonths(-Months);
         // The list runs from the latest date down, so it holds every session since that day, the planned ones too.
         var sessions = await db.Sessions.CountAsync(s => s.PerformedOn >= since);
         var shown = Math.Max(Pages.Sessions.IndexModel.Pages(sessions), Pages.Sessions.IndexModel.PageSize);
