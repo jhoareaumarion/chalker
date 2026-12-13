@@ -137,28 +137,28 @@ public static class SessionInput
     /// <summary>The largest count a score field accepts; the inputs allow five digits.</summary>
     public const int MaxCount = 99999;
 
-    public sealed record Valid(DateOnly PerformedOn, string? Notes, IReadOnlyList<SessionPart> Parts, bool Planned = false);
+    public sealed record Valid(DateOnly PerformedOn, TimeOnly PerformedAt, string? Notes, IReadOnlyList<SessionPart> Parts, bool Planned = false);
 
     /// <summary>
-    /// Checks the date (not after <paramref name="today"/>), the notes (up to 2000 characters)
+    /// Checks the date and time (not after <paramref name="now"/>, ADR 0018), the notes (up to 2000 characters)
     /// and every part under the rules of its type. Line breaks arrive as CRLF from a browser and are kept as LF, so
     /// one line break counts as one character. Blank optional fields become null.
-    /// A plan (#204, ADR 0029) is dated <paramref name="today"/> or later instead, and has no part with a score:
-    /// no AMRAP, For Time or EMOM.
+    /// A plan (#204, ADR 0029) is dated the day of <paramref name="now"/> or later instead, at any time, and has no
+    /// part with a score: no AMRAP, For Time or EMOM.
     /// </summary>
-    public static (Valid? Value, IReadOnlyList<FormError> Errors) Validate(DateOnly? performedOn, string? notes, IReadOnlyList<PartFields> parts, DateOnly today, bool planned = false)
+    public static (Valid? Value, IReadOnlyList<FormError> Errors) Validate(DateTime? performed, string? notes, IReadOnlyList<PartFields> parts, DateTime now, bool planned = false)
     {
         var errors = new List<FormError>();
 
-        if (performedOn is null)
+        if (performed is null)
         {
             errors.Add(new(null, SessionError.DateRequired));
         }
-        else if (!planned && performedOn > today)
+        else if (!planned && performed > now)
         {
             errors.Add(new(null, SessionError.DateInFuture));
         }
-        else if (planned && performedOn < today)
+        else if (planned && performed.Value.Date < now.Date)
         {
             errors.Add(new(null, SessionError.DateInPast));
         }
@@ -272,7 +272,7 @@ public static class SessionInput
 
         return errors.Count > 0
             ? (null, errors)
-            : (new Valid(performedOn!.Value, notesText, validParts, planned), errors);
+            : (new Valid(DateOnly.FromDateTime(performed!.Value), new TimeOnly(performed.Value.Hour, performed.Value.Minute), notesText, validParts, planned), errors);
     }
 
     /// <summary>

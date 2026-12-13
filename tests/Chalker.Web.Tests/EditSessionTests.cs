@@ -25,7 +25,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get(Html.EditPath(detail))).ReadHtml();
 
         Assert.Equal("Modifier la séance", page.QuerySelector("main h1")!.TextContent);
-        Assert.Equal("2026-12-03", page.QuerySelector("input#date")!.GetAttribute("value"));
+        Assert.Equal("2026-12-03T00:00", page.QuerySelector("input#date")!.GetAttribute("value"));
         Assert.Null(page.QuerySelector("input#title"));
         Assert.Equal("Bonne séance", page.QuerySelector("textarea#notes")!.TextContent);
         Assert.Equal(["strength", "emom", "for_time", "amrap", "free_form"], page.PartTypes());

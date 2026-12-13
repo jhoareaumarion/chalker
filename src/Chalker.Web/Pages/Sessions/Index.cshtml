@@ -35,7 +35,7 @@ else
 @for (var i = 0; i < Model.Rows.Count; i++)
 {
     var row = Model.Rows[i];
-    var date = SessionDate.Heading(row.PerformedOn, S["List.Date"]);
+    var date = SessionDate.Heading(row.PerformedOn, row.PerformedAt, S["List.Date"]);
     // A plan has no result: only the load of a Renfo part, which stands where a score would, is kept (#204).
     var titled = row.Parts.Select(p => (Title: Text.Title(p), Contents: Text.Contents(p), Score: row.Planned && p is not Chalker.Domain.AccessoryPart ? null : Text.Score(p))).ToList();
     var due = row.IsDue(Model.Today);
@@ -47,7 +47,7 @@ else
 }
 <li class="card session-fold@(row.Planned ? " planned" : "")" id="session-@row.Id" data-date="@day">
 <details>
-<summary id="s-@(i + 1)"><h2 class="item-title">@heading<span class="visually-hidden">, @date</span></h2>@if (row.Planned) {<span class="tag">@S["List.Planned"]</span>}<svg class="icon session-fold-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></summary>
+<summary id="s-@(i + 1)"><h2 class="item-title">@heading<span class="muted num"> · @SessionDate.Time(row.PerformedAt)</span><span class="visually-hidden">, @SessionDate.Heading(row.PerformedOn, S["List.Date"])</span></h2>@if (row.Planned) {<span class="tag">@S["List.Planned"]</span>}<svg class="icon session-fold-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></summary>
 <div class="session-fold-body stack">
 @if (row.Notes is { } notes)
 {

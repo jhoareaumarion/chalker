@@ -86,7 +86,7 @@ public class RenfoPlannerTests
     [Fact]
     public void A_plan_is_dated_today_or_later_and_has_no_scored_part()
     {
-        var today = new DateOnly(2026, 12, 13);
+        var today = new DateTime(2026, 12, 13);
         var renfo = new PartFields(PartType.Accessory, "Renfo");
         var amrap = new PartFields(PartType.Amrap, "Cindy", DurationMinutes: "20", Rounds: "3");
 
