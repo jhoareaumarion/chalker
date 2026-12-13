@@ -62,32 +62,40 @@ else if (Model.Unlocked.Count > 1)
 }
 </div></div>
 }
-<section aria-labelledby="h-pre" class="stack-sm"><h2 id="h-pre">@T["Skill.Requires"]</h2>
+@{
+    var (selfCss, selfIcon) = Chalker.Web.Pages.Skills.SkillLook.Of(Model.State);
+    var achieved = Model.State == Chalker.Domain.SkillState.Achieved;
+    var stubs = (Model.Requires.Count == 0 ? " no-pre" : Model.Missing.Count > 0 ? " pre-pending" : "")
+        + (Model.LeadsTo.Count == 0 ? " no-next" : achieved ? "" : " next-pending");
+
+}
+<section class="mini-tree" aria-label="@T["Tree.Label"]">
+<h2 class="mt-head pre" id="h-pre">@T["Skill.Requires"]</h2>
+<h2 class="mt-head next" id="h-next">@T["Skill.LeadsTo"]</h2>
 @if (Model.Requires.Count == 0)
 {
-<p class="card card-flat muted">@T["Skill.Requires.None"]</p>
+<p class="mt-empty pre">@T["Skill.Requires.None"]</p>
 }
 else
 {
-<ul class="list">
+<ul class="mt-col pre" aria-labelledby="h-pre">
 @foreach (var row in Model.Requires)
 {
-<partial name="_SkillRow" model="row" />
+<partial name="_MiniNode" model="new Chalker.Web.Pages.Skills.MiniNode(row, Model.Skill.Family, Pending: row.State != Chalker.Domain.SkillState.Achieved)" />
 }
 </ul>
 }
-</section>
-<section aria-labelledby="h-next" class="stack-sm"><h2 id="h-next">@T["Skill.LeadsTo"]</h2>
+<div class="mt-self-wrap@(stubs)"><div class="mt-node mt-self @selfCss family-@Model.Skill.Family"><span class="state-badge @selfCss"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@selfIcon"/></svg></span><span class="mt-name">@Model.Skill.Name</span></div></div>
 @if (Model.LeadsTo.Count == 0)
 {
-<p class="card card-flat muted">@T["Skill.LeadsTo.None"]</p>
+<p class="mt-empty next">@T["Skill.LeadsTo.None"]</p>
 }
 else
 {
-<ul class="list">
+<ul class="mt-col next@(achieved ? "" : " is-pending")" aria-labelledby="h-next">
 @foreach (var row in Model.LeadsTo)
 {
-<partial name="_SkillRow" model="row" />
+<partial name="_MiniNode" model="new Chalker.Web.Pages.Skills.MiniNode(row, Model.Skill.Family, Pending: false)" />
 }
 </ul>
 }
@@ -104,15 +112,22 @@ else
 }
 else
 {
-<form method="post" novalidate class="card stack">
-<h2>@T["Mark.Title"]</h2>
+<div class="stack">
 @if (Model.State == Chalker.Domain.SkillState.Locked)
 {
 <div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-lock"/></svg><p class="alert-body">@T["Mark.Locked", Model.Missing.Count]</p></div>
 }
+<form method="post">
+<input type="hidden" name="Date" value="@Model.Today.ToString("yyyy-MM-dd", iso)">
+<button type="submit" class="btn btn-primary btn-block"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Mark.Today"]</button>
+</form>
+<details class="mark-more" open="@(Model.Errors.Count > 0)"><summary>@T["Mark.Other"]</summary>
+<form method="post" novalidate class="card stack">
 <partial name="_AchievementFields" model="Model.Form" />
 <button type="submit" class="btn btn-primary btn-block"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Mark.Submit"]</button>
 </form>
+</details>
+</div>
 }
 </div>
 }

@@ -1,6 +1,8 @@
 using System.Net;
 using AngleSharp.Html.Dom;
+using Chalker.Domain;
 using Chalker.Web.Tests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Chalker.Web.Tests;
 
@@ -25,7 +27,30 @@ public class SkillPageTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("/skills/tree/pushing", page.QuerySelector("a.text-link")!.GetAttribute("href"));
         Assert.Equal(["Ring dip", "Chest-to-bar pull-up"], Titles(page, "h-pre"));
         Assert.Equal(["Strict ring muscle-up"], Titles(page, "h-next"));
-        Assert.All(page.QuerySelectorAll(".row .state"), s => Assert.Equal("Verrouillé", s.TextContent));
+        Assert.All(page.QuerySelectorAll(".mt-col .mt-node"), n => Assert.Contains("is-locked", n.ClassList));
+        Assert.All(page.QuerySelectorAll(".mt-col .mt-node"), n => Assert.EndsWith(", Verrouillé", n.TextContent, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Each_prerequisite_and_next_skill_has_the_colour_of_its_own_family()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var catalogue = _app.Services.GetRequiredService<SkillCatalogue>();
+
+        foreach (var skill in catalogue.All)
+        {
+            var page = await Get(browser, $"/skills/{skill.Key}");
+            Assert.Contains($"family-{skill.Family}", page.QuerySelector(".mt-self")!.ClassList);
+            foreach (var node in page.QuerySelectorAll(".mt-col a.mt-node"))
+            {
+                var other = catalogue.Get(node.GetAttribute("href")!.Split('/')[^1]);
+                Assert.Contains($"family-{other.Family}", node.ParentElement!.ClassList);
+                Assert.Equal(other.Family != skill.Family, node.QuerySelector(".mt-fam") is not null);
+            }
+        }
+
+        var muscleUp = await Get(browser, "/skills/ring-muscle-up");
+        Assert.Equal("Tirage", muscleUp.QuerySelector("a.mt-node[href='/skills/chest-to-bar-pull-up'] .mt-fam")!.TextContent);
     }
 
     [Fact]
@@ -33,8 +58,8 @@ public class SkillPageTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        Assert.StartsWith("Aucun prérequis", (await Get(browser, "/skills/ring-row")).QuerySelector("[aria-labelledby=h-pre] p")!.TextContent, StringComparison.Ordinal);
-        Assert.StartsWith("Fin de branche", (await Get(browser, "/skills/toes-to-bar")).QuerySelector("[aria-labelledby=h-next] p")!.TextContent, StringComparison.Ordinal);
+        Assert.StartsWith("Aucun prérequis", (await Get(browser, "/skills/ring-row")).QuerySelector(".mt-empty.pre")!.TextContent, StringComparison.Ordinal);
+        Assert.StartsWith("Fin de branche", (await Get(browser, "/skills/toes-to-bar")).QuerySelector(".mt-empty.next")!.TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -46,7 +71,7 @@ public class SkillPageTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     private static List<string> Titles(IHtmlDocument page, string heading) =>
-        [.. page.QuerySelectorAll($"[aria-labelledby={heading}] .row-title").Select(e => e.TextContent)];
+        [.. page.QuerySelectorAll($"[aria-labelledby={heading}] .row-title, [aria-labelledby={heading}] .mt-name").Select(e => e.TextContent)];
 
     private static async Task<IHtmlDocument> Get(HttpClient browser, string path)
     {

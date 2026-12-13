@@ -1051,6 +1051,92 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 .state-badge.is-available { background: var(--surface); color: var(--family, var(--ink)); border-color: var(--family, var(--line)); }
 .state-badge.is-locked { background: transparent; color: var(--ink-2); border-style: dashed; border-color: var(--ink-2); }
 
+/* Mini-tree of a skill page: its prerequisites, the skill, what it leads to,
+   in three columns. HTML, not SVG, so that long names wrap. Each node carries
+   the class of its own family: a prerequisite or a next skill of another
+   family keeps its colour, even when locked. Links follow the tree: solid
+   from an achieved skill, dashed from one not yet achieved. The connectors
+   are drawn by the items (org-chart pattern): each draws its stub and its
+   part of the vertical bracket. */
+.mini-tree {
+  --mt-gap: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--mt-gap) minmax(0, 1.1fr) var(--mt-gap) minmax(0, 1fr);
+  align-items: center;
+  margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
+  padding: var(--s4) var(--s3);
+  background: var(--surface);
+  border-top: var(--border) solid var(--line-soft);
+  border-bottom: var(--border) solid var(--line-soft);
+}
+.mt-head { grid-row: 1; margin: 0 0 var(--s2); font-family: var(--font-body); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); }
+.mt-head.pre { grid-column: 1; }
+.mt-head.next { grid-column: 5; text-align: right; }
+.mt-col { display: flex; flex-direction: column; gap: var(--s3); margin: 0; padding: 0; list-style: none; grid-row: 2; }
+.mt-col.pre { grid-column: 1; }
+.mt-col.next { grid-column: 5; }
+.mt-col > li { position: relative; }
+.mt-empty { grid-row: 2; margin: 0; font-size: var(--text-xs); font-style: italic; color: var(--ink-2); }
+.mt-empty.pre { grid-column: 1; }
+.mt-empty.next { grid-column: 5; text-align: right; }
+.mt-node {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 6px var(--s2) var(--s2);
+  border: 1.5px solid var(--family, var(--line));
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.mt-node .state-badge { flex: none; width: 1.125rem; height: 1.125rem; }
+.mt-node .state-badge .icon { width: 0.8rem; height: 0.8rem; }
+.mt-fam { font-weight: 400; font-size: 0.75rem; }
+.mt-node.is-achieved { background: var(--family); border-color: var(--family); color: var(--inverse-ink); }
+.mt-node.is-achieved .state-badge { background: var(--inverse-ink); border-color: var(--inverse-ink); color: var(--family); }
+.mt-node.is-available { border-width: 2.5px; }
+.mt-node.is-locked { background: var(--bg); border-style: dashed; color: var(--ink-2); }
+.mt-node.is-locked .state-badge { border-color: var(--family); color: var(--family); }
+a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
+.mt-self-wrap { grid-column: 3; grid-row: 2; position: relative; }
+.mt-self { align-items: center; padding: var(--s3) var(--s2); border-width: 3px; text-align: center; font-family: var(--font-display); font-size: var(--text-sm); box-shadow: 0 0 0 4px color-mix(in srgb, var(--family) 18%, transparent); }
+.mt-self.is-available { border-width: 3px; }
+.mt-col.pre > li::after,
+.mt-col.next > li::before,
+.mt-self-wrap::before,
+.mt-self-wrap::after { content: ""; position: absolute; top: 50%; width: var(--mt-gap); border-top: 1.5px solid var(--ink); }
+.mt-col.pre > li::after { right: calc(-1 * var(--mt-gap)); }
+.mt-col.next > li::before { left: calc(-1 * var(--mt-gap)); }
+.mt-self-wrap::before { left: calc(-1 * var(--mt-gap)); }
+.mt-self-wrap::after { right: calc(-1 * var(--mt-gap)); }
+.mt-v { position: absolute; top: 0; bottom: calc(-1 * var(--s3)); border-left: 1.5px solid var(--ink); }
+.mt-col.pre .mt-v { right: calc(-1 * var(--mt-gap)); }
+.mt-col.next .mt-v { left: calc(-1 * var(--mt-gap)); }
+.mt-col > li:first-child > .mt-v { top: 50%; }
+.mt-col > li:last-child > .mt-v { bottom: 50%; }
+.mt-col > li:only-child > .mt-v { display: none; }
+.mt-col.pre > li.is-pending::after,
+.mt-col.next.is-pending > li::before,
+.mt-self-wrap.pre-pending::before,
+.mt-self-wrap.next-pending::after { border-top-color: var(--ink-2); border-top-style: dashed; }
+.mt-col.pre > li.is-pending > .mt-v,
+.mt-col.next.is-pending .mt-v { border-left-color: var(--ink-2); border-left-style: dashed; }
+.mt-self-wrap.no-pre::before, .mt-self-wrap.no-next::after { display: none; }
+
+/* Marking: one tap marks today; another date or a note on demand. */
+.mark-more > summary { display: flex; align-items: center; justify-content: center; min-height: var(--tap); color: var(--ink-2); font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; list-style: none; }
+.mark-more > summary::-webkit-details-marker { display: none; }
+.mark-more[open] > summary { margin-bottom: var(--s3); }
+
 .legend { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); }
 .jump { display: flex; flex-wrap: wrap; gap: var(--tap-gap); align-items: center; }
 .jump a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s2); font-weight: 600; border-radius: var(--radius-sm); }

@@ -69,6 +69,15 @@ On a lift page, under the 1RM / 3RM / 5RM tabs: `ul.list` of `li.record`, heavie
 
 Skills in a list are `.row` items with a leading `.state-badge`; the state word is there for screen readers only (`.visually-hidden`): see [containers](containers.md#list-and-rows) and [status](status.md#skill-state). The home page lists them twice: "À travailler", the available skills with their family, then the latest achieved with their dates.
 
+## Skill mini-tree
+
+The skill page shows where the skill sits: `section.mini-tree`, three grid columns, the prerequisites (`ul.mt-col.pre`), the skill itself (`.mt-self`) and what it leads to (`ul.mt-col.next`), each column under a small `h2.mt-head`. A column without skills holds a `p.mt-empty` instead. HTML, not SVG: names wrap, and the three columns fit 360 px.
+
+- Each node is an `a.mt-node` to its skill page, with its state class and badge, and its state word for screen readers. Its `li` carries the class of the node's **own** family, never the page's: a prerequisite of another family keeps its colour and also writes its family name (`.mt-fam`).
+- Achieved: filled with the family colour. Available: thick border in the family colour. Locked: dashed border and lock in the family colour, on the page background, secondary ink. Unlike the big tree, a locked node keeps its family colour, so that the neighbourhood reads by family.
+- Connectors follow the tree: solid from an achieved skill, dashed (`.is-pending`, `.pre-pending`, `.next-pending`) from one not yet achieved.
+- Under the mini-tree, an unachieved skill offers "Acquis aujourd'hui" (one post with today's date) and a `details.mark-more` holding the date and note form.
+
 ## Skill tree
 
 A server-rendered SVG (`svg.tree`), drawn in one of two ways. The drawing has a fixed size on a grid and is legible without zoom.

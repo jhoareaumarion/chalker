@@ -7,6 +7,11 @@ namespace Chalker.Web.Pages.Skills;
 /// <param name="ShowState">Print the state word; otherwise only screen readers get it and the legend names the badges.</param>
 public sealed record SkillRow(Skill Skill, SkillState State, string? Detail, bool ShowState);
 
+/// <summary>A prerequisite or a next skill in the mini-tree of a skill page.</summary>
+/// <param name="PageFamily">The family of the page's skill: a node of another family also writes its family name.</param>
+/// <param name="Pending">The link from this node is dashed: a prerequisite not yet achieved.</param>
+public sealed record MiniNode(SkillRow Row, string PageFamily, bool Pending);
+
 /// <summary>The class and icon that draw a state, everywhere the same.</summary>
 public static class SkillLook
 {
