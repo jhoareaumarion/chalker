@@ -10,14 +10,16 @@ const enhance = (root) => {
   foldLines(root);
 };
 
-// The family picker of the tree shows three families at a time and is swiped sideways. This opens it on the group
-// of the family drawn, adds the arrows and the dots, and moves the row once on a device to show that it slides.
+// The family picker of the tree shows three families at a time and is swiped sideways, one family per step. This
+// opens it on the group of the family drawn, adds the arrows (a group per press) and the dots (lit for the families
+// in sight), and moves the row once on a device to show that it slides.
 const wireFamilyPicker = (root) => {
   for (const picker of root.querySelectorAll('[data-family-picker]')) {
     const row = picker.querySelector('.picker-row');
     const dots = picker.querySelector('.picker-dots');
     const arrows = [...picker.querySelectorAll('[data-step]')];
     const items = [...row.children];
+    const lights = [...dots.querySelectorAll('i')];
     const reach = () => row.scrollWidth - row.clientWidth;
     const sync = () => {
       const max = reach();
@@ -28,8 +30,9 @@ const wireFamilyPicker = (root) => {
       for (const arrow of arrows) {
         arrow.setAttribute('aria-disabled', String(!(Number(arrow.dataset.step) < 0 ? before : after)));
       }
-      const shown = max > 1 ? Math.round((row.scrollLeft / max) * (dots.children.length - 1)) : 0;
-      [...dots.children].forEach((group, i) => group.classList.toggle('is-shown', i === shown));
+      // The last step is shorter than a family (the edge of the next one is gone), so the end is read on its own.
+      const first = after ? Math.round(row.scrollLeft / items[0].offsetWidth) : items.length - 3;
+      lights.forEach((dot, i) => dot.classList.toggle('is-shown', i >= first && i < first + 3));
     };
     const still = matchMedia('(prefers-reduced-motion: reduce)');
 
