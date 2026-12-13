@@ -8,7 +8,7 @@ Every screen is a complete page with its own URL (architecture rule 1). There ar
 
 For looking and choosing: home, the list of sessions, a session's detail, the PR board, the lift catalogue, a lift's history, the skills list and tree, a skill, the profile.
 
-- Top bar with the wordmark, main navigation (tab bar at the bottom on a phone).
+- Main navigation: a tab bar at the bottom on a phone, with no wordmark bar; from 800 px, in the top bar next to the wordmark.
 - The area the page belongs to is current in the navigation, at any depth.
 - A page below the top of its area starts with a back text link to its parent list.
 - If the page has one main thing to do, it is a primary button in an action bar just above the tab bar, in the thumb zone ("Nouvelle séance" on the list of sessions, "Enregistrer un max" on the PR board), whatever the length of the page. Never at the top. Other actions are secondary buttons in the content, stacked at full width at the end of the block they act on; a destructive entry ("Supprimer") comes last.

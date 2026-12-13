@@ -24,6 +24,9 @@
   <data name="Nav.Label" xml:space="preserve">
     <value>Navigation principale</value>
   </data>
+  <data name="Nav.Home" xml:space="preserve">
+    <value>Accueil</value>
+  </data>
   <data name="Nav.Sessions" xml:space="preserve">
     <value>Séances</value>
   </data>

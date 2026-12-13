@@ -66,16 +66,16 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_navigation_has_four_destinations_in_order()
+    public async Task The_navigation_has_five_destinations_with_home_first()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var page = await (await browser.Get("/")).ReadHtml();
 
         var links = page.QuerySelectorAll(".mainnav a");
-        Assert.Equal(["/sessions", "/prs", "/skills", "/profile"], links.Select(a => a.GetAttribute("href")));
-        Assert.Equal(["Séances", "PRs", "Skills", "Profil"], links.Select(a => a.TextContent));
-        Assert.Empty(page.QuerySelectorAll(".mainnav a[aria-current]"));
+        Assert.Equal(["/", "/sessions", "/prs", "/skills", "/profile"], links.Select(a => a.GetAttribute("href")));
+        Assert.Equal(["Accueil", "Séances", "PRs", "Skills", "Profil"], links.Select(a => a.TextContent));
+        Assert.Equal("/", Assert.Single(page.QuerySelectorAll(".mainnav a[aria-current=page]")).GetAttribute("href"));
     }
 
     [Theory]
