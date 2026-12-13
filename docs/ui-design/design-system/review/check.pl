@@ -187,12 +187,16 @@ my @pairs = (
   ["--ink", "--bg", 3, "tree links"],
   ["--ink", "--line-soft", 3, "progress value against its track"],
   ["--ink", "--surface", 3, "current tab-bar bar against the bar"],
+  ["--on-effort-reserve", "--effort-reserve", 7, "percentage on the green fill of an effort pill"],
+  ["--on-effort-near", "--effort-near", 7, "percentage on the yellow fill of an effort pill"],
+  ["--on-effort-beyond", "--effort-beyond", 7, "percentage on the red fill of an effort pill"],
 );
 my @decor = (
   ["--line-soft", "--surface", "row separators (decorative, not required)"],
   ["--accent", "--surface", "accent edge of the current PR row (decorative: star tag, larger load and words carry the state)"],
   ["--accent", "--bg", "accent fill against page (the --accent-edge hairline carries the boundary)"],
   ["--pressed", "--surface", "pressed fill against the resting card (feedback while held, not information)"],
+  ["--effort-near", "--surface", "yellow effort fill against the card (the --line outline bounds the pill; icon and words carry the zone)"],
   ["--ink-2", "--accent", "secondary grey on accent: forbidden, remapped to --on-accent by the CSS"],
   ["--ink-2", "--info-bg", "secondary grey on a tinted alert: forbidden, remapped to --ink by the CSS"],
 );

@@ -73,9 +73,25 @@ public class OneRepMaxTests
     public void The_reserve_is_the_possible_reps_minus_the_reps_done(int reps, decimal load, decimal max, int expected) =>
         Assert.Equal(expected, SetEffort.RepsInReserve(reps, load, Max(max)));
 
+    // ADR 0021 (#142): the margin is the possible reps minus the reps done, not floored.
+    [Theory]
+    [InlineData(5, 100, 140, EffortZone.InReserve)] // 12 possible
+    [InlineData(6, 80, 100, EffortZone.InReserve)] // 8 possible: 2 in reserve
+    [InlineData(2, 150, 180, EffortZone.InReserve)] // 6 possible
+    [InlineData(8, 80, 100, EffortZone.NearMax)] // 7.5 rounds to 8
+    [InlineData(2, 165, 180, EffortZone.NearMax)] // 3 possible: 1 in reserve
+    [InlineData(1, 100, 100, EffortZone.NearMax)] // at the max
+    [InlineData(9, 80, 100, EffortZone.NearMax)] // 1 beyond: within the formula's error
+    [InlineData(10, 80, 100, EffortZone.BeyondMax)] // 2 beyond
+    [InlineData(20, 100, 100, EffortZone.BeyondMax)] // the owner's example
+    [InlineData(1, 182.5, 180, EffortZone.BeyondMax)] // above the max, whatever the reps
+    public void A_set_is_green_with_2_in_reserve_red_2_beyond_or_above_the_max_and_yellow_between(int reps, double load, double max, EffortZone zone) =>
+        Assert.Equal(zone, SetEffort.Zone(reps, (decimal)load, Max((decimal)max)));
+
     [Fact]
     public void Without_a_load_there_is_no_effort()
     {
+        Assert.Null(SetEffort.Zone(5, 0, Max(100)));
         Assert.Null(SetEffort.RepsInReserve(5, 0, Max(100)));
         Assert.Null(SetEffort.PercentOfMax(0, Max(100)));
         Assert.Equal(25m, SetEffort.PercentOfMax(25, Max(100)));

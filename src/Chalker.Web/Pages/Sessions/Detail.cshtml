@@ -42,11 +42,37 @@
 {
 @foreach (var liftId in strength.LiftIds())
 {
-<h3 class="lift-name">@PartText.LiftName(strength, liftId)</h3>
+    var max = Model.Maxes.GetValueOrDefault(liftId);
+<div class="lift-head"><h3 class="lift-name">@PartText.LiftName(strength, liftId)</h3>
+@if (max is not null)
+{
+    var shown = Text.Kilograms(SetEffortView.Rounded(max.LoadKg));
+    var estimated = max.Source != OneRepMaxSource.Recorded || max.Converted;
+    var source = T["Effort.Source." + max.Source].Value;
+    if (estimated)
+{
+<p class="lift-max">@T["Effort.OneRm"] <span aria-hidden="true">@T["Effort.Approx"]&#160;</span><span class="visually-hidden">@T["Effort.EstimatedAt"] </span>@shown <span>@(max.Converted ? T["Effort.SourceConverted", source, Model.LiftNames.GetValueOrDefault(max.Record.MovementId, "")] : T["Effort.SourceOwn", source])</span></p>
+}
+else
+{
+<p class="lift-max">@T["Effort.OneRm"] @shown</p>
+}
+}
+</div>
 <ol class="sets-view">
-@foreach (var set in Text.Sets(strength, liftId))
+@foreach (var (set, group) in Text.Sets(strength, liftId).Zip(strength.GroupedSets(liftId)))
+{
+    var effort = max is null ? null : SetEffortView.Of(group.Reps, group.LoadKg, max);
+    if (effort is null)
 {
 <li>@set</li>
+}
+else
+{
+    var label = T["Effort.Percent", effort.Percent];
+    var ariaName = T["Effort.Label", effort.Percent, T["Effort.Zone." + effort.Zone]];
+<li class="set-row"><span>@set</span><span class="effort @effort.ZoneClass" data-fill="@effort.Fill" role="img" aria-label="@ariaName"><span class="effort-label"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@effort.Icon"/></svg>@label</span><span class="effort-label effort-over" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@effort.Icon"/></svg>@label</span></span></li>
+}
 }
 </ol>
 }

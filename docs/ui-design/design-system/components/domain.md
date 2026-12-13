@@ -20,6 +20,18 @@ On the session detail, one `section.card.part-view` per part, with a quiet 4 px 
 4. `.score-line`: the `.score`. Strength shows its sets instead, as `ol.sets-view` ("3 × 5 @ 80 kg").
 5. Notes, as text.
 
+### Effort against the 1RM (#142, ADR 0021)
+
+Specimen: [`../specimens/domain.html`](../specimens/domain.html#s-effort). Mockup: [`../../mockups/session-detail-1rm.html`](../../mockups/session-detail-1rm.html).
+
+On a Strength part, each lift with a 1RM on the session's date gets:
+
+- **`.lift-head`**: the lift name as an `h3`, and on its right `p.lift-max` in secondary text: "1RM 140 kg", or "1RM ≈ 121 kg (3RM)" for an estimate. "≈" is `aria-hidden` and a visually hidden "estimé à" stands in for it. The brackets name the source. The value is rounded to 0.5 kg. When the line is too narrow, the 1RM wraps to the right on its own line.
+- **`li.set-row`** in `ol.sets-view`: the set text, then the pill on the right. The pills line up in one column, so a ramp reads down the list.
+- **`.effort`**, the pill: 5 rem wide, rounded, `--line` outline. It holds a `.effort-label` (icon + "71 %", ink on surface) and an `.effort-label.effort-over` copy, `aria-hidden`, filled with the zone colour and clipped to `data-fill` (0 to 100, steps of 5; there is no style attribute). The zone class picks the colours: `.effort-reserve` (green, check), `.effort-near` (yellow, warning), `.effort-beyond` (red, arrow up). The pill is `role="img"` and its `aria-label` reads "71 % du 1RM, de la marge".
+
+Rules: the number is exact and whole, and only the fill is stepped. The fill stops at 100 %. Colour is never alone: the icon and the accessible name carry the zone. No 1RM means no `.lift-max` and no pill, with nothing else in their place.
+
 ## Session-form part
 
 In the session form, one `section.part` per part.

@@ -708,6 +708,45 @@
   <data name="Type.Accessory" xml:space="preserve">
     <value>Renfo</value>
   </data>
+  <data name="Effort.OneRm" xml:space="preserve">
+    <value>1RM</value>
+  </data>
+  <data name="Effort.Approx" xml:space="preserve">
+    <value>≈</value>
+  </data>
+  <data name="Effort.EstimatedAt" xml:space="preserve">
+    <value>estimé à</value>
+  </data>
+  <data name="Effort.Source.Recorded" xml:space="preserve">
+    <value>1RM</value>
+  </data>
+  <data name="Effort.Source.FromThreeRepMax" xml:space="preserve">
+    <value>3RM</value>
+  </data>
+  <data name="Effort.Source.FromFiveRepMax" xml:space="preserve">
+    <value>5RM</value>
+  </data>
+  <data name="Effort.SourceOwn" xml:space="preserve">
+    <value>({0})</value>
+  </data>
+  <data name="Effort.SourceConverted" xml:space="preserve">
+    <value>({0} {1})</value>
+  </data>
+  <data name="Effort.Percent" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="Effort.Label" xml:space="preserve">
+    <value>{0} % du 1RM, {1}</value>
+  </data>
+  <data name="Effort.Zone.InReserve" xml:space="preserve">
+    <value>de la marge</value>
+  </data>
+  <data name="Effort.Zone.NearMax" xml:space="preserve">
+    <value>proche du max</value>
+  </data>
+  <data name="Effort.Zone.BeyondMax" xml:space="preserve">
+    <value>au-delà du max</value>
+  </data>
   <data name="Field.Warmup" xml:space="preserve">
     <value>Échauffement</value>
   </data>

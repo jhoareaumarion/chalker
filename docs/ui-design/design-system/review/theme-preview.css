@@ -49,6 +49,12 @@
   --muscle-2-edge: #ea580c;
   --muscle-3-core: #ff8a00;
   --muscle-3-edge: #dc2626;
+  --effort-reserve: #14532d;
+  --on-effort-reserve: #fffdf8;
+  --effort-near: #f2b300;
+  --on-effort-near: #15181a;
+  --effort-beyond: #a1231c;
+  --on-effort-beyond: #fffdf8;
 }
 
 [data-theme="dark"] {
@@ -85,6 +91,12 @@
   --muscle-2-edge: #c2410c;
   --muscle-3-core: #ffb74d;
   --muscle-3-edge: #ff5500;
+  --effort-reserve: #7ee19a;
+  --on-effort-reserve: #15181a;
+  --effort-near: #ffd866;
+  --on-effort-near: #15181a;
+  --effort-beyond: #ff9a90;
+  --on-effort-beyond: #15181a;
 }
 
 /* The three "follow system / light / dark" buttons. */

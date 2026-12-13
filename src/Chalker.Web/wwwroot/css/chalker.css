@@ -851,6 +851,63 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .sets-view { font-variant-numeric: tabular-nums; }
 .sets-view li { padding: var(--s1) 0; font-weight: 600; }
 
+/* Effort of a set against the 1RM (#142, ADR 0021). The lift's 1RM sits on
+   the right of its name; each set row ends with a pill that is its own gauge:
+   the zone colour fills it from the left up to the percentage, and a second
+   copy of the label, in the colour that goes on the fill, is clipped to the
+   fill. The width comes from data-fill, in steps of 5 % (no style attribute
+   under the CSP); the written number is exact. Colour is never alone: the
+   pill carries the zone's icon and its accessible name says the zone. */
+.lift-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s3); }
+.lift-max { margin-left: auto; color: var(--ink-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.effort {
+  --fill: 0%;
+  --zone: var(--ink);
+  --on-zone: var(--surface);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 5rem;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: var(--lh-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--surface);
+  border: var(--border) solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.effort-label { display: flex; align-items: center; justify-content: center; gap: 2px; padding: 1px var(--s1); }
+.effort-label .icon { width: 0.875rem; height: 0.875rem; }
+.effort-over { position: absolute; inset: 0; color: var(--on-zone); background: var(--zone); clip-path: inset(0 calc(100% - var(--fill)) 0 0); }
+.effort-reserve { --zone: var(--effort-reserve); --on-zone: var(--on-effort-reserve); }
+.effort-near { --zone: var(--effort-near); --on-zone: var(--on-effort-near); }
+.effort-beyond { --zone: var(--effort-beyond); --on-zone: var(--on-effort-beyond); }
+.effort[data-fill="0"] { --fill: 0%; }
+.effort[data-fill="5"] { --fill: 5%; }
+.effort[data-fill="10"] { --fill: 10%; }
+.effort[data-fill="15"] { --fill: 15%; }
+.effort[data-fill="20"] { --fill: 20%; }
+.effort[data-fill="25"] { --fill: 25%; }
+.effort[data-fill="30"] { --fill: 30%; }
+.effort[data-fill="35"] { --fill: 35%; }
+.effort[data-fill="40"] { --fill: 40%; }
+.effort[data-fill="45"] { --fill: 45%; }
+.effort[data-fill="50"] { --fill: 50%; }
+.effort[data-fill="55"] { --fill: 55%; }
+.effort[data-fill="60"] { --fill: 60%; }
+.effort[data-fill="65"] { --fill: 65%; }
+.effort[data-fill="70"] { --fill: 70%; }
+.effort[data-fill="75"] { --fill: 75%; }
+.effort[data-fill="80"] { --fill: 80%; }
+.effort[data-fill="85"] { --fill: 85%; }
+.effort[data-fill="90"] { --fill: 90%; }
+.effort[data-fill="95"] { --fill: 95%; }
+.effort[data-fill="100"] { --fill: 100%; }
+
 /* Session form: one block per part --------------------------------------- */
 .part {
   --part-pad: var(--s2);

@@ -6,7 +6,7 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 
 ## Tokens
 
-32 colour tokens, each with a light and a dark value. Draft 0.2 changed three values (`--ink-2`, `--line`, `--accent-edge` in light) and added two tokens (`--pressed`, `--accent-pressed`). The nine muscle-map tokens (`--body-*`, `--muscle-*`) were added on 2026-12-05 for the [muscle map](../components/muscle-map.md), at the owner's values.
+38 colour tokens, each with a light and a dark value. Draft 0.2 changed three values (`--ink-2`, `--line`, `--accent-edge` in light) and added two tokens (`--pressed`, `--accent-pressed`). The nine muscle-map tokens (`--body-*`, `--muscle-*`) were added on 2026-12-05 for the [muscle map](../components/muscle-map.md), at the owner's values. The six effort tokens (`--effort-*`, `--on-effort-*`) were added on 2026-12-12 for the effort pill (#142, ADR 0021).
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -34,6 +34,9 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 | `--muscle-1-core` / `--muscle-1-edge` | `#fdba74` / `#ea8c3a` | `#854d27` / `#54331d` | Muscle map only: en soutien, as a radial gradient from core to edge, in the map and the swatch of its legend. |
 | `--muscle-2-core` / `--muscle-2-edge` | `#fb923c` / `#ea580c` | `#ff7a00` / `#c2410c` | Muscle map only: secondaires. |
 | `--muscle-3-core` / `--muscle-3-edge` | `#ff8a00` / `#dc2626` | `#ffb74d` / `#ff5500` | Muscle map only: principaux. Never any of these for text or for a state; the level is always written as well. |
+| `--effort-reserve` / `--on-effort-reserve` | `#14532d` / `#fffdf8` | `#7ee19a` / `#15181a` | Effort pill only: green, 2 reps or more in reserve. The fill, and the label on it. |
+| `--effort-near` / `--on-effort-near` | `#f2b300` / `#15181a` | `#ffd866` / `#15181a` | Effort pill only: yellow, near the predicted maximum. An amber, kept apart from the accent yellow. |
+| `--effort-beyond` / `--on-effort-beyond` | `#a1231c` / `#fffdf8` | `#ff9a90` / `#15181a` | Effort pill only: red, beyond the predicted maximum. Never alone: the pill also has the zone's icon and words. |
 
 ## Rules
 
@@ -59,6 +62,9 @@ These are the only pairings the system uses. Ratios are computed by [`../review/
 | `--ink` on `--info-bg` | 14.99 | 11.75 | 7 | information alert |
 | `--ink` on `--ok-bg` | 15.24 | 10.95 | 7 | success alert |
 | `--ink` on `--warn-bg` | 15.99 | 10.81 | 7 | warning alert |
+| `--on-effort-reserve` on `--effort-reserve` | 8.96 | 11.15 | 7 | label on the green fill of the effort pill |
+| `--on-effort-near` on `--effort-near` | 9.53 | 12.97 | 7 | label on the yellow fill of the effort pill |
+| `--on-effort-beyond` on `--effort-beyond` | 7.45 | 8.73 | 7 | label on the red fill of the effort pill |
 | `--ink` on `--danger-bg` | 14.68 | 12.41 | 7 | error alert, invalid field |
 | `--on-accent` on `--accent` | 12.46 | 12.46 | 7 | primary button, PR tag, PR alert |
 | `--on-accent` on `--accent-pressed` | 10.04 | 10.04 | 7 | primary button while pressed |

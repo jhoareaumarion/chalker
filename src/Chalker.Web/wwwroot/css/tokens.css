@@ -51,6 +51,15 @@
   --muscle-2-edge: #ea580c;
   --muscle-3-core: #ff8a00;  /* principal (intensity 3) */
   --muscle-3-edge: #dc2626;
+  /* Effort zones of a set against the 1RM (#142, ADR 0021): the fill of the
+     percentage pill and the text on it. Never alone: the pill also carries
+     an icon and its accessible text names the zone. */
+  --effort-reserve: #14532d;     /* green: 2 reps or more in reserve */
+  --on-effort-reserve: #fffdf8;
+  --effort-near: #f2b300;        /* yellow: near the predicted maximum */
+  --on-effort-near: #15181a;
+  --effort-beyond: #a1231c;      /* red: beyond the predicted maximum */
+  --on-effort-beyond: #fffdf8;
 
   /* Type: families ----------------------------------------------------- */
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -151,5 +160,11 @@
     --muscle-2-edge: #c2410c;
     --muscle-3-core: #ffb74d;
     --muscle-3-edge: #ff5500;
+    --effort-reserve: #7ee19a;
+    --on-effort-reserve: #15181a;
+    --effort-near: #ffd866;
+    --on-effort-near: #15181a;
+    --effort-beyond: #ff9a90;
+    --on-effort-beyond: #15181a;
   }
 }
