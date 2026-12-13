@@ -104,12 +104,13 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         const string path = "/sessions/plan?skill=push-up";
         var page = await Page(browser, path);
         Assert.Empty(page.QuerySelectorAll("#partie-1 .mv-change"));
-        Assert.NotNull(page.QuerySelector("#partie-2 .mv-change #p2-mv1-random"));
+        Assert.NotNull(page.QuerySelector("#partie-2 .has-die > #p2-mv1-random"));
         var first = Line(page);
 
         var drawn = await Act(browser, path, page, "mv-random-2-1");
         Assert.NotEqual(first, Line(drawn));
         Assert.NotNull(drawn.QuerySelector("input[name='Parts[1].Drawn']"));
+        Assert.Equal("p2-mv1-random", Assert.Single(drawn.QuerySelectorAll(".die-rolled")).Id);
 
         var picked = await Act(browser, path, await Act(browser, path, drawn, "mv-edit-2-1"), $"mv-swap-2-{bench}");
         Assert.Equal(bench, Line(picked));
