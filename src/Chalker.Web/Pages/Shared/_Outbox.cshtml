@@ -12,4 +12,11 @@
 </div>
 @* Put at the top of the page when needed. In templates: a page holds no message until there is one. *@
 <template data-outbox-template="queued"><div class="alert outbox-notice" role="status" data-outbox-queued><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg><p class="alert-body">@T["Outbox.Queued"]</p></div></template>
-<template data-outbox-template="refused"><div class="alert alert-warning outbox-notice" role="alert" data-outbox-queued><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p>@T["Outbox.State.Refused"]</p></div></div></template>
+<template data-outbox-template="refused"><div class="alert alert-warn outbox-notice" role="alert" data-outbox-queued><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p>@T["Outbox.State.Refused"]</p></div></div></template>
+<template data-outbox-template="removal"><div class="alert alert-warn outbox-notice" role="alert" data-outbox-queued><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Outbox.Removal"]</p></div></template>
+<template data-outbox-template="pending"><li class="card netcard-pending">
+<h2 class="item-title" data-outbox-title>@T["Outbox.Entry"]</h2>
+<p data-outbox-what></p>
+<p class="netcard-state"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg> <span><strong>@T["Outbox.NotSent"]</strong> · @T["Outbox.OnPhone"]</span></p>
+<a class="text-link" href="/outbox">@T["Outbox.See"]</a>
+</li></template>

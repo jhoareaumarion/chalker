@@ -12,8 +12,9 @@ const STALE_AFTER = 10 * 60 * 1000;
 const PATIENCE = 4000;
 const OFFLINE = '/offline';
 // What that page needs. The fonts and icons have no version in their address.
-const SHELL = [OFFLINE, '/css/tokens.css', '/css/chalker.css', '/assets/chalker.js', '/assets/outbox.js',
-  '/assets/htmx/htmx.min.js',
+const SHELL = [OFFLINE, '/css/tokens.css', '/css/chalker.css', '/assets/outbox.js', '/assets/htmx/htmx.min.js',
+  '/assets/session-form.js', '/assets/movement-picker.js', '/assets/skills.js',
+  '/assets/sessions.js', '/assets/offline.js', '/assets/account.js', '/assets/run.js', '/assets/chalker.js',
   '/assets/fonts/barlow-condensed-700-latin.woff2', '/assets/icons.svg', '/assets/favicon.svg'];
 
 self.addEventListener('install', (event) => {

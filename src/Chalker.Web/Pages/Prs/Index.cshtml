@@ -12,6 +12,7 @@
 }
 <div class="stack">
 <div class="page-head"><h1>@T["Board.Title"]</h1><a class="text-link" href="/lifts">@T["Board.AllLifts"] <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a></div>
+<ul class="stack-sm" data-outbox-pending="record" hidden></ul>
 @if (Model.Groups.Count == 0)
 {
 <div class="empty">
