@@ -72,7 +72,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     protected async Task Prepare()
     {
-        var now = clock.Now.DateTime;
+        var now = (await clock.Now()).DateTime;
         LocalNow = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMinute));
         Choices = new MovementChoices(await db.Movements.AsNoTracking().ToListAsync(), catalogue);
         var id = User.AthleteId();

@@ -45,7 +45,7 @@ A missing or malformed required setting stops the process at startup with a mess
 | `Chalker__Database__Name` | yes | | Database name. |
 | `Chalker__Database__Username` | yes | | |
 | `Chalker__Database__Password` | yes, secret | | |
-| `Chalker__TimeZone` | no | `Europe/Paris` | IANA zone that defines "today" (date defaults and "not in the future") and in which timestamps are displayed. One zone for every athlete; there is no per-athlete setting. |
+| `Chalker__TimeZone` | no | `Europe/Paris` | IANA zone that defines "today" (date defaults and "not in the future") and in which timestamps are displayed. The default for every athlete; each can choose another one in their profile (#124). |
 | `Chalker__TrustedProxies` | no | empty | Comma-separated CIDR ranges from which `X-Forwarded-For` is believed. Empty: the header is ignored and the connection's address is the client. |
 | `Chalker__RateLimit__RequestsPerSecond` | no | `20` | Per client address; beyond it the answer is 429. |
 | `Chalker__Features__Warmup` | no | `true` | The warm-up flag of Strength and Renfo parts (ADR [0028](../explanation/adr/0028-warm-up-for-strength-and-renfo.md)): the session form offers it, the pages show it, and flagged work counts nothing in the muscle map. `false` turns it off: flags already saved are kept but ignored. Any other value stops the process at startup. See [Turn a feature on or off](../how-to/turn-a-feature-on-or-off.md). |

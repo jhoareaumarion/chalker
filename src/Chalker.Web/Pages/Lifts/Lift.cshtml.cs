@@ -49,7 +49,7 @@ internal sealed class LiftModel(ChalkerDbContext db, Clock clock, MovementCatalo
         Name = lift.Name;
         JustAdded = added && lift.CreatedByAthleteId is { } author && author == User.AthleteId();
         Muscles = lift.CreatedByAthleteId is null ? catalogue.Find(lift.NameKey)?.Muscles : null;
-        Today = DateOnly.FromDateTime(clock.Now.DateTime);
+        Today = await clock.Today();
         Reps = reps is { } r && RepMaxRecord.RepChoices.Contains(r) ? r : RepMaxRecord.RepChoices[0];
 
         if (saved is not null)
