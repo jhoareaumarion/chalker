@@ -79,6 +79,7 @@ jobs:
         with:
           context: .
           platforms: linux/amd64
+          build-args: APP_VERSION=${{ steps.version.outputs.semVer || '0.0.0-dev' }}
           load: true
           tags: chalker:ci
           cache-from: type=gha
@@ -137,6 +138,7 @@ jobs:
         with:
           context: .
           platforms: linux/amd64
+          build-args: APP_VERSION=${{ steps.version.outputs.semVer || '0.0.0-dev' }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

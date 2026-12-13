@@ -9,7 +9,9 @@ COPY src/Chalker.Web/Chalker.Web.csproj src/Chalker.Web/
 RUN dotnet restore src/Chalker.Web/Chalker.Web.csproj
 COPY src/ src/
 COPY seed/ seed/
-RUN dotnet publish src/Chalker.Web/Chalker.Web.csproj --configuration Release --no-restore --output /app
+# Shown on the profile page. CI passes the version of the image; .git is not in the build context.
+ARG APP_VERSION=0.0.0-dev
+RUN dotnet publish src/Chalker.Web/Chalker.Web.csproj --configuration Release --no-restore --output /app -p:Version="${APP_VERSION}"
 
 # Chiseled: no shell, no package manager, non-root by default; "extra" adds ICU and time-zone data (ADR 0011).
 FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled-extra@sha256:d593c0a912867bbc887bc558ac2dce9bee7d78a37d9be693bec77e45a8a00d33
