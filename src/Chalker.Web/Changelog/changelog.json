@@ -1,0 +1,443 @@
+{
+  "through": "0.55.0",
+  "entries": [
+    {
+      "version": "0.55.0",
+      "date": "2026-12-13",
+      "area": "Profil",
+      "text": "Historique des nouveautés"
+    },
+    {
+      "version": "0.54.0",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Déroulé d'une séance prévue, partie par partie"
+    },
+    {
+      "version": "0.54.0",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Bips, temps écoulé et heure de fin pendant la séance"
+    },
+    {
+      "version": "0.54.0",
+      "date": "2026-12-13",
+      "area": "Profil",
+      "text": "Réglage du compte à rebours"
+    },
+    {
+      "version": "0.53.2",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Correction du saut de mois du calendrier"
+    },
+    {
+      "version": "0.53.0",
+      "date": "2026-12-13",
+      "area": "PRs, Skills",
+      "text": "Records et skills hors ligne"
+    },
+    {
+      "version": "0.52.1",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Dé désactivé sans autre exercice disponible"
+    },
+    {
+      "version": "0.52.0",
+      "date": "2026-12-13",
+      "area": "Séances, Skills",
+      "text": "Familles et skills illustrés pour le renfo"
+    },
+    {
+      "version": "0.51.0",
+      "date": "2026-12-13",
+      "area": "Application",
+      "text": "Liste des saisies en attente"
+    },
+    {
+      "version": "0.50.1",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Affichage du bouton dé"
+    },
+    {
+      "version": "0.50.0",
+      "date": "2026-12-13",
+      "area": "Application",
+      "text": "Envoi différé des saisies hors ligne"
+    },
+    {
+      "version": "0.49.0",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Tirage au dé d'un autre exercice"
+    },
+    {
+      "version": "0.48.0",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Planification d'une séance"
+    },
+    {
+      "version": "0.47.0",
+      "date": "2026-12-13",
+      "area": "Accueil, Séances",
+      "text": "Rappels variés, renfo depuis l'accueil"
+    },
+    {
+      "version": "0.46.0",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Rappels des séances prévues"
+    },
+    {
+      "version": "0.45.0",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Remplacement d'un exercice du renfo proposé"
+    },
+    {
+      "version": "0.44.0",
+      "date": "2026-12-13",
+      "area": "Skills",
+      "text": "Messages variés à chaque nouveau niveau"
+    },
+    {
+      "version": "0.43.0",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Calcul des charges du renfo proposé"
+    },
+    {
+      "version": "0.42.0",
+      "date": "2026-12-13",
+      "area": "Skills",
+      "text": "Niveaux de progression dans un skill"
+    },
+    {
+      "version": "0.41.0",
+      "date": "2026-12-13",
+      "area": "Application",
+      "text": "Consultation hors ligne des séances, PRs et skills"
+    },
+    {
+      "version": "0.40.2",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Heure masquée dans la liste des séances"
+    },
+    {
+      "version": "0.40.0",
+      "date": "2026-12-13",
+      "area": "Profil",
+      "text": "Choix du fuseau horaire"
+    },
+    {
+      "version": "0.39.0",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Heure des séances"
+    },
+    {
+      "version": "0.38.0",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Séances groupées par jour, titrées par type et durée"
+    },
+    {
+      "version": "0.37.4",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Retour du band pull-apart à l'échauffement"
+    },
+    {
+      "version": "0.37.3",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Échauffement sans élastique"
+    },
+    {
+      "version": "0.37.2",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "En-tête du calendrier raccourci"
+    },
+    {
+      "version": "0.37.1",
+      "date": "2026-12-13",
+      "area": "Application",
+      "text": "Connexion conservée à la fermeture"
+    },
+    {
+      "version": "0.37.0",
+      "date": "2026-12-13",
+      "area": "Séances, Skills",
+      "text": "Renfo ciblé sur des skills, calendrier des séances"
+    },
+    {
+      "version": "0.36.1",
+      "date": "2026-12-13",
+      "area": "Application",
+      "text": "Correction des espacements"
+    },
+    {
+      "version": "0.36.0",
+      "date": "2026-12-13",
+      "area": "Profil",
+      "text": "Notifications"
+    },
+    {
+      "version": "0.35.0",
+      "date": "2026-12-13",
+      "area": "Skills",
+      "text": "Mouvements préparatoires sur chaque skill"
+    },
+    {
+      "version": "0.34.1",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Saisie des valeurs manquantes d'une séance"
+    },
+    {
+      "version": "0.34.0",
+      "date": "2026-12-13",
+      "area": "Séances, Skills",
+      "text": "Mouvements préparatoires aux skills"
+    },
+    {
+      "version": "0.33.2",
+      "date": "2026-12-13",
+      "area": "Application",
+      "text": "Installation sur téléphone"
+    },
+    {
+      "version": "0.33.1",
+      "date": "2026-12-13",
+      "area": "Accueil, Skills",
+      "text": "Espacement sous le titre Skills"
+    },
+    {
+      "version": "0.33.0",
+      "date": "2026-12-13",
+      "area": "Profil",
+      "text": "Signalement de bug"
+    },
+    {
+      "version": "0.32.1",
+      "date": "2026-12-13",
+      "area": "Skills",
+      "text": "Espacement des points du sélecteur de familles"
+    },
+    {
+      "version": "0.32.0",
+      "date": "2026-12-13",
+      "area": "Application",
+      "text": "Objectif par skill, remplacement d'un mouvement"
+    },
+    {
+      "version": "0.31.0",
+      "date": "2026-12-13",
+      "area": "Skills",
+      "text": "Défilement des anneaux un par un"
+    },
+    {
+      "version": "0.30.0",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Saisie de séance compacte"
+    },
+    {
+      "version": "0.29.0",
+      "date": "2026-12-13",
+      "area": "Skills",
+      "text": "Anneaux de progression par famille"
+    },
+    {
+      "version": "0.28.0",
+      "date": "2026-12-13",
+      "area": "Accueil",
+      "text": "Progression des skills sur l'accueil"
+    },
+    {
+      "version": "0.27.0",
+      "date": "2026-12-13",
+      "area": "Skills",
+      "text": "Mini-arbre par skill, validation en un geste"
+    },
+    {
+      "version": "0.26.0",
+      "date": "2026-12-13",
+      "area": "Skills",
+      "text": "Couleurs des familles de skills"
+    },
+    {
+      "version": "0.25.0",
+      "date": "2026-12-13",
+      "area": "Profil",
+      "text": "Numéro de version dans le profil"
+    },
+    {
+      "version": "0.24.0",
+      "date": "2026-12-13",
+      "area": "Accueil",
+      "text": "Onglet Accueil"
+    },
+    {
+      "version": "0.23.0",
+      "date": "2026-12-13",
+      "area": "Skills",
+      "text": "Familles de skills sur une ligne, Handstand renommé Inversion"
+    },
+    {
+      "version": "0.22.0",
+      "date": "2026-12-13",
+      "area": "Skills",
+      "text": "Arbre des skills et progression"
+    },
+    {
+      "version": "0.21.1",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Maintien du défilement pendant la saisie"
+    },
+    {
+      "version": "0.21.0",
+      "date": "2026-12-13",
+      "area": "Skills",
+      "text": "Skills gym et prérequis"
+    },
+    {
+      "version": "0.20.4",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Position du bouton « Nouvelle séance »"
+    },
+    {
+      "version": "0.20.1",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Maintien du défilement à l'ajout d'une série"
+    },
+    {
+      "version": "0.20.0",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Unité par série, effort dans les WOD"
+    },
+    {
+      "version": "0.19.0",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Marquage de l'échauffement (désactivé)"
+    },
+    {
+      "version": "0.18.0",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Pourcentage du 1RM sur les séries de Force"
+    },
+    {
+      "version": "0.17.0",
+      "date": "2026-12-12",
+      "area": "Séances",
+      "text": "Carte musculaire fondée sur l'effort réel"
+    },
+    {
+      "version": "0.16.0",
+      "date": "2026-12-12",
+      "area": "PRs",
+      "text": "Estimation du 1RM"
+    },
+    {
+      "version": "0.15.0",
+      "date": "2026-12-12",
+      "area": "Séances, PRs",
+      "text": "Exercices statiques chronométrés"
+    },
+    {
+      "version": "0.14.0",
+      "date": "2026-12-12",
+      "area": "Séances",
+      "text": "Répétitions et charge par série"
+    },
+    {
+      "version": "0.13.0",
+      "date": "2026-12-12",
+      "area": "Séances, PRs",
+      "text": "Toes-to-bar, box jump et progressions sur box"
+    },
+    {
+      "version": "0.12.0",
+      "date": "2026-12-12",
+      "area": "Application",
+      "text": "Pictogrammes des mouvements dans les PRs, correctifs de sécurité"
+    },
+    {
+      "version": "0.11.0",
+      "date": "2026-12-07",
+      "area": "Séances",
+      "text": "Durées et time caps en minutes"
+    },
+    {
+      "version": "0.10.0",
+      "date": "2026-12-07",
+      "area": "Séances",
+      "text": "Mouvements pré-remplis"
+    },
+    {
+      "version": "0.9.0",
+      "date": "2026-12-07",
+      "area": "Application",
+      "text": "Icône dans le navigateur"
+    },
+    {
+      "version": "0.8.0",
+      "date": "2026-12-07",
+      "area": "Séances",
+      "text": "Séances repliables et modifiables dans la liste, type Renfo"
+    },
+    {
+      "version": "0.7.0",
+      "date": "2026-12-06",
+      "area": "Séances",
+      "text": "WOD détaillé par mouvement, avec charges"
+    },
+    {
+      "version": "0.6.0",
+      "date": "2026-12-06",
+      "area": "Séances",
+      "text": "Type de partie en un geste, filtre des mouvements"
+    },
+    {
+      "version": "0.5.2",
+      "date": "2026-12-06",
+      "area": "Séances",
+      "text": "Maintien du défilement dans le formulaire de séance"
+    },
+    {
+      "version": "0.5.0",
+      "date": "2026-12-06",
+      "area": "Séances",
+      "text": "Séances en plusieurs parties"
+    },
+    {
+      "version": "0.4.0",
+      "date": "2026-12-06",
+      "area": "Séances",
+      "text": "Séance en texte libre"
+    },
+    {
+      "version": "0.3.0",
+      "date": "2026-12-06",
+      "area": "Application",
+      "text": "Page d'accueil et onglets"
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-05",
+      "area": "Application",
+      "text": "Connexion réservée au groupe Chalker"
+    }
+  ]
+}

@@ -125,6 +125,10 @@ Pasting a workout as text to get its parts proposed ([0008](../explanation/adr/0
 
 The athlete's name and join date, and default values for a box height, a dumbbell and a kettlebell, used to pre-fill movement lines. The athlete's time zone (the configured one until they choose) defines "now" and "today" and the day shown for when they joined; dates and times already saved do not change.
 
+## Changelog (`/changelog`)
+
+"Nouveautés", opened from the "À propos" card of the profile: the installed version, then what each version changed, newest first, grouped by day; the latest day is open. Each entry names one or two pages, or "Application". Versions that change nothing an athlete can see are not listed ([0033](../explanation/adr/0033-changelog-from-pull-requests.md)).
+
 ## Skills (`/skills`)
 
 The 34 gymnastics skills of the seeded tree (`seed/skills.json`), in 6 families. Each skill is achieved, in progress, at its first rep, available (every prerequisite achieved, or none) or locked, computed for the signed-in athlete. Its levels go from the first rep up to the goal; only the goal unlocks what follows. Each has a goal, an unbroken set to reach, written under its name in the tree and on its page; the athlete records it, nothing checks it.
