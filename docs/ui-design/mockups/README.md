@@ -70,8 +70,8 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `home.html` | Home after sign-in: date, display name, skill count, skills to work on, latest unlocks | #53, #168 (shell: #17, #23) |
-| `home-first.html` | Home after the very first sign-in: a new athlete's skill progress, with "Bienvenue" | #53, #168 (shell: #17, #23) |
+| `home.html` | Home after sign-in: date, display name, then the Skills section: "Ton niveau" (top achieved skill of each branch) and "À travailler" | #53, #168, #176 (shell: #17, #23) |
+| `home-first.html` | Home after the very first sign-in, with "Bienvenue": no level yet, the seven starting skills to work on | #53, #168 (shell: #17, #23) |
 | `section-blank.html` | Blank page of a tab whose feature is not built yet (here Séances): title and navigation only | #53 |
 | `profile.html` | Display name, join date, sign-out button | #23, #20 |
 | `access-denied.html` | 403 "no access" with sign-out button | #19 |
@@ -255,7 +255,7 @@ Skills
 29. **Link style in the tree**: solid from an achieved skill, dashed from a skill not yet achieved. Not asked by #41.
 30. **Switching family** is a set of links, one URL per family, drawn as progress rings in two swipeable groups of three. The whole tree keeps its "jump to a family" fragment links.
 31. **Legend** of the three states on the tree.
-32. **"À travailler"** lists the available skills on the home page, between the overall count and the latest unlocks (#168).
+32. **The home page has one section per area**, Skills first, PRs and sessions to follow. In Skills, "Ton niveau" lists the achieved skills that no achieved skill follows, then "À travailler" the available ones; the overall count and the latest unlocks are gone (#168, #176).
 33. **The skill page draws its neighbourhood as a mini-tree**: prerequisites, the skill, what it leads to, in three columns that fit 360 px (at most two prerequisites and three next skills in the seed). Each node has the colour of its own family, locked included (a dashed border in that colour), and a skill of another family also writes its family name. The "depuis le" date of an achieved prerequisite is on its own page only.
 
 ## Awkward on a phone, or with server-rendered forms
