@@ -115,7 +115,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await page.Locator("#date").FillAsync(Soon());
         await page.GetByRole(AriaRole.Radio, new() { Name = "Libre" }).CheckAsync();
         await page.Locator("#p1-desc").FillAsync("Mobilité");
-        await page.Locator("button[name=Action][value=add]").ClickAsync();
+        await page.Locator("button[data-act=add-part]").ClickAsync();
         await page.Locator("#partie-2").GetByRole(AriaRole.Radio, new() { Name = "Libre" }).CheckAsync();
         await page.Locator("#p2-desc").FillAsync("Retour au calme");
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();

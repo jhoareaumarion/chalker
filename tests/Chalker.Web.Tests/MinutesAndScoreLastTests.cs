@@ -25,7 +25,7 @@ public class MinutesAndScoreLastTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", type), ("Action", "add")]);
+        var page = await Post(browser, [("Parts[0].Type", type), ("Parts[1].Type", ""), ("Action", "mv-open-1")]);
 
         Assert.NotNull(page.QuerySelector($"label[for=p1-{key}-min]"));
         Assert.Null(page.QuerySelector($"#p1-{key}-sec"));
@@ -37,7 +37,7 @@ public class MinutesAndScoreLastTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", "for_time"), ("Action", "add")]);
+        var page = await Post(browser, [("Parts[0].Type", "for_time"), ("Parts[1].Type", ""), ("Action", "mv-open-1")]);
 
         Assert.NotNull(page.QuerySelector("#p1-time-min"));
         Assert.NotNull(page.QuerySelector("#p1-time-sec"));
@@ -68,7 +68,7 @@ public class MinutesAndScoreLastTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", type), ("Action", "add")]);
+        var page = await Post(browser, [("Parts[0].Type", type), ("Parts[1].Type", ""), ("Action", "mv-open-1")]);
 
         var load = page.QuerySelector("#p1-load")!;
         Assert.True(load.CompareDocumentPosition(page.QuerySelector(score)!).HasFlag(DocumentPositions.Following));

@@ -69,15 +69,9 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var token = await browser.AntiforgeryToken("/sessions/new");
 
-        var fresh = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "amrap"), ("Action", "add"))).ReadHtml();
+        var fresh = await (await browser.Get("/sessions/new")).ReadHtml();
         Assert.Equal("1", fresh.QuerySelector("#p1-times")!.GetAttribute("value"));
-        Assert.True(fresh.QuerySelector("button[value='less-1']")!.HasAttribute("disabled"));
-
-        var up = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "amrap"), ("Parts[0].Times", "1"), ("Action", "more-1"))).ReadHtml();
-        Assert.Equal("2", up.QuerySelector("#p1-times")!.GetAttribute("value"));
-        var top = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "amrap"), ("Parts[0].Times", "10"), ("Action", "more-1"))).ReadHtml();
-        Assert.Equal("10", top.QuerySelector("#p1-times")!.GetAttribute("value"));
-        Assert.True(top.QuerySelector("button[value='more-1']")!.HasAttribute("disabled"));
+        Assert.True(fresh.QuerySelector("button[data-act=less]")!.HasAttribute("disabled"));
 
         var refused = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "amrap"), ("Parts[0].Times", "11"), ("Parts[0].DurationMin", "12"), ("Parts[0].Description", "x"), ("Parts[0].Rounds", "5"))).ReadHtml();
         Assert.Equal("Le nombre de fois va de 1 à 10.", refused.QuerySelector("#p1-times-err")!.TextContent);

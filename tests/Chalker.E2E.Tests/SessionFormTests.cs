@@ -1,0 +1,92 @@
+using Chalker.Web.Tests.Infrastructure;
+using Microsoft.Playwright;
+
+namespace Chalker.E2E.Tests;
+
+// #198: parts, lifts and Strength sets are edited in the browser, with or without a network.
+public sealed class SessionFormTests(PostgresServer postgres)
+{
+    private const string Names =
+        "() => [...new FormData(document.querySelector('#session-form')).keys()].filter((name) => name !== '__RequestVerificationToken').sort()";
+
+    [Fact]
+    public async Task Parts_lifts_and_sets_are_edited_offline_and_saved_as_shown()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit("/sessions/new");
+        await phone.CutNetwork();
+
+        await page.Locator("#partie-1").GetByRole(AriaRole.Radio, new() { Name = "Libre" }).CheckAsync();
+        await page.Locator("#p1-desc").FillAsync("Mobilité");
+        await page.Locator("button[data-act=add-part]").ClickAsync();
+        await Assertions.Expect(page.Locator("#p2-h")).ToBeFocusedAsync();
+        await page.Locator("#partie-2").GetByRole(AriaRole.Radio, new() { Name = "Force" }).CheckAsync();
+        await page.Locator("#p2-fcap-min").FillAsync("10");
+        await page.Locator("#p2-lift").SelectOptionAsync(new SelectOptionValue { Label = "Back squat" });
+        await page.Locator("#p2-s1-reps").FillAsync("5");
+        await page.Locator("#p2-s1-load").FillAsync("80");
+        await page.Locator("#p2-addset").ClickAsync();
+        await Assertions.Expect(page.Locator("#p2-s2-load")).ToHaveValueAsync("80");
+        await page.Locator("#p2-s2-load").FillAsync("90");
+        await page.Locator("#p2-addlift").ClickAsync();
+        await page.Locator("#p2-lift2").SelectOptionAsync(new SelectOptionValue { Label = "Front squat" });
+        await page.Locator("#p2-s3-reps").FillAsync("3");
+        await page.Locator("#p2-s3-load").FillAsync("70");
+        await page.Locator("#p2-addset").ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Retirer la série 3" }).First.ClickAsync();
+
+        // The Force part moves first and keeps what it holds; the free one follows with its own.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Monter la partie 2" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#p1-h")).ToBeFocusedAsync();
+        await Assertions.Expect(page.Locator("#p1-s2-load")).ToHaveValueAsync("90");
+        await Assertions.Expect(page.Locator("#p1-s3-load")).ToHaveValueAsync("70");
+        await Assertions.Expect(page.Locator("#p2-desc")).ToHaveValueAsync("Mobilité");
+        await Assertions.Expect(page.Locator("#partie-2").GetByRole(AriaRole.Radio, new() { Name = "Libre" })).ToBeCheckedAsync();
+        await Assertions.Expect(page.Locator("#partie-1").GetByRole(AriaRole.Radio, new() { Name = "Force" })).ToBeCheckedAsync();
+        await phone.AssertNoHorizontalScroll();
+
+        // A part added then removed leaves nothing behind.
+        await page.Locator("button[data-act=add-part]").ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Retirer la partie 3" }).ClickAsync();
+        await Assertions.Expect(page.Locator("section.part")).ToHaveCountAsync(2);
+
+        var typed = await page.EvaluateAsync<string[]>(Names);
+        await phone.RestoreNetwork();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync("**/sessions*");
+
+        // The form built here and the one the server renders for the same session post the same fields.
+        await page.Locator("li.session-fold summary").ClickAsync();
+        await page.Locator("li.session-fold a[href$='/edit']").ClickAsync();
+        await Assertions.Expect(page.Locator("#p1-s3-load")).ToHaveValueAsync("70");
+        Assert.Equal(typed, await page.EvaluateAsync<string[]>(Names));
+    }
+
+    [Fact]
+    public async Task The_times_and_the_tools_stop_at_their_limits()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit("/sessions/new");
+        await page.Locator("#partie-1").GetByRole(AriaRole.Radio, new() { Name = "AMRAP" }).CheckAsync();
+        var less = page.Locator("#partie-1 button[data-act=less]");
+        var more = page.Locator("#partie-1 button[data-act=more]");
+
+        await Assertions.Expect(less).ToBeDisabledAsync();
+        await more.ClickAsync();
+        await Assertions.Expect(page.Locator("#p1-times")).ToHaveValueAsync("2");
+        await Assertions.Expect(less).ToBeEnabledAsync();
+        await page.Locator("#p1-times").FillAsync("10");
+        await Assertions.Expect(more).ToBeDisabledAsync();
+
+        var add = page.Locator("button[data-act=add-part]");
+        for (var i = 0; i < 9; i++)
+        {
+            await add.ClickAsync();
+        }
+
+        await Assertions.Expect(add).ToBeDisabledAsync();
+        await Assertions.Expect(page.Locator(".add-part .hint")).ToHaveTextAsync("Une séance a 10 parties au plus.");
+    }
+}

@@ -22,50 +22,16 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Action", "add")]);
+        var page = await Post(browser, [("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Action", "mv-open-1")]);
 
         Assert.Equal("strength", page.PartTypes().First());
         Assert.Equal(25, page.QuerySelectorAll("#partie-1 .if-strength select#p1-lift option").Length);
         Assert.Single(page.QuerySelectorAll("#partie-1 .if-strength table.sets tbody tr"));
-        Assert.NotNull(page.QuerySelector("button[value='rmset-1-1'][disabled]"));
+        Assert.NotNull(page.QuerySelector("button[data-act=rmset][disabled]"));
         Assert.Equal("300", page.QuerySelector("textarea#p1-note")!.GetAttribute("maxlength"));
         // The workout text belongs to the other types: CSS hides it for Strength, and the server ignores it.
         Assert.Null(page.QuerySelector(".if-strength textarea#p1-desc"));
         Assert.NotNull(page.QuerySelector(".if-text textarea#p1-desc"));
-    }
-
-    [Fact]
-    public void Add_set_repeats_the_previous_set_up_to_twenty_and_remove_keeps_one()
-    {
-        var part = new PartForm { Type = "strength", Sets = [new() { Reps = "5", Load = "80" }] };
-        var parts = new List<PartForm> { part };
-
-        PartActions.Apply(parts, "addset-1");
-
-        Assert.Equal([("5", "80"), ("5", "80")], part.Sets.Select(s => (s.Reps, s.Load)));
-        PartActions.Apply(parts, "rmset-1-2");
-        PartActions.Apply(parts, "rmset-1-1");
-        Assert.Single(part.Sets);
-        for (var i = 0; i < 25; i++)
-        {
-            PartActions.Apply(parts, "addset-1");
-        }
-
-        Assert.Equal(20, part.Sets.Count);
-    }
-
-    [Fact]
-    public async Task Add_set_returns_the_form_with_the_new_set_pre_filled()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-        var squat = await LiftId("back squat");
-
-        var page = await Post(browser, [("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "82,5"), ("Action", "addset-1")]);
-
-        Assert.Equal("5", page.QuerySelector("input#p1-s2-reps")!.GetAttribute("value"));
-        Assert.Equal("82,5", page.QuerySelector("input#p1-s2-load")!.GetAttribute("value"));
-        Assert.Equal("Back squat", page.QuerySelector("select#p1-lift option[selected]")!.TextContent);
-        Assert.Equal("2 sur 20. La nouvelle série reprend les reps et la charge de la précédente.", page.QuerySelector(".part .stack-sm .hint")!.TextContent);
     }
 
     [Fact]
@@ -142,10 +108,6 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var squat = await LiftId("back squat");
         var front = await LiftId("front squat");
-
-        var added = await Post(browser, [("Parts[0].Type", "strength"), ("Parts[0].Lifts[0]", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80"), ("Action", "addlift-1")]);
-        Assert.NotNull(added.QuerySelector("select#p1-lift2"));
-        Assert.Equal("1", added.QuerySelector("input[name='Parts[0].Sets[1].Lift']")!.GetAttribute("value"));
 
         var noCap = await Post(browser, [("Parts[0].Type", "strength"), ("Parts[0].Lifts[0]", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80")]);
         Assert.Equal("Indique le time cap.", noCap.QuerySelector("#p1-fcap-err")!.TextContent);

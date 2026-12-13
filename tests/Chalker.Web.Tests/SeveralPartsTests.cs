@@ -17,68 +17,18 @@ public class SeveralPartsTests(PostgresServer postgres) : IAsyncLifetime
     private static List<PartForm> Parts(params string[] descriptions) => [.. descriptions.Select(d => new PartForm { Description = d })];
 
     [Fact]
-    public void Add_puts_a_part_with_no_type_at_the_end_up_to_ten()
-    {
-        var parts = Parts("a");
-        parts[0].Type = "free_form";
-
-        PartActions.Apply(parts, "add");
-
-        Assert.Equal(["free_form", null], parts.Select(p => p.Type));
-        var full = Parts([.. Enumerable.Range(1, 10).Select(i => $"{i}")]);
-        PartActions.Apply(full, "add");
-        Assert.Equal(10, full.Count);
-        PartActions.Apply(parts, "add-emom");
-        Assert.Equal(2, parts.Count);
-    }
-
-    [Fact]
-    public void Up_down_and_remove_rearrange_the_parts_and_do_nothing_at_the_edges()
-    {
-        var parts = Parts("a", "b", "c");
-
-        PartActions.Apply(parts, "up-3");
-        Assert.Equal(["a", "c", "b"], parts.Select(p => p.Description));
-        PartActions.Apply(parts, "down-1");
-        Assert.Equal(["c", "a", "b"], parts.Select(p => p.Description));
-        PartActions.Apply(parts, "up-1");
-        PartActions.Apply(parts, "down-3");
-        PartActions.Apply(parts, "remove-4");
-        Assert.Equal(["c", "a", "b"], parts.Select(p => p.Description));
-        PartActions.Apply(parts, "remove-2");
-        Assert.Equal(["c", "b"], parts.Select(p => p.Description));
-
-        var only = Parts("x");
-        PartActions.Apply(only, "remove-1");
-        Assert.Single(only);
-    }
-
-    [Fact]
-    public async Task Add_part_returns_the_form_with_a_new_part_at_the_end_and_keeps_what_was_typed()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-
-        var page = await Post(browser, [("Parts[0].Type", "free_form"), ("Parts[0].Description", "Warm-up"), ("Action", "add")]);
-
-        Assert.Equal(["free_form", null], page.PartTypes());
-        Assert.Equal("Warm-up", page.QuerySelector("textarea#p1-desc")!.TextContent);
-        Assert.Equal("2 sur 10. La nouvelle partie se place à la fin.", page.QuerySelector(".add-part .hint")!.TextContent);
-        Assert.Null(page.QuerySelector(".error-summary"));
-    }
-
-    [Fact]
     public async Task The_tools_are_unavailable_where_they_cannot_act()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var single = await (await browser.Get("/sessions/new")).ReadHtml();
-        Assert.Equal(3, single.QuerySelectorAll("#partie-1 .part-tools button[disabled]").Length);
-        Assert.Equal("Ajouter une partie", single.QuerySelector(".add-part button[value=add]")!.TextContent.Trim());
+        Assert.Equal(3, single.QuerySelectorAll("#partie-1 > .part-bar button[disabled]").Length);
+        Assert.Equal("Ajouter une partie", single.QuerySelector(".add-part button[data-act=add-part]")!.TextContent.Trim());
 
-        var two = await Post(browser, [("Parts[0].Description", "a"), ("Action", "add")]);
-        Assert.Equal(["up-1"], two.QuerySelectorAll("#partie-1 .part-tools button[disabled]").Select(b => b.GetAttribute("value")));
-        Assert.Equal(["down-2"], two.QuerySelectorAll("#partie-2 .part-tools button[disabled]").Select(b => b.GetAttribute("value")));
-        Assert.Equal("Retirer la partie 2", two.QuerySelector("#partie-2 button[value='remove-2']")!.GetAttribute("aria-label"));
+        var two = await Post(browser, [("Parts[0].Description", "a"), ("Parts[1].Type", ""), ("Action", "mv-open-1")]);
+        Assert.Equal(["up"], two.QuerySelectorAll("#partie-1 > .part-bar button[disabled]").Select(b => b.GetAttribute("data-act")));
+        Assert.Equal(["down"], two.QuerySelectorAll("#partie-2 > .part-bar button[disabled]").Select(b => b.GetAttribute("data-act")));
+        Assert.Equal("Retirer la partie 2", two.QuerySelector("#partie-2 button[data-act=remove]")!.GetAttribute("aria-label"));
     }
 
     [Fact]
@@ -87,25 +37,11 @@ public class SeveralPartsTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var fields = Enumerable.Range(0, 10).SelectMany(i => new[] { ($"Parts[{i}].Type", "free_form"), ($"Parts[{i}].Description", $"P{i + 1}") }).ToList();
 
-        var page = await Post(browser, [.. fields, ("Action", "add")]);
+        var page = await Post(browser, [.. fields, ("Action", "mv-open-1")]);
 
         Assert.Equal(10, page.QuerySelectorAll("section.part").Length);
-        Assert.NotNull(page.QuerySelector(".add-part button[value=add][disabled]"));
+        Assert.NotNull(page.QuerySelector(".add-part button[data-act=add-part][disabled]"));
         Assert.Equal("Une séance a 10 parties au plus.", page.QuerySelector(".add-part .hint")!.TextContent);
-    }
-
-    [Fact]
-    public async Task Moving_a_part_keeps_its_values()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-
-        var page = await Post(browser, [("Parts[0].Type", "free_form"), ("Parts[0].Description", "Warm-up"), ("Parts[1].Type", "amrap"), ("Parts[1].Description", "Cindy"), ("Parts[1].DurationMin", "20"), ("Parts[1].Rounds", "18"), ("Action", "up-2")]);
-
-        Assert.Equal(["amrap", "free_form"], page.PartTypes());
-        Assert.Equal("Cindy", page.QuerySelector("textarea#p1-desc")!.TextContent);
-        Assert.Equal("20", page.QuerySelector("input#p1-dur-min")!.GetAttribute("value"));
-        Assert.Equal("18", page.QuerySelector("input#p1-rounds")!.GetAttribute("value"));
-        Assert.Equal("Parts[0].Rounds", page.QuerySelector("input#p1-rounds")!.GetAttribute("name"));
     }
 
     [Fact]

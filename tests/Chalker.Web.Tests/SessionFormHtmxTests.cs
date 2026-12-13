@@ -32,7 +32,7 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var response = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Notes", "Lundi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Action", "add"));
+        var response = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Notes", "Lundi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Parts[1].Type", ""), ("Action", "mv-open-1"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
@@ -80,22 +80,16 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
 
         var form = (await response.ReadHtml()).QuerySelector("#session-form")!;
         var buttons = form.QuerySelectorAll("button[name=Action]").ToList();
-        // Adding a set leaves its own button in place, so the focus simply returns to it, without scrolling: it names
-        // no other place. Removing one returns to that button.
-        Assert.All(buttons.Where(b => !b.GetAttribute("value")!.StartsWith("addset-", StringComparison.Ordinal)), b => Assert.NotNull(b.GetAttribute("data-return")));
-        Assert.All(buttons.Where(b => b.GetAttribute("value")!.StartsWith("addset-", StringComparison.Ordinal)), b => Assert.Null(b.GetAttribute("data-return")));
-        Assert.Equal("p2-addset", form.QuerySelector("button[value=rmset-2-1]")!.GetAttribute("data-return"));
-        // Closing the picker returns to the button that opened it; removing a part, to what takes its place.
+        // Closing the picker returns to the button that opened it.
+        Assert.All(buttons, b => Assert.NotNull(b.GetAttribute("data-return")));
         Assert.Equal("p1-mv-open", form.QuerySelector("button[value=mv-close-1]")!.GetAttribute("data-return"));
-        Assert.Equal("p1-h", form.QuerySelector("button[value=remove-1]")!.GetAttribute("data-return"));
-        Assert.Equal("add-h", form.QuerySelector("button[value=remove-2]")!.GetAttribute("data-return"));
         foreach (var button in buttons)
         {
             var back = button.GetAttribute("data-return");
             // Some buttons name what they are about to create: the next part, the picker of a closed movement list, and
             // the button that opens a picker once it is closed.
             var value = button.GetAttribute("value")!;
-            if (back is null || (value == "add" && back == "p3-h") || (value.StartsWith("mv-open-", StringComparison.Ordinal) && back.EndsWith("-pick-h", StringComparison.Ordinal)) || back.EndsWith("-mv-open", StringComparison.Ordinal))
+            if (back is null || (value.StartsWith("mv-open-", StringComparison.Ordinal) && back.EndsWith("-pick-h", StringComparison.Ordinal)) || back.EndsWith("-mv-open", StringComparison.Ordinal))
             {
                 continue;
             }
@@ -104,19 +98,6 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
             Assert.True(target is not null, $"{button.GetAttribute("value")} returns to #{back}, which is not in the form");
             Assert.True(target.GetAttribute("tabindex") == "-1" || target.LocalName is "button" or "input", $"#{back} cannot take the focus");
         }
-    }
-
-    [Fact]
-    public async Task Moving_a_part_returns_to_the_part_where_it_now_is()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-
-        var before = (await (await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Action", "add"))).ReadHtml()).QuerySelector("#session-form")!;
-        Assert.Equal("p1-h", before.QuerySelector("button[value=up-2]")!.GetAttribute("data-return"));
-        Assert.Equal("p2-h", before.QuerySelector("button[value=down-1]")!.GetAttribute("data-return"));
-
-        var after = (await (await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"), ("Parts[1].Type", "amrap"), ("Action", "up-2"))).ReadHtml()).QuerySelector("#session-form")!;
-        Assert.Equal(["amrap", "free_form"], after.PartTypes());
     }
 
     private static async Task<HttpResponseMessage> Send(HttpClient browser, string path, params (string Name, string Value)[] fields)

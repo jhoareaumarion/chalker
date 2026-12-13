@@ -19,7 +19,7 @@ document.addEventListener('visibilitychange', keepPages);
   const off = document.querySelector('[data-net="off"]');
   const on = document.querySelector('[data-net="on"]');
   const { kept, down } = document.body.dataset;
-  const writes = 'form[method="post"]:not([data-signout]):not([data-outbox]) button, a[href]';
+  const writes = 'form[method="post"]:not([data-signout]):not([data-outbox]) button:not([data-act]), a[href]';
   const writing = /\/(new|edit|delete|remove|plan)$|^\/bug-report/;
   let offline = false;
   let probing;
