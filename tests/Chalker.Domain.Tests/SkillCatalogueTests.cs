@@ -60,12 +60,21 @@ public class SkillCatalogueTests
     [InlineData("""{ "key": "a", "name": "A" }, { "key": "a", "name": "B" }""", "listed twice")]
     [InlineData("""{ "key": "Not A Slug", "name": "A" }""", "lower-case slug")]
     [InlineData("""{ "key": "a", "name": " " }""", "name is required")]
+    [InlineData("""{ "key": "a", "name": "A", "goal": { "amount": 0, "unit": "reps" } }""", "at least 1")]
+    [InlineData("""{ "key": "a", "name": "A", "goal": { "amount": 1, "unit": "laps" } }""", "not valid")]
     public void A_tree_that_breaks_a_rule_is_refused(string skills, string problem)
     {
         var error = Assert.Throws<InvalidCatalogueException>(
             () => SkillCatalogue.Parse($$"""{ "families": [ { "key": "f", "skills": [ {{skills}} ] } ] }"""));
 
         Assert.Contains(problem, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Every_committed_skill_has_a_goal()
+    {
+        Assert.All(Committed.All, s => Assert.NotNull(s.Goal));
+        Assert.Equal(new SkillGoal(30, SkillGoalUnit.Seconds), Committed.Get("wall-handstand-hold").Goal);
     }
 
     [Fact]

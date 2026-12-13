@@ -3,65 +3,65 @@
     {
       "key": "pulling",
       "skills": [
-        { "key": "ring-row", "name": "Ring row", "requires": [] },
-        { "key": "box-pull-up", "name": "Box pull-up", "requires": ["ring-row"] },
-        { "key": "single-leg-box-pull-up", "name": "Single-leg box pull-up", "requires": ["box-pull-up"] },
-        { "key": "kipping-pull-up", "name": "Kipping pull-up", "requires": ["single-leg-box-pull-up"] },
-        { "key": "strict-pull-up", "name": "Strict pull-up", "requires": ["kipping-pull-up"], "place": { "column": 0, "row": 5 } },
-        { "key": "box-chest-to-bar-pull-up", "name": "Box chest-to-bar pull-up", "requires": ["box-pull-up"], "place": { "column": 1 } },
-        { "key": "single-leg-box-chest-to-bar-pull-up", "name": "Single-leg box chest-to-bar pull-up", "requires": ["box-chest-to-bar-pull-up"], "place": { "column": 1 } },
-        { "key": "chest-to-bar-pull-up", "name": "Chest-to-bar pull-up", "requires": ["kipping-pull-up", "single-leg-box-chest-to-bar-pull-up"], "place": { "column": 1 } },
-        { "key": "box-muscle-up", "name": "Box muscle-up", "requires": ["box-chest-to-bar-pull-up"], "place": { "column": 2 } },
-        { "key": "single-leg-box-muscle-up", "name": "Single-leg box muscle-up", "requires": ["box-muscle-up"], "place": { "column": 2 } },
-        { "key": "bar-muscle-up", "name": "Bar muscle-up", "requires": ["chest-to-bar-pull-up", "single-leg-box-muscle-up"], "place": { "column": 2 } },
-        { "key": "butterfly-pull-up", "name": "Butterfly pull-up", "requires": ["kipping-pull-up"] }
+        { "key": "ring-row", "name": "Ring row", "requires": [], "goal": { "amount": 10, "unit": "reps" } },
+        { "key": "box-pull-up", "name": "Box pull-up", "requires": ["ring-row"], "goal": { "amount": 8, "unit": "reps" } },
+        { "key": "single-leg-box-pull-up", "name": "Single-leg box pull-up", "requires": ["box-pull-up"], "goal": { "amount": 6, "unit": "reps" } },
+        { "key": "kipping-pull-up", "name": "Kipping pull-up", "requires": ["single-leg-box-pull-up"], "goal": { "amount": 5, "unit": "reps" } },
+        { "key": "strict-pull-up", "name": "Strict pull-up", "requires": ["kipping-pull-up"], "goal": { "amount": 3, "unit": "reps" }, "place": { "column": 0, "row": 5 } },
+        { "key": "box-chest-to-bar-pull-up", "name": "Box chest-to-bar pull-up", "requires": ["box-pull-up"], "goal": { "amount": 6, "unit": "reps" }, "place": { "column": 1 } },
+        { "key": "single-leg-box-chest-to-bar-pull-up", "name": "Single-leg box chest-to-bar pull-up", "requires": ["box-chest-to-bar-pull-up"], "goal": { "amount": 5, "unit": "reps" }, "place": { "column": 1 } },
+        { "key": "chest-to-bar-pull-up", "name": "Chest-to-bar pull-up", "requires": ["kipping-pull-up", "single-leg-box-chest-to-bar-pull-up"], "goal": { "amount": 5, "unit": "reps" }, "place": { "column": 1 } },
+        { "key": "box-muscle-up", "name": "Box muscle-up", "requires": ["box-chest-to-bar-pull-up"], "goal": { "amount": 5, "unit": "reps" }, "place": { "column": 2 } },
+        { "key": "single-leg-box-muscle-up", "name": "Single-leg box muscle-up", "requires": ["box-muscle-up"], "goal": { "amount": 3, "unit": "reps" }, "place": { "column": 2 } },
+        { "key": "bar-muscle-up", "name": "Bar muscle-up", "requires": ["chest-to-bar-pull-up", "single-leg-box-muscle-up"], "goal": { "amount": 2, "unit": "reps" }, "place": { "column": 2 } },
+        { "key": "butterfly-pull-up", "name": "Butterfly pull-up", "requires": ["kipping-pull-up"], "goal": { "amount": 10, "unit": "reps" } }
       ]
     },
     {
       "key": "pushing",
       "skills": [
-        { "key": "push-up", "name": "Push-up", "requires": [] },
-        { "key": "bar-dip", "name": "Bar dip", "requires": ["push-up"] },
-        { "key": "ring-dip", "name": "Ring dip", "requires": ["bar-dip"] },
-        { "key": "ring-muscle-up", "name": "Ring muscle-up", "requires": ["ring-dip", "chest-to-bar-pull-up"] },
-        { "key": "strict-ring-muscle-up", "name": "Strict ring muscle-up", "requires": ["ring-muscle-up"] }
+        { "key": "push-up", "name": "Push-up", "requires": [], "goal": { "amount": 10, "unit": "reps" } },
+        { "key": "bar-dip", "name": "Bar dip", "requires": ["push-up"], "goal": { "amount": 5, "unit": "reps" } },
+        { "key": "ring-dip", "name": "Ring dip", "requires": ["bar-dip"], "goal": { "amount": 5, "unit": "reps" } },
+        { "key": "ring-muscle-up", "name": "Ring muscle-up", "requires": ["ring-dip", "chest-to-bar-pull-up"], "goal": { "amount": 2, "unit": "reps" } },
+        { "key": "strict-ring-muscle-up", "name": "Strict ring muscle-up", "requires": ["ring-muscle-up"], "goal": { "amount": 1, "unit": "reps" } }
       ]
     },
     {
       "key": "inversion",
       "skills": [
-        { "key": "wall-walk", "name": "Wall walk", "requires": [] },
-        { "key": "wall-handstand-hold", "name": "Wall handstand hold", "requires": ["wall-walk"] },
-        { "key": "kipping-handstand-push-up", "name": "Kipping handstand push-up", "requires": ["wall-handstand-hold"] },
-        { "key": "strict-handstand-push-up", "name": "Strict handstand push-up", "requires": ["kipping-handstand-push-up"] },
-        { "key": "deficit-handstand-push-up", "name": "Deficit handstand push-up", "requires": ["strict-handstand-push-up"] },
-        { "key": "freestanding-handstand", "name": "Freestanding handstand", "requires": ["wall-handstand-hold"], "place": { "column": 1 } },
-        { "key": "handstand-walk", "name": "Handstand walk", "requires": ["freestanding-handstand"], "place": { "column": 1 } }
+        { "key": "wall-walk", "name": "Wall walk", "requires": [], "goal": { "amount": 3, "unit": "reps" } },
+        { "key": "wall-handstand-hold", "name": "Wall handstand hold", "requires": ["wall-walk"], "goal": { "amount": 30, "unit": "seconds" } },
+        { "key": "kipping-handstand-push-up", "name": "Kipping handstand push-up", "requires": ["wall-handstand-hold"], "goal": { "amount": 5, "unit": "reps" } },
+        { "key": "strict-handstand-push-up", "name": "Strict handstand push-up", "requires": ["kipping-handstand-push-up"], "goal": { "amount": 3, "unit": "reps" } },
+        { "key": "deficit-handstand-push-up", "name": "Deficit handstand push-up", "requires": ["strict-handstand-push-up"], "goal": { "amount": 3, "unit": "reps" } },
+        { "key": "freestanding-handstand", "name": "Freestanding handstand", "requires": ["wall-handstand-hold"], "goal": { "amount": 10, "unit": "seconds" }, "place": { "column": 1 } },
+        { "key": "handstand-walk", "name": "Handstand walk", "requires": ["freestanding-handstand"], "goal": { "amount": 5, "unit": "metres" }, "place": { "column": 1 } }
       ]
     },
     {
       "key": "core",
       "skills": [
-        { "key": "box-knee-raise", "name": "Box knee raise", "requires": [] },
-        { "key": "hanging-knee-raise", "name": "Hanging knee raise", "requires": ["box-knee-raise"] },
-        { "key": "toes-to-bar", "name": "Toes-to-bar", "requires": ["hanging-knee-raise"] }
+        { "key": "box-knee-raise", "name": "Box knee raise", "requires": [], "goal": { "amount": 10, "unit": "reps" } },
+        { "key": "hanging-knee-raise", "name": "Hanging knee raise", "requires": ["box-knee-raise"], "goal": { "amount": 8, "unit": "reps" } },
+        { "key": "toes-to-bar", "name": "Toes-to-bar", "requires": ["hanging-knee-raise"], "goal": { "amount": 5, "unit": "reps" } }
       ]
     },
     {
       "key": "legs",
       "skills": [
-        { "key": "air-squat", "name": "Air squat", "requires": [] },
-        { "key": "pistol-squat", "name": "Pistol squat", "requires": ["air-squat"] }
+        { "key": "air-squat", "name": "Air squat", "requires": [], "goal": { "amount": 20, "unit": "reps" } },
+        { "key": "pistol-squat", "name": "Pistol squat", "requires": ["air-squat"], "goal": { "amount": 3, "unit": "repsPerLeg" } }
       ]
     },
     {
       "key": "rope",
       "skills": [
-        { "key": "single-under", "name": "Single-under", "requires": [] },
-        { "key": "double-under", "name": "Double-under", "requires": ["single-under"] },
-        { "key": "triple-under", "name": "Triple-under", "requires": ["double-under"] },
-        { "key": "rope-climb", "name": "Rope climb", "requires": [], "place": { "column": 1 } },
-        { "key": "legless-rope-climb", "name": "Legless rope climb", "requires": ["rope-climb"], "place": { "column": 1 } }
+        { "key": "single-under", "name": "Single-under", "requires": [], "goal": { "amount": 50, "unit": "reps" } },
+        { "key": "double-under", "name": "Double-under", "requires": ["single-under"], "goal": { "amount": 20, "unit": "reps" } },
+        { "key": "triple-under", "name": "Triple-under", "requires": ["double-under"], "goal": { "amount": 3, "unit": "reps" } },
+        { "key": "rope-climb", "name": "Rope climb", "requires": [], "goal": { "amount": 2, "unit": "climbs" }, "place": { "column": 1 } },
+        { "key": "legless-rope-climb", "name": "Legless rope climb", "requires": ["rope-climb"], "goal": { "amount": 1, "unit": "climbs" }, "place": { "column": 1 } }
       ]
     }
   ]
