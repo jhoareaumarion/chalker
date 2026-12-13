@@ -13,7 +13,19 @@ internal sealed class DeleteModel(ChalkerDbContext db) : PageModel
 
     public IReadOnlyList<SessionPart> Parts { get; private set; } = [];
 
-    public async Task<IActionResult> OnGetAsync(Guid id) => await Find(id) ? Page() : NotFound();
+    /// <summary>The list at the session's card.</summary>
+    public string CancelUrl { get; private set; } = "/sessions";
+
+    public async Task<IActionResult> OnGetAsync(Guid id)
+    {
+        if (!await Find(id))
+        {
+            return NotFound();
+        }
+
+        CancelUrl = await IndexModel.CardUrl(db, Session);
+        return Page();
+    }
 
     public async Task<IActionResult> OnPostAsync(Guid id)
     {

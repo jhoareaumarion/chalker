@@ -1,0 +1,76 @@
+@using Chalker.Domain
+@model Chalker.Web.Pages.Sessions.CardPart
+@inject IStringLocalizer<Sessions> T
+@inject Chalker.Web.Pages.Sessions.PartText Text
+@{
+    var part = Model.Part;
+    var lines = part.Lines().Where(sets => sets[0].Movement is not null).ToList();
+    var description = (part.Description ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
+@if (PartText.Intervals(part) is { } intervals)
+{
+<p class="muted num">@T["Fact.Intervals.Value", intervals.Count, intervals.Seconds]</p>
+}
+@if (part is StrengthPart strength)
+{
+@foreach (var liftId in strength.LiftIds())
+{
+    var max = Model.Maxes.GetValueOrDefault(liftId);
+<div class="lift-head"><h4 class="lift-name">@PartText.LiftName(strength, liftId)</h4>
+@if (max is not null)
+{
+<partial name="_LiftMax" model="max" />
+}
+</div>
+<ol class="sets-view">
+@foreach (var (set, group) in Text.Sets(strength, liftId).Zip(Text.Groups(strength, liftId)))
+{
+    var effort = max is null ? null : SetEffortView.Of(group.Reps, group.LoadKg, max.Max);
+    if (effort is null)
+{
+<li>@set</li>
+}
+else
+{
+<li class="set-row"><span>@set</span><partial name="_EffortPill" model="effort" /></li>
+}
+}
+</ol>
+}
+}
+else if (description.Length + lines.Count > 0)
+{
+<ul class="movement-lines">
+@foreach (var written in description)
+{
+<li class="wod-line">@written</li>
+}
+@foreach (var sets in lines)
+{
+    var line = Text.Line(sets);
+    var max = Model.Maxes.GetValueOrDefault(sets[0].MovementId);
+    var efforts = max is null ? [] : PartText.Loaded(sets)
+        .Select(g => (g.Text, Effort: SetEffortView.Of(g.Reps, g.LoadKg, max.Max)!))
+        .ToList();
+    if (max is null || efforts.Count == 0)
+    {
+<li>@line</li>
+    }
+    else if (efforts is [var only])
+    {
+<li><div class="set-row"><span>@line</span><partial name="_EffortPill" model="only.Effort" /></div><div class="lift-head"><partial name="_LiftMax" model="max" /></div></li>
+    }
+    else
+    {
+<li><div class="lift-head"><span>@line</span><partial name="_LiftMax" model="max" /></div>
+<ol class="sets-view">
+@foreach (var (set, effort) in efforts)
+{
+<li class="set-row"><span>@set</span><partial name="_EffortPill" model="effort" /></li>
+}
+</ol>
+</li>
+    }
+}
+</ul>
+}

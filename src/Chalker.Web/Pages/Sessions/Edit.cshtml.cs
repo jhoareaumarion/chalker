@@ -45,7 +45,7 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
 
         session.Replace(input, Now);
         await Db.SaveChangesAsync();
-        return ShowSession(session.Id);
+        return await ShowSession(session);
     }
 
     private async Task<Session?> Find(Guid id)

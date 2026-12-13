@@ -49,9 +49,9 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.NoContent, created.StatusCode);
         var detail = Assert.Single(created.Headers.GetValues("HX-Redirect"));
-        Assert.Matches("^/sessions/[0-9a-f-]{36}$", detail);
+        Assert.Matches("^/sessions#session-[0-9a-f-]{36}$", detail);
 
-        var edited = await Send(browser, $"{detail}/edit", ("Date", "2026-12-01"), ("Notes", "Mardi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
+        var edited = await Send(browser, Html.EditPath(detail), ("Date", "2026-12-01"), ("Notes", "Mardi"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
 
         Assert.Equal(HttpStatusCode.NoContent, edited.StatusCode);
         Assert.Equal(detail, Assert.Single(edited.Headers.GetValues("HX-Redirect")));

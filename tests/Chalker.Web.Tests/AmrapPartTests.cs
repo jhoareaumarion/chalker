@@ -51,11 +51,9 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         var response = await Log(browser, "12", rounds, reps, "10 pull-ups\r\n15 push-ups");
 
         var detail = await Follow(browser, response);
-        var part = detail.QuerySelector("main .part-view")!;
-        Assert.Equal("AMRAP", part.QuerySelector("h2 .tag-type")!.TextContent);
-        Assert.Equal(["Durée"], part.QuerySelectorAll(".dl dt").Select(d => d.TextContent));
-        Assert.Equal(["12:00"], part.QuerySelectorAll(".dl dd").Select(d => d.TextContent));
-        Assert.Equal("10 pull-ups\n15 push-ups", part.QuerySelector(".wod-text")!.TextContent);
+        var part = detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
+        Assert.Equal("AMRAP 12′", part.QuerySelector("h3.session-fold-part")!.TextContent);
+        Assert.Equal(["10 pull-ups", "15 push-ups"], part.QuerySelectorAll(".wod-line").Select(l => l.TextContent));
         Assert.Equal(score, part.QuerySelector(".score")!.TextContent);
 
         var list = await (await browser.Get("/sessions")).ReadHtml();
@@ -87,7 +85,7 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         var saved = await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "amrap"), ("Parts[0].Times", "2"), ("Parts[0].DurationMin", "12"), ("Parts[0].Description", "x"), ("Parts[0].Rounds", "5"));
         var list = await (await browser.Get("/sessions")).ReadHtml();
         Assert.Equal("2× AMRAP 12′", list.QuerySelector("main .session-fold-lines .session-fold-part")!.TextContent);
-        var edit = await (await browser.Get($"{saved.Headers.Location!.OriginalString}/edit")).ReadHtml();
+        var edit = await (await browser.Get(Html.EditPath(saved.Headers.Location!.OriginalString))).ReadHtml();
         Assert.Equal("2", edit.QuerySelector("#p1-times")!.GetAttribute("value"));
     }
 
@@ -104,8 +102,8 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         var line = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main .session-fold-lines li")!;
         Assert.Equal("3× Renfo – 12 curls, 15 dips – 12,5 kg", line.TextContent);
         var detail = await (await browser.Get(saved.Headers.Location!.OriginalString)).ReadHtml();
-        Assert.Equal("3× Renfo", detail.QuerySelector("main .part-view h2 .tag-type")!.TextContent);
-        var edit = await (await browser.Get($"{saved.Headers.Location!.OriginalString}/edit")).ReadHtml();
+        Assert.Equal("3× Renfo", detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part")!.TextContent);
+        var edit = await (await browser.Get(Html.EditPath(saved.Headers.Location!.OriginalString))).ReadHtml();
         Assert.True(edit.QuerySelector("#p1-t-accessory")!.HasAttribute("checked"));
         Assert.Equal("12,5", edit.QuerySelector("#p1-load")!.GetAttribute("value"));
     }
@@ -129,10 +127,10 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         var response = await browser.Post("/sessions/new", token, [("Date", "2026-12-03"), ("Parts[0].Description", "x"), ("Parts[0].Load", "40"), .. fields]);
 
         var detail = await Follow(browser, response);
-        Assert.Equal(score, detail.QuerySelector("main .part-view .score")!.TextContent);
+        Assert.Equal(score, detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
         var list = await (await browser.Get("/sessions")).ReadHtml();
         Assert.Equal(score, list.QuerySelector("main .parts-summary-score")!.TextContent);
-        var edit = await (await browser.Get($"{response.Headers.Location!.OriginalString}/edit")).ReadHtml();
+        var edit = await (await browser.Get(Html.EditPath(response.Headers.Location!.OriginalString))).ReadHtml();
         Assert.Equal("40", edit.QuerySelector("#p1-load")!.GetAttribute("value"));
     }
 

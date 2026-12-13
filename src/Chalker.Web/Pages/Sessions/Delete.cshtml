@@ -16,7 +16,7 @@
 </div>
 <div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@(count == 1 ? T["Delete.Warning.One"] : T["Delete.Warning.Other", count])</p></div>
 <div class="actionbar">
-<a class="btn btn-ghost" href="/sessions/@Model.Session.Id">@T["Delete.Cancel"]</a>
+<a class="btn btn-ghost" href="@Model.CancelUrl">@T["Delete.Cancel"]</a>
 <button type="submit" class="btn btn-danger-solid"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Delete.Submit"]</button>
 </div>
 </form>

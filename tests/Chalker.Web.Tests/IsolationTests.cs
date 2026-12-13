@@ -22,7 +22,7 @@ public class IsolationTests(PostgresServer postgres) : IAsyncLifetime
     /// Routes with an identifier that have an isolation case (a test calling AssertOnlyTheOwnerCanReach),
     /// or that are shared on purpose. <c>lifts/{id:guid}</c> is a shared lift, and its <c>?saved=</c> record has an isolation case (RecordRepMaxTests).
     /// </summary>
-    private static readonly HashSet<string> RoutesWithIsolationCase = ["lifts/{id:guid}", "prs/{id:guid}/edit", "prs/{id:guid}/delete", "sessions/{id:guid}", "sessions/{id:guid}/edit", "sessions/{id:guid}/delete"];
+    private static readonly HashSet<string> RoutesWithIsolationCase = ["lifts/{id:guid}", "prs/{id:guid}/edit", "prs/{id:guid}/delete", "sessions/{id:guid}/edit", "sessions/{id:guid}/delete"];
 
     private readonly NotesFactory _app = new(postgres);
 

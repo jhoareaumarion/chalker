@@ -16,7 +16,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
 {
     public const int PageSize = 20;
 
-    public sealed record Row(Guid Id, DateOnly PerformedOn, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles);
+    public sealed record Row(Guid Id, DateOnly PerformedOn, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes);
 
     public IReadOnlyList<Row> Rows { get; private set; } = [];
 
@@ -79,6 +79,18 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     /// <summary>The list with a session's card replaced by its form.</summary>
     public string EditUrl(Guid id) => Shown > PageSize ? $"/sessions?shown={Shown}&edit={id}#session-{id}" : $"/sessions?edit={id}#session-{id}";
 
+    /// <summary>
+    /// The list at a session's card from another page, showing enough rows to hold it: the sessions of later dates
+    /// and those of its date come first.
+    /// </summary>
+    public static async Task<string> CardUrl(ChalkerDbContext db, Session session)
+    {
+        var (date, created) = (session.PerformedOn, session.CreatedAt);
+        var before = await db.Sessions.CountAsync(s => s.PerformedOn > date || (s.PerformedOn == date && s.CreatedAt > created));
+        var shown = ((before / PageSize) + 1) * PageSize;
+        return shown > PageSize ? $"/sessions?shown={shown}#session-{session.Id}" : $"/sessions#session-{session.Id}";
+    }
+
     private async Task List(int shown)
     {
         Shown = Math.Clamp(shown / PageSize, 1, 1000) * PageSize;
@@ -92,10 +104,11 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
             .ToListAsync();
         HasMore = sessions.Count > Shown;
         var map = await SessionMap.Load(Db, Catalogue, settings.WarmupEnabled);
+        var maxes = await SessionMaxes.Load(Db, Catalogue);
         Rows = [.. sessions.Take(Shown).Select(s =>
         {
             var parts = s.Parts.OrderBy(p => p.Position).ToList();
-            return new Row(s.Id, s.PerformedOn, parts, map.Of(parts, s.PerformedOn));
+            return new Row(s.Id, s.PerformedOn, s.Notes, parts, map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn));
         })];
     }
 

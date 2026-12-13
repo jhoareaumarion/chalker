@@ -51,11 +51,9 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
 
         var detail = await Follow(browser, await Log(browser, "15", "finished", "8", "42", ""));
 
-        var part = detail.QuerySelector("main .part-view")!;
-        Assert.Equal("For Time", part.QuerySelector("h2 .tag-type")!.TextContent);
-        Assert.Equal(["Time cap"], part.QuerySelectorAll(".dl dt").Select(d => d.TextContent));
-        Assert.Equal(["15:00"], part.QuerySelectorAll(".dl dd").Select(d => d.TextContent));
-        Assert.Equal("21-15-9", part.QuerySelector(".wod-text")!.TextContent);
+        var part = detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
+        Assert.Equal("For Time · cap 15′", part.QuerySelector("h3.session-fold-part")!.TextContent);
+        Assert.Equal("21-15-9", part.QuerySelector(".wod-line")!.TextContent);
         Assert.Equal("8:42", part.QuerySelector(".score")!.TextContent);
         var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines li"));
         Assert.Equal("For Time · cap 15′", line.QuerySelector(".session-fold-part")!.TextContent);
@@ -63,13 +61,13 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Without_a_cap_there_are_no_facts_and_the_tag_is_the_type_alone()
+    public async Task Without_a_cap_the_title_is_the_type_alone()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var detail = await Follow(browser, await Log(browser, "", "finished", "6", "48", ""));
 
-        Assert.Null(detail.QuerySelector("main .part-view .dl"));
+        Assert.Equal("For Time", detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part")!.TextContent);
         Assert.Equal("For Time", (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main .session-fold-lines .session-fold-part")!.TextContent);
     }
 
@@ -82,7 +80,7 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
 
         var detail = await Follow(browser, await Log(browser, "30", "capped", "", "", reps));
 
-        Assert.Equal(score, detail.QuerySelector("main .part-view .score")!.TextContent);
+        Assert.Equal(score, detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
     }
 
     [Fact]

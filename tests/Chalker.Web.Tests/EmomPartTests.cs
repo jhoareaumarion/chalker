@@ -53,8 +53,8 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
 
         var detail = await Follow(browser, await Log(browser, "60", "10", result, done, load));
 
-        var part = detail.QuerySelector("main .part-view")!;
-        Assert.Equal("EMOM", part.QuerySelector("h2 .tag-type")!.TextContent);
+        var part = detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
+        Assert.Equal(tag, part.QuerySelector("h3.session-fold-part")!.TextContent);
         Assert.Equal(score, part.QuerySelector(".score")!.TextContent);
         var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines li"));
         Assert.Equal(tag, line.QuerySelector(".session-fold-part")!.TextContent);
@@ -62,15 +62,16 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_detail_lists_the_intervals_the_total_and_the_load()
+    public async Task The_card_shows_the_intervals_the_total_and_the_load()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var detail = await Follow(browser, await Log(browser, "90", "8", "all", "", "40"));
 
-        var facts = detail.QuerySelector("main .part-view .dl")!;
-        Assert.Equal(["Intervalles", "Durée totale", "Charge"], facts.QuerySelectorAll("dt").Select(d => d.TextContent));
-        Assert.Equal(["8 × 90 s", "12:00", "40 kg"], facts.QuerySelectorAll("dd").Select(d => d.TextContent));
+        var part = detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
+        Assert.Equal("EMOM 12′", part.QuerySelector("h3.session-fold-part")!.TextContent);
+        Assert.Equal("8 × 90 s", part.QuerySelector("p.muted")!.TextContent);
+        Assert.Equal("Tenu @ 40 kg", part.QuerySelector(".score")!.TextContent);
     }
 
     [Fact]
@@ -80,7 +81,7 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
 
         var detail = await Follow(browser, await Log(browser, "60", "1", "failed", "0", ""));
 
-        Assert.Equal("0/1 intervalle", detail.QuerySelector("main .part-view .score")!.TextContent);
+        Assert.Equal("0/1 intervalle", detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
     }
 
     [Fact]
