@@ -75,3 +75,7 @@ Rules:
 ## Long text
 
 `overflow-wrap: anywhere` is set on the body: a long lift name or a pasted word without spaces wraps and never widens the page. Text typed with line breaks (notes, workout text) is shown with them (`.prewrap`, `.wod-text`).
+
+## Sizes outside the scale
+
+Three sizes are set in relation to their neighbour or their drawing rather than by a token: the unit after a score (`0.55em`) and after a PR load (`0.6em`), the family name in a mini-tree node (`0.75rem`), and the text of the tree drawings, in SVG units (16 family, 14 count, 13 name, 12 goal).

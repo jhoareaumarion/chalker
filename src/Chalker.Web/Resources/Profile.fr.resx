@@ -54,4 +54,49 @@
   <data name="Version" xml:space="preserve">
     <value>Chalker {0}</value>
   </data>
+  <data name="Push.Title" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Push.On" xml:space="preserve">
+    <value>Les notifications sont activées sur cet appareil.</value>
+  </data>
+  <data name="Push.Off" xml:space="preserve">
+    <value>Les notifications sont désactivées sur cet appareil.</value>
+  </data>
+  <data name="Push.Denied" xml:space="preserve">
+    <value>Les notifications sont bloquées pour Chalker. Autorise-les dans les réglages du navigateur, puis recharge la page.</value>
+  </data>
+  <data name="Push.Unsupported" xml:space="preserve">
+    <value>Ce navigateur ne sait pas recevoir de notifications. Sur iPhone, ajoute d'abord Chalker à l'écran d'accueil.</value>
+  </data>
+  <data name="Push.Failed" xml:space="preserve">
+    <value>Impossible d'activer les notifications. Réessaie. Dans Brave, vérifie que les services push de Google sont autorisés.</value>
+  </data>
+  <data name="Push.TurnOn" xml:space="preserve">
+    <value>Activer les notifications</value>
+  </data>
+  <data name="Push.TurnOff" xml:space="preserve">
+    <value>Désactiver les notifications</value>
+  </data>
+  <data name="About.Title" xml:space="preserve">
+    <value>À propos</value>
+  </data>
+  <data name="Push.Test" xml:space="preserve">
+    <value>Tester les notifications</value>
+  </data>
+  <data name="Push.Test.Title" xml:space="preserve">
+    <value>Chalker</value>
+  </data>
+  <data name="Push.Test.Body" xml:space="preserve">
+    <value>Les notifications fonctionnent.</value>
+  </data>
+  <data name="Push.Tested.Sent" xml:space="preserve">
+    <value>Notification de test envoyée.</value>
+  </data>
+  <data name="Push.Tested.Failed" xml:space="preserve">
+    <value>La notification n'a pas pu être envoyée à tous tes appareils. Réessaie plus tard.</value>
+  </data>
+  <data name="Push.Tested.Gone" xml:space="preserve">
+    <value>Aucun appareil n'a pu la recevoir. Active à nouveau les notifications.</value>
+  </data>
 </root>

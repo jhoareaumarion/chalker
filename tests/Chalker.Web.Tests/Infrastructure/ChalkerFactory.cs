@@ -31,6 +31,9 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
     /// <summary>Stands for api.github.com (#180).</summary>
     public HttpMessageHandler? GitHub { get; set; }
 
+    /// <summary>Stands for the push services of the browsers (#216).</summary>
+    public HttpMessageHandler? PushService { get; set; }
+
     public StubIdentityProvider Idp { get; } = new();
 
     public FakeTimeProvider Time { get; } = new(DateTimeOffset.UtcNow);
@@ -95,6 +98,11 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
             if (GitHub is { } github)
             {
                 services.AddHttpClient(nameof(Operations.GitHubIssues)).ConfigurePrimaryHttpMessageHandler(() => github);
+            }
+
+            if (PushService is { } push)
+            {
+                services.AddHttpClient(nameof(Operations.PushSender)).ConfigurePrimaryHttpMessageHandler(() => push);
             }
 
             services.Configure<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme, o =>

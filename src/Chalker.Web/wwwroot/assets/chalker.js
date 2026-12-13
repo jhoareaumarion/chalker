@@ -1,5 +1,6 @@
-// Chalker's one first-party script (architecture rules 3 and 4). It only makes forms react sooner: every page
-// works without it, and the server checks everything again on submit. It holds no text.
+// Chalker's one first-party script (architecture rules 3 and 4). It makes forms react sooner: every page works
+// without it, except for notifications (ADR 0027), and the server checks everything again on submit. It holds no
+// text. The only other script is the service worker, /sw.js.
 
 // Wires up the conveniences below in a page, or in the region htmx has just put in it.
 const enhance = (root) => {
@@ -677,5 +678,106 @@ if (!window.htmx) {
     ].join(', ');
   } else if (!['/profile', '/bug-report'].includes(location.pathname)) {
     sessionStorage.setItem('lastPage', location.pathname + location.search);
+  }
+}
+
+// Notifications (ADR 0027). The profile holds the texts and the forms; this asks the browser, then posts them.
+// The subscription of this device, if it has one.
+const deviceSubscription = async () => {
+  const registration = await navigator.serviceWorker?.getRegistration();
+  return (await registration?.pushManager?.getSubscription()) ?? null;
+};
+
+{
+  const section = document.querySelector('[data-push]');
+  if (section) {
+    const subscribe = section.querySelector('[data-push-subscribe]');
+    const unsubscribe = section.querySelector('[data-push-unsubscribe]');
+    const show = (state) => {
+      for (const text of section.querySelectorAll('[data-push-state]')) {
+        text.hidden = text.dataset.pushState !== state;
+      }
+      subscribe.hidden = !(state === 'off' || state === 'failed');
+      unsubscribe.hidden = state !== 'on';
+      const test = document.querySelector('[data-push-test]');
+      if (test) {
+        test.hidden = state !== 'on';
+      }
+      section.hidden = false;
+    };
+
+    // On means: allowed, subscribed here, and known to the server as this athlete's.
+    const current = async () => {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        return 'unsupported';
+      }
+      if (Notification.permission === 'denied') {
+        return 'denied';
+      }
+      const subscription = await deviceSubscription();
+      const known = [...section.querySelectorAll('[data-push-endpoint]')].map((item) => item.dataset.pushEndpoint);
+      return Notification.permission === 'granted' && known.includes(subscription?.endpoint) ? 'on' : 'off';
+    };
+    current().then(show, () => show('failed'));
+
+    subscribe.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        // Asked first: the browser only allows it straight after the press.
+        if ((await Notification.requestPermission()) !== 'granted') {
+          show(Notification.permission === 'denied' ? 'denied' : 'off');
+          return;
+        }
+        await navigator.serviceWorker.register('/sw.js');
+        const registration = await navigator.serviceWorker.ready;
+        // A fresh subscription each time, so a phone that changed hands stops receiving for its former athlete.
+        const previous = await registration.pushManager.getSubscription();
+        await previous?.unsubscribe();
+        const key = atob(section.dataset.publicKey.replaceAll('-', '+').replaceAll('_', '/'));
+        const subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: Uint8Array.from(key, (character) => character.charCodeAt(0)),
+        });
+        const { endpoint, keys } = subscription.toJSON();
+        subscribe.elements.endpoint.value = endpoint;
+        subscribe.elements.p256dh.value = keys.p256dh;
+        subscribe.elements.auth.value = keys.auth;
+        subscribe.elements.replaces.value = previous?.endpoint ?? '';
+        subscribe.submit();
+      } catch {
+        show('failed');
+      }
+    });
+
+    unsubscribe.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const subscription = await deviceSubscription();
+      unsubscribe.elements.endpoint.value = subscription?.endpoint ?? '';
+      await subscription?.unsubscribe();
+      unsubscribe.submit();
+    });
+  }
+
+  // Signing out also turns this device's notifications off, and never waits long for it.
+  for (const form of document.querySelectorAll('form[data-signout]')) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const forget = async () => {
+        const subscription = await deviceSubscription();
+        if (subscription) {
+          const field = document.createElement('input');
+          field.type = 'hidden';
+          field.name = 'pushEndpoint';
+          field.value = subscription.endpoint;
+          form.append(field);
+          await subscription.unsubscribe();
+        }
+      };
+      try {
+        await Promise.race([forget(), new Promise((done) => setTimeout(done, 2000))]);
+      } finally {
+        form.submit();
+      }
+    });
   }
 }

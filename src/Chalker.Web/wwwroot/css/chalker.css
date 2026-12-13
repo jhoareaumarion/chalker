@@ -602,6 +602,10 @@ legend { padding: 0; }
 }
 .optional { font-weight: 400; color: var(--ink-2); }
 .hint { margin-top: var(--s1); font-size: var(--text-sm); color: var(--ink-2); }
+/* A hint placed directly in a stack takes the stack's spacing, like any other block. */
+.stack > * + .hint { margin-top: var(--s4); }
+.stack-sm > * + .hint { margin-top: var(--s2); }
+.stack-lg > * + .hint { margin-top: var(--s5); }
 .error-msg {
   display: flex;
   gap: var(--s2);
@@ -1059,7 +1063,7 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--mt-gap) minmax(0, 1.1fr) var(--mt-gap) minmax(0, 1fr);
   align-items: center;
-  margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
+  margin-inline: calc(-1 * var(--pad-l)) calc(-1 * var(--pad-r));
   padding: var(--s4) var(--s3);
   background: var(--surface);
   border-top: var(--border) solid var(--line-soft);
@@ -1079,12 +1083,12 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: var(--s1);
   min-width: 0;
   min-height: var(--tap);
   padding: 6px var(--s2) var(--s2);
   border: 1.5px solid var(--family, var(--line));
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
   font-size: var(--text-xs);
@@ -1140,19 +1144,19 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 
 /* Chip row (component, navigation.md): links to sibling views on one line that scrolls sideways. The row runs to
    the screen edges, so that a cut chip shows there is more. Wide screens have the room to wrap instead. */
-.chip-row { display: flex; gap: var(--tap-gap); overflow-x: auto; margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l)); padding: var(--s1) var(--pad-r) var(--s1) var(--pad-l); scroll-padding-inline: var(--pad-l) var(--pad-r); scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; }
+.chip-row { display: flex; gap: var(--tap-gap); overflow-x: auto; margin-inline: calc(-1 * var(--pad-l)) calc(-1 * var(--pad-r)); padding: var(--s1) var(--pad-r) var(--s1) var(--pad-l); scroll-padding-inline: var(--pad-l) var(--pad-r); scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; }
 .chip-row::-webkit-scrollbar { display: none; }
 .chip-row > li { flex: none; scroll-snap-align: start; }
 .chip-row a { position: relative; display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s3); white-space: nowrap; font-weight: 600; text-decoration: none; color: var(--ink); background: var(--surface); border: var(--border) solid var(--line); border-radius: 999px; }
 .chip-row a:active { background: var(--pressed); }
 /* A link to a skill family: a dot in its colour. */
 .chip-row a[class^="family-"]::before { content: ""; flex: none; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--family); }
-@media (min-width: 50rem) { .chip-row { flex-wrap: wrap; overflow: visible; margin: 0; padding: var(--s1) 0; } }
+@media (min-width: 50rem) { .chip-row { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding: var(--s1) 0; } }
 
 /* Family picker (component, navigation.md): the families as progress rings, three to a screen, swiped sideways.
    A sliver of the next one stays in sight, so that the row reads as something to swipe. The script adds the arrows
    and the dots; without it the row still scrolls. */
-.family-picker { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "previous row next" "dots dots dots"; align-items: start; margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l)); }
+.family-picker { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "previous row next" "dots dots dots"; align-items: start; margin-inline: calc(-1 * var(--pad-l)) calc(-1 * var(--pad-r)); }
 .picker-row { grid-area: row; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .picker-row::-webkit-scrollbar { display: none; }
 .picker-row.is-hinting { scroll-snap-type: none; }
@@ -1204,7 +1208,7 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .picker-dots i.is-shown { opacity: 1; }
 .picker-dots i.is-current { outline: 2px solid var(--family); outline-offset: 2px; }
 .picker-arrow[hidden], .picker-dots[hidden] { display: none; }
-@media (min-width: 50rem) { .family-picker { margin: 0; } .picker-row > li { flex: 1 1 0; } }
+@media (min-width: 50rem) { .family-picker { margin-inline: 0; } .picker-row > li { flex: 1 1 0; } }
 
 /* ------------------------------------------------------------------ */
 /* 5. Skill tree (server-rendered SVG)                                 */
@@ -1214,7 +1218,7 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
    drawn on a fixed grid and scrolls in its container. */
 .tree-scroll {
   overflow: auto;
-  margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
+  margin-inline: calc(-1 * var(--pad-l)) calc(-1 * var(--pad-r));
   padding: var(--s3) var(--pad-r) var(--s3) var(--pad-l);
   border-top: var(--border) solid var(--line-soft);
   border-bottom: var(--border) solid var(--line-soft);
@@ -1223,7 +1227,7 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 }
 .tree { display: block; font-family: var(--font-body); }
 /* One family: 320 units wide, so it never scrolls sideways. */
-.tree-fit { margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l)); padding: var(--s3) 0; border-top: var(--border) solid var(--line-soft); border-bottom: var(--border) solid var(--line-soft); background: var(--surface); }
+.tree-fit { margin-inline: calc(-1 * var(--pad-l)) calc(-1 * var(--pad-r)); padding: var(--s3) 0; border-top: var(--border) solid var(--line-soft); border-bottom: var(--border) solid var(--line-soft); background: var(--surface); }
 .tree-fit .tree { margin: 0 auto; max-width: 100%; height: auto; }
 .tree .node.is-ref rect { stroke-width: 1; }
 .tree .node text.ref { font-weight: 400; text-decoration: underline; }

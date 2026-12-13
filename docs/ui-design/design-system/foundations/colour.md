@@ -75,7 +75,7 @@ These are the only pairings the system uses. Ratios are computed by [`../review/
 | `--ink` on `--danger-bg` | 14.68 | 12.41 | 7 | error alert, invalid field |
 | `--on-accent` on `--accent` | 12.46 | 12.46 | 7 | primary button, PR tag, PR alert |
 | `--on-accent` on `--accent-pressed` | 10.04 | 10.04 | 7 | primary button while pressed |
-| `--inverse-ink` on `--inverse-bg` | 17.54 | 15.51 | 7 | type tag, selected segment and tab, achieved node |
+| `--inverse-ink` on `--inverse-bg` | 17.54 | 15.51 | 7 | selected segment and tab, achieved node |
 | `--inverse-ink` on `--family-pulling` | 9.73 | 7.23 | 7 | name on an achieved skill, current chip |
 | `--family-pulling` on `--surface` | 9.73 | 6.45 | 3 | outline of an available skill, dot, progress bar |
 | `--inverse-ink` on `--family-pushing` | 7.18 | 7.33 | 7 | name on an achieved skill, current chip |

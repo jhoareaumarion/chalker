@@ -523,7 +523,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border: var(--border) solid var(--line);
   border-radius: var(--radius-sm);
 }
-.tag-type { --ink-2: var(--inverse-ink); background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); }
 .tag-pr { --ink-2: var(--on-accent); background: var(--accent); color: var(--on-accent); border-color: var(--accent-edge); }
 .tag-pr-past { background: var(--surface); }
 .tag-error { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
@@ -603,6 +602,10 @@ legend { padding: 0; }
 }
 .optional { font-weight: 400; color: var(--ink-2); }
 .hint { margin-top: var(--s1); font-size: var(--text-sm); color: var(--ink-2); }
+/* A hint placed directly in a stack takes the stack's spacing, like any other block. */
+.stack > * + .hint { margin-top: var(--s4); }
+.stack-sm > * + .hint { margin-top: var(--s2); }
+.stack-lg > * + .hint { margin-top: var(--s5); }
 .error-msg {
   display: flex;
   gap: var(--s2);
@@ -713,22 +716,23 @@ legend { padding: 0; }
   .cond:not(:has(.opt-b:checked)) .if-b { display: none; }
 }
 
-/* Part type (#78): the five types as segments in a 3 + 2 grid on a phone, one
+/* Part type (#78, #96): the six types as segments in a 3 + 3 grid on a phone, one
    row on wider screens. A part shows the fields of its checked type only;
    the server reads only those. Without :has() every block shows and the hint
    stays, which is still a correct form. */
 .seg-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .seg-types > .seg-item { min-width: 0; }
 .seg-types label { padding-left: var(--s1); padding-right: var(--s1); }
-@media (min-width: 35rem) { .seg-types { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 35rem) { .seg-types { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @supports selector(:has(*)) {
   .part-typed:not(:has(.t-amrap:checked)) .if-amrap,
   .part-typed:not(:has(.t-fortime:checked)) .if-fortime,
   .part-typed:not(:has(.t-emom:checked)) .if-emom,
   .part-typed:not(:has(.t-strength:checked)) .if-strength,
   .part-typed:not(:has(.t-free:checked)) .if-free,
-  .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked)) .if-scored,
-  .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-free:checked)) .if-text,
+  .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-accessory:checked)) .if-scored,
+  .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-accessory:checked, .t-free:checked)) .if-text,
+  .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-strength:checked, .t-accessory:checked)) .if-counted,
   .part-typed:has(.seg-types input:checked) .if-untyped { display: none; }
 }
 
@@ -851,15 +855,6 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 .parts-summary-score { font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Session detail: one card per part ------------------------------------- */
-.part-view { border-left: var(--edge) solid var(--line-soft); }
-.part-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
-.wod-text {
-  white-space: pre-wrap;
-  padding: var(--s3);
-  background: var(--bg);
-  border-radius: var(--radius-sm);
-}
-.score-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .sets-view { font-variant-numeric: tabular-nums; }
 .sets-view li { padding: var(--s1) 0; font-weight: 600; }
 
@@ -873,6 +868,7 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 .lift-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s3); }
 .lift-max { margin-left: auto; color: var(--ink-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.sets-view .set-row, .movement-lines .set-row { padding: var(--s1) 0; }
 .effort {
   --fill: 0%;
   --zone: var(--ink);
@@ -1063,7 +1059,7 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--mt-gap) minmax(0, 1.1fr) var(--mt-gap) minmax(0, 1fr);
   align-items: center;
-  margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
+  margin-inline: calc(-1 * var(--pad-l)) calc(-1 * var(--pad-r));
   padding: var(--s4) var(--s3);
   background: var(--surface);
   border-top: var(--border) solid var(--line-soft);
@@ -1083,12 +1079,12 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: var(--s1);
   min-width: 0;
   min-height: var(--tap);
   padding: 6px var(--s2) var(--s2);
   border: 1.5px solid var(--family, var(--line));
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
   font-size: var(--text-xs);
@@ -1144,19 +1140,19 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 
 /* Chip row (component, navigation.md): links to sibling views on one line that scrolls sideways. The row runs to
    the screen edges, so that a cut chip shows there is more. Wide screens have the room to wrap instead. */
-.chip-row { display: flex; gap: var(--tap-gap); overflow-x: auto; margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l)); padding: var(--s1) var(--pad-r) var(--s1) var(--pad-l); scroll-padding-inline: var(--pad-l) var(--pad-r); scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; }
+.chip-row { display: flex; gap: var(--tap-gap); overflow-x: auto; margin-inline: calc(-1 * var(--pad-l)) calc(-1 * var(--pad-r)); padding: var(--s1) var(--pad-r) var(--s1) var(--pad-l); scroll-padding-inline: var(--pad-l) var(--pad-r); scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; }
 .chip-row::-webkit-scrollbar { display: none; }
 .chip-row > li { flex: none; scroll-snap-align: start; }
 .chip-row a { position: relative; display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s3); white-space: nowrap; font-weight: 600; text-decoration: none; color: var(--ink); background: var(--surface); border: var(--border) solid var(--line); border-radius: 999px; }
 .chip-row a:active { background: var(--pressed); }
 /* A link to a skill family: a dot in its colour. */
 .chip-row a[class^="family-"]::before { content: ""; flex: none; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--family); }
-@media (min-width: 50rem) { .chip-row { flex-wrap: wrap; overflow: visible; margin: 0; padding: var(--s1) 0; } }
+@media (min-width: 50rem) { .chip-row { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding: var(--s1) 0; } }
 
 /* Family picker (component, navigation.md): the families as progress rings, three to a screen, swiped sideways.
    A sliver of the next one stays in sight, so that the row reads as something to swipe. The script adds the arrows
    and the dots; without it the row still scrolls. */
-.family-picker { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "previous row next" "dots dots dots"; align-items: start; margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l)); }
+.family-picker { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "previous row next" "dots dots dots"; align-items: start; margin-inline: calc(-1 * var(--pad-l)) calc(-1 * var(--pad-r)); }
 .picker-row { grid-area: row; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .picker-row::-webkit-scrollbar { display: none; }
 .picker-row.is-hinting { scroll-snap-type: none; }
@@ -1208,7 +1204,7 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .picker-dots i.is-shown { opacity: 1; }
 .picker-dots i.is-current { outline: 2px solid var(--family); outline-offset: 2px; }
 .picker-arrow[hidden], .picker-dots[hidden] { display: none; }
-@media (min-width: 50rem) { .family-picker { margin: 0; } .picker-row > li { flex: 1 1 0; } }
+@media (min-width: 50rem) { .family-picker { margin-inline: 0; } .picker-row > li { flex: 1 1 0; } }
 
 /* ------------------------------------------------------------------ */
 /* 5. Skill tree (server-rendered SVG)                                 */
@@ -1218,7 +1214,7 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
    drawn on a fixed grid and scrolls in its container. */
 .tree-scroll {
   overflow: auto;
-  margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
+  margin-inline: calc(-1 * var(--pad-l)) calc(-1 * var(--pad-r));
   padding: var(--s3) var(--pad-r) var(--s3) var(--pad-l);
   border-top: var(--border) solid var(--line-soft);
   border-bottom: var(--border) solid var(--line-soft);
@@ -1227,10 +1223,11 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 }
 .tree { display: block; font-family: var(--font-body); }
 /* One family: 320 units wide, so it never scrolls sideways. */
-.tree-fit { margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l)); padding: var(--s3) 0; border-top: var(--border) solid var(--line-soft); border-bottom: var(--border) solid var(--line-soft); background: var(--surface); }
+.tree-fit { margin-inline: calc(-1 * var(--pad-l)) calc(-1 * var(--pad-r)); padding: var(--s3) 0; border-top: var(--border) solid var(--line-soft); border-bottom: var(--border) solid var(--line-soft); background: var(--surface); }
 .tree-fit .tree { margin: 0 auto; max-width: 100%; height: auto; }
 .tree .node.is-ref rect { stroke-width: 1; }
 .tree .node text.ref { font-weight: 400; text-decoration: underline; }
+.tree .node text.goal { font-weight: 400; font-size: 12px; }
 .wide-only { display: none; }
 @media (min-width: 50rem) { .wide-only { display: block; } }
 .tree .fam-label { font-family: var(--font-display); font-size: 16px; font-weight: 700; letter-spacing: var(--track-sm); fill: var(--ink); }
@@ -1356,7 +1353,7 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
   .seg input:checked + label,
   .tabs a[aria-current] { border-width: 4px; border-color: Highlight; }
   .picker-row a[aria-current] { outline: 3px solid Highlight; outline-offset: -3px; }
-  .tag-type, .tag-pr { border-width: 2px; }
+  .tag-pr { border-width: 2px; }
   .state-badge.is-achieved { border-width: 4px; }
   /* Filled against hollow still tells the level from what to work on. */
   .tile-mark.is-achieved, .tile-names.is-achieved li::before { forced-color-adjust: none; background: CanvasText; color: Canvas; border-color: CanvasText; }
@@ -1389,3 +1386,78 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
   .page { max-width: none; padding: 0; }
   .card, .list, .part { break-inside: avoid; }
 }
+
+/* Movement lines of a WOD part (#91) */
+.line-reps { flex: none; }
+.line-reps .input { width: 4.5rem; text-align: center; }
+.movement-lines { display: flex; flex-direction: column; gap: var(--s1); font-weight: 600; }
+/* A movement line of the session form (#173): folded to its name and summary, its actions in a menu at its top
+   right. The sets of an unfolded line are one row each: number, reps, value, remove. */
+.mv-item { position: relative; }
+.mv-head { display: flex; align-items: center; gap: var(--s2); min-height: calc(var(--tap) + 2 * var(--s2)); padding: var(--s2) calc(var(--tap) + var(--s3)) var(--s2) var(--s3); list-style: none; cursor: pointer; }
+.mv-head::-webkit-details-marker, .line-menu > summary::-webkit-details-marker { display: none; }
+.mv-chev { flex: none; color: var(--ink-2); }
+.mv-fold[open] > .mv-head .mv-chev { transform: rotate(90deg); }
+.mv-title { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.mv-sum { font-size: var(--text-sm); color: var(--ink-2); }
+.mv-body { padding: 0 var(--s2) var(--s3) var(--s3); }
+.line-menu { position: absolute; top: var(--s2); right: var(--s2); }
+.line-menu > summary { list-style: none; }
+.line-menu-pop { position: absolute; top: calc(var(--tap) + var(--s1)); right: 0; z-index: calc(var(--z-actionbar) + 1); display: flex; flex-direction: column; min-width: 12rem; background: var(--surface); border: var(--border) solid var(--line); border-radius: var(--radius); }
+.line-menu-pop .btn { justify-content: flex-start; }
+.line-menu-pop .btn-danger { border-color: transparent; }
+.mv-unit { display: flex; align-items: center; gap: var(--s2); }
+.mv-unit .label { margin: 0; }
+.mv-unit .field { flex: 1 1 auto; min-width: 0; }
+.line-sets { display: flex; flex-direction: column; gap: var(--s2); }
+.set-grid { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) minmax(0, 1fr) var(--tap); align-items: center; gap: var(--s2); }
+.set-grid > * { grid-row: 1; }
+.set-grid .field { margin: 0; }
+.set-grid .input { width: 100%; }
+.set-grid .set-no, .set-grid .set-no-head { grid-column: 1; }
+.set-grid .set-no { font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg); }
+.set-grid .line-reps { grid-column: 2; }
+.set-grid .set-value { grid-column: 3; }
+.set-grid.no-reps .set-value { grid-column: 2 / 4; }
+.set-grid .set-remove { grid-column: 4; }
+/* The standard values, a unit of its own and the warm-up box go on rows under the first one. */
+.set-grid > .set-values, .set-grid > .set-extra { grid-column: 2 / -1; grid-row: auto; }
+.set-extra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.set-head { font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.select-sm { width: auto; min-width: 5.5rem; }
+/* The "×2" pair toggle of a bell load (#93): a switch, its state shown by the knob's place and the text weight */
+.switch { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--tap); cursor: pointer; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch-track { position: relative; width: 2.5rem; height: 1.5rem; border: var(--border) solid var(--line); border-radius: 999px; background: var(--surface); }
+.switch-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: calc(1.5rem - 6px); height: calc(1.5rem - 6px); border-radius: 50%; background: var(--ink-2); transition: transform .15s; }
+.switch input:checked + .switch-track { background: var(--accent); border-color: var(--accent-edge); }
+.switch input:checked + .switch-track::after { transform: translateX(1rem); background: var(--on-accent); }
+.switch input:not(:checked) ~ .switch-text { color: var(--ink-2); text-decoration: line-through; }
+.switch input:checked ~ .switch-text { font-weight: 700; }
+.switch input:focus-visible + .switch-track { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+@media (prefers-reduced-motion: reduce) { .switch-track::after { transition: none; } }
+/* Standard box heights and bell weights as one-tap choices (#97) */
+.seg-values > .seg-item { min-width: 3.25rem; flex: 0 1 auto; }
+.seg-values label { padding: var(--s2); font-size: var(--text-sm); }
+
+/* The count of a part (#101): − and + around a typeable number */
+.stepper { display: flex; align-items: center; gap: var(--s2); }
+.stepper .input { text-align: center; }
+
+/* The sessions list (#102): each card opens and closes; closed, one line per part */
+.part-fold-actions { display: flex; gap: var(--s2); padding-top: var(--s3); border-top: var(--border) solid var(--line-soft); }
+.part-fold-actions .btn { flex: 1; }
+.session-fold { display: flex; flex-direction: column; gap: var(--s2); }
+/* Only the fold's own summary: the form opens inside the card and has summaries of its own (#173). */
+.session-fold > details > summary { list-style: none; cursor: pointer; min-height: var(--tap); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.session-fold > details > summary::-webkit-details-marker { display: none; }
+.session-fold-chev { flex: none; transform: rotate(90deg); transition: transform .15s; }
+.session-fold details[open] .session-fold-chev { transform: rotate(-90deg); }
+.session-fold details[open] + .session-fold-lines { display: none; }
+.session-fold-part { font-weight: 700; font-size: inherit; font-family: inherit; }
+.session-fold-lines > li + li { margin-top: var(--s1); }
+.session-fold-body { padding-top: var(--s2); }
+@media (prefers-reduced-motion: reduce) { .session-fold-chev { transition: none; } }
+.session-fold-score { text-align: center; }
+.session-fold-moves { color: var(--ink-2); }
+.session-fold-body .movement-lines { text-align: left; }
