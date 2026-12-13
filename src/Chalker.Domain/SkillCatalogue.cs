@@ -1,0 +1,163 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+
+namespace Chalker.Domain;
+
+/// <summary>A skill of <c>seed/skills.json</c>. <see cref="Requires"/> holds the keys of the skills that come before it.</summary>
+public sealed record Skill(string Key, string Name, string Family, IReadOnlyList<string> Requires);
+
+public sealed record SkillFamily(string Key, IReadOnlyList<Skill> Skills);
+
+/// <summary>Where an athlete stands on a skill; derived, never stored (ADR 0007).</summary>
+public enum SkillState
+{
+    Locked,
+    Available,
+    Achieved,
+}
+
+/// <summary>The skill tree, loaded from <c>seed/skills.json</c> at startup and held in memory (ADR 0007).</summary>
+public sealed partial class SkillCatalogue
+{
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+    };
+
+    private readonly Dictionary<string, Skill> _byKey;
+
+    private SkillCatalogue(IReadOnlyList<SkillFamily> families)
+    {
+        Families = families;
+        All = [.. families.SelectMany(f => f.Skills)];
+        _byKey = All.ToDictionary(s => s.Key, StringComparer.Ordinal);
+    }
+
+    /// <summary>Families and their skills, in display order.</summary>
+    public IReadOnlyList<SkillFamily> Families { get; }
+
+    public IReadOnlyList<Skill> All { get; }
+
+    public Skill? Find(string key) => _byKey.GetValueOrDefault(key);
+
+    public Skill Get(string key) => _byKey[key];
+
+    /// <summary>The skills this one comes before, in display order.</summary>
+    public IEnumerable<Skill> LeadsTo(string key) => All.Where(s => s.Requires.Contains(key));
+
+    /// <summary>Achieved if marked; available if every prerequisite is achieved (or there is none); otherwise locked.</summary>
+    public static SkillState StateOf(Skill skill, IReadOnlySet<string> achieved) =>
+        achieved.Contains(skill.Key) ? SkillState.Achieved
+        : skill.Requires.All(achieved.Contains) ? SkillState.Available
+        : SkillState.Locked;
+
+    /// <summary>Reads and validates the seed file. Throws <see cref="InvalidCatalogueException"/> listing every problem.</summary>
+    public static SkillCatalogue Parse(string json)
+    {
+        SeedFile? file;
+        try
+        {
+            file = JsonSerializer.Deserialize<SeedFile>(json, Json);
+        }
+        catch (JsonException e)
+        {
+            throw Invalid([$"The file is not valid: {e.Message}"]);
+        }
+
+        var errors = new List<string>();
+        var families = new List<SkillFamily>();
+        var familyKeys = new HashSet<string>(StringComparer.Ordinal);
+        var skills = new Dictionary<string, Skill>(StringComparer.Ordinal);
+        foreach (var family in file?.Families ?? [])
+        {
+            var familyKey = family.Key ?? "";
+            if (!IsKey(familyKey) || !familyKeys.Add(familyKey))
+            {
+                errors.Add($"Family '{familyKey}': the key is a unique lower-case slug.");
+            }
+
+            var members = new List<Skill>();
+            foreach (var entry in family.Skills ?? [])
+            {
+                var skill = new Skill(entry.Key ?? "", entry.Name ?? "", familyKey, entry.Requires ?? []);
+                if (!IsKey(skill.Key))
+                {
+                    errors.Add($"'{skill.Key}': a key is a lower-case slug of at most {SkillAchievement.KeyMaxLength} characters.");
+                }
+                else if (!skills.TryAdd(skill.Key, skill))
+                {
+                    errors.Add($"'{skill.Key}': the key is listed twice.");
+                }
+
+                if (string.IsNullOrWhiteSpace(skill.Name))
+                {
+                    errors.Add($"'{skill.Key}': a name is required.");
+                }
+
+                members.Add(skill);
+            }
+
+            families.Add(new SkillFamily(familyKey, members));
+        }
+
+        errors.AddRange(skills.Values.SelectMany(s => s.Requires.Where(r => !skills.ContainsKey(r)).Select(r => $"'{s.Key}': unknown prerequisite '{r}'.")));
+        errors.AddRange(Cycles(skills));
+        if (skills.Count == 0 && errors.Count == 0)
+        {
+            errors.Add("The file lists no skill.");
+        }
+
+        return errors.Count > 0 ? throw Invalid(errors) : new SkillCatalogue(families);
+    }
+
+    private static List<string> Cycles(Dictionary<string, Skill> skills)
+    {
+        var done = new HashSet<string>(StringComparer.Ordinal);
+        var path = new HashSet<string>(StringComparer.Ordinal);
+        var cycles = new List<string>();
+
+        void Visit(string key)
+        {
+            if (done.Contains(key) || !skills.TryGetValue(key, out var skill))
+            {
+                return;
+            }
+
+            if (!path.Add(key))
+            {
+                cycles.Add($"'{key}': the prerequisites form a cycle.");
+                return;
+            }
+
+            foreach (var required in skill.Requires)
+            {
+                Visit(required);
+            }
+
+            path.Remove(key);
+            done.Add(key);
+        }
+
+        foreach (var key in skills.Keys)
+        {
+            Visit(key);
+        }
+
+        return cycles;
+    }
+
+    private static bool IsKey(string key) => key.Length <= SkillAchievement.KeyMaxLength && Slug().IsMatch(key);
+
+    private static InvalidCatalogueException Invalid(IReadOnlyList<string> errors) => new("skill", errors);
+
+    [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
+    private static partial Regex Slug();
+
+    private sealed record SeedFile(List<SeedFamily>? Families);
+
+    private sealed record SeedFamily(string? Key, List<SeedSkill>? Skills);
+
+    private sealed record SeedSkill(string? Key, string? Name, List<string>? Requires);
+}

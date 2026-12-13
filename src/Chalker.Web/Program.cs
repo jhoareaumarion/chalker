@@ -41,9 +41,11 @@ catch (SettingsException e)
 }
 
 MovementCatalogue movements;
+SkillCatalogue skills;
 try
 {
     movements = MovementSeed.LoadCatalogue();
+    skills = SkillSeed.LoadCatalogue();
 }
 catch (InvalidCatalogueException e)
 {
@@ -61,6 +63,7 @@ builder.Services.Configure<FormOptions>(o => o.ValueCountLimit = 32 * 1024);
 
 builder.Services.AddSingleton(settings);
 builder.Services.AddSingleton(movements);
+builder.Services.AddSingleton(skills);
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Clock>();
 builder.Services.AddScoped<Chalker.Web.Pages.Sessions.PartText>();

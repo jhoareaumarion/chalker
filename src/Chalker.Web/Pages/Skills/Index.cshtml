@@ -1,8 +1,45 @@
 @page "/skills"
-@inject IStringLocalizer<Common> T
+@model IndexModel
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> T
+@inject IStringLocalizer<Common> Common
 @{
-    // Blank until the skill tree ships (M4, #53): its story replaces this page.
-    ViewData["Title"] = T["Nav.Skills"].Value;
+    ViewData["Title"] = Common["Nav.Skills"].Value;
     ViewData["Nav"] = "skills";
 }
-<h1>@T["Nav.Skills"]</h1>
+<div class="stack-lg">
+<h1>@Common["Nav.Skills"]</h1>
+<section aria-labelledby="h-todo" class="stack-sm">
+<h2 id="h-todo">@T["List.ToDo"]</h2>
+@if (Model.ToDo.Count == 0)
+{
+<p class="card card-flat muted">@T["List.ToDo.Empty"]</p>
+}
+else
+{
+<ul class="list">
+@foreach (var row in Model.ToDo)
+{
+<partial name="_SkillRow" model="row" />
+}
+</ul>
+}
+</section>
+<section aria-labelledby="h-fams" class="stack-sm">
+<h2 id="h-fams">@T["List.Families"]</h2>
+<ul class="legend" aria-label="@T["Legend"]"><li class="state is-achieved"><span class="state-badge is-achieved"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span> @T["State.Achieved"]</li><li class="state is-available"><span class="state-badge is-available"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-target"/></svg></span> @T["State.Available"]</li><li class="state is-locked"><span class="state-badge is-locked"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-lock"/></svg></span> @T["State.Locked"]</li></ul>
+<div class="choice-groups">
+@foreach (var family in Model.Families)
+{
+<details class="choice-group skill-family" id="f-@family.Key">
+<summary><svg class="icon choice-group-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg> <h3>@T[$"Family.{family.Key}"]</h3></summary>
+<ul class="list">
+@foreach (var row in family.Rows)
+{
+<partial name="_SkillRow" model="row" />
+}
+</ul>
+</details>
+}
+</div>
+</section>
+</div>

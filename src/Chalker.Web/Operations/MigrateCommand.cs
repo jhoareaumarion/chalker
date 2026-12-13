@@ -1,4 +1,5 @@
 using Chalker.Web.Data;
+using Chalker.Web.Data.Sharing;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Operations;
@@ -15,6 +16,7 @@ internal static class MigrateCommand
         try
         {
             var catalogue = MovementSeed.LoadCatalogue();
+            var skills = SkillSeed.LoadCatalogue();
             var database = DatabaseSettings.Load(config);
             var options = new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(database.ConnectionString).Options;
             await using var db = new ChalkerDbContext(options);
@@ -24,6 +26,10 @@ internal static class MigrateCommand
             await db.Database.MigrateAsync();
             var inserted = await MovementSeed.Apply(db, catalogue, DateTimeOffset.UtcNow);
             logger.LogInformation("Inserted {Count} seeded movement(s)", inserted);
+            // A skill removed from the tree keeps its achievements, which are not shown (#29).
+            var keys = skills.All.Select(s => s.Key).ToList();
+            var unknown = await UnknownSkillAchievements.Count(db, keys);
+            logger.LogInformation("{Count} achievement(s) refer to a skill that is not in the tree", unknown);
             logger.LogInformation("Database is up to date");
             return 0;
         }

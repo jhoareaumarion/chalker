@@ -103,4 +103,9 @@ The athlete's name and join date, and default values for a box height, a dumbbel
 
 ## Skills (`/skills`)
 
-Not built yet: the page is blank until the skill tree ships (milestone M4).
+The 34 gymnastics skills of the seeded tree (`seed/skills.json`), in 6 families. Each skill is achieved, available (every prerequisite achieved, or none) or locked, computed for the signed-in athlete.
+
+| Feature | What it does | Decision |
+| --- | --- | --- |
+| List | The available skills first, then the families, closed, each with its skills and their states. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
+| Skill (`/skills/{key}`) | The state, the prerequisites and the skills it leads to, each with its state. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |

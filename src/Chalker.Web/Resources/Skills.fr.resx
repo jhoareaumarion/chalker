@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="State.Achieved" xml:space="preserve">
+    <value>Acquis</value>
+  </data>
+  <data name="State.Available" xml:space="preserve">
+    <value>Disponible</value>
+  </data>
+  <data name="State.Locked" xml:space="preserve">
+    <value>Verrouillé</value>
+  </data>
+  <data name="Legend" xml:space="preserve">
+    <value>Légende</value>
+  </data>
+  <data name="Family.pulling" xml:space="preserve">
+    <value>Tirage</value>
+  </data>
+  <data name="Family.pushing" xml:space="preserve">
+    <value>Poussée et anneaux</value>
+  </data>
+  <data name="Family.handstand" xml:space="preserve">
+    <value>Handstand</value>
+  </data>
+  <data name="Family.core" xml:space="preserve">
+    <value>Gainage</value>
+  </data>
+  <data name="Family.legs" xml:space="preserve">
+    <value>Jambes</value>
+  </data>
+  <data name="Family.rope" xml:space="preserve">
+    <value>Corde</value>
+  </data>
+  <data name="List.ToDo" xml:space="preserve">
+    <value>À travailler</value>
+  </data>
+  <data name="List.ToDo.Empty" xml:space="preserve">
+    <value>Tu as tous les skills de l'arbre.</value>
+  </data>
+  <data name="List.Families" xml:space="preserve">
+    <value>Familles</value>
+  </data>
+  <data name="Since" xml:space="preserve">
+    <value>depuis le {0}</value>
+  </data>
+  <data name="Skill.Requires" xml:space="preserve">
+    <value>Prérequis</value>
+  </data>
+  <data name="Skill.Requires.None" xml:space="preserve">
+    <value>Aucun prérequis : tu peux commencer par ce skill.</value>
+  </data>
+  <data name="Skill.LeadsTo" xml:space="preserve">
+    <value>Mène à</value>
+  </data>
+  <data name="Skill.LeadsTo.None" xml:space="preserve">
+    <value>Fin de branche : aucun skill ne part de celui-ci.</value>
+  </data>
+</root>

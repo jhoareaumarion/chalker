@@ -1049,6 +1049,13 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .jump a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s2); font-weight: 600; border-radius: var(--radius-sm); }
 .jump a:active { background: var(--pressed); }
 
+/* Skill families in the list: a choice group whose summary also carries the
+   progress bar of the family, and whose content is a list of rows. */
+.skill-family > summary { flex-wrap: wrap; }
+.skill-family > summary :is(h2, h3) { flex: 1; min-width: 0; font-size: var(--text-md); }
+.skill-family > summary progress { flex-basis: 100%; }
+.skill-family > ul.list { padding: 0; border-width: var(--border) 0 0; border-radius: 0; }
+
 /* ------------------------------------------------------------------ */
 /* 5. Skill tree (server-rendered SVG)                                 */
 /* ------------------------------------------------------------------ */
