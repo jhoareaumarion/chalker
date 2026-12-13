@@ -11,6 +11,6 @@ internal static class SkillSeed
         using var stream = typeof(SkillSeed).Assembly.GetManifestResourceStream("seed/skills.json")
             ?? throw new InvalidOperationException("seed/skills.json is not embedded in the build.");
         using var reader = new StreamReader(stream);
-        return SkillCatalogue.Parse(reader.ReadToEnd());
+        return SkillCatalogue.Parse(reader.ReadToEnd(), MovementSeed.LoadCatalogue());
     }
 }

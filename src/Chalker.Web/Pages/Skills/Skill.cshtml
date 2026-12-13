@@ -104,6 +104,17 @@ else
 </ul>
 }
 </section>
+@if (Model.Skill.SupportedBy.Count > 0)
+{
+<section class="card stack" aria-labelledby="h-sup"><h2 id="h-sup" class="eyebrow">@T["Support.Title"]</h2>
+<ul>
+@foreach (var support in Model.Skill.SupportedBy)
+{
+<li>@support.Movement</li>
+}
+</ul>
+</section>
+}
 @if (Model.Achievement is { } mine)
 {
 <section class="card stack" aria-labelledby="h-ach"><h2 id="h-ach" class="eyebrow">@T["Mine.Title"]</h2>

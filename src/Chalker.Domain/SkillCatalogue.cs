@@ -8,7 +8,31 @@ namespace Chalker.Domain;
 /// <param name="Goal">The unbroken set that shows the skill is achieved, or null.</param>
 /// <param name="Column">Its column in the drawing of its family, from 0.</param>
 /// <param name="Row">A row lower than its rank, to fit the columns; null for the rank.</param>
-public sealed record Skill(string Key, string Name, string Family, IReadOnlyList<string> Requires, int Column = 0, int? Row = null, SkillGoal? Goal = null);
+public sealed record Skill(string Key, string Name, string Family, IReadOnlyList<string> Requires, int Column = 0, int? Row = null, SkillGoal? Goal = null)
+{
+    /// <summary>The movements that build towards it, the most useful first (ADR 0026).</summary>
+    public IReadOnlyList<SkillSupport> SupportedBy { get; init; } = [];
+}
+
+/// <summary>A movement that builds towards a skill: how much, and how well the link is supported.</summary>
+public sealed record SkillSupport(string Movement, SupportLevel Level, SupportEvidence Evidence);
+
+public enum SupportLevel
+{
+    Principal,
+    Secondary,
+    Support,
+}
+
+/// <summary>What a link rests on. Kept for a later page; not shown yet.</summary>
+public enum SupportEvidence
+{
+    Training,
+    WeakTraining,
+    Emg,
+    Coaching,
+    Inference,
+}
 
 /// <summary>What a set of a skill counts.</summary>
 public enum SkillGoalUnit
@@ -36,6 +60,8 @@ public enum SkillState
 /// <summary>The skill tree, loaded from <c>seed/skills.json</c> at startup and held in memory (ADR 0007).</summary>
 public sealed partial class SkillCatalogue
 {
+    public const int MaxSupports = 4;
+
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -77,7 +103,8 @@ public sealed partial class SkillCatalogue
         : SkillState.Locked;
 
     /// <summary>Reads and validates the seed file. Throws <see cref="InvalidCatalogueException"/> listing every problem.</summary>
-    public static SkillCatalogue Parse(string json)
+    /// <param name="movements">When given, every supporting movement must be one of its movements.</param>
+    public static SkillCatalogue Parse(string json, MovementCatalogue? movements = null)
     {
         SeedFile? file;
         try
@@ -104,7 +131,7 @@ public sealed partial class SkillCatalogue
             var members = new List<Skill>();
             foreach (var entry in family.Skills ?? [])
             {
-                var skill = new Skill(entry.Key ?? "", entry.Name ?? "", familyKey, entry.Requires ?? [], entry.Place?.Column ?? 0, entry.Place?.Row, entry.Goal);
+                var skill = new Skill(entry.Key ?? "", entry.Name ?? "", familyKey, entry.Requires ?? [], entry.Place?.Column ?? 0, entry.Place?.Row, entry.Goal) { SupportedBy = entry.SupportedBy ?? [] };
                 if (!IsKey(skill.Key))
                 {
                     errors.Add($"'{skill.Key}': a key is a lower-case slug of at most {SkillAchievement.KeyMaxLength} characters.");
@@ -124,6 +151,7 @@ public sealed partial class SkillCatalogue
                     errors.Add($"'{skill.Key}': the amount of the goal is at least 1.");
                 }
 
+                errors.AddRange(SupportProblems(skill, movements));
                 members.Add(skill);
             }
 
@@ -145,6 +173,28 @@ public sealed partial class SkillCatalogue
         var catalogue = new SkillCatalogue(families);
         var layout = SkillTreeLayout.Problems(catalogue).ToList();
         return layout.Count > 0 ? throw Invalid(layout) : catalogue;
+    }
+
+    private static IEnumerable<string> SupportProblems(Skill skill, MovementCatalogue? movements)
+    {
+        if (skill.SupportedBy.Count > MaxSupports)
+        {
+            yield return $"'{skill.Key}': at most {MaxSupports} supporting movements.";
+        }
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var support in skill.SupportedBy)
+        {
+            var key = Movement.KeyOf(support.Movement ?? "");
+            if (!seen.Add(key))
+            {
+                yield return $"'{skill.Key}': '{support.Movement}' is listed twice.";
+            }
+            else if (movements is not null && movements.Find(key) is null or { IsRest: true })
+            {
+                yield return $"'{skill.Key}': unknown movement '{support.Movement}'.";
+            }
+        }
     }
 
     private static List<string> Cycles(Dictionary<string, Skill> skills)
@@ -194,7 +244,7 @@ public sealed partial class SkillCatalogue
 
     private sealed record SeedFamily(string? Key, List<SeedSkill>? Skills);
 
-    private sealed record SeedSkill(string? Key, string? Name, List<string>? Requires, SeedPlace? Place = null, SkillGoal? Goal = null);
+    private sealed record SeedSkill(string? Key, string? Name, List<string>? Requires, SeedPlace? Place = null, SkillGoal? Goal = null, List<SkillSupport>? SupportedBy = null);
 
     private sealed record SeedPlace(int Column, int? Row = null);
 }

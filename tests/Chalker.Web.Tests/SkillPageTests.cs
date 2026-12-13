@@ -63,6 +63,18 @@ public class SkillPageTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_skill_page_lists_the_movements_that_build_towards_it_without_their_evidence()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Get(browser, "/skills/ring-row");
+
+        var section = page.QuerySelector("[aria-labelledby=h-sup]")!;
+        Assert.Equal("Renfo suggéré", section.QuerySelector("h2")!.TextContent);
+        Assert.Equal(["DB Row", "Barbell row", "Bicep curl"], section.QuerySelectorAll("li").Select(l => l.TextContent));
+    }
+
+    [Fact]
     public async Task An_unknown_skill_is_not_found()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());

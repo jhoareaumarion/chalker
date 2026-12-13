@@ -16,6 +16,31 @@ public class SkillCatalogueTests
     }
 
     [Fact]
+    public void Every_skill_has_three_or_four_supporting_movements_of_the_movement_file()
+    {
+        var movements = MovementCatalogue.Parse(File.ReadAllText(MovementCatalogueTests.SeedFile()));
+
+        var catalogue = SkillCatalogue.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "seed", "skills.json")), movements);
+
+        Assert.All(catalogue.All, s => Assert.InRange(s.SupportedBy.Count, 3, SkillCatalogue.MaxSupports));
+    }
+
+    [Theory]
+    [InlineData("""{ "movement": "No such movement", "level": "support", "evidence": "inference" }""", "unknown movement")]
+    [InlineData("""{ "movement": "Rest", "level": "support", "evidence": "inference" }""", "unknown movement")]
+    [InlineData("""{ "movement": "Bench press", "level": "support", "evidence": "inference" }, { "movement": "bench press", "level": "support", "evidence": "inference" }""", "listed twice")]
+    [InlineData("""{ "movement": "Bench press", "level": "huge", "evidence": "inference" }""", "not valid")]
+    public void A_supporting_movement_that_breaks_a_rule_is_refused(string supports, string problem)
+    {
+        var movements = MovementCatalogue.Parse(File.ReadAllText(MovementCatalogueTests.SeedFile()));
+
+        var error = Assert.Throws<InvalidCatalogueException>(
+            () => SkillCatalogue.Parse($$"""{ "families": [ { "key": "f", "skills": [ { "key": "a", "name": "A", "supportedBy": [ {{supports}} ] } ] } ] }""", movements));
+
+        Assert.Contains(problem, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_new_athlete_has_exactly_seven_available_skills_and_27_locked()
     {
         var states = Committed.All.ToLookup(s => SkillCatalogue.StateOf(s, new HashSet<string>()), s => s.Name);
