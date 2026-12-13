@@ -6,19 +6,12 @@ These blocks exist for sessions, PRs and skills only. They are compositions of t
 
 ## Session card
 
-A `.card.card-link` in a list of sessions: an `.eyebrow` with the date, an `h3.item-title` whose stretched link is the session title (or "Séance sans titre" in `.untitled`), then `ul.parts-summary` with one line per part, in order.
+Specimen: [`../specimens/app-components.html`](../specimens/app-components.html#s-fold).
 
-Each line: the type tag carrying the duration or the cap (`.tag.tag-type`: "AMRAP 12:00", "For Time · cap 15:00"), then the score in `.parts-summary-score`. A part without a score (Libre) shows its tag alone. Lines wrap; a long Strength summary takes as many lines as it needs.
+A `li.card.session-fold` in the list of sessions, holding a `details`. Its `summary` is the only one that opens the card: the title in `h2.item-title` and a chevron (`.session-fold-chev`).
 
-## Part view
-
-On the session detail, one `section.card.part-view` per part, with a quiet 4 px hairline-coloured edge on the left, so that parts are told apart while scrolling.
-
-1. `.part-head`: "Partie n" as an `.eyebrow`, then an `h2` made of the type tag and, for Strength, the lift name.
-2. The facts as a `dl.dl` (duration, cap, intervals, load).
-3. The workout text exactly as typed, in `.wod-text` (line breaks kept, page-coloured inset).
-4. `.score-line`: the `.score`. Strength shows its sets instead, as `ol.sets-view` ("3 × 5 @ 80 kg").
-5. Notes, as text.
+- **Closed**: `ul.session-fold-lines` under the card head, one line per part: the part title (`.session-fold-part`), its movements (`.session-fold-moves`), its score.
+- **Open** (`.session-fold-body`): one section per part with its movements (`ul.movement-lines`) and its score centred (`.session-fold-score`), then the actions of the session (`.part-fold-actions`), side by side at equal width.
 
 ### Effort against the 1RM (#142, ADR 0021)
 
@@ -38,7 +31,7 @@ Rules: the number is exact and whole, and only the fill is stepped. The fill sto
 
 In the session form, one `section.part` per part.
 
-- `.part-bar`: an `h2` with "Partie n", the type tag and, when a field of the part was refused, an "À corriger" `.tag-error`; then `.part-tools`: move up, move down, remove, as 48 px icon buttons 8 px apart. A tool that does not apply (up on the first part, remove on the only part) stays in place, unavailable.
+- `.part-bar`: an `h2` with "Partie n", the type and, when a field of the part was refused, an "À corriger" `.tag-error`; then `.part-tools`: move up, move down, remove, as 48 px icon buttons 8 px apart. A tool that does not apply (up on the first part, remove on the only part) stays in place, unavailable.
 - `.type-row`: the "Type" select and its "Changer" button. With htmx the change may be sent on selection and the button hidden; without it the button is what submits.
 - Then the fields of the type, in a `.stack`.
 - `.part.is-invalid`: a 2 px danger outline around the whole part, so a refused part is found while scrolling a long form.
@@ -117,6 +110,22 @@ The "paste a workout as text and review it" step (stories #45 to #47) is deferre
 ## Movement line of the session form (#173)
 
 - **Folded line**: `details.mv-fold` with the name and a summary of the sets (`4 × 12 · 25 kg`, or `10-8-6 · 40 à 60 kg` when they differ). A new line and a line with an error are unfolded.
+- **Folded head** (`.mv-head`): chevron (`.mv-chev`), then the name over its summary (`.mv-title`, `.mv-sum`). The unfolded content is `.mv-body`.
 - **Menu**: `details.line-menu` at the top right of the line, with "Monter", "Descendre" and "Retirer".
 - **Unit**: a barbell, dumbbell or kettlebell load is in kg, with no selector (the column reads "Charge (kg)"). Other movements choose it once above the sets; each set has its own only when the saved sets differ.
 - **Sets** (`.set-grid`): number, reps, value and remove on one row. Standard values and the warm-up box go on rows below.
+- **Rows**: the sets are `ol.line-sets`. The head row is `.set-head` (`.set-no-head`, `.line-reps`, `.set-value`); a movement without reps takes `.no-reps` and its value spans both columns. The number is `.set-no`, the remove button `.set-remove`.
+- **Standard values** (`fieldset.set-values` > `.seg-values`): box heights and bell weights as one-tap segments.
+- **Extra row** (`.set-extra`): the warm-up box, or a unit (`.select-sm`) and the pair switch.
+- **Unit row** (`.mv-unit`): the unit of the whole movement, under its name "Unité".
+- **Menu content**: `.line-menu-pop`, a column of ghost buttons over the page.
+
+Specimen: [`../specimens/app-components.html`](../specimens/app-components.html#s-mv).
+
+### Pair switch
+
+`label.switch`: a checkbox with `role="switch"`, a track (`.switch-track`) and "×2" (`.switch-text`). Off, the word is struck through; on, it is bold and the track takes the accent. The state never rests on colour alone. The target is 48 px tall.
+
+### Stepper
+
+`.stepper`: a count between a minus and a plus icon button, with a field that can still be typed in. A button that would leave the allowed range is unavailable.

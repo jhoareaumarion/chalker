@@ -41,7 +41,7 @@ Every list has an empty state; a blank area is never the answer.
 ## Partial content
 
 - A session without a title shows "Séance sans titre" in italics (`.untitled`) wherever the title would be.
-- A part without a score shows its type tag alone in a summary.
+- A part without a score shows its title alone in a summary.
 - An optional value that is absent (a note, a cap) is not rendered at all: no empty label, no dash. The dash is reserved for grids, where a hole would misalign the cells.
 
 ## Long content

@@ -14,7 +14,7 @@ Specimen: [`../specimens/containers.html`](../specimens/containers.html). Styles
 
 **Whole-card link.** The card contains one link, in its title, with `.stretched`; its hit area covers the card. The whole card shows the pressed fill while it is held; hover tints it; focus rings the whole card. Rules: one link per card and no other control inside it; the link text is the title of the thing, so the link makes sense out of context.
 
-Cards are not nested. Inside a card, inset blocks use the page colour and the small radius (`.wod-text`, `.pr-cell`).
+Cards are not nested. Inside a card, inset blocks use the page colour and the small radius (`.pr-cell`).
 
 A list of cards is a `ul.stack-sm` of `li.card`.
 

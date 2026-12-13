@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Components of the app · Chalker design system specimens</title>
+<link rel="stylesheet" href="../css/tokens.css" />
+<link rel="stylesheet" href="../css/chalker.css" />
+<link rel="stylesheet" href="../review/theme-preview.css" />
+<link rel="stylesheet" href="specimen.css" />
+<script src="../review/theme-preview.js"></script>
+</head>
+<body>
+
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+<symbol id="i-prs" viewBox="0 0 24 24"><path d="M2 12h20M6 7v10M4 9v6M18 7v10M20 9v6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+<symbol id="i-sessions" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/></symbol>
+<symbol id="i-skills" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M12 7.5V12M12 12l-6 4.5M12 12l6 4.5"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L2.8 9.5l6.1-.9z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+</svg>
+<div class="spec-bar"><a href="index.html">&#8592; Specimens</a> <span>app-components.html</span>
+<div class="theme-switch"><span>Theme preview (reviewing aid):</span>
+<button type="button" class="btn btn-sm" data-mock-theme="system">Follow system</button>
+<button type="button" class="btn btn-sm" data-mock-theme="light">Light</button>
+<button type="button" class="btn btn-sm" data-mock-theme="dark">Dark</button>
+</div></div>
+<main class="spec-page" id="main">
+<h1>Components of the app</h1>
+<p class="spec-note">Documentation: ../components/domain.md and ../components/navigation.md.</p>
+<section class="spec" aria-labelledby="s-mv">
+<h2 id="s-mv">Movement line of the session form</h2>
+<p class="spec-note">Folded to its name and summary; its actions are in a menu at the top right. One row per set.</p>
+<div class="spec-demo" lang="fr">
+<ul class="list">
+<li class="mv-item"><details class="mv-fold" open="open"><summary class="mv-head"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg><span class="mv-title"><span class="row-title">Dumbbell snatch</span> <span class="mv-sum num">3 séries · 22,5 kg ×2</span></span></summary>
+<div class="mv-body stack-sm">
+<div class="set-grid set-head" aria-hidden="true"><span class="set-no-head">Série</span><span class="line-reps">Reps</span><span class="set-value">Charge</span></div>
+<ol class="line-sets">
+<li><div class="set-grid"><span class="set-no" aria-hidden="true">1</span><div class="field line-reps"><label class="visually-hidden" for="s1-reps">Reps, série 1</label><input class="input input-num" type="text" id="s1-reps" value="10" inputmode="numeric" /></div>
+<fieldset class="field set-values"><legend class="visually-hidden">Charge, série 1</legend><div class="seg seg-values"><div class="seg-item"><input type="radio" id="s1-a" name="s1-load" checked="checked" /><label for="s1-a">22,5</label></div><div class="seg-item"><input type="radio" id="s1-b" name="s1-load" /><label for="s1-b">15</label></div></div></fieldset>
+<div class="set-extra"><div class="field"><label class="visually-hidden" for="s1-unit">Unité, série 1</label><select class="select select-sm" id="s1-unit"><option>kg</option><option>lb</option></select></div><label class="switch"><input type="checkbox" role="switch" id="s1-pair" checked="checked" /><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden"> Deux charges</span></label></div><button type="button" class="btn btn-icon set-remove" aria-label="Retirer la série 1"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></div></li>
+<li><div class="set-grid no-reps"><span class="set-no" aria-hidden="true">2</span><div class="field set-value"><label class="visually-hidden" for="s2-value">Distance, série 2</label><input class="input input-num" type="text" id="s2-value" value="400" inputmode="numeric" /></div><button type="button" class="btn btn-icon set-remove" aria-label="Retirer la série 2"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></div></li>
+</ol>
+<div class="mv-unit"><span class="label" aria-hidden="true">Unité</span><div class="field"><label class="visually-hidden" for="mv-unit">Unité</label><select class="select" id="mv-unit"><option>m</option><option>cal</option></select></div><label class="switch"><input type="checkbox" role="switch" id="mv-pair" /><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden"> Deux charges</span></label></div>
+</div></details>
+<details class="line-menu" open="open"><summary class="btn btn-icon" aria-label="Actions"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-more"/></svg></summary><div class="line-menu-pop"><button type="button" class="btn btn-ghost" aria-label="Monter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg> Monter</button><button type="button" class="btn btn-ghost btn-danger" aria-label="Supprimer"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</button></div></details></li>
+</ul>
+</div>
+</section>
+<section class="spec" aria-labelledby="s-step">
+<h2 id="s-step">Stepper</h2>
+<p class="spec-note">A count between a minus and a plus button, still typeable.</p>
+<div class="spec-demo" lang="fr">
+<div class="stepper"><button type="button" class="btn btn-icon" aria-label="Une fois de moins"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-minus"/></svg></button><input class="input input-num input-w4" type="text" value="3" inputmode="numeric" aria-label="Nombre de tours" /><button type="button" class="btn btn-icon" aria-label="Une fois de plus"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg></button></div>
+</div>
+</section>
+<section class="spec" aria-labelledby="s-types">
+<h2 id="s-types">Part type</h2>
+<p class="spec-note">Six segments in a 3 + 3 grid on a phone.</p>
+<div class="spec-demo" lang="fr">
+<div class="part-typed"><div class="seg seg-types"><div class="seg-item"><input type="radio" class="t-accessory" id="ty-acc" name="ty" checked="checked" /><label for="ty-acc">Renfo</label></div><div class="seg-item"><input type="radio" class="t-strength" id="ty-str" name="ty" /><label for="ty-str">Force</label></div></div><p class="if-counted hint">Visible pour Force, Renfo et les WOD comptés.</p></div>
+</div>
+</section>
+<section class="spec" aria-labelledby="s-fold">
+<h2 id="s-fold">Foldable session card</h2>
+<p class="spec-note">Closed, one line per part; open, the whole session and its actions.</p>
+<div class="spec-demo" lang="fr">
+<ul class="stack">
+<li class="card session-fold"><details><summary><h3 class="item-title">jeu. 3 déc. 2026</h3><svg class="icon session-fold-chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></summary></details><ul class="session-fold-lines"><li><span class="session-fold-part">EMOM 10:00</span> – <span class="session-fold-moves">Power clean, Burpee</span> – <span class="parts-summary-score num">6/10</span></li></ul></li>
+<li class="card session-fold"><details open="open"><summary><h3 class="item-title">lun. 30 nov. 2026</h3><svg class="icon session-fold-chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></summary><div class="session-fold-body stack"><section class="stack-sm" aria-label="AMRAP 12:00"><h4 class="session-fold-part">AMRAP 12:00</h4><ul class="movement-lines"><li>10 Pull-up</li><li>15 Wall ball</li></ul><p class="score session-fold-score">5 tours + 12</p></section><div class="part-fold-actions"><button type="button" class="btn" aria-label="Modifier"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Modifier</button><button type="button" class="btn btn-danger" aria-label="Supprimer"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</button></div></div></details></li>
+</ul>
+</div>
+</section>
+<section class="spec" aria-labelledby="s-picker">
+<h2 id="s-picker">Family picker</h2>
+<p class="spec-note">One ring per family. The arrows and the dots are shown by chalker.js.</p>
+<div class="spec-demo" lang="fr">
+<nav class="family-picker" aria-label="Famille" data-family-picker>
+<button type="button" class="picker-arrow" data-step="-1" aria-label="Familles précédentes"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
+<ul class="picker-row">
+<li><a class="family-pulling" href="#main"><span class="picker-name">Tirage</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="75 100"/></svg><span class="ring-count">9/12<span class="visually-hidden"> acquis</span></span></span></a></li>
+<li><a class="family-pushing" href="#main"><span class="picker-name">Poussée et anneaux</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="40 100"/></svg><span class="ring-count">2/5<span class="visually-hidden"> acquis</span></span></span></a></li>
+<li><a class="family-inversion" href="#main"><span class="picker-name">Inversion</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="28 100"/></svg><span class="ring-count">2/7<span class="visually-hidden"> acquis</span></span></span></a></li>
+<li><a class="family-core" href="#main" aria-current="page"><span class="picker-name">Gainage</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="100 100"/></svg><span class="ring-count">3/3<span class="visually-hidden"> acquis</span></span></span></a></li>
+<li><a class="family-legs" href="#main"><span class="picker-name">Jambes</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="50 100"/></svg><span class="ring-count">1/2<span class="visually-hidden"> acquis</span></span></span></a></li>
+<li><a class="family-rope" href="#main"><span class="picker-name">Corde</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="60 100"/></svg><span class="ring-count">3/5<span class="visually-hidden"> acquis</span></span></span></a></li>
+</ul>
+<button type="button" class="picker-arrow" data-step="1" aria-label="Familles suivantes"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></button>
+<div class="picker-dots" aria-hidden="true"><i class="family-pulling"></i><i class="family-pushing"></i><i class="family-inversion"></i><i class="family-core is-current"></i><i class="family-legs"></i><i class="family-rope"></i></div>
+</nav>
+</div>
+</section>
+<section class="spec" aria-labelledby="s-tiles">
+<h2 id="s-tiles">Family tiles</h2>
+<p class="spec-note">The skills section of the home page.</p>
+<div class="spec-demo" lang="fr">
+<ul class="family-tiles">
+<li class="family-pulling"><a class="family-tile" href="#main"><div class="family-tile-head"><span class="family-tile-name">Tirage</span><span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/12<span class="visually-hidden"> acquis</span></span></span></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-achieved"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span>Ton niveau</span><p class="tile-names tile-none">Pas encore</p></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-available"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span>À travailler</span><ul class="tile-names is-available"><li>Ring row</li></ul></div></a></li>
+<li class="family-pushing"><a class="family-tile" href="#main"><div class="family-tile-head"><span class="family-tile-name">Poussée et anneaux</span><span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/5<span class="visually-hidden"> acquis</span></span></span></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-achieved"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span>Ton niveau</span><p class="tile-names tile-none">Pas encore</p></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-available"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span>À travailler</span><ul class="tile-names is-available"><li>Push-up</li></ul></div></a></li>
+<li class="family-inversion"><a class="family-tile" href="#main"><div class="family-tile-head"><span class="family-tile-name">Inversion</span><span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/7<span class="visually-hidden"> acquis</span></span></span></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-achieved"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span>Ton niveau</span><p class="tile-names tile-none">Pas encore</p></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-available"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span>À travailler</span><ul class="tile-names is-available"><li>Wall walk</li></ul></div></a></li>
+<li class="family-core"><a class="family-tile" href="#main"><div class="family-tile-head"><span class="family-tile-name">Gainage</span><span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/3<span class="visually-hidden"> acquis</span></span></span></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-achieved"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span>Ton niveau</span><p class="tile-names tile-none">Pas encore</p></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-available"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span>À travailler</span><ul class="tile-names is-available"><li>Box knee raise</li></ul></div></a></li>
+<li class="family-legs"><a class="family-tile" href="#main"><div class="family-tile-head"><span class="family-tile-name">Jambes</span><span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/2<span class="visually-hidden"> acquis</span></span></span></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-achieved"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span>Ton niveau</span><p class="tile-names tile-none">Pas encore</p></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-available"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span>À travailler</span><ul class="tile-names is-available"><li>Air squat</li></ul></div></a></li>
+<li class="family-rope"><a class="family-tile" href="#main"><div class="family-tile-head"><span class="family-tile-name">Corde</span><span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/5<span class="visually-hidden"> acquis</span></span></span></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-achieved"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span>Ton niveau</span><p class="tile-names tile-none">Pas encore</p></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-available"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span>À travailler</span><ul class="tile-names is-available"><li>Single-under</li><li>Rope climb</li></ul></div></a></li>
+</ul>
+</div>
+</section>
+<section class="spec" aria-labelledby="s-goal">
+<h2 id="s-goal">Tree node with a goal</h2>
+<p class="spec-note">A third line under the name, 12 units and regular weight.</p>
+<div class="spec-demo" lang="fr">
+<svg class="tree" width="120" height="100" viewBox="0 0 120 100" role="img" aria-label="Double under, objectif 50"><g class="node is-available"><rect x="11" y="4" width="98" height="92" rx="10"/><text x="60" y="48" text-anchor="middle">Double under</text><text class="goal" x="60" y="66" text-anchor="middle">50 reps</text></g></svg>
+</div>
+</section>
+<section class="spec" aria-labelledby="s-mini">
+<h2 id="s-mini">Skill mini-tree</h2>
+<p class="spec-note">Where a skill sits: what it needs, itself, what it leads to.</p>
+<div class="spec-demo stack" lang="fr">
+<section class="mini-tree" aria-label="Place dans l'arbre">
+<h2 class="mt-head pre" id="m1-h-pre">Prérequis</h2>
+<h2 class="mt-head next" id="m1-h-next">Mène à</h2>
+<ul class="mt-col pre" aria-labelledby="m1-h-pre">
+<li class="family-core"><span class="mt-v"></span><a class="mt-node is-achieved" href="#main"><span class="state-badge is-achieved"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span><span class="mt-name">Hanging knee raise</span><span class="visually-hidden">, Acquis</span></a></li>
+</ul>
+<div class="mt-self-wrap no-next"><div class="mt-node mt-self is-achieved family-core"><span class="state-badge is-achieved"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span><span class="mt-name">Toes-to-bar</span></div></div>
+<p class="mt-empty next">Fin de branche.</p>
+</section>
+<section class="mini-tree" aria-label="Place dans l'arbre">
+<h2 class="mt-head pre" id="m2-h-pre">Prérequis</h2>
+<h2 class="mt-head next" id="m2-h-next">Mène à</h2>
+<ul class="mt-col pre" aria-labelledby="m2-h-pre">
+<li class="family-pushing is-pending"><span class="mt-v"></span><a class="mt-node is-available" href="#main"><span class="state-badge is-available"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span><span class="mt-name">Ring dip</span><span class="visually-hidden">, Disponible</span></a></li>
+<li class="family-pulling is-pending"><span class="mt-v"></span><a class="mt-node is-available" href="#main"><span class="state-badge is-available"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span><span class="mt-name">Chest-to-bar pull-up</span><span class="mt-fam">Tirage</span><span class="visually-hidden">, Disponible</span></a></li>
+</ul>
+<div class="mt-self-wrap pre-pending next-pending"><div class="mt-node mt-self is-locked family-pushing"><span class="state-badge is-locked"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="mt-name">Ring muscle-up</span></div></div>
+<ul class="mt-col next is-pending" aria-labelledby="m2-h-next">
+<li class="family-pushing"><span class="mt-v"></span><a class="mt-node is-locked" href="#main"><span class="state-badge is-locked"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="mt-name">Strict ring muscle-up</span><span class="visually-hidden">, Verrouillé</span></a></li>
+</ul>
+</section>
+<section class="mini-tree" aria-label="Place dans l'arbre">
+<h2 class="mt-head pre" id="m3-h-pre">Prérequis</h2>
+<h2 class="mt-head next" id="m3-h-next">Mène à</h2>
+<ul class="mt-col pre" aria-labelledby="m3-h-pre">
+<li class="family-pulling"><span class="mt-v"></span><a class="mt-node is-achieved" href="#main"><span class="state-badge is-achieved"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span><span class="mt-name">Kipping pull-up</span><span class="visually-hidden">, Acquis</span></a></li>
+<li class="family-pulling"><span class="mt-v"></span><a class="mt-node is-achieved" href="#main"><span class="state-badge is-achieved"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span><span class="mt-name">Single-leg box chest-to-bar pull-up</span><span class="visually-hidden">, Acquis</span></a></li>
+</ul>
+<div class="mt-self-wrap next-pending"><div class="mt-node mt-self is-available family-pulling"><span class="state-badge is-available"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span><span class="mt-name">Chest-to-bar pull-up</span></div></div>
+<ul class="mt-col next is-pending" aria-labelledby="m3-h-next">
+<li class="family-pulling"><span class="mt-v"></span><a class="mt-node is-locked" href="#main"><span class="state-badge is-locked"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="mt-name">Bar muscle-up</span><span class="visually-hidden">, Verrouillé</span></a></li>
+<li class="family-pushing"><span class="mt-v"></span><a class="mt-node is-locked" href="#main"><span class="state-badge is-locked"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="mt-name">Ring muscle-up</span><span class="mt-fam">Poussée et anneaux</span><span class="visually-hidden">, Verrouillé</span></a></li>
+</ul>
+</section>
+<details class="mark-more"><summary>Autre date ou une note</summary>
+<form action="#main" method="get" novalidate="novalidate" class="card stack">
+<div class="field"><label for="m4-date">Date</label><input class="input" type="date" id="m4-date" name="date" value="2026-12-04" aria-describedby="m4-date-hint" max="2026-12-04" /><p class="hint" id="m4-date-hint">Le jour où tu as réussi le skill. Pas de date future.</p></div><div class="field"><label for="m4-note">Note <span class="optional">(facultatif)</span></label><textarea class="textarea textarea-sm" id="m4-note" name="note" rows="2" maxlength="300"></textarea></div><button type="submit" class="btn btn-primary btn-block"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> Marquer comme acquis</button>
+</form>
+</details>
+</div>
+</section>
+</main>
+</body>
+</html>

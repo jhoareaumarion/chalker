@@ -33,24 +33,26 @@ printf "Files: %d mockup pages, %d specimen pages, %d product classes, %d review
 
 # 1. Classes -----------------------------------------------------------------
 print "1. Classes\n";
+# Classes that only name an element, for a script or a test: they have no style.
+my %hook = map { $_ => 1 } qw(chip-count line-row mt-name picker-name quantity-row session-fold-muscles);
 my (%used, %undefined);
 for my $f (sort keys %html) {
   while ($html{$f} =~ /\bclass="([^"]*)"/g) {
-    for my $c (split ' ', $1) { $used{$c}++; $undefined{$c}{basename($f)} = 1 unless $product->{$c} || $aid->{$c}; }
+    for my $c (split ' ', $1) { $used{$c}++; $undefined{$c}{basename($f)} = 1 unless $product->{$c} || $aid->{$c} || $hook{$c}; }
   }
 }
 if (%undefined) { bad("class used but defined nowhere: $_ (" . join(", ", sort keys %{$undefined{$_}}) . ")") for sort keys %undefined }
 else { ok("every class used in the mockups and specimens is defined (" . scalar(keys %used) . " distinct classes used)") }
-my %library = map { $_ => 1 } qw(htmx-request);   # set by htmx itself, never written in a page
+my %library = map { $_ => 1 } qw(htmx-request is-hinting is-shown more-after more-before no-pre);   # set by htmx or chalker.js, never written in a page
 my @unused = grep { !$used{$_} && !$library{$_} } sort keys %$product;
-@unused ? bad("product class never used in a mockup or specimen: @unused") : ok("every product class is used at least once (library class allowed: htmx-request)");
+@unused ? bad("product class never used in a mockup or specimen: @unused") : ok("every product class is used at least once (classes set by a script allowed)");
 my @unused_aid = grep { !$used{$_} } sort keys %$aid;
 @unused_aid ? bad("reviewing-aid class never used: @unused_aid") : ok("every reviewing-aid class is used");
 my @specless = grep { my $c = $_; !grep { $html{$_} =~ /\bclass="(?:[^"]* )?\Q$c\E(?: [^"]*)?"/ } @spec } grep { !$library{$_} } sort keys %$product;
 @specless ? bad("product class with no specimen: @specless") : ok("every product class appears in at least one specimen page");
 my @old = qw(back back-link where who chalk dust load when what note sep state-achieved state-available state-locked row-locked
   part-invalid pr-cell-none record-current node-achieved node-available node-locked edge-pending arrow-pending lift-name
-  session-title tile-label part-no session-date bar flag file issues btn-quiet family-grid fam shrink tape);
+  session-title part-no session-date bar flag file issues btn-quiet family-grid fam shrink tape);
 my @left = grep { $used{$_} || $product->{$_} } @old;
 @left ? bad("old class name still present: @left") : ok("none of the " . scalar(@old) . " retired class names is left in pages or product CSS");
 
@@ -77,7 +79,7 @@ for my $f (sort keys %html) {
   push @p, "$b: style attribute"           if $h =~ /<[^>]*\sstyle="/;
   push @p, "$b: <style> block"             if $h =~ /<style\b/i;
   push @p, "$b: inline event handler"      if $h =~ /<[^>]*\son[a-z]+="/;
-  push @p, "$b: script with a body"        if $h =~ /<script\b[^>]*>\s*\S.*?<\/script>/s;
+  push @p, "$b: script with a body"        if $h =~ /<script\b[^>]*>(?!\s*<\/script>)/;
   push @p, "$b: missing lang"              unless $h =~ /<html lang="(?:fr|en)"/;
   # tags balance (XML-style: void elements are written self-closed)
   { my @open; my $t = $h; $t =~ s/<!--.*?-->//gs; $t =~ s/<!DOCTYPE[^>]*>//i; my $err;
@@ -95,7 +97,7 @@ for my $f (sort keys %html) {
     my ($el, $a) = ($1, $2); next if $a =~ /type="hidden"/;
     my ($id) = $a =~ /\bid="([^"]*)"/;
     my $named = $a =~ /aria-label(?:ledby)?="/ || (defined $id && $h =~ /<label\b[^>]*\bfor="\Q$id\E"/);
-    $named ||= $a =~ /type="(?:checkbox|radio)"/ && $h =~ /<label class="check">\s*<input\b\Q$a\E>/;
+    $named ||= $a =~ /type="(?:checkbox|radio)"/ && $h =~ /<label class="(?:check|switch)">\s*<input\b\Q$a\E>/;
     push @p, "$b: <$el> without label (" . substr($a, 0, 50) . ")" unless $named;
   }
   while ($h =~ /<(button|a)\b([^>]*)>(.*?)<\/\1>/gs) {
@@ -154,6 +156,12 @@ for my $th (["light", \%light], ["dark", \%dark]) {
 }
 my $rgb = () = $prodcss =~ /rgba?\(/g;
 @sp ? do { bad($_) for @sp } : ok(scalar(keys %light) . " tokens (" . scalar(@colour) . " colours per theme); braces balance; every var() is a token; every token is used; no hex colour outside tokens.css ($rgb rgb() literal: the dialog backdrop); no text in CSS content; url() resolves; theme-preview.css matches tokens.css; no data-theme in product CSS");
+
+# The pages of the app and of the design system are styled by the same two files.
+for my $n (qw(tokens.css chalker.css)) {
+  my $app = File::Spec->catfile($DS, "..", "..", "..", "src", "Chalker.Web", "wwwroot", "css", $n);
+  slurp($app) eq $css{"css/$n"} ? ok("$n is the same in the app and in the design system") : bad("$n differs between src/Chalker.Web/wwwroot/css and design-system/css");
+}
 
 # 5. Contrast ------------------------------------------------------------------------
 print "\n5. Contrast (WCAG 2.x relative luminance), light / dark\n";

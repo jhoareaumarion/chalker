@@ -36,6 +36,8 @@
 <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
 <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.5"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
 </svg>
 <div class="spec-bar"><a href="index.html">&#8592; Specimens</a> <span>domain.html</span>
 <div class="theme-switch"><span>Theme preview (reviewing aid):</span>
@@ -52,8 +54,8 @@
 <p class="spec-note">Date, title, then one line per part: a type tag carrying the duration or cap, then the score. A part without a score shows its tag alone.</p>
 <div class="spec-demo" lang="fr">
 <ul class="stack-sm">
-<li class="card card-link stack-sm"><p class="eyebrow">jeu. 3 déc. 2026</p><h3 class="item-title"><a class="stretched" href="#s-scard">WOD du jeudi</a></h3><ul class="parts-summary"><li><span class="tag tag-type">Force</span> <span class="parts-summary-score">Back squat&#160;: 3 × 5 @ 80 kg, 1 × 3 @ 90 kg</span></li><li><span class="tag tag-type">EMOM 10:00</span> <span class="parts-summary-score">6/10 intervalles @ 60 kg</span></li><li><span class="tag tag-type">For Time · cap 15:00</span> <span class="parts-summary-score">8:42</span></li><li><span class="tag tag-type">AMRAP 12:00</span> <span class="parts-summary-score">5+12</span></li><li><span class="tag tag-type">Libre</span></li></ul></li>
-<li class="card card-link stack-sm"><p class="eyebrow">lun. 30 nov. 2026</p><h3 class="item-title"><a class="stretched" href="#s-scard"><span class="untitled">Séance sans titre</span></a></h3><ul class="parts-summary"><li><span class="tag tag-type">Force</span> <span class="parts-summary-score">Back squat&#160;: 1 × 5 @ 80 kg, 1 × 3 @ 90 kg, 1 × 1 @ 100 kg, 1 × 1 @ 105 kg</span></li></ul></li>
+<li class="card card-link stack-sm"><p class="eyebrow">jeu. 3 déc. 2026</p><h3 class="item-title"><a class="stretched" href="#s-scard">WOD du jeudi</a></h3><ul class="parts-summary"><li><span class="tag">Force</span> <span class="parts-summary-score">Back squat&#160;: 3 × 5 @ 80 kg, 1 × 3 @ 90 kg</span></li><li><span class="tag">EMOM 10:00</span> <span class="parts-summary-score">6/10 intervalles @ 60 kg</span></li><li><span class="tag">For Time · cap 15:00</span> <span class="parts-summary-score">8:42</span></li><li><span class="tag">AMRAP 12:00</span> <span class="parts-summary-score">5+12</span></li><li><span class="tag">Libre</span></li></ul></li>
+<li class="card card-link stack-sm"><p class="eyebrow">lun. 30 nov. 2026</p><h3 class="item-title"><a class="stretched" href="#s-scard"><span class="untitled">Séance sans titre</span></a></h3><ul class="parts-summary"><li><span class="tag">Force</span> <span class="parts-summary-score">Back squat&#160;: 1 × 5 @ 80 kg, 1 × 3 @ 90 kg, 1 × 1 @ 100 kg, 1 × 1 @ 105 kg</span></li></ul></li>
 </ul>
 </div>
 </section>
@@ -62,7 +64,7 @@
 <h2 id="s-effort">Effort against the 1RM (#142, ADR 0021)</h2>
 <p class="spec-note">A Force lift shows its 1RM on the right of its name, "&#8776;" and the source in brackets when it is estimated. Each set row ends with a pill: the zone colour fills it up to the percentage, and the label on the fill switches to the colour that goes on it. Green: 2 reps or more in reserve (check). Yellow: near the predicted maximum (warning). Red: 2 reps or more beyond it, or above the 1RM (arrow up). No 1RM: no pill.</p>
 <div class="spec-demo stack" lang="fr">
-<section class="card part-view stack" aria-labelledby="pv-effort"><div class="part-head"><span class="eyebrow">Partie 1</span><h2 id="pv-effort"><span class="tag tag-type">Force</span></h2></div>
+<section class="card stack" aria-labelledby="pv-effort"><div class="part-bar"><span class="eyebrow">Partie 1</span><h2 id="pv-effort"><span class="tag">Force</span></h2></div>
 <div class="lift-head"><h3>Deadlift</h3><p class="lift-max">1RM 180&#160;kg</p></div>
 <ol class="sets-view">
 <li class="set-row"><span>1 × 5 @ 100&#160;kg</span><span class="effort effort-reserve" data-fill="55" role="img" aria-label="56 % du 1RM, de la marge"><span class="effort-label"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>56&#8239;%</span><span class="effort-label effort-over" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>56&#8239;%</span></span></li>
@@ -75,28 +77,12 @@
 </div>
 </section>
 
-<section class="spec" aria-labelledby="s-pview">
-<h2 id="s-pview">Part view (session detail)</h2>
-<p class="spec-note">A card with a quiet 4 px edge on the left. Head: "Partie n" and the type tag as the h2. Then the facts as a definition list, the workout text as typed, the score line, the notes.</p>
-<div class="spec-demo stack" lang="fr">
-<section class="card part-view stack" aria-labelledby="pv1"><div class="part-head"><span class="eyebrow">Partie 1</span><h2 id="pv1"><span class="tag tag-type">Force</span> Back squat</h2></div><ol class="sets-view"><li>3 × 5 @ 80 kg</li><li>1 × 3 @ 90 kg</li></ol><p class="muted">Note&#160;: tempo contrôlé à la descente.</p></section>
-<section class="card part-view stack" aria-labelledby="pv2"><div class="part-head"><span class="eyebrow">Partie 2</span><h2 id="pv2"><span class="tag tag-type">EMOM</span></h2></div><dl class="dl"><dt>Intervalles</dt><dd class="num">10 × 60 s</dd><dt>Durée totale</dt><dd class="num">10:00</dd><dt>Charge</dt><dd class="num">60 kg</dd></dl><p class="wod-text">3 power cleans
-Touch and go</p><div class="score-line"><p class="score">6/10 <span class="score-unit">intervalles @ 60 kg</span></p></div></section>
-<section class="card part-view stack" aria-labelledby="pv3"><div class="part-head"><span class="eyebrow">Partie 3</span><h2 id="pv3"><span class="tag tag-type">For Time</span></h2></div><dl class="dl"><dt>Time cap</dt><dd class="num">15:00</dd></dl><p class="wod-text">21-15-9
-Thrusters (43 kg)
-Pull-ups</p><div class="score-line"><p class="score">8:42</p></div></section>
-<section class="card part-view stack" aria-labelledby="pv5"><div class="part-head"><span class="eyebrow">Partie 5</span><h2 id="pv5"><span class="tag tag-type">Libre</span></h2></div><p class="wod-text">Retour au calme : 10 min de rameur tranquille
-
-Étirements épaules et hanches</p></section>
-</div>
-</section>
-
 <section class="spec" aria-labelledby="s-part">
 <h2 id="s-part">Session-form part</h2>
 <p class="spec-note">One block per part: a bar with "Partie n", the type tag and the three tools (up, down, remove), then the type row and the fields of that type. Unavailable tools stay in place, dashed. Each tool is a submit button that returns the same form.</p>
 <div class="spec-demo stack" lang="fr">
 <section class="part" aria-labelledby="fp1-h">
-<div class="part-bar"><h2 id="fp1-h">Partie 1 <span class="tag tag-type">Force</span></h2><div class="part-tools"><button type="button" class="btn btn-icon" aria-label="Monter la partie 1" title="Monter" disabled="disabled"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="button" class="btn btn-icon" aria-label="Descendre la partie 1" title="Descendre"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button><button type="button" class="btn btn-icon btn-danger" aria-label="Retirer la partie 1" title="Retirer"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg></button></div></div>
+<div class="part-bar"><h2 id="fp1-h">Partie 1 <span class="tag">Force</span></h2><div class="part-tools"><button type="button" class="btn btn-icon" aria-label="Monter la partie 1" title="Monter" disabled="disabled"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="button" class="btn btn-icon" aria-label="Descendre la partie 1" title="Descendre"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button><button type="button" class="btn btn-icon btn-danger" aria-label="Retirer la partie 1" title="Retirer"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg></button></div></div>
 <div class="stack">
 <div class="type-row"><div class="field"><label for="fp1-type">Type</label><select class="select" id="fp1-type" name="fp1-type"><option>Libre</option><option>AMRAP</option><option>For Time</option><option>EMOM</option><option selected="selected">Force</option></select></div><button type="button" class="btn">Changer</button></div>
 <div class="field"><label for="fp1-lift">Lift</label><select class="select" id="fp1-lift" name="fp1-lift"><option selected="selected">Back squat</option><option>Bench press</option></select></div>
@@ -109,7 +95,7 @@ Pull-ups</p><div class="score-line"><p class="score">8:42</p></div></section>
 </section>
 <p class="spec-note">.part.is-invalid: a part with a refused field gets the thicker danger border and an "À corriger" tag in its bar.</p>
 <section class="part is-invalid" aria-labelledby="fp2-h">
-<div class="part-bar"><h2 id="fp2-h">Partie 2 <span class="tag tag-type">EMOM</span> <span class="tag tag-error"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg> À corriger</span></h2><div class="part-tools"><button type="button" class="btn btn-icon" aria-label="Monter la partie 2" title="Monter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="button" class="btn btn-icon" aria-label="Descendre la partie 2" title="Descendre" disabled="disabled"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button><button type="button" class="btn btn-icon btn-danger" aria-label="Retirer la partie 2" title="Retirer"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg></button></div></div>
+<div class="part-bar"><h2 id="fp2-h">Partie 2 <span class="tag">EMOM</span> <span class="tag tag-error"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg> À corriger</span></h2><div class="part-tools"><button type="button" class="btn btn-icon" aria-label="Monter la partie 2" title="Monter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="button" class="btn btn-icon" aria-label="Descendre la partie 2" title="Descendre" disabled="disabled"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button><button type="button" class="btn btn-icon btn-danger" aria-label="Retirer la partie 2" title="Retirer"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg></button></div></div>
 <div class="stack">
 <div class="field"><label for="fp2-done">Intervalles tenus</label><input class="input input-num input-w6" type="text" inputmode="numeric" autocomplete="off" maxlength="3" id="fp2-done" name="fp2-done" value="12" aria-describedby="fp2-done-err" aria-invalid="true" /><p class="error-msg" id="fp2-done-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><span>Le nombre d'intervalles tenus doit être entre 0 et 9.</span></p></div>
 <p class="computed"><span>Durée totale</span> <output class="score score-md">10:00</output></p>
