@@ -102,7 +102,7 @@ ASP.NET Core data-protection key ring. The shape is defined by the framework's E
 | `created_at` | timestamptz | not null |
 | `updated_at` | timestamptz | not null; shown as "last modified" (#34) |
 
-Index: (`athlete_id`, `performed_on` desc, `performed_at` desc, `created_at` desc), the order of the session list (#30, #122). Several sessions may share a date. A session has no title: its date and time head it. The `title` column was dropped by the `RemoveSessionTitle` migration (#79), and the titles entered before then exist only in the daily dumps (ADR 0012).
+Index: (`athlete_id`, `performed_on` desc, `performed_at` desc, `created_at` desc), the order of the session list (#30, #122). Several sessions may share a date. A session has no title: the list shows its date, not its time. The `title` column was dropped by the `RemoveSessionTitle` migration (#79), and the titles entered before then exist only in the daily dumps (ADR 0012).
 
 ### `session_parts`
 
