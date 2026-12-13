@@ -42,7 +42,7 @@
     {
         // Where the focus goes when the picker closes.
         var back = replacing is { } at ? $"{p}-mv{at + 1}-line" : closed;
-<section class="card stack" id="@p-pick" aria-labelledby="@p-pick-h" data-live-filter data-total="@total"
+<section class="card stack" id="@p-pick" aria-labelledby="@p-pick-h" data-live-filter data-total="@total" data-listed="@T["Picker.Listed"]"
  data-text-all="@T["Picker.Count", total, allGroups.Count]" data-text-one="@T["Picker.Matches.One"]" data-text-other="@T["Picker.Matches.Other"]" data-text-none="@T["Picker.NoMatch"]"
  data-text-add="@T["Picker.AddSelection"]" data-text-add-count="@T["Picker.AddSelection.Count"]" data-text-hidden-one="@T["Picker.Hidden.One"]" data-text-hidden-other="@T["Picker.Hidden.Other"]">
 @if (replacing is { } index)
@@ -54,13 +54,13 @@ else
 <input type="hidden" name="@(n).Picking" value="true">
 }
 
-<div class="part-bar"><h3 id="@p-pick-h" tabindex="-1">@(replacing is { } r ? T["Picker.Replace.Title", listed[r].Name] : T["Picker.Title"])</h3><div class="part-tools"><button type="submit" class="btn btn-icon" name="Action" value="mv-close-@number" data-return="@back" aria-label="@(replacing is null ? T["Picker.Close"] : T["Picker.Replace.Close"])" title="@T["Picker.Close.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div></div>
+<div class="part-bar"><h3 id="@p-pick-h" tabindex="-1">@(replacing is { } r ? T["Picker.Replace.Title", listed[r].Name] : T["Picker.Title"])</h3><div class="part-tools"><button type="button" class="btn btn-icon" data-act="mv-close" data-return="@back" aria-label="@(replacing is null ? T["Picker.Close"] : T["Picker.Replace.Close"])" title="@T["Picker.Close.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div></div>
 @if (replacing is not null)
 {
 <p class="hint">@T["Picker.Replace.Hint"]</p>
 }
-<div class="filter" role="search"><div class="field"><label for="@p-q">@T["Picker.Search.Label"]</label><input class="input" type="search" id="@p-q" name="@(n).Query" value="@part.Query" autocomplete="off" enterkeyhint="search" aria-describedby="@p-q-hint"><p class="hint" id="@p-q-hint" hidden>@T["Picker.Search.Hint"]</p></div><button type="submit" class="btn" name="Action" value="mv-search-@number" data-return="@p-q" data-search><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg><span class="visually-hidden">@T["Picker.Search"]</span></button></div>
-<p class="muted small num" role="status"><span data-count>@(!searching ? T["Picker.Count", total, allGroups.Count] : matches == 0 ? T["Picker.NoMatch", query!] : matches == 1 ? T["Picker.Matches.One", total, query!] : T["Picker.Matches.Other", matches, total, query!])</span> <button type="submit" class="btn btn-ghost btn-sm" name="Action" value="mv-clear-@number" data-return="@p-q" data-clear hidden="@(!searching)">@T["Picker.Clear"]</button></p>
+<div class="filter" role="search"><div class="field"><label for="@p-q">@T["Picker.Search.Label"]</label><input class="input" type="search" id="@p-q" name="@(n).Query" value="@part.Query" autocomplete="off" enterkeyhint="search" aria-describedby="@p-q-hint"><p class="hint" id="@p-q-hint" hidden>@T["Picker.Search.Hint"]</p></div><button type="button" class="btn" data-search><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg><span class="visually-hidden">@T["Picker.Search"]</span></button></div>
+<p class="muted small num" role="status"><span data-count>@(!searching ? T["Picker.Count", total, allGroups.Count] : matches == 0 ? T["Picker.NoMatch", query!] : matches == 1 ? T["Picker.Matches.One", total, query!] : T["Picker.Matches.Other", matches, total, query!])</span> <button type="button" class="btn btn-ghost btn-sm" data-clear hidden="@(!searching)">@T["Picker.Clear"]</button></p>
 <div class="stack-sm" id="@p-new" hidden="@(!(noMatch || newError is not null))"><h4>@T["Picker.New.Title"]</h4><div class="field"><label for="@p-new-name">@T["Picker.New.Label"]</label><input class="input" type="text" id="@p-new-name" name="@(n).NewName" value="@newName" maxlength="@Movement.NameMaxLength" autocomplete="off" aria-describedby="@p-new-hint@(newError is null ? "" : $" {p}-new-err")" aria-invalid="@(newError is null ? null : "true")"><p class="hint" id="@p-new-hint">@T["Picker.New.Hint", Movement.NameMinLength, Movement.NameMaxLength]</p>
 @if (newError is not null)
 {
@@ -85,7 +85,7 @@ if (replacing is { } line)
 }
 else
 {
-<li data-key="@MovementChoices.SearchKey(movement.Name)" hidden="@(!Matches(movement))"><label class="check"><input type="checkbox" name="@(n).Add" value="@id" checked="@part.Add.Contains(id)" data-name="@movement.Name"> @movement.Name@if (already) {<span class="muted small"> @T["Picker.Listed"]</span>}</label></li>
+<li data-key="@MovementChoices.SearchKey(movement.Name)" hidden="@(!Matches(movement))"><label class="check"><input type="checkbox" name="@(n).Add" value="@id" checked="@part.Add.Contains(id)" data-name="@movement.Name" data-kind="@movement.Kind"> @movement.Name@if (already) {<span class="muted small"> @T["Picker.Listed"]</span>}</label></li>
 }
 }
 </ul></details>
@@ -94,7 +94,7 @@ else
 }
 @if (replacing is null)
 {
-<button type="submit" class="btn btn-block" name="Action" value="mv-add-@number" data-return="@closed" data-add disabled="@(full || groups.Count == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> <span data-add-label>@(ticked.Count > 0 ? T["Picker.AddSelection.Count", ticked.Count] : T["Picker.AddSelection"])</span></button>
+<button type="button" class="btn btn-block" data-act="mv-add" data-add disabled="@(full || groups.Count == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> <span data-add-label>@(ticked.Count > 0 ? T["Picker.AddSelection.Count", ticked.Count] : T["Picker.AddSelection"])</span></button>
 <p class="hint" data-hidden-ticks hidden="@(hiddenTicked.Count == 0)">@(hiddenTicked.Count == 1 ? T["Picker.Hidden.One", hiddenTicked[0]] : T["Picker.Hidden.Other", hiddenTicked.Count, string.Join(", ", hiddenTicked)])</p>
 }
 </section>
@@ -110,9 +110,7 @@ else
 }
 <p class="hint" id="@p-mv-hint">@T["Movements.Hint", PartMovement.MaxPerPart]</p>
 <partial name="_FieldError" model='(p + "-mv-err", error)' />
-@if (listed.Count > 0)
-{
-<ol class="list" data-line-texts data-text-reps="@T["Movements.Summary.Reps"].Value" data-text-sets="@T["Movements.Summary.Sets"].Value" data-text-range="@T["Movements.Summary.Range"].Value">
+<ol class="list" data-line-texts hidden="@(listed.Count == 0)" data-max="@PartMovement.MaxPerPart" data-max-sets="@PartMovement.MaxSets" data-text-reps="@T["Movements.Summary.Reps"].Value" data-text-sets="@T["Movements.Summary.Sets"].Value" data-text-range="@T["Movements.Summary.Range"].Value">
 @for (var i = 0; i < listed.Count; i++)
 {
     var m = i + 1;
@@ -136,7 +134,7 @@ else
         chosen[s] is { } c ? PartForm.Number(c) : x.Quantity?.Value, x.Quantity?.Unit,
         x.Quantity is { Pair: true, Unit: "kg" } && listed[i].IsBell))], takesReps, T);
     var open = part.OpenAt(i) || replaced == i || Model.Errors.Any(e => PartFormView.FieldOf(e).StartsWith($"mv{m}-", StringComparison.Ordinal));
-<li class="mv-item@(Model.Proposed && !part.Warmup && !rest ? " has-die" : "")"><details class="mv-fold" open="@open"><summary class="mv-head" id="@p-mv@(m)-line"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span class="mv-title"><span class="row-title">@name</span> <span class="mv-sum num" data-summary>@summary</span></span></summary>
+<li class="mv-item@(Model.Proposed && !part.Warmup && !rest ? " has-die" : "")" data-name="@name" data-kind="@listed[i].Kind"><details class="mv-fold" open="@open"><summary class="mv-head" id="@p-mv@(m)-line"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span class="mv-title"><span class="row-title">@name</span> <span class="mv-sum num" data-summary>@summary</span></span></summary>
 <div class="mv-body stack-sm">
 @if (replaced == i)
 {
@@ -145,7 +143,7 @@ else
 @if (rest)
 {
     var restError = Model.ErrorFor($"mv{m}-reps");
-<div class="field line-reps"><label class="visually-hidden" for="@p-mv@(m)-reps">@T["Movements.Rest.Label", m]</label><input class="input input-num input-w4" type="text" id="@p-mv@(m)-reps" name="@(n).Reps[@i]" value="@part.RepsAt(i)" inputmode="text" maxlength="5" autocomplete="off" placeholder="1:00" data-rest aria-invalid="@(restError is null ? null : "true")" aria-describedby="@(restError is null ? null : $"{p}-mv{m}-reps-err")"></div>
+<div class="field line-reps"><label class="visually-hidden" for="@p-mv@(m)-reps" data-line-text="@T["Movements.Rest.Label", "{0}"]">@T["Movements.Rest.Label", m]</label><input class="input input-num input-w4" type="text" id="@p-mv@(m)-reps" name="@(n).Reps[@i]" value="@part.RepsAt(i)" inputmode="text" maxlength="5" autocomplete="off" placeholder="1:00" data-rest aria-invalid="@(restError is null ? null : "true")" aria-describedby="@(restError is null ? null : $"{p}-mv{m}-reps-err")"></div>
 <partial name="_FieldError" model='($"{p}-mv{m}-reps-err", restError)' />
 }
 else
@@ -160,14 +158,14 @@ else
         var unitError = unitErrors.FirstOrDefault(e => e is not null);
 if (kgOnly)
         {
-<div class="mv-unit" hidden="@(!listed[i].IsBell)"><input type="hidden" id="@unitId" name="@(n).Qty[@g].Unit" value="kg" data-unit>@if (listed[i].IsBell)
+<div class="mv-unit" hidden="@(!listed[i].IsBell)"><input type="hidden" id="@unitId" name="@(n).Qty[@g].Unit" value="kg" data-unit data-f="unit">@if (listed[i].IsBell)
 {
-<label class="switch"><input type="checkbox" role="switch" name="@(n).Qty[@g].Pair" value="true" checked="@first.Pair" data-pair><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden"> @T["Quantity.Pair", name]</span></label>
+<label class="switch"><input type="checkbox" role="switch" name="@(n).Qty[@g].Pair" value="true" checked="@first.Pair" data-pair data-f="pair"><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden"> @T["Quantity.Pair", name]</span></label>
 }</div>
         }
         else
         {
-<div class="mv-unit"><span class="label" aria-hidden="true">@T["Movements.Unit.Head"]</span><div class="field"><label class="visually-hidden" for="@unitId">@T["Quantity.Unit.Label", name]</label><select class="select" id="@unitId" name="@(n).Qty[@g].Unit" data-unit aria-invalid="@(unitError is null ? null : "true")" aria-describedby="@(unitError is null ? null : $"{unitId}-err")">
+<div class="mv-unit"><span class="label" aria-hidden="true">@T["Movements.Unit.Head"]</span><div class="field"><label class="visually-hidden" for="@unitId">@T["Quantity.Unit.Label", name]</label><select class="select" id="@unitId" name="@(n).Qty[@g].Unit" data-unit data-f="unit" aria-invalid="@(unitError is null ? null : "true")" aria-describedby="@(unitError is null ? null : $"{unitId}-err")">
 <option value="" selected="@(unit is null)">@T["Quantity.Unit.None"]</option>
 @foreach (var (_, code) in Quantity.Units)
 {
@@ -175,7 +173,7 @@ if (kgOnly)
 }
 </select></div>@if (listed[i].IsBell && unit == "kg")
 {
-<label class="switch"><input type="checkbox" role="switch" name="@(n).Qty[@g].Pair" value="true" checked="@first.Pair" data-pair><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden"> @T["Quantity.Pair", name]</span></label>
+<label class="switch"><input type="checkbox" role="switch" name="@(n).Qty[@g].Pair" value="true" checked="@first.Pair" data-pair data-f="pair"><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden"> @T["Quantity.Pair", name]</span></label>
 }</div>
 <partial name="_FieldError" model='($"{unitId}-err", unitError)' />
         }
@@ -195,7 +193,7 @@ if (kgOnly)
 {
 <span class="set-value">@T[kgOnly ? "Sets.Load" : first.Unit == "kg" ? "Movements.Load.Head" : "Movements.Value.Head"]</span>
 }</div>
-<ol class="line-sets">
+<ol class="line-sets" data-set-of="@T["Movements.Set.Of", "{0}", "{1}"]">
 @for (var s = 0; s < sets.Count; s++)
 {
     var (reps, quantity, warmup) = sets[s];
@@ -216,54 +214,54 @@ if (kgOnly)
     var unitError = unitErrors[s];
     var valueLabel = T[kgOnly ? "Quantity.Load.Label" : "Quantity.Value.Label", who];
     var warmupName = s == 0 ? $"{n}.Qty[{g}].Warmup" : $"{n}.MoreSets[{more}].Warmup";
-<li><div class="set-grid@(takesReps ? "" : " no-reps")"><span class="set-no" aria-hidden="true">@(s + 1)</span>@if (s > 0)
+<li><div class="set-grid@(takesReps ? "" : " no-reps")"><span class="set-no" aria-hidden="true" data-set-number>@(s + 1)</span>@if (s > 0)
 {
-<input type="hidden" name="@(n).MoreSets[@more].Line" value="@i">
+<input type="hidden" name="@(n).MoreSets[@more].Line" value="@i" data-f="line">
 if (shared)
 {
-<input type="hidden" name="@(n).MoreSets[@more].SharedUnit" value="true">
+<input type="hidden" name="@(n).MoreSets[@more].SharedUnit" value="true" data-f="shared">
 }
 }
 else if (quantity is not null)
 {
-<input type="hidden" name="@(n).Qty[@g].Line" value="@i">
+<input type="hidden" name="@(n).Qty[@g].Line" value="@i" data-f="line">
 }@if (takesReps)
 {
-<div class="field line-reps"><label class="visually-hidden" for="@repsId">@T["Movements.Reps.Label", who]</label><input class="input input-num" type="text" id="@repsId" name="@repsName" value="@reps" inputmode="numeric" maxlength="3" autocomplete="off" aria-invalid="@(repsError is null ? null : "true")" aria-describedby="@(repsError is null ? null : $"{repsId}-err")"></div>
+<div class="field line-reps"><label class="visually-hidden" for="@repsId" data-who-text="@T["Movements.Reps.Label", "{0}"]">@T["Movements.Reps.Label", who]</label><input class="input input-num" type="text" data-f="reps" id="@repsId" name="@repsName" value="@reps" inputmode="numeric" maxlength="3" autocomplete="off" aria-invalid="@(repsError is null ? null : "true")" aria-describedby="@(repsError is null ? null : $"{repsId}-err")"></div>
 }
 else
 {
     // Binding stops at the first missing index: a line without reps posts an empty one, or the lines after it lose theirs.
-<input type="hidden" name="@repsName" value="">
+<input type="hidden" name="@repsName" value="" data-f="reps">
 }@if (quantity is not null)
 {
 if (choices[s] is { } standard)
 {
     // #97: standard values as one-tap choices.
-<fieldset class="field set-values" id="@valueId" tabindex="-1" aria-describedby="@(valueError is null ? null : $"{valueId}-err")"><legend class="visually-hidden">@valueLabel</legend><input type="hidden" name="@originalName" value="@quantity.Original"><div class="seg seg-values">
+<fieldset class="field set-values" id="@valueId" tabindex="-1" aria-describedby="@(valueError is null ? null : $"{valueId}-err")"><legend class="visually-hidden" data-who-text="@T[kgOnly ? "Quantity.Load.Label" : "Quantity.Value.Label", "{0}"]">@valueLabel</legend><input type="hidden" name="@originalName" value="@quantity.Original" data-f="original"><div class="seg seg-values">
 @for (var c = 0; c < standard.Count; c++)
 {
     var text = PartForm.Number(standard[c]);
-<div class="seg-item"><input type="radio" id="@valueId-@(c)" name="@valueName" value="@text" checked="@(chosen[s] == standard[c])"><label for="@valueId-@(c)">@text</label></div>
+<div class="seg-item"><input type="radio" data-f="value" id="@valueId-@(c)" name="@valueName" value="@text" checked="@(chosen[s] == standard[c])"><label for="@valueId-@(c)">@text</label></div>
 }
 </div></fieldset>
 }
 else
 {
-<div class="field set-value"><label class="visually-hidden" for="@valueId">@valueLabel</label><input class="input input-num input-w6" type="text" id="@valueId" name="@valueName" value="@quantity.Value" inputmode="decimal" maxlength="9" autocomplete="off" aria-invalid="@(valueError is null ? null : "true")" aria-describedby="@(valueError is null ? null : $"{valueId}-err")"></div><input type="hidden" name="@originalName" value="@quantity.Original">
+<div class="field set-value"><label class="visually-hidden" for="@valueId" data-who-text="@T[kgOnly ? "Quantity.Load.Label" : "Quantity.Value.Label", "{0}"]">@valueLabel</label><input class="input input-num input-w6" type="text" data-f="value" id="@valueId" name="@valueName" value="@quantity.Value" inputmode="decimal" maxlength="9" autocomplete="off" aria-invalid="@(valueError is null ? null : "true")" aria-describedby="@(valueError is null ? null : $"{valueId}-err")"></div><input type="hidden" name="@originalName" value="@quantity.Original" data-f="original">
 }
 if (!shared)
 {
 if (kgOnly)
 {
-<div class="set-extra" hidden="@(!listed[i].IsBell)"><input type="hidden" id="@unitId" name="@unitName" value="kg" data-unit>@if (listed[i].IsBell)
+<div class="set-extra" hidden="@(!listed[i].IsBell)"><input type="hidden" id="@unitId" name="@unitName" value="kg" data-unit data-f="unit">@if (listed[i].IsBell)
 {
-<label class="switch"><input type="checkbox" role="switch" name="@pairName" value="true" checked="@quantity.Pair" data-pair><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden"> @T["Quantity.Pair", who]</span></label>
+<label class="switch"><input type="checkbox" role="switch" name="@pairName" value="true" checked="@quantity.Pair" data-pair data-f="pair"><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden" data-who-text=" @T["Quantity.Pair", "{0}"]"> @T["Quantity.Pair", who]</span></label>
 }</div>
 }
 else
 {
-<div class="set-extra"><div class="field"><label class="visually-hidden" for="@unitId">@T["Quantity.Unit.Label", who]</label><select class="select select-sm" id="@unitId" name="@unitName" data-unit aria-invalid="@(unitError is null ? null : "true")" aria-describedby="@(unitError is null ? null : $"{unitId}-err")">
+<div class="set-extra"><div class="field"><label class="visually-hidden" for="@unitId" data-who-text="@T["Quantity.Unit.Label", "{0}"]">@T["Quantity.Unit.Label", who]</label><select class="select select-sm" id="@unitId" name="@unitName" data-unit data-f="unit" aria-invalid="@(unitError is null ? null : "true")" aria-describedby="@(unitError is null ? null : $"{unitId}-err")">
 <option value="" selected="@(unit is null)">@T["Quantity.Unit.None"]</option>
 @foreach (var (_, code) in Quantity.Units)
 {
@@ -271,19 +269,19 @@ else
 }
 </select></div>@if (listed[i].IsBell && unit == "kg")
 {
-<label class="switch"><input type="checkbox" role="switch" name="@pairName" value="true" checked="@quantity.Pair" data-pair><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden"> @T["Quantity.Pair", who]</span></label>
+<label class="switch"><input type="checkbox" role="switch" name="@pairName" value="true" checked="@quantity.Pair" data-pair data-f="pair"><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden" data-who-text=" @T["Quantity.Pair", "{0}"]"> @T["Quantity.Pair", who]</span></label>
 }</div>
 }
 }
 if (Settings.WarmupEnabled)
 {
-<div class="set-extra if-warmable"><label class="check"><input type="checkbox" name="@warmupName" value="true" checked="@warmup"> <span aria-hidden="true">@T["Sets.Warmup"]</span><span class="visually-hidden">@T["Movements.Set.Warmup", who]</span></label></div>
+<div class="set-extra if-warmable"><label class="check"><input type="checkbox" name="@warmupName" value="true" checked="@warmup" data-f="warmup"> <span aria-hidden="true">@T["Sets.Warmup"]</span><span class="visually-hidden" data-who-text="@T["Movements.Set.Warmup", "{0}"]">@T["Movements.Set.Warmup", who]</span></label></div>
 }
 else if (warmup)
 {
-<input type="hidden" name="@warmupName" value="true">
+<input type="hidden" name="@warmupName" value="true" data-f="warmup">
 }
-}<button type="submit" class="btn btn-icon set-remove" name="Action" value="mv-rmset-@number-@m-@(s + 1)" data-return="@p-mv@(m)-addset" aria-label="@T["Movements.Set.Remove", s + 1, name]" title="@T["Sets.Remove.Short"]" disabled="@(sets.Count == 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div>
+}<button type="button" class="btn btn-icon set-remove" data-act="mv-rmset" data-return="@p-mv@(m)-addset" data-rmset-label="@T["Movements.Set.Remove", "{0}", "{1}"]" aria-label="@T["Movements.Set.Remove", s + 1, name]" title="@T["Sets.Remove.Short"]" disabled="@(sets.Count == 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div>
 <partial name="_FieldError" model='($"{repsId}-err", repsError)' />
 @if (!shared)
 {
@@ -293,7 +291,7 @@ else if (warmup)
 </li>
 }
 </ol>
-<button type="submit" class="btn btn-block" id="@p-mv@(m)-addset" name="Action" value="mv-addset-@number-@m" data-return="@p-mv@(m)-addset" aria-label="@T["Movements.Set.Add", name]" disabled="@(sets.Count >= PartMovement.MaxSets)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Sets.Add"]</button>
+<button type="button" class="btn btn-block" id="@p-mv@(m)-addset" data-act="mv-addset" data-return="@p-mv@(m)-addset" aria-label="@T["Movements.Set.Add", name]" disabled="@(sets.Count >= PartMovement.MaxSets)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Sets.Add"]</button>
 <partial name="_FieldError" model='($"{p}-mv{m}-addset-err", setsError)' />
 }
 </div></details>
@@ -302,17 +300,16 @@ else if (warmup)
 <div class="mv-change"><button type="submit" class="btn btn-sm" name="Action" value="mv-edit-@number-@m" data-return="@p-pick-h" aria-label="@T["Movements.Edit", name]"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Movements.Change.Short"]</button></div>
 <button type="submit" class="btn btn-icon die@(part.Rolled == i ? " die-rolled" : "")" id="@p-mv@(m)-random" name="Action" value="mv-random-@number-@m" data-return="@p-mv@(m)-random" disabled="@(!Model.CanDraw(i))" aria-label="@T["Movements.Random", name]" title="@T["Movements.Random.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-die"/></svg></button>
 }
-<details class="line-menu"><summary class="btn btn-icon" aria-label="@T["Movements.Actions", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-more"/></svg></summary><div class="line-menu-pop"><button type="submit" class="btn btn-ghost" name="Action" value="mv-up-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Up", name]" disabled="@(i == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg> @T["Part.Up.Short"]</button><button type="submit" class="btn btn-ghost" name="Action" value="mv-down-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Down", name]" disabled="@(i == listed.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg> @T["Part.Down.Short"]</button>@if (!Model.Proposed || part.Warmup || rest)
+<details class="line-menu"><summary class="btn btn-icon" aria-label="@T["Movements.Actions", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-more"/></svg></summary><div class="line-menu-pop"><button type="button" class="btn btn-ghost" data-act="mv-up" data-return="@p-mv" aria-label="@T["Movements.Up", name]" disabled="@(i == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg> @T["Part.Up.Short"]</button><button type="button" class="btn btn-ghost" data-act="mv-down" data-return="@p-mv" aria-label="@T["Movements.Down", name]" disabled="@(i == listed.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg> @T["Part.Down.Short"]</button>@if (!Model.Proposed || part.Warmup || rest)
 {
 <button type="submit" class="btn btn-ghost" name="Action" value="mv-edit-@number-@m" data-return="@p-pick-h" aria-label="@T["Movements.Edit", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Movements.Edit.Short"]</button>
-}<button type="submit" class="btn btn-ghost btn-danger" name="Action" value="mv-remove-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Remove", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Part.Remove.Short"]</button></div></details>
-<input type="hidden" name="@(n).Movements[@i]" value="@listed[i].Id"><input type="hidden" name="@(n).Open[@i]" value="@(open ? "true" : "false")" data-open></li>
+}<button type="button" class="btn btn-ghost btn-danger" data-act="mv-remove" data-return="@p-mv" aria-label="@T["Movements.Remove", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Part.Remove.Short"]</button></div></details>
+<input type="hidden" name="@(n).Movements[@i]" value="@listed[i].Id" data-f="movement"><input type="hidden" name="@(n).Open[@i]" value="@(open ? "true" : "false")" data-open></li>
 }
 </ol>
-}
 @if (!part.Picking)
 {
-<button type="submit" class="btn" id="@p-mv-open" name="Action" value="mv-open-@number" data-return="@p-pick-h" disabled="@full"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Movements.Open"]</button>
+<button type="button" class="btn" id="@p-mv-open" data-act="mv-open" data-return="@p-pick-h" disabled="@full"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Movements.Open"]</button>
 }
 else
 {

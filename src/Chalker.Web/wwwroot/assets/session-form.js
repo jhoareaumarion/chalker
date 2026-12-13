@@ -55,24 +55,23 @@ const showTotals = (root) => {
 };
 
 // A movement line of the session form (#173). Whether it is unfolded goes back to the server in its data-open
-// field, so that a round trip keeps it; its summary follows what is typed, as LineSummary writes it.
-const foldLines = (root) => {
-  for (const list of root.querySelectorAll('[data-line-texts]')) {
-    for (const line of list.querySelectorAll('.mv-item')) {
-      const fold = line.querySelector('.mv-fold');
-      const state = line.querySelector('[data-open]');
-      const summary = line.querySelector('[data-summary]');
-      fold.addEventListener('toggle', () => {
-        state.value = String(fold.open);
-      });
-      const update = () => {
-        summary.textContent = lineSummary(line, list.dataset);
-      };
-      fold.addEventListener('input', update);
-      fold.addEventListener('change', update);
-    }
-  }
+// field, so that a round trip keeps it; its summary follows what is typed, as LineSummary writes it. Listened on the
+// document: lines are also added by this script.
+document.addEventListener('toggle', (event) => {
+  if (event.target.matches?.('.mv-fold')) event.target.closest('.mv-item').querySelector('[data-open]').value = String(event.target.open);
+}, true);
+
+const summarise = (line) => {
+  const list = line.closest('[data-line-texts]');
+  line.querySelector('[data-summary]').textContent = lineSummary(line, list.dataset);
 };
+
+for (const type of ['input', 'change']) {
+  document.addEventListener(type, (event) => {
+    const fold = event.target.closest?.('.mv-fold');
+    if (fold) summarise(fold.closest('.mv-item'));
+  });
+}
 
 const lineSummary = (line, text) => {
   const rest = line.querySelector('[data-rest]');
@@ -187,6 +186,101 @@ const numberSets = (part, n) => {
   }
 };
 
+const hidden = (name, value, field) => {
+  const input = document.createElement('input');
+  input.type = 'hidden';
+  input.name = name;
+  input.value = value;
+  input.dataset.f = field;
+  return input;
+};
+
+const FIELDS = { reps: 'Reps', value: 'Value', original: 'Original', unit: 'Unit', pair: 'Pair', warmup: 'Warmup' };
+
+// The lines of a part: the server reads the first set of a line in Reps and Qty, the others in MoreSets, each
+// naming its line.
+const numberLines = (part, p, n) => {
+  const list = part.querySelector('[data-line-texts]');
+  if (!list) return;
+  const lines = [...list.children];
+  const prefix = `Parts[${p}]`;
+  let quantity = 0;
+  let more = 0;
+  lines.forEach((line, i) => {
+    const m = i + 1;
+    const { name } = line.dataset;
+    for (const element of [line, ...line.querySelectorAll('*')]) {
+      for (const attribute of ['id', 'for', 'aria-describedby', 'data-return']) renamed(element, attribute, /-mv\d+/g, `-mv${m}`);
+      if (element.name === 'Action') renamed(element, 'value', /^(mv-(?:edit|random)-\d+-)\d+$/, `$1${m}`);
+    }
+    line.querySelector(':scope > [data-f="movement"]').name = `${prefix}.Movements[${i}]`;
+    line.querySelector(':scope > [data-open]').name = `${prefix}.Open[${i}]`;
+    line.querySelector('[data-act="mv-up"]').disabled = i === 0;
+    line.querySelector('[data-act="mv-down"]').disabled = i === lines.length - 1;
+    const rest = line.querySelector('[data-rest]');
+    if (rest) {
+      rest.name = `${prefix}.Reps[${i}]`;
+      const label = line.querySelector('[data-line-text]');
+      label.textContent = format(label.dataset.lineText, m);
+      return;
+    }
+
+    const shared = line.querySelector('.mv-unit');
+    for (const field of shared?.querySelectorAll('[data-f]') ?? []) field.name = `${prefix}.Qty[${quantity}].${FIELDS[field.dataset.f]}`;
+    const sets = [...line.querySelector('.line-sets').children];
+    sets.forEach((set, s) => {
+      const base = s === 0 ? `${prefix}.Qty[${quantity}]` : `${prefix}.MoreSets[${more}]`;
+      for (const element of set.querySelectorAll('[id], [for], [aria-describedby]')) {
+        for (const attribute of ['id', 'for', 'aria-describedby']) renamed(element, attribute, /(-mv\d+)(-s\d+)?-/g, `$1${s === 0 ? '' : `-s${s + 1}`}-`);
+      }
+      for (const added of set.querySelectorAll('[data-f="line"], [data-f="shared"]')) added.remove();
+      for (const field of set.querySelectorAll('[data-f]')) {
+        field.name = s === 0 && field.dataset.f === 'reps' ? `${prefix}.Reps[${i}]` : `${base}.${FIELDS[field.dataset.f]}`;
+      }
+      const grid = set.querySelector('.set-grid');
+      grid.append(hidden(`${base}.Line`, String(i), 'line'));
+      if (s > 0 && shared) grid.append(hidden(`${base}.SharedUnit`, 'true', 'shared'));
+      const who = sets.length === 1 ? name : format(line.querySelector('.line-sets').dataset.setOf, name, s + 1);
+      for (const element of set.querySelectorAll('[data-who-text]')) element.textContent = format(element.dataset.whoText, who);
+      set.querySelector('[data-set-number]').textContent = String(s + 1);
+      const remove = set.querySelector('[data-act="mv-rmset"]');
+      remove.setAttribute('aria-label', format(remove.dataset.rmsetLabel, s + 1, name));
+      remove.disabled = sets.length === 1;
+      if (s > 0) more += 1;
+    });
+    line.querySelector('[data-act="mv-addset"]').disabled = sets.length >= Number(list.dataset.maxSets);
+    quantity += 1;
+  });
+  list.hidden = lines.length === 0;
+  const open = part.querySelector('[data-act="mv-open"]');
+  if (open) open.disabled = lines.length >= Number(list.dataset.max);
+  for (const line of lines) summarise(line);
+};
+
+// A copy of the line of a movement, from the sample of its kind, under its name.
+const lineOf = (form, { kind, name, id }) => {
+  const sample = form.querySelector('[data-line-template]').content.querySelector(`li.mv-item[data-kind="${CSS.escape(kind)}"]`);
+  const line = sample.cloneNode(true);
+  for (const element of [line, ...line.querySelectorAll('*')]) {
+    for (const attribute of [...element.attributes]) {
+      if (attribute.value.includes('{name}')) attribute.value = attribute.value.replaceAll('{name}', name);
+    }
+    for (const node of element.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE && node.nodeValue.includes('{name}')) node.nodeValue = node.nodeValue.replaceAll('{name}', name);
+    }
+  }
+  line.querySelector(':scope > [data-f="movement"]').value = id;
+  // Marked so that numbering sets them again: two radios of one name lose one tick on the way.
+  for (const checked of line.querySelectorAll('input[checked]')) checked.dataset.wasChecked = '';
+  return line;
+};
+
+const closePicker = (part) => {
+  for (const picker of part.querySelectorAll('[data-live-filter]')) picker.remove();
+  const open = part.querySelector('[data-act="mv-open"]');
+  if (open) open.hidden = false;
+};
+
 const numberParts = (form) => {
   const parts = [...form.querySelectorAll(':scope > section.part')];
   parts.forEach((part, i) => {
@@ -205,6 +299,7 @@ const numberParts = (form) => {
     part.querySelector('[data-act="down"]').disabled = i === parts.length - 1;
     part.querySelector('[data-act="remove"]').disabled = parts.length === 1;
     numberSets(part, n);
+    numberLines(part, i, n);
     const times = part.querySelector('[data-times]');
     const count = timesOf(times);
     part.querySelector('[data-act="less"]').disabled = count === null || count <= 1;
@@ -293,6 +388,90 @@ const ACTS = {
     groups[groups.length - 1].after(lift);
     return { focus: () => button.id };
   },
+  // The picker of a part, copied from the template; its button comes back when it closes.
+  'mv-open': (form, part, n, count, button) => {
+    const picker = form.querySelector('[data-line-template]').content.querySelector('[data-live-filter]').cloneNode(true);
+    for (const element of [picker, ...picker.querySelectorAll('*')]) {
+      renamed(element, 'name', /^Parts\[\d+\]/, `Parts[${n - 1}]`);
+      for (const attribute of RENUMBERED) renamed(element, attribute, /\bp\d+(?=-)/g, `p${n}`);
+      if (element.name === 'Action') renamed(element, 'value', /^(mv-[a-z]+-)\d+/, `$1${n}`);
+    }
+    const listed = new Set([...part.querySelectorAll('[data-f="movement"]')].map((field) => field.value));
+    for (const box of picker.querySelectorAll('input[data-kind]')) {
+      if (!listed.has(box.value)) continue;
+      const note = document.createElement('span');
+      note.className = 'muted small';
+      note.textContent = ` ${picker.dataset.listed}`;
+      box.parentElement.append(note);
+    }
+    // The sample is full of lines, which says nothing of this part; the picker disables the button until a tick.
+    const add = picker.querySelector('[data-add]');
+    add.disabled = false;
+    button.hidden = true;
+    button.after(picker);
+    return { wire: () => filterAsYouType(part), focus: () => `p${n}-pick-h` };
+  },
+  'mv-close': (form, part, n) => {
+    closePicker(part);
+    const open = part.querySelector('[data-act="mv-open"]');
+    return { focus: () => (open && !open.disabled ? open.id : `p${n}-mv`) };
+  },
+  // The same movement can be on several lines (#91): a ticked movement is added even when listed.
+  'mv-add': (form, part, n) => {
+    const list = part.querySelector('[data-line-texts]');
+    // A proposal offers to draw another movement, except in its warm-up.
+    const warmup = part.querySelector(`[name="Parts[${n - 1}].Warmup"]:is([type="hidden"], :checked)`);
+    for (const box of part.querySelectorAll('[data-live-filter] input[data-kind]:checked')) {
+      if (list.children.length >= Number(list.dataset.max)) break;
+      const line = lineOf(form, { kind: box.dataset.kind, name: box.dataset.name, id: box.value });
+      if (warmup) {
+        line.querySelector('.die')?.remove();
+        line.classList.remove('has-die');
+      }
+      list.append(line);
+    }
+    closePicker(part);
+    const open = part.querySelector('[data-act="mv-open"]');
+    return { focus: () => (open && !open.disabled ? open.id : `p${n}-mv`) };
+  },
+  // Moving or removing a line ends a replacement.
+  'mv-up': (form, part, n, count, button) => {
+    closePicker(part);
+    const line = button.closest('.mv-item');
+    line.previousElementSibling.before(line);
+    return { focus: () => `p${n}-mv` };
+  },
+  'mv-down': (form, part, n, count, button) => {
+    closePicker(part);
+    const line = button.closest('.mv-item');
+    line.nextElementSibling.after(line);
+    return { focus: () => `p${n}-mv` };
+  },
+  'mv-remove': (form, part, n, count, button) => {
+    closePicker(part);
+    button.closest('.mv-item').remove();
+    return { focus: () => `p${n}-mv` };
+  },
+  // A set added to a line copies its last one (#138), but not its warm-up mark.
+  'mv-addset': (form, part, n, count, button) => {
+    const line = button.closest('.mv-item');
+    const last = line.querySelector('.line-sets').lastElementChild;
+    const set = last.cloneNode(true);
+    const selects = last.querySelectorAll('select');
+    set.querySelectorAll('select').forEach((select, i) => { select.value = selects[i].value; });
+    for (const box of set.querySelectorAll('input[data-f="warmup"][type="checkbox"]')) {
+      box.checked = false;
+      delete box.dataset.wasChecked;
+    }
+    line.querySelector('.line-sets').append(set);
+    line.querySelector('.mv-fold').open = true;
+    return { focus: () => button.id };
+  },
+  'mv-rmset': (form, part, n, count, button) => {
+    const addSet = button.closest('.mv-item').querySelector('[data-act="mv-addset"]');
+    button.closest('li').remove();
+    return { focus: () => addSet.id };
+  },
   rmlift: (form, part, n, count, button) => {
     button.closest('.lift-group').remove();
     return { focus: () => `p${n}-addlift` };
@@ -309,13 +488,16 @@ document.addEventListener('click', (event) => {
   clearErrors(form);
   // Renumbering renames radios, and two of one name would lose one of their ticks: they are set again at the end.
   for (const ticked of form.querySelectorAll('input:checked')) ticked.dataset.wasChecked = '';
-  const { added, focus } = act(form, part, parts.indexOf(part) + 1, parts.length, button);
+  const { added, wire, focus } = act(form, part, parts.indexOf(part) + 1, parts.length, button);
   numberParts(form);
   for (const ticked of form.querySelectorAll('input[data-was-checked]')) {
     ticked.checked = true;
     delete ticked.dataset.wasChecked;
   }
   if (added) enhance(added);
+  wire?.();
+  // What was copied may hold buttons that need the server (offline.js).
+  document.dispatchEvent(new Event('chalker:changed'));
   goTo(focus());
 });
 

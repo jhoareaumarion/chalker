@@ -76,6 +76,25 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     /// <summary>An empty part, for the template the script copies to add one.</summary>
     public PartFormView NewPartView() => new(new PartForm(), 0, 1, [], Choices, Athlete is { } a ? a.DefaultFor : null, Planning, Proposing);
 
+    /// <summary>
+    /// The lines and the picker the script copies into a part: one line per kind of movement, with its defaults, and
+    /// the picker open, rendered as the others are.
+    /// </summary>
+    public PartFormView LineSamples()
+    {
+        var (choices, samples) = Choices.WithSamples();
+        var part = new PartForm
+        {
+            Movements = [.. samples.Select(s => s.Id.ToString())],
+            Reps = [.. samples.Select(s => s.IsRest ? null : PartForm.DefaultReps)],
+            Open = [.. samples.Select(_ => true)],
+            Picking = true,
+        };
+        var view = new PartFormView(part, 0, 1, [], choices, Athlete is { } a ? a.DefaultFor : null, Planning, Proposing, _ => true);
+        part.OneQuantityPerLine(choices, view.DefaultFor);
+        return view;
+    }
+
     /// <summary>The signed-in athlete, for the defaults of standard quantities (#98).</summary>
     protected Athlete? Athlete { get; private set; }
 

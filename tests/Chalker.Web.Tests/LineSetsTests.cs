@@ -45,35 +45,6 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_set_added_copies_the_last_one_and_any_set_but_the_only_one_can_be_removed()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-
-        var one = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id("burpee")), ("Parts[0].Reps[0]", "5"), ("Action", "mv-addset-1-1")]);
-        Assert.Equal(["5", "5"], Reps(one));
-        Assert.Equal(["1", "2"], one.QuerySelectorAll("#p1-mv .set-no").Select(n => n.TextContent));
-
-        var typed = Fields(one).Select(f => f.Item1 == "Parts[0].MoreSets[0].Reps" ? (f.Item1, "3") : f).ToArray();
-        var removed = await Post(browser, [.. typed, ("Action", "mv-rmset-1-1-1")]);
-
-        Assert.Equal(["3"], Reps(removed));
-        Assert.True(removed.QuerySelector("#p1-mv button[value='mv-rmset-1-1-1']")!.HasAttribute("disabled"));
-    }
-
-    [Fact]
-    public async Task Moving_or_removing_a_line_takes_its_sets_with_it()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-        (string, string)[] lines = [("Parts[0].Type", "amrap"),
-            ("Parts[0].Movements[0]", await Id("burpee")), ("Parts[0].Reps[0]", "5"),
-            ("Parts[0].Movements[1]", await Id("wall ball")), ("Parts[0].Reps[1]", "10"),
-            ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].Reps", "4")];
-
-        Assert.Equal(["10", "5", "4"], Reps(await Post(browser, [.. lines, ("Action", "mv-down-1-1")])));
-        Assert.Equal(["10"], Reps(await Post(browser, [.. lines, ("Action", "mv-remove-1-1")])));
-    }
-
-    [Fact]
     public async Task Each_set_has_its_own_unit()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
@@ -128,7 +99,7 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", "accessory"), ("Parts[0].Movements[0]", await Id(hold)), ("Action", "mv-addset-1-1")]);
+        var page = await Post(browser, [("Parts[0].Type", "accessory"), ("Parts[0].Movements[0]", await Id(hold)), ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].SharedUnit", "true"), ("Action", "show")]);
 
         Assert.Empty(Reps(page));
         Assert.Equal("s", ((IHtmlSelectElement)page.QuerySelector("#p1-mv1-q1-unit")!).Value);
@@ -181,25 +152,14 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var added = await Post(browser, [.. Amrap, ("Parts[0].Movements[0]", await Id("burpee")), ("Parts[0].Reps[0]", ""),
-            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "m"), ("Parts[0].Qty[0].Value", "400"), ("Action", "mv-addset-1-1")]);
+            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "m"), ("Parts[0].Qty[0].Value", "400"),
+            ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].SharedUnit", "true"), ("Parts[0].MoreSets[0].Value", "400"), ("Parts[0].MoreSets[0].Reps", ""), ("Action", "show")]);
         var changed = Fields(added).Select(f => f.Item1 == "Parts[0].Qty[0].Unit" ? (f.Item1, "cal") : f).ToArray();
 
         var saved = await Save(browser, changed);
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         Assert.Equal("2 × Burpee – 400 cal", (await Page(browser, saved.Headers.Location!.OriginalString)).QuerySelector("main .movement-lines > li:not(.wod-line)")!.TextContent);
-    }
-
-    [Fact]
-    public async Task A_line_stays_unfolded_across_a_round_trip()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-        (string, string)[] lines = [("Parts[0].Type", "amrap"),
-            ("Parts[0].Movements[0]", await Id("burpee")), ("Parts[0].Reps[0]", "5"),
-            ("Parts[0].Movements[1]", await Id("pull-up")), ("Parts[0].Reps[1]", "10")];
-
-        Assert.Equal([false, true], Open(await Post(browser, [.. lines, ("Action", "mv-addset-1-2")])));
-        Assert.Equal([true, false], Open(await Post(browser, [.. lines, ("Parts[0].Open[0]", "false"), ("Parts[0].Open[1]", "true"), ("Action", "mv-up-1-2")])));
     }
 
     [Fact]

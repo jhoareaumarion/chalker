@@ -664,152 +664,22 @@ public sealed record DurationField(string Id, string Name, string Key, string? M
 }
 
 /// <summary>
-/// The buttons of the movement lines and their picker, each a round trip that returns the same form. Parts, lifts and
-/// Strength sets are added, moved and removed in the browser (session-form.js, ADR 0025). An action that cannot
-/// apply does nothing.
+/// The one button of a movement line that still makes a round trip: <c>mv-edit-2-3</c> opens the picker that replaces
+/// movement 3 of part 2 (#172). Everything else is done in the browser (session-form.js, ADR 0025).
 /// </summary>
 public static class PartActions
 {
     public static void Apply(List<PartForm> parts, string action)
     {
-        if (action.Split('-') is ["mv", var verb, var partNumber, .. var rest] && Number(partNumber, parts.Count) is { } partIndex)
+        if (action.Split('-') is ["mv", "edit", var partNumber, var line] && Number(partNumber, parts.Count) is { } index
+            && Number(line, parts[index].Movements.Count) is { } at)
         {
-            Movements(parts[partIndex], verb, rest);
+            var part = parts[index];
+            part.AlignReps();
+            part.Open[at] = true;
+            (part.Replacing, part.Picking, part.Query, part.NewName) = (at, false, null, null);
+            part.Add.Clear();
         }
-    }
-
-    /// <summary>
-    /// The movement list and picker of a part (#60): <c>mv-open-2</c>, <c>mv-close-2</c>, <c>mv-search-2</c> and
-    /// <c>mv-clear-2</c> drive the picker of part 2; <c>mv-add-2</c> appends the ticked movements, up to 15, and
-    /// closes it; <c>mv-up-2-3</c>, <c>mv-down-2-3</c> and <c>mv-remove-2-3</c> act on its movement 3;
-    /// <c>mv-addset-2-3</c> adds a set to it and <c>mv-rmset-2-3-4</c> removes its set 4 (#138);
-    /// <c>mv-edit-2-3</c> opens the picker that replaces it (#172; the choice itself is <c>mv-swap</c>, handled by
-    /// the page). A line's
-    /// quantity is filled in by <see cref="PartForm.OneQuantityPerLine"/>, not by a button (#120).
-    /// </summary>
-    private static void Movements(PartForm part, string verb, string[] rest)
-    {
-        part.AlignReps();
-        var list = part.Movements;
-        var reps = part.Reps;
-        var at = rest is [var m, ..] ? Number(m, list.Count) : null;
-        if (verb is "addset" or "rmset")
-        {
-            if (at is { } line)
-            {
-                part.Open[line] = true;
-                Sets(part, verb, line, rest);
-            }
-
-            return;
-        }
-
-        // Moving or removing a line, or opening the other picker, ends a replacement.
-        if (verb is "open" or "close" or "up" or "down" or "remove")
-        {
-            part.Replacing = null;
-        }
-
-        switch (verb, at)
-        {
-            case ("open", null):
-                part.Picking = true;
-                break;
-            case ("search", null):
-                part.Picking = part.Replacing is null;
-                break;
-            case ("edit", { } i):
-                part.Open[i] = true;
-                (part.Replacing, part.Picking, part.Query, part.NewName) = (i, false, null, null);
-                part.Add.Clear();
-                break;
-            case ("close", null):
-                (part.Picking, part.Query) = (false, null);
-                part.Add.Clear();
-                break;
-            case ("clear", null):
-                part.Query = null;
-                break;
-            case ("add", null):
-                // The same movement can be on several lines (#91): a ticked movement is added even when listed.
-                foreach (var id in part.Add.Distinct())
-                {
-                    if (list.Count < PartMovement.MaxPerPart)
-                    {
-                        list.Add(id);
-                        reps.Add(PartForm.DefaultReps);
-                        part.Open.Add(true);
-                    }
-                }
-
-                (part.Picking, part.Query) = (false, null);
-                part.Add.Clear();
-                break;
-            case ("up", { } i) when i > 0:
-                (list[i - 1], list[i]) = (list[i], list[i - 1]);
-                (reps[i - 1], reps[i]) = (reps[i], reps[i - 1]);
-                (part.Open[i - 1], part.Open[i]) = (part.Open[i], part.Open[i - 1]);
-                SwapQuantities(part, i - 1, i);
-                break;
-            case ("down", { } i) when i < list.Count - 1:
-                (list[i + 1], list[i]) = (list[i], list[i + 1]);
-                (reps[i + 1], reps[i]) = (reps[i], reps[i + 1]);
-                (part.Open[i + 1], part.Open[i]) = (part.Open[i], part.Open[i + 1]);
-                SwapQuantities(part, i, i + 1);
-                break;
-            case ("remove", { } i):
-                list.RemoveAt(i);
-                reps.RemoveAt(i);
-                part.Open.RemoveAt(i);
-                part.Qty.RemoveAll(q => q.Line == i);
-                part.Qty.ForEach(q => q.Line -= q.Line > i ? 1 : 0);
-                part.MoreSets.RemoveAll(s => s.Line == i);
-                part.MoreSets.ForEach(s => s.Line -= s.Line > i ? 1 : 0);
-                break;
-        }
-    }
-
-    /// <summary>
-    /// A set added to a line copies its last one (#138). Removing the first set moves the second in its place; the
-    /// only set of a line stays.
-    /// </summary>
-    private static void Sets(PartForm part, string verb, int line, string[] rest)
-    {
-        var more = part.MoreSets.Where(s => s.Line == line).ToList();
-        var count = more.Count + 1;
-        if (verb == "addset" && rest is [_] && count < PartMovement.MaxSets)
-        {
-            var (reps, quantity, _) = part.LineSetsOf(line)[^1];
-            part.MoreSets.Add(new LineSetForm { Line = line, Reps = reps, Unit = quantity?.Unit, Pair = quantity?.Pair == true, Value = quantity?.Value, Original = quantity?.Original });
-        }
-        else if (verb == "rmset" && rest is [_, var text] && count > 1 && Number(text, count) is { } set)
-        {
-            if (set == 0)
-            {
-                part.Reps[line] = more[0].Reps;
-                if (part.QuantitiesOf(line).FirstOrDefault() is { } quantity)
-                {
-                    (quantity.Unit, quantity.Pair, quantity.Value, quantity.Original, quantity.Warmup) = (more[0].Unit, more[0].Pair, more[0].Value, more[0].Original, more[0].Warmup);
-                }
-            }
-
-            part.MoreSets.Remove(more[Math.Max(set - 1, 0)]);
-        }
-    }
-
-    private static void SwapQuantities(PartForm part, int a, int b)
-    {
-        foreach (var set in part.MoreSets)
-        {
-            set.Line = set.Line == a ? b : set.Line == b ? a : set.Line;
-        }
-
-        foreach (var quantity in part.Qty)
-        {
-            quantity.Line = quantity.Line == a ? b : quantity.Line == b ? a : quantity.Line;
-        }
-
-        part.Qty = [.. part.Qty.OrderBy(q => q.Line)];
     }
 
     /// <summary>A 1-based number from 1 to <paramref name="count"/>, as a 0-based index.</summary>
