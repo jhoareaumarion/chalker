@@ -30,13 +30,14 @@ public sealed class Phone : IAsyncDisposable
     /// <summary>Set while a test provokes failed requests, which the browser reports in the console.</summary>
     public bool ExpectErrors { get; set; }
 
-    public static async Task<Phone> Open(PostgresServer postgres, StubUser? user = null)
+    public static async Task<Phone> Open(PostgresServer postgres, StubUser? user = null, Action<BrowserApp>? configure = null)
     {
         // Does nothing when this version of Chromium is already there.
         var exit = Microsoft.Playwright.Program.Main(["install", "chromium"]);
         Assert.Equal(0, exit);
 
         var app = new BrowserApp(postgres);
+        configure?.Invoke(app);
         await app.InitializeAsync();
         app.StartServer();
 
