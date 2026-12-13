@@ -595,7 +595,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend { padding: 0; }
 
 .field { display: block; }
-.label, .field > label {
+.label, .field > label:not(.check) {
   display: block;
   margin-bottom: var(--s1);
   font-weight: 700;
