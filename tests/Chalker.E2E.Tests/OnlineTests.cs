@@ -12,7 +12,7 @@ public sealed class OnlineTests(PostgresServer postgres)
         var page = phone.Page;
         await phone.AssertNoHorizontalScroll();
 
-        await page.GotoAsync("/sessions/new");
+        await page.Visit("/sessions/new");
         await phone.AssertNoHorizontalScroll();
         await page.GetByRole(AriaRole.Radio, new() { Name = "Libre" }).CheckAsync();
         await page.Locator("#p1-desc").FillAsync("5 km de course");
@@ -31,10 +31,10 @@ public sealed class OnlineTests(PostgresServer postgres)
 
         await phone.CutNetwork();
         Assert.False(await page.EvaluateAsync<bool>("navigator.onLine"));
-        await Assert.ThrowsAsync<PlaywrightException>(() => page.GotoAsync("/sessions"));
+        await Assert.ThrowsAsync<PlaywrightException>(() => page.Visit("/sessions"));
 
         await phone.RestoreNetwork();
-        var response = await page.GotoAsync("/sessions");
+        var response = await page.Visit("/sessions");
         Assert.True(response!.Ok);
     }
 }

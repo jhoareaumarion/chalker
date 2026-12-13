@@ -13,7 +13,7 @@ public sealed class SkillLevelTests(PostgresServer postgres)
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
-        await page.GotoAsync("/skills/ring-row");
+        await page.Visit("/skills/ring-row");
 
         // The arrow keys move a native range by one step, as a drag does.
         await page.Locator("#level").PressAsync("ArrowRight");
@@ -25,7 +25,7 @@ public sealed class SkillLevelTests(PostgresServer postgres)
         await phone.AssertNoHorizontalScroll();
         foreach (var path in Views)
         {
-            await page.GotoAsync(path);
+            await page.Visit(path);
             await phone.AssertNoHorizontalScroll();
         }
     }

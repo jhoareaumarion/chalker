@@ -92,6 +92,8 @@ public sealed class Phone : IAsyncDisposable
             """
             async () => {
               while (!(await caches.match('/_kept', { cacheName: 'chalker-pages' }))) {
+                // A run stopped by a failed load is not started again by itself.
+                (await navigator.serviceWorker.ready).active.postMessage('keep');
                 await new Promise((done) => setTimeout(done, 200));
               }
             }

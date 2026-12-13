@@ -14,7 +14,7 @@ public sealed class OfflinePrivacyTests(PostgresServer postgres)
         await using var phone = await Phone.Open(postgres, StubUser.Member("athlete-a"));
         var page = phone.Page;
         await phone.WaitForTheWorker();
-        await page.GotoAsync("/profile");
+        await page.Visit("/profile");
         var first = await page.EvaluateAsync<string>(Owner);
         await page.EvaluateAsync("async () => (await caches.open('chalker-pages')).put('/sessions', new Response('of the first'))");
 
@@ -24,7 +24,7 @@ public sealed class OfflinePrivacyTests(PostgresServer postgres)
         await phone.Context.ClearCookiesAsync();
         await phone.SignIn(StubUser.Member("athlete-b"));
         await phone.WaitForTheWorker();
-        await page.GotoAsync("/profile");
+        await page.Visit("/profile");
 
         Assert.NotEqual(first, await page.EvaluateAsync<string>(Owner));
         Assert.False(await page.EvaluateAsync<bool>("async () => !!(await (await caches.open('chalker-pages')).match('/sessions'))"));
@@ -36,7 +36,7 @@ public sealed class OfflinePrivacyTests(PostgresServer postgres)
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
         await phone.WaitForTheWorker();
-        await page.GotoAsync("/profile");
+        await page.Visit("/profile");
         var button = page.Locator("main form[data-signout] button");
         // A load that fails while the containers of other tests start shows the offline page, which then replaces itself.
         await Assertions.Expect(button).ToBeVisibleAsync(new() { Timeout = 30_000 });

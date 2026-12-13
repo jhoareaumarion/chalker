@@ -15,7 +15,7 @@ public sealed class OfflineTests(PostgresServer postgres)
         var background = await Background(page);
 
         await phone.CutNetwork();
-        await page.GotoAsync("/sessions");
+        await page.Visit("/sessions");
 
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Il faut du réseau" })).ToBeVisibleAsync();
         Assert.Equal(background, await Background(page));
