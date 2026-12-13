@@ -1180,7 +1180,7 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 
 /* Family tiles (component, domain.md): the Skills section of the home page, one tile per family with
    its ring, the athlete's level and what to work on; a tile opens the family's tree (#176). */
-.family-tiles { display: grid; gap: var(--s3); grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.family-tiles { display: grid; gap: var(--s3); grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; list-style: none; }
 .family-tiles > li { display: flex; }
 .family-tile { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3); background: var(--surface); border: var(--border) solid var(--line-soft); border-top: 4px solid var(--family); border-radius: var(--radius); text-decoration: none; color: var(--ink); }
 .family-tile:active { background: var(--pressed); }
