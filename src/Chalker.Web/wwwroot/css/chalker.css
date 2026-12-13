@@ -1545,4 +1545,8 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .netbar-text { flex: 1; min-width: 0; line-height: 1.3; }
 .netbar-sub { display: block; font-size: var(--text-sm); }
 .netbar-warn { background: var(--warn-bg); border-bottom-color: var(--warn); }
-.outbox-queued { margin-bottom: var(--s4); }
+.outbox-notice { margin-bottom: var(--s4); }
+.netbar-sync { background: var(--info-bg); border-bottom-color: var(--info); }
+.netcard-pending { border-style: dashed; border-color: var(--ink); }
+.netcard-state { display: flex; align-items: center; gap: var(--s1); margin-top: var(--s2); font-size: var(--text-sm); }
+.netcard-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s3); }

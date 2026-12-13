@@ -606,13 +606,14 @@ document.addEventListener('visibilitychange', keepPages);
     if (!offline || !(await reachable()) || !offline) return;
     offline = false;
     clearInterval(probing);
-    document.dispatchEvent(new Event('chalker:online'));
     if (kept || down) {
+      document.dispatchEvent(new Event('chalker:online'));
       location.reload();
       return;
     }
     off.hidden = true;
     setAside(false);
+    document.dispatchEvent(new Event('chalker:online'));
     showBack();
   };
 
@@ -623,6 +624,7 @@ document.addEventListener('visibilitychange', keepPages);
     on.hidden = true;
     off.hidden = false;
     setAside(true);
+    document.dispatchEvent(new Event('chalker:offline'));
     // The browser may report a network while the server cannot be reached.
     probing = setInterval(goOnline, 15000);
   };
@@ -636,6 +638,8 @@ document.addEventListener('visibilitychange', keepPages);
       off.querySelector('[data-net-kept]').hidden = false;
     }
     window.addEventListener('offline', goOffline);
+    // A post of the outbox that got no answer (#196).
+    document.addEventListener('chalker:unreachable', goOffline);
     // A phone reports its network a little before requests get through: ask again shortly after.
     window.addEventListener('online', () => [0, 1500, 5000].forEach((delay) => setTimeout(goOnline, delay)));
     document.addEventListener('visibilitychange', () => {

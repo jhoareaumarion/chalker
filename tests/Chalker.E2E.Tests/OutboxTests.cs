@@ -164,6 +164,81 @@ public sealed class OutboxTests(PostgresServer postgres)
         Assert.Empty(await page.EvaluateAsync<string[]>(Kept));
     }
 
+    [Fact]
+    public async Task The_unsent_changes_are_counted_listed_and_discarded_after_confirmation()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await phone.WaitForTheWorker();
+        await page.GotoAsync("/");
+        await phone.WaitForTheCopies();
+        await page.GotoAsync("/prs/new");
+        await phone.CutNetwork();
+        await Record(page, "100");
+        await Assertions.Expect(page.Locator("[data-net='off']")).ToContainTextAsync("1 saisie à envoyer");
+        await Record(page, "90");
+        await Assertions.Expect(page.Locator("[data-net='off']")).ToContainTextAsync("2 saisies à envoyer");
+
+        await page.Locator("[data-net='off'] a").ClickAsync();
+
+        var cards = page.Locator("[data-outbox-list] > li");
+        await Assertions.Expect(cards.First).ToContainTextAsync("Nouveau max");
+        await Assertions.Expect(cards.First).ToContainTextAsync("1RM · 100 kg");
+        await Assertions.Expect(cards.First).ToContainTextAsync("En attente");
+        await phone.AssertNoHorizontalScroll();
+        await cards.First.GetByRole(AriaRole.Button, new() { Name = "Supprimer", Exact = true }).ClickAsync();
+        await cards.First.GetByRole(AriaRole.Button, new() { Name = "Annuler" }).ClickAsync();
+        await Assertions.Expect(cards).ToHaveCountAsync(2);
+        await cards.First.GetByRole(AriaRole.Button, new() { Name = "Supprimer", Exact = true }).ClickAsync();
+        await cards.First.GetByRole(AriaRole.Button, new() { Name = "Oui, supprimer" }).ClickAsync();
+        await Assertions.Expect(cards).ToHaveCountAsync(1);
+        await Until(page, ["waiting 90"]);
+    }
+
+    [Fact]
+    public async Task A_refused_change_is_corrected_from_the_list_and_sent()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.GotoAsync("/prs/new");
+        await phone.CutNetwork();
+        await Record(page, "900");
+        phone.ExpectErrors = true;
+        await phone.RestoreNetwork();
+        await page.GotoAsync("/outbox");
+
+        var card = page.Locator("[data-outbox-list] > li");
+        await Assertions.Expect(card).ToContainTextAsync("Refusée par le serveur");
+        await Assertions.Expect(card).ToContainTextAsync("500");
+        await Assertions.Expect(page.Locator("[data-outbox-bar]")).ToContainTextAsync("1 saisie à corriger");
+        await card.GetByRole(AriaRole.Link, new() { Name = "Corriger" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#load")).ToHaveValueAsync("900");
+        await page.Locator("#load").FillAsync("90");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer le max" }).ClickAsync();
+
+        await page.WaitForURLAsync("**/lifts/**");
+        await Until(page, []);
+        Assert.Equal(["90"], await Records(phone));
+    }
+
+    [Fact]
+    public async Task A_server_that_stops_answering_is_treated_as_offline_and_what_waited_is_then_sent()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.GotoAsync("/prs/new");
+        phone.App.Unreachable = true;
+        phone.ExpectErrors = true;
+
+        await Record(page, "100");
+
+        await Assertions.Expect(page.Locator("[data-net='off']")).ToContainTextAsync("1 saisie à envoyer");
+        phone.App.Unreachable = false;
+        await Assertions.Expect(page.GetByText("Tout est envoyé")).ToBeVisibleAsync(new() { Timeout = 40_000 });
+        await Until(page, []);
+        Assert.Equal(["100"], await Records(phone));
+    }
+
     private static async Task Record(IPage page, string load)
     {
         await page.Locator("#load").FillAsync(load);
