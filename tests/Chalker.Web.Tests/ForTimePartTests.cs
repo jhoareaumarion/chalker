@@ -39,7 +39,7 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get("/sessions/new")).ReadHtml();
 
-        var src = page.QuerySelector("head script[src^='/assets/chalker.js']")!.GetAttribute("src")!;
+        var src = page.QuerySelector("head script[src^='/assets/session-form.js']")!.GetAttribute("src")!;
         var script = await (await browser.Get(src)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Contains("data-requires", script, StringComparison.Ordinal);
     }

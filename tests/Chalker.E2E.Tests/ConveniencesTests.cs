@@ -1,0 +1,68 @@
+using System.Text.RegularExpressions;
+using Chalker.Web.Tests.Infrastructure;
+using Microsoft.Playwright;
+
+namespace Chalker.E2E.Tests;
+
+// The smaller things the first-party script does in a form or a page.
+public sealed class ConveniencesTests(PostgresServer postgres)
+{
+    [Fact]
+    public async Task A_form_reacts_before_it_is_sent()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.GotoAsync("/sessions/new");
+
+        // #33: the total duration of an EMOM.
+        await page.GetByRole(AriaRole.Radio, new() { Name = "EMOM" }).CheckAsync();
+        await page.Locator("#p1-len").FillAsync("90");
+        await page.Locator("#p1-count").FillAsync("7");
+        await Assertions.Expect(page.Locator("#p1-total")).ToHaveTextAsync("10:30");
+
+        // #32: "Cap atteint" needs a time cap.
+        await page.GetByRole(AriaRole.Radio, new() { Name = "For Time" }).CheckAsync();
+        await Assertions.Expect(page.Locator("#p1-out-capped")).ToBeDisabledAsync();
+        await page.Locator("#p1-cap-min").FillAsync("12");
+        await Assertions.Expect(page.Locator("#p1-out-capped")).ToBeEnabledAsync();
+
+        // The menu of a movement line closes on Escape.
+        await Script.Swap(page, () => page.Locator("#p1-mv-open").ClickAsync());
+        await Script.Tick(page, "Burpee");
+        await Script.Swap(page, () => page.Locator("#p1-pick [data-add]").ClickAsync());
+        var menu = page.Locator(".line-menu");
+        await menu.Locator("summary").ClickAsync();
+        await Assertions.Expect(menu).ToHaveAttributeAsync("open", "");
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(menu).Not.ToHaveAttributeAsync("open", "");
+    }
+
+    [Fact]
+    public async Task The_families_of_the_tree_are_stepped_through_on_a_phone()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.GotoAsync("/skills/tree/pulling");
+        var picker = page.Locator("[data-family-picker]");
+        var next = picker.Locator("[data-step='1']");
+
+        await Assertions.Expect(picker.Locator(".picker-dots i.is-shown")).ToHaveCountAsync(3);
+        await next.ClickAsync();
+
+        await Assertions.Expect(picker.Locator("[data-step='-1']")).ToHaveAttributeAsync("aria-disabled", "false");
+        await Assertions.Expect(picker.Locator(".picker-row")).ToHaveClassAsync(new Regex("\\bmore-before\\b"));
+    }
+
+    [Fact]
+    public async Task A_bug_report_carries_the_device_and_the_page_seen_before()
+    {
+        // The page exists only with a token; nothing is sent here.
+        await using var phone = await Phone.Open(postgres, configure: app => app.Settings["Chalker:BugReport:Token"] = "test-token");
+        var page = phone.Page;
+        await page.GotoAsync("/prs");
+        await page.GotoAsync("/bug-report");
+
+        await Assertions.Expect(page.Locator("input[name=From]")).ToHaveValueAsync("/prs");
+        await Assertions.Expect(page.Locator("input[name=Device]")).ToHaveValueAsync(new Regex("viewport 360x740, browser tab"));
+    }
+}

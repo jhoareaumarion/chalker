@@ -14,12 +14,12 @@ public sealed class ReadOfflineTests(PostgresServer postgres)
         await phone.WaitForTheWorker();
         await LogASession(page, "5 km de course");
         // The session just logged is a change: the copies are made again, with it.
-        await page.GotoAsync("/");
+        await page.Visit("/");
         await phone.WaitForTheCopies();
 
         await phone.CutNetwork();
 
-        await page.GotoAsync("/sessions");
+        await page.Visit("/sessions");
         await Assertions.Expect(page.GetByText("5 km de course").First).ToBeAttachedAsync();
         var bar = page.Locator("[data-net='off']");
         await Assertions.Expect(bar).ToBeVisibleAsync();
@@ -29,13 +29,13 @@ public sealed class ReadOfflineTests(PostgresServer postgres)
 
         foreach (var (path, heading) in new[] { ("/", "Enzo"), ("/prs", "PR"), ("/skills/box-pull-up", "Box pull-up"), ("/skills/tree/core", "Skills") })
         {
-            await page.GotoAsync(path);
+            await page.Visit(path);
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToContainTextAsync(heading);
             await Assertions.Expect(bar).ToBeVisibleAsync();
         }
 
         // What was not copied says that it needs the network.
-        await page.GotoAsync("/profile");
+        await page.Visit("/profile");
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Il faut du réseau" })).ToBeVisibleAsync();
     }
 
@@ -47,7 +47,7 @@ public sealed class ReadOfflineTests(PostgresServer postgres)
         await phone.WaitForTheWorker();
         await phone.WaitForTheCopies();
         await phone.CutNetwork();
-        await page.GotoAsync("/sessions");
+        await page.Visit("/sessions");
         await Assertions.Expect(page.Locator("[data-net='off']")).ToBeVisibleAsync();
 
         await phone.RestoreNetwork();
@@ -66,7 +66,7 @@ public sealed class ReadOfflineTests(PostgresServer postgres)
         await phone.WaitForTheCopies();
         // The server alone is out of reach: the browser keeps reporting a network.
         phone.App.Unreachable = true;
-        await page.GotoAsync("/sessions");
+        await page.Visit("/sessions");
         await Assertions.Expect(page.Locator("[data-net='off']")).ToBeVisibleAsync();
 
         // The server answers again and the athlete moves on before the app has noticed.
@@ -101,7 +101,7 @@ public sealed class ReadOfflineTests(PostgresServer postgres)
 
     private static async Task LogASession(IPage page, string description)
     {
-        await page.GotoAsync("/sessions/new");
+        await page.Visit("/sessions/new");
         await page.GetByRole(AriaRole.Radio, new() { Name = "Libre" }).CheckAsync();
         await page.Locator("#p1-desc").FillAsync(description);
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
