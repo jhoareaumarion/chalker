@@ -82,7 +82,7 @@ The skill page shows where the skill sits: `section.mini-tree`, three grid colum
 
 A server-rendered SVG (`svg.tree`), drawn in one of two ways. The drawing has a fixed size on a grid and is legible without zoom.
 
-- **One family** (`div.tree-fit`), the view the "Skills" destination opens on: 320 units wide, at most three columns, scrolled vertically only. A [chip row](navigation.md#chip-row) above it switches family, one chip per family with its count, each on its own URL. A link from or to another family is drawn as a reference node (`.node.is-ref`): the state look of the skill, the family name under it, and a link to that family's tree.
+- **One family** (`div.tree-fit`), the view the "Skills" destination opens on: 320 units wide, at most three columns, scrolled vertically only. A [family picker](navigation.md#family-picker) above it switches family, one progress ring per family, each on its own URL. A link from or to another family is drawn as a reference node (`.node.is-ref`): the state look of the skill, the family name under it, and a link to that family's tree.
 - **The whole tree** (`div.tree-scroll`, a focusable region with `role="region"`, `aria-label`, `tabindex="0"`): every family side by side, scrolled in both directions, with jump links to each family. It is offered from 50rem (`.wide-only`).
 
 | Element | Class | Look |

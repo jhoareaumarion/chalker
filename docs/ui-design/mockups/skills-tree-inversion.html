@@ -55,14 +55,19 @@
 <main id="contenu" class="page">
 <div class="stack">
 <h1>Skills</h1>
-<nav aria-label="Famille"><ul class="chip-row">
-<li><a class="family-pulling" href="skills-tree.html"><span>Tirage</span> <span class="chip-count">9/12<span class="visually-hidden"> acquis</span></span></a></li>
-<li><a class="family-pushing" href="skills-tree-pushing.html"><span>Poussée et anneaux</span> <span class="chip-count">2/5<span class="visually-hidden"> acquis</span></span></a></li>
-<li><a class="family-inversion" href="skills-tree-inversion.html" aria-current="page"><span>Inversion</span> <span class="chip-count">2/7<span class="visually-hidden"> acquis</span></span></a></li>
-<li><a class="family-core" href="skills-tree-core.html"><span>Gainage</span> <span class="chip-count">3/3<span class="visually-hidden"> acquis</span></span></a></li>
-<li><a class="family-legs" href="skills-tree-legs.html"><span>Jambes</span> <span class="chip-count">1/2<span class="visually-hidden"> acquis</span></span></a></li>
-<li><a class="family-rope" href="skills-tree-rope.html"><span>Corde</span> <span class="chip-count">3/5<span class="visually-hidden"> acquis</span></span></a></li>
-</ul></nav>
+<nav class="family-picker" aria-label="Famille" data-family-picker>
+<button type="button" class="picker-arrow" data-step="-1" aria-label="Familles précédentes" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
+<ul class="picker-row">
+<li><a class="family-pulling" href="skills-tree.html"><span class="picker-name">Tirage</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="75 100"/></svg><span class="ring-count">9/12<span class="visually-hidden"> acquis</span></span></span></a></li>
+<li><a class="family-pushing" href="skills-tree-pushing.html"><span class="picker-name">Poussée et anneaux</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="40 100"/></svg><span class="ring-count">2/5<span class="visually-hidden"> acquis</span></span></span></a></li>
+<li><a class="family-inversion" href="skills-tree-inversion.html" aria-current="page"><span class="picker-name">Inversion</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="28 100"/></svg><span class="ring-count">2/7<span class="visually-hidden"> acquis</span></span></span></a></li>
+<li><a class="family-core" href="skills-tree-core.html"><span class="picker-name">Gainage</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="100 100"/></svg><span class="ring-count">3/3<span class="visually-hidden"> acquis</span></span></span></a></li>
+<li><a class="family-legs" href="skills-tree-legs.html"><span class="picker-name">Jambes</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="50 100"/></svg><span class="ring-count">1/2<span class="visually-hidden"> acquis</span></span></span></a></li>
+<li><a class="family-rope" href="skills-tree-rope.html"><span class="picker-name">Corde</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="60 100"/></svg><span class="ring-count">3/5<span class="visually-hidden"> acquis</span></span></span></a></li>
+</ul>
+<button type="button" class="picker-arrow" data-step="1" aria-label="Familles suivantes" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></button>
+<div class="picker-dots" aria-hidden="true" hidden><span><i class="family-pulling"></i><i class="family-pushing"></i><i class="family-inversion is-current"></i></span><span><i class="family-core"></i><i class="family-legs"></i><i class="family-rope"></i></span></div>
+</nav>
 <div class="tree-fit">
 <svg class="tree" xmlns="http://www.w3.org/2000/svg" width="320" height="604" viewBox="0 0 320 604" aria-labelledby="tree-title">
 <title id="tree-title">Arbre de la famille Inversion, du plus facile en haut au plus difficile en bas</title>
@@ -88,5 +93,6 @@
 <p class="wide-only"><a href="skills-tree-map.html">Voir l'arbre complet, toutes les familles</a></p>
 </div>
 </main>
+<script src="../../../src/Chalker.Web/wwwroot/assets/chalker.js"></script>
 </body>
 </html>
