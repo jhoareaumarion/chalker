@@ -35,6 +35,21 @@ public class SignOutTests(PostgresServer postgres) : IAsyncLifetime
         var cleared = Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith(Authentication.CookieName + "=", StringComparison.Ordinal));
         Assert.Contains("expires=Thu, 01 Jan 1970", cleared, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(0, await SessionCount());
+        // #192: the browser erases what it keeps for Chalker.
+        Assert.Equal("\"storage\"", Assert.Single(response.Headers.GetValues("Clear-Site-Data")));
+    }
+
+    [Fact]
+    public async Task Only_an_athletes_own_responses_name_the_athlete()
+    {
+        var first = await _app.SignedInBrowser(StubUser.Member("athlete-a"));
+        var second = await _app.SignedInBrowser(StubUser.Member("athlete-b"));
+
+        var a = Assert.Single((await first.Get("/profile")).Headers.GetValues("Chalker-Athlete"));
+        var b = Assert.Single((await second.Get("/profile")).Headers.GetValues("Chalker-Athlete"));
+
+        Assert.NotEqual(a, b);
+        Assert.False((await _app.CreateBrowser().Get("/offline")).Headers.Contains("Chalker-Athlete"));
     }
 
     [Fact]

@@ -54,7 +54,7 @@ public sealed class OfflineTests(PostgresServer postgres)
 
         Assert.Contains("/offline", kept);
         Assert.All(kept, path => Assert.True(
-            path == "/offline" || path.StartsWith("/css/", StringComparison.Ordinal) || path.StartsWith("/assets/", StringComparison.Ordinal),
+            path == "/offline" || path == "/_athlete" || path.StartsWith("/css/", StringComparison.Ordinal) || path.StartsWith("/assets/", StringComparison.Ordinal),
             $"{path} is kept."));
     }
 

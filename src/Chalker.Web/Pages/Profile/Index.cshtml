@@ -70,6 +70,8 @@
 }
 <partial name="_SignOutButton" model="@("btn-block")" />
 <p class="muted small">@T["SignOutHint"]</p>
+@* Shown by the script when the browser does not promise to keep what is stored for reading offline (#192). *@
+<p class="muted small" data-not-persisted hidden>@T["Offline.NotPersisted"]</p>
 <section id="about" class="card stack" aria-labelledby="h-about">
 <h2 id="h-about">@T["About.Title"]</h2>
 @if (Model.PushPublicKey is not null)

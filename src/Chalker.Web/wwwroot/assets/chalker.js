@@ -527,6 +527,12 @@ wireSessions();
 // Lets the app open without a network (ADR 0025). The same worker shows the notifications.
 navigator.serviceWorker?.register('/sw.js').catch(() => {});
 
+// Asks the browser not to evict what is stored; the profile says so when it refuses (#192).
+navigator.storage?.persist?.().then((kept) => {
+  const notice = document.querySelector('[data-not-persisted]');
+  if (notice) notice.hidden = kept;
+}).catch(() => {});
+
 // The menu of a movement line closes on a tap elsewhere and on Escape.
 const closeMenus = (except) => {
   for (const menu of document.querySelectorAll('.line-menu[open]')) {
@@ -761,10 +767,20 @@ const deviceSubscription = async () => {
     });
   }
 
-  // Signing out also turns this device's notifications off, and never waits long for it.
+  // Signing out needs the server. It erases the pages kept on the phone (#192), also turns this device's
+  // notifications off, and never waits long for that.
   for (const form of document.querySelectorAll('form[data-signout]')) {
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      const offline = form.querySelector('[data-signout-offline]');
+      offline.hidden = true;
+      try {
+        // A public page the service worker does not answer for: it says whether the server can be reached.
+        await fetch('/offline', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+      } catch {
+        offline.hidden = false;
+        return;
+      }
       const forget = async () => {
         const subscription = await deviceSubscription();
         if (subscription) {
@@ -777,6 +793,8 @@ const deviceSubscription = async () => {
         }
       };
       try {
+        // The server's Clear-Site-Data says the same; this covers a browser that ignores it.
+        await window.caches?.delete('chalker-pages');
         await Promise.race([forget(), new Promise((done) => setTimeout(done, 2000))]);
       } finally {
         form.submit();

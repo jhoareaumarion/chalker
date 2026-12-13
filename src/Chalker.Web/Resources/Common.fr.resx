@@ -72,4 +72,7 @@
   <data name="Offline.Home" xml:space="preserve">
     <value>Retour à l’accueil</value>
   </data>
+  <data name="SignOut.Offline" xml:space="preserve">
+    <value>Il faut du réseau pour te déconnecter.</value>
+  </data>
 </root>

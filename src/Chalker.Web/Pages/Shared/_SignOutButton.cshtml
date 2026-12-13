@@ -4,4 +4,5 @@
 <form method="post" action="/signout" data-signout>
 @Html.AntiForgeryToken()
 <button type="submit" class="btn @Model"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-logout"/></svg> @T["SignOut"]</button>
+<p class="error-msg" role="alert" data-signout-offline hidden><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-offline"/></svg><span>@T["SignOut.Offline"]</span></p>
 </form>

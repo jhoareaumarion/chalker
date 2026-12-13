@@ -99,4 +99,7 @@
   <data name="Push.Tested.Gone" xml:space="preserve">
     <value>Aucun appareil n'a pu la recevoir. Active à nouveau les notifications.</value>
   </data>
+  <data name="Offline.NotPersisted" xml:space="preserve">
+    <value>Ton navigateur peut effacer de lui-même ce qui est gardé sur ce téléphone pour la consultation hors ligne.</value>
+  </data>
 </root>

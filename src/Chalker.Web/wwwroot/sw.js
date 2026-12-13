@@ -1,7 +1,10 @@
 // Chalker's service worker. It shows the notifications the server pushes and opens the app when one is tapped
 // (ADR 0027), and it lets the app open without a network (ADR 0025). It holds no text: the server sends it written.
-// It keeps the static files and the "needs the network" page, nothing personal.
+// What is personal goes in its own cache, for one athlete at a time, and is erased at sign-out. No token is kept.
 const CACHE = 'chalker-static';
+const PAGES = 'chalker-pages';
+// The entry of that cache that names the athlete its copies belong to. No page has this address.
+const OWNER = '/_athlete';
 const OFFLINE = '/offline';
 // What that page needs. The fonts and icons have no version in their address.
 const SHELL = [OFFLINE, '/css/tokens.css', '/css/chalker.css', '/assets/chalker.js', '/assets/htmx/htmx.min.js',
@@ -49,13 +52,29 @@ const fresh = async (request) => {
   }
 };
 
+// Erases the copies when a page of another athlete arrives: on a shared phone, after a sign-in that no sign-out
+// preceded.
+const claim = async (response) => {
+  const athlete = response.headers.get('Chalker-Athlete');
+  if (!athlete) return;
+  const kept = await (await caches.open(PAGES)).match(OWNER);
+  if (kept && (await kept.text()) === athlete) return;
+  await caches.delete(PAGES);
+  await (await caches.open(PAGES)).put(OWNER, new Response(athlete));
+};
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
     // Pages come from the server, never from a copy.
-    event.respondWith(fetch(request).catch(() => caches.match(OFFLINE)));
+    event.respondWith(fetch(request).then(
+      async (response) => {
+        await claim(response);
+        return response;
+      },
+      () => caches.match(OFFLINE)));
   } else if (url.pathname.startsWith('/css/') || url.pathname.startsWith('/assets/')) {
     event.respondWith(url.searchParams.has('v') ? versioned(request, url.pathname) : fresh(request));
   }
