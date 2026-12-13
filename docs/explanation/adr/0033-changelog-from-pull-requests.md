@@ -1,0 +1,25 @@
+# 0033. The changelog is a file in the image, completed from pull request descriptions
+
+- Status: accepted by the owner on 2026-12-13
+
+## Context
+
+Athletes want to see what each version changed. A version is computed when a pull request is merged (`GitVersion.yml`), so the pull request cannot know its own number.
+
+## Decision
+
+- A pull request that changes something visible has one line per change in its description: `Changelog: <pages> | <text>`. Pages are Accueil, Séances, PRs, Skills, Profil (at most two) or Application. The text is French, at most 80 characters, and names the function without addressing the athlete. A change nobody sees has no line.
+- `src/Chalker.Web/Changelog/changelog.json` holds the history. `through` is the last version written by hand or checked; CI (`.github/scripts/changelog.py`) reads the pull requests of the later versions and appends their lines before it builds the image. Nothing is committed back.
+- A pull request run fails on a malformed line. A build of `main` skips it with a warning, so a release is never blocked by a description.
+- The page is `/changelog`. It lists visible changes only.
+
+## Consequences
+
+- A forgotten line leaves a change out of the list until someone adds its entry to the file. The file wins over the descriptions for a version it names.
+- A local build shows the history of the file only.
+- An image build calls the GitHub API once per pull request merged after `through`. Moving `through` forward, with the entries up to it written in the file, keeps that short.
+
+## Rejected
+
+- Reading the GitHub API from the running application: it needs a token and a network for a text that never changes once built.
+- A committed entry in each pull request: the version number is unknown then, and every pull request would conflict on the same file.
