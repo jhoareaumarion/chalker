@@ -22,11 +22,15 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
 
     public async Task<IActionResult> OnGetAsync()
     {
-        var since = (await clock.Today()).AddMonths(-Months);
+        var today = await clock.Today();
+        var since = today.AddMonths(-Months);
         // The list runs from the latest date down, so it holds every session since that day, the planned ones too.
         var sessions = await db.Sessions.CountAsync(s => s.PerformedOn >= since);
         var shown = Math.Max(Pages.Sessions.IndexModel.Pages(sessions), Pages.Sessions.IndexModel.PageSize);
         var lifts = await db.RepMaxRecords.Select(r => r.MovementId).Distinct().ToListAsync();
+
+        // A plan that can be run today can be run without a network (#269).
+        var runs = await db.Sessions.Where(s => s.IsPlanned && s.PerformedOn <= today && s.PerformedOn >= since).Select(s => s.Id).ToListAsync();
 
         List<Entry> pages =
         [
@@ -36,6 +40,7 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
             Same("/prs"),
             Same("/prs/new"),
             Same("/lifts"),
+            .. runs.Select(id => Same($"/sessions/{id}/run")),
             .. lifts.Select(id => Same($"/lifts/{id}")),
             Same("/skills"),
             Same("/skills/tree/all"),

@@ -1131,4 +1131,16 @@
   <data name="Run.Finish" xml:space="preserve">
     <value>Fin prévue à {0}</value>
   </data>
+  <data name="Run.Outbox" xml:space="preserve">
+    <value>Séance faite</value>
+  </data>
+  <data name="Run.Problem.done" xml:space="preserve">
+    <value>La séance a déjà été validée.</value>
+  </data>
+  <data name="Run.Synced.Title" xml:space="preserve">
+    <value>Séance synchronisée</value>
+  </data>
+  <data name="Run.Synced.Body" xml:space="preserve">
+    <value>Ta séance est bien enregistrée.</value>
+  </data>
 </root>

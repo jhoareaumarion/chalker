@@ -79,7 +79,7 @@
     <value>Hors ligne</value>
   </data>
   <data name="Offline.ReadOnly" xml:space="preserve">
-    <value>Tu peux noter un max ou un skill.</value>
+    <value>Tu peux noter un max ou un skill, et faire ta séance.</value>
   </data>
   <data name="Offline.Kept" xml:space="preserve">
     <value>Données du</value>

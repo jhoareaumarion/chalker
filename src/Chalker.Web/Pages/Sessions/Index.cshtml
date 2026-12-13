@@ -15,6 +15,8 @@
 }
 <div class="stack">
 <h1>@T["Nav.Sessions"]</h1>
+@* Runs validated without a network, not sent yet (#269). *@
+<ul class="stack-sm" data-outbox-pending="run" hidden></ul>
 @if (Model.Rows.Count == 0)
 {
 <div class="empty">

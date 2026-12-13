@@ -348,18 +348,20 @@
   document.addEventListener('visibilitychange', awake);
   awake();
 
-  // The done steps, by their place among all the steps of the session, as the server counts them.
-  $('run-finish').addEventListener('submit', () => {
-    const fields = [['startedAt', state.started ?? '']];
+  // The done steps, by their place among all the steps of the session, as the server counts them. Added whenever the
+  // form is read, by the outbox or by a plain post.
+  $('run-finish').addEventListener('formdata', ({ formData }) => {
+    formData.append('startedAt', state.started ?? '');
     let step = 0, n = 0;
     PARTS.forEach((part, i) => part.steps.forEach((s, index) => {
       if (s.kind !== 'rest' && index < at(i).step && !at(i).skipped[index]) {
-        fields.push([`results[${n}].Step`, step], [`results[${n}].Reps`, repsOf(index, i) ?? ''], [`results[${n}].Load`, loadOf(index, i) ?? '']);
+        formData.append(`results[${n}].Step`, step);
+        formData.append(`results[${n}].Reps`, repsOf(index, i) ?? '');
+        formData.append(`results[${n}].Load`, loadOf(index, i) ?? '');
         n += 1;
       }
       step += 1;
     }));
-    $('run-results').replaceChildren(...fields.map(([name, value]) => element('input', { type: 'hidden', name, value })));
   });
 
   root.addEventListener('click', (event) => {

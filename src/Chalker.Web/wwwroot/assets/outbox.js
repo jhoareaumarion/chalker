@@ -34,9 +34,9 @@ const store = async (mode, act) => {
 const items = () => store('readonly', (outbox) => outbox.getAll());
 const count = () => store('readonly', (outbox) => outbox.count());
 
-const post = (action, fields) => fetch(action, {
+const post = (action, fields, headers = {}) => fetch(action, {
   method: 'POST',
-  headers: REPLAY,
+  headers: { ...REPLAY, ...headers },
   body: new URLSearchParams(fields),
   redirect: 'manual',
   cache: 'no-store',
@@ -198,7 +198,7 @@ const send = async () => {
       sendingId = item.id;
       await paint();
       const fields = item.fields.filter(([name]) => name !== '__RequestVerificationToken');
-      const response = await post(item.action, [...fields, ['__RequestVerificationToken', session.token]]);
+      const response = await post(item.action, [...fields, ['__RequestVerificationToken', session.token]], { 'Chalker-Queued': '1' });
       if (response.status === 204) {
         await store('readwrite', (outbox) => outbox.delete(item.id));
         sent += 1;
