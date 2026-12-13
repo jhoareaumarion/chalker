@@ -52,7 +52,7 @@ public class LiftCatalogueTests(PostgresServer postgres) : IAsyncLifetime
 
         await using var after = Open(database);
         var names = await after.Movements.Select(m => m.Name).ToListAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(100, names.Count);
+        Assert.Equal(115, names.Count);
         Assert.Contains("Zercher squat", names);
     }
 
