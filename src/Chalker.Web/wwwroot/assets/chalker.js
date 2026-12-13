@@ -606,6 +606,7 @@ document.addEventListener('visibilitychange', keepPages);
   };
 
   if (off) {
+    for (const bar of [off, on]) bar.setAttribute('role', 'status');
     if (kept) {
       const time = off.querySelector('time');
       time.dateTime = kept;

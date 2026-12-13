@@ -1,10 +1,10 @@
 @inject IStringLocalizer<Common> T
-@* The offline signal (#193). The script shows one of the two, and writes the moment the copy shown was made. *@
-<div class="netbar netbar-off" role="status" data-net="off" hidden>
+@* The offline signal (#193). The script shows one of the two, writes the moment the copy shown was made, and only then makes them live regions. *@
+<div class="netbar netbar-off" data-net="off" hidden>
 <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-offline"/></svg>
 <p class="netbar-text"><strong>@T["Offline.Bar"]</strong><span class="netbar-sub">@T["Offline.ReadOnly"]</span><span class="netbar-sub" data-net-kept hidden>@T["Offline.Kept"] <time></time></span></p>
 </div>
-<div class="netbar netbar-on" role="status" data-net="on" hidden>
+<div class="netbar netbar-on" data-net="on" hidden>
 <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg>
 <p class="netbar-text"><strong>@T["Offline.Back"]</strong></p>
 </div>

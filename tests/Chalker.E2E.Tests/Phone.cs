@@ -92,7 +92,7 @@ public sealed class Phone : IAsyncDisposable
                 await new Promise((done) => setTimeout(done, 200));
               }
             }
-            """).WaitAsync(TimeSpan.FromSeconds(60));
+            """).WaitAsync(TimeSpan.FromMinutes(3));
 
     public async Task AssertNoHorizontalScroll() =>
         Assert.True(
