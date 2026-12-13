@@ -86,6 +86,14 @@ A 4 px base, seven steps. No other spacing value is used between or inside block
 
 **Space before lines.** Blocks are told apart by space and by surface first; a hairline is added only where space alone would be ambiguous (between the rows of a list, at the edge of a bar or a card).
 
+### Optical adjustments
+
+The scale applies to the space between and inside blocks. Inside a small drawn element, a 1, 2 or 6 px nudge is allowed to centre an icon or a word: tags, the effort pill, the tab bar, the picker and the mini-tree node. No other block uses them.
+
+### Full-width blocks
+
+A block that runs to the edges of the screen (chip row, family picker, trees, mini-tree) cancels the page gutter with `margin-inline` only. A `margin` shorthand would also erase the space its parent puts above it.
+
 ## Shape
 
 | Token | Value | Use |
@@ -96,6 +104,8 @@ A 4 px base, seven steps. No other spacing value is used between or inside block
 | `--border-strong` | 2 px | An invalid field, a form part with a refused field, the busy ring |
 | `--edge` | 4 px | The bar of the current tab-bar item, the yellow edge of the current PR, the left edge of a part on the session detail |
 
+Three shapes are not corners of a block and keep their own radius: the pill (999 px: chip, effort, switch track), the circle (50 %: dot, ring, badge) and the small swatches of the muscle map and progress bar.
+
 Lines carry meaning:
 
 | Line | Means |
@@ -105,9 +115,11 @@ Lines carry meaning:
 | Dashed | Not there, not yet, or unavailable: an unavailable button or field, a locked skill, the "add a part" block, a computed value that cannot be edited, an intentional absence (`.card-flat`) |
 | Solid, 2 px, danger colour | Refused by the server |
 
+Drawings are not controls, and draw their own widths: 1.5 px for the links and marks of the trees, 2.5 px for an available node, 3 px for the skill of a mini-tree.
+
 ## Elevation
 
-None. There are no shadows. Layers are told apart by their surface (`--surface` on `--bg`) and a hairline; a sticky bar has a hairline on the side that meets the content.
+None. There are no shadows. The one exception is the 4 px halo that marks the skill of the page in its mini-tree. Layers are told apart by their surface (`--surface` on `--bg`) and a hairline; a sticky bar has a hairline on the side that meets the content.
 
 Stacking order, lowest first: `--z-actionbar` (10), `--z-nav` (20), `--z-skip` (30). A confirmation dialog is in the browser's top layer and needs no z-index.
 
@@ -130,10 +142,11 @@ Stacking order, lowest first: `--z-actionbar` (10), `--z-nav` (20), `--z-skip` (
 | --- | --- |
 | 320 to 359 px | The base. Page gutter 12 px, form-part padding 8 px, load field 96 px, PR-cell padding 8 by 4 px, definition-list labels 7 rem. One column, bottom tab bar, sticky action bar. |
 | From 360 px | A little more room: gutter 16 px, form-part padding 12 px, load field 104 px, PR-cell padding 8 px, labels 9 rem. Nothing else changes. |
-| From 800 px | The tab bar moves into the top bar as a row of links; the athlete's name and the sign-out button appear in the top bar; the page gutter grows to 24 px; the action bar becomes a bordered bar with its buttons on one line at the end; button rows lay their buttons side by side. The content stays one column, 704 px at most, centred. |
+| From 560 px | The part types of the session form line up on one row. |
+| From 800 px | The tab bar moves into the top bar as a row of links; the athlete's name and the sign-out button appear in the top bar; the page gutter grows to 24 px; the action bar becomes a bordered bar, 24 px below the content, with its buttons on one line at the end; button rows lay their buttons side by side. The content stays one column, 704 px at most, centred. |
 
 - **No horizontal scrolling from 320 px**, the chip row and the scrolling container of the whole skill tree excepted (the one-family tree does not scroll sideways). This is the width at which WCAG 2.2 AA measures reflow (1.4.10), and it is binding. The architecture document currently says 360 px: see the README, open items for the architect.
-- The breakpoints are written as literals in the stylesheet (`22.5rem`, `50rem`): a custom property cannot be used in a media query.
+- The breakpoints are written as literals in the stylesheet (`22.5rem`, `35rem`, `50rem`): a custom property cannot be used in a media query.
 - There is no layout for landscape phones or tablets beyond these rules; the single column works on both, and the side safe areas are respected.
 
 ## Page structure
