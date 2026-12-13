@@ -9,11 +9,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Pages.Profile;
 
-internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettings settings) : PageModel
+internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettings settings, TimeProvider time) : PageModel
 {
     public string Version { get; } = AppVersion.Current;
 
     public bool CanReportBugs => settings.BugReport is not null;
+
+    /// <summary>The public VAPID key a device subscribes with; null when notifications are not set up.</summary>
+    public string? PushPublicKey => settings.Push?.PublicKey;
+
+    /// <summary>The addresses of the athlete's subscribed devices: the script looks for this one among them.</summary>
+    public IReadOnlyList<string> PushEndpoints { get; private set; } = [];
 
     public string DisplayName { get; private set; } = "";
 
@@ -50,8 +56,43 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
             return NotFound();
         }
 
-        Show(athlete);
+        await Show(athlete);
         return Page();
+    }
+
+    /// <summary>Turns notifications on for the device that posts (#215).</summary>
+    public async Task<IActionResult> OnPostSubscribeAsync(string? endpoint, string? p256dh, string? auth, string? replaces)
+    {
+        if (settings.Push is null)
+        {
+            return NotFound();
+        }
+
+        if (DeviceSubscription.Create(endpoint, p256dh, auth, time.GetUtcNow()) is not { } subscription)
+        {
+            return BadRequest();
+        }
+
+        // The browser dropped its previous subscription before making this one.
+        await db.PushSubscriptions.Where(s => s.Endpoint == replaces).ExecuteDeleteAsync();
+        if (await db.PushSubscriptions.SingleOrDefaultAsync(s => s.Endpoint == subscription.Endpoint) is { } known)
+        {
+            known.Renew(subscription);
+        }
+        else
+        {
+            db.PushSubscriptions.Add(subscription);
+        }
+
+        await db.SaveChangesAsync();
+        return RedirectToPage();
+    }
+
+    /// <summary>Turns notifications off for the device that posts (#215).</summary>
+    public async Task<IActionResult> OnPostUnsubscribeAsync(string? endpoint)
+    {
+        await db.PushSubscriptions.Where(s => s.Endpoint == endpoint).ExecuteDeleteAsync();
+        return RedirectToPage();
     }
 
     public async Task<IActionResult> OnPostAsync()
@@ -69,7 +110,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
         }
 
         Refused = true;
-        Show(athlete);
+        await Show(athlete);
         return Page();
     }
 
@@ -80,8 +121,13 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
         return id is null ? null : await athletes.SingleOrDefaultAsync(a => a.Id == id);
     }
 
-    private void Show(Athlete athlete)
+    private async Task Show(Athlete athlete)
     {
+        if (settings.Push is not null)
+        {
+            PushEndpoints = await db.PushSubscriptions.Select(s => s.Endpoint).ToListAsync();
+        }
+
         DisplayName = athlete.DisplayName;
         JoinedAt = clock.ToLocal(athlete.JoinedAt);
         (BoxCm, DumbbellKg, KettlebellKg) = (athlete.DefaultBoxCm, athlete.DefaultDumbbellKg, athlete.DefaultKettlebellKg);

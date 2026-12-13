@@ -39,6 +39,35 @@
 }
 <button type="submit" class="btn btn-primary btn-block">@T["Defaults.Save"]</button>
 </form>
+@if (Model.PushPublicKey is { } pushKey)
+{
+@* Shown by the script, which alone knows what this device can do and whether it is subscribed (ADR 0027). *@
+<section id="push" class="card stack" aria-labelledby="h-push" data-push data-public-key="@pushKey" hidden>
+<h2 id="h-push">@T["Push.Title"]</h2>
+@foreach (var endpoint in Model.PushEndpoints)
+{
+<span data-push-endpoint="@endpoint" hidden></span>
+}
+<div role="status">
+<p data-push-state="on" hidden>@T["Push.On"]</p>
+<p data-push-state="off" hidden>@T["Push.Off"]</p>
+<p data-push-state="denied" hidden>@T["Push.Denied"]</p>
+<p data-push-state="unsupported" hidden>@T["Push.Unsupported"]</p>
+<p data-push-state="failed" hidden>@T["Push.Failed"]</p>
+</div>
+<form method="post" asp-page-handler="Subscribe" data-push-subscribe hidden>
+<input type="hidden" name="endpoint">
+<input type="hidden" name="p256dh">
+<input type="hidden" name="auth">
+<input type="hidden" name="replaces">
+<button type="submit" class="btn btn-primary btn-block">@T["Push.TurnOn"]</button>
+</form>
+<form method="post" asp-page-handler="Unsubscribe" data-push-unsubscribe hidden>
+<input type="hidden" name="endpoint">
+<button type="submit" class="btn btn-block">@T["Push.TurnOff"]</button>
+</form>
+</section>
+}
 <partial name="_SignOutButton" model="@("btn-block")" />
 <p class="muted small">@T["SignOutHint"]</p>
 @if (Model.CanReportBugs)

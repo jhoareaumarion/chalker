@@ -33,6 +33,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
     public DbSet<SkillAchievement> SkillAchievements => Set<SkillAchievement>();
 
+    public DbSet<DeviceSubscription> PushSubscriptions => Set<DeviceSubscription>();
+
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -212,6 +214,16 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             achievement.HasOne<Athlete>().WithMany().HasForeignKey(a => a.AthleteId).OnDelete(DeleteBehavior.Restrict);
             achievement.HasIndex(a => new { a.AthleteId, a.SkillKey }).IsUnique();
             achievement.HasQueryFilter(OwnershipFilter, a => a.AthleteId == CurrentAthleteId);
+        });
+
+        modelBuilder.Entity<DeviceSubscription>(subscription =>
+        {
+            subscription.ToTable("push_subscriptions");
+            subscription.Property(s => s.Id).ValueGeneratedNever();
+            subscription.Property(s => s.Endpoint).HasMaxLength(DeviceSubscription.EndpointMaxLength);
+            subscription.HasOne<Athlete>().WithMany().HasForeignKey(s => s.AthleteId).OnDelete(DeleteBehavior.Restrict);
+            subscription.HasIndex(s => new { s.AthleteId, s.Endpoint }).IsUnique();
+            subscription.HasQueryFilter(OwnershipFilter, s => s.AthleteId == CurrentAthleteId);
         });
 
         modelBuilder.Entity<AuthSession>(session =>
