@@ -1,5 +1,5 @@
 // Chalker's one first-party script (architecture rules 3 and 4). It makes forms react sooner: every page works
-// without it, except for notifications (ADR 0027), and the server checks everything again on submit. It holds no
+// without it, except for notifications (ADR 0027) and opening without a network (ADR 0025), and the server checks everything again on submit. It holds no
 // text. The only other script is the service worker, /sw.js.
 
 // Wires up the conveniences below in a page, or in the region htmx has just put in it.
@@ -523,6 +523,9 @@ const wireSessions = () => {
   }
 };
 wireSessions();
+
+// Lets the app open without a network (ADR 0025). The same worker shows the notifications.
+navigator.serviceWorker?.register('/sw.js').catch(() => {});
 
 // The menu of a movement line closes on a tap elsewhere and on Escape.
 const closeMenus = (except) => {

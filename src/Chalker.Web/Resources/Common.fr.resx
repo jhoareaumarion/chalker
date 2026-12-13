@@ -60,4 +60,16 @@
   <data name="SignOut" xml:space="preserve">
     <value>Se déconnecter</value>
   </data>
+  <data name="Offline.Title" xml:space="preserve">
+    <value>Il faut du réseau</value>
+  </data>
+  <data name="Offline.Body" xml:space="preserve">
+    <value>Cette page n’est pas gardée sur ton téléphone.</value>
+  </data>
+  <data name="Offline.Retry" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
+  <data name="Offline.Home" xml:space="preserve">
+    <value>Retour à l’accueil</value>
+  </data>
 </root>

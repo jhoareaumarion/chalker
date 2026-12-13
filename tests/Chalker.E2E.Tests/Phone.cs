@@ -70,6 +70,19 @@ public sealed class Phone : IAsyncDisposable
         _cut = false;
     }
 
+    /// <summary>Waits until the service worker has kept its files and controls the page.</summary>
+    public Task WaitForTheWorker() =>
+        // Not WaitForFunctionAsync: it evaluates a string, which the Content-Security-Policy refuses.
+        Page.EvaluateAsync(
+            """
+            async () => {
+              await navigator.serviceWorker.ready;
+              if (!navigator.serviceWorker.controller) {
+                await new Promise((done) => navigator.serviceWorker.addEventListener('controllerchange', done, { once: true }));
+              }
+            }
+            """);
+
     public async Task AssertNoHorizontalScroll() =>
         Assert.True(
             await Page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= document.documentElement.clientWidth"),
