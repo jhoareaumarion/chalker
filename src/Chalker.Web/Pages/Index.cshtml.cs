@@ -21,7 +21,7 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
 
     public async Task OnGetAsync()
     {
-        Today = clock.Now;
+        Today = await clock.Now();
 
         var saved = await db.SkillAchievements.Select(a => a.SkillKey).ToListAsync();
         // A skill no longer in the tree is not shown (#29).

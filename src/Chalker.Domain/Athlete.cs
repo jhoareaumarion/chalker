@@ -8,6 +8,8 @@ public sealed class Athlete
 {
     public const int DisplayNameMaxLength = 200;
 
+    public const int TimeZoneMaxLength = 64;
+
     private Athlete(Guid id, string issuer, string subject, string displayName, DateTimeOffset joinedAt)
     {
         Id = id;
@@ -29,6 +31,15 @@ public sealed class Athlete
     public DateTimeOffset JoinedAt { get; private set; }
 
     public DateTimeOffset LastSignInAt { get; private set; }
+
+    /// <summary>
+    /// The IANA time zone that defines "now" and "today" for the athlete (#124). Null until they choose one: the
+    /// configured zone applies.
+    /// </summary>
+    public string? TimeZone { get; private set; }
+
+    /// <summary>Sessions, records and achievements already saved keep the dates and times entered (ADR 0018).</summary>
+    public void ChooseTimeZone(string id) => TimeZone = id;
 
     /// <summary>The box height a new box quantity starts with (#98), one of <see cref="Standards.BoxCm"/>.</summary>
     public decimal DefaultBoxCm { get; private set; } = Standards.DefaultBoxCm;

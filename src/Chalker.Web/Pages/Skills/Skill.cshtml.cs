@@ -111,7 +111,7 @@ internal sealed class SkillModel(
 
         var mine = await db.SkillAchievements.ToDictionaryAsync(a => a.SkillKey);
         var achieved = mine.Keys.ToHashSet(StringComparer.Ordinal);
-        Today = DateOnly.FromDateTime(clock.Now.DateTime);
+        Today = await clock.Today();
         Skill = skill;
         State = SkillCatalogue.StateOf(skill, achieved);
         Achievement = mine.GetValueOrDefault(key);
