@@ -132,7 +132,7 @@ Stacking order, lowest first: `--z-actionbar` (10), `--z-nav` (20), `--z-skip` (
 | From 360 px | A little more room: gutter 16 px, form-part padding 12 px, load field 104 px, PR-cell padding 8 px, labels 9 rem. Nothing else changes. |
 | From 800 px | The tab bar moves into the top bar as a row of links; the athlete's name and the sign-out button appear in the top bar; the page gutter grows to 24 px; the action bar becomes a bordered bar with its buttons on one line at the end; button rows lay their buttons side by side. The content stays one column, 704 px at most, centred. |
 
-- **No horizontal scrolling from 320 px**, the scrolling container of the whole skill tree excepted (the one-family tree does not scroll sideways). This is the width at which WCAG 2.2 AA measures reflow (1.4.10), and it is binding. The architecture document currently says 360 px: see the README, open items for the architect.
+- **No horizontal scrolling from 320 px**, the chip row and the scrolling container of the whole skill tree excepted (the one-family tree does not scroll sideways). This is the width at which WCAG 2.2 AA measures reflow (1.4.10), and it is binding. The architecture document currently says 360 px: see the README, open items for the architect.
 - The breakpoints are written as literals in the stylesheet (`22.5rem`, `50rem`): a custom property cannot be used in a media query.
 - There is no layout for landscape phones or tablets beyond these rules; the single column works on both, and the side safe areas are respected.
 

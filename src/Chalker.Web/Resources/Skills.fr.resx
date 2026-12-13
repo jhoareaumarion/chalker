@@ -30,8 +30,8 @@
   <data name="Family.pushing" xml:space="preserve">
     <value>Poussée et anneaux</value>
   </data>
-  <data name="Family.handstand" xml:space="preserve">
-    <value>Handstand</value>
+  <data name="Family.inversion" xml:space="preserve">
+    <value>Inversion</value>
   </data>
   <data name="Family.core" xml:space="preserve">
     <value>Gainage</value>
@@ -195,8 +195,8 @@
   <data name="Tree.Short.pushing" xml:space="preserve">
     <value>Poussée</value>
   </data>
-  <data name="Tree.Short.handstand" xml:space="preserve">
-    <value>Handstand</value>
+  <data name="Tree.Short.inversion" xml:space="preserve">
+    <value>Inversion</value>
   </data>
   <data name="Tree.Short.core" xml:space="preserve">
     <value>Gainage</value>

@@ -6,6 +6,19 @@ const enhance = (root) => {
   requireFilled(root);
   showTotals(root);
   filterAsYouType(root);
+  showCurrentChip(root);
+};
+
+// A chip row scrolls sideways: the chip of the page being read is brought to its middle. Only the row moves.
+const showCurrentChip = (root) => {
+  for (const row of root.querySelectorAll('[data-chip-row]')) {
+    const current = row.querySelector('[aria-current]');
+    if (current) {
+      const chip = current.getBoundingClientRect();
+      const frame = row.getBoundingClientRect();
+      row.scrollLeft += chip.left + chip.width / 2 - (frame.left + frame.width / 2);
+    }
+  }
 };
 
 // The movement picker (#83) filters its movements while the athlete types, without a request. The server sends

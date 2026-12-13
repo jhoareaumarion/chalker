@@ -10,7 +10,7 @@ public class SkillCatalogueTests
     {
         Assert.Equal(34, Committed.All.Count);
         Assert.Equal(
-            [("pulling", 12), ("pushing", 5), ("handstand", 7), ("core", 3), ("legs", 2), ("rope", 5)],
+            [("pulling", 12), ("pushing", 5), ("inversion", 7), ("core", 3), ("legs", 2), ("rope", 5)],
             Committed.Families.Select(f => (f.Key, f.Skills.Count)));
         Assert.Equal(30, Committed.All.Sum(s => s.Requires.Count));
     }

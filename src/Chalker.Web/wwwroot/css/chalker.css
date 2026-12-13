@@ -1049,12 +1049,16 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .jump a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s2); font-weight: 600; border-radius: var(--radius-sm); }
 .jump a:active { background: var(--pressed); }
 
-/* Family switcher of the tree: one link per family, three across. */
-.fam-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--tap-gap); }
-.fam-nav a { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; min-height: var(--tap); padding: var(--s1) 0; text-align: center; line-height: 1.2; font-size: var(--text-xs); font-weight: 600; text-decoration: none; color: var(--ink); background: var(--surface); border: var(--border) solid var(--line); border-radius: var(--radius-sm); }
-.fam-nav a:active { background: var(--pressed); }
-.fam-nav a[aria-current] { background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
-.fam-nav-count { font-variant-numeric: tabular-nums; }
+/* Chip row (component, navigation.md): links to sibling views on one line that scrolls sideways. The row runs to
+   the screen edges, so that a cut chip shows there is more. Wide screens have the room to wrap instead. */
+.chip-row { display: flex; gap: var(--tap-gap); overflow-x: auto; margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l)); padding: var(--s1) var(--pad-r) var(--s1) var(--pad-l); scroll-padding-inline: var(--pad-l) var(--pad-r); scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; }
+.chip-row::-webkit-scrollbar { display: none; }
+.chip-row > li { flex: none; scroll-snap-align: start; }
+.chip-row a { position: relative; display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s3); white-space: nowrap; font-weight: 600; text-decoration: none; color: var(--ink); background: var(--surface); border: var(--border) solid var(--line); border-radius: 999px; }
+.chip-row a:active { background: var(--pressed); }
+.chip-row a[aria-current] { background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.chip-count { font-weight: 400; font-variant-numeric: tabular-nums; }
+@media (min-width: 50rem) { .chip-row { flex-wrap: wrap; overflow: visible; margin: 0; padding: var(--s1) 0; } }
 
 /* Skill families in the list: a choice group whose summary also carries the
    progress bar of the family, and whose content is a list of rows. */

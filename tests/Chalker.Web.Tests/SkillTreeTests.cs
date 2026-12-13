@@ -19,9 +19,9 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
     {
         var page = await Get(await _app.SignedInBrowser(StubUser.Member()), "/skills/tree");
 
-        var links = page.QuerySelectorAll(".fam-nav a").ToList();
+        var links = page.QuerySelectorAll(".chip-row a").ToList();
         Assert.Equal(
-            ["/skills/tree/pulling", "/skills/tree/pushing", "/skills/tree/handstand", "/skills/tree/core", "/skills/tree/legs", "/skills/tree/rope"],
+            ["/skills/tree/pulling", "/skills/tree/pushing", "/skills/tree/inversion", "/skills/tree/core", "/skills/tree/legs", "/skills/tree/rope"],
             links.Select(a => a.GetAttribute("href")));
         Assert.Equal("page", links[0].GetAttribute("aria-current"));
         Assert.Equal("Tirage 0/12 acquis", links[0].TextContent);
@@ -34,7 +34,7 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var drawn = new HashSet<string>();
-        foreach (var family in new[] { "pulling", "pushing", "handstand", "core", "legs", "rope" })
+        foreach (var family in new[] { "pulling", "pushing", "inversion", "core", "legs", "rope" })
         {
             drawn.UnionWith(Nodes(await Get(browser, $"/skills/tree/{family}")).Where(n => !n.ClassList.Contains("is-ref")).Select(n => n.GetAttribute("href")!));
         }

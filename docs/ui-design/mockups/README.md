@@ -117,7 +117,7 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `skill-locked.html`, `skill-locked-confirm.html`, `skill-marked-locked.html` | Locked skill, confirmation, result | #29, #37 |
 | `skill-marked.html` | After marking: achieved and what it unlocked | #37 |
 | `skill-achieved.html`, `skill-edit.html`, `skill-remove-confirm.html` | Achieved skill, change date or note, remove | #37 |
-| `skills-tree.html`, `skills-tree-pushing.html`, `-handstand`, `-core`, `-legs`, `-rope` | Tree view, one family per page, Tirage first | #41 |
+| `skills-tree.html`, `skills-tree-pushing.html`, `-inversion`, `-core`, `-legs`, `-rope` | Tree view, one family per page, Tirage first | #41 |
 | `skills-tree-map.html` | The whole tree, 34 skills and 30 links, for wide screens | #41 |
 
 ### Deferred: paste a workout as text
@@ -162,7 +162,7 @@ One sample athlete, Enzo MUZART, on Friday 4 December 2026. 47 sessions, 9 lifts
 | Lifts | Lifts |
 | Achieved, Available, Locked | Acquis, Disponible, Verrouillé |
 | Mark as achieved | Marquer comme acquis |
-| Families | Tirage, Poussée et anneaux, Handstand, Gainage, Jambes, Corde |
+| Families | Tirage, Poussée et anneaux, Inversion, Gainage, Jambes, Corde |
 | Sign out, Profile | Se déconnecter, Profil |
 
 The athlete is addressed as "tu". Sentences avoid gendered agreement where possible. The full rules (punctuation and no-break spaces, date formats, numbers, plurals) are in [voice and copy](../design-system/content/voice-and-copy.md).
@@ -249,7 +249,7 @@ PRs
 
 Skills
 
-25. **State words**: Acquis, Disponible, Verrouillé. **Family names**: Tirage, Poussée et anneaux, Handstand, Gainage, Jambes, Corde.
+25. **State words**: Acquis, Disponible, Verrouillé. **Family names**: Tirage, Poussée et anneaux, Inversion, Gainage, Jambes, Corde.
 26. **Marking happens on the skill page**: the date and note form is on the page, no intermediate screen. A locked skill shows a warning and leads to the confirmation page, which repeats the date and note.
 27. **After marking**, the message names the skills that became available.
 28. **Tree layout.** The tree view draws one family at a time (ADR 0023): 320 units wide, at most three columns, nodes 98 by 92 px with 13 px labels wrapped at 12 characters per line. In "Tirage", "Strict pull-up" sits one row lower than its rank requires, to stay within three columns. The whole tree (ten columns, 1876 by 780 px) is offered on wide screens. Both need a placement in the seed file.

@@ -73,7 +73,7 @@ Skills in a list are `.row` items with a leading `.state-badge`; the state word 
 
 A server-rendered SVG (`svg.tree`), drawn in one of two ways. The drawing has a fixed size on a grid and is legible without zoom.
 
-- **One family** (`div.tree-fit`), the view of the "Arbre" tab: 320 units wide, at most three columns, scrolled vertically only. `ul.fam-nav` above it switches family, one link per family with its count, each on its own URL. A link from or to another family is drawn as a reference node (`.node.is-ref`): the state look of the skill, the family name under it, and a link to that family's tree.
+- **One family** (`div.tree-fit`), the view of the "Arbre" tab: 320 units wide, at most three columns, scrolled vertically only. A [chip row](navigation.md#chip-row) above it switches family, one chip per family with its count, each on its own URL. A link from or to another family is drawn as a reference node (`.node.is-ref`): the state look of the skill, the family name under it, and a link to that family's tree.
 - **The whole tree** (`div.tree-scroll`, a focusable region with `role="region"`, `aria-label`, `tabindex="0"`): every family side by side, scrolled in both directions, with jump links to each family. It is offered from 50rem (`.wide-only`).
 
 | Element | Class | Look |
