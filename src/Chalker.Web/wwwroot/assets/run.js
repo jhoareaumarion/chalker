@@ -1,6 +1,11 @@
 // The run of a planned session (ADR 0032): one step at a time, from the steps the server rendered. Progress is kept on
 // the phone and nothing is sent here. The script holds no text: the page sends it written.
 (() => {
+  // Loaded on every page, it concerns two: the run and the profile.
+  const root = document.getElementById('run');
+  const hear = document.querySelector('[data-hear]');
+  if (!root && !hear) return;
+
   // The beeps of a gym timer (#267). Browsers only let sound start after a touch, so the context is opened on the first.
   let audio;
   const unlock = () => {
@@ -35,7 +40,6 @@
   };
 
   // The profile: hear the sequence with the countdown chosen.
-  const hear = document.querySelector('[data-hear]');
   if (hear) {
     hear.hidden = false;
     hear.addEventListener('click', () => {
@@ -47,7 +51,6 @@
     });
   }
 
-  const root = document.getElementById('run');
   if (!root) return;
   const L = root.dataset;
   const $ = (id) => document.getElementById(id);
