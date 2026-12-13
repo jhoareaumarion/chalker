@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213192728_AddSessionReminders";
+    public override string LastMigrationId => "20261213200059_AddAppliedOperations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,25 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Chalker.Domain.AppliedOperation", b =>
+            {
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("AppliedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("applied_at");
+
+                b.HasKey("AthleteId", "Id");
+
+                b.ToTable("applied_operations");
+            });
 
         modelBuilder.Entity("Chalker.Domain.Athlete", b =>
             {
@@ -872,6 +891,15 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.HasDiscriminator().HasValue("strength");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.AppliedOperation", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Chalker.Domain.DeviceSubscription", b =>

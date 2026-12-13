@@ -1,6 +1,6 @@
 # Data model
 
-Status: as designed on 2026-12-04; the movement catalogue and part movements follow ADR [0013](../explanation/adr/0013-one-movement-catalogue.md) (accepted on 2026-12-06). The M0 tables (`athletes`, `auth_sessions`, `data_protection_keys`) exist since the migration `Initial`, `movements` since `AddMovements` (#25), `rep_max_records` since `AddRepMaxRecords` (#28), `skill_achievements` since `AddSkillAchievements` (#29), `push_subscriptions` since `AddPushSubscriptions` (#215); the others do not yet. Each migration must match this page or change it in the same commit. The reasons behind the model are in ADRs [0005](../explanation/adr/0005-per-athlete-isolation.md), [0006](../explanation/adr/0006-session-parts-in-one-table.md) and [0007](../explanation/adr/0007-catalogues-and-derived-state.md).
+Status: as designed on 2026-12-04; the movement catalogue and part movements follow ADR [0013](../explanation/adr/0013-one-movement-catalogue.md) (accepted on 2026-12-06). The M0 tables (`athletes`, `auth_sessions`, `data_protection_keys`) exist since the migration `Initial`, `movements` since `AddMovements` (#25), `rep_max_records` since `AddRepMaxRecords` (#28), `skill_achievements` since `AddSkillAchievements` (#29), `push_subscriptions` since `AddPushSubscriptions` (#215), `applied_operations` since `AddAppliedOperations` (#195); the others do not yet. Each migration must match this page or change it in the same commit. The reasons behind the model are in ADRs [0005](../explanation/adr/0005-per-athlete-isolation.md), [0006](../explanation/adr/0006-session-parts-in-one-table.md) and [0007](../explanation/adr/0007-catalogues-and-derived-state.md).
 
 ## Conventions
 
@@ -29,6 +29,7 @@ erDiagram
     movements ||--o{ rep_max_records : "for (a lift)"
     athletes ||--o{ skill_achievements : marks
     athletes ||--o{ push_subscriptions : "is notified on"
+    athletes ||--o{ applied_operations : "has sent"
     athletes |o--o{ movements : "added by"
     athletes |o--o{ auth_sessions : "signed in as"
 ```
@@ -238,6 +239,18 @@ One row per device on which an athlete turned notifications on (#215, ADR [0027]
 | `created_at` | timestamptz | not null |
 
 Unique: (`athlete_id`, `endpoint`). A row is deleted when the athlete turns notifications off or signs out on that device.
+
+### `applied_operations`
+
+The changes a phone has sent and the server has applied, so that sending one again changes nothing (#195, ADR [0025](../explanation/adr/0025-offline-mode.md)). The row is written in the same transaction as the change.
+
+| Column | Type | Rule |
+| --- | --- | --- |
+| `athlete_id` | uuid | not null |
+| `id` | uuid | chosen by the phone |
+| `applied_at` | timestamptz | not null |
+
+Primary key: (`athlete_id`, `id`). Rows are kept.
 
 ## Derived values
 

@@ -38,6 +38,8 @@ public sealed class OfflinePrivacyTests(PostgresServer postgres)
         await phone.WaitForTheWorker();
         await page.GotoAsync("/profile");
         var button = page.Locator("main form[data-signout] button");
+        // A load that fails while the containers of other tests start shows the offline page, which then replaces itself.
+        await Assertions.Expect(button).ToBeVisibleAsync(new() { Timeout = 30_000 });
 
         await phone.CutNetwork();
         await button.ClickAsync();

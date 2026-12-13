@@ -1,0 +1,34 @@
+@page "/outbox"
+@model OutboxModel
+@inject IStringLocalizer<Common> T
+@{
+    ViewData["Title"] = T["Outbox.Title"].Value;
+}
+@* The list is filled by the outbox script from what the phone holds (#196, ADR 0025). *@
+<div class="stack">
+<h1>@T["Outbox.Title"]</h1>
+<p class="muted">@T["Outbox.Intro"]</p>
+<noscript><p>@T["Outbox.NoScript"]</p></noscript>
+<p data-outbox-empty hidden>@T["Outbox.Empty"]</p>
+<ul class="stack-sm" data-outbox-list></ul>
+</div>
+<template data-outbox-template="item"><li class="card netcard-pending">
+<h2 class="item-title" data-outbox-title>@T["Outbox.Entry"]</h2>
+<p data-outbox-what></p>
+<p class="muted small" data-outbox-when></p>
+<p class="netcard-state" data-outbox-state="waiting"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg> <strong>@T["Outbox.State.Waiting"]</strong></p>
+<p class="netcard-state" data-outbox-state="sending"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg> <strong>@T["Outbox.State.Sending"]</strong></p>
+<p class="netcard-state" data-outbox-state="refused"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg> <strong>@T["Outbox.State.Refused"]</strong></p>
+<p class="netcard-state" data-outbox-state="conflict"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg> <strong>@T["Outbox.State.Conflict"]</strong></p>
+<ul class="small" data-outbox-messages></ul>
+<div class="netcard-actions">
+<button type="button" class="btn btn-sm" data-outbox-retry>@T["Outbox.Retry"]</button>
+<a class="btn btn-sm" data-outbox-correct>@T["Outbox.Correct"]</a>
+<button type="button" class="btn btn-sm" data-outbox-discard>@T["Outbox.Discard"]</button>
+</div>
+</li></template>
+<template data-outbox-template="confirm"><div class="netcard-actions" role="alert" data-outbox-confirm>
+<p>@T["Outbox.Discard.Confirm"]</p>
+<button type="button" class="btn btn-sm btn-danger" data-outbox-yes>@T["Outbox.Discard.Yes"]</button>
+<button type="button" class="btn btn-sm" data-outbox-no>@T["SignOut.Cancel"]</button>
+</div></template>

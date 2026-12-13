@@ -27,6 +27,9 @@ public sealed class Phone : IAsyncDisposable
 
     public BrowserApp App { get; }
 
+    /// <summary>Set while a test provokes failed requests, which the browser reports in the console.</summary>
+    public bool ExpectErrors { get; set; }
+
     public static async Task<Phone> Open(PostgresServer postgres, StubUser? user = null)
     {
         // Does nothing when this version of Chromium is already there.
@@ -81,7 +84,7 @@ public sealed class Phone : IAsyncDisposable
                 await new Promise((done) => navigator.serviceWorker.addEventListener('controllerchange', done, { once: true }));
               }
             }
-            """);
+            """).WaitAsync(TimeSpan.FromMinutes(1));
 
     /// <summary>Waits until the pages have been copied to the phone.</summary>
     public Task WaitForTheCopies() =>
@@ -108,9 +111,20 @@ public sealed class Phone : IAsyncDisposable
         Assert.True(_errors.IsEmpty, string.Join(Environment.NewLine, _errors) + Environment.NewLine + string.Join(Environment.NewLine, App.Logs.Lines.Where(l => l.Contains("Exception", StringComparison.Ordinal)).Take(3)));
     }
 
+    /// <summary>
+    /// Signs in again once the worker is set aside: the test cannot play Keycloak through it. It is back at the next
+    /// page.
+    /// </summary>
+    public async Task SignInAgain(StubUser user)
+    {
+        await Page.EvaluateAsync("async () => { await (await navigator.serviceWorker.getRegistration())?.unregister(); }");
+        await Page.GotoAsync("/offline");
+        await SignIn(user);
+    }
+
     private void Report(bool isError, string text)
     {
-        if (isError && !_cut)
+        if (isError && !_cut && !ExpectErrors)
         {
             _errors.Enqueue(text);
         }
