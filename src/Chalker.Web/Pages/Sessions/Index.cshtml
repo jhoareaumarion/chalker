@@ -8,6 +8,10 @@
     ViewData["Nav"] = "sessions";
     var culture = System.Globalization.CultureInfo.CurrentCulture;
     string When(DateOnly date) => date > Model.Today ? "Later" : date == Model.Today ? "Today" : "Past";
+    // A day of another year says which.
+    string Day(DateOnly date) => date == Model.Today
+        ? S["List.Today", date.ToString(S["List.TodayDate"], culture)]
+        : SessionDate.Heading(date, S[date.Year == Model.Today.Year ? "List.Day" : "List.DayOtherYear"]);
 }
 <div class="stack">
 <h1>@T["Nav.Sessions"]</h1>
@@ -25,7 +29,8 @@ else
 @* Once for every map of the page, and for those of the cards the script adds (#211). *@
 @Chalker.Web.BodyMap.BodyMapMarkup.Defs
 <partial name="_Calendar" model="Model" />
-@* #211: with plans of later dates above, headings say where today is, and the script opens the list there. *@
+@* A day heads its sessions, and each card is headed by the types and durations of its parts. With plans of later
+   dates above (#211), the script opens the list at the first day that is not later. *@
 <ul class="stack-sm" data-session-list>
 @for (var i = 0; i < Model.Rows.Count; i++)
 {
@@ -34,14 +39,15 @@ else
     // A plan has no result: only the load of a Renfo part, which stands where a score would, is kept (#204).
     var titled = row.Parts.Select(p => (Title: Text.Title(p), Contents: Text.Contents(p), Score: row.Planned && p is not Chalker.Domain.AccessoryPart ? null : Text.Score(p))).ToList();
     var due = row.IsDue(Model.Today);
-    var period = When(row.PerformedOn);
-@if (Model.Rows[0].PerformedOn > Model.Today && (i == 0 || When(Model.Rows[i - 1].PerformedOn) != period))
+    var heading = string.Join(" + ", titled.Select(t => t.Title));
+    var day = row.PerformedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+@if (i == 0 || Model.Rows[i - 1].PerformedOn != row.PerformedOn)
 {
-<li class="eyebrow" data-when="@period">@S["List.When." + period]</li>
+<li class="day-sep eyebrow@(row.PerformedOn == Model.Today ? " is-today" : "")" id="day-@day" data-when="@(Model.Rows[0].PerformedOn > Model.Today ? When(row.PerformedOn) : null)">@Day(row.PerformedOn)</li>
 }
-<li class="card session-fold@(row.Planned ? " planned" : "")" id="session-@row.Id" data-date="@row.PerformedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">
+<li class="card session-fold@(row.Planned ? " planned" : "")" id="session-@row.Id" data-date="@day">
 <details>
-<summary id="s-@(i + 1)"><h2 class="item-title">@date</h2>@if (row.Planned) {<span class="tag">@S["List.Planned"]</span>}<svg class="icon session-fold-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></summary>
+<summary id="s-@(i + 1)"><h2 class="item-title">@heading<span class="visually-hidden">, @date</span></h2>@if (row.Planned) {<span class="tag">@S["List.Planned"]</span>}<svg class="icon session-fold-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></summary>
 <div class="session-fold-body stack">
 @if (row.Notes is { } notes)
 {
@@ -49,7 +55,7 @@ else
 }
 @foreach (var (title, part, score) in row.Parts.Zip(titled, (p, t) => (t.Title, p, t.Score)))
 {
-<section class="stack-sm" aria-label="@title"><h3 class="session-fold-part">@title</h3>
+<section class="stack-sm" aria-label="@title"><h3 class="session-fold-part@(titled.Count == 1 ? " visually-hidden" : "")">@title</h3>
 <partial name="_CardPart" model="new CardPart(part, row.Maxes)" />
 @if (score is not null)
 {
@@ -68,9 +74,15 @@ else
 </div>
 </details>
 <ul class="session-fold-lines">
-@foreach (var part in titled)
+@foreach (var (part, (_, contents, score)) in row.Parts.Zip(titled))
 {
-<li><span class="session-fold-part">@part.Title</span>@(part.Contents.Count > 0 ? Html.Raw($" – <span class=\"session-fold-moves\">{Html.Encode(string.Join(", ", part.Contents))}</span>") : null)@(part.Score is { } score ? Html.Raw($" – <span class=\"parts-summary-score num\">{Html.Encode(score)}</span>") : null)</li>
+    // The sets of a Strength part already say its loads.
+    var moves = string.Join(", ", contents);
+    var result = part is Chalker.Domain.StrengthPart && moves.Length > 0 ? null : score;
+@if (moves.Length > 0 || result is not null)
+{
+<li>@if (moves.Length > 0) {<span class="session-fold-moves">@moves</span>}@if (result is not null) {@(moves.Length > 0 ? " – " : "")<span class="parts-summary-score num">@result</span>}</li>
+}
 }
 </ul>
 <div class="part-fold-actions">

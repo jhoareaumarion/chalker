@@ -1452,6 +1452,12 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .part-fold-actions { display: flex; gap: var(--s2); padding-top: var(--s3); border-top: var(--border) solid var(--line-soft); }
 .part-fold-actions .btn { flex: 1; }
 .session-fold { display: flex; flex-direction: column; gap: var(--s2); }
+/* A day heads its sessions, between two rules; today stands out. */
+.day-sep { display: flex; align-items: center; gap: var(--s3); padding-top: var(--s3); }
+.day-sep::before, .day-sep::after { content: ""; flex: 1; border-top: var(--border) solid var(--line-soft); }
+.day-sep.is-today { color: var(--ink); font-weight: 700; }
+/* A card of one part is headed by it: its own title is hidden, and takes no space. */
+.session-fold-body h3.visually-hidden + * { margin-top: 0; }
 /* Only the fold's own summary: the card has summaries of its own inside (#173). */
 .session-fold > details > summary { list-style: none; cursor: pointer; min-height: var(--tap); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
 .session-fold > details > summary::-webkit-details-marker { display: none; }
