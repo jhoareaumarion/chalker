@@ -1,6 +1,6 @@
 # 0025. Offline mode: cached server pages, a form edited in the browser, and an outbox
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-13 for **reading offline** (#190 to #194). Writing offline (#195 to #201), and with it the changes to the session form and assumption A7, is still proposed.
 - Date: 2026-12-13
 - Issues: #189, epic #188
 - Supersedes, once accepted: in [0002](0002-server-rendered-razor-pages-with-htmx.md), "no offline mode", the server round trips that restructure the session form, the single first-party script and "no JSON API"; in [0004](0004-oidc-server-side-session-and-group-gate.md), "the back button after sign-out shows nothing" as a property of `no-store` alone
@@ -13,14 +13,14 @@ What makes this hard here:
 
 - Every screen is rendered by the server, and pages are sent `no-store`.
 - Adding, moving or removing a part, a line or a set of the session form is a POST that returns the form re-rendered. Its fields are numbered, and some refer to others by number.
-- A sign-in lasts 24 hours and a post needs an antiforgery token, so what is typed offline may only be sendable after both have expired.
+- A sign-in ends after a set time (24 hours by default, 30 days as deployed) and a post needs an antiforgery token, so what is typed offline may only be sendable after both have expired.
 - The Content-Security-Policy allows no inline script and no `eval`.
 
 ## Decision
 
 **Keep server-rendered pages. Add a service worker, move the editing of the session form to the browser, and queue what cannot be sent.** No framework and no JavaScript build.
 
-**Reading.** A service worker serves `/css` and `/assets` from its cache and fetches pages from the network first. Offline, or after a few seconds without an answer, it serves the last copy. It keeps only successful pages of the signed-in athlete, never a redirect or an error. It stores them with the Cache API, which `no-store` does not restrain. So that pages never opened are there too, one new endpoint lists the pages to keep (the home, the sessions of the last 3 months, the PR board and each lift, the skill pages, the forms), and the script fetches them when the app is open and online.
+**Reading.** A service worker serves `/css` and `/assets` from its cache and fetches pages from the network first. Offline, or after a few seconds without an answer, it serves the last copy. It keeps only successful pages of the signed-in athlete, never a redirect or an error. It stores them with the Cache API, which `no-store` does not restrain. So that pages never opened are there too, one new endpoint lists the pages to keep (the home, the sessions of the last 3 months and the planned ones, the PR board and each lift, the skill pages, the forms), and the script fetches them when the app is open and online.
 
 **The session form is edited in the browser only, online and offline.** Adding, removing and moving parts, lines and sets, and picking a movement, stop being round trips. The server renders, inside `<template>` elements and with the same partials as the visible form, an empty part, line, set and lift group; the script clones them. Fields are keyed, not numbered: each collection posts `….Index` values, which ASP.NET Core model binding reads, so an item keeps its name when it moves, and sets are nested in their line, lines and lift groups in their part. The server handles only "save", with the same validation as today. `PartActions` and the `Action` field are removed. There is one implementation of each behaviour and one source of markup.
 
@@ -45,14 +45,14 @@ What makes this hard here:
 
 **Data on the phone.** Cached pages and the outbox are not encrypted by Chalker: the phone's lock protects them. No cookie and no token is stored. Signing out warns if the outbox is not empty, then erases the caches and the outbox. Sign-out needs the network. Chalker asks for persistent storage.
 
-**What stays unavailable offline.** Signing in and out, the profile, bug reports, adding a lift from the lift screens. Values the server derives (muscle map, PR message and history marks, skill levels) do not include what is still in the outbox; a waiting entry is listed as such, with a plain summary.
+**What stays unavailable offline.** Proposing a Renfo session (ADR 0029), which the server computes. Signing in and out, the profile, bug reports, adding a lift from the lift screens. Values the server derives (muscle map, PR message and history marks, skill levels) do not include what is still in the outbox; a waiting entry is listed as such, with a plain summary.
 
 ## Working assumptions, for the owner to confirm
 
 | | Assumption |
 | --- | --- |
 | A1 | Only the installed app on the athlete's own phone is targeted; Android first, iOS not verified. |
-| A2 | Data on the phone stays readable after the 24-hour session has expired; sending needs a new sign-in. |
+| A2 | Data on the phone stays readable after the sign-in has expired; sending needs a new sign-in. |
 | A3 | Signing out erases everything kept on the phone, after a warning. |
 | A4 | A conflict overwrites nothing: the athlete chooses. |
 | A5 | No encryption by Chalker. |
