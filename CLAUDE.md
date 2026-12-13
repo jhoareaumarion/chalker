@@ -11,6 +11,7 @@ src/Chalker.Domain/        entities and rules; no ASP.NET Core, EF Core or Npgsq
 src/Chalker.Web/           the only deployable: Pages/, Resources/, Auth/, Data/, Security/, Operations/
 tests/Chalker.Domain.Tests/
 tests/Chalker.Web.Tests/   integration and security tests (real PostgreSQL)
+tests/Chalker.E2E.Tests/   browser tests: Playwright and Chromium (downloaded on first run)
 docs/                      Diataxis: tutorials/, how-to/, reference/, explanation/ (ADRs)
 ```
 

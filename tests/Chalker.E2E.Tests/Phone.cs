@@ -1,0 +1,119 @@
+using System.Collections.Concurrent;
+using Chalker.Web.Tests.Infrastructure;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Playwright;
+
+namespace Chalker.E2E.Tests;
+
+/// <summary>
+/// Chromium at the width of a small phone, signed in through the stub identity provider. A console
+/// error, a page error or a Content-Security-Policy violation fails the test, except while the network is cut.
+/// </summary>
+public sealed class Phone : IAsyncDisposable
+{
+    private readonly ConcurrentQueue<string> _errors = new();
+    private readonly IPlaywright _playwright;
+    private readonly IBrowser _browser;
+    private bool _cut;
+
+    private Phone(IPlaywright playwright, IBrowser browser, IBrowserContext context, IPage page, BrowserApp app)
+    {
+        (_playwright, _browser, Context, Page, App) = (playwright, browser, context, page, app);
+    }
+
+    public IBrowserContext Context { get; }
+
+    public IPage Page { get; }
+
+    public BrowserApp App { get; }
+
+    public static async Task<Phone> Open(PostgresServer postgres, StubUser? user = null)
+    {
+        // Does nothing when this version of Chromium is already there.
+        var exit = Microsoft.Playwright.Program.Main(["install", "chromium"]);
+        Assert.Equal(0, exit);
+
+        var app = new BrowserApp(postgres);
+        await app.InitializeAsync();
+        app.StartServer();
+
+        var playwright = await Playwright.CreateAsync();
+        // The flag, not the context's IgnoreHTTPSErrors: only the flag lets a service worker register.
+        var browser = await playwright.Chromium.LaunchAsync(new() { Args = ["--ignore-certificate-errors"] });
+        var context = await browser.NewContextAsync(new()
+        {
+            BaseURL = app.Url.ToString(),
+            ViewportSize = new() { Width = 360, Height = 740 },
+            Locale = "fr-FR",
+            IgnoreHTTPSErrors = true,
+        });
+        var page = await context.NewPageAsync();
+        var phone = new Phone(playwright, browser, context, page, app);
+        page.Console += (_, message) => phone.Report(message.Type == "error", $"{message.Text} ({message.Location})");
+        page.PageError += (_, error) => phone.Report(true, error);
+        await phone.SignIn(user ?? StubUser.Member());
+        return phone;
+    }
+
+    /// <summary>The server stops answering and the browser reports no network.</summary>
+    public async Task CutNetwork()
+    {
+        _cut = true;
+        App.Unreachable = true;
+        await Context.SetOfflineAsync(true);
+    }
+
+    public async Task RestoreNetwork()
+    {
+        App.Unreachable = false;
+        await Context.SetOfflineAsync(false);
+        _cut = false;
+    }
+
+    public async Task AssertNoHorizontalScroll() =>
+        Assert.True(
+            await Page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= document.documentElement.clientWidth"),
+            $"{Page.Url} scrolls horizontally.");
+
+    public async ValueTask DisposeAsync()
+    {
+        await Context.CloseAsync();
+        await _browser.CloseAsync();
+        _playwright.Dispose();
+        await App.DisposeAsync();
+        Assert.True(_errors.IsEmpty, string.Join(Environment.NewLine, _errors) + Environment.NewLine + string.Join(Environment.NewLine, App.Logs.Lines.Where(l => l.Contains("Exception", StringComparison.Ordinal)).Take(3)));
+    }
+
+    private void Report(bool isError, string text)
+    {
+        if (isError && !_cut)
+        {
+            _errors.Enqueue(text);
+        }
+    }
+
+    /// <summary>
+    /// Opens the home page and plays the Keycloak login: where the application redirects to the
+    /// authorisation endpoint, the browser is sent straight back with a code. Playwright does not
+    /// intercept the target of a redirect, so the application's answer is rewritten instead.
+    /// </summary>
+    public async Task SignIn(StubUser user)
+    {
+        var home = App.Url.ToString();
+        await Context.RouteAsync(home, async route =>
+        {
+            var answer = await route.FetchAsync(new() { MaxRedirects = 0 });
+            var headers = new Dictionary<string, string>(answer.Headers);
+            if (headers.TryGetValue("location", out var location) && location.StartsWith(StubIdentityProvider.AuthorizationEndpoint.ToString(), StringComparison.Ordinal))
+            {
+                var query = QueryHelpers.ParseQuery(new Uri(location).Query);
+                var code = App.Idp.IssueCode(user, query["nonce"]!, query["code_challenge"]!);
+                headers["location"] = $"{query["redirect_uri"]}?code={Uri.EscapeDataString(code)}&state={Uri.EscapeDataString(query["state"]!)}";
+            }
+
+            await route.FulfillAsync(new() { Response = answer, Headers = headers });
+        });
+        await Page.GotoAsync(home);
+        await Context.UnrouteAsync(home);
+    }
+}
