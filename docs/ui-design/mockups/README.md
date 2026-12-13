@@ -70,8 +70,8 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `home.html` | Home after sign-in: date, display name and the blank dashboard slots | #53 (shell: #17, #23) |
-| `home-first.html` | Home after the very first sign-in: the same slots, with "Bienvenue" | #53 (shell: #17, #23) |
+| `home.html` | Home after sign-in: date, display name, skill count, skills to work on, latest unlocks | #53, #168 (shell: #17, #23) |
+| `home-first.html` | Home after the very first sign-in: a new athlete's skill progress, with "Bienvenue" | #53, #168 (shell: #17, #23) |
 | `section-blank.html` | Blank page of a tab whose feature is not built yet (here Séances): title and navigation only | #53 |
 | `profile.html` | Display name, join date, sign-out button | #23, #20 |
 | `access-denied.html` | 403 "no access" with sign-out button | #19 |
@@ -112,7 +112,6 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `skills.html`, `skills-first.html` | Skills to work on, collapsed families with progress, latest unlocks; new athlete | #29, #42 |
 | `skill-available.html` | Available skill with "mark as achieved" | #29, #37 |
 | `skill-locked.html`, `skill-locked-confirm.html`, `skill-marked-locked.html` | Locked skill, confirmation, result | #29, #37 |
 | `skill-marked.html` | After marking: achieved and what it unlocked | #37 |
@@ -141,7 +140,7 @@ No mockup: epic #5 and its stories (#7 to #15, #49), #44 (closed), and the platf
 
 - **Log a session.** Séances, "Nouvelle séance", fill the date and the first part, optionally add parts by tapping a type, "Enregistrer la séance", land on the detail.
 - **Record a max.** PRs (or a lift page), "Enregistrer un max", lift, 1RM / 3RM / 5RM, load, date, "Enregistrer le max", land on the lift page with the feedback message and the matching tab open.
-- **Mark a skill.** Skills (list or tree), open the skill, "Marquer comme acquis" on the skill page itself. A locked skill adds one confirmation page.
+- **Mark a skill.** Skills (the tree) or the home page, open the skill, "Marquer comme acquis" on the skill page itself. A locked skill adds one confirmation page.
 
 ### Sample data
 
@@ -216,7 +215,7 @@ Each is a choice made while drawing, for the product owner or the developer to c
 
 Shell
 
-1. **Home page content.** Settled by the owner on 2026-12-05: the home page is the athlete's dashboard. In the MVP (#53, milestone M2 Home page) it shows the date, the display name and four blank slots, three plus a wide one for the future chart; #52 fills them later. There is no "Nouvelle séance" action, no last sessions and no shortcuts on it: session logging comes after the MVP (M3). The navigation keeps its four tabs; a tab whose feature is not built yet opens a blank page with only its title (`section-blank.html`), which its feature's story later replaces.
+1. **Home page content.** Settled by the owner on 2026-12-05: the home page is the athlete's dashboard. In the MVP (#53, milestone M2 Home page) it showed the date, the display name and blank slots; since #168 it shows the skill progress instead of the slots, and #52 adds metrics later. There is no "Nouvelle séance" action, no last sessions and no shortcuts on it: session logging comes after the MVP (M3). The navigation keeps its four tabs; a tab whose feature is not built yet opens a blank page with only its title (`section-blank.html`), which its feature's story later replaces.
 2. **Navigation.** Four destinations; "Lifts" is reached from the PR board, not from the tab bar. The home page is reached by the wordmark.
 3. **403 page** does not show the account name, to stay clear of "no application data is returned".
 4. **Sign-in unavailable** is also proposed for a rejected callback (wrong or missing state, #17).
@@ -255,8 +254,8 @@ Skills
 28. **Tree layout.** The tree view draws one family at a time (ADR 0023): 320 units wide, at most three columns, nodes 98 by 92 px with 13 px labels wrapped at 12 characters per line. In "Tirage", "Strict pull-up" sits one row lower than its rank requires, to stay within three columns. The whole tree (ten columns, 1876 by 780 px) is offered on wide screens. Both need a placement in the seed file.
 29. **Link style in the tree**: solid from an achieved skill, dashed from a skill not yet achieved. Not asked by #41.
 30. **Switching family** is a set of links, one URL per family, with the count of each. The whole tree keeps its "jump to a family" fragment links.
-31. **Legend** of the three states on both the list and the tree. The list rows no longer print the state word.
-32. **"À travailler"** lists the available skills at the top of the list page. Not asked by #29 or #42; the latest unlocks that #42 asks for moved below the families.
+31. **Legend** of the three states on the tree.
+32. **"À travailler"** lists the available skills on the home page, between the overall count and the latest unlocks (#168).
 
 ## Awkward on a phone, or with server-rendered forms
 

@@ -1,4 +1,4 @@
-# 0023. The skill tree is drawn one family at a time on a phone
+# 0023. Skills are shown as a tree only, one family at a time on a phone
 
 Status: proposed, 2026-12-13.
 
@@ -8,13 +8,21 @@ Status: proposed, 2026-12-13.
 
 ## Decision
 
+- The tree is the only view of the skills: `/skills` serves it and there is no list view (#168, the owner's choice).
+- The overall count, the available skills and the latest achievements are on the home page.
 - The tree view draws one family per page, 320 units wide with at most three columns, scrolled vertically only.
 - A prerequisite or a follower in another family is a reference node that links to that family's tree.
 - The whole tree stays, offered from 50rem.
 - Ranks still come from the longest prerequisite chain, so an easier skill is above a harder one. A skill may be placed lower than its rank to fit three columns.
 
+## Alternatives considered
+
+- **Keeping the list beside the tree**, behind two tabs: two views of the same skills to maintain. Refused by the owner.
+- **Moving the list's summary blocks above or under the tree**: the owner put them on the home page instead.
+
 ## Consequences
 
+- A skill is found through its family; no page lists all 34 by name.
 - One URL per family, and no script.
 - The seed file needs a column, and sometimes a row, per skill for the family drawing. The validator checks that no family exceeds three columns and that no skill is above a prerequisite.
 - The route of a link that passes a row has to avoid the nodes (one case today: Kipping pull-up to Strict pull-up).

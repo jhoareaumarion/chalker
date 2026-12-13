@@ -80,7 +80,7 @@ Pressed: the pressed fill behind the text. A link inside a sentence needs no cla
 
 ## Link tabs
 
-`ul.tabs` inside a labelled `nav`: two or three views of the same thing, each with its own URL (1RM / 3RM / 5RM; list / tree). They are links, not ARIA tabs: choosing one loads a page.
+`ul.tabs` inside a labelled `nav`: two or three views of the same thing, each with its own URL (1RM / 3RM / 5RM). They are links, not ARIA tabs: choosing one loads a page.
 
 - Current: inverted, bold, underlined, `aria-current="page"`.
 - Equal widths, 8 px apart; an icon may precede the label.

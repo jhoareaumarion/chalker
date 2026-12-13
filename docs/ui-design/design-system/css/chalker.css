@@ -504,14 +504,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .row-end { flex: none; display: flex; align-items: center; gap: var(--s2); color: var(--ink-2); }
 .row.is-locked .row-title { color: var(--ink-2); }
 
-/* Dashboard slots: the blank blocks of the home page, reserved for the
-   athlete's metrics (#53; #52 fills them). Decorative: the wrapper is
-   aria-hidden and the slots hold nothing. One column on a phone; three
-   from 800px, with the wide slot (the future chart) on its own row. */
-.dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
-.dash-slot { min-height: 6rem; }
-.dash-slot-wide { min-height: 10rem; }
-
 /* Definition lists (details of a part, of a profile) ------------------ */
 .dl { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); gap: var(--s2) var(--s3); }
 .dl dt { color: var(--ink-2); font-size: var(--text-sm); padding-top: 2px; }
@@ -791,7 +783,7 @@ legend { padding: 0; }
 .choice-group-count { margin-left: auto; color: var(--ink-2); font-weight: 600; font-variant-numeric: tabular-nums; }
 .choice-group > ul { padding: 0 var(--s3) var(--s2) var(--s5); }
 
-/* Link tabs (1RM / 3RM / 5RM, list / tree): real links, one per URL. */
+/* Link tabs (1RM / 3RM / 5RM): real links, one per URL. */
 .tabs { display: flex; gap: var(--tap-gap); }
 .tabs > li { flex: 1 1 0; min-width: 0; }
 .tabs a {
@@ -1061,13 +1053,6 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 .jump a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s2); font-weight: 600; border-radius: var(--radius-sm); }
 .jump a:active { background: var(--pressed); }
 
-/* Skill families in the list: a choice group whose summary also carries the
-   progress bar of the family, and whose content is a list of rows. */
-.skill-family > summary { flex-wrap: wrap; }
-.skill-family > summary :is(h2, h3) { flex: 1; min-width: 0; font-size: var(--text-md); }
-.skill-family > summary progress { flex-basis: 100%; }
-.skill-family > ul.list { padding: 0; border-width: var(--border) 0 0; border-radius: 0; }
-
 /* Chip row (component, navigation.md): links to sibling views on one line that scrolls sideways. The row runs to
    the screen edges, so that a cut chip shows there is more. Wide screens have the room to wrap instead. */
 .chip-row { display: flex; gap: var(--tap-gap); overflow-x: auto; margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l)); padding: var(--s1) var(--pad-r) var(--s1) var(--pad-l); scroll-padding-inline: var(--pad-l) var(--pad-r); scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -1150,8 +1135,6 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
    action bar and button rows lay their buttons on one line. */
 @media (min-width: 50rem) {
   .muscle-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .dash { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .dash-slot-wide { grid-column: 1 / -1; }
   .topbar { padding-left: var(--s5); padding-right: var(--s5); }
   .topbar:has(.mainnav) {
     padding: calc(var(--s1) + env(safe-area-inset-top, 0px)) var(--s5) var(--s1);

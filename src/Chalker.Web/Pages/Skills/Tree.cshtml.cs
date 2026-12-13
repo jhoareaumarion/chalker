@@ -8,7 +8,7 @@ using Microsoft.Extensions.Localization;
 
 namespace Chalker.Web.Pages.Skills;
 
-/// <summary>The tree view (#41): one family at a time, or all of them for a wide screen (ADR 0023).</summary>
+/// <summary>The skills, drawn as a tree (#41): one family at a time, or all of them for a wide screen (ADR 0023). Also served at /skills.</summary>
 internal sealed class TreeModel(ChalkerDbContext db, SkillCatalogue catalogue, IStringLocalizer<Resources.Skills> text) : PageModel
 {
     /// <summary>The address of the drawing of every family.</summary>

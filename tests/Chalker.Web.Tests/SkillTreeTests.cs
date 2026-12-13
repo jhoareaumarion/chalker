@@ -92,15 +92,12 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_list_and_the_tree_switch_to_each_other()
+    public async Task Skills_opens_on_the_tree_with_no_list_to_switch_to()
     {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var page = await Get(await _app.SignedInBrowser(StubUser.Member()), "/skills");
 
-        var list = await Get(browser, "/skills");
-        var tree = await Get(browser, "/skills/tree");
-
-        Assert.Equal("/skills", list.QuerySelector(".tabs a[aria-current=page]")!.GetAttribute("href"));
-        Assert.Equal("/skills/tree", tree.QuerySelector(".tabs a[aria-current=page]")!.GetAttribute("href"));
+        Assert.Equal(13, Nodes(page).Count);
+        Assert.Empty(page.QuerySelectorAll(".tabs, main .list"));
     }
 
     [Fact]

@@ -14,7 +14,13 @@ Status: as built on 2026-12-13. Keep this page in step with the code: a pull req
 
 ## Home (`/`)
 
-The date and a welcome line. The dashboard tiles below are empty placeholders.
+The date and a welcome line, then the athlete's skill progress.
+
+| Feature | What it shows | Decision |
+| --- | --- | --- |
+| Progression | The achieved skills out of the total. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
+| À travailler | The available skills with their family, each a link to its page. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
+| Derniers skills acquis | The 5 latest achievements, newest first, with their dates. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
 
 ## Sessions (`/sessions`)
 
@@ -107,8 +113,7 @@ The 34 gymnastics skills of the seeded tree (`seed/skills.json`), in 6 families.
 
 | Feature | What it does | Decision |
 | --- | --- | --- |
-| List | The overall count, the available skills first, then the families, closed, each with its count, skills and states; last, the 5 latest achievements. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
 | Skill (`/skills/{key}`) | The state, the prerequisites and the skills it leads to, each with its state. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
-| Tree (`/skills/tree/{family}`) | One family per page, easier above harder, each skill a link to its page; a link to another family shows as a reference. `/skills/tree/all` draws every family and is offered on wide screens. | [0023](../explanation/adr/0023-skill-tree-one-family-at-a-time.md) |
+| Tree (`/skills`, `/skills/tree/{family}`) | The only view of all the skills. One family per page, easier above harder, each skill a link to its page; a link to another family shows as a reference; `/skills` opens the first family. `/skills/tree/all` draws every family and is offered on wide screens. | [0023](../explanation/adr/0023-skill-tree-one-family-at-a-time.md) |
 | Mark as achieved | On the skill page: date (today by default, not in the future) and note. A locked skill asks for confirmation; its prerequisites are left unchanged. After saving, the athlete is told what became available. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
 | Change, remove | The date and note of an achievement; removing it asks for confirmation. States are recomputed. | [0005](../explanation/adr/0005-per-athlete-isolation.md) |

@@ -42,17 +42,11 @@
   <data name="Family.rope" xml:space="preserve">
     <value>Corde</value>
   </data>
-  <data name="List.ToDo" xml:space="preserve">
+  <data name="ToDo.Title" xml:space="preserve">
     <value>À travailler</value>
   </data>
-  <data name="List.ToDo.Empty" xml:space="preserve">
+  <data name="ToDo.Empty" xml:space="preserve">
     <value>Tu as tous les skills de l'arbre.</value>
-  </data>
-  <data name="List.Families" xml:space="preserve">
-    <value>Familles</value>
-  </data>
-  <data name="Since" xml:space="preserve">
-    <value>depuis le {0}</value>
   </data>
   <data name="Skill.Requires" xml:space="preserve">
     <value>Prérequis</value>
@@ -150,15 +144,6 @@
   <data name="Remove.Warning" xml:space="preserve">
     <value>La date et la note seront effacées. Les skills qui en dépendent et que tu n'as pas marqués redeviendront « Verrouillé ».</value>
   </data>
-  <data name="Tabs.Label" xml:space="preserve">
-    <value>Affichage des skills</value>
-  </data>
-  <data name="Tabs.List" xml:space="preserve">
-    <value>Liste</value>
-  </data>
-  <data name="Tabs.Tree" xml:space="preserve">
-    <value>Arbre</value>
-  </data>
   <data name="Tree.Title" xml:space="preserve">
     <value>Arbre des skills</value>
   </data>
@@ -207,22 +192,22 @@
   <data name="Tree.Short.rope" xml:space="preserve">
     <value>Corde</value>
   </data>
-  <data name="List.Progress" xml:space="preserve">
+  <data name="Progress.Title" xml:space="preserve">
     <value>Progression</value>
   </data>
-  <data name="List.Progress.Unit" xml:space="preserve">
+  <data name="Progress.Unit" xml:space="preserve">
     <value>skills acquis</value>
   </data>
-  <data name="List.Progress.Label" xml:space="preserve">
+  <data name="Progress.Label" xml:space="preserve">
     <value>Skills acquis : {0} sur {1}</value>
   </data>
-  <data name="List.Family.Label" xml:space="preserve">
-    <value>{0} : {1} sur {2}</value>
-  </data>
-  <data name="List.Recent" xml:space="preserve">
+  <data name="Recent.Title" xml:space="preserve">
     <value>Derniers skills acquis</value>
   </data>
-  <data name="List.Recent.Empty" xml:space="preserve">
+  <data name="Recent.Empty" xml:space="preserve">
     <value>Aucun skill acquis pour l'instant. Ouvre un skill « Disponible » et marque-le le jour où tu l'as.</value>
+  </data>
+  <data name="Since" xml:space="preserve">
+    <value>depuis le {0}</value>
   </data>
 </root>
