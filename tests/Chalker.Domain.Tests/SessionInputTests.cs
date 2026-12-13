@@ -5,7 +5,7 @@ namespace Chalker.Domain.Tests;
 // #26 and #31: the rules of the session form.
 public class SessionInputTests
 {
-    private static readonly DateOnly Today = new(2026, 12, 5);
+    private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
 
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Validate(params PartFields[] parts) =>
         SessionInput.Validate(Today, null, parts, Today);
@@ -39,9 +39,29 @@ public class SessionInputTests
     [InlineData("2026-12-06", SessionError.DateInFuture)]
     public void The_date_is_required_and_not_after_today(string? date, SessionError expected)
     {
-        var (_, errors) = SessionInput.Validate(date is null ? null : DateOnly.Parse(date, System.Globalization.CultureInfo.InvariantCulture), null, [FreeForm("Run")], Today);
+        var (_, errors) = SessionInput.Validate(date is null ? null : DateTime.Parse(date, System.Globalization.CultureInfo.InvariantCulture), null, [FreeForm("Run")], Today);
 
         Assert.Equal([new FormError(null, expected)], errors);
+    }
+
+    // #122: the time counts in "not in the future"; the minute of now is accepted.
+    [Theory]
+    [InlineData("2026-12-05T18:30", false, true)]
+    [InlineData("2026-12-05T18:31", false, false)]
+    [InlineData("2026-12-05T23:00", true, true)]
+    [InlineData("2026-12-05T00:00", true, true)]
+    [InlineData("2026-12-04T23:59", true, false)]
+    public void A_done_session_is_not_later_than_now_and_a_plan_not_before_today(string performed, bool planned, bool accepted)
+    {
+        var at = DateTime.Parse(performed, System.Globalization.CultureInfo.InvariantCulture);
+
+        var (value, _) = SessionInput.Validate(at, null, [FreeForm("Run")], Today, planned);
+
+        Assert.Equal(accepted, value is not null);
+        if (value is not null)
+        {
+            Assert.Equal(at, value.PerformedOn.ToDateTime(value.PerformedAt));
+        }
     }
 
     [Fact]
@@ -136,7 +156,7 @@ public class SessionInputTests
 // #92: quantities on a movement line.
 public class LineQuantityInputTests
 {
-    private static readonly DateOnly Today = new(2026, 12, 5);
+    private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
     private static readonly Guid Echo = Guid.NewGuid();
 
     private static IReadOnlyList<FormError> Errors(params QuantityFields[] quantities) =>
@@ -180,7 +200,7 @@ public class LineQuantityInputTests
 // #96: Renfo, no score, a count, text or movements, and an optional load.
 public class AccessoryInputTests
 {
-    private static readonly DateOnly Today = new(2026, 12, 5);
+    private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
 
     [Fact]
     public void A_renfo_part_keeps_its_text_count_and_load_and_has_no_score()
@@ -202,7 +222,7 @@ public class AccessoryInputTests
 // #101: a part done several times.
 public class PartTimesInputTests
 {
-    private static readonly DateOnly Today = new(2026, 12, 5);
+    private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
 
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Amrap(string? times) =>
         SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, "x", DurationMinutes: "12", Rounds: "5", Times: times)], Today);
@@ -231,7 +251,7 @@ public class PartTimesInputTests
 // #94: the load of a whole AMRAP or For Time, as on the EMOM.
 public class WodLoadInputTests
 {
-    private static readonly DateOnly Today = new(2026, 12, 5);
+    private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
 
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Validate(PartFields part) => SessionInput.Validate(Today, null, [part], Today);
 
@@ -260,7 +280,7 @@ public class WodLoadInputTests
 // #91: a WOD written as movement lines with their reps.
 public class MovementLineInputTests
 {
-    private static readonly DateOnly Today = new(2026, 12, 5);
+    private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
     private static readonly Guid Run = Guid.NewGuid();
     private static readonly Guid Burpee = Guid.NewGuid();
 
@@ -331,7 +351,7 @@ public class MovementLineInputTests
 // #32: the rules of a For Time part.
 public class ForTimeInputTests
 {
-    private static readonly DateOnly Today = new(2026, 12, 5);
+    private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
 
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) ForTime(
         ForTimeOutcome? outcome, string capMin = "", string capSec = "", string timeMin = "", string timeSec = "", string? repsAtCap = null, string description = "21-15-9") =>
@@ -403,7 +423,7 @@ public class ForTimeInputTests
 // #33: the rules of an EMOM part.
 public class EmomInputTests
 {
-    private static readonly DateOnly Today = new(2026, 12, 5);
+    private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
 
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Emom(
         string length = "60", string count = "10", bool? heldAll = true, string? completed = null, string? load = null, string description = "3 power cleans") =>
@@ -470,7 +490,7 @@ public class EmomInputTests
 // #43: the rules of a Strength part.
 public class StrengthInputTests
 {
-    private static readonly DateOnly Today = new(2026, 12, 5);
+    private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
     private static readonly Guid Squat = Guid.NewGuid();
 
     private static readonly Guid Front = Guid.NewGuid();
@@ -562,7 +582,7 @@ public class StrengthInputTests
 // #138: the sets of a movement line.
 public class LineSetInputTests
 {
-    private static readonly DateOnly Today = new(2026, 12, 5);
+    private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
     private static readonly Guid Burpee = Guid.NewGuid();
 
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Amrap(LineFields line) =>
