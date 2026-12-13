@@ -40,3 +40,4 @@ All ADRs were reviewed by the owner on 2026-12-04. 0008 was not ruled on and sta
 | [0022](0022-warm-up-behind-a-switch.md) | The warm-up flag is behind `Chalker__Features__Warmup`, off by default; saved flags are kept but ignored | accepted |
 | [0023](0023-skill-tree-one-family-at-a-time.md) | Skills are shown as a tree only, one family at a time on a phone; the whole tree on wide screens | proposed |
 | [0024](0024-bug-reports-as-github-issues.md) | Bug reports become issues in a private GitHub repository | proposed |
+| [0025](0025-offline-mode.md) | Offline mode: cached server pages, a session form edited in the browser, and an outbox sent once | proposed |
