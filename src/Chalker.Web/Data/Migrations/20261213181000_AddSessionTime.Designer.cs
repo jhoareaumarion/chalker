@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Chalker.Web.Data.Migrations;
 
 [DbContext(typeof(ChalkerDbContext))]
-[Migration("20261213175000_AddSessionTime")]
-partial class _20261213175000_AddSessionTime
+[Migration("20261213181000_AddSessionTime")]
+partial class _20261213181000_AddSessionTime
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Chalker.Web.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261213175000_AddSessionTime : Migration
+public partial class _20261213181000_AddSessionTime : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
