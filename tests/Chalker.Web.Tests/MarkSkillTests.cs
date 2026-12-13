@@ -41,7 +41,7 @@ public class MarkSkillTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("/skills/ring-row?marked=true", response.Headers.Location!.OriginalString);
         var page = await Get(browser, "/skills/ring-row?marked=true");
         Assert.Equal("Acquis, depuis le 27 juin 2026", page.QuerySelector("p.state")!.TextContent.Trim());
-        Assert.Equal("Nouveau skill disponible : Box pull-up.", page.QuerySelector("[role=status] p:not(.alert-title)")!.TextContent);
+        Assert.Equal("Nouveau skill disponible : Box pull-up.", page.QuerySelector("[role=status] p:not(.alert-title):not(#cheer)")!.TextContent);
         Assert.Contains("Enfin", page.QuerySelector("[aria-labelledby=h-ach]")!.TextContent, StringComparison.Ordinal);
     }
 

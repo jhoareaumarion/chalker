@@ -60,6 +60,7 @@ else
 <div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><div class="alert-body"><p class="alert-title">@(achieved ? T["Marked.Title", Model.Skill.Name].Value
     : Model.State == Chalker.Domain.SkillState.FirstRep ? T.FirstLevel("Marked.First", Model.Skill)
     : T["Marked.Level", T.Set(Model.Skill, Model.Level!.Value)].Value)</p>
+<p id="cheer">@T[$"Cheer.{Model.Cheer}"]</p>
 @if (!achieved && Model.Skill.Goal is { } target)
 {
 <p>@T["Goal.Label"] : @T.Long(target).</p>
