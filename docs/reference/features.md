@@ -14,13 +14,11 @@ Status: as built on 2026-12-13. Keep this page in step with the code: a pull req
 
 ## Home (`/`)
 
-The date and a welcome line, then the athlete's skill progress.
+The date and a welcome line, then one section per area. Skills is the first; sections for PRs and sessions are to follow.
 
 | Feature | What it shows | Decision |
 | --- | --- | --- |
-| Progression | The achieved skills out of the total. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
-| À travailler | The available skills with their family, each a link to its page. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
-| Derniers skills acquis | The 5 latest achievements, newest first, with their dates. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
+| Skills | The achieved count out of the total, then one tile per family, two to a row on a phone, three from 50rem. A tile shows the family's ring (achieved out of its total), "Ton niveau" (the achieved skills that no other achieved skill follows: the top of each branch; "Pas encore" if none) and "À travailler" (its available skills; "Famille complète" if none), and opens the family's tree (#176). | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
 
 ## Sessions (`/sessions`)
 

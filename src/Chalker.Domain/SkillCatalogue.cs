@@ -49,6 +49,12 @@ public sealed partial class SkillCatalogue
     /// <summary>The skills this one comes before, in display order.</summary>
     public IEnumerable<Skill> LeadsTo(string key) => All.Where(s => s.Requires.Contains(key));
 
+    /// <summary>
+    /// My level: the achieved skills that no other achieved skill follows, the top of each branch I climbed, in display order (#176).
+    /// </summary>
+    public IEnumerable<Skill> Level(IReadOnlySet<string> achieved) =>
+        All.Where(s => achieved.Contains(s.Key) && !LeadsTo(s.Key).Any(next => achieved.Contains(next.Key)));
+
     /// <summary>Achieved if marked; available if every prerequisite is achieved (or there is none); otherwise locked.</summary>
     public static SkillState StateOf(Skill skill, IReadOnlySet<string> achieved) =>
         achieved.Contains(skill.Key) ? SkillState.Achieved

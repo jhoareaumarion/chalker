@@ -12,6 +12,9 @@ public sealed record SkillRow(Skill Skill, SkillState State, string? Detail, boo
 /// <param name="Pending">The link from this node is dashed: a prerequisite not yet achieved.</param>
 public sealed record MiniNode(SkillRow Row, string PageFamily, bool Pending);
 
+/// <summary>A family's progress drawn as a ring: in the family picker of the tree and on the tiles of the home page.</summary>
+public sealed record Ring(int Achieved, int Total);
+
 /// <summary>The class and icon that draw a state, everywhere the same.</summary>
 public static class SkillLook
 {

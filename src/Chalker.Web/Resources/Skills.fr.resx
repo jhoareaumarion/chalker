@@ -42,11 +42,23 @@
   <data name="Family.rope" xml:space="preserve">
     <value>Corde</value>
   </data>
+  <data name="Home.Title" xml:space="preserve">
+    <value>Skills</value>
+  </data>
+  <data name="Home.Count" xml:space="preserve">
+    <value>{0}/{1} acquis</value>
+  </data>
+  <data name="Level.Title" xml:space="preserve">
+    <value>Ton niveau</value>
+  </data>
+  <data name="Level.None" xml:space="preserve">
+    <value>Pas encore</value>
+  </data>
   <data name="ToDo.Title" xml:space="preserve">
     <value>À travailler</value>
   </data>
   <data name="ToDo.Empty" xml:space="preserve">
-    <value>Tu as tous les skills de l'arbre.</value>
+    <value>Famille complète</value>
   </data>
   <data name="Skill.Requires" xml:space="preserve">
     <value>Prérequis</value>
@@ -203,21 +215,6 @@
   </data>
   <data name="Tree.Short.rope" xml:space="preserve">
     <value>Corde</value>
-  </data>
-  <data name="Progress.Title" xml:space="preserve">
-    <value>Progression</value>
-  </data>
-  <data name="Progress.Unit" xml:space="preserve">
-    <value>skills acquis</value>
-  </data>
-  <data name="Progress.Label" xml:space="preserve">
-    <value>Skills acquis : {0} sur {1}</value>
-  </data>
-  <data name="Recent.Title" xml:space="preserve">
-    <value>Derniers skills acquis</value>
-  </data>
-  <data name="Recent.Empty" xml:space="preserve">
-    <value>Aucun skill acquis pour l'instant. Ouvre un skill « Disponible » et marque-le le jour où tu l'as.</value>
   </data>
   <data name="Since" xml:space="preserve">
     <value>depuis le {0}</value>

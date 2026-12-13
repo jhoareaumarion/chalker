@@ -9,7 +9,7 @@ Status: proposed, 2026-12-13.
 ## Decision
 
 - The tree is the only view of the skills: `/skills` serves it and there is no list view (#168, the owner's choice).
-- The overall count, the available skills and the latest achievements are on the home page.
+- The overall count, the available skills and the latest achievements are on the home page. (Since #176 the home page shows one tile per family, with the athlete's level and the available skills, instead.)
 - The tree view draws one family per page, 320 units wide with at most three columns, scrolled vertically only.
 - A prerequisite or a follower in another family is a reference node that links to that family's tree.
 - The whole tree stays, offered from 50rem.

@@ -11,41 +11,21 @@
 <p class="eyebrow">@Model.Today.ToString(T["Date.WithWeekday"], System.Globalization.CultureInfo.CurrentCulture)</p>
 <h1>@T["Home.Welcome", User.Identity!.Name!]</h1>
 </div>
-<section class="card stack-sm" aria-labelledby="h-total">
-<h2 id="h-total" class="eyebrow">@Skills["Progress.Title"]</h2>
-<p><span class="count count-xl">@Model.Achieved/@Model.Total</span> @Skills["Progress.Unit"]</p>
-<progress class="progress-bar" value="@Model.Achieved" max="@Model.Total" aria-label="@Skills["Progress.Label", Model.Achieved, Model.Total]">@Model.Achieved/@Model.Total</progress>
-</section>
-<section aria-labelledby="h-todo" class="stack-sm">
-<h2 id="h-todo">@Skills["ToDo.Title"]</h2>
-@if (Model.ToDo.Count == 0)
+<section aria-labelledby="h-skills" class="stack-sm">
+<h2 id="h-skills">@Skills["Home.Title"] <span class="muted small">@Skills["Home.Count", Model.Achieved, Model.Total]</span></h2>
+<ul class="family-tiles">
+@foreach (var family in Model.Families)
 {
-<p class="card card-flat muted">@Skills["ToDo.Empty"]</p>
-}
+<li class="family-@family.Key"><a class="family-tile" href="/skills/tree/@family.Key"><div class="family-tile-head"><span class="family-tile-name">@Skills[$"Family.{family.Key}"]</span><partial name="Skills/_Ring" model="new Chalker.Web.Pages.Skills.Ring(family.Achieved, family.Total)" /></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-achieved"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@Skills["Level.Title"]</span>@if (family.Level.Count == 0)
+{<p class="tile-names tile-none">@Skills["Level.None"]</p>}
 else
-{
-<ul class="list">
-@foreach (var row in Model.ToDo)
-{
-<partial name="Skills/_SkillRow" model="row" />
+{<ul class="tile-names is-achieved">@foreach (var skill in family.Level)
+{<li>@skill.Name</li>}</ul>}</div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-available"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-target"/></svg></span>@Skills["ToDo.Title"]</span>@if (family.ToDo.Count == 0)
+{<p class="tile-names tile-none">@Skills["ToDo.Empty"]</p>}
+else
+{<ul class="tile-names is-available">@foreach (var skill in family.ToDo)
+{<li>@skill.Name</li>}</ul>}</div></a></li>
 }
 </ul>
-}
-</section>
-<section aria-labelledby="h-recent" class="stack-sm">
-<h2 id="h-recent">@Skills["Recent.Title"]</h2>
-@if (Model.Recent.Count == 0)
-{
-<p class="card card-flat muted">@Skills["Recent.Empty"]</p>
-}
-else
-{
-<ol class="list">
-@foreach (var (skill, on) in Model.Recent)
-{
-<li class="family-@skill.Family"><a class="row" href="/skills/@skill.Key"><span class="state-badge is-achieved"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span><span class="row-main row-title">@skill.Name</span><span class="row-end num">@on.ToString(T["Date.Short"], System.Globalization.CultureInfo.CurrentCulture)</span></a></li>
-}
-</ol>
-}
 </section>
 </div>
