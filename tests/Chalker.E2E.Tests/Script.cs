@@ -11,7 +11,7 @@ internal static class Script
     {
         await page.Visit("/sessions/new");
         await page.GetByRole(AriaRole.Radio, new() { Name = "AMRAP" }).CheckAsync();
-        await Swap(page, () => page.Locator("#p1-mv-open").ClickAsync());
+        await page.Locator("#p1-mv-open").ClickAsync();
     }
 
     /// <summary>

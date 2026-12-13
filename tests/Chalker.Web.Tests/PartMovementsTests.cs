@@ -23,7 +23,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Action", "mv-open-1")]);
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), ("Action", "show")]);
 
         Assert.Equal("127 mouvements en 4 groupes.", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim());
         var groups = page.QuerySelectorAll("#p1-pick details.choice-group");
@@ -45,7 +45,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Picking", "true"), ("Parts[0].Query", query), ("Action", "mv-search-1")]);
+        var page = await Post(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Picking", "true"), ("Parts[0].Query", query), ("Action", "show")]);
 
         var group = Assert.Single(page.QuerySelectorAll("#p1-pick details.choice-group[open]"));
         Assert.Equal("Gym 7", Squash(group.QuerySelector("summary")!.TextContent));
@@ -58,66 +58,11 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", "emom"), ("Parts[0].Picking", "true"), ("Parts[0].Query", "sandbag carry"), ("Action", "mv-search-1")]);
+        var page = await Post(browser, [("Parts[0].Type", "emom"), ("Parts[0].Picking", "true"), ("Parts[0].Query", "sandbag carry"), ("Action", "show")]);
 
         Assert.StartsWith("Aucun mouvement ne contient « sandbag carry ».", page.QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim(), StringComparison.Ordinal);
         Assert.Empty(page.QuerySelectorAll("#p1-pick details:not([hidden])"));
-        Assert.NotNull(page.QuerySelector("button[value='mv-clear-1']"));
-    }
-
-    [Fact]
-    public async Task Ticked_movements_are_added_in_order_and_a_listed_one_can_be_added_again()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-        var (thruster, pullUp) = (await Id("thruster"), await Id("pull-up"));
-
-        var page = await Post(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Description", "Fran"), ("Parts[0].Picking", "true"), ("Parts[0].Add", thruster), ("Parts[0].Add", pullUp), ("Action", "mv-add-1")]);
-
-        Assert.Equal(["Thruster", "Pull-up"], page.QuerySelectorAll("#p1-mv ol .row-title").Select(t => t.TextContent));
-        Assert.Null(page.QuerySelector("#p1-pick"));
-        Assert.Equal("Fran", page.QuerySelector("textarea#p1-desc")!.TextContent);
-
-        var reopened = await Post(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Movements[0]", thruster), ("Parts[0].Movements[1]", pullUp), ("Action", "mv-open-1")]);
-        var label = reopened.QuerySelectorAll("#p1-pick label.check").Single(l => l.TextContent.Trim().StartsWith("Pull-up", StringComparison.Ordinal));
-        Assert.Contains("déjà dans la partie", label.TextContent, StringComparison.Ordinal);
-        var box = label.QuerySelector("input")!;
-        Assert.False(box.HasAttribute("checked") || box.HasAttribute("disabled"));
-
-        // #91: the same movement can be on several lines.
-        var again = await Post(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Movements[0]", thruster), ("Parts[0].Movements[1]", pullUp), ("Parts[0].Picking", "true"), ("Parts[0].Add", thruster), ("Action", "mv-add-1")]);
-        Assert.Equal(["Thruster", "Pull-up", "Thruster"], again.QuerySelectorAll("#p1-mv ol .row-title").Select(t => t.TextContent));
-    }
-
-    [Fact]
-    public void Movements_move_up_and_down_are_removed_and_stop_at_fifteen()
-    {
-        var part = new PartForm { Type = "amrap", Movements = ["a", "b", "c"] };
-        var parts = new List<PartForm> { part };
-
-        PartActions.Apply(parts, "mv-up-1-3");
-        Assert.Equal(["a", "c", "b"], part.Movements);
-        PartActions.Apply(parts, "mv-down-1-1");
-        Assert.Equal(["c", "a", "b"], part.Movements);
-        PartActions.Apply(parts, "mv-remove-1-2");
-        Assert.Equal(["c", "b"], part.Movements);
-
-        part.Add = [.. Enumerable.Range(0, 20).Select(i => $"m{i}")];
-        PartActions.Apply(parts, "mv-add-1");
-        Assert.Equal(PartMovement.MaxPerPart, part.Movements.Count);
-        Assert.Equal(PartMovement.MaxPerPart, part.Reps.Count);
-    }
-
-    [Fact]
-    public void Reps_move_and_go_with_their_line()
-    {
-        var part = new PartForm { Type = "amrap", Movements = ["a", "b", "c"], Reps = ["1", "2", "3"] };
-        var parts = new List<PartForm> { part };
-
-        PartActions.Apply(parts, "mv-up-1-3");
-        Assert.Equal(["1", "3", "2"], part.Reps);
-        PartActions.Apply(parts, "mv-remove-1-1");
-        Assert.Equal(["c", "b"], part.Movements);
-        Assert.Equal(["3", "2"], part.Reps);
+        Assert.NotNull(page.QuerySelector("button[data-clear]"));
     }
 
     [Fact]
@@ -206,7 +151,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         string[] added = [await Id("run"), await Id("burpee"), await Id("power snatch"), await Id("echo bike"), await Id("devil press")];
 
-        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), .. added.Select((id, i) => ($"Parts[0].Add[{i}]", id)), ("Action", "mv-add-1")]);
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), .. added.SelectMany((id, i) => new[] { ($"Parts[0].Movements[{i}]", id), ($"Parts[0].Reps[{i}]", "10") }), ("Action", "show")]);
 
         var titles = page.QuerySelectorAll("#p1-mv ol .row-title").Select(t => t.TextContent).ToList();
         Assert.Equal(5, titles.Count);
@@ -238,7 +183,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var id = await Id(machine);
 
-        var form = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", id), ("Parts[0].Movements[1]", await Id("double under")), ("Action", "mv-open-1")]);
+        var form = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", id), ("Parts[0].Movements[1]", await Id("double under")), ("Parts[0].Picking", "true"), ("Action", "show")]);
         Assert.Null(form.QuerySelector("#p1-mv1-reps"));
         Assert.NotNull(form.QuerySelector("#p1-mv2-reps"));
 
@@ -261,19 +206,6 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         var refused = await (await Save(browser, [.. part, ("Parts[0].Qty[0].Unit", ""), ("Parts[0].Qty[0].Value", "9")])).ReadHtml();
         Assert.Equal("Choisis une unité.", refused.QuerySelector("#p1-mv1-q1-unit-err")!.TextContent);
-    }
-
-    [Fact]
-    public async Task A_line_keeps_its_quantity_when_moved()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-        string[] lines = [await Id("run"), await Id("burpee")];
-
-        var moved = await Post(browser, [("Parts[0].Type", "amrap"), .. lines.Select((id, i) => ($"Parts[0].Movements[{i}]", id)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "m"), ("Parts[0].Qty[0].Value", "400"), ("Action", "mv-down-1-1")]);
-
-        Assert.Equal("400", moved.QuerySelector("#p1-mv2-q1-value")!.GetAttribute("value"));
-        Assert.Equal("", ((IHtmlSelectElement)moved.QuerySelector("#p1-mv1-q1-unit")!).Value);
-        Assert.Null(moved.QuerySelector("#p1-mv1-q1-value")!.GetAttribute("value"));
     }
 
     [Fact]
@@ -338,7 +270,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Action", "mv-open-1")]);
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Parts[0].Picking", "true"), ("Action", "show")]);
 
         Assert.Equal(chooses, page.QuerySelector("#p1-mv select") is not null);
     }
@@ -354,12 +286,12 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Action", "mv-open-1")]);
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Picking", "true"), ("Action", "show")]);
 
         Assert.Equal(shown, page.QuerySelector("#p1-mv input[role=switch][name$='Qty[0].Pair']") is not null);
         if (shown)
         {
-            var off = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "cal"), ("Action", "mv-open-1")]);
+            var off = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "cal"), ("Parts[0].Picking", "true"), ("Action", "show")]);
             Assert.Null(off.QuerySelector("#p1-mv input[role=switch]"));
         }
     }
@@ -387,7 +319,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var (run, rest) = (await Id("run"), await Id("rest"));
 
-        var form = await Post(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Movements[0]", run), ("Parts[0].Movements[1]", rest), ("Action", "mv-open-1")]);
+        var form = await Post(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Movements[0]", run), ("Parts[0].Movements[1]", rest), ("Parts[0].Picking", "true"), ("Action", "show")]);
         Assert.Equal("1:00", form.QuerySelector("#p1-mv2-reps")!.GetAttribute("placeholder"));
         Assert.Null(form.QuerySelector("#p1-mv2-q1-unit"));
         Assert.NotNull(form.QuerySelector("#p1-mv1-q1-unit"));
@@ -422,7 +354,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", unit), ("Action", "mv-open-1")]);
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", unit), ("Parts[0].Picking", "true"), ("Action", "show")]);
 
         var radios = page.QuerySelectorAll("#p1-mv1-q1-value input[type=radio]");
         Assert.Equal(values, string.Join(' ', radios.Select(r => r.GetAttribute("value"))));
@@ -438,7 +370,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", unit), ("Action", "mv-open-1")]);
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", unit), ("Parts[0].Picking", "true"), ("Action", "show")]);
 
         Assert.NotNull(page.QuerySelector("input[type=text]#p1-mv1-q1-value"));
     }
@@ -460,7 +392,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("10 12,5 15 17,5 20 22,5 25", string.Join(' ', radios.Select(r => r.GetAttribute("value"))));
         Assert.Equal("25", Assert.Single(radios, r => r.HasAttribute("checked")).GetAttribute("value"));
 
-        var other = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", devil), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Action", "mv-open-1")]);
+        var other = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", devil), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Picking", "true"), ("Action", "show")]);
         Assert.Equal(6, other.QuerySelectorAll("#p1-mv1-q1-value input[type=radio]").Length);
     }
 
@@ -496,7 +428,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         // #78: the list is in the page for every type, in a block CSS shows only for AMRAP, For Time and EMOM.
-        var page = await Post(browser, [("Parts[0].Type", type), ("Parts[1].Type", ""), ("Action", "mv-open-1")]);
+        var page = await Post(browser, [("Parts[0].Type", type), ("Parts[1].Type", ""), ("Parts[0].Picking", "true"), ("Action", "show")]);
 
         Assert.Equal(type, page.PartTypes().First());
         Assert.NotNull(page.QuerySelector("#partie-1 .if-scored #p1-mv"));
@@ -523,7 +455,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), ("Parts[0].Query", query), ("Action", "mv-search-1")]);
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), ("Parts[0].Query", query), ("Action", "show")]);
 
         Assert.Equal(count, page.QuerySelectorAll("#p1-pick li[data-key]:not([hidden])").Length);
     }
@@ -543,7 +475,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var thruster = await Id("thruster");
 
-        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), ("Parts[0].Query", "pull"), ("Parts[0].Add[0]", thruster), ("Action", "mv-search-1")]);
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), ("Parts[0].Query", "pull"), ("Parts[0].Add[0]", thruster), ("Action", "show")]);
 
         var picker = page.QuerySelector("#p1-pick[data-live-filter]")!;
         Assert.Equal(127, picker.QuerySelectorAll("li[data-key]").Length);
@@ -554,20 +486,9 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Dont 1 mouvement coché et masqué par la recherche : Thruster.", picker.QuerySelector("[data-hidden-ticks]:not([hidden])")!.TextContent);
         Assert.Equal("{0} mouvements sur {1} contiennent « {2} ».", picker.GetAttribute("data-text-other"));
         Assert.Equal("Ajouter la sélection ({0})", picker.GetAttribute("data-text-add-count"));
-        Assert.NotNull(picker.QuerySelector("button[data-search][value='mv-search-1']"));
+        Assert.NotNull(picker.QuerySelector("button[data-search]"));
         Assert.Equal("La liste se filtre pendant que tu tapes.", picker.QuerySelector("#p1-q-hint[hidden]")!.TextContent);
         Assert.Equal("p1-q-hint", picker.QuerySelector("input#p1-q")!.GetAttribute("aria-describedby"));
-    }
-
-    [Fact]
-    public async Task A_tick_hidden_by_the_search_is_still_added()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-        var thruster = await Id("thruster");
-
-        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), ("Parts[0].Query", "pull"), ("Parts[0].Add[0]", thruster), ("Action", "mv-add-1")]);
-
-        Assert.Equal(["Thruster"], page.QuerySelectorAll("#p1-mv ol .row-title").Select(t => t.TextContent));
     }
 
     // A cal machine line has no reps input: the lines after it must keep their reps all the same.
@@ -576,7 +497,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var (bike, chestToBar, pullUp) = (await Id("bike erg"), await Id("chest-to-bar pull-up"), await Id("pull-up"));
-        var form = await Post(browser, [("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].Result", "all"), ("Parts[0].Picking", "true"), ("Parts[0].Add", bike), ("Parts[0].Add", chestToBar), ("Parts[0].Add", pullUp), ("Action", "mv-add-1")]);
+        var form = await Post(browser, [("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].Result", "all"), ("Parts[0].Movements[0]", bike), ("Parts[0].Movements[1]", chestToBar), ("Parts[0].Movements[2]", pullUp), ("Parts[0].Reps[0]", "10"), ("Parts[0].Reps[1]", "10"), ("Parts[0].Reps[2]", "10"), ("Action", "show")]);
 
         var created = await Save(browser, TypeReps(form, "8", "6"));
 

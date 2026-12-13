@@ -19,10 +19,10 @@ public sealed class LineSummaryTests(PostgresServer postgres)
             await Script.Tick(page, name);
         }
 
-        await Script.Swap(page, () => page.Locator("#p1-pick [data-add]").ClickAsync());
+        await page.Locator("#p1-pick [data-add]").ClickAsync();
 
         // The catalogue's order, not the order of the ticks, decides where each line goes: they are found by name.
-        var lines = names.Select(name => page.Locator("#p1-mv .mv-item").Filter(new() { Has = page.GetByText(name, new() { Exact = true }) })).ToList();
+        var lines = names.Select(name => page.Locator($"#p1-mv .mv-item[data-name='{name}']")).ToList();
         foreach (var line in lines)
         {
             if (await line.Locator(".mv-fold").GetAttributeAsync("open") is null)
@@ -46,8 +46,11 @@ public sealed class LineSummaryTests(PostgresServer postgres)
 
         var written = await Summaries(lines);
 
-        // Any round trip draws the summaries again, from the server.
-        await Script.Swap(page, () => page.Locator("#p1-mv-open").ClickAsync());
+        // Replacing a movement still makes a round trip: the server draws the summaries again, from the fields the
+        // script numbered.
+        await lines[0].Locator(".line-menu summary").ClickAsync();
+        await Script.Swap(page, () => lines[0].Locator("button[value^='mv-edit']").ClickAsync());
+        await page.Locator("#p1-pick [data-act=mv-close]").ClickAsync();
         var drawn = await Summaries(lines);
 
         Assert.Equal(drawn, written);
@@ -73,7 +76,7 @@ public sealed class LineSummaryTests(PostgresServer postgres)
         var sets = line.Locator(".line-sets > li");
         for (var i = 1; i <= count; i++)
         {
-            await Script.Swap(page, () => line.Locator("button[id$='-addset']").ClickAsync());
+            await line.Locator("button[id$='-addset']").ClickAsync();
             await Assertions.Expect(sets).ToHaveCountAsync(i + 1);
         }
     }

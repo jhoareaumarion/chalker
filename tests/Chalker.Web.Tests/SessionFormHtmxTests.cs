@@ -69,37 +69,6 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
         Assert.NotNull((await response.ReadHtml()).QuerySelector("#session-form .error-summary"));
     }
 
-    // #80: each structural button names what the focus goes to after the swap, and that element is in the form
-    // and can take the focus.
-    [Fact]
-    public async Task Every_structural_button_names_a_focusable_place_to_return_to()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-
-        var response = await Send(browser, "/sessions/new", ("Date", "2026-12-01"), ("Parts[0].Type", "amrap"), ("Parts[1].Type", "strength"), ("Parts[1].ForceCapMin", "10"), ("Parts[1].Sets[0].Reps", "5"), ("Parts[1].Sets[0].Load", "80"), ("Parts[1].Sets[1].Reps", "5"), ("Parts[1].Sets[1].Load", "80"), ("Action", "mv-open-1"));
-
-        var form = (await response.ReadHtml()).QuerySelector("#session-form")!;
-        var buttons = form.QuerySelectorAll("button[name=Action]").ToList();
-        // Closing the picker returns to the button that opened it.
-        Assert.All(buttons, b => Assert.NotNull(b.GetAttribute("data-return")));
-        Assert.Equal("p1-mv-open", form.QuerySelector("button[value=mv-close-1]")!.GetAttribute("data-return"));
-        foreach (var button in buttons)
-        {
-            var back = button.GetAttribute("data-return");
-            // Some buttons name what they are about to create: the next part, the picker of a closed movement list, and
-            // the button that opens a picker once it is closed.
-            var value = button.GetAttribute("value")!;
-            if (back is null || (value.StartsWith("mv-open-", StringComparison.Ordinal) && back.EndsWith("-pick-h", StringComparison.Ordinal)) || back.EndsWith("-mv-open", StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            var target = form.QuerySelector($"#{back}");
-            Assert.True(target is not null, $"{button.GetAttribute("value")} returns to #{back}, which is not in the form");
-            Assert.True(target.GetAttribute("tabindex") == "-1" || target.LocalName is "button" or "input", $"#{back} cannot take the focus");
-        }
-    }
-
     private static async Task<HttpResponseMessage> Send(HttpClient browser, string path, params (string Name, string Value)[] fields)
     {
         var token = await browser.AntiforgeryToken(path);

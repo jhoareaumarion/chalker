@@ -27,9 +27,9 @@ public sealed class ConveniencesTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("#p1-out-capped")).ToBeEnabledAsync();
 
         // The menu of a movement line closes on Escape.
-        await Script.Swap(page, () => page.Locator("#p1-mv-open").ClickAsync());
+        await page.Locator("#p1-mv-open").ClickAsync();
         await Script.Tick(page, "Burpee");
-        await Script.Swap(page, () => page.Locator("#p1-pick [data-add]").ClickAsync());
+        await page.Locator("#p1-pick [data-add]").ClickAsync();
         var menu = page.Locator(".line-menu");
         await menu.Locator("summary").ClickAsync();
         await Assertions.Expect(menu).ToHaveAttributeAsync("open", "");

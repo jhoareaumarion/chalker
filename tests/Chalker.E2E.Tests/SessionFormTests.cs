@@ -64,6 +64,83 @@ public sealed class SessionFormTests(PostgresServer postgres)
     }
 
     [Fact]
+    public async Task Movement_lines_are_picked_and_edited_offline_and_saved_as_shown()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit("/sessions/new");
+        await phone.CutNetwork();
+        await page.Locator("#partie-1").GetByRole(AriaRole.Radio, new() { Name = "AMRAP" }).CheckAsync();
+        await page.Locator("#p1-dur-min").FillAsync("12");
+        await page.Locator("#p1-rounds").FillAsync("5");
+        var lines = page.Locator("#p1-mv .mv-item");
+
+        await page.Locator("#p1-mv-open").ClickAsync();
+        await Assertions.Expect(page.Locator("#p1-pick-h")).ToBeFocusedAsync();
+        await Assertions.Expect(page.Locator("#p1-pick [data-add]")).ToBeDisabledAsync();
+        foreach (var name in new[] { "Burpee", "Devil press", "Run", "Plank" })
+        {
+            await Script.Tick(page, name);
+        }
+
+        await page.Locator("#p1-pick [data-add]").ClickAsync();
+        await Assertions.Expect(lines).ToHaveCountAsync(4);
+        await Assertions.Expect(page.Locator("#p1-pick")).ToHaveCountAsync(0);
+
+        // Listed movements are marked when the picker opens again, and can be added again.
+        await page.Locator("#p1-mv-open").ClickAsync();
+        await page.Locator("#p1-q").FillAsync("Burpee");
+        await Assertions.Expect(page.Locator("#p1-pick li").Filter(new() { Has = page.Locator("input[data-name='Burpee']") })).ToContainTextAsync("déjà dans la partie");
+        await page.Locator("input[data-name='Burpee']").CheckAsync();
+        await page.Locator("#p1-pick [data-add]").ClickAsync();
+        await Assertions.Expect(lines).ToHaveCountAsync(5);
+
+        // Lines come in the order of the picker: Run, Burpee, Plank, Devil press, then the second Burpee.
+        // The dumbbell keeps the weight the catalogue proposes.
+        await Assertions.Expect(page.Locator("#p1-mv4-q1-value input:checked")).ToHaveValueAsync("12,5");
+        await page.Locator("#p1-mv2-reps").FillAsync("15");
+        await lines.Nth(1).Locator("button[data-act=mv-addset]").ClickAsync();
+        await page.Locator("#p1-mv2-s2-reps").FillAsync("12");
+        await lines.Nth(1).Locator("button[data-act=mv-addset]").ClickAsync();
+        await lines.Nth(1).GetByRole(AriaRole.Button, new() { Name = "Retirer la série 2" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#p1-mv2-s2-reps")).ToHaveValueAsync("12");
+        await Assertions.Expect(lines.Nth(1).Locator("[data-summary]")).ToContainTextAsync("15");
+
+        // The line moves down with its sets; removing the Run leaves the others numbered from 1.
+        await lines.Nth(1).Locator(".line-menu summary").ClickAsync();
+        await lines.Nth(1).Locator("button[data-act=mv-down]").ClickAsync();
+        await Assertions.Expect(page.Locator("#p1-mv3-reps")).ToHaveValueAsync("15");
+        await Assertions.Expect(page.Locator("#p1-mv3-s2-reps")).ToHaveValueAsync("12");
+        await lines.Nth(0).Locator(".line-menu summary").ClickAsync();
+        await lines.Nth(0).Locator("button[data-act=mv-remove]").ClickAsync();
+        await Assertions.Expect(lines).ToHaveCountAsync(4);
+        await phone.AssertNoHorizontalScroll();
+
+        // A second part, moved above, leaves the lines with theirs.
+        await page.Locator("button[data-act=add-part]").ClickAsync();
+        await page.Locator("#partie-2").GetByRole(AriaRole.Radio, new() { Name = "Libre" }).CheckAsync();
+        await page.Locator("#p2-desc").FillAsync("Mobilité");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Monter la partie 2" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#p2-mv2-reps")).ToHaveValueAsync("15");
+        await Assertions.Expect(page.Locator("#p2-mv3-q1-value input:checked")).ToHaveValueAsync("12,5");
+
+        // What the picker still sends to the server names the part it is in, wherever that part now is.
+        await page.Locator("#p2-mv-open").ClickAsync();
+        await Assertions.Expect(page.Locator("#p2-pick button[name=Action]")).ToHaveAttributeAsync("value", "mv-new-2");
+        await page.Locator("#p2-pick [data-act=mv-close]").ClickAsync();
+
+        var typed = await page.EvaluateAsync<string[]>(Names);
+        await phone.RestoreNetwork();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync("**/sessions*");
+
+        await page.Locator("li.session-fold summary").ClickAsync();
+        await page.Locator("li.session-fold a[href$='/edit']").ClickAsync();
+        await Assertions.Expect(page.Locator("#p2-mv2-s2-reps")).ToHaveValueAsync("12");
+        Assert.Equal(typed, await page.EvaluateAsync<string[]>(Names));
+    }
+
+    [Fact]
     public async Task The_times_and_the_tools_stop_at_their_limits()
     {
         await using var phone = await Phone.Open(postgres);

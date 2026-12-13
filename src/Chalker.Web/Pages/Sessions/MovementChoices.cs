@@ -12,6 +12,13 @@ public sealed record MovementChoice(Guid Id, string Name, bool IsLift, string Gr
     /// <summary>A barbell, dumbbell or kettlebell load is in kg (#173); with a box too, the line also takes its height.</summary>
     public bool LoadInKg => (IsLift || IsBell) && Implements?.Contains("box") != true;
 
+    /// <summary>
+    /// What a movement line of the form looks like for this movement: two movements of one kind differ by their
+    /// name only, so the script copies one line per kind (ADR 0025).
+    /// </summary>
+    public string Kind => string.Create(System.Globalization.CultureInfo.InvariantCulture,
+        $"{(IsRest ? 1 : 0)}{(TakesReps ? 1 : 0)}{(LoadInKg ? 1 : 0)}{(IsBell ? 1 : 0)}-{DefaultUnit}-{(DefaultUnit is { } unit ? Standards.For(Implements, unit)?.ToString() : null)}-{string.Join('+', Implements?.Order(StringComparer.Ordinal) ?? Enumerable.Empty<string>())}");
+
     public bool TakesReps => !IsRest && DefaultUnit is not (QuantityUnit.Cal or QuantityUnit.Second or QuantityUnit.Minute);
 }
 
@@ -43,6 +50,23 @@ public sealed class MovementChoices
             })];
         _byId = All.ToDictionary(m => m.Id);
         Lifts = [.. All.Where(m => m.IsLift)];
+    }
+
+    /// <summary>
+    /// The same catalogue, where a sample of each kind of line can also be found, under the name <c>{name}</c> that
+    /// the script replaces. The samples are in no list.
+    /// </summary>
+    public (MovementChoices Choices, IReadOnlyList<MovementChoice> Samples) WithSamples()
+    {
+        var samples = All.DistinctBy(m => m.Kind).Select(m => m with { Id = Guid.CreateVersion7(), Name = "{name}" }).ToList();
+        return (new MovementChoices(this, samples), samples);
+    }
+
+    private MovementChoices(MovementChoices real, IReadOnlyList<MovementChoice> samples)
+    {
+        All = real.All;
+        Lifts = real.Lifts;
+        _byId = All.Concat(samples).ToDictionary(m => m.Id);
     }
 
     public IReadOnlyList<MovementChoice> All { get; }
