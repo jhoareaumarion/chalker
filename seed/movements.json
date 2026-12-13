@@ -1250,6 +1250,96 @@
       }
     },
     {
+      "name": "Inchworm",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["abs", "delts"],
+        "secondary": ["hamstrings", "triceps"],
+        "support": ["erectors", "pecs"]
+      }
+    },
+    {
+      "name": "Scap pull-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "traps"],
+        "secondary": ["forearms"],
+        "support": ["delts"]
+      }
+    },
+    {
+      "name": "Band pull-apart",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["traps", "delts"],
+        "secondary": [],
+        "support": ["forearms"]
+      }
+    },
+    {
+      "name": "Scap push-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["pecs"],
+        "secondary": ["traps"],
+        "support": ["abs", "delts", "triceps"]
+      }
+    },
+    {
+      "name": "PVC pass-through",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["delts"],
+        "secondary": ["traps", "pecs"],
+        "support": ["lats"]
+      }
+    },
+    {
+      "name": "Dead bug",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["abs"],
+        "secondary": [],
+        "support": ["quads", "erectors"]
+      }
+    },
+    {
+      "name": "Glute bridge",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["erectors", "abs"]
+      }
+    },
+    {
+      "name": "Cossack squat",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "Wrist circles",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["forearms"],
+        "secondary": [],
+        "support": []
+      }
+    },
+    {
       "name": "Rest",
       "rest": true,
       "lift": false,

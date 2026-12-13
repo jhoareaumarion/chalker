@@ -235,7 +235,7 @@ public static class SessionInput
                 }
             }
 
-            // ADR 0020: any type but Free-form can be a warm-up.
+            // ADR 0020: any type but Free-form keeps the flag; only Strength and Renfo act on it (ADR 0028).
             if (parts[i].Warmup && parts[i].Type is not PartType.FreeForm)
             {
                 part?.MarkWarmup();

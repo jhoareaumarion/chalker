@@ -48,8 +48,11 @@
 </fieldset>
 @if (Settings.WarmupEnabled)
 {
+@* ADR 0028: for Strength and Renfo only; the type is chosen on the page, so the style sheet hides it. *@
+<div class="if-warmable">
 <label class="check"><input type="checkbox" name="@(n).Warmup" value="true" checked="@Model.Part.Warmup" aria-describedby="@p-warmup-hint"> @T["Field.Warmup"]</label>
 <p class="hint" id="@p-warmup-hint">@T["Field.Warmup.Hint"]</p>
+</div>
 }
 else if (Model.Part.Warmup)
 {

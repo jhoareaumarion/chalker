@@ -263,6 +263,22 @@ Sources for the movements, continuing the list above (abstracts or full text rea
 
 Sources 59 to 61 were read on 2026-12-12, in part (abstract, methods and tables). For a static hold, "read" means what the muscles do to keep the position; most have no direct study, and their levels are conventions to correct on real use.
 
+### Warm-up movements (#220)
+
+Light work, never measured for itself: every level below is a convention, with no study read, to correct on real use.
+
+| Movement | Principaux | Secondaires | En soutien |
+| --- | --- | --- | --- |
+| Inchworm | Abdominaux, épaules | Ischio-jambiers, triceps | Lombaires, pectoraux |
+| Scap pull-up | Grand dorsal, trapèzes | Avant-bras | Épaules |
+| Band pull-apart | Trapèzes, épaules |  | Avant-bras |
+| Scap push-up | Pectoraux | Trapèzes | Abdominaux, épaules, triceps |
+| PVC pass-through | Épaules | Trapèzes, pectoraux | Grand dorsal |
+| Dead bug | Abdominaux |  | Quadriceps, lombaires |
+| Glute bridge | Fessiers | Ischio-jambiers | Lombaires, abdominaux |
+| Cossack squat | Quadriceps, fessiers | Ischio-jambiers | Mollets, lombaires, abdominaux |
+| Wrist circles | Avant-bras |  |  |
+
 ## Drawing
 
 - Front view on the left, back view on the right, in one 168 by 210 viewBox. No labels: front and back read from the body (pectorals and abdominals, or trapezius and glutes).

@@ -726,6 +726,7 @@ legend { padding: 0; }
   .part-typed:not(:has(.t-emom:checked)) .if-emom,
   .part-typed:not(:has(.t-strength:checked)) .if-strength,
   .part-typed:not(:has(.t-free:checked)) .if-free,
+  .part-typed:not(:has(.t-strength:checked, .t-accessory:checked)) .if-warmable,
   .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-accessory:checked)) .if-scored,
   .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-accessory:checked, .t-free:checked)) .if-text,
   .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-strength:checked, .t-accessory:checked)) .if-counted,

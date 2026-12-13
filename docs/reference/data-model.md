@@ -115,7 +115,7 @@ Common columns:
 | `type` | text | not null; `free_form`, `amrap`, `for_time`, `emom`, `strength` or `accessory` (Renfo, #96) |
 | `description` | varchar(2000) | the workout text as the athlete last edited it; 1 to 2000 characters; required for `free_form`; null for `strength`; optional for `amrap`, `for_time` and `emom` when the part has movement lines (#91) |
 | `times` | smallint | not null, 1 by default; 1 to 10; always 1 for `free_form` (#101) |
-| `is_warmup` | boolean | not null, false by default; false for `free_form` (ADR 0020) |
+| `is_warmup` | boolean | not null, false by default; false for `free_form` (ADR 0020); read on `strength` and `accessory` only (ADR 0028) |
 | `note` | varchar(300) | `strength` only; optional |
 | `source_kind` | text | not null; `manual` or `text`; always `manual` in v1 |
 | `source_text` | varchar(2000) | required when `source_kind` is `text`, else null; the pasted text exactly as received; never changed by an edit; always null in v1 |
@@ -167,7 +167,7 @@ The movement lines of an AMRAP, For Time, EMOM or Renfo part (ADR 0013, ADR 0015
 | `part_id` | uuid | not null; references `session_parts(id)`, cascade |
 | `position` | smallint | not null; 0 to 14; the line |
 | `set_position` | smallint | not null, 0 by default; 0 to 19; the set within the line; unique with `part_id` and `position` (#138) |
-| `is_warmup` | boolean | not null, false by default; a warm-up set counts nothing in the muscle map (ADR 0020) |
+| `is_warmup` | boolean | not null, false by default; a warm-up set of a Renfo part counts nothing in the muscle map (ADR 0020); ignored on the other types (ADR 0028) |
 | `movement_id` | uuid | not null; references `movements(id)` |
 | `reps` | smallint | null, or 1 to 999 (#91) |
 | `rest_seconds` | smallint | null, or 5 to 1800 (0:05 to 30:00) on a rest line, which has no `reps` and no quantities (#95) |
@@ -230,7 +230,7 @@ None of these is stored.
 | PR at its date, and its gain | the same records, in time order (`performed_on`, then `created_at`) | A record is a PR at its date when its load is strictly greater than every record before it in time order. Its gain is the difference with the preceding PR at its date; the first has none. The current PR is always one of them. |
 | Past PR | the same | A PR at its date that is not the current PR. |
 | Message when a record is entered | the loads of the athlete's other records for that lift and rep count, whatever their dates | Strictly heavier than all: new PR, with the gain over the previous heaviest load (none for a first record). Equal to the heaviest: equals the current PR. Lighter: not a PR, with the current PR. A backdated record that is not the heaviest gets no "new PR" message, even if it is a past PR. |
-| Worked muscles of a session | the sets of every part of the session (`strength_sets`, `part_movements`), the levels of their movements, and the athlete's rep-max records up to the session's date | ADR 0020: a muscle's score is the sum over sets of muscle factor (principal 1, secondary 0.5, support 0) × effort factor (from the reps in reserve against the recorded or estimated 1RM; 1 when unknown). A WOD counts one set per 2 minutes, shared between its movements. Warm-up work counts nothing. Principal from 5, secondary from 3, support from 1. Shown as a map and written list on the session detail and the list. |
+| Worked muscles of a session | the sets of every part of the session (`strength_sets`, `part_movements`), the levels of their movements, and the athlete's rep-max records up to the session's date | ADR 0020: a muscle's score is the sum over sets of muscle factor (principal 1, secondary 0.5, support 0) × effort factor (from the reps in reserve against the recorded or estimated 1RM; 1 when unknown). A WOD counts one set per 2 minutes, shared between its movements. Warm-up work of Strength and Renfo parts counts nothing (ADR 0028). Principal from 5, secondary from 3, support from 1. Shown as a map and written list on the session detail and the list. |
 | Skill state for an athlete | skill catalogue and the athlete's achievements | Achieved if a row exists. Available if not achieved and every prerequisite is achieved, or there is none. Locked otherwise. |
 | Skill level for an athlete | the same | The achieved skills none of whose followers, in any family, is achieved: the top of each branch the athlete climbed (#176). |
 | Family progress | the same | Count of achieved skills over the family's total. |
@@ -282,7 +282,7 @@ Muscle ids are the groups of the muscle map: `quads`, `glutes`, `hamstrings`, `c
 
 At each deployment the `migrate` step inserts every name whose `name_key` is absent. It never updates or deletes. Removing a name from the file does not remove the movement.
 
-**Movement catalogue.** Like the skill catalogue, the application loads the file into memory at startup. Families, groups and muscle levels are not copied to the database. A movement's family and muscles are found by its `name_key`, and only for a seeded movement (`created_by_athlete_id` null). A movement an athlete added has no family and no map: a lift added this way goes to "Autres lifts", even if its name later appears in the file. Changing a level is a pull request on the file, live at the next deployment, with no migration. A unit test asserts that the file holds the 24 signed-off lifts (#25, ADR 0020) and the 90 signed-off other movements (#60, #202), and that every family and muscle id is known. A file that breaks these rules stops the application and the `migrate` command from starting.
+**Movement catalogue.** Like the skill catalogue, the application loads the file into memory at startup. Families, groups and muscle levels are not copied to the database. A movement's family and muscles are found by its `name_key`, and only for a seeded movement (`created_by_athlete_id` null). A movement an athlete added has no family and no map: a lift added this way goes to "Autres lifts", even if its name later appears in the file. Changing a level is a pull request on the file, live at the next deployment, with no migration. A unit test asserts that the file holds the 24 signed-off lifts (#25, ADR 0020) and the 99 signed-off other movements (#60, #202, #220), and that every family and muscle id is known. A file that breaks these rules stops the application and the `migrate` command from starting.
 
 ### `seed/skills.json`
 

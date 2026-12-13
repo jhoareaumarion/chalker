@@ -77,9 +77,10 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 - Derived from the hard sets against fixed thresholds, never stored ([0020](../explanation/adr/0020-muscle-load-by-hard-sets-and-one-rep-max.md), part B).
 - A light session can show no map.
 
-### Warm-up (off)
+### Warm-up
 
-Marking a part or a set as warm-up, so that it counts nothing in the map. It is off by default, behind `Chalker__Features__Warmup` ([0022](../explanation/adr/0022-warm-up-behind-a-switch.md)). See [Turn a feature on or off](../how-to/turn-a-feature-on-or-off.md).
+- A Strength or Renfo part, or one of its sets, can be marked as warm-up: it then counts nothing in the map. AMRAP, For Time and EMOM parts have no warm-up mark and count in full.
+- On by default, behind `Chalker__Features__Warmup` ([0028](../explanation/adr/0028-warm-up-for-strength-and-renfo.md)). See [Turn a feature on or off](../how-to/turn-a-feature-on-or-off.md).
 
 ### Deferred
 

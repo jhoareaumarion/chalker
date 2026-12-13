@@ -40,7 +40,7 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text, Chalke
         StrengthPart strength => [.. strength.LiftIds().Select(id => $"{LiftName(strength, id)} {string.Join(", ", Sets(strength, id))}")],
         _ => [
             .. (part.Description ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-            .. part.Lines().Where(sets => sets[0].Movement is not null).Select(Line),
+            .. part.Lines().Where(sets => sets[0].Movement is not null).Select(sets => Line(part, sets)),
         ],
     };
 
@@ -48,10 +48,10 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text, Chalke
     public string Type(SessionPart part) => Marked(part, Times(part) + TypeName(part));
 
     /// <summary>"AMRAP 12′ · échauffement" for a warm-up part (ADR 0020).</summary>
-    private string Marked(SessionPart part, string title) => settings.WarmupEnabled && part.IsWarmup ? text["Tag.Warmup", title] : title;
+    private string Marked(SessionPart part, string title) => settings.WarmupEnabled && part.CanBeWarmup && part.IsWarmup ? text["Tag.Warmup", title] : title;
 
-    /// <summary>A warm-up set, when the warm-up feature is on (ADR 0022); off, no set is one.</summary>
-    private bool Warm(PartMovement set) => settings.WarmupEnabled && set.IsWarmup;
+    /// <summary>A warm-up set of a Renfo part, when the warm-up feature is on; a WOD has none (ADR 0028).</summary>
+    private bool Warm(SessionPart part, PartMovement set) => settings.WarmupEnabled && part.CanBeWarmup && set.IsWarmup;
 
     /// <summary>"3× " when the part was done 3 times, else nothing (#101).</summary>
     public static string Times(SessionPart part) => part.Times > 1 ? string.Create(CultureInfo.InvariantCulture, $"{part.Times}× ") : "";
@@ -98,7 +98,7 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text, Chalke
     /// "12 Power snatch – 25 kg". Several sets (#138) group consecutive identical ones: "5 · 4 · 3 Wall walk – 25 kg"
     /// when they share their quantities, else "DB bench press : 2 × 10 – 12,5 kg · 8 – 15 kg".
     /// </summary>
-    public string Line(IReadOnlyList<PartMovement> sets)
+    public string Line(SessionPart part, IReadOnlyList<PartMovement> sets)
     {
         string Mark(bool warmup) => warmup ? $" {text["Set.Warmup"].Value}" : "";
         var first = sets[0];
@@ -110,20 +110,20 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text, Chalke
 
         if (sets.Count == 1)
         {
-            return string.Create(CultureInfo.InvariantCulture, $"{first.Reps}{(first.Reps is null ? "" : " ")}{name}{Quantities(first)}{Mark(Warm(first))}");
+            return string.Create(CultureInfo.InvariantCulture, $"{first.Reps}{(first.Reps is null ? "" : " ")}{name}{Quantities(first)}{Mark(Warm(part, first))}");
         }
 
         var groups = new List<(int Count, short? Reps, string Quantities, bool Warmup)>();
         foreach (var set in sets)
         {
             var quantities = Quantities(set);
-            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].Quantities == quantities && groups[^1].Warmup == Warm(set))
+            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].Quantities == quantities && groups[^1].Warmup == Warm(part, set))
             {
-                groups[^1] = (groups[^1].Count + 1, set.Reps, quantities, Warm(set));
+                groups[^1] = (groups[^1].Count + 1, set.Reps, quantities, Warm(part, set));
             }
             else
             {
-                groups.Add((1, set.Reps, quantities, Warm(set)));
+                groups.Add((1, set.Reps, quantities, Warm(part, set)));
             }
         }
 

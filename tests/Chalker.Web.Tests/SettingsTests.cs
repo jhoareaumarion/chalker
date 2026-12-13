@@ -58,10 +58,10 @@ public class SettingsTests
         Assert.Equal("Europe/Paris", settings.TimeZone.Id);
         Assert.Equal(20, settings.RequestsPerSecond);
         Assert.Empty(settings.TrustedProxies);
-        Assert.False(settings.WarmupEnabled);
+        Assert.True(settings.WarmupEnabled);
     }
 
-    // ADR 0022: the warm-up feature is a switch, off unless set to true.
+    // ADR 0028: the warm-up feature is a switch, on unless set to false.
     [Fact]
     public void The_warm_up_switch_takes_true_or_false_only()
     {

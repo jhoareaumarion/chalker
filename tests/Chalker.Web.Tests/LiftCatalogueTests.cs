@@ -28,7 +28,7 @@ public class LiftCatalogueTests(PostgresServer postgres) : IAsyncLifetime
 
         await using var db = Open(database);
         var movements = await db.Movements.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
-        Assert.Equal((24, 90), (movements.Count(m => m.IsLift), movements.Count(m => !m.IsLift)));
+        Assert.Equal((24, 99), (movements.Count(m => m.IsLift), movements.Count(m => !m.IsLift)));
         Assert.All(movements, m =>
         {
             Assert.Null(m.CreatedByAthleteId);

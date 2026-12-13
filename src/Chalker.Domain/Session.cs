@@ -119,8 +119,17 @@ public abstract class SessionPart
 
     internal void Repeat(int times) => Times = (short)times;
 
-    /// <summary>A warm-up part counts nothing in the muscle map (ADR 0020); never a Free-form part.</summary>
+    /// <summary>
+    /// The part was flagged as warm-up. The flag means something only when <see cref="CanBeWarmup"/>: a warm-up part
+    /// then counts nothing in the muscle map (ADR 0020). Never set on a Free-form part.
+    /// </summary>
     public bool IsWarmup { get; private set; }
+
+    /// <summary>
+    /// Only a Strength or Renfo part, and their sets, can be a warm-up. An AMRAP, For Time or EMOM counts in full,
+    /// whatever flags it kept from before (ADR 0028).
+    /// </summary>
+    public bool CanBeWarmup => this is StrengthPart or AccessoryPart;
 
     internal void MarkWarmup() => IsWarmup = true;
 

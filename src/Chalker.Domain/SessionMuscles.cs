@@ -3,8 +3,8 @@ namespace Chalker.Domain;
 /// <summary>
 /// The muscles a session worked (#61, ADR 0020), derived on each view and never stored. A muscle's score is the sum,
 /// over the sets that count, of its muscle factor (principal 1, secondary 0.5, support 0) times the set's effort
-/// factor. The levels come from fixed thresholds, so a light session looks lighter than a heavy one. Warm-up work and
-/// Free-form parts count nothing.
+/// factor. The levels come from fixed thresholds, so a light session looks lighter than a heavy one. Free-form parts and
+/// the warm-up work of Strength and Renfo parts count nothing (<see cref="SessionPart.CanBeWarmup"/>).
 /// </summary>
 public static class SessionMuscles
 {
@@ -50,13 +50,19 @@ public static class SessionMuscles
             set.Reps,
             set.Quantities.FirstOrDefault(q => q.Unit == QuantityUnit.Kg && !q.Pair)?.Value);
 
-        foreach (var part in parts.Where(p => !skipWarmups || !p.IsWarmup))
+        foreach (var part in parts)
         {
-            var lines = part.Movements.Where(m => (!skipWarmups || !m.IsWarmup) && !isRest(m.MovementId)).ToList();
+            var skips = skipWarmups && part.CanBeWarmup;
+            if (skips && part.IsWarmup)
+            {
+                continue;
+            }
+
+            var lines = part.Movements.Where(m => (!skips || !m.IsWarmup) && !isRest(m.MovementId)).ToList();
             switch (part)
             {
                 case StrengthPart strength:
-                    foreach (var set in strength.Sets.Where(s => !skipWarmups || !s.IsWarmup))
+                    foreach (var set in strength.Sets.Where(s => !skips || !s.IsWarmup))
                     {
                         Add(set.MovementId, effort(set.MovementId, set.Reps, set.LoadKg) * part.Times);
                     }
