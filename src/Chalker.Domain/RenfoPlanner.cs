@@ -8,6 +8,12 @@ public sealed record RenfoProposal(IReadOnlyList<IReadOnlyList<string>> Blocks, 
     public IEnumerable<string> Movements => Blocks.SelectMany(b => b);
 }
 
+/// <summary>How the load of a dumbbell movement is derived from a barbell lift.</summary>
+/// <param name="Lift">The lift whose 1RM is the reference.</param>
+/// <param name="Share">The estimated 1RM of the movement, for one dumbbell, as a share of the lift's.</param>
+/// <param name="Pair">Done with a dumbbell in each hand.</param>
+public sealed record DumbbellReference(string Lift, decimal Share, bool Pair = false);
+
 /// <summary>
 /// Proposes a Renfo session for chosen skills from the movements that build towards them (ADR 0026, ADR 0029). Pure:
 /// loads, dates and French text belong to the page.
@@ -41,6 +47,29 @@ public static class RenfoPlanner
     /// <summary>The load prefilled, as a share of the 1RM (the middle of 60 to 70 %).</summary>
     public const decimal LoadShare = 0.65m;
 
+    /// <summary>A barbell takes the same plate on each side, the smallest step being 2.5 kg a side.</summary>
+    private const decimal BarbellStepKg = 5m;
+
+    /// <summary>
+    /// By dumbbell movement, the lift its load comes from. The shares are estimates, not measured values. A movement
+    /// that the planner can propose must be listed to get a load.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, DumbbellReference> DumbbellReferences = new Dictionary<string, DumbbellReference>
+    {
+        ["Bicep curl"] = new("Strict press", 0.25m, Pair: true),
+        ["DB Bench press"] = new("Bench press", 0.40m, Pair: true),
+        ["DB Bulgarian split squat"] = new("Back squat", 0.25m, Pair: true),
+        ["DB Front rack lunge"] = new("Front squat", 0.30m, Pair: true),
+        ["DB Goblet squat"] = new("Front squat", 0.45m),
+        ["DB Prone overhead raise"] = new("Strict press", 0.15m, Pair: true),
+        ["DB Pullover"] = new("Bench press", 0.30m),
+        ["DB Row"] = new("Bench press", 0.45m),
+        ["DB Single-leg Romanian deadlift"] = new("Romanian deadlift", 0.30m),
+        ["DB Step-down"] = new("Back squat", 0.20m),
+        ["DB Strict press"] = new("Strict press", 0.40m, Pair: true),
+        ["Wrist curl"] = new("Deadlift", 0.10m),
+    };
+
     /// <summary>The time of one set, and of setting a part up, to estimate the session.</summary>
     private const int SetSeconds = 45;
 
@@ -51,8 +80,18 @@ public static class RenfoPlanner
 
     public static bool IsHeld(SeedMovement movement) => movement.Unit == QuantityUnit.Second || movement.Name == Carry;
 
-    /// <summary>The load to start with for a lift of this 1RM, to the nearest 2.5 kg.</summary>
-    public static decimal Load(decimal oneRepMaxKg) => Math.Round(oneRepMaxKg * LoadShare / 2.5m, MidpointRounding.AwayFromZero) * 2.5m;
+    /// <summary>The barbell load to start with for a lift of this 1RM, to the nearest 5 kg.</summary>
+    public static decimal Load(decimal oneRepMaxKg) => Math.Round(oneRepMaxKg * LoadShare / BarbellStepKg, MidpointRounding.AwayFromZero) * BarbellStepKg;
+
+    /// <summary>
+    /// The dumbbell to start with, from the 1RM of the reference lift: the closest one of
+    /// <see cref="Standards.DumbbellKg"/>, the lighter of two as close.
+    /// </summary>
+    public static decimal DumbbellLoad(decimal liftMaxKg, DumbbellReference reference)
+    {
+        var target = liftMaxKg * reference.Share * LoadShare;
+        return Standards.DumbbellKg.MinBy(kg => (Math.Abs(kg - target), kg));
+    }
 
     /// <summary>The skills of a family one can plan for: those not achieved, the available ones first, else in tree order.</summary>
     public static IReadOnlyList<Skill> Offered(SkillFamily family, IReadOnlySet<string> achieved) =>

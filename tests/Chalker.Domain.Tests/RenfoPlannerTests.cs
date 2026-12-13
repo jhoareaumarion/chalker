@@ -80,8 +80,30 @@ public class RenfoPlannerTests
     [InlineData(100, 65)]
     [InlineData(83, 55)]
     [InlineData(47.5, 30)]
-    public void The_load_is_about_65_percent_of_the_1RM(double max, double load) =>
+    [InlineData(95, 60)]
+    public void The_barbell_load_is_about_65_percent_of_the_1RM_in_steps_of_5_kg(double max, double load) =>
         Assert.Equal((decimal)load, RenfoPlanner.Load((decimal)max));
+
+    [Theory]
+    [InlineData(60, 15)] // 15.6
+    [InlineData(20, 10)] // below the lightest
+    [InlineData(200, 22.5)] // above the heaviest
+    public void The_dumbbell_load_is_the_closest_standard_one(double liftMax, double load) =>
+        Assert.Equal((decimal)load, RenfoPlanner.DumbbellLoad((decimal)liftMax, new DumbbellReference("Bench press", 0.40m)));
+
+    [Fact]
+    public void Every_dumbbell_movement_a_skill_depends_on_has_a_reference_lift()
+    {
+        var proposable = Skills.All.SelectMany(s => s.SupportedBy)
+            .Select(s => Movements.Find(Movement.KeyOf(s.Movement))!)
+            .Where(m => m.Implements?.Contains("dumbbell") == true)
+            .Select(m => m.Name)
+            .Distinct()
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(proposable, RenfoPlanner.DumbbellReferences.Keys.Order(StringComparer.Ordinal));
+        Assert.All(RenfoPlanner.DumbbellReferences.Values, r => Assert.True(Movements.Find(Movement.KeyOf(r.Lift))!.IsLift));
+    }
 
     [Fact]
     public void A_plan_is_dated_today_or_later_and_has_no_scored_part()
