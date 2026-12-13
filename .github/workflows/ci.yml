@@ -16,8 +16,19 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
+      - name: Changelog script
+        run: python3 -m unittest discover --start-directory .github/scripts
+      - name: Changelog line of the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 .github/scripts/changelog.py check --repo "$GITHUB_REPOSITORY" --pr "$NUMBER"
       - name: Design system
         run: perl docs/ui-design/design-system/review/check.pl
       - uses: actions/setup-dotnet@v6
@@ -44,6 +55,9 @@ jobs:
   image:
     # Runs beside the tests; publish waits for both.
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       version: ${{ steps.version.outputs.semVer }}
     services:
@@ -75,6 +89,12 @@ jobs:
         uses: gittools/actions/gitversion/execute@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
         env:
           DO_NOT_TRACK: "1"
+      - name: Add the new versions to the changelog
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.semVer }}
+        run: python3 .github/scripts/changelog.py build --repo "$GITHUB_REPOSITORY" --version "$VERSION"
       - uses: docker/setup-buildx-action@v4
       - name: Build
         uses: docker/build-push-action@v7
@@ -136,8 +156,17 @@ jobs:
     permissions:
       contents: read
       packages: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the changelog reads the history and the tags
+      - name: Add the new versions to the changelog
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.image.outputs.version }}
+        run: python3 .github/scripts/changelog.py build --repo "$GITHUB_REPOSITORY" --version "$VERSION"
       - uses: docker/setup-buildx-action@v4
       - id: meta
         uses: docker/metadata-action@v6

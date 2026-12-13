@@ -78,6 +78,18 @@
   <data name="Push.TurnOff" xml:space="preserve">
     <value>Désactiver les notifications</value>
   </data>
+  <data name="Changelog.Title" xml:space="preserve">
+    <value>Nouveautés</value>
+  </data>
+  <data name="Changelog.Installed" xml:space="preserve">
+    <value>Version installée : {0}</value>
+  </data>
+  <data name="Changelog.Versions.One" xml:space="preserve">
+    <value>{0} version</value>
+  </data>
+  <data name="Changelog.Versions.Many" xml:space="preserve">
+    <value>{0} versions</value>
+  </data>
   <data name="About.Title" xml:space="preserve">
     <value>À propos</value>
   </data>
