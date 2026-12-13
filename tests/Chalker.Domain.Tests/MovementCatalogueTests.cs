@@ -42,19 +42,23 @@ public class MovementCatalogueTests
         "Plank", "Side plank", "Hollow hold", "Arch hold", "L-sit", "Handstand hold", "Wall sit", "Dead hang",
         "Chin-over-bar hold", "Ring support hold", "Front rack hold", "Overhead hold",
 
+        // #202: barbell and dumbbell strength work that builds towards the skills.
+        "Barbell row", "DB Row", "DB Pullover", "DB Strict press", "DB Bench press", "Incline bench press", "Wrist curl", "Reverse wrist curl",
+        "Overhead shrug", "DB Prone overhead raise", "DB Bulgarian split squat", "DB Single-leg Romanian deadlift", "DB Step-down", "Standing calf raise", "DB Goblet squat",
+
         // #95: a rest between movements.
         "Rest",
     ];
 
     [Fact]
-    public void The_committed_seed_file_holds_exactly_the_75_signed_off_movements_in_their_groups()
+    public void The_committed_seed_file_holds_exactly_the_90_signed_off_movements_in_their_groups()
     {
         var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
 
         var movements = catalogue.All.Where(m => !m.IsLift).ToList();
 
         Assert.Equal(SignedOffMovements.Order(StringComparer.Ordinal), movements.Select(m => m.Name).Order(StringComparer.Ordinal));
-        Assert.Equal([("cardio", 7), ("gymnastics", 51), ("rest", 1), ("weights", 16)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
+        Assert.Equal([("cardio", 7), ("gymnastics", 51), ("rest", 1), ("weights", 31)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
         Assert.All(movements.Where(m => !m.IsRest), m => Assert.NotEmpty(m.Muscles.Principal));
         Assert.True(Assert.Single(movements, m => m.IsRest).Name == "Rest");
     }

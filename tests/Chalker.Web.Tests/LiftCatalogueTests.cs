@@ -20,7 +20,7 @@ public class LiftCatalogueTests(PostgresServer postgres) : IAsyncLifetime
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
     [Fact]
-    public async Task A_fresh_install_has_the_22_seeded_lifts_and_the_75_seeded_movements()
+    public async Task A_fresh_install_has_the_22_seeded_lifts_and_the_90_seeded_movements()
     {
         var database = await postgres.CreateDatabase();
 
@@ -28,7 +28,7 @@ public class LiftCatalogueTests(PostgresServer postgres) : IAsyncLifetime
 
         await using var db = Open(database);
         var movements = await db.Movements.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
-        Assert.Equal((24, 75), (movements.Count(m => m.IsLift), movements.Count(m => !m.IsLift)));
+        Assert.Equal((24, 90), (movements.Count(m => m.IsLift), movements.Count(m => !m.IsLift)));
         Assert.All(movements, m =>
         {
             Assert.Null(m.CreatedByAthleteId);

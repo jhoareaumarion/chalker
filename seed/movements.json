@@ -1074,6 +1074,182 @@
       }
     },
     {
+      "name": "Barbell row",
+      "unit": "kg",
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["lats", "traps"],
+        "secondary": ["biceps", "erectors", "forearms"],
+        "support": ["hamstrings", "delts", "abs"]
+      }
+    },
+    {
+      "name": "DB Row",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["lats"],
+        "secondary": ["traps", "biceps", "forearms"],
+        "support": ["delts", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "DB Pullover",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["lats"],
+        "secondary": ["pecs", "triceps"],
+        "support": ["abs"]
+      }
+    },
+    {
+      "name": "DB Strict press",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["delts"],
+        "secondary": ["triceps", "abs"],
+        "support": ["glutes", "erectors", "traps", "pecs"]
+      }
+    },
+    {
+      "name": "DB Bench press",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["pecs", "triceps"],
+        "secondary": ["delts"],
+        "support": ["lats", "forearms"]
+      }
+    },
+    {
+      "name": "Incline bench press",
+      "unit": "kg",
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["pecs", "delts"],
+        "secondary": ["triceps"],
+        "support": ["forearms"]
+      }
+    },
+    {
+      "name": "Wrist curl",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["forearms"],
+        "secondary": [],
+        "support": []
+      }
+    },
+    {
+      "name": "Reverse wrist curl",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["forearms"],
+        "secondary": [],
+        "support": []
+      }
+    },
+    {
+      "name": "Overhead shrug",
+      "unit": "kg",
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["traps"],
+        "secondary": ["delts"],
+        "support": ["triceps", "abs", "erectors", "forearms"]
+      }
+    },
+    {
+      "name": "DB Prone overhead raise",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["traps"],
+        "secondary": ["delts"],
+        "support": ["erectors"]
+      }
+    },
+    {
+      "name": "DB Bulgarian split squat",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "DB Single-leg Romanian deadlift",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["glutes", "hamstrings", "erectors"],
+        "secondary": ["forearms"],
+        "support": ["calves", "abs"]
+      }
+    },
+    {
+      "name": "DB Step-down",
+      "unit": "kg",
+      "implements": ["dumbbell", "box"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "Standing calf raise",
+      "unit": "kg",
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["calves"],
+        "secondary": [],
+        "support": []
+      }
+    },
+    {
+      "name": "DB Goblet squat",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["erectors", "abs"],
+        "support": ["hamstrings", "calves", "forearms"]
+      }
+    },
+    {
       "name": "Rest",
       "rest": true,
       "lift": false,
