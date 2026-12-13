@@ -19,6 +19,9 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
 
     public override bool Planning => _planning;
 
+    /// <summary>A plan being validated can instead be moved to later; a done session never becomes a plan.</summary>
+    public override bool CanPlan => _validating;
+
     public override (string Heading, string Submit) Texts => _validating ? ("Validate.Title", "Validate.Submit")
         : _planning ? ("Edit.Title.Plan", "Edit.Submit")
         : ("Edit.Title", "Edit.Submit");

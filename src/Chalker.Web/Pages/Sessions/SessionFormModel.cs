@@ -45,6 +45,9 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     /// <summary>The form holds a plan (#204): dated today or later, without the scored types.</summary>
     public virtual bool Planning => false;
 
+    /// <summary>A date and time to come make the session a plan (#257), instead of being refused.</summary>
+    public virtual bool CanPlan => false;
+
     /// <summary>The form holds a proposed Renfo (#252): its movement lines can be changed in one tap.</summary>
     public virtual bool Proposing => false;
 
@@ -143,7 +146,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         FillLines();
 
         // A date the browser mangled does not bind and arrives as null: it is reported as missing.
-        var (input, errors) = SessionInput.Validate(Date, Notes, [.. Parts.Select(p => p.ToFields(Choices))], LocalNow, Planning);
+        var (input, errors) = SessionInput.Validate(Date, Notes, [.. Parts.Select(p => p.ToFields(Choices))], LocalNow, Planning, CanPlan);
         Errors = errors;
         return input;
     }

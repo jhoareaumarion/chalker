@@ -135,7 +135,8 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
         var form = await Page(browser, Html.EditPath(card));
         Assert.Equal("Valider la séance", form.QuerySelector("main h1")!.TextContent);
-        Assert.Equal(Minute(LocalNow), form.QuerySelector("input#date")!.GetAttribute("max"));
+        // #257: a time to come moves the plan, so the field takes one.
+        Assert.Null(form.QuerySelector("input#date")!.GetAttribute("max"));
 
         Assert.Equal(HttpStatusCode.Redirect, (await SubmitAsShown(browser, Html.EditPath(card))).StatusCode);
 

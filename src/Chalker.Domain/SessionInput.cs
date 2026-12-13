@@ -139,16 +139,21 @@ public static class SessionInput
 
     public sealed record Valid(DateOnly PerformedOn, TimeOnly PerformedAt, string? Notes, IReadOnlyList<SessionPart> Parts, bool Planned = false);
 
+    /// <summary>The types that have a score, which a plan cannot have.</summary>
+    private static bool Scored(PartType? type) => type is PartType.Amrap or PartType.ForTime or PartType.Emom;
+
     /// <summary>
     /// Checks the date and time (not after <paramref name="now"/>, ADR 0018), the notes (up to 2000 characters)
     /// and every part under the rules of its type. Line breaks arrive as CRLF from a browser and are kept as LF, so
     /// one line break counts as one character. Blank optional fields become null.
     /// A plan (#204, ADR 0029) is dated the day of <paramref name="now"/> or later instead, at any time, and has no
-    /// part with a score: no AMRAP, For Time or EMOM.
+    /// part with a score: no AMRAP, For Time or EMOM. With <paramref name="canPlan"/>, a date and time after
+    /// <paramref name="now"/> make a plan instead of being refused, unless a part has a score (#257).
     /// </summary>
-    public static (Valid? Value, IReadOnlyList<FormError> Errors) Validate(DateTime? performed, string? notes, IReadOnlyList<PartFields> parts, DateTime now, bool planned = false)
+    public static (Valid? Value, IReadOnlyList<FormError> Errors) Validate(DateTime? performed, string? notes, IReadOnlyList<PartFields> parts, DateTime now, bool planned = false, bool canPlan = false)
     {
         var errors = new List<FormError>();
+        planned |= canPlan && performed > now && !parts.Any(p => Scored(p.Type));
 
         if (performed is null)
         {
@@ -178,7 +183,7 @@ public static class SessionInput
             }
 
             // A score is a result, which a plan has not yet.
-            if (planned && parts[i].Type is PartType.Amrap or PartType.ForTime or PartType.Emom)
+            if (planned && Scored(parts[i].Type))
             {
                 errors.Add(new(i, SessionError.PlanScoredType));
                 continue;
