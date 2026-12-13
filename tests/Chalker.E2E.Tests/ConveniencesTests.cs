@@ -12,7 +12,7 @@ public sealed class ConveniencesTests(PostgresServer postgres)
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
-        await page.GotoAsync("/sessions/new");
+        await page.Visit("/sessions/new");
 
         // #33: the total duration of an EMOM.
         await page.GetByRole(AriaRole.Radio, new() { Name = "EMOM" }).CheckAsync();
@@ -42,7 +42,7 @@ public sealed class ConveniencesTests(PostgresServer postgres)
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
-        await page.GotoAsync("/skills/tree/pulling");
+        await page.Visit("/skills/tree/pulling");
         var picker = page.Locator("[data-family-picker]");
         var next = picker.Locator("[data-step='1']");
 
@@ -59,8 +59,8 @@ public sealed class ConveniencesTests(PostgresServer postgres)
         // The page exists only with a token; nothing is sent here.
         await using var phone = await Phone.Open(postgres, configure: app => app.Settings["Chalker:BugReport:Token"] = "test-token");
         var page = phone.Page;
-        await page.GotoAsync("/prs");
-        await page.GotoAsync("/bug-report");
+        await page.Visit("/prs");
+        await page.Visit("/bug-report");
 
         await Assertions.Expect(page.Locator("input[name=From]")).ToHaveValueAsync("/prs");
         await Assertions.Expect(page.Locator("input[name=Device]")).ToHaveValueAsync(new Regex("viewport 360x740, browser tab"));

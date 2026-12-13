@@ -18,7 +18,7 @@ public sealed class SessionsCalendarTests(PostgresServer postgres)
             await Script.Log(page, today.AddDays(-3 * i), $"Run {i}");
         }
 
-        await page.GotoAsync("/sessions");
+        await page.Visit("/sessions");
         var calendar = page.Locator("[data-calendar]");
         var period = calendar.Locator("[data-period]:not([hidden])");
         var weeks = calendar.Locator("[data-week]:not([hidden])");
@@ -70,7 +70,7 @@ public sealed class SessionsCalendarTests(PostgresServer postgres)
             await Script.Log(page, today.AddDays(-i), $"Run {i}");
         }
 
-        await page.GotoAsync("/sessions");
+        await page.Visit("/sessions");
         await page.EvaluateAsync("() => window.scrollTo(0, 200)");
         var before = await page.EvaluateAsync<double>("() => window.scrollY");
         Assert.True(before > 0);
@@ -93,7 +93,7 @@ public sealed class SessionsCalendarTests(PostgresServer postgres)
             await Script.Log(page, today.AddDays(-i), $"Run {i}");
         }
 
-        await page.GotoAsync("/sessions");
+        await page.Visit("/sessions");
         var cards = page.Locator("li.session-fold");
         await Assertions.Expect(cards).ToHaveCountAsync(20);
         await cards.First.Locator("summary").ClickAsync();

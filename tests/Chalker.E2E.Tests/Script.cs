@@ -9,7 +9,7 @@ internal static class Script
     /// <summary>Opens a new session with one AMRAP part and the movement picker open.</summary>
     public static async Task OpenPicker(IPage page)
     {
-        await page.GotoAsync("/sessions/new");
+        await page.Visit("/sessions/new");
         await page.GetByRole(AriaRole.Radio, new() { Name = "AMRAP" }).CheckAsync();
         await Swap(page, () => page.Locator("#p1-mv-open").ClickAsync());
     }
