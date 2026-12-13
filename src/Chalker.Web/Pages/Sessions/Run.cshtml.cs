@@ -1,9 +1,11 @@
 using System.Globalization;
 using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 
 namespace Chalker.Web.Pages.Sessions;
 
@@ -11,7 +13,13 @@ namespace Chalker.Web.Pages.Sessions;
 /// A planned session done step by step (#265, ADR 0032): every step is rendered, and /assets/run.js shows one at a
 /// time. Another athlete's session is not found (ADR 0005). A done session, or one of a later day, is not run.
 /// </summary>
-internal sealed class RunModel(ChalkerDbContext db, Clock clock, TimeProvider time, CurrentAthlete athlete) : PageModel
+internal sealed class RunModel(
+    ChalkerDbContext db,
+    Clock clock,
+    TimeProvider time,
+    CurrentAthlete athlete,
+    PushSender sender,
+    IStringLocalizer<Resources.Sessions> text) : PageModel
 {
     /// <summary>A part with its steps and the letter it goes by in the row of parts; null for a warm-up.</summary>
     public sealed record Block(SessionPart Part, char? Letter, IReadOnlyList<RunStep> Steps);
@@ -38,29 +46,9 @@ internal sealed class RunModel(ChalkerDbContext db, Clock clock, TimeProvider ti
     /// <summary>The athlete's get-ready countdown (#267).</summary>
     public short Countdown { get; private set; }
 
-    public async Task<IActionResult> OnGetAsync(Guid id, string? problem = null)
+    public async Task<IActionResult> OnGetAsync(Guid id)
     {
         if (await Find(id, tracked: false) is not { } session)
-        {
-            return NotFound();
-        }
-
-        BackUrl = await IndexModel.CardUrl(db, session);
-        if (!await Runnable(session))
-        {
-            return Redirect(BackUrl);
-        }
-
-        Problem = problem is "changed" or "empty" ? problem : null;
-        Countdown = await db.Athletes.Where(a => a.Id == athlete.Id).Select(a => a.CountdownSeconds).SingleAsync();
-        Show(session);
-        return Page();
-    }
-
-    /// <summary>Saves what was done (#266).</summary>
-    public async Task<IActionResult> OnPostAsync(Guid id, long version, long? startedAt, List<StepResult> results)
-    {
-        if (await Find(id, tracked: true) is not { } session)
         {
             return NotFound();
         }
@@ -70,10 +58,29 @@ internal sealed class RunModel(ChalkerDbContext db, Clock clock, TimeProvider ti
             return Redirect(await IndexModel.CardUrl(db, session));
         }
 
+        return await Render(session);
+    }
+
+    /// <summary>
+    /// Saves what was done (#266). A run finished without a network comes later from the outbox (#269, ADR 0025): a
+    /// refusal is then answered with the page, never with a redirect, which would count as applied and drop it.
+    /// </summary>
+    public async Task<IActionResult> OnPostAsync(Guid id, long version, long? startedAt, List<StepResult> results)
+    {
+        if (await Find(id, tracked: true) is not { } session)
+        {
+            return NotFound();
+        }
+
+        if (!await Runnable(session))
+        {
+            return Request.Headers.ContainsKey(AppliedOnce.Header) ? await Render(session, "done") : Redirect(await IndexModel.CardUrl(db, session));
+        }
+
         // The steps posted are those of the plan as it was when the run began.
         if (version != session.UpdatedAt.UtcTicks)
         {
-            return RedirectToPage(new { id, problem = "changed" });
+            return await Render(session, "changed");
         }
 
         var done = results.DistinctBy(r => r.Step).ToDictionary(r => r.Step, r => new RunResult(
@@ -84,11 +91,42 @@ internal sealed class RunModel(ChalkerDbContext db, Clock clock, TimeProvider ti
         var started = startedAt is { } ms && ms > 0 && ms <= now.ToUnixTimeMilliseconds() ? DateTimeOffset.FromUnixTimeMilliseconds(ms) : now;
         if (!SessionRun.Finish(session, done, (await clock.ToLocal(started)).DateTime, now))
         {
-            return RedirectToPage(new { id, problem = "empty" });
+            return await Render(session, "empty");
         }
 
         await db.SaveChangesAsync();
-        return Redirect(await IndexModel.CardUrl(db, session));
+        var card = await IndexModel.CardUrl(db, session);
+        // It waited on the phone, maybe for hours: the athlete is told it arrived.
+        if (Request.Headers.ContainsKey(AppliedOnce.Queued))
+        {
+            await TellWhenSaved(card);
+        }
+
+        return Redirect(card);
+    }
+
+    // Once the answer says it is applied, and so committed: never for a change that was rolled back.
+    private async Task TellWhenSaved(string url)
+    {
+        var devices = await db.PushSubscriptions.AsNoTracking().ToListAsync();
+        var notification = new Notification(text["Run.Synced.Title"], text["Run.Synced.Body"], url);
+        var response = Response;
+        response.OnCompleted(async () =>
+        {
+            if (response.StatusCode == StatusCodes.Status204NoContent)
+            {
+                await Task.WhenAll(devices.Select(d => sender.Send(d, notification, CancellationToken.None)));
+            }
+        });
+    }
+
+    private async Task<IActionResult> Render(Session session, string? problem = null)
+    {
+        Problem = problem;
+        BackUrl = await IndexModel.CardUrl(db, session);
+        Countdown = await db.Athletes.Where(a => a.Id == athlete.Id).Select(a => a.CountdownSeconds).SingleAsync();
+        Show(session);
+        return Page();
     }
 
     private async Task<bool> Runnable(Session session) => session.IsPlanned && session.PerformedOn <= await clock.Today();

@@ -1,5 +1,6 @@
 @page "/sessions/{id:guid}/run"
 @using Chalker.Domain
+@using Chalker.Web.Auth
 @model RunModel
 @inject IStringLocalizer<Sessions> T
 @inject IStringLocalizer<Common> Common
@@ -31,9 +32,10 @@
 <head>
 <partial name="_Head" />
 </head>
-<body>
+<body data-athlete="@User.AthleteId()">
 <a class="skip-link" href="#contenu">@Common["SkipLink"]</a>
 <partial name="_NetBar" />
+<partial name="_Outbox" />
 <header class="focusbar">
 <a class="text-link" href="@Model.BackUrl"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg><span>@T["Run.Quit"]</span></a>
 <span class="focusbar-where">Chalker</span>
@@ -44,7 +46,7 @@
 <h1>@T["Run.Title"]</h1>
 @if (Model.Problem is { } problem)
 {
-<div class="alert alert-warn" role="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Run.Problem." + problem]</p></div>
+<p class="error-msg" role="alert"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["Run.Problem." + problem]</span></p>
 }
 <ol class="run-list stack">
 @foreach (var block in Model.Blocks)
@@ -116,9 +118,11 @@
 <section id="run-end" class="stack" hidden>
 <h1>@T["Run.Recap"]</h1>
 <ol class="run-list stack-sm" id="run-summary"></ol>
-<form method="post" id="run-finish">
+@* Without a network the outbox keeps it, and sends it when the app is open again (#269). *@
+<ul class="stack-sm" data-outbox-pending="run" data-outbox-path="/sessions/@Model.Session.Id/run" hidden></ul>
+<form method="post" asp-antiforgery="true" id="run-finish" action="/sessions/@Model.Session.Id/run" data-outbox="run" data-outbox-title="@T["Run.Outbox"]" data-outbox-replace>
+<input type="hidden" data-outbox-detail value="@SessionDate.Heading(Model.Session.PerformedOn, Common["Date.WithWeekday"]) · @string.Join(" + ", Model.Blocks.Select(Name))">
 <input type="hidden" name="version" value="@Model.Session.UpdatedAt.UtcTicks">
-<div id="run-results" hidden></div>
 <div class="actionbar">
 <button type="submit" class="btn btn-primary btn-block">@T["Detail.Validate"]</button>
 <button type="button" class="btn btn-ghost" data-do="home">@T["Run.BackToParts"]</button>
