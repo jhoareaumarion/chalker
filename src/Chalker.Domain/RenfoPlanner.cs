@@ -126,6 +126,36 @@ public static class RenfoPlanner
     }
 
     /// <summary>
+    /// The movements a random draw chooses from to replace <paramref name="current"/> (#252): those the chosen skills
+    /// depend on; when none is left, those any skill depends on that share a principal muscle with it. Never one of
+    /// the session, and not one already drawn away until all have been: <c>Restarted</c> then says so.
+    /// </summary>
+    public static (IReadOnlyList<string> Names, bool Restarted) Alternatives(
+        string current, IReadOnlyList<Skill> chosen, SkillCatalogue skills, MovementCatalogue movements,
+        IEnumerable<string> inSession, IEnumerable<string> drawn)
+    {
+        var taken = inSession.Append(current).Select(Movement.KeyOf).ToHashSet();
+        var seen = drawn.Select(Movement.KeyOf).ToHashSet();
+        var muscles = movements.Find(Movement.KeyOf(current))?.Muscles.Principal ?? [];
+        List<string> Free(IEnumerable<Skill> from) =>
+            [.. from.SelectMany(s => s.SupportedBy).Select(x => movements.Find(Movement.KeyOf(x.Movement))!.Name)
+                .Distinct().Where(n => !taken.Contains(Movement.KeyOf(n)))];
+
+        var own = Free(chosen);
+        var similar = Free(skills.All).Where(n => movements.Find(Movement.KeyOf(n))!.Muscles.Principal.Intersect(muscles).Any()).ToList();
+        foreach (var tier in new[] { own, similar })
+        {
+            var fresh = tier.Where(n => !seen.Contains(Movement.KeyOf(n))).ToList();
+            if (fresh.Count > 0)
+            {
+                return (fresh, false);
+            }
+        }
+
+        return (own.Count > 0 ? own : similar, true);
+    }
+
+    /// <summary>
     /// At most <see cref="MaxMovements"/> movements, at least one per skill, a shared one once: each skill first takes
     /// its most useful movement unless it already has one, then the skills take their next ones in turn. Movements
     /// that no skill depends on are dropped, the last first, until the session fits in <see cref="MaxSeconds"/>.

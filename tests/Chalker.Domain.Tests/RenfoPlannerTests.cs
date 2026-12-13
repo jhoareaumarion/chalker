@@ -50,6 +50,30 @@ public class RenfoPlannerTests
     }
 
     [Fact]
+    public void A_drawn_movement_comes_from_the_chosen_skills_then_from_the_same_principal_muscle()
+    {
+        Skill[] chosen = [Skills.Get("ring-row")];
+
+        var own = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, ["Barbell row", "DB Row"], []);
+        Assert.Equal(["Bicep curl", "KB Row"], own.Names.Order(StringComparer.Ordinal));
+
+        string[] all = ["Barbell row", "DB Row", "KB Row", "Bicep curl"];
+        var similar = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, all, []);
+        Assert.NotEmpty(similar.Names);
+        Assert.All(similar.Names, name =>
+        {
+            Assert.DoesNotContain(name, all);
+            Assert.True(Principal(name).Intersect(Principal("Barbell row")).Any(), name);
+        });
+
+        var again = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, ["Barbell row", "DB Row"], ["Bicep curl"]);
+        Assert.Equal(["KB Row"], again.Names);
+        var over = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, ["Barbell row"], [.. similar.Names, .. all]);
+        Assert.True(over.Restarted);
+        Assert.NotEmpty(over.Names);
+    }
+
+    [Fact]
     public void The_skills_offered_are_those_not_achieved_the_started_then_the_available_ones_first()
     {
         var pulling = Skills.Families.First(f => f.Key == "pulling");
