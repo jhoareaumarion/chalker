@@ -66,16 +66,6 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text, Chalke
         _ => text["Type.FreeForm"],
     };
 
-    /// <summary>The type tag of a summary line, carrying the duration or the cap: "AMRAP 12:00", "For Time · cap 15:00".</summary>
-    public string Tag(SessionPart part) => Marked(part, part switch
-    {
-        AmrapPart amrap => $"{Times(part)}{text["Type.Amrap"]} {Duration(amrap.DurationSeconds)}",
-        ForTimePart { TimeCapSeconds: { } cap } => Times(part) + text["Tag.ForTimeCap", Duration(cap)],
-        StrengthPart { CapSeconds: { } forceCap } => Times(part) + text["Tag.ForceCap", Duration(forceCap)],
-        EmomPart emom => $"{Times(part)}{text["Type.Emom"]} {Duration(emom.TotalSeconds)}",
-        _ => Times(part) + TypeName(part),
-    });
-
     /// <summary>How an EMOM is cut, which its title does not say: "10 × 60 s".</summary>
     public static (int Count, int Seconds)? Intervals(SessionPart part) =>
         part is EmomPart emom ? (emom.IntervalCount, emom.IntervalSeconds) : null;

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>
-/// The muscles a session worked (#61, ADR 0020), for its detail and its card on the list (#102). Loaded once per
+/// The muscles a session worked (#61, ADR 0020), for its card on the list (#102). Loaded once per
 /// page: the movements, and the signed-in athlete's records, which estimate the effort of a set.
 /// </summary>
 internal sealed class SessionMap

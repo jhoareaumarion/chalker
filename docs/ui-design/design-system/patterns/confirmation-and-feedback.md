@@ -27,7 +27,7 @@ After a submit is accepted, the athlete lands on the browse page where the resul
 
 | What happened | Lands on | Alert |
 | --- | --- | --- |
-| Session created or edited | The session's detail | None: the detail page is the confirmation |
+| Session created or edited | The session's card in the list | None: the card is the confirmation |
 | Session deleted | The list of sessions | None is drawn today; see the README, open items |
 | Record saved, and it is the new current PR | The lift page, on the tab of that rep-max | `.alert-pr`: "Nouveau PR !", the record, the gain over the previous PR or "C'est ton premier 1RM enregistré sur ce lift." |
 | Record saved, not the current PR | Same | `.alert` (information): what was saved, and what the current PR remains |

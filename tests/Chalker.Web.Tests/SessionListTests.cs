@@ -132,7 +132,6 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["EMOM 10′", "2× AMRAP 12′"], fold.QuerySelectorAll("h3.session-fold-part").Select(h => h.TextContent));
         Assert.Equal(["10 thrusters", "10 burpees"], fold.QuerySelectorAll("section")[0].QuerySelectorAll(".movement-lines li").Select(l => l.TextContent));
         Assert.Equal("Tenu", fold.QuerySelector(".session-fold-score")!.TextContent);
-        Assert.Null(card.QuerySelector(".tag-type"));
     }
 
     // #102: Modifier puts the session form in place of the card; saving returns to the list at that card.

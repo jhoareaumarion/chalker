@@ -144,7 +144,7 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        Assert.Equal(HttpStatusCode.NotFound, (await browser.Get($"/sessions/{Guid.NewGuid()}/edit")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.Get($"/sessions?edit={Guid.NewGuid()}")).StatusCode);
     }
 
     [Fact]

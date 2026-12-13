@@ -216,9 +216,6 @@
   <data name="Tree.Short.rope" xml:space="preserve">
     <value>Corde</value>
   </data>
-  <data name="Since" xml:space="preserve">
-    <value>depuis le {0}</value>
-  </data>
   <data name="Goal.Short.Reps.One" xml:space="preserve">
     <value>{0} rep</value>
   </data>

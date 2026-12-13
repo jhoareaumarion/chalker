@@ -3,7 +3,6 @@ namespace Chalker.Domain;
 /// <summary>A rep-max result an athlete enters (#28): lift, reps, load, date. PR status is derived, never stored (ADR 0007).</summary>
 public sealed class RepMaxRecord
 {
-    public const decimal MaxLoad = Kilograms.Max;
     public const int NoteMaxLength = 300;
 
     /// <summary>The rep counts the screens offer (#28).</summary>

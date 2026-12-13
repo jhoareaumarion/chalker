@@ -21,9 +21,6 @@
   <data name="New.Button" xml:space="preserve">
     <value>Nouvelle séance</value>
   </data>
-  <data name="Section" xml:space="preserve">
-    <value>Séance</value>
-  </data>
   <data name="Field.Date" xml:space="preserve">
     <value>Date</value>
   </data>
@@ -686,9 +683,6 @@
   </data>
   <data name="Error.ForceCapOutOfRange" xml:space="preserve">
     <value>Le time cap va de 1 à 120 min.</value>
-  </data>
-  <data name="Tag.ForceCap" xml:space="preserve">
-    <value>Force · cap {0}</value>
   </data>
   <data name="List.OfSession" xml:space="preserve">
     <value>la séance du {0}</value>
