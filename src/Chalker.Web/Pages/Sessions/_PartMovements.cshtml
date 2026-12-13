@@ -100,6 +100,10 @@ else
 </section>
     }
 }
+@foreach (var drawn in part.Drawn)
+{
+<input type="hidden" name="@(n).Drawn" value="@drawn">
+}
 <fieldset class="field stack-sm" id="@p-mv" tabindex="-1" aria-describedby="@p-mv-hint@(error is null ? "" : $" {p}-mv-err")"><legend class="label">@T["Movements.Legend"] <span class="optional">@T["Optional"]</span></legend>@if (part.Added is { } added)
 {
 <div class="alert alert-success" role="status"><p class="alert-body">@T["Movements.Added", added]</p></div>
@@ -293,7 +297,14 @@ else if (warmup)
 <partial name="_FieldError" model='($"{p}-mv{m}-addset-err", setsError)' />
 }
 </div></details>
-<details class="line-menu"><summary class="btn btn-icon" aria-label="@T["Movements.Actions", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-more"/></svg></summary><div class="line-menu-pop"><button type="submit" class="btn btn-ghost" name="Action" value="mv-up-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Up", name]" disabled="@(i == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg> @T["Part.Up.Short"]</button><button type="submit" class="btn btn-ghost" name="Action" value="mv-down-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Down", name]" disabled="@(i == listed.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg> @T["Part.Down.Short"]</button><button type="submit" class="btn btn-ghost" name="Action" value="mv-edit-@number-@m" data-return="@p-pick-h" aria-label="@T["Movements.Edit", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Movements.Edit.Short"]</button><button type="submit" class="btn btn-ghost btn-danger" name="Action" value="mv-remove-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Remove", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Part.Remove.Short"]</button></div></details>
+@if (Model.Proposed && !part.Warmup && !rest)
+{
+<div class="mv-change"><button type="submit" class="btn btn-sm" name="Action" value="mv-edit-@number-@m" data-return="@p-pick-h" aria-label="@T["Movements.Edit", name]"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Movements.Change.Short"]</button><button type="submit" class="btn btn-sm" id="@p-mv@(m)-random" name="Action" value="mv-random-@number-@m" data-return="@p-mv@(m)-random" aria-label="@T["Movements.Random", name]">@T["Movements.Random.Short"]</button></div>
+}
+<details class="line-menu"><summary class="btn btn-icon" aria-label="@T["Movements.Actions", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-more"/></svg></summary><div class="line-menu-pop"><button type="submit" class="btn btn-ghost" name="Action" value="mv-up-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Up", name]" disabled="@(i == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg> @T["Part.Up.Short"]</button><button type="submit" class="btn btn-ghost" name="Action" value="mv-down-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Down", name]" disabled="@(i == listed.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg> @T["Part.Down.Short"]</button>@if (!Model.Proposed || part.Warmup || rest)
+{
+<button type="submit" class="btn btn-ghost" name="Action" value="mv-edit-@number-@m" data-return="@p-pick-h" aria-label="@T["Movements.Edit", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Movements.Edit.Short"]</button>
+}<button type="submit" class="btn btn-ghost btn-danger" name="Action" value="mv-remove-@number-@m" data-return="@p-mv" aria-label="@T["Movements.Remove", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Part.Remove.Short"]</button></div></details>
 <input type="hidden" name="@(n).Movements[@i]" value="@listed[i].Id"><input type="hidden" name="@(n).Open[@i]" value="@(open ? "true" : "false")" data-open></li>
 }
 </ol>
