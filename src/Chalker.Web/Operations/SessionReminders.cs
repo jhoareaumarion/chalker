@@ -19,6 +19,9 @@ internal sealed class SessionReminders(
 {
     private static readonly TimeSpan Period = TimeSpan.FromMinutes(1);
 
+    /// <summary>How many bodies each reminder has: <c>Reminder.Before.Body.1</c>, <c>.2</c>...</summary>
+    public const int Lines = 12;
+
     /// <summary>Sends every reminder due now.</summary>
     public async Task SendDue(CancellationToken cancellation)
     {
@@ -120,7 +123,10 @@ internal sealed class SessionReminders(
     private async Task<Notification> Compose(ChalkerDbContext db, Session plan, SessionReminder due) => due == SessionReminder.Before
         ? new Notification(
             text["Reminder.Before.Title", plan.PerformedAt.ToString("HH:mm", CultureInfo.InvariantCulture)],
-            text["Reminder.Before.Body"],
+            Body("Before"),
             await Pages.Sessions.IndexModel.CardUrl(db, plan))
-        : new Notification(text["Reminder.After.Title"], text["Reminder.After.Body"], $"/sessions/{plan.Id}/edit");
+        : new Notification(text["Reminder.After.Title"], Body("After"), $"/sessions/{plan.Id}/edit");
+
+    /// <summary>One of the lines of a reminder, drawn each time so that it does not always read the same.</summary>
+    private LocalizedString Body(string reminder) => text[$"Reminder.{reminder}.Body.{Random.Shared.Next(1, Lines + 1)}"];
 }
