@@ -174,6 +174,16 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 });
 app.UseAuthentication();
 app.UseAuthorization();
+// The service worker keeps pages on the phone for one athlete only, and erases them when another one's arrives (#192).
+app.Use((context, next) =>
+{
+    if (context.User.AthleteId() is { } athlete)
+    {
+        context.Response.Headers["Chalker-Athlete"] = athlete.ToString();
+    }
+
+    return next(context);
+});
 app.MapRazorPages();
 
 await app.RunAsync();

@@ -1,5 +1,5 @@
 // Chalker's one first-party script (architecture rules 3 and 4). It makes forms react sooner: every page works
-// without it, except for notifications (ADR 0027), and the server checks everything again on submit. It holds no
+// without it, except for notifications (ADR 0027) and opening without a network (ADR 0025), and the server checks everything again on submit. It holds no
 // text. The only other script is the service worker, /sw.js.
 
 // Wires up the conveniences below in a page, or in the region htmx has just put in it.
@@ -527,6 +527,113 @@ const wireSessions = () => {
 };
 wireSessions();
 
+// Lets the app open without a network (ADR 0025). The same worker shows the notifications.
+navigator.serviceWorker?.register('/sw.js').catch(() => {});
+
+// Has the service worker copy the pages to the phone while a signed-in athlete uses the app (#193).
+const keepPages = async () => {
+  if (document.body.dataset.kept || !document.querySelector('.mainnav') || document.visibilityState !== 'visible') return;
+  const registration = await navigator.serviceWorker?.ready;
+  registration?.active?.postMessage('keep');
+};
+keepPages();
+document.addEventListener('visibilitychange', keepPages);
+
+// The offline signal (#193): a bar while the server cannot be reached, another for a moment once it can again.
+// Offline, nothing can be written: the buttons and links that would are set aside.
+{
+  const off = document.querySelector('[data-net="off"]');
+  const on = document.querySelector('[data-net="on"]');
+  const { kept, down } = document.body.dataset;
+  const writes = 'form[method="post"]:not([data-signout]) button, a[href]';
+  const writing = /\/(new|edit|delete|remove|plan)$|^\/bug-report/;
+  let offline = false;
+  let probing;
+
+  const setAside = (aside) => {
+    for (const control of document.querySelectorAll(writes)) {
+      if (control instanceof HTMLButtonElement) {
+        if (aside && !control.disabled) {
+          control.disabled = true;
+          control.dataset.aside = '';
+        } else if (!aside && 'aside' in control.dataset) {
+          control.disabled = false;
+          delete control.dataset.aside;
+        }
+      } else if (writing.test(new URL(control.href).pathname)) {
+        if (aside) control.setAttribute('aria-disabled', 'true');
+        else control.removeAttribute('aria-disabled');
+      }
+    }
+  };
+
+  const reachable = async () => {
+    try {
+      return (await fetch('/offline', { cache: 'no-store', signal: AbortSignal.timeout(2000) })).ok;
+    } catch {
+      return false;
+    }
+  };
+
+  const showBack = () => {
+    on.hidden = false;
+    setTimeout(() => { on.hidden = true; }, 4000);
+  };
+
+  // A copy is replaced by the page itself; a page from the server only loses its bar.
+  const goOnline = async () => {
+    if (!offline || !(await reachable()) || !offline) return;
+    offline = false;
+    clearInterval(probing);
+    if (kept || down) {
+      sessionStorage.setItem('backOnline', '1');
+      location.reload();
+      return;
+    }
+    off.hidden = true;
+    setAside(false);
+    showBack();
+  };
+
+  const goOffline = () => {
+    if (offline) return;
+    offline = true;
+    on.hidden = true;
+    off.hidden = false;
+    setAside(true);
+    // The browser may report a network while the server cannot be reached.
+    probing = setInterval(goOnline, 15000);
+  };
+
+  if (off) {
+    for (const bar of [off, on]) bar.setAttribute('role', 'status');
+    if (kept) {
+      const time = off.querySelector('time');
+      time.dateTime = kept;
+      time.textContent = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(kept));
+      off.querySelector('[data-net-kept]').hidden = false;
+    }
+    window.addEventListener('offline', goOffline);
+    window.addEventListener('online', goOnline);
+    document.addEventListener('click', (event) => {
+      if (offline && event.target.closest?.('a[aria-disabled="true"]')) event.preventDefault();
+    });
+    if (kept || down || !navigator.onLine) {
+      sessionStorage.removeItem('backOnline');
+      goOffline();
+    } else if (sessionStorage.getItem('backOnline')) {
+      sessionStorage.removeItem('backOnline');
+      showBack();
+    }
+  }
+}
+
+// Asks the browser not to evict what is stored; the profile says so when it refuses (#192).
+navigator.storage?.persist?.().then((kept) => {
+  const notice = document.querySelector('[data-not-persisted]');
+  if (notice) notice.hidden = kept;
+}).catch(() => {});
+
 // The menu of a movement line closes on a tap elsewhere and on Escape.
 const closeMenus = (except) => {
   for (const menu of document.querySelectorAll('.line-menu[open]')) {
@@ -761,10 +868,22 @@ const deviceSubscription = async () => {
     });
   }
 
-  // Signing out also turns this device's notifications off, and never waits long for it.
+  // Signing out needs the server. It erases the pages kept on the phone (#192), also turns this device's
+  // notifications off, and never waits long for that.
   for (const form of document.querySelectorAll('form[data-signout]')) {
+    // A live region only here: on every page, it would be the first one a reader or a test finds.
+    form.querySelector('[data-signout-offline]').setAttribute('role', 'alert');
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      const offline = form.querySelector('[data-signout-offline]');
+      offline.hidden = true;
+      try {
+        // A public page the service worker does not answer for: it says whether the server can be reached.
+        await fetch('/offline', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+      } catch {
+        offline.hidden = false;
+        return;
+      }
       const forget = async () => {
         const subscription = await deviceSubscription();
         if (subscription) {
@@ -777,6 +896,8 @@ const deviceSubscription = async () => {
         }
       };
       try {
+        // The server's Clear-Site-Data says the same; this covers a browser that ignores it.
+        await window.caches?.delete('chalker-pages');
         await Promise.race([forget(), new Promise((done) => setTimeout(done, 2000))]);
       } finally {
         form.submit();

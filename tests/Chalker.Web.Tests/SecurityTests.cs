@@ -22,6 +22,7 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
         "/error/{status:int:range(400,599)}",
         "/error/signin-unavailable",
         "/error/access-denied",
+        "/offline",
     ];
 
     private readonly ChalkerFactory _app = new ThrowingChalkerFactory(postgres);
@@ -79,6 +80,7 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
     [InlineData("/error/500")]
     [InlineData("/error/signin-unavailable")]
     [InlineData("/error/access-denied")]
+    [InlineData("/offline")]
     public async Task Error_pages_show_the_same_fixed_text_to_everyone(string path)
     {
         var anonymous = await Body(await _app.CreateBrowser().Get(path));

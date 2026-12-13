@@ -1,0 +1,17 @@
+@page "/offline"
+@model OfflineModel
+@inject IStringLocalizer<Common> T
+@{
+    Layout = "_PlainLayout";
+    ViewData["Title"] = T["Offline.Title"].Value;
+    ViewData["Down"] = true;
+}
+@* The service worker keeps this page and shows it in place of one that cannot be reached (#191, ADR 0025). *@
+<div class="empty">
+<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-offline"/></svg>
+<h1>@T["Offline.Title"]</h1>
+<p>@T["Offline.Body"]</p>
+<a class="btn btn-primary" href="">@T["Offline.Retry"]</a>
+<p><a class="text-link" href="/sessions">@T["Offline.Sessions"]</a></p>
+<p><a class="text-link" href="/">@T["Offline.Home"]</a></p>
+</div>

@@ -60,4 +60,34 @@
   <data name="SignOut" xml:space="preserve">
     <value>Se déconnecter</value>
   </data>
+  <data name="Offline.Title" xml:space="preserve">
+    <value>Il faut du réseau</value>
+  </data>
+  <data name="Offline.Body" xml:space="preserve">
+    <value>Cette page n’est pas gardée sur ton téléphone. Les séances des 3 derniers mois restent consultables hors ligne.</value>
+  </data>
+  <data name="Offline.Retry" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
+  <data name="Offline.Home" xml:space="preserve">
+    <value>Retour à l’accueil</value>
+  </data>
+  <data name="SignOut.Offline" xml:space="preserve">
+    <value>Il faut du réseau pour te déconnecter.</value>
+  </data>
+  <data name="Offline.Bar" xml:space="preserve">
+    <value>Hors ligne</value>
+  </data>
+  <data name="Offline.ReadOnly" xml:space="preserve">
+    <value>Consultation seule.</value>
+  </data>
+  <data name="Offline.Kept" xml:space="preserve">
+    <value>Données du</value>
+  </data>
+  <data name="Offline.Back" xml:space="preserve">
+    <value>De retour en ligne</value>
+  </data>
+  <data name="Offline.Sessions" xml:space="preserve">
+    <value>Voir mes séances</value>
+  </data>
 </root>
