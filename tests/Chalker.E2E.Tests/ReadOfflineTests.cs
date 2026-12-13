@@ -58,6 +58,26 @@ public sealed class ReadOfflineTests(PostgresServer postgres)
     }
 
     [Fact]
+    public async Task Coming_back_online_is_said_on_the_next_page_opened_too()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await phone.WaitForTheWorker();
+        await phone.WaitForTheCopies();
+        // The server alone is out of reach: the browser keeps reporting a network.
+        phone.App.Unreachable = true;
+        await page.GotoAsync("/sessions");
+        await Assertions.Expect(page.Locator("[data-net='off']")).ToBeVisibleAsync();
+
+        // The server answers again and the athlete moves on before the app has noticed.
+        phone.App.Unreachable = false;
+        await page.Locator(".mainnav a[href='/prs']").ClickAsync();
+
+        await Assertions.Expect(page.Locator("[data-net='on']")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("[data-net='off']")).ToBeHiddenAsync();
+    }
+
+    [Fact]
     public async Task No_token_is_copied_to_the_phone()
     {
         await using var phone = await Phone.Open(postgres);

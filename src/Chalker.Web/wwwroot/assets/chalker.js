@@ -592,7 +592,11 @@ document.addEventListener('visibilitychange', keepPages);
     }
   };
 
+  // Remembered from one page to the next: the athlete may open another before this one has seen the server again.
+  const WAS_OFFLINE = 'wasOffline';
+
   const showBack = () => {
+    sessionStorage.removeItem(WAS_OFFLINE);
     on.hidden = false;
     setTimeout(() => { on.hidden = true; }, 4000);
   };
@@ -603,7 +607,6 @@ document.addEventListener('visibilitychange', keepPages);
     offline = false;
     clearInterval(probing);
     if (kept || down) {
-      sessionStorage.setItem('backOnline', '1');
       location.reload();
       return;
     }
@@ -615,6 +618,7 @@ document.addEventListener('visibilitychange', keepPages);
   const goOffline = () => {
     if (offline) return;
     offline = true;
+    sessionStorage.setItem(WAS_OFFLINE, '1');
     on.hidden = true;
     off.hidden = false;
     setAside(true);
@@ -631,15 +635,17 @@ document.addEventListener('visibilitychange', keepPages);
       off.querySelector('[data-net-kept]').hidden = false;
     }
     window.addEventListener('offline', goOffline);
-    window.addEventListener('online', goOnline);
+    // A phone reports its network a little before requests get through: ask again shortly after.
+    window.addEventListener('online', () => [0, 1500, 5000].forEach((delay) => setTimeout(goOnline, delay)));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') goOnline();
+    });
     document.addEventListener('click', (event) => {
       if (offline && event.target.closest?.('a[aria-disabled="true"]')) event.preventDefault();
     });
     if (kept || down || !navigator.onLine) {
-      sessionStorage.removeItem('backOnline');
       goOffline();
-    } else if (sessionStorage.getItem('backOnline')) {
-      sessionStorage.removeItem('backOnline');
+    } else if (sessionStorage.getItem(WAS_OFFLINE)) {
       showBack();
     }
   }
