@@ -9,12 +9,6 @@
 <link rel="stylesheet" href="../design-system/review/theme-preview.css" />
 <link rel="stylesheet" href="assets/mockup.css" />
 <script src="../design-system/review/theme-preview.js"></script>
-<style>
-/* Proposal: a day is a separator, the card is headed by the type and duration. */
-.day-sep { display: flex; align-items: center; gap: var(--s3); padding-top: var(--s3); }
-.day-sep::before, .day-sep::after { content: ""; flex: 1; border-top: var(--border) solid var(--line-soft); }
-.day-sep.is-today > h2 { color: var(--ink); font-weight: 700; }
-</style>
 </head>
 <body>
 <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
@@ -87,7 +81,7 @@
 <div class="part-fold-actions"><a class="btn" href="seances-3-edition.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Modifier</a><a class="btn btn-danger" href="session-delete.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></div>
 </li>
 <li class="day-sep"><h2 class="eyebrow">Jeudi 10 déc.</h2></li>
-<li class="card session-fold" id="j10a">
+<li class="card session-fold" id="j10">
 <details><summary><h3 class="item-title">For Time · cap 20′</h3><svg class="icon session-fold-chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></summary><div class="session-fold-body stack"><section class="stack-sm"><ul class="movement-lines"><li>Run – 400 m</li><li>21 Burpee</li></ul><p class="score session-fold-score">18:05</p></section></div></details>
 <ul class="session-fold-lines"><li><span class="session-fold-moves">400 m Run, 21 Burpee</span> – <span class="parts-summary-score num">18:05</span></li></ul>
 <div class="part-fold-actions"><a class="btn" href="seances-3-edition.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Modifier</a><a class="btn btn-danger" href="session-delete.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></div>
