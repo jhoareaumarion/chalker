@@ -30,7 +30,7 @@ else
 @for (var i = 0; i < Model.Rows.Count; i++)
 {
     var row = Model.Rows[i];
-    var date = SessionDate.Heading(row.PerformedOn, S["List.Date"]);
+    var date = SessionDate.Heading(row.PerformedOn, row.PerformedAt, S["List.Date"]);
     // A plan has no result: only the load of a Renfo part, which stands where a score would, is kept (#204).
     var titled = row.Parts.Select(p => (Title: Text.Title(p), Contents: Text.Contents(p), Score: row.Planned && p is not Chalker.Domain.AccessoryPart ? null : Text.Score(p))).ToList();
     var due = row.IsDue(Model.Today);

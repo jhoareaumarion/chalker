@@ -112,6 +112,27 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal([mine], Links(page));
     }
 
+    // #122: sessions of one day are told apart and listed by time, latest first, whatever the order of entry.
+    [Fact]
+    public async Task Sessions_of_the_same_day_show_their_time_and_are_listed_by_it()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        foreach (var at in new[] { "2026-12-03T18:30", "2026-12-03T07:15", "2026-12-03T12:00" })
+        {
+            _app.Time.Advance(TimeSpan.FromSeconds(1));
+            var saved = await browser.Post("/sessions/new", token, ("Date", at), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
+            Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        }
+
+        var page = await (await browser.Get("/sessions")).ReadHtml();
+
+        Assert.Equal(["Jeu. 3 déc. 2026 · 18:30", "Jeu. 3 déc. 2026 · 12:00", "Jeu. 3 déc. 2026 · 07:15"], page.QuerySelectorAll("main li.session-fold summary h2").Select(h => h.TextContent));
+        var id = page.QuerySelectorAll("main li.session-fold")[1].Id!["session-".Length..];
+        var editing = await (await browser.Get($"/sessions/{id}/edit")).ReadHtml();
+        Assert.Equal("2026-12-03T12:00", editing.QuerySelector("input#date")!.GetAttribute("value"));
+    }
+
     // #102: closed, one line per part; open, the parts one movement per line, the score, then the muscles.
     [Fact]
     public async Task A_card_opens_and_closes_with_its_parts_on_one_line_each_when_closed()

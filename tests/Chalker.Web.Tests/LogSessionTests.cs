@@ -29,8 +29,9 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Nouvelle séance", sessions.QuerySelector("main a[href='/sessions/new']")!.TextContent.Trim());
 
         var page = await (await browser.Get("/sessions/new")).ReadHtml();
-        Assert.Equal(Iso(Today), page.QuerySelector("input#date")!.GetAttribute("value"));
-        Assert.Equal(Iso(Today), page.QuerySelector("input#date")!.GetAttribute("max"));
+        Assert.Equal("datetime-local", page.QuerySelector("input#date")!.GetAttribute("type"));
+        Assert.Equal(Minute(LocalNow), page.QuerySelector("input#date")!.GetAttribute("value"));
+        Assert.Equal(Minute(LocalNow), page.QuerySelector("input#date")!.GetAttribute("max"));
         // #79: no title; the notes come after the parts, with their hint.
         Assert.Null(page.QuerySelector("input#title"));
         Assert.True(page.QuerySelector("#partie-1")!.CompareDocumentPosition(page.QuerySelector("textarea#notes")!).HasFlag(AngleSharp.Dom.DocumentPositions.Following));
@@ -55,9 +56,38 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get("/sessions/new")).ReadHtml();
 
-        Assert.Equal(Iso(parisDay), page.QuerySelector("input#date")!.GetAttribute("value"));
+        Assert.Equal(Minute(LocalNow), page.QuerySelector("input#date")!.GetAttribute("value"));
+        Assert.StartsWith(Iso(parisDay), Minute(LocalNow), StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.Redirect, (await Log(browser, parisDay, "", "Run")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Log(browser, parisDay.AddDays(1), "", "Run")).StatusCode);
+    }
+
+    // #122: a time later than now is refused, on the same day too.
+    [Fact]
+    public async Task A_time_later_than_now_is_refused_and_now_is_accepted()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        Task<HttpResponseMessage> At(DateTime at) => browser.Post("/sessions/new", token, ("Date", Minute(at)), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
+
+        var refused = await (await At(LocalNow.AddMinutes(1))).ReadHtml();
+
+        Assert.Equal(["#date"], refused.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+        Assert.Equal(HttpStatusCode.Redirect, (await At(LocalNow)).StatusCode);
+    }
+
+    // #122: the column's default is what gave sessions saved before the change their time.
+    [Fact]
+    public async Task A_row_without_a_time_gets_midnight()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        Assert.Equal(HttpStatusCode.Redirect, (await Log(browser, Today, "", "Run")).StatusCode);
+        await using var scope = _app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+
+        var defaults = await db.Database.SqlQueryRaw<string>("SELECT column_default AS \"Value\" FROM information_schema.columns WHERE table_name = 'sessions' AND column_name = 'performed_at'").ToListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(["'00:00:00'::time without time zone"], defaults);
     }
 
     [Fact]
@@ -193,6 +223,10 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
         var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
         return await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM sessions").SingleAsync(TestContext.Current.CancellationToken);
     }
+
+    private DateTime LocalNow => TimeZoneInfo.ConvertTime(_app.Time.GetUtcNow(), Paris).DateTime;
+
+    private static string Minute(DateTime at) => at.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
 
     private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 }

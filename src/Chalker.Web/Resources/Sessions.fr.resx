@@ -22,7 +22,7 @@
     <value>Nouvelle séance</value>
   </data>
   <data name="Field.Date" xml:space="preserve">
-    <value>Date</value>
+    <value>Date et heure</value>
   </data>
   <data name="Field.Notes" xml:space="preserve">
     <value>Notes</value>
@@ -52,10 +52,10 @@
     <value>La séance n'a pas été enregistrée : {0} points à corriger</value>
   </data>
   <data name="Error.DateRequired" xml:space="preserve">
-    <value>Indique la date.</value>
+    <value>Indique la date et l'heure.</value>
   </data>
   <data name="Error.DateInFuture" xml:space="preserve">
-    <value>La date ne peut pas être dans le futur. Aujourd'hui : {0}.</value>
+    <value>La date et l'heure ne peuvent pas être dans le futur. Aujourd'hui : {0}.</value>
   </data>
   <data name="Error.NotesTooLong" xml:space="preserve">
     <value>Les notes font 2000 caractères au plus.</value>
@@ -778,7 +778,7 @@
     <value>Charge en kg de {0}</value>
   </data>
   <data name="Field.PlannedDate" xml:space="preserve">
-    <value>Date prévue</value>
+    <value>Date et heure prévues</value>
   </data>
   <data name="Error.DateInPast" xml:space="preserve">
     <value>Une séance planifiée est datée d'aujourd'hui ou plus tard. Aujourd'hui : {0}.</value>

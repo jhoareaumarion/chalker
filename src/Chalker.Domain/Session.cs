@@ -10,10 +10,11 @@ public sealed class Session
     {
     }
 
-    private Session(Guid id, DateOnly performedOn, string? notes, DateTimeOffset now)
+    private Session(Guid id, DateOnly performedOn, TimeOnly performedAt, string? notes, DateTimeOffset now)
     {
         Id = id;
         PerformedOn = performedOn;
+        PerformedAt = performedAt;
         Notes = notes;
         CreatedAt = now;
         UpdatedAt = now;
@@ -25,6 +26,9 @@ public sealed class Session
     public Guid AthleteId { get; private set; }
 
     public DateOnly PerformedOn { get; private set; }
+
+    /// <summary>The time of day, to the minute, as entered: wall-clock time with no zone (#122, ADR 0018).</summary>
+    public TimeOnly PerformedAt { get; private set; }
 
     public string? Notes { get; private set; }
 
@@ -45,7 +49,7 @@ public sealed class Session
     /// <summary>A session from input already checked by <see cref="SessionInput.Validate"/>; parts keep the order given.</summary>
     public static Session Create(SessionInput.Valid input, DateTimeOffset now)
     {
-        var session = new Session(Guid.CreateVersion7(now), input.PerformedOn, input.Notes, now) { IsPlanned = input.Planned };
+        var session = new Session(Guid.CreateVersion7(now), input.PerformedOn, input.PerformedAt, input.Notes, now) { IsPlanned = input.Planned };
         for (var i = 0; i < input.Parts.Count; i++)
         {
             input.Parts[i].Place(session.Id, i, now);
@@ -62,6 +66,7 @@ public sealed class Session
     public void Replace(SessionInput.Valid input, DateTimeOffset now)
     {
         PerformedOn = input.PerformedOn;
+        PerformedAt = input.PerformedAt;
         Notes = input.Notes;
         IsPlanned = input.Planned;
         Parts.Clear();
