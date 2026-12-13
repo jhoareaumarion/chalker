@@ -74,4 +74,54 @@ public class SettingsTests
 
         Assert.Contains("Chalker__Features__Warmup must be true or false.", error.Message, StringComparison.Ordinal);
     }
+
+    // ADR 0027: the VAPID pair is both keys or neither, and a wrong one stops the start.
+    [Theory]
+    [InlineData(true, false, "Chalker__Push__PrivateKey")]
+    [InlineData(false, true, "Chalker__Push__PublicKey")]
+    public void Half_a_key_pair_is_rejected(bool withPublic, bool withPrivate, string missing)
+    {
+        var error = Assert.Throws<SettingsException>(() => ChalkerSettings.Load(WithKeys(
+            withPublic ? PublicKey : null, withPrivate ? PrivateKey : null)));
+
+        Assert.Contains(missing, error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("not base64 at all", "Chalker__Push__PublicKey")]
+    [InlineData("AAAA", "Chalker__Push__PublicKey")]
+    public void A_malformed_public_key_is_rejected_without_being_repeated(string key, string name)
+    {
+        var error = Assert.Throws<SettingsException>(() => ChalkerSettings.Load(WithKeys(key, PrivateKey)));
+
+        Assert.Contains(name, error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(key, error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(PrivateKey, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_key_pair_is_read_and_is_optional()
+    {
+        Assert.Null(ChalkerSettings.Load(WithKeys(null, null)).Push);
+        Assert.Equal(new PushSettings(PublicKey, PrivateKey), ChalkerSettings.Load(WithKeys(PublicKey, PrivateKey)).Push);
+    }
+
+    // A point and a scalar of the right shape; no message is signed with them here.
+    private static readonly string PublicKey = System.Buffers.Text.Base64Url.EncodeToString([4, .. new byte[64]]);
+    private static readonly string PrivateKey = System.Buffers.Text.Base64Url.EncodeToString(new byte[32]);
+
+    private static IConfiguration WithKeys(string? publicKey, string? privateKey) =>
+        new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Chalker:PublicUrl"] = "https://chalker.example",
+            ["Chalker:Auth:Authority"] = "https://auth.example/realms/r",
+            ["Chalker:Auth:ClientId"] = "chalker",
+            ["Chalker:Auth:ClientSecret"] = "s",
+            ["Chalker:Database:Host"] = "db",
+            ["Chalker:Database:Name"] = "chalker",
+            ["Chalker:Database:Username"] = "chalker",
+            ["Chalker:Database:Password"] = "p",
+            ["Chalker:Push:PublicKey"] = publicKey,
+            ["Chalker:Push:PrivateKey"] = privateKey,
+        }).Build();
 }
