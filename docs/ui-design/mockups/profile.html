@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../design-system/review/theme-preview.css" />
 <link rel="stylesheet" href="assets/mockup.css" />
 <script src="../design-system/review/theme-preview.js"></script>
+<script src="assets/beeps.js" defer></script>
 </head>
 <body>
 <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
@@ -65,6 +66,18 @@
 </dl>
 </div>
 <p class="muted small">Ton nom vient de ton compte de connexion. Il ne se modifie pas dans Chalker.</p>
+<form class="card stack" id="seance" action="profile.html" method="get" aria-labelledby="h-seance">
+<h2 id="h-seance">Séance</h2>
+<fieldset class="field">
+<legend>Compte à rebours avant un exercice</legend>
+<div class="seg">
+<div class="seg-item"><input type="radio" id="cd-3" name="countdown" value="3" checked="checked" /><label for="cd-3">3 secondes</label></div>
+<div class="seg-item"><input type="radio" id="cd-5" name="countdown" value="5" /><label for="cd-5">5 secondes</label></div>
+</div>
+<p class="hint">Un bip à 10 secondes, puis un bip par seconde jusqu’au départ.</p>
+</fieldset>
+<button type="button" class="btn btn-block" id="hear">Écouter les bips</button>
+</form>
 <form action="index.html" method="get">
 <button type="submit" class="btn btn-block"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-logout"/></svg> Se déconnecter</button>
 </form>

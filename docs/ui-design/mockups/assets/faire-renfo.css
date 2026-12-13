@@ -1,0 +1,48 @@
+/* Mockup of the run mode of a planned Renfo. */
+.run-list, .run-steps { list-style: none; margin-inline: 0; padding: 0; }
+.run-list > li > * + * { margin-top: var(--s1); }
+.run-list .btn { display: flex; justify-content: space-between; width: 100%; text-align: left; }
+.run-steps { display: flex; flex-wrap: wrap; align-items: center; row-gap: var(--tap-gap); }
+.run-steps li { flex: 1 0 auto; display: flex; align-items: center; }
+.run-steps li + li::before { content: "»"; flex: none; width: var(--s4); text-align: center; font-size: var(--text-xl); color: var(--ink-2); }
+.run-step { flex: 1; min-width: var(--tap); min-height: var(--tap-lg); border: var(--border) solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink); font: inherit; line-height: var(--lh-tight); cursor: pointer; }
+.run-step strong, .run-step span { display: block; }
+.run-step span { font-size: var(--text-xs); }
+.run-step.done { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+.run-step.next { border: var(--border-strong) dashed var(--accent-edge); }
+.run-step.changed { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+.run-step.current { background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); }
+.run-step.current.changed { border-bottom: var(--edge) solid var(--accent); }
+.run-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+progress { width: 100%; height: 0.5rem; accent-color: var(--accent-edge); }
+.run-card { text-align: center; min-height: 15rem; }
+.run-name { font-family: var(--font-display); font-size: var(--display-xl); line-height: var(--lh-tight); }
+.run-target { font-size: var(--text-xl); font-weight: 700; }
+.run-timer { font-family: var(--font-display); font-size: 6rem; line-height: var(--lh-num); font-variant-numeric: tabular-nums; }
+.run-main { min-height: var(--tap-lg); font-size: var(--text-xl); }
+.run-row { display: flex; gap: var(--s3); }
+.run-row > * { flex: 1; }
+.run-prep { background: var(--warn-bg); color: var(--warn); }
+.run-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--s2) var(--s3); }
+.run-set > p { grid-column: 1 / -1; }
+.run-stepper { display: grid; grid-template-columns: var(--tap) 1fr var(--tap); align-items: center; border-radius: var(--radius-sm); }
+.run-stepper .btn { min-height: var(--tap); min-width: var(--tap); padding: 0; font-size: var(--display-md); }
+.run-stepper strong { display: block; font-family: var(--font-display); font-size: var(--display-lg); line-height: var(--lh-num); }
+.run-stepper span { font-size: var(--text-xs); }
+.run-stepper.changed { background: var(--warn-bg); color: var(--warn); }
+/* Both sets of a superset stay above the action bar during the rest. */
+.run-card:has(.run-set) .run-name { display: none; }
+.run-card:has(.run-set + .run-set) .run-timer { font-size: 4rem; }
+.run-card:has(.run-set:only-child) .run-name { display: block; }
+.run-next { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s3); color: var(--ink-2); padding-block: var(--s2); }
+.run-next > * { margin: 0; }
+.run-next-name { font-weight: 700; }
+.run-notification { background: var(--inverse-bg); color: var(--inverse-ink); border-radius: var(--radius); padding: var(--s3) var(--s4); }
+.run-notification p { margin: 0; }
+.run-notification .eyebrow { color: inherit; }
+.run-mock { border: var(--border) dashed var(--line); border-radius: var(--radius); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3); padding: var(--s3); }
+.run-gauge { width: 80%; margin-inline: auto; text-align: center; }
+.run-gauge p { display: flex; justify-content: center; align-items: center; gap: var(--s3); margin: 0; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.run-gauge progress { display: block; }
+#elapsed { font-weight: 700; }
