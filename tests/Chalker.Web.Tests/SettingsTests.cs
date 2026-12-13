@@ -58,5 +58,20 @@ public class SettingsTests
         Assert.Equal("Europe/Paris", settings.TimeZone.Id);
         Assert.Equal(20, settings.RequestsPerSecond);
         Assert.Empty(settings.TrustedProxies);
+        Assert.False(settings.WarmupEnabled);
+    }
+
+    // ADR 0022: the warm-up feature is a switch, off unless set to true.
+    [Fact]
+    public void The_warm_up_switch_takes_true_or_false_only()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Chalker:Features:Warmup"] = "yes",
+        }).Build();
+
+        var error = Assert.Throws<SettingsException>(() => ChalkerSettings.Load(config));
+
+        Assert.Contains("Chalker__Features__Warmup must be true or false.", error.Message, StringComparison.Ordinal);
     }
 }

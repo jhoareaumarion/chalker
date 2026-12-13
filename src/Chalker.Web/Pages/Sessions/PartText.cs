@@ -9,7 +9,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// The display form of a part (ADR 0006): its type tag, its facts and its score, the same on the list and the
 /// detail page. The score is built from the stored fields, never stored itself.
 /// </summary>
-internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
+internal sealed class PartText(IStringLocalizer<Resources.Sessions> text, Chalker.Web.Operations.ChalkerSettings settings)
 {
     /// <summary>m:ss, as an athlete says a time: "8:42", "12:00", "120:00".</summary>
     public static string Duration(int seconds) => string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
@@ -49,7 +49,10 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     public string Type(SessionPart part) => Marked(part, Times(part) + TypeName(part));
 
     /// <summary>"AMRAP 12′ · échauffement" for a warm-up part (ADR 0020).</summary>
-    private string Marked(SessionPart part, string title) => part.IsWarmup ? text["Tag.Warmup", title] : title;
+    private string Marked(SessionPart part, string title) => settings.WarmupEnabled && part.IsWarmup ? text["Tag.Warmup", title] : title;
+
+    /// <summary>A warm-up set, when the warm-up feature is on (ADR 0022); off, no set is one.</summary>
+    private bool Warm(PartMovement set) => settings.WarmupEnabled && set.IsWarmup;
 
     /// <summary>"3× " when the part was done 3 times, else nothing (#101).</summary>
     public static string Times(SessionPart part) => part.Times > 1 ? string.Create(CultureInfo.InvariantCulture, $"{part.Times}× ") : "";
@@ -129,20 +132,20 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
 
         if (sets.Count == 1)
         {
-            return string.Create(CultureInfo.InvariantCulture, $"{first.Reps}{(first.Reps is null ? "" : " ")}{name}{Quantities(first)}{Mark(first.IsWarmup)}");
+            return string.Create(CultureInfo.InvariantCulture, $"{first.Reps}{(first.Reps is null ? "" : " ")}{name}{Quantities(first)}{Mark(Warm(first))}");
         }
 
         var groups = new List<(int Count, short? Reps, string Quantities, bool Warmup)>();
         foreach (var set in sets)
         {
             var quantities = Quantities(set);
-            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].Quantities == quantities && groups[^1].Warmup == set.IsWarmup)
+            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].Quantities == quantities && groups[^1].Warmup == Warm(set))
             {
-                groups[^1] = (groups[^1].Count + 1, set.Reps, quantities, set.IsWarmup);
+                groups[^1] = (groups[^1].Count + 1, set.Reps, quantities, Warm(set));
             }
             else
             {
-                groups.Add((1, set.Reps, quantities, set.IsWarmup));
+                groups.Add((1, set.Reps, quantities, Warm(set)));
             }
         }
 
@@ -180,7 +183,11 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
 
     /// <summary>A Strength part's sets, identical consecutive ones grouped, numbers only (#43): "3 × 5 @ 100 kg".</summary>
     public IEnumerable<string> Sets(StrengthPart strength, Guid liftId) =>
-        strength.GroupedSets(liftId).Select(g => text["Set.Group", g.Count, g.Reps, Kilograms(g.LoadKg)].Value + (g.Warmup ? $" {text["Set.Warmup"].Value}" : ""));
+        Groups(strength, liftId).Select(g => text["Set.Group", g.Count, g.Reps, Kilograms(g.LoadKg)].Value + (g.Warmup ? $" {text["Set.Warmup"].Value}" : ""));
+
+    /// <summary>The set groups behind <see cref="Sets"/>: warm-up sets group apart only when the feature is on (ADR 0022).</summary>
+    public IReadOnlyList<(int Count, int Reps, decimal LoadKg, bool Warmup)> Groups(StrengthPart strength, Guid liftId) =>
+        strength.GroupedSets(liftId, settings.WarmupEnabled);
 
     /// <summary>The name of a lift of the part, from its sets as loaded.</summary>
     public static string LiftName(StrengthPart strength, Guid liftId) => strength.SetsOf(liftId)[0].Lift?.Name ?? "";

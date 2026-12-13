@@ -37,3 +37,4 @@ All ADRs were reviewed by the owner on 2026-12-04. 0008 was not ruled on and sta
 | [0019](0019-sets-on-movement-lines.md) | A movement line holds several sets: one `part_movements` row per set; seconds and minutes as units | proposed |
 | [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md) | Session muscle load counts hard sets against fixed thresholds; one shared 1RM estimate in the domain | accepted |
 | [0021](0021-effort-zones-of-a-set.md) | A set is green, yellow or red by its margin against the reps its 1RM predicts; shown as a filled pill on Force sets | proposed |
+| [0022](0022-warm-up-behind-a-switch.md) | The warm-up flag is behind `Chalker__Features__Warmup`, off by default; saved flags are kept but ignored | accepted |

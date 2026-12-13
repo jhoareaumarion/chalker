@@ -422,19 +422,23 @@ public sealed class StrengthPart : SessionPart
     /// <summary>The score (#103): the heaviest load of each lift, in the order of the lifts.</summary>
     public IReadOnlyList<(Guid LiftId, decimal LoadKg)> Heaviest() => [.. LiftIds().Select(id => (id, SetsOf(id).Max(s => s.LoadKg)))];
 
-    /// <summary>Consecutive identical sets grouped, in order: 5 @ 80, 5 @ 80, 3 @ 90 gives (2, 5, 80), (1, 3, 90). Warm-up sets group apart.</summary>
-    public IReadOnlyList<(int Count, int Reps, decimal LoadKg, bool Warmup)> GroupedSets(Guid liftId)
+    /// <summary>
+    /// Consecutive identical sets grouped, in order: 5 @ 80, 5 @ 80, 3 @ 90 gives (2, 5, 80), (1, 3, 90). Warm-up sets
+    /// group apart; with <paramref name="withWarmups"/> false the flag is ignored and always false.
+    /// </summary>
+    public IReadOnlyList<(int Count, int Reps, decimal LoadKg, bool Warmup)> GroupedSets(Guid liftId, bool withWarmups = true)
     {
         var groups = new List<(int Count, int Reps, decimal LoadKg, bool Warmup)>();
         foreach (var set in SetsOf(liftId))
         {
-            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].LoadKg == set.LoadKg && groups[^1].Warmup == set.IsWarmup)
+            var warmup = withWarmups && set.IsWarmup;
+            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].LoadKg == set.LoadKg && groups[^1].Warmup == warmup)
             {
-                groups[^1] = (groups[^1].Count + 1, set.Reps, set.LoadKg, set.IsWarmup);
+                groups[^1] = (groups[^1].Count + 1, set.Reps, set.LoadKg, warmup);
             }
             else
             {
-                groups.Add((1, set.Reps, set.LoadKg, set.IsWarmup));
+                groups.Add((1, set.Reps, set.LoadKg, warmup));
             }
         }
 

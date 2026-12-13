@@ -1,5 +1,6 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +12,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// Each card opens and closes; <c>?edit=id</c> puts the session form in place of that card, and saving or
 /// cancelling returns to the list at that card (#102). Another athlete's session is not found (ADR 0005).
 /// </summary>
-internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time) : SessionFormModel(db, clock, catalogue, time)
+internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, ChalkerSettings settings) : SessionFormModel(db, clock, catalogue, time)
 {
     public const int PageSize = 20;
 
@@ -90,7 +91,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
             .AsSplitQuery()
             .ToListAsync();
         HasMore = sessions.Count > Shown;
-        var map = await SessionMap.Load(Db, Catalogue);
+        var map = await SessionMap.Load(Db, Catalogue, settings.WarmupEnabled);
         Rows = [.. sessions.Take(Shown).Select(s =>
         {
             var parts = s.Parts.OrderBy(p => p.Position).ToList();

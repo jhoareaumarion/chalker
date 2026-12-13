@@ -24,7 +24,8 @@ public static class SessionMuscles
         IEnumerable<SessionPart> parts,
         Func<Guid, MuscleLevels?> levels,
         Func<Guid, bool> isRest,
-        Func<Guid, int?, decimal?, decimal> effort)
+        Func<Guid, int?, decimal?, decimal> effort,
+        bool skipWarmups = true)
     {
         var scores = new Dictionary<string, decimal>(StringComparer.Ordinal);
 
@@ -49,13 +50,13 @@ public static class SessionMuscles
             set.Reps,
             set.Quantities.FirstOrDefault(q => q.Unit == QuantityUnit.Kg && !q.Pair)?.Value);
 
-        foreach (var part in parts.Where(p => !p.IsWarmup))
+        foreach (var part in parts.Where(p => !skipWarmups || !p.IsWarmup))
         {
-            var lines = part.Movements.Where(m => !m.IsWarmup && !isRest(m.MovementId)).ToList();
+            var lines = part.Movements.Where(m => (!skipWarmups || !m.IsWarmup) && !isRest(m.MovementId)).ToList();
             switch (part)
             {
                 case StrengthPart strength:
-                    foreach (var set in strength.Sets.Where(s => !s.IsWarmup))
+                    foreach (var set in strength.Sets.Where(s => !skipWarmups || !s.IsWarmup))
                     {
                         Add(set.MovementId, effort(set.MovementId, set.Reps, set.LoadKg) * part.Times);
                     }
