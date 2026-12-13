@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Chalker.Web.Data.Migrations;
 
 /// <summary>
-/// Removes Band pull-apart, taken out of the catalogue because no movement should need a band. The <c>migrate</c> step
-/// never deletes a movement, so this does. A row that a session already lists is kept: that line is the athlete's.
+/// Removed Band pull-apart while it was out of the catalogue. It is back in the seed file, so the <c>migrate</c> step
+/// inserts it again after this has run. Kept because databases have already applied it.
 /// No change to the model, hence no designer file.
 /// </summary>
 [DbContext(typeof(ChalkerDbContext))]

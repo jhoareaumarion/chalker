@@ -876,13 +876,16 @@
   <data name="Cal.Type.Renfo" xml:space="preserve">
     <value>RENFO</value>
   </data>
-  <data name="List.When.Later" xml:space="preserve">
-    <value>À venir</value>
+  <data name="List.Day" xml:space="preserve">
+    <value>dddd d MMM</value>
   </data>
-  <data name="List.When.Today" xml:space="preserve">
-    <value>Aujourd'hui</value>
+  <data name="List.DayOtherYear" xml:space="preserve">
+    <value>dddd d MMM yyyy</value>
   </data>
-  <data name="List.When.Past" xml:space="preserve">
-    <value>Passées</value>
+  <data name="List.TodayDate" xml:space="preserve">
+    <value>ddd d MMM</value>
+  </data>
+  <data name="List.Today" xml:space="preserve">
+    <value>Aujourd'hui · {0}</value>
   </data>
 </root>

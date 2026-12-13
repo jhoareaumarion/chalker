@@ -93,7 +93,7 @@ public class SessionCalendarTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get("/sessions")).ReadHtml();
 
         Assert.Equal(
-            ["À venir", Iso(Today.AddDays(3)), "Aujourd'hui", Iso(Today), "Passées", Iso(Today.AddDays(-1))],
+            [DayLabel(Today.AddDays(3)), Iso(Today.AddDays(3)), $"Aujourd'hui · {Today.ToString("ddd d MMM", French)}", Iso(Today), DayLabel(Today.AddDays(-1)), Iso(Today.AddDays(-1))],
             page.QuerySelectorAll("main [data-session-list] > li").Select(li => li.GetAttribute("data-date") ?? li.TextContent));
     }
 
@@ -168,6 +168,15 @@ public class SessionCalendarTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     private static readonly (string, string)[] FreeForm = [("Type", "free_form"), ("Description", "Run")];
+
+    private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
+
+    /// <summary>The separator of a day of this year, "Mercredi 16 déc.".</summary>
+    private static string DayLabel(DateOnly date)
+    {
+        var text = date.ToString("dddd d MMM", French);
+        return char.ToUpper(text[0], French) + text[1..];
+    }
 
     private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

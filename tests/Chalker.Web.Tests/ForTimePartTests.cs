@@ -56,7 +56,7 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("21-15-9", part.QuerySelector(".wod-line")!.TextContent);
         Assert.Equal("8:42", part.QuerySelector(".score")!.TextContent);
         var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines li"));
-        Assert.Equal("For Time · cap 15′", line.QuerySelector(".session-fold-part")!.TextContent);
+        Assert.Equal("For Time · cap 15′", line.Closest("li.card")!.QuerySelector("summary h2")!.FirstChild!.TextContent);
         Assert.Equal("8:42", line.QuerySelector(".parts-summary-score")!.TextContent);
     }
 
@@ -68,7 +68,7 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
         var detail = await Follow(browser, await Log(browser, "", "finished", "6", "48", ""));
 
         Assert.Equal("For Time", detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part")!.TextContent);
-        Assert.Equal("For Time", (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main .session-fold-lines .session-fold-part")!.TextContent);
+        Assert.Equal("For Time", (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main summary h2")!.FirstChild!.TextContent);
     }
 
     [Theory]
