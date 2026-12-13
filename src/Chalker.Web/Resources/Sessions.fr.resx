@@ -897,4 +897,16 @@
   <data name="List.Today" xml:space="preserve">
     <value>Aujourd'hui · {0}</value>
   </data>
+  <data name="Reminder.Before.Title" xml:space="preserve">
+    <value>Séance prévue à {0}</value>
+  </data>
+  <data name="Reminder.Before.Body" xml:space="preserve">
+    <value>C'est bientôt l'heure. Touche pour revoir ta séance.</value>
+  </data>
+  <data name="Reminder.After.Title" xml:space="preserve">
+    <value>Alors, cette séance ?</value>
+  </data>
+  <data name="Reminder.After.Body" xml:space="preserve">
+    <value>Complète tes résultats et valide ta séance.</value>
+  </data>
 </root>
