@@ -768,4 +768,25 @@
   <data name="Set.Warmup" xml:space="preserve">
     <value>(éch.)</value>
   </data>
+  <data name="Movements.Actions" xml:space="preserve">
+    <value>Actions pour {0}</value>
+  </data>
+  <data name="Movements.Unit.Head" xml:space="preserve">
+    <value>Unité</value>
+  </data>
+  <data name="Movements.Load.Head" xml:space="preserve">
+    <value>Charge</value>
+  </data>
+  <data name="Movements.Value.Head" xml:space="preserve">
+    <value>Valeur</value>
+  </data>
+  <data name="Movements.Summary.Reps" xml:space="preserve">
+    <value>{0} reps</value>
+  </data>
+  <data name="Movements.Summary.Sets" xml:space="preserve">
+    <value>{0} séries</value>
+  </data>
+  <data name="Movements.Summary.Range" xml:space="preserve">
+    <value>{0} à {1}</value>
+  </data>
 </root>

@@ -82,6 +82,11 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
             Parts.Add(new());
         }
 
+        foreach (var part in Parts)
+        {
+            part.ShareUnits();
+        }
+
         if (Action is ['m', 'v', '-', 'n', 'e', 'w', '-', .. var number]
             && int.TryParse(number, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var partNumber)
             && partNumber >= 1 && partNumber <= Parts.Count)
@@ -156,6 +161,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
             part.AlignReps();
             part.Movements.Add(movement.Id.ToString());
             part.Reps.Add(PartForm.DefaultReps);
+            part.Open.Add(true);
         }
 
         (part.Picking, part.Query, part.NewName, part.Added) = (false, null, null, movement.Name);

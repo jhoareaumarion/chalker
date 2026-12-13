@@ -179,7 +179,10 @@ public sealed class PartForm
         MoreSets = [.. MoreSets.Where(s => s.Line >= 0 && s.Line < Movements.Count && choices.Find(Movements[s.Line]) is { IsRest: false }).OrderBy(s => s.Line)];
     }
 
-    /// <summary>Makes <see cref="Reps"/> as long as <see cref="Movements"/>, so that a line action moves both.</summary>
+    /// <summary>
+    /// Makes <see cref="Reps"/> and <see cref="Open"/> as long as <see cref="Movements"/>, so that a line action moves
+    /// them all.
+    /// </summary>
     public void AlignReps()
     {
         while (Reps.Count < Movements.Count)
@@ -190,6 +193,36 @@ public sealed class PartForm
         if (Reps.Count > Movements.Count)
         {
             Reps.RemoveRange(Movements.Count, Reps.Count - Movements.Count);
+        }
+
+        while (Open.Count < Movements.Count)
+        {
+            Open.Add(false);
+        }
+
+        if (Open.Count > Movements.Count)
+        {
+            Open.RemoveRange(Movements.Count, Open.Count - Movements.Count);
+        }
+    }
+
+    /// <summary>Whether each movement line is unfolded (#173), at the same index as <see cref="Movements"/>.</summary>
+    public List<bool> Open { get; set; } = [];
+
+    /// <summary>Whether line <paramref name="index"/> is unfolded.</summary>
+    public bool OpenAt(int index) => index < Open.Count && Open[index];
+
+    /// <summary>
+    /// Gives a set whose line chooses its unit and "×2" once (#173) those of the line's first set.
+    /// </summary>
+    public void ShareUnits()
+    {
+        foreach (var set in MoreSets.Where(s => s.SharedUnit))
+        {
+            if (Qty.FirstOrDefault(q => q.Line == set.Line) is { } first)
+            {
+                (set.Unit, set.Pair) = (first.Unit, first.Pair);
+            }
         }
     }
 
@@ -431,6 +464,9 @@ public sealed class LineSetForm
     /// <summary>The "×2" toggle of a bell's kg quantity (#93).</summary>
     public bool Pair { get; set; }
 
+    /// <summary>The line's unit and "×2" are chosen once (#173): the set takes those of the first set.</summary>
+    public bool SharedUnit { get; set; }
+
     public string? Value { get; set; }
 
     /// <summary>The value the set had when the session was saved (#97).</summary>
@@ -633,6 +669,7 @@ public static class PartActions
         {
             if (at is { } line)
             {
+                part.Open[line] = true;
                 Sets(part, verb, line, rest);
             }
 
@@ -659,6 +696,7 @@ public static class PartActions
                     {
                         list.Add(id);
                         reps.Add(PartForm.DefaultReps);
+                        part.Open.Add(true);
                     }
                 }
 
@@ -668,16 +706,19 @@ public static class PartActions
             case ("up", { } i) when i > 0:
                 (list[i - 1], list[i]) = (list[i], list[i - 1]);
                 (reps[i - 1], reps[i]) = (reps[i], reps[i - 1]);
+                (part.Open[i - 1], part.Open[i]) = (part.Open[i], part.Open[i - 1]);
                 SwapQuantities(part, i - 1, i);
                 break;
             case ("down", { } i) when i < list.Count - 1:
                 (list[i + 1], list[i]) = (list[i], list[i + 1]);
                 (reps[i + 1], reps[i]) = (reps[i], reps[i + 1]);
+                (part.Open[i + 1], part.Open[i]) = (part.Open[i], part.Open[i + 1]);
                 SwapQuantities(part, i, i + 1);
                 break;
             case ("remove", { } i):
                 list.RemoveAt(i);
                 reps.RemoveAt(i);
+                part.Open.RemoveAt(i);
                 part.Qty.RemoveAll(q => q.Line == i);
                 part.Qty.ForEach(q => q.Line -= q.Line > i ? 1 : 0);
                 part.MoreSets.RemoveAll(s => s.Line == i);
