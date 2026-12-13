@@ -42,11 +42,11 @@ public class RenfoPlannerTests
     [Fact]
     public void Two_movements_of_the_same_principal_muscle_are_not_paired()
     {
-        // Ring row: DB Row and Barbell row both work the lats first.
+        // Ring row: DB Row, Barbell row and KB Row all work the lats first.
         var proposal = RenfoPlanner.For([Skills.Get("ring-row")], Movements);
 
-        Assert.Equal(["Barbell row", "Bicep curl", "DB Row"], proposal.Movements.Order(StringComparer.Ordinal));
-        Assert.Equal([2, 1], proposal.Blocks.Select(b => b.Count));
+        Assert.Equal(["Barbell row", "Bicep curl", "DB Row", "KB Row"], proposal.Movements.Order(StringComparer.Ordinal));
+        Assert.Equal([2, 1, 1], proposal.Blocks.Select(b => b.Count));
     }
 
     [Fact]
@@ -85,24 +85,29 @@ public class RenfoPlannerTests
         Assert.Equal((decimal)load, RenfoPlanner.Load((decimal)max));
 
     [Theory]
-    [InlineData(60, 15)] // 15.6
-    [InlineData(20, 10)] // below the lightest
-    [InlineData(200, 22.5)] // above the heaviest
-    public void The_dumbbell_load_is_the_closest_standard_one(double liftMax, double load) =>
-        Assert.Equal((decimal)load, RenfoPlanner.DumbbellLoad((decimal)liftMax, new DumbbellReference("Bench press", 0.40m)));
+    [InlineData(StandardKind.Dumbbell, 60, 15.0)] // 15.6
+    [InlineData(StandardKind.Dumbbell, 31, 10.0)] // 8.06, close enough to the lightest
+    [InlineData(StandardKind.Dumbbell, 30, null)] // 7.8, too light for any
+    [InlineData(StandardKind.Dumbbell, 200, 22.5)] // above the heaviest
+    [InlineData(StandardKind.Kettlebell, 60, 16.0)] // 15.6
+    [InlineData(StandardKind.Kettlebell, 5, null)] // 1.3
+    public void A_bell_load_is_the_closest_standard_one(StandardKind kind, double liftMax, double? load) =>
+        Assert.Equal((decimal?)load, RenfoPlanner.BellLoad((decimal)liftMax, new BellReference("Bench press", 0.40m), kind));
 
     [Fact]
-    public void Every_dumbbell_movement_a_skill_depends_on_has_a_reference_lift()
+    public void Every_bell_movement_a_skill_depends_on_has_a_reference_lift_or_none_on_purpose()
     {
         var proposable = Skills.All.SelectMany(s => s.SupportedBy)
             .Select(s => Movements.Find(Movement.KeyOf(s.Movement))!)
-            .Where(m => m.Implements?.Contains("dumbbell") == true)
+            .Where(m => m.Implements is { } i && (i.Contains("dumbbell") || i.Contains("kettlebell")))
             .Select(m => m.Name)
             .Distinct()
             .Order(StringComparer.Ordinal);
+        // No load data to start them from.
+        string[] withoutLoad = ["DB Prone overhead raise", "KB Bottom-up press"];
 
-        Assert.Equal(proposable, RenfoPlanner.DumbbellReferences.Keys.Order(StringComparer.Ordinal));
-        Assert.All(RenfoPlanner.DumbbellReferences.Values, r => Assert.True(Movements.Find(Movement.KeyOf(r.Lift))!.IsLift));
+        Assert.Equal(proposable, RenfoPlanner.BellReferences.Keys.Concat(withoutLoad).Order(StringComparer.Ordinal));
+        Assert.All(RenfoPlanner.BellReferences.Values, r => Assert.True(Movements.Find(Movement.KeyOf(r.Lift))!.IsLift));
     }
 
     [Fact]

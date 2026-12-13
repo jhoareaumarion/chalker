@@ -8,11 +8,11 @@ public sealed record RenfoProposal(IReadOnlyList<IReadOnlyList<string>> Blocks, 
     public IEnumerable<string> Movements => Blocks.SelectMany(b => b);
 }
 
-/// <summary>How the load of a dumbbell movement is derived from a barbell lift.</summary>
+/// <summary>How the load of a dumbbell or kettlebell movement is derived from a barbell lift.</summary>
 /// <param name="Lift">The lift whose 1RM is the reference.</param>
-/// <param name="Share">The estimated 1RM of the movement, for one dumbbell, as a share of the lift's.</param>
-/// <param name="Pair">Done with a dumbbell in each hand.</param>
-public sealed record DumbbellReference(string Lift, decimal Share, bool Pair = false);
+/// <param name="Share">The estimated 1RM of the movement, for one bell, as a share of the lift's.</param>
+/// <param name="Pair">Done with a bell in each hand.</param>
+public sealed record BellReference(string Lift, decimal Share, bool Pair = false);
 
 /// <summary>
 /// Proposes a Renfo session for chosen skills from the movements that build towards them (ADR 0026, ADR 0029). Pure:
@@ -51,24 +51,28 @@ public static class RenfoPlanner
     private const decimal BarbellStepKg = 5m;
 
     /// <summary>
-    /// By dumbbell movement, the lift its load comes from. The shares are estimates, not measured values. A movement
-    /// that the planner can propose must be listed to get a load.
+    /// By dumbbell or kettlebell movement, the lift its load comes from (docs/reference/renfo-loads.md). The shares are
+    /// estimates, and a kettlebell takes that of the dumbbell. A movement not listed gets no load.
     /// </summary>
-    public static readonly IReadOnlyDictionary<string, DumbbellReference> DumbbellReferences = new Dictionary<string, DumbbellReference>
+    public static readonly IReadOnlyDictionary<string, BellReference> BellReferences = new Dictionary<string, BellReference>
     {
-        ["Bicep curl"] = new("Strict press", 0.25m, Pair: true),
+        ["Bicep curl"] = new("Strict press", 0.33m, Pair: true),
         ["DB Bench press"] = new("Bench press", 0.40m, Pair: true),
         ["DB Bulgarian split squat"] = new("Back squat", 0.25m, Pair: true),
-        ["DB Front rack lunge"] = new("Front squat", 0.30m, Pair: true),
-        ["DB Goblet squat"] = new("Front squat", 0.45m),
-        ["DB Prone overhead raise"] = new("Strict press", 0.15m, Pair: true),
+        ["DB Goblet squat"] = new("Front squat", 0.40m),
         ["DB Pullover"] = new("Bench press", 0.30m),
         ["DB Row"] = new("Bench press", 0.45m),
         ["DB Single-leg Romanian deadlift"] = new("Romanian deadlift", 0.30m),
         ["DB Step-down"] = new("Back squat", 0.20m),
-        ["DB Strict press"] = new("Strict press", 0.40m, Pair: true),
+        ["DB Strict press"] = new("Strict press", 0.45m, Pair: true),
+        ["KB Goblet squat"] = new("Front squat", 0.40m),
+        ["KB Row"] = new("Bench press", 0.45m),
+        ["KB Strict press"] = new("Strict press", 0.45m, Pair: true),
         ["Wrist curl"] = new("Deadlift", 0.10m),
     };
+
+    /// <summary>How far under the lightest bell a target may be and still start with it.</summary>
+    private const decimal LightestMarginKg = 2m;
 
     /// <summary>The time of one set, and of setting a part up, to estimate the session.</summary>
     private const int SetSeconds = 45;
@@ -84,13 +88,14 @@ public static class RenfoPlanner
     public static decimal Load(decimal oneRepMaxKg) => Math.Round(oneRepMaxKg * LoadShare / BarbellStepKg, MidpointRounding.AwayFromZero) * BarbellStepKg;
 
     /// <summary>
-    /// The dumbbell to start with, from the 1RM of the reference lift: the closest one of
-    /// <see cref="Standards.DumbbellKg"/>, the lighter of two as close.
+    /// The dumbbell or kettlebell to start with, from the 1RM of the reference lift: the closest of the standard
+    /// ones, the lighter of two as close. Null when the target is more than 2 kg under the lightest.
     /// </summary>
-    public static decimal DumbbellLoad(decimal liftMaxKg, DumbbellReference reference)
+    public static decimal? BellLoad(decimal liftMaxKg, BellReference reference, StandardKind kind)
     {
         var target = liftMaxKg * reference.Share * LoadShare;
-        return Standards.DumbbellKg.MinBy(kg => (Math.Abs(kg - target), kg));
+        var bells = Standards.Values(kind);
+        return target < bells.Min() - LightestMarginKg ? null : bells.MinBy(kg => (Math.Abs(kg - target), kg));
     }
 
     /// <summary>The skills of a family one can plan for: those not achieved, the available ones first, else in tree order.</summary>

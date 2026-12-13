@@ -1,18 +1,18 @@
 # Kettlebell movements as support of a skill
 
-Research on whether kettlebell movements belong in the `supportedBy` lists of `seed/skills.json` ([ADR 0026](../explanation/adr/0026-movements-that-support-a-skill.md)). The owner said on 2026-12-13 that leaving them out was not meant. **Nothing below is decided or applied.**
+Research on whether kettlebell movements belong in the `supportedBy` lists of `seed/skills.json` ([ADR 0026](../explanation/adr/0026-movements-that-support-a-skill.md)). The owner said on 2026-12-13 that leaving them out was not meant, and approved the proposals below the same day.
 
 No study was found that tests the transfer of any kettlebell movement to a listed gym skill; the search was not systematic. A kettlebell version of a few movements is about as defensible as the dumbbell one, as an equivalent implement.
 
-## Proposed
+## Added
 
-| Skill | Movement | Level | Evidence code | Sources | In `movements.json` |
+| Skill | Movement | Level | Evidence code | Sources | New movement |
 |---|---|---|---|---|---|
-| Air squat | KB Goblet squat | secondary | inference | [1] | no |
-| Kipping, strict and deficit handstand push-up | KB Strict press | secondary | inference | [2] [3] | no |
-| Ring row | KB Row | principal | inference | [4] | no |
-| Wall handstand hold | KB Bottom-up press | support | emg | [2] [4] | no |
-| Pistol squat | Front rack lunge, in place of DB Front rack lunge | secondary | inference | [5] | yes |
+| Air squat | KB Goblet squat | secondary | inference | [1] | yes |
+| Kipping, strict and deficit handstand push-up | KB Strict press | secondary | inference | [2] [3] | yes |
+| Ring row | KB Row | principal | inference | [4] | yes |
+| Wall handstand hold | KB Bottom-up press | support | emg | [2] [4] | yes |
+| Pistol squat | Front rack lunge, in place of DB Front rack lunge | secondary | inference | [5] | no |
 
 - **Goblet squat:** studied inside a 6-week kettlebell programme; strength and jump improved, back squat less than with barbell work.
 - **Strict press:** medial deltoid activity did not differ between dumbbell and kettlebell; lower trapezius was higher with the dumbbell. Neither study tests a handstand push-up.
@@ -26,9 +26,9 @@ A very weak case, not proposed: Russian or American swing for the kipping and bu
 
 Push-up, bar and ring dip, muscle-ups, other pull-ups (a kettlebell row would only repeat the dumbbell row), rope climbs, knee raises, toes-to-bar, freestanding handstand, handstand walk, single and double-under.
 
-## To apply it
+## Consequences
 
-Four movements would have to be added to `movements.json` with their muscle levels, the new ones given a reference lift for their load ([Loads of a proposed Renfo](renfo-loads.md)), and the planner would have to choose a kettlebell weight (4 to 32 kg), which it does not do today. Listing dumbbell and kettlebell twins would use up the four places of a skill; an implement-free movement avoids this.
+The four new movements have the muscles of their dumbbell equivalent (the bottom-up press: those of a press, with the forearms higher), and their loads are in [Loads of a proposed Renfo](renfo-loads.md). A proposal can hold the dumbbell and the kettlebell version of the same movement, which the athlete can remove. Front rack lunge has no prefilled load.
 
 ## Sources
 

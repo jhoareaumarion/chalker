@@ -15,26 +15,24 @@ A barbell or dumbbell load is 65 % of the (estimated) 1RM, for 4 sets of 12 to 1
 
 ## Dumbbell shares
 
-A share is the estimated 1RM of the movement for **one** dumbbell, as a fraction of the 1RM of the reference lift. Grades: **A** measured on the same two lifts; **B** derived from a measurement with another implement; **C** crowd-sourced standards only; **D** no usable evidence.
+A share is the estimated 1RM of the movement for **one** dumbbell or kettlebell, as a fraction of the 1RM of the reference lift. Grades: **A** measured on the same two lifts; **B** derived from a measurement with another implement; **C** crowd-sourced standards only; **D** no usable evidence.
 
-"Applied" is what the code does. "Suggested" is what the research suggests where it differs; **the owner has not decided on these**.
+A kettlebell movement takes the share of its dumbbell equivalent, an extrapolation. The owner approved the shares below on 2026-12-13. A target more than 2 kg under the lightest bell (under 8 kg for a dumbbell) leaves the load empty.
 
-| Movement | Reference lift | Applied | Suggested | Grade | Basis |
-|---|---|---|---|---|---|
-| DB Bench press | Bench press | 0.40 | | A | [2]: dumbbells 17 % below barbell, so about 0.415 each; [4] |
-| DB Strict press | Strict press | 0.40 | 0.45 | A | [3]: standing dumbbells about 7 % below barbell, so about 0.465 each; [4] |
-| DB Bulgarian split squat | Back squat | 0.25 | | B | [5]: barbell version about 0.49 of the back squat in total; [4] |
-| Bicep curl | Strict press | 0.25 | 0.33 | C | [4]: 0.30 to 0.39 |
-| DB Goblet squat | Front squat | 0.45 | 0.40 | C | [4]: 0.32 to 0.45 |
-| DB Pullover | Bench press | 0.30 | | C | [4]: 0.31 to 0.39 |
-| DB Row | Bench press | 0.45 | | C | [4]: 0.39 to 0.46 |
-| DB Single-leg Romanian deadlift | Romanian deadlift | 0.30 | | C | [4]: 0.22 to 0.34; unclear whether one or two dumbbells are held |
-| DB Front rack lunge | Front squat | 0.30 | | C, weak | [4]: 0.22 to 0.34, for a lunge with the dumbbells at the sides |
-| Wrist curl | Deadlift | 0.10 | | D | [4]: 0.12 to 0.20; nothing links it to a lift |
-| DB Step-down | Back squat | 0.20 | | D | no data found |
-| DB Prone overhead raise | Strict press | 0.15 | no prefill | D | no load data found; [6] measures muscle activation only |
-
-Also suggested and **not decided**: leave the load empty when the target is well below the lightest dumbbell (10 kg), for example under 8 kg. Today the prone overhead raise, and often the wrist curl and curl, are prefilled with 10 kg.
+| Movement | Reference lift | Share | Grade | Basis |
+|---|---|---|---|---|
+| DB Bench press | Bench press | 0.40 | A | [2]: dumbbells 17 % below barbell, so about 0.415 each; [4] |
+| DB Strict press, KB Strict press | Strict press | 0.45 | A (dumbbell) | [3]: standing dumbbells about 7 % below barbell, so about 0.465 each; [4] |
+| DB Bulgarian split squat | Back squat | 0.25 | B | [5]: barbell version about 0.49 of the back squat in total; [4] |
+| Bicep curl | Strict press | 0.33 | C | [4]: 0.30 to 0.39 |
+| DB Goblet squat, KB Goblet squat | Front squat | 0.40 | C | [4]: 0.32 to 0.45 |
+| DB Pullover | Bench press | 0.30 | C | [4]: 0.31 to 0.39 |
+| DB Row, KB Row | Bench press | 0.45 | C | [4]: 0.39 to 0.46 |
+| DB Single-leg Romanian deadlift | Romanian deadlift | 0.30 | C | [4]: 0.22 to 0.34; unclear whether one or two dumbbells are held |
+| Wrist curl | Deadlift | 0.10 | D | [4]: 0.12 to 0.20; nothing links it to a lift |
+| DB Step-down | Back squat | 0.20 | D | no data found |
+| DB Prone overhead raise | none | no load | D | no load data found; [6] measures muscle activation only |
+| KB Bottom-up press | none | no load | D | no load data |
 
 ## Limits
 
