@@ -70,9 +70,23 @@
 }
 <partial name="_SignOutButton" model="@("btn-block")" />
 <p class="muted small">@T["SignOutHint"]</p>
+<section id="about" class="card stack" aria-labelledby="h-about">
+<h2 id="h-about">@T["About.Title"]</h2>
+@if (Model.PushPublicKey is not null)
+{
+@if (Model.Tested is { } tested)
+{
+<div class="alert @(tested == Chalker.Web.Operations.PushOutcome.Sent ? "alert-success" : "alert-warning")" role="status"><p class="alert-body">@T["Push.Tested." + tested]</p></div>
+}
+@* Shown by the script while this device has notifications on. *@
+<form method="post" asp-page-handler="Test" data-push-test hidden>
+<button type="submit" class="btn btn-block">@T["Push.Test"]</button>
+</form>
+}
 @if (Model.CanReportBugs)
 {
 <p><a id="report-bug" class="text-link" href="/bug-report">@Feedback["Link"]</a></p>
 }
 <p id="app-version" class="muted small">@T["Version", Model.Version]</p>
+</section>
 </div>

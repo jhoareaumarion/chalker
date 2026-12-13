@@ -438,6 +438,10 @@ const deviceSubscription = async () => {
       }
       subscribe.hidden = !(state === 'off' || state === 'failed');
       unsubscribe.hidden = state !== 'on';
+      const test = document.querySelector('[data-push-test]');
+      if (test) {
+        test.hidden = state !== 'on';
+      }
       section.hidden = false;
     };
 

@@ -1,5 +1,8 @@
 using System.Buffers.Text;
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Tests.Infrastructure;
@@ -13,19 +16,31 @@ public sealed class NotificationTests(PostgresServer postgres) : IAsyncLifetime
 {
     private const string Phone = "https://fcm.googleapis.com/fcm/send/phone";
 
-    private static readonly string P256dh = Base64Url.EncodeToString([4, .. new byte[64]]);
-    private static readonly string Auth = Base64Url.EncodeToString(new byte[16]);
+    // The keys of a device, as a browser makes them, and the server's VAPID pair.
+    private static readonly ECDiffieHellman Device = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+    private static readonly byte[] DevicePoint = Point(Device.ExportParameters(false).Q);
+    private static readonly byte[] Secret = RandomNumberGenerator.GetBytes(16);
+    private static readonly ECParameters Vapid = ECDsa.Create(ECCurve.NamedCurves.nistP256).ExportParameters(true);
+    private static readonly string P256dh = Base64Url.EncodeToString(DevicePoint);
+    private static readonly string Auth = Base64Url.EncodeToString(Secret);
+
+    private readonly PushStub _push = new();
 
     private readonly ChalkerFactory _app = new(postgres);
 
     public async ValueTask InitializeAsync()
     {
-        _app.Settings["Chalker:Push:PublicKey"] = P256dh;
-        _app.Settings["Chalker:Push:PrivateKey"] = Base64Url.EncodeToString(new byte[32]);
+        _app.Settings["Chalker:Push:PublicKey"] = Base64Url.EncodeToString(Point(Vapid.Q));
+        _app.Settings["Chalker:Push:PrivateKey"] = Base64Url.EncodeToString(Vapid.D!);
+        _app.PushService = _push;
         await _app.InitializeAsync();
     }
 
-    public ValueTask DisposeAsync() => _app.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        _push.Dispose();
+    }
 
     [Fact]
     public async Task A_device_is_subscribed_once_and_listed_on_the_profile()
@@ -37,7 +52,7 @@ public sealed class NotificationTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal("/profile", first.Headers.Location!.OriginalString);
         var page = await (await browser.Get("/profile")).ReadHtml();
-        Assert.Equal(P256dh, page.QuerySelector("#push")!.GetAttribute("data-public-key"));
+        Assert.Equal(Base64Url.EncodeToString(Point(Vapid.Q)), page.QuerySelector("#push")!.GetAttribute("data-public-key"));
         Assert.Equal(Phone, Assert.Single(page.QuerySelectorAll("[data-push-endpoint]")).GetAttribute("data-push-endpoint"));
     }
 
@@ -139,6 +154,109 @@ public sealed class NotificationTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("no-cache", response.Headers.CacheControl?.ToString());
     }
 
+    [Fact]
+    public async Task The_test_notification_reaches_every_device_encrypted_and_in_French()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Subscribe(browser, Phone);
+        await Subscribe(browser, Phone + "-laptop");
+
+        var sent = await Test(browser);
+
+        Assert.Equal("/profile?tested=Sent", sent.Headers.Location!.OriginalString);
+        Assert.Equal([Phone, Phone + "-laptop"], _push.Requests.Select(r => r.Uri).Order());
+        var (_, authorization, body) = _push.Requests.First();
+        Assert.StartsWith("vapid t=", authorization, StringComparison.Ordinal);
+        var notification = JsonElement.Parse(Decrypt(body));
+        Assert.Equal("Chalker", notification.GetProperty("title").GetString());
+        Assert.Equal("Les notifications fonctionnent.", notification.GetProperty("body").GetString());
+        Assert.Equal("/profile", notification.GetProperty("url").GetString());
+        var page = await (await browser.Get("/profile?tested=Sent")).ReadHtml();
+        Assert.Equal("Notification de test envoyée.", page.QuerySelector("#about [role=status]")!.TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task The_test_reaches_only_the_athletes_own_devices()
+    {
+        await Subscribe(await _app.SignedInBrowser(StubUser.Member()), Phone);
+        var other = await _app.SignedInBrowser(StubUser.Member("athlete-b", "Ada"));
+
+        await Test(other);
+
+        Assert.Empty(_push.Requests);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Gone)]
+    [InlineData(HttpStatusCode.NotFound)]
+    public async Task A_device_the_push_service_no_longer_knows_is_deleted(HttpStatusCode answer)
+    {
+        _push.Answer = answer;
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Subscribe(browser, Phone);
+
+        var sent = await Test(browser);
+
+        Assert.Equal("/profile?tested=Gone", sent.Headers.Location!.OriginalString);
+        Assert.Empty(await Endpoints());
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.Redirect)]
+    [InlineData(null)]
+    public async Task A_push_service_that_fails_shows_a_message_and_logs_no_secret(HttpStatusCode? answer)
+    {
+        _push.Answer = answer;
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Subscribe(browser, Phone);
+
+        var sent = await Test(browser);
+
+        Assert.Equal("/profile?tested=Failed", sent.Headers.Location!.OriginalString);
+        Assert.Equal([Phone], await Endpoints());
+        Assert.Contains(_app.Logs.Lines, l => l.Contains("Notification not sent", StringComparison.Ordinal));
+        Assert.DoesNotContain(_app.Logs.Lines, l => l.Contains(Phone, StringComparison.Ordinal) || l.Contains(P256dh, StringComparison.Ordinal) || l.Contains(Auth, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_about_section_groups_the_test_button_and_the_version()
+    {
+        var page = await (await (await _app.SignedInBrowser(StubUser.Member())).Get("/profile")).ReadHtml();
+
+        Assert.NotNull(page.QuerySelector("#about [data-push-test][hidden]"));
+        Assert.NotNull(page.QuerySelector("#about #app-version"));
+    }
+
+    private static async Task<HttpResponseMessage> Test(HttpClient browser) =>
+        await browser.Post("/profile?handler=Test", await browser.AntiforgeryToken("/profile"));
+
+    private static byte[] Point(ECPoint q) => [4, .. q.X!, .. q.Y!];
+
+    /// <summary>What the device reads: the aes128gcm message of RFC 8291, in its one record.</summary>
+    private static byte[] Decrypt(byte[] message)
+    {
+        var salt = message[..16];
+        var serverPoint = message[21..(21 + message[20])];
+        var cipher = message[(21 + message[20])..];
+        using var server = ECDiffieHellman.Create(new ECParameters
+        {
+            Curve = ECCurve.NamedCurves.nistP256,
+            Q = new ECPoint { X = serverPoint[1..33], Y = serverPoint[33..] },
+        });
+        var shared = Device.DeriveRawSecretAgreement(server.PublicKey);
+        byte[] Derive(byte[] key, int length, byte[] with, params byte[][] info) =>
+            HKDF.DeriveKey(HashAlgorithmName.SHA256, key, length, with, info.SelectMany(part => part).ToArray());
+        var secret = Derive(shared, 32, Secret, "WebPush: info\0"u8.ToArray(), DevicePoint, serverPoint);
+        var plain = new byte[cipher.Length - 16];
+        using var aes = new AesGcm(Derive(secret, 16, salt, "Content-Encoding: aes128gcm\0"u8.ToArray()), 16);
+        aes.Decrypt(Derive(secret, 12, salt, "Content-Encoding: nonce\0"u8.ToArray()), cipher[..^16], cipher[^16..], plain);
+
+        // The record ends with the delimiter 2, then any padding of zeros.
+        return plain[..Array.LastIndexOf(plain, (byte)2)];
+    }
+
     private static async Task<HttpResponseMessage> Subscribe(HttpClient browser, string endpoint, string replaces = "") =>
         await browser.Post("/profile?handler=Subscribe", await browser.AntiforgeryToken("/profile"),
             ("endpoint", endpoint), ("p256dh", P256dh), ("auth", Auth), ("replaces", replaces));
@@ -149,5 +267,21 @@ public sealed class NotificationTests(PostgresServer postgres) : IAsyncLifetime
         await using var scope = _app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
         return await db.PushSubscriptions.IgnoreQueryFilters().Select(s => s.Endpoint).Order().ToListAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>The push services: keeps what is posted and answers as told; a null answer is a connection that fails.</summary>
+    private sealed class PushStub : HttpMessageHandler
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<(string Uri, string Authorization, byte[] Body)> _requests = new();
+
+        public HttpStatusCode? Answer { get; set; } = HttpStatusCode.Created;
+
+        public IReadOnlyCollection<(string Uri, string Authorization, byte[] Body)> Requests => _requests;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            _requests.Enqueue((request.RequestUri!.ToString(), request.Headers.Authorization!.ToString(), await request.Content!.ReadAsByteArrayAsync(cancellationToken)));
+            return Answer is { } status ? new HttpResponseMessage(status) : throw new HttpRequestException("No route to " + request.RequestUri);
+        }
     }
 }
