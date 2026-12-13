@@ -51,6 +51,46 @@ public class SkillCatalogueTests
         Assert.Contains(problem, error.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Each_family_fits_three_columns_with_every_link_going_down()
+    {
+        foreach (var family in Committed.Families)
+        {
+            var drawing = SkillTreeLayout.Family(Committed, family.Key);
+            var rows = drawing.Nodes.ToDictionary(n => n.Skill.Key, n => n.Row);
+
+            Assert.All(drawing.Nodes, n => Assert.InRange(n.Column, 0, SkillTreeLayout.MaxColumns - 1));
+            Assert.Equal(drawing.Nodes.Count, drawing.Nodes.Select(n => (n.Column, n.Row)).Distinct().Count());
+            Assert.All(drawing.Links, l => Assert.True(rows[l.From] < rows[l.To], $"{l.From} is not above {l.To}"));
+        }
+    }
+
+    [Fact]
+    public void In_the_whole_tree_every_link_goes_down_also_across_families()
+    {
+        var ranks = SkillTreeLayout.Ranks(Committed);
+
+        Assert.All(Committed.All, s => Assert.All(s.Requires, r => Assert.True(ranks[r] < ranks[s.Key], $"{r} is not above {s.Key}")));
+    }
+
+    [Fact]
+    public void A_link_to_another_family_is_drawn_in_both_with_a_reference()
+    {
+        Assert.Equal("ring-muscle-up", Assert.Single(SkillTreeLayout.Family(Committed, "pulling").Nodes, n => n.IsReference).Skill.Key);
+        Assert.Equal("chest-to-bar-pull-up", Assert.Single(SkillTreeLayout.Family(Committed, "pushing").Nodes, n => n.IsReference).Skill.Key);
+    }
+
+    [Theory]
+    [InlineData("""{ "key": "a", "name": "A" }, { "key": "b", "name": "B" }""", "place is taken")]
+    [InlineData("""{ "key": "a", "name": "A", "place": { "column": 3 } }""", "does not fit")]
+    public void A_drawing_that_does_not_fit_is_refused(string skills, string problem)
+    {
+        var error = Assert.Throws<InvalidCatalogueException>(
+            () => SkillCatalogue.Parse($$"""{ "families": [ { "key": "f", "skills": [ {{skills}} ] } ] }"""));
+
+        Assert.Contains(problem, error.Message, StringComparison.Ordinal);
+    }
+
     private static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

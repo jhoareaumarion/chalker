@@ -150,4 +150,61 @@
   <data name="Remove.Warning" xml:space="preserve">
     <value>La date et la note seront effacées. Les skills qui en dépendent et que tu n'as pas marqués redeviendront « Verrouillé ».</value>
   </data>
+  <data name="Tabs.Label" xml:space="preserve">
+    <value>Affichage des skills</value>
+  </data>
+  <data name="Tabs.List" xml:space="preserve">
+    <value>Liste</value>
+  </data>
+  <data name="Tabs.Tree" xml:space="preserve">
+    <value>Arbre</value>
+  </data>
+  <data name="Tree.Title" xml:space="preserve">
+    <value>Arbre des skills</value>
+  </data>
+  <data name="Tree.FamilyTitle" xml:space="preserve">
+    <value>Arbre {0}</value>
+  </data>
+  <data name="Tree.AllTitle" xml:space="preserve">
+    <value>Arbre des {0} skills, du plus facile en haut au plus difficile en bas</value>
+  </data>
+  <data name="Tree.Count" xml:space="preserve">
+    <value>{0}/{1} acquis</value>
+  </data>
+  <data name="Tree.Achieved" xml:space="preserve">
+    <value>acquis</value>
+  </data>
+  <data name="Tree.Jump" xml:space="preserve">
+    <value>Aller à une famille</value>
+  </data>
+  <data name="Tree.Families" xml:space="preserve">
+    <value>Famille</value>
+  </data>
+  <data name="Tree.Lines" xml:space="preserve">
+    <value>Un trait plein part d'un skill acquis ; un trait pointillé part d'un skill qui ne l'est pas encore.</value>
+  </data>
+  <data name="Tree.ShowAll" xml:space="preserve">
+    <value>Voir l'arbre complet, toutes les familles</value>
+  </data>
+  <data name="Tree.Reference" xml:space="preserve">
+    <value>{0}, famille {1}</value>
+  </data>
+  <data name="Tree.Short.pulling" xml:space="preserve">
+    <value>Tirage</value>
+  </data>
+  <data name="Tree.Short.pushing" xml:space="preserve">
+    <value>Poussée</value>
+  </data>
+  <data name="Tree.Short.handstand" xml:space="preserve">
+    <value>Handstand</value>
+  </data>
+  <data name="Tree.Short.core" xml:space="preserve">
+    <value>Gainage</value>
+  </data>
+  <data name="Tree.Short.legs" xml:space="preserve">
+    <value>Jambes</value>
+  </data>
+  <data name="Tree.Short.rope" xml:space="preserve">
+    <value>Corde</value>
+  </data>
 </root>

@@ -1,0 +1,43 @@
+@page "/skills/tree/{family?}"
+@model TreeModel
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> T
+@inject IStringLocalizer<Common> Common
+@{
+    ViewData["Title"] = Model.Family is null ? T["Tree.Title"].Value : T["Tree.FamilyTitle", T[$"Family.{Model.Family}"].Value].Value;
+    ViewData["Nav"] = "skills";
+}
+<div class="stack">
+<h1>@Common["Nav.Skills"]</h1>
+<partial name="_SkillTabs" model="true" />
+@if (Model.Family is null)
+{
+<nav aria-label="@T["Tree.Jump"]"><ul class="jump">
+@foreach (var family in Model.Families)
+{
+<li><a href="#fam-@family.Key">@T[$"Family.{family.Key}"]</a></li>
+}
+</ul></nav>
+<div class="tree-scroll" role="region" aria-label="@T["Tree.Title"]" tabindex="0">
+@Model.Drawing
+</div>
+<partial name="_Legend" />
+}
+else
+{
+<nav aria-label="@T["Tree.Families"]"><ul class="fam-nav">
+@foreach (var family in Model.Families)
+{
+<li><a href="/skills/tree/@family.Key" aria-current="@(family.Key == Model.Family ? "page" : null)"><span>@T[$"Family.{family.Key}"]</span> <span class="fam-nav-count">@family.Achieved/@family.Total<span class="visually-hidden"> @T["Tree.Achieved"]</span></span></a></li>
+}
+</ul></nav>
+<div class="tree-fit">
+@Model.Drawing
+</div>
+<partial name="_Legend" />
+}
+<p class="muted small">@T["Tree.Lines"]</p>
+@if (Model.Family is not null)
+{
+<p class="wide-only"><a class="text-link" href="/skills/tree/all">@T["Tree.ShowAll"]</a></p>
+}
+</div>

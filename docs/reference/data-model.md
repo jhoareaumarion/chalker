@@ -307,7 +307,7 @@ Families in display order, each with its skills in display order.
 | skill `key` | unique across all families; lower-case slug; permanent once released |
 | skill `name` | displayed as written, in English; may be changed |
 | `requires` | keys of the skills that come before this one; may point to another family; no cycles |
-| `place` | optional layout hint for the tree view; its exact form is settled with #41 |
+| `place` | optional: `{ "column": 0 to 2, "row": n }`, the column in the drawing of its family (0 by default) and, to fit the columns, a row lower than its rank. No two skills of a family share a cell, and a skill is below its prerequisites |
 
 ### Skill catalogue
 

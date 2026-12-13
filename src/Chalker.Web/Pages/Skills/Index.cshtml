@@ -8,6 +8,7 @@
 }
 <div class="stack-lg">
 <h1>@Common["Nav.Skills"]</h1>
+<partial name="_SkillTabs" model="false" />
 <section aria-labelledby="h-todo" class="stack-sm">
 <h2 id="h-todo">@T["List.ToDo"]</h2>
 @if (Model.ToDo.Count == 0)
@@ -26,7 +27,7 @@ else
 </section>
 <section aria-labelledby="h-fams" class="stack-sm">
 <h2 id="h-fams">@T["List.Families"]</h2>
-<ul class="legend" aria-label="@T["Legend"]"><li class="state is-achieved"><span class="state-badge is-achieved"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span> @T["State.Achieved"]</li><li class="state is-available"><span class="state-badge is-available"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-target"/></svg></span> @T["State.Available"]</li><li class="state is-locked"><span class="state-badge is-locked"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-lock"/></svg></span> @T["State.Locked"]</li></ul>
+<partial name="_Legend" />
 <div class="choice-groups">
 @foreach (var family in Model.Families)
 {

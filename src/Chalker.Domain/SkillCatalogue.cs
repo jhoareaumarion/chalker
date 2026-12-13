@@ -5,7 +5,9 @@ using System.Text.RegularExpressions;
 namespace Chalker.Domain;
 
 /// <summary>A skill of <c>seed/skills.json</c>. <see cref="Requires"/> holds the keys of the skills that come before it.</summary>
-public sealed record Skill(string Key, string Name, string Family, IReadOnlyList<string> Requires);
+/// <param name="Column">Its column in the drawing of its family, from 0.</param>
+/// <param name="Row">A row lower than its rank, to fit the columns; null for the rank.</param>
+public sealed record Skill(string Key, string Name, string Family, IReadOnlyList<string> Requires, int Column = 0, int? Row = null);
 
 public sealed record SkillFamily(string Key, IReadOnlyList<Skill> Skills);
 
@@ -81,7 +83,7 @@ public sealed partial class SkillCatalogue
             var members = new List<Skill>();
             foreach (var entry in family.Skills ?? [])
             {
-                var skill = new Skill(entry.Key ?? "", entry.Name ?? "", familyKey, entry.Requires ?? []);
+                var skill = new Skill(entry.Key ?? "", entry.Name ?? "", familyKey, entry.Requires ?? [], entry.Place?.Column ?? 0, entry.Place?.Row);
                 if (!IsKey(skill.Key))
                 {
                     errors.Add($"'{skill.Key}': a key is a lower-case slug of at most {SkillAchievement.KeyMaxLength} characters.");
@@ -109,7 +111,14 @@ public sealed partial class SkillCatalogue
             errors.Add("The file lists no skill.");
         }
 
-        return errors.Count > 0 ? throw Invalid(errors) : new SkillCatalogue(families);
+        if (errors.Count > 0)
+        {
+            throw Invalid(errors);
+        }
+
+        var catalogue = new SkillCatalogue(families);
+        var layout = SkillTreeLayout.Problems(catalogue).ToList();
+        return layout.Count > 0 ? throw Invalid(layout) : catalogue;
     }
 
     private static List<string> Cycles(Dictionary<string, Skill> skills)
@@ -159,5 +168,7 @@ public sealed partial class SkillCatalogue
 
     private sealed record SeedFamily(string? Key, List<SeedSkill>? Skills);
 
-    private sealed record SeedSkill(string? Key, string? Name, List<string>? Requires);
+    private sealed record SeedSkill(string? Key, string? Name, List<string>? Requires, SeedPlace? Place = null);
+
+    private sealed record SeedPlace(int Column, int? Row = null);
 }

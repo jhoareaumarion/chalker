@@ -1,0 +1,105 @@
+using System.Net;
+using AngleSharp.Dom;
+using AngleSharp.Html.Dom;
+using Chalker.Web.Tests.Infrastructure;
+
+namespace Chalker.Web.Tests;
+
+// #41: the skills drawn as a tree, one family at a time (ADR 0023).
+public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
+{
+    private readonly ChalkerFactory _app = new(postgres);
+
+    public ValueTask InitializeAsync() => _app.InitializeAsync();
+
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    [Fact]
+    public async Task The_tree_opens_on_the_first_family_with_a_link_to_each()
+    {
+        var page = await Get(await _app.SignedInBrowser(StubUser.Member()), "/skills/tree");
+
+        var links = page.QuerySelectorAll(".fam-nav a").ToList();
+        Assert.Equal(
+            ["/skills/tree/pulling", "/skills/tree/pushing", "/skills/tree/handstand", "/skills/tree/core", "/skills/tree/legs", "/skills/tree/rope"],
+            links.Select(a => a.GetAttribute("href")));
+        Assert.Equal("page", links[0].GetAttribute("aria-current"));
+        Assert.Equal("Tirage 0/12 acquis", links[0].TextContent);
+        Assert.Equal(13, Nodes(page).Count);
+        Assert.Equal("320", page.QuerySelector("svg.tree")!.GetAttribute("width"));
+    }
+
+    [Fact]
+    public async Task The_families_show_the_34_skills_and_every_link()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var drawn = new HashSet<string>();
+        foreach (var family in new[] { "pulling", "pushing", "handstand", "core", "legs", "rope" })
+        {
+            drawn.UnionWith(Nodes(await Get(browser, $"/skills/tree/{family}")).Where(n => !n.ClassList.Contains("is-ref")).Select(n => n.GetAttribute("href")!));
+        }
+
+        var whole = await Get(browser, "/skills/tree/all");
+
+        Assert.Equal(34, drawn.Count);
+        Assert.Equal(34, Nodes(whole).Count);
+        Assert.Equal(30, whole.QuerySelectorAll("svg.tree path.edge").Length);
+    }
+
+    [Fact]
+    public async Task Each_node_names_its_state_and_opens_its_skill()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/profile");
+        await browser.Post("/skills/ring-row", token, ("Date", "2026-06-01"));
+
+        var page = await Get(browser, "/skills/tree/pulling");
+
+        var ringRow = page.QuerySelector("a.node[href='/skills/ring-row']")!;
+        Assert.Equal("Ring row : Acquis", ringRow.GetAttribute("aria-label"));
+        Assert.True(ringRow.ClassList.Contains("is-achieved"));
+        Assert.True(page.QuerySelector("a.node[href='/skills/box-pull-up']")!.ClassList.Contains("is-available"));
+        Assert.True(page.QuerySelector("a.node[href='/skills/strict-pull-up']")!.ClassList.Contains("is-locked"));
+    }
+
+    [Fact]
+    public async Task Ring_muscle_up_shows_both_links_and_refers_to_the_other_family()
+    {
+        var page = await Get(await _app.SignedInBrowser(StubUser.Member()), "/skills/tree/pushing");
+
+        var reference = page.QuerySelector("a.node.is-ref")!;
+        Assert.Equal("/skills/tree/pulling", reference.GetAttribute("href"));
+        Assert.Equal("Chest-to-bar pull-up : Verrouillé, famille Tirage", reference.GetAttribute("aria-label"));
+        // Push-up, Bar dip, Ring dip, Ring muscle-up, Strict ring muscle-up: 4 links in the family and 1 from Tirage.
+        Assert.Equal(5, page.QuerySelectorAll("svg.tree path.edge").Length);
+    }
+
+    [Fact]
+    public async Task The_list_and_the_tree_switch_to_each_other()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var list = await Get(browser, "/skills");
+        var tree = await Get(browser, "/skills/tree");
+
+        Assert.Equal("/skills", list.QuerySelector(".tabs a[aria-current=page]")!.GetAttribute("href"));
+        Assert.Equal("/skills/tree", tree.QuerySelector(".tabs a[aria-current=page]")!.GetAttribute("href"));
+    }
+
+    [Fact]
+    public async Task An_unknown_family_is_not_found()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.Get("/skills/tree/swimming")).StatusCode);
+    }
+
+    private static List<IElement> Nodes(IHtmlDocument page) => [.. page.QuerySelectorAll("svg.tree a.node")];
+
+    private static async Task<IHtmlDocument> Get(HttpClient browser, string path)
+    {
+        var response = await browser.Get(path);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.ReadHtml();
+    }
+}
