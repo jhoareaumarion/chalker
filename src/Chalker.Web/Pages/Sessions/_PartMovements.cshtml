@@ -11,6 +11,8 @@
     var lines = part.Movements.Select((id, i) => (Choice: Model.Choices.Find(id), Reps: part.RepsAt(i))).Where(l => l.Choice is not null).Select(l => (Choice: l.Choice!, l.Reps)).ToList();
     var listed = lines.Select(l => l.Choice).ToList();
     var full = listed.Count >= PartMovement.MaxPerPart;
+    // Closing the picker returns to the button that opens it, at the foot of the list; a full list disables that button.
+    var closed = full ? $"{p}-mv" : $"{p}-mv-open";
     var error = Model.ErrorFor("mv");
     var query = part.Query?.Trim();
     var searching = !string.IsNullOrEmpty(query);
@@ -154,14 +156,14 @@ else if (warmup)
 }
 @if (!part.Picking)
 {
-<button type="submit" class="btn" name="Action" value="mv-open-@number" data-return="@p-pick-h" disabled="@full"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Movements.Open"]</button>
+<button type="submit" class="btn" id="@p-mv-open" name="Action" value="mv-open-@number" data-return="@p-pick-h" disabled="@full"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Movements.Open"]</button>
 }
 else
 {
 <section class="card stack" id="@p-pick" aria-labelledby="@p-pick-h" data-live-filter data-total="@total"
  data-text-all="@T["Picker.Count", total, allGroups.Count]" data-text-one="@T["Picker.Matches.One"]" data-text-other="@T["Picker.Matches.Other"]" data-text-none="@T["Picker.NoMatch"]"
  data-text-add="@T["Picker.AddSelection"]" data-text-add-count="@T["Picker.AddSelection.Count"]" data-text-hidden-one="@T["Picker.Hidden.One"]" data-text-hidden-other="@T["Picker.Hidden.Other"]"><input type="hidden" name="@(n).Picking" value="true">
-<div class="part-bar"><h3 id="@p-pick-h" tabindex="-1">@T["Picker.Title"]</h3><div class="part-tools"><button type="submit" class="btn btn-icon" name="Action" value="mv-close-@number" data-return="@p-mv" aria-label="@T["Picker.Close"]" title="@T["Picker.Close.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div></div>
+<div class="part-bar"><h3 id="@p-pick-h" tabindex="-1">@T["Picker.Title"]</h3><div class="part-tools"><button type="submit" class="btn btn-icon" name="Action" value="mv-close-@number" data-return="@closed" aria-label="@T["Picker.Close"]" title="@T["Picker.Close.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div></div>
 <div class="filter" role="search"><div class="field"><label for="@p-q">@T["Picker.Search.Label"]</label><input class="input" type="search" id="@p-q" name="@(n).Query" value="@part.Query" autocomplete="off" enterkeyhint="search" aria-describedby="@p-q-hint"><p class="hint" id="@p-q-hint" hidden>@T["Picker.Search.Hint"]</p></div><button type="submit" class="btn" name="Action" value="mv-search-@number" data-return="@p-q" data-search><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg><span class="visually-hidden">@T["Picker.Search"]</span></button></div>
 <p class="muted small num" role="status"><span data-count>@(!searching ? T["Picker.Count", total, allGroups.Count] : matches == 0 ? T["Picker.NoMatch", query!] : matches == 1 ? T["Picker.Matches.One", total, query!] : T["Picker.Matches.Other", matches, total, query!])</span> <button type="submit" class="btn btn-ghost btn-sm" name="Action" value="mv-clear-@number" data-return="@p-q" data-clear hidden="@(!searching)">@T["Picker.Clear"]</button></p>
 <div class="stack-sm" id="@p-new" hidden="@(!(noMatch || newError is not null))"><h4>@T["Picker.New.Title"]</h4><div class="field"><label for="@p-new-name">@T["Picker.New.Label"]</label><input class="input" type="text" id="@p-new-name" name="@(n).NewName" value="@newName" maxlength="@Movement.NameMaxLength" autocomplete="off" aria-describedby="@p-new-hint@(newError is null ? "" : $" {p}-new-err")" aria-invalid="@(newError is null ? null : "true")"><p class="hint" id="@p-new-hint">@T["Picker.New.Hint", Movement.NameMinLength, Movement.NameMaxLength]</p>
@@ -169,7 +171,7 @@ else
 {
 <p class="error-msg" id="@p-new-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@newError</span></p>
 }
-</div><button type="submit" class="btn btn-block" name="Action" value="mv-new-@number" data-return="@p-mv"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Picker.New.Submit"]</button></div>
+</div><button type="submit" class="btn btn-block" name="Action" value="mv-new-@number" data-return="@closed"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Picker.New.Submit"]</button></div>
 @if (groups.Count > 0)
 {
 <div class="choice-groups">
@@ -187,7 +189,7 @@ else
 }
 </div>
 }
-<button type="submit" class="btn btn-block" name="Action" value="mv-add-@number" data-return="@p-mv" data-add disabled="@(full || groups.Count == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> <span data-add-label>@(ticked.Count > 0 ? T["Picker.AddSelection.Count", ticked.Count] : T["Picker.AddSelection"])</span></button>
+<button type="submit" class="btn btn-block" name="Action" value="mv-add-@number" data-return="@closed" data-add disabled="@(full || groups.Count == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> <span data-add-label>@(ticked.Count > 0 ? T["Picker.AddSelection.Count", ticked.Count] : T["Picker.AddSelection"])</span></button>
 <p class="hint" data-hidden-ticks hidden="@(hiddenTicked.Count == 0)">@(hiddenTicked.Count == 1 ? T["Picker.Hidden.One", hiddenTicked[0]] : T["Picker.Hidden.Other", hiddenTicked.Count, string.Join(", ", hiddenTicked)])</p>
 </section>
 }

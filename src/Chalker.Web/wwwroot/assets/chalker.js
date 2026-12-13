@@ -192,8 +192,10 @@ if (!window.htmx) {
     if (summary) {
       summary.focus();
     } else if (back) {
-      // Focusing scrolls the target into view when the swap left it off screen.
-      back.focus();
+      // The page stays where it is while part of the target is on screen; a whole section, such as a part's movements,
+      // would otherwise be scrolled back to its top. Focusing scrolls to a target the swap left off screen.
+      const { top, bottom } = back.getBoundingClientRect();
+      back.focus({ preventScroll: bottom > 0 && top < window.innerHeight });
     } else if (pressed?.name) {
       const button = region.querySelector(`button[name="${CSS.escape(pressed.name)}"][value="${CSS.escape(pressed.value)}"]`);
       if (button && !button.disabled) {

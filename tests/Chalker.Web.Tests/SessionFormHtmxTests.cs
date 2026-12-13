@@ -85,12 +85,17 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
         Assert.All(buttons.Where(b => !b.GetAttribute("value")!.StartsWith("addset-", StringComparison.Ordinal)), b => Assert.NotNull(b.GetAttribute("data-return")));
         Assert.All(buttons.Where(b => b.GetAttribute("value")!.StartsWith("addset-", StringComparison.Ordinal)), b => Assert.Null(b.GetAttribute("data-return")));
         Assert.Equal("p2-addset", form.QuerySelector("button[value=rmset-2-1]")!.GetAttribute("data-return"));
+        // Closing the picker returns to the button that opened it; removing a part, to what takes its place.
+        Assert.Equal("p1-mv-open", form.QuerySelector("button[value=mv-close-1]")!.GetAttribute("data-return"));
+        Assert.Equal("p1-h", form.QuerySelector("button[value=remove-1]")!.GetAttribute("data-return"));
+        Assert.Equal("add-h", form.QuerySelector("button[value=remove-2]")!.GetAttribute("data-return"));
         foreach (var button in buttons)
         {
             var back = button.GetAttribute("data-return");
-            // Two buttons name what they are about to create: the next part, and the picker of a closed movement list.
+            // Some buttons name what they are about to create: the next part, the picker of a closed movement list, and
+            // the button that opens a picker once it is closed.
             var value = button.GetAttribute("value")!;
-            if (back is null || (value == "add" && back == "p3-h") || (value.StartsWith("mv-open-", StringComparison.Ordinal) && back.EndsWith("-pick-h", StringComparison.Ordinal)))
+            if (back is null || (value == "add" && back == "p3-h") || (value.StartsWith("mv-open-", StringComparison.Ordinal) && back.EndsWith("-pick-h", StringComparison.Ordinal)) || back.EndsWith("-mv-open", StringComparison.Ordinal))
             {
                 continue;
             }
