@@ -25,7 +25,7 @@ The form's type is chosen on the page, without a round trip, so the style sheet 
 
 **The data stays, and no migration.** Flags saved on a WOD before the feature was turned off are kept and ignored; they ride along when the session is edited. Turned off with `false`, the switch behaves as in 0022.
 
-**Movements to warm up with.** The catalogue gains Inchworm, Scap pull-up, Band pull-apart, Scap push-up, PVC pass-through, Dead bug, Glute bridge, Cossack squat and Wrist circles. `WarmupMovements` in the domain chooses, among these and the existing ones the owner listed, those that work a set of muscles. Proposing the warm-up part itself is #204.
+**Movements to warm up with.** The catalogue gains Inchworm, Scap pull-up, Scap push-up, PVC pass-through, Dead bug, Glute bridge, Cossack squat and Wrist circles. `WarmupMovements` in the domain chooses, among these and the existing ones the owner listed, those that work a set of muscles. Proposing the warm-up part itself is #204.
 
 ## Alternatives considered
 
