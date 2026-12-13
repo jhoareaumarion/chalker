@@ -5,6 +5,7 @@ using System.Security.Cryptography.X509Certificates;
 using Chalker.Web.Tests.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +34,9 @@ public sealed class BrowserApp : ChalkerFactory
 
     /// <summary>When true, every connection is cut before an answer, as when the server cannot be reached.</summary>
     public bool Unreachable { get; set; }
+
+    /// <summary>When true, a post is handled and its answer lost on the way back.</summary>
+    public bool LosingAnswers { get; set; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -73,15 +77,19 @@ public sealed class BrowserApp : ChalkerFactory
     {
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => pipeline =>
         {
-            pipeline.Use((context, nextMiddleware) =>
+            pipeline.Use(async (context, nextMiddleware) =>
             {
                 if (app.Unreachable)
                 {
                     context.Abort();
-                    return Task.CompletedTask;
+                    return;
                 }
 
-                return nextMiddleware(context);
+                await nextMiddleware(context);
+                if (app.LosingAnswers && HttpMethods.IsPost(context.Request.Method))
+                {
+                    context.Abort();
+                }
             });
             next(pipeline);
         };

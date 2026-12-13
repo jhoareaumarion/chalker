@@ -120,6 +120,12 @@
       button.setAttribute('aria-label', [part.title, current && L.lCurrent, kind === 'next' && L.lNext, status(i)].filter(Boolean).join(', '));
       if (current) button.setAttribute('aria-current', 'step');
       const item = element('li', {});
+      // The chevron between two parts, for the eye only.
+      if (i > 0) {
+        const separator = element('span', { className: 'run-sep', textContent: '»' });
+        separator.setAttribute('aria-hidden', 'true');
+        item.append(separator);
+      }
       item.append(button);
       return item;
     }));

@@ -90,7 +90,11 @@ builder.Services.AddAuthorization(o =>
     o.FallbackPolicy = Authentication.AthletePolicy;
     o.AddPolicy(Authentication.SignedInPolicy, p => p.RequireAuthenticatedUser());
 });
-builder.Services.AddRazorPages(o => o.Conventions.AddPageRoute("/Skills/Tree", "skills")).AddMvcOptions(o => o.Filters.Add<AntiforgeryFailureIsForbidden>());
+builder.Services.AddRazorPages(o => o.Conventions.AddPageRoute("/Skills/Tree", "skills")).AddMvcOptions(o =>
+{
+    o.Filters.Add<AntiforgeryFailureIsForbidden>();
+    o.Filters.Add<AppliedOnce>();
+});
 builder.Services.AddAntiforgery(o =>
 {
     o.Cookie.Name = "__Host-chalker-af";

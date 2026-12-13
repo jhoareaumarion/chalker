@@ -80,13 +80,20 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .session-fold-moves { color: var(--ink-2); }
 
 /* 4. Offline and back online (#196), the banner the owner chose ----- */
-.netbar-sync { background: var(--info-bg); border-bottom-color: var(--info); }
-.netbar-warn { background: var(--warn-bg); border-bottom-color: var(--warn); }
-.netcard-pending { border-style: dashed; border-color: var(--ink); }
-.netcard-state { display: flex; align-items: center; gap: var(--s1); margin-top: var(--s2); font-size: var(--text-sm); }
 .board { padding: var(--s5) var(--s4) var(--s7); }
 .board h2 { margin: var(--s6) 0 var(--s2); }
 .board-row { display: flex; flex-wrap: wrap; gap: var(--s5); margin-top: var(--s4); }
 .board-item { width: 360px; }
 .board-item figcaption { display: flex; flex-direction: column; min-height: 3.5rem; font-size: var(--text-sm); }
 .board-phone { border: var(--border) solid var(--line); border-radius: var(--radius); background: var(--bg); }
+
+/* Run mode (faire-renfo.html): proposed components, not yet in the product. */
+.run-list, .run-steps { list-style: none; margin-inline: 0; padding: 0; }
+.run-steps { display: flex; flex-wrap: wrap; align-items: center; row-gap: var(--tap-gap); }
+.run-steps li { flex: 1 0 auto; display: flex; align-items: center; }
+.run-notification { background: var(--inverse-bg); color: var(--inverse-ink); border-radius: var(--radius); padding: var(--s3) var(--s4); }
+.run-notification p { margin: 0; }
+.run-notification .eyebrow { color: inherit; }
+.run-gauge { width: 80%; margin-inline: auto; text-align: center; }
+.run-gauge progress { display: block; }
+.run-mock { border: var(--border) dashed var(--line); border-radius: var(--radius); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3); padding: var(--s3); }

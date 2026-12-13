@@ -1,0 +1,15 @@
+@inject IStringLocalizer<Common> T
+@* What the outbox script says (#195, #196); it shows and fills these and writes no text of its own. *@
+<div class="netbar netbar-warn" data-outbox-signin hidden>
+<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg>
+<p class="netbar-text"><strong>@T["Outbox.SignIn"]</strong><span class="netbar-sub">@T["Outbox.SignIn.Kept"]</span></p>
+<a class="btn btn-sm" href="/">@T["Outbox.SignIn.Action"]</a>
+</div>
+<div class="netbar netbar-sync" data-outbox-bar hidden>
+<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg>
+<p class="netbar-text"><strong data-outbox-say="pending" data-one="@T["Outbox.Count.One"]" data-many="@T["Outbox.Count.Many"]" hidden></strong><strong data-outbox-say="refused" data-one="@T["Outbox.Refused.One"]" data-many="@T["Outbox.Refused.Many"]" hidden></strong><strong data-outbox-say="sent" hidden>@T["Outbox.Sent"]</strong></p>
+<a class="btn btn-sm" href="/outbox">@T["Outbox.See"]</a>
+</div>
+@* Put at the top of the page when needed. In templates: a page holds no message until there is one. *@
+<template data-outbox-template="queued"><div class="alert outbox-notice" role="status" data-outbox-queued><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg><p class="alert-body">@T["Outbox.Queued"]</p></div></template>
+<template data-outbox-template="refused"><div class="alert alert-warning outbox-notice" role="alert" data-outbox-queued><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p>@T["Outbox.State.Refused"]</p></div></div></template>
