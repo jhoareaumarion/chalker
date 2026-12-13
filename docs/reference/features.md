@@ -25,10 +25,10 @@ The date and a welcome line, then one section per area. Skills is the first; sec
 ### List
 
 - Newest first, 20 at a time, with "the next 20" adding to the list.
-- Each session is a card that opens and closes, with one summary line per part: its type and duration or cap, its movements, its score.
+- Each session is a card that opens and closes, with one summary line per part: its movements and its score. Its title is the type and duration or cap of each part, joined with "+"; the score of a Strength part is left out, its sets already give the loads.
 - "Modifier" opens the session on its own page (`/sessions/{id}/edit`), with "Précédent" back to the list at that session ([0030](../explanation/adr/0030-sessions-calendar-and-edit-page.md)).
 - Older sessions load as the end of the list comes near; "Afficher les 20 suivantes" is the way without script.
-- Planned sessions of later dates sit above today, under "À venir", "Aujourd'hui" and "Passées"; the list opens at today.
+- Each day heads its sessions as a separator, today marked "Aujourd'hui". Planned sessions of later dates sit above today; the list opens at today.
 
 ### Calendar
 

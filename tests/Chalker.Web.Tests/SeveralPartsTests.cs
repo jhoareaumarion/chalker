@@ -122,7 +122,7 @@ public class SeveralPartsTests(PostgresServer postgres) : IAsyncLifetime
         var detail = await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml();
         Assert.Equal(["EMOM 10′", "For Time", "Libre"], detail.QuerySelectorAll("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part").Select(t => t.TextContent));
         var list = await (await browser.Get("/sessions")).ReadHtml();
-        Assert.Equal(["EMOM 10′", "For Time", "Libre"], list.QuerySelectorAll("main .session-fold-lines .session-fold-part").Select(t => t.TextContent));
+        Assert.Equal(["EMOM 10′", "For Time", "Libre"], list.QuerySelector("main summary h2")!.FirstChild!.TextContent.Split(" + "));
     }
 
     [Fact]

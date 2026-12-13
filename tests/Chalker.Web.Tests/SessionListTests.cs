@@ -52,11 +52,12 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get("/sessions")).ReadHtml();
 
-        // #79: a session has no title; the date heads its row.
+        // #79: a session has no title; its parts head its card.
         var row = Assert.Single(page.QuerySelectorAll("main .session-fold"));
-        Assert.Equal("Jeu. 3 déc. 2026", row.QuerySelector("summary h2.item-title")!.TextContent);
+        Assert.Equal("Libre, Jeu. 3 déc. 2026", row.QuerySelector("summary h2.item-title")!.TextContent);
         Assert.Null(row.QuerySelector(".eyebrow, .untitled"));
-        Assert.Equal(["Libre"], row.QuerySelectorAll(".session-fold-lines .session-fold-part").Select(t => t.TextContent));
+        Assert.StartsWith("day-", row.PreviousElementSibling!.Id, StringComparison.Ordinal);
+        Assert.Equal(["Run"], row.QuerySelectorAll(".session-fold-lines li").Select(l => l.TextContent));
         Assert.Empty(row.QuerySelectorAll(".parts-summary-score"));
         Assert.Equal(detail, $"/sessions#{row.Id}");
     }
@@ -80,7 +81,7 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         var next = await (await browser.Get("/sessions?shown=40")).ReadHtml();
 
         Assert.Equal(21, next.QuerySelectorAll("main .session-fold").Length);
-        Assert.Equal(SessionDate.Heading(Today.AddDays(-21), "ddd d MMM yyyy"), next.QuerySelector("main #s-21 .item-title")!.TextContent);
+        Assert.Equal($"Libre, {SessionDate.Heading(Today.AddDays(-21), "ddd d MMM yyyy")}", next.QuerySelector("main #s-21 .item-title")!.TextContent);
         Assert.Null(next.QuerySelector("main a.btn-block[href^='/sessions?shown=']"));
     }
 
@@ -127,8 +128,8 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
 
         var fold = card.QuerySelector("details")!;
         Assert.False(fold.HasAttribute("open"));
-        Assert.Equal("Jeu. 3 déc. 2026", fold.QuerySelector("summary h2")!.TextContent);
-        Assert.Equal(["EMOM 10′ – 10 thrusters, 10 burpees – Tenu", "2× AMRAP 12′ – x – 5+0"], card.QuerySelectorAll(".session-fold-lines > li").Select(l => l.TextContent));
+        Assert.Equal("EMOM 10′ + 2× AMRAP 12′, Jeu. 3 déc. 2026", fold.QuerySelector("summary h2")!.TextContent);
+        Assert.Equal(["10 thrusters, 10 burpees – Tenu", "x – 5+0"], card.QuerySelectorAll(".session-fold-lines > li").Select(l => l.TextContent));
         Assert.Equal(["EMOM 10′", "2× AMRAP 12′"], fold.QuerySelectorAll("h3.session-fold-part").Select(h => h.TextContent));
         Assert.Equal(["10 thrusters", "10 burpees"], fold.QuerySelectorAll("section")[0].QuerySelectorAll(".movement-lines li").Select(l => l.TextContent));
         Assert.Equal("Tenu", fold.QuerySelector(".session-fold-score")!.TextContent);
@@ -164,8 +165,8 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal($"/sessions#session-{id}", response.Headers.Location!.OriginalString);
         var after = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector($"#session-{id}")!;
-        Assert.Equal("Mer. 2 déc. 2026", after.QuerySelector("summary h2")!.TextContent);
-        Assert.Equal("Libre – Row", after.QuerySelector(".session-fold-lines li")!.TextContent);
+        Assert.Equal("Libre, Mer. 2 déc. 2026", after.QuerySelector("summary h2")!.TextContent);
+        Assert.Equal("Row", after.QuerySelector(".session-fold-lines li")!.TextContent);
     }
 
     /// <summary>Logs a session and returns its card address. Time moves on a second, so creation times differ.</summary>

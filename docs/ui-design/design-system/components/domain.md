@@ -8,10 +8,10 @@ These blocks exist for sessions, PRs and skills only. They are compositions of t
 
 Specimen: [`../specimens/app-components.html`](../specimens/app-components.html#s-fold).
 
-A `li.card.session-fold` in the list of sessions, holding a `details`. Its `summary` is the only one that opens the card: the title in `h2.item-title` and a chevron (`.session-fold-chev`).
+A `li.card.session-fold` in the list of sessions, holding a `details`. Its `summary` is the only one that opens the card: the types and durations of its parts in `h2.item-title` (the date follows, visually hidden) and a chevron (`.session-fold-chev`).
 
-- **Closed**: `ul.session-fold-lines` under the card head, one line per part: the part title (`.session-fold-part`), its movements (`.session-fold-moves`), its score.
-- **Open** (`.session-fold-body`): one section per part with its movements (`ul.movement-lines`) and its score centred (`.session-fold-score`), then the actions of the session (`.part-fold-actions`), side by side at equal width.
+- **Closed**: `ul.session-fold-lines` under the card head, one line per part: its movements (`.session-fold-moves`), its score. A `li.day-sep.eyebrow` heads the cards of a day, `.is-today` on today's.
+- **Open** (`.session-fold-body`): one section per part, titled (`.session-fold-part`, visually hidden when there is one part), with its movements (`ul.movement-lines`) and its score centred (`.session-fold-score`), then the actions of the session (`.part-fold-actions`), side by side at equal width.
 
 ### Effort against the 1RM (#142, ADR 0021)
 
