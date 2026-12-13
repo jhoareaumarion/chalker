@@ -41,7 +41,8 @@ internal sealed record ChalkerSettings(
     DatabaseSettings Database,
     TimeZoneInfo TimeZone,
     IReadOnlyList<IPNetwork> TrustedProxies,
-    int RequestsPerSecond)
+    int RequestsPerSecond,
+    bool WarmupEnabled = false)
 {
     public static ChalkerSettings Load(IConfiguration config)
     {
@@ -57,6 +58,7 @@ internal sealed record ChalkerSettings(
         var timeZone = reader.TimeZone("Chalker:TimeZone", "Europe/Paris");
         var proxies = reader.Networks("Chalker:TrustedProxies");
         var requestsPerSecond = reader.Int("Chalker:RateLimit:RequestsPerSecond", 20);
+        var warmup = reader.Bool("Chalker:Features:Warmup", false);
 
         DatabaseSettings? database = null;
         try
@@ -69,7 +71,7 @@ internal sealed record ChalkerSettings(
         }
 
         reader.ThrowIfInvalid();
-        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond);
+        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup);
     }
 }
 
@@ -121,6 +123,23 @@ internal sealed class SettingsReader(IConfiguration config)
 
         _problems.Add($"{EnvName(key)} must be an absolute http or https URL.");
         return null;
+    }
+
+    public bool Bool(string key, bool fallback)
+    {
+        var value = config[key];
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return fallback;
+        }
+
+        if (bool.TryParse(value.Trim(), out var result))
+        {
+            return result;
+        }
+
+        _problems.Add($"{EnvName(key)} must be true or false.");
+        return fallback;
     }
 
     public int Int(string key, int fallback)

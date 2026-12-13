@@ -1,6 +1,7 @@
 @using Chalker.Domain
 @model Chalker.Web.Pages.Sessions.PartFormView
 @inject IStringLocalizer<Sessions> T
+@inject Chalker.Web.Operations.ChalkerSettings Settings
 @{
     var p = Model.Id;
     var n = Model.Name;
@@ -126,7 +127,14 @@ else
 {
 <div class="field"><label class="visually-hidden" for="@valueId">@T["Quantity.Value.Label", who]</label><input class="input input-num input-w6" type="text" id="@valueId" name="@valueName" value="@quantity.Value" inputmode="decimal" maxlength="9" autocomplete="off" aria-invalid="@(valueError is null ? null : "true")" aria-describedby="@(valueError is null ? null : $"{valueId}-err")"></div><input type="hidden" name="@originalName" value="@quantity.Original">
 }
+if (Settings.WarmupEnabled)
+{
 <label class="check"><input type="checkbox" name="@warmupName" value="true" checked="@warmup"> <span aria-hidden="true">@T["Sets.Warmup"]</span><span class="visually-hidden">@T["Movements.Set.Warmup", who]</span></label>
+}
+else if (warmup)
+{
+<input type="hidden" name="@warmupName" value="true">
+}
 }</div><button type="submit" class="btn btn-icon" name="Action" value="mv-rmset-@number-@m-@(s + 1)" data-return="@p-mv@(m)-addset" aria-label="@T["Movements.Set.Remove", s + 1, name]" title="@T["Sets.Remove.Short"]" disabled="@(sets.Count == 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div>
 <partial name="_FieldError" model='($"{repsId}-err", repsError)' />
 <partial name="_FieldError" model='($"{valueId}-err", valueError)' />

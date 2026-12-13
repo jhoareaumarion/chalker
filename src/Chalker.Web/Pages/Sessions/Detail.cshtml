@@ -60,7 +60,7 @@ else
 }
 </div>
 <ol class="sets-view">
-@foreach (var (set, group) in Text.Sets(strength, liftId).Zip(strength.GroupedSets(liftId)))
+@foreach (var (set, group) in Text.Sets(strength, liftId).Zip(Text.Groups(strength, liftId)))
 {
     var effort = max is null ? null : SetEffortView.Of(group.Reps, group.LoadKg, max);
     if (effort is null)

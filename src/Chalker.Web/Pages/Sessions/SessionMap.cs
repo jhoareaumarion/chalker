@@ -13,17 +13,22 @@ internal sealed class SessionMap
     private readonly MovementCatalogue _catalogue;
     private readonly Dictionary<Guid, Movement> _movements;
     private readonly List<RepMaxRecord> _records;
+    private readonly bool _withWarmups;
 
-    private SessionMap(MovementCatalogue catalogue, List<Movement> movements, List<RepMaxRecord> records)
+    private SessionMap(MovementCatalogue catalogue, List<Movement> movements, List<RepMaxRecord> records, bool withWarmups)
     {
+        _withWarmups = withWarmups;
         _catalogue = catalogue;
         _movements = movements.ToDictionary(m => m.Id);
         _records = records;
     }
 
-    /// <summary>The records are the athlete's own: the query filter sees to it (ADR 0005).</summary>
-    public static async Task<SessionMap> Load(ChalkerDbContext db, MovementCatalogue catalogue) =>
-        new(catalogue, await db.Movements.AsNoTracking().ToListAsync(), await db.RepMaxRecords.AsNoTracking().ToListAsync());
+    /// <summary>
+    /// The records are the athlete's own: the query filter sees to it (ADR 0005). With <paramref name="withWarmups"/>
+    /// false (the warm-up feature off, ADR 0022), warm-up flags are ignored and every set counts.
+    /// </summary>
+    public static async Task<SessionMap> Load(ChalkerDbContext db, MovementCatalogue catalogue, bool withWarmups) =>
+        new(catalogue, await db.Movements.AsNoTracking().ToListAsync(), await db.RepMaxRecords.AsNoTracking().ToListAsync(), withWarmups);
 
     /// <summary>The levels of a session of this date, or null when no muscle reaches one.</summary>
     public MuscleLevels? Of(IEnumerable<SessionPart> parts, DateOnly performedOn)
@@ -47,7 +52,7 @@ internal sealed class SessionMap
                 ? SetEffort.RepsInReserve(r, load, max)
                 : null);
 
-        return SessionMuscles.Of(parts, id => Seeded(id)?.Muscles, id => Seeded(id)?.IsRest == true, Effort);
+        return SessionMuscles.Of(parts, id => Seeded(id)?.Muscles, id => Seeded(id)?.IsRest == true, Effort, _withWarmups);
     }
 
     /// <summary>Only a seeded movement has levels; one an athlete added has none, even under a seeded name.</summary>

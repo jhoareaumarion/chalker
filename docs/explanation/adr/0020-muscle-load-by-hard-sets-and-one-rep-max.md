@@ -94,7 +94,7 @@ In the budgeted parts, a movement's effort factor is the mean of its sets' facto
 
 A muscle's **score** is the sum over sets of muscle factor × effort factor.
 
-**Warm-up is excluded.** A part, or a single set of a Strength part or movement line, can be marked as warm-up (`is_warmup`, false by default). Marked work counts nowhere in the map.
+**Warm-up is excluded** (behind a switch, off by default: [0022](0022-warm-up-behind-a-switch.md)). A part, or a single set of a Strength part or movement line, can be marked as warm-up (`is_warmup`, false by default). Marked work counts nowhere in the map.
 
 **Fixed thresholds**, so that a light session looks lighter than a heavy one:
 

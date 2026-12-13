@@ -61,6 +61,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
     [Fact]
     public async Task A_warm_up_set_is_marked_and_does_not_count()
     {
+        _app.Settings["Chalker:Features:Warmup"] = "true";
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var detail = await Log(browser, [.. await Squats(sets: 5, load: "80"), ("Parts[0].Sets[0].Warmup", "true")]);
 
@@ -75,6 +76,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
     [Fact]
     public async Task A_warm_up_part_is_tagged_and_does_not_count()
     {
+        _app.Settings["Chalker:Features:Warmup"] = "true";
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var detail = await Log(browser, [.. await Squats(sets: 5, load: "80"), ("Parts[0].Warmup", "true")]);
 
@@ -82,6 +84,26 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Contains("échauffement", page.QuerySelector("main .part-view h2")!.TextContent, StringComparison.Ordinal);
         Assert.Null(page.QuerySelector("main .lift-anatomy"));
+    }
+
+    // ADR 0022: the warm-up feature is off by default. A flag saved earlier is ignored, but kept for later.
+    [Fact]
+    public async Task With_the_feature_off_no_warm_up_is_offered_shown_or_left_out_but_a_saved_flag_is_kept()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var form = await (await browser.Get("/sessions/new")).ReadHtml();
+        Assert.Null(form.QuerySelector("input[type='checkbox'][name$='.Warmup']"));
+
+        var flagged = await Log(browser, [.. await Squats(sets: 5, load: "80"), ("Parts[0].Warmup", "true"), ("Parts[0].Sets[0].Warmup", "true")]);
+        var plain = await Log(browser, await Squats(sets: 5, load: "80"));
+
+        var page = await (await browser.Get(flagged)).ReadHtml();
+        Assert.DoesNotContain("éch", page.QuerySelector("main .part-view")!.TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(["5 × 5 @ 80 kg"], page.QuerySelectorAll("main ol.sets-view li").Select(l => l.TextContent));
+        Assert.Equal(await Levels(browser, plain), await Levels(browser, flagged));
+        var edit = await (await browser.Get($"{flagged}/edit")).ReadHtml();
+        Assert.Equal(2, edit.QuerySelectorAll("input[type='hidden'][name$='.Warmup'][value='true']").Length);
     }
 
     [Fact]
