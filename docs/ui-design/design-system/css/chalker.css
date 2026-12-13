@@ -350,10 +350,21 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .actionbar > * { width: 100%; }
 /* On pages that keep the tab bar, the action bar sits just above it. The
-   tab bar already clears the home indicator, so this bar does not. */
+   tab bar already clears the home indicator, so this bar does not. On a
+   phone it is fixed, like the tab bar (#154): a sticky bar stops at the end
+   of its container, so with a short list it floated mid-screen, and at the
+   end of a long one the page padding showed a gap above the tab bar. The
+   page reserves the bar's height so that its last content is not hidden. */
 .actionbar-above-tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
   bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+  margin: 0;
   padding-bottom: var(--s3);
+}
+.page:has(.actionbar-above-tabs) {
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--tap) + 2 * var(--s3) + var(--border) + var(--s6));
 }
 
 /* ------------------------------------------------------------------ */
@@ -1124,6 +1135,8 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
     font-weight: 600;
   }
   .page { --page-pad: var(--s5); padding-top: var(--s6); padding-bottom: var(--s7); }
+  .page:has(.actionbar-above-tabs) { padding-bottom: var(--s7); }
+  .actionbar-above-tabs { position: sticky; margin-top: var(--s5); }
   .actionbar,
   .actionbar-above-tabs {
     flex-direction: row;
