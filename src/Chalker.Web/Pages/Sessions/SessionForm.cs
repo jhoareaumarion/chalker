@@ -111,14 +111,14 @@ public sealed class PartForm
 
     /// <summary>
     /// The sets of line <paramref name="line"/> (#138), at least one: the first from <see cref="Reps"/> and
-    /// <see cref="Qty"/>, then <see cref="MoreSets"/>. All share the unit and the "×2" of the first.
+    /// <see cref="Qty"/>, then <see cref="MoreSets"/>. Each has its own unit and "×2".
     /// </summary>
     public List<(string? Reps, QuantityForm? Quantity, bool Warmup)> LineSetsOf(int line)
     {
         var first = QuantitiesOf(line).FirstOrDefault();
         return [
             (RepsAt(line), first, first?.Warmup == true),
-            .. MoreSets.Where(s => s.Line == line).Select(s => (s.Reps, first is null ? null : new QuantityForm { Line = line, Unit = first.Unit, Pair = first.Pair, Value = s.Value, Original = s.Original }, s.Warmup)),
+            .. MoreSets.Where(s => s.Line == line).Select(s => (s.Reps, first is null ? null : new QuantityForm { Line = line, Unit = s.Unit, Pair = s.Pair, Value = s.Value, Original = s.Original }, s.Warmup)),
         ];
     }
 
@@ -168,7 +168,10 @@ public sealed class PartForm
             var value = unit == QuantityUnit.Cal ? DefaultCalories
                 : Standards.For(movement.Implements, unit) is { } kind ? Number(defaultFor(kind))
                 : null;
-            filled.Add(new QuantityForm { Line = line, Unit = unit is { } u ? Quantity.Code(u) : null, Value = value });
+            var code = unit is { } u ? Quantity.Code(u) : null;
+            filled.Add(new QuantityForm { Line = line, Unit = code, Value = value });
+            // A set added before its line had a quantity starts in the same unit.
+            MoreSets.ForEach(s => s.Unit = s.Line == line ? s.Unit ?? code : s.Unit);
         }
 
         Qty = filled;
@@ -234,7 +237,7 @@ public sealed class PartForm
     public static PartForm From(SessionPart part)
     {
         var lines = part.Lines();
-        // The unit and the "×2" of a line are those of its first set that has a quantity (#138).
+        // A set saved without a quantity shows the unit and the "×2" of the first set of its line that has one.
         var units = lines.Select(sets => sets.SelectMany(s => s.OrderedQuantities()).FirstOrDefault()).ToList();
         var form = new PartForm
         {
@@ -250,8 +253,10 @@ public sealed class PartForm
                     : [new QuantityForm { Line = line, Unit = Quantity.Code(unit.Unit), Pair = unit.Pair, Warmup = sets[0].IsWarmup }])],
             MoreSets = [.. lines.SelectMany((sets, line) => sets.Skip(1).Select(set =>
             {
-                var value = set.OrderedQuantities().FirstOrDefault() is { } q ? Number(q.Value) : null;
-                return new LineSetForm { Line = line, Reps = RepsText(set), Value = value, Original = value, Warmup = set.IsWarmup };
+                var own = set.OrderedQuantities().FirstOrDefault();
+                var value = own is null ? null : Number(own.Value);
+                var shown = own ?? units[line];
+                return new LineSetForm { Line = line, Reps = RepsText(set), Unit = shown is null ? null : Quantity.Code(shown.Unit), Pair = shown?.Pair == true, Value = value, Original = value, Warmup = set.IsWarmup };
             }))],
         };
         switch (part)
@@ -420,6 +425,12 @@ public sealed class LineSetForm
 
     public string? Reps { get; set; }
 
+    /// <summary>The unit of the set's quantity; null or empty is "—".</summary>
+    public string? Unit { get; set; }
+
+    /// <summary>The "×2" toggle of a bell's kg quantity (#93).</summary>
+    public bool Pair { get; set; }
+
     public string? Value { get; set; }
 
     /// <summary>The value the set had when the session was saved (#97).</summary>
@@ -464,10 +475,9 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
     public static string FieldOf(FormError error) => (error.Set, error.Line) switch
     {
         _ when error.Lift is { } lift => lift == 0 ? "lift" : $"lift{lift + 1}",
-        ({ } set, _) => $"s{set + 1}-{(error.Code == SessionError.SetRepsInvalid ? "reps" : "load")}",
-        // The unit is chosen once for the line (#138); a value belongs to its set.
+        ({ } set, null) => $"s{set + 1}-{(error.Code == SessionError.SetRepsInvalid ? "reps" : "load")}",
         (_, { } line) when error.Quantity is { } q => error.Code is SessionError.QuantityUnitRequired or SessionError.QuantityUnitRepeated
-            ? $"mv{line + 1}-q{q + 1}-unit"
+            ? $"mv{line + 1}{SetOfLine(error)}-q{q + 1}-unit"
             : $"mv{line + 1}{SetOfLine(error)}-q{q + 1}-value",
         (_, { } line) when error.Code == SessionError.MovementSetCountInvalid => $"mv{line + 1}-addset",
         (_, { } line) => $"mv{line + 1}{SetOfLine(error)}-reps",
@@ -687,7 +697,7 @@ public static class PartActions
         if (verb == "addset" && rest is [_] && count < PartMovement.MaxSets)
         {
             var (reps, quantity, _) = part.LineSetsOf(line)[^1];
-            part.MoreSets.Add(new LineSetForm { Line = line, Reps = reps, Value = quantity?.Value, Original = quantity?.Original });
+            part.MoreSets.Add(new LineSetForm { Line = line, Reps = reps, Unit = quantity?.Unit, Pair = quantity?.Pair == true, Value = quantity?.Value, Original = quantity?.Original });
         }
         else if (verb == "rmset" && rest is [_, var text] && count > 1 && Number(text, count) is { } set)
         {
@@ -696,7 +706,7 @@ public static class PartActions
                 part.Reps[line] = more[0].Reps;
                 if (part.QuantitiesOf(line).FirstOrDefault() is { } quantity)
                 {
-                    (quantity.Value, quantity.Original, quantity.Warmup) = (more[0].Value, more[0].Original, more[0].Warmup);
+                    (quantity.Unit, quantity.Pair, quantity.Value, quantity.Original, quantity.Warmup) = (more[0].Unit, more[0].Pair, more[0].Value, more[0].Original, more[0].Warmup);
                 }
             }
 

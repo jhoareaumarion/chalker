@@ -11,7 +11,7 @@ The owner, 2026-12-12: each set of a movement is recorded on its own, with its r
 
 ## Decision
 
-**A row of `part_movements` is one set of a line.** The rows of a line share `position` and `movement_id` and are ordered by the new `set_position`. Quantities stay in `part_movement_quantities`, per row. The unit and the "×2" are chosen once per line by the form. A rest line is one row.
+**A row of `part_movements` is one set of a line.** The rows of a line share `position` and `movement_id` and are ordered by the new `set_position`. Quantities stay in `part_movement_quantities`, per row. The form lets each set choose its unit and its "×2"; a set added to a line starts with those of the last one. A rest line is one row.
 
 `s` and `min` join the units of a quantity.
 
