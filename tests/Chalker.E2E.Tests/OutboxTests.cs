@@ -27,7 +27,7 @@ public sealed class OutboxTests(PostgresServer postgres)
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
-        await page.GotoAsync("/prs/new");
+        await page.Visit("/prs/new");
         await phone.CutNetwork();
 
         await Record(page, "100");
@@ -41,7 +41,7 @@ public sealed class OutboxTests(PostgresServer postgres)
         await phone.RestoreNetwork();
         // The page that said it needed the network is replaced by the form by itself.
         await Assertions.Expect(page.Locator("#load")).ToBeVisibleAsync(new() { Timeout = 30_000 });
-        await page.GotoAsync("/prs");
+        await page.Visit("/prs");
 
         await Until(page, []);
         Assert.Equal(["100", "102.5"], await Records(phone));
@@ -52,7 +52,7 @@ public sealed class OutboxTests(PostgresServer postgres)
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
-        await page.GotoAsync("/prs/new");
+        await page.Visit("/prs/new");
 
         phone.App.LosingAnswers = true;
         phone.ExpectErrors = true;
@@ -60,7 +60,7 @@ public sealed class OutboxTests(PostgresServer postgres)
         await Until(page, ["waiting 100"]);
         phone.App.LosingAnswers = false;
         phone.ExpectErrors = false;
-        await page.GotoAsync("/prs");
+        await page.Visit("/prs");
 
         await Until(page, []);
         Assert.Equal(["100"], await Records(phone));
@@ -71,7 +71,7 @@ public sealed class OutboxTests(PostgresServer postgres)
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
-        await page.GotoAsync("/prs/new");
+        await page.Visit("/prs/new");
         await phone.Context.ClearCookiesAsync();
         phone.ExpectErrors = true;
 
@@ -81,7 +81,7 @@ public sealed class OutboxTests(PostgresServer postgres)
         await Until(page, ["waiting 100"]);
         await phone.SignInAgain(StubUser.Member());
         phone.ExpectErrors = false;
-        await page.GotoAsync("/prs");
+        await page.Visit("/prs");
         await Until(page, []);
         Assert.Equal(["100"], await Records(phone));
     }
@@ -91,7 +91,7 @@ public sealed class OutboxTests(PostgresServer postgres)
     {
         await using var phone = await Phone.Open(postgres, StubUser.Member("athlete-a"));
         var page = phone.Page;
-        await page.GotoAsync("/prs/new");
+        await page.Visit("/prs/new");
         await phone.CutNetwork();
         await Record(page, "100");
         await Until(page, ["waiting 100"]);
@@ -101,7 +101,7 @@ public sealed class OutboxTests(PostgresServer postgres)
 
         await phone.SignInAgain(StubUser.Member("athlete-b"));
         phone.ExpectErrors = false;
-        await page.GotoAsync("/prs");
+        await page.Visit("/prs");
 
         await Until(page, ["waiting 100"]);
         Assert.Empty(await Records(phone));
@@ -112,7 +112,7 @@ public sealed class OutboxTests(PostgresServer postgres)
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
-        await page.GotoAsync("/prs/new");
+        await page.Visit("/prs/new");
         await phone.CutNetwork();
         await Record(page, "900");
         await Record(page, "100");
@@ -120,7 +120,7 @@ public sealed class OutboxTests(PostgresServer postgres)
 
         phone.ExpectErrors = true;
         await phone.RestoreNetwork();
-        await page.GotoAsync("/prs");
+        await page.Visit("/prs");
 
         // The board is read again once something was sent.
         await Assertions.Expect(page.Locator("[data-outbox-bar]")).ToContainTextAsync("1 saisie à corriger");
@@ -137,7 +137,7 @@ public sealed class OutboxTests(PostgresServer postgres)
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
-        await page.GotoAsync("/prs/new");
+        await page.Visit("/prs/new");
         await phone.CutNetwork();
         await Record(page, "100");
         await Until(page, ["waiting 100"]);
@@ -145,7 +145,7 @@ public sealed class OutboxTests(PostgresServer postgres)
         await phone.Context.RouteAsync("**/prs/new**", route => route.AbortAsync());
         phone.ExpectErrors = true;
         await phone.RestoreNetwork();
-        await page.GotoAsync("/profile");
+        await page.Visit("/profile");
 
         await page.Locator("main form[data-signout] button[type=submit]").First.ClickAsync();
         var warning = page.Locator("main [data-signout-unsent]");
@@ -173,9 +173,9 @@ public sealed class OutboxTests(PostgresServer postgres)
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
         await phone.WaitForTheWorker();
-        await page.GotoAsync("/");
+        await page.Visit("/");
         await phone.WaitForTheCopies();
-        await page.GotoAsync("/prs/new");
+        await page.Visit("/prs/new");
         await phone.CutNetwork();
         await Record(page, "100");
         await Assertions.Expect(page.Locator("[data-net='off']")).ToContainTextAsync("1 saisie à envoyer");
@@ -203,12 +203,12 @@ public sealed class OutboxTests(PostgresServer postgres)
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
-        await page.GotoAsync("/prs/new");
+        await page.Visit("/prs/new");
         await phone.CutNetwork();
         await Record(page, "900");
         phone.ExpectErrors = true;
         await phone.RestoreNetwork();
-        await page.GotoAsync("/outbox");
+        await page.Visit("/outbox");
 
         var card = page.Locator("[data-outbox-list] > li");
         await Assertions.Expect(card).ToContainTextAsync("Refusée par le serveur");
@@ -229,7 +229,7 @@ public sealed class OutboxTests(PostgresServer postgres)
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
-        await page.GotoAsync("/prs/new");
+        await page.Visit("/prs/new");
         phone.App.Unreachable = true;
         phone.ExpectErrors = true;
 
@@ -250,11 +250,11 @@ public sealed class OutboxTests(PostgresServer postgres)
         await phone.WaitForTheWorker();
         await phone.WaitForTheCopies();
         await phone.CutNetwork();
-        await page.GotoAsync("/prs");
+        await page.Visit("/prs");
 
         await page.Locator("main a[href='/prs/new']").First.ClickAsync();
         await Record(page, "100");
-        await page.GotoAsync("/prs");
+        await page.Visit("/prs");
 
         var pending = page.Locator("[data-outbox-pending='record'] > li");
         await Assertions.Expect(pending).ToContainTextAsync("1RM · 100 kg");
@@ -273,7 +273,7 @@ public sealed class OutboxTests(PostgresServer postgres)
         await phone.WaitForTheWorker();
         await phone.WaitForTheCopies();
         await phone.CutNetwork();
-        await page.GotoAsync("/skills/legless-rope-climb");
+        await page.Visit("/skills/legless-rope-climb");
 
         await page.Locator("#level").FillAsync("1");
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer", Exact = true }).ClickAsync();
