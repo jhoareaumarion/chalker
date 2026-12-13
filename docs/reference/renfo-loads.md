@@ -7,7 +7,7 @@ What the loads prefilled in a proposed Renfo rest on ([ADR 0029](../explanation/
 - A barbell load moves in steps of 5 kg, 2.5 kg on each side.
 - A dumbbell or kettlebell load is the closest weight available.
 - A dumbbell load is derived from the 1RM of a barbell lift.
-- That no skill lists a kettlebell movement was not meant: the choice of movements is to rest on science. Research on kettlebells is under way; this page does not cover its result.
+- That no skill lists a kettlebell movement was not meant: the choice of movements is to rest on science. See [Kettlebell movements as support of a skill](kettlebell-support.md).
 
 ## Share of the 1RM
 
