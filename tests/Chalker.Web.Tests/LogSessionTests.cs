@@ -31,7 +31,9 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get("/sessions/new")).ReadHtml();
         Assert.Equal("datetime-local", page.QuerySelector("input#date")!.GetAttribute("type"));
         Assert.Equal(Minute(LocalNow), page.QuerySelector("input#date")!.GetAttribute("value"));
-        Assert.Equal(Minute(LocalNow), page.QuerySelector("input#date")!.GetAttribute("max"));
+        // #257: a date to come plans the session, so the field takes one and says so.
+        Assert.Null(page.QuerySelector("input#date")!.GetAttribute("max"));
+        Assert.Equal("date-hint", page.QuerySelector("input#date")!.GetAttribute("aria-describedby"));
         // #79: no title; the notes come after the parts, with their hint.
         Assert.Null(page.QuerySelector("input#title"));
         Assert.True(page.QuerySelector("#partie-1")!.CompareDocumentPosition(page.QuerySelector("textarea#notes")!).HasFlag(AngleSharp.Dom.DocumentPositions.Following));
@@ -59,21 +61,54 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(Minute(LocalNow), page.QuerySelector("input#date")!.GetAttribute("value"));
         Assert.StartsWith(Iso(parisDay), Minute(LocalNow), StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.Redirect, (await Log(browser, parisDay, "", "Run")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await Log(browser, parisDay.AddDays(1), "", "Run")).StatusCode);
+        var tomorrow = await Log(browser, parisDay.AddDays(1), "", "Run");
+        Assert.NotNull(await PlannedCard(browser, tomorrow));
     }
 
-    // #122: a time later than now is refused, on the same day too.
+    // #257: a time later than now plans the session, on the same day too; a scored part refuses it (#122).
     [Fact]
-    public async Task A_time_later_than_now_is_refused_and_now_is_accepted()
+    public async Task A_time_later_than_now_plans_the_session_unless_it_has_a_score()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var token = await browser.AntiforgeryToken("/sessions/new");
         Task<HttpResponseMessage> At(DateTime at) => browser.Post("/sessions/new", token, ("Date", Minute(at)), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
 
-        var refused = await (await At(LocalNow.AddMinutes(1))).ReadHtml();
+        var refused = await (await browser.Post("/sessions/new", token, Amrap(LocalNow.AddMinutes(1)))).ReadHtml();
 
-        Assert.Equal(["#date"], refused.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
-        Assert.Equal(HttpStatusCode.Redirect, (await At(LocalNow)).StatusCode);
+        Assert.Contains("#date", refused.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+        Assert.Null(await PlannedCard(browser, await At(LocalNow)));
+        Assert.NotNull(await PlannedCard(browser, await At(LocalNow.AddMinutes(1))));
+    }
+
+    // #257: validating a plan with a time to come moves it; a done session never becomes a plan.
+    [Fact]
+    public async Task A_plan_of_today_can_be_moved_to_later_but_a_done_session_cannot()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        (string, string)[] At(DateTime at) => [("Date", Minute(at)), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run")];
+        var planned = await browser.Post("/sessions/new", token, At(LocalNow.AddMinutes(1)));
+        var card = planned.Headers.Location!.OriginalString;
+
+        var moved = await browser.Post(Html.EditPath(card), token, At(LocalNow.AddMinutes(2)));
+
+        Assert.NotNull(await PlannedCard(browser, moved));
+
+        var done = await browser.Post("/sessions/new", token, At(LocalNow.AddDays(-1)));
+        var refused = await browser.Post(Html.EditPath(done.Headers.Location!.OriginalString), token, At(LocalNow.AddDays(1)));
+        Assert.Equal(HttpStatusCode.OK, refused.StatusCode);
+    }
+
+    private static (string, string)[] Amrap(DateTime at) =>
+        [("Date", Minute(at)), ("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "10"), ("Parts[0].Description", "x"), ("Parts[0].Rounds", "1")];
+
+    /// <summary>The planned card a save led to, or null when the session saved is a done one.</summary>
+    private static async Task<AngleSharp.Dom.IElement?> PlannedCard(HttpClient browser, HttpResponseMessage saved)
+    {
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        var location = saved.Headers.Location!.OriginalString;
+        var page = await (await browser.Get(location)).ReadHtml();
+        return page.QuerySelector($"main li.session-fold.planned#{location[(location.IndexOf('#') + 1)..]}");
     }
 
     // #122: the column's default is what gave sessions saved before the change their time.
@@ -91,12 +126,12 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_past_date_is_accepted_and_a_future_date_is_refused_on_the_date_field()
+    public async Task A_past_date_is_accepted_and_a_future_date_with_a_score_is_refused_on_the_date_field()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         Assert.Equal(HttpStatusCode.Redirect, (await Log(browser, Today.AddYears(-2), "", "Run")).StatusCode);
-        var response = await Log(browser, Today.AddDays(1), "Demain", "Run");
+        var response = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"), [.. Amrap(LocalNow.AddDays(1)), ("Notes", "Demain")]);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();

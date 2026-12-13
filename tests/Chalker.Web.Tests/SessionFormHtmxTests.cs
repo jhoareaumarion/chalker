@@ -62,7 +62,7 @@ public class SessionFormHtmxTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var response = await Send(browser, "/sessions/new", ("Date", "2099-01-01"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
+        var response = await Send(browser, "/sessions/new", ("Date", "2099-01-01"), ("Parts[0].Type", "amrap"), ("Parts[0].Description", "Run"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.False(response.Headers.Contains("HX-Redirect"));

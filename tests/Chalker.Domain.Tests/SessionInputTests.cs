@@ -44,6 +44,20 @@ public class SessionInputTests
         Assert.Equal([new FormError(null, expected)], errors);
     }
 
+    // #257: where a plan is allowed, a time to come makes one; anything else stays as it was.
+    [Theory]
+    [InlineData("2026-12-05T18:30", true, false)]
+    [InlineData("2026-12-05T18:31", true, true)]
+    [InlineData("2026-12-05T18:31", false, null)]
+    public void A_time_to_come_plans_the_session_where_that_is_allowed(string performed, bool canPlan, bool? planned)
+    {
+        var at = DateTime.Parse(performed, System.Globalization.CultureInfo.InvariantCulture);
+
+        var (value, _) = SessionInput.Validate(at, null, [FreeForm("Run")], Today, canPlan: canPlan);
+
+        Assert.Equal(planned, value?.Planned);
+    }
+
     // #122: the time counts in "not in the future"; the minute of now is accepted.
     [Theory]
     [InlineData("2026-12-05T18:30", false, true)]
