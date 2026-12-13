@@ -81,7 +81,7 @@ On port 8080: the OIDC callback paths (`/signin-oidc`, `/signout-callback-oidc`)
 
 ## Offline mode
 
-[ADR 0025](adr/0025-offline-mode.md) has the installed app work without a network (epic #188). Reading offline is accepted: a service worker keeps a copy of the static files and of server-rendered pages. Writing offline is still a proposal: the session form restructured in the browser, and what cannot be sent waiting on the phone, to be applied exactly once.
+[ADR 0025](adr/0025-offline-mode.md) has the installed app work without a network (epic #188). A service worker keeps a copy of the static files and of server-rendered pages (built). The session form restructured in the browser, and what cannot be sent waiting on the phone to be applied exactly once, are accepted and being built (#195 to #201); until then the rules below describe the application as it is.
 
 ## Deployment, upgrade and rollback
 

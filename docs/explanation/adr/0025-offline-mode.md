@@ -1,9 +1,9 @@
 # 0025. Offline mode: cached server pages, a form edited in the browser, and an outbox
 
-- Status: accepted by the owner on 2026-12-13 for **reading offline** (#190 to #194). Writing offline (#195 to #201), and with it the changes to the session form and assumption A7, is still proposed.
+- Status: accepted by the owner on 2026-12-13, first for reading offline (#190 to #194), then for writing offline (#195 to #201)
 - Date: 2026-12-13
 - Issues: #189, epic #188
-- Supersedes, once accepted: in [0002](0002-server-rendered-razor-pages-with-htmx.md), "no offline mode", the server round trips that restructure the session form, the single first-party script and "no JSON API"; in [0004](0004-oidc-server-side-session-and-group-gate.md), "the back button after sign-out shows nothing" as a property of `no-store` alone
+- Supersedes: in [0002](0002-server-rendered-razor-pages-with-htmx.md), "no offline mode", the server round trips that restructure the session form, the single first-party script and "no JSON API"; in [0004](0004-oidc-server-side-session-and-group-gate.md), "the back button after sign-out shows nothing" as a property of `no-store` alone
 
 ## Context
 
@@ -47,7 +47,7 @@ What makes this hard here:
 
 **What stays unavailable offline.** Proposing a Renfo session (ADR 0029), which the server computes. Signing in and out, the profile, bug reports, adding a lift from the lift screens. Values the server derives (muscle map, PR message and history marks, skill levels) do not include what is still in the outbox; a waiting entry is listed as such, with a plain summary.
 
-## Working assumptions, for the owner to confirm
+## Assumptions, confirmed by the owner on 2026-12-13
 
 | | Assumption |
 | --- | --- |

@@ -40,7 +40,7 @@ All ADRs were reviewed by the owner on 2026-12-04. 0008 was not ruled on and sta
 | [0022](0022-warm-up-behind-a-switch.md) | The warm-up flag is behind `Chalker__Features__Warmup`, off by default; saved flags are kept but ignored | superseded by 0028 |
 | [0023](0023-skill-tree-one-family-at-a-time.md) | Skills are shown as a tree only, one family at a time on a phone; the whole tree on wide screens | proposed |
 | [0024](0024-bug-reports-as-github-issues.md) | Bug reports become issues in a private GitHub repository | proposed |
-| [0025](0025-offline-mode.md) | Offline mode: cached server pages, a session form edited in the browser, and an outbox sent once | accepted for reading offline; writing still proposed |
+| [0025](0025-offline-mode.md) | Offline mode: cached server pages, a session form edited in the browser, and an outbox sent once | accepted |
 | [0026](0026-movements-that-support-a-skill.md) | Each skill lists the movements that build towards it, with a level and its evidence; the page shows the names only | proposed |
 | [0027](0027-push-notifications.md) | Standard Web Push sent by the application, one service worker, subscriptions per athlete and device | accepted |
 | [0028](0028-warm-up-for-strength-and-renfo.md) | Warm-up is on by default, for Strength and Renfo parts only; a flag on a WOD is ignored | proposed |
