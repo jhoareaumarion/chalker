@@ -75,9 +75,12 @@ public static class RenfoPlanner
     private const decimal LightestMarginKg = 2m;
 
     /// <summary>The time of one set, and of setting a part up, to estimate the session.</summary>
-    private const int SetSeconds = 45;
+    internal const int SetSeconds = 45;
 
-    private const int SetupSeconds = 60;
+    /// <summary>A warm-up set is planned at about a minute.</summary>
+    internal const int WarmupSetSeconds = 60;
+
+    internal const int SetupSeconds = 60;
 
     /// <summary>Held for time though its load is in kg.</summary>
     private const string Carry = "Farmer carry";

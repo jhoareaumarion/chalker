@@ -135,7 +135,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Planifiée", plan.QuerySelector("main summary .tag")!.TextContent);
         Assert.Null(plan.QuerySelector("main .lift-anatomy"));
         Assert.Null(plan.QuerySelector("main .session-fold-score"));
-        Assert.StartsWith("Valider", plan.QuerySelector("main .part-fold-actions a")!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Equal(["Faire la séance", "Valider"], plan.QuerySelectorAll("main .part-fold-actions a.btn:not(.btn-danger)").Select(a => a.FirstChild!.NextSibling!.TextContent.Trim()));
 
         var form = await Page(browser, Html.EditPath(card));
         Assert.Equal("Valider la séance", form.QuerySelector("main h1")!.TextContent);
