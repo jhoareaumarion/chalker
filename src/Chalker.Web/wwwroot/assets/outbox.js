@@ -143,6 +143,8 @@ const paintPending = (kept) => {
       const card = copyOf('pending');
       if (item.title) card.querySelector('[data-outbox-title]').textContent = item.title;
       card.querySelector('[data-outbox-what]').textContent = item.detail;
+      // A session not sent opens as it was typed.
+      if (item.snapshot) card.querySelector('a').href = `${item.action}#outbox-${item.id}`;
       return card;
     }));
   }
@@ -170,6 +172,13 @@ const refresh = (form) => {
   for (const select of form.querySelectorAll('select')) {
     const value = chosen.get(select.name.toLowerCase());
     if (value && [...select.options].some((option) => option.value === value)) select.value = value;
+  }
+  // The date and time of a new session: now, in the athlete's zone.
+  for (const field of form.querySelectorAll('input[type="datetime-local"][data-zone]')) {
+    const now = new Intl.DateTimeFormat('sv-SE', { timeZone: field.dataset.zone, dateStyle: 'short', timeStyle: 'short' })
+      .format(new Date()).replace(' ', 'T');
+    if (field.max) field.max = now;
+    field.value = field.defaultValue = now;
   }
 };
 
@@ -241,7 +250,15 @@ const sendAlone = () => (navigator.locks
 const dismiss = () => document.querySelector('[data-outbox-queued]')?.remove();
 
 // What the list says of an entry: the fields the form marks, each with its unit.
-const detailOf = (form) => [...form.querySelectorAll('[data-outbox-detail]')]
+// A session is told by its date and the types of its parts.
+const sessionDetail = (form) => {
+  const date = form.querySelector('input[name="Date"]').value;
+  const types = [...form.querySelectorAll('section.part input[type="radio"][name$=".Type"]:checked')]
+    .map((radio) => radio.labels[0].textContent.trim());
+  return [date ? when(date) : '', types.join(' + ')].filter(Boolean).join(' · ');
+};
+
+const detailOf = (form) => (form.dataset.outbox === 'session' ? sessionDetail(form) : [...form.querySelectorAll('[data-outbox-detail]')]
   .filter((field) => (field.type !== 'radio' && field.type !== 'checkbox') || field.checked)
   .map((field) => {
     const value = field instanceof HTMLSelectElement ? field.selectedOptions[0]?.textContent.trim()
@@ -249,7 +266,7 @@ const detailOf = (form) => [...form.querySelectorAll('[data-outbox-detail]')]
     return value ? `${value}${field.dataset.after ?? ''}` : '';
   })
   .filter(Boolean)
-  .join(' · ');
+  .join(' · '));
 
 const itemOf = (form, fields) => {
   const address = new URL(form.getAttribute('action') || location.href, location.href);
@@ -289,7 +306,11 @@ const fill = (form, fields) => {
   }
 };
 
-for (const form of document.querySelectorAll('form[data-outbox]')) {
+const wired = new WeakSet();
+// `drawn` is true for a form htmx has just put in place of another: it is newer than any draft.
+const wire = (form, drawn) => {
+  if (wired.has(form)) return;
+  wired.add(form);
   const operation = document.createElement('input');
   operation.type = 'hidden';
   operation.name = 'Operation';
@@ -297,6 +318,23 @@ for (const form of document.querySelectorAll('form[data-outbox]')) {
   form.append(operation);
   const { kept: isCopy } = document.body.dataset;
   if (isCopy) refresh(form);
+  const session = form.dataset.outbox === 'session';
+  // The server's buttons of the session form stay with htmx; saving it goes through here instead.
+  if (session) {
+    form.addEventListener('htmx:beforeRequest', (event) => {
+      if (event.detail.requestConfig?.triggeringEvent?.submitter?.name === 'Action') return;
+      event.preventDefault();
+      event.stopPropagation();
+    });
+  }
+
+  // What was typed and not saved is taken up again (#199), once session-form.js, which does it, has run.
+  let drafts = null;
+  if (form.dataset.draft && !correcting()) {
+    const start = () => { drafts = keepDraft(form, () => copyOf('draft'), drawn); };
+    if (drawn) start();
+    else window.addEventListener('DOMContentLoaded', start);
+  }
 
   // The item of the outbox this form corrects, if it was opened from the list.
   let corrected = null;
@@ -306,13 +344,15 @@ for (const form of document.querySelectorAll('form[data-outbox]')) {
       history.replaceState(null, '', location.pathname + location.search);
       return;
     }
-    fill(form, corrected.fields);
+    if (corrected.snapshot) restore(form, corrected.snapshot);
+    else fill(form, corrected.fields);
     if (corrected.messages?.length) say('refused', corrected.messages);
   };
   if (correcting()) load();
 
   const keep = async (fields) => {
     const item = itemOf(form, fields);
+    if (session) item.snapshot = snapshotOf(form);
     // A later entry of the same thing takes the place of the one not sent, such as the level of a skill.
     const earlier = corrected
       ?? ('outboxReplace' in form.dataset ? (await own()).find((each) => each.action === item.action) : null);
@@ -324,6 +364,12 @@ for (const form of document.querySelectorAll('form[data-outbox]')) {
       await store('readwrite', (outbox) => outbox.add(item));
     }
     navigator.storage?.persist?.().catch(() => {});
+    if (session) {
+      // The list shows it, not yet sent.
+      drafts?.done();
+      location.assign('/sessions');
+      return;
+    }
     form.reset();
     // The next entry of this form is another operation.
     operation.value = operation.defaultValue = crypto.randomUUID();
@@ -333,6 +379,7 @@ for (const form of document.querySelectorAll('form[data-outbox]')) {
 
   let busy = false;
   form.addEventListener('submit', async (event) => {
+    if (session && event.submitter?.name === 'Action') return;
     event.preventDefault();
     if (busy) return;
     busy = true;
@@ -356,6 +403,7 @@ for (const form of document.querySelectorAll('form[data-outbox]')) {
       }
       if (response?.status === 204) {
         if (corrected) await store('readwrite', (outbox) => outbox.delete(corrected.id));
+        drafts?.done();
         location.assign(response.headers.get('Chalker-Location') ?? '/');
       } else if (unanswered) {
         await keep(fields);
@@ -378,7 +426,13 @@ for (const form of document.querySelectorAll('form[data-outbox]')) {
       busy = false;
     }
   });
-}
+};
+
+for (const form of document.querySelectorAll('form[data-outbox]')) wire(form, false);
+// Replacing or drawing a movement is a round trip, which swaps the session form for a new one (#199).
+document.addEventListener('htmx:afterSettle', () => {
+  for (const form of document.querySelectorAll('form[data-outbox]')) wire(form, true);
+});
 
 window.addEventListener('online', sendAlone);
 document.addEventListener('chalker:online', sendAlone);

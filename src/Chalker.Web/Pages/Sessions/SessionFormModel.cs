@@ -36,6 +36,9 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     public DateOnly Today => DateOnly.FromDateTime(LocalNow);
 
+    /// <summary>The IANA name of that zone, for a copy of the form opened on a later day (#199).</summary>
+    public string Zone { get; private set; } = "";
+
     /// <summary>The movement catalogue: the lifts of a Strength part (#43), the picker of the other parts (#60).</summary>
     public MovementChoices Choices { get; private set; } = null!;
 
@@ -102,6 +105,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     {
         var now = (await clock.Now()).DateTime;
         LocalNow = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMinute));
+        Zone = (await clock.Zone()).Id;
         Choices = new MovementChoices(await db.Movements.AsNoTracking().ToListAsync(), catalogue);
         var id = User.AthleteId();
         Athlete = id is null ? null : await db.Athletes.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id);
@@ -117,6 +121,8 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         {
             Parts.Add(new());
         }
+
+        await ResolveNewMovements();
 
         foreach (var part in Parts)
         {
@@ -189,6 +195,51 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         {
             Parts[i].OneQuantityPerLine(Choices, PartView(i).DefaultFor);
         }
+    }
+
+    /// <summary>
+    /// A movement line added in the browser for a movement the catalogue lacked names it <c>new:Sandbag carry</c>
+    /// (#199): the movement of that name is used, added first when no one has added it since.
+    /// </summary>
+    private async Task ResolveNewMovements()
+    {
+        foreach (var part in Parts)
+        {
+            for (var line = 0; line < part.Movements.Count; line++)
+            {
+                if (part.Movements[line] is not { } value || !value.StartsWith(PartForm.NewPrefix, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var name = value[PartForm.NewPrefix.Length..].Trim();
+                if (!Movement.IsValidName(name))
+                {
+                    continue;
+                }
+
+                var existing = Existing(name) ?? await AddToCatalogue(name);
+                part.Movements[line] = existing.Id.ToString();
+            }
+        }
+    }
+
+    /// <summary>The movement of that name, added by the athlete unless another athlete was quicker.</summary>
+    private async Task<MovementChoice> AddToCatalogue(string name)
+    {
+        var movement = Movement.AddedBy(User.AthleteId()!.Value, name, isLift: false, time.GetUtcNow());
+        db.Movements.Add(movement);
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            db.ChangeTracker.Clear();
+        }
+
+        await Prepare();
+        return Existing(name)!;
     }
 
     /// <summary>

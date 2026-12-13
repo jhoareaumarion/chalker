@@ -19,8 +19,10 @@ document.addEventListener('visibilitychange', keepPages);
   const off = document.querySelector('[data-net="off"]');
   const on = document.querySelector('[data-net="on"]');
   const { kept, down } = document.body.dataset;
-  const writes = 'form[method="post"]:not([data-signout]):not([data-outbox]) button:not([data-act]), a[href]';
+  const writes = 'form[method="post"]:not([data-signout]):not([data-outbox]) button:not([data-act]), form[data-outbox] button[name="Action"]:not([data-act]), a[href]';
   const writing = /\/(new|edit|delete|remove|plan)$|^\/bug-report/;
+  // The pages whose entry the outbox takes (#196, #199).
+  const KEPT_FOR_LATER = ['/prs/new', '/sessions/new'];
   let offline = false;
   let probing;
 
@@ -34,7 +36,7 @@ document.addEventListener('visibilitychange', keepPages);
           control.disabled = false;
           delete control.dataset.aside;
         }
-      } else if (writing.test(new URL(control.href).pathname) && new URL(control.href).pathname !== '/prs/new') {
+      } else if (writing.test(new URL(control.href).pathname) && !KEPT_FOR_LATER.includes(new URL(control.href).pathname)) {
         if (aside) control.setAttribute('aria-disabled', 'true');
         else control.removeAttribute('aria-disabled');
       }

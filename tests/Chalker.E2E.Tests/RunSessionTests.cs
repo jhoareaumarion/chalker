@@ -142,7 +142,9 @@ public sealed class RunSessionTests(PostgresServer postgres)
             """
             async (fields) => {
               const body = new URLSearchParams(fields);
-              body.set('__RequestVerificationToken', document.querySelector('form:has(#date) [name=__RequestVerificationToken]').value);
+              // Asked of the server: the page on screen may be the phone's copy, which holds no token.
+              const form = new DOMParser().parseFromString(await (await fetch('/sessions/new')).text(), 'text/html');
+              body.set('__RequestVerificationToken', form.querySelector('form:has(#date) [name=__RequestVerificationToken]').value);
               await fetch('/sessions/new', { method: 'POST', body });
             }
             """,

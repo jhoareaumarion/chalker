@@ -66,7 +66,7 @@ else
 {
 <p class="error-msg" id="@p-new-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@newError</span></p>
 }
-</div><button type="submit" class="btn btn-block" name="Action" value="mv-new-@number" data-return="@back"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Picker.New.Submit"]</button></div>
+</div>@* Added to the list in the browser (#199); replacing a movement goes to the server. *@<button type="@(replacing is null ? "button" : "submit")" class="btn btn-block" name="Action" value="mv-new-@number" data-return="@back" data-act="@(replacing is null ? "mv-new" : null)" data-kind="@MovementChoices.Added.Kind" data-invalid="@T["Picker.New.Length", Movement.NameMinLength, Movement.NameMaxLength]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Picker.New.Submit"]</button></div>
 @if (groups.Count > 0)
 {
 <div class="choice-groups">

@@ -275,6 +275,16 @@ const lineOf = (form, { kind, name, id }) => {
   return line;
 };
 
+const addLine = (form, part, n, movement) => {
+  const line = lineOf(form, movement);
+  // A proposal offers to draw another movement, except in its warm-up.
+  if (part.querySelector(`[name="Parts[${n - 1}].Warmup"]:is([type="hidden"], :checked)`)) {
+    line.querySelector('.die')?.remove();
+    line.classList.remove('has-die');
+  }
+  part.querySelector('[data-line-texts]').append(line);
+};
+
 const closePicker = (part) => {
   for (const picker of part.querySelectorAll('[data-live-filter]')) picker.remove();
   const open = part.querySelector('[data-act="mv-open"]');
@@ -411,6 +421,27 @@ const ACTS = {
     button.after(picker);
     return { wire: () => filterAsYouType(part), focus: () => `p${n}-pick-h` };
   },
+  // A movement the catalogue lacks: listed under its name, and added when the session is saved (#199).
+  'mv-new': (form, part, n, count, button) => {
+    const picker = button.closest('[data-live-filter]');
+    const field = picker.querySelector('input[name$=".NewName"]');
+    const name = field.value.trim();
+    if (name.length < 2 || name.length > field.maxLength) {
+      const block = button.previousElementSibling;
+      const error = block.querySelector('.error-msg') ?? block.appendChild(Object.assign(document.createElement('p'), { className: 'error-msg' }));
+      error.textContent = button.dataset.invalid;
+      field.setAttribute('aria-invalid', 'true');
+      return { focus: () => field.id };
+    }
+    const list = part.querySelector('[data-line-texts]');
+    const known = [...picker.querySelectorAll('input[data-kind]')].find((box) => box.dataset.name.toLowerCase() === name.toLowerCase());
+    if (list.children.length < Number(list.dataset.max)) {
+      addLine(form, part, n, known ? { kind: known.dataset.kind, name: known.dataset.name, id: known.value }
+        : { kind: button.dataset.kind, name, id: `new:${name}` });
+    }
+    closePicker(part);
+    return { focus: () => `p${n}-mv` };
+  },
   'mv-close': (form, part, n) => {
     closePicker(part);
     const open = part.querySelector('[data-act="mv-open"]');
@@ -419,16 +450,9 @@ const ACTS = {
   // The same movement can be on several lines (#91): a ticked movement is added even when listed.
   'mv-add': (form, part, n) => {
     const list = part.querySelector('[data-line-texts]');
-    // A proposal offers to draw another movement, except in its warm-up.
-    const warmup = part.querySelector(`[name="Parts[${n - 1}].Warmup"]:is([type="hidden"], :checked)`);
     for (const box of part.querySelectorAll('[data-live-filter] input[data-kind]:checked')) {
       if (list.children.length >= Number(list.dataset.max)) break;
-      const line = lineOf(form, { kind: box.dataset.kind, name: box.dataset.name, id: box.value });
-      if (warmup) {
-        line.querySelector('.die')?.remove();
-        line.classList.remove('has-die');
-      }
-      list.append(line);
+      addLine(form, part, n, { kind: box.dataset.kind, name: box.dataset.name, id: box.value });
     }
     closePicker(part);
     const open = part.querySelector('[data-act="mv-open"]');
@@ -505,3 +529,99 @@ document.addEventListener('click', (event) => {
 document.addEventListener('input', (event) => {
   if (event.target.matches?.('[data-times]')) numberParts(event.target.closest('form'));
 });
+
+// What is typed in a new session is kept on the phone until it is saved or queued (#199), so that closing the app
+// loses nothing. The parts are kept as they are on screen, values written into their markup.
+const DRAFTS = 'chalker-draft:';
+const draftKey = () => `${DRAFTS}${document.body.dataset.athlete}`;
+
+const forgetDrafts = () => {
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith(DRAFTS)) localStorage.removeItem(key);
+  }
+};
+
+const snapshotOf = (form) => {
+  const date = form.querySelector('input[name="Date"]');
+  return {
+    date: date.value === date.defaultValue ? null : date.value,
+    notes: form.querySelector('textarea[name="Notes"]').value,
+    parts: [...form.querySelectorAll('section.part')].map((part) => {
+      const copy = part.cloneNode(true);
+      const fields = [...part.querySelectorAll('input, textarea, select')];
+      [...copy.querySelectorAll('input, textarea, select')].forEach((field, i) => {
+        const now = fields[i];
+        if (now.type === 'radio' || now.type === 'checkbox') field.toggleAttribute('checked', now.checked);
+        else if (now.tagName === 'SELECT') [...field.options].forEach((option, o) => option.toggleAttribute('selected', now.options[o].selected));
+        else if (now.tagName === 'TEXTAREA') field.textContent = now.value;
+        else field.setAttribute('value', now.value);
+      });
+      return copy.outerHTML;
+    }),
+  };
+};
+
+const restore = (form, snapshot) => {
+  const holder = document.createElement('template');
+  holder.innerHTML = snapshot.parts.join('');
+  const parts = [...holder.content.children];
+  for (const old of form.querySelectorAll('section.part')) old.remove();
+  form.querySelector('.add-part').before(...parts);
+  if (snapshot.date) form.querySelector('input[name="Date"]').value = snapshot.date;
+  form.querySelector('textarea[name="Notes"]').value = snapshot.notes;
+  numberParts(form);
+  for (const part of parts) {
+    window.htmx?.process(part);
+    enhance(part);
+  }
+  document.dispatchEvent(new Event('chalker:changed'));
+};
+
+// Takes up the draft of a new session, then keeps it as it changes. `done` forgets it, once saved or queued.
+const keepDraft = (form, noticeOf, drawn) => {
+  let timer = null;
+  let over = false;
+  const write = () => {
+    if (timer === null || over) return;
+    clearTimeout(timer);
+    timer = null;
+    localStorage.setItem(draftKey(), JSON.stringify(snapshotOf(form)));
+  };
+  const changed = () => {
+    clearTimeout(timer);
+    timer = setTimeout(write, 300);
+  };
+
+  let kept = null;
+  try {
+    kept = JSON.parse(localStorage.getItem(draftKey()));
+  } catch {
+    // Unreadable: as if there were none.
+  }
+  // A page that says what is wrong, or a form just drawn by the server, is left as it is.
+  if (kept?.parts?.length && !drawn && !form.querySelector('.error-summary')) {
+    restore(form, kept);
+    const notice = noticeOf();
+    notice.querySelector('[data-draft-discard]').addEventListener('click', () => {
+      over = true;
+      localStorage.removeItem(draftKey());
+      location.reload();
+    });
+    form.prepend(notice);
+  }
+
+  for (const type of ['input', 'change']) form.addEventListener(type, changed);
+  form.addEventListener('click', (event) => {
+    if (event.target.closest('button[data-act]')) changed();
+  });
+  if (drawn) changed();
+  window.addEventListener('pagehide', write);
+  document.addEventListener('visibilitychange', write);
+
+  return {
+    done: () => {
+      over = true;
+      localStorage.removeItem(draftKey());
+    },
+  };
+};

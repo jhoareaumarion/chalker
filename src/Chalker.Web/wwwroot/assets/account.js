@@ -120,6 +120,7 @@ const deviceSubscription = async () => {
         // The server's Clear-Site-Data says the same; this covers a browser that ignores it.
         await window.caches?.delete('chalker-pages');
         window.indexedDB?.deleteDatabase('chalker');
+        forgetDrafts();
         await Promise.race([forget(), new Promise((done) => setTimeout(done, 2000))]);
       } finally {
         form.submit();
