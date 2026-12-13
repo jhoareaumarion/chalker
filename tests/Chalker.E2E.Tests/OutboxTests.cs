@@ -17,7 +17,7 @@ public sealed class OutboxTests(PostgresServer postgres)
           open.onupgradeneeded = () => open.result.createObjectStore('outbox', { keyPath: 'id', autoIncrement: true });
           open.onsuccess = () => {
             const all = open.result.transaction('outbox').objectStore('outbox').getAll();
-            all.onsuccess = () => { open.result.close(); resolve(all.result.map((item) => item.state + ' ' + item.fields.find(([name]) => name === 'Load')[1] + (item.messages ? ' ' + item.messages.join(' ') : ''))); };
+            all.onsuccess = () => { open.result.close(); resolve(all.result.map((item) => item.state + ' ' + (item.fields.find(([name]) => name === 'Load')?.[1] ?? item.kind) + (item.messages ? ' ' + item.messages.join(' ') : ''))); };
           };
         })
         """;
@@ -122,7 +122,10 @@ public sealed class OutboxTests(PostgresServer postgres)
         await phone.RestoreNetwork();
         await page.GotoAsync("/prs");
 
-        await page.EvaluateAsync("() => new Promise((done) => setTimeout(done, 3000))");
+        // The board is read again once something was sent.
+        await Assertions.Expect(page.Locator("[data-outbox-bar]")).ToContainTextAsync("1 saisie à corriger");
+        await Assertions.Expect(page.Locator("main a[href^='/lifts/']").First).ToBeVisibleAsync();
+        await page.WaitForLoadStateAsync();
         var left = Assert.Single(await page.EvaluateAsync<string[]>(Kept));
         Assert.StartsWith("refused 900 ", left, StringComparison.Ordinal);
         Assert.Contains("500", left, StringComparison.Ordinal);
@@ -239,6 +242,51 @@ public sealed class OutboxTests(PostgresServer postgres)
         Assert.Equal(["100"], await Records(phone));
     }
 
+    [Fact]
+    public async Task A_record_is_entered_from_the_copy_shown_as_not_sent_and_sent_once_online()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await phone.WaitForTheWorker();
+        await phone.WaitForTheCopies();
+        await phone.CutNetwork();
+        await page.GotoAsync("/prs");
+
+        await page.Locator("main a[href='/prs/new']").First.ClickAsync();
+        await Record(page, "100");
+        await page.GotoAsync("/prs");
+
+        var pending = page.Locator("[data-outbox-pending='record'] > li");
+        await Assertions.Expect(pending).ToContainTextAsync("1RM · 100 kg");
+        await Assertions.Expect(pending).ToContainTextAsync("Non envoyée");
+        await phone.AssertNoHorizontalScroll();
+        await phone.RestoreNetwork();
+        await Until(page, []);
+        Assert.Equal(["100"], await Records(phone));
+    }
+
+    [Fact]
+    public async Task A_locked_skill_is_confirmed_on_the_phone_and_marked_once_online()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await phone.WaitForTheWorker();
+        await phone.WaitForTheCopies();
+        await phone.CutNetwork();
+        await page.GotoAsync("/skills/legless-rope-climb");
+
+        await page.Locator("#level").FillAsync("1");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer", Exact = true }).ClickAsync();
+        await page.Locator("[data-outbox-lock-shown] button").ClickAsync();
+
+        await Assertions.Expect(page.Locator("[data-outbox-pending='skill'] > li")).ToContainTextAsync("Non envoyée");
+        await phone.RestoreNetwork();
+        await Until(page, []);
+        await using var scope = phone.App.Services.CreateAsyncScope();
+        var marked = await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().SkillAchievements.IgnoreQueryFilters().ToListAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("legless-rope-climb", Assert.Single(marked).SkillKey);
+    }
+
     private static async Task Record(IPage page, string load)
     {
         await page.Locator("#load").FillAsync(load);
@@ -251,7 +299,17 @@ public sealed class OutboxTests(PostgresServer postgres)
         var kept = Array.Empty<string>();
         for (var attempt = 0; attempt < 100; attempt++)
         {
-            kept = await page.EvaluateAsync<string[]>(Kept);
+            try
+            {
+                kept = await page.EvaluateAsync<string[]>(Kept);
+            }
+            catch (PlaywrightException)
+            {
+                // The page is being read again.
+                await Task.Delay(100);
+                continue;
+            }
+
             if (kept.SequenceEqual(expected))
             {
                 return;

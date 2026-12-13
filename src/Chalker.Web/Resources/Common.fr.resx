@@ -79,7 +79,7 @@
     <value>Hors ligne</value>
   </data>
   <data name="Offline.ReadOnly" xml:space="preserve">
-    <value>Consultation seule.</value>
+    <value>Tu peux noter un max ou un skill.</value>
   </data>
   <data name="Offline.Kept" xml:space="preserve">
     <value>Données du</value>
@@ -170,5 +170,14 @@
   </data>
   <data name="Outbox.Discard.Yes" xml:space="preserve">
     <value>Oui, supprimer</value>
+  </data>
+  <data name="Outbox.NotSent" xml:space="preserve">
+    <value>Non envoyée</value>
+  </data>
+  <data name="Outbox.OnPhone" xml:space="preserve">
+    <value>sur ce téléphone</value>
+  </data>
+  <data name="Outbox.Removal" xml:space="preserve">
+    <value>Il faut du réseau pour retirer un skill.</value>
   </data>
 </root>
