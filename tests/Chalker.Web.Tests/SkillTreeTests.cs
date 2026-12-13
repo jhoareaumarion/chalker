@@ -26,7 +26,7 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("page", links[0].GetAttribute("aria-current"));
         Assert.Equal("Tirage 0/12 acquis", links[0].TextContent);
         Assert.Equal("0 100", links[0].QuerySelector(".ring-value")!.GetAttribute("stroke-dasharray"));
-        Assert.Equal([3, 3], page.QuerySelectorAll(".picker-dots span").Select(g => g.Children.Length));
+        Assert.Equal(6, page.QuerySelectorAll(".picker-dots > i").Length);
         Assert.Equal("family-pulling is-current", page.QuerySelector(".picker-dots i")!.ClassName);
         Assert.Equal(13, Nodes(page).Count);
         Assert.Equal("320", page.QuerySelector("svg.tree")!.GetAttribute("width"));
