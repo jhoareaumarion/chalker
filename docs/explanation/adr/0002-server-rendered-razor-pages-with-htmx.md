@@ -1,6 +1,6 @@
 # 0002. Server-rendered Razor Pages with htmx as enhancement
 
-- Status: accepted by the owner on 2026-12-04
+- Status: accepted by the owner on 2026-12-04; "no offline mode", the server round trips of the session form, the single script and "no JSON API" superseded by [0025](0025-offline-mode.md)
 - Date: 2026-12-04
 - Issues: #2, #22, #26, #38, #41, #45
 

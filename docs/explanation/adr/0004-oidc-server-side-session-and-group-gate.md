@@ -1,6 +1,6 @@
 # 0004. OIDC against Keycloak, server-side sessions, group gate and CSRF
 
-- Status: accepted by the owner on 2026-12-04
+- Status: accepted by the owner on 2026-12-04; what stays on the device after sign-out is completed by [0025](0025-offline-mode.md)
 - Date: 2026-12-04
 - Issues: #17, #19, #20, #22, #23
 
