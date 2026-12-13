@@ -900,13 +900,79 @@
   <data name="Reminder.Before.Title" xml:space="preserve">
     <value>Séance prévue à {0}</value>
   </data>
-  <data name="Reminder.Before.Body" xml:space="preserve">
-    <value>C'est bientôt l'heure. Touche pour revoir ta séance.</value>
+  <data name="Reminder.Before.Body.1" xml:space="preserve">
+    <value>Le sac est prêt ?</value>
+  </data>
+  <data name="Reminder.Before.Body.2" xml:space="preserve">
+    <value>Pense à la bouteille d'eau.</value>
+  </data>
+  <data name="Reminder.Before.Body.3" xml:space="preserve">
+    <value>Les chaussures ne vont pas se mettre toutes seules.</value>
+  </data>
+  <data name="Reminder.Before.Body.4" xml:space="preserve">
+    <value>Dans une heure, ça transpire.</value>
+  </data>
+  <data name="Reminder.Before.Body.5" xml:space="preserve">
+    <value>C'est le moment de finir ce que tu fais.</value>
+  </data>
+  <data name="Reminder.Before.Body.6" xml:space="preserve">
+    <value>La box ne va pas bouger. Toi, si.</value>
+  </data>
+  <data name="Reminder.Before.Body.7" xml:space="preserve">
+    <value>Un coup d'œil au programme ?</value>
+  </data>
+  <data name="Reminder.Before.Body.8" xml:space="preserve">
+    <value>Mange un truc, mais pas trop.</value>
+  </data>
+  <data name="Reminder.Before.Body.9" xml:space="preserve">
+    <value>La magnésie t'attend.</value>
+  </data>
+  <data name="Reminder.Before.Body.10" xml:space="preserve">
+    <value>Il reste une heure pour trouver une excuse. Ne la cherche pas.</value>
+  </data>
+  <data name="Reminder.Before.Body.11" xml:space="preserve">
+    <value>Le canapé attendra.</value>
+  </data>
+  <data name="Reminder.Before.Body.12" xml:space="preserve">
+    <value>Short, chaussures, et c'est parti.</value>
   </data>
   <data name="Reminder.After.Title" xml:space="preserve">
     <value>Alors, cette séance ?</value>
   </data>
-  <data name="Reminder.After.Body" xml:space="preserve">
-    <value>Complète tes résultats et valide ta séance.</value>
+  <data name="Reminder.After.Body.1" xml:space="preserve">
+    <value>Note tes scores tant que tu t'en souviens.</value>
+  </data>
+  <data name="Reminder.After.Body.2" xml:space="preserve">
+    <value>Les chiffres s'oublient vite. Le carnet, non.</value>
+  </data>
+  <data name="Reminder.After.Body.3" xml:space="preserve">
+    <value>Raconte ça au carnet.</value>
+  </data>
+  <data name="Reminder.After.Body.4" xml:space="preserve">
+    <value>Avant la douche ou après, mais note-le.</value>
+  </data>
+  <data name="Reminder.After.Body.5" xml:space="preserve">
+    <value>Même les jours moyens méritent une ligne.</value>
+  </data>
+  <data name="Reminder.After.Body.6" xml:space="preserve">
+    <value>Deux minutes pour noter, et c'est bouclé.</value>
+  </data>
+  <data name="Reminder.After.Body.7" xml:space="preserve">
+    <value>Il reste assez de bras pour taper trois chiffres ?</value>
+  </data>
+  <data name="Reminder.After.Body.8" xml:space="preserve">
+    <value>Si c'est fait, ça se note.</value>
+  </data>
+  <data name="Reminder.After.Body.9" xml:space="preserve">
+    <value>Le carnet attend la suite.</value>
+  </data>
+  <data name="Reminder.After.Body.10" xml:space="preserve">
+    <value>Charges, temps, tours : tout est encore frais.</value>
+  </data>
+  <data name="Reminder.After.Body.11" xml:space="preserve">
+    <value>Pas d'arrondi généreux sur les reps.</value>
+  </data>
+  <data name="Reminder.After.Body.12" xml:space="preserve">
+    <value>Si la séance a sauté, ça arrive : change la date.</value>
   </data>
 </root>

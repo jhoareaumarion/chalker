@@ -4,6 +4,7 @@ using System.Text.Json;
 using Chalker.Web.Operations;
 using Chalker.Web.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 
 namespace Chalker.Web.Tests;
 
@@ -40,7 +41,8 @@ public sealed partial class NotificationTests
         await RemindAt(start.AddMinutes(61));
         var after = Sent().Last();
         Assert.Equal(2, _push.Requests.Count);
-        Assert.Equal("Complète tes résultats et valide ta séance.", after.GetProperty("body").GetString());
+        Assert.Contains(before.GetProperty("body").GetString(), Bodies("Before"));
+        Assert.Contains(after.GetProperty("body").GetString(), Bodies("After"));
         Assert.Equal($"/sessions/{id}/edit", after.GetProperty("url").GetString());
     }
 
@@ -108,6 +110,24 @@ public sealed partial class NotificationTests
         await RemindAt(start.AddHours(6).AddMinutes(-30));
 
         Assert.Equal(Phone, Assert.Single(_push.Requests).Uri);
+    }
+
+    [Theory]
+    [InlineData("Before")]
+    [InlineData("After")]
+    public void Each_reminder_has_a_dozen_different_lines(string reminder)
+    {
+        var lines = Bodies(reminder);
+
+        Assert.Equal(12, lines.Distinct(StringComparer.Ordinal).Count());
+        // A missing resource would show its key.
+        Assert.DoesNotContain(lines, line => line.StartsWith("Reminder.", StringComparison.Ordinal));
+    }
+
+    private List<string> Bodies(string reminder)
+    {
+        var text = _app.Services.GetRequiredService<IStringLocalizer<Resources.Sessions>>();
+        return [.. Enumerable.Range(1, SessionReminders.Lines).Select(i => text[$"Reminder.{reminder}.Body.{i}"].Value)];
     }
 
     private static (string, string)[] PlanFields(DateTime at) =>
