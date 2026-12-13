@@ -95,6 +95,10 @@ document.addEventListener('visibilitychange', keepPages);
       off.querySelector('[data-net-kept]').hidden = false;
     }
     window.addEventListener('offline', goOffline);
+    // The session form copies lines while offline (#198).
+    document.addEventListener('chalker:changed', () => {
+      if (offline) setAside(true);
+    });
     // A post of the outbox that got no answer (#196).
     document.addEventListener('chalker:unreachable', goOffline);
     // A phone reports its network a little before requests get through: ask again shortly after.

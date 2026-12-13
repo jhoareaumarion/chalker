@@ -496,6 +496,8 @@ document.addEventListener('click', (event) => {
   }
   if (added) enhance(added);
   wire?.();
+  // What was copied may hold buttons that need the server (offline.js).
+  document.dispatchEvent(new Event('chalker:changed'));
   goTo(focus());
 });
 

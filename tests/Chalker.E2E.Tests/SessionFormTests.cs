@@ -86,6 +86,8 @@ public sealed class SessionFormTests(PostgresServer postgres)
         await page.Locator("#p1-pick [data-add]").ClickAsync();
         await Assertions.Expect(lines).ToHaveCountAsync(4);
         await Assertions.Expect(page.Locator("#p1-pick")).ToHaveCountAsync(0);
+        // Replacing a movement needs the server, so the lines added offline cannot ask for it.
+        await Assertions.Expect(lines.Nth(0).Locator("button[name=Action]")).ToBeDisabledAsync();
 
         // Listed movements are marked when the picker opens again, and can be added again.
         await page.Locator("#p1-mv-open").ClickAsync();
