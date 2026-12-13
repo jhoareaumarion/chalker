@@ -733,6 +733,12 @@ legend { padding: 0; }
   .part-typed:has(.seg-types input:checked) .if-untyped { display: none; }
 }
 
+/* A page title with its action on the right, such as "Prévoir un renfo" (#204). */
+.title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
+
+/* A page title with its action on the right, such as "Prévoir un renfo" (#204). */
+.title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
+
 /* Checkbox or plain radio with its label: the native control, enlarged,
    in a row as tall as any control; the whole row is the target. */
 .check {
@@ -1445,6 +1451,12 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 /* Only the fold's own summary: the form opens inside the card and has summaries of its own (#173). */
 .session-fold > details > summary { list-style: none; cursor: pointer; min-height: var(--tap); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
 .session-fold > details > summary::-webkit-details-marker { display: none; }
+/* A planned session (#204): dashed, with its "Planifiée" tag beside the date. */
+.session-fold.planned { border-style: dashed; }
+.session-fold > details > summary > .tag { margin-right: auto; }
+/* A planned session (#204): dashed, with its "Planifiée" tag beside the date. */
+.session-fold.planned { border-style: dashed; }
+.session-fold > details > summary > .tag { margin-right: auto; }
 .session-fold-chev { flex: none; transform: rotate(90deg); transition: transform .15s; }
 .session-fold details[open] .session-fold-chev { transform: rotate(-90deg); }
 .session-fold details[open] + .session-fold-lines { display: none; }

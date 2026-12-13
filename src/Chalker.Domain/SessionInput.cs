@@ -62,6 +62,8 @@ public enum SessionError
     ForceCapInvalid,
     ForceCapOutOfRange,
     MovementSetCountInvalid,
+    DateInPast,
+    PlanScoredType,
 }
 
 /// <summary>
@@ -135,14 +137,16 @@ public static class SessionInput
     /// <summary>The largest count a score field accepts; the inputs allow five digits.</summary>
     public const int MaxCount = 99999;
 
-    public sealed record Valid(DateOnly PerformedOn, string? Notes, IReadOnlyList<SessionPart> Parts);
+    public sealed record Valid(DateOnly PerformedOn, string? Notes, IReadOnlyList<SessionPart> Parts, bool Planned = false);
 
     /// <summary>
     /// Checks the date (not after <paramref name="today"/>), the notes (up to 2000 characters)
     /// and every part under the rules of its type. Line breaks arrive as CRLF from a browser and are kept as LF, so
     /// one line break counts as one character. Blank optional fields become null.
+    /// A plan (#204, ADR 0029) is dated <paramref name="today"/> or later instead, and has no part with a score:
+    /// no AMRAP, For Time or EMOM.
     /// </summary>
-    public static (Valid? Value, IReadOnlyList<FormError> Errors) Validate(DateOnly? performedOn, string? notes, IReadOnlyList<PartFields> parts, DateOnly today)
+    public static (Valid? Value, IReadOnlyList<FormError> Errors) Validate(DateOnly? performedOn, string? notes, IReadOnlyList<PartFields> parts, DateOnly today, bool planned = false)
     {
         var errors = new List<FormError>();
 
@@ -150,9 +154,13 @@ public static class SessionInput
         {
             errors.Add(new(null, SessionError.DateRequired));
         }
-        else if (performedOn > today)
+        else if (!planned && performedOn > today)
         {
             errors.Add(new(null, SessionError.DateInFuture));
+        }
+        else if (planned && performedOn < today)
+        {
+            errors.Add(new(null, SessionError.DateInPast));
         }
 
         if (parts.Count is 0 or > MaxParts)
@@ -166,6 +174,13 @@ public static class SessionInput
             if (parts[i].Type is null)
             {
                 errors.Add(new(i, SessionError.TypeRequired));
+                continue;
+            }
+
+            // A score is a result, which a plan has not yet.
+            if (planned && parts[i].Type is PartType.Amrap or PartType.ForTime or PartType.Emom)
+            {
+                errors.Add(new(i, SessionError.PlanScoredType));
                 continue;
             }
 
@@ -257,7 +272,7 @@ public static class SessionInput
 
         return errors.Count > 0
             ? (null, errors)
-            : (new Valid(performedOn!.Value, notesText, validParts), errors);
+            : (new Valid(performedOn!.Value, notesText, validParts, planned), errors);
     }
 
     /// <summary>

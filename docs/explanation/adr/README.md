@@ -44,3 +44,4 @@ All ADRs were reviewed by the owner on 2026-12-04. 0008 was not ruled on and sta
 | [0026](0026-movements-that-support-a-skill.md) | Each skill lists the movements that build towards it, with a level and its evidence; the page shows the names only | proposed |
 | [0027](0027-push-notifications.md) | Standard Web Push sent by the application, one service worker, subscriptions per athlete and device | accepted |
 | [0028](0028-warm-up-for-strength-and-renfo.md) | Warm-up is on by default, for Strength and Renfo parts only; a flag on a WOD is ignored | proposed |
+| [0029](0029-planned-sessions-and-proposed-renfo.md) | A planned session is a session with `is_planned`; a Renfo session is proposed by rules and edited in the ordinary form | proposed |

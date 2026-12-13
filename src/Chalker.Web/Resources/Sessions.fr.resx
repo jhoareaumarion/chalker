@@ -777,4 +777,61 @@
   <data name="Quantity.Load.Label" xml:space="preserve">
     <value>Charge en kg de {0}</value>
   </data>
+  <data name="Field.PlannedDate" xml:space="preserve">
+    <value>Date prévue</value>
+  </data>
+  <data name="Error.DateInPast" xml:space="preserve">
+    <value>Une séance planifiée est datée d'aujourd'hui ou plus tard. Aujourd'hui : {0}.</value>
+  </data>
+  <data name="Error.PlanScoredType" xml:space="preserve">
+    <value>Une séance planifiée n'a pas de score : choisis Force, Renfo ou Libre.</value>
+  </data>
+  <data name="List.Planned" xml:space="preserve">
+    <value>Planifiée</value>
+  </data>
+  <data name="Detail.Validate" xml:space="preserve">
+    <value>Valider</value>
+  </data>
+  <data name="Edit.Title.Plan" xml:space="preserve">
+    <value>Modifier la séance planifiée</value>
+  </data>
+  <data name="Validate.Title" xml:space="preserve">
+    <value>Valider la séance</value>
+  </data>
+  <data name="Validate.Submit" xml:space="preserve">
+    <value>Enregistrer comme faite</value>
+  </data>
+  <data name="Plan.Title" xml:space="preserve">
+    <value>Ton renfo</value>
+  </data>
+  <data name="Plan.Step" xml:space="preserve">
+    <value>Étape 3 sur 3 · suggestion</value>
+  </data>
+  <data name="Plan.Summary" xml:space="preserve">
+    <value>≈ {0} min, dont {1} min d'échauffement · {2} mouvements</value>
+  </data>
+  <data name="Plan.Summary.NoWarmup" xml:space="preserve">
+    <value>≈ {0} min · {1} mouvements</value>
+  </data>
+  <data name="Plan.Hint" xml:space="preserve">
+    <value>C'est une suggestion : change ce que tu veux avant de planifier.</value>
+  </data>
+  <data name="Plan.Form.Title" xml:space="preserve">
+    <value>La séance proposée</value>
+  </data>
+  <data name="Plan.Submit" xml:space="preserve">
+    <value>Planifier</value>
+  </data>
+  <data name="Plan.Part.Warmup" xml:space="preserve">
+    <value>Environ 10 min, à allure facile.</value>
+  </data>
+  <data name="Plan.Part.Superset" xml:space="preserve">
+    <value>Superset {0} : {1}</value>
+  </data>
+  <data name="Plan.Part.Reps" xml:space="preserve">
+    <value>{0} à {1} reps, en gardant 1 à 3 reps en réserve.</value>
+  </data>
+  <data name="Plan.Part.Hold" xml:space="preserve">
+    <value>Tenues : {0} à {1} s.</value>
+  </data>
 </root>

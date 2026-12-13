@@ -1,0 +1,188 @@
+using System.Globalization;
+using System.Net;
+using AngleSharp.Html.Dom;
+using Chalker.Web.Data;
+using Chalker.Web.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Chalker.Web.Tests;
+
+// #204 and #220: plan a Renfo session for the skills I want to improve, then validate it.
+public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
+{
+    private const string Proposal = "/sessions/plan?skill=ring-row&skill=push-up";
+
+    private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
+
+    private readonly ChalkerFactory _app = new(postgres);
+
+    public ValueTask InitializeAsync() => _app.InitializeAsync();
+
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    private DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_app.Time.GetUtcNow(), Paris).DateTime);
+
+    [Fact]
+    public async Task The_skills_page_offers_to_plan_a_Renfo_then_asks_for_families_and_skills()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var tree = await Page(browser, "/skills");
+        Assert.Equal("Prévoir un renfo", tree.QuerySelector("main .title-row a[href='/skills/renfo']")!.TextContent.Trim());
+
+        var families = await Page(browser, "/skills/renfo");
+        Assert.Equal(["pulling", "pushing", "inversion", "core", "legs", "rope"], families.QuerySelectorAll("main input[name=family]").Select(i => i.GetAttribute("value")));
+        Assert.NotNull((await Page(browser, "/skills/renfo?family=pulling&family=pushing&family=core&step=skills")).QuerySelector("main .alert-error"));
+
+        await browser.Post("/skills/ring-row", await browser.AntiforgeryToken("/skills/ring-row"), ("Date", "2026-06-01"));
+        var skills = await Page(browser, "/skills/renfo?family=pulling&step=skills");
+        var offered = skills.QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")).ToList();
+        Assert.Equal(11, offered.Count);
+        Assert.Equal("box-pull-up", offered[0]);
+
+        var refused = await Page(browser, "/skills/renfo?family=pulling&family=pushing&skill=box-pull-up&step=propose");
+        Assert.NotNull(refused.QuerySelector("main .alert-error"));
+
+        var chosen = await browser.Get("/skills/renfo?family=pulling&family=pushing&skill=box-pull-up&skill=push-up&step=propose");
+        Assert.Equal("/sessions/plan?skill=box-pull-up&skill=push-up", chosen.Headers.Location!.OriginalString);
+
+        var achieved = await browser.Get("/sessions/plan?skill=ring-row");
+        Assert.Equal("/skills/renfo", achieved.Headers.Location!.OriginalString);
+    }
+
+    [Fact]
+    public async Task The_proposal_is_a_warm_up_then_Renfo_parts_that_I_can_change()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Page(browser, Proposal);
+
+        Assert.Equal("Étape 3 sur 3 · suggestion", page.QuerySelector("main .eyebrow")!.TextContent);
+        Assert.Contains("dont 10 min d'échauffement", page.QuerySelector("main .plan-summary")!.TextContent, StringComparison.Ordinal);
+        var types = page.PartTypes().ToList();
+        Assert.InRange(types.Count, 3, 7);
+        Assert.All(types, type => Assert.Equal("accessory", type));
+        Assert.Equal("Parts[0].Warmup", Assert.Single(page.QuerySelectorAll("input[name$='.Warmup'][checked]")).GetAttribute("name"));
+        Assert.Equal("4", page.QuerySelector("input#p2-times")!.GetAttribute("value"));
+        Assert.Contains("12 à 15 reps", page.QuerySelector("textarea#p2-desc")!.TextContent, StringComparison.Ordinal);
+        Assert.Equal("12", page.QuerySelector("#partie-2 input[id$='-reps']")!.GetAttribute("value"));
+        Assert.Contains(page.QuerySelectorAll("#partie-2 input[data-rest]"), i => i.GetAttribute("value") == "1:30");
+        var date = page.QuerySelector("input#date")!;
+        Assert.Equal((Iso(Today), Iso(Today), null), (date.GetAttribute("value"), date.GetAttribute("min"), date.GetAttribute("max")));
+        Assert.Empty(page.QuerySelectorAll("input[name$='.Rounds'], input[name$='.Outcome'], input[name$='.Result']"));
+        Assert.Equal(["strength", "accessory", "free_form"], page.QuerySelectorAll("#partie-1 .seg-types input").Select(i => i.GetAttribute("value")));
+        Assert.Equal("Planifier", page.QuerySelector(".actionbar button")!.TextContent.Trim());
+        Assert.Equal(0, await Sessions());
+    }
+
+    [Fact]
+    public async Task A_lift_with_a_record_starts_at_about_65_percent_of_it()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var bench = await MovementId("bench press");
+        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", bench), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
+
+        var page = await Page(browser, "/sessions/plan?skill=push-up");
+
+        Assert.Contains(page.QuerySelectorAll("input[name$='.Value']"), i => i.GetAttribute("value") == "65");
+    }
+
+    [Fact]
+    public async Task A_plan_of_today_counts_nowhere_until_I_validate_it()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var saved = await SubmitAsShown(browser, Proposal);
+
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        var card = saved.Headers.Location!.OriginalString;
+        var plan = await Page(browser, card);
+        Assert.NotNull(plan.QuerySelector("main li.session-fold.planned"));
+        Assert.Equal("Planifiée", plan.QuerySelector("main summary .tag")!.TextContent);
+        Assert.Null(plan.QuerySelector("main .lift-anatomy"));
+        Assert.Null(plan.QuerySelector("main .session-fold-score"));
+        Assert.StartsWith("Valider", plan.QuerySelector("main .part-fold-actions a")!.TextContent.Trim(), StringComparison.Ordinal);
+
+        var form = await Page(browser, Html.EditPath(card));
+        Assert.Equal("Valider la séance", form.QuerySelector("main h2#edit-h")!.TextContent);
+        Assert.Equal(Iso(Today), form.QuerySelector("input#date")!.GetAttribute("max"));
+
+        Assert.Equal(HttpStatusCode.Redirect, (await SubmitAsShown(browser, Html.EditPath(card))).StatusCode);
+
+        var done = await Page(browser, card);
+        Assert.Null(done.QuerySelector("main li.session-fold.planned"));
+        Assert.NotNull(done.QuerySelector("main .lift-anatomy"));
+        Assert.StartsWith("Modifier", done.QuerySelector("main .part-fold-actions a")!.TextContent.Trim(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Before_its_day_an_edited_plan_stays_a_plan()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        var tomorrow = Iso(Today.AddDays(1));
+        (string, string)[] renfo = [("Parts[0].Type", "accessory"), ("Parts[0].Description", "Renfo")];
+
+        var saved = await browser.Post(Proposal, token, [("Date", tomorrow), .. renfo]);
+
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        var card = saved.Headers.Location!.OriginalString;
+        Assert.StartsWith("Modifier", (await Page(browser, card)).QuerySelector("main .part-fold-actions a")!.TextContent.Trim(), StringComparison.Ordinal);
+
+        var past = await (await browser.Post(Html.EditPath(card), token, [("Date", Iso(Today.AddDays(-1))), .. renfo])).ReadHtml();
+        Assert.Equal("#date", past.QuerySelector(".error-summary a")!.GetAttribute("href"));
+        var scored = await (await browser.Post(Html.EditPath(card), token, ("Date", tomorrow), ("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "10"), ("Parts[0].Description", "x"), ("Parts[0].Rounds", "1"))).ReadHtml();
+        Assert.Equal("#p1-t-strength", scored.QuerySelector(".error-summary a")!.GetAttribute("href"));
+
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post(Html.EditPath(card), token, [("Date", tomorrow), .. renfo])).StatusCode);
+        Assert.NotNull((await Page(browser, card)).QuerySelector("main li.session-fold.planned"));
+    }
+
+    private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static async Task<IHtmlDocument> Page(HttpClient browser, string path) => await (await browser.Get(path)).ReadHtml();
+
+    /// <summary>Posts the form of a page back with every value it shows, as a browser would.</summary>
+    private static async Task<HttpResponseMessage> SubmitAsShown(HttpClient browser, string path)
+    {
+        var page = await Page(browser, path);
+        var fields = new List<(string, string)>();
+        foreach (var element in page.QuerySelectorAll("form#session-form input[name], form#session-form textarea[name], form#session-form select[name]"))
+        {
+            var name = element.GetAttribute("name")!;
+            switch (element)
+            {
+                case IHtmlInputElement { Type: "radio" } radio when !radio.IsChecked:
+                case IHtmlInputElement { Type: "checkbox" } box when !box.IsChecked:
+                case IHtmlInputElement { Type: "hidden" } when name == "__RequestVerificationToken":
+                    break;
+                case IHtmlInputElement input:
+                    fields.Add((name, input.Value));
+                    break;
+                case IHtmlTextAreaElement area:
+                    fields.Add((name, area.Value));
+                    break;
+                case IHtmlSelectElement select:
+                    fields.Add((name, select.Value!));
+                    break;
+            }
+        }
+
+        return await browser.Post(path, await browser.AntiforgeryToken("/sessions/new"), [.. fields]);
+    }
+
+    private async Task<string> MovementId(string nameKey)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        return (await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Movements
+            .Where(m => m.NameKey == nameKey).Select(m => m.Id).SingleAsync(TestContext.Current.CancellationToken)).ToString();
+    }
+
+    private async Task<int> Sessions()
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+        return await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM sessions").SingleAsync(TestContext.Current.CancellationToken);
+    }
+}

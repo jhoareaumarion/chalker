@@ -16,7 +16,11 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
 {
     public const int PageSize = 20;
 
-    public sealed record Row(Guid Id, DateOnly PerformedOn, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes);
+    public sealed record Row(Guid Id, DateOnly PerformedOn, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes, bool Planned)
+    {
+        /// <summary>A plan whose day has come is to be validated (#204).</summary>
+        public bool IsDue(DateOnly today) => Planned && PerformedOn <= today;
+    }
 
     public IReadOnlyList<Row> Rows { get; private set; } = [];
 
@@ -28,7 +32,16 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     /// <summary>The session whose card shows the form, if any.</summary>
     public Guid? Editing { get; private set; }
 
-    public override (string Heading, string Submit) Texts => ("Edit.Title", "Edit.Submit");
+    /// <summary>The session edited is a plan whose day has come: saving it marks it done (#204).</summary>
+    private bool _validating;
+
+    private bool _planning;
+
+    public override bool Planning => _planning;
+
+    public override (string Heading, string Submit) Texts => _validating ? ("Validate.Title", "Validate.Submit")
+        : _planning ? ("Edit.Title.Plan", "Edit.Submit")
+        : ("Edit.Title", "Edit.Submit");
 
     public override string? CancelUrl => Editing is { } id ? ListUrl(id) : null;
 
@@ -44,6 +57,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
 
             await Prepare();
             Editing = id;
+            Mode(session);
             Date = session.PerformedOn;
             Notes = session.Notes;
             Parts = [.. session.Parts.OrderBy(p => p.Position).Select(PartForm.From)];
@@ -62,6 +76,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
 
         Editing = edit;
         await Prepare();
+        Mode(session);
         if (await Submit() is not { } input)
         {
             await List(shown);
@@ -95,6 +110,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     private async Task List(int shown)
     {
         Shown = Math.Clamp(shown / PageSize, 1, 1000) * PageSize;
+        ReadToday();
         var sessions = await Db.Sessions.AsNoTracking()
             .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .Take(Shown + 1)
@@ -109,8 +125,16 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
         Rows = [.. sessions.Take(Shown).Select(s =>
         {
             var parts = s.Parts.OrderBy(p => p.Position).ToList();
-            return new Row(s.Id, s.PerformedOn, s.Notes, parts, map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn));
+            // A plan has worked no muscle yet.
+            return new Row(s.Id, s.PerformedOn, s.Notes, parts, s.IsPlanned ? null : map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn), s.IsPlanned);
         })];
+    }
+
+    /// <summary>Before its day a plan stays one; from that day on, saving validates it.</summary>
+    private void Mode(Session session)
+    {
+        _validating = session.IsPlanned && session.PerformedOn <= Today;
+        _planning = session.IsPlanned && !_validating;
     }
 
     private async Task<Session?> Find(Guid id) => await Db.Sessions

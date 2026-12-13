@@ -312,6 +312,12 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
+                b.Property<bool>("IsPlanned")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("is_planned");
+
                 b.Property<string>("Notes")
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)")

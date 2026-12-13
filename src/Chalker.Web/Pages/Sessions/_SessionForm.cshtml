@@ -5,7 +5,7 @@
 @{
     var iso = System.Globalization.CultureInfo.InvariantCulture;
     var today = Model.Today.ToString(Common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture);
-    string Message(SessionError error) => error == SessionError.DateInFuture ? T["Error.DateInFuture", today] : T["Error." + error];
+    string Message(SessionError error) => error is SessionError.DateInFuture or SessionError.DateInPast ? T["Error." + error, today] : T["Error." + error];
     var dateError = Model.ErrorFor("date");
     var notesError = Model.ErrorFor("notes");
 }
@@ -35,8 +35,8 @@ else
 </div>
 }
 @* #79: the date, the parts, then the notes; a session has no title. *@
-<div class="field"><label for="date">@T["Field.Date"]</label>
-<input class="input" type="date" id="date" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd", iso)" max="@Model.Today.ToString("yyyy-MM-dd", iso)" aria-invalid="@(dateError is null ? null : "true")" aria-describedby="@(dateError is null ? null : "date-err")">
+<div class="field"><label for="date">@T[Model.Planning ? "Field.PlannedDate" : "Field.Date"]</label>
+<input class="input" type="date" id="date" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd", iso)" min="@(Model.Planning ? Model.Today.ToString("yyyy-MM-dd", iso) : null)" max="@(Model.Planning ? null : Model.Today.ToString("yyyy-MM-dd", iso))" aria-invalid="@(dateError is null ? null : "true")" aria-describedby="@(dateError is null ? null : "date-err")">
 @if (dateError is { } e1)
 {
 <p class="error-msg" id="date-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@Message(e1)</span></p>

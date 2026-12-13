@@ -30,7 +30,9 @@ else
 {
     var row = Model.Rows[i];
     var date = SessionDate.Heading(row.PerformedOn, S["List.Date"]);
-    var titled = row.Parts.Select(p => (Title: Text.Title(p), Contents: Text.Contents(p), Score: Text.Score(p))).ToList();
+    // A plan has no result: only the load of a Renfo part, which stands where a score would, is kept (#204).
+    var titled = row.Parts.Select(p => (Title: Text.Title(p), Contents: Text.Contents(p), Score: row.Planned && p is not Chalker.Domain.AccessoryPart ? null : Text.Score(p))).ToList();
+    var due = row.IsDue(Model.Today);
 @if (Model.Editing == row.Id)
 {
 <li class="card session-fold" id="session-@row.Id"><span id="s-@(i + 1)"></span>
@@ -38,9 +40,9 @@ else
 </li>
 continue;
 }
-<li class="card session-fold" id="session-@row.Id">
+<li class="card session-fold@(row.Planned ? " planned" : "")" id="session-@row.Id">
 <details>
-<summary id="s-@(i + 1)"><h2 class="item-title">@date</h2><svg class="icon session-fold-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></summary>
+<summary id="s-@(i + 1)"><h2 class="item-title">@date</h2>@if (row.Planned) {<span class="tag">@S["List.Planned"]</span>}<svg class="icon session-fold-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></summary>
 <div class="session-fold-body stack">
 @if (row.Notes is { } notes)
 {
@@ -73,7 +75,7 @@ continue;
 }
 </ul>
 <div class="part-fold-actions">
-<a class="btn" href="@Model.EditUrl(row.Id)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @S["Detail.Edit"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
+<a class="btn@(due ? " btn-primary" : "")" href="@Model.EditUrl(row.Id)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@(due ? "i-check" : "i-edit")"/></svg> @S[due ? "Detail.Validate" : "Detail.Edit"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
 <a class="btn btn-danger" href="/sessions/@row.Id/delete"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @S["Detail.Delete"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
 </div>
 </li>

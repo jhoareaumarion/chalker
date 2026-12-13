@@ -32,11 +32,17 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     public DateOnly Today { get; private set; }
 
+    /// <summary>Sets <see cref="Today"/>, for a page that shows no form.</summary>
+    protected void ReadToday() => Today = DateOnly.FromDateTime(clock.Now.DateTime);
+
     /// <summary>The movement catalogue: the lifts of a Strength part (#43), the picker of the other parts (#60).</summary>
     public MovementChoices Choices { get; private set; } = null!;
 
     /// <summary>Where "Annuler" leads, when the form shows one: the list, for a session edited in place (#102).</summary>
     public virtual string? CancelUrl => null;
+
+    /// <summary>The form holds a plan (#204): dated today or later, without the scored types.</summary>
+    public virtual bool Planning => false;
 
     /// <summary>The resource keys of the page heading and of the save button.</summary>
     public abstract (string Heading, string Submit) Texts { get; }
@@ -51,21 +57,21 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     public static string FieldOf(FormError error) => error switch
     {
         { Part: { } part } => $"p{part + 1}-{PartFormView.FieldOf(error)}",
-        { Code: SessionError.DateRequired or SessionError.DateInFuture } => "date",
+        { Code: SessionError.DateRequired or SessionError.DateInFuture or SessionError.DateInPast } => "date",
         { Code: SessionError.PartCountInvalid } => "add-h",
         _ => "notes",
     };
 
     public SessionError? ErrorFor(string field) => Errors.Where(e => e.Part is null && FieldOf(e) == field).Select(e => (SessionError?)e.Code).FirstOrDefault();
 
-    public PartFormView PartView(int index) => new(Parts[index], index, Parts.Count, [.. Errors.Where(e => e.Part == index)], Choices, Athlete is { } a ? a.DefaultFor : null);
+    public PartFormView PartView(int index) => new(Parts[index], index, Parts.Count, [.. Errors.Where(e => e.Part == index)], Choices, Athlete is { } a ? a.DefaultFor : null, Planning);
 
     /// <summary>The signed-in athlete, for the defaults of standard quantities (#98).</summary>
     protected Athlete? Athlete { get; private set; }
 
     protected async Task Prepare()
     {
-        Today = DateOnly.FromDateTime(clock.Now.DateTime);
+        ReadToday();
         Choices = new MovementChoices(await db.Movements.AsNoTracking().ToListAsync(), catalogue);
         var id = User.AthleteId();
         Athlete = id is null ? null : await db.Athletes.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id);
@@ -119,7 +125,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         FillLines();
 
         // A date the browser mangled does not bind and arrives as null: it is reported as missing.
-        var (input, errors) = SessionInput.Validate(Date, Notes, [.. Parts.Select(p => p.ToFields(Choices))], Today);
+        var (input, errors) = SessionInput.Validate(Date, Notes, [.. Parts.Select(p => p.ToFields(Choices))], Today, Planning);
         Errors = errors;
         return input;
     }

@@ -1,0 +1,42 @@
+@page "/skills/renfo"
+@model Chalker.Web.Pages.Skills.RenfoModel
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> T
+@{
+    ViewData["Title"] = T["Renfo.Title"].Value;
+    ViewData["Nav"] = "skills";
+    var choosing = Model.Chosen.Count > 0;
+}
+<form method="get" novalidate class="stack">
+<p class="eyebrow">@T["Renfo.Step", choosing ? 2 : 1]</p>
+<h1>@T[choosing ? "Renfo.Skills.Title" : "Renfo.Families.Title"]</h1>
+<p class="muted">@T[choosing ? "Renfo.Skills.Hint" : "Renfo.Families.Hint"]</p>
+@if (Model.Refused)
+{
+<div class="alert alert-error" role="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p>@T[choosing ? "Renfo.Skills.Error" : "Renfo.Families.Error"]</p></div></div>
+}
+@if (!choosing)
+{
+<fieldset class="field"><legend class="visually-hidden">@T["Renfo.Families.Title"]</legend>
+@foreach (var family in Model.Families)
+{
+<label class="check"><input type="checkbox" name="family" value="@family.Key" checked="@family.Checked" disabled="@(family.Achieved == family.Total)"> <span>@T[$"Family.{family.Key}"] <span class="muted small num">@T["Renfo.Families.Progress", family.Achieved, family.Total]</span></span></label>
+}
+</fieldset>
+<button type="submit" class="btn btn-primary btn-block" name="step" value="@Chalker.Web.Pages.Skills.RenfoModel.SkillsStep">@T["Renfo.Families.Submit"]</button>
+}
+else
+{
+@foreach (var choices in Model.Chosen)
+{
+<input type="hidden" name="family" value="@choices.Family">
+<fieldset class="field"><legend class="label">@T[$"Family.{choices.Family}"]</legend>
+@foreach (var row in choices.Skills)
+{
+<label class="check"><input type="checkbox" name="skill" value="@row.Skill.Key" checked="@Model.Picked.Contains(row.Skill.Key)"> <span>@row.Skill.Name <span class="muted small">@T[$"State.{row.State}"]</span></span></label>
+}
+</fieldset>
+}
+<button type="submit" class="btn btn-primary btn-block" name="step" value="@Chalker.Web.Pages.Skills.RenfoModel.ProposeStep">@T["Renfo.Skills.Submit"]</button>
+<a class="btn btn-block" href="/skills/renfo">@T["Renfo.Back"]</a>
+}
+</form>

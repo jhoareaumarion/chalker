@@ -1,0 +1,172 @@
+using System.Globalization;
+using Chalker.Domain;
+using Chalker.Web.Data;
+using Chalker.Web.Operations;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+
+namespace Chalker.Web.Pages.Sessions;
+
+/// <summary>
+/// The proposed Renfo for chosen skills (#204, ADR 0029): the session form filled with the proposal of
+/// <see cref="RenfoPlanner"/>, the warm-up (#220) first. The athlete changes what they like, then saves it as a plan.
+/// Nothing is saved before. A choice that breaks a rule leads back to the choices.
+/// </summary>
+internal sealed class PlanModel(
+    ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, SkillCatalogue skills,
+    ChalkerSettings settings, IStringLocalizer<Resources.Sessions> text) : SessionFormModel(db, clock, catalogue, time)
+{
+    private const int WarmupGeneralMinutes = 4;
+
+    private const int WarmupReps = 10;
+
+    private const string ChoicesUrl = "/skills/renfo";
+
+    public sealed record Summary(int Minutes, int WarmupMinutes, int Movements);
+
+    public IReadOnlyList<Skill> Skills { get; private set; } = [];
+
+    /// <summary>The estimate of the proposal as made, not of what the athlete changed since.</summary>
+    public Summary? Estimate { get; private set; }
+
+    public override (string Heading, string Submit) Texts => ("Plan.Form.Title", "Plan.Submit");
+
+    public override bool Planning => true;
+
+    public override string? CancelUrl => "/skills";
+
+    public async Task<IActionResult> OnGetAsync([FromQuery(Name = "skill")] List<string> skill)
+    {
+        if (!await Choose(skill))
+        {
+            return Redirect(ChoicesUrl);
+        }
+
+        await Prepare();
+        Date = Today;
+        await Propose();
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostAsync([FromQuery(Name = "skill")] List<string> skill)
+    {
+        if (!await Choose(skill))
+        {
+            return GoTo(ChoicesUrl);
+        }
+
+        await Prepare();
+        if (await Submit() is not { } input)
+        {
+            return Page();
+        }
+
+        var session = Session.Create(input, Now);
+        Db.Sessions.Add(session);
+        await Db.SaveChangesAsync();
+        return await ShowSession(session);
+    }
+
+    private async Task<bool> Choose(IReadOnlyList<string> keys)
+    {
+        var achieved = (await Db.SkillAchievements.Select(a => a.SkillKey).ToListAsync()).ToHashSet(StringComparer.Ordinal);
+        Skills = RenfoPlanner.Choose(keys, skills, achieved) ?? [];
+        return Skills.Count > 0;
+    }
+
+    private async Task Propose()
+    {
+        // With the warm-up feature off (ADR 0022) a flag counts for nothing, so no warm-up is proposed.
+        var warmupSeconds = settings.WarmupEnabled ? RenfoPlanner.WarmupSeconds : 0;
+        var proposal = RenfoPlanner.For(Skills, Catalogue, warmupSeconds);
+        var movements = await Db.Movements.AsNoTracking().ToListAsync();
+        var records = await Db.RepMaxRecords.AsNoTracking().ToListAsync();
+        var lifts = movements.Where(m => m.IsLift).ToList();
+
+        Parts = [];
+        if (settings.WarmupEnabled)
+        {
+            Parts.Add(Warmup(proposal));
+        }
+
+        var supersets = 0;
+        foreach (var block in proposal.Blocks)
+        {
+            var part = new PartForm { Type = "accessory", Times = Number(RenfoPlanner.Rounds) };
+            var held = block.Count(name => RenfoPlanner.IsHeld(Seed(name)));
+            var target = string.Join(' ', new[]
+            {
+                held < block.Count ? text["Plan.Part.Reps", RenfoPlanner.Reps, RenfoPlanner.MaxReps].Value : null,
+                held > 0 ? text["Plan.Part.Hold", RenfoPlanner.HoldSeconds, RenfoPlanner.MaxHoldSeconds].Value : null,
+            }.OfType<string>());
+            part.Description = block.Count > 1 ? text["Plan.Part.Superset", (char)('A' + supersets++), target].Value : target;
+            foreach (var name in block)
+            {
+                var movement = movements.Single(m => m.NameKey == Movement.KeyOf(name));
+                var line = part.Movements.Count;
+                part.Movements.Add(movement.Id.ToString());
+                if (RenfoPlanner.IsHeld(Seed(name)))
+                {
+                    part.Reps.Add(null);
+                    part.Qty.Add(new QuantityForm { Line = line, Unit = Quantity.Code(QuantityUnit.Second), Value = Number(RenfoPlanner.HoldSeconds) });
+                    continue;
+                }
+
+                part.Reps.Add(Number(RenfoPlanner.Reps));
+                // A lift with a 1RM starts at its share; else the athlete chooses the load.
+                if (movement.IsLift && OneRepMaxes.Of(movement.Id, records, Catalogue.RatiosFor(movement, lifts), Today) is { } max)
+                {
+                    part.Qty.Add(new QuantityForm { Line = line, Unit = Quantity.Code(QuantityUnit.Kg), Value = PartForm.Number(RenfoPlanner.Load(max.LoadKg)) });
+                }
+            }
+
+            var rest = Choices.All.First(m => m.IsRest);
+            part.Movements.Add(rest.Id.ToString());
+            part.Reps.Add(PartText.Duration(RenfoPlanner.RestSeconds));
+            Parts.Add(part);
+        }
+
+        FillLines();
+        var minutes = (int)Math.Ceiling((proposal.Seconds + warmupSeconds) / 60m);
+        Estimate = new Summary(minutes, warmupSeconds / 60, proposal.Movements.Count());
+    }
+
+    /// <summary>A general movement for some minutes, then sets of the movements that work the muscles of the Renfo.</summary>
+    private PartForm Warmup(RenfoProposal proposal)
+    {
+        var muscles = proposal.Movements.SelectMany(name => Seed(name).Muscles.Principal).Distinct();
+        var names = WarmupMovements.For(muscles, Catalogue);
+        var sets = RenfoPlanner.WarmupSets(names.Count - 1);
+        var part = new PartForm { Type = "accessory", Warmup = true, Description = text["Plan.Part.Warmup"].Value };
+        foreach (var name in names)
+        {
+            var line = part.Movements.Count;
+            part.Movements.Add(Choices.All.First(m => Movement.KeyOf(m.Name) == Movement.KeyOf(name)).Id.ToString());
+            if (line == 0)
+            {
+                part.Reps.Add(null);
+                part.Qty.Add(new QuantityForm { Line = line, Unit = Quantity.Code(QuantityUnit.Minute), Value = Number(WarmupGeneralMinutes) });
+                continue;
+            }
+
+            var held = RenfoPlanner.IsHeld(Seed(name));
+            var (reps, unit, value) = held
+                ? ((string?)null, Quantity.Code(QuantityUnit.Second), Number(RenfoPlanner.HoldSeconds))
+                : (Number(WarmupReps), (string?)null, (string?)null);
+            part.Reps.Add(reps);
+            if (held)
+            {
+                part.Qty.Add(new QuantityForm { Line = line, Unit = unit, Value = value });
+            }
+
+            part.MoreSets.AddRange(Enumerable.Range(1, sets - 1).Select(_ => new LineSetForm { Line = line, Reps = reps, Unit = unit, Value = value }));
+        }
+
+        return part;
+    }
+
+    private SeedMovement Seed(string name) => Catalogue.Find(Movement.KeyOf(name))!;
+
+    private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+}

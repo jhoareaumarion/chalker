@@ -28,6 +28,12 @@ The date and a welcome line, then one section per area. Skills is the first; sec
 - Each session is a card that opens and closes, with one summary line per part: its type and duration or cap, its movements, its score.
 - "Modifier" opens the session form in place of the card.
 
+### Planned Renfo
+
+- "Prévoir un renfo" on `/skills` asks for 1 or 2 skill families, then 1 or 2 skills in each, among those not achieved, the available ones first (#204).
+- The proposal (`/sessions/plan`) fills the session form: a warm-up of the muscles it works (#220), then at most 6 movements that build towards the skills, in supersets done 4 times with a 1:30 rest, 12 reps (target 12 to 15) or 30 s (30 to 45), about 65 % of a known or estimated 1RM; an hour at most. Everything can be changed before saving ([0029](../explanation/adr/0029-planned-sessions-and-proposed-renfo.md)).
+- A planned session is dated today or later, has no AMRAP, For Time or EMOM part, and shows "Planifiée", no score and no muscle map. From its date on, "Modifier" reads "Valider", and saving makes it done.
+
 ### A session
 
 - A date and a time of day ([0018](../explanation/adr/0018-session-time-of-day.md)), optional notes, and 1 to 10 parts in the athlete's order. Parts can be added, moved up or down, removed and changed in type. Everything is one form.

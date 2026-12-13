@@ -545,7 +545,7 @@ public sealed class SetForm
 /// What the session form needs to show one part: its values, its 0-based index, the number of parts, its errors
 /// (with <see cref="FormError.Part"/> already matched) and the movement catalogue.
 /// </summary>
-public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnlyList<FormError> Errors, MovementChoices Choices, Func<StandardKind, decimal>? Defaults = null)
+public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnlyList<FormError> Errors, MovementChoices Choices, Func<StandardKind, decimal>? Defaults = null, bool Planning = false)
 {
     /// <summary>The prefix of the part's element ids: <c>p1</c> for the first part.</summary>
     public string Id => $"p{Index + 1}";
@@ -592,6 +592,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
         SessionError.IntervalsCompletedRequired or SessionError.IntervalsCompletedInvalid => "done",
         SessionError.LoadNotANumber or SessionError.LoadTooPrecise or SessionError.LoadOutOfRange => "load",
         SessionError.TypeRequired => "t-amrap",
+        SessionError.PlanScoredType => "t-strength",
         SessionError.TimesInvalid => "times",
         SessionError.LiftRequired => "lift",
         SessionError.SetCountInvalid => "addset",

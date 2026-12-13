@@ -732,6 +732,9 @@ legend { padding: 0; }
   .part-typed:has(.seg-types input:checked) .if-untyped { display: none; }
 }
 
+/* A page title with its action on the right, such as "Prévoir un renfo" (#204). */
+.title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
+
 /* Checkbox or plain radio with its label: the native control, enlarged,
    in a row as tall as any control; the whole row is the target. */
 .check {

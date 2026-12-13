@@ -7,7 +7,7 @@
     ViewData["Nav"] = "skills";
 }
 <div class="stack">
-<h1>@Common["Nav.Skills"]</h1>
+<div class="title-row"><h1>@Common["Nav.Skills"]</h1><a class="btn btn-sm" href="/skills/renfo"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Renfo.Button"]</a></div>
 @if (Model.Family is null)
 {
 <nav aria-label="@T["Tree.Jump"]"><ul class="chip-row">

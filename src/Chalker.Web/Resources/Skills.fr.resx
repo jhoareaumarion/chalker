@@ -285,4 +285,43 @@
   <data name="Tree.Goals" xml:space="preserve">
     <value>Sous chaque skill, la série à réussir pour le marquer comme acquis.</value>
   </data>
+  <data name="Renfo.Button" xml:space="preserve">
+    <value>Prévoir un renfo</value>
+  </data>
+  <data name="Renfo.Title" xml:space="preserve">
+    <value>Prévoir un renfo</value>
+  </data>
+  <data name="Renfo.Step" xml:space="preserve">
+    <value>Étape {0} sur 3</value>
+  </data>
+  <data name="Renfo.Families.Title" xml:space="preserve">
+    <value>Que veux-tu améliorer ?</value>
+  </data>
+  <data name="Renfo.Families.Hint" xml:space="preserve">
+    <value>2 catégories au maximum.</value>
+  </data>
+  <data name="Renfo.Families.Progress" xml:space="preserve">
+    <value>{0} sur {1} acquis</value>
+  </data>
+  <data name="Renfo.Families.Submit" xml:space="preserve">
+    <value>Choisir les skills</value>
+  </data>
+  <data name="Renfo.Families.Error" xml:space="preserve">
+    <value>Choisis 1 ou 2 catégories.</value>
+  </data>
+  <data name="Renfo.Skills.Title" xml:space="preserve">
+    <value>Quels skills ?</value>
+  </data>
+  <data name="Renfo.Skills.Hint" xml:space="preserve">
+    <value>1 ou 2 par catégorie. Les skills disponibles sont en tête.</value>
+  </data>
+  <data name="Renfo.Skills.Submit" xml:space="preserve">
+    <value>Proposer un renfo</value>
+  </data>
+  <data name="Renfo.Skills.Error" xml:space="preserve">
+    <value>Choisis 1 ou 2 skills dans chaque catégorie.</value>
+  </data>
+  <data name="Renfo.Back" xml:space="preserve">
+    <value>Changer de catégories</value>
+  </data>
 </root>

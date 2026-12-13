@@ -33,13 +33,19 @@ public sealed class Session
     /// <summary>When the session was last saved (#34).</summary>
     public DateTimeOffset UpdatedAt { get; private set; }
 
+    /// <summary>
+    /// The session is planned and not yet validated (#204, ADR 0029): it has no result and counts in no statistic,
+    /// record or muscle total. Saving it on its date or after makes it a done session.
+    /// </summary>
+    public bool IsPlanned { get; private set; }
+
     /// <summary>The parts, in no particular order: sort by <see cref="SessionPart.Position"/>.</summary>
     public List<SessionPart> Parts { get; private set; } = [];
 
     /// <summary>A session from input already checked by <see cref="SessionInput.Validate"/>; parts keep the order given.</summary>
     public static Session Create(SessionInput.Valid input, DateTimeOffset now)
     {
-        var session = new Session(Guid.CreateVersion7(now), input.PerformedOn, input.Notes, now);
+        var session = new Session(Guid.CreateVersion7(now), input.PerformedOn, input.Notes, now) { IsPlanned = input.Planned };
         for (var i = 0; i < input.Parts.Count; i++)
         {
             input.Parts[i].Place(session.Id, i, now);
@@ -57,6 +63,7 @@ public sealed class Session
     {
         PerformedOn = input.PerformedOn;
         Notes = input.Notes;
+        IsPlanned = input.Planned;
         Parts.Clear();
         for (var i = 0; i < input.Parts.Count; i++)
         {

@@ -7,7 +7,7 @@
     var number = Model.Index + 1;
     var n = Model.Name;
     var type = Model.Part.ChosenType;
-    var typeError = Model.ErrorFor("t-amrap");
+    var typeError = Model.ErrorFor("t-amrap") ?? Model.ErrorFor("t-strength");
     var descError = Model.ErrorFor("desc");
     var durError = Model.ErrorFor("dur-min");
     var capped = Model.Part.Outcome == "capped";
@@ -27,7 +27,8 @@
 <div class="stack">
 <fieldset class="field" aria-describedby="@p-type-hint@(typeError is null ? "" : $" {p}-type-err")"><legend class="label">@T["Field.Type"]</legend>
 <div class="seg seg-types">
-@foreach (var (option, value) in PartForm.Types)
+@* A plan has no part with a score (#204). *@
+@foreach (var (option, value) in PartForm.Types.Where(t => !Model.Planning || t.Type is PartType.Strength or PartType.Accessory or PartType.FreeForm))
 {
     var key = PartForm.ClassOf(option);
 <div class="seg-item"><input type="radio" id="@p-t-@key" name="@(n).Type" value="@value" class="t-@key" checked="@(option == type)" aria-invalid="@(typeError is null ? null : "true")"><label for="@p-t-@key">@T["Type." + option]</label></div>
@@ -89,6 +90,8 @@ else if (Model.Part.Warmup)
 <p class="hint" id="@p-load-hint">@T["Field.Load.Hint"]</p>
 <partial name="_FieldError" model='(p + "-load-err", loadError)' />
 </div>
+@if (!Model.Planning)
+{
 <div class="if-amrap">
 <fieldset class="field" aria-describedby="@p-score-hint"><legend class="label">@T["Field.Score"]</legend>
 <div class="inline-fields"><div class="field"><label for="@p-rounds">@T["Field.Rounds"]</label><input class="input input-num input-w6" type="text" id="@p-rounds" name="@(n).Rounds" value="@Model.Part.Rounds" inputmode="numeric" maxlength="5" autocomplete="off" aria-invalid="@(roundsError is null ? null : "true")" aria-describedby="@(roundsError is null ? null : $"{p}-rounds-err")"></div><div class="field"><label for="@p-reps">@T["Field.ExtraReps"]</label><input class="input input-num input-w6" type="text" id="@p-reps" name="@(n).ExtraReps" value="@Model.Part.ExtraReps" inputmode="numeric" maxlength="5" autocomplete="off" aria-invalid="@(repsError is null ? null : "true")" aria-describedby="@(repsError is null ? null : $"{p}-reps-err")"></div></div>
@@ -121,5 +124,6 @@ else if (Model.Part.Warmup)
 </div></div>
 </div>
 </div>
+}
 </div>
 </section>
