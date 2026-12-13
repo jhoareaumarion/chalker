@@ -1,6 +1,30 @@
 {
-  "through": "0.53.4",
+  "through": "0.55.0",
   "entries": [
+    {
+      "version": "0.55.0",
+      "date": "2026-12-13",
+      "area": "Profil",
+      "text": "Historique des nouveautés"
+    },
+    {
+      "version": "0.54.0",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Déroulé d'une séance prévue, partie par partie"
+    },
+    {
+      "version": "0.54.0",
+      "date": "2026-12-13",
+      "area": "Séances",
+      "text": "Bips, temps écoulé et heure de fin pendant la séance"
+    },
+    {
+      "version": "0.54.0",
+      "date": "2026-12-13",
+      "area": "Profil",
+      "text": "Réglage du compte à rebours"
+    },
     {
       "version": "0.53.2",
       "date": "2026-12-13",
