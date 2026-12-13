@@ -1,9 +1,9 @@
 # 0027. Push notifications: standard Web Push sent by the application
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-13
 - Date: 2026-12-13
 - Issues: #213, epic #212
-- Amends, once accepted: in [0002](0002-server-rendered-razor-pages-with-htmx.md), "at most one small first-party script file"
+- Amends: in [0002](0002-server-rendered-razor-pages-with-htmx.md), "at most one small first-party script file"
 
 ## Context
 
@@ -38,7 +38,7 @@ A notification that arrives with the app closed needs a service worker, the brow
 
 ## Consequences
 
-- Once accepted, rule 3 of the architecture overview and the security test that lists the scripts allow `sw.js`.
+- Rule 3 of the architecture overview and the security test that lists the scripts allow `sw.js`; the test changes with the file.
 - Turning notifications on requires JavaScript.
 - The pod needs outbound HTTPS to the push services. Notifications therefore depend on the internet, and on those companies, which see when a device is notified but not the content.
 - Changing the key pair invalidates every subscription: each athlete turns notifications on again.
