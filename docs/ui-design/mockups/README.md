@@ -121,12 +121,12 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `offline-board.html` | All the states below side by side, in two directions for the signal: a banner (A) or a pill (B) | #196 |
-| `offline-home-a.html`, `online-home-a.html`, `offline-home-b.html`, `online-home-b.html` | Offline and back online, banner or pill | #196 |
+| `offline-board.html` | All the states below side by side | #196 |
+| `offline-home.html`, `online-home.html` | Offline and back online | #196 |
 | `offline-sessions.html`, `offline-unavailable.html` | Reading offline; a page that is not on the phone | #191, #193 |
 | `offline-pending.html`, `offline-outbox.html`, `online-sending.html`, `online-sent.html`, `online-signin.html` | Unsent entries and their sending | #195, #196 |
 
-Their styles are in `assets/mockup.css` until the owner picks a direction.
+The owner chose the banner over a discreet pill (2026-12-13). Its styles are in `assets/mockup.css` until #196 moves them into the design system.
 
 ### Deferred: paste a workout as text
 
