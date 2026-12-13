@@ -78,10 +78,10 @@ internal static class Authentication
             });
     }
 
-    /// <summary>A fragment request (htmx) cannot follow a redirect to Keycloak: it gets 401.</summary>
+    /// <summary>A request made by a script (htmx, the outbox) cannot follow a redirect to Keycloak: it gets 401.</summary>
     private static Task OnRedirectToIdentityProvider(RedirectContext context)
     {
-        if (context.Request.Headers.ContainsKey("HX-Request"))
+        if (context.Request.Headers.ContainsKey("HX-Request") || context.Request.Headers.ContainsKey(AppliedOnce.Header))
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             context.HandleResponse();

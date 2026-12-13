@@ -80,10 +80,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .session-fold-moves { color: var(--ink-2); }
 
 /* 4. Offline and back online (#196), the banner the owner chose ----- */
-.netbar-sync { background: var(--info-bg); border-bottom-color: var(--info); }
-.netbar-warn { background: var(--warn-bg); border-bottom-color: var(--warn); }
-.netcard-pending { border-style: dashed; border-color: var(--ink); }
-.netcard-state { display: flex; align-items: center; gap: var(--s1); margin-top: var(--s2); font-size: var(--text-sm); }
 .board { padding: var(--s5) var(--s4) var(--s7); }
 .board h2 { margin: var(--s6) 0 var(--s2); }
 .board-row { display: flex; flex-wrap: wrap; gap: var(--s5); margin-top: var(--s4); }
