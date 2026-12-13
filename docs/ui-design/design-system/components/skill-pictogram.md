@@ -1,6 +1,6 @@
 # Skill pictogram and picks
 
-Reference drawing: [`../assets/skill-pictograms.svg`](../assets/skill-pictograms.svg). Styles: "Picks" in [`../css/chalker.css`](../css/chalker.css). Mockups: [`renfo-2-families.html`](../../mockups/renfo-2-families.html), [`renfo-3-choose.html`](../../mockups/renfo-3-choose.html).
+Specimen: [`../specimens/domain.html#s-pick`](../specimens/domain.html#s-pick). Reference drawing: [`../assets/skill-pictograms.svg`](../assets/skill-pictograms.svg). Styles: "Picks" in [`../css/chalker.css`](../css/chalker.css). Mockups: [`renfo-2-families.html`](../../mockups/renfo-2-families.html), [`renfo-3-choose.html`](../../mockups/renfo-3-choose.html).
 
 ## Pictograms
 

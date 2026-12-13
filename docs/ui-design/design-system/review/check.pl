@@ -97,7 +97,7 @@ for my $f (sort keys %html) {
     my ($el, $a) = ($1, $2); next if $a =~ /type="hidden"/;
     my ($id) = $a =~ /\bid="([^"]*)"/;
     my $named = $a =~ /aria-label(?:ledby)?="/ || (defined $id && $h =~ /<label\b[^>]*\bfor="\Q$id\E"/);
-    $named ||= $a =~ /type="(?:checkbox|radio)"/ && $h =~ /<label class="(?:check|switch)">\s*<input\b\Q$a\E>/;
+    $named ||= $a =~ /type="(?:checkbox|radio)"/ && $h =~ /<label class="(?:check|switch|pick)">\s*<input\b\Q$a\E>/;
     push @p, "$b: <$el> without label (" . substr($a, 0, 50) . ")" unless $named;
   }
   while ($h =~ /<(button|a)\b([^>]*)>(.*?)<\/\1>/gs) {
