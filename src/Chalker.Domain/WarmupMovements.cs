@@ -12,7 +12,7 @@ public static class WarmupMovements
     /// <summary>Light movements, chosen for the muscles they work.</summary>
     public static readonly IReadOnlyList<string> Targeted =
     [
-        "Ring row", "Dead hang", "Scap pull-up",
+        "Ring row", "Dead hang", "Scap pull-up", "Band pull-apart",
         "Push-up", "Knee push-up", "Scap push-up", "PVC pass-through",
         "Plank", "Hollow hold", "Arch hold", "Dead bug",
         "Air squat", "Walking lunge", "Glute bridge", "Cossack squat",

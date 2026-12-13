@@ -271,6 +271,7 @@ Light work, never measured for itself: every level below is a convention, with n
 | --- | --- | --- | --- |
 | Inchworm | Abdominaux, épaules | Ischio-jambiers, triceps | Lombaires, pectoraux |
 | Scap pull-up | Grand dorsal, trapèzes | Avant-bras | Épaules |
+| Band pull-apart | Trapèzes, épaules |  | Avant-bras |
 | Scap push-up | Pectoraux | Trapèzes | Abdominaux, épaules, triceps |
 | PVC pass-through | Épaules | Trapèzes, pectoraux | Grand dorsal |
 | Dead bug | Abdominaux |  | Quadriceps, lombaires |
