@@ -109,3 +109,5 @@ The 34 gymnastics skills of the seeded tree (`seed/skills.json`), in 6 families.
 | --- | --- | --- |
 | List | The available skills first, then the families, closed, each with its skills and their states. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
 | Skill (`/skills/{key}`) | The state, the prerequisites and the skills it leads to, each with its state. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
+| Mark as achieved | On the skill page: date (today by default, not in the future) and note. A locked skill asks for confirmation; its prerequisites are left unchanged. After saving, the athlete is told what became available. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
+| Change, remove | The date and note of an achievement; removing it asks for confirmation. States are recomputed. | [0005](../explanation/adr/0005-per-athlete-isolation.md) |

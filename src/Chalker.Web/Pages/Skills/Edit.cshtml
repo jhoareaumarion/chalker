@@ -1,0 +1,12 @@
+@page "/skills/{key}/edit"
+@model EditModel
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> T
+@{
+    ViewData["Title"] = Model.Skill.Name;
+    ViewData["Nav"] = "skills";
+}
+<form method="post" novalidate class="stack-lg">
+<div class="stack-sm"><p class="eyebrow">@T[$"Family.{Model.Skill.Family}"]</p><h1>@Model.Skill.Name</h1></div>
+<partial name="_AchievementFields" model="Model.Form" />
+<div class="actionbar"><a class="btn btn-ghost" href="/skills/@Model.Skill.Key">@T["Cancel"]</a><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Edit.Submit"]</button></div>
+</form>

@@ -1,0 +1,25 @@
+@page "/skills/{key}/remove"
+@model RemoveModel
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> T
+@inject IStringLocalizer<Common> Common
+@{
+    ViewData["Title"] = T["Remove.Title", Model.Skill.Name].Value;
+    ViewData["Nav"] = "skills";
+}
+<form method="post" class="stack-lg">
+<h1>@T["Remove.Title", Model.Skill.Name]</h1>
+<div class="card">
+<dl class="dl">
+<dt>@T["Field.AchievedOn"]</dt><dd>@Model.Achievement.AchievedOn.ToString(Common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture)</dd>
+@if (Model.Achievement.Note is { } note)
+{
+<dt>@T["Field.Note"]</dt><dd>@note</dd>
+}
+</dl>
+</div>
+<div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Remove.Warning"]</p></div>
+<div class="actionbar">
+<a class="btn btn-ghost" href="/skills/@Model.Skill.Key">@T["Cancel"]</a>
+<button type="submit" class="btn btn-danger-solid"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @T["Mine.Remove"]</button>
+</div>
+</form>
