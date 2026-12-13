@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Globalization;
 using System.Net;
 using Npgsql;
@@ -37,6 +38,9 @@ internal sealed record DatabaseSettings(string ConnectionString)
 /// <summary>Where bug reports become GitHub issues (#180). Without a token there is no report page.</summary>
 internal sealed record BugReportSettings(string Token, string Repository);
 
+/// <summary>The VAPID key pair of Web Push, in base64url (ADR 0027). Without it there are no notifications.</summary>
+internal sealed record PushSettings(string PublicKey, string PrivateKey);
+
 /// <summary>Every setting the web server needs, read once at startup. See docs/reference/configuration.md.</summary>
 internal sealed record ChalkerSettings(
     Uri PublicUrl,
@@ -46,7 +50,8 @@ internal sealed record ChalkerSettings(
     IReadOnlyList<IPNetwork> TrustedProxies,
     int RequestsPerSecond,
     bool WarmupEnabled = false,
-    BugReportSettings? BugReport = null)
+    BugReportSettings? BugReport = null,
+    PushSettings? Push = null)
 {
     public static ChalkerSettings Load(IConfiguration config)
     {
@@ -68,6 +73,8 @@ internal sealed record ChalkerSettings(
         var repository = reader.Repository("Chalker:BugReport:Repository", "jhoareaumarion/chalker-feedbacks");
         var bugReport = token.Length == 0 ? null : new BugReportSettings(token, repository);
 
+        var push = reader.KeyPair("Chalker:Push:PublicKey", "Chalker:Push:PrivateKey");
+
         DatabaseSettings? database = null;
         try
         {
@@ -79,7 +86,7 @@ internal sealed record ChalkerSettings(
         }
 
         reader.ThrowIfInvalid();
-        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup, bugReport);
+        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup, bugReport, push);
     }
 }
 
@@ -144,6 +151,32 @@ internal sealed class SettingsReader(IConfiguration config)
 
         return value;
     }
+
+    /// <summary>Both keys or neither: an uncompressed P-256 point and its 32-byte private value.</summary>
+    public PushSettings? KeyPair(string publicName, string privateName)
+    {
+        var publicKey = Optional(publicName, "");
+        var privateKey = Optional(privateName, "");
+        if (publicKey.Length == 0 && privateKey.Length == 0)
+        {
+            return null;
+        }
+
+        if (!IsBase64Url(publicKey, 65) || Base64Url.DecodeFromChars(publicKey)[0] != 4)
+        {
+            _problems.Add($"{EnvName(publicName)} must be the base64url public key of a VAPID pair (65 bytes).");
+        }
+
+        if (!IsBase64Url(privateKey, 32))
+        {
+            _problems.Add($"{EnvName(privateName)} must be the base64url private key of a VAPID pair (32 bytes).");
+        }
+
+        return new PushSettings(publicKey, privateKey);
+    }
+
+    private static bool IsBase64Url(string value, int bytes) =>
+        Base64Url.IsValid(value, out var length) && length == bytes;
 
     public bool Bool(string key, bool fallback)
     {

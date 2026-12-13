@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213124952_AddSkillAchievements";
+    public override string LastMigrationId => "20261213165115_AddPushSubscriptions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -91,6 +91,44 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_athletes_default_kettlebell", "default_kettlebell_kg in (4, 8, 12, 16, 24, 32)");
                     });
+            });
+
+        modelBuilder.Entity("Chalker.Domain.DeviceSubscription", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<string>("Auth")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("auth");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Endpoint")
+                    .IsRequired()
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)")
+                    .HasColumnName("endpoint");
+
+                b.Property<string>("P256dh")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("p256dh");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AthleteId", "Endpoint")
+                    .IsUnique();
+
+                b.ToTable("push_subscriptions");
             });
 
         modelBuilder.Entity("Chalker.Domain.LineQuantity", b =>
@@ -803,6 +841,15 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.HasDiscriminator().HasValue("strength");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.DeviceSubscription", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Chalker.Domain.LineQuantity", b =>

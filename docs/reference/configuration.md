@@ -51,6 +51,8 @@ A missing or malformed required setting stops the process at startup with a mess
 | `Chalker__Features__Warmup` | no | `false` | `true` turns the warm-up flag on (ADR [0022](../explanation/adr/0022-warm-up-behind-a-switch.md)): the session form offers it, the pages show it, and flagged work counts nothing in the muscle map. Off, flags already saved are kept but ignored. Any other value stops the process at startup. See [Turn a feature on or off](../how-to/turn-a-feature-on-or-off.md). |
 | `Chalker__BugReport__Token` | no, secret | empty | GitHub fine-grained token with "Issues: read and write" on the feedback repository only. Empty: no bug report page and no link to it (ADR [0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). |
 | `Chalker__BugReport__Repository` | no | `jhoareaumarion/chalker-feedbacks` | Where reports become issues, as `owner/name`. Keep it private: the issues carry names and email addresses. |
+| `Chalker__Push__PublicKey` | no | empty | VAPID public key of Web Push, base64url (ADR [0027](../explanation/adr/0027-push-notifications.md)). Set both keys or neither. Neither: no page offers notifications. See [Set up push notifications](../how-to/set-up-push-notifications.md). |
+| `Chalker__Push__PrivateKey` | no, secret | empty | The private key of the same pair, base64url. |
 | `Logging__LogLevel__Default` | no | `Information` | Standard ASP.NET Core logging setting. |
 
 Nothing is read from files in the image. There is no `appsettings.Production.json` with environment-specific values.
@@ -75,6 +77,7 @@ The interface language is not a setting. The culture is fixed to `fr-FR` for tex
 | `/signin-oidc` | OIDC redirect URI (callback from Keycloak) |
 | `/signout-callback-oidc` | post-logout redirect URI |
 | `/css/...`, `/assets/...` | stylesheets, scripts, icons, fonts; no user data. Laid out as in the design system, `css/` next to `assets/`, because `chalker.css` loads the font from `../assets/fonts/` |
+| `/sw.js` | the service worker that shows notifications; no user data |
 | `/manifest.webmanifest` | web app manifest, which lets a browser install Chalker |
 | `/error/...` | error pages: rendered pages with fixed French text and no user data |
 
@@ -87,6 +90,7 @@ Every other registered route answers a request without a session with a redirect
 | PostgreSQL 18 | Reachable with the settings above. The user must be able to create tables in the database. Its volume is on the homelab's NFS storage (owner's decision; risk and mitigations in ADR 0003). |
 | Keycloak client | Confidential; standard flow; PKCE S256; redirect URI `<PublicUrl>/signin-oidc`; post-logout redirect URI `<PublicUrl>/signout-callback-oidc`; a group-membership mapper adding the group claim to the ID token, without the full group path. |
 | Outbound HTTPS to `api.github.com` | Only for bug reports, when a token is set. |
+| Outbound HTTPS to the push services | Only for notifications, when the keys are set: `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com`, `*.notify.windows.com`. |
 | TLS and HTTP-to-HTTPS redirect | At the gateway. The application listens in plain HTTP. |
 | Probes | Liveness on `8081/healthz`, readiness on `8081/readyz`. |
 | Init container | The same image with the argument `migrate` and the same `Chalker__Database__*` variables. |

@@ -77,6 +77,10 @@ builder.Services.AddSingleton<ResourceManagerStringLocalizerFactory>();
 builder.Services.Replace(ServiceDescriptor.Singleton<IStringLocalizerFactory, StrictStringLocalizerFactory>());
 
 builder.Services.AddHttpClient<GitHubIssues>(c => c.Timeout = TimeSpan.FromSeconds(10));
+// No redirect is followed, and no request line is logged: a device's endpoint is its secret (ADR 0027).
+builder.Services.AddHttpClient<PushSender>(c => c.Timeout = TimeSpan.FromSeconds(10))
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
+    .RemoveAllLoggers();
 builder.Services.AddChalkerAuthentication(settings);
 builder.Services.AddChalkerRateLimiting(settings);
 builder.Services.AddAuthorization(o =>
