@@ -18,7 +18,7 @@ Lists that grow without bound (sessions) show 20 items, then:
 
 On the last page the button is not rendered and the line still shows the position ("Séances 41 à 47 sur 47"). There are no numbered pages and no infinite scroll. Each page has its own URL.
 
-Bounded lists (the lift catalogue, the 27 skills, the records of one lift and rep-max) are shown whole.
+Bounded lists (the lift catalogue, the 34 skills, the records of one lift and rep-max) are shown whole.
 
 ## Filtering
 

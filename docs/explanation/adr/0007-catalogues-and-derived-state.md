@@ -24,7 +24,7 @@ Chalker ships with 20 lifts and a tree of 27 skills in 6 families, both signed o
 - A skill removed from the file leaves its achievements stored but not shown.
 - French family names are interface text: resources looked up by family key (ADR 0009).
 
-**Validation of the tree.** One validator in the domain checks that keys are unique, every prerequisite exists and there is no cycle. It is run by a unit test on the committed file, which fails the pull request check and so prevents an image from being built, and again when the application and the `migrate` command start, which then refuse to run. The same test file asserts the signed-off numbers: 27 skills, 6 families, the family totals, and exactly 7 skills available to a new athlete.
+**Validation of the tree.** One validator in the domain checks that keys are unique, every prerequisite exists and there is no cycle. It is run by a unit test on the committed file, which fails the pull request check and so prevents an image from being built, and again when the application and the `migrate` command start, which then refuse to run. The same test file asserts the signed-off numbers: 34 skills, 6 families, the family totals, and exactly 7 skills available to a new athlete.
 
 **Tree layout.** Each skill's rank is the length of its longest prerequisite chain, so an easier skill is always above a harder one. Family order and the order of skills within a family come from the file. The file may carry an optional per-skill placement hint if the computed layout needs help; the validator checks hints. The page draws from these positions (ADR 0002).
 
