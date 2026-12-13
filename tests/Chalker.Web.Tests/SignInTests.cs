@@ -61,6 +61,8 @@ public class SignInTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=lax", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("path=/", cookie, StringComparison.OrdinalIgnoreCase);
+        // Persistent, so that closing the browser does not sign the athlete out.
+        Assert.Contains("expires=", cookie, StringComparison.OrdinalIgnoreCase);
 
         // The ticket is on the server, and of the tokens only the ID token is kept (for sign-out).
         await using var scope = _app.Services.CreateAsyncScope();

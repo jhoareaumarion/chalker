@@ -18,7 +18,7 @@ The homelab runs Keycloak 26.8.2 at `https://auth.hoareau-marion.eu`, realm `mil
 
 **Session.** The cookie holds only a random session identifier. The authentication ticket is stored in PostgreSQL (table `auth_sessions`, through the cookie handler's ticket-store extension point), keyed by a hash of the identifier.
 
-- Cookie: `__Host-` prefix, `Secure`, `HttpOnly`, `SameSite=Lax`, path `/`.
+- Cookie: `__Host-` prefix, `Secure`, `HttpOnly`, `SameSite=Lax`, path `/`. It is persistent and expires with the session, so closing the browser does not sign the athlete out.
 - Lifetime: 24 hours from sign-in, absolute, no sliding renewal, independent of the token lifetimes. After that the next request goes through Keycloak again.
 - Of the tokens, only the ID token is kept, inside the server-side ticket, because Keycloak's logout needs it as `id_token_hint`. Access and refresh tokens are discarded at sign-in: Chalker calls no API with them.
 - Sign-out is a POST that deletes the session row, clears the cookie and redirects to Keycloak's end-session endpoint. Keycloak returns the browser to `/`, which starts a fresh sign-in.

@@ -134,7 +134,10 @@ internal static class Authentication
         }
 
         context.Principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "oidc", ChalkerClaims.Name, "role"));
-        context.Properties!.StoreTokens([new AuthenticationToken { Name = "id_token", Value = context.TokenEndpointResponse!.IdToken }]);
+        // Without this the browser drops the cookie when it closes, which a phone does on its own:
+        // the athlete would sign in again long before the session expires.
+        context.Properties!.IsPersistent = true;
+        context.Properties.StoreTokens([new AuthenticationToken { Name = "id_token", Value = context.TokenEndpointResponse!.IdToken }]);
     }
 
     /// <summary>A failed callback (bad state, invalid token, Keycloak down) shows an error page; no session is created.</summary>
