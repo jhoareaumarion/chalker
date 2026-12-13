@@ -75,6 +75,7 @@ The interface language is not a setting. The culture is fixed to `fr-FR` for tex
 | `/signin-oidc` | OIDC redirect URI (callback from Keycloak) |
 | `/signout-callback-oidc` | post-logout redirect URI |
 | `/css/...`, `/assets/...` | stylesheets, scripts, icons, fonts; no user data. Laid out as in the design system, `css/` next to `assets/`, because `chalker.css` loads the font from `../assets/fonts/` |
+| `/manifest.webmanifest` | web app manifest, which lets a browser install Chalker |
 | `/error/...` | error pages: rendered pages with fixed French text and no user data |
 
 Every other registered route answers a request without a session with a redirect to Keycloak, or with 401 when the request comes from htmx (header `HX-Request`).
