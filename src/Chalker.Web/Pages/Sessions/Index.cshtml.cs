@@ -47,6 +47,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
             Date = session.PerformedOn;
             Notes = session.Notes;
             Parts = [.. session.Parts.OrderBy(p => p.Position).Select(PartForm.From)];
+            FillLines();
         }
 
         return Page();
