@@ -9,6 +9,23 @@ const enhance = (root) => {
   filterAsYouType(root);
   wireFamilyPicker(root);
   foldLines(root);
+  nameLevels(root);
+};
+
+// A level slider (#15) names the level under the thumb while it is dragged. The server sends the words of every
+// position in data-words; without the script, the scale under the track is enough.
+const nameLevels = (root) => {
+  for (const range of root.querySelectorAll('input[type=range][data-words]')) {
+    const output = range.form.querySelector(`output[for="${range.id}"]`);
+    const words = range.dataset.words.split('|');
+    const show = () => {
+      output.value = words[range.value];
+      range.setAttribute('aria-valuetext', words[range.value]);
+    };
+    range.addEventListener('input', show);
+    // Going back to the page can restore a slider moved earlier.
+    show();
+  }
 };
 
 // The family picker of the tree shows three families at a time and is swiped sideways, one family per step. This

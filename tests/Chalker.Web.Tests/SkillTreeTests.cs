@@ -71,7 +71,7 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var token = await browser.AntiforgeryToken("/profile");
-        await browser.Post("/skills/ring-row", token, ("Date", "2026-06-01"));
+        await browser.Post("/skills/ring-row", token, ("Position", "5"), ("Date", "2026-06-01"));
 
         var page = await Get(browser, "/skills/tree/pulling");
 

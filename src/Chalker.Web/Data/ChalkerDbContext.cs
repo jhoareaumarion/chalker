@@ -210,7 +210,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
         modelBuilder.Entity<SkillAchievement>(achievement =>
         {
-            achievement.ToTable("skill_achievements");
+            achievement.ToTable("skill_achievements", t => t.HasCheckConstraint("ck_skill_achievements_level", "level >= 1"));
             achievement.Property(a => a.Id).ValueGeneratedNever();
             achievement.Property(a => a.SkillKey).HasMaxLength(SkillAchievement.KeyMaxLength);
             achievement.Property(a => a.Note).HasMaxLength(SkillAchievement.NoteMaxLength);

@@ -1,10 +1,10 @@
 @model Chalker.Web.Pages.Skills.SkillRow
 @inject IStringLocalizer<Chalker.Web.Resources.Skills> T
 @{
-    var (css, icon) = Chalker.Web.Pages.Skills.SkillLook.Of(Model.State);
-    var word = T[$"State.{Model.State}"];
+    var css = Chalker.Web.Pages.Skills.SkillLook.Of(Model.State).Css;
+    var word = Chalker.Web.Pages.Skills.SkillLevelText.State(T, Model.Skill, Model.State);
 }
-<li class="family-@Model.Skill.Family"><a class="row @(Model.State == Chalker.Domain.SkillState.Locked ? "is-locked" : null)" href="/skills/@Model.Skill.Key"><span class="state-badge @css"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@icon"/></svg></span><span class="row-main"><span class="row-title">@Model.Skill.Name</span>@if (Model.Detail is { } detail)
+<li class="family-@Model.Skill.Family"><a class="row @(Model.State == Chalker.Domain.SkillState.Locked ? "is-locked" : null)" href="/skills/@Model.Skill.Key"><partial name="_StateBadge" model="new Chalker.Web.Pages.Skills.StateBadge(Model.State, Model.Level)" /><span class="row-main"><span class="row-title">@Model.Skill.Name</span>@if (Model.Detail is { } detail)
 {<br /><span class="muted small num">@detail</span>}</span>@if (Model.ShowState)
 {<span class="row-end"><span class="state @css">@word</span></span>}
 else
