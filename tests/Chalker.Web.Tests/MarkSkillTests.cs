@@ -1,4 +1,5 @@
 using System.Net;
+using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using Chalker.Web.Data;
 using Chalker.Web.Tests.Infrastructure;
@@ -34,7 +35,7 @@ public class MarkSkillTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var page = await Get(browser, "/skills/ring-row");
-        var quick = page.QuerySelectorAll("form[method=post]").First(f => f.QuerySelector("#date") is null);
+        var quick = page.QuerySelector("main input[type=hidden][name=Date]")!.Closest("form")!;
         Assert.Equal("Acquis aujourd'hui", quick.QuerySelector("button")!.TextContent.Trim());
         var today = quick.QuerySelector("input[name=Date]")!.GetAttribute("value")!;
         Assert.Equal(page.QuerySelector("#date")!.GetAttribute("max"), today);
