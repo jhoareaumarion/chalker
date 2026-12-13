@@ -19,6 +19,9 @@ internal sealed class AppliedOnce(ChalkerDbContext db, TimeProvider time) : IAsy
     /// <summary>The header of a post sent by the script; no redirect to Keycloak is answered to it.</summary>
     public const string Header = "Chalker-Replay";
 
+    /// <summary>The header of a post that waited in the outbox before it was sent (#269).</summary>
+    public const string Queued = "Chalker-Queued";
+
     /// <summary>The form field that names the operation.</summary>
     public const string Field = "Operation";
 

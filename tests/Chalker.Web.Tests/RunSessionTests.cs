@@ -72,9 +72,9 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         var started = _app.Time.GetUtcNow().ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
 
         var changed = await browser.Post(run, token, ("version", "1"), ("results[0].Step", "0"), ("results[0].Reps", "10"));
-        Assert.EndsWith("problem=changed", changed.Headers.Location!.OriginalString, StringComparison.Ordinal);
+        Assert.Contains("modifiée", (await changed.ReadHtml()).QuerySelector(".error-msg")!.TextContent, StringComparison.Ordinal);
         var nothing = await browser.Post(run, token, ("version", version));
-        Assert.EndsWith("problem=empty", nothing.Headers.Location!.OriginalString, StringComparison.Ordinal);
+        Assert.Contains("Rien n’est fait", (await nothing.ReadHtml()).QuerySelector(".error-msg")!.TextContent, StringComparison.Ordinal);
 
         // Two rounds of two steps with a rest between: the second round's set is step 2.
         var saved = await browser.Post(run, token, ("version", version), ("startedAt", started),
@@ -115,6 +115,51 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get(run)).ReadHtml();
 
         Assert.Equal(["set", "rest", "set"], page.QuerySelectorAll("[data-step]").Select(s => s.GetAttribute("data-kind")));
+    }
+
+    // #269: what waited on the phone is applied once, and a refusal is never taken for a success.
+    [Fact]
+    public async Task A_run_sent_by_the_outbox_is_applied_or_refused_with_its_reason()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, version, token) = await Renfo(browser);
+        var operation = Guid.NewGuid();
+
+        var refused = await Replay(browser, run, token, Guid.NewGuid(), "1");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+        var applied = await Replay(browser, run, token, operation, version);
+        Assert.Equal(HttpStatusCode.NoContent, applied.StatusCode);
+        Assert.StartsWith("/sessions", Assert.Single(applied.Headers.GetValues("Chalker-Location")), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NoContent, (await Replay(browser, run, token, operation, version)).StatusCode);
+        // Validated in the meantime: the athlete is told, and what was done is not dropped in silence.
+        var late = await Replay(browser, run, token, Guid.NewGuid(), version);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, late.StatusCode);
+        Assert.Contains("déjà été validée", (await late.ReadHtml()).QuerySelector(".error-msg")!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_plan_that_can_be_run_today_is_kept_for_offline()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, _, _) = await Renfo(browser);
+
+        var pages = await (await browser.Get("/offline/pages")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        Assert.Contains(run, pages, StringComparison.Ordinal);
+    }
+
+    private static async Task<HttpResponseMessage> Replay(HttpClient browser, string run, string token, Guid operation, string version)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(run, UriKind.Relative))
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new("__RequestVerificationToken", token), new("Operation", operation.ToString()), new("version", version),
+                new("results[0].Step", "0"), new("results[0].Reps", "12"), new("results[0].Load", "20"),
+            ]),
+        };
+        request.Headers.Add("Chalker-Replay", "1");
+        return await browser.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
     /// <summary>A plan of a Renfo part done twice: a set of 12 at 20 kg, then a rest.</summary>

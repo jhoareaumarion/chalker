@@ -74,10 +74,56 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("#run-elapsed")).ToHaveTextAsync("1:30/1:30");
 
         // Nothing was done: the validation is refused, and says so.
+        phone.ExpectErrors = true;
         await page.GetByRole(AriaRole.Button, new() { Name = "Voir le récapitulatif" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
         await Assertions.Expect(page.Locator("#run-problem")).ToContainTextAsync("Rien n’est fait");
     }
+
+    // #269: a run finished without a network waits, then is sent when there is one again.
+    [Fact]
+    public async Task An_athlete_runs_and_validates_a_plan_without_network()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await phone.WaitForTheWorker();
+        await PlanCarry(phone);
+        var run = await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).GetAttributeAsync("href");
+        await WaitForTheCopyOf(page, run!);
+        await phone.CutNetwork();
+
+        await page.Visit(run!);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Lancer le chrono" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Partir maintenant" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "J’ai fini" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Voir le récapitulatif" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#run-end [data-outbox-pending]")).ToContainTextAsync("Renfo A");
+
+        phone.ExpectErrors = true;
+        await phone.RestoreNetwork();
+
+        // Sent, the page reloads by itself: the session is no longer planned, so it goes to its card.
+        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions[^/]*$"), new() { Timeout = 45_000 });
+        await Assertions.Expect(page.Locator("li.session-fold.planned")).ToHaveCountAsync(0, new() { Timeout = 30_000 });
+        await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(1);
+    }
+
+    // The plan is posted as soon as its form is loaded, so a copy of the list read before it may still be on its way:
+    // the copies are made again until they hold the page.
+    private static Task WaitForTheCopyOf(IPage page, string path) =>
+        page.EvaluateAsync(
+            """
+            async (path) => {
+              while (!(await caches.match(path, { cacheName: 'chalker-pages' }))) {
+                await (await caches.open('chalker-pages')).delete('/_kept');
+                (await navigator.serviceWorker.ready).active.postMessage('keep');
+                while (!(await caches.match('/_kept', { cacheName: 'chalker-pages' }))) await new Promise((done) => setTimeout(done, 200));
+              }
+            }
+            """,
+            path).WaitAsync(TimeSpan.FromMinutes(2));
 
     /// <summary>A plan of a Renfo part of one carry of 30 s, saved by posting the ordinary form.</summary>
     private static async Task PlanCarry(Phone phone)

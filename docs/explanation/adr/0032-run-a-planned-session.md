@@ -23,7 +23,7 @@ The owner, 2026-12-13, wants to do a planned Renfo from the phone: part by part,
 
 **The countdown, 3 or 5 seconds, is a setting of the athlete**, beside the other defaults. Sounds are made by the browser (Web Audio); no audio file.
 
-**Without a network** the run needs the page kept by the service worker and the final post kept by the outbox of [0025](0025-offline-mode.md). Both come once the outbox exists (#195, #269). It is sent when Chalker is open with a network, without Background Sync, and a notification says when the server has it.
+**Without a network** the run needs the page kept by the service worker and the final post kept by the outbox of [0025](0025-offline-mode.md). The page of a plan due today is among the pages kept on the phone (#269). It is sent when Chalker is open with a network, without Background Sync, and a notification says when the server has it.
 
 ## Alternatives considered
 
