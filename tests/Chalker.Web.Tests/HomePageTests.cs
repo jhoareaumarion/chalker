@@ -94,22 +94,6 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(path, page.QuerySelector(".mainnav a[aria-current=page]")!.GetAttribute("href"));
     }
 
-    [Theory]
-    [InlineData("/skills", "Skills")]
-    public async Task A_destination_not_built_yet_shows_only_its_title(string path, string title)
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member(name: "Enzo Muzart"));
-
-        var page = await (await browser.Get(path)).ReadHtml();
-
-        Assert.Equal($"{title} · Chalker", page.Title);
-        var main = page.QuerySelector("main")!;
-        var heading = Assert.Single(main.Children);
-        Assert.Equal("H1", heading.TagName);
-        Assert.Equal(title, heading.TextContent);
-        Assert.Equal(title, main.TextContent.Trim());
-    }
-
     private async Task<Guid> LiftId(string nameKey)
     {
         await using var scope = _app.Services.CreateAsyncScope();

@@ -19,3 +19,6 @@ public sealed class Prs;
 
 /// <summary>Training sessions and their parts.</summary>
 public sealed class Sessions;
+
+/// <summary>The skill tree and achievements.</summary>
+public sealed class Skills;

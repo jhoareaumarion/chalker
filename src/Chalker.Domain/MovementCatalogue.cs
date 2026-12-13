@@ -82,7 +82,7 @@ public sealed class MovementCatalogue
         }
         catch (JsonException e)
         {
-            throw new InvalidCatalogueException([$"The file is not valid: {e.Message}"]);
+            throw new InvalidCatalogueException("movement", [$"The file is not valid: {e.Message}"]);
         }
 
         var errors = new List<string>();
@@ -189,7 +189,7 @@ public sealed class MovementCatalogue
             errors.Add("The file lists no movement.");
         }
 
-        return errors.Count > 0 ? throw new InvalidCatalogueException(errors) : new MovementCatalogue(movements);
+        return errors.Count > 0 ? throw new InvalidCatalogueException("movement", errors) : new MovementCatalogue(movements);
     }
 
     private sealed record SeedFile(List<SeedEntry>? Movements);
@@ -200,8 +200,8 @@ public sealed class MovementCatalogue
 }
 
 /// <summary>The seed file breaks a rule of the data model; the application and <c>migrate</c> refuse to start.</summary>
-public sealed class InvalidCatalogueException(IReadOnlyList<string> errors)
-    : Exception("The movement catalogue is invalid:" + Environment.NewLine + string.Join(Environment.NewLine, errors))
+public sealed class InvalidCatalogueException(string catalogue, IReadOnlyList<string> errors)
+    : Exception($"The {catalogue} catalogue is invalid:" + Environment.NewLine + string.Join(Environment.NewLine, errors))
 {
     public IReadOnlyList<string> Errors { get; } = errors;
 }

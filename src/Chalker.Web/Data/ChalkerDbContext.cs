@@ -31,6 +31,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
     public DbSet<LineQuantity> LineQuantities => Set<LineQuantity>();
 
+    public DbSet<SkillAchievement> SkillAchievements => Set<SkillAchievement>();
+
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -199,6 +201,17 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             set.HasIndex(s => new { s.PartId, s.Position }).IsUnique();
             set.HasOne(s => s.Lift).WithMany().HasForeignKey(s => s.MovementId).OnDelete(DeleteBehavior.Restrict);
             set.HasQueryFilter(OwnershipFilter, s => s.AthleteId == CurrentAthleteId);
+        });
+
+        modelBuilder.Entity<SkillAchievement>(achievement =>
+        {
+            achievement.ToTable("skill_achievements");
+            achievement.Property(a => a.Id).ValueGeneratedNever();
+            achievement.Property(a => a.SkillKey).HasMaxLength(SkillAchievement.KeyMaxLength);
+            achievement.Property(a => a.Note).HasMaxLength(SkillAchievement.NoteMaxLength);
+            achievement.HasOne<Athlete>().WithMany().HasForeignKey(a => a.AthleteId).OnDelete(DeleteBehavior.Restrict);
+            achievement.HasIndex(a => new { a.AthleteId, a.SkillKey }).IsUnique();
+            achievement.HasQueryFilter(OwnershipFilter, a => a.AthleteId == CurrentAthleteId);
         });
 
         modelBuilder.Entity<AuthSession>(session =>

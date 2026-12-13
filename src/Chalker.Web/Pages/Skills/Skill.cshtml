@@ -1,0 +1,52 @@
+@page "/skills/{key}"
+@model SkillModel
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> T
+@inject IStringLocalizer<Common> Common
+@{
+    ViewData["Title"] = Model.Skill.Name;
+    ViewData["Nav"] = "skills";
+    var (css, icon) = Model.State switch
+    {
+        Chalker.Domain.SkillState.Achieved => ("is-achieved", "i-check"),
+        Chalker.Domain.SkillState.Available => ("is-available", "i-target"),
+        _ => ("is-locked", "i-lock"),
+    };
+}
+<div class="stack-lg">
+<div class="stack-sm">
+<a class="text-link" href="/skills"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg> @Common["Nav.Skills"]</a>
+<p class="eyebrow">@T[$"Family.{Model.Skill.Family}"]</p>
+<h1>@Model.Skill.Name</h1>
+<p class="state @css"><span class="state-badge @css"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@icon"/></svg></span> @T[$"State.{Model.State}"]</p>
+</div>
+<section aria-labelledby="h-pre" class="stack-sm"><h2 id="h-pre">@T["Skill.Requires"]</h2>
+@if (Model.Requires.Count == 0)
+{
+<p class="card card-flat muted">@T["Skill.Requires.None"]</p>
+}
+else
+{
+<ul class="list">
+@foreach (var row in Model.Requires)
+{
+<partial name="_SkillRow" model="row" />
+}
+</ul>
+}
+</section>
+<section aria-labelledby="h-next" class="stack-sm"><h2 id="h-next">@T["Skill.LeadsTo"]</h2>
+@if (Model.LeadsTo.Count == 0)
+{
+<p class="card card-flat muted">@T["Skill.LeadsTo.None"]</p>
+}
+else
+{
+<ul class="list">
+@foreach (var row in Model.LeadsTo)
+{
+<partial name="_SkillRow" model="row" />
+}
+</ul>
+}
+</section>
+</div>

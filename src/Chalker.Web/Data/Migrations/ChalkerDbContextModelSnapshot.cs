@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212155150_AddWarmupFlags";
+    public override string LastMigrationId => "20261213124952_AddSkillAchievements";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -422,6 +422,47 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.HasDiscriminator<string>("Type").HasValue("SessionPart");
 
                 b.UseTphMappingStrategy();
+            });
+
+        modelBuilder.Entity("Chalker.Domain.SkillAchievement", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateOnly>("AchievedOn")
+                    .HasColumnType("date")
+                    .HasColumnName("achieved_on");
+
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("note");
+
+                b.Property<string>("SkillKey")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("skill_key");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AthleteId", "SkillKey")
+                    .IsUnique();
+
+                b.ToTable("skill_achievements");
             });
 
         modelBuilder.Entity("Chalker.Domain.StrengthSet", b =>
@@ -846,6 +887,15 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .WithMany("Parts")
                     .HasForeignKey("SessionId")
                     .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Chalker.Domain.SkillAchievement", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
