@@ -72,6 +72,9 @@
   <data name="Skill.LeadsTo.None" xml:space="preserve">
     <value>Fin de branche.</value>
   </data>
+  <data name="Support.Title" xml:space="preserve">
+    <value>Renfo suggéré</value>
+  </data>
   <data name="AchievedOn" xml:space="preserve">
     <value>Acquis le {0}</value>
   </data>

@@ -41,3 +41,4 @@ All ADRs were reviewed by the owner on 2026-12-04. 0008 was not ruled on and sta
 | [0023](0023-skill-tree-one-family-at-a-time.md) | Skills are shown as a tree only, one family at a time on a phone; the whole tree on wide screens | proposed |
 | [0024](0024-bug-reports-as-github-issues.md) | Bug reports become issues in a private GitHub repository | proposed |
 | [0025](0025-offline-mode.md) | Offline mode: cached server pages, a session form edited in the browser, and an outbox sent once | proposed |
+| [0026](0026-movements-that-support-a-skill.md) | Each skill lists the movements that build towards it, with a level and its evidence; the page shows the names only | proposed |
