@@ -5,5 +5,5 @@
 @Html.AntiForgeryToken()
 <button type="submit" class="btn @Model"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-logout"/></svg> @T["SignOut"]</button>
 @* Not an .error-msg: it is on every page, and that class names the errors of a form. *@
-<p class="hint" role="alert" data-signout-offline hidden>@T["SignOut.Offline"]</p>
+<p class="hint" data-signout-offline hidden>@T["SignOut.Offline"]</p>
 </form>
