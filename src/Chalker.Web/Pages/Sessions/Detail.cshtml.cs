@@ -14,7 +14,7 @@ internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalog
     public IReadOnlyList<SessionPart> Parts { get; private set; } = [];
 
     /// <summary>
-    /// The 1RM of each lift of the Force parts on the session's date (#142, ADR 0020), from the athlete's own records
+    /// The 1RM of each lift of the session on its date (#142, ADR 0020), from the athlete's own records
     /// (ADR 0005). A lift without one is missing.
     /// </summary>
     public IReadOnlyDictionary<Guid, OneRepMax> Maxes { get; private set; } = new Dictionary<Guid, OneRepMax>();
@@ -24,6 +24,9 @@ internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalog
 
     /// <summary>The muscles the session worked (#61, ADR 0020), or null when no muscle reaches a level.</summary>
     public MuscleLevels? Muscles { get; private set; }
+
+    public LiftMaxView MaxView(OneRepMax max) =>
+        new(max, max.Converted ? LiftNames.GetValueOrDefault(max.Record.MovementId, "") : "");
 
     public async Task<IActionResult> OnGetAsync(Guid id)
     {
@@ -47,7 +50,9 @@ internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalog
 
     private async Task LoadMaxesAsync(DateOnly asOf)
     {
-        var liftIds = Parts.OfType<StrengthPart>().SelectMany(p => p.LiftIds()).Distinct().ToList();
+        var liftIds = Parts.OfType<StrengthPart>().SelectMany(p => p.LiftIds())
+            .Concat(Parts.SelectMany(p => p.Movements).Where(m => m.Movement is { IsLift: true }).Select(m => m.MovementId))
+            .Distinct().ToList();
         if (liftIds.Count == 0)
         {
             return;

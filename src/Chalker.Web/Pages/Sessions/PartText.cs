@@ -159,6 +159,33 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
             : $"{listed} {name}{groups[0].Quantities}{Mark(groups[0].Warmup)}";
     }
 
+    /// <summary>
+    /// The sets of a movement line that compare to a 1RM (ADR 0021): those with their reps and a load that is not a
+    /// pair of bells. Consecutive sets with the same reps and load make one group, "2 × 10 – 60 kg".
+    /// </summary>
+    public IReadOnlyList<(string Text, int Reps, decimal LoadKg)> Loaded(IReadOnlyList<PartMovement> sets)
+    {
+        var groups = new List<(int Count, short Reps, decimal LoadKg)>();
+        foreach (var set in sets)
+        {
+            if (set.Reps is not { } reps || set.Quantities.FirstOrDefault(q => q.Unit == QuantityUnit.Kg && !q.Pair) is not { Value: var load })
+            {
+                continue;
+            }
+
+            if (groups.Count > 0 && groups[^1].Reps == reps && groups[^1].LoadKg == load)
+            {
+                groups[^1] = (groups[^1].Count + 1, reps, load);
+            }
+            else
+            {
+                groups.Add((1, reps, load));
+            }
+        }
+
+        return [.. groups.Select(g => (SetGroup(g.Count, g.Reps, $" – {QuantityText(g.LoadKg, QuantityUnit.Kg)}"), (int)g.Reps, g.LoadKg))];
+    }
+
     /// <summary>"3 × 5 – 25 kg": the count when over 1, the reps ("—" when not given), then the quantities.</summary>
     private static string SetGroup(int count, short? reps, string quantities)
     {
