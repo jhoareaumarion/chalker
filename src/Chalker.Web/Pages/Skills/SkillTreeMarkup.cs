@@ -15,7 +15,7 @@ namespace Chalker.Web.Pages.Skills;
 internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, IReadOnlySet<string> achieved, IStringLocalizer<Resources.Skills> text)
 {
     private const int NodeWidth = 98;
-    private const int NodeHeight = 92;
+    private const int NodeHeight = 108;
     private const int ColumnPitch = NodeWidth + 5;
     private const int RowPitch = NodeHeight + 32;
 
@@ -109,27 +109,32 @@ internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, IReadOnl
         var label = $"{skill.Name} : {text[$"State.{state}"].Value}";
         var href = $"/skills/{skill.Key}";
         var lines = Wrap(skill.Name);
-        string? family = null;
+        // The line under the name: the goal, or for a reference the family it belongs to.
+        var (note, noteClass) = skill.Goal is { } goal ? (text.Short(goal), "goal") : (null, "");
         if (node.IsReference)
         {
             href = $"/skills/tree/{skill.Family}";
             label = text["Tree.Reference", label, text[$"Family.{skill.Family}"].Value].Value;
-            family = $"→ {text[$"Tree.Short.{skill.Family}"].Value}";
+            (note, noteClass) = ($"→ {text[$"Tree.Short.{skill.Family}"].Value}", "ref");
+        }
+        else if (skill.Goal is { } target)
+        {
+            label = $"{label}, {text.Long(target)}";
         }
 
         svg.Append(CultureInfo.InvariantCulture, $"<a class=\"node family-{skill.Family} {SkillLook.Of(state).Css}{(node.IsReference ? " is-ref" : "")}\" href=\"{href}\" aria-label=\"{Encode(label)}\"><rect x=\"{x}\" y=\"{y}\" width=\"{NodeWidth}\" height=\"{NodeHeight}\" rx=\"10\"/>");
         Glyph(svg, state, centre, y + 18);
-        var total = lines.Count + (family is null ? 0 : 1);
-        var baseline = y + 61 - (total - 1) * 15 / 2.0;
+        var total = lines.Count + (note is null ? 0 : 1);
+        var baseline = y + 69 - (total - 1) * 15 / 2.0;
         foreach (var line in lines)
         {
             svg.Append(CultureInfo.InvariantCulture, $"<text x=\"{centre}\" y=\"{baseline}\" text-anchor=\"middle\">{Encode(line)}</text>");
             baseline += 15;
         }
 
-        if (family is not null)
+        if (note is not null)
         {
-            svg.Append(CultureInfo.InvariantCulture, $"<text class=\"ref\" x=\"{centre}\" y=\"{baseline}\" text-anchor=\"middle\">{Encode(family)}</text>");
+            svg.Append(CultureInfo.InvariantCulture, $"<text class=\"{noteClass}\" x=\"{centre}\" y=\"{baseline}\" text-anchor=\"middle\">{Encode(note)}</text>");
         }
 
         svg.Append("</a>\n");

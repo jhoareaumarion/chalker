@@ -44,6 +44,10 @@ else
 <p class="eyebrow">@T[$"Family.{Model.Skill.Family}"]</p>
 <h1>@Model.Skill.Name</h1>
 <p class="state @css"><span class="state-badge @css"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@icon"/></svg></span> @(Model.Achievement is { } done ? T["AchievedOn", done.AchievedOn.ToString(Common["Date.Long"], culture)] : T[$"State.{Model.State}"])</p>
+@if (Model.Skill.Goal is { } goal)
+{
+<p class="goal">@T["Goal.Label"] : <strong class="num">@Chalker.Web.Pages.Skills.SkillGoalText.Long(T, goal)</strong></p>
+}
 </div>
 @if (Model.JustMarked)
 {

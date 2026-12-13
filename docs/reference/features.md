@@ -109,7 +109,7 @@ The athlete's name and join date, and default values for a box height, a dumbbel
 
 ## Skills (`/skills`)
 
-The 34 gymnastics skills of the seeded tree (`seed/skills.json`), in 6 families. Each skill is achieved, available (every prerequisite achieved, or none) or locked, computed for the signed-in athlete.
+The 34 gymnastics skills of the seeded tree (`seed/skills.json`), in 6 families. Each skill is achieved, available (every prerequisite achieved, or none) or locked, computed for the signed-in athlete. Each has a goal, an unbroken set to reach, written under its name in the tree and on its page; it is a guide, not checked.
 
 | Feature | What it does | Decision |
 | --- | --- | --- |

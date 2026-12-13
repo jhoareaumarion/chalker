@@ -222,4 +222,70 @@
   <data name="Since" xml:space="preserve">
     <value>depuis le {0}</value>
   </data>
+  <data name="Goal.Short.Reps.One" xml:space="preserve">
+    <value>{0} rep</value>
+  </data>
+  <data name="Goal.Short.Reps.Other" xml:space="preserve">
+    <value>{0} reps</value>
+  </data>
+  <data name="Goal.Long.Reps.One" xml:space="preserve">
+    <value>{0} rep</value>
+  </data>
+  <data name="Goal.Long.Reps.Other" xml:space="preserve">
+    <value>{0} reps d'affilée</value>
+  </data>
+  <data name="Goal.Short.RepsPerLeg.One" xml:space="preserve">
+    <value>{0} par jambe</value>
+  </data>
+  <data name="Goal.Short.RepsPerLeg.Other" xml:space="preserve">
+    <value>{0} par jambe</value>
+  </data>
+  <data name="Goal.Long.RepsPerLeg.One" xml:space="preserve">
+    <value>{0} rep par jambe, en alternant</value>
+  </data>
+  <data name="Goal.Long.RepsPerLeg.Other" xml:space="preserve">
+    <value>{0} reps par jambe, en alternant</value>
+  </data>
+  <data name="Goal.Short.Seconds.One" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Goal.Short.Seconds.Other" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Goal.Long.Seconds.One" xml:space="preserve">
+    <value>Tenir {0} seconde</value>
+  </data>
+  <data name="Goal.Long.Seconds.Other" xml:space="preserve">
+    <value>Tenir {0} secondes d'affilée</value>
+  </data>
+  <data name="Goal.Short.Metres.One" xml:space="preserve">
+    <value>{0} m</value>
+  </data>
+  <data name="Goal.Short.Metres.Other" xml:space="preserve">
+    <value>{0} m</value>
+  </data>
+  <data name="Goal.Long.Metres.One" xml:space="preserve">
+    <value>{0} mètre d'affilée</value>
+  </data>
+  <data name="Goal.Long.Metres.Other" xml:space="preserve">
+    <value>{0} mètres d'affilée</value>
+  </data>
+  <data name="Goal.Short.Climbs.One" xml:space="preserve">
+    <value>{0} montée</value>
+  </data>
+  <data name="Goal.Short.Climbs.Other" xml:space="preserve">
+    <value>{0} montées</value>
+  </data>
+  <data name="Goal.Long.Climbs.One" xml:space="preserve">
+    <value>{0} montée</value>
+  </data>
+  <data name="Goal.Long.Climbs.Other" xml:space="preserve">
+    <value>{0} montées d'affilée</value>
+  </data>
+  <data name="Goal.Label" xml:space="preserve">
+    <value>Série à réussir</value>
+  </data>
+  <data name="Tree.Goals" xml:space="preserve">
+    <value>Sous chaque skill, la série à réussir pour le marquer comme acquis.</value>
+  </data>
 </root>

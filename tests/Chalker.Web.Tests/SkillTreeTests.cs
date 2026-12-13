@@ -76,7 +76,8 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Get(browser, "/skills/tree/pulling");
 
         var ringRow = page.QuerySelector("a.node[href='/skills/ring-row']")!;
-        Assert.Equal("Ring row : Acquis", ringRow.GetAttribute("aria-label"));
+        Assert.Equal("Ring row : Acquis, 10 reps d'affilée", ringRow.GetAttribute("aria-label"));
+        Assert.Equal("10 reps", ringRow.QuerySelector("text.goal")!.TextContent);
         Assert.True(ringRow.ClassList.Contains("is-achieved"));
         Assert.True(page.QuerySelector("a.node[href='/skills/box-pull-up']")!.ClassList.Contains("is-available"));
         Assert.True(page.QuerySelector("a.node[href='/skills/strict-pull-up']")!.ClassList.Contains("is-locked"));
