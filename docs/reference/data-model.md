@@ -176,7 +176,7 @@ Only parts of type `amrap`, `for_time` and `emom` have rows here; that is an app
 
 ### `part_movement_quantities`
 
-The quantities of a set of a movement line (#92, #138, ADR 0015): a unit and a value, at most one per unit. The session form keeps one per set, with the same unit and `pair` on every set of a line (#120): a line saved before with several keeps its first, in unit order, when the session is edited. Replaced with the parts when a session is edited. A load here never creates a rep-max record.
+The quantities of a set of a movement line (#92, #138, ADR 0015): a unit and a value, at most one per unit. The session form keeps one per set, each set with its own unit and `pair` (#120, #138): a set saved before with several keeps its first, in unit order, when the session is edited. Replaced with the parts when a session is edited. A load here never creates a rep-max record.
 
 | Column | Type | Rule |
 | --- | --- | --- |

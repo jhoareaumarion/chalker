@@ -29,8 +29,8 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
             ("Parts[0].Qty[0].Line", "1"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "6"),
             ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].Reps", "4"),
             ("Parts[0].MoreSets[1].Line", "0"), ("Parts[0].MoreSets[1].Reps", "3"),
-            ("Parts[0].MoreSets[2].Line", "1"), ("Parts[0].MoreSets[2].Reps", "10"), ("Parts[0].MoreSets[2].Value", "6"),
-            ("Parts[0].MoreSets[3].Line", "1"), ("Parts[0].MoreSets[3].Reps", "8"), ("Parts[0].MoreSets[3].Value", "9")]);
+            ("Parts[0].MoreSets[2].Line", "1"), ("Parts[0].MoreSets[2].Reps", "10"), ("Parts[0].MoreSets[2].Unit", "kg"), ("Parts[0].MoreSets[2].Value", "6"),
+            ("Parts[0].MoreSets[3].Line", "1"), ("Parts[0].MoreSets[3].Reps", "8"), ("Parts[0].MoreSets[3].Unit", "kg"), ("Parts[0].MoreSets[3].Value", "9")]);
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var detail = saved.Headers.Location!.OriginalString;
@@ -73,6 +73,38 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["10"], Reps(await Post(browser, [.. lines, ("Action", "mv-remove-1-1")])));
     }
 
+    [Fact]
+    public async Task Each_set_has_its_own_unit()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var saved = await Save(browser, [.. Amrap, ("Parts[0].Movements[0]", await Id("burpee")), ("Parts[0].Reps[0]", ""),
+            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "m"), ("Parts[0].Qty[0].Value", "400"),
+            ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].Unit", "cal"), ("Parts[0].MoreSets[0].Value", "15")]);
+
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        var detail = saved.Headers.Location!.OriginalString;
+        var edit = await Page(browser, $"{detail}/edit");
+        Assert.Equal("m", ((IHtmlSelectElement)edit.QuerySelector("#p1-mv1-q1-unit")!).Value);
+        Assert.Equal("cal", ((IHtmlSelectElement)edit.QuerySelector("#p1-mv1-s2-q1-unit")!).Value);
+
+        Assert.Equal(HttpStatusCode.Redirect, (await Save(browser, Fields(edit), $"{detail}/edit")).StatusCode);
+        Assert.Equal("Burpee : 400 m · 15 cal", (await Page(browser, detail)).QuerySelector("main .movement-lines li")!.TextContent);
+    }
+
+    [Fact]
+    public async Task A_value_without_a_unit_is_refused_on_its_own_set()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var refused = await Post(browser, [.. Amrap, ("Parts[0].Movements[0]", await Id("burpee")), ("Parts[0].Reps[0]", ""),
+            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "m"), ("Parts[0].Qty[0].Value", "400"),
+            ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].Value", "15")]);
+
+        Assert.NotNull(refused.QuerySelector("#p1-mv1-s2-q1-unit-err"));
+        Assert.Null(refused.QuerySelector("#p1-mv1-q1-unit-err"));
+    }
+
     [Theory]
     [InlineData("s", "45", "30")]
     [InlineData("min", "1,5", "1")]
@@ -82,7 +114,7 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
 
         var saved = await Save(browser, [.. Amrap, ("Parts[0].Movements[0]", await Id("burpee")), ("Parts[0].Reps[0]", ""),
             ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", unit), ("Parts[0].Qty[0].Value", first),
-            ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].Value", second)]);
+            ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].Unit", unit), ("Parts[0].MoreSets[0].Value", second)]);
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var line = (await Page(browser, saved.Headers.Location!.OriginalString)).QuerySelector("main .movement-lines li")!;
@@ -100,6 +132,7 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Empty(Reps(page));
         Assert.Equal("s", ((IHtmlSelectElement)page.QuerySelector("#p1-mv1-q1-unit")!).Value);
+        Assert.Equal("s", ((IHtmlSelectElement)page.QuerySelector("#p1-mv1-s2-q1-unit")!).Value);
         Assert.Equal(2, page.QuerySelectorAll("#p1-mv .line-sets input.input-w6").Length);
     }
 

@@ -580,12 +580,12 @@ public class LineSetInputTests
     }
 
     [Fact]
-    public void Errors_name_their_set_and_the_unit_of_the_line_is_reported_once()
+    public void Errors_name_their_set_and_each_set_reports_its_unit()
     {
         var errors = Amrap(new(Burpee, "5", [new(null, "1")], MoreSets: [new("0", [new(null, "2")])])).Errors;
 
         Assert.Equal(
-            [new FormError(0, SessionError.QuantityUnitRequired, Line: 0, Quantity: 0), new FormError(0, SessionError.MovementRepsInvalid, Set: 1, Line: 0)],
+            [new FormError(0, SessionError.QuantityUnitRequired, Line: 0, Quantity: 0), new FormError(0, SessionError.MovementRepsInvalid, Set: 1, Line: 0), new FormError(0, SessionError.QuantityUnitRequired, Set: 1, Line: 0, Quantity: 0)],
             errors);
     }
 

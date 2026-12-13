@@ -58,29 +58,12 @@
 }<input type="hidden" name="@(n).Movements[@i]" value="@listed[i].Id">
 @if (!rest)
 {
-    // #138: the sets of the line, the first bound to Reps[i] and Qty[g], the others to MoreSets. The unit and the
-    // "×2" are chosen once for the line, on the first quantity (#120).
+    // #138: the sets of the line, the first bound to Reps[i] and Qty[g], the others to MoreSets. Each set has its own
+    // unit and "×2".
     var sets = part.LineSetsOf(i);
-    var qty = sets[0].Quantity;
-    var g = qty is null ? -1 : part.Qty.IndexOf(qty);
-    var unit = string.IsNullOrEmpty(qty?.Unit) ? null : qty.Unit;
+    var first = sets[0].Quantity;
+    var g = first is null ? -1 : part.Qty.IndexOf(first);
     var setsError = Model.ErrorFor($"mv{m}-addset");
-if (qty is not null)
-{
-    var unitId = $"{p}-mv{m}-q1-unit";
-    var unitError = Model.ErrorFor($"mv{m}-q1-unit");
-<div class="quantity-row"><input type="hidden" name="@(n).Qty[@g].Line" value="@i"><div class="field"><label class="visually-hidden" for="@unitId">@T["Quantity.Unit.Label", name]</label><select class="select select-sm" id="@unitId" name="@(n).Qty[@g].Unit" aria-invalid="@(unitError is null ? null : "true")" aria-describedby="@(unitError is null ? null : $"{unitId}-err")">
-<option value="" selected="@(unit is null)">@T["Quantity.Unit.None"]</option>
-@foreach (var (_, code) in Quantity.Units)
-{
-<option value="@code" selected="@(code == unit)">@code</option>
-}
-</select></div>@if (listed[i].IsBell && unit == "kg")
-{
-<label class="switch"><input type="checkbox" role="switch" name="@(n).Qty[@g].Pair" value="true" checked="@qty.Pair"><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden"> @T["Quantity.Pair", name]</span></label>
-}</div>
-<partial name="_FieldError" model='($"{unitId}-err", unitError)' />
-}
 <ol class="line-sets">
 @for (var s = 0; s < sets.Count; s++)
 {
@@ -95,10 +78,19 @@ if (qty is not null)
     var valueName = s == 0 ? $"{n}.Qty[{g}].Value" : $"{n}.MoreSets[{more}].Value";
     var originalName = s == 0 ? $"{n}.Qty[{g}].Original" : $"{n}.MoreSets[{more}].Original";
     var valueError = Model.ErrorFor($"mv{m}{suffix}-q1-value");
+    var unit = string.IsNullOrEmpty(quantity?.Unit) ? null : quantity.Unit;
+    var unitId = $"{p}-mv{m}{suffix}-q1-unit";
+    var unitName = s == 0 ? $"{n}.Qty[{g}].Unit" : $"{n}.MoreSets[{more}].Unit";
+    var pairName = s == 0 ? $"{n}.Qty[{g}].Pair" : $"{n}.MoreSets[{more}].Pair";
+    var unitError = Model.ErrorFor($"mv{m}{suffix}-q1-unit");
     var warmupName = s == 0 ? $"{n}.Qty[{g}].Warmup" : $"{n}.MoreSets[{more}].Warmup";
 <li><div class="set-row"><span class="set-no" aria-hidden="true">@(s + 1)</span><div class="set-fields">@if (s > 0)
 {
 <input type="hidden" name="@(n).MoreSets[@more].Line" value="@i">
+}
+else if (quantity is not null)
+{
+<input type="hidden" name="@(n).Qty[@g].Line" value="@i">
 }@if (listed[i].TakesReps)
 {
 <div class="field line-reps"><label class="visually-hidden" for="@repsId">@T["Movements.Reps.Label", who]</label><input class="input input-num input-w4" type="text" id="@repsId" name="@repsName" value="@reps" inputmode="numeric" maxlength="3" autocomplete="off" aria-invalid="@(repsError is null ? null : "true")" aria-describedby="@(repsError is null ? null : $"{repsId}-err")"></div>
@@ -109,6 +101,17 @@ else
 <input type="hidden" name="@repsName" value="">
 }@if (quantity is not null)
 {
+<div class="field"><label class="visually-hidden" for="@unitId">@T["Quantity.Unit.Label", who]</label><select class="select select-sm" id="@unitId" name="@unitName" aria-invalid="@(unitError is null ? null : "true")" aria-describedby="@(unitError is null ? null : $"{unitId}-err")">
+<option value="" selected="@(unit is null)">@T["Quantity.Unit.None"]</option>
+@foreach (var (_, code) in Quantity.Units)
+{
+<option value="@code" selected="@(code == unit)">@code</option>
+}
+</select></div>
+if (listed[i].IsBell && unit == "kg")
+{
+<label class="switch"><input type="checkbox" role="switch" name="@pairName" value="true" checked="@quantity.Pair"><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden"> @T["Quantity.Pair", who]</span></label>
+}
 if (Standards.For(listed[i].Implements, Quantity.FromCode(unit)) is { } kind)
 {
     // #97: standard values as one-tap choices, the athlete's default on a new quantity, and a value saved off the list kept.
@@ -129,6 +132,7 @@ else
 <label class="check"><input type="checkbox" name="@warmupName" value="true" checked="@warmup"> <span aria-hidden="true">@T["Sets.Warmup"]</span><span class="visually-hidden">@T["Movements.Set.Warmup", who]</span></label>
 }</div><button type="submit" class="btn btn-icon" name="Action" value="mv-rmset-@number-@m-@(s + 1)" data-return="@p-mv@(m)-addset" aria-label="@T["Movements.Set.Remove", s + 1, name]" title="@T["Sets.Remove.Short"]" disabled="@(sets.Count == 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div>
 <partial name="_FieldError" model='($"{repsId}-err", repsError)' />
+<partial name="_FieldError" model='($"{unitId}-err", unitError)' />
 <partial name="_FieldError" model='($"{valueId}-err", valueError)' />
 </li>
 }

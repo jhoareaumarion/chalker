@@ -284,8 +284,7 @@ public static class SessionInput
 
     /// <summary>
     /// Set <paramref name="set"/> of line <paramref name="line"/> (#138): optional reps, 1 to 999, and its quantities.
-    /// Errors of the sets after the first carry their index. The unit is chosen once for the line, so its error is
-    /// reported once.
+    /// Errors of the sets after the first carry their index.
     /// </summary>
     private static (int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool) LineSet(LineSetFields fields, int line, int set, List<FormError> errors)
     {
@@ -305,9 +304,7 @@ public static class SessionInput
         }
 
         var quantities = Quantities(fields.Quantities ?? [], line, found);
-        errors.AddRange(found
-            .Where(e => e.Code != SessionError.QuantityUnitRequired || !errors.Any(o => o.Code == e.Code && o.Line == line))
-            .Select(e => set == 0 ? e : e with { Set = set }));
+        errors.AddRange(found.Select(e => set == 0 ? e : e with { Set = set }));
         return (reps, quantities, fields.Warmup);
     }
 
