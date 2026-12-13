@@ -132,7 +132,8 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Empty(Reps(page));
         Assert.Equal("s", ((IHtmlSelectElement)page.QuerySelector("#p1-mv1-q1-unit")!).Value);
-        Assert.Equal("s", ((IHtmlSelectElement)page.QuerySelector("#p1-mv1-s2-q1-unit")!).Value);
+        // #173: the sets share the unit, chosen once.
+        Assert.Null(page.QuerySelector("#p1-mv1-s2-q1-unit"));
         Assert.Equal(2, page.QuerySelectorAll("#p1-mv .line-sets input.input-w6").Length);
     }
 
@@ -157,6 +158,63 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         Assert.Equal("20 × 5 Burpee", (await Page(browser, saved.Headers.Location!.OriginalString)).QuerySelector("main .movement-lines li")!.TextContent);
     }
+
+    // #173: a line is folded to a summary of its sets.
+    [Theory]
+    [InlineData("12", "25", "25", "2 × 12 · 25 kg")]
+    [InlineData("8", "40", "50,5", "12-8 · 40 à 50,5 kg")]
+    public async Task A_line_is_folded_to_a_summary_of_its_sets(string secondReps, string first, string second, string summary)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var saved = await Save(browser, [.. Amrap, ("Parts[0].Movements[0]", await Id("clean")), ("Parts[0].Reps[0]", "12"),
+            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", first),
+            ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].Reps", secondReps), ("Parts[0].MoreSets[0].Unit", "kg"), ("Parts[0].MoreSets[0].Value", second)]);
+
+        var edit = await Page(browser, $"{saved.Headers.Location!.OriginalString}/edit");
+
+        Assert.Equal(summary, edit.QuerySelector("#p1-mv [data-summary]")!.TextContent);
+        Assert.False(edit.QuerySelector("#p1-mv .mv-fold")!.HasAttribute("open"));
+    }
+
+    [Fact]
+    public async Task The_unit_chosen_once_for_a_line_applies_to_all_its_sets()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var added = await Post(browser, [.. Amrap, ("Parts[0].Movements[0]", await Id("burpee")), ("Parts[0].Reps[0]", ""),
+            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "m"), ("Parts[0].Qty[0].Value", "400"), ("Action", "mv-addset-1-1")]);
+        var changed = Fields(added).Select(f => f.Item1 == "Parts[0].Qty[0].Unit" ? (f.Item1, "cal") : f).ToArray();
+
+        var saved = await Save(browser, changed);
+
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        Assert.Equal("2 × Burpee – 400 cal", (await Page(browser, saved.Headers.Location!.OriginalString)).QuerySelector("main .movement-lines li")!.TextContent);
+    }
+
+    [Fact]
+    public async Task A_line_stays_unfolded_across_a_round_trip()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        (string, string)[] lines = [("Parts[0].Type", "amrap"),
+            ("Parts[0].Movements[0]", await Id("burpee")), ("Parts[0].Reps[0]", "5"),
+            ("Parts[0].Movements[1]", await Id("pull-up")), ("Parts[0].Reps[1]", "10")];
+
+        Assert.Equal([false, true], Open(await Post(browser, [.. lines, ("Action", "mv-addset-1-2")])));
+        Assert.Equal([true, false], Open(await Post(browser, [.. lines, ("Parts[0].Open[0]", "false"), ("Parts[0].Open[1]", "true"), ("Action", "mv-up-1-2")])));
+    }
+
+    [Fact]
+    public async Task A_line_with_an_error_is_unfolded()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var refused = await Post(browser, [.. Amrap,
+            ("Parts[0].Movements[0]", await Id("burpee")), ("Parts[0].Reps[0]", "5"),
+            ("Parts[0].Movements[1]", await Id("pull-up")), ("Parts[0].Reps[1]", "x")]);
+
+        Assert.Equal([false, true], Open(refused));
+    }
+
+    private static IEnumerable<bool> Open(IHtmlDocument page) => page.QuerySelectorAll("#p1-mv .mv-fold").Select(f => f.HasAttribute("open"));
 
     private static IEnumerable<string?> Reps(IHtmlDocument page) =>
         page.QuerySelectorAll("#p1-mv .line-reps input").Select(i => i.GetAttribute("value"));

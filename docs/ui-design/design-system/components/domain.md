@@ -104,3 +104,10 @@ A server-rendered SVG (`svg.tree`), drawn in one of two ways. The drawing has a 
 ## Deferred, not specified
 
 The "paste a workout as text and review it" step (stories #45 to #47) is deferred by the owner. Its mockups remain in the mockups folder with their own styles (`mockups/assets/mockup.css`, section 3) and their own icon. Nothing about it is part of this design system; it will be designed when the stories are taken up.
+
+## Movement line of the session form (#173)
+
+- **Folded line**: `details.mv-fold` with the name and a summary of the sets (`4 × 12 · 25 kg`, or `10-8-6 · 40 à 60 kg` when they differ). A new line and a line with an error are unfolded.
+- **Menu**: `details.line-menu` at the top right of the line, with "Monter", "Descendre" and "Retirer".
+- **Unit**: chosen once above the sets; each set has its own only when the saved sets differ.
+- **Sets** (`.set-grid`): number, reps, value and remove on one row. Standard values and the warm-up box go on rows below.

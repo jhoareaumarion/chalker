@@ -871,8 +871,7 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 .lift-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s3); }
 .lift-max { margin-left: auto; color: var(--ink-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
-/* The session form has its own .set-row (#138), with padding and top alignment. */
-.sets-view .set-row, .movement-lines .set-row { align-items: center; padding: var(--s1) 0; }
+.sets-view .set-row, .movement-lines .set-row { padding: var(--s1) 0; }
 .effort {
   --fill: 0%;
   --zone: var(--ink);
@@ -1339,14 +1338,39 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .line-reps { flex: none; }
 .line-reps .input { width: 4.5rem; text-align: center; }
 .movement-lines { display: flex; flex-direction: column; gap: var(--s1); font-weight: 600; }
-/* The sets of a movement line (#138): number, reps and value, then remove on the same row; add centred under them.
-   Only the fields wrap, and the number and the remove button stay level with the first of them. */
-.set-row { display: flex; align-items: flex-start; gap: var(--s2); padding: 0 var(--s2) var(--s2) var(--s3); }
-.set-row .set-no { flex: none; width: 1.5rem; line-height: var(--tap); font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg); }
-.set-fields { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
-.set-fields .field { margin: 0; }
-.set-row > .btn { flex: none; }
-.set-add { display: flex; justify-content: center; padding: 0 var(--s3) var(--s2); }
+/* A movement line of the session form (#173): folded to its name and summary, its actions in a menu at its top
+   right. The sets of an unfolded line are one row each: number, reps, value, remove. */
+.mv-item { position: relative; }
+.mv-head { display: flex; align-items: center; gap: var(--s2); min-height: calc(var(--tap) + 2 * var(--s2)); padding: var(--s2) calc(var(--tap) + var(--s3)) var(--s2) var(--s3); list-style: none; cursor: pointer; }
+.mv-head::-webkit-details-marker, .line-menu > summary::-webkit-details-marker { display: none; }
+.mv-chev { flex: none; color: var(--ink-2); }
+.mv-fold[open] > .mv-head .mv-chev { transform: rotate(90deg); }
+.mv-title { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.mv-sum { font-size: var(--text-sm); color: var(--ink-2); }
+.mv-body { padding: 0 var(--s2) var(--s3) var(--s3); }
+.line-menu { position: absolute; top: var(--s2); right: var(--s2); }
+.line-menu > summary { list-style: none; }
+.line-menu-pop { position: absolute; top: calc(var(--tap) + var(--s1)); right: 0; z-index: calc(var(--z-actionbar) + 1); display: flex; flex-direction: column; min-width: 12rem; background: var(--surface); border: var(--border) solid var(--line); border-radius: var(--radius); }
+.line-menu-pop .btn { justify-content: flex-start; }
+.line-menu-pop .btn-danger { border-color: transparent; }
+.mv-unit { display: flex; align-items: center; gap: var(--s2); }
+.mv-unit .label { margin: 0; }
+.mv-unit .field { flex: 1 1 auto; min-width: 0; }
+.line-sets { display: flex; flex-direction: column; gap: var(--s2); }
+.set-grid { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) minmax(0, 1fr) var(--tap); align-items: center; gap: var(--s2); }
+.set-grid > * { grid-row: 1; }
+.set-grid .field { margin: 0; }
+.set-grid .input { width: 100%; }
+.set-grid .set-no, .set-grid .set-no-head { grid-column: 1; }
+.set-grid .set-no { font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg); }
+.set-grid .line-reps { grid-column: 2; }
+.set-grid .set-value { grid-column: 3; }
+.set-grid.no-reps .set-value { grid-column: 2 / 4; }
+.set-grid .set-remove { grid-column: 4; }
+/* The standard values, a unit of its own and the warm-up box go on rows under the first one. */
+.set-grid > .set-values, .set-grid > .set-extra { grid-column: 2 / -1; grid-row: auto; }
+.set-extra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.set-head { font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
 .select-sm { width: auto; min-width: 5.5rem; }
 /* The "×2" pair toggle of a bell load (#93): a switch, its state shown by the knob's place and the text weight */
 .switch { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--tap); cursor: pointer; }
