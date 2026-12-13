@@ -28,6 +28,8 @@ Amended while building it (#198, 2026-12-13): the fields stay numbered, as the s
 
 **Writing.** A form that reaches the server is posted as today. It carries an operation id made by the browser. When the post cannot reach the server, or gets no answer, its fields are kept in IndexedDB (the outbox) with the address, the athlete and the date. A record, a skill achievement and a delete work the same way.
 
+A new session (#199, amended 2026-12-14) is queued like the rest. The outbox keeps, beside its fields, the parts as they are on screen, to open it again. The same snapshot is saved in `localStorage` while the athlete types, so that closing the app loses nothing; it is erased once the session is saved or queued, and at sign-out. A movement the catalogue lacks is listed as `new:<name>` and added when the session is saved, or matched to the one of that name added in the meantime, so it enters the catalogue only with a saved session.
+
 **Sending.** The page script sends the outbox, oldest first, when the app opens, comes back to the foreground or reports the network back. Background Sync is not used. Before each item it reads a second new endpoint, which gives the current athlete and a fresh antiforgery token, then posts the stored fields to the same page handler as an online submit, marked as a replay.
 
 | Answer | What happens to the item |

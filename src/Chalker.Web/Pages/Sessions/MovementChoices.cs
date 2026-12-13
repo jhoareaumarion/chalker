@@ -58,9 +58,12 @@ public sealed class MovementChoices
     /// </summary>
     public (MovementChoices Choices, IReadOnlyList<MovementChoice> Samples) WithSamples()
     {
-        var samples = All.DistinctBy(m => m.Kind).Select(m => m with { Id = Guid.CreateVersion7(), Name = "{name}" }).ToList();
+        var samples = All.Append(Added).DistinctBy(m => m.Kind).Select(m => m with { Id = Guid.CreateVersion7(), Name = "{name}" }).ToList();
         return (new MovementChoices(this, samples), samples);
     }
+
+    /// <summary>What a movement an athlete adds looks like (#62): no lift, no standard, no unit of its own.</summary>
+    public static MovementChoice Added { get; } = new(Guid.Empty, "", false, "other");
 
     private MovementChoices(MovementChoices real, IReadOnlyList<MovementChoice> samples)
     {

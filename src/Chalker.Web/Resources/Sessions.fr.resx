@@ -1143,4 +1143,7 @@
   <data name="Run.Synced.Body" xml:space="preserve">
     <value>Ta séance est bien enregistrée.</value>
   </data>
+  <data name="Outbox.Session" xml:space="preserve">
+    <value>Séance</value>
+  </data>
 </root>

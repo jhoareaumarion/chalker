@@ -141,6 +141,12 @@
   <data name="Outbox.Empty" xml:space="preserve">
     <value>Rien à envoyer.</value>
   </data>
+  <data name="Draft.Restored" xml:space="preserve">
+    <value>Saisie reprise : elle n'avait pas été enregistrée.</value>
+  </data>
+  <data name="Draft.Discard" xml:space="preserve">
+    <value>Effacer</value>
+  </data>
   <data name="Outbox.Entry" xml:space="preserve">
     <value>Saisie</value>
   </data>

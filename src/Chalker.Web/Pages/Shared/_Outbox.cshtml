@@ -14,6 +14,7 @@
 <template data-outbox-template="queued"><div class="alert outbox-notice" role="status" data-outbox-queued><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg><p class="alert-body">@T["Outbox.Queued"]</p></div></template>
 <template data-outbox-template="refused"><div class="alert alert-warn outbox-notice" role="alert" data-outbox-queued><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p>@T["Outbox.State.Refused"]</p></div></div></template>
 <template data-outbox-template="removal"><div class="alert alert-warn outbox-notice" role="alert" data-outbox-queued><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Outbox.Removal"]</p></div></template>
+<template data-outbox-template="draft"><div class="alert outbox-notice" role="status" data-draft-notice><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg><div class="alert-body"><p>@T["Draft.Restored"]</p><button type="button" class="btn btn-sm" data-draft-discard>@T["Draft.Discard"]</button></div></div></template>
 <template data-outbox-template="pending"><li class="card netcard-pending">
 <h2 class="item-title" data-outbox-title>@T["Outbox.Entry"]</h2>
 <p data-outbox-what></p>

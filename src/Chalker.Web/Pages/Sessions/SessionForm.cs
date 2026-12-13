@@ -320,6 +320,9 @@ public sealed class PartForm
     /// <summary>The name of a missing movement to add to the catalogue (#62), as typed.</summary>
     public string? NewName { get; set; }
 
+    /// <summary>Starts the value of a movement line whose movement is not in the catalogue yet (#199).</summary>
+    public const string NewPrefix = "new:";
+
     /// <summary>Why the last missing movement was not added, if it was not.</summary>
     [BindNever]
     public NewMovementError? NewError { get; set; }

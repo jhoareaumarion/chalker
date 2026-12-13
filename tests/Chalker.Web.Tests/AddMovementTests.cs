@@ -10,6 +10,23 @@ namespace Chalker.Web.Tests;
 // #62: add a movement that is missing from the catalogue.
 public class AddMovementTests(PostgresServer postgres) : IAsyncLifetime
 {
+    // #199: a session written without a network names a movement that was not in the catalogue on the phone.
+    [Fact]
+    public async Task A_new_movement_of_a_line_is_added_once_or_matched_to_the_one_of_that_name()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        (string, string)[] session = [("Date", "2026-12-01"), ("Parts[0].Type", "accessory"), ("Parts[0].Movements[0]", "new:Sandbag carry"), ("Parts[0].Movements[1]", "new:sandbag Carry "), ("Parts[0].Movements[2]", "new:THRUSTER")];
+
+        var saved = await browser.Post("/sessions/new", token, session);
+
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        using var scope = _app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+        var names = await db.Movements.AsNoTracking().Where(m => EF.Functions.ILike(m.Name, "sandbag carry") || EF.Functions.ILike(m.Name, "thruster")).Select(m => m.Name).ToListAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(["Sandbag carry", "Thruster"], names.Order(StringComparer.Ordinal));
+    }
+
     private readonly ChalkerFactory _app = new(postgres);
 
     public ValueTask InitializeAsync() => _app.InitializeAsync();
