@@ -36,6 +36,23 @@ public class SkillCatalogueTests
         Assert.Equal(SkillState.Achieved, SkillCatalogue.StateOf(skill, new HashSet<string> { "ring-muscle-up" }));
     }
 
+    [Fact]
+    public void My_level_is_the_top_of_each_branch_I_climbed()
+    {
+        var achieved = new HashSet<string> { "ring-row", "box-pull-up", "kipping-pull-up", "single-leg-box-pull-up", "box-chest-to-bar-pull-up", "push-up", "wall-walk" };
+
+        Assert.Equal(["Kipping pull-up", "Box chest-to-bar pull-up", "Push-up", "Wall walk"], Committed.Level(achieved).Select(s => s.Name));
+        Assert.Empty(Committed.Level(new HashSet<string>()));
+    }
+
+    [Fact]
+    public void A_follower_in_another_family_moves_my_level_past_its_prerequisite()
+    {
+        var achieved = new HashSet<string> { "chest-to-bar-pull-up", "ring-muscle-up" };
+
+        Assert.Equal(["Ring muscle-up"], Committed.Level(achieved).Select(s => s.Name));
+    }
+
     [Theory]
     [InlineData("""{ "key": "a", "name": "A", "requires": ["a"] }""", "cycle")]
     [InlineData("""{ "key": "a", "name": "A", "requires": ["b"] }, { "key": "b", "name": "B", "requires": ["a"] }""", "cycle")]

@@ -232,6 +232,7 @@ None of these is stored.
 | Message when a record is entered | the loads of the athlete's other records for that lift and rep count, whatever their dates | Strictly heavier than all: new PR, with the gain over the previous heaviest load (none for a first record). Equal to the heaviest: equals the current PR. Lighter: not a PR, with the current PR. A backdated record that is not the heaviest gets no "new PR" message, even if it is a past PR. |
 | Worked muscles of a session | the sets of every part of the session (`strength_sets`, `part_movements`), the levels of their movements, and the athlete's rep-max records up to the session's date | ADR 0020: a muscle's score is the sum over sets of muscle factor (principal 1, secondary 0.5, support 0) × effort factor (from the reps in reserve against the recorded or estimated 1RM; 1 when unknown). A WOD counts one set per 2 minutes, shared between its movements. Warm-up work counts nothing. Principal from 5, secondary from 3, support from 1. Shown as a map and written list on the session detail and the list. |
 | Skill state for an athlete | skill catalogue and the athlete's achievements | Achieved if a row exists. Available if not achieved and every prerequisite is achieved, or there is none. Locked otherwise. |
+| Skill level for an athlete | the same | The achieved skills none of whose followers, in any family, is achieved: the top of each branch the athlete climbed (#176). |
 | Family progress | the same | Count of achieved skills over the family's total. |
 
 ## Seed files

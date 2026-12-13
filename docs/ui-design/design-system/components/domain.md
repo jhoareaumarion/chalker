@@ -67,7 +67,7 @@ On a lift page, under the 1RM / 3RM / 5RM tabs: `ul.list` of `li.record`, heavie
 
 ## Skill rows, states, progress
 
-Skills in a list are `.row` items with a leading `.state-badge`; the state word is there for screen readers only (`.visually-hidden`): see [containers](containers.md#list-and-rows) and [status](status.md#skill-state). The home page lists them twice: "À travailler", the available skills with their family, then the latest achieved with their dates.
+Skills in a list are `.row` items with a leading `.state-badge`; the state word is there for screen readers only (`.visually-hidden`): see [containers](containers.md#list-and-rows) and [status](status.md#skill-state). The Skills section of the home page lists them twice, each list under an `h3`: "Ton niveau", the top achieved skill of each branch, then "À travailler", the available skills; both with their family.
 
 ## Skill mini-tree
 

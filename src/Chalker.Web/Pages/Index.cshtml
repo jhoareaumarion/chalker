@@ -11,13 +11,27 @@
 <p class="eyebrow">@Model.Today.ToString(T["Date.WithWeekday"], System.Globalization.CultureInfo.CurrentCulture)</p>
 <h1>@T["Home.Welcome", User.Identity!.Name!]</h1>
 </div>
-<section class="card stack-sm" aria-labelledby="h-total">
-<h2 id="h-total" class="eyebrow">@Skills["Progress.Title"]</h2>
-<p><span class="count count-xl">@Model.Achieved/@Model.Total</span> @Skills["Progress.Unit"]</p>
-<progress class="progress-bar" value="@Model.Achieved" max="@Model.Total" aria-label="@Skills["Progress.Label", Model.Achieved, Model.Total]">@Model.Achieved/@Model.Total</progress>
+<section aria-labelledby="h-skills" class="stack-lg">
+<h2 id="h-skills">@Skills["Home.Title"]</h2>
+<section aria-labelledby="h-skills-level" class="stack-sm">
+<h3 id="h-skills-level">@Skills["Level.Title"]</h3>
+@if (Model.Level.Count == 0)
+{
+<p class="card card-flat muted">@Skills["Level.Empty"]</p>
+}
+else
+{
+<p class="muted small">@Skills["Level.Hint"]</p>
+<ul class="list">
+@foreach (var row in Model.Level)
+{
+<partial name="Skills/_SkillRow" model="row" />
+}
+</ul>
+}
 </section>
-<section aria-labelledby="h-todo" class="stack-sm">
-<h2 id="h-todo">@Skills["ToDo.Title"]</h2>
+<section aria-labelledby="h-skills-todo" class="stack-sm">
+<h3 id="h-skills-todo">@Skills["ToDo.Title"]</h3>
 @if (Model.ToDo.Count == 0)
 {
 <p class="card card-flat muted">@Skills["ToDo.Empty"]</p>
@@ -32,20 +46,5 @@ else
 </ul>
 }
 </section>
-<section aria-labelledby="h-recent" class="stack-sm">
-<h2 id="h-recent">@Skills["Recent.Title"]</h2>
-@if (Model.Recent.Count == 0)
-{
-<p class="card card-flat muted">@Skills["Recent.Empty"]</p>
-}
-else
-{
-<ol class="list">
-@foreach (var (skill, on) in Model.Recent)
-{
-<li class="family-@skill.Family"><a class="row" href="/skills/@skill.Key"><span class="state-badge is-achieved"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span><span class="row-main row-title">@skill.Name</span><span class="row-end num">@on.ToString(T["Date.Short"], System.Globalization.CultureInfo.CurrentCulture)</span></a></li>
-}
-</ol>
-}
 </section>
 </div>
