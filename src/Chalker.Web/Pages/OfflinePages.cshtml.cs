@@ -31,6 +31,7 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
         List<Entry> pages =
         [
             Same("/"),
+            Same("/outbox"),
             new($"/sessions?shown={shown}", "/sessions"),
             Same("/prs"),
             Same("/lifts"),

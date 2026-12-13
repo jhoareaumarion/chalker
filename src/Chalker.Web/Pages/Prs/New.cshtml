@@ -6,11 +6,11 @@
     ViewData["Nav"] = "prs";
     var liftError = Model.Form.ErrorFor("lift") is not null;
 }
-<form method="post" novalidate class="stack-lg" data-outbox>
+<form method="post" novalidate class="stack-lg" data-outbox data-outbox-title="@T["Record.Outbox"]">
 <h1>@T["Record.Title"]</h1>
 <partial name="_RecordErrors" model="Model.Form" />
 <div class="field"><label for="lift">@T["Record.Lift"]</label>
-<select class="select" id="lift" name="Lift" aria-invalid="@(liftError ? "true" : null)" aria-describedby="lift-hint@(liftError ? " lift-err" : "")">
+<select class="select" id="lift" name="Lift" data-outbox-detail aria-invalid="@(liftError ? "true" : null)" aria-describedby="lift-hint@(liftError ? " lift-err" : "")">
 @foreach (var (id, name) in Model.Lifts)
 {
 <option value="@id" selected="@(id == Model.Lift)">@name</option>
