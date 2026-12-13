@@ -3,6 +3,7 @@
 - Status: proposed; the decisions were confirmed by the owner on 2026-12-13 (#204)
 - Date: 2026-12-13
 - Issues: #204, #220
+- Amended on 2026-12-13 by the owner (#257): a plan can also come from the ordinary form, and be moved on its day.
 
 ## Context
 
@@ -13,6 +14,7 @@ An athlete plans a Renfo session for skills they want to improve, on today or a 
 **A plan is a row of `sessions` with `is_planned` set.** It has the same parts, lines and sets as a done session. Nothing else tells them apart: a date alone cannot, since a plan of yesterday is still a plan until validated, and a session logged for today is done.
 
 - A plan is dated today or later when saved, and has no AMRAP, For Time or EMOM part, the types that have a score.
+- "Nouvelle séance", and validating a plan, make or keep a plan when the date and time are to come and no part has a score. A done session never becomes a plan.
 - Saving an edit before its date keeps it a plan. Saving it on its date or after, where "Modifier" reads "Valider", makes it done, under the rules of any session.
 - A plan has no muscle map and shows no score. Records are entered by hand (#28), so no plan can create one. Anything that later counts sessions filters on `is_planned`.
 

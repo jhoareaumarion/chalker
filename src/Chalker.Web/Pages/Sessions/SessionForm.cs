@@ -254,6 +254,10 @@ public sealed class PartForm
     /// <summary>The movements a random draw took off this part (#252), not to be drawn again before the others.</summary>
     public List<string> Drawn { get; set; } = [];
 
+    /// <summary>The line just drawn (#261), whose die spins.</summary>
+    [BindNever]
+    public int? Rolled { get; set; }
+
     /// <summary>
     /// Makes <see cref="Reps"/> and <see cref="Open"/> as long as <see cref="Movements"/>, so that a line action moves
     /// them all.

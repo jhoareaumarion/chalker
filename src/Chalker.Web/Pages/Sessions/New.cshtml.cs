@@ -9,6 +9,8 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
 {
     public override (string Heading, string Submit) Texts => ("New.Title", "New.Submit");
 
+    public override bool CanPlan => true;
+
     public async Task OnGetAsync()
     {
         await Prepare();

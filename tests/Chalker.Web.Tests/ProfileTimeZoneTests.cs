@@ -44,10 +44,19 @@ public class ProfileTimeZoneTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(Minute(Now(Far)), DateOn(await Page(mine, "/sessions/new")));
         Assert.Equal(Minute(Now("Europe/Paris")), DateOn(await Page(other, "/sessions/new")));
         Assert.Equal(Now(Far).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), DateOn(await Page(mine, "/prs/new")));
-        Assert.Equal(HttpStatusCode.OK, (await Log(mine, Now(Far).AddMinutes(1))).StatusCode);
-        Assert.Equal(HttpStatusCode.Redirect, (await Log(mine, Now(Far))).StatusCode);
+        // #257: a time still to come in my zone plans the session.
+        Assert.True(await Planned(mine, await Log(mine, Now(Far).AddMinutes(1))));
+        Assert.False(await Planned(mine, await Log(mine, Now(Far))));
         // For the other athlete, in Paris, the same time has not come yet.
-        Assert.Equal(HttpStatusCode.OK, (await Log(other, Now(Far))).StatusCode);
+        Assert.True(await Planned(other, await Log(other, Now(Far))));
+    }
+
+    private static async Task<bool> Planned(HttpClient browser, HttpResponseMessage saved)
+    {
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        var location = saved.Headers.Location!.OriginalString;
+        var card = (await Page(browser, location)).QuerySelector($"#{location[(location.IndexOf('#') + 1)..]}")!;
+        return card.ClassList.Contains("planned");
     }
 
     [Fact]
