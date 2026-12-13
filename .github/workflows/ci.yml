@@ -28,8 +28,18 @@ jobs:
         run: dotnet format --no-restore --verify-no-changes
       - name: Build
         run: dotnet build --no-restore --configuration Release
+      # One server started beforehand, not one per test project (Testcontainers): a container created or removed
+      # while the browser tests run changes the machine's interfaces, and Chromium then drops the loads under way
+      # with ERR_NETWORK_CHANGED.
+      - name: Start PostgreSQL
+        run: |
+          docker run --detach --name postgres --publish 5432:5432 --env POSTGRES_PASSWORD=chalker \
+            --tmpfs /var/lib/postgresql postgres:18 -c max_connections=500 -c fsync=off
+          timeout 60 sh -c 'until docker exec postgres pg_isready --host localhost --quiet; do sleep 1; done'
       - name: Test
         run: dotnet test --no-build --configuration Release
+        env:
+          CHALKER_TEST_POSTGRES: Host=localhost;Username=postgres;Password=chalker
 
   image:
     # Runs beside the tests; publish waits for both.
