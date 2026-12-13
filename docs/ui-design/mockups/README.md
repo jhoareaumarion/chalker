@@ -141,7 +141,7 @@ No mockup: epic #5 and its stories (#7 to #15, #49), #44 (closed), and the platf
 
 - **Log a session.** Séances, "Nouvelle séance", fill the date and the first part, optionally add parts by tapping a type, "Enregistrer la séance", land on the detail.
 - **Record a max.** PRs (or a lift page), "Enregistrer un max", lift, 1RM / 3RM / 5RM, load, date, "Enregistrer le max", land on the lift page with the feedback message and the matching tab open.
-- **Mark a skill.** Skills (list or tree), open the skill, "Marquer comme acquis" on the skill page itself. A locked skill adds one confirmation page.
+- **Mark a skill.** Skills (list or tree), open the skill, "Acquis aujourd'hui": one tap. "Autre date ou une note" opens the date and note form on the same page. A locked skill adds one confirmation page.
 
 ### Sample data
 
@@ -196,7 +196,7 @@ The binding rules are in the design system's [accessibility page](../design-syst
 - Every control, the wordmark, back links and jump links included, is at least 48 px tall.
 - Icon-only buttons (move up, move down, remove, remove a set, filter) have an accessible name and a `title`.
 - Current page in the navigation and the current tab use `aria-current`.
-- Tree nodes are links named "skill: state". The scrolling container is focusable and labelled so that it can be panned from the keyboard. The links between skills are decorative for assistive technology; the same information is on each skill page ("Prérequis", "Mène à").
+- Tree nodes are links named "skill: state". The scrolling container is focusable and labelled so that it can be panned from the keyboard. The links between skills are decorative for assistive technology; the same information is on each skill page ("Prérequis", "Mène à"), whose mini-tree nodes are links whose text ends with the state word, hidden on screen.
 - Feedback messages after a save use `role="status"`.
 
 ### Movements and the session muscle map (added 2026-12-06)
@@ -250,13 +250,14 @@ PRs
 Skills
 
 25. **State words**: Acquis, Disponible, Verrouillé. **Family names**: Tirage, Poussée et anneaux, Inversion, Gainage, Jambes, Corde.
-26. **Marking happens on the skill page**: the date and note form is on the page, no intermediate screen. A locked skill shows a warning and leads to the confirmation page, which repeats the date and note.
+26. **Marking happens on the skill page, in one tap**: "Acquis aujourd'hui" marks the skill with today's date. Another date or a note is behind "Autre date ou une note", a `details` on the same page, open again after a refused value. A locked skill shows a warning and leads to the confirmation page, which repeats the date and note.
 27. **After marking**, the message names the skills that became available.
 28. **Tree layout.** The tree view draws one family at a time (ADR 0023): 320 units wide, at most three columns, nodes 98 by 92 px with 13 px labels wrapped at 12 characters per line. In "Tirage", "Strict pull-up" sits one row lower than its rank requires, to stay within three columns. The whole tree (ten columns, 1876 by 780 px) is offered on wide screens. Both need a placement in the seed file.
 29. **Link style in the tree**: solid from an achieved skill, dashed from a skill not yet achieved. Not asked by #41.
 30. **Switching family** is a set of links, one URL per family, with the count of each. The whole tree keeps its "jump to a family" fragment links.
 31. **Legend** of the three states on both the list and the tree. The list rows no longer print the state word.
 32. **"À travailler"** lists the available skills at the top of the list page. Not asked by #29 or #42; the latest unlocks that #42 asks for moved below the families.
+33. **The skill page draws its neighbourhood as a mini-tree**: prerequisites, the skill, what it leads to, in three columns that fit 360 px (at most two prerequisites and three next skills in the seed). Each node has the colour of its own family, locked included (a dashed border in that colour), and a skill of another family also writes its family name. The "depuis le" date of an achieved prerequisite is on its own page only.
 
 ## Awkward on a phone, or with server-rendered forms
 

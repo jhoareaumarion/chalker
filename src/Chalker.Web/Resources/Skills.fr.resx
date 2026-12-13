@@ -58,13 +58,13 @@
     <value>Prérequis</value>
   </data>
   <data name="Skill.Requires.None" xml:space="preserve">
-    <value>Aucun prérequis : tu peux commencer par ce skill.</value>
+    <value>Aucun prérequis : point de départ.</value>
   </data>
   <data name="Skill.LeadsTo" xml:space="preserve">
     <value>Mène à</value>
   </data>
   <data name="Skill.LeadsTo.None" xml:space="preserve">
-    <value>Fin de branche : aucun skill ne part de celui-ci.</value>
+    <value>Fin de branche.</value>
   </data>
   <data name="AchievedOn" xml:space="preserve">
     <value>Acquis le {0}</value>
@@ -99,8 +99,14 @@
   <data name="Error.NoteTooLong" xml:space="preserve">
     <value>La note ne doit pas dépasser 300 caractères.</value>
   </data>
-  <data name="Mark.Title" xml:space="preserve">
-    <value>Tu l'as ?</value>
+  <data name="Mark.Today" xml:space="preserve">
+    <value>Acquis aujourd'hui</value>
+  </data>
+  <data name="Mark.Other" xml:space="preserve">
+    <value>Autre date ou une note</value>
+  </data>
+  <data name="Tree.Label" xml:space="preserve">
+    <value>Place dans l'arbre</value>
   </data>
   <data name="Mark.Submit" xml:space="preserve">
     <value>Marquer comme acquis</value>

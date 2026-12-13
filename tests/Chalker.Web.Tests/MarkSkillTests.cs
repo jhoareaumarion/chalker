@@ -26,6 +26,24 @@ public class MarkSkillTests(PostgresServer postgres) : IAsyncLifetime
         var date = page.QuerySelector("#date")!;
         Assert.Equal(date.GetAttribute("max"), date.GetAttribute("value"));
         Assert.Empty(page.QuerySelectorAll(".alert"));
+        Assert.False(page.QuerySelector("details.mark-more")!.HasAttribute("open"));
+    }
+
+    [Fact]
+    public async Task One_tap_marks_the_skill_as_achieved_today()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var page = await Get(browser, "/skills/ring-row");
+        var quick = page.QuerySelectorAll("form[method=post]").First(f => f.QuerySelector("#date") is null);
+        Assert.Equal("Acquis aujourd'hui", quick.QuerySelector("button")!.TextContent.Trim());
+        var today = quick.QuerySelector("input[name=Date]")!.GetAttribute("value")!;
+        Assert.Equal(page.QuerySelector("#date")!.GetAttribute("max"), today);
+
+        var token = await browser.AntiforgeryToken("/profile");
+        var response = await browser.Post("/skills/ring-row", token, ("Date", today));
+
+        Assert.Equal("/skills/ring-row?marked=true", response.Headers.Location!.OriginalString);
+        Assert.Equal(1, await Count());
     }
 
     [Fact]
@@ -74,7 +92,7 @@ public class MarkSkillTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Get(browser, "/skills/ring-muscle-up?marked=true");
         Assert.Equal("Acquis le 27 juin 2026", page.QuerySelector("p.state")!.TextContent.Trim());
         Assert.Contains("Les prérequis n'ont pas été modifiés.", page.QuerySelector("[role=status]")!.TextContent, StringComparison.Ordinal);
-        Assert.All(page.QuerySelectorAll("[aria-labelledby=h-pre] .state"), s => Assert.NotEqual("Acquis", s.TextContent));
+        Assert.All(page.QuerySelectorAll(".mt-col.pre .mt-node"), n => Assert.DoesNotContain("is-achieved", n.ClassList));
         Assert.Equal(1, await Count());
     }
 
@@ -89,7 +107,9 @@ public class MarkSkillTests(PostgresServer postgres) : IAsyncLifetime
         var response = await Mark(browser, "ring-row", date, note == "long" ? new string('a', 301) : note);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(message, (await response.ReadHtml()).QuerySelector(".error-msg")!.TextContent.Trim());
+        var refused = await response.ReadHtml();
+        Assert.Equal(message, refused.QuerySelector(".error-msg")!.TextContent.Trim());
+        Assert.True(refused.QuerySelector("details.mark-more")!.HasAttribute("open"));
         Assert.Equal(0, await Count());
     }
 
