@@ -11,7 +11,7 @@ Chalker talks like a training partner who keeps the logbook: brief, factual, on 
 - **Short sentences, present or past tense.** Say the fact, then what to do, if anything. One idea per sentence.
 - **No exclamation mark, except for an achievement**: "Nouveau PR !", "Ring muscle-up acquis !". Never on an error, a button or an empty state.
 - **No praise, no apology, no filler.** Not "Bravo, ta séance est enregistrée", not "Oups", not "Désolé", not "Veuillez". An error says what is wrong.
-- **One exception: a new level on a skill** (#15). Under the fact, one line drawn at random from a dozen (`Cheer.*` in the skill resources), as a training partner would say it: dry, short, no "Bravo" or "Continue comme ça". Each line must hold for a rep, a hold or a full unlock, whatever the date entered, without gendered agreement.
+- **One exception: a new level on a skill** (#15). Under the fact, one line drawn at random from a dozen (`Cheer.*` in the skill resources), as a training partner would say it: dry, short, no "Bravo" or "Continue comme ça". Each line must hold for a rep, a hold or a full unlock, whatever the date entered, without gendered agreement. The body of the two session reminders (`Reminder.*.Body.*`, #249) is drawn the same way, under a title that keeps the fact.
 - **The athlete's data is theirs.** "Ton carnet", "tes PRs", "ta séance".
 - **Reassure with facts where something might seem lost**: "Tes PRs ne changent pas.", "Tes séances, tes PRs et tes skills ne sont pas touchés."
 
