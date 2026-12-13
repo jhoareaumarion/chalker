@@ -43,7 +43,8 @@ public class SkillCatalogueTests
     [Fact]
     public void A_new_athlete_has_exactly_seven_available_skills_and_27_locked()
     {
-        var states = Committed.All.ToLookup(s => SkillCatalogue.StateOf(s, new HashSet<string>()), s => s.Name);
+        var nothing = Progress();
+        var states = Committed.All.ToLookup(nothing.StateOf, s => s.Name);
 
         Assert.Equal(
             ["Ring row", "Push-up", "Wall walk", "Box knee raise", "Air squat", "Single-under", "Rope climb"],
@@ -56,9 +57,9 @@ public class SkillCatalogueTests
     {
         var skill = Committed.Get("ring-muscle-up");
 
-        Assert.Equal(SkillState.Locked, SkillCatalogue.StateOf(skill, new HashSet<string> { "ring-dip" }));
-        Assert.Equal(SkillState.Available, SkillCatalogue.StateOf(skill, new HashSet<string> { "ring-dip", "chest-to-bar-pull-up" }));
-        Assert.Equal(SkillState.Achieved, SkillCatalogue.StateOf(skill, new HashSet<string> { "ring-muscle-up" }));
+        Assert.Equal(SkillState.Locked, Progress(("ring-dip", 5)).StateOf(skill));
+        Assert.Equal(SkillState.Available, Progress(("ring-dip", 5), ("chest-to-bar-pull-up", 5)).StateOf(skill));
+        Assert.Equal(SkillState.Achieved, Progress(("ring-muscle-up", 2)).StateOf(skill));
     }
 
     [Fact]
@@ -141,6 +142,68 @@ public class SkillCatalogueTests
 
         Assert.Contains(problem, error.Message, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("ring-row", "1,3,5,8,10")]
+    [InlineData("butterfly-pull-up,push-up,box-knee-raise", "1,3,5,10")]
+    [InlineData("box-pull-up,hanging-knee-raise", "1,3,5,8")]
+    [InlineData("single-leg-box-pull-up,box-chest-to-bar-pull-up", "1,2,4,6")]
+    [InlineData("kipping-pull-up,single-leg-box-chest-to-bar-pull-up,chest-to-bar-pull-up,box-muscle-up,bar-dip,ring-dip,kipping-handstand-push-up,toes-to-bar,handstand-walk", "1,2,3,5")]
+    [InlineData("air-squat", "1,5,10,15,20")]
+    [InlineData("double-under", "1,3,5,10,20")]
+    [InlineData("single-under", "1,5,10,25,50")]
+    [InlineData("wall-handstand-hold", "5,10,20,30")]
+    [InlineData("freestanding-handstand", "2,3,5,10")]
+    [InlineData("strict-pull-up,single-leg-box-muscle-up,wall-walk,strict-handstand-push-up,deficit-handstand-push-up,pistol-squat,triple-under", "1,2,3")]
+    [InlineData("bar-muscle-up,ring-muscle-up,rope-climb", "1,2")]
+    [InlineData("strict-ring-muscle-up,legless-rope-climb", "1")]
+    public void The_committed_skills_have_the_signed_off_levels(string keys, string levels)
+    {
+        var expected = levels.Split(',').Select(l => int.Parse(l, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+
+        Assert.All(keys.Split(','), key => Assert.Equal(expected, Committed.Get(key).Levels));
+    }
+
+    [Theory]
+    [InlineData("[]", "strictly increasing")]
+    [InlineData("[0, 5]", "strictly increasing")]
+    [InlineData("[1, 3, 3, 5]", "strictly increasing")]
+    [InlineData("[3, 1, 5]", "strictly increasing")]
+    [InlineData("[1, 3]", "last level is the amount of the goal")]
+    [InlineData("[1, 5, 8]", "last level is the amount of the goal")]
+    public void Levels_that_break_a_rule_are_refused(string levels, string problem)
+    {
+        var error = Assert.Throws<InvalidCatalogueException>(() => SkillCatalogue.Parse(
+            $$"""{ "families": [ { "key": "f", "skills": [ { "key": "a", "name": "A", "goal": { "amount": 5, "unit": "reps" }, "levels": {{levels}} } ] } ] }"""));
+
+        Assert.Contains(problem, error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("ring-row", 1, SkillState.FirstRep)]
+    [InlineData("ring-row", 3, SkillState.InProgress)]
+    [InlineData("ring-row", 10, SkillState.Achieved)]
+    [InlineData("bar-muscle-up", 1, SkillState.FirstRep)]
+    [InlineData("bar-muscle-up", 2, SkillState.Achieved)]
+    [InlineData("legless-rope-climb", 1, SkillState.Achieved)]
+    [InlineData("wall-handstand-hold", 5, SkillState.FirstRep)]
+    // A stored level above the goal, such as the default of the column, is a full unlock.
+    [InlineData("ring-row", int.MaxValue, SkillState.Achieved)]
+    public void A_level_says_the_state_even_on_a_skill_whose_prerequisites_are_missing(string key, int level, SkillState state) =>
+        Assert.Equal(state, Progress((key, level)).StateOf(Committed.Get(key)));
+
+    [Fact]
+    public void A_level_below_the_goal_unlocks_nothing()
+    {
+        var progress = Progress(("ring-row", 8), ("no-longer-in-the-tree", 3));
+
+        Assert.Equal(SkillState.Locked, progress.StateOf(Committed.Get("box-pull-up")));
+        Assert.Equal(["ring-row"], progress.Started);
+        Assert.Empty(progress.Achieved);
+    }
+
+    private static SkillProgress Progress(params (string Key, int Level)[] levels) =>
+        Committed.Progress(levels.ToDictionary(l => l.Key, l => l.Level));
 
     private static string RepositoryRoot()
     {

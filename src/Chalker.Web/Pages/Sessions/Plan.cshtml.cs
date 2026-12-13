@@ -70,7 +70,7 @@ internal sealed class PlanModel(
 
     private async Task<bool> Choose(IReadOnlyList<string> keys)
     {
-        var achieved = (await Db.SkillAchievements.Select(a => a.SkillKey).ToListAsync()).ToHashSet(StringComparer.Ordinal);
+        var achieved = (await Db.SkillProgress(skills)).Achieved;
         Skills = RenfoPlanner.Choose(keys, skills, achieved) ?? [];
         return Skills.Count > 0;
     }

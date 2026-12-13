@@ -1,5 +1,9 @@
+using Chalker.Web.Data;
 using Chalker.Web.Operations;
 using Chalker.Web.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
@@ -54,6 +58,34 @@ public class MigrateCommandTests(PostgresServer postgres)
         var code = await MigrateCommand.Run(config, NullLogger.Instance);
 
         Assert.Equal(1, code);
+    }
+
+    // #15: an achievement saved before levels existed was a full unlock.
+    [Fact]
+    public async Task Existing_achievements_get_the_goal_as_their_level_and_the_previous_release_can_still_add_one()
+    {
+        var database = await postgres.CreateDatabase();
+        var connection = new NpgsqlConnectionStringBuilder(postgres.Server.ConnectionString) { Database = database }.ConnectionString;
+        await using var db = new ChalkerDbContext(new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(connection).Options);
+        await db.GetService<IMigrator>().MigrateAsync("AddAthleteTimeZone", TestContext.Current.CancellationToken);
+        await Execute(database, """
+            insert into athletes (id, issuer, subject, display_name, joined_at, last_sign_in_at)
+            values ('00000000-0000-0000-0000-000000000001', 'i', 's', 'A', now(), now())
+            """);
+        const string Insert = """
+            insert into skill_achievements (id, athlete_id, skill_key, achieved_on, created_at, updated_at)
+            select gen_random_uuid(), '00000000-0000-0000-0000-000000000001', key, date '2026-06-01', now(), now()
+            from unnest(array[{0}]) as key
+            """;
+        await Execute(database, string.Format(System.Globalization.CultureInfo.InvariantCulture, Insert, "'ring-row', 'wall-handstand-hold', 'legless-rope-climb'"));
+
+        await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
+        await Execute(database, string.Format(System.Globalization.CultureInfo.InvariantCulture, Insert, "'bar-dip'"));
+
+        var levels = await db.Database
+            .SqlQuery<string>($"select skill_key || '=' || level as \"Value\" from skill_achievements order by skill_key")
+            .ToListAsync(TestContext.Current.CancellationToken);
+        Assert.Equal([$"bar-dip={int.MaxValue}", "legless-rope-climb=1", "ring-row=10", "wall-handstand-hold=30"], levels);
     }
 
     private IConfiguration Config(string database, string? port = null) => new ConfigurationBuilder()

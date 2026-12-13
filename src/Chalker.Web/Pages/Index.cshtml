@@ -12,19 +12,20 @@
 <h1>@T["Home.Welcome", User.Identity!.Name!]</h1>
 </div>
 <section aria-labelledby="h-skills" class="stack-sm">
-<h2 id="h-skills">@Skills["Home.Title"] <span class="muted small">@Skills["Home.Count", Model.Achieved, Model.Total]</span></h2>
+<h2 id="h-skills">@Skills["Home.Title"] <span class="muted small">@(Model.Started == 0 ? Skills["Home.Count", Model.Achieved, Model.Total] : Skills["Home.CountStarted", Model.Achieved, Model.Total, Model.Started])</span></h2>
 <ul class="family-tiles">
 @foreach (var family in Model.Families)
 {
-<li class="family-@family.Key"><a class="family-tile" href="/skills/tree/@family.Key"><div class="family-tile-head"><span class="family-tile-name">@Skills[$"Family.{family.Key}"]</span><partial name="Skills/_Ring" model="new Chalker.Web.Pages.Skills.Ring(family.Achieved, family.Total)" /></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-achieved"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@Skills["Level.Title"]</span>@if (family.Level.Count == 0)
+<li class="family-@family.Key"><a class="family-tile" href="/skills/tree/@family.Key"><div class="family-tile-head"><span class="family-tile-name">@Skills[$"Family.{family.Key}"]</span><partial name="Skills/_Ring" model="new Chalker.Web.Pages.Skills.Ring(family.Achieved, family.Total, family.Started)" /></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-achieved"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@Skills["Level.Title"]</span>@if (family.Level.Count == 0)
 {<p class="tile-names tile-none">@Skills["Level.None"]</p>}
 else
 {<ul class="tile-names is-achieved">@foreach (var skill in family.Level)
 {<li>@skill.Name</li>}</ul>}</div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-available"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-target"/></svg></span>@Skills["ToDo.Title"]</span>@if (family.ToDo.Count == 0)
 {<p class="tile-names tile-none">@Skills["ToDo.Empty"]</p>}
 else
-{<ul class="tile-names is-available">@foreach (var skill in family.ToDo)
-{<li>@skill.Name</li>}</ul>}</div></a></li>
+{<ul class="tile-names is-available">@foreach (var todo in family.ToDo)
+{<li class="@(todo.Best is null ? null : "is-started")">@todo.Skill.Name@if (todo.Best is { } best)
+{<text> </text><span class="lv-frac">@Chalker.Web.Pages.Skills.SkillLevelText.Fraction(Skills, todo.Skill, best)</span>}</li>}</ul>}</div></a></li>
 }
 </ul>
 </section>

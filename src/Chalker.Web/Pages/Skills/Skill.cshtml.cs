@@ -8,13 +8,16 @@ using Npgsql;
 namespace Chalker.Web.Pages.Skills;
 
 /// <summary>
-/// One skill: my state, what comes before it and what it leads to as a small tree (#29), and marking it as achieved (#37),
-/// in one tap for today.
-/// A locked skill takes a second post, from the confirmation this page renders.
+/// One skill: my state, what comes before it and what it leads to as a small tree (#29), and the level I reached on it
+/// (#37, #15), set with a slider. A locked skill takes a second post, from the confirmation this page renders.
 /// </summary>
 internal sealed class SkillModel(
     ChalkerDbContext db, SkillCatalogue catalogue, Clock clock, TimeProvider time) : PageModel
 {
+    /// <summary>The position of the slider: 0 for "not yet", else the level of that rank.</summary>
+    [BindProperty]
+    public int? Position { get; set; }
+
     [BindProperty]
     public DateOnly? Date { get; set; }
 
@@ -34,8 +37,11 @@ internal sealed class SkillModel(
 
     public IReadOnlyList<SkillRow> LeadsTo { get; private set; } = [];
 
+    /// <summary>My level, or null.</summary>
+    public int? Level { get; private set; }
+
     /// <summary>The prerequisites I have not achieved.</summary>
-    public IReadOnlyList<Skill> Missing { get; private set; } = [];
+    public IReadOnlyList<SkillRow> Missing { get; private set; } = [];
 
     /// <summary>After marking: what became available.</summary>
     public IReadOnlyList<Skill> Unlocked { get; private set; } = [];
@@ -57,6 +63,7 @@ internal sealed class SkillModel(
             return NotFound();
         }
 
+        Position = SavedPosition;
         Date = Today;
         JustMarked = marked && Achievement is not null;
         return Page();
@@ -69,10 +76,16 @@ internal sealed class SkillModel(
             return NotFound();
         }
 
-        // Already achieved: a double tap or a stale page; the skill page shows what is saved.
-        if (Achievement is not null)
+        // The slider only sends one of its positions.
+        if (Position is not { } position || position < 0 || position > Skill.Levels.Count)
         {
-            return Redirect($"/skills/{key}");
+            return BadRequest();
+        }
+
+        // "Not yet" clears a saved level, after confirmation.
+        if (position == 0)
+        {
+            return Redirect(Achievement is null ? $"/skills/{key}" : $"/skills/{key}/remove");
         }
 
         var (input, errors) = SkillAchievementInput.Validate(Date, Note, Today);
@@ -82,14 +95,30 @@ internal sealed class SkillModel(
             return Page();
         }
 
-        if (Missing.Count > 0 && !Confirmed)
+        var level = Skill.Levels[position - 1];
+        // The saved level sent again with nothing else, such as a double tap: its date and note are kept.
+        if (level == Level && input.Note is null && input.AchievedOn == Today)
+        {
+            return Redirect($"/skills/{key}");
+        }
+
+        if (State == SkillState.Locked && !Confirmed)
         {
             Note = input.Note;
             Confirming = true;
             return Page();
         }
 
-        db.SkillAchievements.Add(SkillAchievement.Create(key, input, time.GetUtcNow()));
+        var raised = Level is null || level > Level;
+        if (Achievement is null)
+        {
+            db.SkillAchievements.Add(SkillAchievement.Create(key, level, input, time.GetUtcNow()));
+        }
+        else
+        {
+            Achievement.Reach(level, input, time.GetUtcNow());
+        }
+
         try
         {
             await db.SaveChangesAsync();
@@ -99,8 +128,10 @@ internal sealed class SkillModel(
             return Redirect($"/skills/{key}");
         }
 
-        return Redirect($"/skills/{key}?marked=true");
+        return Redirect(raised ? $"/skills/{key}?marked=true" : $"/skills/{key}");
     }
+
+    private int SavedPosition => Level is { } level ? Skill.Levels.Count(l => l <= level) : 0;
 
     private async Task<bool> Load(string key)
     {
@@ -109,18 +140,18 @@ internal sealed class SkillModel(
             return false;
         }
 
-        var mine = await db.SkillAchievements.ToDictionaryAsync(a => a.SkillKey);
-        var achieved = mine.Keys.ToHashSet(StringComparer.Ordinal);
+        var progress = await db.SkillProgress(catalogue);
         Today = await clock.Today();
         Skill = skill;
-        State = SkillCatalogue.StateOf(skill, achieved);
-        Achievement = mine.GetValueOrDefault(key);
-        Missing = [.. skill.Requires.Where(k => !achieved.Contains(k)).Select(catalogue.Get)];
+        State = progress.StateOf(skill);
+        Level = progress.LevelOf(skill);
+        Achievement = await db.SkillAchievements.SingleOrDefaultAsync(a => a.SkillKey == key);
         Requires = [.. skill.Requires.Select(k => Row(catalogue.Get(k)))];
+        Missing = [.. Requires.Where(r => r.State != SkillState.Achieved)];
         LeadsTo = [.. catalogue.LeadsTo(key).Select(Row)];
-        Unlocked = [.. catalogue.LeadsTo(key).Where(s => SkillCatalogue.StateOf(s, achieved) == SkillState.Available)];
+        Unlocked = [.. catalogue.LeadsTo(key).Where(s => progress.StateOf(s) == SkillState.Available)];
         return true;
 
-        SkillRow Row(Skill other) => new(other, SkillCatalogue.StateOf(other, achieved), Detail: null, ShowState: true);
+        SkillRow Row(Skill other) => new(other, progress.StateOf(other), Detail: null, ShowState: true, progress.LevelOf(other));
     }
 }

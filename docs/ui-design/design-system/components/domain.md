@@ -69,6 +69,7 @@ The Skills section of the home page (#176): `ul.family-tiles`, two columns on a 
 - A 4 px top edge in the family colour; the head (`.family-tile-head`) holds the family name and its [ring](navigation.md), smaller than in the picker.
 - Two `.tile-block`s, split by a hairline: "Ton niveau", marked by a filled disc with `i-check` (`.tile-mark.is-achieved`), then "À travailler", marked by an outlined disc with `i-target` (`.tile-mark.is-available`): the same looks as the skill states.
 - Each skill on its own line (`ul.tile-names`) behind a bullet in the family colour, filled for the level, hollow for what to work on, with a hanging indent so a name on two lines still starts at its bullet. No "+n": every skill is listed.
+- A started skill comes first in "À travailler", with a half-filled bullet (`li.is-started`) and its best set under its name (`.lv-frac`). The ring shows the started share as a paler arc (`.ring-started`) behind the achieved one.
 - An empty block says so in secondary italic (`.tile-none`): "Pas encore", "Famille complète".
 
 ## Skill mini-tree
@@ -78,7 +79,7 @@ The skill page shows where the skill sits: `section.mini-tree`, three grid colum
 - Each node is an `a.mt-node` to its skill page, with its state class and badge, and its state word for screen readers. Its `li` carries the class of the node's **own** family, never the page's: a prerequisite of another family keeps its colour and also writes its family name (`.mt-fam`).
 - Achieved: filled with the family colour. Available: thick border in the family colour. Locked: dashed border and lock in the family colour, on the page background, secondary ink. Unlike the big tree, a locked node keeps its family colour, so that the neighbourhood reads by family.
 - Connectors follow the tree: solid from an achieved skill, dashed (`.is-pending`, `.pre-pending`, `.next-pending`) from one not yet achieved.
-- Under the mini-tree, an unachieved skill offers "Acquis aujourd'hui" (one post with today's date) and a `details.mark-more` holding the date and note form.
+- Above the mini-tree, the [level slider](forms.md#level-slider), "Enregistrer", and a `details.mark-more` holding the date and note.
 
 ## Skill tree
 
@@ -90,8 +91,9 @@ A server-rendered SVG (`svg.tree`), drawn in one of two ways. The drawing has a 
 | Element | Class | Look |
 | --- | --- | --- |
 | Family header | `text.fam-label`, `text.fam-count`, `line.fam-rule` | Name in the condensed face, sentence case, "3/6 acquis", a hairline as wide as the family's columns |
-| Node | `a.node` with `.is-achieved`, `.is-available` or `.is-locked` | A rounded rectangle with a glyph and the name. 144 by 66 with the glyph on the left in the whole tree; 98 by 92 with the glyph on top and up to four lines in one family |
+| Node | `a.node` with `.is-achieved`, `.is-progress`, `.is-first`, `.is-available` or `.is-locked` | A rounded rectangle with a glyph and the name. 144 by 66 with the glyph on the left in the whole tree; 98 by 92 with the glyph on top and up to four lines in one family |
 | Achieved | `.is-achieved` | Filled in the family colour; a tick on a light disc (dark in the dark theme) |
+| First rep, in progress | `.is-first`, `.is-progress` | Surface fill (tinted when in progress), outline in the family colour; the best set (`text.lv-glyph`) in a ring (`circle.glyph-arc`) filled by the rank of the level |
 | Available | `.is-available` | Surface fill, outline in the family colour; a target |
 | Locked | `.is-locked` | Page fill, dashed outline in secondary ink; a padlock |
 | Link | `path.edge`, `polygon.arrow` | Solid ink from an achieved skill; `.is-pending`, dashed in secondary ink, from a skill not yet achieved |
@@ -100,7 +102,7 @@ A server-rendered SVG (`svg.tree`), drawn in one of two ways. The drawing has a 
 - Links between nodes are in a group hidden from assistive technology.
 - Sizes inside the drawing are SVG user units (13 px names, 16 px family labels), not `rem`: the drawing is a fixed picture.
 - The tree keeps its own colours in forced-colours mode.
-- With every tree: the legend of the three states. In one family the legend is under the drawing, so that the first skills show without scrolling.
+- With every tree: the legend of the five states. In one family the legend is under the drawing, so that the first skills show without scrolling.
 - A `.family-<key>` class sets the family colour ([colour](../foundations/colour.md)) on a node, a list row, a chip or a family group; a reference node takes the colour of its own family. Locked skills stay neutral. Outside a family, as in the legend, the badges are neutral. A new family in the seed needs its token and its class.
 
 ## Deferred, not specified

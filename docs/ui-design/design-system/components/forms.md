@@ -2,7 +2,14 @@
 
 Specimen: [`../specimens/forms.html`](../specimens/forms.html). Styles: section 3 of [`../css/chalker.css`](../css/chalker.css). How a form behaves as a whole is in [forms and validation](../patterns/forms-and-validation.md).
 
-Native controls only (architecture rule 7): text inputs, the native date input, selects, textareas, radio buttons, checkboxes. No custom date picker, slider or script-driven combobox.
+Native controls only (architecture rule 7): text inputs, the native date input, selects, textareas, radio buttons, checkboxes, the range input. No custom date picker, slider or script-driven combobox.
+
+## Level slider
+
+`.lv` holds a native `input.lv-range` and its scale (`.lv-scale`, one value per position, hidden from assistive technology); above them, an `output.lv-out` names the level. It stops on each level of a skill, position 0 being "not yet" (#15). The thumb and track take the family colour (`accent-color`); the rest of its look is the browser's.
+
+- It must work without script: the scale carries the values, and the script only refreshes the output and `aria-valuetext` while dragging.
+- `.lv-scale` lines up with the thumb: the input has 1rem of margin and each value is 3rem wide.
 
 ## Field
 
