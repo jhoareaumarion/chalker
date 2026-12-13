@@ -81,6 +81,8 @@ builder.Services.AddHttpClient<GitHubIssues>(c => c.Timeout = TimeSpan.FromSecon
 builder.Services.AddHttpClient<PushSender>(c => c.Timeout = TimeSpan.FromSeconds(10))
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
     .RemoveAllLoggers();
+builder.Services.AddSingleton<SessionReminders>();
+builder.Services.AddHostedService(services => services.GetRequiredService<SessionReminders>());
 builder.Services.AddChalkerAuthentication(settings);
 builder.Services.AddChalkerRateLimiting(settings);
 builder.Services.AddAuthorization(o =>

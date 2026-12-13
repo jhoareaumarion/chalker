@@ -23,10 +23,13 @@ internal sealed class Clock(TimeProvider time, ChalkerSettings settings, Chalker
         if (_zone is null)
         {
             var id = await db.Athletes.Where(a => a.Id == athlete.Id).Select(a => a.TimeZone).SingleOrDefaultAsync();
-            // A zone the system's time zone data no longer has falls back to the configured one.
-            _zone = id is not null && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var chosen) ? chosen : settings.TimeZone;
+            _zone = ZoneOf(id, settings.TimeZone);
         }
 
         return _zone;
     }
+
+    /// <summary>The zone of a profile; one the system's time zone data no longer has falls back to the configured one.</summary>
+    public static TimeZoneInfo ZoneOf(string? id, TimeZoneInfo fallback) =>
+        id is not null && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var chosen) ? chosen : fallback;
 }

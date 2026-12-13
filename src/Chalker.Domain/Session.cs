@@ -43,6 +43,38 @@ public sealed class Session
     /// </summary>
     public bool IsPlanned { get; private set; }
 
+    /// <summary>When the reminder of an hour before the plan was sent; null until then (ADR 0031).</summary>
+    public DateTimeOffset? RemindedBeforeAt { get; private set; }
+
+    /// <summary>When the reminder to complete the plan was sent, an hour after its time; null until then (ADR 0031).</summary>
+    public DateTimeOffset? RemindedAfterAt { get; private set; }
+
+    /// <summary>How long before and after the time of a plan its reminders are due.</summary>
+    public static readonly TimeSpan ReminderDelay = TimeSpan.FromHours(1);
+
+    /// <summary>A reminder to complete a plan is not sent later than this after it was due.</summary>
+    public static readonly TimeSpan ReminderExpiry = TimeSpan.FromHours(12);
+
+    /// <summary>
+    /// The reminder to send at <paramref name="now"/> for a plan that starts at <paramref name="start"/>, if any
+    /// (ADR 0031). The first is of no use once the session has started; the second expires too.
+    /// </summary>
+    public SessionReminder? ReminderDue(DateTimeOffset start, DateTimeOffset now)
+    {
+        if (!IsPlanned)
+        {
+            return null;
+        }
+
+        if (RemindedBeforeAt is null && now >= start - ReminderDelay && now < start)
+        {
+            return SessionReminder.Before;
+        }
+
+        var after = start + ReminderDelay;
+        return RemindedAfterAt is null && now >= after && now < after + ReminderExpiry ? SessionReminder.After : null;
+    }
+
     /// <summary>The parts, in no particular order: sort by <see cref="SessionPart.Position"/>.</summary>
     public List<SessionPart> Parts { get; private set; } = [];
 
@@ -65,6 +97,13 @@ public sealed class Session
     /// </summary>
     public void Replace(SessionInput.Valid input, DateTimeOffset now)
     {
+        // A plan moved to another time is reminded again.
+        if (input.PerformedOn != PerformedOn || input.PerformedAt != PerformedAt)
+        {
+            RemindedBeforeAt = null;
+            RemindedAfterAt = null;
+        }
+
         PerformedOn = input.PerformedOn;
         PerformedAt = input.PerformedAt;
         Notes = input.Notes;
@@ -78,6 +117,13 @@ public sealed class Session
 
         UpdatedAt = now;
     }
+}
+
+/// <summary>The two notifications of a planned session (ADR 0031).</summary>
+public enum SessionReminder
+{
+    Before,
+    After,
 }
 
 /// <summary>Where a part came from. Stored as text: <c>manual</c>; <c>text</c> is reserved for the deferred paste (ADR 0008).</summary>

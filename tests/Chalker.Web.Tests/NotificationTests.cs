@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Chalker.Web.Tests;
 
 // #215, ADR 0027: an athlete turns notifications on and off, device by device.
-public sealed class NotificationTests(PostgresServer postgres) : IAsyncLifetime
+public sealed partial class NotificationTests(PostgresServer postgres) : IAsyncLifetime
 {
     private const string Phone = "https://fcm.googleapis.com/fcm/send/phone";
 
@@ -33,6 +33,8 @@ public sealed class NotificationTests(PostgresServer postgres) : IAsyncLifetime
         _app.Settings["Chalker:Push:PublicKey"] = Base64Url.EncodeToString(Point(Vapid.Q));
         _app.Settings["Chalker:Push:PrivateKey"] = Base64Url.EncodeToString(Vapid.D!);
         _app.PushService = _push;
+        // The reminder tests move the clock a day or two ahead (#249).
+        _app.Settings["Chalker:Auth:SessionLifetime"] = "7.00:00:00";
         await _app.InitializeAsync();
     }
 
