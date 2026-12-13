@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Net;
 using AngleSharp.Html.Dom;
+using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.SkillPictograms;
 using Chalker.Web.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,11 +44,15 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["pulling", "pushing", "inversion", "core", "legs", "rope"], families.QuerySelectorAll("main input[name=family]").Select(i => i.GetAttribute("value")));
         Assert.NotNull((await Page(browser, "/skills/renfo?family=pulling&family=pushing&family=core&step=skills")).QuerySelector("main .alert-error"));
 
+        Assert.Equal(34, families.QuerySelectorAll("main .gauge i").Length);
+        Assert.Equal(6, families.QuerySelectorAll("main label.pick svg.lift-picto").Length);
+
         await browser.Post("/skills/ring-row", await browser.AntiforgeryToken("/skills/ring-row"), ("Position", "5"), ("Date", "2026-06-01"));
         var skills = await Page(browser, "/skills/renfo?family=pulling&step=skills");
         var offered = skills.QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")).ToList();
         Assert.Equal(11, offered.Count);
         Assert.Equal("box-pull-up", offered[0]);
+        Assert.Equal(11, skills.QuerySelectorAll("main .pick-carousel svg.lift-picto").Length);
 
         var refused = await Page(browser, "/skills/renfo?family=pulling&family=pushing&skill=box-pull-up&step=propose");
         Assert.NotNull(refused.QuerySelector("main .alert-error"));
@@ -56,6 +62,24 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
         var achieved = await browser.Get("/sessions/plan?skill=ring-row");
         Assert.Equal("/skills/renfo", achieved.Headers.Location!.OriginalString);
+    }
+
+    [Fact]
+    public void Every_skill_and_family_has_a_pictogram_that_matches_the_design_system()
+    {
+        var catalogue = _app.Services.GetRequiredService<SkillCatalogue>();
+        Assert.All(catalogue.All, s => Assert.NotNull(SkillPictogram.Skill(s.Key)));
+        Assert.All(catalogue.Families, f => Assert.NotNull(SkillPictogram.Family(f.Key)));
+
+        var root = AppContext.BaseDirectory;
+        while (!Directory.Exists(Path.Combine(root, "docs", "ui-design")))
+        {
+            root = Path.GetDirectoryName(root)!;
+        }
+
+        Assert.Equal(
+            File.ReadAllText(Path.Combine(root, "docs", "ui-design", "design-system", "assets", "skill-pictograms.svg")),
+            File.ReadAllText(Path.Combine(root, "src", "Chalker.Web", "SkillPictograms", "skill-pictograms.svg")));
     }
 
     [Fact]
@@ -116,6 +140,13 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(bench, Line(picked));
         Assert.Equal("65", picked.QuerySelector("input[name='Parts[1].Qty[0].Value']")!.GetAttribute("value"));
         Assert.Equal("12", picked.QuerySelector("input#p2-mv1-reps")!.GetAttribute("value"));
+        Assert.False(picked.QuerySelector("#p2-mv1-random")!.HasAttribute("disabled"));
+
+        // A movement just added has no muscles, and the fresh proposal already holds every movement of the skill.
+        var picker = await Act(browser, path, page, "mv-open-2");
+        ((IHtmlInputElement)picker.QuerySelector("input[name='Parts[1].NewName']")!).Value = "Towel push";
+        var added = await Act(browser, path, picker, "mv-new-2");
+        Assert.True(added.QuerySelectorAll("#partie-2 button.die")[^1].HasAttribute("disabled"));
         Assert.Equal(0, await Sessions());
 
         static string Line(IHtmlDocument document) => document.QuerySelector("input[name='Parts[1].Movements[0]']")!.GetAttribute("value")!;

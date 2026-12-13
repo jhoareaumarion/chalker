@@ -47,3 +47,4 @@ All ADRs were reviewed by the owner on 2026-12-04. 0008 was not ruled on and sta
 | [0029](0029-planned-sessions-and-proposed-renfo.md) | A planned session is a session with `is_planned`; a Renfo session is proposed by rules and edited in the ordinary form | proposed |
 | [0030](0030-sessions-calendar-and-edit-page.md) | A week and month calendar over the sessions list, rendered by the server; a session is edited on its own page | proposed |
 | [0031](0031-planned-session-reminders.md) | Planned sessions are reminded by a task inside the application, one athlete at a time | proposed |
+| [0032](0032-run-a-planned-session.md) | A planned session is run on its own page by a script that keeps its progress on the phone, and saved once at the end | proposed |

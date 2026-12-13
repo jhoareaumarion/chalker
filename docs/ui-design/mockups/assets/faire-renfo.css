@@ -1,0 +1,27 @@
+/* Mockup of the run mode of a planned Renfo. */
+.run-list .btn { display: flex; justify-content: space-between; width: 100%; text-align: left; }
+.run-steps li + li::before { content: "»"; flex: none; width: var(--s4); text-align: center; font-size: var(--text-xl); color: var(--ink-2); }
+.run-step { flex: 1; min-width: var(--tap); min-height: var(--tap-lg); border: var(--border) solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink); font: inherit; line-height: var(--lh-tight); cursor: pointer; }
+.run-step strong, .run-step span { display: block; }
+.run-step span { font-size: var(--text-xs); }
+.run-step.done { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+.run-step.next { border: var(--border-strong) dashed var(--accent-edge); }
+.run-step.changed { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+.run-step.current { background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); }
+.run-step.current.changed { border-bottom: var(--edge) solid var(--accent); }
+progress { width: 100%; height: 0.5rem; accent-color: var(--accent-edge); }
+.run-prep { background: var(--warn-bg); color: var(--warn); }
+.run-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--s2) var(--s3); }
+.run-set > p { grid-column: 1 / -1; }
+.run-stepper { display: grid; grid-template-columns: var(--tap) 1fr var(--tap); align-items: center; border-radius: var(--radius-sm); }
+.run-stepper .btn { min-height: var(--tap); min-width: var(--tap); padding: 0; font-size: var(--display-md); }
+.run-stepper strong { display: block; font-family: var(--font-display); font-size: var(--display-lg); line-height: var(--lh-num); }
+.run-stepper span { font-size: var(--text-xs); }
+.run-stepper.changed { background: var(--warn-bg); color: var(--warn); }
+/* Both sets of a superset stay above the action bar during the rest. */
+.run-card:has(.run-set) .run-name { display: none; }
+.run-card:has(.run-set + .run-set) .run-timer { font-size: 4rem; }
+.run-card:has(.run-set:only-child) .run-name { display: block; }
+.run-gauge p { display: flex; justify-content: center; align-items: center; gap: var(--s3); margin: 0; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+#elapsed { font-weight: 700; }

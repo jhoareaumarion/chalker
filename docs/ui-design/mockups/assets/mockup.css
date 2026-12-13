@@ -86,3 +86,26 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .board-item { width: 360px; }
 .board-item figcaption { display: flex; flex-direction: column; min-height: 3.5rem; font-size: var(--text-sm); }
 .board-phone { border: var(--border) solid var(--line); border-radius: var(--radius); background: var(--bg); }
+
+/* Run mode (faire-renfo.html): proposed components, not yet in the product. */
+.run-list, .run-steps { list-style: none; margin-inline: 0; padding: 0; }
+.run-list > li > * + * { margin-top: var(--s1); }
+.run-steps { display: flex; flex-wrap: wrap; align-items: center; row-gap: var(--tap-gap); }
+.run-steps li { flex: 1 0 auto; display: flex; align-items: center; }
+.run-card { text-align: center; min-height: 15rem; }
+.run-name { font-family: var(--font-display); font-size: var(--display-xl); line-height: var(--lh-tight); }
+.run-target { font-size: var(--text-xl); font-weight: 700; }
+.run-timer { font-family: var(--font-display); font-size: 6rem; line-height: var(--lh-num); font-variant-numeric: tabular-nums; }
+.run-main { min-height: var(--tap-lg); font-size: var(--text-xl); }
+.run-row { display: flex; gap: var(--s3); }
+.run-row > * { flex: 1; }
+.run-next { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s3); color: var(--ink-2); padding-block: var(--s2); }
+.run-next > * { margin: 0; }
+.run-next-name { font-weight: 700; }
+.run-notification { background: var(--inverse-bg); color: var(--inverse-ink); border-radius: var(--radius); padding: var(--s3) var(--s4); }
+.run-notification p { margin: 0; }
+.run-notification .eyebrow { color: inherit; }
+.run-gauge { width: 80%; margin-inline: auto; text-align: center; }
+.run-gauge progress { display: block; }
+.run-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+.run-mock { border: var(--border) dashed var(--line); border-radius: var(--radius); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3); padding: var(--s3); }

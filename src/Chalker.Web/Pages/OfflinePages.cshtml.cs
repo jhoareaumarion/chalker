@@ -34,6 +34,7 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
             Same("/outbox"),
             new($"/sessions?shown={shown}", "/sessions"),
             Same("/prs"),
+            Same("/prs/new"),
             Same("/lifts"),
             .. lifts.Select(id => Same($"/lifts/{id}")),
             Same("/skills"),

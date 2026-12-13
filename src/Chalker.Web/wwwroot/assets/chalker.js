@@ -557,7 +557,8 @@ keepPages();
 document.addEventListener('visibilitychange', keepPages);
 
 // The offline signal (#193): a bar while the server cannot be reached, another for a moment once it can again.
-// Offline, nothing can be written: the buttons and links that would are set aside.
+// Offline, only what the outbox takes can be written, such as a new record: the other buttons and links that would
+// write are set aside.
 {
   const off = document.querySelector('[data-net="off"]');
   const on = document.querySelector('[data-net="on"]');
@@ -577,7 +578,7 @@ document.addEventListener('visibilitychange', keepPages);
           control.disabled = false;
           delete control.dataset.aside;
         }
-      } else if (writing.test(new URL(control.href).pathname)) {
+      } else if (writing.test(new URL(control.href).pathname) && new URL(control.href).pathname !== '/prs/new') {
         if (aside) control.setAttribute('aria-disabled', 'true');
         else control.removeAttribute('aria-disabled');
       }

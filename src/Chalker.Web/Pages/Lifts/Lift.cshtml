@@ -14,6 +14,7 @@
 <div class="stack">
 <a class="text-link" href="/prs"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg> @T["Lift.Back"]</a>
 <h1>@Model.Name</h1>
+<ul class="stack-sm" data-outbox-pending="record" data-outbox-match="Lift=@RouteData.Values["id"]" hidden></ul>
 @if (Model.JustAdded)
 {
 <div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><p class="alert-body">@T["Added", Model.Name]</p></div>

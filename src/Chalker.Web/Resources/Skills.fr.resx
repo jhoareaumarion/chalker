@@ -309,6 +309,9 @@
   <data name="Renfo.Skills.Hint" xml:space="preserve">
     <value>1 ou 2 par catégorie. Les skills commencés sont en tête, puis les disponibles.</value>
   </data>
+  <data name="Renfo.Skills.Count" xml:space="preserve">
+    <value>{0} à travailler</value>
+  </data>
   <data name="Renfo.Skills.Submit" xml:space="preserve">
     <value>Proposer un renfo</value>
   </data>
@@ -353,4 +356,10 @@
   <data name="Cheer.10" xml:space="preserve"><value>Maintenant, il n'y a plus qu'à le refaire.</value></data>
   <data name="Cheer.11" xml:space="preserve"><value>Ça mérite bien une gorgée d'eau.</value></data>
   <data name="Cheer.12" xml:space="preserve"><value>La séance valait le déplacement.</value></data>
+  <data name="Conflict.Marked" xml:space="preserve">
+    <value>Déjà noté depuis un autre appareil : {0}. Rien n’a été changé.</value>
+  </data>
+  <data name="Conflict.Removed" xml:space="preserve">
+    <value>Retiré depuis un autre appareil. Rien n’a été changé.</value>
+  </data>
 </root>

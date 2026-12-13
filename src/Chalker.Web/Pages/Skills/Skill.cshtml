@@ -79,7 +79,9 @@ else if (achieved && Model.Unlocked.Count > 1)
 }
 </div></div>
 }
-<form method="post" novalidate class="stack family-@Model.Skill.Family">
+<ul class="stack-sm" data-outbox-pending="skill" data-outbox-path="/skills/@Model.Skill.Key" hidden></ul>
+<form method="post" novalidate class="stack family-@Model.Skill.Family" data-outbox="skill" data-outbox-title="@Model.Skill.Name" data-outbox-replace>
+<input type="hidden" name="Had" value="@Model.SavedPosition">
 @if (Model.State == Chalker.Domain.SkillState.Locked)
 {
 <div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-lock"/></svg><p class="alert-body">@T["Mark.Locked", Model.Missing.Count]</p></div>
@@ -91,9 +93,21 @@ else if (achieved && Model.Unlocked.Count > 1)
     var position = Math.Clamp(Model.Position ?? 0, 0, Model.Skill.Levels.Count);
 }
 <output class="score score-md lv-out" for="level">@words[position]</output>
-<div class="lv"><input class="lv-range" type="range" id="level" name="Position" min="0" max="@Model.Skill.Levels.Count" step="1" value="@position" aria-valuetext="@words[position]" data-words="@string.Join('|', words)">
+<div class="lv"><input class="lv-range" type="range" id="level" name="Position" data-outbox-detail min="0" max="@Model.Skill.Levels.Count" step="1" value="@position" aria-valuetext="@words[position]" data-words="@string.Join('|', words)">
 <div class="lv-scale" aria-hidden="true"><span>0</span>@foreach (var level in Model.Skill.Levels){<span>@level</span>}</div></div>
 </div>
+@if (Model.State == Chalker.Domain.SkillState.Locked)
+{
+<template data-outbox-lock><div class="alert alert-warn" role="alert" data-outbox-lock-shown><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-lock"/></svg><div class="alert-body"><p class="alert-title">@T["Confirm.Missing", Model.Missing.Count]</p>
+<ul>
+@foreach (var missing in Model.Missing)
+{
+<li>@missing.Skill.Name@(missing.Level is { } started ? $" ({started}/{missing.Skill.Full})" : "")</li>
+}
+</ul>
+<p>@T["Confirm.Text"]</p>
+<button type="submit" class="btn btn-primary" name="Confirmed" value="true">@T["Confirm.Submit"]</button></div></div></template>
+}
 <button type="submit" class="btn btn-primary btn-block"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Level.Save"]</button>
 <details class="mark-more" open="@(Model.Errors.Count > 0)"><summary>@T["Mark.Other"]</summary>
 <div class="card stack">

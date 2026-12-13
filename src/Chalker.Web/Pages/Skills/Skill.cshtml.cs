@@ -1,7 +1,9 @@
 using Chalker.Domain;
+using System.Text.Encodings.Web;
 using Chalker.Web.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Localization;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -12,7 +14,8 @@ namespace Chalker.Web.Pages.Skills;
 /// (#37, #15), set with a slider. A locked skill takes a second post, from the confirmation this page renders.
 /// </summary>
 internal sealed class SkillModel(
-    ChalkerDbContext db, SkillCatalogue catalogue, Clock clock, TimeProvider time) : PageModel
+    ChalkerDbContext db, SkillCatalogue catalogue, Clock clock, TimeProvider time,
+    IStringLocalizer<Resources.Skills> text) : PageModel
 {
     /// <summary>The position of the slider: 0 for "not yet", else the level of that rank.</summary>
     [BindProperty]
@@ -26,6 +29,10 @@ internal sealed class SkillModel(
 
     [BindProperty]
     public bool Confirmed { get; set; }
+
+    /// <summary>The position the page showed when the athlete chose, so that a change made since is seen (#197).</summary>
+    [BindProperty]
+    public int? Had { get; set; }
 
     public Skill Skill { get; private set; } = null!;
 
@@ -88,6 +95,19 @@ internal sealed class SkillModel(
             return BadRequest();
         }
 
+        // What the phone kept was chosen from a level that has changed since, from another device: it is not
+        // overwritten, and the athlete is told (ADR 0025).
+        if (Request.Headers.ContainsKey(AppliedOnce.Header) && Had is { } had && had != SavedPosition)
+        {
+            var said = Level is { } now ? text["Conflict.Marked", text.Set(Skill, now)].Value : text["Conflict.Removed"].Value;
+            return new ContentResult
+            {
+                StatusCode = StatusCodes.Status409Conflict,
+                ContentType = "text/html; charset=utf-8",
+                Content = $"<p class=\"error-msg\">{HtmlEncoder.Default.Encode(said)}</p>",
+            };
+        }
+
         // "Not yet" clears a saved level, after confirmation.
         if (position == 0)
         {
@@ -137,7 +157,7 @@ internal sealed class SkillModel(
         return Redirect(raised ? $"/skills/{key}?marked=true" : $"/skills/{key}");
     }
 
-    private int SavedPosition => Level is { } level ? Skill.Levels.Count(l => l <= level) : 0;
+    public int SavedPosition => Level is { } level ? Skill.Levels.Count(l => l <= level) : 0;
 
     private async Task<bool> Load(string key)
     {
