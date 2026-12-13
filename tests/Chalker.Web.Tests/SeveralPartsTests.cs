@@ -109,7 +109,7 @@ public class SeveralPartsTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Saved_parts_are_shown_in_the_arranged_order_on_the_detail_and_in_the_list()
+    public async Task Saved_parts_are_shown_in_the_arranged_order_open_and_closed()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
@@ -120,8 +120,7 @@ public class SeveralPartsTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var detail = await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml();
-        Assert.Equal(["Partie 1", "Partie 2", "Partie 3"], detail.QuerySelectorAll("main .part-view .part-head .eyebrow").Select(e => e.TextContent));
-        Assert.Equal(["EMOM", "For Time", "Libre"], detail.QuerySelectorAll("main .part-view h2 .tag-type").Select(t => t.TextContent));
+        Assert.Equal(["EMOM 10′", "For Time", "Libre"], detail.QuerySelectorAll("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part").Select(t => t.TextContent));
         var list = await (await browser.Get("/sessions")).ReadHtml();
         Assert.Equal(["EMOM 10′", "For Time", "Libre"], list.QuerySelectorAll("main .session-fold-lines .session-fold-part").Select(t => t.TextContent));
     }

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using AngleSharp.Html.Dom;
 using Chalker.Web.Data;
@@ -11,8 +10,6 @@ namespace Chalker.Web.Tests;
 // #34: correct or delete a session I logged.
 public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
 {
-    private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
-
     private readonly ChalkerFactory _app = new(postgres);
 
     public ValueTask InitializeAsync() => _app.InitializeAsync();
@@ -25,7 +22,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var detail = await LogFullSession(browser);
 
-        var page = await (await browser.Get($"{detail}/edit")).ReadHtml();
+        var page = await (await browser.Get(Html.EditPath(detail))).ReadHtml();
 
         Assert.Equal("Modifier la séance", page.QuerySelector("main h1")!.TextContent);
         Assert.Equal("2026-12-03", page.QuerySelector("input#date")!.GetAttribute("value"));
@@ -51,31 +48,28 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         var detail = await LogFullSession(browser);
         var before = Summary(await (await browser.Get(detail)).ReadHtml());
 
-        var response = await SubmitAsShown(browser, $"{detail}/edit");
+        var response = await SubmitAsShown(browser, Html.EditPath(detail));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal(before, Summary(await (await browser.Get(detail)).ReadHtml()));
     }
 
     [Fact]
-    public async Task An_edit_replaces_the_fields_and_parts_and_shows_when_it_was_last_modified()
+    public async Task An_edit_replaces_the_fields_and_parts()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var detail = await LogFullSession(browser);
         _app.Time.Advance(TimeSpan.FromHours(3));
 
-        var response = await Post(browser, $"{detail}/edit", [("Date", "2026-12-02"), ("Notes", ""), ("Parts[0].Type", "amrap"), ("Parts[0].Description", "Cindy"), ("Parts[0].DurationMin", "20"), ("Parts[0].Rounds", "18"), ("Parts[0].ExtraReps", "3")]);
+        var response = await Post(browser, Html.EditPath(detail), [("Date", "2026-12-02"), ("Notes", ""), ("Parts[0].Type", "amrap"), ("Parts[0].Description", "Cindy"), ("Parts[0].DurationMin", "20"), ("Parts[0].Rounds", "18"), ("Parts[0].ExtraReps", "3")]);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal(detail, response.Headers.Location!.OriginalString);
         var page = await (await browser.Get(detail)).ReadHtml();
-        Assert.Equal("Mercredi 2 décembre 2026", page.QuerySelector("main h1")!.TextContent);
+        Assert.Equal("Mer. 2 déc. 2026", page.QuerySelector("main summary h2")!.TextContent);
         Assert.Null(page.QuerySelector("main .prewrap"));
-        Assert.Equal(["AMRAP"], page.QuerySelectorAll("main .part-view h2 .tag-type").Select(t => t.TextContent));
-        Assert.Equal("18+3", page.QuerySelector("main .part-view .score")!.TextContent);
-        var local = TimeZoneInfo.ConvertTime(_app.Time.GetUtcNow(), Paris);
-        var french = CultureInfo.GetCultureInfo("fr-FR");
-        Assert.Equal($"Dernière modification le {local.ToString("d MMM yyyy", french)} à {local.ToString("HH:mm", french)}.", page.QuerySelector("main p.small")!.TextContent);
+        Assert.Equal(["AMRAP 20′"], page.QuerySelectorAll("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part").Select(t => t.TextContent));
+        Assert.Equal("18+3", page.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
         Assert.Equal(0, await Count("strength_sets"));
     }
 
@@ -85,12 +79,12 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var detail = await LogFullSession(browser);
 
-        var response = await Post(browser, $"{detail}/edit", [("Date", "2099-01-01"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "")]);
+        var response = await Post(browser, Html.EditPath(detail), [("Date", "2099-01-01"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "")]);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
         Assert.Equal(["#date", "#p1-desc"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
-        Assert.Equal("Jeudi 3 décembre 2026", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main h1")!.TextContent);
+        Assert.Equal("Jeu. 3 déc. 2026", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main summary h2")!.TextContent);
     }
 
     [Fact]
@@ -99,7 +93,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var detail = await LogFullSession(browser);
 
-        var page = await (await Post(browser, $"{detail}/edit", [("Parts[0].Type", "free_form"), ("Parts[0].Description", "A"), ("Action", "add")])).ReadHtml();
+        var page = await (await Post(browser, Html.EditPath(detail), [("Parts[0].Type", "free_form"), ("Parts[0].Description", "A"), ("Action", "add")])).ReadHtml();
 
         Assert.Equal(["free_form", null], page.PartTypes());
         Assert.Equal("Modifier la séance", page.QuerySelector("main h1")!.TextContent);
@@ -111,30 +105,18 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var detail = await LogFullSession(browser);
 
-        var confirm = await (await browser.Get($"{detail}/delete")).ReadHtml();
+        var confirm = await (await browser.Get(Html.DeletePath(detail))).ReadHtml();
         Assert.Equal("Supprimer cette séance ?", confirm.QuerySelector("main h1")!.TextContent);
         Assert.Equal("5 parties : Force, EMOM, For Time, AMRAP, Libre", confirm.QuerySelector("main .card p.muted")!.TextContent);
         Assert.Equal(detail, confirm.QuerySelector(".actionbar a")!.GetAttribute("href"));
         Assert.Equal(1, await Count("sessions"));
 
-        var response = await Post(browser, $"{detail}/delete", []);
+        var response = await Post(browser, Html.DeletePath(detail), []);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/sessions", response.Headers.Location!.OriginalString);
-        Assert.Equal(HttpStatusCode.NotFound, (await browser.Get(detail)).StatusCode);
         Assert.Empty((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold"));
         Assert.Equal((0, 0, 0), (await Count("sessions"), await Count("session_parts"), await Count("strength_sets")));
-    }
-
-    [Fact]
-    public async Task The_detail_offers_edit_and_delete()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-        var detail = await LogFullSession(browser);
-
-        var page = await (await browser.Get(detail)).ReadHtml();
-
-        Assert.Equal([$"{detail}/edit", $"{detail}/delete"], page.QuerySelectorAll("main .btn-row a").Select(a => a.GetAttribute("href")));
     }
 
     [Fact]
@@ -143,19 +125,19 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         {
             var detail = await LogFullSession(athleteA);
             return new IsolationCase(
-                [(HttpMethod.Get, $"{detail}/edit"), (HttpMethod.Post, $"{detail}/edit"), (HttpMethod.Get, $"/sessions?edit={detail["/sessions/".Length..]}"), (HttpMethod.Post, $"/sessions?edit={detail["/sessions/".Length..]}"), (HttpMethod.Get, $"{detail}/delete"), (HttpMethod.Post, $"{detail}/delete")],
+                [(HttpMethod.Get, Html.EditPath(detail)), (HttpMethod.Post, Html.EditPath(detail)), (HttpMethod.Get, $"/sessions?edit={Html.SessionId(detail)}"), (HttpMethod.Post, $"/sessions?edit={Html.SessionId(detail)}"), (HttpMethod.Get, Html.DeletePath(detail)), (HttpMethod.Post, Html.DeletePath(detail))],
                 async owner =>
                 {
                     var page = await (await owner.Get(detail)).ReadHtml();
-                    Assert.Equal("Jeudi 3 décembre 2026", page.QuerySelector("main h1")!.TextContent);
-                    Assert.Equal(5, page.QuerySelectorAll("main .part-view").Length);
+                    Assert.Equal("Jeu. 3 déc. 2026", page.QuerySelector("main summary h2")!.TextContent);
+                    Assert.Equal(5, page.QuerySelectorAll("main .session-fold-body > section:not(.lift-anatomy)").Length);
                 });
         });
 
     private static string? Value(IHtmlDocument page, string id) => page.QuerySelector($"#{id}")!.GetAttribute("value");
 
     private static string Summary(IHtmlDocument page) =>
-        string.Join("|", page.QuerySelectorAll("main h1, main .eyebrow, main .prewrap, main .part-view").Select(e => e.TextContent));
+        string.Join("|", page.QuerySelectorAll("main summary h2, main .prewrap, main .session-fold-body > section:not(.lift-anatomy)").Select(e => e.TextContent));
 
     private async Task<string> LogFullSession(HttpClient browser)
     {

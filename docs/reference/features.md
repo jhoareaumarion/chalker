@@ -56,10 +56,10 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 - A movement missing from the catalogue can be added from the picker; it is shared with every athlete.
 - The movement of a line can be replaced. Sets, reps, loads and warm-up marks stay; a rest has only its duration, and a line with no value typed takes the new movement's unit.
 
-### Session detail
+### Session card
 
-- Each part as a card: facts, workout text, movement lines, score, note.
-- After the parts, the muscle map of the session (below).
+- A session has no page of its own: it is read on its card in the list, and saving it leads there.
+- Open, the card holds the session notes, then each part (title, EMOM intervals, workout text, movement lines, score, note), then the muscle map of the session (below).
 
 ### Effort against the 1RM
 
@@ -73,7 +73,7 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 
 ### Muscle map
 
-- One map per session, on the detail and on each card of the list: muscles at "principaux", "secondaires" or "en soutien".
+- One map per session, on each card of the list: muscles at "principaux", "secondaires" or "en soutien".
 - Derived from the hard sets against fixed thresholds, never stored ([0020](../explanation/adr/0020-muscle-load-by-hard-sets-and-one-rep-max.md), part B).
 - A light session can show no map.
 

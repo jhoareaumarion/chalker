@@ -69,12 +69,6 @@
   <data name="Error.DescriptionTooLong" xml:space="preserve">
     <value>La description fait 2000 caractères au plus.</value>
   </data>
-  <data name="Detail.Back" xml:space="preserve">
-    <value>Séances</value>
-  </data>
-  <data name="Detail.Notes" xml:space="preserve">
-    <value>Notes</value>
-  </data>
   <data name="List.Date" xml:space="preserve">
     <value>ddd d MMM yyyy</value>
   </data>
@@ -132,9 +126,6 @@
   <data name="Field.Score.Hint" xml:space="preserve">
     <value>Au moins l'un des deux doit être supérieur à 0.</value>
   </data>
-  <data name="Fact.Duration" xml:space="preserve">
-    <value>Durée</value>
-  </data>
   <data name="Score.Reps.One" xml:space="preserve">
     <value>{0} rep</value>
   </data>
@@ -164,9 +155,6 @@
   </data>
   <data name="Tag.ForTimeCap" xml:space="preserve">
     <value>For Time · cap {0}</value>
-  </data>
-  <data name="Fact.TimeCap" xml:space="preserve">
-    <value>Time cap</value>
   </data>
   <data name="Score.Capped.One" xml:space="preserve">
     <value>Cap + {0} rep</value>
@@ -243,17 +231,8 @@
   <data name="Type.Emom" xml:space="preserve">
     <value>EMOM</value>
   </data>
-  <data name="Fact.Intervals" xml:space="preserve">
-    <value>Intervalles</value>
-  </data>
   <data name="Fact.Intervals.Value" xml:space="preserve">
     <value>{0} × {1} s</value>
-  </data>
-  <data name="Fact.TotalDuration" xml:space="preserve">
-    <value>Durée totale</value>
-  </data>
-  <data name="Fact.Load" xml:space="preserve">
-    <value>Charge</value>
   </data>
   <data name="Load" xml:space="preserve">
     <value>{0} kg</value>
@@ -453,9 +432,6 @@
   <data name="Edit.Submit" xml:space="preserve">
     <value>Enregistrer les modifications</value>
   </data>
-  <data name="Detail.Modified" xml:space="preserve">
-    <value>Dernière modification le {0} à {1}.</value>
-  </data>
   <data name="Detail.Edit" xml:space="preserve">
     <value>Modifier</value>
   </data>
@@ -581,9 +557,6 @@
   </data>
   <data name="Error.MovementCountInvalid" xml:space="preserve">
     <value>Une partie liste 15 mouvements au plus.</value>
-  </data>
-  <data name="Detail.Movements" xml:space="preserve">
-    <value>Mouvements</value>
   </data>
   <data name="Muscles.Basis" xml:space="preserve">
     <value>D'après les mouvements de la séance.</value>

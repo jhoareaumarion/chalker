@@ -107,20 +107,18 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
         var response = await Log(browser, date, "Peu dormi.\r\nBonnes sensations.", "21-15-9\r\nThrusters\r\n\r\nPull-ups");
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Matches("^/sessions/[0-9a-f-]{36}$", response.Headers.Location!.OriginalString);
+        Assert.Matches("^/sessions#session-[0-9a-f-]{36}$", response.Headers.Location!.OriginalString);
         var page = await Follow(browser, response);
         // #79: the date heads the session.
-        Assert.Equal("Jeudi 3 décembre 2026 · Chalker", page.Title);
-        Assert.Equal("Jeudi 3 décembre 2026", page.QuerySelector("main h1")!.TextContent);
+        Assert.Equal("Jeu. 3 déc. 2026", page.QuerySelector("main summary h2")!.TextContent);
         Assert.Equal("Peu dormi.\nBonnes sensations.", page.QuerySelector("main .prewrap")!.TextContent);
-        var part = Assert.Single(page.QuerySelectorAll("main .part-view"));
-        Assert.Equal("Partie 1", part.QuerySelector(".eyebrow")!.TextContent);
-        Assert.Equal("Libre", part.QuerySelector(".tag-type")!.TextContent);
-        Assert.Equal("21-15-9\nThrusters\n\nPull-ups", part.QuerySelector(".wod-text")!.TextContent);
+        var part = Assert.Single(page.QuerySelectorAll("main .session-fold-body > section:not(.lift-anatomy)"));
+        Assert.Equal("Libre", part.QuerySelector("h3.session-fold-part")!.TextContent);
+        Assert.Equal(["21-15-9", "Thrusters", "Pull-ups"], part.QuerySelectorAll(".wod-line").Select(l => l.TextContent));
     }
 
     [Fact]
-    public async Task Without_notes_the_session_has_no_notes_card()
+    public async Task Without_notes_the_card_shows_none()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
@@ -146,7 +144,7 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        Assert.Equal(HttpStatusCode.NotFound, (await browser.Get($"/sessions/{Guid.NewGuid()}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.Get($"/sessions/{Guid.NewGuid()}/edit")).StatusCode);
     }
 
     [Fact]
@@ -155,7 +153,7 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
         {
             var saved = (await Log(athleteA, Today, "Mine", "Run")).Headers.Location!.OriginalString;
             return new IsolationCase(
-                [(HttpMethod.Get, saved)],
+                [(HttpMethod.Get, Html.EditPath(saved))],
                 async owner =>
                 {
                     var page = await (await owner.Get(saved)).ReadHtml();

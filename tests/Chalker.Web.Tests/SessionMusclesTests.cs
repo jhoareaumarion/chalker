@@ -31,9 +31,9 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
         Assert.EndsWith("Indicatif, d'après des études d'électromyographie.", card.QuerySelector("p.muted")!.TextContent, StringComparison.Ordinal);
         var map = card.QuerySelector("svg.bodymap")!;
         Assert.Equal("true", map.GetAttribute("aria-hidden"));
-        Assert.Equal("2", map.QuerySelector("#session-erector-spinae-right")!.GetAttribute("data-intensity"));
-        Assert.Equal("2", map.QuerySelector("#session-triceps-right")!.GetAttribute("data-intensity"));
-        Assert.True(card.CompareDocumentPosition(page.QuerySelectorAll("main .part-view")[^1]) == AngleSharp.Dom.DocumentPositions.Preceding);
+        Assert.Equal("2", map.QuerySelector("#s1-erector-spinae-right")!.GetAttribute("data-intensity"));
+        Assert.Equal("2", map.QuerySelector("#s1-triceps-right")!.GetAttribute("data-intensity"));
+        Assert.True(card.CompareDocumentPosition(page.QuerySelectorAll("main .session-fold-body > section:not(.lift-anatomy)")[^1]) == AngleSharp.Dom.DocumentPositions.Preceding);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Contains("(éch.)", page.QuerySelector("main .sets-view")!.TextContent, StringComparison.Ordinal);
         Assert.Equal(["Secondaires: Quadriceps, fessiers", "En soutien: Ischio-jambiers, lombaires"], await Levels(browser, detail));
-        var form = await (await browser.Get($"{detail}/edit")).ReadHtml();
+        var form = await (await browser.Get(Html.EditPath(detail))).ReadHtml();
         Assert.Single(form.QuerySelectorAll("input[name$='.Warmup'][checked]"));
     }
 
@@ -82,7 +82,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get(detail)).ReadHtml();
 
-        Assert.Contains("échauffement", page.QuerySelector("main .part-view h2")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("échauffement", page.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part")!.TextContent, StringComparison.Ordinal);
         Assert.Null(page.QuerySelector("main .lift-anatomy"));
     }
 
@@ -99,10 +99,10 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
         var plain = await Log(browser, await Squats(sets: 5, load: "80"));
 
         var page = await (await browser.Get(flagged)).ReadHtml();
-        Assert.DoesNotContain("éch", page.QuerySelector("main .part-view")!.TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("éch", page.QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!.TextContent, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(["5 × 5 @ 80 kg"], page.QuerySelectorAll("main ol.sets-view li").Select(l => l.TextContent));
         Assert.Equal(await Levels(browser, plain), await Levels(browser, flagged));
-        var edit = await (await browser.Get($"{flagged}/edit")).ReadHtml();
+        var edit = await (await browser.Get(Html.EditPath(flagged))).ReadHtml();
         Assert.Equal(2, edit.QuerySelectorAll("input[type='hidden'][name$='.Warmup'][value='true']").Length);
     }
 
@@ -118,7 +118,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get(detail)).ReadHtml();
 
         Assert.Null(page.QuerySelector("main .lift-anatomy"));
-        Assert.Contains("Sandbag carry", page.QuerySelector("main .movement-lines")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Sandbag carry", page.QuerySelector("main .session-fold-body")!.TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var detail = await Log(browser, [("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", await Id("back squat")), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80")]);
 
-        var response = await Log(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "10"), ("Parts[0].Description", "x"), ("Parts[0].Rounds", "3"), ("Parts[0].Movements[0]", await Id("pull-up"))], $"{detail}/edit");
+        var response = await Log(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "10"), ("Parts[0].Description", "x"), ("Parts[0].Rounds", "3"), ("Parts[0].Movements[0]", await Id("pull-up"))], Html.EditPath(detail));
 
         Assert.Equal(detail, response);
         var principal = (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .muscle-levels dd")!.TextContent;

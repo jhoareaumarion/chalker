@@ -186,13 +186,13 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         part.Add.Clear();
     }
 
-    /// <summary>
-    /// Goes to the saved session. A request from htmx would follow a redirect inside the form region, so it is told
-    /// to load the page instead (HX-Redirect).
-    /// </summary>
-    protected IActionResult ShowSession(Guid id) => GoTo($"/sessions/{id}");
+    /// <summary>Goes to the saved session, at its card on the list.</summary>
+    protected async Task<IActionResult> ShowSession(Session session) => GoTo(await IndexModel.CardUrl(Db, session));
 
-    /// <summary>Goes to a page, the way <see cref="ShowSession"/> does.</summary>
+    /// <summary>
+    /// Goes to a page. A request from htmx would follow a redirect inside the form region, so it is told to load the
+    /// page instead (HX-Redirect).
+    /// </summary>
     protected IActionResult GoTo(string url)
     {
         if (!Request.Headers.ContainsKey("HX-Request"))

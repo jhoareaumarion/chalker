@@ -130,11 +130,11 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var detail = response.Headers.Location!.OriginalString;
-        var part = (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .part-view")!;
-        Assert.Equal(["Thruster", "Pull-up"], part.QuerySelectorAll(".movement-lines li").Select(l => l.TextContent));
-        Assert.Equal("Fran", part.QuerySelector(".wod-text")!.TextContent);
+        var part = (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
+        Assert.Equal(["Thruster", "Pull-up"], part.QuerySelectorAll(".movement-lines > li:not(.wod-line)").Select(l => l.TextContent));
+        Assert.Equal("Fran", part.QuerySelector(".wod-line")!.TextContent);
 
-        var edit = await (await browser.Get($"{detail}/edit")).ReadHtml();
+        var edit = await (await browser.Get(Html.EditPath(detail))).ReadHtml();
         Assert.Equal([thruster, pullUp], edit.QuerySelectorAll("#p1-mv input[type=hidden][name*='.Movements[']").Select(i => i.GetAttribute("value")!));
     }
 
@@ -145,14 +145,14 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         var (thruster, pullUp) = (await Id("thruster"), await Id("pull-up"));
         var detail = (await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "10"), ("Parts[0].Description", "Mix"), ("Parts[0].Rounds", "3"), ("Parts[0].Movements[0]", thruster)])).Headers.Location!.OriginalString;
 
-        var edited = await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "10"), ("Parts[0].Description", "Mix"), ("Parts[0].Rounds", "3"), ("Parts[0].Movements[0]", pullUp), ("Parts[0].Movements[1]", thruster)], $"{detail}/edit");
+        var edited = await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "10"), ("Parts[0].Description", "Mix"), ("Parts[0].Rounds", "3"), ("Parts[0].Movements[0]", pullUp), ("Parts[0].Movements[1]", thruster)], Html.EditPath(detail));
 
         Assert.Equal(HttpStatusCode.Redirect, edited.StatusCode);
         Assert.Equal(2, await Count());
-        var lines = (await (await browser.Get(detail)).ReadHtml()).QuerySelectorAll("main .movement-lines li").Select(l => l.TextContent);
+        var lines = (await (await browser.Get(detail)).ReadHtml()).QuerySelectorAll("main .movement-lines > li:not(.wod-line)").Select(l => l.TextContent);
         Assert.Equal(["Pull-up", "Thruster"], lines);
 
-        await Save(browser, [], $"{detail}/delete");
+        await Save(browser, [], Html.DeletePath(detail));
         Assert.Equal(0, await Count());
     }
 
@@ -180,11 +180,11 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var detail = response.Headers.Location!.OriginalString;
-        var part = (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .part-view")!;
-        Assert.Equal(["10 Burpee", "Power snatch", "5 Burpee"], part.QuerySelectorAll(".movement-lines li").Select(l => l.TextContent));
-        Assert.Null(part.QuerySelector(".wod-text"));
+        var part = (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
+        Assert.Equal(["10 Burpee", "Power snatch", "5 Burpee"], part.QuerySelectorAll(".movement-lines > li:not(.wod-line)").Select(l => l.TextContent));
+        Assert.Null(part.QuerySelector(".wod-line"));
 
-        var edit = await (await browser.Get($"{detail}/edit")).ReadHtml();
+        var edit = await (await browser.Get(Html.EditPath(detail))).ReadHtml();
         Assert.Equal(["10", "", "5"], edit.QuerySelectorAll("#p1-mv ol input[name$='Reps[0]'], #p1-mv ol input[name$='Reps[1]'], #p1-mv ol input[name$='Reps[2]']").Select(i => i.GetAttribute("value") ?? ""));
     }
 
@@ -239,8 +239,8 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         var detail = (await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"),
             ("Parts[0].Movements[0]", id), ("Parts[0].Reps[0]", "12"), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "m"), ("Parts[0].Qty[0].Value", "500")])).Headers.Location!.OriginalString;
-        Assert.EndsWith("– 500 m", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .movement-lines li")!.TextContent, StringComparison.Ordinal);
-        Assert.DoesNotContain("12", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .movement-lines li")!.TextContent, StringComparison.Ordinal);
+        Assert.EndsWith("– 500 m", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .movement-lines > li:not(.wod-line)")!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("12", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .movement-lines > li:not(.wod-line)")!.TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -252,7 +252,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         var saved = await Save(browser, [.. part, ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "")]);
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
-        Assert.Equal("10 Wall ball", (await (await browser.Get(saved.Headers.Location!.OriginalString)).ReadHtml()).QuerySelector("main .movement-lines li")!.TextContent);
+        Assert.Equal("10 Wall ball", (await (await browser.Get(saved.Headers.Location!.OriginalString)).ReadHtml()).QuerySelector("main .movement-lines > li:not(.wod-line)")!.TextContent);
 
         var refused = await (await Save(browser, [.. part, ("Parts[0].Qty[0].Unit", ""), ("Parts[0].Qty[0].Value", "9")])).ReadHtml();
         Assert.Equal("Choisis une unité.", refused.QuerySelector("#p1-mv1-q1-unit-err")!.TextContent);
@@ -285,18 +285,18 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
                 TestContext.Current.CancellationToken);
         }
 
-        Assert.Equal("Echo bike – 15 cal – 1 000 cal/h", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .movement-lines li")!.TextContent.Replace('\u202f', ' '));
+        Assert.Equal("Echo bike – 15 cal – 1 000 cal/h", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .movement-lines > li:not(.wod-line)")!.TextContent.Replace('\u202f', ' '));
 
-        var edit = await (await browser.Get($"{detail}/edit")).ReadHtml();
+        var edit = await (await browser.Get(Html.EditPath(detail))).ReadHtml();
         Assert.Single(edit.QuerySelectorAll("#p1-mv select"));
         Assert.Equal("cal", ((IHtmlSelectElement)edit.QuerySelector("#p1-mv1-q1-unit")!).Value);
         var form = (IHtmlFormElement)edit.QuerySelector("#session-form")!;
         var fields = form.Elements.OfType<IHtmlInputElement>().Where(e => e.Name is { Length: > 0 } && (e.Type is not ("radio" or "checkbox") || e.IsChecked)).Select(e => (e.Name!, e.Value))
             .Concat(form.Elements.OfType<IHtmlSelectElement>().Select(e => (e.Name!, e.Value ?? "")))
             .Concat(form.Elements.OfType<IHtmlTextAreaElement>().Select(e => (e.Name!, e.Value))).ToArray();
-        var token = await browser.AntiforgeryToken($"{detail}/edit");
-        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post($"{detail}/edit", token, [.. fields.Where(f => f.Item1 != "__RequestVerificationToken")])).StatusCode);
-        Assert.Equal("Echo bike – 15 cal", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .movement-lines li")!.TextContent);
+        var token = await browser.AntiforgeryToken(Html.EditPath(detail));
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post(Html.EditPath(detail), token, [.. fields.Where(f => f.Item1 != "__RequestVerificationToken")])).StatusCode);
+        Assert.Equal("Echo bike – 15 cal", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .movement-lines > li:not(.wod-line)")!.TextContent);
     }
 
     [Fact]
@@ -312,10 +312,10 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var detail = response.Headers.Location!.OriginalString;
-        var shown = (await (await browser.Get(detail)).ReadHtml()).QuerySelectorAll("main .movement-lines li").Select(l => l.TextContent.Replace('\u202f', ' ')).ToList();
+        var shown = (await (await browser.Get(detail)).ReadHtml()).QuerySelectorAll("main .movement-lines > li:not(.wod-line)").Select(l => l.TextContent.Replace('\u202f', ' ')).ToList();
         Assert.Equal(["12 Power snatch – 25 kg", "Echo bike – 1 000 cal/h"], shown);
 
-        var edit = await (await browser.Get($"{detail}/edit")).ReadHtml();
+        var edit = await (await browser.Get(Html.EditPath(detail))).ReadHtml();
         Assert.Equal("cal/h", ((IHtmlSelectElement)edit.QuerySelector("#p1-mv2-q1-unit")!).Value);
         Assert.Equal("1000", edit.QuerySelector("#p1-mv2-q1-value")!.GetAttribute("value"));
         await using var scope = _app.Services.CreateAsyncScope();
@@ -354,8 +354,8 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
             ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "12,5"), ("Parts[0].Qty[0].Pair", "true"),
             ("Parts[0].Qty[1].Line", "1"), ("Parts[0].Qty[1].Unit", "kg"), ("Parts[0].Qty[1].Value", "12,5")])).Headers.Location!.OriginalString;
 
-        Assert.Equal(["4 Devil press – 2×12,5 kg", "4 Devil press – 12,5 kg"], (await (await browser.Get(detail)).ReadHtml()).QuerySelectorAll("main .movement-lines li").Select(l => l.TextContent));
-        var edit = await (await browser.Get($"{detail}/edit")).ReadHtml();
+        Assert.Equal(["4 Devil press – 2×12,5 kg", "4 Devil press – 12,5 kg"], (await (await browser.Get(detail)).ReadHtml()).QuerySelectorAll("main .movement-lines > li:not(.wod-line)").Select(l => l.TextContent));
+        var edit = await (await browser.Get(Html.EditPath(detail))).ReadHtml();
         Assert.True(edit.QuerySelector("#p1-mv input[role=switch][name$='Qty[0].Pair']")!.HasAttribute("checked"));
         Assert.False(edit.QuerySelector("#p1-mv input[role=switch][name$='Qty[1].Pair']")!.HasAttribute("checked"));
     }
@@ -376,8 +376,8 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
             ("Parts[0].Movements[2]", run), ("Parts[0].Reps[2]", ""), ("Parts[0].Movements[3]", rest), ("Parts[0].Reps[3]", "")])).Headers.Location!.OriginalString;
 
         var page = await (await browser.Get(detail)).ReadHtml();
-        Assert.Equal(["Run", "Rest – 1:00", "Run", "Rest"], page.QuerySelectorAll("main .movement-lines li").Select(l => l.TextContent));
-        var edit = await (await browser.Get($"{detail}/edit")).ReadHtml();
+        Assert.Equal(["Run", "Rest – 1:00", "Run", "Rest"], page.QuerySelectorAll("main .movement-lines > li:not(.wod-line)").Select(l => l.TextContent));
+        var edit = await (await browser.Get(Html.EditPath(detail))).ReadHtml();
         Assert.Equal("1:00", edit.QuerySelector("#p1-mv2-reps")!.GetAttribute("value"));
     }
 
@@ -434,7 +434,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         var kept = await Save(browser, [.. part, ("Parts[0].Qty[0].Original", "25")]);
         Assert.Equal(HttpStatusCode.Redirect, kept.StatusCode);
-        var edit = await (await browser.Get($"{kept.Headers.Location!.OriginalString}/edit")).ReadHtml();
+        var edit = await (await browser.Get(Html.EditPath(kept.Headers.Location!.OriginalString))).ReadHtml();
         var radios = edit.QuerySelectorAll("#p1-mv1-q1-value input[type=radio]");
         Assert.Equal("10 12,5 15 17,5 20 22,5 25", string.Join(' ', radios.Select(r => r.GetAttribute("value"))));
         Assert.Equal("25", Assert.Single(radios, r => r.HasAttribute("checked")).GetAttribute("value"));
@@ -487,7 +487,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         {
             var detail = (await Save(athleteA, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "10"), ("Parts[0].Description", "Mix"), ("Parts[0].Rounds", "3"), ("Parts[0].Movements[0]", await Id("burpee"))])).Headers.Location!.OriginalString;
             return new IsolationCase(
-                [(HttpMethod.Get, detail)],
+                [(HttpMethod.Get, Html.EditPath(detail))],
                 async owner => Assert.Contains("Burpee", (await (await owner.Get(detail)).ReadHtml()).QuerySelector("main .movement-lines")!.TextContent, StringComparison.Ordinal));
         });
 
@@ -559,7 +559,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         var created = await Save(browser, TypeReps(form, "8", "6"));
 
         Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
-        var edit = $"{created.Headers.Location!.OriginalString}/edit";
+        var edit = Html.EditPath(created.Headers.Location!.OriginalString);
         Assert.Equal(["8", "6"], RepsShown(await (await browser.Get(edit)).ReadHtml()));
 
         var edited = await Save(browser, TypeReps(await (await browser.Get(edit)).ReadHtml(), "7", "5"), edit);

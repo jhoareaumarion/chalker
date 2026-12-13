@@ -26,6 +26,6 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
         var session = Session.Create(input, Now);
         Db.Sessions.Add(session);
         await Db.SaveChangesAsync();
-        return ShowSession(session.Id);
+        return await ShowSession(session);
     }
 }

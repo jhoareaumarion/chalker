@@ -77,7 +77,7 @@ public class ProfileDefaultsTests(PostgresServer postgres) : IAsyncLifetime
 
         await browser.Post("/profile", await browser.AntiforgeryToken("/profile"), ("Box", "60"), ("Dumbbell", "20"), ("Kettlebell", "12"));
 
-        Assert.Equal("Devil press – 12,5 kg", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .movement-lines li")!.TextContent);
+        Assert.Equal("Devil press – 12,5 kg", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .movement-lines > li:not(.wod-line)")!.TextContent);
     }
 
     /// <summary>The value chosen on a new box, dumbbell and kettlebell quantity of the session form.</summary>

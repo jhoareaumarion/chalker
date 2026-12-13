@@ -44,7 +44,7 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_row_is_headed_by_the_date_shows_each_part_type_and_leads_to_the_detail()
+    public async Task A_row_is_headed_by_the_date_shows_each_part_type_and_holds_its_session()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var date = new DateOnly(2026, 12, 3);
@@ -58,7 +58,7 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Null(row.QuerySelector(".eyebrow, .untitled"));
         Assert.Equal(["Libre"], row.QuerySelectorAll(".session-fold-lines .session-fold-part").Select(t => t.TextContent));
         Assert.Empty(row.QuerySelectorAll(".parts-summary-score"));
-        Assert.Equal(detail, $"/sessions/{row.Id!["session-".Length..]}");
+        Assert.Equal(detail, $"/sessions#{row.Id}");
     }
 
     [Fact]
@@ -82,6 +82,21 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(21, next.QuerySelectorAll("main .session-fold").Length);
         Assert.Equal(SessionDate.Heading(Today.AddDays(-21), "ddd d MMM yyyy"), next.QuerySelector("main #s-21 .item-title")!.TextContent);
         Assert.Null(next.QuerySelector("main a.btn-block[href^='/sessions?shown=']"));
+    }
+
+    [Fact]
+    public async Task Saving_an_old_session_leads_to_a_list_long_enough_to_hold_its_card()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        for (var i = 1; i <= 20; i++)
+        {
+            await Log(browser, Today.AddDays(-i));
+        }
+
+        var saved = await Log(browser, Today.AddDays(-30));
+
+        Assert.StartsWith("/sessions?shown=40#session-", saved, StringComparison.Ordinal);
+        Assert.Single((await (await browser.Get(saved)).ReadHtml()).QuerySelectorAll("main li.session-fold"));
     }
 
     [Fact]
@@ -126,7 +141,7 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var detail = await Log(browser, new DateOnly(2026, 12, 3));
-        var id = detail["/sessions/".Length..];
+        var id = Html.SessionId(detail);
 
         var list = await (await browser.Get("/sessions")).ReadHtml();
         var buttons = list.QuerySelectorAll($"#session-{id} .part-fold-actions a").ToList();
@@ -152,9 +167,9 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Libre – Row", after.QuerySelector(".session-fold-lines li")!.TextContent);
     }
 
-    /// <summary>Logs a session and returns its detail path. Time moves on a second, so creation times differ.</summary>
+    /// <summary>Logs a session and returns its card address. Time moves on a second, so creation times differ.</summary>
     private static IEnumerable<string?> Links(AngleSharp.Html.Dom.IHtmlDocument page) =>
-        page.QuerySelectorAll("main li.session-fold").Select(li => (string?)$"/sessions/{li.Id!["session-".Length..]}");
+        page.QuerySelectorAll("main li.session-fold").Select(li => (string?)$"/sessions#{li.Id}");
 
     private async Task<string> Log(HttpClient browser, DateOnly date)
     {

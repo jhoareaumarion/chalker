@@ -6,8 +6,7 @@ using Microsoft.Extensions.Localization;
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>
-/// The display form of a part (ADR 0006): its type tag, its facts and its score, the same on the list and the
-/// detail page. The score is built from the stored fields, never stored itself.
+/// The display form of a part (ADR 0006): its type tag, its facts and its score, as the list shows it. The score is built from the stored fields, never stored itself.
 /// </summary>
 internal sealed class PartText(IStringLocalizer<Resources.Sessions> text, Chalker.Web.Operations.ChalkerSettings settings)
 {
@@ -77,20 +76,9 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text, Chalke
         _ => Times(part) + TypeName(part),
     });
 
-    /// <summary>The facts of the detail page, label then value: the duration of an AMRAP, the cap of a For Time.</summary>
-    public IReadOnlyList<(string Label, string Value)> Facts(SessionPart part) => part switch
-    {
-        AmrapPart amrap => [(text["Fact.Duration"], Duration(amrap.DurationSeconds))],
-        ForTimePart { TimeCapSeconds: { } cap } => [(text["Fact.TimeCap"], Duration(cap))],
-        StrengthPart { CapSeconds: { } forceCap } => [(text["Fact.TimeCap"], Duration(forceCap))],
-        EmomPart emom => [
-            (text["Fact.Intervals"], text["Fact.Intervals.Value", emom.IntervalCount, emom.IntervalSeconds]),
-            (text["Fact.TotalDuration"], Duration(emom.TotalSeconds)),
-            .. emom.LoadKg is { } load ? [(text["Fact.Load"].Value, Kilograms(load))] : Array.Empty<(string, string)>(),
-        ],
-        AccessoryPart { LoadKg: { } accessoryLoad } => [(text["Fact.Load"], Kilograms(accessoryLoad))],
-        _ => [],
-    };
+    /// <summary>How an EMOM is cut, which its title does not say: "10 × 60 s".</summary>
+    public static (int Count, int Seconds)? Intervals(SessionPart part) =>
+        part is EmomPart emom ? (emom.IntervalCount, emom.IntervalSeconds) : null;
 
     /// <summary>
     /// The score, or null for a part without one: "5+12", "87 reps", "1 rep", "8:42", "Cap + 143 reps", "Tenu".
@@ -116,7 +104,7 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text, Chalke
     };
 
     /// <summary>
-    /// A movement line on the detail and the list (#91, #92): reps first when given, then the quantities,
+    /// A movement line on the list (#91, #92): reps first when given, then the quantities,
     /// "12 Power snatch – 25 kg". Several sets (#138) group consecutive identical ones: "5 · 4 · 3 Wall walk – 25 kg"
     /// when they share their quantities, else "DB bench press : 2 × 10 – 12,5 kg · 8 – 15 kg".
     /// </summary>

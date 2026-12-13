@@ -34,14 +34,14 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var detail = saved.Headers.Location!.OriginalString;
-        Assert.Equal(["5 · 4 · 3 Burpee", "Wall ball : 2 × 10 – 6 kg · 8 – 9 kg"], (await Page(browser, detail)).QuerySelectorAll("main .movement-lines li").Select(l => l.TextContent));
+        Assert.Equal(["5 · 4 · 3 Burpee", "Wall ball : 2 × 10 – 6 kg · 8 – 9 kg"], (await Page(browser, detail)).QuerySelectorAll("main .movement-lines > li:not(.wod-line)").Select(l => l.TextContent));
         Assert.Contains("5 · 4 · 3 Burpee", (await Page(browser, "/sessions")).QuerySelector("main")!.TextContent, StringComparison.Ordinal);
 
-        var edit = await Page(browser, $"{detail}/edit");
+        var edit = await Page(browser, Html.EditPath(detail));
         Assert.Equal(["5", "4", "3", "10", "10", "8"], Reps(edit));
-        var again = await Save(browser, Fields(edit), $"{detail}/edit");
+        var again = await Save(browser, Fields(edit), Html.EditPath(detail));
         Assert.Equal(HttpStatusCode.Redirect, again.StatusCode);
-        Assert.Equal(["5 · 4 · 3 Burpee", "Wall ball : 2 × 10 – 6 kg · 8 – 9 kg"], (await Page(browser, detail)).QuerySelectorAll("main .movement-lines li").Select(l => l.TextContent));
+        Assert.Equal(["5 · 4 · 3 Burpee", "Wall ball : 2 × 10 – 6 kg · 8 – 9 kg"], (await Page(browser, detail)).QuerySelectorAll("main .movement-lines > li:not(.wod-line)").Select(l => l.TextContent));
     }
 
     [Fact]
@@ -84,12 +84,12 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var detail = saved.Headers.Location!.OriginalString;
-        var edit = await Page(browser, $"{detail}/edit");
+        var edit = await Page(browser, Html.EditPath(detail));
         Assert.Equal("m", ((IHtmlSelectElement)edit.QuerySelector("#p1-mv1-q1-unit")!).Value);
         Assert.Equal("cal", ((IHtmlSelectElement)edit.QuerySelector("#p1-mv1-s2-q1-unit")!).Value);
 
-        Assert.Equal(HttpStatusCode.Redirect, (await Save(browser, Fields(edit), $"{detail}/edit")).StatusCode);
-        Assert.Equal("Burpee : 400 m · 15 cal", (await Page(browser, detail)).QuerySelector("main .movement-lines li")!.TextContent);
+        Assert.Equal(HttpStatusCode.Redirect, (await Save(browser, Fields(edit), Html.EditPath(detail))).StatusCode);
+        Assert.Equal("Burpee : 400 m · 15 cal", (await Page(browser, detail)).QuerySelector("main .movement-lines > li:not(.wod-line)")!.TextContent);
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
             ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].Unit", unit), ("Parts[0].MoreSets[0].Value", second)]);
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
-        var line = (await Page(browser, saved.Headers.Location!.OriginalString)).QuerySelector("main .movement-lines li")!;
+        var line = (await Page(browser, saved.Headers.Location!.OriginalString)).QuerySelector("main .movement-lines > li:not(.wod-line)")!;
         Assert.Equal($"Burpee : {first} {unit} · {second} {unit}", line.TextContent);
     }
 
@@ -156,7 +156,7 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
         var saved = await Save(browser, [.. fields]);
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
-        Assert.Equal("20 × 5 Burpee", (await Page(browser, saved.Headers.Location!.OriginalString)).QuerySelector("main .movement-lines li")!.TextContent);
+        Assert.Equal("20 × 5 Burpee", (await Page(browser, saved.Headers.Location!.OriginalString)).QuerySelector("main .movement-lines > li:not(.wod-line)")!.TextContent);
     }
 
     // #173: a line is folded to a summary of its sets.
@@ -170,7 +170,7 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
             ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", first),
             ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].Reps", secondReps), ("Parts[0].MoreSets[0].Unit", "kg"), ("Parts[0].MoreSets[0].Value", second)]);
 
-        var edit = await Page(browser, $"{saved.Headers.Location!.OriginalString}/edit");
+        var edit = await Page(browser, Html.EditPath(saved.Headers.Location!.OriginalString));
 
         Assert.Equal(summary, edit.QuerySelector("#p1-mv [data-summary]")!.TextContent);
         Assert.False(edit.QuerySelector("#p1-mv .mv-fold")!.HasAttribute("open"));
@@ -187,7 +187,7 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
         var saved = await Save(browser, changed);
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
-        Assert.Equal("2 × Burpee – 400 cal", (await Page(browser, saved.Headers.Location!.OriginalString)).QuerySelector("main .movement-lines li")!.TextContent);
+        Assert.Equal("2 × Burpee – 400 cal", (await Page(browser, saved.Headers.Location!.OriginalString)).QuerySelector("main .movement-lines > li:not(.wod-line)")!.TextContent);
     }
 
     [Fact]

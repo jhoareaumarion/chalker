@@ -97,14 +97,14 @@ public class MinutesAndScoreLastTests(PostgresServer postgres) : IAsyncLifetime
                 TestContext.Current.CancellationToken);
         }
 
-        var edit = await (await browser.Get($"{detail}/edit")).ReadHtml();
+        var edit = await (await browser.Get(Html.EditPath(detail))).ReadHtml();
         Assert.Equal(["12", "15", "10"], DurationIds.Select(id => edit.QuerySelector(id)!.GetAttribute("value")));
 
         var form = (IHtmlFormElement)edit.QuerySelector("#session-form")!;
         var fields = form.Elements.OfType<IHtmlInputElement>().Where(e => e.Name is { Length: > 0 } and not "__RequestVerificationToken" && (e.Type is not ("radio" or "checkbox") || e.IsChecked)).Select(e => (e.Name!, e.Value))
             .Concat(form.Elements.OfType<IHtmlSelectElement>().Select(e => (e.Name!, e.Value ?? "")))
             .Concat(form.Elements.OfType<IHtmlTextAreaElement>().Select(e => (e.Name!, e.Value))).ToArray();
-        var saved = await browser.Post($"{detail}/edit", await browser.AntiforgeryToken($"{detail}/edit"), fields);
+        var saved = await browser.Post(Html.EditPath(detail), await browser.AntiforgeryToken(Html.EditPath(detail)), fields);
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
 
         await using var check = _app.Services.CreateAsyncScope();

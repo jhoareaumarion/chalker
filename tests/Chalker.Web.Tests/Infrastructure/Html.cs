@@ -5,8 +5,28 @@ namespace Chalker.Web.Tests.Infrastructure;
 
 public static class Html
 {
-    public static async Task<IHtmlDocument> ReadHtml(this HttpResponseMessage response) =>
-        new HtmlParser().ParseDocument(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    /// <summary>
+    /// The page of a response. For the address of a session's card (/sessions#session-id, with or without ?shown=), where a saved session is
+    /// shown, only that card is kept in <c>main</c>, as the part of the list the reader is taken to.
+    /// </summary>
+    public static async Task<IHtmlDocument> ReadHtml(this HttpResponseMessage response)
+    {
+        var page = new HtmlParser().ParseDocument(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        if (response.RequestMessage?.RequestUri is { Fragment: ['#', 's', 'e', 's', 's', 'i', 'o', 'n', '-', ..] fragment }
+            && page.QuerySelector("main") is { } main)
+        {
+            main.InnerHtml = page.GetElementById(fragment[1..])?.OuterHtml ?? "";
+        }
+
+        return page;
+    }
+
+    /// <summary>The id of the session at a card address.</summary>
+    public static string SessionId(string card) => card[(card.IndexOf("#session-", StringComparison.Ordinal) + "#session-".Length)..];
+
+    public static string EditPath(string card) => $"/sessions/{SessionId(card)}/edit";
+
+    public static string DeletePath(string card) => $"/sessions/{SessionId(card)}/delete";
 
     public static Task<HttpResponseMessage> Get(this HttpClient client, string path) =>
         client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);

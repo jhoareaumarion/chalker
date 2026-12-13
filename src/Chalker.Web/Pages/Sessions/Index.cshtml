@@ -42,20 +42,23 @@ continue;
 <details>
 <summary id="s-@(i + 1)"><h2 class="item-title">@date</h2><svg class="icon session-fold-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></summary>
 <div class="session-fold-body stack">
-@foreach (var part in titled)
+@if (row.Notes is { } notes)
 {
-<section class="stack-sm" aria-label="@part.Title"><h3 class="session-fold-part">@part.Title</h3>@if (part.Contents.Count > 0)
-{
-<ul class="movement-lines">
-@foreach (var content in part.Contents)
-{
-<li>@content</li>
+<p class="muted prewrap session-fold-notes">@notes</p>
 }
-</ul>
-}@if (part.Score is { } score)
+@foreach (var (title, part, score) in row.Parts.Zip(titled, (p, t) => (t.Title, p, t.Score)))
+{
+<section class="stack-sm" aria-label="@title"><h3 class="session-fold-part">@title</h3>
+<partial name="_CardPart" model="new CardPart(part, row.Maxes)" />
+@if (score is not null)
 {
 <p class="score session-fold-score">@score</p>
-}</section>
+}
+@if (part is Chalker.Domain.StrengthPart { Note: { } note })
+{
+<p class="muted prewrap">@S["Detail.PartNote", note]</p>
+}
+</section>
 }
 @if (row.Muscles is { } muscles)
 {
