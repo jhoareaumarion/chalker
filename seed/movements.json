@@ -1270,6 +1270,16 @@
       }
     },
     {
+      "name": "Band pull-apart",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["traps", "delts"],
+        "secondary": [],
+        "support": ["forearms"]
+      }
+    },
+    {
       "name": "Scap push-up",
       "lift": false,
       "group": "gymnastics",
