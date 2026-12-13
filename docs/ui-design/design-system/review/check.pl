@@ -43,7 +43,7 @@ for my $f (sort keys %html) {
 }
 if (%undefined) { bad("class used but defined nowhere: $_ (" . join(", ", sort keys %{$undefined{$_}}) . ")") for sort keys %undefined }
 else { ok("every class used in the mockups and specimens is defined (" . scalar(keys %used) . " distinct classes used)") }
-my %library = map { $_ => 1 } qw(htmx-request is-hinting is-shown more-after more-before no-pre);   # set by htmx or chalker.js, never written in a page
+my %library = map { $_ => 1 } qw(htmx-request is-hinting is-shown more-after more-before no-pre);   # set by htmx or a script, never written in a page
 my @unused = grep { !$used{$_} && !$library{$_} } sort keys %$product;
 @unused ? bad("product class never used in a mockup or specimen: @unused") : ok("every product class is used at least once (classes set by a script allowed)");
 my @unused_aid = grep { !$used{$_} } sort keys %$aid;

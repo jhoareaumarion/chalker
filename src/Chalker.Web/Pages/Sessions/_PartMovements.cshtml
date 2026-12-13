@@ -20,7 +20,7 @@
     // After a refused duplicate the picker shows the existing movement whatever the search (#62).
     bool Matches(MovementChoice m) => !searching || part.Existing is not null || MovementChoices.SearchKey(m.Name).Contains(key, StringComparison.Ordinal);
     // Every group is rendered, the movements the search leaves out are hidden: their ticks stay in the form, and
-    // chalker.js can filter again as the athlete types (#83). After a refused duplicate, the picker shows only the
+    // movement-picker.js can filter again as the athlete types (#83). After a refused duplicate, the picker shows only the
     // movement that has the name, so that it can be picked (#62).
     var allGroups = Model.Choices.Search(null);
     var groups = part.Existing is { } existing ? [(existing.Group, (IReadOnlyList<MovementChoice>)[existing])] : allGroups;
