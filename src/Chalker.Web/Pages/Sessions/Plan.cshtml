@@ -1,0 +1,18 @@
+@page "/sessions/plan"
+@model Chalker.Web.Pages.Sessions.PlanModel
+@inject IStringLocalizer<Sessions> T
+@{
+    ViewData["Title"] = T["Plan.Title"].Value;
+    ViewData["Nav"] = "skills";
+}
+<div class="stack">
+<p class="eyebrow">@T["Plan.Step"]</p>
+<h1>@T["Plan.Title"]</h1>
+<p class="muted">@string.Join(", ", Model.Skills.Select(s => s.Name))</p>
+@if (Model.Estimate is { } estimate)
+{
+<p class="plan-summary"><strong>@(estimate.WarmupMinutes > 0 ? T["Plan.Summary", estimate.Minutes, estimate.WarmupMinutes, estimate.Movements] : T["Plan.Summary.NoWarmup", estimate.Minutes, estimate.Movements])</strong></p>
+<p class="hint">@T["Plan.Hint"]</p>
+}
+<partial name="_SessionForm" model="Model" />
+</div>

@@ -1,13 +1,12 @@
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
-using Microsoft.AspNetCore.WebUtilities;
 
 namespace Chalker.Web.Tests.Infrastructure;
 
 public static class Html
 {
     /// <summary>
-    /// The page of a response. For the address of a session's card (/sessions#session-id, with or without ?shown=) or of its form (?edit=id), where a saved session is
+    /// The page of a response. For the address of a session's card (/sessions#session-id, with or without ?shown=), where a saved session is
     /// shown, only that card is kept in <c>main</c>, as the part of the list the reader is taken to.
     /// </summary>
     public static async Task<IHtmlDocument> ReadHtml(this HttpResponseMessage response)
@@ -23,14 +22,12 @@ public static class Html
     }
 
     private static string? CardOf(Uri address) =>
-        address.Fragment.StartsWith("#session-", StringComparison.Ordinal) ? address.Fragment[1..]
-        : QueryHelpers.ParseQuery(address.Query).TryGetValue("edit", out var id) ? $"session-{id}"
-        : null;
+        address.Fragment.StartsWith("#session-", StringComparison.Ordinal) ? address.Fragment[1..] : null;
 
     /// <summary>The id of the session at a card address.</summary>
     public static string SessionId(string card) => card[(card.IndexOf("#session-", StringComparison.Ordinal) + "#session-".Length)..];
 
-    public static string EditPath(string card) => $"/sessions?edit={SessionId(card)}";
+    public static string EditPath(string card) => $"/sessions/{SessionId(card)}/edit";
 
     public static string DeletePath(string card) => $"/sessions/{SessionId(card)}/delete";
 

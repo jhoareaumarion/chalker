@@ -58,12 +58,22 @@ public class SessionMusclesTests
     [Fact]
     public void A_warm_up_part_or_set_counts_nothing()
     {
-        Assert.Null(Of([Amrap("20", ["Air squat"], warmup: true)]));
+        Assert.Null(Of([Renfo("Air squat", warmup: true)]));
+        Assert.NotNull(Of([Renfo("Air squat", warmup: false)]));
 
         var part = Part(new PartFields(PartType.Strength, null, CapMinutes: "10", Lifts: [Id("Strict press")],
             Sets: [new SetFields("5", "40", Warmup: true), new SetFields("5", "40")]));
 
         Assert.Equal(["delts"], Of([part])!.Support);
+    }
+
+    // ADR 0028: a WOD cannot be a warm-up; a flag it kept from before counts for nothing.
+    [Fact]
+    public void A_flagged_wod_counts_in_full()
+    {
+        var levels = Of([Amrap("20", ["Air squat"], warmup: true)])!;
+
+        Assert.Equal(["quads", "glutes"], levels.Principal);
     }
 
     [Theory]
@@ -88,6 +98,9 @@ public class SessionMusclesTests
         Lifts: [.. lifts.Select(l => (Guid?)Id(l.Lift))],
         Sets: [.. lifts.SelectMany((l, i) => Enumerable.Repeat(new SetFields("5", "40", i), l.Sets))],
         Times: times));
+
+    private static SessionPart Renfo(string movement, bool warmup) => Part(new PartFields(PartType.Accessory, null,
+        Movements: [.. Enumerable.Repeat(new LineFields(Id(movement), Reps: "10"), 5)], Warmup: warmup));
 
     private static SessionPart Amrap(string minutes, params string[] movements) => Amrap(minutes, movements, warmup: false);
 

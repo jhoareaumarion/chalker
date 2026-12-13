@@ -1,0 +1,100 @@
+namespace Chalker.Domain.Tests;
+
+// #204: the Renfo proposed for chosen skills.
+public class RenfoPlannerTests
+{
+    private static readonly MovementCatalogue Movements = MovementCatalogue.Parse(File.ReadAllText(MovementCatalogueTests.SeedFile()));
+
+    private static readonly SkillCatalogue Skills = SkillCatalogue.Parse(
+        File.ReadAllText(Path.Combine(Path.GetDirectoryName(MovementCatalogueTests.SeedFile())!, "skills.json")), Movements);
+
+    private static readonly HashSet<string> None = [];
+
+    [Fact]
+    public void Every_possible_choice_gives_a_proposal_within_the_rules()
+    {
+        List<Skill[]> perFamily = [.. Skills.Families.SelectMany(f => f.Skills.SelectMany((a, i) =>
+            f.Skills.Skip(i + 1).Select(b => new[] { a, b }).Prepend([a])))];
+        var choices = perFamily.Concat(perFamily.SelectMany(a => perFamily
+            .Where(b => string.CompareOrdinal(a[0].Family, b[0].Family) < 0)
+            .Select(b => a.Concat(b).ToArray())));
+
+        foreach (var chosen in choices)
+        {
+            var proposal = RenfoPlanner.For(chosen, Movements);
+            var listed = proposal.Movements.ToList();
+            var label = string.Join(", ", chosen.Select(s => s.Key));
+
+            Assert.True(listed.Count <= RenfoPlanner.MaxMovements && listed.Distinct().Count() == listed.Count, label);
+            Assert.All(chosen, skill => Assert.True(skill.SupportedBy.Any(s => listed.Contains(s.Movement, StringComparer.OrdinalIgnoreCase)), label));
+            Assert.True(proposal.Seconds + RenfoPlanner.WarmupSeconds <= RenfoPlanner.MaxSeconds, label);
+            Assert.All(proposal.Blocks, block =>
+            {
+                Assert.InRange(block.Count, 1, 2);
+                if (block.Count == 2)
+                {
+                    Assert.False(Principal(block[0]).Intersect(Principal(block[1])).Any(), label);
+                }
+            });
+        }
+    }
+
+    [Fact]
+    public void Two_movements_of_the_same_principal_muscle_are_not_paired()
+    {
+        // Ring row: DB Row and Barbell row both work the lats first.
+        var proposal = RenfoPlanner.For([Skills.Get("ring-row")], Movements);
+
+        Assert.Equal(["Barbell row", "Bicep curl", "DB Row"], proposal.Movements.Order(StringComparer.Ordinal));
+        Assert.Equal([2, 1], proposal.Blocks.Select(b => b.Count));
+    }
+
+    [Fact]
+    public void The_skills_offered_are_those_not_achieved_the_available_ones_first()
+    {
+        var pulling = Skills.Families.First(f => f.Key == "pulling");
+
+        var offered = RenfoPlanner.Offered(pulling, new HashSet<string> { "ring-row" });
+
+        Assert.Equal(11, offered.Count);
+        Assert.Equal("box-pull-up", offered[0].Key);
+        Assert.DoesNotContain(offered, s => s.Key == "ring-row");
+        Assert.All(offered.Skip(1), s => Assert.Equal(SkillState.Locked, SkillCatalogue.StateOf(s, new HashSet<string> { "ring-row" })));
+    }
+
+    [Theory]
+    [InlineData("ring-row", true)]
+    [InlineData("ring-row,box-pull-up,push-up,bar-dip", true)]
+    [InlineData("", false)]
+    [InlineData("unknown", false)]
+    [InlineData("ring-row,box-pull-up,kipping-pull-up", false)]
+    [InlineData("ring-row,push-up,air-squat", false)]
+    public void One_or_two_families_and_one_or_two_skills_in_each(string keys, bool accepted) =>
+        Assert.Equal(accepted, RenfoPlanner.Choose(keys.Split(',', StringSplitOptions.RemoveEmptyEntries), Skills, None) is not null);
+
+    [Fact]
+    public void An_achieved_skill_cannot_be_chosen() =>
+        Assert.Null(RenfoPlanner.Choose(["ring-row"], Skills, new HashSet<string> { "ring-row" }));
+
+    [Theory]
+    [InlineData(100, 65)]
+    [InlineData(83, 55)]
+    [InlineData(47.5, 30)]
+    public void The_load_is_about_65_percent_of_the_1RM(double max, double load) =>
+        Assert.Equal((decimal)load, RenfoPlanner.Load((decimal)max));
+
+    [Fact]
+    public void A_plan_is_dated_today_or_later_and_has_no_scored_part()
+    {
+        var today = new DateOnly(2026, 12, 13);
+        var renfo = new PartFields(PartType.Accessory, "Renfo");
+        var amrap = new PartFields(PartType.Amrap, "Cindy", DurationMinutes: "20", Rounds: "3");
+
+        Assert.True(SessionInput.Validate(today.AddDays(3), null, [renfo], today, planned: true).Value!.Planned);
+        Assert.False(SessionInput.Validate(today, null, [renfo], today).Value!.Planned);
+        Assert.Equal([SessionError.DateInPast], SessionInput.Validate(today.AddDays(-1), null, [renfo], today, planned: true).Errors.Select(e => e.Code));
+        Assert.Equal([SessionError.PlanScoredType], SessionInput.Validate(today, null, [amrap], today, planned: true).Errors.Select(e => e.Code));
+    }
+
+    private static IReadOnlyList<string> Principal(string name) => Movements.Find(Movement.KeyOf(name))!.Muscles.Principal;
+}

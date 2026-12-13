@@ -1,0 +1,37 @@
+# 0029. A planned session is a session with a flag; a Renfo is proposed by rules
+
+- Status: proposed; the decisions were confirmed by the owner on 2026-12-13 (#204)
+- Date: 2026-12-13
+- Issues: #204, #220
+
+## Context
+
+An athlete plans a Renfo session for skills they want to improve, on today or a later date, and says afterwards what they did. Until then it has no result and must count nowhere. The proposal is built from the movements of [0026](0026-movements-that-support-a-skill.md) and the warm-up of [0028](0028-warm-up-for-strength-and-renfo.md).
+
+## Decision
+
+**A plan is a row of `sessions` with `is_planned` set.** It has the same parts, lines and sets as a done session. Nothing else tells them apart: a date alone cannot, since a plan of yesterday is still a plan until validated, and a session logged for today is done.
+
+- A plan is dated today or later when saved, and has no AMRAP, For Time or EMOM part, the types that have a score.
+- Saving an edit before its date keeps it a plan. Saving it on its date or after, where "Modifier" reads "Valider", makes it done, under the rules of any session.
+- A plan has no muscle map and shows no score. Records are entered by hand (#28), so no plan can create one. Anything that later counts sessions filters on `is_planned`.
+
+**The proposal is computed by rules in the domain (`RenfoPlanner`) and never stored.** It fills the ordinary session form, which the athlete changes freely before saving; nothing remembers that a session came from a proposal.
+
+- At most 6 movements of the chosen skills' `supportedBy`, at least one per skill, a shared one once.
+- Supersets of two movements sharing no principal muscle, one Renfo part each, done 4 times with a 1:30 rest; a movement left alone has its own part.
+- 12 reps (target 12 to 15); 30 s (target 30 to 45) for a movement whose unit is seconds, and for Farmer carry.
+- A lift with a 1RM starts at 65 % of it, to the nearest 2.5 kg.
+- At most one hour with the warm-up, estimated at 45 s a set, the rest, a minute to set up each part and 10 minutes of warm-up. Movements no skill depends on are dropped until it fits.
+- The warm-up is one Renfo part flagged as warm-up: a general movement for 4 minutes, then about a minute a set of the movements `WarmupMovements` chooses. It is not proposed when the warm-up feature is off.
+
+## Alternatives considered
+
+- **A separate table of plans.** It would duplicate the parts, lines and their pages, and validating would copy rows.
+- **A plan is a session dated after today.** It would be done by itself on its date, whether or not the athlete trained.
+- **A plan with score fields left empty.** The scored types require their score in the database; a planned Renfo has none.
+
+## Consequences
+
+- A WOD cannot be planned. Planning one would need its score columns to be optional.
+- A plan whose date has passed stays one until validated or deleted.

@@ -49,7 +49,7 @@ internal sealed record ChalkerSettings(
     TimeZoneInfo TimeZone,
     IReadOnlyList<IPNetwork> TrustedProxies,
     int RequestsPerSecond,
-    bool WarmupEnabled = false,
+    bool WarmupEnabled = true,
     BugReportSettings? BugReport = null,
     PushSettings? Push = null)
 {
@@ -67,7 +67,7 @@ internal sealed record ChalkerSettings(
         var timeZone = reader.TimeZone("Chalker:TimeZone", "Europe/Paris");
         var proxies = reader.Networks("Chalker:TrustedProxies");
         var requestsPerSecond = reader.Int("Chalker:RateLimit:RequestsPerSecond", 20);
-        var warmup = reader.Bool("Chalker:Features:Warmup", false);
+        var warmup = reader.Bool("Chalker:Features:Warmup", true);
 
         var token = reader.Optional("Chalker:BugReport:Token", "");
         var repository = reader.Repository("Chalker:BugReport:Repository", "jhoareaumarion/chalker-feedbacks");

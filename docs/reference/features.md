@@ -26,7 +26,22 @@ The date and a welcome line, then one section per area. Skills is the first; sec
 
 - Newest first, 20 at a time, with "the next 20" adding to the list.
 - Each session is a card that opens and closes, with one summary line per part: its type and duration or cap, its movements, its score.
-- "Modifier" opens the session form in place of the card.
+- "Modifier" opens the session on its own page (`/sessions/{id}/edit`), with "Précédent" back to the list at that session ([0030](../explanation/adr/0030-sessions-calendar-and-edit-page.md)).
+- Older sessions load as the end of the list comes near; "Afficher les 20 suivantes" is the way without script.
+- Planned sessions of later dates sit above today, under "À venir", "Aujourd'hui" and "Passées"; the list opens at today.
+
+### Calendar
+
+- A week strip stays above the list and unfolds into a month (#211). The day of the card in view is marked and the strip follows the scroll; choosing a day with a session scrolls the list to it, loading older sessions if needed.
+- A day shows one dot per session, 4 at most: filled when done, hollow when planned. Today is outlined.
+- In the week strip, a day with a single session names its type: WOD (AMRAP, For Time or EMOM), FORCE or RENFO, the first of these it holds; a free-form one has no name.
+- A period shows how many sessions were done in it.
+
+### Planned Renfo
+
+- "Prévoir un renfo" on `/skills` asks for 1 or 2 skill families, then 1 or 2 skills in each, among those not achieved, the available ones first (#204).
+- The proposal (`/sessions/plan`) fills the session form: a warm-up of the muscles it works (#220), then at most 6 movements that build towards the skills, in supersets done 4 times with a 1:30 rest, 12 reps (target 12 to 15) or 30 s (30 to 45), about 65 % of a known or estimated 1RM; an hour at most. Everything can be changed before saving ([0029](../explanation/adr/0029-planned-sessions-and-proposed-renfo.md)).
+- A planned session is dated today or later, has no AMRAP, For Time or EMOM part, and shows "Planifiée", no score and no muscle map. From its date on, "Modifier" reads "Valider", and saving makes it done.
 
 ### A session
 
@@ -77,9 +92,10 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 - Derived from the hard sets against fixed thresholds, never stored ([0020](../explanation/adr/0020-muscle-load-by-hard-sets-and-one-rep-max.md), part B).
 - A light session can show no map.
 
-### Warm-up (off)
+### Warm-up
 
-Marking a part or a set as warm-up, so that it counts nothing in the map. It is off by default, behind `Chalker__Features__Warmup` ([0022](../explanation/adr/0022-warm-up-behind-a-switch.md)). See [Turn a feature on or off](../how-to/turn-a-feature-on-or-off.md).
+- A Strength or Renfo part, or one of its sets, can be marked as warm-up: it then counts nothing in the map. AMRAP, For Time and EMOM parts have no warm-up mark and count in full.
+- On by default, behind `Chalker__Features__Warmup` ([0028](../explanation/adr/0028-warm-up-for-strength-and-renfo.md)). See [Turn a feature on or off](../how-to/turn-a-feature-on-or-off.md).
 
 ### Deferred
 

@@ -47,7 +47,7 @@ else if (description.Length + lines.Count > 0)
 }
 @foreach (var sets in lines)
 {
-    var line = Text.Line(sets);
+    var line = Text.Line(part, sets);
     var max = Model.Maxes.GetValueOrDefault(sets[0].MovementId);
     var efforts = max is null ? [] : PartText.Loaded(sets)
         .Select(g => (g.Text, Effort: SetEffortView.Of(g.Reps, g.LoadKg, max.Max)!))

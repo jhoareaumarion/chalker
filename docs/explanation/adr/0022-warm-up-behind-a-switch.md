@@ -1,6 +1,6 @@
 # 0022. The warm-up flag is behind a switch, off by default
 
-- Status: accepted by the owner on 2026-12-13
+- Status: superseded by [0028](0028-warm-up-for-strength-and-renfo.md); accepted by the owner on 2026-12-13
 - Date: 2026-12-13
 - Issues: #148
 - Amends: [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md) part B ("Warm-up is excluded")

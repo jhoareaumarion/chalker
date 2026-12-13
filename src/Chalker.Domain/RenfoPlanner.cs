@@ -1,0 +1,171 @@
+namespace Chalker.Domain;
+
+/// <summary>A proposed Renfo (#204): its parts, each a superset of two movements or a movement alone, and how long it lasts.</summary>
+/// <param name="Blocks">The parts in order, each as the names of its one or two movements.</param>
+/// <param name="Seconds">The estimated length of the parts, the warm-up not included.</param>
+public sealed record RenfoProposal(IReadOnlyList<IReadOnlyList<string>> Blocks, int Seconds)
+{
+    public IEnumerable<string> Movements => Blocks.SelectMany(b => b);
+}
+
+/// <summary>
+/// Proposes a Renfo session for chosen skills from the movements that build towards them (ADR 0026, ADR 0029). Pure:
+/// loads, dates and French text belong to the page.
+/// </summary>
+public static class RenfoPlanner
+{
+    public const int MaxFamilies = 2;
+    public const int MaxSkillsPerFamily = 2;
+    public const int MaxMovements = 6;
+
+    /// <summary>The session lasts at most an hour, warm-up included.</summary>
+    public const int MaxSeconds = 3600;
+
+    public const int WarmupSeconds = 600;
+
+    /// <summary>How many times a part is done, and the rest after each time.</summary>
+    public const int Rounds = 4;
+
+    public const int RestSeconds = 90;
+
+    /// <summary>The reps prefilled; the target is from them up to <see cref="MaxReps"/>.</summary>
+    public const int Reps = 12;
+
+    public const int MaxReps = 15;
+
+    /// <summary>The seconds prefilled on a held movement; the target is from them up to <see cref="MaxHoldSeconds"/>.</summary>
+    public const int HoldSeconds = 30;
+
+    public const int MaxHoldSeconds = 45;
+
+    /// <summary>The load prefilled, as a share of the 1RM (the middle of 60 to 70 %).</summary>
+    public const decimal LoadShare = 0.65m;
+
+    /// <summary>The time of one set, and of setting a part up, to estimate the session.</summary>
+    private const int SetSeconds = 45;
+
+    private const int SetupSeconds = 60;
+
+    /// <summary>Held for time though its load is in kg.</summary>
+    private const string Carry = "Farmer carry";
+
+    public static bool IsHeld(SeedMovement movement) => movement.Unit == QuantityUnit.Second || movement.Name == Carry;
+
+    /// <summary>The load to start with for a lift of this 1RM, to the nearest 2.5 kg.</summary>
+    public static decimal Load(decimal oneRepMaxKg) => Math.Round(oneRepMaxKg * LoadShare / 2.5m, MidpointRounding.AwayFromZero) * 2.5m;
+
+    /// <summary>The skills of a family one can plan for: those not achieved, the available ones first, else in tree order.</summary>
+    public static IReadOnlyList<Skill> Offered(SkillFamily family, IReadOnlySet<string> achieved) =>
+        [.. family.Skills.Where(s => !achieved.Contains(s.Key)).OrderBy(s => SkillCatalogue.StateOf(s, achieved) == SkillState.Available ? 0 : 1)];
+
+    /// <summary>
+    /// The skills of these keys, in tree order: 1 or 2 families and 1 or 2 skills in each, none achieved. Null when
+    /// the choice breaks one of these rules.
+    /// </summary>
+    public static IReadOnlyList<Skill>? Choose(IReadOnlyList<string> keys, SkillCatalogue catalogue, IReadOnlySet<string> achieved)
+    {
+        var chosen = catalogue.All.Where(s => keys.Contains(s.Key)).ToList();
+        var families = chosen.GroupBy(s => s.Family).ToList();
+        return chosen.Count > 0 && chosen.Count == keys.Distinct().Count()
+            && families.Count <= MaxFamilies && families.All(f => f.Count() <= MaxSkillsPerFamily)
+            && !chosen.Any(s => achieved.Contains(s.Key))
+                ? chosen
+                : null;
+    }
+
+    /// <summary>
+    /// At most <see cref="MaxMovements"/> movements, at least one per skill, a shared one once: each skill first takes
+    /// its most useful movement unless it already has one, then the skills take their next ones in turn. Movements
+    /// that no skill depends on are dropped, the last first, until the session fits in <see cref="MaxSeconds"/>.
+    /// </summary>
+    public static RenfoProposal For(IReadOnlyList<Skill> skills, MovementCatalogue movements, int warmupSeconds = WarmupSeconds)
+    {
+        var supports = skills.Select(s => s.SupportedBy.Select(x => movements.Find(Movement.KeyOf(x.Movement))!.Name).ToList()).ToList();
+        var chosen = new List<string>();
+        foreach (var own in supports)
+        {
+            if (own.Count > 0 && !own.Any(chosen.Contains))
+            {
+                chosen.Add(own[0]);
+            }
+        }
+
+        for (var added = true; added && chosen.Count < MaxMovements;)
+        {
+            added = false;
+            foreach (var own in supports)
+            {
+                if (chosen.Count < MaxMovements && own.FirstOrDefault(m => !chosen.Contains(m)) is { } next)
+                {
+                    chosen.Add(next);
+                    added = true;
+                }
+            }
+        }
+
+        while (true)
+        {
+            var blocks = Supersets(chosen, movements);
+            var seconds = blocks.Sum(b => SetupSeconds + (Rounds * ((b.Count * SetSeconds) + RestSeconds)));
+            var spare = chosen.LastOrDefault(m => supports.All(own => !own.Contains(m) || own.Count(chosen.Contains) > 1));
+            if (seconds + warmupSeconds <= MaxSeconds || spare is null)
+            {
+                return new RenfoProposal(blocks, seconds);
+            }
+
+            chosen.Remove(spare);
+        }
+    }
+
+    /// <summary>
+    /// The sets of each targeted warm-up movement: after a general movement of 4 minutes, about a minute a set fills
+    /// the 6 minutes left.
+    /// </summary>
+    public static int WarmupSets(int targeted) => targeted == 0 ? 0 : Math.Max(1, (int)Math.Round(6m / targeted, MidpointRounding.AwayFromZero));
+
+    /// <summary>
+    /// The movements in as many supersets as possible of two that share no principal muscle, sharing as few other
+    /// muscles as possible; the movements left alone come after.
+    /// </summary>
+    private static List<IReadOnlyList<string>> Supersets(IReadOnlyList<string> names, MovementCatalogue movements)
+    {
+        MuscleLevels Muscles(string name) => movements.Find(Movement.KeyOf(name))!.Muscles;
+
+        (int Pairs, int Overlap, List<IReadOnlyList<string>> Blocks) Best(IReadOnlyList<string> left)
+        {
+            if (left.Count == 0)
+            {
+                return (0, 0, []);
+            }
+
+            var first = left[0];
+            (int Pairs, int Overlap, List<IReadOnlyList<string>> Blocks)? best = null;
+            void Offer(int pairs, int overlap, List<IReadOnlyList<string>> blocks)
+            {
+                if (best is not { } b || pairs > b.Pairs || (pairs == b.Pairs && overlap < b.Overlap))
+                {
+                    best = (pairs, overlap, blocks);
+                }
+            }
+
+            foreach (var other in left.Skip(1))
+            {
+                if (Muscles(first).Principal.Intersect(Muscles(other).Principal).Any())
+                {
+                    continue;
+                }
+
+                var rest = Best([.. left.Skip(1).Where(n => n != other)]);
+                var shared = Muscles(first).Principal.Concat(Muscles(first).Secondary)
+                    .Intersect(Muscles(other).Principal.Concat(Muscles(other).Secondary)).Count();
+                Offer(rest.Pairs + 1, rest.Overlap + shared, [[first, other], .. rest.Blocks]);
+            }
+
+            var alone = Best([.. left.Skip(1)]);
+            Offer(alone.Pairs, alone.Overlap, [[first], .. alone.Blocks]);
+            return best!.Value;
+        }
+
+        return [.. Best(names).Blocks.OrderByDescending(b => b.Count)];
+    }
+}

@@ -1,84 +1,67 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>
-/// My sessions, newest date first, then newest created first (#30). <c>?shown=n</c> shows the first n, a multiple
-/// of 20, so "the next 20" adds to the list rather than replacing it. (<c>page</c> is a route value in Razor Pages.)
-/// Each card opens and closes; <c>?edit=id</c> puts the session form in place of that card, and saving or
-/// cancelling returns to the list at that card (#102). Another athlete's session is not found (ADR 0005).
+/// My sessions, newest date first, then newest created first (#30), so that plans of later dates sit above today.
+/// <c>?shown=n</c> shows the first n, a multiple of 20, so "the next 20" adds to the list rather than replacing it;
+/// the page always reaches the first 20 of today and before. (<c>page</c> is a route value in Razor Pages.) Each card
+/// opens and closes; editing one has its own page. The calendar above the list (#211) shows the week of
+/// <c>?at=date</c>, today by default, or its month with <c>?cal=month</c>. Only the athlete's own sessions are read
+/// (ADR 0005).
 /// </summary>
-internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, ChalkerSettings settings) : SessionFormModel(db, clock, catalogue, time)
+internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, ChalkerSettings settings) : PageModel
 {
     public const int PageSize = 20;
 
-    public sealed record Row(Guid Id, DateOnly PerformedOn, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes);
+    public sealed record Row(Guid Id, DateOnly PerformedOn, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes, bool Planned)
+    {
+        /// <summary>A plan whose day has come is to be validated (#204).</summary>
+        public bool IsDue(DateOnly today) => Planned && PerformedOn <= today;
+    }
 
     public IReadOnlyList<Row> Rows { get; private set; } = [];
+
+    public DateOnly Today { get; private set; }
 
     /// <summary>How many rows this page may show: a multiple of <see cref="PageSize"/>.</summary>
     public int Shown { get; private set; }
 
     public bool HasMore { get; private set; }
 
-    /// <summary>The session whose card shows the form, if any.</summary>
-    public Guid? Editing { get; private set; }
+    public SessionCalendar Calendar { get; private set; } = null!;
 
-    public override (string Heading, string Submit) Texts => ("Edit.Title", "Edit.Submit");
+    /// <summary>Every session of the athlete, in the order of the list, to the day it is on.</summary>
+    private Dictionary<Guid, int> _positions = [];
 
-    public override string? CancelUrl => Editing is { } id ? ListUrl(id) : null;
-
-    public async Task<IActionResult> OnGetAsync(int shown = PageSize, Guid? edit = null)
+    public async Task OnGetAsync(int shown = PageSize, string? cal = null, DateOnly? at = null)
     {
-        await List(shown);
-        if (edit is { } id)
-        {
-            if (await Find(id) is not { } session)
-            {
-                return NotFound();
-            }
+        Today = DateOnly.FromDateTime(clock.Now.DateTime);
+        var all = await db.Sessions.AsNoTracking()
+            .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
+            .Select(s => new CalendarSession(
+                s.Id,
+                s.PerformedOn,
+                s.IsPlanned,
+                s.Parts.Any(p => p is AmrapPart || p is ForTimePart || p is EmomPart),
+                s.Parts.Any(p => p is StrengthPart),
+                s.Parts.Any(p => p is AccessoryPart)))
+            .ToListAsync();
+        _positions = all.Select((s, i) => (s.Id, i)).ToDictionary();
+        Calendar = SessionCalendar.Build(all, Today, at ?? Today, cal == "month");
 
-            await Prepare();
-            Editing = id;
-            Date = session.PerformedOn;
-            Notes = session.Notes;
-            Parts = [.. session.Parts.OrderBy(p => p.Position).Select(PartForm.From)];
-            FillLines();
-        }
-
-        return Page();
+        // The list opens at today (#211): the plans of later dates come first, so the page reaches past them.
+        var later = all.Count(s => s.PerformedOn > Today);
+        Shown = Math.Max(Math.Clamp(shown / PageSize, 1, 1000) * PageSize, Pages(later + 1));
+        await List();
     }
 
-    public async Task<IActionResult> OnPostAsync(Guid edit, int shown = PageSize)
-    {
-        if (await Find(edit) is not { } session)
-        {
-            return NotFound();
-        }
-
-        Editing = edit;
-        await Prepare();
-        if (await Submit() is not { } input)
-        {
-            await List(shown);
-            return Page();
-        }
-
-        session.Replace(input, Now);
-        await Db.SaveChangesAsync();
-        Shown = Math.Clamp(shown / PageSize, 1, 1000) * PageSize;
-        return GoTo(ListUrl(edit));
-    }
-
-    /// <summary>The list at a session's card.</summary>
-    public string ListUrl(Guid id) => Shown > PageSize ? $"/sessions?shown={Shown}#session-{id}" : $"/sessions#session-{id}";
-
-    /// <summary>The list with a session's card replaced by its form.</summary>
-    public string EditUrl(Guid id) => Shown > PageSize ? $"/sessions?shown={Shown}&edit={id}#session-{id}" : $"/sessions?edit={id}#session-{id}";
+    /// <summary>The list at a session's card, long enough to hold it.</summary>
+    public string CardLink(Guid id) => CardAddress(Math.Max(Shown, Pages(_positions[id] + 1)), id);
 
     /// <summary>
     /// The list at a session's card from another page, showing enough rows to hold it: the sessions of later dates
@@ -88,14 +71,17 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     {
         var (date, created) = (session.PerformedOn, session.CreatedAt);
         var before = await db.Sessions.CountAsync(s => s.PerformedOn > date || (s.PerformedOn == date && s.CreatedAt > created));
-        var shown = ((before / PageSize) + 1) * PageSize;
-        return shown > PageSize ? $"/sessions?shown={shown}#session-{session.Id}" : $"/sessions#session-{session.Id}";
+        return CardAddress(Pages(before + 1), session.Id);
     }
 
-    private async Task List(int shown)
+    /// <summary>The number of rows of the pages that hold <paramref name="rows"/> rows.</summary>
+    private static int Pages(int rows) => (((rows - 1) / PageSize) + 1) * PageSize;
+
+    private static string CardAddress(int shown, Guid id) => shown > PageSize ? $"/sessions?shown={shown}#session-{id}" : $"/sessions#session-{id}";
+
+    private async Task List()
     {
-        Shown = Math.Clamp(shown / PageSize, 1, 1000) * PageSize;
-        var sessions = await Db.Sessions.AsNoTracking()
+        var sessions = await db.Sessions.AsNoTracking()
             .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .Take(Shown + 1)
             .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets).ThenInclude(s => s.Lift)
@@ -104,18 +90,13 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
             .AsSplitQuery()
             .ToListAsync();
         HasMore = sessions.Count > Shown;
-        var map = await SessionMap.Load(Db, Catalogue, settings.WarmupEnabled);
-        var maxes = await SessionMaxes.Load(Db, Catalogue);
+        var map = await SessionMap.Load(db, catalogue, settings.WarmupEnabled);
+        var maxes = await SessionMaxes.Load(db, catalogue);
         Rows = [.. sessions.Take(Shown).Select(s =>
         {
             var parts = s.Parts.OrderBy(p => p.Position).ToList();
-            return new Row(s.Id, s.PerformedOn, s.Notes, parts, map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn));
+            // A plan has worked no muscle yet.
+            return new Row(s.Id, s.PerformedOn, s.Notes, parts, s.IsPlanned ? null : map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn), s.IsPlanned);
         })];
     }
-
-    private async Task<Session?> Find(Guid id) => await Db.Sessions
-        .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets)
-        .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
-        .AsSplitQuery()
-        .SingleOrDefaultAsync(s => s.Id == id);
 }

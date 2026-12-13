@@ -61,7 +61,6 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
     [Fact]
     public async Task A_warm_up_set_is_marked_and_does_not_count()
     {
-        _app.Settings["Chalker:Features:Warmup"] = "true";
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var detail = await Log(browser, [.. await Squats(sets: 5, load: "80"), ("Parts[0].Sets[0].Warmup", "true")]);
 
@@ -76,7 +75,6 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
     [Fact]
     public async Task A_warm_up_part_is_tagged_and_does_not_count()
     {
-        _app.Settings["Chalker:Features:Warmup"] = "true";
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var detail = await Log(browser, [.. await Squats(sets: 5, load: "80"), ("Parts[0].Warmup", "true")]);
 
@@ -86,10 +84,66 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Null(page.QuerySelector("main .lift-anatomy"));
     }
 
-    // ADR 0022: the warm-up feature is off by default. A flag saved earlier is ignored, but kept for later.
+    // ADR 0028: the controls of a part show for the types that can be a warm-up only, by the style sheet.
+    [Fact]
+    public async Task The_form_keeps_the_warm_up_controls_to_the_strength_and_renfo_types()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var detail = await Log(browser, [("Parts[0].Type", "accessory"), ("Parts[0].Movements[0]", await Id("walking lunge")), ("Parts[0].Reps[0]", "10")]);
+
+        var form = await (await browser.Get(Html.EditPath(detail))).ReadHtml();
+
+        var boxes = form.QuerySelectorAll("input[type='checkbox'][name$='.Warmup']");
+        // The part's box, the set of its movement line, and the set of the Force fields, which show for Force only.
+        Assert.Equal(3, boxes.Length);
+        Assert.All(boxes, b => Assert.NotNull(b.Closest(".if-warmable, .if-strength")));
+        var css = await (await browser.Get("/css/chalker.css")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains(".part-typed:not(:has(.t-strength:checked, .t-accessory:checked)) .if-warmable", css, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("amrap")]
+    [InlineData("for_time")]
+    [InlineData("emom")]
+    public async Task A_flagged_wod_shows_no_warm_up_mark_and_counts_in_full(string type)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        (string, string)[] wod =
+        [
+            ("Parts[0].Type", type), ("Parts[0].Description", "x"), ("Parts[0].DurationMin", "20"), ("Parts[0].Rounds", "3"),
+            ("Parts[0].Outcome", "finished"), ("Parts[0].TimeMin", "20"), ("Parts[0].IntervalCount", "20"), ("Parts[0].Result", "all"),
+            ("Parts[0].Movements[0]", await Id("air squat")), ("Parts[0].Reps[0]", "10"), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Value", ""),
+        ];
+        var flagged = await Log(browser, [.. wod, ("Parts[0].Warmup", "true"), ("Parts[0].Qty[0].Warmup", "true")]);
+        var plain = await Log(browser, wod);
+
+        var page = await (await browser.Get(flagged)).ReadHtml();
+
+        Assert.DoesNotContain("éch", page.QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!.TextContent, StringComparison.OrdinalIgnoreCase);
+        var list = await (await browser.Get("/sessions")).ReadHtml();
+        Assert.All(list.QuerySelectorAll("main .session-fold-lines"), l => Assert.DoesNotContain("éch", l.TextContent, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(["Principaux: Quadriceps, fessiers"], (await Levels(browser, flagged)).Take(1));
+        Assert.Equal(await Levels(browser, plain), await Levels(browser, flagged));
+    }
+
+    [Fact]
+    public async Task A_warm_up_renfo_is_tagged_and_does_not_count()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var detail = await Log(browser, [
+            ("Parts[0].Type", "accessory"), ("Parts[0].Movements[0]", await Id("air squat")), ("Parts[0].Reps[0]", "10"), ("Parts[0].Warmup", "true")]);
+
+        var page = await (await browser.Get(detail)).ReadHtml();
+
+        Assert.Contains("échauffement", page.QuerySelector("main .session-fold-body h3.session-fold-part")!.TextContent, StringComparison.Ordinal);
+        Assert.Null(page.QuerySelector("main .lift-anatomy"));
+    }
+
+    // ADR 0028: the switch can still turn the feature off. A flag saved earlier is then ignored, but kept for later.
     [Fact]
     public async Task With_the_feature_off_no_warm_up_is_offered_shown_or_left_out_but_a_saved_flag_is_kept()
     {
+        _app.Settings["Chalker:Features:Warmup"] = "false";
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var form = await (await browser.Get("/sessions/new")).ReadHtml();

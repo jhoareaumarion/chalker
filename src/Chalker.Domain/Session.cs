@@ -33,13 +33,19 @@ public sealed class Session
     /// <summary>When the session was last saved (#34).</summary>
     public DateTimeOffset UpdatedAt { get; private set; }
 
+    /// <summary>
+    /// The session is planned and not yet validated (#204, ADR 0029): it has no result and counts in no statistic,
+    /// record or muscle total. Saving it on its date or after makes it a done session.
+    /// </summary>
+    public bool IsPlanned { get; private set; }
+
     /// <summary>The parts, in no particular order: sort by <see cref="SessionPart.Position"/>.</summary>
     public List<SessionPart> Parts { get; private set; } = [];
 
     /// <summary>A session from input already checked by <see cref="SessionInput.Validate"/>; parts keep the order given.</summary>
     public static Session Create(SessionInput.Valid input, DateTimeOffset now)
     {
-        var session = new Session(Guid.CreateVersion7(now), input.PerformedOn, input.Notes, now);
+        var session = new Session(Guid.CreateVersion7(now), input.PerformedOn, input.Notes, now) { IsPlanned = input.Planned };
         for (var i = 0; i < input.Parts.Count; i++)
         {
             input.Parts[i].Place(session.Id, i, now);
@@ -57,6 +63,7 @@ public sealed class Session
     {
         PerformedOn = input.PerformedOn;
         Notes = input.Notes;
+        IsPlanned = input.Planned;
         Parts.Clear();
         for (var i = 0; i < input.Parts.Count; i++)
         {
@@ -119,8 +126,17 @@ public abstract class SessionPart
 
     internal void Repeat(int times) => Times = (short)times;
 
-    /// <summary>A warm-up part counts nothing in the muscle map (ADR 0020); never a Free-form part.</summary>
+    /// <summary>
+    /// The part was flagged as warm-up. The flag means something only when <see cref="CanBeWarmup"/>: a warm-up part
+    /// then counts nothing in the muscle map (ADR 0020). Never set on a Free-form part.
+    /// </summary>
     public bool IsWarmup { get; private set; }
+
+    /// <summary>
+    /// Only a Strength or Renfo part, and their sets, can be a warm-up. An AMRAP, For Time or EMOM counts in full,
+    /// whatever flags it kept from before (ADR 0028).
+    /// </summary>
+    public bool CanBeWarmup => this is StrengthPart or AccessoryPart;
 
     internal void MarkWarmup() => IsWarmup = true;
 

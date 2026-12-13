@@ -1,0 +1,70 @@
+@model IndexModel
+@inject IStringLocalizer<Sessions> S
+@{
+    var calendar = Model.Calendar;
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    string Month(DateOnly date) => date.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+    string Done(int done) => done == 1 ? S["Cal.Done.One", done] : S["Cal.Done.Other", done];
+    string DayRange(DateOnly from, DateOnly to)
+    {
+        var start = from.ToString(from.Month == to.Month ? "%d" : "d MMMM", culture);
+        var end = to.ToString(to.Year == Model.Today.Year ? "d MMMM" : "d MMMM yyyy", culture);
+        return S["Cal.Range", start, end];
+    }
+    var shown = calendar.MonthView ? calendar.ShownMonth.First : calendar.ShownWeek.Monday;
+    var shownIndex = calendar.MonthView ? calendar.Months.ToList().IndexOf(calendar.ShownMonth) : calendar.Weeks.ToList().IndexOf(calendar.ShownWeek);
+    var count = calendar.MonthView ? calendar.Months.Count : calendar.Weeks.Count;
+    DateOnly At(int index) => calendar.MonthView ? calendar.Months[index].First : calendar.Weeks[index].Monday;
+    string View(string view, DateOnly date) => $"/sessions?{(view == "month" ? "cal=month&" : "")}at={Iso(date)}{(Model.Shown > IndexModel.PageSize ? $"&shown={Model.Shown}" : "")}";
+    var current = calendar.MonthView ? "month" : "week";
+    // In the week strip the view follows the days; the month of a week is that of its Thursday.
+    var other = calendar.MonthView ? "week" : "month";
+    var otherAt = calendar.MonthView ? shown : SessionCalendar.MonthOf(calendar.ShownWeek.Monday.AddDays(3));
+}
+@* #211, ADR 0030: every week is here and one week, or one month, is shown; chalker.js moves between them and follows the scroll. *@
+<section class="cal" data-calendar data-view="@current" aria-label="@S["Cal.Label"]">
+<div class="cal-head">
+<a class="btn btn-sm" data-step="-1" href="@(shownIndex > 0 ? View(current, At(shownIndex - 1)) : null)" aria-label="@S["Cal.Previous"]"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a>
+<p class="cal-period">
+@foreach (var week in calendar.Weeks)
+{
+<span data-period="w@(Iso(week.Monday))" hidden="@(!calendar.MonthView && week == calendar.ShownWeek ? null : "hidden")"><strong>@DayRange(week.Monday, week.Sunday)</strong> @Done(week.Done)</span>
+}
+@foreach (var month in calendar.Months)
+{
+<span data-period="m@(Month(month.First))" hidden="@(calendar.MonthView && month == calendar.ShownMonth ? null : "hidden")"><strong>@SessionDate.Heading(month.First, "MMMM yyyy")</strong> @Done(month.Done)</span>
+}
+</p>
+<a class="btn btn-sm" data-step="1" href="@(shownIndex < count - 1 ? View(current, At(shownIndex + 1)) : null)" aria-label="@S["Cal.Next"]"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a>
+<a class="btn btn-sm" data-cal-view="month" href="@View("month", otherAt)" hidden="@(other == "month" ? null : "hidden")" aria-label="@S["Cal.Unfold"]">@S["Cal.Month"] <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg></a>
+<a class="btn btn-sm" data-cal-view="week" href="@View("week", calendar.MonthView ? shown : calendar.ShownWeek.Monday)" hidden="@(other == "week" ? null : "hidden")" aria-label="@S["Cal.Fold"]">@S["Cal.Week"] <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></a>
+</div>
+<div class="cal-grid cal-dows" aria-hidden="true">
+@foreach (var day in calendar.ShownWeek.Days)
+{
+<span>@day.Date.ToString("dddd", culture)[..1].ToUpper(culture)</span>
+}
+</div>
+@foreach (var week in calendar.Weeks)
+{
+<div class="cal-grid" data-week="@Iso(week.Monday)" hidden="@(calendar.Shows(week) ? null : "hidden")">
+@foreach (var day in week.Days)
+{
+    var classes = "cal-day" + (day.Date == Model.Today ? " is-today" : "") + (calendar.MonthView && SessionCalendar.MonthOf(day.Date) != calendar.ShownMonth.First ? " is-out" : "");
+    var today = day.Date == Model.Today ? "date" : null;
+if (day.Sessions.Count == 0)
+{
+<span class="@classes" data-date="@Iso(day.Date)" aria-current="@today"><span class="cal-num">@day.Date.Day</span></span>
+}
+else
+{
+    var label = string.Join(", ", new[] { day.Date.ToString("dddd d MMMM yyyy", culture) }
+        .Concat(day.Sessions.Select(s => S[s.Planned ? "Cal.Planned" : "Cal.Done"].Value))
+        .Concat(day.TypeKey is { } type ? [S[type].Value] : []));
+<a class="@classes" data-date="@Iso(day.Date)" data-session="@day.Sessions[0].Id" href="@Model.CardLink(day.Sessions[0].Id)" aria-current="@today" aria-label="@label"><span class="cal-num">@day.Date.Day</span><span class="cal-dots">@foreach (var planned in day.Dots){<i class="cal-dot@(planned ? "" : " is-done")"></i>}</span>@if (day.TypeKey is { } key){<span class="cal-type">@S[key]</span>}</a>
+}
+}
+</div>
+}
+</section>
