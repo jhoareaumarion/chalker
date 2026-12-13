@@ -1,0 +1,9 @@
+@inject IStringLocalizer<Common> T
+@* What the outbox script says (#195); it shows these and writes no text of its own. *@
+<div class="netbar netbar-warn" data-outbox-signin hidden>
+<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg>
+<p class="netbar-text"><strong>@T["Outbox.SignIn"]</strong><span class="netbar-sub">@T["Outbox.SignIn.Kept"]</span></p>
+<a class="btn btn-sm" href="/">@T["Outbox.SignIn.Action"]</a>
+</div>
+@* Put at the top of the page when an entry is kept. In a template: a page holds no message until there is one. *@
+<template data-outbox-queued-template><div class="alert outbox-queued" role="status" data-outbox-queued><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg><p class="alert-body">@T["Outbox.Queued"]</p></div></template>

@@ -12,7 +12,8 @@ const STALE_AFTER = 10 * 60 * 1000;
 const PATIENCE = 4000;
 const OFFLINE = '/offline';
 // What that page needs. The fonts and icons have no version in their address.
-const SHELL = [OFFLINE, '/css/tokens.css', '/css/chalker.css', '/assets/chalker.js', '/assets/htmx/htmx.min.js',
+const SHELL = [OFFLINE, '/css/tokens.css', '/css/chalker.css', '/assets/chalker.js', '/assets/outbox.js',
+  '/assets/htmx/htmx.min.js',
   '/assets/fonts/barlow-condensed-700-latin.woff2', '/assets/icons.svg', '/assets/favicon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -87,7 +88,7 @@ const ask = async (url) => {
 // No token goes to the phone, and the page says when it was copied.
 const copyOf = (html) => new Response(
   html.replace(/<input[^>]*name="__RequestVerificationToken"[^>]*>/g, '')
-    .replace('<body>', `<body data-kept="${new Date().toISOString()}">`),
+    .replace(/<body(?=[\s>])/, `<body data-kept="${new Date().toISOString()}"`),
   { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 
 const keep = async () => {

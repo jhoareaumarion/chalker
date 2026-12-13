@@ -6,7 +6,7 @@
     ViewData["Nav"] = "prs";
     var liftError = Model.Form.ErrorFor("lift") is not null;
 }
-<form method="post" novalidate class="stack-lg">
+<form method="post" novalidate class="stack-lg" data-outbox>
 <h1>@T["Record.Title"]</h1>
 <partial name="_RecordErrors" model="Model.Form" />
 <div class="field"><label for="lift">@T["Record.Lift"]</label>
