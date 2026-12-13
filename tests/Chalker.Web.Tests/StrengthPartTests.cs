@@ -214,10 +214,15 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         var response = await Save(browser, [
             ("Parts[0].Type", "for_time"), ("Parts[0].Outcome", "finished"), ("Parts[0].TimeMin", "10"), ("Parts[0].TimeSec", "0"),
             ("Parts[0].Movements[0]", squat.ToString()), ("Parts[0].Reps[0]", "12"),
-            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "50")]);
+            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "50"),
+            ("Parts[1].Type", "amrap"), ("Parts[1].DurationMin", "12"), ("Parts[1].Rounds", "5"),
+            ("Parts[1].Movements[0]", squat.ToString()), ("Parts[1].Reps[0]", "3"),
+            ("Parts[1].Qty[0].Line", "0"), ("Parts[1].Qty[0].Unit", "kg"), ("Parts[1].Qty[0].Value", "85")]);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        var line = (await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml()).QuerySelector("main .movement-lines li")!;
+        var lines = (await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml()).QuerySelectorAll("main .movement-lines li");
+        Assert.Equal("100 % du 1RM, au-delà du max", lines[1].QuerySelector(".effort")!.GetAttribute("aria-label"));
+        var line = lines[0];
         Assert.Equal("12 Back squat – 50 kg", line.QuerySelector(".set-row > span")!.TextContent);
         Assert.Equal("1RM 85 kg", line.QuerySelector(".lift-max")!.TextContent);
         Assert.Equal("59 % du 1RM, de la marge", line.QuerySelector(".effort")!.GetAttribute("aria-label"));

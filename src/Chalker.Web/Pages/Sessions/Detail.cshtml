@@ -86,7 +86,7 @@ else
 {
     var line = Text.Line(sets);
     var max = Model.Maxes.GetValueOrDefault(sets[0].MovementId);
-    var efforts = max is null ? [] : Text.Loaded(sets)
+    var efforts = max is null ? [] : PartText.Loaded(sets)
         .Select(g => (g.Text, Effort: SetEffortView.Of(g.Reps, g.LoadKg, max)!))
         .ToList();
     if (max is null || efforts.Count == 0)

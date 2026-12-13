@@ -163,7 +163,7 @@ internal sealed class PartText(IStringLocalizer<Resources.Sessions> text)
     /// The sets of a movement line that compare to a 1RM (ADR 0021): those with their reps and a load that is not a
     /// pair of bells. Consecutive sets with the same reps and load make one group, "2 × 10 – 60 kg".
     /// </summary>
-    public IReadOnlyList<(string Text, int Reps, decimal LoadKg)> Loaded(IReadOnlyList<PartMovement> sets)
+    public static IReadOnlyList<(string Text, int Reps, decimal LoadKg)> Loaded(IReadOnlyList<PartMovement> sets)
     {
         var groups = new List<(int Count, short Reps, decimal LoadKg)>();
         foreach (var set in sets)
