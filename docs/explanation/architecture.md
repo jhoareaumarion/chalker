@@ -79,6 +79,10 @@ On port 8080: the OIDC callback paths (`/signin-oidc`, `/signout-callback-oidc`)
 
 **Skills.** The tree is loaded from `seed/skills.json` into memory at startup. The database stores only achievements (athlete, skill key, date, note). States are computed per athlete from the tree and the achievements. The tree view is SVG rendered by the server from the same catalogue.
 
+## Offline mode (proposed, not built)
+
+[ADR 0025](adr/0025-offline-mode.md) proposes that the installed app work without a network (epic #188): a service worker keeps a copy of server-rendered pages, the session form is restructured in the browser, and what cannot be sent waits on the phone and is applied exactly once. Until it is accepted and built, this page and the rules below describe the application as it is.
+
 ## Deployment, upgrade and rollback
 
 - Manifests live in `homelab-kubernetes-apps` under `apps/chalker/` and `apps/chalker/db/` (#18, #21), following that repository's conventions: Argo CD application, HTTPRoute on `ingress-gateway` with a `chalker-https` listener, cert-manager certificate, Sealed Secrets, Renovate bumping the image tag.
