@@ -1,5 +1,6 @@
 using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>One of my sessions with its parts in order (#26), with their movements (#60). Another athlete's session is not found (ADR 0005).</summary>
-internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalogue) : PageModel
+internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalogue, ChalkerSettings settings) : PageModel
 {
     public Session Session { get; private set; } = null!;
 
@@ -40,7 +41,7 @@ internal sealed class DetailModel(ChalkerDbContext db, MovementCatalogue catalog
 
         Session = session;
         Parts = [.. session.Parts.OrderBy(p => p.Position)];
-        Muscles = (await SessionMap.Load(db, catalogue)).Of(Parts, session.PerformedOn);
+        Muscles = (await SessionMap.Load(db, catalogue, settings.WarmupEnabled)).Of(Parts, session.PerformedOn);
         await LoadMaxesAsync(session.PerformedOn);
         return Page();
     }

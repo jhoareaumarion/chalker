@@ -1,6 +1,7 @@
 @using Chalker.Domain
 @model Chalker.Web.Pages.Sessions.PartFormView
 @inject IStringLocalizer<Sessions> T
+@inject Chalker.Web.Operations.ChalkerSettings Settings
 @{
     var p = Model.Id;
     var number = Model.Index + 1;
@@ -45,8 +46,16 @@
 <p class="hint" id="@p-times-hint">@T["Field.Times.Hint", Chalker.Domain.SessionPart.MaxTimes]</p>
 <partial name="_FieldError" model='(p + "-times-err", timesError)' />
 </fieldset>
+@if (Settings.WarmupEnabled)
+{
 <label class="check"><input type="checkbox" name="@(n).Warmup" value="true" checked="@Model.Part.Warmup" aria-describedby="@p-warmup-hint"> @T["Field.Warmup"]</label>
 <p class="hint" id="@p-warmup-hint">@T["Field.Warmup.Hint"]</p>
+}
+else if (Model.Part.Warmup)
+{
+    // ADR 0022: the feature is off, but a flag saved while it was on is kept for when it comes back.
+<input type="hidden" name="@(n).Warmup" value="true">
+}
 </div>
 <div class="if-amrap">
 <partial name="_DurationField" model='new DurationField(p, n, "dur", Model.Part.DurationMin, null, false, durError)' />
