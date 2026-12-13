@@ -1,3 +1,0 @@
-@model bool
-@inject IStringLocalizer<Chalker.Web.Resources.Skills> T
-<nav aria-label="@T["Tabs.Label"]"><ul class="tabs"><li><a href="/skills" aria-current="@(Model ? null : "page")"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-list"/></svg> @T["Tabs.List"]</a></li><li><a href="/skills/tree" aria-current="@(Model ? "page" : null)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-skills"/></svg> @T["Tabs.Tree"]</a></li></ul></nav>

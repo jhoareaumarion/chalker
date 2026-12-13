@@ -38,7 +38,7 @@ components/
   actions.md              button levels and placement, button row, text link, link tabs, action bar, dialog
   forms.md                field, controls, units, duration, segments, conditional fields, checkbox, filter
   navigation.md           skip link, top bar, main navigation, focus bar, heads, jump links
-  containers.md           card, list and rows, definition list, dashboard slots, empty state
+  containers.md           card, list and rows, definition list, empty state
   status.md               tags, alerts, error summary, skill states, progress
   numbers.md              scores, loads, counts
   domain.md               session card, part view, session-form part, PR board, records, skill tree
@@ -358,7 +358,7 @@ Open [`review/colour-proposal.html`](review/colour-proposal.html), [`specimens/i
 ### Things that may be broken (designer, with a browser)
 
 8. The font loads from `css/` through `../assets/fonts/`, and digits line up in columns (tabular figures present).
-9. At 320 px: no horizontal scroll on any page; the sets table of a Strength part (268 px in 278 px); three PR cells with "102,5 kg" and a full date; the home dashboard slots in one column; the five "add a part" buttons in the body font; the four tab-bar items; segments inside a form part.
+9. At 320 px: no horizontal scroll on any page; the sets table of a Strength part (268 px in 278 px); three PR cells with "102,5 kg" and a full date; the five "add a part" buttons in the body font; the four tab-bar items; segments inside a form part.
 10. The stacked action bar of a confirmation (128 px plus the safe area) on a short phone in landscape: it must not cover the warning it confirms.
 11. Pressed states on every tappable component, on Android Chrome and on iOS Safari (with and without the first-party script).
 12. `:active` on a whole card link (`.card-link:active`, set when the stretched link is pressed).
@@ -380,10 +380,10 @@ Open [`review/colour-proposal.html`](review/colour-proposal.html), [`specimens/i
 ### For the product owner
 
 - **Order of a confirmation on a phone.** The design puts the confirm ("Supprimer") at the bottom, nearest the thumb, and "Annuler" just above it (D37). iOS action sheets do the opposite (Cancel at the bottom, as the safe default). Chalker's confirmation is already a second, separate page, so the design favours the action the athlete came for. Confirm, or ask for the iOS order for destructive confirmations only.
-- **Home**: answered by the owner on 2026-12-05. The home page is a dashboard with blank slots (#53) and has no "Nouvelle séance" action, so D38 no longer applies to it. The tiles component was replaced by the dashboard slots.
+- **Home**: answered by the owner on 2026-12-05 (a dashboard, with no "Nouvelle séance" action, so D38 no longer applies to it) and on 2026-12-13 (it shows the skill progress, #168). The tiles component is gone.
 - **The look**: the brand questions above (items 1 to 7) replace those of 0.1; the tape, the stencilled capitals and the 2 px outlines they asked about are gone.
 - **"×" in score summaries**: if an acceptance criterion quotes "3x5 @ 80 kg" literally, it now differs from the display.
-- **Plural at zero**: the mockup `skills-first.html` says "0 skills acquis sur 6"; the copy rule says "0 skill acquis". The mockup was left as it was; confirm the rule.
+- **Plural at zero**: the mockup `home-first.html` says "0 skills acquis sur 6"; the copy rule says "0 skill acquis". The mockup was left as it was; confirm the rule.
 - **A page title in the mockups** reads "Confirmer : Ring muscle-up"; the copy rule would make it the page's question. Left as it was.
 - **Copy of the not-found and error pages** is new and unreviewed.
 - **No feedback is drawn after deleting a session or a record** (the athlete lands on the list). Is the list without the item enough?

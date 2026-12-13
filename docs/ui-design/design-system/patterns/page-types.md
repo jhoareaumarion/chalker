@@ -6,7 +6,7 @@ Every screen is a complete page with its own URL (architecture rule 1). There ar
 
 ## Browse page
 
-For looking and choosing: home, the list of sessions, a session's detail, the PR board, the lift catalogue, a lift's history, the skills list and tree, a skill, the profile.
+For looking and choosing: home, the list of sessions, a session's detail, the PR board, the lift catalogue, a lift's history, the skill tree, a skill, the profile.
 
 - Main navigation: a tab bar at the bottom on a phone, with no wordmark bar; from 800 px, in the top bar next to the wordmark.
 - The area the page belongs to is current in the navigation, at any depth.

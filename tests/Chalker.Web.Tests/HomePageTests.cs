@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using AngleSharp.Html.Dom;
 using Chalker.Web.Data;
 using Chalker.Web.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Chalker.Web.Tests;
 
-// #53: the home page laid out as my dashboard, with blank pages behind every tab.
+// #53, #168: the home page is my dashboard, with my skill progress.
 public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
 {
     private readonly ChalkerFactory _app = new(postgres);
@@ -30,25 +31,58 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Below_the_greeting_are_three_blank_blocks_and_one_wide_one_hidden_from_assistive_technology()
+    public async Task A_new_athlete_sees_no_skill_achieved_and_7_to_work_on()
+    {
+        var page = await Home(await _app.SignedInBrowser(StubUser.Member()));
+
+        Assert.Equal("0/34", page.QuerySelector("[aria-labelledby=h-total] .count")!.TextContent);
+        Assert.Equal(
+            ["Ring row", "Push-up", "Wall walk", "Box knee raise", "Air squat", "Single-under", "Rope climb"],
+            Titles(page, "h-todo"));
+        Assert.Equal("/skills/ring-row", page.QuerySelector("[aria-labelledby=h-todo] a.row")!.GetAttribute("href"));
+        Assert.Equal("Tirage", page.QuerySelector("[aria-labelledby=h-todo] .muted")!.TextContent);
+        Assert.Empty(Titles(page, "h-recent"));
+        Assert.StartsWith("Aucun skill acquis", page.QuerySelector("[aria-labelledby=h-recent] p")!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_count_and_the_5_latest_achievements_newest_first_are_only_mine()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member("athlete-a", "A"));
+        var token = await browser.AntiforgeryToken("/profile");
+        foreach (var (key, date) in new[] { ("ring-row", "2026-01-01"), ("push-up", "2026-06-01"), ("wall-walk", "2026-02-01"), ("air-squat", "2026-05-01"), ("single-under", "2026-03-01"), ("rope-climb", "2026-04-01") })
+        {
+            await browser.Post($"/skills/{key}", token, ("Date", date));
+        }
+
+        var mine = await Home(browser);
+        var theirs = await Home(await _app.SignedInBrowser(StubUser.Member("athlete-b", "B")));
+
+        Assert.Equal("6/34", mine.QuerySelector("[aria-labelledby=h-total] .count")!.TextContent);
+        Assert.Contains("Box pull-up", Titles(mine, "h-todo"));
+        Assert.Equal(["Push-up", "Air squat", "Rope climb", "Single-under", "Wall walk"], Titles(mine, "h-recent"));
+        Assert.Equal("1 juin 2026", mine.QuerySelector("[aria-labelledby=h-recent] .row-end")!.TextContent);
+        Assert.Equal("0/34", theirs.QuerySelector("[aria-labelledby=h-total] .count")!.TextContent);
+        Assert.DoesNotContain("Box pull-up", Titles(theirs, "h-todo"));
+    }
+
+    [Fact]
+    public async Task An_achievement_of_a_skill_no_longer_in_the_tree_is_not_counted()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-
-        var page = await (await browser.Get("/")).ReadHtml();
-
-        var dash = page.QuerySelector("main .dash")!;
-        Assert.Equal("true", dash.GetAttribute("aria-hidden"));
-        Assert.NotNull(dash.PreviousElementSibling!.QuerySelector("h1"));
-        Assert.Equal(4, dash.Children.Length);
-        Assert.All(dash.Children, block =>
+        await using (var scope = _app.Services.CreateAsyncScope())
         {
-            Assert.Contains("dash-slot", block.ClassList);
-            Assert.Empty(block.Children);
-            Assert.Empty(block.TextContent.Trim());
-            Assert.False(block.HasAttribute("tabindex"));
-        });
-        Assert.Equal([false, false, false, true], dash.Children.Select(b => b.ClassList.Contains("dash-slot-wide")));
-        Assert.Empty(dash.QuerySelectorAll("a, button, input, select, textarea, [tabindex], [contenteditable]"));
+            var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+            var athlete = await db.Athletes.Select(a => a.Id).SingleAsync(TestContext.Current.CancellationToken);
+            await db.Database.ExecuteSqlAsync(
+                $"INSERT INTO skill_achievements (id, athlete_id, skill_key, achieved_on, created_at, updated_at) VALUES ({Guid.CreateVersion7()}, {athlete}, 'removed-skill', '2026-12-03', now(), now())",
+                TestContext.Current.CancellationToken);
+        }
+
+        var page = await Home(browser);
+
+        Assert.Equal("0/34", page.QuerySelector("[aria-labelledby=h-total] .count")!.TextContent);
+        Assert.Empty(Titles(page, "h-recent"));
     }
 
     [Fact]
@@ -92,6 +126,16 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
         Assert.Equal(path, page.QuerySelector(".mainnav a[aria-current=page]")!.GetAttribute("href"));
+    }
+
+    private static List<string> Titles(IHtmlDocument page, string heading) =>
+        [.. page.QuerySelectorAll($"[aria-labelledby={heading}] .row-title").Select(e => e.TextContent)];
+
+    private static async Task<IHtmlDocument> Home(HttpClient browser)
+    {
+        var response = await browser.Get("/");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.ReadHtml();
     }
 
     private async Task<Guid> LiftId(string nameKey)

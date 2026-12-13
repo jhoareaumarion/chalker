@@ -40,7 +40,7 @@ else
 {
 <div class="stack-lg">
 <div class="stack-sm family-@Model.Skill.Family">
-<a class="text-link" href="/skills"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg> @Common["Nav.Skills"]</a>
+<a class="text-link" href="/skills/tree/@Model.Skill.Family"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg> @Common["Nav.Skills"]</a>
 <p class="eyebrow">@T[$"Family.{Model.Skill.Family}"]</p>
 <h1>@Model.Skill.Name</h1>
 <p class="state @css"><span class="state-badge @css"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@icon"/></svg></span> @(Model.Achievement is { } done ? T["AchievedOn", done.AchievedOn.ToString(Common["Date.Long"], culture)] : T[$"State.{Model.State}"])</p>

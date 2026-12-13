@@ -67,7 +67,7 @@ On a lift page, under the 1RM / 3RM / 5RM tabs: `ul.list` of `li.record`, heavie
 
 ## Skill rows, states, progress
 
-Skills in a list are `.row` items with a leading `.state-badge`; the state word is there for screen readers only (`.visually-hidden`), the badge and the legend carry it on screen: see [containers](containers.md#list-and-rows) and [status](status.md#skill-state). The list page opens with "À travailler", the available skills with their family. The families follow as collapsed `details.choice-group.skill-family`, whose summary has the name, the count and a `progress.progress-bar`. The latest achieved skills come last.
+Skills in a list are `.row` items with a leading `.state-badge`; the state word is there for screen readers only (`.visually-hidden`): see [containers](containers.md#list-and-rows) and [status](status.md#skill-state). The home page lists them twice: "À travailler", the available skills with their family, then the latest achieved with their dates.
 
 ## Skill mini-tree
 
@@ -82,7 +82,7 @@ The skill page shows where the skill sits: `section.mini-tree`, three grid colum
 
 A server-rendered SVG (`svg.tree`), drawn in one of two ways. The drawing has a fixed size on a grid and is legible without zoom.
 
-- **One family** (`div.tree-fit`), the view of the "Arbre" tab: 320 units wide, at most three columns, scrolled vertically only. A [chip row](navigation.md#chip-row) above it switches family, one chip per family with its count, each on its own URL. A link from or to another family is drawn as a reference node (`.node.is-ref`): the state look of the skill, the family name under it, and a link to that family's tree.
+- **One family** (`div.tree-fit`), the view the "Skills" destination opens on: 320 units wide, at most three columns, scrolled vertically only. A [chip row](navigation.md#chip-row) above it switches family, one chip per family with its count, each on its own URL. A link from or to another family is drawn as a reference node (`.node.is-ref`): the state look of the skill, the family name under it, and a link to that family's tree.
 - **The whole tree** (`div.tree-scroll`, a focusable region with `role="region"`, `aria-label`, `tabindex="0"`): every family side by side, scrolled in both directions, with jump links to each family. It is offered from 50rem (`.wide-only`).
 
 | Element | Class | Look |
@@ -98,7 +98,7 @@ A server-rendered SVG (`svg.tree`), drawn in one of two ways. The drawing has a 
 - Links between nodes are in a group hidden from assistive technology.
 - Sizes inside the drawing are SVG user units (13 px names, 16 px family labels), not `rem`: the drawing is a fixed picture.
 - The tree keeps its own colours in forced-colours mode.
-- With every tree: the list / tree tabs and the legend of the three states. In one family the legend is under the drawing, so that the first skills show without scrolling.
+- With every tree: the legend of the three states. In one family the legend is under the drawing, so that the first skills show without scrolling.
 - A `.family-<key>` class sets the family colour ([colour](../foundations/colour.md)) on a node, a list row, a chip or a family group; a reference node takes the colour of its own family. Locked skills stay neutral. Outside a family, as in the legend, the badges are neutral. A new family in the seed needs its token and its class.
 
 ## Deferred, not specified

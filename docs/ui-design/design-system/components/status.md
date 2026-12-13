@@ -52,7 +52,7 @@ Three states, each with a badge and a word.
 | Available | `.state-badge.is-available`: outlined disc, `i-target` | "Disponible" |
 | Locked | `.state-badge.is-locked`: dashed disc in secondary ink, `i-lock` | "Verrouillé" |
 
-- `.state-badge`: a 32 px disc with an 18 px icon and a 1 px outline. It is decoration next to the word. In a row of the skill list the word is visually hidden and the legend of the page names the badges; elsewhere the word is at the end of the row.
+- `.state-badge`: a 32 px disc with an 18 px icon and a 1 px outline. It is decoration next to the word. In the "À travailler" list of the home page the word is visually hidden, the heading says it; in the other lists the word is at the end of the row.
 - `.state` with the same `is-` class: the word, 15 px bold, optionally preceded by the badge. `.state.is-locked` is in secondary ink.
 - `ul.legend`: the three states with their badges, shown once above a list or a tree of skills.
 - The same three looks are used for the nodes of the skill tree: see [domain blocks](domain.md#skill-tree).
