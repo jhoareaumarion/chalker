@@ -40,7 +40,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
 
     public async Task OnGetAsync(int shown = PageSize, string? cal = null, DateOnly? at = null)
     {
-        Today = DateOnly.FromDateTime(clock.Now.DateTime);
+        Today = await clock.Today();
         var all = await db.Sessions.AsNoTracking()
             .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .Select(s => new CalendarSession(

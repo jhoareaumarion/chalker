@@ -58,7 +58,7 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, TimeProvider ti
 
     private async Task Prepare()
     {
-        Today = DateOnly.FromDateTime(clock.Now.DateTime);
+        Today = await clock.Today();
         var lifts = await db.Movements.AsNoTracking().Where(m => m.IsLift).OrderBy(m => m.NameKey).Select(m => new { m.Id, m.Name }).ToListAsync();
         Lifts = [.. lifts.Select(l => (l.Id, l.Name))];
     }
