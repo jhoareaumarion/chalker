@@ -35,7 +35,7 @@ public class SessionCalendarTests(PostgresServer postgres) : IAsyncLifetime
         var today = week.QuerySelector($"[data-date='{Iso(Today)}']")!;
         Assert.Contains("is-today", today.ClassList);
         Assert.Equal("date", today.GetAttribute("aria-current"));
-        Assert.Equal("1 faite", Period(page).QuerySelector("strong")!.NextSibling!.TextContent.Trim());
+        Assert.Equal(Period(page).QuerySelector("strong")!.TextContent, Period(page).TextContent.Trim());
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class SessionCalendarTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get("/sessions")).ReadHtml();
 
         Assert.Equal(
-            ["À venir", Iso(Today.AddDays(3)), "Aujourd'hui", Iso(Today), "Passées", Iso(Today.AddDays(-1))],
+            [DayLabel(Today.AddDays(3)), Iso(Today.AddDays(3)), $"Aujourd'hui · {Today.ToString("ddd d MMM", French)}", Iso(Today), DayLabel(Today.AddDays(-1)), Iso(Today.AddDays(-1))],
             page.QuerySelectorAll("main [data-session-list] > li").Select(li => li.GetAttribute("data-date") ?? li.TextContent));
     }
 
@@ -144,8 +144,8 @@ public class SessionCalendarTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal("month", month.QuerySelector("main [data-calendar]")!.GetAttribute("data-view"));
         Assert.InRange(month.QuerySelectorAll("main [data-week]:not([hidden])").Length, 4, 6);
-        Assert.Contains(past.ToString("yyyy", CultureInfo.InvariantCulture), Period(month).QuerySelector("strong")!.TextContent, StringComparison.Ordinal);
-        Assert.Equal("1 faite", Period(month).QuerySelector("strong")!.NextSibling!.TextContent.Trim());
+        Assert.Equal(past.ToString("MMM yyyy", CultureInfo.GetCultureInfo("fr-FR")), Period(month).QuerySelector("strong")!.TextContent, ignoreCase: true);
+        Assert.Equal(Period(month).QuerySelector("strong")!.TextContent, Period(month).TextContent.Trim());
         Assert.StartsWith("/sessions?cal=month&at=", month.QuerySelector("main [data-step='1']")!.GetAttribute("href"), StringComparison.Ordinal);
 
         var week = await (await browser.Get($"/sessions?at={Iso(past)}")).ReadHtml();
@@ -168,6 +168,15 @@ public class SessionCalendarTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     private static readonly (string, string)[] FreeForm = [("Type", "free_form"), ("Description", "Run")];
+
+    private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
+
+    /// <summary>The separator of a day of this year, "Mercredi 16 déc.".</summary>
+    private static string DayLabel(DateOnly date)
+    {
+        var text = date.ToString("dddd d MMM", French);
+        return char.ToUpper(text[0], French) + text[1..];
+    }
 
     private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

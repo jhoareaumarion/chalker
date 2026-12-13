@@ -90,7 +90,7 @@ public class SessionMusclesTests
 
     private static Guid Id(string name) => Movements.Single(m => m.Value.Name == name).Key;
 
-    private static SessionPart Part(PartFields fields) => Assert.Single(SessionInput.Validate(Today, null, [fields], Today).Value!.Parts);
+    private static SessionPart Part(PartFields fields) => Assert.Single(SessionInput.Validate(Today.ToDateTime(TimeOnly.MinValue), null, [fields], Today.ToDateTime(TimeOnly.MinValue)).Value!.Parts);
 
     private static SessionPart Force(params (string Lift, int Sets)[] lifts) => Force("1", lifts);
 
