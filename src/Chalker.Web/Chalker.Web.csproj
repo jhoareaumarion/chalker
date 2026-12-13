@@ -25,6 +25,8 @@
     <EmbeddedResource Include="BodyMap\body-map.svg" LogicalName="body-map.svg" />
     <!-- A copy of docs/ui-design/design-system/assets/lift-pictograms.svg (a test keeps them identical). -->
     <EmbeddedResource Include="LiftPictograms\lift-pictograms.svg" LogicalName="lift-pictograms.svg" />
+    <!-- A copy of docs/ui-design/design-system/assets/skill-pictograms.svg (a test keeps them identical). -->
+    <EmbeddedResource Include="SkillPictograms\skill-pictograms.svg" LogicalName="skill-pictograms.svg" />
   </ItemGroup>
 
   <ItemGroup>
