@@ -13,7 +13,7 @@
     string Name(RunModel.Block block) => block.Letter is { } letter ? $"{Text.Type(block.Part)} {letter}" : T["Run.Warmup"];
     string Line(RunStep step) => step.Kind switch
     {
-        RunStepKind.Rest => $"{T["Run.Rest"]} {PartText.Duration(step.Seconds!.Value)}",
+        RunStepKind.Rest => step.Seconds is { } rest ? $"{T["Run.Rest"]} {PartText.Duration(rest)}" : T["Run.Rest"].Value,
         RunStepKind.Free => step.Part.Description ?? "",
         _ => string.Join(" · ", new[]
         {
@@ -43,6 +43,10 @@
 @* Without the script, the session as a list and the way to validate it. *@
 <div class="stack" id="run-plan">
 <h1>@T["Run.Title"]</h1>
+@if (Model.Problem is { } problem)
+{
+<div class="alert alert-warn" role="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Run.Problem." + problem]</p></div>
+}
 <ol class="run-list stack">
 @foreach (var block in Model.Blocks)
 {
@@ -73,9 +77,10 @@
      data-l-set-done="@T["Run.SetDone"]" data-l-start="@T["Run.Start"]" data-l-finished="@T["Run.Finished"]" data-l-continue="@T["Run.Continue"]"
      data-l-resume="@T["Run.Resume"]" data-l-part-done="@T["Run.PartDone"]" data-l-go-to="@T["Run.GoTo"]" data-l-recap="@T["Run.SeeRecap"]"
      data-l-end="@T["Run.PartEnd"]" data-l-then="@T["Run.Then"]" data-l-then-recap="@T["Run.ThenRecap"]" data-l-skipped="@T["Run.Skipped"]"
-     data-l-done-one="@T["Run.DoneOne"]" data-l-missing="@T["Run.Missing"]" data-l-begin="@T["Run.Begin"]" data-l-again="@T["Run.Again"]">
+     data-l-done-one="@T["Run.DoneOne"]" data-l-missing="@T["Run.Missing"]" data-l-begin="@T["Run.Begin"]" data-l-again="@T["Run.Again"]" data-l-one-less="@T["Run.Less"]" data-l-one-more="@T["Run.Plus"]" data-l-problem="@(Model.Problem is { } key ? T["Run.Problem." + key].Value : null)">
 <section id="run-start" class="stack" hidden>
 <h1>@T["Run.Title"]</h1>
+<p class="alert alert-warn" id="run-problem" role="alert" hidden><span class="alert-body"></span></p>
 <p class="muted">@T["Run.Kept"]</p>
 <ol class="run-list stack-sm" id="run-overview"></ol>
 <div class="actionbar"><button type="button" class="btn btn-primary btn-block" id="run-begin" data-do="begin">@T["Run.Begin"]</button></div>
@@ -88,6 +93,7 @@
 <p id="run-name" class="run-name"></p>
 <p id="run-target" class="run-target"></p>
 <p id="run-timer" class="run-timer" role="timer" hidden></p>
+<div id="run-sets" class="stack-sm"></div>
 </div>
 <div id="run-next" class="card card-flat run-next">
 <p class="eyebrow">@T["Run.Next"]</p>
@@ -107,10 +113,14 @@
 <section id="run-end" class="stack" hidden>
 <h1>@T["Run.Recap"]</h1>
 <ol class="run-list stack-sm" id="run-summary"></ol>
+<form method="post" id="run-finish">
+<input type="hidden" name="version" value="@Model.Session.UpdatedAt.UtcTicks">
+<div id="run-results" hidden></div>
 <div class="actionbar">
-<a class="btn btn-primary btn-block" href="/sessions/@Model.Session.Id/edit">@T["Detail.Validate"]</a>
+<button type="submit" class="btn btn-primary btn-block">@T["Detail.Validate"]</button>
 <button type="button" class="btn btn-ghost" data-do="home">@T["Run.BackToParts"]</button>
 </div>
+</form>
 </section>
 </div>
 </main>

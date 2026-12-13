@@ -1107,4 +1107,16 @@
   <data name="Run.BackToParts" xml:space="preserve">
     <value>Revenir aux parties</value>
   </data>
+  <data name="Run.Less" xml:space="preserve">
+    <value>Moins de</value>
+  </data>
+  <data name="Run.Plus" xml:space="preserve">
+    <value>Plus de</value>
+  </data>
+  <data name="Run.Problem.changed" xml:space="preserve">
+    <value>La séance a été modifiée depuis le début : reprends-la.</value>
+  </data>
+  <data name="Run.Problem.empty" xml:space="preserve">
+    <value>Rien n’est fait : la séance reste planifiée.</value>
+  </data>
 </root>

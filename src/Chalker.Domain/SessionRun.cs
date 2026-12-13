@@ -30,13 +30,139 @@ public sealed record RunStep(
     decimal? LoadKg = null,
     bool Loadable = false,
     int? Seconds = null,
-    IReadOnlyList<(QuantityUnit Unit, decimal Value)>? Others = null);
+    IReadOnlyList<(QuantityUnit Unit, decimal Value)>? Others = null,
+    PartMovement? Line = null,
+    StrengthSet? Force = null);
+
+/// <summary>What was done at a step: its reps and load, when it has them.</summary>
+public sealed record RunResult(int? Reps, decimal? LoadKg);
 
 /// <summary>A planned session as the steps to do, derived from its parts and never stored (ADR 0032).</summary>
 public static class SessionRun
 {
     public static IReadOnlyList<RunStep> Steps(Session session) =>
         [.. session.Parts.OrderBy(p => p.Position).SelectMany(Of)];
+
+    /// <summary>
+    /// Turns a plan into a done session holding what was done (#266, ADR 0032). <paramref name="results"/> is keyed by
+    /// the index of a step in <see cref="Steps"/>; a step without one was not done. A plan done as written keeps its
+    /// structure. Otherwise each line holds its done sets and each part is done once. False when nothing was done.
+    /// </summary>
+    public static bool Finish(Session session, IReadOnlyDictionary<int, RunResult> results, DateTime startedAt, DateTimeOffset now)
+    {
+        var steps = Steps(session);
+        var on = DateOnly.FromDateTime(startedAt);
+        var at = new TimeOnly(startedAt.Hour, startedAt.Minute);
+        var work = Enumerable.Range(0, steps.Count).Where(i => steps[i].Kind != RunStepKind.Rest).ToList();
+        if (work.All(i => results.TryGetValue(i, out var r) && r.Reps == steps[i].Reps && r.LoadKg == steps[i].LoadKg))
+        {
+            session.Complete(on, at, now);
+            return true;
+        }
+
+        var done = work.Where(results.ContainsKey)
+            // A set of no rep was not done.
+            .Where(i => steps[i].Reps is null || results[i].Reps is null or > 0)
+            .Select(i => (Step: steps[i], Result: results[i]))
+            .ToList();
+        var parts = session.Parts.OrderBy(p => p.Position)
+            .SelectMany(part => Done(part, [.. done.Where(d => d.Step.Part == part)]))
+            .ToList();
+        if (parts.Count is 0 or > SessionInput.MaxParts)
+        {
+            return false;
+        }
+
+        session.Replace(new SessionInput.Valid(on, at, session.Notes, parts), now);
+        return true;
+    }
+
+    private static IEnumerable<SessionPart> Done(SessionPart part, List<(RunStep Step, RunResult Result)> done)
+    {
+        if (done.Count == 0)
+        {
+            yield break;
+        }
+
+        if (part is StrengthPart strength)
+        {
+            foreach (var sets in done.Chunk(StrengthPart.MaxSets))
+            {
+                var warmups = sets.Select((s, i) => (s.Step.Force!.IsWarmup, i)).Where(s => s.IsWarmup).Select(s => s.i).ToHashSet();
+                var force = new StrengthPart(
+                    sets.Select(s => (s.Step.MovementId!.Value, Math.Clamp(s.Result.Reps ?? s.Step.Reps!.Value, 1, StrengthSet.MaxReps), Math.Clamp(s.Result.LoadKg ?? 0, 0, Kilograms.Max))),
+                    strength.CapSeconds ?? 0, strength.Note, warmups);
+                yield return Mark(force, part);
+            }
+
+            yield break;
+        }
+
+        if (part is not AccessoryPart accessory)
+        {
+            yield return new FreeFormPart(part.Description!);
+            yield break;
+        }
+
+        var lines = new List<(Guid, IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool)>, int?)>();
+        var endsWithRest = false;
+        foreach (var line in part.Lines())
+        {
+            if (IsRest(line))
+            {
+                // A rest stands between two lines kept.
+                if (lines.Count > 0 && !endsWithRest)
+                {
+                    lines.Add((line[0].MovementId, [(null, [], false)], line[0].RestSeconds));
+                    endsWithRest = true;
+                }
+
+                continue;
+            }
+
+            var sets = done.Where(d => line.Contains(d.Step.Line!)).Select(d => Set(d.Step.Line!, d.Result)).ToList();
+            lines.AddRange(sets.Chunk(PartMovement.MaxSets).Select(chunk => (line[0].MovementId, (IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool)>)chunk, (int?)null)));
+            endsWithRest &= sets.Count == 0;
+        }
+
+        if (endsWithRest)
+        {
+            lines.RemoveAt(lines.Count - 1);
+        }
+
+        var renfo = new AccessoryPart(part.Description, accessory.LoadKg);
+        renfo.ListMovements(lines.Take(PartMovement.MaxPerPart));
+        yield return Mark(renfo, part);
+    }
+
+    private static SessionPart Mark(SessionPart done, SessionPart plan)
+    {
+        done.Repeat(plan.Lines().Count == 0 && plan is AccessoryPart ? plan.Times : 1);
+        if (plan.IsWarmup)
+        {
+            done.MarkWarmup();
+        }
+
+        return done;
+    }
+
+    /// <summary>A set as done: the planned one with the reps and the load of the result.</summary>
+    private static (int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool) Set(PartMovement planned, RunResult result)
+    {
+        var quantities = planned.OrderedQuantities().Where(q => q.Unit != QuantityUnit.Kg).Select(q => (q.Unit, q.Value, q.Pair)).ToList();
+        if (result.LoadKg is { } load && load > 0)
+        {
+            var pair = planned.Quantities.Any(q => q.Unit == QuantityUnit.Kg && q.Pair);
+            quantities.Insert(0, (QuantityUnit.Kg, Math.Min(load, Kilograms.Max), pair));
+        }
+
+        int? reps = planned.Reps is null ? null : Math.Clamp(result.Reps ?? planned.Reps.Value, 1, PartMovement.MaxReps);
+        return (reps, quantities, planned.IsWarmup);
+    }
+
+    // A rest may have no time: it is then told by its seeded movement, as nothing else is stored.
+    private static bool IsRest(IReadOnlyList<PartMovement> line) =>
+        line[0].RestSeconds is not null || line[0].Movement is { CreatedByAthleteId: null, Name: "Rest" };
 
     private static IEnumerable<RunStep> Of(SessionPart part)
     {
@@ -45,7 +171,8 @@ public static class SessionRun
             var sets = strength.Sets.OrderBy(s => s.Position).ToList();
             // A Force part has a cap and no rest: its sets share the cap.
             var each = sets.Count > 0 && strength.CapSeconds is { } cap ? cap / sets.Count : RenfoPlanner.SetSeconds;
-            return sets.Select(s => new RunStep(part, RunStepKind.Set, 1, each, s.MovementId, s.Lift?.Name, s.Reps, s.LoadKg, true));
+            return Enumerable.Range(1, part.Times).SelectMany(round =>
+                sets.Select(s => new RunStep(part, RunStepKind.Set, round, each, s.MovementId, s.Lift?.Name, s.Reps, s.LoadKg, true, Force: s)));
         }
 
         var lines = part.Lines();
@@ -59,9 +186,10 @@ public static class SessionRun
         {
             foreach (var line in lines)
             {
-                if (line[0].RestSeconds is { } rest)
+                if (IsRest(line))
                 {
-                    steps.Add(new RunStep(part, RunStepKind.Rest, round, rest, Seconds: rest));
+                    int? rest = line[0].RestSeconds;
+                    steps.Add(new RunStep(part, RunStepKind.Rest, round, rest ?? 0, Seconds: rest));
                     continue;
                 }
 
@@ -101,6 +229,7 @@ public static class SessionRun
             load?.Value,
             load is not null || set.Movement?.IsLift == true,
             seconds,
-            [.. quantities.Where(q => q.Unit is not (QuantityUnit.Kg or QuantityUnit.Second or QuantityUnit.Minute)).Select(q => (q.Unit, q.Value))]);
+            [.. quantities.Where(q => q.Unit is not (QuantityUnit.Kg or QuantityUnit.Second or QuantityUnit.Minute)).Select(q => (q.Unit, q.Value))],
+            set);
     }
 }

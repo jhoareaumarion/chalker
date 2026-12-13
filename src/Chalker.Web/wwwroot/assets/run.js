@@ -17,7 +17,7 @@
   }));
 
   const KEY = `chalker-run:${L.key}`;
-  const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map(() => ({ step: 0, left: null, endsAt: null, paused: false, skipped: {} })) });
+  const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map(() => ({ step: 0, left: null, endsAt: null, paused: false, skipped: {}, reps: {}, loads: {} })) });
   let state = fresh();
   try {
     const kept = JSON.parse(localStorage.getItem(KEY));
@@ -31,9 +31,21 @@
   const stepOf = (i = state.part) => PARTS[i].steps[at(i).step];
   const done = (i) => at(i).step >= PARTS[i].steps.length;
   const skips = (i) => Object.keys(at(i).skipped).length;
-  const changed = (i) => skips(i) > 0;
-  const target = (step) => [step.reps && `${step.reps} ${L.lReps}`, step.load !== null && `${decimal(step.load)} kg`,
+  // What was done: the plan's reps and load until corrected with − and +.
+  const repsOf = (index, i = state.part) => at(i).reps?.[index] ?? PARTS[i].steps[index].reps;
+  // A changed load holds for the later sets of the same movement.
+  function loadOf(index, i = state.part) {
+    const steps = PARTS[i].steps;
+    for (let j = index; j >= 0; j -= 1) {
+      if (steps[j].name === steps[index].name && at(i).loads?.[j] !== undefined) return at(i).loads[j];
+    }
+    return steps[index].load;
+  }
+  const changed = (i) => skips(i) > 0 || PARTS[i].steps.some((step, index) => step.kind !== 'rest'
+    && (repsOf(index, i) !== step.reps || loadOf(index, i) !== step.load));
+  const target = (step, reps = step.reps, load = step.load) => [reps && `${reps} ${L.lReps}`, load !== null && `${decimal(load)} kg`,
     step.seconds && clock(step.seconds), step.kind !== 'free' && step.detail].filter(Boolean).join(' · ');
+  const planned = (index, i = state.part) => target(PARTS[i].steps[index], repsOf(index, i), loadOf(index, i));
 
   // Time is read from the clock, not counted, so a locked screen loses nothing.
   const left = () => (at().paused || !at().endsAt ? at().left : Math.max(0, Math.ceil((at().endsAt - Date.now()) / 1000)));
@@ -41,7 +53,7 @@
   const pause = () => { if (at().endsAt) Object.assign(at(), { left: left(), endsAt: null, paused: true }); };
   const clear = () => Object.assign(at(), { left: null, endsAt: null, paused: false });
   // A rest starts by itself; an effort waits for the athlete.
-  const enter = () => { clear(); if (!done(state.part) && stepOf().kind === 'rest') run(stepOf().seconds); };
+  const enter = () => { clear(); if (!done(state.part) && stepOf().kind === 'rest' && stepOf().seconds) run(stepOf().seconds); };
   const go = (i) => { pause(); state.part = i; state.screen = 'step'; };
   const advance = () => { at().step += 1; enter(); };
 
@@ -63,6 +75,11 @@
       pause();
     },
     skip() { at().skipped[at().step] = true; advance(); },
+    less(part, index) { (at().reps ??= {})[index] = Math.max(0, repsOf(index) - 1); },
+    plus(part, index) { (at().reps ??= {})[index] = repsOf(index) + 1; },
+    lighter(part, index) { (at().loads ??= {})[index] = Math.max(0, (loadOf(index) ?? 20) - 2.5); },
+    // The first press on a load the plan did not give proposes an empty bar.
+    heavier(part, index) { (at().loads ??= {})[index] = loadOf(index) === null ? 20 : loadOf(index) + 2.5; },
     main() {
       if (done(state.part)) {
         if (state.part < PARTS.length - 1) go(state.part + 1);
@@ -101,7 +118,7 @@
     PARTS[i].steps.forEach((step, index) => {
       if (step.kind === 'rest') return;
       if (index >= at(i).step) { missing += 1; return; }
-      const what = at(i).skipped[index] ? L.lSkipped : target(step) || L.lDoneOne;
+      const what = at(i).skipped[index] ? L.lSkipped : planned(index, i) || L.lDoneOne;
       (lines[step.name] ??= []).push(what);
     });
     const shown = Object.entries(lines).map(([name, sets]) => `${name} : ${sets.join(', ')}`);
@@ -125,6 +142,45 @@
     }));
   }
 
+  // The set to do now; during a rest and at the end of a part, the sets of the round just done.
+  function correctable() {
+    const steps = PARTS[state.part].steps, now = at().step;
+    const counts = (index) => steps[index].reps !== null || steps[index].loadable;
+    if (steps[now] && steps[now].kind !== 'rest') return counts(now) ? [now] : [];
+    const found = [];
+    for (let i = now - 1; i >= 0 && steps[i].kind !== 'rest'; i -= 1) {
+      if (!at().skipped[i] && counts(i)) found.unshift(i);
+    }
+    return found;
+  }
+
+  function stepper(index, value, unit, differs, down, up) {
+    const box = element('div', { className: differs ? 'run-stepper changed' : 'run-stepper' });
+    const button = (action, text, label) => {
+      const b = element('button', { type: 'button', className: 'btn', textContent: text });
+      Object.assign(b.dataset, { do: action, index });
+      b.setAttribute('aria-label', `${label} ${unit}, ${PARTS[state.part].steps[index].name}`);
+      return b;
+    };
+    const shown = element('p', {});
+    shown.append(element('strong', { textContent: value }), element('span', { textContent: unit }));
+    box.append(button(down, '−', L.lOneLess), shown, button(up, '+', L.lOneMore));
+    return box;
+  }
+
+  function setRow(index) {
+    const step = PARTS[state.part].steps[index];
+    const row = element('div', { className: 'run-set' });
+    // Named when it is not the movement shown above it.
+    if (index !== at().step) row.append(element('p', { className: 'muted', textContent: step.name }));
+    if (step.reps !== null) row.append(stepper(index, repsOf(index), L.lReps, repsOf(index) !== step.reps, 'less', 'plus'));
+    if (step.loadable) {
+      const load = loadOf(index);
+      row.append(stepper(index, load === null ? '–' : decimal(load), 'kg', load !== step.load, 'lighter', 'heavier'));
+    }
+    return row;
+  }
+
   function renderStep() {
     const part = PARTS[state.part], over = done(state.part), step = stepOf(), paused = at().paused;
     renderParts();
@@ -133,7 +189,8 @@
     $('run-round').textContent = over || !step.rounds ? '' : `${L.lRound} ${step.round} / ${step.rounds}`;
     $('run-phase').textContent = over ? L.lBravo : paused ? L.lPaused : step.kind === 'rest' ? L.lRest : L.lGo;
     $('run-name').textContent = over ? `${part.title} ${L.lPartDone}` : step.name;
-    $('run-target').textContent = over ? '' : step.kind === 'free' ? step.detail : step.kind === 'rest' ? '' : target(step);
+    $('run-target').textContent = over ? '' : step.kind === 'free' ? step.detail : step.kind === 'rest' ? '' : [step.seconds && clock(step.seconds), step.detail].filter(Boolean).join(' · ');
+    $('run-sets').replaceChildren(...correctable().map(setRow));
     $('run-target').classList.toggle('prewrap', step?.kind === 'free');
 
     // The step that really comes next, rests included, shown as a ghost of the card.
@@ -141,7 +198,7 @@
     $('run-next').hidden = over;
     $('run-next-name').textContent = after ? after.name : `${L.lEnd} ${part.title}`;
     $('run-next-detail').textContent = after
-      ? (after.kind === 'rest' ? clock(after.seconds) : target(after))
+      ? (after.kind === 'rest' ? (after.seconds ? clock(after.seconds) : '') : planned(at().step + 1))
       : last ? L.lThenRecap : `${L.lThen} ${PARTS[state.part + 1].title}`;
 
     $('run-main').textContent = over ? (last ? L.lRecap : `${L.lGoTo} ${PARTS[state.part + 1].title}`)
@@ -150,7 +207,7 @@
       : step.kind === 'timed' ? (at().left === null ? L.lStart : L.lFinished)
       : L.lSetDone;
     $('run-pause').hidden = over || !at().endsAt;
-    $('run-more').hidden = over || step.kind !== 'rest';
+    $('run-more').hidden = over || step.kind !== 'rest' || !step.seconds;
     $('run-skip').hidden = over || step.kind === 'rest';
     $('run-undo').disabled = at().step === 0;
   }
@@ -159,6 +216,8 @@
     for (const screen of ['start', 'step', 'end']) $(`run-${screen}`).hidden = state.screen !== screen;
     if (state.screen === 'start') {
       list($('run-overview'));
+      $('run-problem').hidden = !L.lProblem;
+      $('run-problem').firstElementChild.textContent = L.lProblem ?? '';
       $('run-begin').textContent = state.started ? L.lAgain : L.lBegin;
     }
     if (state.screen === 'end') list($('run-summary'), recap);
@@ -186,10 +245,24 @@
   document.addEventListener('visibilitychange', awake);
   awake();
 
+  // The done steps, by their place among all the steps of the session, as the server counts them.
+  $('run-finish').addEventListener('submit', () => {
+    const fields = [['startedAt', state.started ?? '']];
+    let step = 0, n = 0;
+    PARTS.forEach((part, i) => part.steps.forEach((s, index) => {
+      if (s.kind !== 'rest' && index < at(i).step && !at(i).skipped[index]) {
+        fields.push([`results[${n}].Step`, step], [`results[${n}].Reps`, repsOf(index, i) ?? ''], [`results[${n}].Load`, loadOf(index, i) ?? '']);
+        n += 1;
+      }
+      step += 1;
+    }));
+    $('run-results').replaceChildren(...fields.map(([name, value]) => element('input', { type: 'hidden', name, value })));
+  });
+
   root.addEventListener('click', (event) => {
     const button = event.target.closest('[data-do]');
     if (!button) return;
-    actions[button.dataset.do](Number(button.dataset.part));
+    actions[button.dataset.do](Number(button.dataset.part), Number(button.dataset.index));
     save();
     render();
   });

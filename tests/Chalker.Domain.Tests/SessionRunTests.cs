@@ -54,4 +54,68 @@ public class SessionRunTests
         Assert.Equal([RunStepKind.Set, RunStepKind.Set, RunStepKind.Free], steps.Select(s => s.Kind));
         Assert.Equal([300, 300, 0], steps.Select(s => s.Cost));
     }
+
+    private static readonly DateTime Started = new(2026, 12, 5, 18, 5, 0);
+
+    private static Dictionary<int, RunResult> All(Session plan) => SessionRun.Steps(plan)
+        .Select((step, i) => (step, i)).Where(s => s.step.Kind != RunStepKind.Rest)
+        .ToDictionary(s => s.i, s => new RunResult(s.step.Reps, s.step.LoadKg));
+
+    // #266: done as written, the plan only stops being one.
+    [Fact]
+    public void A_plan_done_as_written_keeps_its_structure()
+    {
+        var plan = Plan(Superset());
+        var part = plan.Parts[0];
+
+        Assert.True(SessionRun.Finish(plan, All(plan), Started, DateTimeOffset.UnixEpoch));
+
+        Assert.False(plan.IsPlanned);
+        Assert.Equal((new DateOnly(2026, 12, 5), new TimeOnly(18, 5)), (plan.PerformedOn, plan.PerformedAt));
+        Assert.Same(part, Assert.Single(plan.Parts));
+        Assert.Equal(3, part.Times);
+    }
+
+    [Fact]
+    public void Otherwise_each_line_holds_the_sets_done_and_the_part_is_done_once()
+    {
+        var plan = Plan(Superset());
+        var results = All(plan);
+        results[0] = new RunResult(10, 17.5m);
+        results.Remove(6);
+
+        Assert.True(SessionRun.Finish(plan, results, Started, DateTimeOffset.UnixEpoch));
+
+        var part = Assert.Single(plan.Parts);
+        Assert.Equal(1, part.Times);
+        var lines = part.Lines();
+        Assert.Equal([(short?)10, 12], lines[0].Select(s => s.Reps));
+        Assert.Equal([17.5m, 20m], lines[0].Select(s => s.Quantities.Single().Value));
+        Assert.Equal(3, lines[1].Count);
+        Assert.Equal(2, lines.Count);
+    }
+
+    [Fact]
+    public void A_part_with_nothing_done_is_left_out_and_a_run_of_nothing_saves_nothing()
+    {
+        var plan = Plan(Superset("1"), new PartFields(PartType.FreeForm, "Mobilité"));
+        var results = All(plan);
+
+        Assert.False(SessionRun.Finish(plan, new Dictionary<int, RunResult>(), Started, DateTimeOffset.UnixEpoch));
+        Assert.True(plan.IsPlanned);
+
+        Assert.True(SessionRun.Finish(plan, results.Where(r => r.Key == results.Keys.Max()).ToDictionary(), Started, DateTimeOffset.UnixEpoch));
+        Assert.IsType<FreeFormPart>(Assert.Single(plan.Parts));
+    }
+
+    [Fact]
+    public void A_force_part_done_twice_keeps_every_set_done()
+    {
+        var plan = Plan(new PartFields(PartType.Strength, null, Lifts: [Row], Sets: [new SetFields("5", "80")], CapMinutes: "10", Times: "2"));
+
+        Assert.True(SessionRun.Finish(plan, new Dictionary<int, RunResult> { [0] = new(5, 80m), [1] = new(3, 85m) }, Started, DateTimeOffset.UnixEpoch));
+
+        var force = Assert.IsType<StrengthPart>(Assert.Single(plan.Parts));
+        Assert.Equal([(5, 80m), (3, 85m)], force.Sets.Select(s => ((int)s.Reps, s.LoadKg)));
+    }
 }

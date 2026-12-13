@@ -30,6 +30,14 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Button, new() { Name = "Voir le récapitulatif" }).ClickAsync();
         await Assertions.Expect(page.Locator("#run-summary")).ToContainTextAsync("Libre A : passée");
         await phone.AssertNoHorizontalScroll();
+
+        // #266: validating saves a done session holding what was done.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
+        await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(1);
+        await Assertions.Expect(page.Locator("li.session-fold.planned")).ToHaveCountAsync(0);
+        await page.Locator("li.session-fold summary").ClickAsync();
+        await Assertions.Expect(page.Locator("li.session-fold")).ToContainTextAsync("Retour au calme");
+        await Assertions.Expect(page.Locator("li.session-fold")).Not.ToContainTextAsync("Mobilité");
     }
 
     /// <summary>A plan of two text parts, a minute from now, saved from the ordinary form.</summary>

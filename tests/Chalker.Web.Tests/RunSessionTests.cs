@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Net;
+using Chalker.Web.Data;
 using Chalker.Web.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Chalker.Web.Tests;
 
@@ -54,8 +57,71 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         await _app.AssertOnlyTheOwnerCanReach(async athleteA =>
         {
             var card = await Save(athleteA, LocalNow.AddMinutes(1));
-            return new IsolationCase([(HttpMethod.Get, $"/sessions/{Html.SessionId(card)}/run")], _ => Task.CompletedTask);
+            var run = $"/sessions/{Html.SessionId(card)}/run";
+            return new IsolationCase(
+                [(HttpMethod.Get, run), (HttpMethod.Post, run)],
+                async owner => Assert.Single((await (await owner.Get("/sessions")).ReadHtml()).QuerySelectorAll("li.session-fold.planned")));
         });
+
+    // #266: the sets done are saved, under the rules of the session form, on the real database.
+    [Fact]
+    public async Task Validating_a_run_saves_what_was_done()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, version, token) = await Renfo(browser);
+        var started = _app.Time.GetUtcNow().ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
+
+        var changed = await browser.Post(run, token, ("version", "1"), ("results[0].Step", "0"), ("results[0].Reps", "10"));
+        Assert.EndsWith("problem=changed", changed.Headers.Location!.OriginalString, StringComparison.Ordinal);
+        var nothing = await browser.Post(run, token, ("version", version));
+        Assert.EndsWith("problem=empty", nothing.Headers.Location!.OriginalString, StringComparison.Ordinal);
+
+        // Two rounds of two steps with a rest between: the second round's set is step 2.
+        var saved = await browser.Post(run, token, ("version", version), ("startedAt", started),
+            ("results[0].Step", "0"), ("results[0].Reps", "10"), ("results[0].Load", "17.5"),
+            ("results[1].Step", "2"), ("results[1].Reps", "12"), ("results[1].Load", "20"));
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+
+        var list = await (await browser.Get("/sessions")).ReadHtml();
+        Assert.Empty(list.QuerySelectorAll("li.session-fold.planned"));
+        var card = list.QuerySelector("li.session-fold")!.TextContent;
+        Assert.Contains("17,5", card, StringComparison.Ordinal);
+        Assert.Contains("10", card, StringComparison.Ordinal);
+    }
+
+    // A rest may be written without its time: it is still a rest, not a set to validate.
+    [Fact]
+    public async Task A_rest_without_a_time_is_a_rest()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, _, _) = await Renfo(browser, restTime: "");
+
+        var page = await (await browser.Get(run)).ReadHtml();
+
+        Assert.Equal(["set", "rest", "set"], page.QuerySelectorAll("[data-step]").Select(s => s.GetAttribute("data-kind")));
+    }
+
+    /// <summary>A plan of a Renfo part done twice: a set of 12 at 20 kg, then a rest.</summary>
+    private async Task<(string Run, string Version, string Token)> Renfo(HttpClient browser, string restTime = "1:00")
+    {
+        string press, rest;
+        await using (var scope = _app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+            press = (await db.Movements.SingleAsync(m => m.NameKey == "devil press", TestContext.Current.CancellationToken)).Id.ToString();
+            rest = (await db.Movements.SingleAsync(m => m.NameKey == "rest", TestContext.Current.CancellationToken)).Id.ToString();
+        }
+
+        var saved = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"),
+            ("Date", LocalNow.AddMinutes(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)),
+            ("Parts[0].Type", "accessory"), ("Parts[0].Times", "2"),
+            ("Parts[0].Movements[0]", press), ("Parts[0].Reps[0]", "12"), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "20"),
+            ("Parts[0].Movements[1]", rest), ("Parts[0].Reps[1]", restTime));
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        var run = $"/sessions/{Html.SessionId(saved.Headers.Location!.OriginalString)}/run";
+        var page = await (await browser.Get(run)).ReadHtml();
+        return (run, page.QuerySelector("input[name=version]")!.GetAttribute("value")!, await browser.AntiforgeryToken(run));
+    }
 
     /// <summary>Saves a session and returns the address of its card; a time to come makes it a plan.</summary>
     private static async Task<string> Save(HttpClient browser, DateTime at)

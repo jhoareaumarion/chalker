@@ -1573,3 +1573,13 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .run-next-name { font-weight: 700; }
 .part-fold-actions { flex-wrap: wrap; }
 .part-fold-actions .run-offer { flex-basis: 100%; }
+.run-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--s2) var(--s3); }
+.run-set > p { grid-column: 1 / -1; }
+.run-stepper { display: grid; grid-template-columns: var(--tap) 1fr var(--tap); align-items: center; border-radius: var(--radius-sm); }
+.run-stepper .btn { min-width: var(--tap); padding: 0; font-size: var(--display-md); }
+.run-stepper strong { display: block; font-family: var(--font-display); font-size: var(--display-lg); line-height: var(--lh-num); }
+.run-stepper span { font-size: var(--text-xs); }
+.run-stepper.changed { background: var(--warn-bg); color: var(--warn); }
+.run-card:has(.run-set) .run-name { display: none; }
+.run-card:has(.run-set:only-child) .run-name { display: block; }
+.run-card:has(.run-set + .run-set) .run-timer { font-size: 4rem; }
