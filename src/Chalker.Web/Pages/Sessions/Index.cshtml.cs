@@ -61,7 +61,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     }
 
     /// <summary>The list at a session's card, long enough to hold it.</summary>
-    public string CardLink(Guid id) => Url(Math.Max(Shown, Pages(_positions[id] + 1)), id);
+    public string CardLink(Guid id) => CardAddress(Math.Max(Shown, Pages(_positions[id] + 1)), id);
 
     /// <summary>
     /// The list at a session's card from another page, showing enough rows to hold it: the sessions of later dates
@@ -71,13 +71,13 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     {
         var (date, created) = (session.PerformedOn, session.CreatedAt);
         var before = await db.Sessions.CountAsync(s => s.PerformedOn > date || (s.PerformedOn == date && s.CreatedAt > created));
-        return Url(Pages(before + 1), session.Id);
+        return CardAddress(Pages(before + 1), session.Id);
     }
 
     /// <summary>The number of rows of the pages that hold <paramref name="rows"/> rows.</summary>
     private static int Pages(int rows) => (((rows - 1) / PageSize) + 1) * PageSize;
 
-    private static string Url(int shown, Guid id) => shown > PageSize ? $"/sessions?shown={shown}#session-{id}" : $"/sessions#session-{id}";
+    private static string CardAddress(int shown, Guid id) => shown > PageSize ? $"/sessions?shown={shown}#session-{id}" : $"/sessions#session-{id}";
 
     private async Task List()
     {
