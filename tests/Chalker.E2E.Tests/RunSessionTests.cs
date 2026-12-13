@@ -91,7 +91,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
             ["Date", Soon()], ["Parts[0].Type", "accessory"], ["Parts[0].Movements[0]", carry],
             ["Parts[0].Qty[0].Line", "0"], ["Parts[0].Qty[0].Unit", "s"], ["Parts[0].Qty[0].Value", "30"],
         ];
-        await page.GotoAsync("/sessions/new");
+        await page.Visit("/sessions/new");
         await page.EvaluateAsync(
             """
             async (fields) => {
@@ -101,7 +101,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
             }
             """,
             fields);
-        await page.GotoAsync("/sessions");
+        await page.Visit("/sessions");
         await page.Locator("li.session-fold.planned summary").ClickAsync();
     }
 
@@ -111,7 +111,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
     /// <summary>A plan of two text parts, a minute from now, saved from the ordinary form.</summary>
     private static async Task Plan(IPage page)
     {
-        await page.GotoAsync("/sessions/new");
+        await page.Visit("/sessions/new");
         await page.Locator("#date").FillAsync(Soon());
         await page.GetByRole(AriaRole.Radio, new() { Name = "Libre" }).CheckAsync();
         await page.Locator("#p1-desc").FillAsync("Mobilité");
