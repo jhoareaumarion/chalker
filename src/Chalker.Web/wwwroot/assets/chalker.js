@@ -11,8 +11,9 @@ const enhance = (root) => {
 };
 
 // The family picker of the tree shows three families at a time and is swiped sideways, one family per step. This
-// opens it on the group of the family drawn, adds the arrows (a group per press) and the dots (lit for the families
-// in sight), and moves the row once on a device to show that it slides.
+// adds the arrows (a group per press) and the dots (lit for the families in sight), keeps the row where the athlete
+// left it from one family to the next (else opens it on the group of the family drawn), and moves it once on a
+// device to show that it slides.
 const wireFamilyPicker = (root) => {
   for (const picker of root.querySelectorAll('[data-family-picker]')) {
     const row = picker.querySelector('.picker-row');
@@ -21,6 +22,8 @@ const wireFamilyPicker = (root) => {
     const items = [...row.children];
     const lights = [...dots.querySelectorAll('i')];
     const reach = () => row.scrollWidth - row.clientWidth;
+    // The last step is shorter than a family (the edge of the next one is gone), so the end is read on its own.
+    const firstInSight = () => (row.scrollLeft < reach() - 1 ? Math.round(row.scrollLeft / items[0].offsetWidth) : items.length - 3);
     const sync = () => {
       const max = reach();
       const before = row.scrollLeft > 1;
@@ -30,8 +33,7 @@ const wireFamilyPicker = (root) => {
       for (const arrow of arrows) {
         arrow.setAttribute('aria-disabled', String(!(Number(arrow.dataset.step) < 0 ? before : after)));
       }
-      // The last step is shorter than a family (the edge of the next one is gone), so the end is read on its own.
-      const first = after ? Math.round(row.scrollLeft / items[0].offsetWidth) : items.length - 3;
+      const first = firstInSight();
       lights.forEach((dot, i) => dot.classList.toggle('is-shown', i >= first && i < first + 3));
     };
     const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -49,11 +51,35 @@ const wireFamilyPicker = (root) => {
     window.addEventListener('resize', fit);
 
     const current = items.findIndex((item) => item.querySelector('[aria-current]'));
-    if (current > 0) {
-      row.scrollLeft = items[current - (current % 3)].offsetLeft - items[0].offsetLeft;
+    // Each family is its own page: the position is kept in the tab. Storage can be refused (private browsing).
+    const key = 'chalker.family-first';
+    let kept = null;
+    try {
+      kept = sessionStorage.getItem(key);
+    } catch {
+      // Nothing to do without storage.
+    }
+    // A kept position that would hide the family drawn (reached by another link) is not used.
+    const inKept = kept !== null && current >= Number(kept) && current < Number(kept) + 3;
+    const first = inKept ? Number(kept) : current - (current % 3);
+    if (first > 0) {
+      row.scrollLeft = items[first].offsetLeft - items[0].offsetLeft;
     }
     sync();
-    row.addEventListener('scroll', sync, { passive: true });
+    row.addEventListener(
+      'scroll',
+      () => {
+        sync();
+        if (reach() > 1) {
+          try {
+            sessionStorage.setItem(key, String(firstInSight()));
+          } catch {
+            // Nothing to do without storage.
+          }
+        }
+      },
+      { passive: true },
+    );
     for (const arrow of arrows) {
       arrow.addEventListener('click', () => {
         row.scrollBy({ left: Number(arrow.dataset.step) * row.clientWidth, behavior: still.matches ? 'auto' : 'smooth' });
