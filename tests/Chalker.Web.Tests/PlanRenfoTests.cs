@@ -66,7 +66,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Parts[0].Warmup", Assert.Single(page.QuerySelectorAll("input[name$='.Warmup'][checked]")).GetAttribute("name"));
         Assert.Equal("4", page.QuerySelector("input#p2-times")!.GetAttribute("value"));
         Assert.Contains("12 à 15 reps", page.QuerySelector("textarea#p2-desc")!.TextContent, StringComparison.Ordinal);
-        Assert.Equal("12", page.QuerySelector("#partie-2 input[id$='-reps']")!.GetAttribute("value"));
+        Assert.Equal("12", page.QuerySelector("input#p2-mv1-reps")!.GetAttribute("value"));
         Assert.Contains(page.QuerySelectorAll("#partie-2 input[data-rest]"), i => i.GetAttribute("value") == "1:30");
         var date = page.QuerySelector("input#date")!;
         Assert.Equal((Iso(Today), Iso(Today), null), (date.GetAttribute("value"), date.GetAttribute("min"), date.GetAttribute("max")));
