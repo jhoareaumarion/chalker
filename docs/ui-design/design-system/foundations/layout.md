@@ -28,7 +28,7 @@ Consequences:
 | --- | --- | --- |
 | Primary button, list row | 56 px tall, full width | `--tap-lg` |
 | Every other control: button, icon button, input, select, segment, link tab, text link, jump link, checkbox row, wordmark | 48 by 48 px at least | `--tap` |
-| Tab-bar item | 64 px tall, a quarter of the width | `--tabbar-h` |
+| Tab-bar item | 64 px tall, a fifth of the width | `--tabbar-h` |
 | Space between two adjacent targets | 8 px at least, in every direction | `--tap-gap` |
 
 - 48 px is a binding house rule, stricter than the 24 px of WCAG 2.2 AA. **There is no exception**, and no "small" variant goes below it: `.btn-sm` reduces the text, not the target.
@@ -141,7 +141,7 @@ Stacking order, lowest first: `--z-actionbar` (10), `--z-nav` (20), `--z-skip` (
 Every page is, in this order:
 
 1. The skip link (`.skip-link`), first in the focus order.
-2. A bar: the top bar (`.topbar`) on browse and public pages, or the focus bar (`.focusbar`) on focused tasks.
+2. A bar: the top bar (`.topbar`; on a phone, a browse page shows only its tab bar) on browse and public pages, or the focus bar (`.focusbar`) on focused tasks.
 3. `main`, with `.page`. Pages without the bottom tab bar add `.page-plain`.
 4. Inside `main`, one `.stack` or `.stack-lg` that holds the `h1` and the content.
 5. Where the page has a primary action, the action bar (`.actionbar`) as the last child of the content.

@@ -10,15 +10,17 @@ Specimen: [`../specimens/navigation.html`](../specimens/navigation.html). Styles
 
 `header.topbar`: the wordmark, and the main navigation.
 
-- **Wordmark** (`a.brand`): the chalk mark and "Chalker" in the display face, in capitals: the only capitals in the product. It links to the home page and is 48 px tall. On public pages (access denied, sign-in unavailable, not found, error) it is a `span`, or a link where a home page makes sense, and it is alone in the bar.
+**Below 800 px, a page with the main navigation shows no wordmark bar**: the header only holds the tab bar, "Accueil" leads home, and the content starts under the status bar. Public pages, which have no navigation, keep their bar.
+
+- **Wordmark** (`a.brand`): the chalk mark and "Chalker" in the display face, in capitals: the only capitals in the product. From 800 px it links to the home page and is 48 px tall. On public pages (access denied, sign-in unavailable, not found, error) it is a `span`, or a link where a home page makes sense, and it is alone in the bar.
 - **Name and sign-out** (`.topbar-who`): the display name and a small "Se déconnecter" button, shown from 800 px wide only. On a phone both are on the "Profil" page. Sign-out is a button in a form, never a link (architecture rule 11).
 
 ## Main navigation
 
 `nav.mainnav` with `aria-label="Navigation principale"`, inside the top bar in the markup.
 
-- **Four destinations, fixed**: Séances, PRs, Skills, Profil, each with its icon and its word. Home is reached by the wordmark; "Lifts" from the PR board. A fifth item does not fit the thumb zone at 320 px with a readable label: a new area needs a decision, not a fifth tab.
-- **On a phone** it is a bar fixed to the bottom of the screen, in the thumb zone, 64 px tall plus the safe area, icons above 13 px labels, each item a quarter of the width. Each item shows the pressed fill while it is held.
+- **Five destinations, fixed**: Accueil, Séances, PRs, Skills, Profil, each with its icon and its word. "Lifts" is reached from the PR board. Five is the most that fits at 320 px (64 px each, no side padding): a new area needs a decision, not a sixth tab.
+- **On a phone** it is a bar fixed to the bottom of the screen, in the thumb zone, 64 px tall plus the safe area, icons above 13 px labels, each item a fifth of the width. Each item shows the pressed fill while it is held.
 - **From 800 px** it is a row of links in the top bar, icons before labels.
 - **Current destination**: `aria-current="page"`, a 4 px ink bar (above the item on a phone, below it on wide screens), full ink instead of secondary, and a bold label. Not yellow: the accent is kept for the primary action, which often sits in the action bar just above. A page deeper in an area (a session's detail) keeps its area current.
 - Labels are never hidden: no icon-only navigation.

@@ -32,7 +32,7 @@ foundations/
   colour.md               the 23 colour tokens in both themes, pairings, contrast, theming
   typography.md           families, sizes, weights, headings, numbers
   layout.md               touch and mobile (thumb zone, targets, pressed), spacing, shape, sizes, widths, page structure
-  iconography.md          the 21 icons and how to use them
+  iconography.md          the 22 icons and how to use them
   accessibility.md        WCAG 2.2 AA plus the binding house rules
 components/
   actions.md              button levels and placement, button row, text link, link tabs, action bar, dialog
@@ -129,6 +129,7 @@ The specimen pages are plain files edited by hand; their shell (head, icon sprit
 | O6 | The theme follows the device setting only. No theme choice in the product; theme forcing is reviewing chrome outside the product CSS. |
 | O7 | WCAG 2.2 AA plus binding house rules: 48 px targets, 7:1 secondary text, forced-colours support, no horizontal scroll at 320 px. |
 | O8 | Coverage: everything the non-deferred mockups draw, plus the htmx busy state, checkbox, native confirmation dialog, error and not-found pages, complete hover and unavailable states. Paste-and-review is listed as deferred. |
+| O9 | 2026-12-13: the navigation gains "Accueil" as a fifth item, and on a phone the pages that carry it have no wordmark bar (#164). |
 
 ### Decisions of the designer
 

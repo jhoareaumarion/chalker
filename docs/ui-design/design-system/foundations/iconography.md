@@ -4,10 +4,11 @@ Source of truth: [`../assets/icons.svg`](../assets/icons.svg). Specimen: [`../sp
 
 ## The set
 
-21 icons, drawn for Chalker. Grid 24 by 24, stroke only, stroke width 2, round caps and joins, no fill. They are plain line drawings, a little heavier than the 1 px lines of the interface, so that they read at 18 px.
+22 icons, drawn for Chalker. Grid 24 by 24, stroke only, stroke width 2, round caps and joins, no fill. They are plain line drawings, a little heavier than the 1 px lines of the interface, so that they read at 18 px.
 
 | Symbol | Drawing | Used for |
 | --- | --- | --- |
+| `i-home` | House | "Accueil" in the navigation |
 | `i-sessions` | Clipboard | "Séances" in the navigation; empty state of sessions |
 | `i-prs` | Barbell | "PRs" in the navigation; empty state of records |
 | `i-skills` | Tree of nodes | "Skills" in the navigation; the "Arbre" tab |
