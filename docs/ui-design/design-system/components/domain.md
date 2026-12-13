@@ -67,16 +67,19 @@ On a lift page, under the 1RM / 3RM / 5RM tabs: `ul.list` of `li.record`, heavie
 
 ## Skill rows, states, progress
 
-Skills in a list are `.row` items with a leading `.state-badge` and the state word at the end: see [containers](containers.md#list-and-rows) and [status](status.md#skill-state). A family section has a `.section-head` with its name and a `.count`, then a `progress.progress-bar`, then the list.
+Skills in a list are `.row` items with a leading `.state-badge`; the state word is there for screen readers only (`.visually-hidden`), the badge and the legend carry it on screen: see [containers](containers.md#list-and-rows) and [status](status.md#skill-state). The list page opens with "À travailler", the available skills with their family. The families follow as collapsed `details.choice-group.skill-family`, whose summary has the name, the count and a `progress.progress-bar`. The latest achieved skills come last.
 
 ## Skill tree
 
-A server-rendered SVG (`svg.tree`) inside `div.tree-scroll`, a focusable region (`role="region"`, `aria-label`, `tabindex="0"`) that scrolls natively in both directions. The drawing has a fixed size on a grid and is not scaled to the screen: it is legible without zoom and panned by scrolling (architecture rule 12). On a phone the list is the practical view; the tree is the map.
+A server-rendered SVG (`svg.tree`), drawn in one of two ways. The drawing has a fixed size on a grid and is legible without zoom.
+
+- **One family** (`div.tree-fit`), the view of the "Arbre" tab: 320 units wide, at most three columns, scrolled vertically only. `ul.fam-nav` above it switches family, one link per family with its count, each on its own URL. A link from or to another family is drawn as a reference node (`.node.is-ref`): the state look of the skill, the family name under it, and a link to that family's tree.
+- **The whole tree** (`div.tree-scroll`, a focusable region with `role="region"`, `aria-label`, `tabindex="0"`): every family side by side, scrolled in both directions, with jump links to each family. It is offered from 50rem (`.wide-only`).
 
 | Element | Class | Look |
 | --- | --- | --- |
 | Family header | `text.fam-label`, `text.fam-count`, `line.fam-rule` | Name in the condensed face, sentence case, "3/6 acquis", a hairline as wide as the family's columns |
-| Node | `a.node` with `.is-achieved`, `.is-available` or `.is-locked` | A 144 by 66 rounded rectangle with a glyph and the name on one to three lines |
+| Node | `a.node` with `.is-achieved`, `.is-available` or `.is-locked` | A rounded rectangle with a glyph and the name. 144 by 66 with the glyph on the left in the whole tree; 98 by 92 with the glyph on top and up to four lines in one family |
 | Achieved | `.is-achieved` | Inverted fill; a tick on an accent disc |
 | Available | `.is-available` | Surface fill, grey outline; a target |
 | Locked | `.is-locked` | Page fill, dashed outline in secondary ink; a padlock |
@@ -86,7 +89,7 @@ A server-rendered SVG (`svg.tree`) inside `div.tree-scroll`, a focusable region 
 - Links between nodes are in a group hidden from assistive technology.
 - Sizes inside the drawing are SVG user units (13 px names, 16 px family labels), not `rem`: the drawing is a fixed picture.
 - The tree keeps its own colours in forced-colours mode.
-- Above the tree: the list / tree tabs, the legend of the three states, and jump links to each family.
+- With every tree: the list / tree tabs and the legend of the three states. In one family the legend is under the drawing, so that the first skills show without scrolling.
 
 ## Deferred, not specified
 

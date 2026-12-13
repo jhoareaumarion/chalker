@@ -112,12 +112,13 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `skills.html`, `skills-first.html` | List by family with states and progress; new athlete | #29, #42 |
+| `skills.html`, `skills-first.html` | Skills to work on, collapsed families with progress, latest unlocks; new athlete | #29, #42 |
 | `skill-available.html` | Available skill with "mark as achieved" | #29, #37 |
 | `skill-locked.html`, `skill-locked-confirm.html`, `skill-marked-locked.html` | Locked skill, confirmation, result | #29, #37 |
 | `skill-marked.html` | After marking: achieved and what it unlocked | #37 |
 | `skill-achieved.html`, `skill-edit.html`, `skill-remove-confirm.html` | Achieved skill, change date or note, remove | #37 |
-| `skills-tree.html` | Tree view with the 34 skills and 30 links | #41 |
+| `skills-tree.html`, `skills-tree-pushing.html`, `-handstand`, `-core`, `-legs`, `-rope` | Tree view, one family per page, Tirage first | #41 |
+| `skills-tree-map.html` | The whole tree, 34 skills and 30 links, for wide screens | #41 |
 
 ### Deferred: paste a workout as text
 
@@ -251,24 +252,25 @@ Skills
 25. **State words**: Acquis, Disponible, Verrouillé. **Family names**: Tirage, Poussée et anneaux, Handstand, Gainage, Jambes, Corde.
 26. **Marking happens on the skill page**: the date and note form is on the page, no intermediate screen. A locked skill shows a warning and leads to the confirmation page, which repeats the date and note.
 27. **After marking**, the message names the skills that became available.
-28. **Tree layout.** Ten columns in six family groups, five ranks, 1720 by 568 px, nodes 144 by 66 px with 13 px labels wrapped at 12 characters per line. Columns within "Tirage" are ordered so that Chest-to-bar pull-up is next to the "Poussée et anneaux" column, which keeps the cross-family link short. This needs the `place` hint foreseen in the data model.
+28. **Tree layout.** The tree view draws one family at a time (ADR 0023): 320 units wide, at most three columns, nodes 98 by 92 px with 13 px labels wrapped at 12 characters per line. In "Tirage", "Strict pull-up" sits one row lower than its rank requires, to stay within three columns. The whole tree (ten columns, 1876 by 780 px) is offered on wide screens. Both need a placement in the seed file.
 29. **Link style in the tree**: solid from an achieved skill, dashed from a skill not yet achieved. Not asked by #41.
-30. **"Jump to a family" links** above the tree scroll its container to that family. Not asked by #41; they are plain fragment links.
-31. **Legend** of the three states on both the list and the tree.
+30. **Switching family** is a set of links, one URL per family, with the count of each. The whole tree keeps its "jump to a family" fragment links.
+31. **Legend** of the three states on both the list and the tree. The list rows no longer print the state word.
+32. **"À travailler"** lists the available skills at the top of the list page. Not asked by #29 or #42; the latest unlocks that #42 asks for moved below the families.
 
 ## Awkward on a phone, or with server-rendered forms
 
 - **"Capped is not selectable without a cap" (#32).** The cap and the result are in the same form. Without a round trip the server cannot know a cap has just been typed, so a radio rendered as disabled stays disabled. Proposed: the first-party script enables it as soon as a cap is typed; without script the radio is rendered enabled and the save is refused with a message on the cap. The literal criterion holds only with the script.
 - **EMOM total (#33)** is exact only after a round trip; the script refreshes it while typing, as the architecture foresees.
 - **A lift missing while filling a Strength part (#43, #27).** Adding it means leaving the session form, which loses what was typed, since the server keeps no draft. Options: an "add a lift" field inside the Strength part as one more round trip of the same form, or accept the loss.
-- **The tree at 360 px (#41)** is 1720 px wide: almost five screens of sideways scrolling. It meets the criterion (reachable by scrolling, legible without zoom), but the list is the practical view on a phone. A narrower drawing would need families stacked in bands, which departs from one global rank grid.
+- **The whole tree on a phone (#41)** is 1876 px wide, more than five screens of sideways scrolling. The phone therefore gets one family at a time; "Poussée et anneaux" shows Chest-to-bar pull-up as a reference to "Tirage".
 - **Ten parts with Strength sets (#38, #43)** make a very long form on a phone. Collapsing parts would need script or more round trips; not proposed.
 - **PR board with long custom lift names (#27, up to 60 characters)**: the name wraps above its cells; fine in the card layout, it would not fit in a table.
 
 ## Open questions
 
 - "Cap atteint" without script, and adding a lift from inside the session form: which option above? (product owner, architect)
-- Tree: is the wide single grid acceptable on phones, or should families stack? (product owner; the architect for the layout rule of ADR 0007)
+- Tree: with one family per page, is "the whole tree is reachable by scrolling" (#41) still the right wording of the criterion? (product owner)
 
 ## What was checked
 
