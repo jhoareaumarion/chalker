@@ -30,6 +30,20 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
 
     public DateTimeOffset JoinedAt { get; private set; }
 
+    /// <summary>The zones the athlete can choose (#124), by identifier.</summary>
+    public IReadOnlyList<string> Zones { get; private set; } = [];
+
+    /// <summary>The athlete's zone, as the select sends it.</summary>
+    [BindProperty]
+    public string? Zone { get; set; }
+
+    /// <summary>Whether the zone was just saved.</summary>
+    [BindProperty(SupportsGet = true)]
+    public bool ZoneSaved { get; set; }
+
+    /// <summary>Whether the zone sent is not one of the list.</summary>
+    public bool ZoneRefused { get; private set; }
+
     /// <summary>The default box height, dumbbell and kettlebell (#98), as the radio buttons send them.</summary>
     [BindProperty]
     public string? Box { get; set; }
@@ -140,6 +154,36 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
         return Page();
     }
 
+    public async Task<IActionResult> OnPostTimeZoneAsync()
+    {
+        var athlete = await Load(tracked: true);
+        if (athlete is null)
+        {
+            return NotFound();
+        }
+
+        if (Zone is not null && AllZones().Contains(Zone))
+        {
+            athlete.ChooseTimeZone(Zone);
+            await db.SaveChangesAsync();
+            return RedirectToPage(new { zoneSaved = true });
+        }
+
+        ZoneRefused = true;
+        await Show(athlete);
+        return Page();
+    }
+
+    // The system's list has America/Montreal only as America/Toronto; #124 asks for it by name.
+    private IReadOnlyList<string> AllZones() =>
+    [
+        .. TimeZoneInfo.GetSystemTimeZones().Select(z => z.Id)
+            .Append("America/Montreal")
+            .Append(settings.TimeZone.Id)
+            .Distinct()
+            .Order(StringComparer.Ordinal),
+    ];
+
     private async Task<Athlete?> Load(bool tracked)
     {
         var id = User.AthleteId();
@@ -155,7 +199,9 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
         }
 
         DisplayName = athlete.DisplayName;
-        JoinedAt = clock.ToLocal(athlete.JoinedAt);
+        JoinedAt = await clock.ToLocal(athlete.JoinedAt);
+        Zones = AllZones();
+        Zone = (await clock.Zone()).Id;
         (BoxCm, DumbbellKg, KettlebellKg) = (athlete.DefaultBoxCm, athlete.DefaultDumbbellKg, athlete.DefaultKettlebellKg);
     }
 

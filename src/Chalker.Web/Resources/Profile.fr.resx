@@ -102,4 +102,22 @@
   <data name="Offline.NotPersisted" xml:space="preserve">
     <value>Ton navigateur peut effacer de lui-même ce qui est gardé sur ce téléphone pour la consultation hors ligne.</value>
   </data>
+  <data name="TimeZone.Title" xml:space="preserve">
+    <value>Fuseau horaire</value>
+  </data>
+  <data name="TimeZone.Label" xml:space="preserve">
+    <value>Là où tu t'entraînes</value>
+  </data>
+  <data name="TimeZone.Hint" xml:space="preserve">
+    <value>Il définit « maintenant » et « aujourd'hui ». Les dates et heures déjà notées ne changent pas.</value>
+  </data>
+  <data name="TimeZone.Save" xml:space="preserve">
+    <value>Enregistrer le fuseau</value>
+  </data>
+  <data name="TimeZone.Saved" xml:space="preserve">
+    <value>Fuseau enregistré.</value>
+  </data>
+  <data name="TimeZone.Refused" xml:space="preserve">
+    <value>Choisis un fuseau de la liste.</value>
+  </data>
 </root>

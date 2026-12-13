@@ -120,7 +120,7 @@ Pasting a workout as text to get its parts proposed ([0008](../explanation/adr/0
 
 ## Profile (`/profile`)
 
-The athlete's name and join date, and default values for a box height, a dumbbell and a kettlebell, used to pre-fill movement lines.
+The athlete's name and join date, and default values for a box height, a dumbbell and a kettlebell, used to pre-fill movement lines. The athlete's time zone (the configured one until they choose) defines "now" and "today" and the day shown for when they joined; dates and times already saved do not change.
 
 ## Skills (`/skills`)
 

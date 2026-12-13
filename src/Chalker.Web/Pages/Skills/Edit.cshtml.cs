@@ -62,7 +62,7 @@ internal sealed class EditModel(ChalkerDbContext db, SkillCatalogue catalogue, C
         }
 
         Skill = skill;
-        Today = DateOnly.FromDateTime(clock.Now.DateTime);
+        Today = await clock.Today();
         return await db.SkillAchievements.SingleOrDefaultAsync(a => a.SkillKey == key);
     }
 }

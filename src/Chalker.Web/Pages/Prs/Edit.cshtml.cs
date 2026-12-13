@@ -68,7 +68,7 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, TimeProvider t
 
     private async Task<RepMaxRecord?> Find(Guid id)
     {
-        Today = DateOnly.FromDateTime(clock.Now.DateTime);
+        Today = await clock.Today();
         var found = await db.RepMaxRecords
             .Join(db.Movements, r => r.MovementId, m => m.Id, (r, m) => new { Record = r, m.Name })
             .SingleOrDefaultAsync(x => x.Record.Id == id);
