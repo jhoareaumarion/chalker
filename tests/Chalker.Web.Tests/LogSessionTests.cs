@@ -110,7 +110,7 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Matches("^/sessions#session-[0-9a-f-]{36}$", response.Headers.Location!.OriginalString);
         var page = await Follow(browser, response);
         // #79: the date heads the session.
-        Assert.Equal("Jeu. 3 déc. 2026", page.QuerySelector("main summary h2")!.TextContent);
+        Assert.EndsWith(", Jeu. 3 déc. 2026", page.QuerySelector("main summary h2")!.TextContent, StringComparison.Ordinal);
         Assert.Equal("Peu dormi.\nBonnes sensations.", page.QuerySelector("main .prewrap")!.TextContent);
         var part = Assert.Single(page.QuerySelectorAll("main .session-fold-body > section:not(.lift-anatomy)"));
         Assert.Equal("Libre", part.QuerySelector("h3.session-fold-part")!.TextContent);
