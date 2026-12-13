@@ -9,33 +9,6 @@
 <link rel="stylesheet" href="../design-system/review/theme-preview.css" />
 <link rel="stylesheet" href="assets/mockup.css" />
 <script src="../design-system/review/theme-preview.js"></script>
-<style>
-.title-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
-.btn-slim{min-height:2.25rem;padding:.25rem .75rem;font-size:var(--text-sm);white-space:nowrap}
-.cal{position:sticky;top:0;z-index:5;background:var(--bg);padding:.5rem 0;border-bottom:1px solid var(--line-soft)}
-.cal-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:var(--text-sm);margin-bottom:.35rem}
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
-.dow{font-size:var(--text-xs);color:var(--ink-2)}
-.day{color:inherit;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:.3rem 0;border:2px solid transparent;border-radius:8px;min-height:2.75rem}
-.day.today{border-color:var(--ink)} .day.shown{background:var(--accent);color:var(--on-accent)}
-.dot{width:.55rem;height:.55rem;border-radius:50%;border:2px solid currentColor}
-.dot.done{background:currentColor}
-.dots{display:flex;gap:2px;min-height:.55rem}
-.marks{font-size:.65rem;font-weight:700;line-height:1;min-height:.7rem}
-.day.out{color:var(--ink-2);opacity:.5}
-.key{font-size:var(--text-xs);color:var(--ink-2);display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
-.tag-plan{border:1px dashed var(--line);border-radius:999px;padding:0 .6rem;font-size:var(--text-xs)}
-.card.planned{border-style:dashed}
-.pick{display:flex;gap:.6rem;align-items:center;padding:.6rem .75rem;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-.pick.on{border-width:2px;border-color:var(--ink);font-weight:600}
-.pick.off{opacity:.45}
-.pick small{margin-left:auto;color:var(--ink-2)}
-.sup{border-left:4px solid var(--accent);padding-left:.75rem}
-.sup li{margin:.4rem 0}
-.note{font-size:var(--text-xs);border:1px dashed var(--line);border-radius:8px;padding:.4rem .6rem;color:var(--ink-2)}
-ul.plain{list-style:none;padding:0;margin:0}
-.part-fold-actions .btn{padding-inline:.5rem;font-size:var(--text-sm)}
-</style>
 </head>
 <body>
 <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
@@ -61,36 +34,27 @@ ul.plain{list-style:none;padding:0;margin:0}
 <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
 <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.5"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
 </svg>
-<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>renfo-4-proposal.html</span> <span>#204 proposal</span></div>
+<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>renfo-4-proposal.html</span> <span>#204</span></div>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
-<header class="topbar">
-<a class="brand" href="home.html"><svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect class="brand-chalk" x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle class="brand-dust" cx="23" cy="21" r="1.6"/><circle class="brand-dust" cx="25" cy="15.5" r="1.1"/><circle class="brand-dust" cx="19.5" cy="24.5" r="1.1"/></svg> Chalker</a>
-<nav class="mainnav" aria-label="Navigation principale">
-<ul>
-<li><a href="home.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span>Accueil</span></a></li>
-<li><a href="sessions.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sessions"/></svg><span>Séances</span></a></li>
-<li><a href="prs.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-prs"/></svg><span>PRs</span></a></li>
-<li><a href="skills-tree.html" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-skills"/></svg><span>Skills</span></a></li>
-<li><a href="profile.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-profile"/></svg><span>Profil</span></a></li>
-</ul>
-</nav>
-<div class="topbar-who"><span>Enzo MUZART</span>
-<form action="index.html" method="get"><button type="submit" class="btn btn-sm">Se déconnecter</button></form></div>
+<header class="focusbar">
+<a class="text-link" href="sessions-fold.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg><span>Annuler</span></a>
+<span class="focusbar-where">Chalker</span>
 </header>
 <main id="contenu" class="page">
 <div class="stack">
-<p class="eyebrow">Étape 3 sur 3 · suggestion</p><h1>Ton renfo</h1>
+<p class="eyebrow">Étape 3 sur 3 · suggestion</p>
+<h1>Ton renfo</h1>
 <p class="muted">Strict pull-up, Chest-to-bar pull-up, Bar dip, Ring dip</p>
-<p><strong>≈ 50 min</strong>, dont 10 min d'échauffement · 6 mouvements</p>
-<div class="field"><label for="d">Date prévue</label><input id="d" type="date" value="2026-12-16"></div>
-<section class="card"><p class="eyebrow">Échauffement · 10 min</p><p class="muted">Libre.</p></section>
-<section class="card stack-sm"><p class="eyebrow">Superset A · 4 × 12 à 15 · repos 1 min 30</p><ul class="plain sup"><li><strong>DB Row</strong><br><span class="muted">Charge au choix · garde 1 à 3 reps en réserve</span></li><li><strong>Bench press</strong><br><span class="muted">≈ 55 kg (65 % de ton 1RM estimé)</span></li></ul></section>
-<section class="card stack-sm"><p class="eyebrow">Superset B · 4 × 12 à 15 · repos 1 min 30</p><ul class="plain sup"><li><strong>DB Pullover</strong><br><span class="muted">Charge au choix · garde 1 à 3 reps en réserve</span></li><li><strong>Strict press</strong><br><span class="muted">≈ 30 kg (65 % de ton 1RM)</span></li></ul></section>
-<section class="card stack-sm"><p class="eyebrow">Superset C · 4 × 12 à 15 · repos 1 min 30</p><ul class="plain sup"><li><strong>Bicep curl</strong><br><span class="muted">Charge au choix · garde 1 à 3 reps en réserve</span></li><li><strong>DB Bench press</strong><br><span class="muted">Charge au choix · garde 1 à 3 reps en réserve</span></li></ul></section>
-<a class="btn btn-primary btn-block" href="seances-1-semaine.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> Planifier</a>
-<a class="btn btn-block" href="#">Modifier les mouvements</a>
-<p class="note">Maquette : pas de score ni de réussite sur une séance planifiée. Échauffement libre de 10 min : à confirmer.</p>
+<p><strong>≈ 50 min, dont 10 min d’échauffement · 6 mouvements</strong></p>
+<div class="field"><label for="d">Date prévue</label><input class="input" id="d" type="date" value="2026-12-16" /></div>
+<section class="card stack-sm"><p class="eyebrow">Échauffement · 10 min</p><p class="muted">Un mouvement général puis des séries légères.</p></section>
+<section class="card stack-sm"><p class="eyebrow">Superset A · 4 × 12 à 15 · repos 1 min 30</p><p><strong>DB Row</strong><br /><span class="muted">Charge au choix, avec 1 à 3 reps en réserve</span></p><p><strong>Bench press</strong><br /><span class="muted">≈ 55 kg (65 % de ton 1RM estimé)</span></p></section>
+<section class="card stack-sm"><p class="eyebrow">Superset B · 4 × 12 à 15 · repos 1 min 30</p><p><strong>DB Pullover</strong><br /><span class="muted">Charge au choix, avec 1 à 3 reps en réserve</span></p><p><strong>Strict press</strong><br /><span class="muted">≈ 30 kg (65 % de ton 1RM)</span></p></section>
+<section class="card stack-sm"><p class="eyebrow">Superset C · 4 × 12 à 15 · repos 1 min 30</p><p><strong>Bicep curl</strong><br /><span class="muted">Charge au choix, avec 1 à 3 reps en réserve</span></p><p><strong>DB Bench press</strong><br /><span class="muted">Charge au choix, avec 1 à 3 reps en réserve</span></p></section>
+<div class="actionbar"><a class="btn btn-primary" href="seances-1-semaine.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> Planifier</a></div>
 </div>
 </main>
 </body>

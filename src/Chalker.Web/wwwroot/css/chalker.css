@@ -1458,9 +1458,6 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 /* A planned session (#204): dashed, with its "Planifiée" tag beside the date. */
 .session-fold.planned { border-style: dashed; }
 .session-fold > details > summary > .tag { margin-right: auto; }
-/* A planned session (#204): dashed, with its "Planifiée" tag beside the date. */
-.session-fold.planned { border-style: dashed; }
-.session-fold > details > summary > .tag { margin-right: auto; }
 .session-fold-chev { flex: none; transform: rotate(90deg); transition: transform .15s; }
 .session-fold details[open] .session-fold-chev { transform: rotate(-90deg); }
 .session-fold details[open] + .session-fold-lines { display: none; }
