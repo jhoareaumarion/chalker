@@ -165,6 +165,12 @@
   <data name="Tree.Achieved" xml:space="preserve">
     <value>acquis</value>
   </data>
+  <data name="Tree.PreviousFamilies" xml:space="preserve">
+    <value>Familles précédentes</value>
+  </data>
+  <data name="Tree.NextFamilies" xml:space="preserve">
+    <value>Familles suivantes</value>
+  </data>
   <data name="Tree.Jump" xml:space="preserve">
     <value>Aller à une famille</value>
   </data>

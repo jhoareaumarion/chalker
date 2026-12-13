@@ -253,7 +253,7 @@ Skills
 27. **After marking**, the message names the skills that became available.
 28. **Tree layout.** The tree view draws one family at a time (ADR 0023): 320 units wide, at most three columns, nodes 98 by 92 px with 13 px labels wrapped at 12 characters per line. In "Tirage", "Strict pull-up" sits one row lower than its rank requires, to stay within three columns. The whole tree (ten columns, 1876 by 780 px) is offered on wide screens. Both need a placement in the seed file.
 29. **Link style in the tree**: solid from an achieved skill, dashed from a skill not yet achieved. Not asked by #41.
-30. **Switching family** is a set of links, one URL per family, with the count of each. The whole tree keeps its "jump to a family" fragment links.
+30. **Switching family** is a set of links, one URL per family, drawn as progress rings in two swipeable groups of three. The whole tree keeps its "jump to a family" fragment links.
 31. **Legend** of the three states on the tree.
 32. **"À travailler"** lists the available skills on the home page, between the overall count and the latest unlocks (#168).
 33. **The skill page draws its neighbourhood as a mini-tree**: prerequisites, the skill, what it leads to, in three columns that fit 360 px (at most two prerequisites and three next skills in the seed). Each node has the colour of its own family, locked included (a dashed border in that colour), and a skill of another family also writes its family name. The "depuis le" date of an achieved prerequisite is on its own page only.

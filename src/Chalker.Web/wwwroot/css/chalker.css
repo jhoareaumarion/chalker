@@ -1149,13 +1149,45 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .chip-row > li { flex: none; scroll-snap-align: start; }
 .chip-row a { position: relative; display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s3); white-space: nowrap; font-weight: 600; text-decoration: none; color: var(--ink); background: var(--surface); border: var(--border) solid var(--line); border-radius: 999px; }
 .chip-row a:active { background: var(--pressed); }
-.chip-row a[aria-current] { background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
-/* A chip of a skill family: a dot in its colour, and the colour as the fill of the current one. */
+/* A link to a skill family: a dot in its colour. */
 .chip-row a[class^="family-"]::before { content: ""; flex: none; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--family); }
-.chip-row a[class^="family-"][aria-current] { background: var(--family); border-color: var(--family); }
-.chip-row a[class^="family-"][aria-current]::before { background: var(--inverse-ink); }
-.chip-count { font-weight: 400; font-variant-numeric: tabular-nums; }
 @media (min-width: 50rem) { .chip-row { flex-wrap: wrap; overflow: visible; margin: 0; padding: var(--s1) 0; } }
+
+/* Family picker (component, navigation.md): the families as progress rings, three to a screen, swiped sideways.
+   A sliver of the next one stays in sight, so that the row reads as something to swipe. The script adds the arrows
+   and the dots; without it the row still scrolls. */
+.family-picker { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "previous row next" "dots dots dots"; align-items: start; margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l)); }
+.picker-row { grid-area: row; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.picker-row::-webkit-scrollbar { display: none; }
+.picker-row.is-hinting { scroll-snap-type: none; }
+.picker-row.more-after { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+.picker-row.more-before { -webkit-mask-image: linear-gradient(270deg, #000 85%, transparent); mask-image: linear-gradient(270deg, #000 85%, transparent); }
+.picker-row > li { flex: 0 0 calc((100% - 1.75rem) / 3); display: flex; }
+.picker-row > li:nth-child(3n + 1) { scroll-snap-align: start; }
+.picker-row > li:last-child { scroll-snap-align: end; }
+.picker-row a { flex: 1; min-width: 0; display: flex; flex-direction: column-reverse; justify-content: flex-end; align-items: center; gap: var(--s1); padding: var(--s2) 2px; border-radius: var(--radius); text-decoration: none; text-align: center; font-size: var(--text-sm); line-height: var(--lh-tight); color: var(--ink); -webkit-user-select: none; user-select: none; }
+.picker-row a:active { background: var(--pressed); }
+.picker-row a:focus-visible { outline-offset: -3px; }
+.picker-row a[aria-current] { background: var(--family); color: var(--inverse-ink); font-weight: 700; }
+.ring { position: relative; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; flex: none; }
+.ring svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-width: 5; transform: rotate(-90deg); }
+.ring-track { stroke: var(--line-soft); }
+.ring-value { stroke: var(--family); }
+.ring-count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.picker-row a[aria-current] .ring-track { stroke: var(--inverse-ink); stroke-opacity: 0.35; }
+.picker-row a[aria-current] .ring-value { stroke: var(--inverse-ink); }
+.picker-arrow { display: grid; place-items: center; width: var(--tap); height: 6rem; padding: 0; background: none; border: 0; cursor: pointer; }
+.picker-arrow[data-step="-1"] { grid-area: previous; }
+.picker-arrow[data-step="1"] { grid-area: next; }
+.picker-arrow:active { background: var(--pressed); }
+.picker-arrow[aria-disabled="true"] { opacity: 0.25; cursor: default; background: none; }
+.picker-dots { grid-area: dots; display: flex; justify-content: center; align-items: center; gap: var(--s4); min-height: 1rem; }
+.picker-dots span { display: flex; gap: var(--s2); opacity: 0.4; }
+.picker-dots span.is-shown { opacity: 1; }
+.picker-dots i { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--family); }
+.picker-dots i.is-current { outline: 2px solid var(--family); outline-offset: 2px; }
+.picker-arrow[hidden], .picker-dots[hidden] { display: none; }
+@media (min-width: 50rem) { .family-picker { margin: 0; } .picker-row > li { flex: 1 1 0; } }
 
 /* ------------------------------------------------------------------ */
 /* 5. Skill tree (server-rendered SVG)                                 */
@@ -1302,6 +1334,7 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
   .mainnav a[aria-current="page"] { border-top-color: Highlight; }
   .seg input:checked + label,
   .tabs a[aria-current] { border-width: 4px; border-color: Highlight; }
+  .picker-row a[aria-current] { outline: 3px solid Highlight; outline-offset: -3px; }
   .tag-type, .tag-pr { border-width: 2px; }
   .state-badge.is-achieved { border-width: 4px; }
   .record.is-current { border-left-color: Highlight; }

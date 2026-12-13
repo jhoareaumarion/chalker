@@ -19,12 +19,15 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
     {
         var page = await Get(await _app.SignedInBrowser(StubUser.Member()), "/skills/tree");
 
-        var links = page.QuerySelectorAll(".chip-row a").ToList();
+        var links = page.QuerySelectorAll(".picker-row a").ToList();
         Assert.Equal(
             ["/skills/tree/pulling", "/skills/tree/pushing", "/skills/tree/inversion", "/skills/tree/core", "/skills/tree/legs", "/skills/tree/rope"],
             links.Select(a => a.GetAttribute("href")));
         Assert.Equal("page", links[0].GetAttribute("aria-current"));
         Assert.Equal("Tirage 0/12 acquis", links[0].TextContent);
+        Assert.Equal("0 100", links[0].QuerySelector(".ring-value")!.GetAttribute("stroke-dasharray"));
+        Assert.Equal([3, 3], page.QuerySelectorAll(".picker-dots span").Select(g => g.Children.Length));
+        Assert.Equal("family-pulling is-current", page.QuerySelector(".picker-dots i")!.ClassName);
         Assert.Equal(13, Nodes(page).Count);
         Assert.Equal("320", page.QuerySelector("svg.tree")!.GetAttribute("width"));
     }
@@ -54,7 +57,7 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Get(browser, "/skills/tree/pulling");
         var css = await (await browser.Get("/css/chalker.css")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
-        var chips = page.QuerySelectorAll(".chip-row a").ToList();
+        var chips = page.QuerySelectorAll(".picker-row a").ToList();
         Assert.All(chips, a => Assert.Equal($"family-{a.GetAttribute("href")!.Split('/')[^1]}", a.ClassName));
         Assert.All(chips, a => Assert.Contains($".{a.ClassName} {{ --family:", css));
         Assert.True(page.QuerySelector("a.node[href='/skills/ring-row']")!.ClassList.Contains("family-pulling"));
