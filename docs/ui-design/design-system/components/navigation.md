@@ -52,4 +52,5 @@ A detail page starts with the back `.text-link` to its list, then an optional `.
 - Use it for more items than tabs can hold (tabs stop at three). Keep names short: each chip is one line.
 - The row runs to the screen edges, so that a cut chip shows there is more. The scrollbar is hidden; touch, a trackpad and keyboard focus scroll it.
 - From 50rem the chips wrap and nothing scrolls.
-- The current chip has `aria-current="page"`: inverted fill, bold, underlined. With `data-chip-row`, the first-party script brings it to the middle of the row; without script the row starts at its first chip.
+- A chip with a `.family-<key>` class has a dot in the family colour.
+- The current chip has `aria-current="page"`: inverted fill (the family colour for a family chip), bold, underlined. With `data-chip-row`, the first-party script brings it to the middle of the row; without script the row starts at its first chip.

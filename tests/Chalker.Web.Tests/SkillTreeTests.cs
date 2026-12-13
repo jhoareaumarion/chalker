@@ -47,6 +47,23 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Each_family_has_its_colour_and_a_reference_keeps_its_own()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Get(browser, "/skills/tree/pulling");
+        var css = await (await browser.Get("/css/chalker.css")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        var chips = page.QuerySelectorAll(".chip-row a").ToList();
+        Assert.All(chips, a => Assert.Equal($"family-{a.GetAttribute("href")!.Split('/')[^1]}", a.ClassName));
+        Assert.All(chips, a => Assert.Contains($".{a.ClassName} {{ --family:", css));
+        Assert.True(page.QuerySelector("a.node[href='/skills/ring-row']")!.ClassList.Contains("family-pulling"));
+        Assert.All(
+            Nodes(page).Where(n => n.ClassList.Contains("is-ref")),
+            n => Assert.Contains($"family-{n.GetAttribute("href")!.Split('/')[^1]}", n.ClassList));
+    }
+
+    [Fact]
     public async Task Each_node_names_its_state_and_opens_its_skill()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());

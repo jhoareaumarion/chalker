@@ -61,6 +61,15 @@
   --effort-beyond: #a1231c;      /* red: beyond the predicted maximum */
   --on-effort-beyond: #fffdf8;
 
+  /* Skill families (components/domain.md): one hue each, on the chips, the
+     tree and the progress bars. Text on them is --inverse-ink, at 7:1. */
+  --family-pulling: #1033b0;
+  --family-pushing: #b1010b;
+  --family-inversion: #722699;
+  --family-core: #6b3317;
+  --family-legs: #3a6200;
+  --family-rope: #005c7e;
+
   /* Type: families ----------------------------------------------------- */
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: "Barlow Condensed", "Avenir Next Condensed", "Roboto Condensed", "sans-serif-condensed", Bahnschrift, "Arial Narrow", system-ui, sans-serif;
@@ -166,5 +175,11 @@
     --on-effort-near: #15181a;
     --effort-beyond: #ff9a90;
     --on-effort-beyond: #15181a;
+    --family-pulling: #63a9f4;
+    --family-pushing: #fe817a;
+    --family-inversion: #e089f4;
+    --family-core: #d19c11;
+    --family-legs: #8bde57;
+    --family-rope: #1cd9db;
   }
 }

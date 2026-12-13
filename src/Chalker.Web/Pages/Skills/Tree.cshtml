@@ -14,7 +14,7 @@
 <nav aria-label="@T["Tree.Jump"]"><ul class="chip-row" data-chip-row>
 @foreach (var family in Model.Families)
 {
-<li><a href="#fam-@family.Key">@T[$"Family.{family.Key}"]</a></li>
+<li><a class="family-@family.Key" href="#fam-@family.Key">@T[$"Family.{family.Key}"]</a></li>
 }
 </ul></nav>
 <div class="tree-scroll" role="region" aria-label="@T["Tree.Title"]" tabindex="0">
@@ -27,7 +27,7 @@ else
 <nav aria-label="@T["Tree.Families"]"><ul class="chip-row" data-chip-row>
 @foreach (var family in Model.Families)
 {
-<li><a href="/skills/tree/@family.Key" aria-current="@(family.Key == Model.Family ? "page" : null)"><span>@T[$"Family.{family.Key}"]</span> <span class="chip-count">@family.Achieved/@family.Total<span class="visually-hidden"> @T["Tree.Achieved"]</span></span></a></li>
+<li><a class="family-@family.Key" href="/skills/tree/@family.Key" aria-current="@(family.Key == Model.Family ? "page" : null)"><span>@T[$"Family.{family.Key}"]</span> <span class="chip-count">@family.Achieved/@family.Total<span class="visually-hidden"> @T["Tree.Achieved"]</span></span></a></li>
 }
 </ul></nav>
 <div class="tree-fit">

@@ -821,8 +821,8 @@ progress.progress-bar {
   overflow: hidden;
 }
 progress.progress-bar::-webkit-progress-bar { background: var(--line-soft); }
-progress.progress-bar::-webkit-progress-value { background: var(--ink); }
-progress.progress-bar::-moz-progress-bar { background: var(--ink); }
+progress.progress-bar::-webkit-progress-value { background: var(--family, var(--ink)); }
+progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink)); }
 
 /* Confirmation dialog -------------------------------------------------------------- */
 /* Enhancement only: the same question always exists as a page. The
@@ -1025,6 +1025,14 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .record.is-current .record-load { font-size: var(--display-lg); }
 
 /* Skills ----------------------------------------------------------------------------- */
+/* Skill families: the class sets --family; badges, chips, bars and tree nodes read it. */
+.family-pulling { --family: var(--family-pulling); }
+.family-pushing { --family: var(--family-pushing); }
+.family-inversion { --family: var(--family-inversion); }
+.family-core { --family: var(--family-core); }
+.family-legs { --family: var(--family-legs); }
+.family-rope { --family: var(--family-rope); }
+
 .state { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--text-sm); font-weight: 700; white-space: nowrap; }
 .state.is-locked { color: var(--ink-2); }
 .state-badge {
@@ -1037,8 +1045,8 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
   border-radius: 50%;
   border: var(--border) solid var(--line);
 }
-.state-badge.is-achieved { background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); }
-.state-badge.is-available { background: var(--surface); color: var(--ink); }
+.state-badge.is-achieved { background: var(--family, var(--inverse-bg)); color: var(--inverse-ink); border-color: var(--family, var(--inverse-bg)); }
+.state-badge.is-available { background: var(--surface); color: var(--family, var(--ink)); border-color: var(--family, var(--line)); }
 .state-badge.is-locked { background: transparent; color: var(--ink-2); border-style: dashed; border-color: var(--ink-2); }
 
 .legend { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); }
@@ -1061,6 +1069,10 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 .chip-row a { position: relative; display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s3); white-space: nowrap; font-weight: 600; text-decoration: none; color: var(--ink); background: var(--surface); border: var(--border) solid var(--line); border-radius: 999px; }
 .chip-row a:active { background: var(--pressed); }
 .chip-row a[aria-current] { background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+/* A chip of a skill family: a dot in its colour, and the colour as the fill of the current one. */
+.chip-row a[class^="family-"]::before { content: ""; flex: none; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--family); }
+.chip-row a[class^="family-"][aria-current] { background: var(--family); border-color: var(--family); }
+.chip-row a[class^="family-"][aria-current]::before { background: var(--inverse-ink); }
 .chip-count { font-weight: 400; font-variant-numeric: tabular-nums; }
 @media (min-width: 50rem) { .chip-row { flex-wrap: wrap; overflow: visible; margin: 0; padding: var(--s1) 0; } }
 
@@ -1089,28 +1101,28 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
 @media (min-width: 50rem) { .wide-only { display: block; } }
 .tree .fam-label { font-family: var(--font-display); font-size: 16px; font-weight: 700; letter-spacing: var(--track-sm); fill: var(--ink); }
 .tree .fam-count { font-family: var(--font-display); font-size: 14px; font-weight: 700; fill: var(--ink-2); }
-.tree .fam-rule { stroke: var(--line-soft); stroke-width: 1; }
+.tree .fam-rule { stroke: var(--family, var(--line-soft)); stroke-width: 3; }
 .tree .edge { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .tree .edge.is-pending { stroke: var(--ink-2); stroke-dasharray: 5 5; }
 .tree .arrow { fill: var(--ink); }
 .tree .arrow.is-pending { fill: var(--ink-2); }
 .tree .node rect { stroke-width: 1.5; }
 .tree .node text { font-size: 13px; font-weight: 600; }
-.tree .node.is-achieved rect { fill: var(--inverse-bg); stroke: var(--inverse-bg); }
+.tree .node.is-achieved rect { fill: var(--family, var(--inverse-bg)); stroke: var(--family, var(--inverse-bg)); }
 .tree .node.is-achieved text { fill: var(--inverse-ink); }
-.tree .node.is-achieved .glyph-bg { fill: var(--accent); }
-.tree .node.is-achieved .glyph { stroke: var(--on-accent); }
-.tree .node.is-available rect { fill: var(--surface); stroke: var(--line); }
+.tree .node.is-achieved .glyph-bg { fill: var(--inverse-ink); }
+.tree .node.is-achieved .glyph { stroke: var(--family, var(--inverse-bg)); }
+.tree .node.is-available rect { fill: var(--surface); stroke: var(--family, var(--line)); stroke-width: 2.5; }
 .tree .node.is-available text { fill: var(--ink); }
-.tree .node.is-available .glyph-bg { fill: none; stroke: var(--ink); stroke-width: 1.5; }
-.tree .node.is-available .glyph-dot { fill: var(--ink); }
+.tree .node.is-available .glyph-bg { fill: none; stroke: var(--family, var(--ink)); stroke-width: 2; }
+.tree .node.is-available .glyph-dot { fill: var(--family, var(--ink)); }
 .tree .node.is-locked rect { fill: var(--bg); stroke: var(--ink-2); stroke-dasharray: 6 4; }
 .tree .node.is-locked text { fill: var(--ink-2); }
 .tree .node.is-locked .glyph { stroke: var(--ink-2); }
 .tree .glyph { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tree a:focus-visible { outline: none; }
-.tree a:focus-visible rect { stroke: var(--focus); stroke-width: 5; stroke-dasharray: none; }
-.tree a:active rect { stroke-width: 4; }
+.tree a.node:focus-visible rect { stroke: var(--focus); stroke-width: 5; stroke-dasharray: none; }
+.tree a.node:active rect { stroke-width: 4; }
 
 /* ------------------------------------------------------------------ */
 /* 6. Environment                                                      */
@@ -1194,7 +1206,7 @@ progress.progress-bar::-moz-progress-bar { background: var(--ink); }
   .list a.row:hover { background: var(--bg); }
   .card-link:active,
   .list a.row:active { background: var(--pressed); }
-  .tree a:hover rect { stroke-width: 3; }
+  .tree a.node:hover rect { stroke-width: 3; }
 }
 
 /* Forced colours (Windows contrast themes): backgrounds are replaced by

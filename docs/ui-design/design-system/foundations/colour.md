@@ -6,7 +6,7 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 
 ## Tokens
 
-38 colour tokens, each with a light and a dark value. Draft 0.2 changed three values (`--ink-2`, `--line`, `--accent-edge` in light) and added two tokens (`--pressed`, `--accent-pressed`). The nine muscle-map tokens (`--body-*`, `--muscle-*`) were added on 2026-12-05 for the [muscle map](../components/muscle-map.md), at the owner's values. The six effort tokens (`--effort-*`, `--on-effort-*`) were added on 2026-12-12 for the effort pill (#142, ADR 0021).
+44 colour tokens, each with a light and a dark value. Draft 0.2 changed three values (`--ink-2`, `--line`, `--accent-edge` in light) and added two tokens (`--pressed`, `--accent-pressed`). The nine muscle-map tokens (`--body-*`, `--muscle-*`) were added on 2026-12-05 for the [muscle map](../components/muscle-map.md), at the owner's values. The six effort tokens (`--effort-*`, `--on-effort-*`) were added on 2026-12-12 for the effort pill (#142, ADR 0021). The six family tokens (`--family-*`) were added on 2026-12-13 for the skill families, at the owner's choice of palette.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -37,6 +37,12 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 | `--effort-reserve` / `--on-effort-reserve` | `#14532d` / `#fffdf8` | `#7ee19a` / `#15181a` | Effort pill only: green, 2 reps or more in reserve. The fill, and the label on it. |
 | `--effort-near` / `--on-effort-near` | `#f2b300` / `#15181a` | `#ffd866` / `#15181a` | Effort pill only: yellow, near the predicted maximum. An amber, kept apart from the accent yellow. |
 | `--effort-beyond` / `--on-effort-beyond` | `#a1231c` / `#fffdf8` | `#ff9a90` / `#15181a` | Effort pill only: red, beyond the predicted maximum. Never alone: the pill also has the zone's icon and words. |
+| `--family-pulling` | `#1033b0` | `#63a9f4` | Skill family `pulling`: chip, achieved and available skill, progress bar. |
+| `--family-pushing` | `#b1010b` | `#fe817a` | Skill family `pushing`: chip, achieved and available skill, progress bar. |
+| `--family-inversion` | `#722699` | `#e089f4` | Skill family `inversion`: chip, achieved and available skill, progress bar. |
+| `--family-core` | `#6b3317` | `#d19c11` | Skill family `core`: chip, achieved and available skill, progress bar. |
+| `--family-legs` | `#3a6200` | `#8bde57` | Skill family `legs`: chip, achieved and available skill, progress bar. |
+| `--family-rope` | `#005c7e` | `#1cd9db` | Skill family `rope`: chip, achieved and available skill, progress bar. |
 
 ## Rules
 
@@ -46,6 +52,7 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 4. **Semantic colours come in pairs.** The strong colour (`--ok`, `--danger`, `--warn`, `--info`) is for borders, icons and, for danger only, text. The `-bg` colour is the fill behind `--ink` text. Success, warning and information messages are written in `--ink`, not in their colour.
 5. **A control is bounded by `--line`, `--danger` or `--accent-edge`**, all of which keep 3:1 against the page and the card. A surface (card, list, bar) is bounded by the `--line-soft` hairline, which does not, and does not need to: it is not a control.
 6. **No colour outside the tokens.** The stylesheet contains no hex value. The one literal is the backdrop of the confirmation dialog (`rgb(21 24 26 / 0.7)`), because `::backdrop` does not inherit custom properties in every supported browser.
+7. **Family colours name a family, nothing else.** Each family also has its name written where its colour shows, and the state of a skill never rests on the colour. Text on them keeps the house 7:1, which makes the light values dark and closer to each other. With a colour-vision deficiency some families look alike, such as Gainage and Jambes in light: the written name is what tells them apart.
 
 ## Pairings and contrast
 
@@ -69,6 +76,18 @@ These are the only pairings the system uses. Ratios are computed by [`../review/
 | `--on-accent` on `--accent` | 12.46 | 12.46 | 7 | primary button, PR tag, PR alert |
 | `--on-accent` on `--accent-pressed` | 10.04 | 10.04 | 7 | primary button while pressed |
 | `--inverse-ink` on `--inverse-bg` | 17.54 | 15.51 | 7 | type tag, selected segment and tab, achieved node |
+| `--inverse-ink` on `--family-pulling` | 9.73 | 7.23 | 7 | name on an achieved skill, current chip |
+| `--family-pulling` on `--surface` | 9.73 | 6.45 | 3 | outline of an available skill, dot, progress bar |
+| `--inverse-ink` on `--family-pushing` | 7.18 | 7.33 | 7 | name on an achieved skill, current chip |
+| `--family-pushing` on `--surface` | 7.18 | 6.54 | 3 | outline of an available skill, dot, progress bar |
+| `--inverse-ink` on `--family-inversion` | 8.42 | 7.69 | 7 | name on an achieved skill, current chip |
+| `--family-inversion` on `--surface` | 8.42 | 6.86 | 3 | outline of an available skill, dot, progress bar |
+| `--inverse-ink` on `--family-core` | 9.79 | 7.20 | 7 | name on an achieved skill, current chip |
+| `--family-core` on `--surface` | 9.79 | 6.42 | 3 | outline of an available skill, dot, progress bar |
+| `--inverse-ink` on `--family-legs` | 7.06 | 10.77 | 7 | name on an achieved skill, current chip |
+| `--family-legs` on `--surface` | 7.06 | 9.60 | 3 | outline of an available skill, dot, progress bar |
+| `--inverse-ink` on `--family-rope` | 7.29 | 10.19 | 7 | name on an achieved skill, current chip |
+| `--family-rope` on `--surface` | 7.29 | 9.08 | 3 | outline of an available skill, dot, progress bar |
 | `--on-danger` on `--danger` | 6.43 | 7.78 | 4.5 | solid danger button |
 | `--danger` on `--bg` | 5.70 | 8.83 | 4.5 | error text, danger button on the page |
 | `--danger` on `--surface` | 6.43 | 7.78 | 4.5 | error text, danger button on a card |

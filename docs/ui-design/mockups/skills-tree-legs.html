@@ -55,12 +55,12 @@
 <h1>Skills</h1>
 <nav aria-label="Affichage des skills"><ul class="tabs"><li><a href="skills.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list"/></svg> Liste</a></li><li><a href="skills-tree.html" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-skills"/></svg> Arbre</a></li></ul></nav>
 <nav aria-label="Famille"><ul class="chip-row">
-<li><a href="skills-tree.html"><span>Tirage</span> <span class="chip-count">9/12<span class="visually-hidden"> acquis</span></span></a></li>
-<li><a href="skills-tree-pushing.html"><span>Poussée et anneaux</span> <span class="chip-count">2/5<span class="visually-hidden"> acquis</span></span></a></li>
-<li><a href="skills-tree-inversion.html"><span>Inversion</span> <span class="chip-count">2/7<span class="visually-hidden"> acquis</span></span></a></li>
-<li><a href="skills-tree-core.html"><span>Gainage</span> <span class="chip-count">3/3<span class="visually-hidden"> acquis</span></span></a></li>
-<li><a href="skills-tree-legs.html" aria-current="page"><span>Jambes</span> <span class="chip-count">1/2<span class="visually-hidden"> acquis</span></span></a></li>
-<li><a href="skills-tree-rope.html"><span>Corde</span> <span class="chip-count">3/5<span class="visually-hidden"> acquis</span></span></a></li>
+<li><a class="family-pulling" href="skills-tree.html"><span>Tirage</span> <span class="chip-count">9/12<span class="visually-hidden"> acquis</span></span></a></li>
+<li><a class="family-pushing" href="skills-tree-pushing.html"><span>Poussée et anneaux</span> <span class="chip-count">2/5<span class="visually-hidden"> acquis</span></span></a></li>
+<li><a class="family-inversion" href="skills-tree-inversion.html"><span>Inversion</span> <span class="chip-count">2/7<span class="visually-hidden"> acquis</span></span></a></li>
+<li><a class="family-core" href="skills-tree-core.html"><span>Gainage</span> <span class="chip-count">3/3<span class="visually-hidden"> acquis</span></span></a></li>
+<li><a class="family-legs" href="skills-tree-legs.html" aria-current="page"><span>Jambes</span> <span class="chip-count">1/2<span class="visually-hidden"> acquis</span></span></a></li>
+<li><a class="family-rope" href="skills-tree-rope.html"><span>Corde</span> <span class="chip-count">3/5<span class="visually-hidden"> acquis</span></span></a></li>
 </ul></nav>
 <div class="tree-fit">
 <svg class="tree" xmlns="http://www.w3.org/2000/svg" width="320" height="232" viewBox="0 0 320 232" aria-labelledby="tree-title">
@@ -68,8 +68,8 @@
 <g aria-hidden="true">
 <path class="edge" d="M160 100 V126"/><polygon class="arrow" points="154,126 166,126 160,132"/>
 </g>
-<a class="node is-achieved" href="skill-achieved.html" aria-label="Air squat&#160;: Acquis"><rect x="111" y="8" width="98" height="92" rx="10"/><circle class="glyph-bg" cx="160" cy="26" r="11"/><path class="glyph" d="M155 26.5l3.5 3.5 6.5 -7"/><text x="160" y="69" text-anchor="middle">Air squat</text></a>
-<a class="node is-available" href="skill-available.html" aria-label="Pistol squat&#160;: Disponible"><rect x="111" y="132" width="98" height="92" rx="10"/><circle class="glyph-bg" cx="160" cy="150" r="10"/><circle class="glyph-dot" cx="160" cy="150" r="3.5"/><text x="160" y="193" text-anchor="middle">Pistol squat</text></a>
+<a class="node family-legs is-achieved" href="skill-achieved.html" aria-label="Air squat&#160;: Acquis"><rect x="111" y="8" width="98" height="92" rx="10"/><circle class="glyph-bg" cx="160" cy="26" r="11"/><path class="glyph" d="M155 26.5l3.5 3.5 6.5 -7"/><text x="160" y="69" text-anchor="middle">Air squat</text></a>
+<a class="node family-legs is-available" href="skill-available.html" aria-label="Pistol squat&#160;: Disponible"><rect x="111" y="132" width="98" height="92" rx="10"/><circle class="glyph-bg" cx="160" cy="150" r="10"/><circle class="glyph-dot" cx="160" cy="150" r="3.5"/><text x="160" y="193" text-anchor="middle">Pistol squat</text></a>
 </svg>
 </div>
 <ul class="legend" aria-label="Légende"><li class="state is-achieved"><span class="state-badge is-achieved"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span> Acquis</li><li class="state is-available"><span class="state-badge is-available"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span> Disponible</li><li class="state is-locked"><span class="state-badge is-locked"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span> Verrouillé</li></ul>

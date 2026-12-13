@@ -52,7 +52,7 @@ internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, IReadOnl
             var width = Math.Max(used, FamilyMinWidth);
             boxes.AddRange(family.Skills.Select(s => new Box(new SkillNode(s, s.Column, ranks[s.Key]), x + (width - used) / 2 + s.Column * ColumnPitch, HeaderHeight + ranks[s.Key] * RowPitch)));
             var count = text["Tree.Count", family.Skills.Count(s => achieved.Contains(s.Key)), family.Skills.Count].Value;
-            headers.Append(CultureInfo.InvariantCulture, $"<g id=\"fam-{family.Key}\"><text class=\"fam-label\" x=\"{x}\" y=\"22\">{Encode(text[$"Family.{family.Key}"].Value)}</text><text class=\"fam-count\" x=\"{x}\" y=\"42\">{Encode(count)}</text><line class=\"fam-rule\" x1=\"{x}\" y1=\"52\" x2=\"{x + width}\" y2=\"52\"/></g>\n");
+            headers.Append(CultureInfo.InvariantCulture, $"<g id=\"fam-{family.Key}\" class=\"family-{family.Key}\"><text class=\"fam-label\" x=\"{x}\" y=\"22\">{Encode(text[$"Family.{family.Key}"].Value)}</text><text class=\"fam-count\" x=\"{x}\" y=\"42\">{Encode(count)}</text><line class=\"fam-rule\" x1=\"{x}\" y1=\"52\" x2=\"{x + width}\" y2=\"52\"/></g>\n");
             x += width + FamilyGap;
         }
 
@@ -117,7 +117,7 @@ internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, IReadOnl
             family = $"→ {text[$"Tree.Short.{skill.Family}"].Value}";
         }
 
-        svg.Append(CultureInfo.InvariantCulture, $"<a class=\"node {SkillLook.Of(state).Css}{(node.IsReference ? " is-ref" : "")}\" href=\"{href}\" aria-label=\"{Encode(label)}\"><rect x=\"{x}\" y=\"{y}\" width=\"{NodeWidth}\" height=\"{NodeHeight}\" rx=\"10\"/>");
+        svg.Append(CultureInfo.InvariantCulture, $"<a class=\"node family-{skill.Family} {SkillLook.Of(state).Css}{(node.IsReference ? " is-ref" : "")}\" href=\"{href}\" aria-label=\"{Encode(label)}\"><rect x=\"{x}\" y=\"{y}\" width=\"{NodeWidth}\" height=\"{NodeHeight}\" rx=\"10\"/>");
         Glyph(svg, state, centre, y + 18);
         var total = lines.Count + (family is null ? 0 : 1);
         var baseline = y + 61 - (total - 1) * 15 / 2.0;

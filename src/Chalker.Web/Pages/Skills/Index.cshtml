@@ -36,7 +36,7 @@ else
 <div class="choice-groups">
 @foreach (var family in Model.Families)
 {
-<details class="choice-group skill-family" id="f-@family.Key">
+<details class="choice-group skill-family family-@family.Key" id="f-@family.Key">
 <summary><svg class="icon choice-group-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg> <h3>@T[$"Family.{family.Key}"]</h3> <span class="choice-group-count">@family.Achieved/@family.Rows.Count</span><progress class="progress-bar" value="@family.Achieved" max="@family.Rows.Count" aria-label="@T["List.Family.Label", T[$"Family.{family.Key}"].Value, family.Achieved, family.Rows.Count]">@family.Achieved/@family.Rows.Count</progress></summary>
 <ul class="list">
 @foreach (var row in family.Rows)
@@ -59,7 +59,7 @@ else
 <ol class="list">
 @foreach (var (skill, on) in Model.Recent)
 {
-<li><a class="row" href="/skills/@skill.Key"><span class="state-badge is-achieved"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span><span class="row-main row-title">@skill.Name</span><span class="row-end num">@on.ToString(Common["Date.Short"], System.Globalization.CultureInfo.CurrentCulture)</span></a></li>
+<li class="family-@skill.Family"><a class="row" href="/skills/@skill.Key"><span class="state-badge is-achieved"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span><span class="row-main row-title">@skill.Name</span><span class="row-end num">@on.ToString(Common["Date.Short"], System.Globalization.CultureInfo.CurrentCulture)</span></a></li>
 }
 </ol>
 }
