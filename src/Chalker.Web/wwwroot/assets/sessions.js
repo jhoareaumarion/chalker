@@ -1,0 +1,265 @@
+// The sessions list and its calendar.
+
+// The sessions list and its calendar (#211, ADR 0030). The server draws every week and shows one; this moves between
+// weeks and months, marks the day of the card in view, scrolls to a chosen day, and loads older sessions as the end
+// of the list comes near. Without it, the arrows, the days and "the next 20" are links.
+const wireSessions = () => {
+  const calendar = document.querySelector('[data-calendar]');
+  const list = document.querySelector('[data-session-list]');
+  if (!calendar || !list) {
+    return;
+  }
+
+  const weeks = [...calendar.querySelectorAll('[data-week]')];
+  const periods = [...calendar.querySelectorAll('[data-period]')];
+  const months = periods.map((label) => label.dataset.period).filter((period) => period.startsWith('m')).map((period) => period.slice(1));
+  const days = new Map([...calendar.querySelectorAll('[data-date]')].map((day) => [day.dataset.date, day]));
+  const touches = (week, month) => [...week.querySelectorAll('[data-date]')].some((day) => day.dataset.date.startsWith(month));
+  // The month of a week is that of its Thursday.
+  const monthOf = (week) => week.querySelectorAll('[data-date]')[3].dataset.date.slice(0, 7);
+
+  let week = weeks.find((row) => !row.hidden) ?? weeks[0];
+  let month = calendar.dataset.view === 'month'
+    ? periods.find((label) => !label.hidden).dataset.period.slice(1)
+    : monthOf(week);
+
+  const render = () => {
+    const monthly = calendar.dataset.view === 'month';
+    for (const row of weeks) {
+      row.hidden = monthly ? !touches(row, month) : row !== week;
+    }
+    for (const day of days.values()) {
+      day.classList.toggle('is-out', monthly && !day.dataset.date.startsWith(month));
+    }
+    const period = monthly ? `m${month}` : `w${week.dataset.week}`;
+    for (const label of periods) {
+      label.hidden = label.dataset.period !== period;
+    }
+    for (const toggle of calendar.querySelectorAll('[data-cal-view]')) {
+      toggle.hidden = toggle.dataset.calView === calendar.dataset.view;
+    }
+    const all = monthly ? months : weeks;
+    const at = all.indexOf(monthly ? month : week);
+    for (const arrow of calendar.querySelectorAll('[data-step]')) {
+      const next = at + Number(arrow.dataset.step);
+      arrow.setAttribute('aria-disabled', String(next < 0 || next >= all.length));
+      // A link without an address is not focusable: the arrows stay in the tab order.
+      arrow.setAttribute('href', '#');
+    }
+    // A card reached by a link or a scroll stops under the calendar, whatever its height.
+    document.documentElement.style.setProperty('--cal-h', `${calendar.offsetHeight}px`);
+  };
+
+  let marked = null;
+  const mark = (date) => {
+    const day = days.get(date);
+    if (!day) {
+      return;
+    }
+    marked?.classList.remove('is-shown');
+    marked = day;
+    day.classList.add('is-shown');
+    week = day.closest('[data-week]');
+    month = date.slice(0, 7);
+    render();
+  };
+
+  // The card in view is the first one that ends below the calendar.
+  const inView = () => {
+    const top = Math.max(calendar.getBoundingClientRect().bottom, 0) + 16;
+    const cards = [...list.querySelectorAll('.session-fold')];
+    return cards.find((card) => card.getBoundingClientRect().bottom > top) ?? cards.at(-1);
+  };
+
+  // The calendar follows only when another card comes into view, so that looking at other weeks with the arrows is
+  // not undone at once. After a day is chosen, its mark holds until the athlete scrolls: a card near the end of the
+  // list cannot reach the top.
+  let followed = null;
+  let held = null;
+  let waiting = false;
+  const follow = () => {
+    waiting = false;
+    if (held !== null && Math.abs(window.scrollY - held) < 2) {
+      return;
+    }
+    held = null;
+    const card = inView();
+    if (card && card !== followed) {
+      followed = card;
+      mark(card.dataset.date);
+    }
+  };
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!waiting) {
+        waiting = true;
+        requestAnimationFrame(follow);
+      }
+    },
+    { passive: true },
+  );
+  window.addEventListener('resize', render);
+
+  const scrollToItem = (target) => {
+    // The first card of a day is shown with the day that heads it.
+    const before = target.previousElementSibling;
+    const item = before?.classList.contains('day-sep') ? before : target;
+    window.scrollTo({ top: item.getBoundingClientRect().top + window.scrollY - calendar.offsetHeight - 8, behavior: 'instant' });
+  };
+
+  const goTo = (card) => {
+    scrollToItem(card);
+    held = window.scrollY;
+    followed = inView();
+    mark(card.dataset.date);
+  };
+
+  // Older sessions come from the list's own page, asked for more rows: only the items the list lacks are added, so
+  // that the cards already open stay open.
+  let loading = null;
+  const load = (address) => {
+    loading ??= fetch(address)
+      .then(async (response) => {
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const fresh = page.querySelector('[data-session-list]');
+        if (!response.ok || !fresh) {
+          throw new Error(`${response.status}`);
+        }
+        const keyOf = (item) => item.id || item.dataset.when;
+        const known = new Map([...list.children].map((item) => [keyOf(item), item]));
+        let previous = null;
+        for (const item of fresh.children) {
+          let here = known.get(keyOf(item));
+          if (!here) {
+            here = document.importNode(item, true);
+            if (previous) {
+              previous.after(here);
+            } else {
+              list.prepend(here);
+            }
+          }
+          previous = here;
+        }
+
+        const more = document.querySelector('[data-more]');
+        const next = page.querySelector('[data-more]');
+        if (more && next) {
+          const link = document.importNode(next, true);
+          more.replaceWith(link);
+          watch(link);
+        } else {
+          more?.remove();
+        }
+        // Back and reload then show as many rows.
+        const url = new URL(address, window.location.href);
+        url.hash = '';
+        history.replaceState(history.state, '', url);
+      })
+      .finally(() => {
+        loading = null;
+      });
+    return loading;
+  };
+
+  // A failed load, such as after the sign-in expired, leaves the link: following it says why.
+  const seen = 'IntersectionObserver' in window
+    ? new IntersectionObserver(
+      (entries, observer) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            observer.unobserve(entry.target);
+            load(entry.target.href).catch(() => {});
+          }
+        }
+      },
+      { rootMargin: '0px 0px 400px 0px' },
+    )
+    : null;
+  const watch = (link) => seen?.observe(link);
+
+  const choose = async (day) => {
+    const id = `session-${day.dataset.session}`;
+    try {
+      while (!document.getElementById(id) && loading) {
+        await loading;
+      }
+      if (!document.getElementById(id)) {
+        await load(day.href);
+      }
+    } catch {
+      // The plain link shows what the server answers.
+    }
+    const card = document.getElementById(id);
+    if (!card) {
+      window.location.assign(day.href);
+      return;
+    }
+    goTo(card);
+    card.querySelector('summary')?.focus({ preventScroll: true });
+  };
+
+  document.addEventListener('click', (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    const target = event.target.closest?.('[data-session], [data-step], [data-cal-view], [data-more]');
+    if (!target) {
+      return;
+    }
+    event.preventDefault();
+    if (target.dataset.session) {
+      choose(target);
+    } else if (target.dataset.calView) {
+      calendar.dataset.view = target.dataset.calView;
+      if (target.dataset.calView === 'month') {
+        month = marked && week.contains(marked) ? marked.dataset.date.slice(0, 7) : monthOf(week);
+      } else if (!touches(week, month)) {
+        week = weeks.find((row) => touches(row, month)) ?? week;
+      }
+      render();
+      calendar.querySelector('[data-cal-view]:not([hidden])').focus({ preventScroll: true });
+    } else if (target.dataset.step) {
+      const step = Number(target.dataset.step);
+      if (calendar.dataset.view === 'month') {
+        month = months[months.indexOf(month) + step] ?? month;
+        if (!touches(week, month)) {
+          week = weeks.find((row) => touches(row, month)) ?? week;
+        }
+      } else {
+        week = weeks[weeks.indexOf(week) + step] ?? week;
+        month = monthOf(week);
+      }
+      render();
+    } else {
+      load(target.href).catch(() => window.location.assign(target.href));
+    }
+  });
+
+  render();
+  // Read now: loading more rows rewrites the address.
+  const { hash, search } = window.location;
+  const more = document.querySelector('[data-more]');
+  if (more) {
+    watch(more);
+  }
+
+  // The list opens at today, below the plans of later dates, or at the card its address names. Back and reload keep
+  // the place the browser restores.
+  const opened = () => {
+    const named = hash.startsWith('#session-') ? document.getElementById(hash.slice(1)) : null;
+    const today = list.querySelector('[data-when]:not([data-when="Later"])');
+    if (named) {
+      goTo(named);
+    } else if (today && !hash && !search && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+      scrollToItem(today);
+    }
+    follow();
+  };
+  if (document.readyState === 'complete') {
+    opened();
+  } else {
+    window.addEventListener('load', opened, { once: true });
+  }
+};
+wireSessions();

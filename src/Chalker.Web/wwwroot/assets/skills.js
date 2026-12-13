@@ -1,0 +1,112 @@
+// The skill pages: the level slider and the family picker of the tree.
+
+// A level slider (#15) names the level under the thumb while it is dragged. The server sends the words of every
+// position in data-words; without the script, the scale under the track is enough.
+const nameLevels = (root) => {
+  for (const range of root.querySelectorAll('input[type=range][data-words]')) {
+    const output = range.form.querySelector(`output[for="${range.id}"]`);
+    const words = range.dataset.words.split('|');
+    const show = () => {
+      output.value = words[range.value];
+      range.setAttribute('aria-valuetext', words[range.value]);
+    };
+    range.addEventListener('input', show);
+    // Going back to the page can restore a slider moved earlier.
+    show();
+  }
+};
+
+// The family picker of the tree shows three families at a time and is swiped sideways, one family per step. This
+// adds the arrows (a group per press) and the dots (lit for the families in sight), keeps the row where the athlete
+// left it from one family to the next (else opens it on the group of the family drawn), and moves it once on a
+// device to show that it slides.
+const wireFamilyPicker = (root) => {
+  for (const picker of root.querySelectorAll('[data-family-picker]')) {
+    const row = picker.querySelector('.picker-row');
+    const dots = picker.querySelector('.picker-dots');
+    const arrows = [...picker.querySelectorAll('[data-step]')];
+    const items = [...row.children];
+    const lights = [...dots.querySelectorAll('i')];
+    const reach = () => row.scrollWidth - row.clientWidth;
+    // The last step is shorter than a family (the edge of the next one is gone), so the end is read on its own.
+    const firstInSight = () => (row.scrollLeft < reach() - 1 ? Math.round(row.scrollLeft / items[0].offsetWidth) : items.length - 3);
+    const sync = () => {
+      const max = reach();
+      const before = row.scrollLeft > 1;
+      const after = row.scrollLeft < max - 1;
+      row.classList.toggle('more-before', before);
+      row.classList.toggle('more-after', after);
+      for (const arrow of arrows) {
+        arrow.setAttribute('aria-disabled', String(!(Number(arrow.dataset.step) < 0 ? before : after)));
+      }
+      const first = firstInSight();
+      lights.forEach((dot, i) => dot.classList.toggle('is-shown', i >= first && i < first + 3));
+    };
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+    // Wide screens show every family at once: no arrows and no dots there.
+    const fit = () => {
+      const wide = matchMedia('(min-width: 50rem)').matches;
+      dots.hidden = wide;
+      for (const arrow of arrows) {
+        arrow.hidden = wide;
+      }
+      sync();
+    };
+    fit();
+    window.addEventListener('resize', fit);
+
+    const current = items.findIndex((item) => item.querySelector('[aria-current]'));
+    // Each family is its own page: the position is kept in the tab. Storage can be refused (private browsing).
+    const key = 'chalker.family-first';
+    let kept = null;
+    try {
+      kept = sessionStorage.getItem(key);
+    } catch {
+      // Nothing to do without storage.
+    }
+    // A kept position that would hide the family drawn (reached by another link) is not used.
+    const inKept = kept !== null && current >= Number(kept) && current < Number(kept) + 3;
+    const first = inKept ? Number(kept) : current - (current % 3);
+    if (first > 0) {
+      row.scrollLeft = items[first].offsetLeft - items[0].offsetLeft;
+    }
+    sync();
+    row.addEventListener(
+      'scroll',
+      () => {
+        sync();
+        if (reach() > 1) {
+          try {
+            sessionStorage.setItem(key, String(firstInSight()));
+          } catch {
+            // Nothing to do without storage.
+          }
+        }
+      },
+      { passive: true },
+    );
+    for (const arrow of arrows) {
+      arrow.addEventListener('click', () => {
+        row.scrollBy({ left: Number(arrow.dataset.step) * row.clientWidth, behavior: still.matches ? 'auto' : 'smooth' });
+      });
+    }
+
+    // Storage can be refused (private browsing): the hint is then skipped.
+    try {
+      if (!still.matches && reach() > 1 && row.scrollLeft < 1 && !localStorage.getItem('chalker.family-hint')) {
+        localStorage.setItem('chalker.family-hint', '1');
+        setTimeout(() => {
+          row.classList.add('is-hinting');
+          row.scrollTo({ left: 48, behavior: 'smooth' });
+          setTimeout(() => {
+            row.scrollTo({ left: 0, behavior: 'smooth' });
+            setTimeout(() => row.classList.remove('is-hinting'), 400);
+          }, 450);
+        }, 600);
+      }
+    } catch {
+      // Nothing to do without storage.
+    }
+  }
+};

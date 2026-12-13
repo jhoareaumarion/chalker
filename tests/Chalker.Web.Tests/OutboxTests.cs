@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -101,6 +103,37 @@ public class OutboxTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(Assert.Single(response.Headers.GetValues("Chalker-Athlete")), session.RootElement.GetProperty("athlete").GetString());
         var sent = await Send(browser, session.RootElement.GetProperty("token").GetString()!, Guid.NewGuid(), "100");
         Assert.Equal(HttpStatusCode.NoContent, sent.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_skill_marked_since_from_another_device_is_not_overwritten_and_it_is_said()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/prs/new");
+        Assert.Equal(HttpStatusCode.NoContent, (await Mark(browser, token, had: 0, position: 2)).StatusCode);
+
+        var late = await Mark(browser, token, had: 0, position: 1);
+
+        Assert.Equal(HttpStatusCode.Conflict, late.StatusCode);
+        Assert.Contains("Déjà noté depuis un autre appareil", (await late.ReadHtml()).QuerySelector(".error-msg")!.TextContent, StringComparison.Ordinal);
+        await using var scope = _app.Services.CreateAsyncScope();
+        var marked = Assert.Single(await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().SkillAchievements.IgnoreQueryFilters().ToListAsync(TestContext.Current.CancellationToken));
+        var skill = _app.Services.GetRequiredService<SkillCatalogue>().Get("ring-row");
+        Assert.Equal(skill.Levels[1], marked.Level);
+    }
+
+    private static async Task<HttpResponseMessage> Mark(HttpClient browser, string token, int had, int position)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/skills/ring-row", UriKind.Relative))
+        {
+            Content = new FormUrlEncodedContent(
+            [
+                new("__RequestVerificationToken", token), new("Operation", Guid.NewGuid().ToString()),
+                new("Had", had.ToString(CultureInfo.InvariantCulture)), new("Position", position.ToString(CultureInfo.InvariantCulture)), new("Date", "2026-01-05"),
+            ]),
+        };
+        request.Headers.Add("Chalker-Replay", "1");
+        return await browser.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
     private async Task<HttpResponseMessage> Send(HttpClient browser, string token, Guid operation, string load)

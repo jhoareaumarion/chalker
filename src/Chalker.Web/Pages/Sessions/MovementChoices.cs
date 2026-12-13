@@ -62,7 +62,7 @@ public sealed class MovementChoices
 
     /// <summary>
     /// A text as the search compares it: lower case, without accents, hyphens or spaces. The picker sends each name's
-    /// key to the page, and chalker.js folds what is typed the same way (#83).
+    /// key to the page, and movement-picker.js folds what is typed the same way (#83).
     /// </summary>
     public static string SearchKey(string text) =>
         string.Concat(text.Normalize(System.Text.NormalizationForm.FormD)

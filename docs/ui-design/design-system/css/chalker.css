@@ -1537,9 +1537,11 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .session-fold-body .movement-lines { text-align: left; }
 
 /* The sessions calendar (#211, ADR 0030): a week strip that stays at the top of the list, unfolding into a month.
-   chalker.js sets --cal-h to its height, so that a card scrolled to stops below it. */
+   sessions.js sets --cal-h to its height, so that a card scrolled to stops below it. */
 :root { --cal-h: 10rem; }
 .cal { position: sticky; top: 0; z-index: var(--z-actionbar); margin-inline: calc(-1 * var(--pad-l)) calc(-1 * var(--pad-r)); padding: calc(var(--s2) + env(safe-area-inset-top, 0px)) var(--pad-r) var(--s2) var(--pad-l); background: var(--bg); border-bottom: var(--border) solid var(--line-soft); }
+/* The script follows the scroll: a page moved by scroll anchoring when the calendar grows would turn it back. */
+html:has(.cal) { overflow-anchor: none; }
 .cal-head { display: flex; align-items: center; gap: var(--s1); margin-bottom: var(--s1); }
 .cal-head > .btn { flex: none; min-width: var(--tap); gap: var(--s1); padding-inline: var(--s2); }
 .cal-head > .btn[aria-disabled="true"], .cal-head > .btn:not([href]) { border-style: dashed; color: var(--ink-2); }

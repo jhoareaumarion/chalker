@@ -55,9 +55,14 @@ const show = (selector, shown) => {
   for (const element of document.querySelectorAll(selector)) element.hidden = !shown;
 };
 
-// The server's messages, taken from the form it sends back.
-const messagesOf = (html) => [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('.error-msg')]
-  .map((message) => message.textContent.trim());
+// The server answered and did not apply the change: refused values, something gone, or changed since.
+const NOT_APPLIED = [404, 409, 422];
+const stateOf = (response) => (response.status === 409 ? 'conflict' : 'refused');
+
+// The server's messages, taken from what it sends back.
+const said = async (response) => (response.status === 404 ? []
+  : [...new DOMParser().parseFromString(await response.text(), 'text/html').querySelectorAll('.error-msg')]
+    .map((message) => message.textContent.trim()));
 
 let sendingId = null;
 let allSent = false;
@@ -110,6 +115,8 @@ const cardOf = (item) => {
   write('[data-outbox-when]', when(item.createdAt));
   const state = item.id === sendingId ? 'sending' : item.state;
   for (const line of card.querySelectorAll('[data-outbox-state]')) line.hidden = line.dataset.outboxState !== state;
+  // Sending a change in conflict again would only find the same conflict.
+  card.querySelector('[data-outbox-retry]').hidden = state === 'conflict';
   for (const message of item.messages ?? []) {
     const line = document.createElement('li');
     line.textContent = message;
@@ -124,13 +131,46 @@ const cardOf = (item) => {
   return card;
 };
 
+// What waits for this screen, such as the records on the PR board (#197).
+const paintPending = (kept) => {
+  for (const list of document.querySelectorAll('[data-outbox-pending]')) {
+    const { outboxPending: kind, outboxPath: path, outboxMatch: match } = list.dataset;
+    const [name, value] = match?.split('=') ?? [];
+    const here = kept.filter((item) => item.kind === kind && (!path || item.action === path)
+      && (!match || item.fields.some(([field, given]) => field === name && given === value)));
+    list.hidden = here.length === 0;
+    list.replaceChildren(...here.map((item) => {
+      const card = copyOf('pending');
+      if (item.title) card.querySelector('[data-outbox-title]').textContent = item.title;
+      card.querySelector('[data-outbox-what]').textContent = item.detail;
+      return card;
+    }));
+  }
+};
+
 const paint = async () => {
   const kept = await own();
   paintBars(kept);
+  paintPending(kept);
   const list = document.querySelector('[data-outbox-list]');
   if (!list) return;
   list.replaceChildren(...kept.map(cardOf));
   show('[data-outbox-empty]', kept.length === 0);
+};
+
+// A copy was made on an earlier day, maybe: its date fields start at today, and the address chooses as it would
+// on the server, such as /prs/new?lift=....
+const refresh = (form) => {
+  const today = new Date().toLocaleDateString('en-CA');
+  for (const field of form.querySelectorAll('input[type="date"][max]')) {
+    if (field.value === field.max) field.value = field.defaultValue = today;
+    field.max = today;
+  }
+  const chosen = new Map([...new URLSearchParams(location.search)].map(([name, value]) => [name.toLowerCase(), value]));
+  for (const select of form.querySelectorAll('select')) {
+    const value = chosen.get(select.name.toLowerCase());
+    if (value && [...select.options].some((option) => option.value === value)) select.value = value;
+  }
 };
 
 // The number of the item being corrected on this page, from its address.
@@ -162,10 +202,10 @@ const send = async () => {
       if (response.status === 204) {
         await store('readwrite', (outbox) => outbox.delete(item.id));
         sent += 1;
-      } else if (response.status === 422 || response.status === 404) {
+      } else if (NOT_APPLIED.includes(response.status)) {
         // Refused: kept with what the server says, and the next ones go on.
-        const messages = response.status === 422 ? messagesOf(await response.text()) : [];
-        await store('readwrite', (outbox) => outbox.put({ ...item, state: 'refused', messages }));
+        const messages = await said(response);
+        await store('readwrite', (outbox) => outbox.put({ ...item, state: stateOf(response), messages }));
       } else {
         // No answer to trust: the rest waits too, to keep the order.
         if (response.status === 401) show('[data-outbox-signin]', true);
@@ -178,6 +218,10 @@ const send = async () => {
   } finally {
     sending = false;
     sendingId = null;
+    // The screen showed the change as not sent: it is the server's again.
+    if (sent > 0 && document.querySelector('[data-outbox-pending]') && !document.querySelector('form[data-outbox] :focus')) {
+      location.reload();
+    }
     if (sent > 0 && (await own()).length === 0) {
       allSent = true;
       setTimeout(() => {
@@ -200,7 +244,8 @@ const dismiss = () => document.querySelector('[data-outbox-queued]')?.remove();
 const detailOf = (form) => [...form.querySelectorAll('[data-outbox-detail]')]
   .filter((field) => (field.type !== 'radio' && field.type !== 'checkbox') || field.checked)
   .map((field) => {
-    const value = field instanceof HTMLSelectElement ? field.selectedOptions[0]?.textContent.trim() : field.value.trim();
+    const value = field instanceof HTMLSelectElement ? field.selectedOptions[0]?.textContent.trim()
+      : field.type === 'range' ? field.getAttribute('aria-valuetext') : field.value.trim();
     return value ? `${value}${field.dataset.after ?? ''}` : '';
   })
   .filter(Boolean)
@@ -210,6 +255,7 @@ const itemOf = (form, fields) => {
   const address = new URL(form.getAttribute('action') || location.href, location.href);
   return {
     athlete,
+    kind: form.dataset.outbox,
     action: address.pathname + address.search,
     title: form.dataset.outboxTitle,
     detail: detailOf(form),
@@ -235,7 +281,8 @@ const fill = (form, fields) => {
   const values = new Map();
   for (const [name, value] of fields) values.set(name, [...(values.get(name) ?? []), value]);
   for (const field of form.elements) {
-    if (!field.name || field.name === '__RequestVerificationToken') continue;
+    // What the page itself sets, such as the level it showed, is kept as the page has it now.
+    if (!field.name || (field.type === 'hidden' && field.name !== 'Operation')) continue;
     const given = values.get(field.name) ?? [];
     if (field.type === 'radio' || field.type === 'checkbox') field.checked = given.includes(field.value);
     else if (given.length > 0) field.value = given.shift();
@@ -248,6 +295,8 @@ for (const form of document.querySelectorAll('form[data-outbox]')) {
   operation.name = 'Operation';
   operation.defaultValue = crypto.randomUUID();
   form.append(operation);
+  const { kept: isCopy } = document.body.dataset;
+  if (isCopy) refresh(form);
 
   // The item of the outbox this form corrects, if it was opened from the list.
   let corrected = null;
@@ -264,8 +313,11 @@ for (const form of document.querySelectorAll('form[data-outbox]')) {
 
   const keep = async (fields) => {
     const item = itemOf(form, fields);
-    if (corrected) {
-      await store('readwrite', (outbox) => outbox.put({ ...item, id: corrected.id, createdAt: corrected.createdAt }));
+    // A later entry of the same thing takes the place of the one not sent, such as the level of a skill.
+    const earlier = corrected
+      ?? ('outboxReplace' in form.dataset ? (await own()).find((each) => each.action === item.action) : null);
+    if (earlier) {
+      await store('readwrite', (outbox) => outbox.put({ ...item, id: earlier.id, createdAt: earlier.createdAt }));
       corrected = null;
       history.replaceState(null, '', location.pathname + location.search);
     } else {
@@ -285,19 +337,35 @@ for (const form of document.querySelectorAll('form[data-outbox]')) {
     if (busy) return;
     busy = true;
     dismiss();
-    const fields = [...new FormData(form)];
+    const fields = [...new FormData(form, event.submitter)];
     try {
-      const response = navigator.onLine ? await post(form.getAttribute('action') || location.href, fields).catch(() => null) : null;
+      // A copy holds no token: what it enters is kept, then sent like the rest.
+      const response = navigator.onLine && !isCopy ? await post(form.getAttribute('action') || location.href, fields).catch(() => null) : null;
+      const unanswered = !response || response.status === 401 || UNREACHABLE.includes(response.status);
+      // What the server would ask before applying is asked here when it cannot be asked: a locked skill.
+      const lock = form.querySelector('template[data-outbox-lock]');
+      if (lock && (unanswered || corrected) && !fields.some(([name]) => name === 'Confirmed')) {
+        if (!form.querySelector('[data-outbox-lock-shown]')) lock.before(lock.content.cloneNode(true));
+        form.querySelector('[data-outbox-lock-shown]').scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      // "Not yet" removes a saved level, which needs the server.
+      if (unanswered && form.querySelector('input[type="range"][data-outbox-detail]')?.value === '0') {
+        say('removal');
+        return;
+      }
       if (response?.status === 204) {
         if (corrected) await store('readwrite', (outbox) => outbox.delete(corrected.id));
         location.assign(response.headers.get('Chalker-Location') ?? '/');
-      } else if (!response || response.status === 401 || UNREACHABLE.includes(response.status)) {
+      } else if (unanswered) {
         await keep(fields);
+        form.querySelector('[data-outbox-lock-shown]')?.remove();
         if (response?.status === 401) show('[data-outbox-signin]', true);
+        else if (isCopy) sendAlone();
         else document.dispatchEvent(new Event('chalker:unreachable'));
-      } else if (corrected && response.status === 422) {
-        const messages = messagesOf(await response.text());
-        await store('readwrite', (outbox) => outbox.put({ ...corrected, fields, detail: detailOf(form), state: 'refused', messages }));
+      } else if (corrected && NOT_APPLIED.includes(response.status)) {
+        const messages = await said(response);
+        await store('readwrite', (outbox) => outbox.put({ ...corrected, fields, detail: detailOf(form), state: stateOf(response), messages }));
         say('refused', messages);
       } else {
         // Refused, or anything else: the server's own page says it.
