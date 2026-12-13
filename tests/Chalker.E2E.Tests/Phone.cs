@@ -121,7 +121,7 @@ public sealed class Phone : IAsyncDisposable
     public async Task SignInAgain(StubUser user)
     {
         await Page.EvaluateAsync("async () => { await (await navigator.serviceWorker.getRegistration())?.unregister(); }");
-        await Page.GotoAsync("/offline");
+        await Page.Visit("/offline");
         await SignIn(user);
     }
 
@@ -154,7 +154,7 @@ public sealed class Phone : IAsyncDisposable
 
             await route.FulfillAsync(new() { Response = answer, Headers = headers });
         });
-        await Page.GotoAsync(home);
+        await Page.Visit(home);
         await Context.UnrouteAsync(home);
     }
 }
