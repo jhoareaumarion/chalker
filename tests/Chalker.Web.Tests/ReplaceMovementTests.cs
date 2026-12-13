@@ -65,7 +65,8 @@ public class ReplaceMovementTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", pullUp), ("Parts[0].Reps[0]", "12"), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", ""), ("Parts[0].Qty[0].Value", ""), ("Parts[0].Replacing", "0"), ("Action", $"mv-swap-1-{thruster}")]);
 
-        Assert.Equal("kg", page.QuerySelector("select[name='Parts[0].Qty[0].Unit'] option[selected]")!.GetAttribute("value"));
+        // #173: a barbell load has no selector.
+        Assert.Equal("kg", page.QuerySelector("input[type=hidden][name='Parts[0].Qty[0].Unit']")!.GetAttribute("value"));
         Assert.Equal(["12"], Reps(page));
     }
 

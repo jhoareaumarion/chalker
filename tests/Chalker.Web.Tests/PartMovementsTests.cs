@@ -211,7 +211,12 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         var titles = page.QuerySelectorAll("#p1-mv ol .row-title").Select(t => t.TextContent).ToList();
         Assert.Equal(5, titles.Count);
         var line = titles.IndexOf("Run") + 1;
-        string Unit(string name) => ((IHtmlSelectElement)page.QuerySelector($"#p1-mv{titles.IndexOf(name) + 1}-q1-unit")!).Value!;
+        // #173: a barbell or bell load has no selector, its unit is a hidden kg.
+        string Unit(string name) => page.QuerySelector($"#p1-mv{titles.IndexOf(name) + 1}-q1-unit") switch
+        {
+            IHtmlSelectElement select => select.Value!,
+            var hidden => hidden!.GetAttribute("value")!,
+        };
         string? Reps(string name) => page.QuerySelector($"#p1-mv{titles.IndexOf(name) + 1}-reps")?.GetAttribute("value");
         Assert.Equal(["m", "", "kg", "cal", "kg"], Names.Select(Unit));
         Assert.Equal(["10", "10", "10", null, "10"], Names.Select(Reps));
@@ -220,7 +225,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Null(page.QuerySelector($"#p1-mv{line}-q1-value")!.GetAttribute("value"));
         Assert.Empty(page.QuerySelectorAll("#p1-mv input[placeholder]:not([id$='-reps'][placeholder='1:00'])"));
         Assert.Empty(page.QuerySelectorAll("#p1-mv button[value^='mv-q']"));
-        Assert.All(Enumerable.Range(1, 5), l => Assert.Single(page.QuerySelectorAll($"#p1-mv select[id^='p1-mv{l}-q']")));
+        Assert.All(Enumerable.Range(1, 5), l => Assert.Single(page.QuerySelectorAll($"#p1-mv [id='p1-mv{l}-q1-unit']")));
     }
 
     [Theory]
@@ -320,6 +325,22 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("1000", edit.QuerySelector("#p1-mv2-q1-value")!.GetAttribute("value"));
         await using var scope = _app.Services.CreateAsyncScope();
         Assert.Equal(0, await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().RepMaxRecords.IgnoreQueryFilters().CountAsync(TestContext.Current.CancellationToken));
+    }
+
+    // #173: a barbell, dumbbell or kettlebell load is in kg; a box keeps the choice, for its height.
+    [Theory]
+    [InlineData("power snatch", false)]
+    [InlineData("devil press", false)]
+    [InlineData("kb front lunge", false)]
+    [InlineData("db box step-up", true)]
+    [InlineData("wall ball", true)]
+    public async Task Only_other_movements_than_barbell_and_bells_choose_their_unit(string movement, bool chooses)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", await Id(movement)), ("Action", "mv-open-1")]);
+
+        Assert.Equal(chooses, page.QuerySelector("#p1-mv select") is not null);
     }
 
     [Theory]

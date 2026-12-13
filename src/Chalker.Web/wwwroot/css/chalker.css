@@ -1428,7 +1428,7 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 /* The standard values, a unit of its own and the warm-up box go on rows under the first one. */
 .set-grid > .set-values, .set-grid > .set-extra { grid-column: 2 / -1; grid-row: auto; }
 .set-extra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
-.set-head { font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
+.set-head { font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 .select-sm { width: auto; min-width: 5.5rem; }
 /* The "×2" pair toggle of a bell load (#93): a switch, its state shown by the knob's place and the text weight */
 .switch { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--tap); cursor: pointer; }
@@ -1453,8 +1453,9 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .part-fold-actions { display: flex; gap: var(--s2); padding-top: var(--s3); border-top: var(--border) solid var(--line-soft); }
 .part-fold-actions .btn { flex: 1; }
 .session-fold { display: flex; flex-direction: column; gap: var(--s2); }
-.session-fold summary { list-style: none; cursor: pointer; min-height: var(--tap); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
-.session-fold summary::-webkit-details-marker { display: none; }
+/* Only the fold's own summary: the form opens inside the card and has summaries of its own (#173). */
+.session-fold > details > summary { list-style: none; cursor: pointer; min-height: var(--tap); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.session-fold > details > summary::-webkit-details-marker { display: none; }
 .session-fold-chev { flex: none; transform: rotate(90deg); transition: transform .15s; }
 .session-fold details[open] .session-fold-chev { transform: rotate(-90deg); }
 .session-fold details[open] + .session-fold-lines { display: none; }
