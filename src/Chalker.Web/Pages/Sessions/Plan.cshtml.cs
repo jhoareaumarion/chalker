@@ -156,8 +156,7 @@ internal sealed class PlanModel(
             return;
         }
 
-        var inSession = Parts.SelectMany(p => p.Movements).Select(id => Choices.Find(id)?.Name).OfType<string>();
-        var (names, restarted) = RenfoPlanner.Alternatives(current.Name, Skills, skills, Catalogue, inSession, part.Drawn);
+        var (names, restarted) = Alternatives(part, current.Name);
         if (names.Count == 0)
         {
             return;
@@ -174,6 +173,15 @@ internal sealed class PlanModel(
         part.Replacing = null;
         await Propose(part, line, next);
         part.Rolled = line;
+    }
+
+    protected override bool CanDraw(PartForm part, int line) =>
+        Choices.Find(part.Movements[line]) is { IsRest: false } current && Alternatives(part, current.Name).Names.Count > 0;
+
+    private (IReadOnlyList<string> Names, bool Restarted) Alternatives(PartForm part, string current)
+    {
+        var inSession = Parts.SelectMany(p => p.Movements).Select(id => Choices.Find(id)?.Name).OfType<string>();
+        return RenfoPlanner.Alternatives(current, Skills, skills, Catalogue, inSession, part.Drawn);
     }
 
     protected override async Task Replaced(PartForm part, int? line)
