@@ -501,6 +501,24 @@
   <data name="Movements.Remove" xml:space="preserve">
     <value>Retirer {0}</value>
   </data>
+  <data name="Movements.Edit" xml:space="preserve">
+    <value>Modifier le mouvement {0}</value>
+  </data>
+  <data name="Movements.Edit.Short" xml:space="preserve">
+    <value>Modifier le mouvement</value>
+  </data>
+  <data name="Picker.Replace.Title" xml:space="preserve">
+    <value>Remplacer {0}</value>
+  </data>
+  <data name="Picker.Replace.Close" xml:space="preserve">
+    <value>Annuler le remplacement</value>
+  </data>
+  <data name="Picker.Replace.Hint" xml:space="preserve">
+    <value>Touche un mouvement pour le mettre à cette place. Les séries, les reps et les charges restent.</value>
+  </data>
+  <data name="Picker.Current" xml:space="preserve">
+    <value>(actuel)</value>
+  </data>
   <data name="Picker.Title" xml:space="preserve">
     <value>Ajouter des mouvements</value>
   </data>

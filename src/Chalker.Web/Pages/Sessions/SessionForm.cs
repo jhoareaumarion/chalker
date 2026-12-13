@@ -164,11 +164,7 @@ public sealed class PartForm
                 continue;
             }
 
-            var unit = movement.DefaultUnit;
-            var value = unit == QuantityUnit.Cal ? DefaultCalories
-                : Standards.For(movement.Implements, unit) is { } kind ? Number(defaultFor(kind))
-                : null;
-            var code = unit is { } u ? Quantity.Code(u) : null;
+            var (code, value) = DefaultQuantity(movement, defaultFor);
             filled.Add(new QuantityForm { Line = line, Unit = code, Value = value });
             // A set added before its line had a quantity starts in the same unit.
             MoreSets.ForEach(s => s.Unit = s.Line == line ? s.Unit ?? code : s.Unit);
@@ -177,6 +173,60 @@ public sealed class PartForm
         Qty = filled;
         // A rest line has no sets, and a set of a line that is gone goes with it.
         MoreSets = [.. MoreSets.Where(s => s.Line >= 0 && s.Line < Movements.Count && choices.Find(Movements[s.Line]) is { IsRest: false }).OrderBy(s => s.Line)];
+    }
+
+    private static (string? Unit, string? Value) DefaultQuantity(MovementChoice movement, Func<StandardKind, decimal> defaultFor)
+    {
+        var unit = movement.DefaultUnit;
+        var value = unit == QuantityUnit.Cal ? DefaultCalories
+            : Standards.For(movement.Implements, unit) is { } kind ? Number(defaultFor(kind))
+            : null;
+        return (unit is { } u ? Quantity.Code(u) : null, value);
+    }
+
+    /// <summary>
+    /// Puts <paramref name="movement"/> on the line being replaced (#172), and closes its picker. The sets, reps,
+    /// quantities and warm-up marks stay as configured. Only what cannot carry over changes: a rest has a duration
+    /// instead of reps and no sets, a line that had no reps starts with the usual ones, and a line with no value
+    /// typed takes the new movement's unit and default.
+    /// </summary>
+    public void Replace(MovementChoice movement, MovementChoices choices, Func<StandardKind, decimal> defaultFor)
+    {
+        if (Replacing is not { } line || line < 0 || line >= Movements.Count)
+        {
+            return;
+        }
+
+        AlignReps();
+        var old = choices.Find(Movements[line]);
+        Movements[line] = movement.Id.ToString();
+        Open[line] = true;
+        var more = MoreSets.Where(s => s.Line == line).ToList();
+        if (movement.IsRest)
+        {
+            Reps[line] = old?.IsRest == true ? Reps[line] : null;
+        }
+        else if (old?.TakesReps != true && movement.TakesReps)
+        {
+            Reps[line] = DefaultReps;
+            more.ForEach(s => s.Reps = DefaultReps);
+        }
+
+        var quantities = QuantitiesOf(line);
+        if (quantities.All(q => string.IsNullOrWhiteSpace(q.Value)) && more.All(s => string.IsNullOrWhiteSpace(s.Value)))
+        {
+            var (unit, value) = DefaultQuantity(movement, defaultFor);
+            quantities.ForEach(q => (q.Unit, q.Value, q.Pair, q.Original) = (unit, value, false, null));
+            more.ForEach(s => (s.Unit, s.Value, s.Pair, s.Original) = (unit, value, false, null));
+        }
+        else
+        {
+            // #97: a value off the new movement's standard list stays offered, as a value saved off the list does.
+            quantities.ForEach(q => q.Original = q.Value);
+            more.ForEach(s => s.Original = s.Value);
+        }
+
+        (Replacing, Query, NewName) = (null, null, null);
     }
 
     /// <summary>
@@ -228,6 +278,9 @@ public sealed class PartForm
 
     /// <summary>Whether the movement picker is open.</summary>
     public bool Picking { get; set; }
+
+    /// <summary>The 0-based line whose movement the picker replaces (#172), or null.</summary>
+    public int? Replacing { get; set; }
 
     /// <summary>The picker's search, as typed.</summary>
     public string? Query { get; set; }
@@ -656,7 +709,9 @@ public static class PartActions
     /// The movement list and picker of a part (#60): <c>mv-open-2</c>, <c>mv-close-2</c>, <c>mv-search-2</c> and
     /// <c>mv-clear-2</c> drive the picker of part 2; <c>mv-add-2</c> appends the ticked movements, up to 15, and
     /// closes it; <c>mv-up-2-3</c>, <c>mv-down-2-3</c> and <c>mv-remove-2-3</c> act on its movement 3;
-    /// <c>mv-addset-2-3</c> adds a set to it and <c>mv-rmset-2-3-4</c> removes its set 4 (#138). A line's
+    /// <c>mv-addset-2-3</c> adds a set to it and <c>mv-rmset-2-3-4</c> removes its set 4 (#138);
+    /// <c>mv-edit-2-3</c> opens the picker that replaces it (#172; the choice itself is <c>mv-swap</c>, handled by
+    /// the page). A line's
     /// quantity is filled in by <see cref="PartForm.OneQuantityPerLine"/>, not by a button (#120).
     /// </summary>
     private static void Movements(PartForm part, string verb, string[] rest)
@@ -676,10 +731,24 @@ public static class PartActions
             return;
         }
 
+        // Moving or removing a line, or opening the other picker, ends a replacement.
+        if (verb is "open" or "close" or "up" or "down" or "remove")
+        {
+            part.Replacing = null;
+        }
+
         switch (verb, at)
         {
-            case ("open", null) or ("search", null):
+            case ("open", null):
                 part.Picking = true;
+                break;
+            case ("search", null):
+                part.Picking = part.Replacing is null;
+                break;
+            case ("edit", { } i):
+                part.Open[i] = true;
+                (part.Replacing, part.Picking, part.Query, part.NewName) = (i, false, null, null);
+                part.Add.Clear();
                 break;
             case ("close", null):
                 (part.Picking, part.Query) = (false, null);
