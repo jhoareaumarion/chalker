@@ -24,7 +24,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get(Html.EditPath(detail))).ReadHtml();
 
-        Assert.Equal("Modifier la séance", page.QuerySelector("main h1")!.TextContent);
+        Assert.Equal("Modifier la séance", page.QuerySelector("main h2#edit-h")!.TextContent);
         Assert.Equal("2026-12-03", page.QuerySelector("input#date")!.GetAttribute("value"));
         Assert.Null(page.QuerySelector("input#title"));
         Assert.Equal("Bonne séance", page.QuerySelector("textarea#notes")!.TextContent);
@@ -96,7 +96,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await Post(browser, Html.EditPath(detail), [("Parts[0].Type", "free_form"), ("Parts[0].Description", "A"), ("Action", "add")])).ReadHtml();
 
         Assert.Equal(["free_form", null], page.PartTypes());
-        Assert.Equal("Modifier la séance", page.QuerySelector("main h1")!.TextContent);
+        Assert.Equal("Modifier la séance", page.QuerySelector("main h2#edit-h")!.TextContent);
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         {
             var detail = await LogFullSession(athleteA);
             return new IsolationCase(
-                [(HttpMethod.Get, Html.EditPath(detail)), (HttpMethod.Post, Html.EditPath(detail)), (HttpMethod.Get, $"/sessions?edit={Html.SessionId(detail)}"), (HttpMethod.Post, $"/sessions?edit={Html.SessionId(detail)}"), (HttpMethod.Get, Html.DeletePath(detail)), (HttpMethod.Post, Html.DeletePath(detail))],
+                [(HttpMethod.Get, Html.EditPath(detail)), (HttpMethod.Post, Html.EditPath(detail)), (HttpMethod.Get, Html.DeletePath(detail)), (HttpMethod.Post, Html.DeletePath(detail))],
                 async owner =>
                 {
                     var page = await (await owner.Get(detail)).ReadHtml();

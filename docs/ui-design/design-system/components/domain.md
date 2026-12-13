@@ -22,7 +22,7 @@ On the session detail, one `section.card.part-view` per part, with a quiet 4 px 
 
 ### Effort against the 1RM (#142, ADR 0021)
 
-Specimen: [`../specimens/domain.html`](../specimens/domain.html#s-effort). Mockup: [`../../mockups/session-detail-1rm.html`](../../mockups/session-detail-1rm.html).
+Specimen: [`../specimens/domain.html`](../specimens/domain.html#s-effort).
 
 On a Strength part, each lift with a 1RM on the session's date gets:
 

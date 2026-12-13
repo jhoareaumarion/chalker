@@ -49,8 +49,6 @@ public sealed class MovementChoices
 
     public IReadOnlyList<MovementChoice> Lifts { get; }
 
-    public IReadOnlySet<Guid> Ids => _byId.Keys.ToHashSet();
-
     public MovementChoice? Find(string? id) => Guid.TryParse(id, out var guid) ? _byId.GetValueOrDefault(guid) : null;
 
     /// <summary>The movements whose name contains the search, ignoring case, accents, hyphens and spaces (#60, #83), by group, empty groups left out.</summary>

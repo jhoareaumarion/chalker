@@ -30,7 +30,7 @@ public sealed class Session
 
     public DateTimeOffset CreatedAt { get; private set; }
 
-    /// <summary>Shown as "last modified" (#34).</summary>
+    /// <summary>When the session was last saved (#34).</summary>
     public DateTimeOffset UpdatedAt { get; private set; }
 
     /// <summary>The parts, in no particular order: sort by <see cref="SessionPart.Position"/>.</summary>

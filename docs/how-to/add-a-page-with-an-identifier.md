@@ -1,6 +1,6 @@
 # Add a page with an identifier
 
-A page whose route takes an identifier (`/sessions/{id}`, `/prs/{id}/edit`) shows one athlete's resource. Another athlete must get 404 for it, by reading and by writing ([ADR 0005](../explanation/adr/0005-per-athlete-isolation.md)). The tests enforce this; this page says what they expect from you.
+A page whose route takes an identifier (`/sessions/{id}/delete`, `/prs/{id}/edit`) shows one athlete's resource. Another athlete must get 404 for it, by reading and by writing ([ADR 0005](../explanation/adr/0005-per-athlete-isolation.md)). The tests enforce this; this page says what they expect from you.
 
 ## 1. Keep the data athlete-owned
 
@@ -21,8 +21,8 @@ public async Task Another_athlete_cannot_reach_my_session() =>
     {
         var id = await CreateSession(athleteA);
         return new IsolationCase(
-            [(HttpMethod.Get, $"/sessions/{id}"), (HttpMethod.Post, $"/sessions/{id}/edit"), (HttpMethod.Post, $"/sessions/{id}/delete")],
-            async owner => Assert.Equal(HttpStatusCode.OK, (await owner.Get($"/sessions/{id}")).StatusCode));
+            [(HttpMethod.Get, $"/sessions/{id}/delete"), (HttpMethod.Post, $"/sessions/{id}/delete")],
+            async owner => Assert.Equal(HttpStatusCode.OK, (await owner.Get($"/sessions/{id}/delete")).StatusCode));
     });
 ```
 

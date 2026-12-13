@@ -83,7 +83,6 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | --- | --- | --- |
 | `sessions.html` | 20 sessions, per-part summaries, "next 20" | #30 and the summaries of #31, #32, #33, #38, #43 |
 | `sessions-empty.html` | Empty state | #30 |
-| `session-detail.html` | Five parts in order, scores, last modified, edit and delete | #26, #31, #32, #33, #34, #38, #43 |
 | `session-new.html` | Date pre-filled, one Free-form part | #26, #38 |
 | `session-edit.html` | Five parts with move up, move down, remove | #34, #38, #43, #33, #32 |
 | `session-part-types.html` | Every part type and variant, at the 10-part maximum | #26, #31, #32, #33, #38, #43 |
@@ -92,7 +91,6 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `session-movements-listed.html` | A part's movements: ordered list, move and remove | #60 |
 | `session-movements.html`, `session-movements-search.html` | Movement picker under a part: groups closed with counts; search across groups | #60 |
 | `session-movements-no-match.html`, `session-movement-duplicate.html`, `session-movement-added.html` | No match and adding a missing movement: form, refused duplicate, success | #60, #62 |
-| `session-detail-muscles.html` | Session detail with each part's movements and the session's muscle map | #60, #61 |
 
 ### Rep-max PRs
 
@@ -200,7 +198,7 @@ The binding rules are in the design system's [accessibility page](../design-syst
 
 ### Movements and the session muscle map (added 2026-12-06)
 
-Seven pages for #60, #61 and #62. They were generated from `session-edit.html` and `session-detail.html` and checked with `check.pl`. They were not rendered in a browser: none could be installed in the authoring environment. Choices made while drawing:
+Seven pages for #60, #61 and #62. They were generated from `session-edit.html` and a session detail mockup since removed and checked with `check.pl`. They were not rendered in a browser: none could be installed in the authoring environment. Choices made while drawing:
 
 - The picker sits inside the part, under its movement list, and is opened, searched, filled and closed by structural buttons of the session form, like adding a part or a set (rule: the session form is one form). Nothing typed elsewhere is lost. With htmx, these buttons swap only the picker card.
 - Groups are the design system's new choice groups: native `<details>`, closed while browsing, opened by a search. The three groups the box uses, in order: Cardio, Gym, Haltéro (the loaded movements and every lift), then Autres mouvements (owner, 2026-12-06).
