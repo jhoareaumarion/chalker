@@ -24,7 +24,7 @@ public class SkillListTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Get(await _app.SignedInBrowser(StubUser.Member()), "/skills");
 
         Assert.Equal(
-            ["Tirage", "Poussée et anneaux", "Handstand", "Gainage", "Jambes", "Corde"],
+            ["Tirage", "Poussée et anneaux", "Inversion", "Gainage", "Jambes", "Corde"],
             page.QuerySelectorAll(".skill-family h3").Select(h => h.TextContent));
         Assert.Equal(34, page.QuerySelectorAll(".skill-family .row").Length);
         Assert.Equal(27, page.QuerySelectorAll(".skill-family .state-badge.is-locked").Length);

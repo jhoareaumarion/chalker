@@ -44,3 +44,12 @@ A detail page starts with the back `.text-link` to its list, then an optional `.
 - Navigation never changes state. Everything in a bar is a link, except sign-out.
 - The order in the markup is: skip link, bar (with navigation), `main`. The tab bar is drawn at the bottom but read first.
 - Bars are edged by a hairline, not a rule: the top bar and the focus bar at their bottom, the tab bar and the action bar at their top.
+
+## Chip row
+
+`ul.chip-row` inside a named `nav`: links between sibling views, on one line that scrolls sideways. Used for the skill families.
+
+- Use it for more items than tabs can hold (tabs stop at three). Keep names short: each chip is one line.
+- The row runs to the screen edges, so that a cut chip shows there is more. The scrollbar is hidden; touch, a trackpad and keyboard focus scroll it.
+- From 50rem the chips wrap and nothing scrolls.
+- The current chip has `aria-current="page"`: inverted fill, bold, underlined. With `data-chip-row`, the first-party script brings it to the middle of the row; without script the row starts at its first chip.

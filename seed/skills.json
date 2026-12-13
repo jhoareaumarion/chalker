@@ -28,7 +28,7 @@
       ]
     },
     {
-      "key": "handstand",
+      "key": "inversion",
       "skills": [
         { "key": "wall-walk", "name": "Wall walk", "requires": [] },
         { "key": "wall-handstand-hold", "name": "Wall handstand hold", "requires": ["wall-walk"] },

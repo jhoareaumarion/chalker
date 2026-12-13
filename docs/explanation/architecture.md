@@ -105,7 +105,7 @@ These follow from [0002](adr/0002-server-rendered-razor-pages-with-htmx.md) and 
 12. **The skill tree is a static drawing with links.** Server-rendered SVG on a grid: one node per skill, easier above harder, links as lines, each node a link to the skill page. Panning is native scrolling of its container. On a phone one family is drawn at a time and does not scroll sideways; the whole tree is offered on wide screens ([0023](adr/0023-skill-tree-one-family-at-a-time.md)). No zoom control, no drag, no animation. States are shown by an icon or label as well as colour.
 13. **French, with the agreed English terms.** `lang="fr"`, French date format, decimal comma, kilograms. AMRAP, EMOM, For Time, PR, 1RM, 3RM, 5RM, and lift and skill names stay as they are. French is the only language: no language switch, and no layout that depends on the browser's language.
 14. **Text is content, kept apart from structure.** In the application every label, message and placeholder comes from a resource file ([0009](adr/0009-french-only-ui-and-fixed-locale.md)), so a mockup's French wording is a proposal that will be copied into those files, and may be edited there. Keep text out of images, out of CSS (`content:`) and out of scripts. A sentence with a variable part is one text with a slot, not fragments glued around a value. A text that changes with a count has a singular and a plural form; show both where it matters.
-15. **360 px wide without horizontal scrolling**, the scrolling container of the whole skill tree excepted.
+15. **360 px wide without horizontal scrolling**, the chip row and the scrolling container of the whole skill tree excepted.
 16. **Icons** come from a self-hosted SVG sprite or inline SVG markup, not an icon font from elsewhere.
 
 ## Open points

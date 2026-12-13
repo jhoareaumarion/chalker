@@ -11,7 +11,7 @@
 <partial name="_SkillTabs" model="true" />
 @if (Model.Family is null)
 {
-<nav aria-label="@T["Tree.Jump"]"><ul class="jump">
+<nav aria-label="@T["Tree.Jump"]"><ul class="chip-row" data-chip-row>
 @foreach (var family in Model.Families)
 {
 <li><a href="#fam-@family.Key">@T[$"Family.{family.Key}"]</a></li>
@@ -24,10 +24,10 @@
 }
 else
 {
-<nav aria-label="@T["Tree.Families"]"><ul class="fam-nav">
+<nav aria-label="@T["Tree.Families"]"><ul class="chip-row" data-chip-row>
 @foreach (var family in Model.Families)
 {
-<li><a href="/skills/tree/@family.Key" aria-current="@(family.Key == Model.Family ? "page" : null)"><span>@T[$"Family.{family.Key}"]</span> <span class="fam-nav-count">@family.Achieved/@family.Total<span class="visually-hidden"> @T["Tree.Achieved"]</span></span></a></li>
+<li><a href="/skills/tree/@family.Key" aria-current="@(family.Key == Model.Family ? "page" : null)"><span>@T[$"Family.{family.Key}"]</span> <span class="chip-count">@family.Achieved/@family.Total<span class="visually-hidden"> @T["Tree.Achieved"]</span></span></a></li>
 }
 </ul></nav>
 <div class="tree-fit">
