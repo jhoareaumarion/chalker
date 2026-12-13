@@ -109,6 +109,11 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
         await base.DisposeAsync();
         // Release this factory's idle connections, so the many test databases do not exhaust the server.
         Npgsql.NpgsqlConnection.ClearAllPools();
+        if (_database.Length > 0)
+        {
+            await postgres.DropDatabase(_database);
+        }
+
         Idp.Dispose();
         Logs.Dispose();
         GC.SuppressFinalize(this);
