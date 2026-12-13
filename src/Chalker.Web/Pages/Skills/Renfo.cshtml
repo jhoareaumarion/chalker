@@ -1,4 +1,5 @@
 @page "/skills/renfo"
+@using Chalker.Web.SkillPictograms
 @model Chalker.Web.Pages.Skills.RenfoModel
 @inject IStringLocalizer<Chalker.Web.Resources.Skills> T
 @{
@@ -17,10 +18,15 @@
 @if (!choosing)
 {
 <fieldset class="field"><legend class="visually-hidden">@T["Renfo.Families.Title"]</legend>
+<ul class="picks">
 @foreach (var family in Model.Families)
 {
-<label class="check"><input type="checkbox" name="family" value="@family.Key" checked="@family.Checked" disabled="@(family.Achieved == family.Total)"> <span>@T[$"Family.{family.Key}"] <span class="muted small num">@T["Renfo.Families.Progress", family.Achieved, family.Total]</span></span></label>
+var complete = family.Achieved == family.Total;
+<li class="family-@family.Key"><label class="pick"><input type="checkbox" name="family" value="@family.Key" checked="@family.Checked" disabled="@complete"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@SkillPictogram.Family(family.Key)<span class="pick-name">@T[$"Family.{family.Key}"]</span><span class="gauge" aria-hidden="true">@for (var i = 0; i < family.Total; i++)
+{<i class="@(i < family.Achieved ? "is-done" : i < family.Achieved + family.Started ? "is-started" : null)"></i>}</span><span class="pick-note num">@T["Renfo.Families.Progress", family.Achieved, family.Total]@if (family.Started > 0)
+{<span class="visually-hidden">, @T["Tree.Started", family.Started]</span>}</span></label></li>
 }
+</ul>
 </fieldset>
 <button type="submit" class="btn btn-primary btn-block" name="step" value="@Chalker.Web.Pages.Skills.RenfoModel.SkillsStep">@T["Renfo.Families.Submit"]</button>
 }
@@ -29,11 +35,13 @@ else
 @foreach (var choices in Model.Chosen)
 {
 <input type="hidden" name="family" value="@choices.Family">
-<fieldset class="field"><legend class="label">@T[$"Family.{choices.Family}"]</legend>
+<fieldset class="field family-@choices.Family"><legend class="label">@T[$"Family.{choices.Family}"] <span class="muted small num">@T["Renfo.Skills.Count", choices.Skills.Count]</span></legend>
+<ul class="pick-carousel">
 @foreach (var row in choices.Skills)
 {
-<label class="check"><input type="checkbox" name="skill" value="@row.Skill.Key" checked="@Model.Picked.Contains(row.Skill.Key)"> <span>@row.Skill.Name <span class="muted small">@Chalker.Web.Pages.Skills.SkillLevelText.State(T, row.Skill, row.State)@(row.Level is { } best ? $" · {best}/{row.Skill.Full}" : "")</span></span></label>
+<li><label class="pick"><input type="checkbox" name="skill" value="@row.Skill.Key" checked="@Model.Picked.Contains(row.Skill.Key)"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@SkillPictogram.Skill(row.Skill.Key)<span class="pick-name">@row.Skill.Name</span><span class="pick-note">@Chalker.Web.Pages.Skills.SkillLevelText.State(T, row.Skill, row.State)@(row.Level is { } best ? $" · {best}/{row.Skill.Full}" : "")</span></label></li>
 }
+</ul>
 </fieldset>
 }
 <button type="submit" class="btn btn-primary btn-block" name="step" value="@Chalker.Web.Pages.Skills.RenfoModel.ProposeStep">@T["Renfo.Skills.Submit"]</button>
