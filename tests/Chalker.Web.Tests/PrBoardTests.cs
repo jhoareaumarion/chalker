@@ -48,6 +48,19 @@ public class PrBoardTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("-", row.QuerySelector(".pr-cell.is-empty [aria-hidden=true]")!.TextContent);
     }
 
+    // #154: with records, the record action sits in the bar above the tab bar, as on the session list.
+    [Fact]
+    public async Task With_records_the_record_action_is_in_the_bar_above_the_tabs()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "back squat", 1, "100", "2026-03-01");
+
+        var action = Assert.Single((await Board(browser)).QuerySelectorAll("main .actionbar.actionbar-above-tabs a.btn-primary"));
+
+        Assert.Equal("/prs/new", action.GetAttribute("href"));
+        Assert.Equal("Enregistrer un max", action.TextContent.Trim());
+    }
+
     [Fact]
     public async Task With_two_records_of_the_same_heaviest_load_the_earlier_date_is_shown()
     {

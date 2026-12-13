@@ -91,7 +91,7 @@ Pressed: the pressed fill behind the text. A link inside a sentence needs no cla
 `.actionbar`: a bar stuck to the bottom of the screen, last child of the page content. It is the thumb zone of the page.
 
 - On a **focused task** it holds the primary button alone. On a **confirmation** it holds "Annuler" (`.btn-ghost`) then the confirm button (`.btn-danger-solid`, or `.btn-primary` for a non-destructive confirmation), in that order in the markup.
-- On a **browse page** that has a primary action it takes `.actionbar-above-tabs` and sits just above the tab bar.
+- On a **browse page** that has a primary action it takes `.actionbar-above-tabs` and sits just above the tab bar. On a phone it is fixed there, like the tab bar, whatever the length of the page, and the page reserves its height so that the last content stays visible (#154).
 - On a phone the buttons are **stacked, full width, 8 px apart**: the confirm is at the bottom, nearest the thumb; "Annuler" is above it, quieter. From 800 px the bar is bordered and its buttons sit on one line at the end, confirm last, 18 rem wide at most.
 - At most two buttons. A third action belongs in the content.
 - The bar clears the home indicator of the phone (`safe-area-inset-bottom`); above the tab bar it does not need to, since the tab bar does.
