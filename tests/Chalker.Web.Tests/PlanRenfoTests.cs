@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Net;
 using AngleSharp.Html.Dom;
+using Chalker.Domain;
 using Chalker.Web.Data;
+using Chalker.Web.SkillPictograms;
 using Chalker.Web.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,11 +44,15 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["pulling", "pushing", "inversion", "core", "legs", "rope"], families.QuerySelectorAll("main input[name=family]").Select(i => i.GetAttribute("value")));
         Assert.NotNull((await Page(browser, "/skills/renfo?family=pulling&family=pushing&family=core&step=skills")).QuerySelector("main .alert-error"));
 
+        Assert.Equal(34, families.QuerySelectorAll("main .gauge i").Length);
+        Assert.Equal(6, families.QuerySelectorAll("main label.pick svg.lift-picto").Length);
+
         await browser.Post("/skills/ring-row", await browser.AntiforgeryToken("/skills/ring-row"), ("Position", "5"), ("Date", "2026-06-01"));
         var skills = await Page(browser, "/skills/renfo?family=pulling&step=skills");
         var offered = skills.QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")).ToList();
         Assert.Equal(11, offered.Count);
         Assert.Equal("box-pull-up", offered[0]);
+        Assert.Equal(11, skills.QuerySelectorAll("main .pick-carousel svg.lift-picto").Length);
 
         var refused = await Page(browser, "/skills/renfo?family=pulling&family=pushing&skill=box-pull-up&step=propose");
         Assert.NotNull(refused.QuerySelector("main .alert-error"));
@@ -56,6 +62,24 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
         var achieved = await browser.Get("/sessions/plan?skill=ring-row");
         Assert.Equal("/skills/renfo", achieved.Headers.Location!.OriginalString);
+    }
+
+    [Fact]
+    public void Every_skill_and_family_has_a_pictogram_that_matches_the_design_system()
+    {
+        var catalogue = _app.Services.GetRequiredService<SkillCatalogue>();
+        Assert.All(catalogue.All, s => Assert.NotNull(SkillPictogram.Skill(s.Key)));
+        Assert.All(catalogue.Families, f => Assert.NotNull(SkillPictogram.Family(f.Key)));
+
+        var root = AppContext.BaseDirectory;
+        while (!Directory.Exists(Path.Combine(root, "docs", "ui-design")))
+        {
+            root = Path.GetDirectoryName(root)!;
+        }
+
+        Assert.Equal(
+            File.ReadAllText(Path.Combine(root, "docs", "ui-design", "design-system", "assets", "skill-pictograms.svg")),
+            File.ReadAllText(Path.Combine(root, "src", "Chalker.Web", "SkillPictograms", "skill-pictograms.svg")));
     }
 
     [Fact]

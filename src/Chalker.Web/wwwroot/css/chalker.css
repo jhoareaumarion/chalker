@@ -766,6 +766,33 @@ legend { padding: 0; }
 .check:has(input:disabled) { color: var(--ink-2); text-decoration: line-through; cursor: not-allowed; background: transparent; }
 .check input:disabled { cursor: not-allowed; }
 
+/* Picks: checkboxes drawn as tiles, each with a pictogram in its family's colour (planned Renfo).
+   The native checkbox stays, out of sight; the whole tile is its target. */
+.picks { display: grid; gap: var(--s3); grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; list-style: none; }
+.picks > li, .pick-carousel > li { display: flex; }
+.pick { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--s2); padding: var(--s3); text-align: center; cursor: pointer; background: var(--surface); border: var(--border) solid var(--line-soft); border-top: 4px solid var(--family); border-radius: var(--radius); }
+.pick:active { background: var(--pressed); }
+.pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pick .lift-picto { width: 4.5rem; height: 4.5rem; color: var(--family); }
+.pick-name { flex: 1; font-family: var(--font-display); font-size: var(--text-md); font-weight: 700; line-height: var(--lh-tight); }
+.pick-note { font-size: var(--text-sm); color: var(--ink-2); }
+.pick-mark { position: absolute; top: var(--s2); right: var(--s2); display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--family); color: transparent; }
+.pick-mark .icon { width: 1rem; height: 1rem; color: inherit; }
+.pick:has(:checked) { border-color: var(--family); box-shadow: inset 0 0 0 2px var(--family); background: color-mix(in srgb, var(--family) 12%, var(--surface)); }
+.pick:has(:checked) .pick-mark { background: var(--family); color: var(--inverse-ink); }
+.pick:has(:disabled) { cursor: not-allowed; background: transparent; }
+.pick:has(:disabled) .pick-mark { display: none; }
+.pick:has(:focus-visible) { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+/* One segment per skill: achieved, then started, then the rest. */
+.gauge { display: flex; align-self: stretch; gap: 2px; height: 0.5rem; }
+.gauge i { flex: 1; border-radius: 2px; background: var(--line-soft); }
+.gauge i.is-done { background: var(--family); }
+.gauge i.is-started { background: color-mix(in srgb, var(--family) 35%, var(--surface)); }
+/* A family's skills side by side, swiped natively; a third card peeks in to show there is more. */
+.pick-carousel { display: flex; gap: var(--s3); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--focus-width); padding: calc(var(--focus-width) + var(--focus-offset)); margin: 0; list-style: none; }
+.pick-carousel > li { flex: 0 0 41%; scroll-snap-align: start; }
+@media (min-width: 50rem) { .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pick-carousel > li { flex-basis: 11rem; } }
+
 /* Filter form: one field and its submit button on a line. */
 .filter { display: flex; gap: var(--tap-gap); align-items: flex-end; }
 .filter .field { flex: 1 1 auto; min-width: 0; }
