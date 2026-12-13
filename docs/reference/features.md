@@ -1,0 +1,106 @@
+# Features
+
+What Chalker does today, screen by screen, with the rules that shape each feature and the decision behind it. The interface is French; this page names its screens and controls in French, as the athlete sees them.
+
+Status: as built on 2026-12-13. Keep this page in step with the code: a pull request that adds, changes or removes a feature updates it.
+
+## Access
+
+| Feature | Rules | Decision |
+| --- | --- | --- |
+| Sign-in | Through Keycloak (OIDC). Only members of the required group get in; anyone else sees "accès refusé". A sign-in lasts `Chalker__Auth__SessionLifetime`. | [0004](../explanation/adr/0004-oidc-server-side-session-and-group-gate.md) |
+| Isolation | An athlete sees only their own sessions, records and profile. Another athlete's page answers 404. The movement catalogue is shared. | [0005](../explanation/adr/0005-per-athlete-isolation.md) |
+| Language | French only, fixed culture `fr-FR`, one time zone for everyone (`Chalker__TimeZone`). | [0009](../explanation/adr/0009-french-only-ui-and-fixed-locale.md) |
+
+## Home (`/`)
+
+The date and a welcome line. The dashboard tiles below are empty placeholders.
+
+## Sessions (`/sessions`)
+
+### List
+
+- Newest first, 20 at a time, with "the next 20" adding to the list.
+- Each session is a card that opens and closes, with one summary line per part: its type and duration or cap, its movements, its score.
+- "Modifier" opens the session form in place of the card.
+
+### A session
+
+- A date and a time of day ([0018](../explanation/adr/0018-session-time-of-day.md)), optional notes, and 1 to 10 parts in the athlete's order. Parts can be added, moved up or down, removed and changed in type. Everything is one form.
+- A part can be done several times, 1 to 10 ("2× AMRAP 12′"); a Libre part is always done once (#101).
+
+### Part types
+
+| Type (French label) | Fields | Score |
+| --- | --- | --- |
+| Libre | Free text | none |
+| AMRAP | Duration, movement lines or text, optional load | rounds + reps |
+| For Time | Optional time cap, movement lines or text, optional load | time, or reps at the cap |
+| EMOM | Interval length and count, movement lines or text, optional load | intervals held, out of the total |
+| Force | One or more lifts, 1 to 20 sets of reps and load, a required cap (0:01 to 120:00), a note | the heaviest load of each lift |
+| Renfo | Movement lines | none |
+
+Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.md). Parts in one table: [0006](../explanation/adr/0006-session-parts-in-one-table.md).
+
+### Movement lines (AMRAP, For Time, EMOM, Renfo)
+
+- Up to 15 lines per part, each a catalogue movement ([0015](../explanation/adr/0015-structured-movement-lines.md)).
+- A line holds 1 to 20 sets, each with its reps and its own value ([0019](../explanation/adr/0019-sets-on-movement-lines.md)). Units: kg, cal, cal/h, m, cm, s, min.
+- Dumbbell and kettlebell loads can be a pair ("×2").
+- Box, dumbbell and kettlebell values are offered as standard choices, starting from the athlete's defaults ([0016](../explanation/adr/0016-movement-implements-and-standard-values.md)).
+- A rest line holds a duration only.
+- A movement missing from the catalogue can be added from the picker; it is shared with every athlete.
+
+### Session detail
+
+- Each part as a card: facts, workout text, movement lines, score, note.
+- After the parts, the muscle map of the session (below).
+
+### Effort against the 1RM
+
+- Next to each lift of a Force part, and on each movement line of a lift with reps and a kg load, the athlete's 1RM on the session's date: "1RM 140 kg", or "1RM ≈ 121 kg (3RM)" when estimated.
+- Each set group shows a pill: the percentage of the 1RM, filled, and coloured by effort zone.
+  - Green: 2 or more reps in reserve.
+  - Yellow: near the predicted maximum.
+  - Red: 2 or more reps beyond it, or a load above the 1RM.
+- No record, no 1RM and no pill.
+- 1RM estimate: [0020](../explanation/adr/0020-muscle-load-by-hard-sets-and-one-rep-max.md), part A. Zones: [0021](../explanation/adr/0021-effort-zones-of-a-set.md).
+
+### Muscle map
+
+- One map per session, on the detail and on each card of the list: muscles at "principaux", "secondaires" or "en soutien".
+- Derived from the hard sets against fixed thresholds, never stored ([0020](../explanation/adr/0020-muscle-load-by-hard-sets-and-one-rep-max.md), part B).
+- A light session can show no map.
+
+### Warm-up (off)
+
+Marking a part or a set as warm-up, so that it counts nothing in the map. It is off by default, behind `Chalker__Features__Warmup` ([0022](../explanation/adr/0022-warm-up-behind-a-switch.md)). See [Turn a feature on or off](../how-to/turn-a-feature-on-or-off.md).
+
+### Deferred
+
+Pasting a workout as text to get its parts proposed ([0008](../explanation/adr/0008-workout-text-parsing.md)).
+
+## Lifts (`/lifts`)
+
+| Feature | Rules | Decision |
+| --- | --- | --- |
+| Catalogue | Every lift, alphabetically, filtered by part of the name. Seeded lifts come from `seed/movements.json`. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md), [0013](../explanation/adr/0013-one-movement-catalogue.md) |
+| Add a lift | Shared with the whole group. A duplicate name is refused and the existing lift offered. The author is kept for the operator, never shown. | |
+| Lift page | Its muscle card, then the athlete's records for one rep count, with their PR marks. | |
+
+## PRs (`/prs`)
+
+| Feature | Rules | Decision |
+| --- | --- | --- |
+| PR board | The current 1RM, 3RM and 5RM per lift, one card per family, then "Autres lifts". | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
+| Record | Lift, reps (1, 3 or 5), load (up to 500 kg, 2 decimals, comma or point), date (not in the future), note. After saving, the athlete is told whether it is a new PR, equals the PR, or is not one; a backdated record says whether it was a PR at its date. | |
+| Correct, delete | Any of the athlete's records; delete asks for confirmation on its own page. | |
+| PR | The heaviest record for a lift and rep count, derived and never stored. A session set never creates a record. | |
+
+## Profile (`/profile`)
+
+The athlete's name and join date, and default values for a box height, a dumbbell and a kettlebell, used to pre-fill movement lines.
+
+## Skills (`/skills`)
+
+Not built yet: the page is blank until the skill tree ships (milestone M4).
