@@ -207,4 +207,22 @@
   <data name="Tree.Short.rope" xml:space="preserve">
     <value>Corde</value>
   </data>
+  <data name="List.Progress" xml:space="preserve">
+    <value>Progression</value>
+  </data>
+  <data name="List.Progress.Unit" xml:space="preserve">
+    <value>skills acquis</value>
+  </data>
+  <data name="List.Progress.Label" xml:space="preserve">
+    <value>Skills acquis : {0} sur {1}</value>
+  </data>
+  <data name="List.Family.Label" xml:space="preserve">
+    <value>{0} : {1} sur {2}</value>
+  </data>
+  <data name="List.Recent" xml:space="preserve">
+    <value>Derniers skills acquis</value>
+  </data>
+  <data name="List.Recent.Empty" xml:space="preserve">
+    <value>Aucun skill acquis pour l'instant. Ouvre un skill « Disponible » et marque-le le jour où tu l'as.</value>
+  </data>
 </root>
