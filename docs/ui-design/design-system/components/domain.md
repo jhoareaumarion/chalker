@@ -67,7 +67,16 @@ On a lift page, under the 1RM / 3RM / 5RM tabs: `ul.list` of `li.record`, heavie
 
 ## Skill rows, states, progress
 
-Skills in a list are `.row` items with a leading `.state-badge`; the state word is there for screen readers only (`.visually-hidden`): see [containers](containers.md#list-and-rows) and [status](status.md#skill-state). The Skills section of the home page lists them twice, each list under an `h3`: "Ton niveau", the top achieved skill of each branch, then "À travailler", the available skills; both with their family.
+Skills in a list are `.row` items with a leading `.state-badge`; the state word is there for screen readers only (`.visually-hidden`): see [containers](containers.md#list-and-rows) and [status](status.md#skill-state).
+
+## Family tiles
+
+The Skills section of the home page (#176): `ul.family-tiles`, two columns on a phone and three from 50rem, one `li.family-<key>` per family holding an `a.family-tile` to the family's tree.
+
+- A 4 px top edge in the family colour; the head (`.family-tile-head`) holds the family name and its [ring](navigation.md), smaller than in the picker.
+- Two `.tile-block`s, split by a hairline: "Ton niveau", marked by a filled disc with `i-check` (`.tile-mark.is-achieved`), then "À travailler", marked by an outlined disc with `i-target` (`.tile-mark.is-available`): the same looks as the skill states.
+- Each skill on its own line (`ul.tile-names`) behind a bullet in the family colour, filled for the level, hollow for what to work on, with a hanging indent so a name on two lines still starts at its bullet. No "+n": every skill is listed.
+- An empty block says so in secondary italic (`.tile-none`): "Pas encore", "Famille complète".
 
 ## Skill mini-tree
 

@@ -45,20 +45,20 @@
   <data name="Home.Title" xml:space="preserve">
     <value>Skills</value>
   </data>
+  <data name="Home.Count" xml:space="preserve">
+    <value>{0}/{1} acquis</value>
+  </data>
   <data name="Level.Title" xml:space="preserve">
     <value>Ton niveau</value>
   </data>
-  <data name="Level.Hint" xml:space="preserve">
-    <value>Ton skill le plus avancé dans chaque branche de l'arbre.</value>
-  </data>
-  <data name="Level.Empty" xml:space="preserve">
-    <value>Aucun skill acquis pour l'instant. Ouvre un skill « Disponible » et marque-le le jour où tu l'as.</value>
+  <data name="Level.None" xml:space="preserve">
+    <value>Pas encore</value>
   </data>
   <data name="ToDo.Title" xml:space="preserve">
     <value>À travailler</value>
   </data>
   <data name="ToDo.Empty" xml:space="preserve">
-    <value>Tu as tous les skills de l'arbre.</value>
+    <value>Famille complète</value>
   </data>
   <data name="Skill.Requires" xml:space="preserve">
     <value>Prérequis</value>

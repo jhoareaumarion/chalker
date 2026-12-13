@@ -18,8 +18,7 @@ The date and a welcome line, then one section per area. Skills is the first; sec
 
 | Feature | What it shows | Decision |
 | --- | --- | --- |
-| Skills: Ton niveau | The athlete's level: the achieved skills that no other achieved skill follows, the top of each branch, in tree order with their family, each a link to its page (#176). | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
-| Skills: À travailler | The available skills with their family, each a link to its page. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
+| Skills | The achieved count out of the total, then one tile per family, two to a row on a phone, three from 50rem. A tile shows the family's ring (achieved out of its total), "Ton niveau" (the achieved skills that no other achieved skill follows: the top of each branch; "Pas encore" if none) and "À travailler" (its available skills; "Famille complète" if none), and opens the family's tree (#176). | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
 
 ## Sessions (`/sessions`)
 

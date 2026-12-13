@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using Chalker.Web.Data;
 using Chalker.Web.Tests.Infrastructure;
@@ -31,47 +32,57 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_skills_section_comes_first_with_my_level_then_what_to_work_on()
+    public async Task The_skills_section_comes_first_with_one_tile_per_family()
     {
         var page = await Home(await _app.SignedInBrowser(StubUser.Member()));
 
-        Assert.Equal("Skills", page.QuerySelector("main h2")!.TextContent);
-        Assert.Equal(["Ton niveau", "À travailler"], page.QuerySelectorAll("[aria-labelledby=h-skills] h3").Select(h => h.TextContent));
+        Assert.Equal("Skills 0/34 acquis", page.QuerySelector("main h2")!.TextContent);
+        Assert.Equal(
+            ["/skills/tree/pulling", "/skills/tree/pushing", "/skills/tree/inversion", "/skills/tree/core", "/skills/tree/legs", "/skills/tree/rope"],
+            page.QuerySelectorAll("[aria-labelledby=h-skills] a.family-tile").Select(a => a.GetAttribute("href")));
+        Assert.Equal("Tirage", Tile(page, "pulling").QuerySelector(".family-tile-name")!.TextContent);
+        Assert.Equal("0/12 acquis", Tile(page, "pulling").QuerySelector(".ring-count")!.TextContent);
     }
 
     [Fact]
-    public async Task A_new_athlete_has_no_level_yet_and_7_skills_to_work_on()
+    public async Task A_new_athlete_has_no_level_yet_and_the_first_skill_of_each_family_to_work_on()
     {
         var page = await Home(await _app.SignedInBrowser(StubUser.Member()));
 
-        Assert.Empty(Titles(page, "h-skills-level"));
-        Assert.StartsWith("Aucun skill acquis", page.QuerySelector("[aria-labelledby=h-skills-level] p")!.TextContent, StringComparison.Ordinal);
-        Assert.Equal(
-            ["Ring row", "Push-up", "Wall walk", "Box knee raise", "Air squat", "Single-under", "Rope climb"],
-            Titles(page, "h-skills-todo"));
-        Assert.Equal("/skills/ring-row", page.QuerySelector("[aria-labelledby=h-skills-todo] a.row")!.GetAttribute("href"));
-        Assert.Equal("Tirage", page.QuerySelector("[aria-labelledby=h-skills-todo] .row .muted")!.TextContent);
+        Assert.All(page.QuerySelectorAll(".family-tile"), tile => Assert.Equal("Pas encore", tile.QuerySelector(".tile-none")!.TextContent));
+        Assert.Equal(["Ring row"], Names(page, "pulling", "is-available"));
+        Assert.Equal(["Single-under", "Rope climb"], Names(page, "rope", "is-available"));
     }
 
     [Fact]
     public async Task My_level_is_the_top_of_each_branch_and_only_mine()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member("athlete-a", "A"));
-        var token = await browser.AntiforgeryToken("/profile");
-        foreach (var (key, date) in new[] { ("ring-row", "2026-01-01"), ("box-pull-up", "2026-02-01"), ("wall-walk", "2026-03-01") })
-        {
-            await browser.Post($"/skills/{key}", token, ("Date", date));
-        }
+        await Mark(browser, "ring-row", "box-pull-up", "wall-walk");
 
         var mine = await Home(browser);
         var theirs = await Home(await _app.SignedInBrowser(StubUser.Member("athlete-b", "B")));
 
-        Assert.Equal(["Box pull-up", "Wall walk"], Titles(mine, "h-skills-level"));
-        Assert.Equal("/skills/box-pull-up", mine.QuerySelector("[aria-labelledby=h-skills-level] a.row")!.GetAttribute("href"));
-        Assert.Contains("Single-leg box pull-up", Titles(mine, "h-skills-todo"));
-        Assert.DoesNotContain("Ring row", Titles(mine, "h-skills-todo"));
-        Assert.Empty(Titles(theirs, "h-skills-level"));
-        Assert.DoesNotContain("Single-leg box pull-up", Titles(theirs, "h-skills-todo"));
+        Assert.Equal("Skills 3/34 acquis", mine.QuerySelector("main h2")!.TextContent);
+        Assert.Equal(["Box pull-up"], Names(mine, "pulling", "is-achieved"));
+        Assert.Equal(["Single-leg box pull-up", "Box chest-to-bar pull-up"], Names(mine, "pulling", "is-available"));
+        Assert.Equal("2/12 acquis", Tile(mine, "pulling").QuerySelector(".ring-count")!.TextContent);
+        Assert.Equal(["Wall walk"], Names(mine, "inversion", "is-achieved"));
+        Assert.Equal(["Push-up"], Names(mine, "pushing", "is-available"));
+        Assert.Empty(Names(theirs, "pulling", "is-achieved"));
+        Assert.Equal(["Ring row"], Names(theirs, "pulling", "is-available"));
+    }
+
+    [Fact]
+    public async Task A_family_with_every_skill_achieved_has_nothing_left_to_work_on()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Mark(browser, "box-knee-raise", "hanging-knee-raise", "toes-to-bar");
+
+        var page = await Home(browser);
+
+        Assert.Equal(["Toes-to-bar"], Names(page, "core", "is-achieved"));
+        Assert.Equal("Famille complète", Tile(page, "core").QuerySelector(".tile-none")!.TextContent);
     }
 
     [Fact]
@@ -89,8 +100,8 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Home(browser);
 
-        Assert.Empty(Titles(page, "h-skills-level"));
-        Assert.Equal(7, Titles(page, "h-skills-todo").Count);
+        Assert.Equal("Skills 0/34 acquis", page.QuerySelector("main h2")!.TextContent);
+        Assert.Empty(page.QuerySelectorAll(".tile-names.is-achieved"));
     }
 
     [Fact]
@@ -136,8 +147,20 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(path, page.QuerySelector(".mainnav a[aria-current=page]")!.GetAttribute("href"));
     }
 
-    private static List<string> Titles(IHtmlDocument page, string heading) =>
-        [.. page.QuerySelectorAll($"[aria-labelledby={heading}] .row-title").Select(e => e.TextContent)];
+    private static IElement Tile(IHtmlDocument page, string family) =>
+        page.QuerySelector($"[aria-labelledby=h-skills] li.family-{family} a.family-tile")!;
+
+    private static List<string> Names(IHtmlDocument page, string family, string state) =>
+        [.. Tile(page, family).QuerySelectorAll($".tile-names.{state} li").Select(e => e.TextContent)];
+
+    private static async Task Mark(HttpClient browser, params string[] keys)
+    {
+        var token = await browser.AntiforgeryToken("/profile");
+        foreach (var key in keys)
+        {
+            await browser.Post($"/skills/{key}", token, ("Date", "2026-03-01"));
+        }
+    }
 
     private static async Task<IHtmlDocument> Home(HttpClient browser)
     {

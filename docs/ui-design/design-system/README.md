@@ -380,7 +380,7 @@ Open [`review/colour-proposal.html`](review/colour-proposal.html), [`specimens/i
 ### For the product owner
 
 - **Order of a confirmation on a phone.** The design puts the confirm ("Supprimer") at the bottom, nearest the thumb, and "Annuler" just above it (D37). iOS action sheets do the opposite (Cancel at the bottom, as the safe default). Chalker's confirmation is already a second, separate page, so the design favours the action the athlete came for. Confirm, or ask for the iOS order for destructive confirmations only.
-- **Home**: answered by the owner on 2026-12-05 (a dashboard, with no "Nouvelle séance" action, so D38 no longer applies to it) and on 2026-12-13 (it shows the skill progress, #168; then one section per area, Skills first with "Ton niveau" and "À travailler", PRs and sessions to follow, #176). The tiles component is gone.
+- **Home**: answered by the owner on 2026-12-05 (a dashboard, with no "Nouvelle séance" action, so D38 no longer applies to it) and on 2026-12-13 (it shows the skill progress, #168; then one section per area, Skills first as one tile per family with "Ton niveau" and "À travailler", PRs and sessions to follow, #176). The family tiles are its only tiles.
 - **The look**: the brand questions above (items 1 to 7) replace those of 0.1; the tape, the stencilled capitals and the 2 px outlines they asked about are gone.
 - **"×" in score summaries**: if an acceptance criterion quotes "3x5 @ 80 kg" literally, it now differs from the display.
 - **A page title in the mockups** reads "Confirmer : Ring muscle-up"; the copy rule would make it the page's question. Left as it was.
