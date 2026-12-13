@@ -118,5 +118,5 @@ The "paste a workout as text and review it" step (stories #45 to #47) is deferre
 
 - **Folded line**: `details.mv-fold` with the name and a summary of the sets (`4 × 12 · 25 kg`, or `10-8-6 · 40 à 60 kg` when they differ). A new line and a line with an error are unfolded.
 - **Menu**: `details.line-menu` at the top right of the line, with "Monter", "Descendre" and "Retirer".
-- **Unit**: chosen once above the sets; each set has its own only when the saved sets differ.
+- **Unit**: a barbell, dumbbell or kettlebell load is in kg, with no selector (the column reads "Charge (kg)"). Other movements choose it once above the sets; each set has its own only when the saved sets differ.
 - **Sets** (`.set-grid`): number, reps, value and remove on one row. Standard values and the warm-up box go on rows below.

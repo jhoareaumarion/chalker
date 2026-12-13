@@ -9,6 +9,9 @@ public sealed record MovementChoice(Guid Id, string Name, bool IsLift, string Gr
     public bool IsBell => Implements is { } i && (i.Contains("dumbbell") || i.Contains("kettlebell"));
 
     /// <summary>Whether a line of the movement has reps: not a rest, a cardio machine counted in cal (#120), nor a hold timed in s or min.</summary>
+    /// <summary>A barbell, dumbbell or kettlebell load is in kg (#173); with a box too, the line also takes its height.</summary>
+    public bool LoadInKg => (IsLift || IsBell) && Implements?.Contains("box") != true;
+
     public bool TakesReps => !IsRest && DefaultUnit is not (QuantityUnit.Cal or QuantityUnit.Second or QuantityUnit.Minute);
 }
 
