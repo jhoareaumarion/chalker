@@ -48,7 +48,7 @@ A missing or malformed required setting stops the process at startup with a mess
 | `Chalker__TimeZone` | no | `Europe/Paris` | IANA zone that defines "today" (date defaults and "not in the future") and in which timestamps are displayed. One zone for every athlete; there is no per-athlete setting. |
 | `Chalker__TrustedProxies` | no | empty | Comma-separated CIDR ranges from which `X-Forwarded-For` is believed. Empty: the header is ignored and the connection's address is the client. |
 | `Chalker__RateLimit__RequestsPerSecond` | no | `20` | Per client address; beyond it the answer is 429. |
-| `Chalker__Features__Warmup` | no | `false` | `true` turns the warm-up flag on (ADR [0022](../explanation/adr/0022-warm-up-behind-a-switch.md)): the session form offers it, the pages show it, and flagged work counts nothing in the muscle map. Off, flags already saved are kept but ignored. Any other value stops the process at startup. |
+| `Chalker__Features__Warmup` | no | `false` | `true` turns the warm-up flag on (ADR [0022](../explanation/adr/0022-warm-up-behind-a-switch.md)): the session form offers it, the pages show it, and flagged work counts nothing in the muscle map. Off, flags already saved are kept but ignored. Any other value stops the process at startup. See [Turn a feature on or off](../how-to/turn-a-feature-on-or-off.md). |
 | `Logging__LogLevel__Default` | no | `Information` | Standard ASP.NET Core logging setting. |
 
 Nothing is read from files in the image. There is no `appsettings.Production.json` with environment-specific values.

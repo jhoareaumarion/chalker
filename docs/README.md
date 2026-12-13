@@ -24,6 +24,7 @@ A section's directory is created with its first real page. There are no placehol
 
 - [Data model](reference/data-model.md): tables, constraints, derived values and the seed file formats.
 - [Configuration and runtime interface](reference/configuration.md): environment variables, ports, endpoints, what the container expects from the cluster, and what the backup job needs.
+- [Features](reference/features.md): what Chalker does, screen by screen, with the rules of each feature and the decision behind it.
 
 ### Tutorials
 
@@ -36,6 +37,7 @@ A section's directory is created with its first real page. There are no placehol
 - [Add a page with an identifier](how-to/add-a-page-with-an-identifier.md): ownership, 404, the isolation case, the public list.
 - [Write a migration](how-to/write-a-migration.md): add one, keep the previous release working, expand then contract.
 - [Restore the database from a dump](how-to/restore-the-database.md): take a dump by hand, choose one, restore it, start Chalker again.
+- [Turn a feature on or off](how-to/turn-a-feature-on-or-off.md): flip a feature switch in the cluster, and put a new feature behind one.
 
 ## Conventions
 
