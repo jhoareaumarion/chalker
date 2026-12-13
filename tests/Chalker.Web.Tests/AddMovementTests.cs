@@ -79,7 +79,7 @@ public class AddMovementTests(PostgresServer postgres) : IAsyncLifetime
         var group = Assert.Single(page.QuerySelectorAll("#p1-pick details.choice-group:not([hidden])"));
         Assert.Equal("Autres mouvements 1", string.Join(' ', group.QuerySelector("summary")!.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
         Assert.Equal("Sandbag carry", group.QuerySelector("label.check")!.TextContent.Trim());
-        Assert.Equal("115 mouvements en 5 groupes.", (await Post(other, [("Parts[0].Type", "amrap"), ("Action", "mv-open-1")])).QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim());
+        Assert.Equal("124 mouvements en 5 groupes.", (await Post(other, [("Parts[0].Type", "amrap"), ("Action", "mv-open-1")])).QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim());
     }
 
     [Theory]

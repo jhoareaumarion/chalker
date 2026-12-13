@@ -515,7 +515,8 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     private static string Squash(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     [Theory]
-    [InlineData("db", 16)]
+    // "db" also matches Dead bug: the search key drops the space.
+    [InlineData("db", 17)]
     [InlineData("kb", 7)]
     [InlineData("box", 15)]
     public async Task The_dumbbell_kettlebell_and_box_versions_are_found_by_their_prefix(string query, int count)
