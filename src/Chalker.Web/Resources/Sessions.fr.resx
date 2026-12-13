@@ -861,12 +861,6 @@
   <data name="Cal.Range" xml:space="preserve">
     <value>{0} – {1}</value>
   </data>
-  <data name="Cal.Done.One" xml:space="preserve">
-    <value>{0} faite</value>
-  </data>
-  <data name="Cal.Done.Other" xml:space="preserve">
-    <value>{0} faites</value>
-  </data>
   <data name="Cal.Done" xml:space="preserve">
     <value>faite</value>
   </data>

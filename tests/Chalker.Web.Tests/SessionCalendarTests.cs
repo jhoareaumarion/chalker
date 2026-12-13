@@ -35,7 +35,7 @@ public class SessionCalendarTests(PostgresServer postgres) : IAsyncLifetime
         var today = week.QuerySelector($"[data-date='{Iso(Today)}']")!;
         Assert.Contains("is-today", today.ClassList);
         Assert.Equal("date", today.GetAttribute("aria-current"));
-        Assert.Equal("1 faite", Period(page).QuerySelector("strong")!.NextSibling!.TextContent.Trim());
+        Assert.Equal(Period(page).QuerySelector("strong")!.TextContent, Period(page).TextContent.Trim());
     }
 
     [Fact]
@@ -144,8 +144,8 @@ public class SessionCalendarTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal("month", month.QuerySelector("main [data-calendar]")!.GetAttribute("data-view"));
         Assert.InRange(month.QuerySelectorAll("main [data-week]:not([hidden])").Length, 4, 6);
-        Assert.Contains(past.ToString("yyyy", CultureInfo.InvariantCulture), Period(month).QuerySelector("strong")!.TextContent, StringComparison.Ordinal);
-        Assert.Equal("1 faite", Period(month).QuerySelector("strong")!.NextSibling!.TextContent.Trim());
+        Assert.Equal(past.ToString("MMM yyyy", CultureInfo.GetCultureInfo("fr-FR")), Period(month).QuerySelector("strong")!.TextContent, ignoreCase: true);
+        Assert.Equal(Period(month).QuerySelector("strong")!.TextContent, Period(month).TextContent.Trim());
         Assert.StartsWith("/sessions?cal=month&at=", month.QuerySelector("main [data-step='1']")!.GetAttribute("href"), StringComparison.Ordinal);
 
         var week = await (await browser.Get($"/sessions?at={Iso(past)}")).ReadHtml();
