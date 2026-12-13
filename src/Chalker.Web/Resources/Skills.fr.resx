@@ -341,4 +341,16 @@
   <data name="Remove.Followers" xml:space="preserve"><value>Les skills qui en dépendent et que tu n'as pas commencés redeviendront « Verrouillé ».</value></data>
   <data name="Tree.Started" xml:space="preserve"><value>{0} en cours</value></data>
   <data name="Tree.LevelOf" xml:space="preserve"><value>{0} sur {1}</value></data>
+  <data name="Cheer.1" xml:space="preserve"><value>Le carnet s'en souviendra.</value></data>
+  <data name="Cheer.2" xml:space="preserve"><value>La magnésie a servi à quelque chose.</value></data>
+  <data name="Cheer.3" xml:space="preserve"><value>Voilà qui change des « presque ».</value></data>
+  <data name="Cheer.4" xml:space="preserve"><value>La gravité va devoir s'y faire.</value></data>
+  <data name="Cheer.5" xml:space="preserve"><value>Les essais ratés comptaient aussi.</value></data>
+  <data name="Cheer.6" xml:space="preserve"><value>Tu peux souffler, c'est noté.</value></data>
+  <data name="Cheer.7" xml:space="preserve"><value>Personne n'a filmé ? Dommage.</value></data>
+  <data name="Cheer.8" xml:space="preserve"><value>Quelqu'un à la box va vouloir une démo.</value></data>
+  <data name="Cheer.9" xml:space="preserve"><value>Celui-là ne s'est pas fait tout seul.</value></data>
+  <data name="Cheer.10" xml:space="preserve"><value>Maintenant, il n'y a plus qu'à le refaire.</value></data>
+  <data name="Cheer.11" xml:space="preserve"><value>Ça mérite bien une gorgée d'eau.</value></data>
+  <data name="Cheer.12" xml:space="preserve"><value>La séance valait le déplacement.</value></data>
 </root>

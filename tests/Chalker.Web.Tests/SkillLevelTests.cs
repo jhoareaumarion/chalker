@@ -77,6 +77,25 @@ public class SkillLevelTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_announcement_adds_one_of_a_dozen_lines_that_changes_from_one_time_to_the_next()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Save(browser, "ring-row", 1, "2026-06-01");
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < 30; i++)
+        {
+            seen.Add((await Get(browser, "/skills/ring-row?marked=true")).QuerySelector("[role=status] #cheer")!.TextContent);
+        }
+
+        // 30 draws among 12 all alike would be a one in 10^31 chance.
+        Assert.True(seen.Count > 1);
+        // A missing resource would show its key.
+        Assert.DoesNotContain(seen, line => line.StartsWith("Cheer.", StringComparison.Ordinal));
+        Assert.Null((await Get(browser, "/skills/ring-row")).QuerySelector("#cheer"));
+    }
+
+    [Fact]
     public async Task Only_the_current_level_keeps_a_date_and_a_note_and_it_can_be_lowered()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());

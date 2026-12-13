@@ -48,6 +48,12 @@ internal sealed class SkillModel(
 
     public bool JustMarked { get; private set; }
 
+    /// <summary>How many lines <c>Cheer.1</c>, <c>Cheer.2</c>... the resources hold.</summary>
+    public const int Cheers = 12;
+
+    /// <summary>The line under the announcement, drawn each time so that it does not always read the same.</summary>
+    public int Cheer { get; } = Random.Shared.Next(1, Cheers + 1);
+
     public bool Confirming { get; private set; }
 
     public IReadOnlyList<SkillAchievementError> Errors { get; private set; } = [];
