@@ -664,77 +664,17 @@ public sealed record DurationField(string Id, string Name, string Key, string? M
 }
 
 /// <summary>
-/// The structural buttons of the session form (#38, #43), each a round trip that returns the same form: <c>add</c>
-/// adds a part with no type at the end (#78), <c>up-2</c> and <c>down-2</c> move part 2, <c>remove-2</c> removes it,
-/// <c>addset-2</c> adds a set to part 2 and
-/// <c>rmset-2-3</c> removes its set 3. Numbers are 1-based, as on screen. An action that cannot apply (moving the
-/// first part up, removing the only part or set, an eleventh part, a twenty-first set) does nothing.
+/// The buttons of the movement lines and their picker, each a round trip that returns the same form. Parts, lifts and
+/// Strength sets are added, moved and removed in the browser (session-form.js, ADR 0025). An action that cannot
+/// apply does nothing.
 /// </summary>
 public static class PartActions
 {
     public static void Apply(List<PartForm> parts, string action)
     {
-        var words = action.Split('-');
-        if (words is ["add"])
-        {
-            if (parts.Count < SessionInput.MaxParts)
-            {
-                parts.Add(new PartForm());
-            }
-
-            return;
-        }
-
-        if (words is ["mv", var verb, var partNumber, .. var rest] && Number(partNumber, parts.Count) is { } partIndex)
+        if (action.Split('-') is ["mv", var verb, var partNumber, .. var rest] && Number(partNumber, parts.Count) is { } partIndex)
         {
             Movements(parts[partIndex], verb, rest);
-            return;
-        }
-
-        if (words.Length < 2 || Number(words[1], parts.Count) is not { } index)
-        {
-            return;
-        }
-
-        var part = parts[index];
-        switch (words)
-        {
-            case ["up", _] when index > 0:
-                (parts[index - 1], parts[index]) = (parts[index], parts[index - 1]);
-                break;
-            case ["down", _] when index < parts.Count - 1:
-                (parts[index + 1], parts[index]) = (parts[index], parts[index + 1]);
-                break;
-            case ["remove", _] when parts.Count > 1:
-                parts.RemoveAt(index);
-                break;
-            // #101: − and + on the count, from what was typed (1 when it is not a valid count).
-            case ["less", _]:
-                part.Times = Math.Max(1, (part.TimesValue ?? 2) - 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                break;
-            case ["more", _]:
-                part.Times = Math.Min(SessionPart.MaxTimes, (part.TimesValue ?? 0) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                break;
-            case ["addset", _, ..] when part.Sets.Count < StrengthPart.MaxSets:
-                // "Add set" repeats the previous set of the same lift (#43, #103); without a lift number, the last lift.
-                var lifts = part.LiftList();
-                var liftIndex = words is [_, _, var liftText] && Number(liftText, lifts.Count) is { } l ? l : lifts.Count - 1;
-                var last = part.Sets.LastOrDefault(s => s.Lift == liftIndex);
-                part.Sets.Insert(part.Sets.FindLastIndex(s => s.Lift <= liftIndex) + 1, new SetForm { Lift = liftIndex, Reps = last?.Reps, Load = last?.Load });
-                break;
-            case ["addlift", _] when part.Sets.Count < StrengthPart.MaxSets:
-                // #103: a new lift starts with one empty set.
-                part.LiftList().Add(null);
-                part.Sets.Add(new SetForm { Lift = part.Lifts.Count - 1 });
-                break;
-            case ["rmlift", _, var liftNumber] when part.LiftList().Count > 1 && Number(liftNumber, part.Lifts.Count) is { } removed:
-                part.Lifts.RemoveAt(removed);
-                part.Sets.RemoveAll(s => s.Lift == removed);
-                part.Sets.ForEach(s => s.Lift -= s.Lift > removed ? 1 : 0);
-                break;
-            case ["rmset", _, var set] when Number(set, part.Sets.Count) is { } setIndex && part.Sets.Count(s => s.Lift == part.Sets[setIndex].Lift) > 1:
-                part.Sets.RemoveAt(setIndex);
-                break;
         }
     }
 

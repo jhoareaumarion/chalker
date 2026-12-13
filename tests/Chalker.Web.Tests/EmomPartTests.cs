@@ -19,7 +19,7 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var token = await browser.AntiforgeryToken("/sessions/new");
 
-        var page = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "emom"), ("Action", "add"))).ReadHtml();
+        var page = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "emom"), ("Parts[1].Type", ""), ("Action", "mv-open-1"))).ReadHtml();
 
         Assert.Equal("emom", page.PartTypes().First());
         Assert.Equal("60", page.QuerySelector("#partie-1 .if-emom input#p1-len")!.GetAttribute("value"));

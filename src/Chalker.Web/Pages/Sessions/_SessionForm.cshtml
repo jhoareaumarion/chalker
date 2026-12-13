@@ -52,8 +52,10 @@ else
 <partial name="_PartFields" model="Model.PartView(i)" />
 }
 <section class="add-part stack-sm" aria-labelledby="add-h"><h2 id="add-h" class="visually-hidden" tabindex="-1">@T["Add.Title"]</h2>
-<button type="submit" class="btn btn-block" name="Action" value="add" data-return="@($"p{Model.Parts.Count + 1}-h")" disabled="@(Model.Parts.Count >= SessionInput.MaxParts)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Add.Title"]</button>
-<p class="hint">@(Model.Parts.Count >= SessionInput.MaxParts ? T["Add.Full", SessionInput.MaxParts] : T["Add.Hint", Model.Parts.Count, SessionInput.MaxParts])</p></section>
+<button type="button" class="btn btn-block" data-act="add-part" data-max="@SessionInput.MaxParts" disabled="@(Model.Parts.Count >= SessionInput.MaxParts)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Add.Title"]</button>
+<p class="hint" data-add-hint="@T["Add.Hint", "{0}", SessionInput.MaxParts]" data-full="@T["Add.Full", SessionInput.MaxParts]">@(Model.Parts.Count >= SessionInput.MaxParts ? T["Add.Full", SessionInput.MaxParts] : T["Add.Hint", Model.Parts.Count, SessionInput.MaxParts])</p></section>
+@* The part session-form.js adds, rendered as the others are: one source of markup (ADR 0025). *@
+<template data-part-template><partial name="_PartFields" model="Model.NewPartView()" /></template>
 <div class="field"><label for="notes">@T["Field.Notes"] <span class="optional">@T["Optional"]</span></label>
 <textarea class="textarea textarea-sm" id="notes" name="Notes" rows="3" maxlength="@Session.NotesMaxLength" aria-invalid="@(notesError is null ? null : "true")" aria-describedby="notes-hint@(notesError is null ? "" : " notes-err")">@Model.Notes</textarea>
 <p class="hint" id="notes-hint">@T["Field.Notes.Hint"]</p>

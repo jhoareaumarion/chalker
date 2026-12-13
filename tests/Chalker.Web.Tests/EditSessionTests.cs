@@ -93,7 +93,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var detail = await LogFullSession(browser);
 
-        var page = await (await Post(browser, Html.EditPath(detail), [("Parts[0].Type", "free_form"), ("Parts[0].Description", "A"), ("Action", "add")])).ReadHtml();
+        var page = await (await Post(browser, Html.EditPath(detail), [("Parts[0].Type", "free_form"), ("Parts[0].Description", "A"), ("Parts[1].Type", ""), ("Action", "mv-open-1")])).ReadHtml();
 
         Assert.Equal(["free_form", null], page.PartTypes());
         Assert.Equal("Modifier la séance", page.QuerySelector("main h1")!.TextContent);

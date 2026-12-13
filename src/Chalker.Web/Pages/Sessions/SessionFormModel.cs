@@ -73,6 +73,9 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     public PartFormView PartView(int index) => new(Parts[index], index, Parts.Count, [.. Errors.Where(e => e.Part == index)], Choices, Athlete is { } a ? a.DefaultFor : null, Planning, Proposing, line => CanDraw(Parts[index], line));
 
+    /// <summary>An empty part, for the template the script copies to add one.</summary>
+    public PartFormView NewPartView() => new(new PartForm(), 0, 1, [], Choices, Athlete is { } a ? a.DefaultFor : null, Planning, Proposing);
+
     /// <summary>The signed-in athlete, for the defaults of standard quantities (#98).</summary>
     protected Athlete? Athlete { get; private set; }
 
