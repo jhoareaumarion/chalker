@@ -159,3 +159,17 @@ jobs:
           test -n "$VERSION"
           git tag "v$VERSION" "$GITHUB_SHA"
           git push origin "v$VERSION"
+
+  deploy:
+    # Asks homelab-kubernetes-apps to deploy the version just published (its bump-chalker.yml).
+    needs: [image, tag]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Trigger the deployment
+        env:
+          # Fine-grained token: homelab-kubernetes-apps only, "Actions: read and write".
+          GH_TOKEN: ${{ secrets.APPS_DISPATCH_TOKEN }}
+          VERSION: ${{ needs.image.outputs.version }}
+        run: gh workflow run bump-chalker.yml --repo jhoareaumarion/homelab-kubernetes-apps --ref main -f version="$VERSION"
