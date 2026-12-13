@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Chalker.Web.Tests" />
+    <InternalsVisibleTo Include="Chalker.E2E.Tests" />
   </ItemGroup>
 
   <ItemGroup>

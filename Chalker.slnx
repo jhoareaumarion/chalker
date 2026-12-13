@@ -5,6 +5,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Chalker.Domain.Tests/Chalker.Domain.Tests.csproj" />
+    <Project Path="tests/Chalker.E2E.Tests/Chalker.E2E.Tests.csproj" />
     <Project Path="tests/Chalker.Web.Tests/Chalker.Web.Tests.csproj" />
   </Folder>
 </Solution>
