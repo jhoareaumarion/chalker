@@ -56,6 +56,7 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 - Box, dumbbell and kettlebell values are offered as standard choices, starting from the athlete's defaults ([0016](../explanation/adr/0016-movement-implements-and-standard-values.md)).
 - A rest line holds a duration only.
 - A movement missing from the catalogue can be added from the picker; it is shared with every athlete.
+- The movement of a line can be replaced. Sets, reps, loads and warm-up marks stay; a rest has only its duration, and a line with no value typed takes the new movement's unit.
 
 ### Session detail
 

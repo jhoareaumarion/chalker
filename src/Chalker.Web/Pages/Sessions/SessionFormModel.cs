@@ -86,7 +86,20 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
             && int.TryParse(number, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var partNumber)
             && partNumber >= 1 && partNumber <= Parts.Count)
         {
-            await AddMissingMovement(Parts[partNumber - 1]);
+            await AddMissingMovement(partNumber - 1);
+            FillLines();
+            return null;
+        }
+
+        if (Action?.Split('-', 4) is ["mv", "swap", var swapPart, var movementId]
+            && int.TryParse(swapPart, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var swapNumber)
+            && swapNumber >= 1 && swapNumber <= Parts.Count)
+        {
+            if (Choices.Find(movementId) is { } choice)
+            {
+                Parts[swapNumber - 1].Replace(choice, Choices, PartView(swapNumber - 1).DefaultFor);
+            }
+
             FillLines();
             return null;
         }
@@ -117,11 +130,12 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     /// <summary>
     /// Adds a movement the catalogue lacks (#62): to the catalogue for every athlete, as a movement that is not a
-    /// lift and has no muscle levels, its author kept for the operator only (#27); then to the part, and the picker
-    /// closes. A name of the wrong length, or one a movement or lift already has, is refused on the picker.
+    /// lift and has no muscle levels, its author kept for the operator only (#27); then to the part, on the line being
+    /// replaced (#172) or at the end, and the picker closes. A name of the wrong length, or one a movement or lift already has, is refused on the picker.
     /// </summary>
-    private async Task AddMissingMovement(PartForm part)
+    private async Task AddMissingMovement(int index)
     {
+        var part = Parts[index];
         var name = part.NewName?.Trim() ?? "";
         if (!Movement.IsValidName(name))
         {
@@ -151,7 +165,11 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         }
 
         await Prepare();
-        if (part.Movements.Count < PartMovement.MaxPerPart)
+        if (part.Replacing is not null)
+        {
+            part.Replace(Choices.Find(movement.Id.ToString())!, Choices, PartView(index).DefaultFor);
+        }
+        else if (part.Movements.Count < PartMovement.MaxPerPart)
         {
             part.AlignReps();
             part.Movements.Add(movement.Id.ToString());
