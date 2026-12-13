@@ -68,13 +68,6 @@ else if (Model.Unlocked.Count > 1)
     var stubs = (Model.Requires.Count == 0 ? " no-pre" : Model.Missing.Count > 0 ? " pre-pending" : "")
         + (Model.LeadsTo.Count == 0 ? " no-next" : achieved ? "" : " next-pending");
 
-    // A prerequisite or a next skill carries the class of its own family, so that one of another family keeps its colour.
-    void MiniNode(Chalker.Web.Pages.Skills.SkillRow row, string? pending)
-    {
-        var (nodeCss, nodeIcon) = Chalker.Web.Pages.Skills.SkillLook.Of(row.State);
-        <li class="family-@row.Skill.Family @pending"><span class="mt-v"></span><a class="mt-node @nodeCss" href="/skills/@row.Skill.Key"><span class="state-badge @nodeCss"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@nodeIcon"/></svg></span><span class="mt-name">@row.Skill.Name</span>@if (row.Skill.Family != Model.Skill.Family)
-        {<span class="mt-fam">@T[$"Family.{row.Skill.Family}"]</span>}<span class="visually-hidden">, @T[$"State.{row.State}"]</span></a></li>
-    }
 }
 <section class="mini-tree" aria-label="@T["Tree.Label"]">
 <h2 class="mt-head pre" id="h-pre">@T["Skill.Requires"]</h2>
@@ -88,7 +81,7 @@ else
 <ul class="mt-col pre" aria-labelledby="h-pre">
 @foreach (var row in Model.Requires)
 {
-MiniNode(row, row.State == Chalker.Domain.SkillState.Achieved ? null : "is-pending");
+<partial name="_MiniNode" model="new Chalker.Web.Pages.Skills.MiniNode(row, Model.Skill.Family, Pending: row.State != Chalker.Domain.SkillState.Achieved)" />
 }
 </ul>
 }
@@ -102,7 +95,7 @@ else
 <ul class="mt-col next@(achieved ? "" : " is-pending")" aria-labelledby="h-next">
 @foreach (var row in Model.LeadsTo)
 {
-MiniNode(row, null);
+<partial name="_MiniNode" model="new Chalker.Web.Pages.Skills.MiniNode(row, Model.Skill.Family, Pending: false)" />
 }
 </ul>
 }
