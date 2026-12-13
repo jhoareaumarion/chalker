@@ -44,7 +44,7 @@ internal sealed class PlanModel(
         }
 
         await Prepare();
-        Date = Today;
+        Date = LocalNow;
         await Propose();
         return Page();
     }

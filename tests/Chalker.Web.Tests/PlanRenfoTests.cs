@@ -21,7 +21,11 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
-    private DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_app.Time.GetUtcNow(), Paris).DateTime);
+    private DateTime LocalNow => TimeZoneInfo.ConvertTime(_app.Time.GetUtcNow(), Paris).DateTime;
+
+    private DateOnly Today => DateOnly.FromDateTime(LocalNow);
+
+    private static string Minute(DateTime at) => at.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
 
     [Fact]
     public async Task The_skills_page_offers_to_plan_a_Renfo_then_asks_for_families_and_skills()
@@ -69,7 +73,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("12", page.QuerySelector("input#p2-mv1-reps")!.GetAttribute("value"));
         Assert.Contains(page.QuerySelectorAll("#partie-2 input[data-rest]"), i => i.GetAttribute("value") == "1:30");
         var date = page.QuerySelector("input#date")!;
-        Assert.Equal((Iso(Today), Iso(Today), null), (date.GetAttribute("value"), date.GetAttribute("min"), date.GetAttribute("max")));
+        Assert.Equal((Minute(LocalNow), Iso(Today) + "T00:00", null), (date.GetAttribute("value"), date.GetAttribute("min"), date.GetAttribute("max")));
         Assert.Empty(page.QuerySelectorAll("input[name$='.Rounds'], input[name$='.Outcome'], input[name$='.Result']"));
         Assert.Equal(["strength", "accessory", "free_form"], page.QuerySelectorAll("#partie-1 .seg-types input").Select(i => i.GetAttribute("value")));
         Assert.Equal("Planifier", page.QuerySelector(".actionbar button")!.TextContent.Trim());
@@ -106,7 +110,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
         var form = await Page(browser, Html.EditPath(card));
         Assert.Equal("Valider la séance", form.QuerySelector("main h1")!.TextContent);
-        Assert.Equal(Iso(Today), form.QuerySelector("input#date")!.GetAttribute("max"));
+        Assert.Equal(Minute(LocalNow), form.QuerySelector("input#date")!.GetAttribute("max"));
 
         Assert.Equal(HttpStatusCode.Redirect, (await SubmitAsShown(browser, Html.EditPath(card))).StatusCode);
 

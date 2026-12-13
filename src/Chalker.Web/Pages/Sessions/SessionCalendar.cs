@@ -24,13 +24,11 @@ public sealed record CalendarWeek(DateOnly Monday, IReadOnlyList<CalendarDay> Da
 {
     public DateOnly Sunday => Monday.AddDays(6);
 
-    public int Done => Days.Sum(d => d.Sessions.Count(s => !s.Planned));
-
     /// <summary>Whether a day of the week is in the month that starts on <paramref name="month"/>.</summary>
     public bool Touches(DateOnly month) => SessionCalendar.MonthOf(Monday) == month || SessionCalendar.MonthOf(Sunday) == month;
 }
 
-public sealed record CalendarMonth(DateOnly First, int Done);
+public sealed record CalendarMonth(DateOnly First);
 
 /// <summary>
 /// The calendar over the sessions list (#211, ADR 0030): a week strip that unfolds into a month. The page holds every
@@ -99,9 +97,9 @@ public sealed class SessionCalendar
         var weeks = mondays
             .Select(monday => new CalendarWeek(monday, [.. Enumerable.Range(0, 7).Select(i => monday.AddDays(i)).Select(date => new CalendarDay(date, days.GetValueOrDefault(date) ?? []))]))
             .ToList();
-        var counted = months
-            .Select(month => new CalendarMonth(month, sessions.Count(s => !s.Planned && MonthOf(s.PerformedOn) == month)))
+        var calendarMonths = months
+            .Select(month => new CalendarMonth(month))
             .ToList();
-        return new SessionCalendar(weeks, counted, shown, monthView);
+        return new SessionCalendar(weeks, calendarMonths, shown, monthView);
     }
 }

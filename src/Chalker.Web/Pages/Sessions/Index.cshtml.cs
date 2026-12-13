@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>
-/// My sessions, newest date first, then newest created first (#30), so that plans of later dates sit above today.
+/// My sessions, newest date and time first, then newest created first (#30, #122), so that plans of later dates sit above today.
 /// <c>?shown=n</c> shows the first n, a multiple of 20, so "the next 20" adds to the list rather than replacing it;
 /// the page always reaches the first 20 of today and before. (<c>page</c> is a route value in Razor Pages.) Each card
 /// opens and closes; editing one has its own page. The calendar above the list (#211) shows the week of
@@ -18,7 +18,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
 {
     public const int PageSize = 20;
 
-    public sealed record Row(Guid Id, DateOnly PerformedOn, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes, bool Planned)
+    public sealed record Row(Guid Id, DateOnly PerformedOn, TimeOnly PerformedAt, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes, bool Planned)
     {
         /// <summary>A plan whose day has come is to be validated (#204).</summary>
         public bool IsDue(DateOnly today) => Planned && PerformedOn <= today;
@@ -42,7 +42,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     {
         Today = DateOnly.FromDateTime(clock.Now.DateTime);
         var all = await db.Sessions.AsNoTracking()
-            .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
+            .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .Select(s => new CalendarSession(
                 s.Id,
                 s.PerformedOn,
@@ -65,12 +65,13 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
 
     /// <summary>
     /// The list at a session's card from another page, showing enough rows to hold it: the sessions of later dates
-    /// and those of its date come first.
+    /// and those of its date from its time come first.
     /// </summary>
     public static async Task<string> CardUrl(ChalkerDbContext db, Session session)
     {
-        var (date, created) = (session.PerformedOn, session.CreatedAt);
-        var before = await db.Sessions.CountAsync(s => s.PerformedOn > date || (s.PerformedOn == date && s.CreatedAt > created));
+        var (date, time, created) = (session.PerformedOn, session.PerformedAt, session.CreatedAt);
+        var before = await db.Sessions.CountAsync(s => s.PerformedOn > date
+            || (s.PerformedOn == date && (s.PerformedAt > time || (s.PerformedAt == time && s.CreatedAt > created))));
         return CardAddress(Pages(before + 1), session.Id);
     }
 
@@ -82,7 +83,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     private async Task List()
     {
         var sessions = await db.Sessions.AsNoTracking()
-            .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
+            .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .Take(Shown + 1)
             .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets).ThenInclude(s => s.Lift)
             .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Movement)
@@ -96,7 +97,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
         {
             var parts = s.Parts.OrderBy(p => p.Position).ToList();
             // A plan has worked no muscle yet.
-            return new Row(s.Id, s.PerformedOn, s.Notes, parts, s.IsPlanned ? null : map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn), s.IsPlanned);
+            return new Row(s.Id, s.PerformedOn, s.PerformedAt, s.Notes, parts, s.IsPlanned ? null : map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn), s.IsPlanned);
         })];
     }
 }

@@ -1,9 +1,7 @@
-using Chalker.Web.Data;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -42,15 +40,8 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
 
     public async ValueTask InitializeAsync()
     {
-        _database = await postgres.CreateDatabase();
-        if (Migrate)
-        {
-            // Migrate and seed before the application starts, as the init container does in the cluster.
-            var connection = new Npgsql.NpgsqlConnectionStringBuilder(postgres.Server.ConnectionString) { Database = _database };
-            await using var db = new ChalkerDbContext(new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(connection.ConnectionString).Options);
-            await db.Database.MigrateAsync();
-            await MovementSeed.Apply(db, MovementSeed.LoadCatalogue(), DateTimeOffset.UtcNow);
-        }
+        // Migrated and seeded before the application starts, as the init container does in the cluster.
+        _database = Migrate ? await postgres.CreateMigratedDatabase() : await postgres.CreateDatabase();
     }
 
     public HttpClient CreateBrowser() =>
@@ -118,6 +109,11 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
         await base.DisposeAsync();
         // Release this factory's idle connections, so the many test databases do not exhaust the server.
         Npgsql.NpgsqlConnection.ClearAllPools();
+        if (_database.Length > 0)
+        {
+            await postgres.DropDatabase(_database);
+        }
+
         Idp.Dispose();
         Logs.Dispose();
         GC.SuppressFinalize(this);

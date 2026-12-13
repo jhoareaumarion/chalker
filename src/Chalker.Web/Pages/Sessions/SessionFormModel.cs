@@ -15,8 +15,9 @@ namespace Chalker.Web.Pages.Sessions;
 /// </summary>
 internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time) : PageModel
 {
+    /// <summary>The date and time of the session, as the athlete reads them on their clock (ADR 0018).</summary>
     [BindProperty]
-    public DateOnly? Date { get; set; }
+    public DateTime? Date { get; set; }
 
     [BindProperty]
     public string? Notes { get; set; }
@@ -30,7 +31,10 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     public IReadOnlyList<FormError> Errors { get; private set; } = [];
 
-    public DateOnly Today { get; private set; }
+    /// <summary>"Now" in the configured zone, to the minute: what a new session starts with.</summary>
+    public DateTime LocalNow { get; private set; }
+
+    public DateOnly Today => DateOnly.FromDateTime(LocalNow);
 
     /// <summary>The movement catalogue: the lifts of a Strength part (#43), the picker of the other parts (#60).</summary>
     public MovementChoices Choices { get; private set; } = null!;
@@ -68,7 +72,8 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     protected async Task Prepare()
     {
-        Today = DateOnly.FromDateTime(clock.Now.DateTime);
+        var now = clock.Now.DateTime;
+        LocalNow = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMinute));
         Choices = new MovementChoices(await db.Movements.AsNoTracking().ToListAsync(), catalogue);
         var id = User.AthleteId();
         Athlete = id is null ? null : await db.Athletes.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id);
@@ -122,7 +127,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         FillLines();
 
         // A date the browser mangled does not bind and arrives as null: it is reported as missing.
-        var (input, errors) = SessionInput.Validate(Date, Notes, [.. Parts.Select(p => p.ToFields(Choices))], Today, Planning);
+        var (input, errors) = SessionInput.Validate(Date, Notes, [.. Parts.Select(p => p.ToFields(Choices))], LocalNow, Planning);
         Errors = errors;
         return input;
     }

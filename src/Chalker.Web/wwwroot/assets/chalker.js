@@ -364,7 +364,10 @@ const wireSessions = () => {
   );
   window.addEventListener('resize', render);
 
-  const scrollToItem = (item) => {
+  const scrollToItem = (target) => {
+    // The first card of a day is shown with the day that heads it.
+    const before = target.previousElementSibling;
+    const item = before?.classList.contains('day-sep') ? before : target;
     window.scrollTo({ top: item.getBoundingClientRect().top + window.scrollY - calendar.offsetHeight - 8, behavior: 'instant' });
   };
 

@@ -52,11 +52,12 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get("/sessions")).ReadHtml();
 
-        // #79: a session has no title; the date heads its row.
+        // #79: a session has no title; its parts head its card.
         var row = Assert.Single(page.QuerySelectorAll("main .session-fold"));
-        Assert.Equal("Jeu. 3 déc. 2026", row.QuerySelector("summary h2.item-title")!.TextContent);
+        Assert.Equal("Libre · 00:00, Jeu. 3 déc. 2026", row.QuerySelector("summary h2.item-title")!.TextContent);
         Assert.Null(row.QuerySelector(".eyebrow, .untitled"));
-        Assert.Equal(["Libre"], row.QuerySelectorAll(".session-fold-lines .session-fold-part").Select(t => t.TextContent));
+        Assert.StartsWith("day-", row.PreviousElementSibling!.Id, StringComparison.Ordinal);
+        Assert.Equal(["Run"], row.QuerySelectorAll(".session-fold-lines li").Select(l => l.TextContent));
         Assert.Empty(row.QuerySelectorAll(".parts-summary-score"));
         Assert.Equal(detail, $"/sessions#{row.Id}");
     }
@@ -80,7 +81,7 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         var next = await (await browser.Get("/sessions?shown=40")).ReadHtml();
 
         Assert.Equal(21, next.QuerySelectorAll("main .session-fold").Length);
-        Assert.Equal(SessionDate.Heading(Today.AddDays(-21), "ddd d MMM yyyy"), next.QuerySelector("main #s-21 .item-title")!.TextContent);
+        Assert.Equal($"Libre · 00:00, {SessionDate.Heading(Today.AddDays(-21), "ddd d MMM yyyy")}", next.QuerySelector("main #s-21 .item-title")!.TextContent);
         Assert.Null(next.QuerySelector("main a.btn-block[href^='/sessions?shown=']"));
     }
 
@@ -112,6 +113,27 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal([mine], Links(page));
     }
 
+    // #122: sessions of one day are told apart and listed by time, latest first, whatever the order of entry.
+    [Fact]
+    public async Task Sessions_of_the_same_day_show_their_time_and_are_listed_by_it()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        foreach (var at in new[] { "2026-12-03T18:30", "2026-12-03T07:15", "2026-12-03T12:00" })
+        {
+            _app.Time.Advance(TimeSpan.FromSeconds(1));
+            var saved = await browser.Post("/sessions/new", token, ("Date", at), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
+            Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        }
+
+        var page = await (await browser.Get("/sessions")).ReadHtml();
+
+        Assert.Equal(["Libre · 18:30, Jeu. 3 déc. 2026", "Libre · 12:00, Jeu. 3 déc. 2026", "Libre · 07:15, Jeu. 3 déc. 2026"], page.QuerySelectorAll("main li.session-fold summary h2").Select(h => h.TextContent));
+        var id = page.QuerySelectorAll("main li.session-fold")[1].Id!["session-".Length..];
+        var editing = await (await browser.Get($"/sessions/{id}/edit")).ReadHtml();
+        Assert.Equal("2026-12-03T12:00", editing.QuerySelector("input#date")!.GetAttribute("value"));
+    }
+
     // #102: closed, one line per part; open, the parts one movement per line, the score, then the muscles.
     [Fact]
     public async Task A_card_opens_and_closes_with_its_parts_on_one_line_each_when_closed()
@@ -127,8 +149,8 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
 
         var fold = card.QuerySelector("details")!;
         Assert.False(fold.HasAttribute("open"));
-        Assert.Equal("Jeu. 3 déc. 2026", fold.QuerySelector("summary h2")!.TextContent);
-        Assert.Equal(["EMOM 10′ – 10 thrusters, 10 burpees – Tenu", "2× AMRAP 12′ – x – 5+0"], card.QuerySelectorAll(".session-fold-lines > li").Select(l => l.TextContent));
+        Assert.Equal("EMOM 10′ + 2× AMRAP 12′ · 00:00, Jeu. 3 déc. 2026", fold.QuerySelector("summary h2")!.TextContent);
+        Assert.Equal(["10 thrusters, 10 burpees – Tenu", "x – 5+0"], card.QuerySelectorAll(".session-fold-lines > li").Select(l => l.TextContent));
         Assert.Equal(["EMOM 10′", "2× AMRAP 12′"], fold.QuerySelectorAll("h3.session-fold-part").Select(h => h.TextContent));
         Assert.Equal(["10 thrusters", "10 burpees"], fold.QuerySelectorAll("section")[0].QuerySelectorAll(".movement-lines li").Select(l => l.TextContent));
         Assert.Equal("Tenu", fold.QuerySelector(".session-fold-score")!.TextContent);
@@ -145,7 +167,7 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
 
         var list = await (await browser.Get("/sessions")).ReadHtml();
         var buttons = list.QuerySelectorAll($"#session-{id} .part-fold-actions a").ToList();
-        Assert.Equal(["Modifier la séance du Jeu. 3 déc. 2026", "Supprimer la séance du Jeu. 3 déc. 2026"], buttons.Select(b => b.TextContent.Trim()));
+        Assert.Equal(["Modifier la séance du Jeu. 3 déc. 2026 · 00:00", "Supprimer la séance du Jeu. 3 déc. 2026 · 00:00"], buttons.Select(b => b.TextContent.Trim()));
         Assert.Equal($"/sessions/{id}/edit", buttons[0].GetAttribute("href"));
         Assert.Equal($"/sessions/{id}/delete", buttons[1].GetAttribute("href"));
 
@@ -164,8 +186,8 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal($"/sessions#session-{id}", response.Headers.Location!.OriginalString);
         var after = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector($"#session-{id}")!;
-        Assert.Equal("Mer. 2 déc. 2026", after.QuerySelector("summary h2")!.TextContent);
-        Assert.Equal("Libre – Row", after.QuerySelector(".session-fold-lines li")!.TextContent);
+        Assert.Equal("Libre · 00:00, Mer. 2 déc. 2026", after.QuerySelector("summary h2")!.TextContent);
+        Assert.Equal("Row", after.QuerySelector(".session-fold-lines li")!.TextContent);
     }
 
     /// <summary>Logs a session and returns its card address. Time moves on a second, so creation times differ.</summary>
