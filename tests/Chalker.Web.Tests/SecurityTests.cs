@@ -62,7 +62,7 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Static_files_are_only_stylesheets_fonts_icons_licences_the_manifest_and_the_two_first_party_scripts()
+    public async Task Static_files_are_only_stylesheets_fonts_icons_licences_the_manifest_and_the_first_party_scripts()
     {
         var webRoot = _app.Services.GetRequiredService<IWebHostEnvironment>().WebRootPath;
         var files = Directory.GetFiles(webRoot, "*", SearchOption.AllDirectories);
@@ -70,8 +70,8 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
         var extensions = files.Select(Path.GetExtension).ToHashSet();
 
         Assert.Subset(new HashSet<string?> { ".css", ".woff2", ".svg", ".png", ".webmanifest", ".txt", ".js" }, extensions);
-        // Architecture rule 3: vendored htmx, one first-party script and the service worker (ADR 0027), nothing else.
-        Assert.Equal(["assets/chalker.js", "assets/htmx/htmx.min.js", "sw.js"], files.Where(f => f.EndsWith(".js", StringComparison.Ordinal)).Select(f => Path.GetRelativePath(webRoot, f).Replace('\\', '/')).Order(StringComparer.Ordinal));
+        // Architecture rule 3: vendored htmx, the first-party script, the outbox (ADR 0025) and the service worker, nothing else.
+        Assert.Equal(["assets/chalker.js", "assets/htmx/htmx.min.js", "assets/outbox.js", "sw.js"], files.Where(f => f.EndsWith(".js", StringComparison.Ordinal)).Select(f => Path.GetRelativePath(webRoot, f).Replace('\\', '/')).Order(StringComparer.Ordinal));
         Assert.Equal(HttpStatusCode.OK, (await _app.CreateBrowser().Get("/css/chalker.css")).StatusCode);
     }
 

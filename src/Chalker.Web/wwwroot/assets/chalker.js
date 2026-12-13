@@ -1,6 +1,6 @@
 // Chalker's one first-party script (architecture rules 3 and 4). It makes forms react sooner: every page works
 // without it, except for notifications (ADR 0027) and opening without a network (ADR 0025), and the server checks everything again on submit. It holds no
-// text. The only other script is the service worker, /sw.js.
+// text. The other first-party scripts are the outbox, outbox.js, and the service worker, /sw.js.
 
 // Wires up the conveniences below in a page, or in the region htmx has just put in it.
 const enhance = (root) => {
@@ -562,7 +562,7 @@ document.addEventListener('visibilitychange', keepPages);
   const off = document.querySelector('[data-net="off"]');
   const on = document.querySelector('[data-net="on"]');
   const { kept, down } = document.body.dataset;
-  const writes = 'form[method="post"]:not([data-signout]) button, a[href]';
+  const writes = 'form[method="post"]:not([data-signout]):not([data-outbox]) button, a[href]';
   const writing = /\/(new|edit|delete|remove|plan)$|^\/bug-report/;
   let offline = false;
   let probing;
@@ -606,6 +606,7 @@ document.addEventListener('visibilitychange', keepPages);
     if (!offline || !(await reachable()) || !offline) return;
     offline = false;
     clearInterval(probing);
+    document.dispatchEvent(new Event('chalker:online'));
     if (kept || down) {
       location.reload();
       return;
@@ -896,8 +897,20 @@ const deviceSubscription = async () => {
   for (const form of document.querySelectorAll('form[data-signout]')) {
     // A live region only here: on every page, it would be the first one a reader or a test finds.
     form.querySelector('[data-signout-offline]').setAttribute('role', 'alert');
+    // Changes not yet sent are lost by signing out: it is said first, and can be cancelled (#195).
+    const warn = () => {
+      if (form.querySelector('[data-signout-unsent]')) return;
+      form.append(form.querySelector('[data-signout-unsent-template]').content.cloneNode(true));
+      const warning = form.querySelector('[data-signout-unsent]');
+      warning.querySelector('[data-signout-cancel]').addEventListener('click', () => warning.remove());
+    };
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      const anyway = event.submitter?.hasAttribute('data-signout-anyway');
+      if (!anyway && (await window.chalkerOutbox?.count().catch(() => 0)) > 0) {
+        warn();
+        return;
+      }
       const offline = form.querySelector('[data-signout-offline]');
       offline.hidden = true;
       try {
@@ -921,6 +934,7 @@ const deviceSubscription = async () => {
       try {
         // The server's Clear-Site-Data says the same; this covers a browser that ignores it.
         await window.caches?.delete('chalker-pages');
+        window.indexedDB?.deleteDatabase('chalker');
         await Promise.race([forget(), new Promise((done) => setTimeout(done, 2000))]);
       } finally {
         form.submit();

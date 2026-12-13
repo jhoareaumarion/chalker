@@ -90,4 +90,25 @@
   <data name="Offline.Sessions" xml:space="preserve">
     <value>Voir mes séances</value>
   </data>
+  <data name="Outbox.Queued" xml:space="preserve">
+    <value>Gardé sur ce téléphone. L’envoi se fera au retour du réseau.</value>
+  </data>
+  <data name="Outbox.SignIn" xml:space="preserve">
+    <value>Reconnecte-toi</value>
+  </data>
+  <data name="Outbox.SignIn.Kept" xml:space="preserve">
+    <value>Des saisies attendent, rien n’est perdu.</value>
+  </data>
+  <data name="Outbox.SignIn.Action" xml:space="preserve">
+    <value>Se connecter</value>
+  </data>
+  <data name="SignOut.Unsent" xml:space="preserve">
+    <value>Des saisies ne sont pas encore envoyées. Te déconnecter les efface.</value>
+  </data>
+  <data name="SignOut.Anyway" xml:space="preserve">
+    <value>Effacer et me déconnecter</value>
+  </data>
+  <data name="SignOut.Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
 </root>
