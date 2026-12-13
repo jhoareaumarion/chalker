@@ -86,7 +86,11 @@ else
 }
 </ul>
 <div class="part-fold-actions">
-<a class="btn@(due ? " btn-primary" : "")" href="/sessions/@row.Id/edit"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@(due ? "i-check" : "i-edit")"/></svg> @S[due ? "Detail.Validate" : "Detail.Edit"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
+@if (due)
+{
+<a class="btn btn-primary run-offer" href="/sessions/@row.Id/run"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-target"/></svg> @S["Run.Offer"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
+}
+<a class="btn" href="/sessions/@row.Id/edit"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@(due ? "i-check" : "i-edit")"/></svg> @S[due ? "Detail.Validate" : "Detail.Edit"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
 <a class="btn btn-danger" href="/sessions/@row.Id/delete"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @S["Detail.Delete"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
 </div>
 </li>

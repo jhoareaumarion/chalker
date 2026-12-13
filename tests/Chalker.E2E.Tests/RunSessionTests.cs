@@ -1,0 +1,125 @@
+using System.Globalization;
+using Chalker.Web.Data;
+using Chalker.Web.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
+
+namespace Chalker.E2E.Tests;
+
+// #265, ADR 0032: the script of the run, on a small phone.
+public sealed class RunSessionTests(PostgresServer postgres)
+{
+    [Fact]
+    public async Task An_athlete_runs_a_plan_skips_a_step_and_finds_it_again_after_closing_the_page()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await Plan(page);
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#run-name")).ToHaveTextAsync("Libre A");
+        await Assertions.Expect(page.Locator("#run-next-name")).ToHaveTextAsync("Fin : Libre A");
+        await phone.AssertNoHorizontalScroll();
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Passer la série" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Passer à : Libre B" }).ClickAsync();
+        await page.ReloadAsync();
+
+        await Assertions.Expect(page.Locator("#run-title")).ToHaveTextAsync("Libre B");
+        await Assertions.Expect(page.Locator("#run-parts button").First).ToHaveClassAsync("run-part done changed");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Série faite" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Voir le récapitulatif" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#run-summary")).ToContainTextAsync("Libre A : passée");
+        await phone.AssertNoHorizontalScroll();
+
+        // #266: validating saves a done session holding what was done.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
+        await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(1);
+        await Assertions.Expect(page.Locator("li.session-fold.planned")).ToHaveCountAsync(0);
+        await page.Locator("li.session-fold summary").ClickAsync();
+        await Assertions.Expect(page.Locator("li.session-fold")).ToContainTextAsync("Retour au calme");
+        await Assertions.Expect(page.Locator("li.session-fold")).Not.ToContainTextAsync("Mobilité");
+    }
+
+    // #267: a get-ready countdown before an effort, a beep a second and a higher one at the start.
+    [Fact]
+    public async Task An_effort_is_announced_by_a_countdown_of_beeps()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        // Notes the pitch of every tone the page plays.
+        await page.AddInitScriptAsync("""
+            window.tones = [];
+            const start = OscillatorNode.prototype.start;
+            OscillatorNode.prototype.start = function (when) { window.tones.push(this.frequency.value); start.call(this, when); };
+            """);
+        await PlanCarry(phone);
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
+        // #268: a minute to set up and the 30 s of the carry are planned.
+        await Assertions.Expect(page.Locator("#run-elapsed")).ToHaveTextAsync("0:00/1:30");
+        await Assertions.Expect(page.Locator("#run-expected")).ToContainTextAsync("Fin prévue à");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Lancer le chrono" }).ClickAsync();
+
+        await Assertions.Expect(page.Locator("#run-phase")).ToHaveTextAsync("Prêt ?");
+        await Assertions.Expect(page.Locator("#run-phase")).ToHaveTextAsync("À toi", new() { Timeout = 10_000 });
+        var tones = await page.EvaluateAsync<int[]>("window.tones");
+        Assert.Equal("880 880 880 1760", string.Join(' ', tones));
+        await phone.AssertNoHorizontalScroll();
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Passer la série" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#run-elapsed")).ToHaveTextAsync("1:30/1:30");
+
+        // Nothing was done: the validation is refused, and says so.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Voir le récapitulatif" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#run-problem")).ToContainTextAsync("Rien n’est fait");
+    }
+
+    /// <summary>A plan of a Renfo part of one carry of 30 s, saved by posting the ordinary form.</summary>
+    private static async Task PlanCarry(Phone phone)
+    {
+        var page = phone.Page;
+        await using var scope = phone.App.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+        var carry = (await db.Movements.SingleAsync(m => m.NameKey == "farmer carry", TestContext.Current.CancellationToken)).Id.ToString();
+        string[][] fields =
+        [
+            ["Date", Soon()], ["Parts[0].Type", "accessory"], ["Parts[0].Movements[0]", carry],
+            ["Parts[0].Qty[0].Line", "0"], ["Parts[0].Qty[0].Unit", "s"], ["Parts[0].Qty[0].Value", "30"],
+        ];
+        await page.Visit("/sessions/new");
+        await page.EvaluateAsync(
+            """
+            async (fields) => {
+              const body = new URLSearchParams(fields);
+              body.set('__RequestVerificationToken', document.querySelector('form:has(#date) [name=__RequestVerificationToken]').value);
+              await fetch('/sessions/new', { method: 'POST', body });
+            }
+            """,
+            fields);
+        await page.Visit("/sessions");
+        await page.Locator("li.session-fold.planned summary").ClickAsync();
+    }
+
+    private static string Soon() => TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris"))
+        .AddMinutes(2).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>A plan of two text parts, a minute from now, saved from the ordinary form.</summary>
+    private static async Task Plan(IPage page)
+    {
+        await page.Visit("/sessions/new");
+        await page.Locator("#date").FillAsync(Soon());
+        await page.GetByRole(AriaRole.Radio, new() { Name = "Libre" }).CheckAsync();
+        await page.Locator("#p1-desc").FillAsync("Mobilité");
+        await page.Locator("button[name=Action][value=add]").ClickAsync();
+        await page.Locator("#partie-2").GetByRole(AriaRole.Radio, new() { Name = "Libre" }).CheckAsync();
+        await page.Locator("#p2-desc").FillAsync("Retour au calme");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await Assertions.Expect(page.Locator("li.session-fold.planned")).ToHaveCountAsync(1);
+        await page.Locator("li.session-fold.planned summary").ClickAsync();
+    }
+}

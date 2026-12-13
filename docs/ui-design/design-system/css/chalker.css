@@ -1579,3 +1579,46 @@ html:has(.cal) { overflow-anchor: none; }
 .netcard-pending { border-style: dashed; border-color: var(--ink); }
 .netcard-state { display: flex; align-items: center; gap: var(--s1); margin-top: var(--s2); font-size: var(--text-sm); }
 .netcard-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s3); }
+
+/* Run of a planned session (ADR 0032). ----------------------------- */
+.run-list, .run-parts, .run-steps-list { list-style: none; margin-inline: 0; padding: 0; }
+.run-list > li > * + * { margin-top: var(--s1); }
+.run-part-row { justify-content: space-between; width: 100%; }
+.run-parts { display: flex; flex-wrap: wrap; align-items: center; row-gap: var(--tap-gap); }
+.run-parts li { flex: 1 0 auto; display: flex; align-items: center; }
+.run-sep { flex: none; width: var(--s4); text-align: center; font-size: var(--text-xl); color: var(--ink-2); }
+.run-part { flex: 1; min-width: var(--tap); min-height: var(--tap-lg); border: var(--border) solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink); font: inherit; line-height: var(--lh-tight); cursor: pointer; }
+.run-part strong, .run-part span { display: block; }
+.run-part span { font-size: var(--text-xs); }
+.run-part.done { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+.run-part.next { border: var(--border-strong) dashed var(--accent-edge); }
+.run-part.changed { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+.run-part.current { background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); }
+.run-part.current.changed { border-bottom: var(--edge) solid var(--accent); }
+.run-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+.run-card { text-align: center; min-height: 15rem; }
+.run-name { font-family: var(--font-display); font-size: var(--display-xl); line-height: var(--lh-tight); }
+.run-target { font-size: var(--text-xl); font-weight: 700; }
+.run-timer { font-family: var(--font-display); font-size: 6rem; line-height: var(--lh-num); font-variant-numeric: tabular-nums; }
+.run-main { font-size: var(--text-xl); }
+.run-row { display: flex; gap: var(--tap-gap); }
+.run-row > * { flex: 1; }
+.run-next { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s3); color: var(--ink-2); padding-block: var(--s2); }
+.run-next > * { margin: 0; }
+.run-next-name { font-weight: 700; }
+.part-fold-actions { flex-wrap: wrap; }
+.part-fold-actions .run-offer { flex-basis: 100%; }
+.run-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--s2) var(--s3); }
+.run-set > p { grid-column: 1 / -1; }
+.run-stepper { display: grid; grid-template-columns: var(--tap) 1fr var(--tap); align-items: center; border-radius: var(--radius-sm); }
+.run-stepper .btn { min-width: var(--tap); padding: 0; font-size: var(--display-md); }
+.run-stepper strong { display: block; font-family: var(--font-display); font-size: var(--display-lg); line-height: var(--lh-num); }
+.run-stepper span { font-size: var(--text-xs); }
+.run-stepper.changed { background: var(--warn-bg); color: var(--warn); }
+.run-card:has(.run-set) .run-name { display: none; }
+.run-card:has(.run-set:only-child) .run-name { display: block; }
+.run-card:has(.run-set + .run-set) .run-timer { font-size: 4rem; }
+.run-gauge { width: 80%; margin-inline: auto; text-align: center; }
+.run-gauge progress { display: block; width: 100%; }
+.run-gauge p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s3); margin: 0; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }

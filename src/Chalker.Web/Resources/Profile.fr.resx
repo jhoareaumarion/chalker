@@ -120,4 +120,25 @@
   <data name="TimeZone.Refused" xml:space="preserve">
     <value>Choisis un fuseau de la liste.</value>
   </data>
+  <data name="Run.Title" xml:space="preserve">
+    <value>Séance</value>
+  </data>
+  <data name="Run.Countdown" xml:space="preserve">
+    <value>Compte à rebours avant un exercice</value>
+  </data>
+  <data name="Run.Seconds" xml:space="preserve">
+    <value>{0} secondes</value>
+  </data>
+  <data name="Run.Hint" xml:space="preserve">
+    <value>Un bip à 10 secondes, puis un bip par seconde jusqu’au départ.</value>
+  </data>
+  <data name="Run.Hear" xml:space="preserve">
+    <value>Écouter les bips</value>
+  </data>
+  <data name="Run.Save" xml:space="preserve">
+    <value>Enregistrer le compte à rebours</value>
+  </data>
+  <data name="Run.Saved" xml:space="preserve">
+    <value>Compte à rebours enregistré.</value>
+  </data>
 </root>

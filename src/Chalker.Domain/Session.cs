@@ -91,6 +91,15 @@ public sealed class Session
         return session;
     }
 
+    /// <summary>A plan done as it was written (#266): only its date, time and state change.</summary>
+    internal void Complete(DateOnly on, TimeOnly at, DateTimeOffset now)
+    {
+        PerformedOn = on;
+        PerformedAt = at;
+        IsPlanned = false;
+        UpdatedAt = now;
+    }
+
     /// <summary>
     /// Corrects the session (#34) with input already checked by <see cref="SessionInput.Validate"/>. Its parts are
     /// replaced as a whole (ADR 0006); <see cref="CreatedAt"/> does not change.

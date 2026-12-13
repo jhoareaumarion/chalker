@@ -58,6 +58,23 @@ public sealed class Athlete
         _ => DefaultKettlebellKg,
     };
 
+    /// <summary>How long the get-ready countdown of a run lasts, in seconds (#267).</summary>
+    public short CountdownSeconds { get; private set; } = Countdowns[0];
+
+    /// <summary>The countdowns the athlete can choose.</summary>
+    public static readonly IReadOnlyList<short> Countdowns = [3, 5];
+
+    public bool ChooseCountdown(short seconds)
+    {
+        if (!Countdowns.Contains(seconds))
+        {
+            return false;
+        }
+
+        CountdownSeconds = seconds;
+        return true;
+    }
+
     /// <summary>
     /// Sets the three defaults (#98). Returns false and changes nothing when one is not a standard value. Logged
     /// sessions keep their own values.

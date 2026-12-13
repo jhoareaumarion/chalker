@@ -978,4 +978,157 @@
   <data name="Reminder.After.Body.12" xml:space="preserve">
     <value>Si la séance a sauté, ça arrive : change la date.</value>
   </data>
+  <data name="Run.Offer" xml:space="preserve">
+    <value>Faire la séance</value>
+  </data>
+  <data name="Run.Title" xml:space="preserve">
+    <value>Ta séance</value>
+  </data>
+  <data name="Run.Quit" xml:space="preserve">
+    <value>Quitter</value>
+  </data>
+  <data name="Run.Kept" xml:space="preserve">
+    <value>Ta progression reste sur ce téléphone.</value>
+  </data>
+  <data name="Run.Begin" xml:space="preserve">
+    <value>Commencer</value>
+  </data>
+  <data name="Run.Again" xml:space="preserve">
+    <value>Reprendre</value>
+  </data>
+  <data name="Run.Parts" xml:space="preserve">
+    <value>Parties</value>
+  </data>
+  <data name="Run.Warmup" xml:space="preserve">
+    <value>Échauffement</value>
+  </data>
+  <data name="Run.Warmup.Short" xml:space="preserve">
+    <value>Éch.</value>
+  </data>
+  <data name="Run.Rest" xml:space="preserve">
+    <value>Repos</value>
+  </data>
+  <data name="Run.Reps" xml:space="preserve">
+    <value>reps</value>
+  </data>
+  <data name="Run.Round" xml:space="preserve">
+    <value>Tour</value>
+  </data>
+  <data name="Run.Next" xml:space="preserve">
+    <value>Ensuite</value>
+  </data>
+  <data name="Run.State.Next" xml:space="preserve">
+    <value>ensuite</value>
+  </data>
+  <data name="Run.State.Current" xml:space="preserve">
+    <value>en cours</value>
+  </data>
+  <data name="Run.State.Started" xml:space="preserve">
+    <value>à finir</value>
+  </data>
+  <data name="Run.State.Done" xml:space="preserve">
+    <value>Terminée</value>
+  </data>
+  <data name="Run.State.Todo" xml:space="preserve">
+    <value>À faire</value>
+  </data>
+  <data name="Run.State.Changed" xml:space="preserve">
+    <value>ajustée</value>
+  </data>
+  <data name="Run.Phase.Go" xml:space="preserve">
+    <value>À toi</value>
+  </data>
+  <data name="Run.Phase.Rest" xml:space="preserve">
+    <value>Récupère</value>
+  </data>
+  <data name="Run.Phase.Paused" xml:space="preserve">
+    <value>En pause</value>
+  </data>
+  <data name="Run.Phase.Bravo" xml:space="preserve">
+    <value>Bravo</value>
+  </data>
+  <data name="Run.SetDone" xml:space="preserve">
+    <value>Série faite</value>
+  </data>
+  <data name="Run.Start" xml:space="preserve">
+    <value>Lancer le chrono</value>
+  </data>
+  <data name="Run.Finished" xml:space="preserve">
+    <value>J’ai fini</value>
+  </data>
+  <data name="Run.Continue" xml:space="preserve">
+    <value>Continuer</value>
+  </data>
+  <data name="Run.Resume" xml:space="preserve">
+    <value>Reprendre</value>
+  </data>
+  <data name="Run.PartDone" xml:space="preserve">
+    <value>terminé</value>
+  </data>
+  <data name="Run.GoTo" xml:space="preserve">
+    <value>Passer à :</value>
+  </data>
+  <data name="Run.SeeRecap" xml:space="preserve">
+    <value>Voir le récapitulatif</value>
+  </data>
+  <data name="Run.PartEnd" xml:space="preserve">
+    <value>Fin :</value>
+  </data>
+  <data name="Run.Then" xml:space="preserve">
+    <value>Puis</value>
+  </data>
+  <data name="Run.ThenRecap" xml:space="preserve">
+    <value>Puis le récapitulatif</value>
+  </data>
+  <data name="Run.Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Run.More" xml:space="preserve">
+    <value>+ 15 s</value>
+  </data>
+  <data name="Run.Undo" xml:space="preserve">
+    <value>Revenir</value>
+  </data>
+  <data name="Run.Skip" xml:space="preserve">
+    <value>Passer la série</value>
+  </data>
+  <data name="Run.Skipped" xml:space="preserve">
+    <value>passée</value>
+  </data>
+  <data name="Run.DoneOne" xml:space="preserve">
+    <value>faite</value>
+  </data>
+  <data name="Run.Missing" xml:space="preserve">
+    <value>Séries non faites :</value>
+  </data>
+  <data name="Run.Recap" xml:space="preserve">
+    <value>Récapitulatif</value>
+  </data>
+  <data name="Run.BackToParts" xml:space="preserve">
+    <value>Revenir aux parties</value>
+  </data>
+  <data name="Run.Less" xml:space="preserve">
+    <value>Moins de</value>
+  </data>
+  <data name="Run.Plus" xml:space="preserve">
+    <value>Plus de</value>
+  </data>
+  <data name="Run.Problem.changed" xml:space="preserve">
+    <value>La séance a été modifiée depuis le début : reprends-la.</value>
+  </data>
+  <data name="Run.Problem.empty" xml:space="preserve">
+    <value>Rien n’est fait : la séance reste planifiée.</value>
+  </data>
+  <data name="Run.Phase.Ready" xml:space="preserve">
+    <value>Prêt ?</value>
+  </data>
+  <data name="Run.Now" xml:space="preserve">
+    <value>Partir maintenant</value>
+  </data>
+  <data name="Run.Gauge" xml:space="preserve">
+    <value>Temps écoulé sur la durée prévue</value>
+  </data>
+  <data name="Run.Finish" xml:space="preserve">
+    <value>Fin prévue à {0}</value>
+  </data>
 </root>

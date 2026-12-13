@@ -2,7 +2,7 @@
 // what they declare, and holds what belongs to every page. The scripts make forms react sooner: every page works
 // without them, except for notifications (ADR 0027) and opening without a network (ADR 0025), and the server checks
 // everything again on submit. They hold no text. The other scripts are session-form.js, movement-picker.js,
-// skills.js, sessions.js, offline.js, account.js, the outbox, outbox.js, and the service worker, /sw.js. They are
+// skills.js, sessions.js, offline.js, account.js, run.js, the outbox, outbox.js, and the service worker, /sw.js. They are
 // classic scripts that share one global scope: a name declared at the top of one is taken in all.
 
 // Wires up the conveniences below in a page, or in the region htmx has just put in it.

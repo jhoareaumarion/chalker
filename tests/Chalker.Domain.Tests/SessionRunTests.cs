@@ -1,0 +1,135 @@
+namespace Chalker.Domain.Tests;
+
+// #265, ADR 0032: a planned session as the steps to do.
+public class SessionRunTests
+{
+    private static readonly Guid Row = Guid.NewGuid();
+    private static readonly Guid Hold = Guid.NewGuid();
+    private static readonly Guid Rest = Guid.NewGuid();
+
+    internal static Session Plan(params PartFields[] parts)
+    {
+        var now = new DateTime(2026, 12, 5, 18, 30, 0);
+        var (input, errors) = SessionInput.Validate(now, null, parts, now, planned: true);
+        Assert.Empty(errors);
+        return Session.Create(input!, new DateTimeOffset(now, TimeSpan.Zero));
+    }
+
+    internal static PartFields Superset(string times = "3") => new(PartType.Accessory, null, Times: times, Movements:
+    [
+        new LineFields(Row, "12", [new QuantityFields("kg", "20")]),
+        new LineFields(Hold, null, [new QuantityFields("s", "30")]),
+        new LineFields(Rest, "1:30", IsRest: true),
+    ]);
+
+    [Fact]
+    public void A_part_done_several_times_repeats_its_round_without_a_closing_rest()
+    {
+        var steps = SessionRun.Steps(Plan(Superset()));
+
+        Assert.Equal(
+            [RunStepKind.Set, RunStepKind.Timed, RunStepKind.Rest, RunStepKind.Set, RunStepKind.Timed, RunStepKind.Rest, RunStepKind.Set, RunStepKind.Timed],
+            steps.Select(s => s.Kind));
+        Assert.Equal([1, 1, 1, 2, 2, 2, 3, 3], steps.Select(s => s.Round));
+        Assert.Equal((12, 20m, true), (steps[0].Reps, steps[0].LoadKg, steps[0].Loadable));
+        Assert.Equal(30, steps[1].Seconds);
+    }
+
+    // 45 s a set, its time for an effort, the rests, and a minute to set up a working part.
+    [Fact]
+    public void Each_step_has_its_planned_time()
+    {
+        var steps = SessionRun.Steps(Plan(Superset("2")));
+
+        Assert.Equal([105, 30, 90, 45, 30], steps.Select(s => s.Cost));
+    }
+
+    [Fact]
+    public void A_force_part_shares_its_cap_between_its_sets_and_a_text_part_is_one_step()
+    {
+        var steps = SessionRun.Steps(Plan(
+            new PartFields(PartType.Strength, null, Lifts: [Row], Sets: [new SetFields("5", "80"), new SetFields("5", "80")], CapMinutes: "10"),
+            new PartFields(PartType.FreeForm, "Mobilité")));
+
+        Assert.Equal([RunStepKind.Set, RunStepKind.Set, RunStepKind.Free], steps.Select(s => s.Kind));
+        Assert.Equal([300, 300, 0], steps.Select(s => s.Cost));
+    }
+
+    private static readonly DateTime Started = new(2026, 12, 5, 18, 5, 0);
+
+    private static Dictionary<int, RunResult> All(Session plan) => SessionRun.Steps(plan)
+        .Select((step, i) => (step, i)).Where(s => s.step.Kind != RunStepKind.Rest)
+        .ToDictionary(s => s.i, s => new RunResult(s.step.Reps, s.step.LoadKg));
+
+    // #266: done as written, the plan only stops being one.
+    [Fact]
+    public void A_plan_done_as_written_keeps_its_structure()
+    {
+        var plan = Plan(Superset());
+        var part = plan.Parts[0];
+
+        Assert.True(SessionRun.Finish(plan, All(plan), Started, DateTimeOffset.UnixEpoch));
+
+        Assert.False(plan.IsPlanned);
+        Assert.Equal((new DateOnly(2026, 12, 5), new TimeOnly(18, 5)), (plan.PerformedOn, plan.PerformedAt));
+        Assert.Same(part, Assert.Single(plan.Parts));
+        Assert.Equal(3, part.Times);
+    }
+
+    [Fact]
+    public void Otherwise_each_line_holds_the_sets_done_and_the_part_is_done_once()
+    {
+        var plan = Plan(Superset());
+        var results = All(plan);
+        results[0] = new RunResult(10, 17.5m);
+        results.Remove(6);
+
+        Assert.True(SessionRun.Finish(plan, results, Started, DateTimeOffset.UnixEpoch));
+
+        var part = Assert.Single(plan.Parts);
+        Assert.Equal(1, part.Times);
+        var lines = part.Lines();
+        Assert.Equal([(short?)10, 12], lines[0].Select(s => s.Reps));
+        Assert.Equal([17.5m, 20m], lines[0].Select(s => s.Quantities.Single().Value));
+        Assert.Equal(3, lines[1].Count);
+        Assert.Equal(2, lines.Count);
+    }
+
+    [Fact]
+    public void A_part_with_nothing_done_is_left_out_and_a_run_of_nothing_saves_nothing()
+    {
+        var plan = Plan(Superset("1"), new PartFields(PartType.FreeForm, "Mobilité"));
+        var results = All(plan);
+
+        Assert.False(SessionRun.Finish(plan, new Dictionary<int, RunResult>(), Started, DateTimeOffset.UnixEpoch));
+        Assert.True(plan.IsPlanned);
+
+        Assert.True(SessionRun.Finish(plan, results.Where(r => r.Key == results.Keys.Max()).ToDictionary(), Started, DateTimeOffset.UnixEpoch));
+        Assert.IsType<FreeFormPart>(Assert.Single(plan.Parts));
+    }
+
+    [Fact]
+    public void A_force_part_done_twice_keeps_every_set_done()
+    {
+        var plan = Plan(new PartFields(PartType.Strength, null, Lifts: [Row], Sets: [new SetFields("5", "80")], CapMinutes: "10", Times: "2"));
+
+        Assert.True(SessionRun.Finish(plan, new Dictionary<int, RunResult> { [0] = new(5, 80m), [1] = new(3, 85m) }, Started, DateTimeOffset.UnixEpoch));
+
+        var force = Assert.IsType<StrengthPart>(Assert.Single(plan.Parts));
+        Assert.Equal([(5, 80m), (3, 85m)], force.Sets.Select(s => ((int)s.Reps, s.LoadKg)));
+    }
+
+    // #268: the warm-up is planned as its ten minutes, whatever the number of its sets.
+    [Fact]
+    public void The_sets_of_a_warm_up_share_its_ten_minutes()
+    {
+        var plan = Plan(new PartFields(PartType.Accessory, null, Warmup: true, Movements:
+        [
+            new LineFields(Row, "12"),
+            new LineFields(Hold, null, [new QuantityFields("s", "60")]),
+            new LineFields(Row, "12"),
+        ]));
+
+        Assert.Equal([270, 60, 270], SessionRun.Steps(plan).Select(s => s.Cost));
+    }
+}

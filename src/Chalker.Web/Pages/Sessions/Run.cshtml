@@ -1,0 +1,131 @@
+@page "/sessions/{id:guid}/run"
+@using Chalker.Domain
+@model RunModel
+@inject IStringLocalizer<Sessions> T
+@inject IStringLocalizer<Common> Common
+@inject PartText Text
+@{
+    Layout = null;
+    ViewData["Title"] = T["Run.Title"].Value;
+    var iso = System.Globalization.CultureInfo.InvariantCulture;
+    var french = System.Globalization.CultureInfo.CurrentCulture;
+    string Number(decimal value) => value.ToString("0.##", iso);
+    string Name(RunModel.Block block) => block.Letter is { } letter ? $"{Text.Type(block.Part)} {letter}" : T["Run.Warmup"];
+    string Line(RunStep step) => step.Kind switch
+    {
+        RunStepKind.Rest => step.Seconds is { } rest ? $"{T["Run.Rest"]} {PartText.Duration(rest)}" : T["Run.Rest"].Value,
+        RunStepKind.Free => step.Part.Description ?? "",
+        _ => string.Join(" · ", new[]
+        {
+            step.Movement,
+            step.Reps is { } reps ? $"{reps} {T["Run.Reps"]}" : null,
+            step.LoadKg is { } load ? $"{load.ToString("0.##", french)} kg" : null,
+            step.Seconds is { } seconds ? PartText.Duration(seconds) : null,
+            Others(step) is { Length: > 0 } others ? others : null,
+        }.OfType<string>()),
+    };
+    string Others(RunStep step) => string.Join(" · ", (step.Others ?? []).Select(q => $"{q.Value.ToString("0.##", french)} {Quantity.Code(q.Unit)}"));
+}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<partial name="_Head" />
+</head>
+<body>
+<a class="skip-link" href="#contenu">@Common["SkipLink"]</a>
+<partial name="_NetBar" />
+<header class="focusbar">
+<a class="text-link" href="@Model.BackUrl"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg><span>@T["Run.Quit"]</span></a>
+<span class="focusbar-where">Chalker</span>
+</header>
+<main id="contenu" class="page page-plain">
+@* Without the script, the session as a list and the way to validate it. *@
+<div class="stack" id="run-plan">
+<h1>@T["Run.Title"]</h1>
+@if (Model.Problem is { } problem)
+{
+<div class="alert alert-warn" role="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Run.Problem." + problem]</p></div>
+}
+<ol class="run-list stack">
+@foreach (var block in Model.Blocks)
+{
+<li class="card stack-sm" data-part data-short="@(block.Letter?.ToString() ?? T["Run.Warmup.Short"])" data-title="@Name(block)">
+<h2>@Name(block)</h2>
+@if (block.Part.Description is { } description && block.Steps[0].Kind != RunStepKind.Free)
+{
+<p class="muted prewrap">@description</p>
+}
+<ol class="run-steps-list">
+@foreach (var step in block.Steps)
+{
+<li data-step data-kind="@step.Kind.ToString().ToLowerInvariant()" data-name="@(step.Kind switch { RunStepKind.Rest => T["Run.Rest"].Value, RunStepKind.Free => Name(block), _ => step.Movement })"
+    data-reps="@step.Reps" data-load="@(step.LoadKg is { } kg ? Number(kg) : null)" data-loadable="@(step.Loadable ? "true" : null)" data-seconds="@step.Seconds" data-cost="@step.Cost"
+    data-round="@step.Round" data-rounds="@(block.Part.Times > 1 ? block.Part.Times : null)" data-detail="@(step.Kind == RunStepKind.Free ? step.Part.Description : Others(step))">@Line(step)</li>
+}
+</ol>
+</li>
+}
+</ol>
+<div class="actionbar"><a class="btn btn-primary btn-block" href="/sessions/@Model.Session.Id/edit">@T["Detail.Validate"]</a></div>
+</div>
+
+<div id="run" hidden data-countdown="@Model.Countdown" data-l-finish="@T["Run.Finish"]" data-l-ready="@T["Run.Phase.Ready"]" data-l-now="@T["Run.Now"]" data-key="@Model.Session.Id:@Model.Session.UpdatedAt.UtcTicks"
+     data-l-round="@T["Run.Round"]" data-l-reps="@T["Run.Reps"]" data-l-next="@T["Run.State.Next"]" data-l-current="@T["Run.State.Current"]"
+     data-l-started="@T["Run.State.Started"]" data-l-done="@T["Run.State.Done"]" data-l-todo="@T["Run.State.Todo"]" data-l-changed="@T["Run.State.Changed"]"
+     data-l-go="@T["Run.Phase.Go"]" data-l-rest="@T["Run.Phase.Rest"]" data-l-paused="@T["Run.Phase.Paused"]" data-l-bravo="@T["Run.Phase.Bravo"]"
+     data-l-set-done="@T["Run.SetDone"]" data-l-start="@T["Run.Start"]" data-l-finished="@T["Run.Finished"]" data-l-continue="@T["Run.Continue"]"
+     data-l-resume="@T["Run.Resume"]" data-l-part-done="@T["Run.PartDone"]" data-l-go-to="@T["Run.GoTo"]" data-l-recap="@T["Run.SeeRecap"]"
+     data-l-end="@T["Run.PartEnd"]" data-l-then="@T["Run.Then"]" data-l-then-recap="@T["Run.ThenRecap"]" data-l-skipped="@T["Run.Skipped"]"
+     data-l-done-one="@T["Run.DoneOne"]" data-l-missing="@T["Run.Missing"]" data-l-begin="@T["Run.Begin"]" data-l-again="@T["Run.Again"]" data-l-one-less="@T["Run.Less"]" data-l-one-more="@T["Run.Plus"]" data-l-problem="@(Model.Problem is { } key ? T["Run.Problem." + key].Value : null)">
+<section id="run-start" class="stack" hidden>
+<h1>@T["Run.Title"]</h1>
+<p class="alert alert-warn" id="run-problem" role="alert" hidden><span class="alert-body"></span></p>
+<p class="muted">@T["Run.Kept"]</p>
+<ol class="run-list stack-sm" id="run-overview"></ol>
+<div class="actionbar"><button type="button" class="btn btn-primary btn-block" id="run-begin" data-do="begin">@T["Run.Begin"]</button></div>
+</section>
+<section id="run-step" class="stack-sm" hidden>
+<nav aria-label="@T["Run.Parts"]"><ol id="run-parts" class="run-parts"></ol></nav>
+<div class="run-gauge" id="run-gauge">
+<progress class="progress-bar" id="run-progress" max="1" value="0" aria-label="@T["Run.Gauge"]"></progress>
+<p><strong id="run-elapsed"></strong><span id="run-expected" class="tag"></span></p>
+</div>
+<div class="run-head"><h1 id="run-title"></h1><span id="run-round" class="tag"></span></div>
+<div class="card stack-sm run-card" aria-live="polite">
+<p id="run-phase" class="eyebrow"></p>
+<p id="run-name" class="run-name"></p>
+<p id="run-target" class="run-target"></p>
+<p id="run-timer" class="run-timer" role="timer" hidden></p>
+<div id="run-sets" class="stack-sm"></div>
+</div>
+<div id="run-next" class="card card-flat run-next">
+<p class="eyebrow">@T["Run.Next"]</p>
+<p id="run-next-name" class="run-next-name"></p>
+<p id="run-next-detail"></p>
+</div>
+<div class="actionbar">
+<button type="button" class="btn btn-primary btn-block run-main" id="run-main" data-do="main"></button>
+<div class="run-row">
+<button type="button" class="btn" id="run-pause" data-do="pause">@T["Run.Pause"]</button>
+<button type="button" class="btn" id="run-more" data-do="more">@T["Run.More"]</button>
+<button type="button" class="btn" id="run-undo" data-do="undo">@T["Run.Undo"]</button>
+<button type="button" class="btn" id="run-skip" data-do="skip">@T["Run.Skip"]</button>
+</div>
+</div>
+</section>
+<section id="run-end" class="stack" hidden>
+<h1>@T["Run.Recap"]</h1>
+<ol class="run-list stack-sm" id="run-summary"></ol>
+<form method="post" id="run-finish">
+<input type="hidden" name="version" value="@Model.Session.UpdatedAt.UtcTicks">
+<div id="run-results" hidden></div>
+<div class="actionbar">
+<button type="submit" class="btn btn-primary btn-block">@T["Detail.Validate"]</button>
+<button type="button" class="btn btn-ghost" data-do="home">@T["Run.BackToParts"]</button>
+</div>
+</form>
+</section>
+</div>
+</main>
+</body>
+</html>
