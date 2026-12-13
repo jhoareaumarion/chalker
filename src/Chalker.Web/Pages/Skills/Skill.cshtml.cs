@@ -1,21 +1,19 @@
-using System.Globalization;
 using Chalker.Domain;
 using Chalker.Web.Data;
-using Chalker.Web.Resources;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Localization;
 using Npgsql;
 
 namespace Chalker.Web.Pages.Skills;
 
 /// <summary>
-/// One skill: my state, what comes before it and what it leads to (#29), and marking it as achieved (#37).
+/// One skill: my state, what comes before it and what it leads to as a small tree (#29), and marking it as achieved (#37),
+/// in one tap for today.
 /// A locked skill takes a second post, from the confirmation this page renders.
 /// </summary>
 internal sealed class SkillModel(
-    ChalkerDbContext db, SkillCatalogue catalogue, Clock clock, TimeProvider time, IStringLocalizer<Resources.Skills> text, IStringLocalizer<Common> common) : PageModel
+    ChalkerDbContext db, SkillCatalogue catalogue, Clock clock, TimeProvider time) : PageModel
 {
     [BindProperty]
     public DateOnly? Date { get; set; }
@@ -123,10 +121,6 @@ internal sealed class SkillModel(
         Unlocked = [.. catalogue.LeadsTo(key).Where(s => SkillCatalogue.StateOf(s, achieved) == SkillState.Available)];
         return true;
 
-        SkillRow Row(Skill other) => new(
-            other,
-            SkillCatalogue.StateOf(other, achieved),
-            mine.TryGetValue(other.Key, out var a) ? text["Since", a.AchievedOn.ToString(common["Date.Short"], CultureInfo.CurrentCulture)].Value : null,
-            ShowState: true);
+        SkillRow Row(Skill other) => new(other, SkillCatalogue.StateOf(other, achieved), Detail: null, ShowState: true);
     }
 }

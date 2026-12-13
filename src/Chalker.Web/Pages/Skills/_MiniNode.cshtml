@@ -1,0 +1,9 @@
+@model Chalker.Web.Pages.Skills.MiniNode
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> T
+@{
+    var row = Model.Row;
+    var (css, icon) = Chalker.Web.Pages.Skills.SkillLook.Of(row.State);
+}
+@* The class of the node's own family, never the page's: a skill of another family keeps its colour and names it. *@
+<li class="family-@row.Skill.Family@(Model.Pending ? " is-pending" : null)"><span class="mt-v"></span><a class="mt-node @css" href="/skills/@row.Skill.Key"><span class="state-badge @css"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@icon"/></svg></span><span class="mt-name">@row.Skill.Name</span>@if (row.Skill.Family != Model.PageFamily)
+{<span class="mt-fam">@T[$"Family.{row.Skill.Family}"]</span>}<span class="visually-hidden">, @T[$"State.{row.State}"]</span></a></li>
