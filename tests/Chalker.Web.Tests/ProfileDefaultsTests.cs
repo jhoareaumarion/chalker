@@ -31,6 +31,16 @@ public class ProfileDefaultsTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_profile_ends_with_the_version_of_the_application()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await (await browser.Get("/profile")).ReadHtml();
+
+        Assert.Matches(@"^Chalker \d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$", page.QuerySelector("#app-version")!.TextContent);
+    }
+
+    [Fact]
     public async Task Saved_defaults_are_chosen_on_a_new_quantity_and_are_mine_only()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member("defaults-a", "A"));

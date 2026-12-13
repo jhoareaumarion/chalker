@@ -51,4 +51,7 @@
   <data name="Defaults.Refused" xml:space="preserve">
     <value>Choisis une des valeurs proposées pour chaque standard.</value>
   </data>
+  <data name="Version" xml:space="preserve">
+    <value>Chalker {0}</value>
+  </data>
 </root>

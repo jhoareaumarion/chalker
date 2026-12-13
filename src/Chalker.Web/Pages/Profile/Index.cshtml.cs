@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
@@ -10,6 +11,12 @@ namespace Chalker.Web.Pages.Profile;
 
 internal sealed class IndexModel(ChalkerDbContext db, Clock clock) : PageModel
 {
+    // The image build sets the version (Dockerfile); the SDK may append "+<commit>", which is not shown.
+    private static readonly string Version = typeof(IndexModel).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+
+    public string AppVersion { get; } = Version;
+
     public string DisplayName { get; private set; } = "";
 
     public DateTimeOffset JoinedAt { get; private set; }
