@@ -144,7 +144,7 @@ public class SessionCalendarTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal("month", month.QuerySelector("main [data-calendar]")!.GetAttribute("data-view"));
         Assert.InRange(month.QuerySelectorAll("main [data-week]:not([hidden])").Length, 4, 6);
-        Assert.Contains(past.ToString("yyyy", CultureInfo.InvariantCulture), Period(month).QuerySelector("strong")!.TextContent, StringComparison.Ordinal);
+        Assert.Equal(past.ToString("MMM yyyy", CultureInfo.GetCultureInfo("fr-FR")), Period(month).QuerySelector("strong")!.TextContent, ignoreCase: true);
         Assert.Equal(Period(month).QuerySelector("strong")!.TextContent, Period(month).TextContent.Trim());
         Assert.StartsWith("/sessions?cal=month&at=", month.QuerySelector("main [data-step='1']")!.GetAttribute("href"), StringComparison.Ordinal);
 

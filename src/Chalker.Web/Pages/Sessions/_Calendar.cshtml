@@ -7,8 +7,8 @@
     string Month(DateOnly date) => date.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
     string DayRange(DateOnly from, DateOnly to)
     {
-        var start = from.ToString(from.Month == to.Month ? "%d" : "d MMMM", culture);
-        var end = to.ToString(to.Year == Model.Today.Year ? "d MMMM" : "d MMMM yyyy", culture);
+        var start = from.ToString(from.Month == to.Month ? "%d" : "d MMM", culture);
+        var end = to.ToString(to.Year == Model.Today.Year ? "d MMM" : "d MMM yyyy", culture);
         return S["Cal.Range", start, end];
     }
     var shown = calendar.MonthView ? calendar.ShownMonth.First : calendar.ShownWeek.Monday;
@@ -32,7 +32,7 @@
 }
 @foreach (var month in calendar.Months)
 {
-<span data-period="m@(Month(month.First))" hidden="@(calendar.MonthView && month == calendar.ShownMonth ? null : "hidden")"><strong>@SessionDate.Heading(month.First, "MMMM yyyy")</strong></span>
+<span data-period="m@(Month(month.First))" hidden="@(calendar.MonthView && month == calendar.ShownMonth ? null : "hidden")"><strong>@SessionDate.Heading(month.First, "MMM yyyy")</strong></span>
 }
 </p>
 <a class="btn btn-sm" data-step="1" href="@(shownIndex < count - 1 ? View(current, At(shownIndex + 1)) : null)" aria-label="@S["Cal.Next"]"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a>
