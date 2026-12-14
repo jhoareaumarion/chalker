@@ -24,7 +24,7 @@ A Renfo is done either at the athlete's home, with bodyweight only, or at CrossF
 
 - new implements: `rower`, `ski-erg`, `bike-erg`, `echo-bike`, `jump-rope`, `pvc-pipe`, `wall-ball-target`;
 - `Wall ball` needs `wall-ball-target` instead of `wall`;
-- the ergs, the unders and `PVC pass-through` get their implement, and `Farmer carry` gets `dumbbell`, since each has none today and would pass for bodyweight;
+- the ergs, the unders and `PVC pass-through` get their implement, and `Farmer carry` gets `kettlebell`, since each has none today and would pass for bodyweight;
 - a new `drop` flag on movements whose bar is dropped: the clean and snatch families (not `Sots press`), `Push jerk` and `Split jerk`.
 
 **One pure rule in the domain.** A movement can be done in an area when all of these hold:
