@@ -12,7 +12,7 @@ public class SkillCatalogueTests
         Assert.Equal(
             [("pulling", 12), ("pushing", 5), ("inversion", 7), ("core", 3), ("legs", 2), ("rope", 5)],
             Committed.Families.Select(f => (f.Key, f.Skills.Count)));
-        Assert.Equal(30, Committed.All.Sum(s => s.Requires.Count));
+        Assert.Equal(31, Committed.All.Sum(s => s.Requires.Count));
     }
 
     [Fact]
@@ -128,8 +128,11 @@ public class SkillCatalogueTests
     [Fact]
     public void A_link_to_another_family_is_drawn_in_both_with_a_reference()
     {
-        Assert.Equal("ring-muscle-up", Assert.Single(SkillTreeLayout.Family(Committed, "pulling").Nodes, n => n.IsReference).Skill.Key);
-        Assert.Equal("chest-to-bar-pull-up", Assert.Single(SkillTreeLayout.Family(Committed, "pushing").Nodes, n => n.IsReference).Skill.Key);
+        static IEnumerable<string> References(string family) =>
+            SkillTreeLayout.Family(Committed, family).Nodes.Where(n => n.IsReference).Select(n => n.Skill.Key).Order();
+
+        Assert.Equal(["bar-dip", "ring-muscle-up"], References("pulling"));
+        Assert.Equal(["bar-muscle-up", "chest-to-bar-pull-up"], References("pushing"));
     }
 
     [Theory]

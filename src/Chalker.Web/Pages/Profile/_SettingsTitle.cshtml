@@ -1,0 +1,7 @@
+@* The title of a page of the settings menu, with the way back to it. *@
+@model string
+@inject IStringLocalizer<Profile> T
+<div class="back-title">
+<a class="btn btn-ghost btn-icon" href="/profile" aria-label="@T["Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a>
+<h1>@Model</h1>
+</div>

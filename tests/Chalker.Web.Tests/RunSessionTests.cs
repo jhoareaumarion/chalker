@@ -100,16 +100,16 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("3", (await (await browser.Get(run)).ReadHtml()).QuerySelector("#run")!.GetAttribute("data-countdown"));
 
         var token = await browser.AntiforgeryToken("/profile");
-        Assert.Equal(HttpStatusCode.BadRequest, (await browser.Post("/profile?handler=Run", token, ("Countdown", "4"), ("PartRest", "120"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post("/profile?handler=Run", token, ("Countdown", "5"), ("PartRest", "300"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.Post("/profile/run", token, ("Countdown", "4"), ("PartRest", "120"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post("/profile/run", token, ("Countdown", "5"), ("PartRest", "300"))).StatusCode);
 
         Assert.Equal("5", (await (await browser.Get(run)).ReadHtml()).QuerySelector("#run")!.GetAttribute("data-countdown"));
-        var profile = await (await browser.Get("/profile")).ReadHtml();
+        var profile = await (await browser.Get("/profile/run")).ReadHtml();
         Assert.True(profile.QuerySelector("#cd-5")!.HasAttribute("checked"));
         Assert.True(profile.QuerySelector("#pr-300")!.HasAttribute("checked"));
         // #332: a rest that is not offered changes nothing.
-        Assert.Equal(HttpStatusCode.BadRequest, (await browser.Post("/profile?handler=Run", token, ("Countdown", "3"), ("PartRest", "90"))).StatusCode);
-        Assert.True((await (await browser.Get("/profile")).ReadHtml()).QuerySelector("#cd-5")!.HasAttribute("checked"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.Post("/profile/run", token, ("Countdown", "3"), ("PartRest", "90"))).StatusCode);
+        Assert.True((await (await browser.Get("/profile/run")).ReadHtml()).QuerySelector("#cd-5")!.HasAttribute("checked"));
     }
 
     // #333: the plates of a barbell load, for the athlete's bar.
@@ -148,11 +148,11 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(("25 par côté", "Barre seule", "25 + 5 par côté"), (Loading(page, "70"), Loading(page, "20"), Loading(page, "70", "10")));
 
         var token = await browser.AntiforgeryToken("/profile");
-        Assert.Equal(HttpStatusCode.BadRequest, (await browser.Post("/profile?handler=Run", token, ("Countdown", "3"), ("PartRest", "120"), ("Bar", "12"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post("/profile?handler=Run", token, ("Countdown", "3"), ("PartRest", "120"), ("Bar", "10"))).StatusCode);
-        Assert.True((await (await browser.Get("/profile")).ReadHtml()).QuerySelector("#bar-10")!.HasAttribute("checked"));
-        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post("/profile?handler=Run", token, ("Countdown", "3"), ("PartRest", "120"), ("Bar", "15"))).StatusCode);
-        Assert.True((await (await browser.Get("/profile")).ReadHtml()).QuerySelector("#bar-15")!.HasAttribute("checked"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.Post("/profile/run", token, ("Countdown", "3"), ("PartRest", "120"), ("Bar", "12"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post("/profile/run", token, ("Countdown", "3"), ("PartRest", "120"), ("Bar", "10"))).StatusCode);
+        Assert.True((await (await browser.Get("/profile/run")).ReadHtml()).QuerySelector("#bar-10")!.HasAttribute("checked"));
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post("/profile/run", token, ("Countdown", "3"), ("PartRest", "120"), ("Bar", "15"))).StatusCode);
+        Assert.True((await (await browser.Get("/profile/run")).ReadHtml()).QuerySelector("#bar-15")!.HasAttribute("checked"));
 
         page = await (await browser.Get(run)).ReadHtml();
         // 27,5 kg a side on a 15 kg bar.

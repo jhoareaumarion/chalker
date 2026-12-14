@@ -58,9 +58,50 @@ The load follows the 1RM only: a planned set without reps is not read by `LoadPr
 
 A line takes one quantity, so the carry's line holds the load and its time stays in the text of its part; the run times it for 30 s. Without a deadlift 1RM, the line holds the 30 s and no load.
 
+## Held movements
+
+**Proposed on 2026-12-14, awaiting the owner's approval** (#358). Nothing below is in `RenfoPlanner` yet, except the Farmer carry. Read by a research agent; the owner has not checked it.
+
+A held movement is proposed for 4 sets of 30 to 45 s with 90 s of rest. Its share is read as elsewhere on this page: a fraction of the 1RM of the reference lift, then the 65 % above. The last column gives the result, the load to start with as a part of that 1RM.
+
+| Movement | Reference lift | Share | Start | Grade | Basis |
+|---|---|---|---|---|---|
+| Farmer carry | Deadlift | 0.45 for **one** bell | 29 % in each hand | B, at its weak end | unchanged, see [Farmer carry](#farmer-carry); [7], [8], [13] |
+| Overhead hold | Strict press | 1.00 for the **whole** bar | 65 % | D | no study of the hold; [10], [12] |
+| Front rack hold | Front squat | 1.00 for the **whole** bar | 65 % | D | no study of the hold; [10] |
+
+A barbell load is to the nearest 5 kg and never under the empty 20 kg bar. For a strict press of 50 kg the Overhead hold starts at 35 kg; for a front squat of 80 kg the Front rack hold starts at 50 kg; for a deadlift of 100 kg the Farmer carry aims at 29 kg a hand, so two kettlebells of 32 kg.
+
+### What was found
+
+- **Time against intensity.** A meta-analysis of 194 studies of static efforts held to failure gives, by joint, the time a share of the maximal isometric force is held [10]. Computed here from its power models, a hold of 30 s and of 45 s is reached at about 68 % and 55 % of the maximum at the shoulder, 88 % and 74 % at the trunk, 85 % and 70 % for all joints together; the grip holds its maximum about 34 s and 83 % for 45 s. The shoulder tires fastest of the six joints. A study of 12 women finds that the older curve of Rohmert underestimates the time held at the shoulder above 45 % of the maximum [11] (abstract only).
+- **These are not shares of a 1RM.** The maximum of [10] is an isometric force at one joint and one angle, held once. No study was found that links the time a barbell is held overhead or in the front rack, or a pair of bells is carried, to the 1RM of a lift, nor one of 4 sets with 90 s of rest.
+- **Farmer carry.** Only short carries are measured, with the load as a total: 70 % of the deadlift 1RM [7], 80 % for 3 runs of 28 m [8], 75 % for 10 runs of 20 m, which did not lower performance in the three days after [13] (abstract only). A walk of 20 to 28 m lasts well under 30 s. The 58 % in total proposed here is those loads brought down for 30 to 45 s and 4 sets: a judgement, not a measurement.
+- **Overhead hold.** Elbows locked, the bar rests on the skeleton and no longer on the strength to press it: among 82 lifters the split jerk 1RM is on average 1.59 times the strict press 1RM (95.7 kg against 60.2 kg) [12] (abstract only), and the crowd-sourced push jerk standard is 1.3 to 2.3 times that of the shoulder press [4]. What an athlete can support overhead is therefore well above the strict press 1RM, and 65 % of it is about 40 % of a split jerk: under the 55 % the shoulder holds 45 s in [10], with a margin for the three sets that follow. The margin is a guess.
+- **Front rack hold.** The bar rests on the shoulders and nothing is lifted; the trunk and upper back hold it, and the front squat 1RM is under what they can support standing. 65 % of it is under the 74 % that the trunk holds 45 s in [10]. No study of the hold itself was found, whatever the load.
+
+### Why these shares are cautious
+
+A first load that is too light costs one session: the load steps up when every set reached 45 s (#358). A load too heavy overhead is a bar dropped. Both barbell shares treat the 1RM of the lift as if it were the most the athlete could hold, which it is not.
+
+### For the owner to decide
+
+- Approve, or change, the three shares.
+- Whether the Overhead hold should rather follow the Split jerk or Push jerk 1RM when the athlete has one. It is closer to the hold, but fewer athletes record it, and [12] gives only one average ratio.
+- A Front rack hold at 65 % of the front squat is near 80 % of a clean for many athletes (not measured here): it supposes the bar is taken from a rack. Without a rack, a lower share (0.75, so about half the front squat) is safer.
+- A kettlebell step is large (16, 24, 32 kg): a carry held 45 s with 24 kg steps up by a third and may then fall under 30 s, so the load may go up and down from one plan to the next.
+
+### Notes for the developer
+
+- `Overhead hold` and `Front rack hold` have the unit `s` in `seed/movements.json`, and a line takes one quantity: as they stand they cannot take a load. `Farmer carry` has the unit `kg` and its time in the text of its part; the two holds need the same treatment (`RenfoPlanner.IsHeld`, `Carry`) or a line with two quantities. An athlete without a 1RM of the reference lift must still get the 30 s.
+- `BarbellReferences` leaves held movements out on purpose (its comment says so), and the section above states that they get no load: both change with this proposal.
+- `Farmer carry` and `KB Farmer carry` are the same movement in the catalogue (unit `kg`, kettlebell). Only `Farmer carry` is listed by skills, is in `BellReferences` and is held (`IsHeld` compares the name), so `KB Farmer carry` and `DB Farmer carry` would be proposed for reps and without a load. No skill lists them today.
+- `DB Farmer carry` cannot follow the share: the heaviest dumbbell is 22.5 kg, reached with a deadlift of 78 kg, and 32 kg, the heaviest kettlebell, with one of 110 kg. Above, the load no longer moves; only the time could.
+- `LoadProgression` skips a planned set without reps: the rule of #358 (up at 45 s on every set, down under 30 s on one) needs the seconds held, which a `kg` line of the carry does not store.
+
 ## Barbell movements that are not lifts
 
-A share of the 1RM of the reference lift, then the 65 % above, to the nearest 5 kg and never under the empty 20 kg bar (#318). Held movements (Front rack hold, Overhead hold) get no load. Numbers are read by a research agent on 2026-12-14; the owner has not checked them.
+A share of the 1RM of the reference lift, then the 65 % above, to the nearest 5 kg and never under the empty 20 kg bar (#318). Held movements (Front rack hold, Overhead hold) get no load today; a load is proposed in [Held movements](#held-movements). Numbers are read by a research agent on 2026-12-14; the owner has not checked them.
 
 | Movement | Reference lift | Share | Grade | Basis |
 |---|---|---|---|---|
@@ -87,3 +128,10 @@ Read by a research agent on 2026-12-13. The owner has not checked them.
 7. Winwood et al. (2014), biomechanics of the farmer's walk, abstract and thesis chapter: https://ro.ecu.edu.au/ecuworkspost2013/535
 8. Winwood et al. (2015), strongman against traditional training, thesis chapter: https://ro.ecu.edu.au/ecuworkspost2013/990
 9. Holmstrup et al. (2018), maximum acceptable load of a one-hand carry, 51 adults: https://pmc.ncbi.nlm.nih.gov/articles/PMC6315369
+
+Read by a research agent on 2026-12-14, with [4] `push-jerk`. The owner has not checked them.
+
+10. Frey Law and Avin (2010), endurance time by joint, meta-analysis of 194 studies of static contractions: https://pmc.ncbi.nlm.nih.gov/articles/PMC2891087/
+11. Garg et al. (2002), endurance time of the shoulder girdle by % of the maximum, 12 women, abstract: https://stacks.cdc.gov/view/cdc/188634
+12. Soriano et al. (2022), overhead press and split jerk 1RM, 61 men and 21 women, abstract: https://ro.ecu.edu.au/ecuworkspost2013/10477
+13. The effect of farmers walk exercise on performance measures up to three days post exercise (2022), 14 participants, conference abstract: https://digitalcommons.wku.edu/ijesab/vol16/iss1/212

@@ -223,7 +223,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator(".run-plates")).ToHaveTextAsync("25 + 2,5 par côté");
 
         // The profile keeps the usual bar.
-        await page.GotoAsync("/profile");
+        await page.GotoAsync("/profile/run");
         await Assertions.Expect(page.Locator("#bar-20")).ToBeCheckedAsync();
     }
 

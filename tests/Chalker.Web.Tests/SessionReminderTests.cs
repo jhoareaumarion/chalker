@@ -100,7 +100,7 @@ public sealed partial class NotificationTests
         await Subscribe(other, Phone + "-other");
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await Subscribe(browser, Phone);
-        await browser.Post("/profile?handler=TimeZone", await browser.AntiforgeryToken("/profile"), ("Zone", "America/New_York"));
+        await browser.Post("/profile/time-zone", await browser.AntiforgeryToken("/profile"), ("Zone", "America/New_York"));
         // 12:00 in New York is 18:00 in Paris.
         var start = PlanTime;
         await PlanSession(browser, start);

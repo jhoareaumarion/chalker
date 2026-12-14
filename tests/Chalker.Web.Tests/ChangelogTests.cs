@@ -3,7 +3,7 @@ using Chalker.Web.Tests.Infrastructure;
 
 namespace Chalker.Web.Tests;
 
-// ADR 0033: what each version changed, from the "À propos" card of the profile.
+// ADR 0033: what each version changed, from the "Application" rows of the profile.
 public class ChangelogTests(PostgresServer postgres) : IAsyncLifetime
 {
     private readonly ChalkerFactory _app = new(postgres);
@@ -18,7 +18,7 @@ public class ChangelogTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var profile = await (await browser.Get("/profile")).ReadHtml();
-        Assert.NotNull(profile.QuerySelector("#about a[href='/changelog']"));
+        Assert.NotNull(profile.QuerySelector("main a.row[href='/changelog']"));
         var page = await (await browser.Get("/changelog")).ReadHtml();
 
         var days = page.QuerySelectorAll("details");
