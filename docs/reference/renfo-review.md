@@ -79,8 +79,10 @@ The frame the owner set on 2026-12-14 to answer weaknesses 1 and 2. Nothing of i
 
 ### Decided
 
-- A proposed Renfo has a type: **base**, **strength** or **transfer**. "Strength" here is a type of Renfo, not the Strength part of a session.
-- Chalker proposes the type from the athlete's progress on the skill, and the athlete can change it.
+- There are three types: **base**, **strength** and **transfer**. "Strength" here is a type, not the Strength part of a session.
+- The type belongs to each chosen skill, not to the Renfo: a movement takes the prescription of the skill it supports. Chalker proposes the type of a skill from the athlete's progress on it, and the athlete can change it, skill by skill.
+- A movement that supports two chosen skills of different types is proposed once, with the strength prescription.
+- Transfer is built apart, after base and strength.
 
 The owner's aims are wider: to build strength, power or muscular endurance, to carry strength and power over to a skill so as to unlock it, and to improve lift PRs. The three types are a first version.
 
@@ -168,15 +170,28 @@ Supersets survive the rule. In a simulation of one skill at a time, with the two
 
 **Air squat is no longer offered when choosing a Renfo** (owner, 2026-12-14). Its four supporting movements are loaded squats of one family, an athlete who can do them can already do an Air squat, and its goal of 20 reps is best trained by the Air squat itself (specificity; that is the transfer type). It stays a skill of the tree, required by Pistol squat. This is a mark on the skill, not a rule on the number of movements left: Push-up also has its three movements in one family, yet its link to Bench press is the only one tested [8], so it keeps a Renfo of one movement.
 
-### Proposed: the type Chalker suggests
+### Decided: the type Chalker proposes for a skill
 
-Thresholds put forward in the discussion, not drawn from research:
+Approved by the owner on 2026-12-14. The thresholds are reasoning, not drawn from a study.
 
 | Progress on the skill | Type |
 | --- | --- |
-| Not started, and no 1RM on the lifts concerned | base |
-| Available but not yet done, 1RMs known | strength |
-| Started: a first rep done, levels left to reach | transfer |
+| Available: its requirements are achieved, no rep done | strength when a 1RM exists, else base |
+| First rep done, or in progress | strength when the goal is 5 reps or fewer and a 1RM exists, else base; transfer once that type exists |
+| Achieved | base |
+| Single-under, Double-under, Triple-under, whatever the progress | base, until a power type exists |
+
+- Without a 1RM Chalker cannot work out a heavy load; and an athlete without a record progresses well on the base prescription (inference).
+- Once a first rep is done, practising the skill is what brings most (specificity): that is transfer.
+
+### Decided: skills of different types in one Renfo
+
+Nothing requires one type for a whole session: what a movement develops depends on how that movement is done, and programmes that vary the load do at least as well for strength as those that keep it [21]. Those studies vary the load between sessions; within one session it is an inference.
+
+- A movement shared by two skills of different types takes the strength prescription. The skill in base loses little, since hypertrophy comes at any load [1] [2]; the skill in strength needs the heavy load. Doing the movement twice, heavy then light, was set aside: a longer session, and two loads to progress for one movement.
+- The conflict is rare: an isolation movement keeps 12 to 15 reps, a bell too light falls back to base, and strength is not proposed without a 1RM.
+- Parts with the strength prescription come first [11].
+- A superset holds two movements of the same prescription only: a part is repeated a fixed number of times with one rest.
 
 ### Needed for transfer
 
@@ -185,7 +200,7 @@ One or two regressions for each of the 34 skills (negatives, holds, an assisted 
 ### Proposed order, and what is left out
 
 1. Strength: one more prescription and a mark on ten movements, no new data.
-2. Transfer: the regressions first.
+2. Transfer: the regressions first, as work of its own.
 3. Later: power and endurance types. Improving lift PRs starts from a lift, not from a skill, and would be a feature of its own.
 
 ## Sources
@@ -210,3 +225,4 @@ One or two regressions for each of the 34 skills (negatives, holds, an assisted 
 18. Collins et al. (2021), goblet squat against landmine squat: https://pubmed.ncbi.nlm.nih.gov/34341315/
 19. Restricted ankle dorsiflexion in a squat: https://pubmed.ncbi.nlm.nih.gov/22100617/
 20. Kassiano et al. (2022), varying resistance exercises, systematic review: https://pubmed.ncbi.nlm.nih.gov/35438660/
+21. Moesgaard et al. (2022), periodized against non-periodized and linear against undulating training, meta-analysis: https://pubmed.ncbi.nlm.nih.gov/35044672/
