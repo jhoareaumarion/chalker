@@ -136,7 +136,7 @@ public sealed partial class NotificationTests
     /// <summary>Plans a session and returns the address of its card.</summary>
     private static async Task<string> PlanSession(HttpClient browser, DateTime at)
     {
-        var saved = await browser.Post("/sessions/plan?skill=push-up", await browser.AntiforgeryToken("/sessions/new"), PlanFields(at));
+        var saved = await browser.Post("/sessions/plan?skill=knee-push-up", await browser.AntiforgeryToken("/sessions/new"), PlanFields(at));
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         return saved.Headers.Location!.OriginalString;
     }

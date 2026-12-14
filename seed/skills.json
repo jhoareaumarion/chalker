@@ -26,14 +26,14 @@
             { "movement": "Bicep curl", "level": "secondary", "evidence": "emg" },
             { "movement": "Farmer carry", "level": "support", "evidence": "weakTraining" }
           ] },
-        { "key": "kipping-pull-up", "name": "Kipping pull-up", "requires": ["single-leg-box-pull-up"], "goal": { "amount": 5, "unit": "reps" }, "levels": [1, 2, 3, 5], "supportedBy": [
+        { "key": "kipping-pull-up", "name": "Kipping pull-up", "requires": ["single-leg-box-pull-up", "kip-swing"], "goal": { "amount": 5, "unit": "reps" }, "levels": [1, 2, 3, 5], "supportedBy": [
             { "movement": "DB Pullover", "level": "secondary", "evidence": "inference" },
             { "movement": "DB Row", "level": "support", "evidence": "inference" },
             { "movement": "Pendlay row", "level": "support", "evidence": "inference" },
             { "movement": "Barbell row", "level": "support", "evidence": "inference" },
             { "movement": "Farmer carry", "level": "support", "evidence": "inference" }
           ] },
-        { "key": "strict-pull-up", "name": "Strict pull-up", "requires": ["kipping-pull-up"], "goal": { "amount": 3, "unit": "reps" }, "levels": [1, 2, 3], "place": { "column": 0, "row": 5 }, "supportedBy": [
+        { "key": "strict-pull-up", "name": "Strict pull-up", "requires": ["kipping-pull-up"], "goal": { "amount": 3, "unit": "reps" }, "levels": [1, 2, 3], "supportedBy": [
             { "movement": "DB Row", "level": "secondary", "evidence": "inference" },
             { "movement": "Pendlay row", "level": "secondary", "evidence": "inference" },
             { "movement": "Barbell row", "level": "secondary", "evidence": "inference" },
@@ -55,7 +55,7 @@
             { "movement": "Bicep curl", "level": "secondary", "evidence": "emg" },
             { "movement": "DB Pullover", "level": "support", "evidence": "inference" }
           ] },
-        { "key": "chest-to-bar-pull-up", "name": "Chest-to-bar pull-up", "requires": ["kipping-pull-up", "single-leg-box-chest-to-bar-pull-up"], "goal": { "amount": 5, "unit": "reps" }, "levels": [1, 2, 3, 5], "place": { "column": 1 }, "supportedBy": [
+        { "key": "chest-to-bar-pull-up", "name": "Chest-to-bar pull-up", "requires": ["kipping-pull-up", "single-leg-box-chest-to-bar-pull-up"], "goal": { "amount": 5, "unit": "reps" }, "levels": [1, 2, 3, 5], "place": { "column": 1, "row": 6 }, "supportedBy": [
             { "movement": "DB Row", "level": "secondary", "evidence": "inference" },
             { "movement": "Pendlay row", "level": "secondary", "evidence": "inference" },
             { "movement": "Barbell row", "level": "secondary", "evidence": "inference" },
@@ -76,7 +76,7 @@
             { "movement": "Barbell row", "level": "secondary", "evidence": "inference" },
             { "movement": "Bicep curl", "level": "secondary", "evidence": "emg" }
           ] },
-        { "key": "bar-muscle-up", "name": "Bar muscle-up", "requires": ["chest-to-bar-pull-up", "single-leg-box-muscle-up", "bar-dip"], "goal": { "amount": 2, "unit": "reps" }, "levels": [1, 2], "place": { "column": 2, "row": 6 }, "supportedBy": [
+        { "key": "bar-muscle-up", "name": "Bar muscle-up", "requires": ["chest-to-bar-pull-up", "single-leg-box-muscle-up", "bar-dip"], "goal": { "amount": 2, "unit": "reps" }, "levels": [1, 2], "place": { "column": 2 }, "supportedBy": [
             { "movement": "DB Pullover", "level": "secondary", "evidence": "inference" },
             { "movement": "DB Row", "level": "secondary", "evidence": "coaching" },
             { "movement": "Pendlay row", "level": "secondary", "evidence": "inference" },
@@ -84,19 +84,24 @@
             { "movement": "Bicep curl", "level": "support", "evidence": "emg" },
             { "movement": "Bench press", "level": "support", "evidence": "coaching" }
           ] },
-        { "key": "butterfly-pull-up", "name": "Butterfly pull-up", "requires": ["kipping-pull-up"], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 3, 5, 10], "supportedBy": [
+        { "key": "butterfly-pull-up", "name": "Butterfly pull-up", "requires": ["kipping-pull-up"], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 3, 5, 10], "place": { "column": 1 }, "supportedBy": [
             { "movement": "DB Pullover", "level": "secondary", "evidence": "inference" },
             { "movement": "DB Row", "level": "support", "evidence": "inference" },
             { "movement": "Pendlay row", "level": "support", "evidence": "inference" },
             { "movement": "Barbell row", "level": "support", "evidence": "inference" },
             { "movement": "Farmer carry", "level": "support", "evidence": "inference" }
+          ] },
+        { "key": "strict-chest-to-bar-pull-up", "name": "Strict chest-to-bar pull-up", "requires": ["strict-pull-up"], "goal": { "amount": 3, "unit": "reps" }, "levels": [1, 2, 3], "supportedBy": [
+            { "movement": "Chin-over-bar hold", "level": "principal", "evidence": "inference" },
+            { "movement": "DB Row", "level": "secondary", "evidence": "inference" },
+            { "movement": "Barbell row", "level": "secondary", "evidence": "inference" }
           ] }
       ]
     },
     {
       "key": "pushing",
       "skills": [
-        { "key": "push-up", "name": "Push-up", "requires": [], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 3, 5, 10], "supportedBy": [
+        { "key": "push-up", "name": "Push-up", "requires": ["knee-push-up"], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 3, 5, 10], "supportedBy": [
             { "movement": "Bench press", "level": "principal", "evidence": "training" },
             { "movement": "DB Bench press", "level": "secondary", "evidence": "inference" },
             { "movement": "Incline bench press", "level": "secondary", "evidence": "inference" }
@@ -106,7 +111,7 @@
             { "movement": "Strict press", "level": "secondary", "evidence": "inference" },
             { "movement": "DB Bench press", "level": "secondary", "evidence": "inference" }
           ] },
-        { "key": "ring-dip", "name": "Ring dip", "requires": ["bar-dip"], "goal": { "amount": 5, "unit": "reps" }, "levels": [1, 2, 3, 5], "supportedBy": [
+        { "key": "ring-dip", "name": "Ring dip", "requires": ["bar-dip", "ring-support-hold"], "goal": { "amount": 5, "unit": "reps" }, "levels": [1, 2, 3, 5], "supportedBy": [
             { "movement": "Bench press", "level": "principal", "evidence": "inference" },
             { "movement": "Strict press", "level": "secondary", "evidence": "inference" },
             { "movement": "DB Bench press", "level": "secondary", "evidence": "inference" }
@@ -119,13 +124,23 @@
             { "movement": "Bicep curl", "level": "secondary", "evidence": "emg" },
             { "movement": "Strict press", "level": "support", "evidence": "inference" }
           ] },
-        { "key": "strict-ring-muscle-up", "name": "Strict ring muscle-up", "requires": ["ring-muscle-up"], "goal": { "amount": 1, "unit": "reps" }, "levels": [1], "supportedBy": [
+        { "key": "strict-ring-muscle-up", "name": "Strict ring muscle-up", "requires": ["ring-muscle-up", "strict-chest-to-bar-pull-up"], "goal": { "amount": 1, "unit": "reps" }, "levels": [1], "supportedBy": [
             { "movement": "Bench press", "level": "secondary", "evidence": "coaching" },
             { "movement": "DB Row", "level": "secondary", "evidence": "coaching" },
             { "movement": "Pendlay row", "level": "secondary", "evidence": "inference" },
             { "movement": "Barbell row", "level": "secondary", "evidence": "inference" },
             { "movement": "Bicep curl", "level": "secondary", "evidence": "emg" },
             { "movement": "Strict press", "level": "support", "evidence": "inference" }
+          ] },
+        { "key": "knee-push-up", "name": "Knee push-up", "requires": [], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 3, 5, 10], "supportedBy": [
+            { "movement": "Knee push-up", "level": "principal", "evidence": "inference" },
+            { "movement": "Bench press", "level": "secondary", "evidence": "inference" },
+            { "movement": "Scap push-up", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "ring-support-hold", "name": "Ring support hold", "requires": ["push-up"], "goal": { "amount": 10, "unit": "seconds" }, "levels": [3, 5, 10], "place": { "column": 1 }, "supportedBy": [
+            { "movement": "Ring support hold", "level": "principal", "evidence": "inference" },
+            { "movement": "Box dip", "level": "secondary", "evidence": "inference" },
+            { "movement": "Scap push-up", "level": "secondary", "evidence": "inference" }
           ] }
       ]
     },
@@ -143,7 +158,7 @@
             { "movement": "Overhead shrug", "level": "support", "evidence": "inference" },
             { "movement": "KB Bottom-up press", "level": "support", "evidence": "emg" }
           ] },
-        { "key": "kipping-handstand-push-up", "name": "Kipping handstand push-up", "requires": ["wall-handstand-hold"], "goal": { "amount": 5, "unit": "reps" }, "levels": [1, 2, 3, 5], "supportedBy": [
+        { "key": "kipping-handstand-push-up", "name": "Kipping handstand push-up", "requires": ["wall-handstand-hold", "box-pike-push-up"], "goal": { "amount": 5, "unit": "reps" }, "levels": [1, 2, 3, 5], "supportedBy": [
             { "movement": "Strict press", "level": "principal", "evidence": "coaching" },
             { "movement": "DB Strict press", "level": "secondary", "evidence": "inference" },
             { "movement": "KB Strict press", "level": "secondary", "evidence": "inference" },
@@ -170,6 +185,37 @@
             { "movement": "Overhead hold", "level": "support", "evidence": "inference" },
             { "movement": "DB Strict press", "level": "support", "evidence": "inference" },
             { "movement": "Wrist curl", "level": "support", "evidence": "inference" }
+          ] },
+        { "key": "pike-push-up", "name": "Pike push-up", "requires": ["push-up"], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 3, 5, 10], "place": { "column": 2, "row": 1 }, "supportedBy": [
+            { "movement": "Pike push-up", "level": "principal", "evidence": "inference" },
+            { "movement": "Strict press", "level": "secondary", "evidence": "inference" },
+            { "movement": "DB Strict press", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "box-pike-push-up", "name": "Box pike push-up", "requires": ["pike-push-up"], "goal": { "amount": 8, "unit": "reps" }, "levels": [1, 3, 5, 8], "place": { "column": 2 }, "supportedBy": [
+            { "movement": "Box pike push-up", "level": "principal", "evidence": "inference" },
+            { "movement": "Pike push-up", "level": "secondary", "evidence": "inference" },
+            { "movement": "Strict press", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "chest-to-wall-handstand-push-up", "name": "Chest-to-wall handstand push-up", "requires": ["strict-handstand-push-up"], "goal": { "amount": 3, "unit": "reps" }, "levels": [1, 2, 3], "place": { "column": 2 }, "supportedBy": [
+            { "movement": "Strict press", "level": "principal", "evidence": "inference" },
+            { "movement": "Handstand hold", "level": "secondary", "evidence": "inference" },
+            { "movement": "DB Strict press", "level": "secondary", "evidence": "inference" },
+            { "movement": "Wall walk", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "freestanding-handstand-push-up", "name": "Freestanding handstand push-up", "requires": ["strict-handstand-push-up", "freestanding-handstand"], "goal": { "amount": 1, "unit": "reps" }, "levels": [1], "place": { "column": 1 }, "supportedBy": [
+            { "movement": "Strict press", "level": "principal", "evidence": "inference" },
+            { "movement": "Handstand hold", "level": "secondary", "evidence": "inference" },
+            { "movement": "DB Strict press", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "ring-handstand-push-up", "name": "Ring handstand push-up", "requires": ["deficit-handstand-push-up"], "goal": { "amount": 1, "unit": "reps" }, "levels": [1], "supportedBy": [
+            { "movement": "Strict press", "level": "principal", "evidence": "inference" },
+            { "movement": "Ring support hold", "level": "secondary", "evidence": "inference" },
+            { "movement": "DB Strict press", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "handstand-pirouette", "name": "Handstand walk pirouette", "requires": ["handstand-walk"], "goal": { "amount": 1, "unit": "reps" }, "levels": [1], "place": { "column": 1 }, "supportedBy": [
+            { "movement": "Handstand walk", "level": "principal", "evidence": "inference" },
+            { "movement": "Handstand hold", "level": "secondary", "evidence": "inference" },
+            { "movement": "Overhead hold", "level": "secondary", "evidence": "inference" }
           ] }
       ]
     },
@@ -186,10 +232,51 @@
             { "movement": "Front rack hold", "level": "support", "evidence": "inference" },
             { "movement": "Farmer carry", "level": "support", "evidence": "inference" }
           ] },
-        { "key": "toes-to-bar", "name": "Toes-to-bar", "requires": ["hanging-knee-raise"], "goal": { "amount": 5, "unit": "reps" }, "levels": [1, 2, 3, 5], "supportedBy": [
+        { "key": "toes-to-bar", "name": "Toes-to-bar", "requires": ["knees-to-elbows", "kip-swing"], "goal": { "amount": 5, "unit": "reps" }, "levels": [1, 2, 3, 5], "supportedBy": [
             { "movement": "DB Pullover", "level": "support", "evidence": "inference" },
             { "movement": "Romanian deadlift", "level": "support", "evidence": "inference" },
             { "movement": "Farmer carry", "level": "support", "evidence": "inference" }
+          ] },
+        { "key": "hollow-hold", "name": "Hollow hold", "requires": [], "goal": { "amount": 30, "unit": "seconds" }, "levels": [10, 20, 30], "place": { "column": 2, "row": 1 }, "supportedBy": [
+            { "movement": "Hollow hold", "level": "principal", "evidence": "inference" },
+            { "movement": "Dead bug", "level": "secondary", "evidence": "inference" },
+            { "movement": "Plank", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "arch-hold", "name": "Arch hold", "requires": [], "goal": { "amount": 30, "unit": "seconds" }, "levels": [10, 20, 30], "place": { "column": 2 }, "supportedBy": [
+            { "movement": "Arch hold", "level": "principal", "evidence": "inference" },
+            { "movement": "Glute bridge", "level": "secondary", "evidence": "inference" },
+            { "movement": "Romanian deadlift", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "kip-swing", "name": "Kip swing", "requires": ["hollow-hold", "arch-hold"], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 3, 5, 10], "place": { "column": 1 }, "supportedBy": [
+            { "movement": "Hollow hold", "level": "principal", "evidence": "inference" },
+            { "movement": "Arch hold", "level": "secondary", "evidence": "inference" },
+            { "movement": "Scap pull-up", "level": "secondary", "evidence": "inference" },
+            { "movement": "Dead hang", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "knees-to-elbows", "name": "Knees-to-elbows", "requires": ["hanging-knee-raise"], "goal": { "amount": 5, "unit": "reps" }, "levels": [1, 2, 3, 5], "supportedBy": [
+            { "movement": "Dead hang", "level": "principal", "evidence": "inference" },
+            { "movement": "Hollow hold", "level": "secondary", "evidence": "inference" },
+            { "movement": "DB Pullover", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "v-up", "name": "V-up", "requires": ["hollow-hold"], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 3, 5, 10], "place": { "column": 2 }, "supportedBy": [
+            { "movement": "Hollow hold", "level": "principal", "evidence": "inference" },
+            { "movement": "Dead bug", "level": "secondary", "evidence": "inference" },
+            { "movement": "L-sit", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "l-sit", "name": "L-sit", "requires": ["hollow-hold"], "goal": { "amount": 15, "unit": "seconds" }, "levels": [3, 5, 10, 15], "place": { "column": 2, "row": 3 }, "supportedBy": [
+            { "movement": "L-sit", "level": "principal", "evidence": "inference" },
+            { "movement": "Hollow hold", "level": "secondary", "evidence": "inference" },
+            { "movement": "Ring support hold", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "hip-extension", "name": "Hip extension", "requires": [], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 3, 5, 10], "place": { "column": 1 }, "supportedBy": [
+            { "movement": "Romanian deadlift", "level": "principal", "evidence": "inference" },
+            { "movement": "Hip thrust", "level": "secondary", "evidence": "inference" },
+            { "movement": "Glute bridge", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "ghd-sit-up", "name": "GHD sit-up", "requires": ["hip-extension"], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 3, 5, 10], "place": { "column": 1 }, "supportedBy": [
+            { "movement": "Dead bug", "level": "principal", "evidence": "inference" },
+            { "movement": "Hollow hold", "level": "secondary", "evidence": "inference" },
+            { "movement": "Russian twist", "level": "secondary", "evidence": "inference" }
           ] }
       ]
     },
@@ -202,19 +289,25 @@
             { "movement": "DB Goblet squat", "level": "secondary", "evidence": "inference" },
             { "movement": "KB Goblet squat", "level": "secondary", "evidence": "inference" }
           ] },
-        { "key": "pistol-squat", "name": "Pistol squat", "requires": ["air-squat"], "goal": { "amount": 3, "unit": "repsPerLeg" }, "levels": [1, 2, 3], "supportedBy": [
+        { "key": "pistol-squat", "name": "Pistol squat", "requires": ["box-pistol-squat"], "goal": { "amount": 3, "unit": "repsPerLeg" }, "levels": [1, 2, 3], "supportedBy": [
             { "movement": "DB Bulgarian split squat", "level": "principal", "evidence": "coaching" },
             { "movement": "Front rack lunge", "level": "secondary", "evidence": "inference" },
             { "movement": "DB Step-down", "level": "secondary", "evidence": "coaching" },
             { "movement": "DB Cyclist goblet squat", "level": "secondary", "evidence": "inference" },
             { "movement": "DB Single-leg Romanian deadlift", "level": "support", "evidence": "coaching" }
+          ] },
+        { "key": "box-pistol-squat", "name": "Box pistol squat", "requires": ["air-squat"], "goal": { "amount": 5, "unit": "repsPerLeg" }, "levels": [1, 3, 5], "supportedBy": [
+            { "movement": "Box pistol squat", "level": "principal", "evidence": "inference" },
+            { "movement": "DB Step-down", "level": "secondary", "evidence": "inference" },
+            { "movement": "DB Bulgarian split squat", "level": "secondary", "evidence": "inference" },
+            { "movement": "Cossack squat", "level": "secondary", "evidence": "inference" }
           ] }
       ]
     },
     {
       "key": "rope",
       "skills": [
-        { "key": "single-under", "name": "Single-under", "requires": [], "goal": { "amount": 50, "unit": "reps" }, "levels": [1, 5, 10, 25, 50], "supportedBy": [
+        { "key": "single-under", "name": "Single-under", "requires": [], "goal": { "amount": 50, "unit": "reps" }, "levels": [1, 5, 10, 25, 50], "place": { "column": 0, "row": 1 }, "supportedBy": [
             { "movement": "Standing calf raise", "level": "support", "evidence": "inference" },
             { "movement": "Push press", "level": "support", "evidence": "inference" },
             { "movement": "Back squat", "level": "support", "evidence": "inference" }
@@ -229,20 +322,90 @@
             { "movement": "Standing calf raise", "level": "support", "evidence": "inference" },
             { "movement": "Hang power snatch", "level": "support", "evidence": "inference" }
           ] },
-        { "key": "rope-climb", "name": "Rope climb", "requires": [], "goal": { "amount": 2, "unit": "climbs" }, "levels": [1, 2], "place": { "column": 1 }, "supportedBy": [
+        { "key": "rope-climb", "name": "Rope climb", "requires": ["rope-pull-to-stand", "rope-foot-lock"], "goal": { "amount": 2, "unit": "climbs" }, "levels": [1, 2], "place": { "column": 1 }, "supportedBy": [
             { "movement": "DB Row", "level": "secondary", "evidence": "inference" },
             { "movement": "Pendlay row", "level": "secondary", "evidence": "inference" },
             { "movement": "Barbell row", "level": "secondary", "evidence": "inference" },
             { "movement": "Farmer carry", "level": "secondary", "evidence": "inference" },
             { "movement": "Bicep curl", "level": "secondary", "evidence": "inference" }
           ] },
-        { "key": "legless-rope-climb", "name": "Legless rope climb", "requires": ["rope-climb"], "goal": { "amount": 1, "unit": "climbs" }, "levels": [1], "place": { "column": 1 }, "supportedBy": [
+        { "key": "legless-rope-climb", "name": "Legless rope climb", "requires": ["rope-climb", "strict-pull-up"], "goal": { "amount": 1, "unit": "climbs" }, "levels": [1], "place": { "column": 2 }, "supportedBy": [
             { "movement": "DB Row", "level": "secondary", "evidence": "inference" },
             { "movement": "Pendlay row", "level": "secondary", "evidence": "inference" },
             { "movement": "Barbell row", "level": "secondary", "evidence": "inference" },
             { "movement": "Bicep curl", "level": "secondary", "evidence": "emg" },
             { "movement": "Farmer carry", "level": "secondary", "evidence": "emg" },
             { "movement": "DB Pullover", "level": "support", "evidence": "inference" }
+          ] },
+        { "key": "crossover-single-under", "name": "Crossover single-under", "requires": ["single-under"], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 3, 5, 10], "place": { "column": 1 }, "supportedBy": [
+            { "movement": "Single under", "level": "principal", "evidence": "inference" },
+            { "movement": "Standing calf raise", "level": "secondary", "evidence": "inference" },
+            { "movement": "Wrist circles", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "double-under-crossover", "name": "Double-under crossover", "requires": ["double-under", "crossover-single-under"], "goal": { "amount": 5, "unit": "reps" }, "levels": [1, 3, 5], "place": { "column": 1 }, "supportedBy": [
+            { "movement": "Double under", "level": "principal", "evidence": "inference" },
+            { "movement": "Single under", "level": "secondary", "evidence": "inference" },
+            { "movement": "Standing calf raise", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "rope-pull-to-stand", "name": "Lay-to-stand rope pull", "requires": [], "goal": { "amount": 5, "unit": "reps" }, "levels": [1, 3, 5], "place": { "column": 2 }, "supportedBy": [
+            { "movement": "Ring row", "level": "principal", "evidence": "inference" },
+            { "movement": "DB Row", "level": "secondary", "evidence": "inference" },
+            { "movement": "Dead hang", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "rope-foot-lock", "name": "Rope foot lock", "requires": [], "goal": { "amount": 3, "unit": "reps" }, "levels": [1, 2, 3], "place": { "column": 1 }, "supportedBy": [
+            { "movement": "Dead hang", "level": "principal", "evidence": "inference" },
+            { "movement": "Chin-over-bar hold", "level": "secondary", "evidence": "inference" },
+            { "movement": "Farmer carry", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "pegboard", "name": "Pegboard", "requires": ["legless-rope-climb"], "goal": { "amount": 1, "unit": "climbs" }, "levels": [1], "place": { "column": 2 }, "supportedBy": [
+            { "movement": "Pull-up", "level": "principal", "evidence": "inference" },
+            { "movement": "Dead hang", "level": "secondary", "evidence": "inference" },
+            { "movement": "Chin-over-bar hold", "level": "secondary", "evidence": "inference" }
+          ] }
+      ]
+    },
+    {
+      "key": "cardio",
+      "skills": [
+        { "key": "burpee", "name": "Burpee", "requires": [], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 5, 10], "place": { "column": 0, "row": 1 }, "supportedBy": [
+            { "movement": "Burpee", "level": "principal", "evidence": "inference" },
+            { "movement": "Push-up", "level": "secondary", "evidence": "inference" },
+            { "movement": "Air squat", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "box-step-up", "name": "Box step-up", "requires": [], "goal": { "amount": 20, "unit": "reps" }, "levels": [1, 5, 10, 20], "place": { "column": 1 }, "supportedBy": [
+            { "movement": "Box step-up", "level": "principal", "evidence": "inference" },
+            { "movement": "DB Step-down", "level": "secondary", "evidence": "inference" },
+            { "movement": "Back squat", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "walking-lunge", "name": "Walking lunge", "requires": ["air-squat"], "goal": { "amount": 20, "unit": "reps" }, "levels": [1, 5, 10, 20], "place": { "column": 2, "row": 1 }, "supportedBy": [
+            { "movement": "Walking lunge", "level": "principal", "evidence": "inference" },
+            { "movement": "Back lunge", "level": "secondary", "evidence": "inference" },
+            { "movement": "Back squat", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "burpee-over-the-bar", "name": "Burpee over the bar", "requires": ["burpee"], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 5, 10], "supportedBy": [
+            { "movement": "Burpee broad jump", "level": "principal", "evidence": "inference" },
+            { "movement": "Burpee", "level": "secondary", "evidence": "inference" },
+            { "movement": "Push-up", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "burpee-broad-jump", "name": "Burpee broad jump", "requires": ["burpee"], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 5, 10], "place": { "column": 2 }, "supportedBy": [
+            { "movement": "Burpee broad jump", "level": "principal", "evidence": "inference" },
+            { "movement": "Burpee", "level": "secondary", "evidence": "inference" },
+            { "movement": "Air squat", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "box-jump", "name": "Box jump", "requires": ["box-step-up", "air-squat"], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 5, 10], "place": { "column": 1 }, "supportedBy": [
+            { "movement": "Box jump", "level": "principal", "evidence": "inference" },
+            { "movement": "Box step-up", "level": "secondary", "evidence": "inference" },
+            { "movement": "Back squat", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "box-jump-over", "name": "Box jump-over", "requires": ["box-jump"], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 5, 10], "place": { "column": 1 }, "supportedBy": [
+            { "movement": "Box jump over", "level": "principal", "evidence": "inference" },
+            { "movement": "Box jump", "level": "secondary", "evidence": "inference" },
+            { "movement": "Box step-up", "level": "secondary", "evidence": "inference" }
+          ] },
+        { "key": "burpee-box-jump-over", "name": "Burpee box jump-over", "requires": ["burpee-over-the-bar", "box-jump-over"], "goal": { "amount": 10, "unit": "reps" }, "levels": [1, 5, 10], "supportedBy": [
+            { "movement": "Box jump over", "level": "principal", "evidence": "inference" },
+            { "movement": "Burpee", "level": "secondary", "evidence": "inference" },
+            { "movement": "Box jump", "level": "secondary", "evidence": "inference" }
           ] }
       ]
     }
