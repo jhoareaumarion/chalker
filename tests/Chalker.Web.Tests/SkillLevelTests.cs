@@ -214,7 +214,7 @@ public class SkillLevelTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_renfo_picker_offers_every_skill_not_fully_unlocked_started_ones_first()
+    public async Task The_renfo_picker_offers_the_started_skills_then_the_available_ones()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await Save(browser, "ring-row", 5, "2026-06-01");
@@ -223,7 +223,8 @@ public class SkillLevelTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Get(browser, "/skills/renfo?family=pulling&step=skills");
 
         var offered = page.QuerySelectorAll("main label.pick").ToList();
-        Assert.Equal(11, offered.Count);
+        // #297: the achieved ring row and the locked skills are not shown.
+        Assert.Equal(2, offered.Count);
         Assert.Equal("strict-pull-up", offered[0].QuerySelector("input")!.GetAttribute("value"));
         Assert.Equal("En progrès · 2/3", offered[0].QuerySelector(".pick-note")!.TextContent);
         Assert.Equal("box-pull-up", offered[1].QuerySelector("input")!.GetAttribute("value"));

@@ -21,8 +21,7 @@
 <ul class="picks">
 @foreach (var family in Model.Families)
 {
-var complete = family.Achieved == family.Total;
-<li class="family-@family.Key"><label class="pick"><input type="checkbox" name="family" value="@family.Key" checked="@family.Checked" disabled="@complete"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@SkillPictogram.Family(family.Key)<span class="pick-name">@T[$"Family.{family.Key}"]</span><span class="gauge" aria-hidden="true">@for (var i = 0; i < family.Total; i++)
+<li class="family-@family.Key"><label class="pick"><input type="checkbox" name="family" value="@family.Key" checked="@family.Checked" disabled="@(!family.Offers)"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@SkillPictogram.Family(family.Key)<span class="pick-name">@T[$"Family.{family.Key}"]</span><span class="gauge" aria-hidden="true">@for (var i = 0; i < family.Total; i++)
 {<i class="@(i < family.Achieved ? "is-done" : i < family.Achieved + family.Started ? "is-started" : null)"></i>}</span><span class="pick-note num">@T["Renfo.Families.Progress", family.Achieved, family.Total]@if (family.Started > 0)
 {<span class="visually-hidden">, @T["Tree.Started", family.Started]</span>}</span></label></li>
 }

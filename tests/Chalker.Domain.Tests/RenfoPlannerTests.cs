@@ -74,32 +74,43 @@ public class RenfoPlannerTests
     }
 
     [Fact]
-    public void The_skills_offered_are_those_not_achieved_the_started_then_the_available_ones_first()
+    public void The_skills_offered_are_the_started_then_the_available_ones()
     {
         var pulling = Skills.Families.First(f => f.Key == "pulling");
+        // Strict pull-up is started though its prerequisite is not achieved.
         var progress = Skills.Progress(new Dictionary<string, int> { ["ring-row"] = 10, ["strict-pull-up"] = 1 });
 
         var offered = RenfoPlanner.Offered(pulling, progress);
 
-        Assert.Equal(11, offered.Count);
-        Assert.Equal(["strict-pull-up", "box-pull-up"], offered.Take(2).Select(s => s.Key));
-        Assert.DoesNotContain(offered, s => s.Key == "ring-row");
-        Assert.All(offered.Skip(2), s => Assert.Equal(SkillState.Locked, progress.StateOf(s)));
+        Assert.Equal(["strict-pull-up", "box-pull-up"], offered.Select(s => s.Key));
     }
 
     [Theory]
     [InlineData("ring-row", true)]
-    [InlineData("ring-row,box-pull-up,push-up,bar-dip", true)]
+    [InlineData("ring-row,hanging-knee-raise,box-knee-raise", false)]
+    [InlineData("ring-row,rope-climb,single-under,push-up", false)]
+    [InlineData("ring-row,rope-climb,single-under", true)]
+    [InlineData("rope-climb,single-under,push-up", true)]
     [InlineData("", false)]
     [InlineData("unknown", false)]
-    [InlineData("ring-row,box-pull-up,kipping-pull-up", false)]
     [InlineData("ring-row,push-up,air-squat", false)]
     public void One_or_two_families_and_one_or_two_skills_in_each(string keys, bool accepted) =>
-        Assert.Equal(accepted, RenfoPlanner.Choose(keys.Split(',', StringSplitOptions.RemoveEmptyEntries), Skills, None) is not null);
+        Assert.Equal(accepted, RenfoPlanner.Choose(keys.Split(',', StringSplitOptions.RemoveEmptyEntries), Skills, Skills.Progress(new Dictionary<string, int>())) is not null);
 
     [Fact]
-    public void An_achieved_skill_cannot_be_chosen() =>
-        Assert.Null(RenfoPlanner.Choose(["ring-row"], Skills, new HashSet<string> { "ring-row" }));
+    public void At_most_two_skills_in_a_family()
+    {
+        var progress = Skills.Progress(new Dictionary<string, int> { ["ring-row"] = 1, ["box-pull-up"] = 1, ["kipping-pull-up"] = 1 });
+
+        Assert.NotNull(RenfoPlanner.Choose(["ring-row", "box-pull-up"], Skills, progress));
+        Assert.Null(RenfoPlanner.Choose(["ring-row", "box-pull-up", "kipping-pull-up"], Skills, progress));
+    }
+
+    [Theory]
+    [InlineData("ring-row")] // achieved
+    [InlineData("kipping-pull-up")] // locked
+    public void An_achieved_or_locked_skill_cannot_be_chosen(string key) =>
+        Assert.Null(RenfoPlanner.Choose([key], Skills, Skills.Progress(new Dictionary<string, int> { ["ring-row"] = 10 })));
 
     [Theory]
     [InlineData(100, 65)]

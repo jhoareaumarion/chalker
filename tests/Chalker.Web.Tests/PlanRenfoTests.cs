@@ -50,9 +50,9 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         await browser.Post("/skills/ring-row", await browser.AntiforgeryToken("/skills/ring-row"), ("Position", "5"), ("Date", "2026-06-01"));
         var skills = await Page(browser, "/skills/renfo?family=pulling&step=skills");
         var offered = skills.QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")).ToList();
-        Assert.Equal(11, offered.Count);
-        Assert.Equal("box-pull-up", offered[0]);
-        Assert.Equal(11, skills.QuerySelectorAll("main .pick-carousel svg.lift-picto").Length);
+        // #297: the achieved ring row and the locked skills are not shown.
+        Assert.Equal(["box-pull-up"], offered);
+        Assert.Single(skills.QuerySelectorAll("main .pick-carousel svg.lift-picto"));
 
         var refused = await Page(browser, "/skills/renfo?family=pulling&family=pushing&skill=box-pull-up&step=propose");
         Assert.NotNull(refused.QuerySelector("main .alert-error"));
@@ -62,6 +62,23 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
         var achieved = await browser.Get("/sessions/plan?skill=ring-row");
         Assert.Equal("/skills/renfo", achieved.Headers.Location!.OriginalString);
+    }
+
+    [Fact]
+    public async Task A_family_with_no_skill_to_work_on_cannot_be_chosen()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        // Legs: the air squat is achieved, then the pistol squat too.
+        await browser.Post("/skills/air-squat", await browser.AntiforgeryToken("/skills/air-squat"), ("Position", "5"), ("Date", "2026-06-01"));
+        Assert.False((await Page(browser, "/skills/renfo")).QuerySelector("main input[value=legs]")!.HasAttribute("disabled"));
+        await browser.Post("/skills/pistol-squat", await browser.AntiforgeryToken("/skills/pistol-squat"), ("Position", "3"), ("Date", "2026-06-01"));
+
+        var families = await Page(browser, "/skills/renfo");
+
+        Assert.Equal(["legs"], families.QuerySelectorAll("main input[name=family][disabled]").Select(i => i.GetAttribute("value")));
+        Assert.NotNull((await Page(browser, "/skills/renfo?family=legs&step=skills")).QuerySelector("main .alert-error"));
+        var locked = await browser.Get("/sessions/plan?skill=bar-dip");
+        Assert.Equal("/skills/renfo", locked.Headers.Location!.OriginalString);
     }
 
     [Fact]
