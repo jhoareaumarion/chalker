@@ -22,8 +22,12 @@ public sealed class MovementCatalogue
     /// <summary>Lift families, in the order the PR board shows them.</summary>
     public static readonly IReadOnlyList<string> Families = ["squat", "deadlift", "press", "clean", "snatch"];
 
-    /// <summary>What a movement can be done with (#99, ADR 0016): a box movement may also be a dumbbell or kettlebell one.</summary>
-    public static readonly IReadOnlyList<string> ImplementNames = ["dumbbell", "kettlebell", "box"];
+    /// <summary>
+    /// What a movement can be done with (#99, ADR 0016), in the order the equipment list shows them (#295). A movement
+    /// may have several, such as a box and a dumbbell. A lift is done with the barbell without saying so.
+    /// </summary>
+    public static readonly IReadOnlyList<string> ImplementNames =
+        ["barbell", "dumbbell", "kettlebell", "box", "rings", "pull-up-bar", "light-band", "medium-band", "heavy-band", "wall"];
 
     /// <summary>Groups of the other movements, in the order the movement picker shows them.</summary>
     public static readonly IReadOnlyList<string> Groups = ["cardio", "gymnastics", "weights", "rest"];

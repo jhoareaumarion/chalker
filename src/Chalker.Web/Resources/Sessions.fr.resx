@@ -1005,6 +1005,39 @@
   <data name="Run.Warmup.Short" xml:space="preserve">
     <value>Éch.</value>
   </data>
+  <data name="Run.Equipment" xml:space="preserve">
+    <value>Matériel</value>
+  </data>
+  <data name="Run.Equipment.barbell" xml:space="preserve">
+    <value>Barre</value>
+  </data>
+  <data name="Run.Equipment.dumbbell" xml:space="preserve">
+    <value>DB</value>
+  </data>
+  <data name="Run.Equipment.kettlebell" xml:space="preserve">
+    <value>KB</value>
+  </data>
+  <data name="Run.Equipment.box" xml:space="preserve">
+    <value>Box</value>
+  </data>
+  <data name="Run.Equipment.rings" xml:space="preserve">
+    <value>Anneaux</value>
+  </data>
+  <data name="Run.Equipment.pull-up-bar" xml:space="preserve">
+    <value>Barre de traction</value>
+  </data>
+  <data name="Run.Equipment.light-band" xml:space="preserve">
+    <value>Élastique léger</value>
+  </data>
+  <data name="Run.Equipment.medium-band" xml:space="preserve">
+    <value>Élastique moyen</value>
+  </data>
+  <data name="Run.Equipment.heavy-band" xml:space="preserve">
+    <value>Élastique fort</value>
+  </data>
+  <data name="Run.Equipment.wall" xml:space="preserve">
+    <value>Mur</value>
+  </data>
   <data name="Run.Rest" xml:space="preserve">
     <value>Repos</value>
   </data>

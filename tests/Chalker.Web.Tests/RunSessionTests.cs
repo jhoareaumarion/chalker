@@ -148,6 +148,21 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains(run, pages, StringComparison.Ordinal);
     }
 
+    // #295
+    [Fact]
+    public async Task A_planned_renfo_lists_its_equipment_before_the_start_with_and_without_the_script()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, _, _) = await Renfo(browser);
+
+        var page = await (await browser.Get(run)).ReadHtml();
+
+        foreach (var view in new[] { "#run-plan", "#run-start" })
+        {
+            Assert.Equal(["1 × DB 20 kg"], page.QuerySelectorAll($"{view} [data-equipment] li").Select(li => li.TextContent));
+        }
+    }
+
     private static async Task<HttpResponseMessage> Replay(HttpClient browser, string run, string token, Guid operation, string version)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(run, UriKind.Relative))
