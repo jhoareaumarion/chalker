@@ -1,6 +1,7 @@
 @page "/sessions/{id:guid}/run"
 @using Chalker.Domain
 @using Chalker.Web.Auth
+@using Chalker.Web.EquipmentPictograms
 @model RunModel
 @inject IStringLocalizer<Sessions> T
 @inject IStringLocalizer<Common> Common
@@ -28,38 +29,132 @@
     string? Family(RunStep step) => !step.Part.IsWarmup && step.Movement is { } movement
         ? Model.Families.GetValueOrDefault(Movement.KeyOf(movement))
         : null;
+    // "2 × DB 12,5 kg": the number and the weight of what is weighted, the name alone of the rest (#295).
     string Gear(Equipment e) => string.Join(" ", new[]
     {
         e.LoadKg is not null ? $"{e.Count} ×" : null,
         T["Run.Equipment." + e.Implement].Value,
-        e.LoadKg is { } kg ? $"{kg.ToString("0.##", french)} kg" : null,
+        e.LoadKg is { } kg ? $"{Weight(kg)} kg" : null,
     }.OfType<string>());
-    string Weight(decimal value) => value.ToString("0.##", french);
-    // What a set says of its plates (#333).
-    string Loading(decimal load) => load < Model.BarKg ? T["Run.Plates.Below"].Value
-        : BarbellPlates.Side(load, Model.BarKg, Model.Plates) is not { } side ? T["Run.Plates.Inexact"].Value
-        : side.Count == 0 ? T["Run.Plates.Bar"].Value
-        : T["Run.Plates.Side", string.Join(" + ", side.Select(Weight))].Value;
-    // Under a list of equipment: the plates these steps use, both sides counted, and the loads no plates give.
-    IEnumerable<string> PlateLines(IEnumerable<RunStep> steps)
+    // What a part needs, said for one bar (#340): the bar, then its plates.
+    IEnumerable<string> PartLines(RunModel.Block block, short bar) =>
+        (block.Equipment.Any(IsBar) ? new[] { T["Run.Bar", bar].Value } : [])
+        .Concat(PlateLines(block.Steps, bar));
+    // The plates these steps use, both sides counted, and the loads no plates give.
+    IEnumerable<string> PlateLines(IEnumerable<RunStep> steps, short bar)
     {
         var loads = Model.BarbellLoads(steps).ToList();
-        var used = BarbellPlates.Used(loads, Model.BarKg, Model.Plates);
+        var used = BarbellPlates.Used(loads, bar, Model.Plates[bar]);
         if (used.Count > 0)
         {
             yield return T["Run.Plates", string.Join(", ", used.GroupBy(p => p).Select(g => $"{2 * g.Count()} × {Weight(g.Key)} kg"))].Value;
         }
 
-        foreach (var load in loads.Where(l => !BarbellPlates.Makes(l, Model.BarKg)))
+        foreach (var line in Unmade(loads, bar))
         {
-            yield return $"{Loading(load)} : {Weight(load)} kg";
+            yield return line;
         }
     }
-    // Every load − and + can reach from a plan, so that the script has no rule of its own.
-    string LoadingTable() => System.Text.Json.JsonSerializer.Serialize(Enumerable.Range(0, (int)((Kilograms.Max - Model.BarKg) / 2.5m) + 1)
-        .Select(i => Model.BarKg + (i * 2.5m))
-        .ToDictionary(Number, Loading));
+    // For each bar, every load − and + can reach from a plan, so that the script has no rule of its own.
+    string LoadingTables() => System.Text.Json.JsonSerializer.Serialize(RunModel.Bars.ToDictionary(bar => bar.ToString(iso), bar =>
+        Enumerable.Range(0, (int)((Kilograms.Max - bar) / 2.5m) + 1).Select(i => bar + (i * 2.5m)).ToDictionary(Number, load => Loading(load, bar))));
     string Others(RunStep step) => string.Join(" · ", (step.Others ?? []).Select(q => $"{q.Value.ToString("0.##", french)} {Quantity.Code(q.Unit)}"));
+}
+@functions {
+    private static string Weight(decimal value) => value.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
+
+    private static bool IsBar(Equipment e) => e.Implement == "barbell";
+
+    // What a set says of its plates (#333), for a bar.
+    private string Loading(decimal load, short bar) => load < bar ? T["Run.Plates.Below"].Value
+        : BarbellPlates.Side(load, bar, Model.Plates[bar]) is not { } side ? T["Run.Plates.Inexact"].Value
+        : side.Count == 0 ? T["Run.Plates.Bar"].Value
+        : T["Run.Plates.Side", string.Join(" + ", side.Select(Weight))].Value;
+
+    // The loads no plates give on this bar, each with why.
+    private IEnumerable<string> Unmade(IEnumerable<decimal> loads, short bar) =>
+        loads.Where(l => !BarbellPlates.Makes(l, bar)).Select(l => $"{Loading(l, bar)} : {Weight(l)} kg");
+
+    // What to gather before a Renfo, as tiles (#340): the bar apart, with the way to change it where the script runs
+    // (choice), then its plates, then the rest. Without the script, the bar of the profile.
+    private async Task EquipmentCard(bool choice)
+    {
+        if (Model.Equipment.Count == 0)
+        {
+            return;
+        }
+
+        var bar = Model.Equipment.Any(IsBar);
+        var others = Model.Equipment.Where(e => !IsBar(e)).ToList();
+        var loads = Model.BarbellLoads(Model.Blocks.SelectMany(b => b.Steps)).ToList();
+        var bars = RunModel.Bars.Where(kg => choice || kg == Model.BarKg).ToList();
+<div class="card stack-sm" data-equipment>
+<h2>@T["Run.Equipment"]</h2>
+@if (bar)
+{
+<div class="gear gear-bar">
+@EquipmentPictogram.Of("barbell")
+@foreach (var kg in bars)
+{
+<span class="gear-name num" data-bar="@(choice ? kg : null)" hidden="@(kg != Model.BarKg)">@T["Run.Bar", kg]</span>
+}
+@if (choice)
+{
+<button type="button" class="btn btn-sm" data-do="bar" aria-expanded="false" aria-controls="run-bars">@T["Run.Bar.Change"]</button>
+<fieldset id="run-bars" hidden><legend class="eyebrow">@T["Run.Bar.Which"]</legend><div class="seg">
+@foreach (var kg in bars)
+{
+<div class="seg-item"><input type="radio" id="run-bar-@kg" name="bar" value="@kg" checked="@(kg == Model.BarKg)"><label for="run-bar-@kg">@T["Run.Bar.Kg", kg]</label></div>
+}
+</div></fieldset>
+}
+</div>
+@if (loads.Count > 0)
+{
+<div class="stack-sm" aria-live="@(choice ? "polite" : null)">
+@foreach (var kg in bars)
+{
+    var used = BarbellPlates.Used(loads, kg, Model.Plates[kg]);
+<div class="stack-sm" data-plates-of="@kg" data-bar="@(choice ? kg : null)" hidden="@(kg != Model.BarKg)">
+<p class="eyebrow">@T["Run.Plates.For", kg]</p>
+@if (used.Count > 0)
+{
+<ul class="gears">
+@foreach (var size in used.GroupBy(p => p))
+{
+<li class="gear"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle class="lp-limb" cx="24" cy="24" r="@((9 + (11 * Math.Sqrt((double)size.Key / 25))).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))"/><circle class="lp-solid" cx="24" cy="24" r="2.6"/></svg><span class="gear-name num">@(2 * size.Count()) × @Weight(size.Key) kg</span> <span class="gear-note">@T["Run.Plates.Side", size.Count()]</span></li>
+}
+</ul>
+}
+else if (loads.All(l => BarbellPlates.Makes(l, kg)))
+{
+<p class="muted">@T["Run.Plates.Bar"]</p>
+}
+@foreach (var line in Unmade(loads, kg))
+{
+<p class="error-msg"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@line</span></p>
+}
+</div>
+}
+</div>
+}
+}
+@if (others.Count > 0)
+{
+@if (bar)
+{
+<p class="eyebrow">@T["Run.Equipment.Other"]</p>
+}
+<ul class="gears">
+@foreach (var e in others)
+{
+<li class="gear">@EquipmentPictogram.Of(e.Implement)<span class="gear-name num">@(e.LoadKg is { } load ? $"{e.Count} × {Weight(load)} kg" : T["Run.Equipment." + e.Implement].Value)</span>@if (e.LoadKg is not null)
+{<text> </text><span class="gear-note">@T["Run.Equipment." + e.Implement]</span>}</li>
+}
+</ul>
+}
+</div>
+    }
 }
 <!DOCTYPE html>
 <html lang="fr">
@@ -76,13 +171,6 @@
 </header>
 <main id="contenu" class="page page-plain">
 @{
-    // "2 × DB 12,5 kg": the number and the weight of what is weighted, the name alone of the rest (#295).
-    var equipment = Model.Equipment.Select(Gear).ToList();
-    if (equipment.Count > 0)
-    {
-        equipment.AddRange(PlateLines(Model.Blocks.SelectMany(b => b.Steps)));
-    }
-
     var barbell = Model.Blocks.Any(b => b.Steps.Any(Model.UsesBar));
 }
 @* Without the script, the session as a list and the way to validate it. *@
@@ -92,18 +180,7 @@
 {
 <p class="error-msg" role="alert"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["Run.Problem." + problem]</span></p>
 }
-@if (equipment.Count > 0)
-{
-<div class="card stack-sm" data-equipment>
-<h2>@T["Run.Equipment"]</h2>
-<ul class="run-steps-list">
-@foreach (var item in equipment)
-{
-<li>@item</li>
-}
-</ul>
-</div>
-}
+@{ await EquipmentCard(choice: false); }
 <ol class="run-list stack">
 @foreach (var block in Model.Blocks)
 {
@@ -122,7 +199,14 @@
 }
 </ol>
 <ul data-part-equipment hidden>
-@foreach (var item in block.Equipment.Select(Gear).Concat(PlateLines(block.Steps)))
+@foreach (var bar in RunModel.Bars)
+{
+@foreach (var item in PartLines(block, bar))
+{
+<li data-bar="@bar">@item</li>
+}
+}
+@foreach (var item in block.Equipment.Where(e => !IsBar(e)).Select(Gear))
 {
 <li>@item</li>
 }
@@ -133,7 +217,7 @@
 <div class="actionbar"><a class="btn btn-primary btn-block" href="/sessions/@Model.Session.Id/edit">@T["Detail.Validate"]</a></div>
 </div>
 
-<div id="run" hidden data-countdown="@Model.Countdown" data-plates="@(barbell ? LoadingTable() : null)" data-l-plates-below="@T["Run.Plates.Below"]" data-l-plates-inexact="@T["Run.Plates.Inexact"]" data-l-finish="@T["Run.Finish"]" data-l-ready="@T["Run.Phase.Ready"]" data-l-now="@T["Run.Now"]" data-key="@Model.Session.Id:@Model.Session.UpdatedAt.UtcTicks"
+<div id="run" hidden data-countdown="@Model.Countdown" data-bar-kg="@Model.BarKg" data-plates="@(barbell ? LoadingTables() : null)" data-l-plates-below="@T["Run.Plates.Below"]" data-l-plates-inexact="@T["Run.Plates.Inexact"]" data-l-finish="@T["Run.Finish"]" data-l-ready="@T["Run.Phase.Ready"]" data-l-now="@T["Run.Now"]" data-key="@Model.Session.Id:@Model.Session.UpdatedAt.UtcTicks"
      data-l-round-of="@T["Run.RoundOf"]" data-l-reps="@T["Run.Reps"]" data-l-next="@T["Run.State.Next"]" data-l-current="@T["Run.State.Current"]"
      data-l-started="@T["Run.State.Started"]" data-l-done="@T["Run.State.Done"]" data-l-todo="@T["Run.State.Todo"]" data-l-changed="@T["Run.State.Changed"]"
      data-l-go="@T["Run.Phase.Go"]" data-l-rest="@T["Run.Phase.Rest"]" data-l-paused="@T["Run.Phase.Paused"]"
@@ -145,18 +229,7 @@
 <h1>@T["Run.Title"]</h1>
 <p class="alert alert-warn" id="run-problem" role="alert" hidden><span class="alert-body"></span></p>
 <p class="muted">@T["Run.Kept"]</p>
-@if (equipment.Count > 0)
-{
-<div class="card stack-sm" data-equipment>
-<h2>@T["Run.Equipment"]</h2>
-<ul class="run-steps-list">
-@foreach (var item in equipment)
-{
-<li>@item</li>
-}
-</ul>
-</div>
-}
+@{ await EquipmentCard(choice: true); }
 <ol class="run-list stack-sm" id="run-overview"></ol>
 <div class="actionbar actionbar-run"><button type="button" class="btn btn-primary btn-block" id="run-begin" data-do="begin">@T["Run.Begin"]</button></div>
 </section>

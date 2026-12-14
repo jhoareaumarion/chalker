@@ -1014,6 +1014,24 @@
   <data name="Run.Plates" xml:space="preserve">
     <value>Disques : {0}</value>
   </data>
+  <data name="Run.Bar" xml:space="preserve">
+    <value>1 × Barre {0} kg</value>
+  </data>
+  <data name="Run.Bar.Change" xml:space="preserve">
+    <value>Changer de barre</value>
+  </data>
+  <data name="Run.Bar.Which" xml:space="preserve">
+    <value>Quelle barre utilises-tu ?</value>
+  </data>
+  <data name="Run.Bar.Kg" xml:space="preserve">
+    <value>{0} kg</value>
+  </data>
+  <data name="Run.Plates.For" xml:space="preserve">
+    <value>Disques pour la barre de {0} kg</value>
+  </data>
+  <data name="Run.Equipment.Other" xml:space="preserve">
+    <value>Autre</value>
+  </data>
   <data name="Run.Plates.Side" xml:space="preserve">
     <value>{0} par côté</value>
   </data>

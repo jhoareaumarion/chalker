@@ -29,6 +29,8 @@
     <EmbeddedResource Include="LiftPictograms\lift-pictograms.svg" LogicalName="lift-pictograms.svg" />
     <!-- A copy of docs/ui-design/design-system/assets/skill-pictograms.svg (a test keeps them identical). -->
     <EmbeddedResource Include="SkillPictograms\skill-pictograms.svg" LogicalName="skill-pictograms.svg" />
+    <!-- A copy of docs/ui-design/design-system/assets/equipment-pictograms.svg (a test keeps them identical). -->
+    <EmbeddedResource Include="EquipmentPictograms\equipment-pictograms.svg" LogicalName="equipment-pictograms.svg" />
   </ItemGroup>
 
   <ItemGroup>

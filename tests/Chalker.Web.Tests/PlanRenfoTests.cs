@@ -105,6 +105,23 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
             File.ReadAllText(Path.Combine(root, "src", "Chalker.Web", "SkillPictograms", "skill-pictograms.svg")));
     }
 
+    // #340
+    [Fact]
+    public void Every_implement_has_a_pictogram_and_the_sprite_is_that_of_the_design_system()
+    {
+        Assert.All(MovementCatalogue.ImplementNames, i => Assert.NotNull(Chalker.Web.EquipmentPictograms.EquipmentPictogram.Of(i)));
+
+        var root = AppContext.BaseDirectory;
+        while (!Directory.Exists(Path.Combine(root, "docs", "ui-design")))
+        {
+            root = Path.GetDirectoryName(root)!;
+        }
+
+        Assert.Equal(
+            File.ReadAllText(Path.Combine(root, "docs", "ui-design", "design-system", "assets", "equipment-pictograms.svg")),
+            File.ReadAllText(Path.Combine(root, "src", "Chalker.Web", "EquipmentPictograms", "equipment-pictograms.svg")));
+    }
+
     [Fact]
     public async Task The_proposal_is_a_warm_up_then_Renfo_parts_that_I_can_change()
     {

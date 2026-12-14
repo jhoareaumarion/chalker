@@ -58,7 +58,8 @@
   const PARTS = [...document.querySelectorAll('[data-part]')].map((part) => ({
     short: part.dataset.short,
     title: part.dataset.title,
-    equipment: [...part.querySelectorAll('[data-part-equipment] li')].map((item) => item.textContent),
+    // What a line says of a bar holds for that bar alone (#340).
+    equipment: [...part.querySelectorAll('[data-part-equipment] li')].map((item) => ({ text: item.textContent, bar: number(item.dataset.bar) })),
     steps: [...part.querySelectorAll('[data-step]')].map((step) => {
       const d = step.dataset;
       return { kind: d.kind, name: d.name, detail: d.detail, reps: number(d.reps), load: number(d.load), loadable: d.loadable === 'true', pair: d.pair === 'true', barbell: d.barbell === 'true', between: d.between === 'true',
@@ -66,10 +67,11 @@
     }),
   }));
 
-  // What to put on the bar for each load it can take (#333), written by the page.
+  // What to put on each bar for each load it can take (#333), written by the page. The bar is the profile's until
+  // another is chosen for this run (#340), kept with its progress.
   const PLATES = JSON.parse(L.plates || '{}');
-  const BAR = Math.min(...Object.keys(PLATES).map(Number));
-  const plates = (load) => PLATES[load] ?? (load < BAR ? L.lPlatesBelow : L.lPlatesInexact);
+  const bar = () => state.bar ?? Number(L.barKg);
+  const plates = (load) => PLATES[bar()]?.[load] ?? (load < bar() ? L.lPlatesBelow : L.lPlatesInexact);
 
   const KEY = `chalker-run:${L.key}`;
   const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map(() => ({ step: 0, left: null, endsAt: null, paused: false, skipped: {}, reps: {}, loads: {} })) });
@@ -154,6 +156,13 @@
   };
 
   const actions = {
+    // Opens the choice of the bar in its tile, or closes it.
+    bar() {
+      const choice = $('run-bars');
+      choice.hidden = !choice.hidden;
+      root.querySelector('[data-do=bar]').setAttribute('aria-expanded', String(!choice.hidden));
+      if (!choice.hidden) choice.querySelector(':checked').focus();
+    },
     begin() {
       state.started ??= Date.now();
       const i = PARTS.findIndex((_, n) => !done(n));
@@ -285,8 +294,9 @@
       return node;
     };
     const movements = [...new Set(part.steps.filter((s) => s.kind !== 'rest').map((s) => s.name))];
+    const equipment = part.equipment.filter((item) => item.bar === null || item.bar === bar()).map((item) => item.text);
     return [element('h2', { textContent: `${L.lThen} ${part.title}` }), list(movements),
-      ...(part.equipment.length ? [element('p', { className: 'eyebrow', textContent: L.lEquipment }), list(part.equipment)] : [])];
+      ...(equipment.length ? [element('p', { className: 'eyebrow', textContent: L.lEquipment }), list(equipment)] : [])];
   }
 
   const shape = (tag, attributes) => {
@@ -373,6 +383,9 @@
       $('run-problem').hidden = !L.lProblem;
       $('run-problem').firstElementChild.textContent = L.lProblem ?? '';
       $('run-begin').textContent = state.started ? L.lAgain : L.lBegin;
+      // The bar of this run: its name, its plates, and its segment in the choice.
+      for (const node of $('run-start').querySelectorAll('[data-bar]')) node.hidden = Number(node.dataset.bar) !== bar();
+      for (const radio of $('run-start').querySelectorAll('input[name=bar]')) radio.checked = Number(radio.value) === bar();
     }
     if (state.screen === 'end') list($('run-summary'), recap);
     if (state.screen === 'step') renderStep();
@@ -457,6 +470,22 @@
       step += 1;
     }));
   });
+
+  // A bar chosen closes the choice: with a tap at once, with the keyboard once the arrows have left the segments.
+  const bars = $('run-bars');
+  function closeBars() {
+    bars.hidden = true;
+    const button = root.querySelector('[data-do=bar]');
+    button.setAttribute('aria-expanded', 'false');
+    button.focus();
+  }
+  bars?.addEventListener('change', (event) => {
+    state.bar = Number(event.target.value);
+    save();
+    render();
+  });
+  bars?.addEventListener('click', (event) => { if (event.target.matches('input') && event.detail > 0) closeBars(); });
+  bars?.addEventListener('keydown', (event) => { if (['Enter', 'Escape'].includes(event.key)) closeBars(); });
 
   root.addEventListener('click', (event) => {
     const button = event.target.closest('[data-do]');

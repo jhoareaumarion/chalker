@@ -132,23 +132,37 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get(run)).ReadHtml();
         Assert.Equal("true", page.QuerySelector("[data-step]")!.GetAttribute("data-barbell"));
-        Assert.Contains("Disques : 2 × 25 kg", Lines(page, "[data-equipment] li"));
-        Assert.Contains("Disques : 2 × 25 kg", Lines(page, "[data-part-equipment] li"));
-        Assert.Equal(("25 par côté", "Barre seule"), (Loading(page, "70"), Loading(page, "20")));
+        // #340: the bar has its own tile, apart from its plates; without the script, those of the profile's bar alone.
+        Assert.Equal(["1 × Barre 20 kg"], Lines(page, "#run-plan .gear-bar .gear-name"));
+        Assert.Equal(["2 × 25 kg 1 par côté"], Lines(page, "#run-plan .gears .gear"));
+        Assert.Null(page.QuerySelector("#run-plan [data-do=bar]"));
+        // With it, one of each bar, that of the profile shown, and the way to change it.
+        Assert.Equal(["10", "15", "20"], page.QuerySelectorAll("#run-bars input").Select(i => i.GetAttribute("value")));
+        Assert.Equal("20", page.QuerySelector("#run-bars input[checked]")!.GetAttribute("value"));
+        Assert.Equal(["1 × Barre 20 kg"], Lines(page, "#run-start .gear-bar .gear-name:not([hidden])"));
+        Assert.Equal(["2 × 25 kg 1 par côté"], Lines(page, "#run-start [data-plates-of]:not([hidden]) .gear"));
+        Assert.Equal(["2 × 25 kg 1 par côté", "2 × 2,5 kg 1 par côté"], Lines(page, "#run-start [data-plates-of='15'][hidden] .gear"));
+        Assert.Equal(["2 × 25 kg 1 par côté", "2 × 5 kg 1 par côté"], Lines(page, "#run-start [data-plates-of='10'][hidden] .gear"));
+        Assert.Equal(["1 × Barre 15 kg", "Disques : 2 × 25 kg, 2 × 2,5 kg"], Lines(page, "[data-part-equipment] li[data-bar='15']"));
+        Assert.Equal("20", page.QuerySelector("#run")!.GetAttribute("data-bar-kg"));
+        Assert.Equal(("25 par côté", "Barre seule", "25 + 5 par côté"), (Loading(page, "70"), Loading(page, "20"), Loading(page, "70", "10")));
 
         var token = await browser.AntiforgeryToken("/profile");
-        Assert.Equal(HttpStatusCode.BadRequest, (await browser.Post("/profile?handler=Run", token, ("Countdown", "3"), ("PartRest", "120"), ("Bar", "10"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.Post("/profile?handler=Run", token, ("Countdown", "3"), ("PartRest", "120"), ("Bar", "12"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post("/profile?handler=Run", token, ("Countdown", "3"), ("PartRest", "120"), ("Bar", "10"))).StatusCode);
+        Assert.True((await (await browser.Get("/profile")).ReadHtml()).QuerySelector("#bar-10")!.HasAttribute("checked"));
         Assert.Equal(HttpStatusCode.Redirect, (await browser.Post("/profile?handler=Run", token, ("Countdown", "3"), ("PartRest", "120"), ("Bar", "15"))).StatusCode);
         Assert.True((await (await browser.Get("/profile")).ReadHtml()).QuerySelector("#bar-15")!.HasAttribute("checked"));
 
         page = await (await browser.Get(run)).ReadHtml();
         // 27,5 kg a side on a 15 kg bar.
-        Assert.Contains("Disques : 2 × 25 kg, 2 × 2,5 kg", Lines(page, "[data-equipment] li"));
-        Assert.Equal("25 + 2,5 par côté", Loading(page, "70"));
+        Assert.Equal(["1 × Barre 15 kg"], Lines(page, "#run-start .gear-bar .gear-name:not([hidden])"));
+        Assert.Equal(["2 × 25 kg 1 par côté", "2 × 2,5 kg 1 par côté"], Lines(page, "#run-start [data-plates-of]:not([hidden]) .gear"));
+        Assert.Equal("25 + 2,5 par côté", Loading(page, "70", "15"));
 
         static IEnumerable<string> Lines(IParentNode page, string selector) => page.QuerySelectorAll(selector).Select(e => e.TextContent);
-        static string? Loading(IParentNode page, string load) =>
-            JsonSerializer.Deserialize<Dictionary<string, string>>(page.QuerySelector("#run")!.GetAttribute("data-plates")!)!.GetValueOrDefault(load);
+        static string? Loading(IParentNode page, string load, string bar = "20") =>
+            JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(page.QuerySelector("#run")!.GetAttribute("data-plates")!)![bar].GetValueOrDefault(load);
     }
 
     // A rest may be written without its time: it is still a rest, not a set to validate.
@@ -205,7 +219,10 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
 
         foreach (var view in new[] { "#run-plan", "#run-start" })
         {
-            Assert.Equal(["1 × DB 20 kg"], page.QuerySelectorAll($"{view} [data-equipment] li").Select(li => li.TextContent));
+            // #340: as a tile, with its drawing.
+            var tile = Assert.Single(page.QuerySelectorAll($"{view} [data-equipment] .gear"));
+            Assert.Equal("1 × 20 kg DB", tile.TextContent);
+            Assert.NotNull(tile.QuerySelector("svg.lift-picto"));
         }
     }
 

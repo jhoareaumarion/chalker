@@ -142,13 +142,60 @@ public sealed class RunSessionTests(PostgresServer postgres)
         }
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
-        await Assertions.Expect(page.Locator("#run-start [data-equipment]")).ToContainTextAsync("Disques : 2 × 25 kg");
+        var equipment = page.Locator("#run-start [data-equipment]");
+        await Assertions.Expect(equipment.Locator(".gear-bar .gear-name:visible")).ToHaveTextAsync("1 × Barre 20 kg");
+        await Assertions.Expect(equipment.Locator(".gears .gear:visible")).ToHaveTextAsync(["2 × 25 kg 1 par côté"]);
+        await phone.AssertNoHorizontalScroll();
         await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
         var plates = page.Locator(".run-plates");
         await Assertions.Expect(plates).ToHaveTextAsync("25 par côté");
         await page.Locator("[data-do=heavier]").ClickAsync();
         await Assertions.Expect(plates).ToHaveTextAsync("25 + 1,25 par côté");
         await phone.AssertNoHorizontalScroll();
+    }
+
+    // #340: another bar for this run, chosen in its tile; the plates follow it, the profile does not.
+    [Fact]
+    public async Task The_bar_of_a_run_is_changed_in_its_tile_and_the_plates_follow()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await using (var scope = phone.App.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+            var row = (await db.Movements.SingleAsync(m => m.NameKey == "barbell row", TestContext.Current.CancellationToken)).Id.ToString();
+            await Post(phone,
+            [
+                ["Date", Soon()], ["Parts[0].Type", "accessory"], ["Parts[0].Movements[0]", row], ["Parts[0].Reps[0]", "12"],
+                ["Parts[0].Qty[0].Line", "0"], ["Parts[0].Qty[0].Unit", "kg"], ["Parts[0].Qty[0].Value", "70"],
+            ]);
+        }
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
+        var equipment = page.Locator("#run-start [data-equipment]");
+        var change = page.GetByRole(AriaRole.Button, new() { Name = "Changer de barre" });
+        await Assertions.Expect(page.GetByRole(AriaRole.Radio)).ToHaveCountAsync(0);
+        await change.ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Radio, new() { Name = "20 kg" })).ToBeCheckedAsync();
+        await phone.AssertNoHorizontalScroll();
+        await page.GetByRole(AriaRole.Radio, new() { Name = "15 kg" }).ClickAsync();
+
+        await Assertions.Expect(page.GetByRole(AriaRole.Radio)).ToHaveCountAsync(0);
+        await Assertions.Expect(change).ToHaveAttributeAsync("aria-expanded", "false");
+        await Assertions.Expect(equipment.Locator(".gear-bar .gear-name:visible")).ToHaveTextAsync("1 × Barre 15 kg");
+        await Assertions.Expect(equipment.GetByText("Disques pour la barre de 15 kg")).ToBeVisibleAsync();
+        await Assertions.Expect(equipment.Locator(".gears .gear:visible")).ToHaveTextAsync(["2 × 25 kg 1 par côté", "2 × 2,5 kg 1 par côté"]);
+        await phone.AssertNoHorizontalScroll();
+
+        // It holds for the run, a reload included.
+        await page.ReloadAsync();
+        await Assertions.Expect(equipment.Locator(".gear-bar .gear-name:visible")).ToHaveTextAsync("1 × Barre 15 kg");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
+        await Assertions.Expect(page.Locator(".run-plates")).ToHaveTextAsync("25 + 2,5 par côté");
+
+        // The profile keeps the usual bar.
+        await page.GotoAsync("/profile");
+        await Assertions.Expect(page.Locator("#bar-20")).ToBeCheckedAsync();
     }
 
     // #269: a run finished without a network waits, then is sent when there is one again.
