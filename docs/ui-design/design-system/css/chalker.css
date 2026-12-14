@@ -799,9 +799,12 @@ legend { padding: 0; }
 .pick-carousel { display: flex; gap: var(--s3); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--focus-width); padding: calc(var(--focus-width) + var(--focus-offset)); margin: 0; list-style: none; }
 .pick-carousel > li { flex: 0 0 41%; scroll-snap-align: start; }
 @media (min-width: 50rem) { .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pick-carousel > li { flex-basis: 11rem; } }
-/* #297: achieved skills show only on request; a picked one stays in sight, as it is sent with the form. */
+.achieved-group { margin-top: var(--s3); }
+/* #297: achieved skills show only on request; a picked one stays in sight, as it is sent with the form.
+   #336: they have their own carousel, under its heading, which hides with them. */
 @supports selector(:has(*)) {
-  .renfo-choice:not(:has([name="achieved"]:checked)) .is-achieved:not(:has(:checked)) { display: none; }
+  .renfo-choice:not(:has([name="achieved"]:checked)) .is-achieved:not(:has(:checked)),
+  .renfo-choice:not(:has([name="achieved"]:checked)) .achieved-group:not(:has(:checked)) { display: none; }
   .renfo-choice:has([name="achieved"]:checked) .if-achieved-hidden { display: none; }
 }
 
