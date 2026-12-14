@@ -22,7 +22,7 @@ The drawings are not edited by hand: pose the figure in the generator, then run 
 
 - A limb seen at an angle may be drawn shorter, never longer.
 - Joints bend the way human joints do, upside down too: elbows and knees are checked on the rendering. A neck stroke attaches the head.
-- A side view faces right. A front view is used where the side hides the movement (sumo deadlift, Cossack squat, band pull-apart).
+- A side view faces right. A front view is used where the side hides the movement (sumo deadlift, Cossack squat, band pull-apart), and for the families pulling (chin over the bar), pushing (ring muscle-up) and inversion (handstand walk). Core is an L-sit, legs a pistol squat, rope a jump.
 
 ### Equipment and contacts
 

@@ -294,7 +294,6 @@ def air(f):
 
 
 add("air-squat", air)
-add("family-legs", air)
 
 
 # ---------------------------------------------------------------- hinges
@@ -697,8 +696,8 @@ def _(f):
 def _(f):
     f.ground()
     hip = (15.5, 25)
-    f.circle("lp-prop", (34, 36), 7.5, f.back)
-    f.path("lp-prop", "M15 25L20 45M15 25H12M22 38L34 36L31 19M20 45H34", layer=f.back)
+    f.circle("lp-prop", (34, 38), 5, f.back)
+    f.path("lp-prop", "M15 25L20 45M15 25H12M22 38L34 38L31 19M20 45H34", layer=f.back)
     f.circle("lp-solid", (22, 36), 1.3)
     f.leg(hip, (23, 40), toe=2.5)
     f.leg(hip, (21, 32), toe=2.5)
@@ -714,9 +713,9 @@ def _(f):
     f.circle("lp-prop", (34, 36), 8, f.back)
     f.path("lp-prop", "M34 28V44M26 36H42M28.5 30.5L39.5 41.5M39.5 30.5L28.5 41.5", layer=f.back)
     f.path("lp-prop", "M15 27L19 45M15 27H12M19 45H34", layer=f.back)
-    # the two moving handles that serve as handlebars, with their grips
-    f.path("lp-bar", "M34 36L28 17M34 36L39 12", layer=f.back)
-    f.path("lp-bar", "M25.5 17H31M36.5 12H42", layer=f.front)
+    # the moving handle that serves as handlebar, with its grip
+    f.path("lp-bar", "M34 36L28 17", layer=f.back)
+    f.path("lp-bar", "M25.5 17H31", layer=f.front)
     f.leg(hip, (23, 42), toe=2.5)
     f.leg(hip, (21, 34), toe=2.5)
     s = f.trunk(hip, 25)
@@ -843,7 +842,7 @@ def _(f):
     f.circle_arrow()
 
 
-@figure("chest-to-bar-pull-up", "family-pulling")
+@figure("chest-to-bar-pull-up")
 def _(f):
     chin_over(f, (31, 16), straight_down, chest=True)
 
@@ -1005,7 +1004,6 @@ def toes(f, marks=None):
 
 
 add("toes-to-bar", toes)
-add("family-core", toes)
 
 
 def knee_up(f):
@@ -1088,7 +1086,6 @@ def push_up(f, knees=False):
 
 
 add("push-up", push_up)
-add("family-pushing", push_up)
 add("knee-push-up", push_up, knees=True)
 
 
@@ -1151,7 +1148,7 @@ def _(f):
     f.leg(hip, (43, 38), -1)
 
 
-@figure("l-sit")
+@figure("l-sit", "family-core")
 def _(f):
     f.ground()
     f.path("lp-prop", "M13 37H22M14.5 37V45M20.5 37V45", layer=f.back)
@@ -1258,7 +1255,7 @@ def _(f):
     f.leg(hip, up_the_wall(hip, 39), 1)
 
 
-@figure("freestanding-handstand", "family-inversion")
+@figure("freestanding-handstand")
 def _(f):
     f.ground()
     hip = inverted(f, hand=(24, FLOOR), shoulder=(24, 31.2), head=220)
@@ -1370,7 +1367,7 @@ def _(f):
     f.arm(s, (s[0] + 12.8, s[1]), 1)
 
 
-@figure("pistol-squat")
+@figure("pistol-squat", "family-legs")
 def _(f):
     f.ground()
     hip = (17, 39)
@@ -1587,6 +1584,57 @@ def _(f):
 def _(f):
     """A movement an athlete added."""
     stand(f, x=24)
+
+
+# ---------------------------------------------------------------- families, seen from the front
+
+def front(f, shoulders_y, hip_y, head=0):
+    """Torso, head and shoulder line, facing the viewer. Returns the two shoulders."""
+    s = (24, shoulders_y)
+    f.trunk((24, hip_y), 0, head=head, shoulder=s)
+    left, right = (20.5, shoulders_y + 0.5), (27.5, shoulders_y + 0.5)
+    f.limb("girdle", left, right)
+    return left, right
+
+
+def hanging_legs(f, hip_y):
+    for side in (-1, 1):
+        f.limb("leg", (24, hip_y), (24 + side * 1.9, hip_y + 8.55), (24 + side * 2.5, hip_y + 17.2))
+
+
+@figure("family-pulling")
+def _(f):
+    """Chin over the bar."""
+    f.path("lp-bar", "M4 15H44", layer=f.back)
+    left, right = front(f, 15.8, 26.3)
+    f.arm(left, (14, 15), -1)
+    f.arm(right, (34, 15), 1)
+    hanging_legs(f, 26.3)
+
+
+@figure("family-pushing")
+def _(f):
+    """Ring muscle-up: pushed up above the rings."""
+    for x in (15.5, 32.5):
+        f.ring((x, 25))
+    left, right = front(f, 14.5, 25)
+    f.arm(left, (15.5, 25), 1)
+    f.arm(right, (32.5, 25), -1)
+    hanging_legs(f, 25)
+    f.arrow((43, 24), (43, 8))
+
+
+@figure("family-inversion")
+def _(f):
+    """Handstand walk: one hand lifted."""
+    f.ground()
+    s, hip = (24, 32), (24, 21.5)
+    f.trunk(hip, 0, head=180, shoulder=s)
+    f.limb("girdle", (20.5, 31.5), (27.5, 31.5))
+    f.arm((20.5, 31.5), (18, FLOOR), 1)
+    f.arm((27.5, 31.5), (32, 40), -1)
+    for side in (-1, 1):
+        f.limb("leg", hip, (24 + side * 2.6, 13.1), (24 + side * 4.2, 4.6))
 
 
 # ---------------------------------------------------------------- the sprite
