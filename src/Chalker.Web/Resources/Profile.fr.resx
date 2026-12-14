@@ -147,10 +147,16 @@
   <data name="Run.Hear" xml:space="preserve">
     <value>Écouter les bips</value>
   </data>
+  <data name="Run.PartRest" xml:space="preserve">
+    <value>Repos entre deux parties</value>
+  </data>
+  <data name="Run.Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
   <data name="Run.Save" xml:space="preserve">
-    <value>Enregistrer le compte à rebours</value>
+    <value>Enregistrer les réglages de séance</value>
   </data>
   <data name="Run.Saved" xml:space="preserve">
-    <value>Compte à rebours enregistré.</value>
+    <value>Réglages de séance enregistrés.</value>
   </data>
 </root>

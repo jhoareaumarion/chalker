@@ -15,7 +15,8 @@ namespace Chalker.Web.Pages.Sessions;
 /// </summary>
 internal sealed class PlanModel(
     ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, SkillCatalogue skills,
-    ChalkerSettings settings, IStringLocalizer<Resources.Sessions> text) : SessionFormModel(db, clock, catalogue, time)
+    ChalkerSettings settings, IStringLocalizer<Resources.Sessions> text,
+    CurrentAthlete athlete) : SessionFormModel(db, clock, catalogue, time)
 {
     private const int WarmupGeneralMinutes = 4;
 
@@ -84,7 +85,8 @@ internal sealed class PlanModel(
     {
         // With the warm-up feature off (ADR 0022) a flag counts for nothing, so no warm-up is proposed.
         var warmupSeconds = settings.WarmupEnabled ? RenfoPlanner.WarmupSeconds : 0;
-        var proposal = RenfoPlanner.For(Skills, Catalogue, warmupSeconds);
+        var partRest = await Db.Athletes.Where(a => a.Id == athlete.Id).Select(a => a.PartRestSeconds).SingleAsync();
+        var proposal = RenfoPlanner.For(Skills, Catalogue, warmupSeconds, partRest);
         var movements = await Db.Movements.AsNoTracking().ToListAsync();
         var records = await Db.RepMaxRecords.AsNoTracking().ToListAsync();
         var history = await History();

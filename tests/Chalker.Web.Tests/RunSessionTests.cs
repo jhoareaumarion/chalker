@@ -98,10 +98,15 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("3", (await (await browser.Get(run)).ReadHtml()).QuerySelector("#run")!.GetAttribute("data-countdown"));
 
         var token = await browser.AntiforgeryToken("/profile");
-        Assert.Equal(HttpStatusCode.BadRequest, (await browser.Post("/profile?handler=Run", token, ("Countdown", "4"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post("/profile?handler=Run", token, ("Countdown", "5"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.Post("/profile?handler=Run", token, ("Countdown", "4"), ("PartRest", "120"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post("/profile?handler=Run", token, ("Countdown", "5"), ("PartRest", "300"))).StatusCode);
 
         Assert.Equal("5", (await (await browser.Get(run)).ReadHtml()).QuerySelector("#run")!.GetAttribute("data-countdown"));
+        var profile = await (await browser.Get("/profile")).ReadHtml();
+        Assert.True(profile.QuerySelector("#cd-5")!.HasAttribute("checked"));
+        Assert.True(profile.QuerySelector("#pr-300")!.HasAttribute("checked"));
+        // #332: a rest that is not offered changes nothing.
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.Post("/profile?handler=Run", token, ("Countdown", "3"), ("PartRest", "90"))).StatusCode);
         Assert.True((await (await browser.Get("/profile")).ReadHtml()).QuerySelector("#cd-5")!.HasAttribute("checked"));
     }
 

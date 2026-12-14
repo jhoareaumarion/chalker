@@ -49,12 +49,12 @@ public static class SessionRun
     /// The steps as the run shows them (#320): <see cref="Steps"/> with a rest after every part but the last, in which
     /// the next one is set up. These rests are the page's only: a step is reported by its index in <see cref="Steps"/>.
     /// </summary>
-    public static IReadOnlyList<RunStep> Paced(Session session)
+    public static IReadOnlyList<RunStep> Paced(Session session, int restSeconds = RenfoPlanner.SetupSeconds)
     {
         var parts = Steps(session).GroupBy(s => s.Part).ToList();
         return [.. parts.SelectMany((steps, i) => i == parts.Count - 1
             ? steps
-            : steps.Append(new RunStep(steps.Key, RunStepKind.Rest, steps.Key.Times, RenfoPlanner.SetupSeconds, Seconds: RenfoPlanner.SetupSeconds, BetweenParts: true)))];
+            : steps.Append(new RunStep(steps.Key, RunStepKind.Rest, steps.Key.Times, restSeconds, Seconds: restSeconds, BetweenParts: true)))];
     }
 
     /// <summary>
