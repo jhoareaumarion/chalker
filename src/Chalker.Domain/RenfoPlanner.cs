@@ -71,6 +71,21 @@ public static class RenfoPlanner
         ["Wrist curl"] = new("Deadlift", 0.10m),
     };
 
+    /// <summary>
+    /// By barbell movement that is not a lift, the lift its load comes from and the share of that lift's 1RM it is
+    /// estimated to have (docs/reference/renfo-loads.md). Held movements are absent: they are proposed with a time only.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, (string Lift, decimal Share)> BarbellReferences = new Dictionary<string, (string, decimal)>
+    {
+        ["Barbell row"] = ("Bench press", 0.85m),
+        ["Front rack lunge"] = ("Front squat", 0.65m),
+        ["Incline bench press"] = ("Bench press", 0.75m),
+        ["Overhead shrug"] = ("Strict press", 0.90m),
+    };
+
+    /// <summary>An empty barbell: nothing lighter is proposed.</summary>
+    private const decimal EmptyBarKg = 20m;
+
     /// <summary>How far under the lightest bell a target may be and still start with it.</summary>
     private const decimal LightestMarginKg = 2m;
 
@@ -86,6 +101,9 @@ public static class RenfoPlanner
 
     /// <summary>The barbell load to start with for a lift of this 1RM, to the nearest 5 kg.</summary>
     public static decimal Load(decimal oneRepMaxKg) => Math.Round(oneRepMaxKg * LoadShare / BarbellStepKg, MidpointRounding.AwayFromZero) * BarbellStepKg;
+
+    /// <summary>The barbell load of a movement that is not a lift, from the 1RM of its reference lift.</summary>
+    public static decimal BarbellLoad(decimal liftMaxKg, decimal share) => Math.Max(EmptyBarKg, Load(liftMaxKg * share));
 
     /// <summary>
     /// The dumbbell or kettlebell to start with, from the 1RM of the reference lift: the closest of the standard

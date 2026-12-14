@@ -161,6 +161,27 @@ public class RenfoPlannerTests
         Assert.All(RenfoPlanner.BellReferences.Values, r => Assert.True(Movements.Find(Movement.KeyOf(r.Lift))!.IsLift));
     }
 
+    [Theory]
+    [InlineData(100, 0.85, 55)] // 55.25
+    [InlineData(80, 0.85, 45)] // 44.2
+    [InlineData(20, 0.85, 20)] // 11.05: never under the empty bar
+    public void A_barbell_movement_takes_a_share_of_its_lift(double liftMax, double share, double load) =>
+        Assert.Equal((decimal)load, RenfoPlanner.BarbellLoad((decimal)liftMax, (decimal)share));
+
+    [Fact]
+    public void Every_barbell_movement_a_skill_depends_on_has_a_reference_lift_unless_held()
+    {
+        var proposable = Skills.All.SelectMany(s => s.SupportedBy)
+            .Select(s => Movements.Find(Movement.KeyOf(s.Movement))!)
+            .Where(m => !m.IsLift && !RenfoPlanner.IsHeld(m) && m.Implements is { } i && i.Contains("barbell"))
+            .Select(m => m.Name)
+            .Distinct()
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(proposable, RenfoPlanner.BarbellReferences.Keys.Order(StringComparer.Ordinal));
+        Assert.All(RenfoPlanner.BarbellReferences.Values, r => Assert.True(Movements.Find(Movement.KeyOf(r.Lift))!.IsLift));
+    }
+
     [Fact]
     public void A_plan_is_dated_today_or_later_and_has_no_scored_part()
     {
