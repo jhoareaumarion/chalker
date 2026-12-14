@@ -22,7 +22,7 @@
 @if (!choosing)
 {
 <fieldset class="field"><legend class="visually-hidden">@T["Renfo.Families.Title"]</legend>
-<ul class="picks">
+<ul class="picks" data-max-picks="@RenfoPlanner.MaxFamilies">
 @foreach (var family in Model.Families)
 {
 <li class="family-@family.Key"><label class="pick"><input type="checkbox" name="family" value="@family.Key" checked="@family.Checked"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@SkillPictogram.Family(family.Key)<span class="pick-name">@T[$"Family.{family.Key}"]</span><span class="gauge" aria-hidden="true">@for (var i = 0; i < family.Total; i++)

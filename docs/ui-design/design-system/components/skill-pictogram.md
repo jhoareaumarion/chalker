@@ -10,5 +10,5 @@ One drawing per skill (symbol id: the skill's key) and one per family (`family-<
 
 A checkbox drawn as a tile (`label.pick`): pictogram, name, note, and a mark in the corner. The native checkbox is kept, out of sight.
 
-- Families: `ul.picks`, two per row, with `.gauge`, one segment per skill (achieved, started, not yet). A family with every skill achieved is disabled.
+- Families: `ul.picks`, two per row, with `.gauge`, one segment per skill (achieved, started, not yet). Once two families are ticked, the script disables the others (`data-max-picks` on the list, #368): dashed, greyed, without a mark.
 - Skills: `ul.pick-carousel`, one per chosen family, swiped natively, no script. The legend says how many skills are left to work on; started skills come first. Achieved skills (`li.is-achieved`) have their own carousel below, in `div.achieved-group`, under an `.eyebrow` heading that names the list; both stay hidden until the `achieved` box of `form.renfo-choice` is ticked, a picked skill excepted; `.if-achieved-hidden` is the line that shows only while they are hidden.
