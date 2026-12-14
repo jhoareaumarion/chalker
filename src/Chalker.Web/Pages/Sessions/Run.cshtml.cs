@@ -48,11 +48,14 @@ internal sealed class RunModel(
     /// <summary>What to gather before a Renfo (#295).</summary>
     public IReadOnlyList<Equipment> Equipment { get; private set; } = [];
 
-    /// <summary>The athlete's bar (#333).</summary>
+    /// <summary>The athlete's usual bar (#333): the one the run starts with.</summary>
     public short BarKg { get; private set; }
 
-    /// <summary>The fewest plates a side that make every barbell load of the session (#333).</summary>
-    public IReadOnlyList<decimal> Plates { get; private set; } = [];
+    /// <summary>The bars a run can be done with (#340), the lightest first.</summary>
+    public static IReadOnlyList<short> Bars { get; } = [.. Athlete.Bars.Order()];
+
+    /// <summary>For each bar, the fewest plates a side that make every barbell load of the session (#333, #340).</summary>
+    public IReadOnlyDictionary<short, IReadOnlyList<decimal>> Plates { get; private set; } = new Dictionary<short, IReadOnlyList<decimal>>();
 
     public bool UsesBar(RunStep step) => SessionEquipment.UsesBar(step, catalogue);
 
@@ -170,6 +173,7 @@ internal sealed class RunModel(
         var letter = 'A';
         Blocks = [.. SessionRun.Paced(session, restSeconds).GroupBy(s => s.Part)
             .Select(g => new Block(g.Key, g.Key.IsWarmup ? null : letter++, [.. g], SessionEquipment.Of(g.Key, catalogue)))];
-        Plates = BarbellPlates.Fewest(BarbellLoads(Blocks.SelectMany(b => b.Steps)), BarKg);
+        var loads = BarbellLoads(Blocks.SelectMany(b => b.Steps)).ToList();
+        Plates = Bars.ToDictionary(bar => bar, bar => BarbellPlates.Fewest(loads, bar));
     }
 }

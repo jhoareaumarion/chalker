@@ -44,6 +44,7 @@ components/
   domain.md               session card, part view, session-form part, PR board, records, skill tree
   lift-pictogram.md       the drawing of each lift on the PR board
   skill-pictogram.md      the drawing of each skill and family, and the pick tiles of a planned Renfo
+  equipment.md            the equipment tiles of a run, the bar tile and the drawing of each implement
   muscle-map.md           lift families and the muscle map: where they appear, muscle levels and their sources
 patterns/
   page-types.md           browse, focused task, public page
@@ -60,6 +61,7 @@ assets/
   icons.svg               the canonical icon sprite
   lift-pictograms.svg     one symbol per catalogue lift, written inline by the server
   skill-pictograms.svg    one symbol per skill and per family, written inline by the server
+  equipment-pictograms.svg  one symbol per implement, written inline by the server
   body-map.svg            the reference muscle map, every part neutral, muscle parts tagged data-muscle
   lifts.json              each catalogue lift's family and muscles by level
 tools/

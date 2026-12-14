@@ -52,7 +52,7 @@
 }
 </div><p class="hint">@T["Run.Hint"]</p></fieldset>
 <fieldset class="field"><legend class="label">@T["Run.Bar"]</legend><div class="seg">
-@foreach (var kg in Chalker.Domain.Athlete.Bars)
+@foreach (var kg in Chalker.Domain.Athlete.Bars.Order())
 {
 <div class="seg-item"><input type="radio" id="bar-@kg" name="Bar" value="@kg" checked="@(kg == Model.Bar)"><label for="bar-@kg">@T["Run.Kg", kg]</label></div>
 }

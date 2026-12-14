@@ -55,7 +55,7 @@ One row per member who has signed in (#23).
 | `time_zone` | varchar(64) | null; the IANA zone chosen in the profile (#124). Null: the configured zone applies |
 | `family_order` | text[] | null; the skill family keys in the order of the home page tiles. Null: the order of the tree. A family not listed comes last |
 | `countdown_seconds` | smallint | not null, default 3; the get-ready countdown of a run, 3 or 5 (#267) |
-| `bar_kg` | smallint | not null, default 20; the bar the athlete loads, 20 or 15 (#333) |
+| `bar_kg` | smallint | not null, default 20; the bar the athlete loads, 20, 15 or 10 (#333, #340) |
 | `part_rest_seconds` | smallint | not null, default 120; the rest between two parts of a run, 60, 120, 180 or 300 (#332) |
 | `default_box_cm` | numeric(5,2) | not null, 60 by default; 50, 60 or 75 (#98) |
 | `default_dumbbell_kg` | numeric(5,2) | not null, 12.5 by default; 10, 12.5, 15, 17.5, 20 or 22.5 (#98) |

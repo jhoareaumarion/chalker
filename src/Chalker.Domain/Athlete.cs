@@ -124,8 +124,8 @@ public sealed class Athlete
     /// <summary>The weight of the bar the athlete loads (#333), in kg.</summary>
     public short BarKg { get; private set; } = Bars[0];
 
-    /// <summary>The bars the athlete can choose.</summary>
-    public static readonly IReadOnlyList<short> Bars = [20, 15];
+    /// <summary>The bars the athlete can choose, the usual one first (#340 adds 10 kg).</summary>
+    public static readonly IReadOnlyList<short> Bars = [20, 15, 10];
 
     public bool ChooseBar(short kg)
     {
