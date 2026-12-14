@@ -1817,7 +1817,7 @@ def _(f):
 
 FAMILIES = ["pulling", "pushing", "inversion", "core", "legs", "rope", "cardio"]
 HEADER = """<!-- Figure pictograms (components/figure-pictogram.md). One symbol per seeded movement and per skill, its id
-     the name as a slug, one per family (family-<key>) and `neutral`. The server writes a symbol's content inline;
+     the name as a slug, one per skillset (family-<key>) and `neutral`. The server writes a symbol's content inline;
      colours come from the stylesheet. Written by tools/stick_figures.py: change the drawings there. -->
 <svg xmlns="http://www.w3.org/2000/svg">
 """
@@ -1829,7 +1829,7 @@ def slug(name):
 
 def main():
     movements = [slug(m["name"]) for m in json.loads((ROOT / "seed/movements.json").read_text())["movements"]]
-    skills = json.loads((ROOT / "seed/skills.json").read_text())["families"]
+    skills = json.loads((ROOT / "seed/skills.json").read_text())["skillsets"]
     wanted = [f"family-{key}" for key in FAMILIES]
     wanted += [s["key"] for family in skills for s in family["skills"]]
     wanted += [m for m in movements if m not in wanted]
