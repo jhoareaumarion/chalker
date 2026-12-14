@@ -98,7 +98,7 @@ public static class RenfoPlanner
     /// <summary>The time of one set, to estimate the session, and the rest between two parts in which the next is set up (#320).</summary>
     internal const int SetSeconds = 45;
 
-    internal const int SetupSeconds = 120;
+    internal const short SetupSeconds = 120;
 
     /// <summary>Held for time though its load is in kg.</summary>
     private const string Carry = "Farmer carry";
@@ -194,9 +194,9 @@ public static class RenfoPlanner
     /// shared one once: each skill first takes its most useful movement that keeps the limits unless it already has one,
     /// then the skills take their next ones in turn, those that would break a limit left out. A skill none of whose
     /// movements keeps them still takes its first one. Movements that no skill depends on are dropped, the last first,
-    /// until the session fits in <see cref="MaxSeconds"/>.
+    /// until the session fits in <see cref="MaxSeconds"/>, the athlete's rest between parts counted before each (#332).
     /// </summary>
-    public static RenfoProposal For(IReadOnlyList<Skill> skills, MovementCatalogue movements, int warmupSeconds = WarmupSeconds)
+    public static RenfoProposal For(IReadOnlyList<Skill> skills, MovementCatalogue movements, int warmupSeconds = WarmupSeconds, int setupSeconds = SetupSeconds)
     {
         var supports = skills.Select(s => s.SupportedBy.Select(x => movements.Find(Movement.KeyOf(x.Movement))!.Name).ToList()).ToList();
         var chosen = new List<string>();
@@ -231,7 +231,7 @@ public static class RenfoPlanner
         while (true)
         {
             var blocks = Arrange(chosen, movements).Blocks;
-            var seconds = blocks.Sum(b => SetupSeconds + (Rounds * ((b.Count * SetSeconds) + RestSeconds)));
+            var seconds = blocks.Sum(b => setupSeconds + (Rounds * ((b.Count * SetSeconds) + RestSeconds)));
             var spare = chosen.LastOrDefault(m => supports.All(own => !own.Contains(m) || own.Count(chosen.Contains) > 1));
             if (seconds + warmupSeconds <= MaxSeconds || spare is null)
             {

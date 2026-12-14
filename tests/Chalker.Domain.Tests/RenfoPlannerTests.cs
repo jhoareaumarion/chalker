@@ -49,6 +49,17 @@ public class RenfoPlannerTests
     }
 
     [Fact]
+    public void A_longer_rest_between_parts_counts_in_the_estimate()
+    {
+        Skill[] chosen = [Skills.Get("ring-row")];
+
+        var usual = RenfoPlanner.For(chosen, Movements);
+        var longer = RenfoPlanner.For(chosen, Movements, setupSeconds: 300);
+
+        Assert.Equal(usual.Seconds + (usual.Blocks.Count * 180), longer.Seconds);
+    }
+
+    [Fact]
     public void Two_movements_of_the_same_principal_muscle_are_not_paired()
     {
         // Ring row: DB Row, Barbell row and KB Row all work the lats first, so only two of them are kept (#321).

@@ -15,7 +15,7 @@ The owner, 2026-12-13, wants to do a planned Renfo from the phone: part by part,
 
 **The steps are derived in the domain, never stored.** A round of a Renfo part is each of its lines in order, each with its sets; a part done several times repeats the round, and the rest that would end the last round is left out. A Force part is its sets; a Free-form part is one step.
 
-**A rest of 2 minutes stands between two parts** (#320, owner, 2026-12-14), with what the next one needs. It belongs to the page, not to the steps: results are still reported by their index among the derived steps.
+**A rest stands between two parts**, 2 minutes unless the athlete chose 1, 3 or 5 in their profile (#320, #332, owner, 2026-12-14), with what the next one needs. It belongs to the page, not to the steps: results are still reported by their index among the derived steps.
 
 **Progress stays on the phone** until the end, in `localStorage`, under the session and the time it was last changed: an edited plan starts again. Timers are kept as end times, so a locked screen loses nothing. The script sends nothing during the run.
 

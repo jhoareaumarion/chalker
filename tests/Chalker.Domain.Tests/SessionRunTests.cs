@@ -64,6 +64,7 @@ public class SessionRunTests
 
         var paced = SessionRun.Paced(plan).ToList();
 
+        Assert.Equal(300, Assert.Single(SessionRun.Paced(plan, 300), s => s.BetweenParts).Seconds);
         var rest = Assert.Single(paced, s => s.BetweenParts);
         Assert.Equal((RunStepKind.Rest, 120, 120), (rest.Kind, rest.Seconds, rest.Cost));
         Assert.Equal(paced.IndexOf(rest) + 1, paced.IndexOf(paced.First(s => s.Part != rest.Part)));
