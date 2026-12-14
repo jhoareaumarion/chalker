@@ -144,7 +144,7 @@ Still to settle before they enter `seed/movements.json` and `seed/skills.json`: 
 
 ### Decided: families of variants
 
-Approved by the owner on 2026-12-14. Movements that are variants of one gesture form a family, and a proposed Renfo takes at most one movement of a family. This is neither the family of a lift (`family` in `seed/movements.json`, used for the 1RM) nor the family of a skill: the name in the code is to choose.
+Approved by the owner on 2026-12-14. Movements that are variants of one gesture form a family, and a proposed Renfo takes at most one movement of a family. What is called a family of skills today (Pulling, Inversion...) is to be renamed "skillset", in the interface and in the code, so that "family" is free for this; the owner chose the name on 2026-12-14, an anglicism accepted in the French interface. The rename is not done: it touches about a dozen interface texts, the `families` key of `seed/skills.json`, the code and the pages that use the word, and perhaps a migration for the order of families an athlete saved. A lift keeps its own `family` in `seed/movements.json`, used for the 1RM, so the code needs another name for the family of variants.
 
 - It removes the repeats of weakness 4 (Strict press then DB Strict press, Bench press then DB Bench press).
 - It gives variety without breaking progression: the die, or a rotation every few weeks, swaps a movement for a variant of its family.
@@ -162,7 +162,9 @@ Proposed families, to approve:
 | Squat | Back squat, Front squat, DB Goblet squat, KB Goblet squat, DB Cyclist goblet squat |
 | Single-leg squat | DB Bulgarian split squat, Front rack lunge, DB Step-down |
 
-Every other movement is alone in its family. Open to question: Incline bench press with Bench press, Front squat with Back squat, and Push press apart from the overhead presses.
+Every other movement is alone in its family.
+
+**Air squat is no longer offered when choosing a Renfo** (owner, 2026-12-14). Its four supporting movements are loaded squats of one family, an athlete who can do them can already do an Air squat, and its goal of 20 reps is best trained by the Air squat itself (specificity; that is the transfer type). It stays a skill of the tree, required by Pistol squat. This is a mark on the skill, not a rule on the number of movements left: Push-up also has its three movements in one family, yet its link to Bench press is the only one tested [8], so it keeps a Renfo of one movement. Open to question: Incline bench press with Bench press, Front squat with Back squat, and Push press apart from the overhead presses.
 
 ### Proposed: the type Chalker suggests
 
