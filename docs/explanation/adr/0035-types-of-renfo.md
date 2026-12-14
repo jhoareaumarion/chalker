@@ -122,6 +122,6 @@ What is known today; the figures and the lists come from the research of #359, a
 - Changing a type makes the proposal again, so what the athlete changed on it is lost; the page says so.
 - A strength Renfo rests mostly on the barbell: dumbbells stop at 22.5 kg. Heavier loads also leave more movements out on the mezzanine (60 kg).
 - An athlete who rewrites the reps of a plan across the limit of 6 changes how its loads are read next time. Accepted.
-- With a target of exactly 3 reps, a power movement steps up each time every set is done. The load of a power movement is meant to stay light: to settle with the owner in #357.
+- With a target of exactly 3 reps, a power movement would step up each time every set is done, and its load is meant to stay light. Settled with the owner in #357: a power load does not step; it is always 65 % of the current 1RM, and without one the load lifted last, unchanged.
 - Each rule is a pure function of the domain and is tested there; the plan page and the page of types get integration tests on the query string, including an invalid type and strength asked without a 1RM.
 - ADR 0026 and ADR 0029 keep their text; their status line points here.

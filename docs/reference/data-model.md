@@ -203,7 +203,7 @@ The quantities of a set of a movement line (#92, #138, ADR 0015): a unit and a v
 
 ### `planned_sets`
 
-The sets of a plan as they were when it became a done session (#322): what was done is in the session's parts. Never changed after; deleted with the session. They count in no statistic, record or muscle total. Plans done before this table exist have none.
+The sets of a plan as they were when it became a done session (#322): what was done is in the session's parts. Never changed after; deleted with the session. They count in no statistic, record or muscle total. Plans done before this table exist have none. `LoadProgression` reads them to find the prescription a movement was planned with (strength when its working sets were planned with 6 reps or fewer, else base) and to judge the reps done against its target (#357, ADR 0035): no column stores the prescription.
 
 | Column | Type | Constraints |
 |---|---|---|

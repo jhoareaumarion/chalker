@@ -384,6 +384,58 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains(page.QuerySelectorAll("input[name$='.Value']"), i => i.GetAttribute("value") == "40");
     }
 
+    // #357
+    [Fact]
+    public async Task A_heavy_load_follows_the_reps_of_its_own_target_and_another_prescription_starts_from_the_1RM()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var bench = await MovementId("bench press");
+        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", bench), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
+        browser = await Done(browser, bench, reps: "6", load: "50");
+
+        // Push-up, not yet done, is in strength: 6 reps were the top of 3 to 6, so 5 kg more than the 50 kg lifted.
+        var strength = await Page(browser, "/sessions/plan?skill=push-up");
+        Assert.Equal("5", strength.QuerySelector("input#p2-times")!.GetAttribute("value"));
+        Assert.Equal("55", strength.QuerySelector("input[name='Parts[1].Qty[0].Value']")!.GetAttribute("value"));
+
+        // Achieved, it is in base: the load of the heavy sets says nothing of 12 reps, so 65 % of the 1RM.
+        await browser.Post("/skills/push-up", await browser.AntiforgeryToken("/skills/push-up"), ("Position", "4"), ("Date", "2026-06-01"));
+        var inBase = await Page(browser, "/sessions/plan?skill=push-up");
+        Assert.Equal("4", inBase.QuerySelector("input#p2-times")!.GetAttribute("value"));
+        Assert.Equal("65", inBase.QuerySelector("input[name='Parts[1].Qty[0].Value']")!.GetAttribute("value"));
+    }
+
+    // #357, decided with the owner: the load of a power movement is 65 % of its 1RM and does not climb with the reps.
+    [Fact]
+    public async Task A_power_movement_stays_at_its_share_of_the_1RM_and_without_one_at_what_was_lifted()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await browser.Post("/skills/single-under", await browser.AntiforgeryToken("/skills/single-under"), ("Position", "5"), ("Date", "2026-06-01"));
+        var clean = await MovementId("hang power clean");
+        browser = await Done(browser, clean, reps: "3", load: "40");
+
+        var lifted = await Page(browser, "/sessions/plan?skill=double-under");
+        Assert.Equal(clean, lifted.QuerySelector("input[name='Parts[1].Movements[0]']")!.GetAttribute("value"));
+        Assert.Equal("40", lifted.QuerySelector("input[name='Parts[1].Qty[0].Value']")!.GetAttribute("value"));
+
+        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", clean), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
+        var fromMax = await Page(browser, "/sessions/plan?skill=double-under");
+        Assert.Equal("65", fromMax.QuerySelector("input[name='Parts[1].Qty[0].Value']")!.GetAttribute("value"));
+    }
+
+    /// <summary>Plans a Renfo part of one set of a movement for tomorrow, then validates it as written two days later.</summary>
+    private async Task<HttpClient> Done(HttpClient browser, string movement, string reps, string load)
+    {
+        var saved = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"),
+            ("Date", Iso(Today.AddDays(1)) + "T10:00"), ("Parts[0].Type", "accessory"),
+            ("Parts[0].Movements[0]", movement), ("Parts[0].Reps[0]", reps), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", load));
+        _app.Time.Advance(TimeSpan.FromDays(2));
+        browser = await _app.SignedInBrowser(StubUser.Member());
+        var edit = $"/sessions/{Html.SessionId(saved.Headers.Location!.OriginalString)}/edit";
+        await Submit(browser, edit, await Page(browser, edit));
+        return browser;
+    }
+
     [Fact]
     public async Task A_movement_of_the_proposal_changes_at_random_or_by_choice_with_the_load_proposed_for_it()
     {

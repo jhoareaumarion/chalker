@@ -169,23 +169,32 @@ internal sealed class PlanModel(
         Load(movement, movements, records, history, Prescription.Base) ?? (Quantity.Code(QuantityUnit.Second), Number(RenfoPlanner.HoldSeconds), false);
 
     /// <summary>
-    /// The load a movement is proposed with for its prescription. In base, one done from a plan before follows what
-    /// was lifted; in strength or in power, whose reps the progression does not read yet (#357), the load comes from
-    /// the 1RM. A lift with a 1RM starts at the share of the prescription, another barbell, dumbbell or kettlebell
-    /// movement at a share of its reference lift's; else null, and the athlete chooses it.
+    /// The load a movement is proposed with for its prescription. One done from a plan before with the same
+    /// prescription follows what was lifted (#323, #357); one planned with another starts again from the 1RM. A power
+    /// movement is always at its share of the 1RM, and at what was lifted last only without one. From the 1RM, a lift
+    /// starts at the share of the prescription, another barbell, dumbbell or kettlebell movement at a share of its
+    /// reference lift's; else null, and the athlete chooses it.
     /// </summary>
     private (string Unit, string Value, bool Pair)? Load(Movement movement, List<Movement> movements, List<RepMaxRecord> records, List<Session> history, Prescription prescription)
+    {
+        var kg = Quantity.Code(QuantityUnit.Kg);
+        var implements = Catalogue.Find(movement.NameKey)?.Implements;
+        var barbellMovement = movement.IsLift || implements?.Contains("barbell") == true;
+        (string Unit, string Value, bool Pair)? lifted =
+            LoadProgression.Next(history, movement.Id, Standards.For(implements, QuantityUnit.Kg), barbellMovement, prescription) is var (load, pair)
+                ? (kg, PartForm.Number(load), pair)
+                : null;
+        return prescription == Prescription.Power
+            ? FromMax(movement, movements, records, prescription) ?? lifted
+            : lifted ?? FromMax(movement, movements, records, prescription);
+    }
+
+    /// <summary>The load of a movement from a 1RM, its own or that of its reference lift; null without one.</summary>
+    private (string Unit, string Value, bool Pair)? FromMax(Movement movement, List<Movement> movements, List<RepMaxRecord> records, Prescription prescription)
     {
         var lifts = movements.Where(m => m.IsLift).ToList();
         OneRepMax? Max(Movement lift) => OneRepMaxes.Of(lift.Id, records, Catalogue.RatiosFor(lift, lifts), Today);
         var kg = Quantity.Code(QuantityUnit.Kg);
-        var implements = Catalogue.Find(movement.NameKey)?.Implements;
-        var barbellMovement = movement.IsLift || implements?.Contains("barbell") == true;
-        if (prescription == Prescription.Base && LoadProgression.Next(history, movement.Id, Standards.For(implements, QuantityUnit.Kg), barbellMovement) is var (lifted, inPair))
-        {
-            return (kg, PartForm.Number(lifted), inPair);
-        }
-
         if (movement.IsLift && Max(movement) is { } max)
         {
             return (kg, PartForm.Number(RenfoPlanner.Load(max.LoadKg, prescription)), false);

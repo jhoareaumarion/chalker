@@ -11,16 +11,20 @@ What the loads prefilled in a proposed Renfo rest on ([ADR 0029](../explanation/
 
 ## Loads follow what was lifted
 
-A movement done from a plan before starts from there, not from the 1RM (#323, rule chosen by the owner on 2026-12-14). From the last of the athlete's 30 latest validated plans in which it was done with a load, working sets of Renfo parts only:
+A movement done from a plan before starts from there, not from the 1RM (#323, rule chosen by the owner on 2026-12-14; `LoadProgression`). From the last of the athlete's 30 latest validated plans in which it was done with a load, working sets of Renfo parts only:
 
 - the heaviest load used;
-- one step up when every planned set was done, each with 15 reps or more;
-- one step down when a set had fewer than 12 reps;
+- one step up when every planned set was done, each at the top of the target or more;
+- one step down when a set was short of the bottom of the target;
 - else the same.
+
+The target is that of the prescription the movement was planned with (#357): 12 to 15 reps in base, 3 to 6 in strength. No column stores the prescription ([ADR 0035](../explanation/adr/0035-types-of-renfo.md)): it is strength when the reps planned for the working sets of the movement are all 6 or fewer, else base. A plan of before the types, at 12 reps, reads as base; an athlete who rewrites the reps of a plan across 6 changes how it is read.
+
+When that last plan held the movement with another prescription than the one now proposed (strength then base, or the reverse), what was lifted is not used: the load starts again from the 1RM, by the shares below. 85 % and 65 % of a 1RM are not on one scale.
 
 A step is 5 kg on a barbell (never down under the empty bar), the next standard dumbbell or kettlebell, or 2.5 kg for a movement with neither. The shares below apply to a movement never done from a plan.
 
-A power movement (Hang power clean, Hang power snatch, Push jerk; #354) does not follow what was lifted: its sets of 3 reps would read as short of 12. Its load is always 65 % of its 1RM, and empty without one. A movement proposed in strength (#355) starts from the 1RM each time for the same reason, until #357.
+**A power movement does not step** (Hang power clean, Hang power snatch, Push jerk; decided with the owner for #357). Its load is always 65 % of its current 1RM, so it moves only when the 1RM does: with a target of exactly 3 reps, "every set at the top" would raise it at every session, and a power load is meant to stay light and fast. Without a 1RM, it is proposed with the heaviest load of the last plan it was done in, unchanged.
 
 ## Share of the 1RM
 
