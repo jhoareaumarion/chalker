@@ -42,7 +42,7 @@
   <data name="Skillset.rope" xml:space="preserve">
     <value>Corde</value>
   </data>
-  <data name="Family.cardio" xml:space="preserve">
+  <data name="Skillset.cardio" xml:space="preserve">
     <value>Cardio</value>
   </data>
   <data name="Home.Title" xml:space="preserve">
