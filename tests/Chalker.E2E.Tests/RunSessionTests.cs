@@ -67,7 +67,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("#run-phase")).ToHaveTextAsync("Prêt ?");
         await Assertions.Expect(page.Locator("#run-phase")).ToHaveTextAsync("À toi", new() { Timeout = 10_000 });
         var tones = await page.EvaluateAsync<int[]>("window.tones");
-        Assert.Equal("880 880 880 1760", string.Join(' ', tones));
+        Assert.Equal("440 440 440 880", string.Join(' ', tones));
         await phone.AssertNoHorizontalScroll();
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Passer la série" }).ClickAsync();

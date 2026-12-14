@@ -19,12 +19,12 @@
     if (!audio) return;
     const start = audio.currentTime + delay;
     const oscillator = audio.createOscillator(), gain = audio.createGain();
-    // A square wave cuts through the music better than a sine.
-    oscillator.type = 'square';
+    // A triangle wave is softer on the ear than a square one, so it plays louder.
+    oscillator.type = 'triangle';
     oscillator.frequency.value = frequency;
     gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(0.25, start + 0.01);
-    gain.gain.setValueAtTime(0.25, start + duration - 0.02);
+    gain.gain.linearRampToValueAtTime(0.5, start + 0.01);
+    gain.gain.setValueAtTime(0.5, start + duration - 0.02);
     gain.gain.linearRampToValueAtTime(0, start + duration);
     oscillator.connect(gain).connect(audio.destination);
     oscillator.start(start);
@@ -32,11 +32,11 @@
   }
   const beeps = {
     // Ten seconds left.
-    warn() { tone(1320, 0.12); tone(1320, 0.12, 0.2); },
+    warn() { tone(660, 0.12); tone(660, 0.12, 0.2); },
     // Each second of the countdown.
-    count() { tone(880, 0.15); },
+    count() { tone(440, 0.15); },
     // What comes next starts.
-    go() { tone(1760, 0.7); },
+    go() { tone(880, 0.7); },
   };
 
   // The profile: hear the sequence with the countdown chosen.
