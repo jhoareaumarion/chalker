@@ -120,6 +120,16 @@ public static class RenfoPlanner
                 : null;
     }
 
+    /// <summary>
+    /// By movement name key, the family it works towards among these skills (#298); the first in tree order for a
+    /// movement that works towards two.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> Families(IReadOnlyList<string> skillKeys, SkillCatalogue catalogue) =>
+        catalogue.All.Where(s => skillKeys.Contains(s.Key))
+            .SelectMany(s => s.SupportedBy.Select(x => (Movement: Movement.KeyOf(x.Movement), s.Family)))
+            .DistinctBy(x => x.Movement)
+            .ToDictionary(x => x.Movement, x => x.Family);
+
     private static bool CanPlan(Skill skill, SkillProgress progress) =>
         progress.StateOf(skill) is not (SkillState.Locked or SkillState.Achieved);
 

@@ -183,6 +183,8 @@ my @pairs = (
   ["--danger", "--danger-bg", 4.5, "error tag, icon in error alert"],
   ["--ok", "--ok-bg", 3, "icon and border of success alert"], ["--warn", "--warn-bg", 3, "icon and border of warning alert"],
   ["--info", "--info-bg", 3, "icon and border of information alert"],
+  ["--skip", "--skip-bg", 3, "icon and border of the skip button of a run"],
+  ["--inverse-ink", "--info", 7, "label on the blue button that starts a timer"],
   ["--ok", "--bg", 3, "success alert border against page"], ["--warn", "--bg", 3, "warning alert border against page"],
   ["--info", "--bg", 3, "information alert border against page"], ["--danger", "--bg", 3, "error border against page"],
   ["--line", "--bg", 3, "control border against page"], ["--line", "--surface", 3, "control border against card"],

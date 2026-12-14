@@ -20,6 +20,7 @@ internal sealed class RunModel(
     CurrentAthlete athlete,
     PushSender sender,
     MovementCatalogue catalogue,
+    SkillCatalogue skills,
     IStringLocalizer<Resources.Sessions> text) : PageModel
 {
     /// <summary>A part with its steps and the letter it goes by in the row of parts; null for a warm-up.</summary>
@@ -46,6 +47,9 @@ internal sealed class RunModel(
 
     /// <summary>What to gather before a Renfo (#295).</summary>
     public IReadOnlyList<Equipment> Equipment { get; private set; } = [];
+
+    /// <summary>By movement name key, the skill family it is coloured with (#298).</summary>
+    public IReadOnlyDictionary<string, string> Families { get; private set; } = new Dictionary<string, string>();
 
     /// <summary>The athlete's get-ready countdown (#267).</summary>
     public short Countdown { get; private set; }
@@ -149,6 +153,7 @@ internal sealed class RunModel(
     {
         Session = session;
         Equipment = SessionEquipment.For(session, catalogue);
+        Families = RenfoPlanner.Families(session.PlannedSkills, skills);
         var letter = 'A';
         Blocks = [.. SessionRun.Steps(session).GroupBy(s => s.Part).Select(g => new Block(g.Key, g.Key.IsWarmup ? null : letter++, [.. g]))];
     }

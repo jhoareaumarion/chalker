@@ -39,6 +39,8 @@
   --warn-bg: #fff3bf;
   --info: #1d4f91;
   --info-bg: #e6ecf2;
+  --skip: #8a3b00;
+  --skip-bg: #ffe6d1;
   --focus: #0b57d0;
   --body-fill: #f1f5f9;
   --body-stroke: #94a3b8;
@@ -87,6 +89,8 @@
   --warn-bg: #3d3400;
   --info: #9cc4f0;
   --info-bg: #22303b;
+  --skip: #ffb27a;
+  --skip-bg: #43260f;
   --focus: #8fc7ff;
   --body-fill: #2b2b2b;
   --body-stroke: #7a7a7a;

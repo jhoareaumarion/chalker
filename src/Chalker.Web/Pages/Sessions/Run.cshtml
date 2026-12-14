@@ -25,6 +25,9 @@
             Others(step) is { Length: > 0 } others ? others : null,
         }.OfType<string>()),
     };
+    string? Family(RunStep step) => !step.Part.IsWarmup && step.Movement is { } movement
+        ? Model.Families.GetValueOrDefault(Movement.KeyOf(movement))
+        : null;
     string Others(RunStep step) => string.Join(" · ", (step.Others ?? []).Select(q => $"{q.Value.ToString("0.##", french)} {Quantity.Code(q.Unit)}"));
 }
 <!DOCTYPE html>
@@ -83,7 +86,7 @@
 {
 <li data-step data-kind="@step.Kind.ToString().ToLowerInvariant()" data-name="@(step.Kind switch { RunStepKind.Rest => T["Run.Rest"].Value, RunStepKind.Free => Name(block), _ => step.Movement })"
     data-reps="@step.Reps" data-load="@(step.LoadKg is { } kg ? Number(kg) : null)" data-loadable="@(step.Loadable ? "true" : null)" data-seconds="@step.Seconds" data-cost="@step.Cost"
-    data-round="@step.Round" data-rounds="@(block.Part.Times > 1 ? block.Part.Times : null)" data-detail="@(step.Kind == RunStepKind.Free ? step.Part.Description : Others(step))">@Line(step)</li>
+    data-round="@step.Round" data-rounds="@(block.Part.Times > 1 ? block.Part.Times : null)" data-family="@Family(step)" data-detail="@(step.Kind == RunStepKind.Free ? step.Part.Description : Others(step))">@Line(step)</li>
 }
 </ol>
 </li>
@@ -93,11 +96,11 @@
 </div>
 
 <div id="run" hidden data-countdown="@Model.Countdown" data-l-finish="@T["Run.Finish"]" data-l-ready="@T["Run.Phase.Ready"]" data-l-now="@T["Run.Now"]" data-key="@Model.Session.Id:@Model.Session.UpdatedAt.UtcTicks"
-     data-l-round="@T["Run.Round"]" data-l-reps="@T["Run.Reps"]" data-l-next="@T["Run.State.Next"]" data-l-current="@T["Run.State.Current"]"
+     data-l-round-of="@T["Run.RoundOf"]" data-l-reps="@T["Run.Reps"]" data-l-next="@T["Run.State.Next"]" data-l-current="@T["Run.State.Current"]"
      data-l-started="@T["Run.State.Started"]" data-l-done="@T["Run.State.Done"]" data-l-todo="@T["Run.State.Todo"]" data-l-changed="@T["Run.State.Changed"]"
-     data-l-go="@T["Run.Phase.Go"]" data-l-rest="@T["Run.Phase.Rest"]" data-l-paused="@T["Run.Phase.Paused"]" data-l-bravo="@T["Run.Phase.Bravo"]"
+     data-l-go="@T["Run.Phase.Go"]" data-l-rest="@T["Run.Phase.Rest"]" data-l-paused="@T["Run.Phase.Paused"]"
      data-l-set-done="@T["Run.SetDone"]" data-l-start="@T["Run.Start"]" data-l-finished="@T["Run.Finished"]" data-l-continue="@T["Run.Continue"]"
-     data-l-resume="@T["Run.Resume"]" data-l-part-done="@T["Run.PartDone"]" data-l-go-to="@T["Run.GoTo"]" data-l-recap="@T["Run.SeeRecap"]"
+     data-l-resume="@T["Run.Resume"]" data-l-pause="@T["Run.Pause"]"
      data-l-end="@T["Run.PartEnd"]" data-l-then="@T["Run.Then"]" data-l-then-recap="@T["Run.ThenRecap"]" data-l-skipped="@T["Run.Skipped"]"
      data-l-done-one="@T["Run.DoneOne"]" data-l-missing="@T["Run.Missing"]" data-l-begin="@T["Run.Begin"]" data-l-again="@T["Run.Again"]" data-l-one-less="@T["Run.Less"]" data-l-one-more="@T["Run.Plus"]" data-l-problem="@(Model.Problem is { } key ? T["Run.Problem." + key].Value : null)">
 <section id="run-start" class="stack" hidden>
@@ -117,7 +120,7 @@
 </div>
 }
 <ol class="run-list stack-sm" id="run-overview"></ol>
-<div class="actionbar"><button type="button" class="btn btn-primary btn-block" id="run-begin" data-do="begin">@T["Run.Begin"]</button></div>
+<div class="actionbar actionbar-run"><button type="button" class="btn btn-primary btn-block" id="run-begin" data-do="begin">@T["Run.Begin"]</button></div>
 </section>
 <section id="run-step" class="stack-sm" hidden>
 <nav aria-label="@T["Run.Parts"]"><ol id="run-parts" class="run-parts"></ol></nav>
@@ -125,7 +128,7 @@
 <progress class="progress-bar" id="run-progress" max="1" value="0" aria-label="@T["Run.Gauge"]"></progress>
 <p><strong id="run-elapsed"></strong><span id="run-expected" class="tag"></span></p>
 </div>
-<div class="run-head"><h1 id="run-title"></h1><span id="run-round" class="tag"></span></div>
+<div class="run-head"><h1 id="run-title"></h1><div id="run-round" class="run-rounds" role="img"></div></div>
 <div class="card stack-sm run-card" aria-live="polite">
 <p id="run-phase" class="eyebrow"></p>
 <p id="run-name" class="run-name"></p>
@@ -138,25 +141,25 @@
 <p id="run-next-name" class="run-next-name"></p>
 <p id="run-next-detail"></p>
 </div>
-<div class="actionbar">
+<div class="actionbar actionbar-run">
 <button type="button" class="btn btn-primary btn-block run-main" id="run-main" data-do="main"></button>
 <div class="run-row">
-<button type="button" class="btn" id="run-pause" data-do="pause">@T["Run.Pause"]</button>
-<button type="button" class="btn" id="run-more" data-do="more">@T["Run.More"]</button>
-<button type="button" class="btn" id="run-undo" data-do="undo">@T["Run.Undo"]</button>
-<button type="button" class="btn" id="run-skip" data-do="skip">@T["Run.Skip"]</button>
+<button type="button" class="btn btn-icon" id="run-undo" data-do="undo" aria-label="@T["Run.Undo"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></button>
+<button type="button" class="btn btn-timer" id="run-pause" data-do="pause" aria-label="@T["Run.Pause"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-pause"/></svg></button>
+<button type="button" class="btn btn-timer" id="run-more" data-do="more">@T["Run.More"]</button>
+<button type="button" class="btn btn-icon btn-skip" id="run-skip" data-do="skip" aria-label="@T["Run.Skip"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></button>
 </div>
 </div>
 </section>
 <section id="run-end" class="stack" hidden>
 <h1>@T["Run.Recap"]</h1>
-<ol class="run-list stack-sm" id="run-summary"></ol>
+<ol class="run-list stack" id="run-summary"></ol>
 @* Without a network the outbox keeps it, and sends it when the app is open again (#269). *@
 <ul class="stack-sm" data-outbox-pending="run" data-outbox-path="/sessions/@Model.Session.Id/run" hidden></ul>
 <form method="post" asp-antiforgery="true" id="run-finish" action="/sessions/@Model.Session.Id/run" data-outbox="run" data-outbox-title="@T["Run.Outbox"]" data-outbox-replace="yes">
 <input type="hidden" data-outbox-detail value="@SessionDate.Heading(Model.Session.PerformedOn, Common["Date.WithWeekday"]) · @string.Join(" + ", Model.Blocks.Select(Name))">
 <input type="hidden" name="version" value="@Model.Session.UpdatedAt.UtcTicks">
-<div class="actionbar">
+<div class="actionbar actionbar-run">
 <button type="submit" class="btn btn-primary btn-block">@T["Detail.Validate"]</button>
 <button type="button" class="btn btn-ghost" data-do="home">@T["Run.BackToParts"]</button>
 </div>

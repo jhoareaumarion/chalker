@@ -85,6 +85,18 @@ public class RenfoPlannerTests
         Assert.Equal(["strict-pull-up", "box-pull-up"], offered.Select(s => s.Key));
     }
 
+    // #298
+    [Fact]
+    public void A_movement_takes_the_first_chosen_family_it_works_towards()
+    {
+        var families = RenfoPlanner.Families(["push-up", "ring-row"], Skills);
+
+        // DB Row builds towards pulling first, whatever the order of the choice.
+        Assert.Equal("pulling", families["db row"]);
+        Assert.Contains("pushing", families.Values);
+        Assert.Empty(RenfoPlanner.Families([], Skills));
+    }
+
     [Theory]
     [InlineData("ring-row", true)]
     [InlineData("ring-row,hanging-knee-raise,box-knee-raise", false)]

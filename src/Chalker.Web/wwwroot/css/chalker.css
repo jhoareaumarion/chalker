@@ -427,6 +427,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn-danger:active { background: var(--danger-bg); }
 .btn-danger-solid { background: var(--danger); color: var(--on-danger); border-color: var(--danger); font-weight: 700; }
 .btn-danger-solid:active { background: var(--danger); filter: brightness(0.85); }
+/* The run of a session (#298): blue acts on the timer, orange skips a set. A blue or orange button keeps its
+   words in ink; the colour is on the fill, the edge and the icon. */
+.btn-timer { background: var(--info-bg); border-color: var(--info); }
+.btn-timer .icon { color: var(--info); }
+.btn-timer-solid { background: var(--info); border-color: var(--info); color: var(--inverse-ink); font-weight: 700; min-height: var(--tap-lg); }
+.btn-timer-solid:active { background: var(--info); filter: brightness(0.85); }
+.btn-skip { background: var(--skip-bg); border-color: var(--skip); color: var(--skip); }
 .btn-block { display: flex; width: 100%; }
 /* Small: smaller text and padding, never a smaller target. */
 .btn-sm { font-size: var(--text-sm); padding: var(--s1) var(--s3); }
@@ -1605,23 +1612,34 @@ html:has(.cal) { overflow-anchor: none; }
 .run-target { font-size: var(--text-xl); font-weight: 700; }
 .run-timer { font-family: var(--font-display); font-size: 6rem; line-height: var(--lh-num); font-variant-numeric: tabular-nums; }
 .run-main { font-size: var(--text-xl); }
-.run-row { display: flex; gap: var(--tap-gap); }
-.run-row > * { flex: 1; }
+.run-row { display: grid; grid-template-columns: var(--tap) 1fr 1fr var(--tap); gap: var(--tap-gap); }
+.run-row > .btn:not(.btn-icon) { padding-inline: var(--s2); }
+.btn:disabled .icon { color: inherit; }
+/* One bubble a round, next to the title of the part; the current one is larger and ringed. */
+.run-rounds { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s2); }
+.run-bubble { width: 1.75rem; height: 1.75rem; flex: none; }
+.run-bubble.is-current { width: 2.75rem; height: 2.75rem; border-radius: 50%; outline: var(--border-strong) solid var(--ink); }
+.run-bubble g { color: var(--family, var(--ink-2)); }
+.run-fill { fill: none; }
+.run-bubble .is-done .run-fill { fill: currentColor; }
+.run-ring { fill: none; stroke: currentColor; stroke-width: 3; }
 .run-next { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s3); color: var(--ink-2); padding-block: var(--s2); }
 .run-next > * { margin: 0; }
 .run-next-name { font-weight: 700; }
 .part-fold-actions { flex-wrap: wrap; }
 .part-fold-actions .run-offer { flex-basis: 100%; }
 .run-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--s2) var(--s3); }
-.run-set > p { grid-column: 1 / -1; }
 .run-stepper { display: grid; grid-template-columns: var(--tap) 1fr var(--tap); align-items: center; border-radius: var(--radius-sm); }
 .run-stepper .btn { min-width: var(--tap); padding: 0; font-size: var(--display-md); }
 .run-stepper strong { display: block; font-family: var(--font-display); font-size: var(--display-lg); line-height: var(--lh-num); }
 .run-stepper span { font-size: var(--text-xs); }
 .run-stepper.changed { background: var(--warn-bg); color: var(--warn); }
-.run-card:has(.run-set) .run-name { display: none; }
-.run-card:has(.run-set:only-child) .run-name { display: block; }
-.run-card:has(.run-set + .run-set) .run-timer { font-size: 4rem; }
-.run-gauge { width: 80%; margin-inline: auto; text-align: center; }
+.run-gauge { width: 80%; margin-inline: auto; padding-block: var(--s2); text-align: center; }
 .run-gauge progress { display: block; width: 100%; }
-.run-gauge p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s3); margin: 0; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.run-gauge p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s3); margin-top: var(--s2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+/* On a phone the bar of the run stays at the bottom edge, so that its buttons never move. The page reserves the
+   height of the tallest one, two rows. */
+@media (max-width: 49.99rem) {
+  .actionbar-run { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; }
+  .page:has(.actionbar-run) { padding-bottom: calc(var(--tap-lg) + var(--tap) + var(--tap-gap) + 2 * var(--s3) + var(--s6) + env(safe-area-inset-bottom, 0px)); }
+}

@@ -58,6 +58,10 @@ The rules, in order of precedence:
 
 A verb in the infinitive, saying what will happen to what: "Enregistrer la séance", not "OK" or "Valider". The confirm button of a destructive action repeats the verb ("Supprimer"), never "Oui". Sentence case, as written in the resource file: the stylesheet changes no letter. See [voice and copy](../content/voice-and-copy.md).
 
+## Buttons of a run
+
+The run of a session (#298) colours its buttons by what they do, in addition to the four levels: yellow (`.btn-primary`) moves forward, blue acts on the timer (`.btn-timer`, and `.btn-timer-solid` when the main button starts one), orange skips a set (`.btn-skip`), neutral goes back. Its bar holds the main button and one row of four, which keep their places: a button that does not apply is unavailable, not hidden. On a phone the bar stays at the bottom edge (`.actionbar-run`), an exception to the two buttons at most.
+
 ## Button row
 
 `.btn-row`: secondary actions at the end of a block ("Modifier", then "Supprimer" at the end of a detail page; "Annuler", then the confirm button in a dialog).

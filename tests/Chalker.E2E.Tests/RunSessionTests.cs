@@ -24,13 +24,13 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await phone.AssertNoHorizontalScroll();
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Passer la série" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Passer à : Libre B" }).ClickAsync();
+        // #298: the last set of a part leads to the next one.
+        await Assertions.Expect(page.Locator("#run-title")).ToHaveTextAsync("Libre B");
         await page.ReloadAsync();
 
         await Assertions.Expect(page.Locator("#run-title")).ToHaveTextAsync("Libre B");
         await Assertions.Expect(page.Locator("#run-parts button").First).ToHaveClassAsync("run-part done changed");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Série faite" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Voir le récapitulatif" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" }).ClickAsync();
         await Assertions.Expect(page.Locator("#run-summary")).ToContainTextAsync("Libre A : passée");
         await phone.AssertNoHorizontalScroll();
 
@@ -41,6 +41,45 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await page.Locator("li.session-fold summary").ClickAsync();
         await Assertions.Expect(page.Locator("li.session-fold")).ToContainTextAsync("Retour au calme");
         await Assertions.Expect(page.Locator("li.session-fold")).Not.ToContainTextAsync("Mobilité");
+    }
+
+    // #298: pause, passing a rest, going back, the bubbles of the rounds and a bar that does not move.
+    [Fact]
+    public async Task The_buttons_of_the_run_keep_their_place_and_a_passed_rest_is_counted_down()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await PlanPresses(phone);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
+        var done = page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" });
+        var previous = page.GetByRole(AriaRole.Button, new() { Name = "Série précédente" });
+        var rounds = page.GetByRole(AriaRole.Img, new() { Name = "Tour 1 sur 2" });
+        await Assertions.Expect(rounds.Locator(".run-bubble")).ToHaveCountAsync(2);
+        await Assertions.Expect(previous).ToBeDisabledAsync();
+        var place = await done.BoundingBoxAsync();
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Pause" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#run-phase")).ToHaveTextAsync("En pause");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Reprendre" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Pause" }).ClickAsync();
+        await done.ClickAsync();
+
+        var pass = page.GetByRole(AriaRole.Button, new() { Name = "Passer le repos" });
+        await Assertions.Expect(page.Locator("#run-sets .run-stepper")).ToHaveCountAsync(0);
+        await Assertions.Expect(rounds.Locator(".is-done")).ToHaveCountAsync(1);
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Passer la série" })).ToBeDisabledAsync();
+        Assert.Equal(place!.Y, (await pass.BoundingBoxAsync())!.Y);
+        await pass.ClickAsync();
+        await Assertions.Expect(page.Locator("#run-timer")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("^0:0[1-3]$"));
+        await pass.ClickAsync();
+
+        // Back over the rest to the set, which is to do again.
+        await Assertions.Expect(page.GetByRole(AriaRole.Img, new() { Name = "Tour 2 sur 2" })).ToBeVisibleAsync();
+        await previous.ClickAsync();
+        await Assertions.Expect(rounds.Locator(".is-done")).ToHaveCountAsync(0);
+        await Assertions.Expect(done).ToBeVisibleAsync();
+        await phone.AssertNoHorizontalScroll();
     }
 
     // #267: a get-ready countdown before an effort, a beep a second and a higher one at the start.
@@ -71,11 +110,10 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await phone.AssertNoHorizontalScroll();
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Passer la série" }).ClickAsync();
-        await Assertions.Expect(page.Locator("#run-elapsed")).ToHaveTextAsync("1:30/1:30");
+        await Assertions.Expect(page.Locator("#run-end")).ToBeVisibleAsync();
 
         // Nothing was done: the validation is refused, and says so.
         phone.ExpectErrors = true;
-        await page.GetByRole(AriaRole.Button, new() { Name = "Voir le récapitulatif" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
         await Assertions.Expect(page.Locator("#run-problem")).ToContainTextAsync("Rien n’est fait");
     }
@@ -97,7 +135,6 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Button, new() { Name = "Lancer le chrono" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Partir maintenant" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "J’ai fini" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Voir le récapitulatif" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
         await Assertions.Expect(page.Locator("#run-end [data-outbox-pending]")).ToContainTextAsync("Renfo A");
 
@@ -131,15 +168,20 @@ public sealed class RunSessionTests(PostgresServer postgres)
     /// <summary>A plan of a Renfo part of one carry of 30 s, saved by posting the ordinary form.</summary>
     private static async Task PlanCarry(Phone phone)
     {
-        var page = phone.Page;
         await using var scope = phone.App.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
         var carry = (await db.Movements.SingleAsync(m => m.NameKey == "farmer carry", TestContext.Current.CancellationToken)).Id.ToString();
-        string[][] fields =
+        await Post(phone,
         [
             ["Date", Soon()], ["Parts[0].Type", "accessory"], ["Parts[0].Movements[0]", carry],
             ["Parts[0].Qty[0].Line", "0"], ["Parts[0].Qty[0].Unit", "s"], ["Parts[0].Qty[0].Value", "30"],
-        ];
+        ]);
+    }
+
+    /// <summary>Saves a plan by posting the ordinary form, then opens its card.</summary>
+    private static async Task Post(Phone phone, string[][] fields)
+    {
+        var page = phone.Page;
         await page.Visit("/sessions/new");
         await page.EvaluateAsync(
             """
@@ -158,6 +200,21 @@ public sealed class RunSessionTests(PostgresServer postgres)
 
     private static string Soon() => TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris"))
         .AddMinutes(2).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>A plan of a Renfo part done twice: a set of 12 at 20 kg, then a rest of a minute.</summary>
+    private static async Task PlanPresses(Phone phone)
+    {
+        await using var scope = phone.App.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+        var press = (await db.Movements.SingleAsync(m => m.NameKey == "devil press", TestContext.Current.CancellationToken)).Id.ToString();
+        var rest = (await db.Movements.SingleAsync(m => m.NameKey == "rest", TestContext.Current.CancellationToken)).Id.ToString();
+        await Post(phone,
+        [
+            ["Date", Soon()], ["Parts[0].Type", "accessory"], ["Parts[0].Times", "2"],
+            ["Parts[0].Movements[0]", press], ["Parts[0].Reps[0]", "12"], ["Parts[0].Qty[0].Line", "0"], ["Parts[0].Qty[0].Unit", "kg"], ["Parts[0].Qty[0].Value", "20"],
+            ["Parts[0].Movements[1]", rest], ["Parts[0].Reps[1]", "1:00"],
+        ]);
+    }
 
     /// <summary>A plan of two text parts, a minute from now, saved from the ordinary form.</summary>
     private static async Task Plan(IPage page)
