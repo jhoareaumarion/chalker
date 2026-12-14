@@ -78,8 +78,8 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["ring-row"], skills.QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")));
         Assert.Equal("pulling", skills.QuerySelector("main input[type=hidden][name=skillset]")!.GetAttribute("value"));
 
-        var chosen = await browser.Get("/skills/renfo?family=pulling&skillset=pushing&skill=ring-row&skill=push-up&step=propose");
-        Assert.Equal("/sessions/plan?skill=ring-row&skill=push-up", chosen.Headers.Location!.OriginalString);
+        var chosen = await browser.Get("/skills/renfo?family=pulling&skillset=pushing&skill=ring-row&skill=knee-push-up&step=propose");
+        Assert.Equal("/sessions/plan?skill=ring-row&skill=knee-push-up", chosen.Headers.Location!.OriginalString);
         Assert.Equal(HttpStatusCode.OK, (await browser.Get("/skills/tree/pulling")).StatusCode);
     }
 
