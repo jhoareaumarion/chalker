@@ -71,6 +71,10 @@ else
 @* The part session-form.js adds, rendered as the others are: one source of markup (ADR 0025). *@
 <template data-part-template><partial name="_PartFields" model="Model.NewPartView()" /></template>
 <template data-line-template><partial name="_PartMovements" model="Model.LineSamples()" /></template>
+@if (!Model.Planning && !Model.Proposing)
+{
+<partial name="_RpeFields" model='new RpeFields("rpe", "Rpe", Model.Rpe, Optional: true)' />
+}
 <div class="field"><label for="notes">@T["Field.Notes"] <span class="optional">@T["Optional"]</span></label>
 <textarea class="textarea textarea-sm" id="notes" name="Notes" rows="3" maxlength="@Session.NotesMaxLength" aria-invalid="@(notesError is null ? null : "true")" aria-describedby="notes-hint@(notesError is null ? "" : " notes-err")">@Model.Notes</textarea>
 <p class="hint" id="notes-hint">@T["Field.Notes.Hint"]</p>

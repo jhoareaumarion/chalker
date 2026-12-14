@@ -8,19 +8,43 @@ namespace Chalker.Domain;
 /// </summary>
 public static class SessionMuscles
 {
-    private const decimal Principal = 5;
-    private const decimal Secondary = 3;
-    private const decimal Support = 1;
+    /// <summary>The scores from which a muscle of one session is principal, secondary and support.</summary>
+    public static readonly MuscleThresholds Thresholds = new(Principal: 5, Secondary: 3, Support: 1);
 
     /// <summary>An AMRAP, For Time or EMOM counts one set per this many seconds, shared between its movements.</summary>
     private const decimal SecondsPerSet = 120;
 
+    /// <inheritdoc cref="Scores" path="/param"/>
+    /// <returns>The levels, each in the map's muscle order; null when no muscle reaches a level.</returns>
+    public static MuscleLevels? Of(
+        IEnumerable<SessionPart> parts,
+        Func<Guid, MuscleLevels?> levels,
+        Func<Guid, bool> isRest,
+        Func<Guid, int?, decimal?, decimal> effort,
+        bool skipWarmups = true) =>
+        Levels(Scores(parts, levels, isRest, effort, skipWarmups), Thresholds);
+
+    /// <summary>The levels of muscle scores; null when no muscle reaches the lowest threshold.</summary>
+    public static MuscleLevels? Levels(IReadOnlyDictionary<string, decimal> scores, MuscleThresholds thresholds)
+    {
+        // Shares such as thirds are not exact in decimal: round before comparing with the thresholds.
+        var rounded = scores.ToDictionary(s => s.Key, s => Math.Round(s.Value, 6), StringComparer.Ordinal);
+        List<string> Between(decimal from, decimal below) =>
+            [.. MovementCatalogue.Muscles.Where(m => rounded.GetValueOrDefault(m) >= from && rounded.GetValueOrDefault(m) < below)];
+
+        var result = new MuscleLevels(
+            Between(thresholds.Principal, decimal.MaxValue),
+            Between(thresholds.Secondary, thresholds.Principal),
+            Between(thresholds.Support, thresholds.Secondary));
+        return result.Principal.Count + result.Secondary.Count + result.Support.Count > 0 ? result : null;
+    }
+
+    /// <summary>The score of each muscle a session worked; a muscle it did not work is missing.</summary>
     /// <param name="parts">The session's parts, with their sets and movement lines.</param>
     /// <param name="levels">A movement's levels; null for one without (added by an athlete), which adds nothing.</param>
     /// <param name="isRest">Whether a movement is the rest entry (#95), which takes no share.</param>
     /// <param name="effort">The effort factor of a set, from its movement, reps and load (<see cref="SetEffort.Factor"/>).</param>
-    /// <returns>The levels, each in the map's muscle order; null when no muscle reaches a level.</returns>
-    public static MuscleLevels? Of(
+    public static IReadOnlyDictionary<string, decimal> Scores(
         IEnumerable<SessionPart> parts,
         Func<Guid, MuscleLevels?> levels,
         Func<Guid, bool> isRest,
@@ -87,13 +111,7 @@ public static class SessionMuscles
             }
         }
 
-        // Shares such as thirds are not exact in decimal: round before comparing with the thresholds.
-        var rounded = scores.ToDictionary(s => s.Key, s => Math.Round(s.Value, 6), StringComparer.Ordinal);
-        List<string> Between(decimal from, decimal below) =>
-            [.. MovementCatalogue.Muscles.Where(m => rounded.GetValueOrDefault(m) >= from && rounded.GetValueOrDefault(m) < below)];
-
-        var result = new MuscleLevels(Between(Principal, decimal.MaxValue), Between(Secondary, Principal), Between(Support, Secondary));
-        return result.Principal.Count + result.Secondary.Count + result.Support.Count > 0 ? result : null;
+        return scores;
     }
 
     private static int Seconds(SessionPart part) => part switch
@@ -104,3 +122,6 @@ public static class SessionMuscles
         _ => 0,
     };
 }
+
+/// <summary>The lowest score of each level of a muscle map.</summary>
+public sealed record MuscleThresholds(decimal Principal, decimal Secondary, decimal Support);

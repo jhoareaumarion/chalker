@@ -28,7 +28,7 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("0 100", links[0].QuerySelector(".ring-value")!.GetAttribute("stroke-dasharray"));
         Assert.Equal(6, page.QuerySelectorAll(".picker-dots > i").Length);
         Assert.Equal("family-pulling is-current", page.QuerySelector(".picker-dots i")!.ClassName);
-        Assert.Equal(13, Nodes(page).Count);
+        Assert.Equal(14, Nodes(page).Count);
         Assert.Equal("320", page.QuerySelector("svg.tree")!.GetAttribute("width"));
     }
 
@@ -46,7 +46,7 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(34, drawn.Count);
         Assert.Equal(34, Nodes(whole).Count);
-        Assert.Equal(30, whole.QuerySelectorAll("svg.tree path.edge").Length);
+        Assert.Equal(31, whole.QuerySelectorAll("svg.tree path.edge").Length);
     }
 
     [Fact]
@@ -88,11 +88,13 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
     {
         var page = await Get(await _app.SignedInBrowser(StubUser.Member()), "/skills/tree/pushing");
 
-        var reference = page.QuerySelector("a.node.is-ref")!;
-        Assert.Equal("/skills/tree/pulling", reference.GetAttribute("href"));
-        Assert.Equal("Chest-to-bar pull-up : Verrouillé, skillset Tirage", reference.GetAttribute("aria-label"));
-        // Push-up, Bar dip, Ring dip, Ring muscle-up, Strict ring muscle-up: 4 links in the skillset and 1 from Tirage.
-        Assert.Equal(5, page.QuerySelectorAll("svg.tree path.edge").Length);
+        var references = page.QuerySelectorAll("a.node.is-ref");
+        Assert.All(references, r => Assert.Equal("/skills/tree/pulling", r.GetAttribute("href")));
+        Assert.Equal(
+            ["Bar muscle-up : Verrouillé, skillset Tirage", "Chest-to-bar pull-up : Verrouillé, skillset Tirage"],
+            references.Select(r => r.GetAttribute("aria-label")).Order());
+        // Push-up, Bar dip, Ring dip, Ring muscle-up, Strict ring muscle-up: 4 links in the skillset, 1 from and 1 to Tirage.
+        Assert.Equal(6, page.QuerySelectorAll("svg.tree path.edge").Length);
     }
 
     [Fact]
@@ -100,7 +102,7 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
     {
         var page = await Get(await _app.SignedInBrowser(StubUser.Member()), "/skills");
 
-        Assert.Equal(13, Nodes(page).Count);
+        Assert.Equal(14, Nodes(page).Count);
         Assert.Empty(page.QuerySelectorAll(".tabs, main .list"));
     }
 
