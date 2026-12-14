@@ -47,12 +47,12 @@
   --body-fill: #f1f5f9;      /* silhouette base fill */
   --body-stroke: #94a3b8;    /* silhouette outline, 1.25px */
   --muscle-off: #e2e8f0;     /* muscle not worked (intensity 0) */
-  --muscle-1-core: #fdba74;  /* en soutien (intensity 1): radial core ... */
-  --muscle-1-edge: #ea8c3a;  /* ... to edge */
-  --muscle-2-core: #fb923c;  /* secondaire (intensity 2) */
-  --muscle-2-edge: #ea580c;
-  --muscle-3-core: #ff8a00;  /* principal (intensity 3) */
-  --muscle-3-edge: #dc2626;
+  --muscle-1-core: #f0872b;  /* en soutien (intensity 1): radial core ... */
+  --muscle-1-edge: #d87a27;  /* ... to edge */
+  --muscle-2-core: #cf4f0a;  /* secondaire (intensity 2) */
+  --muscle-2-edge: #ba4709;
+  --muscle-3-core: #8a2108;  /* principal (intensity 3) */
+  --muscle-3-edge: #7c1e07;
   /* Effort zones of a set against the 1RM (#142, ADR 0021): the fill of the
      percentage pill and the text on it. Never alone: the pill also carries
      an icon and its accessible text names the zone. */
@@ -167,12 +167,12 @@
     --body-fill: #2b2b2b;
     --body-stroke: #7a7a7a;
     --muscle-off: #3f3f46;
-    --muscle-1-core: #854d27;
-    --muscle-1-edge: #54331d;
-    --muscle-2-core: #ff7a00;
-    --muscle-2-edge: #c2410c;
-    --muscle-3-core: #ffb74d;
-    --muscle-3-edge: #ff5500;
+    --muscle-1-core: #b4622b;
+    --muscle-1-edge: #a25827;
+    --muscle-2-core: #f97a1a;
+    --muscle-2-edge: #e06e17;
+    --muscle-3-core: #ffd9a0;
+    --muscle-3-edge: #e6c390;
     --effort-reserve: #7ee19a;
     --on-effort-reserve: #15181a;
     --effort-near: #ffd866;
