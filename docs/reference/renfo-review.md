@@ -98,21 +98,40 @@ Base and strength differ by the prescription; transfer differs by what the sessi
 
 The base prescription sits in what convention calls the hypertrophy zone, but it builds strength too: moderate loads did clearly better than light ones, and heavy loads only a little better than moderate ones, without reaching significance [2]. It probably suits a beginner about as well as a heavy one (inference), and it is the right one for isolation movements. So it stays.
 
-### Proposed: a category on each movement
+### Decided: a mark on a few movements
 
-The prescription depends on the type of the Renfo and on a category of the movement: a Bicep curl keeps 12 to 15 reps in a strength Renfo. The 33 movements of `supportedBy`:
+A movement is proposed whatever the type; the type and the movement together set its prescription. Chalker already knows a held movement (`RenfoPlanner.IsHeld`) and the implement of a movement (`implements` in `seed/movements.json`). Only two marks are new, on 10 of the 33 movements of `supportedBy`:
 
-| Category | Movements | In a strength Renfo |
+| Mark | Movements | Effect |
 | --- | --- | --- |
-| Compound, barbell (10) | Bench press, Incline bench press, Strict press, Push press, Back squat, Front squat, Overhead squat, Front rack lunge, Romanian deadlift, Barbell row | strength prescription |
-| Compound, dumbbell or kettlebell (10) | DB Row, KB Row, DB Bench press, DB Strict press, KB Strict press, DB Goblet squat, KB Goblet squat, DB Bulgarian split squat, DB Step-down, DB Single-leg Romanian deadlift | strength prescription when a bell heavy enough exists, else base |
-| Isolation or stability (7) | Bicep curl, Wrist curl, DB Pullover, DB Prone overhead raise, Overhead shrug, Standing calf raise, KB Bottom-up press | base prescription |
-| Held (3) | Overhead hold, Front rack hold, Farmer carry | a time, with a load that progresses |
-| Power (3) | Hang power clean, Hang power snatch, Push jerk | few reps, in every type |
+| Isolation (7) | Bicep curl, Wrist curl, DB Pullover, DB Prone overhead raise, Overhead shrug, Standing calf raise, KB Bottom-up press | keeps 12 to 15 reps in a strength Renfo |
+| Power (3) | Hang power clean, Hang power snatch, Push jerk | few reps in every type |
 
-- Open to question: Overhead squat in heavy sets of 3 to 6, which asks much of technique, and DB Pullover as isolation.
+A movement without a mark takes the prescription of the type:
+
+| Movement | In a base Renfo | In a strength Renfo |
+| --- | --- | --- |
+| No mark, barbell (11): Bench press, Incline bench press, Strict press, Push press, Back squat, Front squat, Overhead squat, Front rack lunge, Romanian deadlift, Barbell row, Pendlay row | 4 sets of 12 to 15 at 65 % | 4 or 5 sets of 3 to 6 at 80 to 88 % |
+| No mark, dumbbell or kettlebell (12): DB Row, KB Row, DB Bench press, DB Strict press, KB Strict press, DB Goblet squat, KB Goblet squat, DB Cyclist goblet squat, KB Cyclist goblet squat, DB Bulgarian split squat, DB Step-down, DB Single-leg Romanian deadlift | 4 sets of 12 to 15 at 65 % | as the barbell when a bell heavy enough exists, else 4 sets of 12 to 15 |
+| Isolation (7) | 4 sets of 12 to 15 at 65 % | 4 sets of 12 to 15 at 65 % |
+| Held (3): Overhead hold, Front rack hold, Farmer carry | 30 to 45 seconds | 30 to 45 seconds, with a load that progresses |
+| Power (3) | few reps | few reps |
+
+- The owner approved on 2026-12-14 that Overhead squat has no mark. It is hard through mobility and balance, not speed, so it is not a power movement; and its load is a share of its own 1RM, which already holds its difficulty (reasoning, no study sought).
+- The figures of the strength prescription and "few reps" are still proposals.
 - Dumbbells stop at 22.5 kg and kettlebells go from 16 to 24 kg, so a strength Renfo will rest mostly on the barbell.
-- The three power movements would get a short prescription at once, without waiting for a power type (weakness 5).
+- The three power movements would get their short prescription at once, without waiting for a power type (weakness 5).
+
+### Movements the owner wants to add
+
+Asked for on 2026-12-14. Goblet squat is already in the catalogue, as DB Goblet squat and KB Goblet squat, and supports Air squat. The two others are new, and counted in the table above:
+
+| Movement | What it is | Mark |
+| --- | --- | --- |
+| Pendlay row | a barbell row pulled from the floor at each rep, the back near horizontal | none |
+| DB Cyclist goblet squat, KB Cyclist goblet squat | a goblet squat with the heels raised and the feet close, which puts more of the work on the quads | none |
+
+Still to settle before they enter `seed/movements.json` and `seed/skills.json`: their muscles, which skills they support and at what level, on what evidence (none was sought), and their share of a lift's 1RM for the load ([Loads of a proposed Renfo](renfo-loads.md)). A skill lists at most 4 movements (`SkillCatalogue.MaxSupports`), and Ring row, Air squat and Pistol squat, the likely ones, already have 4.
 
 ### Proposed: the type Chalker suggests
 
@@ -130,7 +149,7 @@ One or two regressions for each of the 34 skills (negatives, holds, an assisted 
 
 ### Proposed order, and what is left out
 
-1. Strength: one more prescription and a category on each movement, no new data.
+1. Strength: one more prescription and a mark on ten movements, no new data.
 2. Transfer: the regressions first.
 3. Later: power and endurance types. Improving lift PRs starts from a lift, not from a skill, and would be a feature of its own.
 
