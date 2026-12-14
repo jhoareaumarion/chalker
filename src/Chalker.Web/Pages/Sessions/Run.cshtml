@@ -165,17 +165,18 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 <a class="skip-link" href="#contenu">@Common["SkipLink"]</a>
 <partial name="_NetBar" />
 <partial name="_Outbox" />
-<header class="focusbar">
-<a class="text-link" id="run-quit" href="@Model.BackUrl"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg><span>@T["Run.Quit"]</span></a>
-<span class="focusbar-where">Chalker</span>
-</header>
-<main id="contenu" class="page page-plain">
+<main id="contenu" class="page page-plain page-bare">
 @{
+    // The way out, beside the title of each screen of the run: there is no bar above (run.js asks before a begun run is left).
+    Func<object?, Microsoft.AspNetCore.Html.IHtmlContent> quit = @<a class="btn btn-ghost btn-icon" data-quit href="@Model.BackUrl" aria-label="@T["Run.Quit"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a>;
     var barbell = Model.Blocks.Any(b => b.Steps.Any(Model.UsesBar));
 }
 @* Without the script, the session as a list and the way to validate it. *@
 <div class="stack" id="run-plan">
+<div class="back-title">
+@quit(null)
 <h1>@T["Run.Title"]</h1>
+</div>
 @if (Model.Problem is { } problem)
 {
 <p class="error-msg" role="alert"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["Run.Problem." + problem]</span></p>
@@ -226,7 +227,10 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
      data-l-end="@T["Run.PartEnd"]" data-l-then="@T["Run.Then"]" data-l-equipment="@T["Run.Equipment"]" data-l-then-recap="@T["Run.ThenRecap"]" data-l-skipped="@T["Run.Skipped"]"
      data-l-done-one="@T["Run.DoneOne"]" data-l-missing="@T["Run.Missing"]" data-l-begin="@T["Run.Begin"]" data-l-again="@T["Run.Again"]" data-l-one-less="@T["Run.Less"]" data-l-one-more="@T["Run.Plus"]" data-l-problem="@(Model.Problem is { } key ? T["Run.Problem." + key].Value : null)">
 <section id="run-start" class="stack" hidden>
+<div class="back-title">
+@quit(null)
 <h1>@T["Run.Title"]</h1>
+</div>
 <p class="alert alert-warn" id="run-problem" role="alert" hidden><span class="alert-body"></span></p>
 <p class="muted">@T["Run.Kept"]</p>
 @{ await EquipmentCard(choice: true); }
@@ -239,7 +243,10 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 <progress class="progress-bar" id="run-progress" max="1" value="0" aria-label="@T["Run.Gauge"]"></progress>
 <p><strong id="run-elapsed"></strong><span id="run-expected" class="tag"></span></p>
 </div>
-<div class="run-head"><h1 id="run-title"></h1><div id="run-round" class="run-rounds" role="img"></div></div>
+<div class="run-head"><div class="back-title">
+@quit(null)
+<h1 id="run-title"></h1>
+</div><div id="run-round" class="run-rounds" role="img"></div></div>
 <div class="card stack-sm run-card" aria-live="polite">
 <p id="run-phase" class="eyebrow"></p>
 <p id="run-name" class="run-name"></p>
@@ -263,7 +270,10 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 </div>
 </section>
 <section id="run-end" class="stack" hidden>
+<div class="back-title">
+@quit(null)
 <h1>@T["Run.Recap"]</h1>
+</div>
 <ol class="run-list stack" id="run-summary"></ol>
 @* Without a network the outbox keeps it, and sends it when the app is open again (#269). *@
 <ul class="stack-sm" data-outbox-pending="run" data-outbox-path="/sessions/@Model.Session.Id/run" hidden></ul>
