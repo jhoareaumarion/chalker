@@ -74,7 +74,7 @@ public class RenfoPlannerTests
     }
 
     [Fact]
-    public void The_skills_offered_are_the_started_then_the_available_ones()
+    public void The_skills_offered_are_the_started_then_the_available_then_the_achieved_ones()
     {
         var pulling = Skills.Families.First(f => f.Key == "pulling");
         // Strict pull-up is started though its prerequisite is not achieved.
@@ -82,7 +82,7 @@ public class RenfoPlannerTests
 
         var offered = RenfoPlanner.Offered(pulling, progress);
 
-        Assert.Equal(["strict-pull-up", "box-pull-up"], offered.Select(s => s.Key));
+        Assert.Equal(["strict-pull-up", "box-pull-up", "ring-row"], offered.Select(s => s.Key));
     }
 
     [Theory]
@@ -106,11 +106,14 @@ public class RenfoPlannerTests
         Assert.Null(RenfoPlanner.Choose(["ring-row", "box-pull-up", "kipping-pull-up"], Skills, progress));
     }
 
-    [Theory]
-    [InlineData("ring-row")] // achieved
-    [InlineData("kipping-pull-up")] // locked
-    public void An_achieved_or_locked_skill_cannot_be_chosen(string key) =>
-        Assert.Null(RenfoPlanner.Choose([key], Skills, Skills.Progress(new Dictionary<string, int> { ["ring-row"] = 10 })));
+    [Fact]
+    public void An_achieved_skill_can_be_chosen_and_a_locked_one_cannot()
+    {
+        var progress = Skills.Progress(new Dictionary<string, int> { ["ring-row"] = 10 });
+
+        Assert.NotNull(RenfoPlanner.Choose(["ring-row"], Skills, progress));
+        Assert.Null(RenfoPlanner.Choose(["kipping-pull-up"], Skills, progress));
+    }
 
     [Theory]
     [InlineData(100, 65)]

@@ -99,15 +99,20 @@ public static class RenfoPlanner
     }
 
     /// <summary>
-    /// The skills of a family one can plan for (#297): the started ones first, then the available ones, each in tree
-    /// order. Locked and achieved skills are left out.
+    /// The skills of a family one can plan for (#297): the started ones first, then the available ones, then the
+    /// achieved ones, each in tree order. Locked skills are left out.
     /// </summary>
     public static IReadOnlyList<Skill> Offered(SkillFamily family, SkillProgress progress) =>
-        [.. family.Skills.Where(s => CanPlan(s, progress)).OrderBy(s => progress.StateOf(s) == SkillState.Available)];
+        [.. family.Skills.Where(s => progress.StateOf(s) != SkillState.Locked).OrderBy(s => progress.StateOf(s) switch
+        {
+            SkillState.Available => 1,
+            SkillState.Achieved => 2,
+            _ => 0,
+        })];
 
     /// <summary>
-    /// The skills of these keys, in tree order: 1 or 2 families and 1 or 2 skills in each, all started or available.
-    /// Null when the choice breaks one of these rules.
+    /// The skills of these keys, in tree order: 1 or 2 families and 1 or 2 skills in each, none locked. Null when
+    /// the choice breaks one of these rules.
     /// </summary>
     public static IReadOnlyList<Skill>? Choose(IReadOnlyList<string> keys, SkillCatalogue catalogue, SkillProgress progress)
     {
@@ -115,13 +120,10 @@ public static class RenfoPlanner
         var families = chosen.GroupBy(s => s.Family).ToList();
         return chosen.Count > 0 && chosen.Count == keys.Distinct().Count()
             && families.Count <= MaxFamilies && families.All(f => f.Count() <= MaxSkillsPerFamily)
-            && chosen.All(s => CanPlan(s, progress))
+            && !chosen.Any(s => progress.StateOf(s) == SkillState.Locked)
                 ? chosen
                 : null;
     }
-
-    private static bool CanPlan(Skill skill, SkillProgress progress) =>
-        progress.StateOf(skill) is not (SkillState.Locked or SkillState.Achieved);
 
     /// <summary>
     /// The movements a random draw chooses from to replace <paramref name="current"/> (#252): those the chosen skills

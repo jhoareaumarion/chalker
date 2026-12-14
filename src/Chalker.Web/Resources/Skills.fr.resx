@@ -306,6 +306,12 @@
   <data name="Renfo.Skills.Hint" xml:space="preserve">
     <value>1 ou 2 par catégorie. Les skills commencés sont en tête, puis les disponibles.</value>
   </data>
+  <data name="Renfo.Skills.ShowAchieved" xml:space="preserve">
+    <value>Afficher aussi les skills acquis</value>
+  </data>
+  <data name="Renfo.Skills.AllAchieved" xml:space="preserve">
+    <value>Tous les skills sont acquis.</value>
+  </data>
   <data name="Renfo.Skills.Count" xml:space="preserve">
     <value>{0} à travailler</value>
   </data>
