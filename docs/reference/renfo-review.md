@@ -199,6 +199,8 @@ One or two regressions for each of the 34 skills (negatives, holds, an assisted 
 
 ### Proposed order, and what is left out
 
+The work is the milestone "M9 Renfo types", epic #348, whose issues carry the acceptance criteria.
+
 1. Strength: one more prescription and a mark on ten movements, no new data.
 2. Transfer: the regressions first, as work of its own.
 3. Later: power and endurance types. Improving lift PRs starts from a lift, not from a skill, and would be a feature of its own.
