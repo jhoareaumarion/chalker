@@ -74,6 +74,23 @@ public class SessionRunTests
         .Select((step, i) => (step, i)).Where(s => s.step.Kind != RunStepKind.Rest)
         .ToDictionary(s => s.i, s => new RunResult(s.step.Reps, s.step.LoadKg));
 
+    // #322
+    [Fact]
+    public void The_sets_as_planned_are_kept_when_the_plan_is_done()
+    {
+        var plan = Plan(Superset());
+        var results = All(plan);
+        results[0] = new RunResult(10, 17.5m);
+        results.Remove(6);
+
+        Assert.True(SessionRun.Finish(plan, results, Started, DateTimeOffset.UnixEpoch));
+
+        Assert.Equal(Enumerable.Range(0, 6), plan.PlannedSets.Select(s => s.Position));
+        Assert.Equal([12, null, 12, null, 12, null], plan.PlannedSets.Select(s => (int?)s.Reps));
+        Assert.Equal([20m, null, 20m, null, 20m, null], plan.PlannedSets.Select(s => s.LoadKg));
+        Assert.Equal([null, 30, null, 30, null, 30], plan.PlannedSets.Select(s => s.Seconds));
+    }
+
     // #266: done as written, the plan only stops being one.
     [Fact]
     public void A_plan_done_as_written_keeps_its_structure()
@@ -87,6 +104,7 @@ public class SessionRunTests
         Assert.Equal((new DateOnly(2026, 12, 5), new TimeOnly(18, 5)), (plan.PerformedOn, plan.PerformedAt));
         Assert.Same(part, Assert.Single(plan.Parts));
         Assert.Equal(3, part.Times);
+        Assert.Equal(6, plan.PlannedSets.Count);
     }
 
     [Fact]

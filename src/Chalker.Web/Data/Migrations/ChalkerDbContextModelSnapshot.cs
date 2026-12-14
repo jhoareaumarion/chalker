@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214070857_AddPlannedSkills";
+    public override string LastMigrationId => "20261214125756_AddPlannedSets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -314,6 +314,61 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_part_movements_set_position", "set_position between 0 and 19");
                     });
+            });
+
+        modelBuilder.Entity("Chalker.Domain.PlannedSet", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<bool>("IsWarmup")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_warmup");
+
+                b.Property<decimal?>("LoadKg")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasColumnName("load_kg");
+
+                b.Property<Guid>("MovementId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("movement_id");
+
+                b.Property<bool>("Pair")
+                    .HasColumnType("boolean")
+                    .HasColumnName("pair");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer")
+                    .HasColumnName("position");
+
+                b.Property<short?>("Reps")
+                    .HasColumnType("smallint")
+                    .HasColumnName("reps");
+
+                b.Property<int?>("Seconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("seconds");
+
+                b.Property<Guid>("SessionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("session_id");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MovementId");
+
+                b.HasIndex("AthleteId", "MovementId");
+
+                b.HasIndex("SessionId", "Position")
+                    .IsUnique();
+
+                b.ToTable("planned_sets");
             });
 
         modelBuilder.Entity("Chalker.Domain.RepMaxRecord", b =>
@@ -972,6 +1027,27 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Movement");
             });
 
+        modelBuilder.Entity("Chalker.Domain.PlannedSet", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Chalker.Domain.Movement", null)
+                    .WithMany()
+                    .HasForeignKey("MovementId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Chalker.Domain.Session", null)
+                    .WithMany("PlannedSets")
+                    .HasForeignKey("SessionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Chalker.Domain.RepMaxRecord", b =>
             {
                 b.HasOne("Chalker.Domain.Athlete", null)
@@ -1059,6 +1135,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Chalker.Domain.Session", b =>
             {
                 b.Navigation("Parts");
+
+                b.Navigation("PlannedSets");
             });
 
         modelBuilder.Entity("Chalker.Domain.SessionPart", b =>

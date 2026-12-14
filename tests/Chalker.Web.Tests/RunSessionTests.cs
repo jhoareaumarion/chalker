@@ -163,6 +163,28 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         }
     }
 
+    // #322
+    [Fact]
+    public async Task What_was_planned_is_kept_next_to_what_was_done_and_goes_with_the_session()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, version, _) = await Renfo(browser);
+
+        await browser.Post(run, await browser.AntiforgeryToken(run), ("version", version), ("results[0].Step", "0"), ("results[0].Reps", "9"), ("results[0].Load", "17.5"));
+
+        Assert.Equal(["12 20.00", "12 20.00"], await Sets("SELECT concat(reps, ' ', load_kg) AS \"Value\" FROM planned_sets ORDER BY position"));
+        var session = run.Split('/')[2];
+        await browser.Post($"/sessions/{session}/delete", await browser.AntiforgeryToken($"/sessions/{session}/delete"));
+        Assert.Empty(await Sets("SELECT concat(reps, ' ', load_kg) AS \"Value\" FROM planned_sets"));
+    }
+
+    private async Task<List<string>> Sets(string sql)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database
+            .SqlQueryRaw<string>(sql).ToListAsync(TestContext.Current.CancellationToken);
+    }
+
     // #319
     [Fact]
     public async Task A_load_held_in_each_hand_reads_twice()
