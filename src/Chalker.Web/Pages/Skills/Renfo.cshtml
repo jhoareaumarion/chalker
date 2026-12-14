@@ -1,6 +1,6 @@
 @page "/skills/renfo"
 @using Chalker.Domain
-@using Chalker.Web.SkillPictograms
+@using Chalker.Web.FigurePictograms
 @model Chalker.Web.Pages.Skills.RenfoModel
 @inject IStringLocalizer<Chalker.Web.Resources.Skills> T
 @{
@@ -25,7 +25,7 @@
 <ul class="picks" data-max-picks="@RenfoPlanner.MaxFamilies">
 @foreach (var family in Model.Families)
 {
-<li class="family-@family.Key"><label class="pick"><input type="checkbox" name="family" value="@family.Key" checked="@family.Checked"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@SkillPictogram.Family(family.Key)<span class="pick-name">@T[$"Family.{family.Key}"]</span><span class="gauge" aria-hidden="true">@for (var i = 0; i < family.Total; i++)
+<li class="family-@family.Key"><label class="pick"><input type="checkbox" name="family" value="@family.Key" checked="@family.Checked"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@FigurePictogram.Family(family.Key)<span class="pick-name">@T[$"Family.{family.Key}"]</span><span class="gauge" aria-hidden="true">@for (var i = 0; i < family.Total; i++)
 {<i class="@(i < family.Achieved ? "is-done" : i < family.Achieved + family.Started ? "is-started" : null)"></i>}</span><span class="pick-note num">@T["Renfo.Families.Progress", family.Achieved, family.Total]@if (family.Started > 0)
 {<span class="visually-hidden">, @T["Tree.Started", family.Started]</span>}</span></label></li>
 }
@@ -53,7 +53,7 @@ var toWorkOn = choices.Skills.Count(r => r.State != SkillState.Achieved);
 <ul class="pick-carousel">
 @foreach (var row in choices.Skills.Where(r => r.State != SkillState.Achieved))
 {
-<li><label class="pick"><input type="checkbox" name="skill" value="@row.Skill.Key" checked="@Model.Picked.Contains(row.Skill.Key)"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@SkillPictogram.Skill(row.Skill.Key)<span class="pick-name">@row.Skill.Name</span><span class="pick-note">@Chalker.Web.Pages.Skills.SkillLevelText.State(T, row.Skill, row.State)@(row.Level is { } best ? $" · {best}/{row.Skill.Full}" : "")</span></label></li>
+<li><label class="pick"><input type="checkbox" name="skill" value="@row.Skill.Key" checked="@Model.Picked.Contains(row.Skill.Key)"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@FigurePictogram.Skill(row.Skill.Key)<span class="pick-name">@row.Skill.Name</span><span class="pick-note">@Chalker.Web.Pages.Skills.SkillLevelText.State(T, row.Skill, row.State)@(row.Level is { } best ? $" · {best}/{row.Skill.Full}" : "")</span></label></li>
 }
 </ul>
 }
@@ -64,7 +64,7 @@ var toWorkOn = choices.Skills.Count(r => r.State != SkillState.Achieved);
 <ul class="pick-carousel" aria-labelledby="achieved-@choices.Family">
 @foreach (var row in choices.Skills.Where(r => r.State == SkillState.Achieved))
 {
-<li class="is-achieved"><label class="pick"><input type="checkbox" name="skill" value="@row.Skill.Key" checked="@Model.Picked.Contains(row.Skill.Key)"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@SkillPictogram.Skill(row.Skill.Key)<span class="pick-name">@row.Skill.Name</span><span class="pick-note">@Chalker.Web.Pages.Skills.SkillLevelText.State(T, row.Skill, row.State)@(row.Level is { } best ? $" · {best}/{row.Skill.Full}" : "")</span></label></li>
+<li class="is-achieved"><label class="pick"><input type="checkbox" name="skill" value="@row.Skill.Key" checked="@Model.Picked.Contains(row.Skill.Key)"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@FigurePictogram.Skill(row.Skill.Key)<span class="pick-name">@row.Skill.Name</span><span class="pick-note">@Chalker.Web.Pages.Skills.SkillLevelText.State(T, row.Skill, row.State)@(row.Level is { } best ? $" · {best}/{row.Skill.Full}" : "")</span></label></li>
 }
 </ul>
 </div>

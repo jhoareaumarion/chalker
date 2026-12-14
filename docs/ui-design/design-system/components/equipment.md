@@ -4,7 +4,7 @@ Specimen: [`../specimens/domain.html#s-gear`](../specimens/domain.html#s-gear). 
 
 ## What it is
 
-What a planned Renfo needs, before its run (#340): each thing a small tile of the shape of a [pick](skill-pictogram.md), with nothing to select. `ul.gears` holds three `li.gear` per row: pictogram, `.gear-name` ("2 × 20 kg", or the name of what has no weight), `.gear-note` (what the weight is of, or "1 par côté" for a plate).
+What a planned Renfo needs, before its run (#340): each thing a small tile of the shape of a [pick](figure-pictogram.md), with nothing to select. `ul.gears` holds three `li.gear` per row: pictogram, `.gear-name` ("2 × 20 kg", or the name of what has no weight), `.gear-note` (what the weight is of, or "1 par côté" for a plate).
 
 ## The bar
 
