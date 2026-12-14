@@ -154,6 +154,25 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_barbell_movement_that_is_not_a_lift_starts_from_its_reference_lift()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var bench = await MovementId("bench press");
+        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", bench), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
+        var row = await MovementId("barbell row");
+
+        var page = await Page(browser, "/sessions/plan?skill=ring-row");
+
+        var line = page.QuerySelectorAll("input[name$='.Movements[0]'], input[name$='.Movements[1]']").Single(i => i.GetAttribute("value") == row);
+        var name = line.GetAttribute("name")!;
+        var part = name[..name.IndexOf(".Movements", StringComparison.Ordinal)];
+        var index = name[^2];
+        var load = page.QuerySelectorAll($"input[name^='{part}.Qty'][name$='.Line']").Single(i => i.GetAttribute("value") == index.ToString())
+            .GetAttribute("name")!.Replace(".Line", ".Value", StringComparison.Ordinal);
+        Assert.Equal("55", page.QuerySelector($"input[name='{load}']")!.GetAttribute("value"));
+    }
+
+    [Fact]
     public async Task A_movement_of_the_proposal_changes_at_random_or_by_choice_with_the_load_proposed_for_it()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());

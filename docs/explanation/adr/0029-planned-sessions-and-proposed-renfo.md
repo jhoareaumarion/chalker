@@ -24,6 +24,7 @@ An athlete plans a Renfo session for skills they want to improve, on today or a 
 - Supersets of two movements sharing no principal muscle, one Renfo part each, done 4 times with a 1:30 rest; a movement left alone has its own part.
 - 12 reps (target 12 to 15); 30 s (target 30 to 45) for a movement whose unit is seconds, and for Farmer carry.
 - A lift with a 1RM starts at 65 % of it, to the nearest 5 kg: lifts are done with a barbell, loaded with at least 2.5 kg more on each side.
+- A barbell movement that is not a lift (Barbell row) takes a share of the 1RM of a lift too (`RenfoPlanner.BarbellReferences`, #318).
 - A dumbbell or kettlebell movement has no 1RM of its own. It takes that of a barbell lift, times a share for one bell (`RenfoPlanner.BellReferences`), and starts at the standard dumbbell or kettlebell closest to 65 % of it, or with no load when that is more than 2 kg under the lightest. The shares are estimates, to correct with use; their sources are in [Loads of a proposed Renfo](../../reference/renfo-loads.md).
 - At most one hour with the warm-up, estimated at 45 s a set, the rest, a minute to set up each part and 10 minutes of warm-up. Movements no skill depends on are dropped until it fits.
 - A movement can be drawn again at random (#252): from the chosen skills' `supportedBy` not yet in the session, else from any skill's that share a principal muscle, so that cardio and warm-up movements are never drawn. A movement changed on the proposal, drawn or picked, gets the reps and load proposed for it.

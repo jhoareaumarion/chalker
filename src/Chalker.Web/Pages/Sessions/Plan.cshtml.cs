@@ -128,8 +128,8 @@ internal sealed class PlanModel(
     }
 
     /// <summary>
-    /// The load a movement is proposed with: a lift with a 1RM starts at its share, a dumbbell or kettlebell movement
-    /// at a share of its reference lift's; else null, and the athlete chooses it.
+    /// The load a movement is proposed with: a lift with a 1RM starts at its share, another barbell, dumbbell or
+    /// kettlebell movement at a share of its reference lift's; else null, and the athlete chooses it.
     /// </summary>
     private (string Unit, string Value, bool Pair)? Load(Movement movement, List<Movement> movements, List<RepMaxRecord> records)
     {
@@ -139,6 +139,12 @@ internal sealed class PlanModel(
         if (movement.IsLift && Max(movement) is { } max)
         {
             return (kg, PartForm.Number(RenfoPlanner.Load(max.LoadKg)), false);
+        }
+
+        if (RenfoPlanner.BarbellReferences.TryGetValue(movement.Name, out var barbell)
+            && Max(lifts.Single(m => m.NameKey == Movement.KeyOf(barbell.Lift))) is { } referenceMax)
+        {
+            return (kg, PartForm.Number(RenfoPlanner.BarbellLoad(referenceMax.LoadKg, barbell.Share)), false);
         }
 
         return RenfoPlanner.BellReferences.TryGetValue(movement.Name, out var reference)

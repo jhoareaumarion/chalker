@@ -34,6 +34,17 @@ A kettlebell movement takes the share of its dumbbell equivalent, an extrapolati
 | DB Prone overhead raise | none | no load | D | no load data found; [6] measures muscle activation only |
 | KB Bottom-up press | none | no load | D | no load data |
 
+## Barbell movements that are not lifts
+
+A share of the 1RM of the reference lift, then the 65 % above, to the nearest 5 kg and never under the empty 20 kg bar (#318). Held movements (Front rack hold, Overhead hold) get no load. Numbers are read by a research agent on 2026-12-14; the owner has not checked them.
+
+| Movement | Reference lift | Share | Grade | Basis |
+|---|---|---|---|---|
+| Barbell row | Bench press | 0.85 | C | [4] `bent-over-row`: 0.86 to 0.91 |
+| Front rack lunge | Front squat | 0.65 | C | [4] `barbell-lunge`: 0.68 to 0.86, taken lower as the page does not say the bar is held in front |
+| Incline bench press | Bench press | 0.75 | D | no data read: a cautious guess |
+| Overhead shrug | Strict press | 0.90 | D | no data found for the overhead version |
+
 ## Limits
 
 - The crowd-sourced ratios divide the dumbbell standard by the barbell standard of the same level (novice to advanced, men and women). They are not paired measurements; lifts are self-reported, mostly estimated from reps, with no technique control.
