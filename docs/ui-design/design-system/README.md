@@ -43,7 +43,7 @@ components/
   numbers.md              scores, loads, counts
   domain.md               session card, part view, session-form part, PR board, records, skill tree
   lift-pictogram.md       the drawing of each lift on the PR board
-  skill-pictogram.md      the drawing of each skill and family, and the pick tiles of a planned Renfo
+  figure-pictogram.md     the stick figure of each movement, skill and family, and the pick tiles of a planned Renfo
   equipment.md            the equipment tiles of a run, the bar tile and the drawing of each implement
   muscle-map.md           lift families and the muscle map: where they appear, muscle levels and their sources
 patterns/
@@ -60,12 +60,13 @@ assets/
   fonts/                  Barlow Condensed Bold (WOFF2), its licence and provenance
   icons.svg               the canonical icon sprite
   lift-pictograms.svg     one symbol per catalogue lift, written inline by the server
-  skill-pictograms.svg    one symbol per skill and per family, written inline by the server
+  figure-pictograms.svg   one symbol per movement, skill and family, written inline by the server
   equipment-pictograms.svg  one symbol per implement, written inline by the server
   body-map.svg            the reference muscle map, every part neutral, muscle parts tagged data-muscle
   lifts.json              each catalogue lift's family and muscles by level
 tools/
   body_map.py             generates assets/body-map.svg and assets/lifts.json (design tool, never shipped)
+  stick_figures.py        generates assets/figure-pictograms.svg and the copy the app serves (design tool, never shipped)
 specimens/                every component in every state, as static HTML (open index.html);
                           frames/ holds the full pages shown inside inline frames
 review/                   reviewing aids, never shipped: theme preview (CSS, JS), check.pl, and
@@ -81,7 +82,7 @@ The mockups of the screens are next door, in [`../mockups/`](../mockups/README.m
 `css/` and `assets/` are the reference implementation (owner's decision): the application ships these files unchanged. They are written for production: plain CSS, no preprocessor, no `@import`, no external request, nothing that needs `unsafe-inline`.
 
 1. Copy `css/tokens.css`, `css/chalker.css`, `assets/icons.svg` and `assets/fonts/` (the WOFF2 file and `OFL.txt`) into the static files of the web project, **keeping `css/` and `assets/` as sibling folders**: `chalker.css` loads the font from `../assets/fonts/`.
-2. Do **not** copy `review/`, `specimens/`, `tools/` or anything from the mockups folder. `assets/body-map.svg` is the markup the server writes inline for the muscle map, `assets/lift-pictograms.svg` the drawings it writes inline on the PR board, `assets/skill-pictograms.svg` those of the planned Renfo, and `assets/lifts.json` the data behind the map: sources for the application, not files to serve. `data-theme` must not appear in the application.
+2. Do **not** copy `review/`, `specimens/`, `tools/` or anything from the mockups folder. `assets/body-map.svg` is the markup the server writes inline for the muscle map, `assets/lift-pictograms.svg` the drawings it writes inline on the PR board, `assets/figure-pictograms.svg` the figures of movements and skills, and `assets/lifts.json` the data behind the map: sources for the application, not files to serve. `data-theme` must not appear in the application.
 3. In the layout, link the two stylesheets in this order: `tokens.css`, then `chalker.css`.
 4. Preload the font from the layout: `<link rel="preload" href="…/assets/fonts/barlow-condensed-700-latin.woff2" as="font" type="font/woff2" crossorigin>`.
 5. Serve `assets/` with a long, immutable cache lifetime, and the stylesheets with whatever cache-busting the project uses for static files.
