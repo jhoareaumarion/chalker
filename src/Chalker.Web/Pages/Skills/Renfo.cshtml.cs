@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Chalker.Web.Pages.Skills;
 
 /// <summary>
-/// The choices of a planned Renfo (#204): 1 or 2 families, then 1 or 2 skills in each, among those not achieved.
+/// The choices of a planned Renfo (#204): 1 or 2 families, then 1 or 2 skills in each, among those started or available (#297).
 /// Each step is a GET form; a complete choice leads to the proposal.
 /// </summary>
 internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue) : PageModel
@@ -15,8 +15,8 @@ internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue) 
 
     public const string ProposeStep = "propose";
 
-    /// <summary>A family of step 1; one with every skill achieved cannot be chosen.</summary>
-    public sealed record FamilyChoice(string Key, int Achieved, int Started, int Total, bool Checked);
+    /// <summary>A family of step 1; one that offers no skill cannot be chosen.</summary>
+    public sealed record FamilyChoice(string Key, int Achieved, int Started, int Total, bool Offers, bool Checked);
 
     /// <summary>A family of step 2, with the skills it offers.</summary>
     public sealed record SkillChoices(string Family, IReadOnlyList<SkillRow> Skills);
@@ -39,7 +39,7 @@ internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue) 
         var families = catalogue.Families
             .Where(f => family.Contains(f.Key) && RenfoPlanner.Offered(f, progress).Count > 0)
             .ToList();
-        Families = [.. catalogue.Families.Select(f => new FamilyChoice(f.Key, f.Skills.Count(s => achieved.Contains(s.Key)), f.Skills.Count(s => progress.Started.Contains(s.Key)), f.Skills.Count, families.Contains(f)))];
+        Families = [.. catalogue.Families.Select(f => new FamilyChoice(f.Key, f.Skills.Count(s => achieved.Contains(s.Key)), f.Skills.Count(s => progress.Started.Contains(s.Key)), f.Skills.Count, RenfoPlanner.Offered(f, progress).Count > 0, families.Contains(f)))];
         if (families.Count is 0 or > RenfoPlanner.MaxFamilies)
         {
             Refused = step is not null;
@@ -54,7 +54,7 @@ internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue) 
             return Page();
         }
 
-        var chosen = RenfoPlanner.Choose(skill, catalogue, achieved);
+        var chosen = RenfoPlanner.Choose(skill, catalogue, progress);
         if (chosen is null || families.Any(f => chosen.All(s => s.Family != f.Key)) || chosen.Any(s => families.All(f => f.Key != s.Family)))
         {
             Refused = true;

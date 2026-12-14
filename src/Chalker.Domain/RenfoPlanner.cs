@@ -99,31 +99,29 @@ public static class RenfoPlanner
     }
 
     /// <summary>
-    /// The skills of a family one can plan for: those not achieved, the started ones first, then the available ones,
-    /// else in tree order.
+    /// The skills of a family one can plan for (#297): the started ones first, then the available ones, each in tree
+    /// order. Locked and achieved skills are left out.
     /// </summary>
     public static IReadOnlyList<Skill> Offered(SkillFamily family, SkillProgress progress) =>
-        [.. family.Skills.Where(s => !progress.Achieved.Contains(s.Key)).OrderBy(s => progress.StateOf(s) switch
-        {
-            SkillState.FirstRep or SkillState.InProgress => 0,
-            SkillState.Available => 1,
-            _ => 2,
-        })];
+        [.. family.Skills.Where(s => CanPlan(s, progress)).OrderBy(s => progress.StateOf(s) == SkillState.Available)];
 
     /// <summary>
-    /// The skills of these keys, in tree order: 1 or 2 families and 1 or 2 skills in each, none achieved. Null when
-    /// the choice breaks one of these rules.
+    /// The skills of these keys, in tree order: 1 or 2 families and 1 or 2 skills in each, all started or available.
+    /// Null when the choice breaks one of these rules.
     /// </summary>
-    public static IReadOnlyList<Skill>? Choose(IReadOnlyList<string> keys, SkillCatalogue catalogue, IReadOnlySet<string> achieved)
+    public static IReadOnlyList<Skill>? Choose(IReadOnlyList<string> keys, SkillCatalogue catalogue, SkillProgress progress)
     {
         var chosen = catalogue.All.Where(s => keys.Contains(s.Key)).ToList();
         var families = chosen.GroupBy(s => s.Family).ToList();
         return chosen.Count > 0 && chosen.Count == keys.Distinct().Count()
             && families.Count <= MaxFamilies && families.All(f => f.Count() <= MaxSkillsPerFamily)
-            && !chosen.Any(s => achieved.Contains(s.Key))
+            && chosen.All(s => CanPlan(s, progress))
                 ? chosen
                 : null;
     }
+
+    private static bool CanPlan(Skill skill, SkillProgress progress) =>
+        progress.StateOf(skill) is not (SkillState.Locked or SkillState.Achieved);
 
     /// <summary>
     /// The movements a random draw chooses from to replace <paramref name="current"/> (#252): those the chosen skills

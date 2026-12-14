@@ -72,8 +72,7 @@ internal sealed class PlanModel(
 
     private async Task<bool> Choose(IReadOnlyList<string> keys)
     {
-        var achieved = (await Db.SkillProgress(skills)).Achieved;
-        Skills = RenfoPlanner.Choose(keys, skills, achieved) ?? [];
+        Skills = RenfoPlanner.Choose(keys, skills, await Db.SkillProgress(skills)) ?? [];
         return Skills.Count > 0;
     }
 
