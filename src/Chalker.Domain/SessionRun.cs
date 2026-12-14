@@ -32,7 +32,8 @@ public sealed record RunStep(
     int? Seconds = null,
     IReadOnlyList<(QuantityUnit Unit, decimal Value)>? Others = null,
     PartMovement? Line = null,
-    StrengthSet? Force = null);
+    StrengthSet? Force = null,
+    bool Pair = false);
 
 /// <summary>What was done at a step: its reps and load, when it has them.</summary>
 public sealed record RunResult(int? Reps, decimal? LoadKg);
@@ -237,6 +238,7 @@ public static class SessionRun
             load is not null || set.Movement?.IsLift == true,
             seconds,
             [.. quantities.Where(q => q.Unit is not (QuantityUnit.Kg or QuantityUnit.Second or QuantityUnit.Minute)).Select(q => (q.Unit, q.Value))],
-            set);
+            set,
+            Pair: load?.Pair ?? false);
     }
 }

@@ -20,7 +20,7 @@
         {
             step.Movement,
             step.Reps is { } reps ? $"{reps} {T["Run.Reps"]}" : null,
-            step.LoadKg is { } load ? $"{load.ToString("0.##", french)} kg" : null,
+            step.LoadKg is { } load ? $"{(step.Pair ? "2 × " : "")}{load.ToString("0.##", french)} kg" : null,
             step.Seconds is { } seconds ? PartText.Duration(seconds) : null,
             Others(step) is { Length: > 0 } others ? others : null,
         }.OfType<string>()),
@@ -85,7 +85,7 @@
 @foreach (var step in block.Steps)
 {
 <li data-step data-kind="@step.Kind.ToString().ToLowerInvariant()" data-name="@(step.Kind switch { RunStepKind.Rest => T["Run.Rest"].Value, RunStepKind.Free => Name(block), _ => step.Movement })"
-    data-reps="@step.Reps" data-load="@(step.LoadKg is { } kg ? Number(kg) : null)" data-loadable="@(step.Loadable ? "true" : null)" data-seconds="@step.Seconds" data-cost="@step.Cost"
+    data-reps="@step.Reps" data-load="@(step.LoadKg is { } kg ? Number(kg) : null)" data-loadable="@(step.Loadable ? "true" : null)" data-pair="@(step.Pair ? "true" : null)" data-seconds="@step.Seconds" data-cost="@step.Cost"
     data-round="@step.Round" data-rounds="@(block.Part.Times > 1 ? block.Part.Times : null)" data-family="@Family(step)" data-detail="@(step.Kind == RunStepKind.Free ? step.Part.Description : Others(step))">@Line(step)</li>
 }
 </ol>

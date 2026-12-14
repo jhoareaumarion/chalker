@@ -60,7 +60,7 @@
     title: part.dataset.title,
     steps: [...part.querySelectorAll('[data-step]')].map((step) => {
       const d = step.dataset;
-      return { kind: d.kind, name: d.name, detail: d.detail, reps: number(d.reps), load: number(d.load), loadable: d.loadable === 'true',
+      return { kind: d.kind, name: d.name, detail: d.detail, reps: number(d.reps), load: number(d.load), loadable: d.loadable === 'true', pair: d.pair === 'true',
         seconds: number(d.seconds), cost: Number(d.cost), round: Number(d.round), rounds: number(d.rounds), family: d.family };
     }),
   }));
@@ -94,7 +94,7 @@
   }
   const changed = (i) => skips(i) > 0 || PARTS[i].steps.some((step, index) => step.kind !== 'rest'
     && (repsOf(index, i) !== step.reps || (step.load !== null && loadOf(index, i) !== step.load)));
-  const target = (step, reps = step.reps, load = step.load) => [reps && `${reps} ${L.lReps}`, load !== null && `${decimal(load)} kg`,
+  const target = (step, reps = step.reps, load = step.load) => [reps && `${reps} ${L.lReps}`, load !== null && `${step.pair ? '2 × ' : ''}${decimal(load)} kg`,
     step.seconds && clock(step.seconds), step.kind !== 'free' && step.detail].filter(Boolean).join(' · ');
   const planned = (index, i = state.part) => target(PARTS[i].steps[index], repsOf(index, i), loadOf(index, i));
 
@@ -258,7 +258,7 @@
     if (step.reps !== null) row.append(stepper(index, repsOf(index), L.lReps, repsOf(index) !== step.reps, 'less', 'plus'));
     if (step.loadable) {
       const load = loadOf(index);
-      row.append(stepper(index, load === null ? '–' : decimal(load), 'kg', load !== step.load, 'lighter', 'heavier'));
+      row.append(stepper(index, load === null ? '–' : decimal(load), step.pair ? 'kg × 2' : 'kg', load !== step.load, 'lighter', 'heavier'));
     }
     return row;
   }
