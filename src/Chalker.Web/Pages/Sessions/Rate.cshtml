@@ -1,0 +1,24 @@
+@page "/sessions/{id:guid}/rpe"
+@model RateModel
+@inject IStringLocalizer<Sessions> T
+@inject IStringLocalizer<Common> Common
+@inject PartText Text
+@{
+    ViewData["Title"] = T["Rpe.Title"].Value;
+    ViewData["Nav"] = "sessions";
+}
+<form method="post" class="stack-lg" data-outbox="session" data-outbox-entry="yes" data-outbox-replace="yes" data-outbox-title="@T["Rpe.Outbox"]" data-outbox-back="/sessions">
+<div class="back-title">
+<partial name="_Back" model='Model.BackUrl' />
+<h1>@T["Rpe.Title"]</h1>
+</div>
+<input type="hidden" name="Version" value="@Model.Version">
+<input type="hidden" data-outbox-detail value="@SessionDate.Heading(Model.Session.PerformedOn, Model.Session.PerformedAt, Common["Date.WithWeekday"])">
+@if (Model.Conflict is { } said)
+{
+<partial name="_Conflict" model='(said, Common["Conflict.Again.Save"].Value)' />
+}
+<p class="item-title">@SessionDate.Heading(Model.Session.PerformedOn, Model.Session.PerformedAt, Common["Date.WithWeekday"])</p>
+<partial name="_RpeFields" model='new RpeFields("rpe", "Rpe", Model.Rpe)' />
+<div class="actionbar"><button type="submit" class="btn btn-primary">@T["Rpe.Save"]</button></div>
+</form>

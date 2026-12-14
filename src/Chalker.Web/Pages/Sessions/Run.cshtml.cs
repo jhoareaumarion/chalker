@@ -88,7 +88,7 @@ internal sealed class RunModel(
     /// Saves what was done (#266). A run finished without a network comes later from the outbox (#269, ADR 0025): a
     /// refusal is then answered with the page, never with a redirect, which would count as applied and drop it.
     /// </summary>
-    public async Task<IActionResult> OnPostAsync(Guid id, long version, long? startedAt, List<StepResult> results)
+    public async Task<IActionResult> OnPostAsync(Guid id, long version, long? startedAt, List<StepResult> results, int? rpe = null)
     {
         if (await Find(id, tracked: true) is not { } session)
         {
@@ -116,6 +116,8 @@ internal sealed class RunModel(
         {
             return await Render(session, "empty");
         }
+
+        session.Rate(rpe, now);
 
         await db.SaveChangesAsync();
         var card = await IndexModel.CardUrl(db, session);

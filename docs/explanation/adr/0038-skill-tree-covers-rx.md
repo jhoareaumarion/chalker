@@ -1,4 +1,4 @@
-# 0037. The skill tree covers what CrossFit prescribes as Rx, in the order athletes unlock it
+# 0038. The skill tree covers what CrossFit prescribes as Rx, in the order athletes unlock it
 
 Status: proposed, 2026-12-14.
 

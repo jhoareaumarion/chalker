@@ -44,6 +44,7 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
         Version = EntryVersion.Of(session.UpdatedAt);
         Date = session.PerformedOn.ToDateTime(session.PerformedAt);
         Notes = session.Notes;
+        Rpe = session.Rpe;
         Parts = [.. session.Parts.OrderBy(p => p.Position).Select(PartForm.From)];
         FillLines();
         return Page();

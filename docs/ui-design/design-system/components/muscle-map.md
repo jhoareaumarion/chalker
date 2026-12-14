@@ -6,7 +6,7 @@ Status: proposal, 2026-12-05, at the owner's request: first a posed wireframe fi
 
 ## What it is
 
-A flat body chart, front and back side by side, cut into muscle groups with a small gap between parts. Every part is neutral; the muscles a lift works are coloured on three levels, from pale yellow to red-orange. The same drawing serves every lift: only the colouring changes. Its own drawing, in the manner of the muscle maps of training apps; not a copy of any of them.
+A flat body chart, front and back side by side, cut into muscle groups with a small gap between parts. Every part is neutral; the muscles a lift works are coloured on three levels, from orange to a deep red-brown in the light theme and from a burnt orange to a pale one in the dark theme. The same drawing serves every lift: only the colouring changes. Its own drawing, in the manner of the muscle maps of training apps; not a copy of any of them.
 
 It is a diagram drawn by the server, like the skill tree: inline SVG, coloured by `chalker.css` from the tokens, so it follows the theme with nothing else to do. It carries nothing the text does not: the lift page writes the muscles out.
 
@@ -16,7 +16,7 @@ It is a diagram drawn by the server, like the skill tree: inline SVG, coloured b
 | --- | --- | --- |
 | Lift page ([`lift.html`](../../mockups/lift.html)) | Across a card under the title, at most 208 px wide (260 px tall) | The map, then "Muscles sollicités" as a definition list: "Principaux", "Secondaires", "En soutien", each with a swatch of its colour; stacked on a phone, three columns from 800 px. A level with no muscle is left out. A lift without a map has no card at all. |
 | Session detail (#61) | As on the lift page | One map for the whole session (lifts of Strength parts and movements listed on parts, #60): hard sets count against fixed thresholds, and warm-up work does not (ADR 0020). Same card as the lift page; left out when no muscle reaches a level. |
-| Home page (#374) | As on the lift page | "Fatigue estimée" under the skills, with the levels "Élevée", "Modérée" and "Légère" (ADR 0036). Without a level, the card keeps its title and one sentence, and no map. |
+| Home page (#374) | As on the lift page | "Fatigue estimée" under the skills, with the levels "Élevée", "Modérée" and "Légère" (ADR 0036; the levels start at 10, 5 and 2). Without a level, the card keeps its title and one sentence, and no map. |
 
 Nowhere else: not in the record form, not in the session list, and not on the PR board, whose rows show the [lift pictogram](lift-pictogram.md).
 
@@ -88,13 +88,13 @@ Nine tokens, each with a light and a dark value, documented in [colour](../found
 | Silhouette fill `--body-fill` | `#f1f5f9` | `#2b2b2b` |
 | Silhouette outline `--body-stroke` (1.25 px, at any size; 0.75 px on the board) | `#94a3b8` | `#7a7a7a` |
 | Not worked, intensity 0 `--muscle-off` | `#e2e8f0` | `#3f3f46` |
-| En soutien, 1: radial `--muscle-1-core` → `-edge` | `#fdba74` → `#ea8c3a` | `#854d27` → `#54331d` |
-| Secondaires, 2 | `#fb923c` → `#ea580c` | `#ff7a00` → `#c2410c` |
-| Principaux, 3 | `#ff8a00` → `#dc2626` | `#ffb74d` → `#ff5500` |
+| En soutien, 1: radial `--muscle-1-core` → `-edge` | `#f0872b` → `#d87a27` | `#b4622b` → `#a25827` |
+| Secondaires, 2 | `#cf4f0a` → `#ba4709` | `#f97a1a` → `#e06e17` |
+| Principaux, 3 | `#8a2108` → `#7c1e07` | `#ffd9a0` → `#e6c390` |
 
 Each gradient is centred a little above the middle of the muscle (45 %), so a belly reads lit from above. The legend swatches use the same gradients. The map sits on the card colour of the app (`--bg` band in the lift card, `--surface` on the board), not on a background of its own.
 
-In the dark theme intensity 1 is a deep brown: on the board it reads as "worked a little" next to the bright principals, which is the intent, but it is close to `--muscle-off` at 48 px. Kept as specified; worth a look on a real phone.
+The levels are steps of lightness, darker for more in the light theme and lighter for more in the dark one, so that they stay apart with a colour-vision deficiency. Measured on the core colours, simulating protanopia, deuteranopia and tritanopia (OKLab ΔE×100): adjacent levels differ by 11 or more, and the lowest level from an unworked muscle by 19 or more. The lowest level is at least 2.5:1 against the card.
 
 The level is never told by colour alone: it is written in the list. In forced-colours mode the map and the swatches keep their colours (`forced-color-adjust: none`), and the swatches take a system-coloured border.
 

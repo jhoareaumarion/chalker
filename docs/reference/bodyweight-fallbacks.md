@@ -6,7 +6,7 @@ No study was found that tests whether any of these movements, on its own, improv
 
 ## Fallback movements
 
-The list covers the first 34 skills of the tree. Those added by [ADR 0037](../explanation/adr/0037-skill-tree-covers-rx.md) have no fallback listed.
+The list covers the first 34 skills of the tree. Those added by [ADR 0038](../explanation/adr/0038-skill-tree-covers-rx.md) have no fallback listed.
 
 In order, the most useful first. Format: movement (level, evidence code of `supportedBy`).
 

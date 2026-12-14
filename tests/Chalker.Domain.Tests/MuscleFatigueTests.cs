@@ -11,16 +11,16 @@ public class MuscleFatigueTests
     [InlineData(2, "support")]
     [InlineData(3, "support")]
     [InlineData(4, "none")]
-    public void A_score_of_five_fades_by_half_every_day_and_a_half(int age, string level)
+    public void A_score_of_ten_fades_by_half_every_day_and_a_half(int age, string level)
     {
-        Assert.Equal(level, LevelOf(MuscleFatigue.Of([Session(age, 5)], Today)));
+        Assert.Equal(level, LevelOf(MuscleFatigue.Of([Session(age, 10)], Today)));
     }
 
     [Fact]
     public void The_sessions_add_up()
     {
-        // 3 today, and 6 x 0.63 = 3.8 from yesterday.
-        Assert.Equal("principal", LevelOf(MuscleFatigue.Of([Session(0, 3), Session(1, 6)], Today)));
+        // 6 today, and 7 x 0.63 = 4.4 from yesterday.
+        Assert.Equal("principal", LevelOf(MuscleFatigue.Of([Session(0, 6), Session(1, 7)], Today)));
     }
 
     [Theory]
@@ -29,7 +29,7 @@ public class MuscleFatigueTests
     [InlineData(-1, "none")]
     public void Only_the_last_seven_days_count(int age, string level)
     {
-        Assert.Equal(level, LevelOf(MuscleFatigue.Of([Session(age, 20)], Today)));
+        Assert.Equal(level, LevelOf(MuscleFatigue.Of([Session(age, 40)], Today)));
     }
 
     private static (DateOnly, IReadOnlyDictionary<string, decimal>) Session(int age, decimal quads) =>

@@ -14,7 +14,7 @@ public static class MuscleFatigue
     public const int Days = 7;
 
     /// <summary>The fatigue from which it is high (principal), moderate (secondary) and light (support).</summary>
-    public static readonly MuscleThresholds Thresholds = new(Principal: 5, Secondary: 3, Support: 1);
+    public static readonly MuscleThresholds Thresholds = new(Principal: 10, Secondary: 5, Support: 2);
 
     /// <param name="sessions">Each done session's date and muscle scores; dates out of the window are ignored.</param>
     /// <returns>The levels, or null when no muscle reaches one.</returns>
