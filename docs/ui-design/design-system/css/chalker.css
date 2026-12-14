@@ -1083,6 +1083,7 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 .family-core { --family: var(--family-core); }
 .family-legs { --family: var(--family-legs); }
 .family-rope { --family: var(--family-rope); }
+.family-cardio { --family: var(--family-cardio); }
 
 .state { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--text-sm); font-weight: 700; white-space: nowrap; }
 .state.is-locked { color: var(--ink-2); }
