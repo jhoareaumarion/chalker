@@ -1161,6 +1161,18 @@
   <data name="Run.Recap" xml:space="preserve">
     <value>Récapitulatif</value>
   </data>
+  <data name="Run.Leave.Title" xml:space="preserve">
+    <value>Quitter sans enregistrer ?</value>
+  </data>
+  <data name="Run.Leave.Text" xml:space="preserve">
+    <value>Ta progression sera effacée. La séance reste prévue.</value>
+  </data>
+  <data name="Run.Leave.Stay" xml:space="preserve">
+    <value>Continuer la séance</value>
+  </data>
+  <data name="Run.Leave.Confirm" xml:space="preserve">
+    <value>Quitter sans enregistrer</value>
+  </data>
   <data name="Run.BackToParts" xml:space="preserve">
     <value>Revenir aux parties</value>
   </data>
