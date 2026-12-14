@@ -89,10 +89,10 @@ public static class RenfoPlanner
     /// <summary>How far under the lightest bell a target may be and still start with it.</summary>
     private const decimal LightestMarginKg = 2m;
 
-    /// <summary>The time of one set, and of setting a part up, to estimate the session.</summary>
+    /// <summary>The time of one set, to estimate the session, and the rest between two parts in which the next is set up (#320).</summary>
     internal const int SetSeconds = 45;
 
-    internal const int SetupSeconds = 60;
+    internal const int SetupSeconds = 120;
 
     /// <summary>Held for time though its load is in kg.</summary>
     private const string Carry = "Farmer carry";

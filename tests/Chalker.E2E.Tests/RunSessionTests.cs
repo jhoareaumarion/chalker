@@ -20,10 +20,16 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
         await Assertions.Expect(page.Locator("#run-name")).ToHaveTextAsync("Libre A");
-        await Assertions.Expect(page.Locator("#run-next-name")).ToHaveTextAsync("Fin : Libre A");
+        await Assertions.Expect(page.Locator("#run-next-name")).ToHaveTextAsync("Repos");
         await phone.AssertNoHorizontalScroll();
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Passer la série" }).ClickAsync();
+        // #320: a rest stands between two parts, saying what comes next.
+        await Assertions.Expect(page.Locator("#run-sets h2")).ToHaveTextAsync("Puis Libre B");
+        await phone.AssertNoHorizontalScroll();
+        var pass = page.GetByRole(AriaRole.Button, new() { Name = "Passer le repos" });
+        await pass.ClickAsync();
+        await pass.ClickAsync();
         // #298: the last set of a part leads to the next one.
         await Assertions.Expect(page.Locator("#run-title")).ToHaveTextAsync("Libre B");
         await page.ReloadAsync();
@@ -98,8 +104,8 @@ public sealed class RunSessionTests(PostgresServer postgres)
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
-        // #268: a minute to set up and the 30 s of the carry are planned.
-        await Assertions.Expect(page.Locator("#run-elapsed")).ToHaveTextAsync("0:00/1:30");
+        // #268: the 30 s of the carry are planned.
+        await Assertions.Expect(page.Locator("#run-elapsed")).ToHaveTextAsync("0:00/0:30");
         await Assertions.Expect(page.Locator("#run-expected")).ToContainTextAsync("Fin prévue à");
         await page.GetByRole(AriaRole.Button, new() { Name = "Lancer le chrono" }).ClickAsync();
 

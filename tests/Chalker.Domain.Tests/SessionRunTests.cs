@@ -35,13 +35,13 @@ public class SessionRunTests
         Assert.Equal(30, steps[1].Seconds);
     }
 
-    // 45 s a set, its time for an effort, the rests, and a minute to set up a working part.
+    // 45 s a set, its time for an effort, and the rests.
     [Fact]
     public void Each_step_has_its_planned_time()
     {
         var steps = SessionRun.Steps(Plan(Superset("2")));
 
-        Assert.Equal([105, 30, 90, 45, 30], steps.Select(s => s.Cost));
+        Assert.Equal([45, 30, 90, 45, 30], steps.Select(s => s.Cost));
     }
 
     [Fact]
@@ -56,6 +56,19 @@ public class SessionRunTests
     }
 
     private static readonly DateTime Started = new(2026, 12, 5, 18, 5, 0);
+
+    [Fact]
+    public void A_rest_stands_between_two_parts_on_the_page_only()
+    {
+        var plan = Plan(Superset(), Superset());
+
+        var paced = SessionRun.Paced(plan).ToList();
+
+        var rest = Assert.Single(paced, s => s.BetweenParts);
+        Assert.Equal((RunStepKind.Rest, 120, 120), (rest.Kind, rest.Seconds, rest.Cost));
+        Assert.Equal(paced.IndexOf(rest) + 1, paced.IndexOf(paced.First(s => s.Part != rest.Part)));
+        Assert.Equal(SessionRun.Steps(plan).Select(s => (s.Kind, s.MovementId, s.Round)), paced.Where(s => !s.BetweenParts).Select(s => (s.Kind, s.MovementId, s.Round)));
+    }
 
     private static Dictionary<int, RunResult> All(Session plan) => SessionRun.Steps(plan)
         .Select((step, i) => (step, i)).Where(s => s.step.Kind != RunStepKind.Rest)
