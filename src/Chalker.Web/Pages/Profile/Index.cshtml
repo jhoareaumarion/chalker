@@ -58,6 +58,12 @@
 }
 </div></fieldset>
 <button type="button" class="btn btn-block" data-hear hidden>@T["Run.Hear"]</button>
+<fieldset class="field"><legend class="label">@T["Run.PartRest"]</legend><div class="seg">
+@foreach (var seconds in Chalker.Domain.Athlete.PartRests)
+{
+<div class="seg-item"><input type="radio" id="pr-@seconds" name="PartRest" value="@seconds" checked="@(seconds == Model.PartRest)"><label for="pr-@seconds">@T["Run.Minutes", seconds / 60]</label></div>
+}
+</div></fieldset>
 <button type="submit" class="btn btn-primary btn-block">@T["Run.Save"]</button>
 </form>
 @if (Model.ZoneSaved)

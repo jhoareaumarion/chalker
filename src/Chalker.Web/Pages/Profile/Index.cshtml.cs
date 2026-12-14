@@ -62,6 +62,10 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
     [BindProperty]
     public short? Bar { get; set; }
 
+    /// <summary>The rest between two parts of a run (#332), in seconds.</summary>
+    [BindProperty]
+    public short PartRest { get; set; }
+
     [BindProperty(SupportsGet = true)]
     public bool CountdownSaved { get; set; }
 
@@ -173,7 +177,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
             return NotFound();
         }
 
-        if (!athlete.ChooseCountdown(Countdown) || (Bar is { } bar && !athlete.ChooseBar(bar)))
+        if (!athlete.ChooseCountdown(Countdown) || !athlete.ChoosePartRest(PartRest) || (Bar is { } bar && !athlete.ChooseBar(bar)))
         {
             return BadRequest();
         }
@@ -233,6 +237,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
         (BoxCm, DumbbellKg, KettlebellKg) = (athlete.DefaultBoxCm, athlete.DefaultDumbbellKg, athlete.DefaultKettlebellKg);
         Countdown = athlete.CountdownSeconds;
         Bar = athlete.BarKg;
+        PartRest = athlete.PartRestSeconds;
     }
 
     private static decimal? Parse(string? text) =>

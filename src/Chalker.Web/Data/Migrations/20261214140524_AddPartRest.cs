@@ -5,24 +5,24 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Chalker.Web.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261214140938_AddBarWeight : Migration
+public partial class _20261214140524_AddPartRest : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.AddColumn<short>(
-            name: "bar_kg",
+            name: "part_rest_seconds",
             table: "athletes",
             type: "smallint",
             nullable: false,
-            defaultValue: (short)20);
+            defaultValue: (short)120);
     }
 
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.DropColumn(
-            name: "bar_kg",
+            name: "part_rest_seconds",
             table: "athletes");
     }
 }

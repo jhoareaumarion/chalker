@@ -54,6 +54,43 @@ public sealed class ConveniencesTests(PostgresServer postgres)
     }
 
     [Fact]
+    public async Task The_family_tiles_of_the_home_page_are_stepped_through_on_a_phone()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit("/");
+        var previous = page.GetByRole(AriaRole.Button, new() { Name = "Famille précédente" });
+        var next = page.GetByRole(AriaRole.Button, new() { Name = "Famille suivante" });
+        var tiles = page.Locator(".family-tile");
+
+        await Assertions.Expect(previous).ToBeHiddenAsync();
+        await next.ClickAsync();
+
+        // One tile per press: the second one snaps where the first was.
+        await Assertions.Expect(previous).ToBeVisibleAsync();
+        await Assertions.Expect(tiles.Nth(1)).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Assertions.Expect(tiles.Nth(0)).Not.ToBeInViewportAsync(new() { Ratio = 0.5f });
+        Assert.Equal("/", new Uri(page.Url).AbsolutePath);
+
+        // At the end, the arrow goes and the focus moves to the other one.
+        var count = await tiles.CountAsync();
+        for (var i = 2; i < count; i++)
+        {
+            await next.FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await Assertions.Expect(tiles.Nth(i)).ToBeInViewportAsync(new() { Ratio = 1 });
+        }
+
+        await Assertions.Expect(next).ToBeHiddenAsync();
+        await Assertions.Expect(previous).ToBeFocusedAsync();
+
+        // Three columns: nothing to step through.
+        await page.SetViewportSizeAsync(1000, 740);
+        await Assertions.Expect(previous).ToBeHiddenAsync();
+        await Assertions.Expect(next).ToBeHiddenAsync();
+    }
+
+    [Fact]
     public async Task A_bug_report_carries_the_device_and_the_page_seen_before()
     {
         // The page exists only with a token; nothing is sent here.

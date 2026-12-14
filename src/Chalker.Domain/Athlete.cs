@@ -104,6 +104,23 @@ public sealed class Athlete
         return true;
     }
 
+    /// <summary>How long the rest between two parts of a run lasts, in seconds (#332).</summary>
+    public short PartRestSeconds { get; private set; } = RenfoPlanner.SetupSeconds;
+
+    /// <summary>The rests between parts the athlete can choose.</summary>
+    public static readonly IReadOnlyList<short> PartRests = [60, RenfoPlanner.SetupSeconds, 180, 300];
+
+    public bool ChoosePartRest(short seconds)
+    {
+        if (!PartRests.Contains(seconds))
+        {
+            return false;
+        }
+
+        PartRestSeconds = seconds;
+        return true;
+    }
+
     /// <summary>The weight of the bar the athlete loads (#333), in kg.</summary>
     public short BarKg { get; private set; } = Bars[0];
 

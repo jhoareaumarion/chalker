@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Chalker.Web.Data.Migrations;
 
 [DbContext(typeof(ChalkerDbContext))]
-[Migration("20261214140938_AddBarWeight")]
-partial class _20261214140938_AddBarWeight
+[Migration("20261214140524_AddPartRest")]
+partial class _20261214140524_AddPartRest
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -49,12 +49,6 @@ partial class _20261214140938_AddBarWeight
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid")
                     .HasColumnName("id");
-
-                b.Property<short>("BarKg")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("smallint")
-                    .HasDefaultValue((short)20)
-                    .HasColumnName("bar_kg");
 
                 b.Property<short>("CountdownSeconds")
                     .ValueGeneratedOnAdd()
@@ -105,6 +99,12 @@ partial class _20261214140938_AddBarWeight
                 b.Property<DateTimeOffset>("LastSignInAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("last_sign_in_at");
+
+                b.Property<short>("PartRestSeconds")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("smallint")
+                    .HasDefaultValue((short)120)
+                    .HasColumnName("part_rest_seconds");
 
                 b.Property<string>("Subject")
                     .IsRequired()

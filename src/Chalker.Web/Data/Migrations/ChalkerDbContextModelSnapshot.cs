@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214140938_AddBarWeight";
+    public override string LastMigrationId => "20261214142610_AddBarWeight";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -107,6 +107,12 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("LastSignInAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("last_sign_in_at");
+
+                b.Property<short>("PartRestSeconds")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("smallint")
+                    .HasDefaultValue((short)120)
+                    .HasColumnName("part_rest_seconds");
 
                 b.Property<string>("Subject")
                     .IsRequired()

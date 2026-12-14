@@ -144,9 +144,9 @@ internal sealed class RunModel(
     {
         Problem = problem;
         BackUrl = await IndexModel.CardUrl(db, session);
-        var chosen = await db.Athletes.Where(a => a.Id == athlete.Id).Select(a => new { a.CountdownSeconds, a.BarKg }).SingleAsync();
-        (Countdown, BarKg) = (chosen.CountdownSeconds, chosen.BarKg);
-        Show(session);
+        var settings = await db.Athletes.Where(a => a.Id == athlete.Id).Select(a => new { a.CountdownSeconds, a.PartRestSeconds, a.BarKg }).SingleAsync();
+        (Countdown, BarKg) = (settings.CountdownSeconds, settings.BarKg);
+        Show(session, settings.PartRestSeconds);
         return Page();
     }
 
@@ -162,13 +162,13 @@ internal sealed class RunModel(
         return (tracked ? sessions : sessions.AsNoTracking()).SingleOrDefaultAsync(s => s.Id == id);
     }
 
-    private void Show(Session session)
+    private void Show(Session session, int restSeconds)
     {
         Session = session;
         Equipment = SessionEquipment.For(session, catalogue);
         Families = RenfoPlanner.Families(session.PlannedSkills, skills);
         var letter = 'A';
-        Blocks = [.. SessionRun.Paced(session).GroupBy(s => s.Part)
+        Blocks = [.. SessionRun.Paced(session, restSeconds).GroupBy(s => s.Part)
             .Select(g => new Block(g.Key, g.Key.IsWarmup ? null : letter++, [.. g], SessionEquipment.Of(g.Key, catalogue)))];
         Plates = BarbellPlates.Fewest(BarbellLoads(Blocks.SelectMany(b => b.Steps)), BarKg);
     }
