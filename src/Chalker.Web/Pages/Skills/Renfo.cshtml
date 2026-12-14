@@ -34,7 +34,7 @@ else
 {
 @if (Model.Chosen.Any(c => c.Skills.Any(r => r.State == SkillState.Achieved)))
 {
-<label class="check show-achieved"><input type="checkbox" name="achieved" value="true" checked="@Model.ShowAchieved"> @T["Renfo.Skills.ShowAchieved"]</label>
+<label class="check"><input type="checkbox" name="achieved" value="true" checked="@Model.ShowAchieved"> @T["Renfo.Skills.ShowAchieved"]</label>
 }
 @foreach (var choices in Model.Chosen)
 {

@@ -794,8 +794,8 @@ legend { padding: 0; }
 @media (min-width: 50rem) { .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pick-carousel > li { flex-basis: 11rem; } }
 /* #297: achieved skills show only on request; a picked one stays in sight, as it is sent with the form. */
 @supports selector(:has(*)) {
-  .renfo-choice:not(:has(.show-achieved :checked)) .is-achieved:not(:has(:checked)) { display: none; }
-  .renfo-choice:has(.show-achieved :checked) .if-achieved-hidden { display: none; }
+  .renfo-choice:not(:has([name="achieved"]:checked)) .is-achieved:not(:has(:checked)) { display: none; }
+  .renfo-choice:has([name="achieved"]:checked) .if-achieved-hidden { display: none; }
 }
 
 /* Filter form: one field and its submit button on a line. */
