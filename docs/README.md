@@ -28,6 +28,7 @@ A section's directory is created with its first real page. There are no placehol
 - [Bodyweight movements as a fallback support of a skill](reference/bodyweight-fallbacks.md): the movements for training without equipment, and on what research.
 - [Kettlebell movements as support of a skill](reference/kettlebell-support.md): what was added and on what research.
 - [Loads of a proposed Renfo](reference/renfo-loads.md): the shares of the 1RM behind the prefilled loads, their sources and what is decided.
+- [Review of the proposed Renfo against training research](reference/renfo-review.md): where the proposal falls short of what research says, and what holds up.
 
 ### Tutorials
 
