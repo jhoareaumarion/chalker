@@ -28,25 +28,34 @@ public class RenfoPlannerTests
             Assert.True(listed.Count <= RenfoPlanner.MaxMovements && listed.Distinct().Count() == listed.Count, label);
             Assert.All(chosen, skill => Assert.True(skill.SupportedBy.Any(s => listed.Contains(s.Movement, StringComparer.OrdinalIgnoreCase)), label));
             Assert.True(proposal.Seconds + RenfoPlanner.WarmupSeconds <= RenfoPlanner.MaxSeconds, label);
+            // #321: at most 3 parts; two movements of a same muscle are paired only when nothing else fits.
+            Assert.InRange(proposal.Blocks.Count, 1, RenfoPlanner.MaxBlocks);
             Assert.All(proposal.Blocks, block =>
             {
                 Assert.InRange(block.Count, 1, 2);
-                if (block.Count == 2)
+                if (block.Count == 2 && proposal.Blocks.Count < RenfoPlanner.MaxBlocks)
                 {
                     Assert.False(Principal(block[0]).Intersect(Principal(block[1])).Any(), label);
                 }
             });
+
+            // Up to 2 skills, a muscle never reaches a third part; beyond, a movement of its own per skill may make it.
+            if (chosen.Length <= RenfoPlanner.MaxBlocksPerMuscle)
+            {
+                var perMuscle = proposal.Blocks.SelectMany(b => b.SelectMany(Principal).Distinct()).CountBy(m => m);
+                Assert.All(perMuscle, m => Assert.True(m.Value <= RenfoPlanner.MaxBlocksPerMuscle, label));
+            }
         }
     }
 
     [Fact]
     public void Two_movements_of_the_same_principal_muscle_are_not_paired()
     {
-        // Ring row: DB Row, Barbell row and KB Row all work the lats first.
+        // Ring row: DB Row, Barbell row and KB Row all work the lats first, so only two of them are kept (#321).
         var proposal = RenfoPlanner.For([Skills.Get("ring-row")], Movements);
 
-        Assert.Equal(["Barbell row", "Bicep curl", "DB Row", "KB Row"], proposal.Movements.Order(StringComparer.Ordinal));
-        Assert.Equal([2, 1, 1], proposal.Blocks.Select(b => b.Count));
+        Assert.Equal(["Barbell row", "Bicep curl", "DB Row"], proposal.Movements.Order(StringComparer.Ordinal));
+        Assert.Equal([2, 1], proposal.Blocks.Select(b => b.Count));
     }
 
     [Fact]

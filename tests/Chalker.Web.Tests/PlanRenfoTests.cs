@@ -195,10 +195,11 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("12", picked.QuerySelector("input#p2-mv1-reps")!.GetAttribute("value"));
         Assert.False(picked.QuerySelector("#p2-mv1-random")!.HasAttribute("disabled"));
 
-        // A movement just added has no muscles, and the fresh proposal already holds every movement of the skill.
-        var picker = await (await Submit(browser, path, page, ("Parts[1].Picking", "true"), ("Action", "show"))).ReadHtml();
+        // A movement just added has no muscles, and the fresh proposal of this skill already holds all its movements.
+        const string whole = "/sessions/plan?skill=box-knee-raise";
+        var picker = await (await Submit(browser, whole, await Page(browser, whole), ("Parts[1].Picking", "true"), ("Action", "show"))).ReadHtml();
         ((IHtmlInputElement)picker.QuerySelector("input[name='Parts[1].NewName']")!).Value = "Towel push";
-        var added = await Act(browser, path, picker, "mv-new-2");
+        var added = await Act(browser, whole, picker, "mv-new-2");
         Assert.True(added.QuerySelectorAll("#partie-2 button.die")[^1].HasAttribute("disabled"));
         Assert.Equal(0, await Sessions());
 

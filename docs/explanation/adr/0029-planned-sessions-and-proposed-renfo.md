@@ -21,6 +21,7 @@ An athlete plans a Renfo session for skills they want to improve, on today or a 
 **The proposal is computed by rules in the domain (`RenfoPlanner`) and never stored.** It fills the ordinary session form, which the athlete changes freely before saving; nothing remembers that a session came from a proposal.
 
 - At most 6 movements of the chosen skills' `supportedBy`, at least one per skill, a shared one once.
+- At most 3 parts, and a muscle principal in at most 2 of them (#321, owner, 2026-12-14). Each skill keeps at least one movement even when that breaks the second limit; a superset shares a principal muscle only when nothing else fits in 3 parts.
 - Supersets of two movements sharing no principal muscle, one Renfo part each, done 4 times with a 1:30 rest; a movement left alone has its own part.
 - 12 reps (target 12 to 15); 30 s (target 30 to 45) for a movement whose unit is seconds, and for Farmer carry.
 - A lift with a 1RM starts at 65 % of it, to the nearest 5 kg: lifts are done with a barbell, loaded with at least 2.5 kg more on each side.
