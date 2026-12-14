@@ -191,7 +191,7 @@ public class SessionCalendarTests(PostgresServer postgres) : IAsyncLifetime
 
     /// <summary>Saves a plan through the proposal's page, as a single Renfo part.</summary>
     private async Task Plan(HttpClient browser, DateOnly date) =>
-        await Save(browser, "/sessions/plan?skill=push-up", date, [("Type", "accessory"), ("Description", "Renfo")]);
+        await Save(browser, "/sessions/plan?skill=knee-push-up", date, [("Type", "accessory"), ("Description", "Renfo")]);
 
     private async Task Save(HttpClient browser, string path, DateOnly date, params (string Name, string Value)[][] parts)
     {

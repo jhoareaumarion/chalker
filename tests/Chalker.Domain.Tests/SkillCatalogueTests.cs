@@ -8,11 +8,11 @@ public class SkillCatalogueTests
     [Fact]
     public void The_committed_tree_has_the_signed_off_families_and_totals()
     {
-        Assert.Equal(34, Committed.All.Count);
+        Assert.Equal(65, Committed.All.Count);
         Assert.Equal(
-            [("pulling", 12), ("pushing", 5), ("inversion", 7), ("core", 3), ("legs", 2), ("rope", 5)],
+            [("pulling", 13), ("pushing", 7), ("inversion", 13), ("core", 11), ("legs", 3), ("rope", 10), ("cardio", 8)],
             Committed.Families.Select(f => (f.Key, f.Skills.Count)));
-        Assert.Equal(31, Committed.All.Sum(s => s.Requires.Count));
+        Assert.Equal(68, Committed.All.Sum(s => s.Requires.Count));
     }
 
     [Fact]
@@ -41,15 +41,15 @@ public class SkillCatalogueTests
     }
 
     [Fact]
-    public void A_new_athlete_has_exactly_seven_available_skills_and_27_locked()
+    public void A_new_athlete_can_start_only_the_skills_without_a_prerequisite()
     {
         var nothing = Progress();
         var states = Committed.All.ToLookup(nothing.StateOf, s => s.Name);
 
         Assert.Equal(
-            ["Ring row", "Push-up", "Wall walk", "Box knee raise", "Air squat", "Single-under", "Rope climb"],
+            ["Ring row", "Knee push-up", "Wall walk", "Box knee raise", "Hollow hold", "Arch hold", "Hip extension", "Air squat", "Single-under", "Lay-to-stand rope pull", "Rope foot lock", "Burpee", "Box step-up"],
             states[SkillState.Available]);
-        Assert.Equal(27, states[SkillState.Locked].Count());
+        Assert.Equal(52, states[SkillState.Locked].Count());
     }
 
     [Fact]
@@ -131,8 +131,8 @@ public class SkillCatalogueTests
         static IEnumerable<string> References(string family) =>
             SkillTreeLayout.Family(Committed, family).Nodes.Where(n => n.IsReference).Select(n => n.Skill.Key).Order();
 
-        Assert.Equal(["bar-dip", "ring-muscle-up"], References("pulling"));
-        Assert.Equal(["bar-muscle-up", "chest-to-bar-pull-up"], References("pushing"));
+        Assert.Equal(["bar-dip", "kip-swing", "legless-rope-climb", "ring-muscle-up", "strict-ring-muscle-up"], References("pulling"));
+        Assert.Equal(["bar-muscle-up", "chest-to-bar-pull-up", "pike-push-up", "strict-chest-to-bar-pull-up"], References("pushing"));
     }
 
     [Theory]
@@ -148,18 +148,24 @@ public class SkillCatalogueTests
 
     [Theory]
     [InlineData("ring-row", "1,3,5,8,10")]
-    [InlineData("butterfly-pull-up,push-up,box-knee-raise", "1,3,5,10")]
-    [InlineData("box-pull-up,hanging-knee-raise", "1,3,5,8")]
+    [InlineData("box-pull-up,box-pike-push-up,hanging-knee-raise", "1,3,5,8")]
     [InlineData("single-leg-box-pull-up,box-chest-to-bar-pull-up", "1,2,4,6")]
-    [InlineData("kipping-pull-up,single-leg-box-chest-to-bar-pull-up,chest-to-bar-pull-up,box-muscle-up,bar-dip,ring-dip,kipping-handstand-push-up,toes-to-bar,handstand-walk", "1,2,3,5")]
-    [InlineData("air-squat", "1,5,10,15,20")]
-    [InlineData("double-under", "1,3,5,10,20")]
-    [InlineData("single-under", "1,5,10,25,50")]
+    [InlineData("kipping-pull-up,single-leg-box-chest-to-bar-pull-up,chest-to-bar-pull-up,box-muscle-up,bar-dip,ring-dip,kipping-handstand-push-up,handstand-walk,toes-to-bar,knees-to-elbows", "1,2,3,5")]
+    [InlineData("strict-pull-up,single-leg-box-muscle-up,strict-chest-to-bar-pull-up,wall-walk,strict-handstand-push-up,deficit-handstand-push-up,chest-to-wall-handstand-push-up,pistol-squat,triple-under,rope-foot-lock", "1,2,3")]
+    [InlineData("bar-muscle-up,ring-muscle-up,rope-climb", "1,2")]
+    [InlineData("butterfly-pull-up,push-up,knee-push-up,pike-push-up,box-knee-raise,kip-swing,v-up,hip-extension,ghd-sit-up,crossover-single-under", "1,3,5,10")]
+    [InlineData("strict-ring-muscle-up,freestanding-handstand-push-up,ring-handstand-push-up,handstand-pirouette,legless-rope-climb,pegboard", "1")]
+    [InlineData("ring-support-hold", "3,5,10")]
     [InlineData("wall-handstand-hold", "5,10,20,30")]
     [InlineData("freestanding-handstand", "2,3,5,10")]
-    [InlineData("strict-pull-up,single-leg-box-muscle-up,wall-walk,strict-handstand-push-up,deficit-handstand-push-up,pistol-squat,triple-under", "1,2,3")]
-    [InlineData("bar-muscle-up,ring-muscle-up,rope-climb", "1,2")]
-    [InlineData("strict-ring-muscle-up,legless-rope-climb", "1")]
+    [InlineData("hollow-hold,arch-hold", "10,20,30")]
+    [InlineData("l-sit", "3,5,10,15")]
+    [InlineData("air-squat", "1,5,10,15,20")]
+    [InlineData("box-pistol-squat,double-under-crossover,rope-pull-to-stand", "1,3,5")]
+    [InlineData("single-under", "1,5,10,25,50")]
+    [InlineData("double-under", "1,3,5,10,20")]
+    [InlineData("burpee,burpee-over-the-bar,burpee-broad-jump,box-jump,box-jump-over,burpee-box-jump-over", "1,5,10")]
+    [InlineData("box-step-up,walking-lunge", "1,5,10,20")]
     public void The_committed_skills_have_the_signed_off_levels(string keys, string levels)
     {
         var expected = levels.Split(',').Select(l => int.Parse(l, System.Globalization.CultureInfo.InvariantCulture)).ToList();
