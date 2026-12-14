@@ -6,137 +6,66 @@
 @{
     ViewData["Title"] = T["Title"].Value;
     ViewData["Nav"] = "profile";
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
 }
 <div class="stack-lg">
 <h1>@T["Title"]</h1>
-<div class="card">
+@foreach (var (saved, key) in new[] { (Model.CountdownSaved, "Run.Saved"), (Model.Saved, "Defaults.Saved"), (Model.ZoneSaved, "TimeZone.Saved") })
+{
+    if (saved)
+    {
+<div class="alert alert-success" role="status"><p class="alert-body">@T[key]</p></div>
+    }
+}
+<div class="card stack-sm">
 <dl class="dl">
 <dt>@T["Name"]</dt><dd>@Model.DisplayName</dd>
-<dt>@T["JoinedAt"]</dt><dd>@Model.JoinedAt.ToString(Common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture)</dd>
+<dt>@T["JoinedAt"]</dt><dd>@Model.JoinedAt.ToString(Common["Date.Long"], culture)</dd>
 </dl>
-</div>
 <p class="muted small">@T["NameSource"]</p>
-@if (Model.Saved)
+</div>
+<section class="stack-sm" aria-labelledby="h-settings">
+<h2 id="h-settings">@T["Settings.Title"]</h2>
+<ul class="list">
+<li><partial name="_SettingsRow" model='new SettingsRow("/profile/run", T["Run.Title"].Value, T["Run.Summary", Model.Countdown, Model.Bar, Model.PartRest / 60].Value)' /></li>
+<li><partial name="_SettingsRow" model='new SettingsRow("/profile/standards", T["Defaults.Title"].Value, T["Defaults.Summary", Model.BoxCm.ToString("0.##", culture), Model.DumbbellKg.ToString("0.##", culture), Model.KettlebellKg.ToString("0.##", culture)].Value)' /></li>
+<li><partial name="_SettingsRow" model='new SettingsRow("/profile/time-zone", T["TimeZone.Title"].Value, Model.Zone)' /></li>
+</ul>
+</section>
+@if (Model.PushPublicKey is not null)
 {
-<div class="alert alert-success" role="status"><p class="alert-body">@T["Defaults.Saved"]</p></div>
+<section class="stack-sm" aria-labelledby="h-device">
+<h2 id="h-device">@T["Device.Title"]</h2>
+<ul class="list">
+@* The value depends on the device: the script shows the one that holds (ADR 0027). *@
+<li data-push><a class="row" href="/profile/notifications"><span class="row-main"><span class="row-title">@T["Push.Title"]</span><br><span class="muted small">
+@foreach (var state in new[] { "On", "Off", "Denied", "Unsupported", "Failed" })
+{
+<span data-push-state="@state.ToLowerInvariant()" hidden>@T["Push.Row." + state]</span>
 }
-<form method="post" class="card stack" aria-labelledby="h-defaults" novalidate>
-<h2 id="h-defaults">@T["Defaults.Title"]</h2>
-<p class="hint">@T["Defaults.Hint"]</p>
-@if (Model.Refused)
-{
-<p class="error-msg" role="alert"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["Defaults.Refused"]</span></p>
-}
-@foreach (var (key, unit, values, current) in new[] { ("Box", "cm", Chalker.Domain.Standards.BoxCm, Model.BoxCm), ("Dumbbell", "kg", Chalker.Domain.Standards.DumbbellKg, Model.DumbbellKg), ("Kettlebell", "kg", Chalker.Domain.Standards.KettlebellKg, Model.KettlebellKg) })
-{
-<fieldset class="field"><legend class="label">@T["Defaults." + key, unit]</legend><div class="seg seg-values">
-@for (var i = 0; i < values.Count; i++)
-{
-    var text = values[i].ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
-<div class="seg-item"><input type="radio" id="d-@key-@i" name="@key" value="@text" checked="@(values[i] == current)"><label for="d-@key-@i">@text</label></div>
-}
-</div></fieldset>
-}
-<button type="submit" class="btn btn-primary btn-block">@T["Defaults.Save"]</button>
-</form>
-@if (Model.CountdownSaved)
-{
-<div class="alert alert-success" role="status"><p class="alert-body">@T["Run.Saved"]</p></div>
-}
-<form method="post" asp-page-handler="Run" class="card stack" aria-labelledby="h-run">
-<h2 id="h-run">@T["Run.Title"]</h2>
-<fieldset class="field"><legend class="label">@T["Run.Countdown"]</legend><div class="seg">
-@foreach (var seconds in Chalker.Domain.Athlete.Countdowns)
-{
-<div class="seg-item"><input type="radio" id="cd-@seconds" name="Countdown" value="@seconds" checked="@(seconds == Model.Countdown)"><label for="cd-@seconds">@T["Run.Seconds", seconds]</label></div>
-}
-</div><p class="hint">@T["Run.Hint"]</p></fieldset>
-<fieldset class="field"><legend class="label">@T["Run.Bar"]</legend><div class="seg">
-@foreach (var kg in Chalker.Domain.Athlete.Bars.Order())
-{
-<div class="seg-item"><input type="radio" id="bar-@kg" name="Bar" value="@kg" checked="@(kg == Model.Bar)"><label for="bar-@kg">@T["Run.Kg", kg]</label></div>
-}
-</div></fieldset>
-<button type="button" class="btn btn-block" data-hear hidden>@T["Run.Hear"]</button>
-<fieldset class="field"><legend class="label">@T["Run.PartRest"]</legend><div class="seg">
-@foreach (var seconds in Chalker.Domain.Athlete.PartRests)
-{
-<div class="seg-item"><input type="radio" id="pr-@seconds" name="PartRest" value="@seconds" checked="@(seconds == Model.PartRest)"><label for="pr-@seconds">@T["Run.Minutes", seconds / 60]</label></div>
-}
-</div></fieldset>
-<button type="submit" class="btn btn-primary btn-block">@T["Run.Save"]</button>
-</form>
-@if (Model.ZoneSaved)
-{
-<div class="alert alert-success" role="status"><p class="alert-body">@T["TimeZone.Saved"]</p></div>
-}
-<form method="post" asp-page-handler="TimeZone" class="card stack" aria-labelledby="h-zone" novalidate>
-<h2 id="h-zone">@T["TimeZone.Title"]</h2>
-@if (Model.ZoneRefused)
-{
-<p class="error-msg" role="alert"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["TimeZone.Refused"]</span></p>
-}
-<div class="field"><label for="zone">@T["TimeZone.Label"]</label>
-<select class="select" id="zone" name="Zone" aria-describedby="zone-hint">
-@foreach (var zone in Model.Zones)
-{
-<option selected="@(zone == Model.Zone)">@zone</option>
-}
-</select>
-<p class="hint" id="zone-hint">@T["TimeZone.Hint"]</p></div>
-<button type="submit" class="btn btn-primary btn-block">@T["TimeZone.Save"]</button>
-</form>
-@if (Model.PushPublicKey is { } pushKey)
-{
-@* Shown by the script, which alone knows what this device can do and whether it is subscribed (ADR 0027). *@
-<section id="push" class="card stack" aria-labelledby="h-push" data-push data-public-key="@pushKey" hidden>
-<h2 id="h-push">@T["Push.Title"]</h2>
+</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a>
 @foreach (var endpoint in Model.PushEndpoints)
 {
 <span data-push-endpoint="@endpoint" hidden></span>
 }
-<div role="status">
-<p data-push-state="on" hidden>@T["Push.On"]</p>
-<p data-push-state="off" hidden>@T["Push.Off"]</p>
-<p data-push-state="denied" hidden>@T["Push.Denied"]</p>
-<p data-push-state="unsupported" hidden>@T["Push.Unsupported"]</p>
-<p data-push-state="failed" hidden>@T["Push.Failed"]</p>
-</div>
-<form method="post" asp-page-handler="Subscribe" data-push-subscribe hidden>
-<input type="hidden" name="endpoint">
-<input type="hidden" name="p256dh">
-<input type="hidden" name="auth">
-<input type="hidden" name="replaces">
-<button type="submit" class="btn btn-primary btn-block">@T["Push.TurnOn"]</button>
-</form>
-<form method="post" asp-page-handler="Unsubscribe" data-push-unsubscribe hidden>
-<input type="hidden" name="endpoint">
-<button type="submit" class="btn btn-block">@T["Push.TurnOff"]</button>
-</form>
+</li>
+</ul>
 </section>
 }
+<section class="stack-sm" aria-labelledby="h-app">
+<h2 id="h-app">@T["App.Title"]</h2>
+<ul class="list">
+<li><a class="row" href="/changelog"><span class="row-main"><span class="row-title">@T["Changelog.Title"]</span><br><span id="app-version" class="muted small">@T["Changelog.Installed", Model.Version]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+@if (Model.CanReportBugs)
+{
+<li><a id="report-bug" class="row" href="/bug-report"><span class="row-main"><span class="row-title">@Feedback["Link"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+}
+</ul>
+</section>
+<div class="stack-sm">
 <partial name="_SignOutButton" model="@("btn-block")" />
 <p class="muted small">@T["SignOutHint"]</p>
 @* Shown by the script when the browser does not promise to keep what is stored for reading offline (#192). *@
 <p class="muted small" data-not-persisted hidden>@T["Offline.NotPersisted"]</p>
-<section id="about" class="card stack" aria-labelledby="h-about">
-<h2 id="h-about">@T["About.Title"]</h2>
-@if (Model.PushPublicKey is not null)
-{
-@if (Model.Tested is { } tested)
-{
-<div class="alert @(tested == Chalker.Web.Operations.PushOutcome.Sent ? "alert-success" : "alert-warning")" role="status"><p class="alert-body">@T["Push.Tested." + tested]</p></div>
-}
-@* Shown by the script while this device has notifications on. *@
-<form method="post" asp-page-handler="Test" data-push-test hidden>
-<button type="submit" class="btn btn-block">@T["Push.Test"]</button>
-</form>
-}
-<a class="btn btn-block" href="/changelog"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-star"/></svg> @T["Changelog.Title"]</a>
-@if (Model.CanReportBugs)
-{
-<p><a id="report-bug" class="text-link" href="/bug-report">@Feedback["Link"]</a></p>
-}
-<p id="app-version" class="muted small">@T["Version", Model.Version]</p>
-</section>
+</div>
 </div>

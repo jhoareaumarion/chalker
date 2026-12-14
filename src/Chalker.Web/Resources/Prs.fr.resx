@@ -249,4 +249,22 @@
   <data name="Record.Lift.Hint" xml:space="preserve">
     <value>Lift absent de la liste ? Ajoute-le depuis la page Lifts.</value>
   </data>
+  <data name="Fatigue.Title" xml:space="preserve">
+    <value>Fatigue estimée</value>
+  </data>
+  <data name="Fatigue.Principal" xml:space="preserve">
+    <value>Élevée</value>
+  </data>
+  <data name="Fatigue.Secondary" xml:space="preserve">
+    <value>Modérée</value>
+  </data>
+  <data name="Fatigue.Support" xml:space="preserve">
+    <value>Légère</value>
+  </data>
+  <data name="Fatigue.Source" xml:space="preserve">
+    <value>Une estimation, pas une mesure : tes séances des 7 derniers jours, chacune pesant moins à mesure qu'elle s'éloigne.</value>
+  </data>
+  <data name="Fatigue.None" xml:space="preserve">
+    <value>Aucune fatigue estimée sur les 7 derniers jours.</value>
+  </data>
 </root>

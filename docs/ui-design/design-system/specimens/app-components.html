@@ -221,6 +221,58 @@
 <button type="button" class="btn btn-timer-solid btn-block run-main">Lancer le chrono</button>
 <button type="button" class="btn btn-timer" aria-label="Reprendre"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-play"/></svg></button>
 </section>
+<section class="spec stack-sm" aria-labelledby="s-rpe">
+<h2 id="s-rpe">Effort of a session</h2>
+<fieldset class="rpe stack-sm">
+<legend>Comment était ta séance, dans son ensemble ? (RPE)</legend>
+<div class="rpe-grid">
+<div class="rpe-item"><input type="radio" id="spec-rpe-1" name="spec-rpe" value="1" /><label for="spec-rpe-1" class="rpe-1 num">1</label></div>
+<div class="rpe-item"><input type="radio" id="spec-rpe-2" name="spec-rpe" value="2" /><label for="spec-rpe-2" class="rpe-2 num">2</label></div>
+<div class="rpe-item"><input type="radio" id="spec-rpe-3" name="spec-rpe" value="3" /><label for="spec-rpe-3" class="rpe-3 num">3</label></div>
+<div class="rpe-item"><input type="radio" id="spec-rpe-4" name="spec-rpe" value="4" /><label for="spec-rpe-4" class="rpe-4 num">4</label></div>
+<div class="rpe-item"><input type="radio" id="spec-rpe-5" name="spec-rpe" value="5" /><label for="spec-rpe-5" class="rpe-5 num">5</label></div>
+<div class="rpe-item"><input type="radio" id="spec-rpe-6" name="spec-rpe" value="6" checked="checked" /><label for="spec-rpe-6" class="rpe-6 num">6</label></div>
+<div class="rpe-item"><input type="radio" id="spec-rpe-7" name="spec-rpe" value="7" /><label for="spec-rpe-7" class="rpe-7 num">7</label></div>
+<div class="rpe-item"><input type="radio" id="spec-rpe-8" name="spec-rpe" value="8" /><label for="spec-rpe-8" class="rpe-8 num">8</label></div>
+<div class="rpe-item"><input type="radio" id="spec-rpe-9" name="spec-rpe" value="9" /><label for="spec-rpe-9" class="rpe-9 num">9</label></div>
+<div class="rpe-item"><input type="radio" id="spec-rpe-10" name="spec-rpe" value="10" /><label for="spec-rpe-10" class="rpe-10 num">10</label></div>
+</div>
+<div aria-live="polite">
+<p class="rpe-hint hint">Touche un chiffre pour voir ce qu’il veut dire.</p>
+<p class="rpe-say rpe-say-1"><strong>1 · Extrêmement facile</strong> : tu as à peine senti la séance.</p>
+<p class="rpe-say rpe-say-2"><strong>2 · Facile</strong> : tout est passé sans forcer.</p>
+<p class="rpe-say rpe-say-3"><strong>3 · Facile</strong> : facile, avec quelques passages un peu plus exigeants.</p>
+<p class="rpe-say rpe-say-4"><strong>4 · Assez facile</strong> : il fallait s’y mettre, sans avoir à lutter.</p>
+<p class="rpe-say rpe-say-5"><strong>5 · Assez facile</strong> : un effort réel, encore confortable.</p>
+<p class="rpe-say rpe-say-6"><strong>6 · Assez difficile</strong> : il a fallu de la volonté par moments.</p>
+<p class="rpe-say rpe-say-7"><strong>7 · Assez difficile</strong> : il a fallu de la volonté pendant une bonne partie de la séance.</p>
+<p class="rpe-say rpe-say-8"><strong>8 · Difficile</strong> : tu as dû t’accrocher.</p>
+<p class="rpe-say rpe-say-9"><strong>9 · Difficile</strong> : tu étais tout près de ta limite.</p>
+<p class="rpe-say rpe-say-10"><strong>10 · Extrêmement difficile</strong> : tu n’aurais pas pu faire plus.</p>
+</div>
+<div class="rpe-clear"><label class="check"><input type="radio" name="spec-rpe" value="" /> <span>Effacer la note</span></label></div>
+<details class="rpe-scale">
+<summary>Voir toute l’échelle</summary>
+<ul class="stack-sm">
+<li><span class="rpe-chip rpe-1 num">1</span><span><strong>Extrêmement facile</strong> : tu as à peine senti la séance.</span></li>
+<li><span class="rpe-chip rpe-2 num">2</span><span><strong>Facile</strong> : tout est passé sans forcer.</span></li>
+<li><span class="rpe-chip rpe-3 num">3</span><span><strong>Facile</strong> : facile, avec quelques passages un peu plus exigeants.</span></li>
+<li><span class="rpe-chip rpe-4 num">4</span><span><strong>Assez facile</strong> : il fallait s’y mettre, sans avoir à lutter.</span></li>
+<li><span class="rpe-chip rpe-5 num">5</span><span><strong>Assez facile</strong> : un effort réel, encore confortable.</span></li>
+<li><span class="rpe-chip rpe-6 num">6</span><span><strong>Assez difficile</strong> : il a fallu de la volonté par moments.</span></li>
+<li><span class="rpe-chip rpe-7 num">7</span><span><strong>Assez difficile</strong> : il a fallu de la volonté pendant une bonne partie de la séance.</span></li>
+<li><span class="rpe-chip rpe-8 num">8</span><span><strong>Difficile</strong> : tu as dû t’accrocher.</span></li>
+<li><span class="rpe-chip rpe-9 num">9</span><span><strong>Difficile</strong> : tu étais tout près de ta limite.</span></li>
+<li><span class="rpe-chip rpe-10 num">10</span><span><strong>Extrêmement difficile</strong> : tu n’aurais pas pu faire plus.</span></li>
+</ul>
+</details>
+</fieldset>
+<p class="rpe-rated"><span class="rpe-chip rpe-6 num">RPE 6 · Assez difficile</span></p>
+<details class="rpe-ask">
+<summary class="btn btn-rpe">Noter l’effort</summary>
+<p class="hint">Le même choix, dans la carte.</p>
+</details>
+</section>
 </main>
 </body>
 </html>

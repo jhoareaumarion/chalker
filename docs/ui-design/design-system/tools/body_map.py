@@ -122,9 +122,9 @@ TOP = 3.5
 # Theme values, for previews only: the product reads them from tokens.css.
 PREVIEW = {
     "light": {"body-fill": "#f1f5f9", "body-stroke": "#94a3b8", "off": "#e2e8f0",
-              1: ("#fdba74", "#ea8c3a"), 2: ("#fb923c", "#ea580c"), 3: ("#ff8a00", "#dc2626")},
+              1: ("#f0872b", "#d87a27"), 2: ("#cf4f0a", "#ba4709"), 3: ("#8a2108", "#7c1e07")},
     "dark": {"body-fill": "#2b2b2b", "body-stroke": "#7a7a7a", "off": "#3f3f46",
-             1: ("#854d27", "#54331d"), 2: ("#ff7a00", "#c2410c"), 3: ("#ffb74d", "#ff5500")},
+             1: ("#b4622b", "#a25827"), 2: ("#f97a1a", "#e06e17"), 3: ("#ffd9a0", "#e6c390")},
 }
 
 

@@ -1,0 +1,26 @@
+@page "/profile/standards"
+@model StandardsModel
+@inject IStringLocalizer<Profile> T
+@{
+    ViewData["Title"] = T["Defaults.Title"].Value;
+    ViewData["Nav"] = "profile";
+}
+<form method="post" class="stack-lg" novalidate>
+<partial name="_SettingsTitle" model='T["Defaults.Title"].Value' />
+@if (Model.Refused)
+{
+<p class="error-msg" role="alert"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["Defaults.Refused"]</span></p>
+}
+<p class="hint">@T["Defaults.Hint"]</p>
+@foreach (var (key, unit, values, current) in new[] { ("Box", "cm", Chalker.Domain.Standards.BoxCm, Model.BoxCm), ("Dumbbell", "kg", Chalker.Domain.Standards.DumbbellKg, Model.DumbbellKg), ("Kettlebell", "kg", Chalker.Domain.Standards.KettlebellKg, Model.KettlebellKg) })
+{
+<fieldset class="field"><legend class="label">@T["Defaults." + key, unit]</legend><div class="seg seg-values">
+@for (var i = 0; i < values.Count; i++)
+{
+    var text = values[i].ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
+<div class="seg-item"><input type="radio" id="d-@key-@i" name="@key" value="@text" checked="@(values[i] == current)"><label for="d-@key-@i">@text</label></div>
+}
+</div></fieldset>
+}
+<div class="actionbar actionbar-above-tabs"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Save"]</button></div>
+</form>

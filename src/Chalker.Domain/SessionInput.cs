@@ -137,7 +137,7 @@ public static class SessionInput
     /// <summary>The largest count a score field accepts; the inputs allow five digits.</summary>
     public const int MaxCount = 99999;
 
-    public sealed record Valid(DateOnly PerformedOn, TimeOnly PerformedAt, string? Notes, IReadOnlyList<SessionPart> Parts, bool Planned = false);
+    public sealed record Valid(DateOnly PerformedOn, TimeOnly PerformedAt, string? Notes, IReadOnlyList<SessionPart> Parts, bool Planned = false, int? Rpe = null);
 
     /// <summary>The types that have a score, which a plan cannot have.</summary>
     private static bool Scored(PartType? type) => type is PartType.Amrap or PartType.ForTime or PartType.Emom;
