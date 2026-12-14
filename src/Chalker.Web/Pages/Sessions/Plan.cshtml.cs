@@ -108,15 +108,9 @@ internal sealed class PlanModel(
                 var movement = movements.Single(m => m.NameKey == Movement.KeyOf(name));
                 var line = part.Movements.Count;
                 part.Movements.Add(movement.Id.ToString());
-                if (RenfoPlanner.IsHeld(Seed(name)))
-                {
-                    part.Reps.Add(null);
-                    part.Qty.Add(new QuantityForm { Line = line, Unit = Quantity.Code(QuantityUnit.Second), Value = Number(RenfoPlanner.HoldSeconds) });
-                    continue;
-                }
-
-                part.Reps.Add(Number(RenfoPlanner.Reps));
-                if (Load(movement, movements, records, history) is var (unit, value, pair))
+                var held = RenfoPlanner.IsHeld(Seed(name));
+                part.Reps.Add(held ? null : Number(RenfoPlanner.Reps));
+                if ((held ? Hold(movement, movements, records, history) : Load(movement, movements, records, history)) is var (unit, value, pair))
                 {
                     part.Qty.Add(new QuantityForm { Line = line, Unit = unit, Value = value, Pair = pair });
                 }
@@ -143,6 +137,13 @@ internal sealed class PlanModel(
         .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
         .AsSplitQuery()
         .ToListAsync();
+
+    /// <summary>
+    /// The quantity of a held movement, one per line: the load of one that has a load, its time then being only in the
+    /// text of its part; else the time.
+    /// </summary>
+    private (string Unit, string Value, bool Pair)? Hold(Movement movement, List<Movement> movements, List<RepMaxRecord> records, List<Session> history) =>
+        Load(movement, movements, records, history) ?? (Quantity.Code(QuantityUnit.Second), Number(RenfoPlanner.HoldSeconds), false);
 
     /// <summary>
     /// The load a movement is proposed with. One done from a plan before follows what was lifted. Else a lift with a 1RM starts at its share, another barbell, dumbbell or
@@ -230,9 +231,10 @@ internal sealed class PlanModel(
         var movement = movements.Single(m => m.Id == choice.Id);
         var seed = Catalogue.Find(movement.NameKey);
         var held = seed is not null && RenfoPlanner.IsHeld(seed);
+        var records = await Db.RepMaxRecords.AsNoTracking().ToListAsync();
         var load = held
-            ? (Quantity.Code(QuantityUnit.Second), Number(RenfoPlanner.HoldSeconds), false)
-            : Load(movement, movements, await Db.RepMaxRecords.AsNoTracking().ToListAsync(), await History());
+            ? Hold(movement, movements, records, await History())
+            : Load(movement, movements, records, await History());
         var reps = held || !choice.TakesReps ? null : Number(RenfoPlanner.Reps);
         part.Reset(line, choice, reps, load, PartView(Parts.IndexOf(part)).DefaultFor);
 

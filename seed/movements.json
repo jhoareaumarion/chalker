@@ -544,6 +544,7 @@
     {
       "name": "Farmer carry",
       "unit": "kg",
+      "implements": ["kettlebell"],
       "lift": false,
       "group": "weights",
       "muscles": {

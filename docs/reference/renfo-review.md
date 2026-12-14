@@ -54,7 +54,7 @@ Hang power clean, Push jerk and Hang power snatch (Double-under, Triple-under) a
 
 ### 6. Held movements have no load and never progress
 
-Farmer carry and the movements counted in seconds get 30 seconds and no load. `LoadProgression` skips a planned set without reps, so neither their time nor their load ever moves.
+Farmer carry and the movements counted in seconds get 30 seconds and no load (since then, Farmer carry gets a load from the deadlift, see [Loads](renfo-loads.md#farmer-carry)). `LoadProgression` skips a planned set without reps, so neither their time nor their load ever moves.
 
 ### 7. Progression steps down too easily, by steps that are too large
 
