@@ -81,9 +81,9 @@ public class SkillCatalogueTests
     [Fact]
     public void The_two_added_variants_support_no_other_skill()
     {
-        Assert.Equal(16, Committed.All.Count(s => s.SupportedBy.Any(x => x.Movement == "DB Row")));
+        Assert.Equal(18, Committed.All.Count(s => s.SupportedBy.Any(x => x.Movement == "DB Row")));
         Assert.Equal(16, Committed.All.Count(s => s.SupportedBy.Any(x => x.Movement == "Pendlay row")));
-        Assert.Equal(16, Committed.All.Count(s => s.SupportedBy.Any(x => x.Movement == "Barbell row")));
+        Assert.Equal(17, Committed.All.Count(s => s.SupportedBy.Any(x => x.Movement == "Barbell row")));
         var cyclist = Assert.Single(Committed.All, s => s.SupportedBy.Any(x => x.Movement == "DB Cyclist goblet squat"));
         Assert.Equal("pistol-squat", cyclist.Key);
         Assert.Contains(new SkillSupport("DB Cyclist goblet squat", SupportLevel.Secondary, SupportEvidence.Inference), cyclist.SupportedBy);
@@ -121,13 +121,15 @@ public class SkillCatalogueTests
     public void Air_squat_alone_has_no_Renfo_and_still_unlocks_Pistol_squat()
     {
         Assert.Equal(["air-squat"], Committed.All.Where(s => s.NoRenfo).Select(s => s.Key));
-        Assert.Equal(["pistol-squat"], Committed.LeadsTo("air-squat").Select(s => s.Key));
+        Assert.Equal(["box-pistol-squat", "walking-lunge", "box-jump"], Committed.LeadsTo("air-squat").Select(s => s.Key));
 
+        var box = Committed.Get("box-pistol-squat");
         var pistol = Committed.Get("pistol-squat");
         Assert.Equal(SkillState.Available, Progress().StateOf(Committed.Get("air-squat")));
-        Assert.Equal(SkillState.Locked, Progress(("air-squat", 15)).StateOf(pistol));
+        Assert.Equal(SkillState.Locked, Progress(("air-squat", 15)).StateOf(box));
         Assert.Equal(SkillState.Achieved, Progress(("air-squat", 20)).StateOf(Committed.Get("air-squat")));
-        Assert.Equal(SkillState.Available, Progress(("air-squat", 20)).StateOf(pistol));
+        Assert.Equal(SkillState.Available, Progress(("air-squat", 20)).StateOf(box));
+        Assert.Equal(SkillState.Available, Progress(("air-squat", 20), ("box-pistol-squat", 5)).StateOf(pistol));
     }
 
     [Fact]
