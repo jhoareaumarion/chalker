@@ -1,0 +1,4 @@
+@* The way out of a form or a confirmation: it goes beside the title, inside .back-title. *@
+@model string
+@inject IStringLocalizer<Common> T
+<a class="btn btn-ghost btn-icon" href="@Model" aria-label="@T["Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a>

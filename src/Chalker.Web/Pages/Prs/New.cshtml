@@ -7,7 +7,10 @@
     var liftError = Model.Form.ErrorFor("lift") is not null;
 }
 <form method="post" novalidate class="stack-lg" data-outbox="record" data-outbox-title="@T["Record.Outbox"]">
+<div class="back-title">
+<partial name="_Back" model='(Model.Lift is { } lift ? $"/lifts/{lift}" : "/prs")' />
 <h1>@T["Record.Title"]</h1>
+</div>
 <partial name="_RecordErrors" model="Model.Form" />
 <div class="field"><label for="lift">@T["Record.Lift"]</label>
 <select class="select" id="lift" name="Lift" data-outbox-detail aria-invalid="@(liftError ? "true" : null)" aria-describedby="lift-hint@(liftError ? " lift-err" : "")">

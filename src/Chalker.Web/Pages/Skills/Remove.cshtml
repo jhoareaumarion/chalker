@@ -7,7 +7,10 @@
     ViewData["Nav"] = "skills";
 }
 <form method="post" class="stack-lg" data-outbox="skill" data-outbox-entry="yes" data-outbox-replace="yes" data-outbox-title="@Common["Outbox.SkillRemove"]" data-outbox-back="/skills/@Model.Skill.Key" data-outbox-drops="/skills/@Model.Skill.Key/edit">
+<div class="back-title">
+<partial name="_Back" model='$"/skills/{Model.Skill.Key}"' />
 <h1>@T["Remove.Title", Model.Skill.Name]</h1>
+</div>
 <input type="hidden" name="Version" value="@Model.Version">
 <input type="hidden" data-outbox-detail value="@Model.Skill.Name">
 @if (Model.Conflict is { } said)

@@ -78,7 +78,6 @@ The run of a session (#298) colours its buttons by what they do, in addition to 
 - **Forward to a related page**, in the page head: the label, then a chevron-right icon ("Tous les lifts").
 - **A quiet action on a row**: "Modifier" on each record. Its accessible name says which row ("Modifier le record du 14 nov. 2026, 105 kg").
 
-In the focus bar the same component is the way out of a task: chevron-left and "Annuler".
 
 Pressed: the pressed fill behind the text. A link inside a sentence needs no class: it is underlined, in the colour of the text, and the underline thickens on hover.
 

@@ -325,27 +325,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   margin-bottom: var(--s2);
 }
 
-/* Focused-task layout (forms, confirmations): no tab bar, a way out on
-   top and the action that ends the task stuck to the bottom of the screen. */
-.focusbar {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  padding: calc(var(--s1) + env(safe-area-inset-top, 0px)) max(var(--s2), env(safe-area-inset-right, 0px)) var(--s1) max(var(--s2), env(safe-area-inset-left, 0px));
-  background: var(--surface);
-  border-bottom: var(--border) solid var(--line-soft);
-}
-.focusbar .text-link { margin: 0; padding: 0 var(--s3) 0 var(--s1); }
-.focusbar-where {
-  margin-left: auto;
-  padding-right: var(--s2);
-  font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: var(--track-xl);
-  text-transform: uppercase;
-  color: var(--ink-2);
-}
-
 /* Action bar: the end of a task, in the thumb zone. On a phone the
    buttons are stacked at full width, in markup order, so the last one,
    the action the page exists for, is the one nearest the thumb. A way
@@ -1493,7 +1472,7 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 
 /* Print: the content, without the navigation and the sticky bars. */
 @media print {
-  .skip-link, .mainnav, .actionbar, .focusbar { display: none; }
+  .skip-link, .mainnav, .actionbar { display: none; }
   .page { max-width: none; padding: 0; }
   .card, .list, .part { break-inside: avoid; }
 }

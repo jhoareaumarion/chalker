@@ -7,7 +7,10 @@
 }
 <div class="stack">
 <p class="eyebrow">@T["Plan.Step"]</p>
+<div class="back-title">
+<partial name="_Back" model='"/skills"' />
 <h1>@T["Plan.Title"]</h1>
+</div>
 <p class="muted">@string.Join(", ", Model.Skills.Select(s => s.Name))</p>
 @if (Model.Estimate is { } estimate)
 {

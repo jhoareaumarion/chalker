@@ -7,7 +7,10 @@
     ViewData["Nav"] = "prs";
 }
 <form method="post" novalidate class="stack-lg" data-outbox="record" data-outbox-entry="yes" data-outbox-replace="yes" data-outbox-title="@Common["Outbox.RecordEdit"]" data-outbox-back="/prs" data-outbox-recreate="/prs/new">
+<div class="back-title">
+<partial name="_Back" model='$"/lifts/{Model.LiftId}"' />
 <h1>@T["Edit.Title"]</h1>
+</div>
 <input type="hidden" name="Version" value="@Model.Version">
 <input type="hidden" name="Lift" value="@Model.LiftId">
 <input type="hidden" data-outbox-detail value="@Model.LiftName">

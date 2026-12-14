@@ -8,7 +8,10 @@
     var culture = System.Globalization.CultureInfo.CurrentCulture;
 }
 <form method="post" class="stack-lg" data-outbox="record" data-outbox-entry="yes" data-outbox-replace="yes" data-outbox-title="@Common["Outbox.RecordDelete"]" data-outbox-back="/prs" data-outbox-drops="/prs/@Model.Record.Id/edit">
+<div class="back-title">
+<partial name="_Back" model='$"/prs/{Model.Record.Id}/edit"' />
 <h1>@T["Delete.Title"]</h1>
+</div>
 <input type="hidden" name="Version" value="@Model.Version">
 <input type="hidden" name="Lift" value="@Model.Record.MovementId">
 <input type="hidden" data-outbox-detail value="@Model.LiftName · @(Model.Record.Reps)RM · @T["Load", Model.Record.LoadKg.ToString("0.##", culture)]">
