@@ -63,7 +63,7 @@
     steps: [...part.querySelectorAll('[data-step]')].map((step) => {
       const d = step.dataset;
       return { kind: d.kind, name: d.name, detail: d.detail, reps: number(d.reps), load: number(d.load), loadable: d.loadable === 'true', pair: d.pair === 'true', barbell: d.barbell === 'true', between: d.between === 'true',
-        seconds: number(d.seconds), cost: Number(d.cost), round: Number(d.round), rounds: number(d.rounds), family: d.family };
+        seconds: number(d.seconds), cost: Number(d.cost), round: Number(d.round), rounds: number(d.rounds), skillset: d.skillset };
     }),
   }));
 
@@ -305,13 +305,13 @@
     return node;
   };
 
-  // A round as a disc with a slice for each of its sets, in the colour of the family it works, filled once done.
+  // A round as a disc with a slice for each of its sets, in the colour of the skillset it works, filled once done.
   // Two slices are split on the diagonal.
   function bubble(sets, current) {
     const svg = shape('svg', { viewBox: '0 0 40 40', class: current ? 'run-bubble is-current' : 'run-bubble', 'aria-hidden': 'true' });
     const point = (turn, radius) => `${(20 + radius * Math.sin(turn * 2 * Math.PI)).toFixed(2)} ${(20 - radius * Math.cos(turn * 2 * Math.PI)).toFixed(2)}`;
-    svg.append(...sets.map(({ family, filled }, n) => {
-      const slice = shape('g', { class: [family && `family-${family}`, filled && 'is-done'].filter(Boolean).join(' ') });
+    svg.append(...sets.map(({ skillset, filled }, n) => {
+      const slice = shape('g', { class: [skillset && `family-${skillset}`, filled && 'is-done'].filter(Boolean).join(' ') });
       if (sets.length === 1) {
         slice.append(shape('circle', { class: 'run-fill', cx: 20, cy: 20, r: 17 }), shape('circle', { class: 'run-ring', cx: 20, cy: 20, r: 17 }));
         return slice;
@@ -331,7 +331,7 @@
     if (!step.rounds) return;
     node.setAttribute('aria-label', L.lRoundOf.replace('{0}', step.round).replace('{1}', step.rounds));
     node.replaceChildren(...Array.from({ length: step.rounds }, (_, r) => bubble(PARTS[state.part].steps
-      .map((set, index) => ({ kind: set.kind, round: set.round, family: set.family, filled: index < at().step && !at().skipped[index] }))
+      .map((set, index) => ({ kind: set.kind, round: set.round, skillset: set.skillset, filled: index < at().step && !at().skipped[index] }))
       .filter((set) => set.kind !== 'rest' && set.round === r + 1), step.round === r + 1)));
   }
 

@@ -38,7 +38,7 @@ public sealed class ConveniencesTests(PostgresServer postgres)
     }
 
     [Fact]
-    public async Task The_families_of_the_tree_are_stepped_through_on_a_phone()
+    public async Task The_skillsets_of_the_tree_are_stepped_through_on_a_phone()
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
@@ -54,13 +54,13 @@ public sealed class ConveniencesTests(PostgresServer postgres)
     }
 
     [Fact]
-    public async Task The_family_tiles_of_the_home_page_are_stepped_through_on_a_phone()
+    public async Task The_skillset_tiles_of_the_home_page_are_stepped_through_on_a_phone()
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
         await page.Visit("/");
-        var previous = page.GetByRole(AriaRole.Button, new() { Name = "Famille précédente" });
-        var next = page.GetByRole(AriaRole.Button, new() { Name = "Famille suivante" });
+        var previous = page.GetByRole(AriaRole.Button, new() { Name = "Skillset précédent" });
+        var next = page.GetByRole(AriaRole.Button, new() { Name = "Skillset suivant" });
         var tiles = page.Locator(".family-tile");
 
         await Assertions.Expect(previous).ToHaveAttributeAsync("aria-disabled", "true");

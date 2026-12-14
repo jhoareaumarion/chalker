@@ -30,7 +30,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
     private static string Minute(DateTime at) => at.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
 
     [Fact]
-    public async Task The_skills_page_offers_to_plan_a_Renfo_then_asks_for_families_and_skills()
+    public async Task The_skills_page_offers_to_plan_a_Renfo_then_asks_for_skillsets_and_skills()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
@@ -40,15 +40,15 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var home = await Page(browser, "/");
         Assert.Equal("Prévoir un renfo", home.QuerySelector("[aria-labelledby=h-skills] .title-row a[href='/skills/renfo']")!.TextContent.Trim());
 
-        var families = await Page(browser, "/skills/renfo");
-        Assert.Equal(["pulling", "pushing", "inversion", "core", "legs", "rope"], families.QuerySelectorAll("main input[name=family]").Select(i => i.GetAttribute("value")));
-        Assert.NotNull((await Page(browser, "/skills/renfo?family=pulling&family=pushing&family=core&step=skills")).QuerySelector("main .alert-error"));
+        var skillsets = await Page(browser, "/skills/renfo");
+        Assert.Equal(["pulling", "pushing", "inversion", "core", "legs", "rope"], skillsets.QuerySelectorAll("main input[name=skillset]").Select(i => i.GetAttribute("value")));
+        Assert.NotNull((await Page(browser, "/skills/renfo?skillset=pulling&skillset=pushing&skillset=core&step=skills")).QuerySelector("main .alert-error"));
 
-        Assert.Equal(34, families.QuerySelectorAll("main .gauge i").Length);
-        Assert.Equal(6, families.QuerySelectorAll("main label.pick svg.lift-picto").Length);
+        Assert.Equal(34, skillsets.QuerySelectorAll("main .gauge i").Length);
+        Assert.Equal(6, skillsets.QuerySelectorAll("main label.pick svg.lift-picto").Length);
 
         await browser.Post("/skills/ring-row", await browser.AntiforgeryToken("/skills/ring-row"), ("Position", "5"), ("Date", "2026-06-01"));
-        var skills = await Page(browser, "/skills/renfo?family=pulling&step=skills");
+        var skills = await Page(browser, "/skills/renfo?skillset=pulling&step=skills");
         var offered = skills.QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")).ToList();
         // #297: no locked skill; the achieved ring row is there but hidden until asked for.
         Assert.Equal(["box-pull-up", "ring-row"], offered);
@@ -59,28 +59,43 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.False(skills.QuerySelector("main input[name=achieved]")!.HasAttribute("checked"));
         Assert.Equal(2, skills.QuerySelectorAll("main .pick-carousel svg.lift-picto").Length);
 
-        var refused = await Page(browser, "/skills/renfo?family=pulling&family=pushing&skill=box-pull-up&step=propose");
+        var refused = await Page(browser, "/skills/renfo?skillset=pulling&skillset=pushing&skill=box-pull-up&step=propose");
         Assert.NotNull(refused.QuerySelector("main .alert-error"));
 
-        var chosen = await browser.Get("/skills/renfo?family=pulling&family=pushing&skill=box-pull-up&skill=push-up&step=propose");
+        var chosen = await browser.Get("/skills/renfo?skillset=pulling&skillset=pushing&skill=box-pull-up&skill=push-up&step=propose");
         Assert.Equal("/sessions/plan?skill=box-pull-up&skill=push-up", chosen.Headers.Location!.OriginalString);
 
         Assert.Equal(HttpStatusCode.OK, (await browser.Get("/sessions/plan?skill=ring-row")).StatusCode);
     }
 
+    // #350: "family" was the name of "skillset" in the address.
     [Fact]
-    public async Task A_family_fully_achieved_can_be_chosen_and_a_locked_skill_cannot()
+    public async Task An_address_from_when_skillsets_were_families_still_works()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var skills = await Page(browser, "/skills/renfo?family=pulling&step=skills");
+        Assert.Equal(["ring-row"], skills.QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")));
+        Assert.Equal("pulling", skills.QuerySelector("main input[type=hidden][name=skillset]")!.GetAttribute("value"));
+
+        var chosen = await browser.Get("/skills/renfo?family=pulling&skillset=pushing&skill=ring-row&skill=push-up&step=propose");
+        Assert.Equal("/sessions/plan?skill=ring-row&skill=push-up", chosen.Headers.Location!.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, (await browser.Get("/skills/tree/pulling")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_skillset_fully_achieved_can_be_chosen_and_a_locked_skill_cannot()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await browser.Post("/skills/air-squat", await browser.AntiforgeryToken("/skills/air-squat"), ("Position", "5"), ("Date", "2026-06-01"));
         await browser.Post("/skills/pistol-squat", await browser.AntiforgeryToken("/skills/pistol-squat"), ("Position", "3"), ("Date", "2026-06-01"));
 
-        Assert.Empty((await Page(browser, "/skills/renfo")).QuerySelectorAll("main input[name=family][disabled]"));
-        var skills = await Page(browser, "/skills/renfo?family=legs&step=skills");
+        Assert.Empty((await Page(browser, "/skills/renfo")).QuerySelectorAll("main input[name=skillset][disabled]"));
+        var skills = await Page(browser, "/skills/renfo?skillset=legs&step=skills");
         Assert.Equal(2, skills.QuerySelectorAll("main .achieved-group li.is-achieved").Length);
         Assert.Single(skills.QuerySelectorAll("main .pick-carousel"));
         Assert.Equal("Tous les skills sont acquis.", skills.QuerySelector("main .if-achieved-hidden")!.TextContent);
-        var chosen = await browser.Get("/skills/renfo?family=legs&achieved=true&skill=pistol-squat&step=propose");
+        var chosen = await browser.Get("/skills/renfo?skillset=legs&achieved=true&skill=pistol-squat&step=propose");
         Assert.Equal("/sessions/plan?skill=pistol-squat", chosen.Headers.Location!.OriginalString);
 
         var locked = await browser.Get("/sessions/plan?skill=bar-dip");
@@ -88,11 +103,11 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public void Every_skill_and_family_has_a_pictogram_that_matches_the_design_system()
+    public void Every_skill_and_skillset_has_a_pictogram_that_matches_the_design_system()
     {
         var catalogue = _app.Services.GetRequiredService<SkillCatalogue>();
         Assert.All(catalogue.All, s => Assert.NotNull(SkillPictogram.Skill(s.Key)));
-        Assert.All(catalogue.Families, f => Assert.NotNull(SkillPictogram.Family(f.Key)));
+        Assert.All(catalogue.Skillsets, f => Assert.NotNull(SkillPictogram.Skillset(f.Key)));
 
         var root = AppContext.BaseDirectory;
         while (!Directory.Exists(Path.Combine(root, "docs", "ui-design")))
@@ -159,7 +174,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var run = await Page(browser, $"/sessions/{Html.SessionId(saved.Headers.Location!.OriginalString)}/run");
 
-        Assert.Equal("pulling", run.QuerySelector("#run-plan [data-step]")!.GetAttribute("data-family"));
+        Assert.Equal("pulling", run.QuerySelector("#run-plan [data-step]")!.GetAttribute("data-skillset"));
     }
 
     [Fact]
@@ -329,7 +344,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
     // #306
     [Fact]
-    public async Task A_planned_Renfo_is_named_after_the_families_of_its_skills()
+    public async Task A_planned_Renfo_is_named_after_the_skillsets_of_its_skills()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 

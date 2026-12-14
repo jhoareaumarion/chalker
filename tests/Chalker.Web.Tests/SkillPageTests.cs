@@ -32,7 +32,7 @@ public class SkillPageTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Each_prerequisite_and_next_skill_has_the_colour_of_its_own_family()
+    public async Task Each_prerequisite_and_next_skill_has_the_colour_of_its_own_skillset()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var catalogue = _app.Services.GetRequiredService<SkillCatalogue>();
@@ -40,12 +40,12 @@ public class SkillPageTests(PostgresServer postgres) : IAsyncLifetime
         foreach (var skill in catalogue.All)
         {
             var page = await Get(browser, $"/skills/{skill.Key}");
-            Assert.Contains($"family-{skill.Family}", page.QuerySelector(".mt-self")!.ClassList);
+            Assert.Contains($"family-{skill.Skillset}", page.QuerySelector(".mt-self")!.ClassList);
             foreach (var node in page.QuerySelectorAll(".mt-col a.mt-node"))
             {
                 var other = catalogue.Get(node.GetAttribute("href")!.Split('/')[^1]);
-                Assert.Contains($"family-{other.Family}", node.ParentElement!.ClassList);
-                Assert.Equal(other.Family != skill.Family, node.QuerySelector(".mt-fam") is not null);
+                Assert.Contains($"family-{other.Skillset}", node.ParentElement!.ClassList);
+                Assert.Equal(other.Skillset != skill.Skillset, node.QuerySelector(".mt-fam") is not null);
             }
         }
 

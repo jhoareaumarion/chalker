@@ -91,7 +91,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(200)")
                     .HasColumnName("display_name");
 
-                b.PrimitiveCollection<string[]>("FamilyOrder")
+                b.PrimitiveCollection<string[]>("SkillsetOrder")
                     .HasColumnType("text[]")
                     .HasColumnName("family_order");
 

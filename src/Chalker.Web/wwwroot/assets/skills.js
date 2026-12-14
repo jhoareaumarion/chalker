@@ -1,4 +1,4 @@
-// The skill pages: the level slider, the picks of a Renfo, the family picker of the tree and the family tiles of the
+// The skill pages: the level slider, the picks of a Renfo, the skillset picker of the tree and the skillset tiles of the
 // home page.
 
 // A level slider (#15) names the level under the thumb while it is dragged. The server sends the words of every
@@ -35,11 +35,11 @@ const limitPicks = (root) => {
   }
 };
 
-// The family picker of the tree shows three families at a time and is swiped sideways, one family per step. This
-// adds the arrows (a group per press) and the dots (lit for the families in sight), keeps the row where the athlete
-// left it from one family to the next (else opens it on the group of the family drawn), and moves it once on a
+// The skillset picker of the tree shows three skillsets at a time and is swiped sideways, one skillset per step. This
+// adds the arrows (a group per press) and the dots (lit for the skillsets in sight), keeps the row where the athlete
+// left it from one skillset to the next (else opens it on the group of the skillset drawn), and moves it once on a
 // device to show that it slides.
-const wireFamilyPicker = (root) => {
+const wireSkillsetPicker = (root) => {
   for (const picker of root.querySelectorAll('[data-family-picker]')) {
     const row = picker.querySelector('.picker-row');
     const dots = picker.querySelector('.picker-dots');
@@ -47,7 +47,7 @@ const wireFamilyPicker = (root) => {
     const items = [...row.children];
     const lights = [...dots.querySelectorAll('i')];
     const reach = () => row.scrollWidth - row.clientWidth;
-    // The last step is shorter than a family (the edge of the next one is gone), so the end is read on its own.
+    // The last step is shorter than a skillset (the edge of the next one is gone), so the end is read on its own.
     const firstInSight = () => (row.scrollLeft < reach() - 1 ? Math.round(row.scrollLeft / items[0].offsetWidth) : items.length - 3);
     const sync = () => {
       const max = reach();
@@ -63,7 +63,7 @@ const wireFamilyPicker = (root) => {
     };
     const still = matchMedia('(prefers-reduced-motion: reduce)');
 
-    // Wide screens show every family at once: no arrows and no dots there.
+    // Wide screens show every skillset at once: no arrows and no dots there.
     const fit = () => {
       const wide = matchMedia('(min-width: 50rem)').matches;
       dots.hidden = wide;
@@ -76,7 +76,7 @@ const wireFamilyPicker = (root) => {
     window.addEventListener('resize', fit);
 
     const current = items.findIndex((item) => item.querySelector('[aria-current]'));
-    // Each family is its own page: the position is kept in the tab. Storage can be refused (private browsing).
+    // Each skillset is its own page: the position is kept in the tab. Storage can be refused (private browsing).
     const key = 'chalker.family-first';
     let kept = null;
     try {
@@ -84,7 +84,7 @@ const wireFamilyPicker = (root) => {
     } catch {
       // Nothing to do without storage.
     }
-    // A kept position that would hide the family drawn (reached by another link) is not used.
+    // A kept position that would hide the skillset drawn (reached by another link) is not used.
     const inKept = kept !== null && current >= Number(kept) && current < Number(kept) + 3;
     const first = inKept ? Number(kept) : current - (current % 3);
     if (first > 0) {
@@ -130,9 +130,9 @@ const wireFamilyPicker = (root) => {
   }
 };
 
-// The family tiles of the home page are swiped sideways on a phone. This adds an arrow on each side, one tile per
+// The skillset tiles of the home page are swiped sideways on a phone. This adds an arrow on each side, one tile per
 // press, dimmed when there is no tile that way; from three columns the style sheet hides them.
-const wireFamilyTiles = (root) => {
+const wireSkillsetTiles = (root) => {
   for (const nav of root.querySelectorAll('[data-tile-nav]')) {
     const row = nav.querySelector('.family-tiles');
     const [previous, next] = ['-1', '1'].map((step) => nav.querySelector(`[data-step="${step}"]`));

@@ -48,7 +48,7 @@ Five states, each with a badge and a word.
 | State | Badge | Word |
 | --- | --- | --- |
 | Achieved | `.state-badge.is-achieved`: filled disc, `i-check` | "Acquis" |
-| In progress | `.state-badge.is-progress`: thick ring on a tint of the family, the best set (`.lv-num`) | "En progrès" |
+| In progress | `.state-badge.is-progress`: thick ring on a tint of the skillset, the best set (`.lv-num`) | "En progrès" |
 | First rep | `.state-badge.is-first`: thick ring, the best set (`.lv-num`) | "1re rep" ("1er palier", "1er mètre", "1re montée" for a hold, a walk, a climb) |
 | Available | `.state-badge.is-available`: outlined disc, `i-target` | "Disponible" |
 | Locked | `.state-badge.is-locked`: dashed disc in secondary ink, `i-lock` | "Verrouillé" |

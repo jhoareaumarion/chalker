@@ -63,8 +63,8 @@ internal sealed class RunModel(
     public IEnumerable<decimal> BarbellLoads(IEnumerable<RunStep> steps) =>
         steps.Where(UsesBar).Select(s => s.LoadKg).OfType<decimal>().Where(kg => kg > 0).Distinct().Order();
 
-    /// <summary>By movement name key, the skill family it is coloured with (#298).</summary>
-    public IReadOnlyDictionary<string, string> Families { get; private set; } = new Dictionary<string, string>();
+    /// <summary>By movement name key, the skill skillset it is coloured with (#298).</summary>
+    public IReadOnlyDictionary<string, string> Skillsets { get; private set; } = new Dictionary<string, string>();
 
     /// <summary>The athlete's get-ready countdown (#267).</summary>
     public short Countdown { get; private set; }
@@ -169,7 +169,7 @@ internal sealed class RunModel(
     {
         Session = session;
         Equipment = SessionEquipment.For(session, catalogue);
-        Families = RenfoPlanner.Families(session.PlannedSkills, skills);
+        Skillsets = RenfoPlanner.Skillsets(session.PlannedSkills, skills);
         var letter = 'A';
         Blocks = [.. SessionRun.Paced(session, restSeconds).GroupBy(s => s.Part)
             .Select(g => new Block(g.Key, g.Key.IsWarmup ? null : letter++, [.. g], SessionEquipment.Of(g.Key, catalogue)))];

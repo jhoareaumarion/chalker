@@ -146,7 +146,7 @@ Still to settle before they enter `seed/movements.json` and `seed/skills.json`: 
 
 ### Decided: families of variants
 
-Approved by the owner on 2026-12-14. Movements that are variants of one gesture form a family, and a proposed Renfo takes at most one movement of a family. What is called a family of skills today (Pulling, Inversion...) is to be renamed "skillset", in the interface and in the code, so that "family" is free for this; the owner chose the name on 2026-12-14, an anglicism accepted in the French interface. The rename is not done: it touches about a dozen interface texts, the `families` key of `seed/skills.json`, the code and the pages that use the word, and perhaps a migration for the order of families an athlete saved. A lift keeps its own `family` in `seed/movements.json`, used for the 1RM, so the code needs another name for the family of variants.
+Approved by the owner on 2026-12-14. Movements that are variants of one gesture form a family, and a proposed Renfo takes at most one movement of a family. What was called a family of skills (Pulling, Inversion...) is a "skillset" since #350, in the interface and in the code, so that "family" is free for this; the owner chose the name on 2026-12-14, an anglicism accepted in the French interface. The keys of the skillsets did not change, and the column of the order an athlete saved keeps its name, `family_order`. A lift keeps its own `family` in `seed/movements.json`, used for the 1RM, so the code needs another name for the family of variants.
 
 - It removes the repeats of weakness 4 (Strict press then DB Strict press, Bench press then DB Bench press).
 - It gives variety without breaking progression: the die, or a rotation every few weeks, swaps a movement for a variant of its family.

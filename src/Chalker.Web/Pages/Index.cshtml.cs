@@ -6,11 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Pages;
 
-/// <summary>My dashboard. Its Skills section has one tile per family: my level there and what to work on (#176).</summary>
+/// <summary>My dashboard. Its Skills section has one tile per skillset: my level there and what to work on (#176).</summary>
 internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogue catalogue) : PageModel
 {
-    /// <summary>A family on the home page: its progress, my level in it and what to work on.</summary>
-    public sealed record FamilyTile(string Key, int Achieved, int Total, int Started, IReadOnlyList<Skill> Level, IReadOnlyList<ToDoSkill> ToDo);
+    /// <summary>A skillset on the home page: its progress, my level in it and what to work on.</summary>
+    public sealed record SkillsetTile(string Key, int Achieved, int Total, int Started, IReadOnlyList<Skill> Level, IReadOnlyList<ToDoSkill> ToDo);
 
     /// <summary>A skill to work on, with my best set when started.</summary>
     public sealed record ToDoSkill(Skill Skill, int? Best);
@@ -21,7 +21,7 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
 
     public int Total => catalogue.All.Count;
 
-    public IReadOnlyList<FamilyTile> Families { get; private set; } = [];
+    public IReadOnlyList<SkillsetTile> Skillsets { get; private set; } = [];
 
     public async Task OnGetAsync()
     {
@@ -34,14 +34,14 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         var athlete = await db.Athletes.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id);
 
         Achieved = progress.Achieved.Count;
-        Families =
+        Skillsets =
         [
-            .. (athlete?.InMyOrder(catalogue.Families) ?? catalogue.Families).Select(f => new FamilyTile(
+            .. (athlete?.InMyOrder(catalogue.Skillsets) ?? catalogue.Skillsets).Select(f => new SkillsetTile(
                 f.Key,
                 f.Skills.Count(s => progress.Achieved.Contains(s.Key)),
                 f.Skills.Count,
                 f.Skills.Count(s => progress.Started.Contains(s.Key)),
-                [.. level.Where(s => s.Family == f.Key)],
+                [.. level.Where(s => s.Skillset == f.Key)],
                 // Started skills first, then the available ones, both in tree order.
                 [.. f.Skills.Where(s => progress.Started.Contains(s.Key)).Concat(f.Skills.Where(s => progress.StateOf(s) == SkillState.Available))
                     .Select(s => new ToDoSkill(s, progress.LevelOf(s)))])),

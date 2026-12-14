@@ -6,12 +6,12 @@ public class SkillCatalogueTests
     private static readonly SkillCatalogue Committed = SkillCatalogue.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "seed", "skills.json")));
 
     [Fact]
-    public void The_committed_tree_has_the_signed_off_families_and_totals()
+    public void The_committed_tree_has_the_signed_off_skillsets_and_totals()
     {
         Assert.Equal(34, Committed.All.Count);
         Assert.Equal(
             [("pulling", 12), ("pushing", 5), ("inversion", 7), ("core", 3), ("legs", 2), ("rope", 5)],
-            Committed.Families.Select(f => (f.Key, f.Skills.Count)));
+            Committed.Skillsets.Select(f => (f.Key, f.Skills.Count)));
         Assert.Equal(30, Committed.All.Sum(s => s.Requires.Count));
     }
 
@@ -35,7 +35,7 @@ public class SkillCatalogueTests
         var movements = MovementCatalogue.Parse(File.ReadAllText(MovementCatalogueTests.SeedFile()));
 
         var error = Assert.Throws<InvalidCatalogueException>(
-            () => SkillCatalogue.Parse($$"""{ "families": [ { "key": "f", "skills": [ { "key": "a", "name": "A", "supportedBy": [ {{supports}} ] } ] } ] }""", movements));
+            () => SkillCatalogue.Parse($$"""{ "skillsets": [ { "key": "f", "skills": [ { "key": "a", "name": "A", "supportedBy": [ {{supports}} ] } ] } ] }""", movements));
 
         Assert.Contains(problem, error.Message, StringComparison.Ordinal);
     }
@@ -72,7 +72,7 @@ public class SkillCatalogueTests
     }
 
     [Fact]
-    public void A_follower_in_another_family_moves_my_level_past_its_prerequisite()
+    public void A_follower_in_another_skillset_moves_my_level_past_its_prerequisite()
     {
         var achieved = new HashSet<string> { "chest-to-bar-pull-up", "ring-muscle-up" };
 
@@ -91,7 +91,7 @@ public class SkillCatalogueTests
     public void A_tree_that_breaks_a_rule_is_refused(string skills, string problem)
     {
         var error = Assert.Throws<InvalidCatalogueException>(
-            () => SkillCatalogue.Parse($$"""{ "families": [ { "key": "f", "skills": [ {{skills}} ] } ] }"""));
+            () => SkillCatalogue.Parse($$"""{ "skillsets": [ { "key": "f", "skills": [ {{skills}} ] } ] }"""));
 
         Assert.Contains(problem, error.Message, StringComparison.Ordinal);
     }
@@ -104,11 +104,11 @@ public class SkillCatalogueTests
     }
 
     [Fact]
-    public void Each_family_fits_three_columns_with_every_link_going_down()
+    public void Each_skillset_fits_three_columns_with_every_link_going_down()
     {
-        foreach (var family in Committed.Families)
+        foreach (var skillset in Committed.Skillsets)
         {
-            var drawing = SkillTreeLayout.Family(Committed, family.Key);
+            var drawing = SkillTreeLayout.Skillset(Committed, skillset.Key);
             var rows = drawing.Nodes.ToDictionary(n => n.Skill.Key, n => n.Row);
 
             Assert.All(drawing.Nodes, n => Assert.InRange(n.Column, 0, SkillTreeLayout.MaxColumns - 1));
@@ -118,7 +118,7 @@ public class SkillCatalogueTests
     }
 
     [Fact]
-    public void In_the_whole_tree_every_link_goes_down_also_across_families()
+    public void In_the_whole_tree_every_link_goes_down_also_across_skillsets()
     {
         var ranks = SkillTreeLayout.Ranks(Committed);
 
@@ -126,10 +126,10 @@ public class SkillCatalogueTests
     }
 
     [Fact]
-    public void A_link_to_another_family_is_drawn_in_both_with_a_reference()
+    public void A_link_to_another_skillset_is_drawn_in_both_with_a_reference()
     {
-        Assert.Equal("ring-muscle-up", Assert.Single(SkillTreeLayout.Family(Committed, "pulling").Nodes, n => n.IsReference).Skill.Key);
-        Assert.Equal("chest-to-bar-pull-up", Assert.Single(SkillTreeLayout.Family(Committed, "pushing").Nodes, n => n.IsReference).Skill.Key);
+        Assert.Equal("ring-muscle-up", Assert.Single(SkillTreeLayout.Skillset(Committed, "pulling").Nodes, n => n.IsReference).Skill.Key);
+        Assert.Equal("chest-to-bar-pull-up", Assert.Single(SkillTreeLayout.Skillset(Committed, "pushing").Nodes, n => n.IsReference).Skill.Key);
     }
 
     [Theory]
@@ -138,7 +138,7 @@ public class SkillCatalogueTests
     public void A_drawing_that_does_not_fit_is_refused(string skills, string problem)
     {
         var error = Assert.Throws<InvalidCatalogueException>(
-            () => SkillCatalogue.Parse($$"""{ "families": [ { "key": "f", "skills": [ {{skills}} ] } ] }"""));
+            () => SkillCatalogue.Parse($$"""{ "skillsets": [ { "key": "f", "skills": [ {{skills}} ] } ] }"""));
 
         Assert.Contains(problem, error.Message, StringComparison.Ordinal);
     }
@@ -174,7 +174,7 @@ public class SkillCatalogueTests
     public void Levels_that_break_a_rule_are_refused(string levels, string problem)
     {
         var error = Assert.Throws<InvalidCatalogueException>(() => SkillCatalogue.Parse(
-            $$"""{ "families": [ { "key": "f", "skills": [ { "key": "a", "name": "A", "goal": { "amount": 5, "unit": "reps" }, "levels": {{levels}} } ] } ] }"""));
+            $$"""{ "skillsets": [ { "key": "f", "skills": [ { "key": "a", "name": "A", "goal": { "amount": 5, "unit": "reps" }, "levels": {{levels}} } ] } ] }"""));
 
         Assert.Contains(problem, error.Message, StringComparison.Ordinal);
     }

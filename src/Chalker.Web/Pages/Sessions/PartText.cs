@@ -13,13 +13,13 @@ internal sealed class PartText(
     SkillCatalogue skills, IStringLocalizer<Resources.Skills> skillText)
 {
     /// <summary>
-    /// "Renfo Tirage", the name of a Renfo planned for these skills (#306), its families in tree order; null when no
+    /// "Renfo Tirage", the name of a Renfo planned for these skills (#306), its skillsets in tree order; null when no
     /// skill was kept.
     /// </summary>
     public string? RenfoName(IReadOnlyList<string> plannedSkills)
     {
-        var families = skills.Families.Where(f => f.Skills.Any(s => plannedSkills.Contains(s.Key))).Select(f => skillText[$"Family.{f.Key}"].Value).ToList();
-        return families.Count == 0 ? null : text["Name.Renfo", string.Join(" + ", families)].Value;
+        var skillsets = skills.Skillsets.Where(f => f.Skills.Any(s => plannedSkills.Contains(s.Key))).Select(f => skillText[$"Skillset.{f.Key}"].Value).ToList();
+        return skillsets.Count == 0 ? null : text["Name.Renfo", string.Join(" + ", skillsets)].Value;
     }
 
     /// <summary>

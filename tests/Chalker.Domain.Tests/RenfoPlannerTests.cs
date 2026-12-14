@@ -13,10 +13,10 @@ public class RenfoPlannerTests
     [Fact]
     public void Every_possible_choice_gives_a_proposal_within_the_rules()
     {
-        List<Skill[]> perFamily = [.. Skills.Families.SelectMany(f => f.Skills.SelectMany((a, i) =>
+        List<Skill[]> perSkillset = [.. Skills.Skillsets.SelectMany(f => f.Skills.SelectMany((a, i) =>
             f.Skills.Skip(i + 1).Select(b => new[] { a, b }).Prepend([a])))];
-        var choices = perFamily.Concat(perFamily.SelectMany(a => perFamily
-            .Where(b => string.CompareOrdinal(a[0].Family, b[0].Family) < 0)
+        var choices = perSkillset.Concat(perSkillset.SelectMany(a => perSkillset
+            .Where(b => string.CompareOrdinal(a[0].Skillset, b[0].Skillset) < 0)
             .Select(b => a.Concat(b).ToArray())));
 
         foreach (var chosen in choices)
@@ -96,7 +96,7 @@ public class RenfoPlannerTests
     [Fact]
     public void The_skills_offered_are_the_started_then_the_available_then_the_achieved_ones()
     {
-        var pulling = Skills.Families.First(f => f.Key == "pulling");
+        var pulling = Skills.Skillsets.First(f => f.Key == "pulling");
         // Strict pull-up is started though its prerequisite is not achieved.
         var progress = Skills.Progress(new Dictionary<string, int> { ["ring-row"] = 10, ["strict-pull-up"] = 1 });
 
@@ -107,14 +107,14 @@ public class RenfoPlannerTests
 
     // #298
     [Fact]
-    public void A_movement_takes_the_first_chosen_family_it_works_towards()
+    public void A_movement_takes_the_first_chosen_skillset_it_works_towards()
     {
-        var families = RenfoPlanner.Families(["push-up", "ring-row"], Skills);
+        var skillsets = RenfoPlanner.Skillsets(["push-up", "ring-row"], Skills);
 
         // DB Row builds towards pulling first, whatever the order of the choice.
-        Assert.Equal("pulling", families["db row"]);
-        Assert.Contains("pushing", families.Values);
-        Assert.Empty(RenfoPlanner.Families([], Skills));
+        Assert.Equal("pulling", skillsets["db row"]);
+        Assert.Contains("pushing", skillsets.Values);
+        Assert.Empty(RenfoPlanner.Skillsets([], Skills));
     }
 
     [Theory]
@@ -126,11 +126,11 @@ public class RenfoPlannerTests
     [InlineData("", false)]
     [InlineData("unknown", false)]
     [InlineData("ring-row,push-up,air-squat", false)]
-    public void One_or_two_families_and_one_or_two_skills_in_each(string keys, bool accepted) =>
+    public void One_or_two_skillsets_and_one_or_two_skills_in_each(string keys, bool accepted) =>
         Assert.Equal(accepted, RenfoPlanner.Choose(keys.Split(',', StringSplitOptions.RemoveEmptyEntries), Skills, Skills.Progress(new Dictionary<string, int>())) is not null);
 
     [Fact]
-    public void At_most_two_skills_in_a_family()
+    public void At_most_two_skills_in_a_skillset()
     {
         var progress = Skills.Progress(new Dictionary<string, int> { ["ring-row"] = 1, ["box-pull-up"] = 1, ["kipping-pull-up"] = 1 });
 

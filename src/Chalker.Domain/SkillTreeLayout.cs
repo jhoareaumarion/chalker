@@ -1,6 +1,6 @@
 namespace Chalker.Domain;
 
-/// <summary>A skill at a cell of a drawing. A reference is a skill of another family, drawn to carry a link.</summary>
+/// <summary>A skill at a cell of a drawing. A reference is a skill of another skillset, drawn to carry a link.</summary>
 public sealed record SkillNode(Skill Skill, int Column, int Row, bool IsReference = false);
 
 /// <summary>A line from a skill to one that comes after it, both by key.</summary>
@@ -14,11 +14,11 @@ public static class SkillTreeLayout
     /// <summary>The columns a phone fits.</summary>
     public const int MaxColumns = 3;
 
-    /// <summary>One family, with the skills of other families it links to as references.</summary>
-    public static SkillDrawing Family(SkillCatalogue catalogue, string family)
+    /// <summary>One skillset, with the skills of other skillsets it links to as references.</summary>
+    public static SkillDrawing Skillset(SkillCatalogue catalogue, string skillset)
     {
-        var members = catalogue.Families.Single(f => f.Key == family).Skills;
-        var rows = Rows(catalogue, members, s => s.Family == family);
+        var members = catalogue.Skillsets.Single(f => f.Key == skillset).Skills;
+        var rows = Rows(catalogue, members, s => s.Skillset == skillset);
         var nodes = members.Select(s => new SkillNode(s, s.Column, rows[s.Key])).ToList();
         var links = new List<SkillLink>();
         foreach (var skill in members)
@@ -29,7 +29,7 @@ public static class SkillTreeLayout
                 links.Add(new SkillLink(key, skill.Key));
             }
 
-            foreach (var next in catalogue.LeadsTo(skill.Key).Where(n => n.Family != family))
+            foreach (var next in catalogue.LeadsTo(skill.Key).Where(n => n.Skillset != skillset))
             {
                 Reference(next, skill, 1);
                 links.Add(new SkillLink(skill.Key, next.Key));
@@ -41,7 +41,7 @@ public static class SkillTreeLayout
         // A row above (a prerequisite) or below (a follower) the member, in the free column nearest to it.
         void Reference(Skill other, Skill member, int offset)
         {
-            if (other.Family == family || nodes.Any(n => n.Skill.Key == other.Key))
+            if (other.Skillset == skillset || nodes.Any(n => n.Skill.Key == other.Key))
             {
                 return;
             }
@@ -56,18 +56,18 @@ public static class SkillTreeLayout
         }
     }
 
-    /// <summary>The row of every skill in the drawing of all families, where a link across families also goes down.</summary>
+    /// <summary>The row of every skill in the drawing of all skillsets, where a link across skillsets also goes down.</summary>
     public static IReadOnlyDictionary<string, int> Ranks(SkillCatalogue catalogue) => Rows(catalogue, catalogue.All, _ => true);
 
     internal static IEnumerable<string> Problems(SkillCatalogue catalogue)
     {
-        foreach (var family in catalogue.Families)
+        foreach (var skillset in catalogue.Skillsets)
         {
-            var drawing = Family(catalogue, family.Key);
+            var drawing = Skillset(catalogue, skillset.Key);
             var rows = drawing.Nodes.ToDictionary(n => n.Skill.Key, n => n.Row);
             foreach (var node in drawing.Nodes.Where(n => n.Column is < 0 or >= MaxColumns || n.Row < 0))
             {
-                yield return $"'{node.Skill.Key}': it does not fit the {MaxColumns} columns of family '{family.Key}'.";
+                yield return $"'{node.Skill.Key}': it does not fit the {MaxColumns} columns of skillset '{skillset.Key}'.";
             }
 
             foreach (var cell in drawing.Nodes.GroupBy(n => (n.Column, n.Row)).Where(c => c.Count() > 1))

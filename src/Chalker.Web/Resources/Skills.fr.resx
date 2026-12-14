@@ -24,22 +24,22 @@
   <data name="Legend" xml:space="preserve">
     <value>Légende</value>
   </data>
-  <data name="Family.pulling" xml:space="preserve">
+  <data name="Skillset.pulling" xml:space="preserve">
     <value>Tirage</value>
   </data>
-  <data name="Family.pushing" xml:space="preserve">
+  <data name="Skillset.pushing" xml:space="preserve">
     <value>Poussée et anneaux</value>
   </data>
-  <data name="Family.inversion" xml:space="preserve">
+  <data name="Skillset.inversion" xml:space="preserve">
     <value>Inversion</value>
   </data>
-  <data name="Family.core" xml:space="preserve">
+  <data name="Skillset.core" xml:space="preserve">
     <value>Gainage</value>
   </data>
-  <data name="Family.legs" xml:space="preserve">
+  <data name="Skillset.legs" xml:space="preserve">
     <value>Jambes</value>
   </data>
-  <data name="Family.rope" xml:space="preserve">
+  <data name="Skillset.rope" xml:space="preserve">
     <value>Corde</value>
   </data>
   <data name="Home.Title" xml:space="preserve">
@@ -55,7 +55,7 @@
     <value>À travailler</value>
   </data>
   <data name="ToDo.Empty" xml:space="preserve">
-    <value>Famille complète</value>
+    <value>Skillset complet</value>
   </data>
   <data name="Skill.Requires" xml:space="preserve">
     <value>Prérequis</value>
@@ -159,7 +159,7 @@
   <data name="Tree.Title" xml:space="preserve">
     <value>Arbre des skills</value>
   </data>
-  <data name="Tree.FamilyTitle" xml:space="preserve">
+  <data name="Tree.SkillsetTitle" xml:space="preserve">
     <value>Arbre {0}</value>
   </data>
   <data name="Tree.AllTitle" xml:space="preserve">
@@ -172,31 +172,31 @@
     <value>acquis</value>
   </data>
   <data name="Tiles.Previous" xml:space="preserve">
-    <value>Famille précédente</value>
+    <value>Skillset précédent</value>
   </data>
   <data name="Tiles.Next" xml:space="preserve">
-    <value>Famille suivante</value>
+    <value>Skillset suivant</value>
   </data>
-  <data name="Tree.PreviousFamilies" xml:space="preserve">
-    <value>Familles précédentes</value>
+  <data name="Tree.PreviousSkillsets" xml:space="preserve">
+    <value>Skillsets précédents</value>
   </data>
-  <data name="Tree.NextFamilies" xml:space="preserve">
-    <value>Familles suivantes</value>
+  <data name="Tree.NextSkillsets" xml:space="preserve">
+    <value>Skillsets suivants</value>
   </data>
   <data name="Tree.Jump" xml:space="preserve">
-    <value>Aller à une famille</value>
+    <value>Aller à un skillset</value>
   </data>
-  <data name="Tree.Families" xml:space="preserve">
-    <value>Famille</value>
+  <data name="Tree.Skillsets" xml:space="preserve">
+    <value>Skillset</value>
   </data>
   <data name="Tree.Lines" xml:space="preserve">
     <value>Un trait plein part d'un skill acquis ; un trait pointillé part d'un skill qui ne l'est pas encore.</value>
   </data>
   <data name="Tree.ShowAll" xml:space="preserve">
-    <value>Voir l'arbre complet, toutes les familles</value>
+    <value>Voir l'arbre complet, tous les skillsets</value>
   </data>
   <data name="Tree.Reference" xml:space="preserve">
-    <value>{0}, famille {1}</value>
+    <value>{0}, skillset {1}</value>
   </data>
   <data name="Tree.Short.pulling" xml:space="preserve">
     <value>Tirage</value>
@@ -291,26 +291,26 @@
   <data name="Renfo.Step" xml:space="preserve">
     <value>Étape {0} sur 3</value>
   </data>
-  <data name="Renfo.Families.Title" xml:space="preserve">
+  <data name="Renfo.Skillsets.Title" xml:space="preserve">
     <value>Que veux-tu améliorer ?</value>
   </data>
-  <data name="Renfo.Families.Hint" xml:space="preserve">
-    <value>2 catégories au maximum.</value>
+  <data name="Renfo.Skillsets.Hint" xml:space="preserve">
+    <value>2 skillsets au maximum.</value>
   </data>
-  <data name="Renfo.Families.Progress" xml:space="preserve">
+  <data name="Renfo.Skillsets.Progress" xml:space="preserve">
     <value>{0} sur {1} acquis</value>
   </data>
-  <data name="Renfo.Families.Submit" xml:space="preserve">
+  <data name="Renfo.Skillsets.Submit" xml:space="preserve">
     <value>Choisir les skills</value>
   </data>
-  <data name="Renfo.Families.Error" xml:space="preserve">
-    <value>Choisis 1 ou 2 catégories.</value>
+  <data name="Renfo.Skillsets.Error" xml:space="preserve">
+    <value>Choisis 1 ou 2 skillsets.</value>
   </data>
   <data name="Renfo.Skills.Title" xml:space="preserve">
     <value>Quels skills ?</value>
   </data>
   <data name="Renfo.Skills.Hint" xml:space="preserve">
-    <value>1 ou 2 par catégorie.</value>
+    <value>1 ou 2 par skillset.</value>
   </data>
   <data name="Renfo.Skills.ShowAchieved" xml:space="preserve">
     <value>Afficher aussi les skills acquis</value>
@@ -328,10 +328,10 @@
     <value>Proposer un renfo</value>
   </data>
   <data name="Renfo.Skills.Error" xml:space="preserve">
-    <value>Choisis 1 ou 2 skills dans chaque catégorie.</value>
+    <value>Choisis 1 ou 2 skills dans chaque skillset.</value>
   </data>
   <data name="Renfo.Back" xml:space="preserve">
-    <value>Changer de catégories</value>
+    <value>Changer de skillsets</value>
   </data>
   <data name="State.FirstRep" xml:space="preserve"><value>1re rep</value></data>
   <data name="State.FirstRep.Seconds" xml:space="preserve"><value>1er palier</value></data>
@@ -374,13 +374,13 @@
     <value>Retiré depuis un autre appareil. Rien n’a été changé.</value>
   </data>
   <data name="Order.Button" xml:space="preserve">
-    <value>Réordonner les familles</value>
+    <value>Réordonner les skillsets</value>
   </data>
   <data name="Order.Title" xml:space="preserve">
-    <value>Ordre des familles</value>
+    <value>Ordre des skillsets</value>
   </data>
   <data name="Order.Hint" xml:space="preserve">
-    <value>L’accueil affiche les familles dans cet ordre.</value>
+    <value>L’accueil affiche les skillsets dans cet ordre.</value>
   </data>
   <data name="Order.Up" xml:space="preserve">
     <value>Monter {0}</value>

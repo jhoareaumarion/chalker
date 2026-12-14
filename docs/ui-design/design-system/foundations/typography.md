@@ -6,7 +6,7 @@ Source of truth: [`../css/tokens.css`](../css/tokens.css) and section 1 of [`../
 
 | Token | Face | Used for |
 | --- | --- | --- |
-| `--font-display` | Barlow Condensed Bold, self-hosted, then condensed system faces | Numbers only (scores, loads, counts, the set number, the error code, the family labels of the tree), and the wordmark |
+| `--font-display` | Barlow Condensed Bold, self-hosted, then condensed system faces | Numbers only (scores, loads, counts, the set number, the error code, the skillset labels of the tree), and the wordmark |
 | `--font-body` | The system font (`system-ui` stack) | Every word: headings, buttons, tabs, segments, tags, eyebrows, the tab bar, labels, paragraphs, everything typed into a field |
 | `--font-mono` | The system monospace | Not used by any product component. Reserved for text shown exactly as typed if a later story needs it. |
 
@@ -44,7 +44,7 @@ Sizes are in `rem`, so the athlete's text-size setting applies. Inputs are 18 px
 
 - **Weights.** Body face: 400 (text), 600 (buttons, segments, tabs, tags, eyebrows, row titles, links that act, definition values), 700 (headings, labels, item titles, the primary button, the selected segment or tab, the current tab-bar item, alert titles, error messages). Display face: 700 only.
 - **Line height.** `--lh-num` 1 for big numbers on one line; `--lh-tight` 1.15 for headings, controls and display text; `--lh-snug` 1.25 for item titles; `--lh-body` 1.45 for running text.
-- **Tracking**, display face only: `--track-sm` 0.02em (scores, family labels of the tree), `--track-md` 0.04em (units after a score, the error code), `--track-xl` 0.08em (the wordmark). The body face is never tracked.
+- **Tracking**, display face only: `--track-sm` 0.02em (scores, skillset labels of the tree), `--track-md` 0.04em (units after a score, the error code), `--track-xl` 0.08em (the wordmark). The body face is never tracked.
 
 ## Headings
 
@@ -63,7 +63,7 @@ Rules:
 - One `h1` per page. Do not skip a level.
 - **Sentence case everywhere, as written.** The stylesheet changes no letter, with one exception: the wordmark "Chalker" in the top bar. Text in the resource file is in sentence case and is shown as it is.
 - Names typed by an athlete or taken from a catalogue (session titles, lift and skill names) are shown exactly as stored, in the `h1` too.
-- `.eyebrow` goes above a title (the date of a session, the family of a skill) or stands as the label of a small card.
+- `.eyebrow` goes above a title (the date of a session, the skillset of a skill) or stands as the label of a small card.
 - A heading that only assistive technology needs takes `.visually-hidden`.
 
 ## Numbers
@@ -78,4 +78,4 @@ Rules:
 
 ## Sizes outside the scale
 
-Three sizes are set in relation to their neighbour or their drawing rather than by a token: the unit after a score (`0.55em`) and after a PR load (`0.6em`), the family name in a mini-tree node (`0.75rem`), and the text of the tree drawings, in SVG units (16 family, 14 count, 13 name, 12 goal).
+Three sizes are set in relation to their neighbour or their drawing rather than by a token: the unit after a score (`0.55em`) and after a PR load (`0.6em`), the skillset name in a mini-tree node (`0.75rem`), and the text of the tree drawings, in SVG units (16 skillset, 14 count, 13 name, 12 goal).

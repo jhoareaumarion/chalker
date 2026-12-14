@@ -20,8 +20,8 @@ public sealed record BellReference(string Lift, decimal Share, bool Pair = false
 /// </summary>
 public static class RenfoPlanner
 {
-    public const int MaxFamilies = 2;
-    public const int MaxSkillsPerFamily = 2;
+    public const int MaxSkillsets = 2;
+    public const int MaxSkillsPerSkillset = 2;
     public const int MaxMovements = 6;
 
     /// <summary>The working parts, supersets or movements alone, of a proposal (#321).</summary>
@@ -124,11 +124,11 @@ public static class RenfoPlanner
     }
 
     /// <summary>
-    /// The skills of a family one can plan for (#297): the started ones first, then the available ones, then the
+    /// The skills of a skillset one can plan for (#297): the started ones first, then the available ones, then the
     /// achieved ones, each in tree order. Locked skills are left out.
     /// </summary>
-    public static IReadOnlyList<Skill> Offered(SkillFamily family, SkillProgress progress) =>
-        [.. family.Skills.Where(s => progress.StateOf(s) != SkillState.Locked).OrderBy(s => progress.StateOf(s) switch
+    public static IReadOnlyList<Skill> Offered(Skillset skillset, SkillProgress progress) =>
+        [.. skillset.Skills.Where(s => progress.StateOf(s) != SkillState.Locked).OrderBy(s => progress.StateOf(s) switch
         {
             SkillState.Available => 1,
             SkillState.Achieved => 2,
@@ -136,29 +136,29 @@ public static class RenfoPlanner
         })];
 
     /// <summary>
-    /// The skills of these keys, in tree order: 1 or 2 families and 1 or 2 skills in each, none locked. Null when
+    /// The skills of these keys, in tree order: 1 or 2 skillsets and 1 or 2 skills in each, none locked. Null when
     /// the choice breaks one of these rules.
     /// </summary>
     public static IReadOnlyList<Skill>? Choose(IReadOnlyList<string> keys, SkillCatalogue catalogue, SkillProgress progress)
     {
         var chosen = catalogue.All.Where(s => keys.Contains(s.Key)).ToList();
-        var families = chosen.GroupBy(s => s.Family).ToList();
+        var skillsets = chosen.GroupBy(s => s.Skillset).ToList();
         return chosen.Count > 0 && chosen.Count == keys.Distinct().Count()
-            && families.Count <= MaxFamilies && families.All(f => f.Count() <= MaxSkillsPerFamily)
+            && skillsets.Count <= MaxSkillsets && skillsets.All(f => f.Count() <= MaxSkillsPerSkillset)
             && !chosen.Any(s => progress.StateOf(s) == SkillState.Locked)
                 ? chosen
                 : null;
     }
 
     /// <summary>
-    /// By movement name key, the family it works towards among these skills (#298); the first in tree order for a
+    /// By movement name key, the skillset it works towards among these skills (#298); the first in tree order for a
     /// movement that works towards two.
     /// </summary>
-    public static IReadOnlyDictionary<string, string> Families(IReadOnlyList<string> skillKeys, SkillCatalogue catalogue) =>
+    public static IReadOnlyDictionary<string, string> Skillsets(IReadOnlyList<string> skillKeys, SkillCatalogue catalogue) =>
         catalogue.All.Where(s => skillKeys.Contains(s.Key))
-            .SelectMany(s => s.SupportedBy.Select(x => (Movement: Movement.KeyOf(x.Movement), s.Family)))
+            .SelectMany(s => s.SupportedBy.Select(x => (Movement: Movement.KeyOf(x.Movement), s.Skillset)))
             .DistinctBy(x => x.Movement)
-            .ToDictionary(x => x.Movement, x => x.Family);
+            .ToDictionary(x => x.Movement, x => x.Skillset);
 
     /// <summary>
     /// The movements a random draw chooses from to replace <paramref name="current"/> (#252): those the chosen skills

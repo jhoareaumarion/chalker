@@ -52,14 +52,14 @@ A detail page starts with the back `.text-link` to its list, then an optional `.
 - Use it for more items than tabs can hold (tabs stop at three). Keep names short: each chip is one line.
 - The row runs to the screen edges, so that a cut chip shows there is more. The scrollbar is hidden; touch, a trackpad and keyboard focus scroll it.
 - From 50rem the chips wrap and nothing scrolls.
-- A chip with a `.family-<key>` class has a dot in the family colour.
+- A chip with a `.family-<key>` class has a dot in the skillset colour.
 
-## Family picker
+## Skillset picker
 
-`nav.family-picker` around `ul.picker-row`: one link per skill family, drawn as a progress ring (achieved / total) with the family name under it, three to a screen. Used above the tree of one family.
+`nav.family-picker` around `ul.picker-row`: one link per skillset, drawn as a progress ring (achieved / total) with the skillset name under it, three to a screen. Used above the tree of one skillset.
 
 - The row is swiped sideways and snaps to each ring, so it can stop on any three in a row. The edge of the next ring stays in sight and fades, which is what says the row slides.
-- The current family has `aria-current="page"`: filled with the family colour, bold. No underline.
-- With `data-family-picker`, the first-party script keeps the row where the athlete left it from one family to the next (for the tab; else, or when that would hide the current family, it opens on the group of the current family), shows an arrow on each side and six evenly spaced dots under the row (lit for the three families in sight), and moves the row once per device (never with reduced motion). Without script the row starts at its first family and still scrolls.
-- The arrows move a whole group of three; only a ring changes family.
+- The current skillset has `aria-current="page"`: filled with the skillset colour, bold. No underline.
+- With `data-family-picker`, the first-party script keeps the row where the athlete left it from one skillset to the next (for the tab; else, or when that would hide the current skillset, it opens on the group of the current skillset), shows an arrow on each side and six evenly spaced dots under the row (lit for the three skillsets in sight), and moves the row once per device (never with reduced motion). Without script the row starts at its first skillset and still scrolls.
+- The arrows move a whole group of three; only a ring changes skillset.
 - From 50rem the six rings share the width, without arrows or dots.

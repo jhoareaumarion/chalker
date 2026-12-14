@@ -12,26 +12,26 @@
 <p class="eyebrow">@T["Renfo.Step", choosing ? 2 : 1]</p>
 <div class="back-title">
 <partial name="_Back" model='(choosing ? "/skills/renfo" : "/skills")' />
-<h1>@T[choosing ? "Renfo.Skills.Title" : "Renfo.Families.Title"]</h1>
+<h1>@T[choosing ? "Renfo.Skills.Title" : "Renfo.Skillsets.Title"]</h1>
 </div>
-<p class="muted">@T[choosing ? "Renfo.Skills.Hint" : "Renfo.Families.Hint"]</p>
+<p class="muted">@T[choosing ? "Renfo.Skills.Hint" : "Renfo.Skillsets.Hint"]</p>
 @if (Model.Refused)
 {
-<div class="alert alert-error" role="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p>@T[choosing ? "Renfo.Skills.Error" : "Renfo.Families.Error"]</p></div></div>
+<div class="alert alert-error" role="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p>@T[choosing ? "Renfo.Skills.Error" : "Renfo.Skillsets.Error"]</p></div></div>
 }
 @if (!choosing)
 {
-<fieldset class="field"><legend class="visually-hidden">@T["Renfo.Families.Title"]</legend>
-<ul class="picks" data-max-picks="@RenfoPlanner.MaxFamilies">
-@foreach (var family in Model.Families)
+<fieldset class="field"><legend class="visually-hidden">@T["Renfo.Skillsets.Title"]</legend>
+<ul class="picks" data-max-picks="@RenfoPlanner.MaxSkillsets">
+@foreach (var skillset in Model.Skillsets)
 {
-<li class="family-@family.Key"><label class="pick"><input type="checkbox" name="family" value="@family.Key" checked="@family.Checked"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@SkillPictogram.Family(family.Key)<span class="pick-name">@T[$"Family.{family.Key}"]</span><span class="gauge" aria-hidden="true">@for (var i = 0; i < family.Total; i++)
-{<i class="@(i < family.Achieved ? "is-done" : i < family.Achieved + family.Started ? "is-started" : null)"></i>}</span><span class="pick-note num">@T["Renfo.Families.Progress", family.Achieved, family.Total]@if (family.Started > 0)
-{<span class="visually-hidden">, @T["Tree.Started", family.Started]</span>}</span></label></li>
+<li class="family-@skillset.Key"><label class="pick"><input type="checkbox" name="skillset" value="@skillset.Key" checked="@skillset.Checked"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@SkillPictogram.Skillset(skillset.Key)<span class="pick-name">@T[$"Skillset.{skillset.Key}"]</span><span class="gauge" aria-hidden="true">@for (var i = 0; i < skillset.Total; i++)
+{<i class="@(i < skillset.Achieved ? "is-done" : i < skillset.Achieved + skillset.Started ? "is-started" : null)"></i>}</span><span class="pick-note num">@T["Renfo.Skillsets.Progress", skillset.Achieved, skillset.Total]@if (skillset.Started > 0)
+{<span class="visually-hidden">, @T["Tree.Started", skillset.Started]</span>}</span></label></li>
 }
 </ul>
 </fieldset>
-<button type="submit" class="btn btn-primary btn-block" name="step" value="@Chalker.Web.Pages.Skills.RenfoModel.SkillsStep">@T["Renfo.Families.Submit"]</button>
+<button type="submit" class="btn btn-primary btn-block" name="step" value="@Chalker.Web.Pages.Skills.RenfoModel.SkillsStep">@T["Renfo.Skillsets.Submit"]</button>
 }
 else
 {
@@ -42,8 +42,8 @@ else
 @foreach (var choices in Model.Chosen)
 {
 var toWorkOn = choices.Skills.Count(r => r.State != SkillState.Achieved);
-<input type="hidden" name="family" value="@choices.Family">
-<fieldset class="field family-@choices.Family"><legend class="label">@T[$"Family.{choices.Family}"] <span class="muted small num">@T["Renfo.Skills.Count", toWorkOn]</span></legend>
+<input type="hidden" name="skillset" value="@choices.Skillset">
+<fieldset class="field family-@choices.Skillset"><legend class="label">@T[$"Skillset.{choices.Skillset}"] <span class="muted small num">@T["Renfo.Skills.Count", toWorkOn]</span></legend>
 @if (toWorkOn == 0)
 {
 <p class="muted if-achieved-hidden">@T["Renfo.Skills.AllAchieved"]</p>
@@ -60,8 +60,8 @@ var toWorkOn = choices.Skills.Count(r => r.State != SkillState.Achieved);
 @if (toWorkOn < choices.Skills.Count)
 {
 <div class="achieved-group">
-<p class="eyebrow" id="achieved-@choices.Family">@T["Renfo.Skills.Achieved"]</p>
-<ul class="pick-carousel" aria-labelledby="achieved-@choices.Family">
+<p class="eyebrow" id="achieved-@choices.Skillset">@T["Renfo.Skills.Achieved"]</p>
+<ul class="pick-carousel" aria-labelledby="achieved-@choices.Skillset">
 @foreach (var row in choices.Skills.Where(r => r.State == SkillState.Achieved))
 {
 <li class="is-achieved"><label class="pick"><input type="checkbox" name="skill" value="@row.Skill.Key" checked="@Model.Picked.Contains(row.Skill.Key)"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@SkillPictogram.Skill(row.Skill.Key)<span class="pick-name">@row.Skill.Name</span><span class="pick-note">@Chalker.Web.Pages.Skills.SkillLevelText.State(T, row.Skill, row.State)@(row.Level is { } best ? $" · {best}/{row.Skill.Full}" : "")</span></label></li>

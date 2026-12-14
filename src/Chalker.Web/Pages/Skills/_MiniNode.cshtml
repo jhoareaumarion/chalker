@@ -4,6 +4,6 @@
     var row = Model.Row;
     var css = Chalker.Web.Pages.Skills.SkillLook.Of(row.State).Css;
 }
-@* The class of the node's own family, never the page's: a skill of another family keeps its colour and names it. *@
-<li class="family-@row.Skill.Family@(Model.Pending ? " is-pending" : null)"><span class="mt-v"></span><a class="mt-node @css" href="/skills/@row.Skill.Key"><partial name="_StateBadge" model="new Chalker.Web.Pages.Skills.StateBadge(row.State, row.Level)" /><span class="mt-name">@row.Skill.Name</span>@if (row.Skill.Family != Model.PageFamily)
-{<span class="mt-fam">@T[$"Family.{row.Skill.Family}"]</span>}<span class="visually-hidden">, @Chalker.Web.Pages.Skills.SkillLevelText.State(T, row.Skill, row.State)</span></a></li>
+@* The class of the node's own skillset, never the page's: a skill of another skillset keeps its colour and names it. *@
+<li class="family-@row.Skill.Skillset@(Model.Pending ? " is-pending" : null)"><span class="mt-v"></span><a class="mt-node @css" href="/skills/@row.Skill.Key"><partial name="_StateBadge" model="new Chalker.Web.Pages.Skills.StateBadge(row.State, row.Level)" /><span class="mt-name">@row.Skill.Name</span>@if (row.Skill.Skillset != Model.PageSkillset)
+{<span class="mt-fam">@T[$"Skillset.{row.Skill.Skillset}"]</span>}<span class="visually-hidden">, @Chalker.Web.Pages.Skills.SkillLevelText.State(T, row.Skill, row.State)</span></a></li>

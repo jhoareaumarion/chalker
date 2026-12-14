@@ -220,7 +220,7 @@ public class SkillLevelTests(PostgresServer postgres) : IAsyncLifetime
         await Save(browser, "ring-row", 5, "2026-06-01");
         await Save(browser, "strict-pull-up", 2, "2026-06-01", confirmed: true);
 
-        var page = await Get(browser, "/skills/renfo?family=pulling&step=skills");
+        var page = await Get(browser, "/skills/renfo?skillset=pulling&step=skills");
 
         var offered = page.QuerySelectorAll("main label.pick").ToList();
         // #297: the achieved ring row comes last, and locked skills are left out.

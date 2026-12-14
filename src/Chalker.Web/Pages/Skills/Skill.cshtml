@@ -46,9 +46,9 @@
 else
 {
 <div class="stack-lg">
-<div class="stack-sm family-@Model.Skill.Family">
-<a class="text-link" href="/skills/tree/@Model.Skill.Family"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg> @Common["Nav.Skills"]</a>
-<p class="eyebrow">@T[$"Family.{Model.Skill.Family}"]</p>
+<div class="stack-sm family-@Model.Skill.Skillset">
+<a class="text-link" href="/skills/tree/@Model.Skill.Skillset"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg> @Common["Nav.Skills"]</a>
+<p class="eyebrow">@T[$"Skillset.{Model.Skill.Skillset}"]</p>
 <h1>@Model.Skill.Name</h1>
 <p class="state @css"><partial name="_StateBadge" model="new StateBadge(Model.State, Model.Level)" /> @(Model.Achievement is not { } done ? word
     : achieved ? T["AchievedOn", done.AchievedOn.ToString(Common["Date.Long"], culture)].Value
@@ -83,7 +83,7 @@ else if (achieved && Model.Unlocked.Count > 1)
 </div></div>
 }
 <ul class="stack-sm" data-outbox-pending="skill" data-outbox-path="/skills/@Model.Skill.Key" hidden></ul>
-<form method="post" novalidate class="stack family-@Model.Skill.Family" data-outbox="skill" data-outbox-title="@Model.Skill.Name" data-outbox-replace="yes">
+<form method="post" novalidate class="stack family-@Model.Skill.Skillset" data-outbox="skill" data-outbox-title="@Model.Skill.Name" data-outbox-replace="yes">
 <input type="hidden" name="Had" value="@Model.SavedPosition">
 @if (Model.State == Chalker.Domain.SkillState.Locked)
 {
@@ -134,11 +134,11 @@ else
 <ul class="mt-col pre" aria-labelledby="h-pre">
 @foreach (var row in Model.Requires)
 {
-<partial name="_MiniNode" model="new Chalker.Web.Pages.Skills.MiniNode(row, Model.Skill.Family, Pending: row.State != Chalker.Domain.SkillState.Achieved)" />
+<partial name="_MiniNode" model="new Chalker.Web.Pages.Skills.MiniNode(row, Model.Skill.Skillset, Pending: row.State != Chalker.Domain.SkillState.Achieved)" />
 }
 </ul>
 }
-<div class="mt-self-wrap@(stubs)"><div class="mt-node mt-self @css family-@Model.Skill.Family"><partial name="_StateBadge" model="new StateBadge(Model.State, Model.Level)" /><span class="mt-name">@Model.Skill.Name</span></div></div>
+<div class="mt-self-wrap@(stubs)"><div class="mt-node mt-self @css family-@Model.Skill.Skillset"><partial name="_StateBadge" model="new StateBadge(Model.State, Model.Level)" /><span class="mt-name">@Model.Skill.Name</span></div></div>
 @if (Model.LeadsTo.Count == 0)
 {
 <p class="mt-empty next">@T["Skill.LeadsTo.None"]</p>
@@ -148,7 +148,7 @@ else
 <ul class="mt-col next@(achieved ? "" : " is-pending")" aria-labelledby="h-next">
 @foreach (var row in Model.LeadsTo)
 {
-<partial name="_MiniNode" model="new Chalker.Web.Pages.Skills.MiniNode(row, Model.Skill.Family, Pending: false)" />
+<partial name="_MiniNode" model="new Chalker.Web.Pages.Skills.MiniNode(row, Model.Skill.Skillset, Pending: false)" />
 }
 </ul>
 }

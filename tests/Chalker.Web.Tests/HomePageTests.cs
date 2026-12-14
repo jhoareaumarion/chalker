@@ -33,7 +33,7 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_skills_section_comes_first_with_one_tile_per_family()
+    public async Task The_skills_section_comes_first_with_one_tile_per_skillset()
     {
         var page = await Home(await _app.SignedInBrowser(StubUser.Member()));
 
@@ -46,7 +46,7 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_new_athlete_has_no_level_yet_and_the_first_skill_of_each_family_to_work_on()
+    public async Task A_new_athlete_has_no_level_yet_and_the_first_skill_of_each_skillset_to_work_on()
     {
         var page = await Home(await _app.SignedInBrowser(StubUser.Member()));
 
@@ -75,7 +75,7 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_family_with_every_skill_achieved_has_nothing_left_to_work_on()
+    public async Task A_skillset_with_every_skill_achieved_has_nothing_left_to_work_on()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await Mark(browser, "box-knee-raise", "hanging-knee-raise", "toes-to-bar");
@@ -83,7 +83,7 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Home(browser);
 
         Assert.Equal(["Toes-to-bar"], Names(page, "core", "is-achieved"));
-        Assert.Equal("Famille complète", Tile(page, "core").QuerySelector(".tile-none")!.TextContent);
+        Assert.Equal("Skillset complet", Tile(page, "core").QuerySelector(".tile-none")!.TextContent);
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task I_choose_the_order_of_the_families_and_it_is_only_mine()
+    public async Task I_choose_the_order_of_the_skillsets_and_it_is_only_mine()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member("athlete-a", "A"));
         Assert.NotNull((await Home(browser)).QuerySelector("[aria-labelledby=h-skills] a[href='/skills/order']"));
@@ -118,6 +118,21 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, moved.StatusCode);
         Assert.Equal(["pushing", "pulling", "inversion", "core", "rope", "legs"], Order(await Home(browser)));
         Assert.Equal(["pulling", "pushing", "inversion", "core", "legs", "rope"], Order(await Home(await _app.SignedInBrowser(StubUser.Member("athlete-b", "B")))));
+    }
+
+    // #350: the keys and the column did not change when families became skillsets.
+    [Fact]
+    public async Task An_order_saved_when_skillsets_were_families_still_applies()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Home(browser);
+        await using (var scope = _app.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database
+                .ExecuteSqlAsync($"update athletes set family_order = array['rope', 'core']", TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(["rope", "core", "pulling", "pushing", "inversion", "legs"], Order(await Home(browser)));
     }
 
     [Theory]
@@ -181,11 +196,11 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     private static List<string> Order(IHtmlDocument page) =>
         [.. page.QuerySelectorAll("[aria-labelledby=h-skills] a.family-tile").Select(a => a.GetAttribute("href")!.Split('/')[^1])];
 
-    private static IElement Tile(IHtmlDocument page, string family) =>
-        page.QuerySelector($"[aria-labelledby=h-skills] li.family-{family} a.family-tile")!;
+    private static IElement Tile(IHtmlDocument page, string skillset) =>
+        page.QuerySelector($"[aria-labelledby=h-skills] li.family-{skillset} a.family-tile")!;
 
-    private static List<string> Names(IHtmlDocument page, string family, string state) =>
-        [.. Tile(page, family).QuerySelectorAll($".tile-names.{state} li").Select(e => e.TextContent)];
+    private static List<string> Names(IHtmlDocument page, string skillset, string state) =>
+        [.. Tile(page, skillset).QuerySelectorAll($".tile-names.{state} li").Select(e => e.TextContent)];
 
     private async Task Mark(HttpClient browser, params string[] keys)
     {

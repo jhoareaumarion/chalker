@@ -41,23 +41,23 @@ public sealed class Athlete
     /// <summary>Sessions, records and achievements already saved keep the dates and times entered (ADR 0018).</summary>
     public void ChooseTimeZone(string id) => TimeZone = id;
 
-    /// <summary>The order of the family tiles on the home page, by family key. Null: the order of the tree.</summary>
-    public string[]? FamilyOrder { get; private set; }
+    /// <summary>The order of the skillset tiles on the home page, by skillset key. Null: the order of the tree.</summary>
+    public string[]? SkillsetOrder { get; private set; }
 
-    /// <summary>The families in the athlete's order. One they never placed comes after, in the order of the tree.</summary>
-    public IReadOnlyList<SkillFamily> InMyOrder(IReadOnlyList<SkillFamily> families)
+    /// <summary>The skillsets in the athlete's order. One they never placed comes after, in the order of the tree.</summary>
+    public IReadOnlyList<Skillset> InMyOrder(IReadOnlyList<Skillset> skillsets)
     {
-        var order = FamilyOrder ?? [];
-        return [.. families.OrderBy(f => Array.IndexOf(order, f.Key) is var at && at < 0 ? int.MaxValue : at)];
+        var order = SkillsetOrder ?? [];
+        return [.. skillsets.OrderBy(f => Array.IndexOf(order, f.Key) is var at && at < 0 ? int.MaxValue : at)];
     }
 
     /// <summary>
-    /// Swaps a family with its neighbour, before it (-1) or after it (1). Returns false and changes nothing when there
-    /// is no such family or neighbour.
+    /// Swaps a skillset with its neighbour, before it (-1) or after it (1). Returns false and changes nothing when there
+    /// is no such skillset or neighbour.
     /// </summary>
-    public bool MoveFamily(IReadOnlyList<SkillFamily> families, string key, int step)
+    public bool MoveSkillset(IReadOnlyList<Skillset> skillsets, string key, int step)
     {
-        var keys = InMyOrder(families).Select(f => f.Key).ToList();
+        var keys = InMyOrder(skillsets).Select(f => f.Key).ToList();
         var from = keys.IndexOf(key);
         var to = from + step;
         if (step is not (-1 or 1) || from < 0 || to < 0 || to >= keys.Count)
@@ -66,7 +66,7 @@ public sealed class Athlete
         }
 
         (keys[from], keys[to]) = (keys[to], keys[from]);
-        FamilyOrder = [.. keys];
+        SkillsetOrder = [.. keys];
         return true;
     }
 

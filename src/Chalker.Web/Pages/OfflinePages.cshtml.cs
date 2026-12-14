@@ -54,7 +54,7 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
             .. lifts.Select(id => Same($"/lifts/{id}")),
             Same("/skills"),
             Same("/skills/tree/all"),
-            .. skills.Families.Select(f => Same($"/skills/tree/{f.Key}")),
+            .. skills.Skillsets.Select(f => Same($"/skills/tree/{f.Key}")),
             .. skills.All.Select(s => Same($"/skills/{s.Key}")),
             .. edited.SelectMany(s => Changing($"/sessions/{s.Id}", s.UpdatedAt, "edit", "delete")),
             .. records.SelectMany(r => Changing($"/prs/{r.Id}", r.UpdatedAt, "edit", "delete")),

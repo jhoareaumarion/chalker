@@ -6,9 +6,9 @@ namespace Chalker.Domain;
 
 /// <summary>A skill of <c>seed/skills.json</c>. <see cref="Requires"/> holds the keys of the skills that come before it.</summary>
 /// <param name="Goal">The unbroken set that shows the skill is achieved, or null.</param>
-/// <param name="Column">Its column in the drawing of its family, from 0.</param>
+/// <param name="Column">Its column in the drawing of its skillset, from 0.</param>
 /// <param name="Row">A row lower than its rank, to fit the columns; null for the rank.</param>
-public sealed record Skill(string Key, string Name, string Family, IReadOnlyList<string> Requires, int Column = 0, int? Row = null, SkillGoal? Goal = null)
+public sealed record Skill(string Key, string Name, string Skillset, IReadOnlyList<string> Requires, int Column = 0, int? Row = null, SkillGoal? Goal = null)
 {
     /// <summary>The movements that build towards it, the most useful first (ADR 0026).</summary>
     public IReadOnlyList<SkillSupport> SupportedBy { get; init; } = [];
@@ -55,7 +55,7 @@ public enum SkillGoalUnit
 /// <summary>An unbroken set to reach, such as 5 reps or 30 seconds. A guide: the athlete still marks the skill (ADR 0007).</summary>
 public sealed record SkillGoal(int Amount, SkillGoalUnit Unit);
 
-public sealed record SkillFamily(string Key, IReadOnlyList<Skill> Skills);
+public sealed record Skillset(string Key, IReadOnlyList<Skill> Skills);
 
 /// <summary>Where an athlete stands on a skill; derived, never stored (ADR 0007).</summary>
 public enum SkillState
@@ -87,15 +87,15 @@ public sealed partial class SkillCatalogue
 
     private readonly Dictionary<string, Skill> _byKey;
 
-    private SkillCatalogue(IReadOnlyList<SkillFamily> families)
+    private SkillCatalogue(IReadOnlyList<Skillset> skillsets)
     {
-        Families = families;
-        All = [.. families.SelectMany(f => f.Skills)];
+        Skillsets = skillsets;
+        All = [.. skillsets.SelectMany(f => f.Skills)];
         _byKey = All.ToDictionary(s => s.Key, StringComparer.Ordinal);
     }
 
-    /// <summary>Families and their skills, in display order.</summary>
-    public IReadOnlyList<SkillFamily> Families { get; }
+    /// <summary>Skillsets and their skills, in display order.</summary>
+    public IReadOnlyList<Skillset> Skillsets { get; }
 
     public IReadOnlyList<Skill> All { get; }
 
@@ -130,21 +130,21 @@ public sealed partial class SkillCatalogue
         }
 
         var errors = new List<string>();
-        var families = new List<SkillFamily>();
-        var familyKeys = new HashSet<string>(StringComparer.Ordinal);
+        var skillsets = new List<Skillset>();
+        var skillsetKeys = new HashSet<string>(StringComparer.Ordinal);
         var skills = new Dictionary<string, Skill>(StringComparer.Ordinal);
-        foreach (var family in file?.Families ?? [])
+        foreach (var skillset in file?.Skillsets ?? [])
         {
-            var familyKey = family.Key ?? "";
-            if (!IsKey(familyKey) || !familyKeys.Add(familyKey))
+            var skillsetKey = skillset.Key ?? "";
+            if (!IsKey(skillsetKey) || !skillsetKeys.Add(skillsetKey))
             {
-                errors.Add($"Family '{familyKey}': the key is a unique lower-case slug.");
+                errors.Add($"Skillset '{skillsetKey}': the key is a unique lower-case slug.");
             }
 
             var members = new List<Skill>();
-            foreach (var entry in family.Skills ?? [])
+            foreach (var entry in skillset.Skills ?? [])
             {
-                var skill = new Skill(entry.Key ?? "", entry.Name ?? "", familyKey, entry.Requires ?? [], entry.Place?.Column ?? 0, entry.Place?.Row, entry.Goal) { SupportedBy = entry.SupportedBy ?? [] };
+                var skill = new Skill(entry.Key ?? "", entry.Name ?? "", skillsetKey, entry.Requires ?? [], entry.Place?.Column ?? 0, entry.Place?.Row, entry.Goal) { SupportedBy = entry.SupportedBy ?? [] };
                 if (entry.Levels is { } levels)
                 {
                     if (levels.Count == 0 || levels[0] < 1 || levels.Zip(levels.Skip(1)).Any(pair => pair.First >= pair.Second))
@@ -184,7 +184,7 @@ public sealed partial class SkillCatalogue
                 members.Add(skill);
             }
 
-            families.Add(new SkillFamily(familyKey, members));
+            skillsets.Add(new Skillset(skillsetKey, members));
         }
 
         errors.AddRange(skills.Values.SelectMany(s => s.Requires.Where(r => !skills.ContainsKey(r)).Select(r => $"'{s.Key}': unknown prerequisite '{r}'.")));
@@ -199,7 +199,7 @@ public sealed partial class SkillCatalogue
             throw Invalid(errors);
         }
 
-        var catalogue = new SkillCatalogue(families);
+        var catalogue = new SkillCatalogue(skillsets);
         var layout = SkillTreeLayout.Problems(catalogue).ToList();
         return layout.Count > 0 ? throw Invalid(layout) : catalogue;
     }
@@ -269,9 +269,9 @@ public sealed partial class SkillCatalogue
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
     private static partial Regex Slug();
 
-    private sealed record SeedFile(List<SeedFamily>? Families);
+    private sealed record SeedFile(List<SeedSkillset>? Skillsets);
 
-    private sealed record SeedFamily(string? Key, List<SeedSkill>? Skills);
+    private sealed record SeedSkillset(string? Key, List<SeedSkill>? Skills);
 
     private sealed record SeedSkill(string? Key, string? Name, List<string>? Requires, SeedPlace? Place = null, SkillGoal? Goal = null, List<SkillSupport>? SupportedBy = null, List<int>? Levels = null);
 

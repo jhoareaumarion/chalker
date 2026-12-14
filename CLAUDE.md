@@ -46,3 +46,4 @@ Use these words with exactly this meaning; do not paraphrase them.
 | record | A rep-max result an athlete enters: lift, reps (1, 3 or 5), load, date. |
 | PR | Personal record: the heaviest record for a lift and rep count. Derived from the records, never stored. |
 | skill | A gymnastics skill in the seeded skill tree, which an athlete marks as achieved. |
+| skillset | One of the six groups of the skill tree (pulling, pushing, inversion, core, legs, rope). Not a "family": the family of a lift groups the PR board, and a family of variants groups movements. |

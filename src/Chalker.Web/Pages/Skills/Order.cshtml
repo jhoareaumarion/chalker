@@ -15,11 +15,11 @@
 </div>
 <form method="post">
 <ol class="list">
-@for (var i = 0; i < Model.Families.Count; i++)
+@for (var i = 0; i < Model.Skillsets.Count; i++)
 {
-var key = Model.Families[i].Key;
-var name = T[$"Family.{key}"].Value;
-<li class="family-@key"><div class="row"><span class="row-main">@name</span><button type="submit" class="btn btn-icon" name="Move" value="@key:-1" disabled="@(i == 0)" aria-label="@T["Order.Up", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></button><button type="submit" class="btn btn-icon" name="Move" value="@key:1" disabled="@(i == Model.Families.Count - 1)" aria-label="@T["Order.Down", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg></button></div></li>
+var key = Model.Skillsets[i].Key;
+var name = T[$"Skillset.{key}"].Value;
+<li class="family-@key"><div class="row"><span class="row-main">@name</span><button type="submit" class="btn btn-icon" name="Move" value="@key:-1" disabled="@(i == 0)" aria-label="@T["Order.Up", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></button><button type="submit" class="btn btn-icon" name="Move" value="@key:1" disabled="@(i == Model.Skillsets.Count - 1)" aria-label="@T["Order.Down", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg></button></div></li>
 }
 </ol>
 </form>
