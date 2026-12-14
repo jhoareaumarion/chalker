@@ -72,7 +72,7 @@ The Skills section of the home page (#176): `ul.family-tiles`, one line swiped s
 - Each skill on its own line (`ul.tile-names`) behind a bullet in the family colour, filled for the level, hollow for what to work on, with a hanging indent so a name on two lines still starts at its bullet. No "+n": every skill is listed.
 - A started skill comes first in "À travailler", with a half-filled bullet (`li.is-started`) and its best set under its name (`.lv-frac`). The ring shows the started share as a paler arc (`.ring-started`) behind the achieved one.
 - An empty block says so in secondary italic (`.tile-none`): "Pas encore", "Famille complète".
-- On a phone, the script adds "<" and ">" (`.tile-arrow`, in `div.tile-nav` with `data-tile-nav`, #335): one tile per press, an arrow only when there is a tile that way, no loop. A 1.75rem disc hugs the screen edge, level with the head of the tiles, inside a 48 px button; it covers no text and takes no width from the tiles. A focused arrow that disappears hands the focus to the other. Instant with reduced motion; none from 50rem or without script.
+- On a phone, the script adds the arrows of the [family picker](navigation.md#family-picker) (`.picker-arrow`, in `div.tile-nav` with `data-tile-nav`, #335), each in its own column beside the tiles, never over them; one tile then fills the row. One tile per press, no loop, dimmed (`aria-disabled`) when there is no tile that way, instant with reduced motion. From 50rem, or without script, there are none.
 
 ## Skill mini-tree
 
