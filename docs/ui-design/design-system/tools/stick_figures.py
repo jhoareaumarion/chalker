@@ -444,7 +444,7 @@ def split_jerk(f, mark=False, x=0):
     f.ground()
     hip = (22 + x, 30)
     f.leg(hip, (32 + x, FLOOR), -1, toe=3.5)
-    f.leg(hip, (10 + x, FLOOR - 0.5), 1)
+    f.leg(hip, (10 + x, FLOOR - 0.5), -1)
     f.path("lp-limb", f"M{fmt(10 + x)} 43.5l2.5 1.3")
     s = f.trunk(hip, 3)
     overhead(f, s)
@@ -636,7 +636,7 @@ def split_squat(f):
     f.box(3, 36, 10)
     hip = (22, 34.5)
     f.leg(hip, (31, FLOOR), toe=3.5)
-    f.leg(hip, (9, 35), 1)
+    f.leg(hip, (9, 35), -1)
     s = f.trunk(hip, 8)
     end = f.arm(s, (s[0] + 0.5, s[1] + 12.8), 1)
     f.dumbbell(end)
@@ -789,19 +789,20 @@ def tucked(f, hip):
     f.leg(hip, (hip[0] - 4, hip[1] + 13.5))
 
 
-def on_box(single):
+def over_box(single):
+    """At the top the legs are straight and the feet are off the box; single leg: the other one held out."""
     def legs(f, hip):
-        top = min(max(hip[1] + 10, 32), 39)
-        f.box(hip[0] - 1, top, 16)
+        foot = (hip[0] - 0.5, hip[1] + THIGH + SHIN - 0.05)
         f.ground()
-        f.leg(hip, (hip[0] + 8, top), -1, toe=3)
+        f.box(hip[0] - 8, foot[1] + 3.5, 16)
+        f.leg(hip, foot)
         if single:
-            f.leg(hip, (hip[0] + 17, hip[1] + 2), -1)
+            f.leg(hip, polar(hip, 100, THIGH + SHIN))
     return legs
 
 
 def arched(f, hip):
-    f.leg(hip, (hip[0] - 14, hip[1] + 8), 1)
+    f.leg(hip, (hip[0] - 14, hip[1] + 8), -1)
 
 
 @figure("dead-hang")
@@ -845,22 +846,22 @@ def _(f):
 
 @figure("box-pull-up")
 def _(f):
-    chin_over(f, (28, 11), on_box(False))
+    chin_over(f, (28, 8), over_box(False))
 
 
 @figure("single-leg-box-pull-up")
 def _(f):
-    chin_over(f, (26, 11), on_box(True))
+    chin_over(f, (26, 8), over_box(True))
 
 
 @figure("box-chest-to-bar-pull-up")
 def _(f):
-    chin_over(f, (30, 15), on_box(False), chest=True)
+    chin_over(f, (30, 13), over_box(False), chest=True)
 
 
 @figure("single-leg-box-chest-to-bar-pull-up")
 def _(f):
-    chin_over(f, (28, 15), on_box(True), chest=True)
+    chin_over(f, (28, 13), over_box(True), chest=True)
 
 
 @figure("scap-pull-up")
@@ -901,25 +902,14 @@ def _(f):
     f.swing_arrow(42)
 
 
-def box_under_bar(single):
-    def legs(f, hip):
-        f.ground()
-        top = 35
-        f.box(hip[0] - 5, top, 16)
-        f.leg(hip, (hip[0] + 4, top), -1, toe=3)
-        if single:
-            f.leg(hip, (hip[0] + 17, hip[1] + 3), -1)
-    return legs
-
-
 @figure("box-muscle-up")
 def _(f):
-    above_bar(f, (26, 22), box_under_bar(False))
+    above_bar(f, (26, 22), over_box(False))
 
 
 @figure("single-leg-box-muscle-up")
 def _(f):
-    above_bar(f, (24, 22), box_under_bar(True))
+    above_bar(f, (24, 22), over_box(True))
 
 
 def on_rings(f, legs, arrow):
@@ -998,12 +988,14 @@ def _(f):
 
 
 def toes(f, marks=None):
-    f.bar((29, 6))
-    s = (20, 13)
-    hip = (25.8, 21.8)
-    f.trunk(hip, -34, head=-48, shoulder=s)
-    f.arm(s, (29, 6), -1)
-    f.leg(hip, (30.5, 8), 1)
+    bar = (29, 6)
+    f.bar(bar)
+    s = polar(bar, 225, UPPER_ARM + FOREARM)
+    hip = polar(s, 140, TORSO)
+    f.trunk(hip, -40, shoulder=s)
+    f.arm(s, bar, 1)
+    to_bar = math.degrees(math.atan2(bar[0] - hip[0], hip[1] - bar[1]))
+    f.leg(hip, polar(hip, to_bar, THIGH + SHIN), -1)
     if marks:
         marks(f)
 
@@ -1172,7 +1164,7 @@ def _(f):
     hip = (20, 28)
     s = polar(hip, 128, TORSO)
     f.trunk(hip, 128, head=165, shoulder=s)
-    f.arm(s, (35, FLOOR), -1)
+    f.arm(s, (35, FLOOR), 1)
     f.leg(hip, (11, 43), -1)
 
 
@@ -1183,11 +1175,11 @@ def _(f):
     hip = (25, 22.5)
     s = polar(hip, 150, TORSO)
     f.trunk(hip, 150, head=175, shoulder=s)
-    f.arm(s, (33, FLOOR), -1)
+    f.arm(s, (33, FLOOR), 1)
     f.leg(hip, (11, 30), -1)
 
 
-def inverted(f, hand=(31, FLOOR), shoulder=(30.5, 31.2), head=215, bend=1):
+def inverted(f, hand=(31, FLOOR), shoulder=(30.5, 31.2), head=215, bend=-1):
     """Hands on the floor, shoulders over them. Returns the shoulder and the hip."""
     hip = (shoulder[0] + 0.3, shoulder[1] - TORSO)
     f.trunk(hip, 180, head=head, shoulder=shoulder)
@@ -1198,7 +1190,7 @@ def inverted(f, hand=(31, FLOOR), shoulder=(30.5, 31.2), head=215, bend=1):
 def up_the_wall(hip, wall):
     """Where the feet of straight legs meet the wall, above the hips."""
     reach_x = wall - hip[0]
-    return (wall, hip[1] - math.sqrt(max((THIGH + SHIN - 0.1) ** 2 - reach_x ** 2, 0)))
+    return (wall, hip[1] - math.sqrt(max((THIGH + SHIN) ** 2 - reach_x ** 2, 0)))
 
 
 def against_wall(f, wall=42, x=31):
@@ -1225,7 +1217,8 @@ def bottom_handstand(f, wall=39, x=30, hand_y=FLOOR, kip=False):
     f.trunk(hip, 169, head=145, shoulder=s)
     f.arm(s, (x + 3, hand_y), 1)
     if kip:
-        f.leg(hip, (wall, hip[1] - 9), -1)
+        knee = polar(hip, 260, THIGH)  # tucked to the chest
+        f.limb("leg", hip, knee, polar(knee, 50, SHIN))
     else:
         f.leg(hip, up_the_wall(hip, wall), 1)
 
@@ -1243,7 +1236,7 @@ add("strict-handstand-push-up", hspu)
 def _(f):
     f.ground()
     bottom_handstand(f, kip=True)
-    f.arrow((13, 24), (13, 8))
+    f.arrow((11, 24), (11, 8))
 
 
 @figure("deficit-handstand-push-up")
@@ -1270,8 +1263,8 @@ def _(f):
 @figure("handstand-walk")
 def _(f):
     f.ground()
-    hip = inverted(f, hand=(27, FLOOR), shoulder=(25, 32), head=225)
-    f.arm((25, 32), (19, FLOOR - 1.5), 1)
+    hip = inverted(f, hand=(22.5, FLOOR), shoulder=(25, 32), head=225)
+    f.arm((25, 32), (31.5, FLOOR - 2), -1)
     f.leg(hip, (19, 6), 1)
     f.leg(hip, (30, 6), 1)
     f.arrow((33, 36), (44, 36))
@@ -1285,8 +1278,8 @@ def _(f):
     s = (23, 32)
     hip = polar(s, 48, TORSO)
     f.trunk(hip, -132, head=235, shoulder=s)
-    f.arm(s, (21, FLOOR), 1)
-    f.leg(hip, (42, 14), 1)
+    f.arm(s, (21, FLOOR), -1)
+    f.leg(hip, up_the_wall(hip, 42), -1)
     f.arrow((15, 24), (27, 10))
 
 
@@ -1535,7 +1528,7 @@ def _(f):
     hip = (18, 28)
     s = polar(hip, 135, TORSO)
     f.trunk(hip, 135, head=110, shoulder=s)
-    f.arm(s, (30, FLOOR), -1)
+    f.arm(s, polar(s, 150, UPPER_ARM + FOREARM - 0.1), 1)
     f.leg(hip, (13, FLOOR), -1)
     f.arrow((34, 41), (45, 41))
 

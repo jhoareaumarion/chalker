@@ -21,13 +21,14 @@ The drawings are not edited by hand: pose the figure in the generator, then run 
 | Shin | 8.8 |
 
 - A limb seen at an angle may be drawn shorter, never longer.
-- Joints bend the way human joints do, and a neck stroke attaches the head.
+- Joints bend the way human joints do, upside down too: elbows and knees are checked on the rendering. A neck stroke attaches the head.
 - A side view faces right. A front view is used where the side hides the movement (sumo deadlift, Cossack squat, band pull-apart).
 
 ### Equipment and contacts
 
 - One drawing of each thing: ground, wall, box, bar seen from its end, ring on its strap, rope, barbell (plate and hub), dumbbell, kettlebell, ball, ergs and bikes, band, PVC pipe.
 - Contacts are real: hands on the bar, rings, rope or floor; feet on the box, wall or floor when they support the athlete. The generator stops when a limb cannot reach.
+- A pull assisted by a box is drawn at the top: legs straight, feet clear of the box. Single leg: the other leg is held out.
 - The key position is recognisable: chin over the bar, chest to the bar, support above the bar, head to the floor.
 - Variants differ only by what differs in the movement: single leg is the same figure with one leg extended, DB and KB the same figure with another load.
 
