@@ -11,6 +11,7 @@ const enhance = (root) => {
   showTotals(root);
   filterAsYouType(root);
   wireFamilyPicker(root);
+  wireFamilyTiles(root);
   nameLevels(root);
 };
 
