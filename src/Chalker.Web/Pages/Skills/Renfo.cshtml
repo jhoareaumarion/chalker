@@ -10,7 +10,10 @@
 }
 <form method="get" novalidate class="stack renfo-choice">
 <p class="eyebrow">@T["Renfo.Step", choosing ? 2 : 1]</p>
+<div class="back-title">
+<partial name="_Back" model='(choosing ? "/skills/renfo" : "/skills")' />
 <h1>@T[choosing ? "Renfo.Skills.Title" : "Renfo.Families.Title"]</h1>
+</div>
 <p class="muted">@T[choosing ? "Renfo.Skills.Hint" : "Renfo.Families.Hint"]</p>
 @if (Model.Refused)
 {

@@ -61,7 +61,7 @@ The element is chosen for the document outline, the class for the look.
 Rules:
 
 - One `h1` per page. Do not skip a level.
-- **Sentence case everywhere, as written.** The stylesheet changes no letter, with one exception: the wordmark "Chalker" in the top bar and the focus bar. Text in the resource file is in sentence case and is shown as it is.
+- **Sentence case everywhere, as written.** The stylesheet changes no letter, with one exception: the wordmark "Chalker" in the top bar. Text in the resource file is in sentence case and is shown as it is.
 - Names typed by an athlete or taken from a catalogue (session titles, lift and skill names) are shown exactly as stored, in the `h1` too.
 - `.eyebrow` goes above a title (the date of a session, the family of a skill) or stands as the label of a small card.
 - A heading that only assistive technology needs takes `.visually-hidden`.

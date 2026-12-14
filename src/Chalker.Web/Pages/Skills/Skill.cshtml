@@ -15,7 +15,10 @@
 @if (Model.Confirming)
 {
 <form method="post" class="stack-lg">
+<div class="back-title">
+<partial name="_Back" model='$"/skills/{Model.Skill.Key}"' />
 <h1>@T["Confirm.Title", T.Set(Model.Skill, Model.Skill.Levels[Model.Position!.Value - 1]), Model.Skill.Name]</h1>
+</div>
 <div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-lock"/></svg><div class="alert-body"><p class="alert-title">@T["Confirm.Missing", Model.Missing.Count]</p>
 <ul>
 @foreach (var missing in Model.Missing)

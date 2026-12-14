@@ -19,7 +19,7 @@ Source of truth: [`../assets/icons.svg`](../assets/icons.svg). Specimen: [`../sp
 | `i-trash` | Bin | Delete a session or a record; remove a part |
 | `i-x` | Cross | Remove a set |
 | `i-up`, `i-down` | Arrows | Move a part up or down |
-| `i-back` | Chevron left | Back link; "Annuler" in the focus bar |
+| `i-back` | Chevron left | Back link; back button beside a title |
 | `i-chevron` | Chevron right | A row or a card that leads somewhere |
 | `i-pause`, `i-play` | Two bars, triangle | Pause and resume a run |
 | `i-search` | Magnifier | The filter button; "no match" empty state |

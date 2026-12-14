@@ -16,7 +16,7 @@ A confirmation is a focused-task page (architecture rule 9):
 Rules:
 
 - "Annuler" returns to the page the athlete came from and changes nothing.
-- The focus bar's "Annuler" and the action bar's "Annuler" do the same thing.
+- The back button beside the title and the action bar's "Annuler" do the same thing.
 - If the confirmation needs data (the date and note of a skill marked while locked), it carries the values already typed; the athlete does not type them twice.
 - The first-party script may show the same question in a native dialog instead of navigating. The words and the buttons are the same.
 - There is no "undo" after the fact, so the confirmation must be honest about what is final.
