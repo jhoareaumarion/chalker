@@ -44,7 +44,7 @@ A movement over the maximum is left out rather than lightened, which would chang
 - **A list of forbidden movements per area.** Every new movement would have to be checked against every area.
 - **A `bodyweight` flag on movements.** It could not express rings, a box or a wall ball target.
 - **Places as tables.** Needed only if athletes create places; nothing asks for that.
-- **Fallbacks always in the pool.** They would displace loaded movements at MVP.
+- **Fallbacks always in the pool.** They would displace loaded movements at CrossFit MVP.
 
 ## Consequences
 
