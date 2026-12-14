@@ -1,0 +1,43 @@
+@page "/sessions/plan/types"
+@using Chalker.Domain
+@using Chalker.Web.Pages.Skills
+@model Chalker.Web.Pages.Sessions.PlanTypesModel
+@inject IStringLocalizer<Sessions> T
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> S
+@{
+    ViewData["Title"] = T["Plan.Types.Title"].Value;
+    ViewData["Nav"] = "skills";
+    var proposal = "/sessions/plan" + Request.QueryString;
+    var names = new Dictionary<RenfoType, string> { [RenfoType.Base] = T["Plan.Part.Type.Base"], [RenfoType.Strength] = T["Plan.Part.Type.Strength"] };
+}
+<form class="stack" method="get" action="/sessions/plan">
+<p class="eyebrow">@T["Plan.Types.Eyebrow"]</p>
+<div class="back-title">
+<partial name="_Back" model="proposal" />
+<h1>@T["Plan.Types.Title"]</h1>
+</div>
+<p class="muted">@T["Plan.Types.Intro"]</p>
+@foreach (var row in Model.Rows)
+{
+<input type="hidden" name="skill" value="@row.Skill.Key">
+<fieldset class="field family-@row.Skill.Skillset">
+<legend class="label">@row.Skill.Name <span class="muted small">@SkillLevelText.State(S, row.Skill, row.State)@(row.Level is { } best ? $" · {best}/{row.Skill.Full}" : "")</span></legend>
+<ul class="picks">
+@foreach (var type in new[] { RenfoType.Base, RenfoType.Strength })
+{
+    var prescription = type == RenfoType.Base ? Prescription.Base : Prescription.Strength;
+<li><label class="pick"><input type="radio" name="type[@row.Skill.Key]" value="@type.ToString().ToLowerInvariant()" checked="@(type == row.Type)" disabled="@(type == RenfoType.Strength && !row.CanTakeStrength)"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span><partial name="_RenfoTypePicto" model="type" /><span class="pick-name">@names[type]</span><span class="count">@prescription.Sets × @prescription.Reps</span><span class="pick-note">@T[$"Plan.Types.Note.{type}"]</span></label></li>
+}
+</ul>
+<p class="hint">@T["Plan.Types.Proposal", names[row.Proposed], row.Why]</p>
+</fieldset>
+}
+<details>
+<summary>@T["Plan.Types.Help"]</summary>
+<p class="hint"><strong>@names[RenfoType.Base]</strong> : @T["Plan.Types.Help.Base"]</p>
+<p class="hint"><strong>@names[RenfoType.Strength]</strong> : @T["Plan.Types.Help.Strength"]</p>
+</details>
+<p class="hint">@T["Plan.Types.Lost"]</p>
+<button class="btn btn-primary btn-block" type="submit">@T["Plan.Types.Submit"]</button>
+<a class="btn btn-block" href="@proposal">@T["Plan.Types.Cancel"]</a>
+</form>

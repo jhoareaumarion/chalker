@@ -1344,4 +1344,67 @@
   <data name="Rpe.Why.10" xml:space="preserve">
     <value>tu n’aurais pas pu faire plus.</value>
   </data>
+  <data name="Plan.Types.Proposed" xml:space="preserve">
+    <value>proposé</value>
+  </data>
+  <data name="Plan.Types.Change" xml:space="preserve">
+    <value>Changer le type de travail</value>
+  </data>
+  <data name="Plan.Types.Eyebrow" xml:space="preserve">
+    <value>Ton renfo</value>
+  </data>
+  <data name="Plan.Types.Title" xml:space="preserve">
+    <value>Type de travail</value>
+  </data>
+  <data name="Plan.Types.Intro" xml:space="preserve">
+    <value>Proposé selon ta progression sur chaque skill.</value>
+  </data>
+  <data name="Plan.Types.Note.Base" xml:space="preserve">
+    <value>charge modérée · repos 1 min 30</value>
+  </data>
+  <data name="Plan.Types.Note.Strength" xml:space="preserve">
+    <value>lourd · repos 2 min 30</value>
+  </data>
+  <data name="Plan.Types.Proposal" xml:space="preserve">
+    <value>Proposé : {0}. {1}</value>
+  </data>
+  <data name="Plan.Types.Why.NotDone" xml:space="preserve">
+    <value>Tu ne l’as pas encore réussi et tu as un 1RM pour le travailler lourd.</value>
+  </data>
+  <data name="Plan.Types.Why.ShortGoal" xml:space="preserve">
+    <value>Ton objectif est court : la force le fait avancer.</value>
+  </data>
+  <data name="Plan.Types.Why.Achieved" xml:space="preserve">
+    <value>Tu l’as réussi : Base l’entretient.</value>
+  </data>
+  <data name="Plan.Types.Why.LongGoal" xml:space="preserve">
+    <value>Ton objectif est de {0}.</value>
+  </data>
+  <data name="Plan.Types.Why.Endurance" xml:space="preserve">
+    <value>La corde se travaille sans charge lourde.</value>
+  </data>
+  <data name="Plan.Types.Why.NoMax" xml:space="preserve">
+    <value>Force demande un 1RM : enregistre un PR de {0} pour l’obtenir.</value>
+  </data>
+  <data name="Plan.Types.Why.NothingHeavy" xml:space="preserve">
+    <value>Aucun mouvement de ce skill ne peut être chargé lourd.</value>
+  </data>
+  <data name="Plan.Types.Help" xml:space="preserve">
+    <value>À quoi servent ces types ?</value>
+  </data>
+  <data name="Plan.Types.Help.Base" xml:space="preserve">
+    <value>4 séries de 12 à 15 reps, à charge modérée. Pour construire du muscle et entretenir un skill acquis.</value>
+  </data>
+  <data name="Plan.Types.Help.Strength" xml:space="preserve">
+    <value>5 séries de 3 à 6 reps, lourdes, avec un repos plus long. Pour un skill que la force te bloque encore.</value>
+  </data>
+  <data name="Plan.Types.Lost" xml:space="preserve">
+    <value>Changer un type refait la proposition : ce que tu y as modifié est perdu.</value>
+  </data>
+  <data name="Plan.Types.Submit" xml:space="preserve">
+    <value>Refaire la proposition</value>
+  </data>
+  <data name="Plan.Types.Cancel" xml:space="preserve">
+    <value>Retour sans changer</value>
+  </data>
 </root>

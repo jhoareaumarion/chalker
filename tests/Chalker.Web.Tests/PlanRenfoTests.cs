@@ -241,8 +241,8 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(await MovementId("bicep curl"), page.QuerySelector("input[name='Parts[2].Movements[0]']")!.GetAttribute("value"));
         Assert.Equal("4", page.QuerySelector("input#p3-times")!.GetAttribute("value"));
         Assert.StartsWith("Base · 12 à 15 reps", page.QuerySelector("textarea#p3-desc")!.TextContent.Trim(), StringComparison.Ordinal);
-        // An address with a type changes nothing yet: the page of types is #356.
-        Assert.Equal("5", (await Page(browser, path + "&type[ring-row]=base")).QuerySelector("input#p2-times")!.GetAttribute("value"));
+        // The type asked in the address wins over the proposed one (#356).
+        Assert.Equal("4", (await Page(browser, path + "&type[ring-row]=base")).QuerySelector("input#p2-times")!.GetAttribute("value"));
 
         // The die on a part alone: a row too light for strength brings the sets, the rest and the target of base.
         var drawn = page;
@@ -409,6 +409,39 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var fromMax = await Page(browser, "/sessions/plan?skill=double-under");
         Assert.Equal("65", fromMax.QuerySelector("input[name='Parts[1].Qty[0].Value']")!.GetAttribute("value"));
     }
+
+    // #356
+    [Fact]
+    public async Task The_type_of_a_skill_is_shown_can_be_changed_and_travels_in_the_address()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        // Without a 1RM: base, and strength cannot be chosen; a sentence names the PR to record.
+        var without = await Page(browser, "/sessions/plan/types?skill=knee-push-up");
+        Assert.True(without.QuerySelector("input[value=strength]")!.HasAttribute("disabled"));
+        Assert.Contains("enregistre un PR de Bench press", without.QuerySelector("fieldset .hint")!.TextContent, StringComparison.Ordinal);
+
+        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", await MovementId("bench press")), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
+        var proposed = await Page(browser, "/sessions/plan?skill=knee-push-up");
+        Assert.Contains("Force 5 × 5 · proposé", Text(proposed.QuerySelector(".renfo-type")!), StringComparison.Ordinal);
+        Assert.Equal("/sessions/plan/types?skill=knee-push-up", proposed.QuerySelector("a.text-link[href^='/sessions/plan/types']")!.GetAttribute("href"));
+
+        var types = await Page(browser, "/sessions/plan/types?skill=knee-push-up");
+        Assert.True(types.QuerySelector("input[name='type[knee-push-up]'][value=strength]")!.HasAttribute("checked"));
+        Assert.Equal("/sessions/plan", types.QuerySelector("form[method=get]")!.GetAttribute("action"));
+
+        var changed = await Page(browser, "/sessions/plan?skill=knee-push-up&type%5Bknee-push-up%5D=base");
+        Assert.Contains("Base 4 × 12", Text(changed.QuerySelector(".renfo-type")!), StringComparison.Ordinal);
+        Assert.DoesNotContain("proposé", Text(changed.QuerySelector(".renfo-type")!), StringComparison.Ordinal);
+        Assert.Equal("4", changed.QuerySelector("input#p2-times")!.GetAttribute("value"));
+
+        // An unknown type gives the proposed one.
+        var unknown = await Page(browser, "/sessions/plan?skill=knee-push-up&type%5Bknee-push-up%5D=power");
+        Assert.Equal("5", unknown.QuerySelector("input#p2-times")!.GetAttribute("value"));
+    }
+
+    private static string Text(AngleSharp.Dom.IElement element) =>
+        string.Join(' ', element.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     /// <summary>Plans a Renfo part of one set of a movement for tomorrow, then validates it as written two days later.</summary>
     private async Task<HttpClient> Done(HttpClient browser, string movement, string reps, string load)

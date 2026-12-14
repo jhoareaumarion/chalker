@@ -1,0 +1,12 @@
+@using Chalker.Domain
+@model RenfoType
+@* The barbell of a type of Renfo (ADR 0035): one small plate a side for base; two larger ones, a thicker line and
+   collars outside for strength. Decorative, always next to the name. *@
+@if (Model == RenfoType.Base)
+{
+<svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-bar" d="M3 24H45"/><path class="lp-limb" d="M13 17V31M35 17V31"/></svg>
+}
+else
+{
+<svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-bar" d="M2 24H46"/><path class="lp-limb lp-heavy" d="M11 15V33M16.5 15V33M31.5 15V33M37 15V33"/><path class="lp-prop" d="M6.5 21V27M41.5 21V27"/></svg>
+}

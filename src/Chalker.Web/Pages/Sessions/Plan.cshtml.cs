@@ -32,10 +32,18 @@ internal sealed class PlanModel(
     public IReadOnlyList<Skill> Skills { get; private set; } = [];
 
     /// <summary>
-    /// The type of each chosen skill, by skill key (ADR 0035): the proposed one, until the athlete can change it
-    /// (#356). Never stored: every request works it out again from the progress and the 1RM.
+    /// The type of each chosen skill, by skill key (ADR 0035): the one the address asks for with
+    /// <c>type[&lt;skill&gt;]</c>, else the proposed one. Never stored: every request works it out again.
     /// </summary>
     public IReadOnlyDictionary<string, RenfoType> Types { get; private set; } = new Dictionary<string, RenfoType>();
+
+    /// <summary>The type Chalker proposes for each chosen skill, whatever the address asks for.</summary>
+    public IReadOnlyDictionary<string, RenfoType> ProposedTypes { get; private set; } = new Dictionary<string, RenfoType>();
+
+    /// <summary>The page that changes the types, with the skills and the types of this address.</summary>
+    public string TypesUrl => "/sessions/plan/types" + Request.QueryString;
+
+    private Dictionary<string, string> _asked = [];
 
     /// <summary>The athlete's 1RM in kg, recorded or estimated, by name key of the lift: what a movement needs to take strength.</summary>
     private Dictionary<string, decimal> _maxes = [];
@@ -51,8 +59,9 @@ internal sealed class PlanModel(
 
     public override bool Proposing => true;
 
-    public async Task<IActionResult> OnGetAsync([FromQuery(Name = "skill")] List<string> skill)
+    public async Task<IActionResult> OnGetAsync([FromQuery(Name = "skill")] List<string> skill, [FromQuery(Name = "type")] Dictionary<string, string>? type)
     {
+        _asked = type ?? [];
         if (!await Choose(skill))
         {
             return Redirect(ChoicesUrl);
@@ -65,8 +74,9 @@ internal sealed class PlanModel(
         return Page();
     }
 
-    public async Task<IActionResult> OnPostAsync([FromQuery(Name = "skill")] List<string> skill)
+    public async Task<IActionResult> OnPostAsync([FromQuery(Name = "skill")] List<string> skill, [FromQuery(Name = "type")] Dictionary<string, string>? type)
     {
+        _asked = type ?? [];
         if (!await Choose(skill))
         {
             return GoTo(ChoicesUrl);
@@ -95,12 +105,20 @@ internal sealed class PlanModel(
     /// <summary>Works out the athlete's 1RM of today and, from them and the progress, the type of each chosen skill.</summary>
     private async Task ChooseTypes()
     {
-        var lifts = await Db.Movements.AsNoTracking().Where(m => m.IsLift).ToListAsync();
-        var records = await Db.RepMaxRecords.AsNoTracking().ToListAsync();
-        _maxes = lifts.Select(lift => (lift.NameKey, Max: OneRepMaxes.Of(lift.Id, records, Catalogue.RatiosFor(lift, lifts), Today)))
+        _maxes = await Maxes(Db, Catalogue, Today);
+        var progress = await Db.SkillProgress(skills);
+        ProposedTypes = RenfoPlanner.Types(Skills, progress, Catalogue, _maxes);
+        Types = RenfoPlanner.Types(Skills, progress, Catalogue, _maxes, _asked);
+    }
+
+    /// <summary>The athlete's 1RM in kg of this day, recorded or estimated, by name key of the lift.</summary>
+    internal static async Task<Dictionary<string, decimal>> Maxes(ChalkerDbContext db, MovementCatalogue catalogue, DateOnly today)
+    {
+        var lifts = await db.Movements.AsNoTracking().Where(m => m.IsLift).ToListAsync();
+        var records = await db.RepMaxRecords.AsNoTracking().ToListAsync();
+        return lifts.Select(lift => (lift.NameKey, Max: OneRepMaxes.Of(lift.Id, records, catalogue.RatiosFor(lift, lifts), today)))
             .Where(lift => lift.Max is not null)
             .ToDictionary(lift => lift.NameKey, lift => lift.Max!.LoadKg);
-        Types = RenfoPlanner.Types(Skills, await Db.SkillProgress(skills), Catalogue, _maxes);
     }
 
     private async Task Propose()

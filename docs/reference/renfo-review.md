@@ -75,7 +75,7 @@ Farmer carry and the movements counted in seconds get 30 seconds and no load (si
 
 ## Types of Renfo
 
-The frame the owner set on 2026-12-14 to answer weaknesses 1 and 2. Built so far: the families of variants (#351), the two added movements (#352), Air squat left out (#353), the two marks with the short sets of the power movements (#354), and the base and strength types with their prescriptions, proposed from the progress on each skill (#355). The loads of heavy sets follow the reps of their own target (#357). Not yet: changing the type of a skill (#356), transfer (#361). What is marked "proposed" is not yet approved. The decisions, and how the code carries them, are in [ADR 0035](../explanation/adr/0035-types-of-renfo.md).
+The frame the owner set on 2026-12-14 to answer weaknesses 1 and 2. Built so far: the families of variants (#351), the two added movements (#352), Air squat left out (#353), the two marks with the short sets of the power movements (#354), and the base and strength types with their prescriptions, proposed from the progress on each skill (#355). The loads of heavy sets follow the reps of their own target (#357). The athlete can change the type of a skill (#356). Not yet: transfer (#361). What is marked "proposed" is not yet approved. The decisions, and how the code carries them, are in [ADR 0035](../explanation/adr/0035-types-of-renfo.md).
 
 ### Decided
 
