@@ -118,8 +118,11 @@ public sealed class RunSessionTests(PostgresServer postgres)
             async (path) => {
               while (!(await caches.match(path, { cacheName: 'chalker-pages' }))) {
                 await (await caches.open('chalker-pages')).delete('/_kept');
-                (await navigator.serviceWorker.ready).active.postMessage('keep');
-                while (!(await caches.match('/_kept', { cacheName: 'chalker-pages' }))) await new Promise((done) => setTimeout(done, 200));
+                // A run started just after a change is not marked done: it is asked again until one is.
+                while (!(await caches.match('/_kept', { cacheName: 'chalker-pages' }))) {
+                  (await navigator.serviceWorker.ready).active.postMessage('keep');
+                  await new Promise((done) => setTimeout(done, 200));
+                }
               }
             }
             """,

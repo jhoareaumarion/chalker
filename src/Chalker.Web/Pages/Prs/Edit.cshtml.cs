@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages.Prs;
 
 /// <summary>Correct one of my records (#40), under the rules of #28. Another athlete's record is not found (ADR 0005).</summary>
-internal sealed class EditModel(ChalkerDbContext db, Clock clock, TimeProvider time) : PageModel
+internal sealed class EditModel(ChalkerDbContext db, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Common> common, Clock clock, TimeProvider time) : PageModel
 {
     [BindProperty]
     public int? Reps { get; set; }
@@ -25,11 +25,23 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, TimeProvider t
 
     public string LiftName { get; private set; } = "";
 
+    /// <summary>Named by the form for a record deleted meanwhile, which is then recreated (#200).</summary>
+    public Guid LiftId { get; private set; }
+
     public IReadOnlyList<RepMaxError> Errors { get; private set; } = [];
 
     public DateOnly Today { get; private set; }
 
     public RecordForm Form => new(Reps, Load, Date, Note, Today, Errors);
+
+    /// <summary>The state of the record the form was made from.</summary>
+    [BindProperty]
+    public string? Version { get; set; }
+
+    /// <summary>What to say when the record changed since.</summary>
+    public string? Conflict { get; private set; }
+
+    private string Saved(RepMaxRecord record) => common["Conflict.Saved", $"{record.Reps}RM · {record.LoadKg.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)} kg · {record.PerformedOn.ToString(common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture)}"];
 
     public async Task<IActionResult> OnGetAsync(Guid id)
     {
@@ -43,6 +55,7 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, TimeProvider t
         Load = record.LoadKg.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
         Date = record.PerformedOn;
         Note = record.Note;
+        Version = EntryVersion.Of(record.UpdatedAt);
         return Page();
     }
 
@@ -61,6 +74,12 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, TimeProvider t
             return Page();
         }
 
+        if (EntryVersion.Changed(Version, record.UpdatedAt))
+        {
+            (Conflict, Version) = (Saved(record), EntryVersion.Of(record.UpdatedAt));
+            return EntryVersion.IsReplay(Request) ? EntryVersion.Conflict(Conflict, nameof(Version), Version) : Page();
+        }
+
         record.Correct(input, time.GetUtcNow());
         await db.SaveChangesAsync();
         return Redirect($"/lifts/{record.MovementId}?reps={record.Reps}");
@@ -74,6 +93,7 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, TimeProvider t
             .SingleOrDefaultAsync(x => x.Record.Id == id);
         Id = id;
         LiftName = found?.Name ?? "";
+        LiftId = found?.Record.MovementId ?? default;
         return found?.Record;
     }
 }

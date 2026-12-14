@@ -10,9 +10,16 @@ namespace Chalker.Web.Pages.Skills;
 /// Clear my level on a skill after confirmation (#37, #15). The states that follow from it are derived, so nothing else
 /// changes.
 /// </summary>
-internal sealed class RemoveModel(ChalkerDbContext db, SkillCatalogue catalogue) : PageModel
+internal sealed class RemoveModel(ChalkerDbContext db, SkillCatalogue catalogue, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Common> common) : PageModel
 {
     public Skill Skill { get; private set; } = null!;
+
+    /// <summary>The state of the achievement the form was made from.</summary>
+    [BindProperty]
+    public string? Version { get; set; }
+
+    /// <summary>What to say when it changed since.</summary>
+    public string? Conflict { get; private set; }
 
     public SkillAchievement Achievement { get; private set; } = null!;
 
@@ -24,13 +31,29 @@ internal sealed class RemoveModel(ChalkerDbContext db, SkillCatalogue catalogue)
     /// <summary>A full unlock that other skills come after: they may lock again.</summary>
     public bool HasFollowers { get; private set; }
 
-    public async Task<IActionResult> OnGetAsync(string key) => await Find(key) ? Page() : NotFound();
+    public async Task<IActionResult> OnGetAsync(string key)
+    {
+        if (!await Find(key))
+        {
+            return NotFound();
+        }
+
+        Version = EntryVersion.Of(Achievement.UpdatedAt);
+        return Page();
+    }
 
     public async Task<IActionResult> OnPostAsync(string key)
     {
         if (!await Find(key))
         {
-            return NotFound();
+            // Already removed: what the phone asked for is done (#200).
+            return EntryVersion.IsReplay(Request) && catalogue.Find(key) is not null ? Redirect($"/skills/{key}") : NotFound();
+        }
+
+        if (EntryVersion.Changed(Version, Achievement.UpdatedAt))
+        {
+            (Conflict, Version) = (common["Conflict.Saved", $"{Achievement.AchievedOn.ToString(common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture)}{(Achievement.Note is { } saved ? $" · {saved}" : "")}"], EntryVersion.Of(Achievement.UpdatedAt));
+            return EntryVersion.IsReplay(Request) ? EntryVersion.Conflict(Conflict, nameof(Version), Version) : Page();
         }
 
         db.SkillAchievements.Remove(Achievement);

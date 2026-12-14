@@ -6,8 +6,14 @@
     ViewData["Title"] = T["Remove.Title", Model.Skill.Name].Value;
     ViewData["Nav"] = "skills";
 }
-<form method="post" class="stack-lg">
+<form method="post" class="stack-lg" data-outbox="skill" data-outbox-entry="yes" data-outbox-replace="yes" data-outbox-title="@Common["Outbox.SkillRemove"]" data-outbox-back="/skills/@Model.Skill.Key" data-outbox-drops="/skills/@Model.Skill.Key/edit">
 <h1>@T["Remove.Title", Model.Skill.Name]</h1>
+<input type="hidden" name="Version" value="@Model.Version">
+<input type="hidden" data-outbox-detail value="@Model.Skill.Name">
+@if (Model.Conflict is { } said)
+{
+<partial name="_Conflict" model='(said, Common["Conflict.Again.Delete"].Value)' />
+}
 <div class="card">
 <dl class="dl">
 <dt>@T["Field.Level"]</dt><dd>@T["Level.Words", Chalker.Web.Pages.Skills.SkillLevelText.Set(T, Model.Skill, Model.Level), Chalker.Web.Pages.Skills.SkillLevelText.State(T, Model.Skill, Chalker.Domain.SkillProgress.StateAt(Model.Skill, Model.Level))]</dd>

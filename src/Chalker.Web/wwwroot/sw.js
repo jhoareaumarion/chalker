@@ -8,6 +8,8 @@ const OWNER = '/_athlete';
 // When the copies were last made.
 const KEPT = '/_kept';
 const STALE_AFTER = 10 * 60 * 1000;
+// A change is applied some time after it is sent, the outbox waiting 8 s at most: copies listed sooner may miss it.
+const SETTLING = 10 * 1000;
 // How long a page is waited for when there is a copy to show instead.
 const PATIENCE = 4000;
 const OFFLINE = '/offline';
@@ -74,6 +76,9 @@ const claim = async (athlete) => {
 let generation = 0;
 let signedOut = false;
 let running = null;
+let changedAt = 0;
+// The last change marking the copies stale: a run must not read the mark it is about to lose.
+let staling = Promise.resolve();
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -87,13 +92,15 @@ const ask = async (url) => {
 };
 
 // No token goes to the phone, and the page says when it was copied.
-const copyOf = (html) => new Response(
+const copyOf = (html, version) => new Response(
   html.replace(/<input[^>]*name="__RequestVerificationToken"[^>]*>/g, '')
     .replace(/<body(?=[\s>])/, `<body data-kept="${new Date().toISOString()}"`),
-  { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  { headers: { 'Content-Type': 'text/html; charset=utf-8', ...(version ? { 'Chalker-Version': version } : {}) } });
 
 const keep = async () => {
   const run = generation;
+  const began = Date.now();
+  await staling;
   const stamp = await (await caches.match(KEPT, { cacheName: PAGES }))?.text();
   if (stamp && Date.now() - Number(stamp) < STALE_AFTER) return;
   const listed = await ask('/offline/pages');
@@ -102,6 +109,8 @@ const keep = async () => {
   await claim(athlete);
   const cache = await caches.open(PAGES);
   for (const page of pages) {
+    // The pages that edit an entry are heavy and many: one is fetched again only when the entry changed (#200).
+    if (page.version && (await cache.match(page.as))?.headers.get('Chalker-Version') === page.version) continue;
     await pause(150);
     const response = await ask(page.url);
     // Gone since it was listed.
@@ -109,13 +118,14 @@ const keep = async () => {
     if (!response.ok || response.headers.get('Chalker-Athlete') !== athlete) return;
     const html = await response.text();
     if (run !== generation) return;
-    await cache.put(page.as, copyOf(html));
+    await cache.put(page.as, copyOf(html, page.version));
   }
   const listedPaths = new Set([OWNER, ...pages.map((page) => page.as)]);
   for (const request of await cache.keys()) {
     if (!listedPaths.has(new URL(request.url).pathname)) await cache.delete(request);
   }
-  await cache.put(KEPT, new Response(String(Date.now())));
+  // Otherwise the next page asks for another run.
+  if (began - changedAt > SETTLING) await cache.put(KEPT, new Response(String(Date.now())));
 };
 
 self.addEventListener('message', (event) => {
@@ -162,8 +172,10 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') {
     // The change goes to the server untouched; the copies are now behind it.
     generation += 1;
+    changedAt = Date.now();
     signedOut = url.pathname === '/signout';
-    event.waitUntil(url.pathname === '/signout' ? caches.delete(PAGES) : caches.open(PAGES).then((cache) => cache.delete(KEPT)));
+    staling = url.pathname === '/signout' ? caches.delete(PAGES) : caches.open(PAGES).then((cache) => cache.delete(KEPT));
+    event.waitUntil(staling);
   } else if (request.mode === 'navigate') {
     event.respondWith(navigate(request, url));
   } else if (url.pathname.startsWith('/css/') || url.pathname.startsWith('/assets/')) {

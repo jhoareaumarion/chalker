@@ -59,10 +59,26 @@ const show = (selector, shown) => {
 const NOT_APPLIED = [404, 409, 422];
 const stateOf = (response) => (response.status === 409 ? 'conflict' : 'refused');
 
-// The server's messages, taken from what it sends back.
-const said = async (response) => (response.status === 404 ? []
-  : [...new DOMParser().parseFromString(await response.text(), 'text/html').querySelectorAll('.error-msg')]
-    .map((message) => message.textContent.trim()));
+// The server's messages, taken from what it sends back, and for a conflict the field that would apply the change
+// all the same (#200).
+const said = async (response) => {
+  if (response.status === 404) return { messages: [], mine: null };
+  const answer = new DOMParser().parseFromString(await response.text(), 'text/html');
+  const field = answer.querySelector('[data-field]');
+  return {
+    messages: [...answer.querySelectorAll('.error-msg')].map((message) => message.textContent.trim()),
+    mine: field ? [field.dataset.field, field.dataset.value] : null,
+  };
+};
+
+// Refused, changed since, or deleted since: only the last can be made again.
+const notApplied = async (item, response) => {
+  const { messages, mine } = await said(response);
+  const state = response.status === 404 && item.recreate ? 'gone' : stateOf(response);
+  return { ...item, state, messages, mine };
+};
+
+const withField = (fields, name, value) => [...fields.filter(([each]) => each !== name), [name, value]];
 
 let sendingId = null;
 let allSent = false;
@@ -115,8 +131,24 @@ const cardOf = (item) => {
   write('[data-outbox-when]', when(item.createdAt));
   const state = item.id === sendingId ? 'sending' : item.state;
   for (const line of card.querySelectorAll('[data-outbox-state]')) line.hidden = line.dataset.outboxState !== state;
-  // Sending a change in conflict again would only find the same conflict.
-  card.querySelector('[data-outbox-retry]').hidden = state === 'conflict';
+  // Sending a change in conflict, or one of something deleted, again would only find the same.
+  card.querySelector('[data-outbox-retry]').hidden = state === 'conflict' || state === 'gone';
+  card.querySelector('[data-outbox-correct]').hidden = state === 'gone';
+  const sendAs = async (changes) => {
+    await store('readwrite', (outbox) => outbox.put({ ...item, ...changes, state: 'waiting', messages: [] }));
+    await sendAlone();
+  };
+  const keepMine = card.querySelector('[data-outbox-mine]');
+  keepMine.hidden = !(state === 'conflict' && item.mine);
+  keepMine.addEventListener('click', () => sendAs({ fields: withField(item.fields, ...item.mine) }));
+  const recreate = card.querySelector('[data-outbox-recreate]');
+  recreate.hidden = state !== 'gone';
+  recreate.addEventListener('click', () => sendAs({
+    action: item.recreate,
+    recreate: null,
+    // Made again, a locked skill was already confirmed.
+    fields: withField(item.fields.filter(([name]) => name !== 'Version'), 'Confirmed', 'true'),
+  }));
   for (const message of item.messages ?? []) {
     const line = document.createElement('li');
     line.textContent = message;
@@ -144,7 +176,7 @@ const paintPending = (kept) => {
       if (item.title) card.querySelector('[data-outbox-title]').textContent = item.title;
       card.querySelector('[data-outbox-what]').textContent = item.detail;
       // A session not sent opens as it was typed.
-      if (item.snapshot) card.querySelector('a').href = `${item.action}#outbox-${item.id}`;
+      if (item.snapshot || item.entry) card.querySelector('a').href = `${item.action}#outbox-${item.id}`;
       return card;
     }));
   }
@@ -213,8 +245,8 @@ const send = async () => {
         sent += 1;
       } else if (NOT_APPLIED.includes(response.status)) {
         // Refused: kept with what the server says, and the next ones go on.
-        const messages = await said(response);
-        await store('readwrite', (outbox) => outbox.put({ ...item, state: stateOf(response), messages }));
+        const kept = await notApplied(item, response);
+        await store('readwrite', (outbox) => outbox.put(kept));
       } else {
         // No answer to trust: the rest waits too, to keep the order.
         if (response.status === 401) show('[data-outbox-signin]', true);
@@ -228,7 +260,7 @@ const send = async () => {
     sending = false;
     sendingId = null;
     // The screen showed the change as not sent: it is the server's again.
-    if (sent > 0 && document.querySelector('[data-outbox-pending]') && !document.querySelector('form[data-outbox] :focus')) {
+    if (sent > 0 && document.querySelector('[data-outbox-pending]') && !document.querySelector(`${QUEUED} :focus`)) {
       location.reload();
     }
     if (sent > 0 && (await own()).length === 0) {
@@ -258,7 +290,7 @@ const sessionDetail = (form) => {
   return [date ? when(date) : '', types.join(' + ')].filter(Boolean).join(' · ');
 };
 
-const detailOf = (form) => (form.dataset.outbox === 'session' ? sessionDetail(form) : [...form.querySelectorAll('[data-outbox-detail]')]
+const detailOf = (form) => (form.id === 'session-form' ? sessionDetail(form) : [...form.querySelectorAll('[data-outbox-detail]')]
   .filter((field) => (field.type !== 'radio' && field.type !== 'checkbox') || field.checked)
   .map((field) => {
     const value = field instanceof HTMLSelectElement ? field.selectedOptions[0]?.textContent.trim()
@@ -279,6 +311,9 @@ const itemOf = (form, fields) => {
     fields,
     createdAt: new Date().toISOString(),
     state: 'waiting',
+    // A change of an entry that exists (#200), and where to make it again should it be deleted meanwhile.
+    entry: Boolean(form.dataset.outboxEntry),
+    recreate: form.dataset.outboxRecreate || null,
   };
 };
 
@@ -306,6 +341,9 @@ const fill = (form, fields) => {
   }
 };
 
+// Razor writes a data- attribute that has no value, empty: such a form is not one of the outbox.
+const QUEUED = 'form[data-outbox]:not([data-outbox=""])';
+
 const wired = new WeakSet();
 // `drawn` is true for a form htmx has just put in place of another: it is newer than any draft.
 const wire = (form, drawn) => {
@@ -317,8 +355,10 @@ const wire = (form, drawn) => {
   operation.defaultValue = crypto.randomUUID();
   form.append(operation);
   const { kept: isCopy } = document.body.dataset;
-  if (isCopy) refresh(form);
-  const session = form.dataset.outbox === 'session';
+  const entry = Boolean(form.dataset.outboxEntry);
+  // The copy of a new entry starts at today; that of an existing one keeps its date.
+  if (isCopy && !entry) refresh(form);
+  const session = form.id === 'session-form';
   // The server's buttons of the session form stay with htmx; saving it goes through here instead.
   if (session) {
     form.addEventListener('htmx:beforeRequest', (event) => {
@@ -339,23 +379,32 @@ const wire = (form, drawn) => {
   // The item of the outbox this form corrects, if it was opened from the list.
   let corrected = null;
   const load = async () => {
-    corrected = (await own()).find((item) => item.id === correcting()) ?? null;
+    const kept = await own();
+    // Offline, the page of an entry whose change waits shows that change, not the entry as copied (#200).
+    corrected = kept.find((item) => (correcting() ? item.id === correcting() : item.action === location.pathname)) ?? null;
     if (!corrected) {
       history.replaceState(null, '', location.pathname + location.search);
       return;
     }
     if (corrected.snapshot) restore(form, corrected.snapshot);
     else fill(form, corrected.fields);
+    // The change keeps the state of the entry it was made from.
+    for (const [name, value] of corrected.fields) {
+      if (name === 'Version') form.querySelector('input[name="Version"]').value = value;
+    }
     if (corrected.messages?.length) say('refused', corrected.messages);
   };
-  if (correcting()) load();
+  if (correcting() || (isCopy && entry)) {
+    // Once every script has run, as restoring a session needs session-form.js.
+    window.addEventListener('DOMContentLoaded', load);
+  }
 
   const keep = async (fields) => {
     const item = itemOf(form, fields);
     if (session) item.snapshot = snapshotOf(form);
     // A later entry of the same thing takes the place of the one not sent, such as the level of a skill.
     const earlier = corrected
-      ?? ('outboxReplace' in form.dataset ? (await own()).find((each) => each.action === item.action) : null);
+      ?? (form.dataset.outboxReplace ? (await own()).find((each) => each.action === item.action) : null);
     if (earlier) {
       await store('readwrite', (outbox) => outbox.put({ ...item, id: earlier.id, createdAt: earlier.createdAt }));
       corrected = null;
@@ -363,11 +412,15 @@ const wire = (form, drawn) => {
     } else {
       await store('readwrite', (outbox) => outbox.add(item));
     }
+    // A delete takes the place of the changes of the same entry not sent.
+    for (const dropped of (await own()).filter((each) => each.action === form.dataset.outboxDrops)) {
+      await store('readwrite', (outbox) => outbox.delete(dropped.id));
+    }
     navigator.storage?.persist?.().catch(() => {});
-    if (session) {
-      // The list shows it, not yet sent.
+    if (form.dataset.outboxBack) {
+      // Back where the entry is listed; the change is shown as not sent.
       drafts?.done();
-      location.assign('/sessions');
+      location.assign(form.dataset.outboxBack);
       return;
     }
     form.reset();
@@ -412,9 +465,9 @@ const wire = (form, drawn) => {
         else if (isCopy) sendAlone();
         else document.dispatchEvent(new Event('chalker:unreachable'));
       } else if (corrected && NOT_APPLIED.includes(response.status)) {
-        const messages = await said(response);
-        await store('readwrite', (outbox) => outbox.put({ ...corrected, fields, detail: detailOf(form), state: stateOf(response), messages }));
-        say('refused', messages);
+        const kept = await notApplied({ ...corrected, fields, detail: detailOf(form) }, response);
+        await store('readwrite', (outbox) => outbox.put(kept));
+        say('refused', kept.messages);
       } else {
         // Refused, or anything else: the server's own page says it.
         form.submit();
@@ -428,20 +481,23 @@ const wire = (form, drawn) => {
   });
 };
 
-for (const form of document.querySelectorAll('form[data-outbox]')) wire(form, false);
+for (const form of document.querySelectorAll(QUEUED)) wire(form, false);
 // Replacing or drawing a movement is a round trip, which swaps the session form for a new one (#199).
 document.addEventListener('htmx:afterSettle', () => {
-  for (const form of document.querySelectorAll('form[data-outbox]')) wire(form, true);
+  for (const form of document.querySelectorAll(QUEUED)) wire(form, true);
 });
 
-window.addEventListener('online', sendAlone);
-document.addEventListener('chalker:online', sendAlone);
+// A copy is about to be replaced by the page itself, which sends: leaving now would cut the post short and keep the
+// lock a moment.
+const sendIfStaying = () => (document.body.dataset.kept ? null : sendAlone());
+window.addEventListener('online', sendIfStaying);
+document.addEventListener('chalker:online', sendIfStaying);
 document.addEventListener('chalker:offline', paint);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') paint().then(sendAlone);
 });
 setInterval(sendAlone, 30000);
 // Once every script has run: the offline bar is then in place.
-window.addEventListener('DOMContentLoaded', () => paint().then(() => (document.body.dataset.kept ? null : sendAlone())));
+window.addEventListener('DOMContentLoaded', () => paint().then(sendIfStaying));
 
 window.chalkerOutbox = { count };

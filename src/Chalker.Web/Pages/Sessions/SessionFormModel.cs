@@ -31,6 +31,16 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     public IReadOnlyList<FormError> Errors { get; private set; } = [];
 
+    /// <summary>The state of the session an edit form was made from (#200); none for a new one.</summary>
+    [BindProperty]
+    public string? Version { get; set; }
+
+    /// <summary>What to say when the session changed since.</summary>
+    public string? Conflict { get; protected set; }
+
+    /// <summary>The session edited, which names where the form is queued and where it goes back to.</summary>
+    public virtual Guid? SessionId => null;
+
     /// <summary>"Now" in the configured zone, to the minute: what a new session starts with.</summary>
     public DateTime LocalNow { get; private set; }
 
