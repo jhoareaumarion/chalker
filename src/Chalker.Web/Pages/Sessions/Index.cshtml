@@ -42,7 +42,7 @@ else
     // A plan has no result: only the load of a Renfo part, which stands where a score would, is kept (#204).
     var titled = row.Parts.Select(p => (Title: Text.Title(p), Contents: Text.Contents(p), Score: row.Planned && p is not Chalker.Domain.AccessoryPart ? null : Text.Score(p))).ToList();
     var due = row.IsDue(Model.Today);
-    var heading = string.Join(" + ", titled.Select(t => t.Title));
+    var heading = string.Join(" + ", Text.Names(row.PlannedSkills, row.Parts, Text.Title));
     var day = row.PerformedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 @if (i == 0 || Model.Rows[i - 1].PerformedOn != row.PerformedOn)
 {
@@ -58,7 +58,7 @@ else
 }
 @foreach (var (title, part, score) in row.Parts.Zip(titled, (p, t) => (t.Title, p, t.Score)))
 {
-<section class="stack-sm" aria-label="@title"><h3 class="session-fold-part@(titled.Count == 1 ? " visually-hidden" : "")">@title</h3>
+<section class="stack-sm" aria-label="@title"><h3 class="session-fold-part@(titled.Count == 1 && title == heading ? " visually-hidden" : "")">@title</h3>
 <partial name="_CardPart" model="new CardPart(part, row.Maxes)" />
 @if (score is not null)
 {

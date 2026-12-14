@@ -14,7 +14,7 @@
     var entry = edited is null && Model.CanPlan && !Model.Proposing;
 }
 @* With htmx (ADR 0002), a round trip replaces only this form, so the page keeps its scroll position. Without it, a plain post. *@
-<form method="post" novalidate class="stack-lg" id="session-form" hx-post="" hx-select="#session-form" hx-target="this" hx-swap="outerHTML" data-outbox="@(Model.Proposing ? null : "session")" data-outbox-title="@(entry ? T["Outbox.Session"].Value : Common["Outbox.SessionEdit"].Value)" data-draft="@(entry ? "session" : null)" data-outbox-entry="@(edited is null ? null : "yes")" data-outbox-replace="@(edited is null ? null : "yes")" data-outbox-back="@(Model.Proposing ? null : "/sessions")" data-outbox-recreate="@(edited is null ? null : "/sessions/new")">
+<form method="post" novalidate class="stack-lg" id="session-form" hx-post="" hx-select="#session-form" hx-target="this" hx-swap="outerHTML" data-outbox="@(Model.Proposing ? null : "session")" data-renfo-name="@Model.RenfoName" data-outbox-title="@(entry ? T["Outbox.Session"].Value : Common["Outbox.SessionEdit"].Value)" data-draft="@(entry ? "session" : null)" data-outbox-entry="@(edited is null ? null : "yes")" data-outbox-replace="@(edited is null ? null : "yes")" data-outbox-back="@(Model.Proposing ? null : "/sessions")" data-outbox-recreate="@(edited is null ? null : "/sessions/new")">
 @if (edited is not null)
 {
 <input type="hidden" name="Version" value="@Model.Version">
