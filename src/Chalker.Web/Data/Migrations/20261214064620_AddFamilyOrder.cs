@@ -5,24 +5,23 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Chalker.Web.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261214063617_AddPlannedSkills : Migration
+public partial class _20261214064620_AddFamilyOrder : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.AddColumn<string[]>(
-            name: "planned_skills",
-            table: "sessions",
+            name: "family_order",
+            table: "athletes",
             type: "text[]",
-            nullable: false,
-            defaultValue: new string[0]);
+            nullable: true);
     }
 
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.DropColumn(
-            name: "planned_skills",
-            table: "sessions");
+            name: "family_order",
+            table: "athletes");
     }
 }

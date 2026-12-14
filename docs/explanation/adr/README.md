@@ -49,3 +49,4 @@ All ADRs were reviewed by the owner on 2026-12-04. 0008 was not ruled on and sta
 | [0031](0031-planned-session-reminders.md) | Planned sessions are reminded by a task inside the application, one athlete at a time | proposed |
 | [0032](0032-run-a-planned-session.md) | A planned session is run on its own page by a script that keeps its progress on the phone, and saved once at the end | proposed |
 | [0033](0033-changelog-from-pull-requests.md) | The changelog is a file in the image; CI appends the new versions from the pull request descriptions | accepted |
+| [0034](0034-training-places.md) | Training places and their areas are seed data; a Renfo is proposed for what the area allows, with bodyweight fallbacks | proposed |

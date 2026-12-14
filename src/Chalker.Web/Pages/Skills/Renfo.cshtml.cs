@@ -6,7 +6,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Chalker.Web.Pages.Skills;
 
 /// <summary>
-/// The choices of a planned Renfo (#204): 1 or 2 families, then 1 or 2 skills in each, among those started or available (#297).
+/// The choices of a planned Renfo (#204): 1 or 2 families, then 1 or 2 skills in each, among those not locked (#297). The achieved
+/// ones are shown on request only.
 /// Each step is a GET form; a complete choice leads to the proposal.
 /// </summary>
 internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue) : PageModel
@@ -15,8 +16,8 @@ internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue) 
 
     public const string ProposeStep = "propose";
 
-    /// <summary>A family of step 1; one that offers no skill cannot be chosen.</summary>
-    public sealed record FamilyChoice(string Key, int Achieved, int Started, int Total, bool Offers, bool Checked);
+    /// <summary>A family of step 1.</summary>
+    public sealed record FamilyChoice(string Key, int Achieved, int Started, int Total, bool Checked);
 
     /// <summary>A family of step 2, with the skills it offers.</summary>
     public sealed record SkillChoices(string Family, IReadOnlyList<SkillRow> Skills);
@@ -28,18 +29,21 @@ internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue) 
 
     public IReadOnlyList<string> Picked { get; private set; } = [];
 
+    /// <summary>Step 2 also shows the achieved skills.</summary>
+    public bool ShowAchieved { get; private set; }
+
     /// <summary>The choice just submitted breaks a rule.</summary>
     public bool Refused { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(
-        [FromQuery(Name = "family")] List<string> family, [FromQuery(Name = "skill")] List<string> skill, string? step)
+        [FromQuery(Name = "family")] List<string> family, [FromQuery(Name = "skill")] List<string> skill, string? step, bool achieved)
     {
+        ShowAchieved = achieved;
         var progress = await db.SkillProgress(catalogue);
-        var achieved = progress.Achieved;
         var families = catalogue.Families
             .Where(f => family.Contains(f.Key) && RenfoPlanner.Offered(f, progress).Count > 0)
             .ToList();
-        Families = [.. catalogue.Families.Select(f => new FamilyChoice(f.Key, f.Skills.Count(s => achieved.Contains(s.Key)), f.Skills.Count(s => progress.Started.Contains(s.Key)), f.Skills.Count, RenfoPlanner.Offered(f, progress).Count > 0, families.Contains(f)))];
+        Families = [.. catalogue.Families.Select(f => new FamilyChoice(f.Key, f.Skills.Count(s => progress.Achieved.Contains(s.Key)), f.Skills.Count(s => progress.Started.Contains(s.Key)), f.Skills.Count, families.Contains(f)))];
         if (families.Count is 0 or > RenfoPlanner.MaxFamilies)
         {
             Refused = step is not null;

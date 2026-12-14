@@ -223,8 +223,8 @@ public class SkillLevelTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Get(browser, "/skills/renfo?family=pulling&step=skills");
 
         var offered = page.QuerySelectorAll("main label.pick").ToList();
-        // #297: the achieved ring row and the locked skills are not shown.
-        Assert.Equal(2, offered.Count);
+        // #297: the achieved ring row comes last, and locked skills are left out.
+        Assert.Equal(3, offered.Count);
         Assert.Equal("strict-pull-up", offered[0].QuerySelector("input")!.GetAttribute("value"));
         Assert.Equal("En progrès · 2/3", offered[0].QuerySelector(".pick-note")!.TextContent);
         Assert.Equal("box-pull-up", offered[1].QuerySelector("input")!.GetAttribute("value"));

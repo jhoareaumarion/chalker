@@ -306,6 +306,12 @@
   <data name="Renfo.Skills.Hint" xml:space="preserve">
     <value>1 ou 2 par catégorie. Les skills commencés sont en tête, puis les disponibles.</value>
   </data>
+  <data name="Renfo.Skills.ShowAchieved" xml:space="preserve">
+    <value>Afficher aussi les skills acquis</value>
+  </data>
+  <data name="Renfo.Skills.AllAchieved" xml:space="preserve">
+    <value>Tous les skills sont acquis.</value>
+  </data>
   <data name="Renfo.Skills.Count" xml:space="preserve">
     <value>{0} à travailler</value>
   </data>
@@ -357,5 +363,23 @@
   </data>
   <data name="Conflict.Removed" xml:space="preserve">
     <value>Retiré depuis un autre appareil. Rien n’a été changé.</value>
+  </data>
+  <data name="Order.Button" xml:space="preserve">
+    <value>Réordonner les familles</value>
+  </data>
+  <data name="Order.Title" xml:space="preserve">
+    <value>Ordre des familles</value>
+  </data>
+  <data name="Order.Hint" xml:space="preserve">
+    <value>L’accueil affiche les familles dans cet ordre.</value>
+  </data>
+  <data name="Order.Up" xml:space="preserve">
+    <value>Monter {0}</value>
+  </data>
+  <data name="Order.Down" xml:space="preserve">
+    <value>Descendre {0}</value>
+  </data>
+  <data name="Order.Done" xml:space="preserve">
+    <value>Terminé</value>
   </data>
 </root>

@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Chalker.Web.Data.Migrations;
 
 [DbContext(typeof(ChalkerDbContext))]
-[Migration("20261214063617_AddPlannedSkills")]
-partial class _20261214063617_AddPlannedSkills
+[Migration("20261214064620_AddFamilyOrder")]
+partial class _20261214064620_AddFamilyOrder
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -82,6 +82,10 @@ partial class _20261214063617_AddPlannedSkills
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)")
                     .HasColumnName("display_name");
+
+                b.PrimitiveCollection<string[]>("FamilyOrder")
+                    .HasColumnType("text[]")
+                    .HasColumnName("family_order");
 
                 b.Property<string>("Issuer")
                     .IsRequired()
@@ -397,11 +401,6 @@ partial class _20261214063617_AddPlannedSkills
                 b.Property<DateOnly>("PerformedOn")
                     .HasColumnType("date")
                     .HasColumnName("performed_on");
-
-                b.PrimitiveCollection<string[]>("PlannedSkills")
-                    .IsRequired()
-                    .HasColumnType("text[]")
-                    .HasColumnName("planned_skills");
 
                 b.Property<DateTimeOffset?>("RemindedAfterAt")
                     .HasColumnType("timestamp with time zone")
