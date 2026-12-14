@@ -25,14 +25,12 @@ Specimen: [`../specimens/navigation.html`](../specimens/navigation.html). Styles
 - **Current destination**: `aria-current="page"`, a 4 px ink bar (above the item on a phone, below it on wide screens), full ink instead of secondary, and a bold label. Not yellow: the accent is kept for the primary action, which often sits in the action bar just above. A page deeper in an area (a session's detail) keeps its area current.
 - Labels are never hidden: no icon-only navigation.
 
-## Focus bar
-
-`header.focusbar`: replaces the top bar on focused tasks. It is at the top of the screen, out of easy reach of the thumb, on purpose: leaving a task should take a deliberate gesture. On a confirmation, a second "Annuler" sits in the action bar, within reach. It holds one `.text-link` with the chevron-left icon and "Annuler", which leads back to where the athlete came from, and `.focusbar-where` at the end, the wordmark as plain text, so the athlete still sees where they are. No navigation and no sign-out: one way out, one way forward.
-
 ## Page head and section head
 
 - `.page-head`: the `h1` and, at the end of the line, one forward `.text-link` ("Tous les lifts"). It wraps on a narrow screen.
 - `.section-head`: an `h2` and, at the end, a plain link ("Tout voir") or a `.count`.
+
+- `.back-title`: a back button (`.btn-ghost.btn-icon`, `i-back`, named with `aria-label`) beside the `h1`, on the pages of a [settings menu](../patterns/page-types.md#settings-menu), on every [focused task](../patterns/page-types.md#focused-task-page) and on the screens of a run, where it is named "Quitter" and leaving a begun run is confirmed. The run has no navigation either (`.page.page-bare`).
 
 A detail page starts with the back `.text-link` to its list, then an optional `.eyebrow`, then the `h1`.
 
@@ -42,10 +40,10 @@ A detail page starts with the back `.text-link` to its list, then an optional `.
 
 ## Rules
 
-- The athlete always has a way back that is not the browser's button: the tab bar on browse pages, "Annuler" on tasks, the back text link on details.
+- The athlete always has a way back that is not the browser's button: the tab bar, the back button beside the title of a task, the back text link on details.
 - Navigation never changes state. Everything in a bar is a link, except sign-out.
 - The order in the markup is: skip link, bar (with navigation), `main`. The tab bar is drawn at the bottom but read first.
-- Bars are edged by a hairline, not a rule: the top bar and the focus bar at their bottom, the tab bar and the action bar at their top.
+- Bars are edged by a hairline, not a rule: the top bar at its bottom, the tab bar and the action bar at their top.
 
 ## Chip row
 

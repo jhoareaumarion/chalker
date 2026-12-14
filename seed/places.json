@@ -1,0 +1,35 @@
+{
+  "places": [
+    {
+      "key": "home",
+      "name": "Chez moi",
+      "areas": [
+        { "key": "home", "name": "Chez moi", "implements": ["wall"] }
+      ]
+    },
+    {
+      "key": "crossfit-mvp",
+      "name": "CrossFit MVP",
+      "areas": [
+        {
+          "key": "mvp-floor",
+          "name": "Floor",
+          "implements": [
+            "barbell", "dumbbell", "kettlebell", "box", "rings", "pull-up-bar", "light-band", "medium-band", "heavy-band", "wall",
+            "wall-ball-target", "rower", "ski-erg", "bike-erg", "echo-bike", "jump-rope", "pvc-pipe"
+          ]
+        },
+        {
+          "key": "mvp-mezzanine",
+          "name": "Mezzanine",
+          "implements": [
+            "barbell", "dumbbell", "kettlebell", "box", "rings", "pull-up-bar", "light-band", "medium-band", "heavy-band", "wall",
+            "rower", "ski-erg", "bike-erg", "echo-bike", "jump-rope", "pvc-pipe"
+          ],
+          "maxBarbellKg": 60,
+          "noDrop": true
+        }
+      ]
+    }
+  ]
+}

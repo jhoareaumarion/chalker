@@ -14,7 +14,10 @@
 {
 <partial name="_Conflict" model='(said, Common["Conflict.Again.Save"].Value)' />
 }
-<div class="stack-sm"><p class="eyebrow">@T[$"Family.{Model.Skill.Family}"]</p><h1>@Model.Skill.Name</h1></div>
+<div class="stack-sm"><p class="eyebrow">@T[$"Family.{Model.Skill.Family}"]</p><div class="back-title">
+<partial name="_Back" model='$"/skills/{Model.Skill.Key}"' />
+<h1>@Model.Skill.Name</h1>
+</div></div>
 <partial name="_AchievementFields" model="Model.Form" />
 <div class="actionbar"><a class="btn btn-ghost" href="/skills/@Model.Skill.Key">@T["Cancel"]</a><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Edit.Submit"]</button></div>
 </form>

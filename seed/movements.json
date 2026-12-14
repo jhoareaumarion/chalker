@@ -114,6 +114,7 @@
       "name": "Push jerk",
       "lift": true,
       "family": "press",
+      "drop": true,
       "muscles": {
         "principal": ["delts", "triceps"],
         "secondary": ["quads", "glutes", "abs", "traps"],
@@ -124,6 +125,7 @@
       "name": "Split jerk",
       "lift": true,
       "family": "press",
+      "drop": true,
       "muscles": {
         "principal": ["delts", "triceps"],
         "secondary": ["quads", "glutes", "abs", "traps"],
@@ -135,6 +137,7 @@
       "lift": true,
       "family": "clean",
       "maxRatio": 1.00,
+      "drop": true,
       "muscles": {
         "principal": ["glutes"],
         "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
@@ -146,6 +149,7 @@
       "lift": true,
       "family": "clean",
       "maxRatio": 1.00,
+      "drop": true,
       "muscles": {
         "principal": ["glutes"],
         "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
@@ -157,6 +161,7 @@
       "lift": true,
       "family": "clean",
       "maxRatio": 0.85,
+      "drop": true,
       "muscles": {
         "principal": ["glutes"],
         "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
@@ -168,6 +173,7 @@
       "lift": true,
       "family": "clean",
       "maxRatio": 0.80,
+      "drop": true,
       "muscles": {
         "principal": ["glutes"],
         "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
@@ -179,6 +185,7 @@
       "lift": true,
       "family": "clean",
       "maxRatio": 0.95,
+      "drop": true,
       "muscles": {
         "principal": ["glutes"],
         "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
@@ -190,6 +197,7 @@
       "lift": true,
       "family": "clean",
       "maxRatio": 0.60,
+      "drop": true,
       "muscles": {
         "principal": ["traps", "delts"],
         "secondary": ["glutes", "hamstrings", "erectors"],
@@ -200,6 +208,7 @@
       "name": "Clean and jerk",
       "lift": true,
       "family": "clean",
+      "drop": true,
       "muscles": {
         "principal": ["quads", "glutes", "erectors", "traps"],
         "secondary": ["hamstrings", "calves", "abs", "delts", "triceps"],
@@ -210,6 +219,7 @@
       "name": "Snatch",
       "lift": true,
       "family": "snatch",
+      "drop": true,
       "muscles": {
         "principal": ["quads", "glutes", "erectors", "traps"],
         "secondary": ["hamstrings", "calves", "abs", "delts", "triceps"],
@@ -220,6 +230,7 @@
       "name": "Power snatch",
       "lift": true,
       "family": "snatch",
+      "drop": true,
       "muscles": {
         "principal": ["glutes", "erectors", "traps"],
         "secondary": ["quads", "hamstrings", "calves", "abs", "delts", "triceps"],
@@ -230,6 +241,7 @@
       "name": "Hang power snatch",
       "lift": true,
       "family": "snatch",
+      "drop": true,
       "muscles": {
         "principal": ["glutes", "erectors", "traps"],
         "secondary": ["quads", "hamstrings", "abs", "delts", "triceps"],
@@ -262,6 +274,7 @@
       "unit": "cal",
       "lift": false,
       "group": "cardio",
+      "implements": ["ski-erg"],
       "muscles": {
         "principal": ["abs", "lats", "triceps"],
         "secondary": ["glutes", "pecs", "delts"],
@@ -273,6 +286,7 @@
       "unit": "cal",
       "lift": false,
       "group": "cardio",
+      "implements": ["bike-erg"],
       "muscles": {
         "principal": ["quads", "glutes"],
         "secondary": ["hamstrings", "calves"],
@@ -284,6 +298,7 @@
       "unit": "cal",
       "lift": false,
       "group": "cardio",
+      "implements": ["rower"],
       "muscles": {
         "principal": ["quads", "glutes", "lats"],
         "secondary": ["hamstrings", "erectors", "traps", "biceps"],
@@ -295,6 +310,7 @@
       "unit": "cal",
       "lift": false,
       "group": "cardio",
+      "implements": ["echo-bike"],
       "muscles": {
         "principal": ["quads", "glutes"],
         "secondary": ["hamstrings", "lats", "delts", "biceps", "triceps"],
@@ -467,7 +483,7 @@
       "unit": "kg",
       "lift": false,
       "group": "weights",
-      "implements": ["wall"],
+      "implements": ["wall-ball-target"],
       "muscles": {
         "principal": ["quads", "glutes", "delts"],
         "secondary": ["erectors", "abs", "triceps"],
@@ -478,6 +494,7 @@
       "name": "Single under",
       "lift": false,
       "group": "cardio",
+      "implements": ["jump-rope"],
       "muscles": {
         "principal": ["calves"],
         "secondary": ["quads"],
@@ -488,6 +505,7 @@
       "name": "Double under",
       "lift": false,
       "group": "cardio",
+      "implements": ["jump-rope"],
       "muscles": {
         "principal": ["calves"],
         "secondary": ["quads", "glutes", "forearms"],
@@ -1377,6 +1395,7 @@
       "name": "PVC pass-through",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["pvc-pipe"],
       "muscles": {
         "principal": ["delts"],
         "secondary": ["traps", "pecs"],

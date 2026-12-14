@@ -1,6 +1,6 @@
 # 0029. A planned session is a session with a flag; a Renfo is proposed by rules
 
-- Status: proposed; the decisions were confirmed by the owner on 2026-12-13 (#204)
+- Status: proposed; the decisions were confirmed by the owner on 2026-12-13 (#204); the single prescription of a proposed Renfo (4 times, 12 reps, 65 %, 1:30) is superseded by [0035](0035-types-of-renfo.md)
 - Date: 2026-12-13
 - Issues: #204, #220
 - Amended on 2026-12-13 by the owner (#257): a plan can also come from the ordinary form, and be moved on its day.

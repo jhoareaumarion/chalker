@@ -10,7 +10,10 @@
     var names = Text.Names(Model.Session.PlannedSkills, Model.Parts, Text.Type);
 }
 <form method="post" class="stack-lg" data-outbox="session" data-outbox-entry="yes" data-outbox-replace="yes" data-outbox-title="@Common["Outbox.SessionDelete"]" data-outbox-back="/sessions" data-outbox-drops="/sessions/@Model.Session.Id/edit">
+<div class="back-title">
+<partial name="_Back" model='Model.CancelUrl' />
 <h1>@T["Delete.Title"]</h1>
+</div>
 <input type="hidden" name="Version" value="@Model.Version">
 <input type="hidden" data-outbox-detail value="@SessionDate.Heading(Model.Session.PerformedOn, Model.Session.PerformedAt, Common["Date.WithWeekday"]) · @string.Join(" + ", names)">
 @if (Model.Conflict is { } said)

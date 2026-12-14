@@ -15,18 +15,29 @@ For looking and choosing: home, the list of sessions, a session's detail, the PR
 - On first use, the button of the empty state is the primary action and the page has no action bar.
 - A small form may live on a browse page when it is the natural next step and has one or two fields: marking an available skill on its own page, adding a lift under the catalogue. It is a card with its own submit button, not an action bar.
 
+### Settings menu
+
+When a browse page would stack several independent settings forms (the profile), it becomes a menu instead:
+
+- Rows in a `ul.list`, grouped under an `h2` by what they act on ("Réglages", "Cet appareil", "Application"). A group may have one row.
+- A row is the name of the subject, its **current values on a second line**, and `i-chevron`. The athlete checks a setting without opening it.
+- Each row leads to its own page. Each of these pages is a browse page: it keeps the main navigation, and its `h1` sits in a `.back-title` behind a back button to the menu. A settings form has one "Enregistrer" in the action bar above the tab bar; after saving, the athlete lands on the menu with the feedback alert. Going back without saving drops the change, which is one tap to redo, so there is no "Annuler" and no confirmation.
+- The menu itself has no form, except sign-out, and no primary button.
+- A row that cannot be used here (notifications not set up, bug reports off) is not shown.
+
 ## Focused-task page
 
 For doing one thing that has a clear end: creating or editing a session, recording or editing a max, and every confirmation.
 
-- Focus bar instead of the top bar: "Annuler" and the wordmark as text. No tab bar, no sign-out.
+- The main navigation, as on a browse page. No bar of its own on top.
+- The `h1` sits in a `.back-title`: a back button named "Retour" leads to where the athlete came from and changes nothing. What was typed and not sent is lost.
 - The `h1` names the task ("Nouvelle séance") or asks the question ("Supprimer cette séance ?").
 - One form. Its submit button is the primary button in the action bar, full width, stuck to the bottom of the screen, within reach of the thumb.
 - On a confirmation the action bar stacks "Annuler" (ghost) above the confirm button; the confirm is at the bottom, nearest the thumb.
 - "Annuler" goes back to where the athlete came from and changes nothing. It is a link, not a submit.
 - After a successful submit the athlete lands on a browse page that shows the result, with a feedback alert: see [confirmation and feedback](confirmation-and-feedback.md).
 
-Why drop the navigation: on a phone, a tab bar under a form invites a stray tap that loses what was typed, since the server keeps no draft. One way forward and one way out.
+There is no separate top bar for a task: it looked like another application, and the back button beside the title does the same job (owner's request).
 
 ## Public page
 

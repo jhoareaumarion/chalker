@@ -73,7 +73,11 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `home.html` | Home after sign-in: date, display name, then the Skills section: one tile per family with its ring, "Ton niveau" and "À travailler" | #53, #168, #176 (shell: #17, #23) |
 | `home-first.html` | Home after the very first sign-in, with "Bienvenue": every tile at "Pas encore", the starting skills to work on | #53, #168 (shell: #17, #23) |
 | `section-blank.html` | Blank page of a tab whose feature is not built yet (here Séances): title and navigation only | #53 |
-| `profile.html` | Display name, join date, sign-out button | #23, #20 |
+| `profile.html` | Display name and join date, the settings rows grouped with their current value, sign-out | #23, #20 |
+| `profile-run.html` | Run settings: countdown, bar, rest between parts | #267, #332, #333 |
+| `profile-standards.html` | Default box height, dumbbell and kettlebell | #98 |
+| `profile-time-zone.html` | Time zone | #124 |
+| `profile-notifications.html` | Notifications of this device: state, test, turn on or off | #215, #216 |
 | `access-denied.html` | 403 "no access" with sign-out button | #19 |
 | `signin-unavailable.html` | Sign-in unavailable | #17 |
 

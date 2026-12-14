@@ -46,15 +46,14 @@
 <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
 </svg>
 <div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>faire-renfo.html</span> <span>clickable</span></div>
-<header class="focusbar">
-<button type="button" class="btn btn-ghost btn-sm" data-do="home"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg> Quitter</button>
-<span class="focusbar-where">Chalker</span>
-</header>
-<main id="contenu" class="page">
+<main id="contenu" class="page page-bare">
 
 <section id="start" class="stack">
 <p class="eyebrow">Aujourd’hui · ≈ 50 min</p>
+<div class="back-title">
+<button type="button" class="btn btn-ghost btn-icon" data-do="home" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
 <h1>Ton renfo</h1>
+</div>
 <p class="muted">Ta progression reste sur ce téléphone, même sans réseau.</p>
 <ol id="overview" class="run-list stack-sm"></ol>
 <div class="actionbar"><button type="button" class="btn btn-primary btn-block" id="begin" data-do="begin">Commencer</button></div>
@@ -66,7 +65,10 @@
 <progress id="gauge" max="1" value="0" aria-label="Temps écoulé sur la durée prévue"></progress>
 <p><span id="elapsed"></span><span id="finish" class="tag"></span></p>
 </div>
-<div class="run-head"><h2 id="title"></h2><span id="round" class="tag"></span></div>
+<div class="run-head"><div class="back-title">
+<button type="button" class="btn btn-ghost btn-icon" data-do="home" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
+<h2 id="title"></h2>
+</div><span id="round" class="tag"></span></div>
 
 <div id="card" class="card stack-sm run-card" aria-live="polite">
 <p id="phase" class="eyebrow"></p>
@@ -95,7 +97,10 @@
 
 <section id="end" class="stack" hidden>
 <p class="eyebrow">Fin de séance</p>
+<div class="back-title">
+<button type="button" class="btn btn-ghost btn-icon" data-do="home" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
 <h2>Récapitulatif</h2>
+</div>
 <div id="notification" class="run-notification" role="status" hidden>
 <p class="eyebrow">Notification · Chalker</p>
 <p><strong>Séance synchronisée</strong></p>
@@ -113,7 +118,7 @@
 <a class="btn btn-block" href="session-edit.html">Corriger la séance</a>
 <button type="button" class="btn btn-primary btn-block" id="validate" data-do="validate">Valider la séance</button>
 <button type="button" class="btn btn-ghost" data-do="home">Revenir aux parties</button>
-<a class="btn btn-ghost btn-sm" href="profile.html#seance">Réglage du compte à rebours</a>
+<a class="btn btn-ghost btn-sm" href="profile-run.html">Réglage du compte à rebours</a>
 <button type="button" class="btn btn-ghost btn-sm" data-do="reset">Recommencer la maquette</button>
 </div>
 </section>

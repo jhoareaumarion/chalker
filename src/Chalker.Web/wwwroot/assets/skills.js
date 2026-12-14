@@ -1,4 +1,5 @@
-// The skill pages: the level slider, the family picker of the tree and the family tiles of the home page.
+// The skill pages: the level slider, the picks of a Renfo, the family picker of the tree and the family tiles of the
+// home page.
 
 // A level slider (#15) names the level under the thumb while it is dragged. The server sends the words of every
 // position in data-words; without the script, the scale under the track is enough.
@@ -13,6 +14,24 @@ const nameLevels = (root) => {
     range.addEventListener('input', show);
     // Going back to the page can restore a slider moved earlier.
     show();
+  }
+};
+
+// Once as many tiles are ticked as data-max-picks allows (#368), the others cannot be ticked, until one is unticked.
+// The server checks the same limit; without the script, it refuses the choice on submit.
+const limitPicks = (root) => {
+  for (const list of root.querySelectorAll('[data-max-picks]')) {
+    const boxes = [...list.querySelectorAll('input[type=checkbox]')];
+    const sync = () => {
+      const full = boxes.filter((box) => box.checked).length >= Number(list.dataset.maxPicks);
+      for (const box of boxes) {
+        box.disabled = full && !box.checked;
+      }
+    };
+    list.addEventListener('change', sync);
+    // Going back to the page can restore boxes ticked earlier.
+    window.addEventListener('pageshow', sync);
+    sync();
   }
 };
 

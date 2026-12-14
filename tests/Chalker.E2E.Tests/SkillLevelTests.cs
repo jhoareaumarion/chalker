@@ -42,6 +42,32 @@ public sealed class SkillLevelTests(PostgresServer postgres)
         }
     }
 
+    // #368
+    [Fact]
+    public async Task With_two_families_ticked_the_others_of_a_renfo_cannot_be_ticked()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit("/skills/renfo");
+        var families = page.Locator("input[name=family]");
+        var third = families.Nth(2);
+
+        await families.Nth(0).Locator("xpath=..").ClickAsync();
+        await Assertions.Expect(third).ToBeEnabledAsync();
+        await families.Nth(1).Locator("xpath=..").ClickAsync();
+        await Assertions.Expect(third).ToBeDisabledAsync();
+        await Assertions.Expect(families.Nth(0)).ToBeEnabledAsync();
+
+        await families.Nth(1).Locator("xpath=..").ClickAsync();
+        await Assertions.Expect(third).ToBeEnabledAsync();
+
+        // Ticked already when the page opens.
+        var keys = await families.EvaluateAllAsync<string[]>("boxes => boxes.map(box => box.value)");
+        await page.Visit($"/skills/renfo?family={keys[0]}&family={keys[1]}&family={keys[2]}");
+        await Assertions.Expect(families.Nth(3)).ToBeDisabledAsync();
+        await Assertions.Expect(third).ToBeEnabledAsync();
+    }
+
     [Fact]
     public async Task The_renfo_shows_achieved_skills_on_request_only()
     {
