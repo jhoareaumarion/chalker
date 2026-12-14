@@ -48,7 +48,7 @@ public sealed class OfflineSessionTests(PostgresServer postgres)
         phone.App.Time.Advance(TimeSpan.FromMinutes(5));
         await phone.RestoreNetwork();
         await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(1, new() { Timeout = 30_000 });
-        await page.Locator("li.session-fold summary").ClickAsync();
+        await page.Locator("li.session-fold > details > summary").ClickAsync();
         await Assertions.Expect(page.Locator("li.session-fold")).ToContainTextAsync("Sandbag carry");
         await Assertions.Expect(page.Locator("li.session-fold")).ToContainTextAsync("Au parc");
 

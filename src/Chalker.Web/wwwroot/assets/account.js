@@ -1,6 +1,7 @@
 // What concerns this device and its athlete: notifications and signing out.
 
-// Notifications (ADR 0027). The profile holds the texts and the forms; this asks the browser, then posts them.
+// Notifications (ADR 0027). Their page holds the texts and the forms; this asks the browser, then posts them.
+// The profile's row holds the texts alone.
 // The subscription of this device, if it has one.
 const deviceSubscription = async () => {
   const registration = await navigator.serviceWorker?.getRegistration();
@@ -16,8 +17,10 @@ const deviceSubscription = async () => {
       for (const text of section.querySelectorAll('[data-push-state]')) {
         text.hidden = text.dataset.pushState !== state;
       }
-      subscribe.hidden = !(state === 'off' || state === 'failed');
-      unsubscribe.hidden = state !== 'on';
+      if (subscribe) {
+        subscribe.hidden = !(state === 'off' || state === 'failed');
+        unsubscribe.hidden = state !== 'on';
+      }
       const test = document.querySelector('[data-push-test]');
       if (test) {
         test.hidden = state !== 'on';
@@ -39,7 +42,7 @@ const deviceSubscription = async () => {
     };
     current().then(show, () => show('failed'));
 
-    subscribe.addEventListener('submit', async (event) => {
+    subscribe?.addEventListener('submit', async (event) => {
       event.preventDefault();
       try {
         // Asked first: the browser only allows it straight after the press.
@@ -68,7 +71,7 @@ const deviceSubscription = async () => {
       }
     });
 
-    unsubscribe.addEventListener('submit', async (event) => {
+    unsubscribe?.addEventListener('submit', async (event) => {
       event.preventDefault();
       const subscription = await deviceSubscription();
       unsubscribe.elements.endpoint.value = subscription?.endpoint ?? '';

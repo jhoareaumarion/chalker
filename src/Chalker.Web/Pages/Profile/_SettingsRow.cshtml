@@ -1,0 +1,3 @@
+@* A row of the settings menu: the subject, its current values on a second line, the chevron. *@
+@model SettingsRow
+<a class="row" href="@Model.Url"><span class="row-main"><span class="row-title">@Model.Title</span><br><span class="muted small">@Model.Values</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a>

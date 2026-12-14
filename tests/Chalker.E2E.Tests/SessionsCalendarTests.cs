@@ -51,7 +51,7 @@ public sealed class SessionsCalendarTests(PostgresServer postgres)
 
         var card = page.Locator($"li.session-fold[data-date='{oldest}']");
         await Assertions.Expect(card).ToBeInViewportAsync();
-        await Assertions.Expect(card.Locator("summary")).ToBeFocusedAsync();
+        await Assertions.Expect(card.Locator(":scope > details > summary")).ToBeFocusedAsync();
         await Assertions.Expect(day).ToHaveClassAsync(new Regex("\\bis-shown\\b"));
         await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(22);
         await Assertions.Expect(page).ToHaveURLAsync(new Regex("shown=40"));
@@ -96,11 +96,11 @@ public sealed class SessionsCalendarTests(PostgresServer postgres)
         await page.Visit("/sessions");
         var cards = page.Locator("li.session-fold");
         await Assertions.Expect(cards).ToHaveCountAsync(20);
-        await cards.First.Locator("summary").ClickAsync();
+        await cards.First.Locator(":scope > details > summary").ClickAsync();
 
         await page.Locator("[data-more]").ScrollIntoViewIfNeededAsync();
 
         await Assertions.Expect(cards).ToHaveCountAsync(22);
-        await Assertions.Expect(cards.First.Locator("details")).ToHaveAttributeAsync("open", "");
+        await Assertions.Expect(cards.First.Locator(":scope > details")).ToHaveAttributeAsync("open", "");
     }
 }

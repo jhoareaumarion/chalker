@@ -399,7 +399,9 @@ const wire = (form, drawn) => {
     }
     if (corrected.messages?.length) say('refused', corrected.messages);
   };
-  if (correcting() || (isCopy && entry)) {
+  // Not the forms of a card, which post to another address than the page's.
+  const samePage = new URL(form.getAttribute('action') || location.href, location.href).pathname === location.pathname;
+  if (correcting() || (isCopy && entry && samePage)) {
     // Once every script has run, as restoring a session needs session-form.js.
     window.addEventListener('DOMContentLoaded', load);
   }
@@ -462,7 +464,11 @@ const wire = (form, drawn) => {
       if (response?.status === 204) {
         if (corrected) await store('readwrite', (outbox) => outbox.delete(corrected.id));
         drafts?.done();
-        location.assign(response.headers.get('Chalker-Location') ?? '/');
+        const to = new URL(response.headers.get('Chalker-Location') ?? '/', location.href);
+        // From the list back to the list: an address that only moves the anchor would not load the page again.
+        const same = to.pathname === location.pathname && to.search === location.search;
+        location.assign(to);
+        if (same) location.reload();
       } else if (unanswered) {
         await keep(fields);
         form.querySelector('[data-outbox-lock-shown]')?.remove();

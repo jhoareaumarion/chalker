@@ -1,0 +1,35 @@
+@using Chalker.Domain
+@model Chalker.Web.Pages.Sessions.RpeFields
+@inject IStringLocalizer<Sessions> T
+@{
+    var levels = Enumerable.Range(Session.MinRpe, Session.MaxRpe - Session.MinRpe + 1).ToList();
+}
+<fieldset class="rpe stack-sm">
+<legend>@T["Rpe.Question"]@if (Model.Optional) {<text> </text><span class="optional">@T["Rpe.Optional"]</span>}</legend>
+<div class="rpe-grid">
+@foreach (var level in levels)
+{
+<div class="rpe-item"><input type="radio" id="@Model.Prefix-@level" name="@Model.Name" value="@level" checked="@(Model.Value == level)" data-outbox-detail data-after="/10"><label for="@Model.Prefix-@level" class="rpe-@level num">@level</label></div>
+}
+</div>
+<div aria-live="polite">
+<p class="rpe-hint hint">@T["Rpe.Hint"]</p>
+@foreach (var level in levels)
+{
+<p class="rpe-say rpe-say-@level"><strong>@level · @T["Rpe.Label." + level]</strong> : @T["Rpe.Why." + level]</p>
+}
+</div>
+@if (Model.Value is not null)
+{
+<div class="rpe-clear"><label class="check"><input type="radio" name="@Model.Name" value=""> <span>@T["Rpe.Clear"]</span></label></div>
+}
+<details class="rpe-scale">
+<summary>@T["Rpe.Scale"]</summary>
+<ul class="stack-sm">
+@foreach (var level in levels)
+{
+<li><span class="rpe-chip rpe-@level num">@level</span><span><strong>@T["Rpe.Label." + level]</strong> : @T["Rpe.Why." + level]</span></li>
+}
+</ul>
+</details>
+</fieldset>
