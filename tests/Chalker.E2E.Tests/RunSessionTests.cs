@@ -88,6 +88,35 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await phone.AssertNoHorizontalScroll();
     }
 
+    [Fact]
+    public async Task Quitting_a_begun_run_is_confirmed_and_drops_its_progress()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await PlanCarry(phone);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
+
+        var quit = page.GetByRole(AriaRole.Link, new() { Name = "Quitter" });
+        var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Quitter sans enregistrer" });
+        await quit.ClickAsync();
+        await phone.AssertNoHorizontalScroll();
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Continuer la séance" }).ClickAsync();
+        await Assertions.Expect(dialog).ToBeHiddenAsync();
+        await Assertions.Expect(page.Locator("#run-step")).ToBeVisibleAsync();
+
+        await quit.ClickAsync();
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Quitter sans enregistrer" }).ClickAsync();
+        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions[^/]*$"));
+
+        // Still planned, and begun from nothing: there is nothing to confirm any more.
+        await page.Locator("li.session-fold.planned summary").ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Commencer" })).ToBeVisibleAsync();
+        await quit.ClickAsync();
+        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions[^/]*$"));
+    }
+
     // #267: a get-ready countdown before an effort, a beep a second and a higher one at the start.
     [Fact]
     public async Task An_effort_is_announced_by_a_countdown_of_beeps()

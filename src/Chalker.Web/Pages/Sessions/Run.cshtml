@@ -166,7 +166,7 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 <partial name="_NetBar" />
 <partial name="_Outbox" />
 <header class="focusbar">
-<a class="text-link" href="@Model.BackUrl"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg><span>@T["Run.Quit"]</span></a>
+<a class="text-link" id="run-quit" href="@Model.BackUrl"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg><span>@T["Run.Quit"]</span></a>
 <span class="focusbar-where">Chalker</span>
 </header>
 <main id="contenu" class="page page-plain">
@@ -277,6 +277,15 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 </form>
 </section>
 </div>
+@* Asked by the script once the run is begun; without it, nothing is kept to lose. *@
+<dialog class="dialog stack" id="run-leave" aria-labelledby="run-leave-title">
+<h2 id="run-leave-title">@T["Run.Leave.Title"]</h2>
+<p>@T["Run.Leave.Text"]</p>
+<form method="dialog" class="btn-row">
+<button type="submit" class="btn btn-ghost">@T["Run.Leave.Stay"]</button>
+<button type="submit" class="btn btn-danger-solid" value="leave">@T["Run.Leave.Confirm"]</button>
+</form>
+</dialog>
 </main>
 </body>
 </html>
