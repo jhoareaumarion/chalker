@@ -1074,6 +1074,27 @@
   <data name="Run.Equipment.wall" xml:space="preserve">
     <value>Mur</value>
   </data>
+  <data name="Run.Equipment.wall-ball-target" xml:space="preserve">
+    <value>Cible wall ball</value>
+  </data>
+  <data name="Run.Equipment.rower" xml:space="preserve">
+    <value>Rameur</value>
+  </data>
+  <data name="Run.Equipment.ski-erg" xml:space="preserve">
+    <value>Ski erg</value>
+  </data>
+  <data name="Run.Equipment.bike-erg" xml:space="preserve">
+    <value>Bike erg</value>
+  </data>
+  <data name="Run.Equipment.echo-bike" xml:space="preserve">
+    <value>Echo bike</value>
+  </data>
+  <data name="Run.Equipment.jump-rope" xml:space="preserve">
+    <value>Corde à sauter</value>
+  </data>
+  <data name="Run.Equipment.pvc-pipe" xml:space="preserve">
+    <value>Bâton PVC</value>
+  </data>
   <data name="Run.Rest" xml:space="preserve">
     <value>Repos</value>
   </data>
