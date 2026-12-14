@@ -279,7 +279,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     [InlineData("devil press", true)]
     [InlineData("kb front lunge", true)]
     [InlineData("russian kettlebell swing", true)]
-    [InlineData("farmer carry", false)]
+    [InlineData("farmer carry", true)]
     [InlineData("box step-up", false)]
     [InlineData("power snatch", false)]
     public async Task Only_a_dumbbell_or_kettlebell_kg_load_has_the_pair_switch(string movement, bool shown)
@@ -363,7 +363,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("farmer carry", "kg")]
+    [InlineData("walking lunge", "kg")]
     [InlineData("wall ball", "kg")]
     [InlineData("devil press", "cm")]
     public async Task Other_quantities_are_typed(string movement, string unit)

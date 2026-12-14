@@ -71,6 +71,7 @@ public static class RenfoPlanner
         ["DB Single-leg Romanian deadlift"] = new("Romanian deadlift", 0.30m),
         ["DB Step-down"] = new("Back squat", 0.20m),
         ["DB Strict press"] = new("Strict press", 0.45m, Pair: true),
+        ["Farmer carry"] = new("Deadlift", 0.45m, Pair: true),
         ["KB Goblet squat"] = new("Front squat", 0.40m),
         ["KB Row"] = new("Bench press", 0.45m),
         ["KB Strict press"] = new("Strict press", 0.45m, Pair: true),
@@ -100,8 +101,8 @@ public static class RenfoPlanner
 
     internal const short SetupSeconds = 120;
 
-    /// <summary>Held for time though its load is in kg.</summary>
-    private const string Carry = "Farmer carry";
+    /// <summary>Held for time though its load is in kg: its line takes the load, and its part says the time.</summary>
+    internal const string Carry = "Farmer carry";
 
     public static bool IsHeld(SeedMovement movement) => movement.Unit == QuantityUnit.Second || movement.Name == Carry;
 

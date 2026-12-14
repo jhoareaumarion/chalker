@@ -193,6 +193,34 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("55", page.QuerySelector($"input[name='{load}']")!.GetAttribute("value"));
     }
 
+    [Fact]
+    public async Task A_carry_is_proposed_with_its_load_its_time_told_by_the_part_and_timed_in_the_run()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var deadlift = await MovementId("deadlift");
+        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", deadlift), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
+        var carry = await MovementId("farmer carry");
+        const string path = "/sessions/plan?skill=box-knee-raise";
+
+        var page = await Page(browser, path);
+
+        var line = page.QuerySelectorAll("input[name*='.Movements[']").Single(i => i.GetAttribute("value") == carry);
+        var name = line.GetAttribute("name")!;
+        var part = name[..name.IndexOf(".Movements", StringComparison.Ordinal)];
+        var load = page.QuerySelectorAll($"input[name^='{part}.Qty'][name$='.Line']").Single(i => i.GetAttribute("value") == name[^2].ToString())
+            .GetAttribute("name")!.Replace(".Line", "", StringComparison.Ordinal);
+        // 45 % of 100 kg, then 65 %: the 32 kg kettlebell, one in each hand.
+        Assert.Equal("32", page.QuerySelector($"input[type=radio][name='{load}.Value'][checked]")!.GetAttribute("value"));
+        Assert.True(page.QuerySelector($"input[name='{load}.Pair']")!.HasAttribute("checked"));
+        Assert.Contains("30", page.QuerySelector($"[name='{part}.Description']")!.TextContent, StringComparison.Ordinal);
+
+        var saved = await Submit(browser, path, page);
+        var run = await Page(browser, $"/sessions/{Html.SessionId(saved.Headers.Location!.OriginalString)}/run");
+
+        var step = run.QuerySelectorAll("#run-plan [data-step]").First(s => s.TextContent.Contains("Farmer carry", StringComparison.Ordinal));
+        Assert.Equal(("30", "32", "true"), (step.GetAttribute("data-seconds"), step.GetAttribute("data-load"), step.GetAttribute("data-pair")));
+    }
+
     // #323
     [Fact]
     public async Task A_movement_done_from_a_plan_is_proposed_from_what_was_lifted()

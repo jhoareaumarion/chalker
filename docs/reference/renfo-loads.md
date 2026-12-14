@@ -45,6 +45,19 @@ A kettlebell movement takes the share of its dumbbell equivalent, an extrapolati
 | DB Prone overhead raise | none | no load | D | no load data found; [6] measures muscle activation only |
 | KB Bottom-up press | none | no load | D | no load data |
 
+## Farmer carry
+
+A carry done with a kettlebell in each hand (`Farmer carry`, a pair) takes **0.45 of the deadlift** for one bell, so it starts near 29 % of the deadlift 1RM in each hand after the 65 % above. Grade **B**, at its weak end: the measured loads are totals, for shorter efforts by trained men, and the step down to about 30 % a hand (range 25 to 35 %) is a judgement. Read by a research agent on 2026-12-14; the owner has not checked it.
+
+- [7]: farmer's walk at 70 % of the deadlift 1RM **in total**, short trials, 6 strongmen.
+- [8]: farmer's walk, 3 runs of 28 m at 80 % **in total** with 2 min of rest, rugby players, 7 weeks.
+- [9]: a one-hand carry of 20 s: recreational adults accept about 53 % (women) and 64 % (men) of their body weight. Only an indirect check.
+- No study was found of 4 sets of 30 to 45 s, of the time a load can be held as a share of the 1RM, or of women's loads as a share of the 1RM.
+
+The load follows the 1RM only: a planned set without reps is not read by `LoadProgression`, so changing it in a run does not change the next proposal.
+
+A line takes one quantity, so the carry's line holds the load and its time stays in the text of its part; the run times it for 30 s. Without a deadlift 1RM, the line holds the 30 s and no load.
+
 ## Barbell movements that are not lifts
 
 A share of the 1RM of the reference lift, then the 65 % above, to the nearest 5 kg and never under the empty 20 kg bar (#318). Held movements (Front rack hold, Overhead hold) get no load. Numbers are read by a research agent on 2026-12-14; the owner has not checked them.
@@ -71,3 +84,6 @@ Read by a research agent on 2026-12-13. The owner has not checked them.
 4. Strength Level, crowd-sourced standards, pages under https://strengthlevel.com/strength-standards/ : `dumbbell-bench-press`, `bench-press`, `dumbbell-shoulder-press`, `shoulder-press`, `dumbbell-curl`, `goblet-squat`, `front-squat`, `dumbbell-pullover`, `dumbbell-row`, `single-leg-dumbbell-deadlift`, `romanian-deadlift`, `dumbbell-bulgarian-split-squat`, `squat`, `dumbbell-lunge`, `dumbbell-wrist-curl`, `deadlift` (each followed by `/kg`)
 5. Speirs et al. (2016), rear-foot-elevated split squat and back squat, 18 rugby players: https://pubmed.ncbi.nlm.nih.gov/26200193/ (manuscript: https://www.pure.ed.ac.uk/ws/files/22994927/00124278_900000000_96829.pdf)
 6. Ekstrom et al. (2003), EMG of trapezius and serratus exercises: https://pubmed.ncbi.nlm.nih.gov/12774999/
+7. Winwood et al. (2014), biomechanics of the farmer's walk, abstract and thesis chapter: https://ro.ecu.edu.au/ecuworkspost2013/535
+8. Winwood et al. (2015), strongman against traditional training, thesis chapter: https://ro.ecu.edu.au/ecuworkspost2013/990
+9. Holmstrup et al. (2018), maximum acceptable load of a one-hand carry, 51 adults: https://pmc.ncbi.nlm.nih.gov/articles/PMC6315369

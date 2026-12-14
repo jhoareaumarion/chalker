@@ -232,6 +232,13 @@ public static class SessionRun
         var quantities = set.OrderedQuantities().ToList();
         var seconds = quantities.Where(q => q.Unit is QuantityUnit.Second or QuantityUnit.Minute)
             .Select(q => (int?)(int)(q.Value * (q.Unit == QuantityUnit.Minute ? 60 : 1))).FirstOrDefault();
+        // A carry of a Renfo has its load on its line, which takes one quantity: it is timed all the same.
+        if (seconds is null && set.Reps is null && set.Movement?.Name == RenfoPlanner.Carry && part is AccessoryPart
+            && quantities.All(q => q.Unit == QuantityUnit.Kg))
+        {
+            seconds = RenfoPlanner.HoldSeconds;
+        }
+
         var load = quantities.FirstOrDefault(q => q.Unit == QuantityUnit.Kg);
         return new RunStep(
             part,

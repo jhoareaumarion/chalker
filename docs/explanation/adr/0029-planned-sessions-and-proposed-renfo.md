@@ -24,7 +24,7 @@ An athlete plans a Renfo session for skills they want to improve, on today or a 
 - A movement done from a plan before is proposed from the load really lifted, one step up or down by the reps reached (#323, `LoadProgression`; the plan is kept in `planned_sets`, #322).
 - At most 3 parts, and a muscle principal in at most 2 of them (#321, owner, 2026-12-14). Each skill keeps at least one movement even when that breaks the second limit; a superset shares a principal muscle only when nothing else fits in 3 parts.
 - Supersets of two movements sharing no principal muscle, one Renfo part each, done 4 times with a 1:30 rest; a movement left alone has its own part.
-- 12 reps (target 12 to 15); 30 s (target 30 to 45) for a movement whose unit is seconds, and for Farmer carry.
+- 12 reps (target 12 to 15); 30 s (target 30 to 45) for a movement whose unit is seconds, and for Farmer carry. A line takes one quantity: a carry with a load gets the load, its time being told by its part and timed by the run.
 - A lift with a 1RM starts at 65 % of it, to the nearest 5 kg: lifts are done with a barbell, loaded with at least 2.5 kg more on each side.
 - A barbell movement that is not a lift (Barbell row) takes a share of the 1RM of a lift too (`RenfoPlanner.BarbellReferences`, #318).
 - A dumbbell or kettlebell movement has no 1RM of its own. It takes that of a barbell lift, times a share for one bell (`RenfoPlanner.BellReferences`), and starts at the standard dumbbell or kettlebell closest to 65 % of it, or with no load when that is more than 2 kg under the lightest. The shares are estimates, to correct with use; their sources are in [Loads of a proposed Renfo](../../reference/renfo-loads.md).
