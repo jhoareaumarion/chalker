@@ -105,6 +105,7 @@ ASP.NET Core data-protection key ring. The shape is defined by the framework's E
 | `performed_on` | date | not null |
 | `performed_at` | time | not null, `00:00` by default, to the minute; wall-clock time with no zone (#122, ADR [0018](../explanation/adr/0018-session-time-of-day.md)) |
 | `notes` | varchar(2000) | null |
+| `rpe` | smallint | null until rated; 1 to 10, and null for a plan (`ck_sessions_rpe`); the athlete's rating of the effort of the whole session (#391, ADR [0037](../explanation/adr/0037-session-rpe.md)) |
 | `is_planned` | boolean | not null, false by default; a plan not yet validated (#204, ADR 0029): dated today or later when saved, at any time, without `amrap`, `for_time` or `emom` parts (application rules), with no muscle map or score |
 | `planned_skills` | text[] | not null, empty by default; the keys of the skills a proposed Renfo was made for, which colour its run (#298) and name it (#306) |
 | `reminded_before_at` | timestamptz | null until the reminder of an hour before a plan is sent; cleared when the date or time changes (#249, ADR [0031](../explanation/adr/0031-planned-session-reminders.md)) |

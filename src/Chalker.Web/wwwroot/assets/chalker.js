@@ -99,7 +99,7 @@ if (!window.htmx) {
       `language ${navigator.language}`,
       `time zone ${Intl.DateTimeFormat().resolvedOptions().timeZone}`,
     ].join(', ');
-  } else if (!['/profile', '/bug-report'].includes(location.pathname)) {
+  } else if (!/^\/(profile|bug-report)(\/|$)/.test(location.pathname)) {
     sessionStorage.setItem('lastPage', location.pathname + location.search);
   }
 }

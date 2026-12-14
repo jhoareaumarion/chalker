@@ -44,7 +44,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
         await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(1);
         await Assertions.Expect(page.Locator("li.session-fold.planned")).ToHaveCountAsync(0);
-        await page.Locator("li.session-fold summary").ClickAsync();
+        await page.Locator("li.session-fold > details > summary").ClickAsync();
         await Assertions.Expect(page.Locator("li.session-fold")).ToContainTextAsync("Retour au calme");
         await Assertions.Expect(page.Locator("li.session-fold")).Not.ToContainTextAsync("Mobilité");
     }
@@ -110,7 +110,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions[^/]*$"));
 
         // Still planned, and begun from nothing: there is nothing to confirm any more.
-        await page.Locator("li.session-fold.planned summary").ClickAsync();
+        await page.Locator("li.session-fold.planned > details > summary").ClickAsync();
         await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Commencer" })).ToBeVisibleAsync();
         await quit.ClickAsync();
@@ -223,7 +223,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator(".run-plates")).ToHaveTextAsync("25 + 2,5 par côté");
 
         // The profile keeps the usual bar.
-        await page.GotoAsync("/profile");
+        await page.GotoAsync("/profile/run");
         await Assertions.Expect(page.Locator("#bar-20")).ToBeCheckedAsync();
     }
 
@@ -304,7 +304,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
             """,
             fields);
         await page.Visit("/sessions");
-        await page.Locator("li.session-fold.planned summary").ClickAsync();
+        await page.Locator("li.session-fold.planned > details > summary").ClickAsync();
     }
 
     private static string Soon() => TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris"))
@@ -337,6 +337,6 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await page.Locator("#p2-desc").FillAsync("Retour au calme");
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
         await Assertions.Expect(page.Locator("li.session-fold.planned")).ToHaveCountAsync(1);
-        await page.Locator("li.session-fold.planned summary").ClickAsync();
+        await page.Locator("li.session-fold.planned > details > summary").ClickAsync();
     }
 }

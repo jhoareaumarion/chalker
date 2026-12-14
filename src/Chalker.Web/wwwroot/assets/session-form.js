@@ -546,6 +546,7 @@ const snapshotOf = (form) => {
   return {
     date: date.value === date.defaultValue ? null : date.value,
     notes: form.querySelector('textarea[name="Notes"]').value,
+    rpe: form.querySelector('input[name="Rpe"]:checked')?.value ?? null,
     parts: [...form.querySelectorAll('section.part')].map((part) => {
       const copy = part.cloneNode(true);
       const fields = [...part.querySelectorAll('input, textarea, select')];
@@ -569,6 +570,8 @@ const restore = (form, snapshot) => {
   form.querySelector('.add-part').before(...parts);
   if (snapshot.date) form.querySelector('input[name="Date"]').value = snapshot.date;
   form.querySelector('textarea[name="Notes"]').value = snapshot.notes;
+  const rated = form.querySelector(`input[name="Rpe"][value="${snapshot.rpe}"]`);
+  if (rated) rated.checked = true;
   numberParts(form);
   for (const part of parts) {
     window.htmx?.process(part);

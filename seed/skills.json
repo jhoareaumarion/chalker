@@ -76,7 +76,7 @@
             { "movement": "Barbell row", "level": "secondary", "evidence": "inference" },
             { "movement": "Bicep curl", "level": "secondary", "evidence": "emg" }
           ] },
-        { "key": "bar-muscle-up", "name": "Bar muscle-up", "requires": ["chest-to-bar-pull-up", "single-leg-box-muscle-up"], "goal": { "amount": 2, "unit": "reps" }, "levels": [1, 2], "place": { "column": 2 }, "supportedBy": [
+        { "key": "bar-muscle-up", "name": "Bar muscle-up", "requires": ["chest-to-bar-pull-up", "single-leg-box-muscle-up", "bar-dip"], "goal": { "amount": 2, "unit": "reps" }, "levels": [1, 2], "place": { "column": 2, "row": 6 }, "supportedBy": [
             { "movement": "DB Pullover", "level": "secondary", "evidence": "inference" },
             { "movement": "DB Row", "level": "secondary", "evidence": "coaching" },
             { "movement": "Pendlay row", "level": "secondary", "evidence": "inference" },
