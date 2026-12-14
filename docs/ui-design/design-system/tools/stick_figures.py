@@ -555,6 +555,16 @@ add("db-row", bent_row("db", support=True))
 add("kb-row", bent_row("kb", support=True))
 
 
+@figure("pendlay-row")
+def _(f):
+    """The barbell row with the back flat, each rep from the floor."""
+    s = hinge(f, hip=(14, 29.5), angle=88, foot=(15, FLOOR))
+    f.start((s[0], 40.5))
+    end = f.arm(s, (s[0] - 2, s[1] + 7), 1)
+    f.barbell(end)
+    f.arrow((8, 40), (8, 28))
+
+
 @figure("bicep-curl")
 def _(f):
     s, _ = stand(f, hands=())
@@ -627,6 +637,20 @@ def goblet(kind):
 
 add("db-goblet-squat", goblet("db"))
 add("kb-goblet-squat", goblet("kb"))
+
+
+@figure("db-cyclist-goblet-squat")
+def _(f):
+    """The goblet squat with the heels raised: knees far forward, torso upright."""
+    f.ground()
+    f.path("lp-prop", "M17.5 45L24 41.5V45", layer=f.back)
+    hip = (17.5, 36.5)
+    foot = f.leg(hip, (23, 41))
+    f.path("lp-limb", f"M{pt(foot)}l3.6 3")
+    s = f.trunk(hip, 7)
+    p = (s[0] + 5.5, s[1] + 3)
+    f.arm(s, p, 1)
+    f.load("db", p, upright=True)
 
 
 def split_squat(f):
@@ -1817,7 +1841,7 @@ def _(f):
 
 FAMILIES = ["pulling", "pushing", "inversion", "core", "legs", "rope", "cardio"]
 HEADER = """<!-- Figure pictograms (components/figure-pictogram.md). One symbol per seeded movement and per skill, its id
-     the name as a slug, one per family (family-<key>) and `neutral`. The server writes a symbol's content inline;
+     the name as a slug, one per skillset (family-<key>) and `neutral`. The server writes a symbol's content inline;
      colours come from the stylesheet. Written by tools/stick_figures.py: change the drawings there. -->
 <svg xmlns="http://www.w3.org/2000/svg">
 """
@@ -1829,7 +1853,7 @@ def slug(name):
 
 def main():
     movements = [slug(m["name"]) for m in json.loads((ROOT / "seed/movements.json").read_text())["movements"]]
-    skills = json.loads((ROOT / "seed/skills.json").read_text())["families"]
+    skills = json.loads((ROOT / "seed/skills.json").read_text())["skillsets"]
     wanted = [f"family-{key}" for key in FAMILIES]
     wanted += [s["key"] for family in skills for s in family["skills"]]
     wanted += [m for m in movements if m not in wanted]
