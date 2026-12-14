@@ -1,4 +1,4 @@
-// The skill pages: the level slider and the family picker of the tree.
+// The skill pages: the level slider, the family picker of the tree and the family tiles of the home page.
 
 // A level slider (#15) names the level under the thumb while it is dragged. The server sends the words of every
 // position in data-words; without the script, the scale under the track is enough.
@@ -108,5 +108,55 @@ const wireFamilyPicker = (root) => {
     } catch {
       // Nothing to do without storage.
     }
+  }
+};
+
+// The family tiles of the home page are swiped sideways on a phone. This adds an arrow on each side, one tile per
+// press, shown only when there is a tile that way; from three columns nothing scrolls, so neither shows.
+const wireFamilyTiles = (root) => {
+  for (const nav of root.querySelectorAll('[data-tile-nav]')) {
+    const row = nav.querySelector('.family-tiles');
+    const [previous, next] = ['-1', '1'].map((step) => nav.querySelector(`[data-step="${step}"]`));
+    const reach = () => row.scrollWidth - row.clientWidth;
+    // Where the last press is heading, so that a press during the glide moves one tile further.
+    let aim = null;
+    const sync = () => {
+      if (aim !== null && Math.abs(row.scrollLeft - aim) < 1) {
+        aim = null;
+      }
+      const before = row.scrollLeft > 1;
+      const after = row.scrollLeft < reach() - 1;
+      const focused = document.activeElement;
+      previous.hidden = !before;
+      next.hidden = !after;
+      // An arrow that disappears under the keyboard hands the focus to the other one.
+      if ((focused === previous && !before) || (focused === next && !after)) {
+        (focused === previous ? next : previous).focus({ preventScroll: true });
+      }
+    };
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    for (const arrow of [previous, next]) {
+      arrow.addEventListener('click', () => {
+        // Where each tile snaps; the last ones cannot reach the left edge.
+        const items = [...row.children];
+        const stops = items.map((item) => Math.min(item.offsetLeft - items[0].offsetLeft, reach()));
+        const from = aim ?? row.scrollLeft;
+        const left = arrow === next ? stops.find((stop) => stop > from + 1) : stops.findLast((stop) => stop < from - 1);
+        if (left !== undefined) {
+          aim = left;
+          row.scrollTo({ left, behavior: still.matches ? 'auto' : 'smooth' });
+        }
+      });
+    }
+    // A swipe, the wheel or the focus moving to a tile takes over from the arrows.
+    for (const event of ['pointerdown', 'wheel', 'focusin']) {
+      row.addEventListener(event, () => (aim = null), { passive: true });
+    }
+    row.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', () => {
+      aim = null;
+      sync();
+    });
+    sync();
   }
 };
