@@ -33,19 +33,25 @@ public class RenfoPlannerTests
             Assert.True(proposal.Seconds + RenfoPlanner.WarmupSeconds <= RenfoPlanner.MaxSeconds, label);
             // #321: at most 3 parts; two movements of a same muscle are paired only when nothing else fits.
             Assert.InRange(proposal.Blocks.Count, 1, RenfoPlanner.MaxBlocks);
-            Assert.All(proposal.Blocks, block =>
+            Assert.All(proposal.Blocks, part =>
             {
+                var block = part.Movements;
                 Assert.InRange(block.Count, 1, 2);
                 if (block.Count == 2 && proposal.Blocks.Count < RenfoPlanner.MaxBlocks)
                 {
                     Assert.False(Principal(block[0]).Intersect(Principal(block[1])).Any(), label);
                 }
+
+                // #354: a power movement is alone in its part, with the power prescription; the power parts come first.
+                Assert.All(block, name => Assert.Equal(Power(name) ? Prescription.Power : Prescription.Base, part.Prescription));
+                Assert.True(block.Count == 1 || part.Prescription.Superset, label);
             });
+            Assert.Equal(proposal.Blocks.OrderBy(b => b.Prescription == Prescription.Power ? 0 : 1).Select(b => b.Movements), proposal.Blocks.Select(b => b.Movements));
 
             // Up to 2 skills, a muscle never reaches a third part; beyond, a movement of its own per skill may make it.
             if (chosen.Length <= RenfoPlanner.MaxBlocksPerMuscle)
             {
-                var perMuscle = proposal.Blocks.SelectMany(b => b.SelectMany(Principal).Distinct()).CountBy(m => m);
+                var perMuscle = proposal.Blocks.SelectMany(b => b.Movements.SelectMany(Principal).Distinct()).CountBy(m => m);
                 Assert.All(perMuscle, m => Assert.True(m.Value <= RenfoPlanner.MaxBlocksPerMuscle, label));
             }
         }
@@ -69,7 +75,7 @@ public class RenfoPlannerTests
         var proposal = RenfoPlanner.For([Skills.Get("kipping-handstand-push-up")], Movements);
 
         Assert.Equal(["Strict press", "Push press"], proposal.Movements);
-        Assert.Equal([1, 1], proposal.Blocks.Select(b => b.Count));
+        Assert.Equal([1, 1], proposal.Blocks.Select(b => b.Movements.Count));
     }
 
     // #351: Bench press, DB Bench press and Incline bench press are one family.
@@ -144,6 +150,55 @@ public class RenfoPlannerTests
         // A movement alone in its family has no variant: the chosen skills come first.
         var alone = RenfoPlanner.Alternatives("Bicep curl", [Skills.Get("ring-row")], Skills, Movements, ["Bicep curl"], []);
         Assert.Equal(["Barbell row", "DB Row", "KB Row", "Pendlay row"], alone.Names.Order(StringComparer.Ordinal));
+    }
+
+    // #354, ADR 0035
+    [Fact]
+    public void The_power_prescription_is_5_sets_of_3_reps_at_65_percent_with_2_minutes_of_rest_never_in_a_superset()
+    {
+        Assert.Equal(new Prescription(Sets: 5, Reps: 3, MinReps: 3, MaxReps: 3, LoadShare: 0.65m, RestSeconds: 120, SetSeconds: 30, Superset: false), Prescription.Power);
+        Assert.Equal(new Prescription(Sets: 4, Reps: 12, MinReps: 12, MaxReps: 15, LoadShare: 0.65m, RestSeconds: 90, SetSeconds: 45, Superset: true), Prescription.Base);
+    }
+
+    // #354: Double-under lists Hang power clean, Standing calf raise and Push jerk.
+    [Fact]
+    public void A_power_movement_is_proposed_alone_with_the_power_prescription_before_the_base_parts()
+    {
+        var proposal = RenfoPlanner.For([Skills.Get("double-under")], Movements);
+
+        Assert.Equal(
+            [("Hang power clean", Prescription.Power), ("Push jerk", Prescription.Power), ("Standing calf raise", Prescription.Base)],
+            proposal.Blocks.Select(b => (Assert.Single(b.Movements), b.Prescription)));
+        // Each part with its own sets and rest: 5 sets of 30 s and 2 min, twice, then 4 sets of 45 s and 1 min 30.
+        Assert.Equal((2 * (120 + (5 * (30 + 120)))) + 120 + (4 * (45 + 90)), proposal.Seconds);
+    }
+
+    // #354: the isolation mark changes nothing yet.
+    [Fact]
+    public void An_isolation_movement_keeps_the_base_prescription_and_its_supersets()
+    {
+        var proposal = RenfoPlanner.For([Skills.Get("ring-row")], Movements);
+
+        var part = Assert.Single(proposal.Blocks);
+        Assert.Equal(["DB Row", "Bicep curl"], part.Movements);
+        Assert.Equal(Prescription.Base, part.Prescription);
+        Assert.Equal(Prescription.Base, RenfoPlanner.PrescriptionOf(Movements.Find("bicep curl")!));
+    }
+
+    // #354: a superset keeps its sets and its rest, so the die offers it no power movement; a part alone takes them.
+    [Fact]
+    public void In_a_superset_a_drawn_movement_is_of_the_prescription_of_the_one_it_replaces()
+    {
+        // Single-under lists Standing calf raise, Push press and Back squat.
+        Skill[] chosen = [Skills.Get("single-under"), Skills.Get("double-under")];
+
+        var alone = RenfoPlanner.Alternatives("Standing calf raise", chosen, Skills, Movements, ["Standing calf raise"], []);
+        var paired = RenfoPlanner.Alternatives("Standing calf raise", chosen, Skills, Movements, ["Standing calf raise"], [], superset: true);
+        var similar = RenfoPlanner.Alternatives("Hang power clean", [], Skills, Movements, ["Hang power clean"], []);
+
+        Assert.Equal(["Back squat", "Hang power clean", "Push jerk", "Push press"], alone.Names.Order(StringComparer.Ordinal));
+        Assert.Equal(["Back squat", "Push press"], paired.Names.Order(StringComparer.Ordinal));
+        Assert.Contains(similar.Names, name => !Power(name));
     }
 
     [Fact]
@@ -244,8 +299,11 @@ public class RenfoPlannerTests
     [InlineData(83, 55)]
     [InlineData(47.5, 30)]
     [InlineData(95, 60)]
-    public void The_barbell_load_is_about_65_percent_of_the_1RM_in_steps_of_5_kg(double max, double load) =>
-        Assert.Equal((decimal)load, RenfoPlanner.Load((decimal)max));
+    public void The_barbell_load_is_about_65_percent_of_the_1RM_in_steps_of_5_kg(double max, double load)
+    {
+        Assert.Equal((decimal)load, RenfoPlanner.Load((decimal)max, Prescription.Base));
+        Assert.Equal((decimal)load, RenfoPlanner.Load((decimal)max, Prescription.Power));
+    }
 
     [Theory]
     [InlineData(StandardKind.Dumbbell, 60, 15.0)] // 15.6
@@ -255,7 +313,7 @@ public class RenfoPlannerTests
     [InlineData(StandardKind.Kettlebell, 60, 16.0)] // 15.6
     [InlineData(StandardKind.Kettlebell, 5, null)] // 1.3
     public void A_bell_load_is_the_closest_standard_one(StandardKind kind, double liftMax, double? load) =>
-        Assert.Equal((decimal?)load, RenfoPlanner.BellLoad((decimal)liftMax, new BellReference("Bench press", 0.40m), kind));
+        Assert.Equal((decimal?)load, RenfoPlanner.BellLoad((decimal)liftMax, new BellReference("Bench press", 0.40m), kind, Prescription.Base));
 
     [Fact]
     public void Every_bell_movement_a_skill_depends_on_has_a_reference_lift_or_none_on_purpose()
@@ -278,7 +336,7 @@ public class RenfoPlannerTests
     [InlineData(80, 0.85, 45)] // 44.2
     [InlineData(20, 0.85, 20)] // 11.05: never under the empty bar
     public void A_barbell_movement_takes_a_share_of_its_lift(double liftMax, double share, double load) =>
-        Assert.Equal((decimal)load, RenfoPlanner.BarbellLoad((decimal)liftMax, (decimal)share));
+        Assert.Equal((decimal)load, RenfoPlanner.BarbellLoad((decimal)liftMax, (decimal)share, Prescription.Base));
 
     // #352: the shares the owner approved as a start, those of Barbell row and of DB Goblet squat.
     [Fact]
@@ -315,6 +373,8 @@ public class RenfoPlannerTests
         Assert.Equal([SessionError.DateInPast], SessionInput.Validate(today.AddDays(-1), null, [renfo], today, planned: true).Errors.Select(e => e.Code));
         Assert.Equal([SessionError.PlanScoredType], SessionInput.Validate(today, null, [amrap], today, planned: true).Errors.Select(e => e.Code));
     }
+
+    private static bool Power(string name) => Movements.Find(Movement.KeyOf(name))!.Power;
 
     private static string Gesture(string name) => Movements.Find(Movement.KeyOf(name))!.Gesture;
 

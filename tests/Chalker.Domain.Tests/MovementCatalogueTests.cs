@@ -152,6 +152,8 @@ public class MovementCatalogueTests
     [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "variantOf": "Squat", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "'variantOf' is a key in kebab case")]
     [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "variantOf": "single_leg", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "'variantOf' is a key in kebab case")]
     [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "variantOf": "squat", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "the only movement of the family of variants 'squat'")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "isolation": true, "power": true, "muscles": { "principal": [], "secondary": [], "support": [] } }""", "an isolation or a power one, not both")]
+    [InlineData("""{ "name": "Rest", "lift": false, "group": "rest", "rest": true, "power": true }""", "a rest is in the 'rest' group")]
     [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "colour": "red", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "not valid")]
     public void A_movement_that_breaks_a_rule_is_refused(string movement, string expected)
     {
@@ -176,6 +178,20 @@ public class MovementCatalogueTests
         Assert.Equal(["DB Strict press", "KB Strict press", "Strict press"], families["overhead-press"]);
         Assert.Equal(["Back squat", "DB Cyclist goblet squat", "DB Goblet squat", "Front squat", "KB Goblet squat"], families["squat"]);
         Assert.Equal(["DB Bulgarian split squat", "DB Step-down", "Front rack lunge"], families["single-leg-squat"]);
+    }
+
+    // #354, ADR 0035: the two marks the owner signed off. Overhead squat has none.
+    [Fact]
+    public void The_committed_seed_file_holds_the_signed_off_power_and_isolation_marks()
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+
+        Assert.Equal(["Hang power clean", "Hang power snatch", "Push jerk"], catalogue.All.Where(m => m.Power).Select(m => m.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            ["Bicep curl", "DB Prone overhead raise", "DB Pullover", "KB Bottom-up press", "Overhead shrug", "Standing calf raise", "Wrist curl"],
+            catalogue.All.Where(m => m.Isolation).Select(m => m.Name).Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(catalogue.All, m => m.Power && m.Isolation);
+        Assert.False(catalogue.Find("overhead squat")!.Power);
     }
 
     // #352: each takes the implement of its name and the muscles of the movement it is a variant of.

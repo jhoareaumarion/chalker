@@ -846,6 +846,9 @@
   <data name="Plan.Part.Reps" xml:space="preserve">
     <value>{0} à {1} reps, en gardant 1 à 3 reps en réserve.</value>
   </data>
+  <data name="Plan.Part.Power" xml:space="preserve">
+    <value>{0} reps rapides, loin de l'échec.</value>
+  </data>
   <data name="Plan.Part.Hold" xml:space="preserve">
     <value>Tenues : {0} à {1} s.</value>
   </data>

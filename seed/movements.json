@@ -119,6 +119,7 @@
       "lift": true,
       "family": "press",
       "drop": true,
+      "power": true,
       "muscles": {
         "principal": ["delts", "triceps"],
         "secondary": ["quads", "glutes", "abs", "traps"],
@@ -178,6 +179,7 @@
       "family": "clean",
       "maxRatio": 0.80,
       "drop": true,
+      "power": true,
       "muscles": {
         "principal": ["glutes"],
         "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
@@ -246,6 +248,7 @@
       "lift": true,
       "family": "snatch",
       "drop": true,
+      "power": true,
       "muscles": {
         "principal": ["glutes", "erectors", "traps"],
         "secondary": ["quads", "hamstrings", "abs", "delts", "triceps"],
@@ -522,6 +525,7 @@
       "unit": "kg",
       "lift": false,
       "group": "weights",
+      "isolation": true,
       "muscles": {
         "principal": ["biceps"],
         "secondary": ["forearms"],
@@ -1185,6 +1189,7 @@
       "implements": ["dumbbell"],
       "lift": false,
       "group": "weights",
+      "isolation": true,
       "muscles": {
         "principal": ["lats"],
         "secondary": ["pecs", "triceps"],
@@ -1210,6 +1215,7 @@
       "implements": ["kettlebell"],
       "lift": false,
       "group": "weights",
+      "isolation": true,
       "muscles": {
         "principal": ["delts"],
         "secondary": ["triceps", "forearms", "abs"],
@@ -1261,6 +1267,7 @@
       "implements": ["dumbbell"],
       "lift": false,
       "group": "weights",
+      "isolation": true,
       "muscles": {
         "principal": ["forearms"],
         "secondary": [],
@@ -1285,6 +1292,7 @@
       "lift": false,
       "group": "weights",
       "implements": ["barbell"],
+      "isolation": true,
       "muscles": {
         "principal": ["traps"],
         "secondary": ["delts"],
@@ -1297,6 +1305,7 @@
       "implements": ["dumbbell"],
       "lift": false,
       "group": "weights",
+      "isolation": true,
       "muscles": {
         "principal": ["traps"],
         "secondary": ["delts"],
@@ -1346,6 +1355,7 @@
       "unit": "kg",
       "lift": false,
       "group": "weights",
+      "isolation": true,
       "muscles": {
         "principal": ["calves"],
         "secondary": [],

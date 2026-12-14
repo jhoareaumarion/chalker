@@ -1,11 +1,36 @@
 namespace Chalker.Domain;
 
-/// <summary>A proposed Renfo (#204): its parts, each a superset of two movements or a movement alone, and how long it lasts.</summary>
-/// <param name="Blocks">The parts in order, each as the names of its one or two movements.</param>
-/// <param name="Seconds">The estimated length of the parts, the warm-up not included.</param>
-public sealed record RenfoProposal(IReadOnlyList<IReadOnlyList<string>> Blocks, int Seconds)
+/// <summary>
+/// What a movement of a proposed Renfo is proposed with (ADR 0035): the sets, the reps, the share of the 1RM and the
+/// rest. A held movement takes <see cref="RenfoPlanner.HoldSeconds"/> in place of the reps.
+/// </summary>
+/// <param name="Sets">How many times the part is done.</param>
+/// <param name="Reps">The reps prefilled.</param>
+/// <param name="MinReps">The bottom of the target.</param>
+/// <param name="MaxReps">The top of the target.</param>
+/// <param name="LoadShare">The load prefilled, as a share of the 1RM.</param>
+/// <param name="RestSeconds">The rest after each time.</param>
+/// <param name="SetSeconds">The time of one set, to estimate the session.</param>
+/// <param name="Superset">Whether two movements of this prescription can make a superset.</param>
+public sealed record Prescription(int Sets, int Reps, int MinReps, int MaxReps, decimal LoadShare, int RestSeconds, int SetSeconds, bool Superset)
 {
-    public IEnumerable<string> Movements => Blocks.SelectMany(b => b);
+    /// <summary>4 times 12 reps, target 12 to 15, at the middle of 60 to 70 % of the 1RM, 1 min 30 of rest.</summary>
+    public static readonly Prescription Base = new(4, 12, 12, 15, 0.65m, 90, RenfoPlanner.SetSeconds, Superset: true);
+
+    /// <summary>5 times 3 reps at 65 % of the 1RM, 2 min of rest, never in a superset: the bar stays fast.</summary>
+    public static readonly Prescription Power = new(5, 3, 3, 3, 0.65m, 120, 30, Superset: false);
+}
+
+/// <summary>A part of a proposed Renfo: a superset of two movements or a movement alone, and their prescription.</summary>
+/// <param name="Movements">The names of its one or two movements.</param>
+public sealed record RenfoPart(IReadOnlyList<string> Movements, Prescription Prescription);
+
+/// <summary>A proposed Renfo (#204): its parts and how long it lasts.</summary>
+/// <param name="Blocks">The parts in order.</param>
+/// <param name="Seconds">The estimated length of the parts, the warm-up not included.</param>
+public sealed record RenfoProposal(IReadOnlyList<RenfoPart> Blocks, int Seconds)
+{
+    public IEnumerable<string> Movements => Blocks.SelectMany(b => b.Movements);
 }
 
 /// <summary>How the load of a dumbbell or kettlebell movement is derived from a barbell lift.</summary>
@@ -35,23 +60,10 @@ public static class RenfoPlanner
 
     public const int WarmupSeconds = 600;
 
-    /// <summary>How many times a part is done, and the rest after each time.</summary>
-    public const int Rounds = 4;
-
-    public const int RestSeconds = 90;
-
-    /// <summary>The reps prefilled; the target is from them up to <see cref="MaxReps"/>.</summary>
-    public const int Reps = 12;
-
-    public const int MaxReps = 15;
-
     /// <summary>The seconds prefilled on a held movement; the target is from them up to <see cref="MaxHoldSeconds"/>.</summary>
     public const int HoldSeconds = 30;
 
     public const int MaxHoldSeconds = 45;
-
-    /// <summary>The load prefilled, as a share of the 1RM (the middle of 60 to 70 %).</summary>
-    public const decimal LoadShare = 0.65m;
 
     /// <summary>A barbell takes the same plate on each side, the smallest step being 2.5 kg a side.</summary>
     private const decimal BarbellStepKg = 5m;
@@ -98,7 +110,7 @@ public static class RenfoPlanner
     /// <summary>How far under the lightest bell a target may be and still start with it.</summary>
     private const decimal LightestMarginKg = 2m;
 
-    /// <summary>The time of one set, to estimate the session, and the rest between two parts in which the next is set up (#320).</summary>
+    /// <summary>The time of one set of base or of a run, to estimate the session, and the rest between two parts in which the next is set up (#320).</summary>
     internal const int SetSeconds = 45;
 
     internal const short SetupSeconds = 120;
@@ -108,19 +120,24 @@ public static class RenfoPlanner
 
     public static bool IsHeld(SeedMovement movement) => movement.Unit == QuantityUnit.Second || movement.Name == Carry;
 
+    /// <summary>The prescription a movement is proposed with (ADR 0035): power for a movement marked so, else base.</summary>
+    public static Prescription PrescriptionOf(SeedMovement movement) => movement.Power ? Prescription.Power : Prescription.Base;
+
     /// <summary>The barbell load to start with for a lift of this 1RM, to the nearest 5 kg.</summary>
-    public static decimal Load(decimal oneRepMaxKg) => Math.Round(oneRepMaxKg * LoadShare / BarbellStepKg, MidpointRounding.AwayFromZero) * BarbellStepKg;
+    public static decimal Load(decimal oneRepMaxKg, Prescription prescription) =>
+        Math.Round(oneRepMaxKg * prescription.LoadShare / BarbellStepKg, MidpointRounding.AwayFromZero) * BarbellStepKg;
 
     /// <summary>The barbell load of a movement that is not a lift, from the 1RM of its reference lift.</summary>
-    public static decimal BarbellLoad(decimal liftMaxKg, decimal share) => Math.Max(EmptyBarKg, Load(liftMaxKg * share));
+    public static decimal BarbellLoad(decimal liftMaxKg, decimal share, Prescription prescription) =>
+        Math.Max(EmptyBarKg, Load(liftMaxKg * share, prescription));
 
     /// <summary>
     /// The dumbbell or kettlebell to start with, from the 1RM of the reference lift: the closest of the standard
     /// ones, the lighter of two as close. Null when the target is more than 2 kg under the lightest.
     /// </summary>
-    public static decimal? BellLoad(decimal liftMaxKg, BellReference reference, StandardKind kind)
+    public static decimal? BellLoad(decimal liftMaxKg, BellReference reference, StandardKind kind, Prescription prescription)
     {
-        var target = liftMaxKg * reference.Share * LoadShare;
+        var target = liftMaxKg * reference.Share * prescription.LoadShare;
         var bells = Standards.Values(kind);
         return target < bells.Min() - LightestMarginKg ? null : bells.MinBy(kg => (Math.Abs(kg - target), kg));
     }
@@ -166,23 +183,26 @@ public static class RenfoPlanner
     /// The movements a random draw chooses from to replace <paramref name="current"/> (#252): first the other variants
     /// of its family (ADR 0035); then those the chosen skills depend on; when none is left, those any skill depends on
     /// that share a principal muscle with it. Never one of the session, nor after the variants one whose family is in
-    /// the session, and not one already drawn away until all have been: <c>Restarted</c> then says so.
+    /// the session, and not one already drawn away until all have been: <c>Restarted</c> then says so. In a superset
+    /// (<paramref name="superset"/>), only movements of the prescription of the replaced one: its part keeps its sets
+    /// and its rest.
     /// </summary>
     public static (IReadOnlyList<string> Names, bool Restarted) Alternatives(
         string current, IReadOnlyList<Skill> chosen, SkillCatalogue skills, MovementCatalogue movements,
-        IEnumerable<string> inSession, IEnumerable<string> drawn)
+        IEnumerable<string> inSession, IEnumerable<string> drawn, bool superset = false)
     {
         var taken = inSession.Append(current).Select(Movement.KeyOf).ToHashSet();
         var seen = drawn.Select(Movement.KeyOf).ToHashSet();
         var replaced = movements.Find(Movement.KeyOf(current));
         var muscles = replaced?.Muscles.Principal ?? [];
         var gestures = taken.Select(movements.Find).OfType<SeedMovement>().Select(m => m.Gesture).ToHashSet();
+        bool Fits(SeedMovement m) => !superset || replaced is null || PrescriptionOf(m) == PrescriptionOf(replaced);
         List<string> Free(IEnumerable<Skill> from) =>
             [.. from.SelectMany(s => s.SupportedBy).Select(x => movements.Find(Movement.KeyOf(x.Movement))!)
-                .Where(m => !gestures.Contains(m.Gesture)).Select(m => m.Name).Distinct()];
+                .Where(m => !gestures.Contains(m.Gesture) && Fits(m)).Select(m => m.Name).Distinct()];
 
         List<string> variants = replaced?.VariantOf is { } family
-            ? [.. movements.All.Where(m => m.VariantOf == family && !taken.Contains(Movement.KeyOf(m.Name))).Select(m => m.Name)]
+            ? [.. movements.All.Where(m => m.VariantOf == family && !taken.Contains(Movement.KeyOf(m.Name)) && Fits(m)).Select(m => m.Name)]
             : [];
         var own = Free(chosen);
         var similar = Free(skills.All).Where(n => movements.Find(Movement.KeyOf(n))!.Muscles.Principal.Intersect(muscles).Any()).ToList();
@@ -203,7 +223,8 @@ public static class RenfoPlanner
     /// shared one once, and one of a family of variants (<see cref="OneVariant"/>): each skill first takes its most useful movement that keeps the limits unless it already has one,
     /// then the skills take their next ones in turn, those that would break a limit left out. A skill none of whose
     /// movements keeps them still takes its first one. Movements that no skill depends on are dropped, the last first,
-    /// until the session fits in <see cref="MaxSeconds"/>, the athlete's rest between parts counted before each (#332).
+    /// until the session fits in <see cref="MaxSeconds"/>, the athlete's rest between parts counted before each (#332)
+    /// and each part with the sets and the rest of its prescription.
     /// </summary>
     public static RenfoProposal For(IReadOnlyList<Skill> skills, MovementCatalogue movements, int warmupSeconds = WarmupSeconds, int setupSeconds = SetupSeconds)
     {
@@ -240,7 +261,7 @@ public static class RenfoPlanner
         while (true)
         {
             var blocks = Arrange(chosen, movements).Blocks;
-            var seconds = blocks.Sum(b => setupSeconds + (Rounds * ((b.Count * SetSeconds) + RestSeconds)));
+            var seconds = blocks.Sum(b => setupSeconds + (b.Prescription.Sets * ((b.Movements.Count * b.Prescription.SetSeconds) + b.Prescription.RestSeconds)));
             var spare = chosen.LastOrDefault(m => supports.All(own => !own.Contains(m) || own.Count(chosen.Contains) > 1));
             if (seconds + warmupSeconds <= MaxSeconds || spare is null)
             {
@@ -284,18 +305,20 @@ public static class RenfoPlanner
     /// The movements as parts of one or two, with what they break: parts beyond <see cref="MaxBlocks"/>, supersets
     /// whose two movements share a principal muscle, and parts beyond <see cref="MaxBlocksPerMuscle"/> for a muscle.
     /// </summary>
-    private sealed record Arrangement(List<IReadOnlyList<string>> Blocks, int Extra, int Forced, int Excess);
+    private sealed record Arrangement(List<RenfoPart> Blocks, int Extra, int Forced, int Excess);
 
     /// <summary>
     /// The best arrangement of the movements: no more parts than allowed; then as few supersets sharing a principal
     /// muscle as can be; then muscles in as few parts beyond their limit; then as many supersets as possible, sharing
-    /// as few other muscles as possible. The movements left alone come last.
+    /// as few other muscles as possible. A superset holds two movements of one prescription, never a power movement
+    /// (ADR 0035). The power parts come first, and in each prescription the movements left alone come last.
     /// </summary>
     private static Arrangement Arrange(IReadOnlyList<string> names, MovementCatalogue movements)
     {
         MuscleLevels Muscles(string name) => movements.Find(Movement.KeyOf(name))!.Muscles;
+        Prescription Of(string name) => PrescriptionOf(movements.Find(Movement.KeyOf(name))!);
 
-        static IEnumerable<List<IReadOnlyList<string>>> Splits(IReadOnlyList<string> left)
+        IEnumerable<List<IReadOnlyList<string>>> Splits(IReadOnlyList<string> left)
         {
             if (left.Count == 0)
             {
@@ -303,7 +326,7 @@ public static class RenfoPlanner
                 yield break;
             }
 
-            foreach (var other in left.Skip(1))
+            foreach (var other in left.Skip(1).Where(n => Of(left[0]).Superset && Of(n) == Of(left[0])))
             {
                 foreach (var rest in Splits([.. left.Skip(1).Where(n => n != other)]))
                 {
@@ -330,6 +353,8 @@ public static class RenfoPlanner
             return (Blocks: blocks, Score: score);
         }).MinBy(a => a.Score);
 
-        return new Arrangement([.. best.Blocks.OrderByDescending(b => b.Count)], best.Score.Item1, best.Score.forced, best.Score.excess);
+        var parts = best.Blocks.Select(b => new RenfoPart(b, Of(b[0])))
+            .OrderBy(b => b.Prescription == Prescription.Power ? 0 : 1).ThenByDescending(b => b.Movements.Count);
+        return new Arrangement([.. parts], best.Score.Item1, best.Score.forced, best.Score.excess);
     }
 }

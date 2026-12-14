@@ -9,7 +9,9 @@ public sealed record MuscleLevels(IReadOnlyList<string> Principal, IReadOnlyList
 
 /// <summary>A movement of <c>seed/movements.json</c>. A lift has a family; another movement has a group.</summary>
 /// <param name="VariantOf">The key of its family of variants (ADR 0035), such as <c>row</c>; null for a movement alone in its family.</param>
-public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false, decimal? MaxRatio = null, bool Drop = false, string? VariantOf = null)
+/// <param name="Isolation">Works one joint: a proposed Renfo keeps it on the base prescription (ADR 0035).</param>
+/// <param name="Power">Moved fast: a proposed Renfo gives it the power prescription, whatever the type of its skill (ADR 0035).</param>
+public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false, decimal? MaxRatio = null, bool Drop = false, string? VariantOf = null, bool Isolation = false, bool Power = false)
 {
     /// <summary>
     /// What two variants of one gesture share and no other movement has: <see cref="VariantOf"/>, else a key of its own.
@@ -176,12 +178,18 @@ public sealed partial class MovementCatalogue
                 errors.Add($"{label}: 'variantOf' is a key in kebab case, such as 'overhead-press'.");
             }
 
+            if (entry.Isolation == true && entry.Power == true)
+            {
+                errors.Add($"{label}: a movement is an isolation or a power one, not both.");
+            }
+
             if (entry.Rest == true)
             {
                 // #95: the rest is a line of the WOD, not a movement: no muscles, no unit, no implement.
-                if (entry.Group != "rest" || entry.Muscles is not null || entry.Unit is not null || implements.Count > 0 || entry.Lift == true || entry.VariantOf is not null)
+                if (entry.Group != "rest" || entry.Muscles is not null || entry.Unit is not null || implements.Count > 0 || entry.Lift == true || entry.VariantOf is not null
+                    || entry.Isolation == true || entry.Power == true)
                 {
-                    errors.Add($"{label}: a rest is in the 'rest' group and has no muscles, unit, implement or family of variants.");
+                    errors.Add($"{label}: a rest is in the 'rest' group and has no muscles, unit, implement, family of variants or mark.");
                 }
 
                 movements.Add(new SeedMovement(name, false, null, "rest", new MuscleLevels([], [], []), IsRest: true));
@@ -205,7 +213,7 @@ public sealed partial class MovementCatalogue
             errors.AddRange(listed.Where(m => !Muscles.Contains(m)).Distinct().Select(m => $"{label}: unknown muscle '{m}'."));
             errors.AddRange(listed.GroupBy(m => m).Where(g => g.Count() > 1).Select(g => $"{label}: the muscle '{g.Key}' is listed more than once."));
 
-            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit, implements, MaxRatio: entry.MaxRatio, Drop: entry.Drop ?? false, VariantOf: entry.VariantOf));
+            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit, implements, MaxRatio: entry.MaxRatio, Drop: entry.Drop ?? false, VariantOf: entry.VariantOf, Isolation: entry.Isolation ?? false, Power: entry.Power ?? false));
         }
 
         errors.AddRange(movements.Where(m => m.VariantOf is not null).GroupBy(m => m.VariantOf).Where(g => g.Count() == 1)
@@ -223,7 +231,7 @@ public sealed partial class MovementCatalogue
 
     private sealed record SeedFile(List<SeedEntry>? Movements);
 
-    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null, bool? Rest = null, decimal? MaxRatio = null, bool? Drop = null, string? VariantOf = null);
+    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null, bool? Rest = null, decimal? MaxRatio = null, bool? Drop = null, string? VariantOf = null, bool? Isolation = null, bool? Power = null);
 
     private sealed record SeedMuscles(List<string>? Principal, List<string>? Secondary, List<string>? Support);
 }

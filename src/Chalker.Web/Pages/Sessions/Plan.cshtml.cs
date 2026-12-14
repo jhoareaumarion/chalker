@@ -100,16 +100,17 @@ internal sealed class PlanModel(
         var supersets = 0;
         foreach (var block in proposal.Blocks)
         {
-            var part = new PartForm { Type = "accessory", Times = Number(RenfoPlanner.Rounds) };
-            var target = Target(block);
-            part.Description = block.Count > 1 ? text["Plan.Part.Superset", (char)('A' + supersets++), target].Value : target;
-            foreach (var name in block)
+            var prescription = block.Prescription;
+            var part = new PartForm { Type = "accessory", Times = Number(prescription.Sets) };
+            var target = Target(block.Movements);
+            part.Description = block.Movements.Count > 1 ? text["Plan.Part.Superset", (char)('A' + supersets++), target].Value : target;
+            foreach (var name in block.Movements)
             {
                 var movement = movements.Single(m => m.NameKey == Movement.KeyOf(name));
                 var line = part.Movements.Count;
                 part.Movements.Add(movement.Id.ToString());
                 var held = RenfoPlanner.IsHeld(Seed(name));
-                part.Reps.Add(held ? null : Number(RenfoPlanner.Reps));
+                part.Reps.Add(held ? null : Number(prescription.Reps));
                 if ((held ? Hold(movement, movements, records, history) : Load(movement, movements, records, history)) is var (unit, value, pair))
                 {
                     part.Qty.Add(new QuantityForm { Line = line, Unit = unit, Value = value, Pair = pair });
@@ -118,7 +119,7 @@ internal sealed class PlanModel(
 
             var rest = Choices.All.First(m => m.IsRest);
             part.Movements.Add(rest.Id.ToString());
-            part.Reps.Add(PartText.Duration(RenfoPlanner.RestSeconds));
+            part.Reps.Add(PartText.Duration(prescription.RestSeconds));
             Parts.Add(part);
         }
 
@@ -146,8 +147,10 @@ internal sealed class PlanModel(
         Load(movement, movements, records, history) ?? (Quantity.Code(QuantityUnit.Second), Number(RenfoPlanner.HoldSeconds), false);
 
     /// <summary>
-    /// The load a movement is proposed with. One done from a plan before follows what was lifted. Else a lift with a 1RM starts at its share, another barbell, dumbbell or
-    /// kettlebell movement at a share of its reference lift's; else null, and the athlete chooses it.
+    /// The load a movement is proposed with. One done from a plan before follows what was lifted, unless it is a power
+    /// movement, whose 12 to 15 reps of before say nothing of its short sets. Else a lift with a 1RM starts at the share
+    /// of its prescription, another barbell, dumbbell or kettlebell movement at a share of its reference lift's; else
+    /// null, and the athlete chooses it.
     /// </summary>
     private (string Unit, string Value, bool Pair)? Load(Movement movement, List<Movement> movements, List<RepMaxRecord> records, List<Session> history)
     {
@@ -156,26 +159,27 @@ internal sealed class PlanModel(
         var kg = Quantity.Code(QuantityUnit.Kg);
         var implements = Catalogue.Find(movement.NameKey)?.Implements;
         var barbellMovement = movement.IsLift || implements?.Contains("barbell") == true;
-        if (LoadProgression.Next(history, movement.Id, Standards.For(implements, QuantityUnit.Kg), barbellMovement) is var (lifted, inPair))
+        var prescription = PrescriptionOf(movement.Name);
+        if (prescription != Prescription.Power && LoadProgression.Next(history, movement.Id, Standards.For(implements, QuantityUnit.Kg), barbellMovement) is var (lifted, inPair))
         {
             return (kg, PartForm.Number(lifted), inPair);
         }
 
         if (movement.IsLift && Max(movement) is { } max)
         {
-            return (kg, PartForm.Number(RenfoPlanner.Load(max.LoadKg)), false);
+            return (kg, PartForm.Number(RenfoPlanner.Load(max.LoadKg, prescription)), false);
         }
 
         if (RenfoPlanner.BarbellReferences.TryGetValue(movement.Name, out var barbell)
             && Max(lifts.Single(m => m.NameKey == Movement.KeyOf(barbell.Lift))) is { } referenceMax)
         {
-            return (kg, PartForm.Number(RenfoPlanner.BarbellLoad(referenceMax.LoadKg, barbell.Share)), false);
+            return (kg, PartForm.Number(RenfoPlanner.BarbellLoad(referenceMax.LoadKg, barbell.Share, prescription)), false);
         }
 
         return RenfoPlanner.BellReferences.TryGetValue(movement.Name, out var reference)
             && Max(lifts.Single(m => m.NameKey == Movement.KeyOf(reference.Lift))) is { } liftMax
             && Standards.For(Seed(movement.Name).Implements, QuantityUnit.Kg) is { } bell
-            && RenfoPlanner.BellLoad(liftMax.LoadKg, reference, bell) is { } load
+            && RenfoPlanner.BellLoad(liftMax.LoadKg, reference, bell, prescription) is { } load
                 ? (kg, PartForm.Number(load), reference.Pair)
                 : null;
     }
@@ -202,7 +206,7 @@ internal sealed class PlanModel(
         var key = Movement.KeyOf(names[Random.Shared.Next(names.Count)]);
         var next = Choices.All.First(m => Movement.KeyOf(m.Name) == key);
         part.Replacing = null;
-        await Propose(part, line, next);
+        await Propose(part, line, next, current);
         part.Rolled = line;
     }
 
@@ -212,21 +216,44 @@ internal sealed class PlanModel(
     private (IReadOnlyList<string> Names, bool Restarted) Alternatives(PartForm part, string current)
     {
         var inSession = Parts.SelectMany(p => p.Movements).Select(id => Choices.Find(id)?.Name).OfType<string>();
-        return RenfoPlanner.Alternatives(current, Skills, skills, Catalogue, inSession, part.Drawn);
+        return RenfoPlanner.Alternatives(current, Skills, skills, Catalogue, inSession, part.Drawn, superset: Names(part).Count > 1);
     }
 
-    protected override async Task Replaced(PartForm part, int? line)
+    protected override async Task Replaced(PartForm part, int? line, MovementChoice? old)
     {
         if (line is { } l && !part.Warmup && Choices.Find(part.Movements[l]) is { IsRest: false } movement)
         {
-            await Propose(part, l, movement);
+            await Propose(part, l, movement, old);
         }
     }
 
-    /// <summary>Gives a line the reps or hold time and the load the proposal would give this movement (#252).</summary>
-    private async Task Propose(PartForm part, int line, MovementChoice choice)
+    /// <summary>
+    /// Gives a line the reps or hold time and the load the proposal would give this movement (#252). When its
+    /// prescription is not that of the movement it replaces (ADR 0035), the reps are those of the new one, and a part
+    /// of this movement alone takes its sets and its rest; a superset keeps its own.
+    /// </summary>
+    private async Task Propose(PartForm part, int line, MovementChoice choice, MovementChoice? old)
     {
-        var before = Target(Names(part));
+        // The other movements of the part: the line still holds the old one after a draw, the new one after a pick.
+        var others = Names(part).Where(n => n != choice.Name && n != old?.Name).ToList();
+        var before = Target(old is { IsRest: false } ? [.. others, old.Name] : [.. others, choice.Name]);
+        var prescription = PrescriptionOf(choice.Name);
+        if (old is { IsRest: false } && PrescriptionOf(old.Name) != prescription)
+        {
+            part.AlignReps();
+            part.Reps[line] = null;
+            part.MoreSets.Where(s => s.Line == line).ToList().ForEach(s => s.Reps = null);
+            if (others.Count == 0)
+            {
+                part.Times = Number(prescription.Sets);
+                var rest = part.Movements.FindLastIndex(id => Choices.Find(id)?.IsRest == true);
+                if (rest >= 0)
+                {
+                    part.Reps[rest] = PartText.Duration(prescription.RestSeconds);
+                }
+            }
+        }
+
         var movements = await Db.Movements.AsNoTracking().ToListAsync();
         var movement = movements.Single(m => m.Id == choice.Id);
         var seed = Catalogue.Find(movement.NameKey);
@@ -235,7 +262,7 @@ internal sealed class PlanModel(
         var load = held
             ? Hold(movement, movements, records, await History())
             : Load(movement, movements, records, await History());
-        var reps = held || !choice.TakesReps ? null : Number(RenfoPlanner.Reps);
+        var reps = held || !choice.TakesReps ? null : Number(prescription.Reps);
         part.Reset(line, choice, reps, load, PartView(Parts.IndexOf(part)).DefaultFor);
 
         // The target written on the part follows, unless the athlete rewrote it.
@@ -284,16 +311,19 @@ internal sealed class PlanModel(
     private List<string> Names(PartForm part) =>
         [.. part.Movements.Select(Choices.Find).OfType<MovementChoice>().Where(m => !m.IsRest).Select(m => m.Name)];
 
-    /// <summary>The reps and hold time to aim for in a part of these movements.</summary>
+    /// <summary>The reps and hold time to aim for in a part of these movements, by their prescriptions.</summary>
     private string Target(IReadOnlyList<string> names)
     {
-        var held = names.Count(name => Catalogue.Find(Movement.KeyOf(name)) is { } seed && RenfoPlanner.IsHeld(seed));
-        return string.Join(' ', new[]
-        {
-            held < names.Count ? text["Plan.Part.Reps", RenfoPlanner.Reps, RenfoPlanner.MaxReps].Value : null,
-            held > 0 ? text["Plan.Part.Hold", RenfoPlanner.HoldSeconds, RenfoPlanner.MaxHoldSeconds].Value : null,
-        }.OfType<string>());
+        var held = names.Where(name => Catalogue.Find(Movement.KeyOf(name)) is { } seed && RenfoPlanner.IsHeld(seed)).ToList();
+        var reps = names.Except(held).Select(PrescriptionOf).Distinct().Select(p => p == Prescription.Power
+            ? text["Plan.Part.Power", p.Reps].Value
+            : text["Plan.Part.Reps", p.MinReps, p.MaxReps].Value);
+        return string.Join(' ', held.Count > 0 ? reps.Append(text["Plan.Part.Hold", RenfoPlanner.HoldSeconds, RenfoPlanner.MaxHoldSeconds].Value) : reps);
     }
+
+    /// <summary>The prescription of a movement; base for one the catalogue does not hold.</summary>
+    private Prescription PrescriptionOf(string name) =>
+        Catalogue.Find(Movement.KeyOf(name)) is { } seed ? RenfoPlanner.PrescriptionOf(seed) : Prescription.Base;
 
     private SeedMovement Seed(string name) => Catalogue.Find(Movement.KeyOf(name))!;
 

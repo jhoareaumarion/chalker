@@ -38,8 +38,8 @@ public static class LoadProgression
                 continue;
             }
 
-            var move = done.Any(s => s.Reps < RenfoPlanner.Reps) ? -1
-                : done.Count >= planned && done.All(s => s.Reps >= RenfoPlanner.MaxReps) ? 1
+            var move = done.Any(s => s.Reps < Prescription.Base.MinReps) ? -1
+                : done.Count >= planned && done.All(s => s.Reps >= Prescription.Base.MaxReps) ? 1
                 : 0;
             return (Step(heaviest, move, bell, barbell), top.Pair);
         }

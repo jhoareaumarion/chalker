@@ -225,6 +225,46 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains(page.QuerySelectorAll("input[name$='.Value']"), i => i.GetAttribute("value") == "65");
     }
 
+    // #354, ADR 0035: Double-under lists Hang power clean, Standing calf raise and Push jerk.
+    [Fact]
+    public async Task A_power_movement_is_proposed_in_short_sets_and_a_movement_picked_in_its_place_brings_its_own()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await browser.Post("/skills/single-under", await browser.AntiforgeryToken("/skills/single-under"), ("Position", "5"), ("Date", "2026-06-01"));
+        var clean = await MovementId("hang power clean");
+        var bench = await MovementId("bench press");
+        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", clean), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
+        const string path = "/sessions/plan?skill=double-under";
+
+        var page = await Page(browser, path);
+
+        // The two power movements first, each alone: 5 sets of 3 reps at 65 % with 2 min of rest.
+        Assert.Equal(
+            [clean, await MovementId("push jerk"), await MovementId("standing calf raise")],
+            Enumerable.Range(1, 3).Select(i => page.QuerySelector($"input[name='Parts[{i}].Movements[0]']")!.GetAttribute("value")));
+        Assert.Equal(("5", "3", "65", "2:00"), Shown(page, 2));
+        Assert.Contains("3 reps rapides", page.QuerySelector("textarea#p2-desc")!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("12 à 15", page.QuerySelector("textarea#p2-desc")!.TextContent, StringComparison.Ordinal);
+        Assert.Equal("5", page.QuerySelector("input#p3-times")!.GetAttribute("value"));
+        Assert.Equal("4", page.QuerySelector("input#p4-times")!.GetAttribute("value"));
+        Assert.Contains("12 à 15 reps", page.QuerySelector("textarea#p4-desc")!.TextContent, StringComparison.Ordinal);
+
+        // A base movement picked in place of a power one alone in its part: the part takes its sets, rest and target.
+        var picked = await Act(browser, path, await Act(browser, path, page, "mv-edit-2-1"), $"mv-swap-2-{bench}");
+        Assert.Equal(("4", "12", null, "1:30"), Shown(picked, 2) with { Load = null });
+        Assert.Contains("12 à 15 reps", picked.QuerySelector("textarea#p2-desc")!.TextContent, StringComparison.Ordinal);
+
+        var back = await Act(browser, path, await Act(browser, path, picked, "mv-edit-2-1"), $"mv-swap-2-{clean}");
+        Assert.Equal(("5", "3", "65", "2:00"), Shown(back, 2));
+        Assert.Contains("3 reps rapides", back.QuerySelector("textarea#p2-desc")!.TextContent, StringComparison.Ordinal);
+
+        static (string? Times, string? Reps, string? Load, string? Pause) Shown(IHtmlDocument document, int part) => (
+            document.QuerySelector($"input#p{part}-times")!.GetAttribute("value"),
+            document.QuerySelector($"input#p{part}-mv1-reps")!.GetAttribute("value"),
+            document.QuerySelector($"input[name='Parts[{part - 1}].Qty[0].Value']")!.GetAttribute("value"),
+            document.QuerySelector($"#partie-{part} input[data-rest]")!.GetAttribute("value"));
+    }
+
     [Fact]
     public async Task A_barbell_movement_that_is_not_a_lift_starts_from_its_reference_lift()
     {

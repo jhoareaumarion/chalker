@@ -20,7 +20,11 @@ A movement done from a plan before starts from there, not from the 1RM (#323, ru
 
 A step is 5 kg on a barbell (never down under the empty bar), the next standard dumbbell or kettlebell, or 2.5 kg for a movement with neither. The shares below apply to a movement never done from a plan.
 
+A power movement (Hang power clean, Hang power snatch, Push jerk; #354) does not follow what was lifted: its sets of 3 reps would read as short of 12. Its load is always 65 % of its 1RM, and empty without one.
+
 ## Share of the 1RM
+
+The figures are those of `Prescription` (`RenfoPlanner.cs`, [ADR 0035](../explanation/adr/0035-types-of-renfo.md)): base for every movement but the three power ones, which take 5 sets of 3 reps at 65 % with 2 min of rest, so that the bar stays fast.
 
 A barbell or dumbbell load is 65 % of the (estimated) 1RM, for 4 sets of 12 to 15 reps. At that load one set taken to failure gives about 17 reps on average (standard deviation about 4 between people) [1], so a first set of 12 to 15 leaves about 2 to 5 reps in reserve. With 4 sets and 90 s of rest, later sets are probably much closer to failure; no study tested this.
 
