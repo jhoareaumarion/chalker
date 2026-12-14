@@ -841,10 +841,22 @@
     <value>Environ 10 min, à allure facile.</value>
   </data>
   <data name="Plan.Part.Superset" xml:space="preserve">
-    <value>Superset {0} : {1}</value>
+    <value>Superset {0} · {1}</value>
   </data>
   <data name="Plan.Part.Reps" xml:space="preserve">
     <value>{0} à {1} reps, en gardant 1 à 3 reps en réserve.</value>
+  </data>
+  <data name="Plan.Part.Target" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Plan.Part.Type.Base" xml:space="preserve">
+    <value>Base</value>
+  </data>
+  <data name="Plan.Part.Type.Strength" xml:space="preserve">
+    <value>Force</value>
+  </data>
+  <data name="Plan.Part.Type.Power" xml:space="preserve">
+    <value>Puissance</value>
   </data>
   <data name="Plan.Part.Power" xml:space="preserve">
     <value>{0} reps rapides, loin de l'échec.</value>

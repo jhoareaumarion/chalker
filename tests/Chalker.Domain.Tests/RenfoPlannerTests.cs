@@ -10,6 +10,9 @@ public class RenfoPlannerTests
 
     private static readonly HashSet<string> None = [];
 
+    /// <summary>A 1RM of 100 kg on every lift: a barbell movement can take strength, most dumbbell ones would be too heavy.</summary>
+    private static readonly Dictionary<string, decimal> Maxes = Movements.All.Where(m => m.IsLift).ToDictionary(m => Movement.KeyOf(m.Name), _ => 100m);
+
     [Fact]
     public void Every_possible_choice_gives_a_proposal_within_the_rules()
     {
@@ -19,11 +22,15 @@ public class RenfoPlannerTests
             .Where(b => string.CompareOrdinal(a[0].Skillset, b[0].Skillset) < 0)
             .Select(b => a.Concat(b).ToArray())));
 
-        foreach (var chosen in choices)
+        // #355: every skill in base, every skill in strength, and one skill out of two in strength.
+        var cases = choices.SelectMany(chosen => new Func<int, RenfoType>[] { _ => RenfoType.Base, _ => RenfoType.Strength, i => (RenfoType)(i % 2), i => (RenfoType)((i + 1) % 2) }
+            .Select(type => (Chosen: chosen, Types: chosen.Select((s, i) => (s.Key, Type: type(i))).ToDictionary(x => x.Key, x => x.Type))));
+
+        foreach (var (chosen, types) in cases)
         {
-            var proposal = RenfoPlanner.For(chosen, Movements);
+            var proposal = RenfoPlanner.For(chosen, Movements, types: types, maxes: Maxes);
             var listed = proposal.Movements.ToList();
-            var label = string.Join(", ", chosen.Select(s => s.Key));
+            var label = string.Join(", ", chosen.Select(s => $"{s.Key} {types[s.Key]}"));
 
             Assert.True(listed.Count <= RenfoPlanner.MaxMovements && listed.Distinct().Count() == listed.Count, label);
             // #351: one movement a family of variants; a skill may count the variant another chosen skill kept.
@@ -42,11 +49,21 @@ public class RenfoPlannerTests
                     Assert.False(Principal(block[0]).Intersect(Principal(block[1])).Any(), label);
                 }
 
-                // #354: a power movement is alone in its part, with the power prescription; the power parts come first.
-                Assert.All(block, name => Assert.Equal(Power(name) ? Prescription.Power : Prescription.Base, part.Prescription));
+                // #354: a power movement is alone in its part, with the power prescription.
+                // #355: a part holds movements of its prescription only, that of the type each works for.
+                Assert.All(block, name => Assert.Equal(
+                    RenfoPlanner.PrescriptionOf(Movements.Find(Movement.KeyOf(name))!, RenfoPlanner.TypeOf(name, chosen, types), Maxes), part.Prescription));
+                Assert.All(block, name => Assert.Equal(Power(name), part.Prescription == Prescription.Power));
                 Assert.True(block.Count == 1 || part.Prescription.Superset, label);
             });
-            Assert.Equal(proposal.Blocks.OrderBy(b => b.Prescription == Prescription.Power ? 0 : 1).Select(b => b.Movements), proposal.Blocks.Select(b => b.Movements));
+
+            // #355: the strength parts first, then the power parts, then the base parts.
+            Prescription[] order = [Prescription.Strength, Prescription.Power, Prescription.Base];
+            Assert.Equal(proposal.Blocks.OrderBy(b => Array.IndexOf(order, b.Prescription)).Select(b => b.Movements), proposal.Blocks.Select(b => b.Movements));
+            // #355: the length counts each part with its own sets and rest.
+            Assert.Equal(
+                proposal.Blocks.Sum(b => 120 + (b.Prescription.Sets * ((b.Movements.Count * b.Prescription.SetSeconds) + b.Prescription.RestSeconds))),
+                proposal.Seconds);
 
             // Up to 2 skills, a muscle never reaches a third part; beyond, a movement of its own per skill may make it.
             if (chosen.Length <= RenfoPlanner.MaxBlocksPerMuscle)
@@ -199,6 +216,168 @@ public class RenfoPlannerTests
         Assert.Equal(["Back squat", "Hang power clean", "Push jerk", "Push press"], alone.Names.Order(StringComparer.Ordinal));
         Assert.Equal(["Back squat", "Push press"], paired.Names.Order(StringComparer.Ordinal));
         Assert.Contains(similar.Names, name => !Power(name));
+    }
+
+    // #355, ADR 0035
+    [Fact]
+    public void The_strength_prescription_is_5_sets_of_3_to_6_reps_at_85_percent_with_2_min_30_of_rest() =>
+        Assert.Equal(new Prescription(Sets: 5, Reps: 5, MinReps: 3, MaxReps: 6, LoadShare: 0.85m, RestSeconds: 150, SetSeconds: 30, Superset: true), Prescription.Strength);
+
+    // #355: the first rule that applies, with a 1RM of 100 kg on every lift unless told.
+    [Theory]
+    [InlineData("Bench press", RenfoType.Strength, 100, "strength")] // a lift with a 1RM
+    [InlineData("Bench press", RenfoType.Transfer, 100, "strength")] // transfer prescribes as strength
+    [InlineData("Bench press", RenfoType.Base, 100, "base")]
+    [InlineData("Bench press", RenfoType.Strength, null, "base")] // no 1RM gives a load
+    [InlineData("Pendlay row", RenfoType.Strength, 100, "strength")] // from its reference lift
+    [InlineData("Pendlay row", RenfoType.Strength, null, "base")]
+    [InlineData("DB Row", RenfoType.Strength, 100, "base")] // 85 % of 45 kg is over the 22.5 kg dumbbell
+    [InlineData("DB Row", RenfoType.Strength, 58, "strength")] // 22.2 kg
+    [InlineData("DB Row", RenfoType.Strength, 59, "base")] // 22.6 kg
+    [InlineData("KB Row", RenfoType.Strength, 83, "strength")] // 31.7 kg, under the 32 kg kettlebell
+    [InlineData("KB Row", RenfoType.Strength, 84, "base")]
+    [InlineData("DB Row", RenfoType.Strength, 20, "base")] // 7.65 kg, too light for any dumbbell: no load
+    [InlineData("Bicep curl", RenfoType.Strength, 50, "base")] // isolation
+    [InlineData("Overhead shrug", RenfoType.Strength, 100, "base")] // isolation, on a barbell
+    [InlineData("Farmer carry", RenfoType.Strength, 60, "base")] // held
+    [InlineData("Overhead hold", RenfoType.Strength, 100, "base")] // held
+    [InlineData("KB Bottom-up press", RenfoType.Strength, 100, "base")] // no reference lift
+    [InlineData("Hang power clean", RenfoType.Strength, 100, "power")]
+    [InlineData("Hang power clean", RenfoType.Base, null, "power")] // without a 1RM it keeps its sets and reps
+    public void A_movement_takes_the_prescription_of_its_marks_then_of_the_type_it_works_for(string name, RenfoType type, int? max, string expected)
+    {
+        var maxes = max is { } kg ? Maxes.ToDictionary(m => m.Key, _ => (decimal)kg) : [];
+        var prescription = RenfoPlanner.PrescriptionOf(Movements.Find(Movement.KeyOf(name))!, type, maxes);
+
+        Assert.Equal(expected switch { "strength" => Prescription.Strength, "power" => Prescription.Power, _ => Prescription.Base }, prescription);
+    }
+
+    // #355: Ring row lists DB Row, Pendlay row, Barbell row, KB Row, then Bicep curl.
+    [Fact]
+    public void A_skill_in_strength_takes_the_first_variant_that_can_take_strength_and_a_skill_in_base_the_first()
+    {
+        Skill[] chosen = [Skills.Get("ring-row")];
+        var strength = new Dictionary<string, RenfoType> { ["ring-row"] = RenfoType.Strength };
+
+        var heavy = RenfoPlanner.For(chosen, Movements, types: strength, maxes: Maxes);
+        var light = RenfoPlanner.For(chosen, Movements, types: strength, maxes: new Dictionary<string, decimal> { ["bench press"] = 50m });
+        var without = RenfoPlanner.For(chosen, Movements, types: strength);
+        var inBase = RenfoPlanner.For(chosen, Movements, types: new Dictionary<string, RenfoType> { ["ring-row"] = RenfoType.Base }, maxes: Maxes);
+
+        // The dumbbell would be too light: Pendlay row in strength, alone, before Bicep curl which stays in base.
+        Assert.Equal([("Pendlay row", Prescription.Strength), ("Bicep curl", Prescription.Base)], heavy.Blocks.Select(b => (Assert.Single(b.Movements), b.Prescription)));
+        // A dumbbell heavy enough exists: DB Row, the first of the list, in strength.
+        Assert.Equal([("DB Row", Prescription.Strength), ("Bicep curl", Prescription.Base)], light.Blocks.Select(b => (Assert.Single(b.Movements), b.Prescription)));
+        // No variant can take strength: the first, in base, and base is the prescription of before.
+        Assert.Equal([("DB Row+Bicep curl", Prescription.Base)], without.Blocks.Select(b => (string.Join('+', b.Movements), b.Prescription)));
+        Assert.Equal([("DB Row+Bicep curl", Prescription.Base)], inBase.Blocks.Select(b => (string.Join('+', b.Movements), b.Prescription)));
+        Assert.Equal(RenfoPlanner.For(chosen, Movements).Seconds, inBase.Seconds);
+    }
+
+    // #355: Wall walk and Kipping handstand push-up both list Strict press.
+    [Fact]
+    public void A_movement_that_supports_two_skills_of_different_types_is_proposed_once_with_strength()
+    {
+        Skill[] chosen = [Skills.Get("wall-walk"), Skills.Get("kipping-handstand-push-up")];
+        var types = new Dictionary<string, RenfoType> { ["wall-walk"] = RenfoType.Base, ["kipping-handstand-push-up"] = RenfoType.Strength };
+
+        var proposal = RenfoPlanner.For(chosen, Movements, types: types, maxes: Maxes);
+
+        Assert.Single(proposal.Movements, "Strict press");
+        Assert.Equal(Prescription.Strength, proposal.Blocks.Single(b => b.Movements.Contains("Strict press")).Prescription);
+        Assert.Equal(RenfoType.Strength, RenfoPlanner.TypeOf("Strict press", chosen, types));
+        // Overhead shrug is listed by the skill in base only; Push press by the skill in strength only.
+        Assert.Equal(RenfoType.Base, RenfoPlanner.TypeOf("Overhead shrug", chosen, types));
+        Assert.Equal(RenfoType.Strength, RenfoPlanner.TypeOf("Push press", chosen, types));
+        // A movement no chosen skill lists works for the type of the movement it replaces.
+        Assert.Equal(RenfoType.Base, RenfoPlanner.TypeOf("Back squat", chosen, types));
+        Assert.Equal(RenfoType.Strength, RenfoPlanner.TypeOf("Back squat", chosen, types, replaced: "Push press"));
+        Assert.Equal(RenfoType.Base, RenfoPlanner.TypeOf("Back squat", chosen, types, replaced: "Overhead shrug"));
+    }
+
+    // #355: Ring row, in base, would keep DB Row; Strict pull-up, in strength, keeps Pendlay row.
+    [Fact]
+    public void The_variant_of_a_skill_in_strength_wins_over_that_of_a_skill_in_base()
+    {
+        Skill[] chosen = [Skills.Get("ring-row"), Skills.Get("strict-pull-up")];
+        var types = new Dictionary<string, RenfoType> { ["ring-row"] = RenfoType.Base, ["strict-pull-up"] = RenfoType.Strength };
+
+        var proposal = RenfoPlanner.For(chosen, Movements, types: types, maxes: Maxes);
+
+        Assert.Contains("Pendlay row", proposal.Movements);
+        Assert.DoesNotContain("DB Row", proposal.Movements);
+        Assert.Equal(Prescription.Strength, proposal.Blocks[0].Prescription);
+        Assert.Contains("Pendlay row", proposal.Blocks[0].Movements);
+    }
+
+    // #355: a superset keeps its sets and rest, so the die offers it movements of its prescription only, in every tier.
+    [Fact]
+    public void In_a_superset_the_die_only_offers_movements_of_the_prescription_of_the_part()
+    {
+        Skill[] chosen = [Skills.Get("ring-row")];
+        var types = new Dictionary<string, RenfoType> { ["ring-row"] = RenfoType.Strength };
+        Prescription Of(string name, string replaced) =>
+            RenfoPlanner.PrescriptionOf(Movements.Find(Movement.KeyOf(name))!, RenfoPlanner.TypeOf(name, chosen, types, replaced), Maxes);
+
+        // Variants of a row in strength: Barbell row can take it, the two bells would be too light.
+        var variants = RenfoPlanner.Alternatives("Pendlay row", chosen, Skills, Movements, ["Pendlay row"], [], superset: true, types, Maxes);
+        Assert.Equal(["Barbell row"], variants.Names);
+        // Alone in its part, every variant is offered: the part takes the sets and the rest of the one drawn.
+        var alone = RenfoPlanner.Alternatives("Pendlay row", chosen, Skills, Movements, ["Pendlay row"], [], superset: false, types, Maxes);
+        Assert.Equal(["Barbell row", "DB Row", "KB Row"], alone.Names.Order(StringComparer.Ordinal));
+
+        // The skill's own: for Bicep curl, in base, no row in strength.
+        var own = RenfoPlanner.Alternatives("Bicep curl", chosen, Skills, Movements, ["Bicep curl"], [], superset: true, types, Maxes);
+        Assert.Equal(["DB Row", "KB Row"], own.Names.Order(StringComparer.Ordinal));
+
+        // Those of any skill: they work for the type of the movement replaced.
+        var similar = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, ["Barbell row"], ["Pendlay row"], superset: true, types, Maxes);
+        Assert.NotEmpty(similar.Names);
+        Assert.All(similar.Names, name => Assert.Equal(Prescription.Strength, Of(name, "Barbell row")));
+    }
+
+    // #355, ADR 0035: the type proposed from the progress on the skill.
+    [Theory]
+    [InlineData("ring-row", null, true, RenfoType.Strength)] // available
+    [InlineData("ring-row", null, false, RenfoType.Base)] // available, no 1RM: it cannot take strength
+    [InlineData("ring-row", 3, true, RenfoType.Base)] // in progress, goal of 10
+    [InlineData("ring-row", 10, true, RenfoType.Base)] // achieved
+    [InlineData("wall-walk", 1, true, RenfoType.Strength)] // first rep, goal of 3
+    [InlineData("wall-walk", 2, true, RenfoType.Strength)] // in progress, goal of 3
+    [InlineData("wall-walk", 2, false, RenfoType.Base)]
+    [InlineData("wall-walk", 3, true, RenfoType.Base)] // achieved
+    [InlineData("bar-dip", 2, true, RenfoType.Strength)] // goal of exactly 5
+    [InlineData("box-pull-up", 1, true, RenfoType.Base)] // lists DB Row only, too light a dumbbell for 100 kg
+    [InlineData("single-under", null, true, RenfoType.Base)] // a rope skill, whatever the progress
+    [InlineData("double-under", 1, true, RenfoType.Base)]
+    [InlineData("triple-under", 1, true, RenfoType.Base)]
+    public void The_proposed_type_follows_the_progress_on_the_skill(string key, int? level, bool withMaxes, RenfoType expected)
+    {
+        var progress = Skills.Progress(level is { } l ? new Dictionary<string, int> { [key] = l } : []);
+        Dictionary<string, decimal> maxes = withMaxes ? Maxes : [];
+
+        Assert.Equal(expected, RenfoPlanner.ProposedType(Skills.Get(key), progress, Movements, maxes));
+        Assert.Equal(expected, RenfoPlanner.Types([Skills.Get(key)], progress, Movements, maxes)[key]);
+    }
+
+    // #355: the type asked when it can be chosen, else the proposed one.
+    [Theory]
+    [InlineData("ring-row", "base", true, RenfoType.Base)] // proposed in strength
+    [InlineData("ring-row", "strength", true, RenfoType.Strength)]
+    [InlineData("ring-row", "strength", false, RenfoType.Base)] // it cannot take strength
+    [InlineData("ring-row", "transfer", true, RenfoType.Strength)] // not built: the proposed one
+    [InlineData("ring-row", "Strength", true, RenfoType.Strength)] // not a type: the proposed one
+    [InlineData("single-under", "strength", true, RenfoType.Strength)] // a rope skill is proposed in base, and can be changed
+    [InlineData("single-under", "", true, RenfoType.Base)]
+    public void A_type_asked_is_taken_when_it_can_be_chosen(string key, string asked, bool withMaxes, RenfoType expected)
+    {
+        var progress = Skills.Progress(new Dictionary<string, int>());
+        Dictionary<string, decimal> maxes = withMaxes ? Maxes : [];
+
+        var types = RenfoPlanner.Types([Skills.Get(key)], progress, Movements, maxes, new Dictionary<string, string> { [key] = asked, ["unknown"] = "strength" });
+
+        Assert.Equal(expected, Assert.Single(types).Value);
+        Assert.Equal(withMaxes, RenfoPlanner.CanTakeStrength(Skills.Get(key), Movements, maxes));
     }
 
     [Fact]

@@ -20,11 +20,19 @@ A movement done from a plan before starts from there, not from the 1RM (#323, ru
 
 A step is 5 kg on a barbell (never down under the empty bar), the next standard dumbbell or kettlebell, or 2.5 kg for a movement with neither. The shares below apply to a movement never done from a plan.
 
-A power movement (Hang power clean, Hang power snatch, Push jerk; #354) does not follow what was lifted: its sets of 3 reps would read as short of 12. Its load is always 65 % of its 1RM, and empty without one.
+A power movement (Hang power clean, Hang power snatch, Push jerk; #354) does not follow what was lifted: its sets of 3 reps would read as short of 12. Its load is always 65 % of its 1RM, and empty without one. A movement proposed in strength (#355) starts from the 1RM each time for the same reason, until #357.
 
 ## Share of the 1RM
 
-The figures are those of `Prescription` (`RenfoPlanner.cs`, [ADR 0035](../explanation/adr/0035-types-of-renfo.md)): base for every movement but the three power ones, which take 5 sets of 3 reps at 65 % with 2 min of rest, so that the bar stays fast.
+The figures are those of `Prescription` (`RenfoPlanner.cs`, [ADR 0035](../explanation/adr/0035-types-of-renfo.md)):
+
+| Prescription | Sets | Reps prefilled | Target | Share of the 1RM | Rest |
+| --- | --- | --- | --- | --- | --- |
+| Base | 4 | 12 | 12 to 15 | 65 % | 1 min 30 |
+| Strength | 5 | 5 | 3 to 6 | 85 % | 2 min 30 |
+| Power | 5 | 3 | 3 | 65 % | 2 min |
+
+A movement takes strength when its skill is worked in strength and a 1RM gives it a load (`RenfoPlanner.CanTakeStrength`). For a dumbbell or kettlebell movement, 85 % of its estimated 1RM must not be over the heaviest standard bell (22.5 kg for a dumbbell, 32 kg for a kettlebell): DB Row takes strength up to a bench press of 58 kg, and stays in base above. The shares of the tables below are applied before the share of the prescription.
 
 A barbell or dumbbell load is 65 % of the (estimated) 1RM, for 4 sets of 12 to 15 reps. At that load one set taken to failure gives about 17 reps on average (standard deviation about 4 between people) [1], so a first set of 12 to 15 leaves about 2 to 5 reps in reserve. With 4 sets and 90 s of rest, later sets are probably much closer to failure; no study tested this.
 
