@@ -310,6 +310,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .page-head > * { min-width: 0; }
 
+/* A sub-page title with its back button; the chevron lines up with the page edge. */
+.back-title { display: flex; align-items: center; gap: var(--s1); }
+.back-title > .btn-icon { flex: none; margin-left: calc(-1 * var(--s3)); }
+.back-title > h1 { min-width: 0; }
+
 .section-head {
   display: flex;
   align-items: baseline;

@@ -34,6 +34,8 @@ Specimen: [`../specimens/navigation.html`](../specimens/navigation.html). Styles
 - `.page-head`: the `h1` and, at the end of the line, one forward `.text-link` ("Tous les lifts"). It wraps on a narrow screen.
 - `.section-head`: an `h2` and, at the end, a plain link ("Tout voir") or a `.count`.
 
+- `.back-title`: a back button (`.btn-ghost.btn-icon`, `i-back`, named with `aria-label`, "Retour au profil") beside the `h1`, for the pages of a [settings menu](../patterns/page-types.md#settings-menu).
+
 A detail page starts with the back `.text-link` to its list, then an optional `.eyebrow`, then the `h1`.
 
 ## Jump links
