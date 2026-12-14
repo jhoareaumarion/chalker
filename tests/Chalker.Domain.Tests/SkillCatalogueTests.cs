@@ -38,6 +38,57 @@ public class SkillCatalogueTests
         Assert.Equal(names, catalogue.Get("a").SupportedBy.Select(s => s.Movement));
     }
 
+    // #352: Pendlay row comes just before Barbell row, for the four skills that already listed Barbell row.
+    [Theory]
+    [InlineData("ring-row", SupportLevel.Principal)]
+    [InlineData("box-chest-to-bar-pull-up", SupportLevel.Secondary)]
+    [InlineData("single-leg-box-chest-to-bar-pull-up", SupportLevel.Secondary)]
+    [InlineData("chest-to-bar-pull-up", SupportLevel.Secondary)]
+    public void Pendlay_row_supports_the_skills_of_Barbell_row_just_before_it(string key, SupportLevel level)
+    {
+        var supports = Committed.Get(key).SupportedBy;
+        var pendlay = supports.Index().Single(s => s.Item.Movement == "Pendlay row");
+
+        Assert.Equal(new SkillSupport("Pendlay row", level, SupportEvidence.Inference), pendlay.Item);
+        Assert.Equal("Barbell row", supports[pendlay.Index + 1].Movement);
+        Assert.Equal("DB Row", supports[0].Movement);
+    }
+
+    // #352: without a barbell row, strength would change nothing for these skills.
+    [Theory]
+    [InlineData("box-pull-up")]
+    [InlineData("single-leg-box-pull-up")]
+    [InlineData("kipping-pull-up")]
+    [InlineData("strict-pull-up")]
+    [InlineData("box-muscle-up")]
+    [InlineData("single-leg-box-muscle-up")]
+    [InlineData("bar-muscle-up")]
+    [InlineData("butterfly-pull-up")]
+    [InlineData("ring-muscle-up")]
+    [InlineData("strict-ring-muscle-up")]
+    [InlineData("rope-climb")]
+    [InlineData("legless-rope-climb")]
+    public void The_other_skills_of_DB_Row_list_Pendlay_row_then_Barbell_row_right_after_it_at_its_level(string key)
+    {
+        var supports = Committed.Get(key).SupportedBy;
+        var row = supports.Index().Single(s => s.Item.Movement == "DB Row");
+
+        Assert.Equal(new SkillSupport("Pendlay row", row.Item.Level, SupportEvidence.Inference), supports[row.Index + 1]);
+        Assert.Equal(new SkillSupport("Barbell row", row.Item.Level, SupportEvidence.Inference), supports[row.Index + 2]);
+    }
+
+    // #352
+    [Fact]
+    public void The_two_added_variants_support_no_other_skill()
+    {
+        Assert.Equal(16, Committed.All.Count(s => s.SupportedBy.Any(x => x.Movement == "DB Row")));
+        Assert.Equal(16, Committed.All.Count(s => s.SupportedBy.Any(x => x.Movement == "Pendlay row")));
+        Assert.Equal(16, Committed.All.Count(s => s.SupportedBy.Any(x => x.Movement == "Barbell row")));
+        var cyclist = Assert.Single(Committed.All, s => s.SupportedBy.Any(x => x.Movement == "DB Cyclist goblet squat"));
+        Assert.Equal("pistol-squat", cyclist.Key);
+        Assert.Contains(new SkillSupport("DB Cyclist goblet squat", SupportLevel.Secondary, SupportEvidence.Inference), cyclist.SupportedBy);
+    }
+
     [Theory]
     [InlineData("""{ "movement": "No such movement", "level": "support", "evidence": "inference" }""", "unknown movement")]
     [InlineData("""{ "movement": "Rest", "level": "support", "evidence": "inference" }""", "unknown movement")]

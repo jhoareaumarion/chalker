@@ -1141,6 +1141,19 @@
       }
     },
     {
+      "name": "Pendlay row",
+      "unit": "kg",
+      "lift": false,
+      "group": "weights",
+      "variantOf": "row",
+      "implements": ["barbell"],
+      "muscles": {
+        "principal": ["lats", "traps"],
+        "secondary": ["biceps", "erectors", "forearms"],
+        "support": ["hamstrings", "delts", "abs"]
+      }
+    },
+    {
       "name": "DB Row",
       "unit": "kg",
       "implements": ["dumbbell"],
@@ -1356,6 +1369,19 @@
       "name": "KB Goblet squat",
       "unit": "kg",
       "implements": ["kettlebell"],
+      "lift": false,
+      "group": "weights",
+      "variantOf": "squat",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["erectors", "abs"],
+        "support": ["hamstrings", "calves", "forearms"]
+      }
+    },
+    {
+      "name": "DB Cyclist goblet squat",
+      "unit": "kg",
+      "implements": ["dumbbell"],
       "lift": false,
       "group": "weights",
       "variantOf": "squat",

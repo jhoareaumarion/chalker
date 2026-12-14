@@ -37,6 +37,7 @@ A kettlebell movement takes the share of its dumbbell equivalent, an extrapolati
 | DB Bulgarian split squat | Back squat | 0.25 | B | [5]: barbell version about 0.49 of the back squat in total; [4] |
 | Bicep curl | Strict press | 0.33 | C | [4]: 0.30 to 0.39 |
 | DB Goblet squat, KB Goblet squat | Front squat | 0.40 | C | [4]: 0.32 to 0.45 |
+| DB Cyclist goblet squat | Front squat | 0.40 | D | no data read for the raised heels: the share of DB Goblet squat, approved by the owner on 2026-12-14 as a start (#352) |
 | DB Pullover | Bench press | 0.30 | C | [4]: 0.31 to 0.39 |
 | DB Row, KB Row | Bench press | 0.45 | C | [4]: 0.39 to 0.46 |
 | DB Single-leg Romanian deadlift | Romanian deadlift | 0.30 | C | [4]: 0.22 to 0.34; unclear whether one or two dumbbells are held |
@@ -106,6 +107,7 @@ A share of the 1RM of the reference lift, then the 65 % above, to the nearest 5 
 | Movement | Reference lift | Share | Grade | Basis |
 |---|---|---|---|---|
 | Barbell row | Bench press | 0.85 | C | [4] `bent-over-row`: 0.86 to 0.91 |
+| Pendlay row | Bench press | 0.85 | D | no data read for the row pulled from the floor: the share of Barbell row, approved by the owner on 2026-12-14 as a start (#352) |
 | Front rack lunge | Front squat | 0.65 | C | [4] `barbell-lunge`: 0.68 to 0.86, taken lower as the page does not say the bar is held in front |
 | Incline bench press | Bench press | 0.75 | D | no data read: a cautious guess |
 | Overhead shrug | Strict press | 0.90 | D | no data found for the overhead version |

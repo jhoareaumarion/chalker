@@ -52,6 +52,9 @@ public class MovementCatalogueTests
         // Kettlebell work that builds towards the skills.
         "KB Goblet squat", "KB Strict press", "KB Row", "KB Bottom-up press",
 
+        // #352: two more variants, of the row and of the squat.
+        "Pendlay row", "DB Cyclist goblet squat",
+
         // #220: warm-up movements.
         "Inchworm", "Scap pull-up", "Band pull-apart", "Scap push-up", "PVC pass-through", "Dead bug", "Glute bridge", "Cossack squat",
         "Wrist circles",
@@ -61,14 +64,14 @@ public class MovementCatalogueTests
     ];
 
     [Fact]
-    public void The_committed_seed_file_holds_exactly_the_104_signed_off_movements_in_their_groups()
+    public void The_committed_seed_file_holds_exactly_the_106_signed_off_movements_in_their_groups()
     {
         var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
 
         var movements = catalogue.All.Where(m => !m.IsLift).ToList();
 
         Assert.Equal(SignedOffMovements.Order(StringComparer.Ordinal), movements.Select(m => m.Name).Order(StringComparer.Ordinal));
-        Assert.Equal([("cardio", 7), ("gymnastics", 61), ("rest", 1), ("weights", 35)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
+        Assert.Equal([("cardio", 7), ("gymnastics", 61), ("rest", 1), ("weights", 37)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
         Assert.All(movements.Where(m => !m.IsRest), m => Assert.NotEmpty(m.Muscles.Principal));
         Assert.True(Assert.Single(movements, m => m.IsRest).Name == "Rest");
     }
@@ -168,11 +171,27 @@ public class MovementCatalogueTests
             .ToDictionary(g => g.Key, g => g.Select(m => m.Name).Order(StringComparer.Ordinal).ToArray());
 
         Assert.Equal(["horizontal-press", "overhead-press", "row", "single-leg-squat", "squat"], families.Keys.Order(StringComparer.Ordinal));
-        Assert.Equal(["Barbell row", "DB Row", "KB Row"], families["row"]);
+        Assert.Equal(["Barbell row", "DB Row", "KB Row", "Pendlay row"], families["row"]);
         Assert.Equal(["Bench press", "DB Bench press", "Incline bench press"], families["horizontal-press"]);
         Assert.Equal(["DB Strict press", "KB Strict press", "Strict press"], families["overhead-press"]);
-        Assert.Equal(["Back squat", "DB Goblet squat", "Front squat", "KB Goblet squat"], families["squat"]);
+        Assert.Equal(["Back squat", "DB Cyclist goblet squat", "DB Goblet squat", "Front squat", "KB Goblet squat"], families["squat"]);
         Assert.Equal(["DB Bulgarian split squat", "DB Step-down", "Front rack lunge"], families["single-leg-squat"]);
+    }
+
+    // #352: each takes the implement of its name and the muscles of the movement it is a variant of.
+    [Theory]
+    [InlineData("Pendlay row", "barbell", "row", "Barbell row")]
+    [InlineData("DB Cyclist goblet squat", "dumbbell", "squat", "DB Goblet squat")]
+    public void The_two_added_variants_have_the_implement_family_and_muscles_signed_off(string name, string implement, string family, string source)
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+        var movement = catalogue.Find(name.ToLowerInvariant())!;
+
+        Assert.Equal([implement], movement.Implements!);
+        Assert.Equal(family, movement.VariantOf);
+        Assert.Equal(QuantityUnit.Kg, movement.Unit);
+        Assert.False(movement.Drop);
+        Assert.Equal(catalogue.Find(source.ToLowerInvariant())!.Muscles, movement.Muscles, new MusclesComparer());
     }
 
     [Fact]

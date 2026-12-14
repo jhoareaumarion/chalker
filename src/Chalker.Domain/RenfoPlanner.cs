@@ -65,6 +65,7 @@ public static class RenfoPlanner
         ["Bicep curl"] = new("Strict press", 0.33m, Pair: true),
         ["DB Bench press"] = new("Bench press", 0.40m, Pair: true),
         ["DB Bulgarian split squat"] = new("Back squat", 0.25m, Pair: true),
+        ["DB Cyclist goblet squat"] = new("Front squat", 0.40m),
         ["DB Goblet squat"] = new("Front squat", 0.40m),
         ["DB Pullover"] = new("Bench press", 0.30m),
         ["DB Row"] = new("Bench press", 0.45m),
@@ -88,6 +89,7 @@ public static class RenfoPlanner
         ["Front rack lunge"] = ("Front squat", 0.65m),
         ["Incline bench press"] = ("Bench press", 0.75m),
         ["Overhead shrug"] = ("Strict press", 0.90m),
+        ["Pendlay row"] = ("Bench press", 0.85m),
     };
 
     /// <summary>An empty barbell: nothing lighter is proposed.</summary>

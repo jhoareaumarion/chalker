@@ -109,12 +109,13 @@ public class RenfoPlannerTests
 
         // #351: the other variants of the family first, one after the other.
         var variants = RenfoPlanner.Alternatives("DB Row", chosen, Skills, Movements, session, []);
-        Assert.Equal(["Barbell row", "KB Row"], variants.Names.Order(StringComparer.Ordinal));
-        var last = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, ["Barbell row", "Bicep curl"], ["DB Row"]);
+        Assert.Equal(["Barbell row", "KB Row", "Pendlay row"], variants.Names.Order(StringComparer.Ordinal));
+        var last = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, ["Barbell row", "Bicep curl"], ["DB Row", "Pendlay row"]);
         Assert.Equal(["KB Row"], last.Names);
 
         // Then as before: the chosen skills, here none left, then any skill's that share a principal muscle.
-        var similar = RenfoPlanner.Alternatives("KB Row", chosen, Skills, Movements, ["KB Row", "Bicep curl"], ["DB Row", "Barbell row"]);
+        string[] rows = ["DB Row", "Pendlay row", "Barbell row"];
+        var similar = RenfoPlanner.Alternatives("KB Row", chosen, Skills, Movements, ["KB Row", "Bicep curl"], rows);
         Assert.False(similar.Restarted);
         Assert.NotEmpty(similar.Names);
         Assert.All(similar.Names, name =>
@@ -123,9 +124,9 @@ public class RenfoPlannerTests
             Assert.True(Principal(name).Intersect(Principal("KB Row")).Any(), name);
         });
 
-        var over = RenfoPlanner.Alternatives("KB Row", chosen, Skills, Movements, ["KB Row", "Bicep curl"], [.. similar.Names, "DB Row", "Barbell row"]);
+        var over = RenfoPlanner.Alternatives("KB Row", chosen, Skills, Movements, ["KB Row", "Bicep curl"], [.. similar.Names, .. rows]);
         Assert.True(over.Restarted);
-        Assert.Equal(["Barbell row", "DB Row"], over.Names.Order(StringComparer.Ordinal));
+        Assert.Equal(rows.Order(StringComparer.Ordinal), over.Names.Order(StringComparer.Ordinal));
     }
 
     // #351
@@ -142,7 +143,7 @@ public class RenfoPlannerTests
 
         // A movement alone in its family has no variant: the chosen skills come first.
         var alone = RenfoPlanner.Alternatives("Bicep curl", [Skills.Get("ring-row")], Skills, Movements, ["Bicep curl"], []);
-        Assert.Equal(["Barbell row", "DB Row", "KB Row"], alone.Names.Order(StringComparer.Ordinal));
+        Assert.Equal(["Barbell row", "DB Row", "KB Row", "Pendlay row"], alone.Names.Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -239,6 +240,15 @@ public class RenfoPlannerTests
     [InlineData(20, 0.85, 20)] // 11.05: never under the empty bar
     public void A_barbell_movement_takes_a_share_of_its_lift(double liftMax, double share, double load) =>
         Assert.Equal((decimal)load, RenfoPlanner.BarbellLoad((decimal)liftMax, (decimal)share));
+
+    // #352: the shares the owner approved as a start, those of Barbell row and of DB Goblet squat.
+    [Fact]
+    public void Pendlay_row_and_DB_Cyclist_goblet_squat_get_a_load_from_a_lift()
+    {
+        Assert.Equal(RenfoPlanner.BarbellReferences["Barbell row"], RenfoPlanner.BarbellReferences["Pendlay row"]);
+        Assert.Equal(("Bench press", 0.85m), RenfoPlanner.BarbellReferences["Pendlay row"]);
+        Assert.Equal(new BellReference("Front squat", 0.40m), RenfoPlanner.BellReferences["DB Cyclist goblet squat"]);
+    }
 
     [Fact]
     public void Every_barbell_movement_a_skill_depends_on_has_a_reference_lift_unless_held()
