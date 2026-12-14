@@ -91,7 +91,7 @@ A prescription is what Chalker asks for a movement once it is chosen: sets, reps
 | Type | Movements | Prescription |
 | --- | --- | --- |
 | Base | those of `supportedBy`, as today | 4 sets of 12 to 15 reps at 65 % of the 1RM, 90 seconds of rest, supersets |
-| Strength | the same | 4 or 5 sets of 3 to 6 reps at 80 to 88 %, 2 to 3 minutes of rest (proposed) |
+| Strength | the same | 4 or 5 sets of 3 to 6 reps at 80 to 88 %, 2 to 3 minutes of rest |
 | Transfer | first the skill or a regression of it, then one or two loaded movements | the regression far from failure, then as in strength (proposed) |
 
 Base and strength differ by the prescription; transfer differs by what the session holds.
@@ -118,7 +118,7 @@ A movement without a mark takes the prescription of the type:
 | Power (3) | few reps | few reps |
 
 - The owner approved on 2026-12-14 that Overhead squat has no mark. It is hard through mobility and balance, not speed, so it is not a power movement; and its load is a share of its own 1RM, which already holds its difficulty (reasoning, no study sought).
-- The figures of the strength prescription and "few reps" are still proposals.
+- The owner approved the figures of the strength prescription on 2026-12-14, and that a power movement gets few reps; how many is not fixed.
 - Dumbbells stop at 22.5 kg and kettlebells go from 16 to 24 kg, so a strength Renfo will rest mostly on the barbell.
 - The three power movements would get their short prescription at once, without waiting for a power type (weakness 5).
 
@@ -131,7 +131,7 @@ Asked for on 2026-12-14. Goblet squat is already in the catalogue, as DB Goblet 
 | Pendlay row | a barbell row pulled from the floor at each rep, the back near horizontal | none |
 | DB Cyclist goblet squat | a goblet squat with the heels raised and the feet close, which puts more of the work on the quads | none |
 
-What research says of the skills they support. No study tests either movement against a skill, and none was found on the Pendlay row itself; the levels below are proposals.
+What research says of the skills they support. No study tests either movement against a skill, and none was found on the Pendlay row itself; the owner approved the levels below on 2026-12-14.
 
 | Movement | Skills | Level | Evidence | Basis |
 | --- | --- | --- | --- | --- |
@@ -152,7 +152,7 @@ Approved by the owner on 2026-12-14. Movements that are variants of one gesture 
 
 Movements are not drawn at random at each session. Some variation may help hypertrophy and motivation, but too much or random rotation may hold strength gains back [20] (abstract only); and `LoadProgression` starts from what was lifted last time on the same movement.
 
-Proposed families, to approve:
+The families, approved by the owner on 2026-12-14:
 
 | Family | Movements |
 | --- | --- |
@@ -164,7 +164,9 @@ Proposed families, to approve:
 
 Every other movement is alone in its family.
 
-**Air squat is no longer offered when choosing a Renfo** (owner, 2026-12-14). Its four supporting movements are loaded squats of one family, an athlete who can do them can already do an Air squat, and its goal of 20 reps is best trained by the Air squat itself (specificity; that is the transfer type). It stays a skill of the tree, required by Pistol squat. This is a mark on the skill, not a rule on the number of movements left: Push-up also has its three movements in one family, yet its link to Bench press is the only one tested [8], so it keeps a Renfo of one movement. Open to question: Incline bench press with Bench press, Front squat with Back squat, and Push press apart from the overhead presses.
+Supersets survive the rule. In a simulation of one skill at a time, with the two new movements and without Air squat, 28 of the 33 skills still get at least one superset. The 5 without one had none before either: Push-up (one movement left), the three handstand push-ups (Strict press and Push press share the delts) and Pistol squat. What the rule removes is the repeated movement that stood alone, so these sessions get shorter: 1 movement for Push-up, 2 for Ring row, Bar dip, Ring dip, the handstand push-ups and Pistol squat. Longer lists, with movements of other families, would fill them.
+
+**Air squat is no longer offered when choosing a Renfo** (owner, 2026-12-14). Its four supporting movements are loaded squats of one family, an athlete who can do them can already do an Air squat, and its goal of 20 reps is best trained by the Air squat itself (specificity; that is the transfer type). It stays a skill of the tree, required by Pistol squat. This is a mark on the skill, not a rule on the number of movements left: Push-up also has its three movements in one family, yet its link to Bench press is the only one tested [8], so it keeps a Renfo of one movement.
 
 ### Proposed: the type Chalker suggests
 
