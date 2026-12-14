@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Profil · Chalker</title>
+<title>Séance · Chalker</title>
 <link rel="stylesheet" href="../design-system/css/tokens.css" />
 <link rel="stylesheet" href="../design-system/css/chalker.css" />
 <link rel="stylesheet" href="../design-system/review/theme-preview.css" />
 <link rel="stylesheet" href="assets/mockup.css" />
 <script src="../design-system/review/theme-preview.js"></script>
+<script src="assets/beeps.js" defer></script>
 </head>
 <body>
 <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
@@ -42,33 +43,43 @@
 <symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18M2 9a15 15 0 0 1 5-3M11 5a15 15 0 0 1 11 4M5 13a10 10 0 0 1 5-3M15 10.5a10 10 0 0 1 4 2.5M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></symbol>
 <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
 </svg>
-<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>profile-about.html</span></div>
+<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>profile-run.html</span></div>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
-<header class="topbar">
-<a class="brand" href="home.html"><svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect class="brand-chalk" x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle class="brand-dust" cx="23" cy="21" r="1.6"/><circle class="brand-dust" cx="25" cy="15.5" r="1.1"/><circle class="brand-dust" cx="19.5" cy="24.5" r="1.1"/></svg> Chalker</a>
-<nav class="mainnav" aria-label="Navigation principale">
-<ul>
-<li><a href="home.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span>Accueil</span></a></li>
-<li><a href="sessions.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sessions"/></svg><span>Séances</span></a></li>
-<li><a href="prs.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-prs"/></svg><span>PRs</span></a></li>
-<li><a href="skills-tree.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-skills"/></svg><span>Skills</span></a></li>
-<li><a href="profile.html" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-profile"/></svg><span>Profil</span></a></li>
-</ul>
-</nav>
-<div class="topbar-who"><span>Enzo MUZART</span>
-<form action="index.html" method="get"><button type="submit" class="btn btn-sm">Se déconnecter</button></form></div>
+<header class="focusbar">
+<a class="text-link" href="profile.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg><span>Annuler</span></a>
+<span class="focusbar-where">Chalker</span>
 </header>
-<main id="contenu" class="page">
-<div class="stack-lg">
-<h1>Profil</h1>
-<section class="card stack" aria-labelledby="h-about">
-<h2 id="h-about">À propos</h2>
-<button type="button" class="btn btn-block">Envoyer une notification d'essai</button>
-<a class="btn btn-block" href="changelog.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-star"/></svg> Nouveautés</a>
-<p><a class="text-link" href="#">Signaler un bug</a></p>
-<p class="muted small">Chalker 0.53.4</p>
-</section>
+<main id="contenu" class="page page-plain">
+<form action="profile.html" method="get" class="stack-lg">
+<h1>Séance</h1>
+<fieldset class="field">
+<legend class="label">Compte à rebours avant un exercice</legend>
+<div class="seg">
+<div class="seg-item"><input type="radio" id="cd-3" name="countdown" value="3" checked="checked" /><label for="cd-3">3 secondes</label></div>
+<div class="seg-item"><input type="radio" id="cd-5" name="countdown" value="5" /><label for="cd-5">5 secondes</label></div>
 </div>
+<p class="hint">Un bip à 10 secondes, puis un bip par seconde jusqu’au départ.</p>
+</fieldset>
+<button type="button" class="btn btn-block" id="hear">Écouter les bips</button>
+<fieldset class="field">
+<legend class="label">Poids de ma barre</legend>
+<div class="seg">
+<div class="seg-item"><input type="radio" id="bar-10" name="bar" value="10" /><label for="bar-10">10 kg</label></div>
+<div class="seg-item"><input type="radio" id="bar-15" name="bar" value="15" /><label for="bar-15">15 kg</label></div>
+<div class="seg-item"><input type="radio" id="bar-20" name="bar" value="20" checked="checked" /><label for="bar-20">20 kg</label></div>
+</div>
+</fieldset>
+<fieldset class="field">
+<legend class="label">Repos entre deux parties</legend>
+<div class="seg seg-values">
+<div class="seg-item"><input type="radio" id="rest-60" name="rest" value="60" /><label for="rest-60">1 min</label></div>
+<div class="seg-item"><input type="radio" id="rest-120" name="rest" value="120" checked="checked" /><label for="rest-120">2 min</label></div>
+<div class="seg-item"><input type="radio" id="rest-180" name="rest" value="180" /><label for="rest-180">3 min</label></div>
+<div class="seg-item"><input type="radio" id="rest-300" name="rest" value="300" /><label for="rest-300">5 min</label></div>
+</div>
+</fieldset>
+<div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> Enregistrer</button></div>
+</form>
 </main>
 </body>
 </html>
