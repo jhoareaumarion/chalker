@@ -95,7 +95,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
         modelBuilder.Entity<Session>(session =>
         {
-            session.ToTable("sessions");
+            session.ToTable("sessions", t => t.HasCheckConstraint("ck_sessions_rpe", "rpe is null or (rpe between 1 and 10 and not is_planned)"));
             session.Property(s => s.Id).ValueGeneratedNever();
             session.Property(s => s.Notes).HasMaxLength(Session.NotesMaxLength);
             session.Property(s => s.IsPlanned).HasDefaultValue(false);

@@ -263,3 +263,8 @@ const wireSessions = () => {
   }
 };
 wireSessions();
+
+// « Annuler » closes the rating of a card (#391); the reset button has already cleared it.
+document.addEventListener('click', (event) => {
+  event.target.closest?.('[data-rpe-cancel]')?.closest('details').removeAttribute('open');
+});

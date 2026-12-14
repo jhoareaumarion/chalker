@@ -226,7 +226,7 @@ The work is the milestone "M9 Renfo types", epic #348, whose issues carry the ac
 11. Nunes et al. (2021), exercise order, meta-analysis: https://pubmed.ncbi.nlm.nih.gov/32077380/
 12. Zhang et al. (2025), supersets against traditional sets, meta-analysis: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011898/
 13. Singer et al. (2024), rest between sets and hypertrophy, Bayesian meta-analysis: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11349676/
-14. Robinson et al. (2024), proximity to failure, meta-regressions: https://pubmed.ncbi.nlm.nih.gov/38393985/
+14. Robinson et al. (2024), proximity to failure, meta-regressions: https://pubmed.ncbi.nlm.nih.gov/38970765/
 15. Fenwick, Brown and McGill (2009), inverted, bent-over and one-arm cable rows, 7 men: https://pubmed.ncbi.nlm.nih.gov/19197209/
 16. Foot position in front and back squats (2025): https://pmc.ncbi.nlm.nih.gov/articles/PMC12820588
 17. Single-limb squats on declines (2008): https://nata.kglmeridian.com/downloadpdf/view/journals/attr/43/5/article-p477.pdf

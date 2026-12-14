@@ -42,9 +42,6 @@
   <data name="Defaults.Kettlebell" xml:space="preserve">
     <value>Kettlebell ({0})</value>
   </data>
-  <data name="Defaults.Save" xml:space="preserve">
-    <value>Enregistrer les standards</value>
-  </data>
   <data name="Defaults.Saved" xml:space="preserve">
     <value>Standards enregistrés.</value>
   </data>
@@ -90,9 +87,6 @@
   <data name="Changelog.Versions.Many" xml:space="preserve">
     <value>{0} versions</value>
   </data>
-  <data name="About.Title" xml:space="preserve">
-    <value>À propos</value>
-  </data>
   <data name="Push.Test" xml:space="preserve">
     <value>Tester les notifications</value>
   </data>
@@ -122,9 +116,6 @@
   </data>
   <data name="TimeZone.Hint" xml:space="preserve">
     <value>Il définit « maintenant » et « aujourd'hui ». Les dates et heures déjà notées ne changent pas.</value>
-  </data>
-  <data name="TimeZone.Save" xml:space="preserve">
-    <value>Enregistrer le fuseau</value>
   </data>
   <data name="TimeZone.Saved" xml:space="preserve">
     <value>Fuseau enregistré.</value>
@@ -159,10 +150,43 @@
   <data name="Run.Minutes" xml:space="preserve">
     <value>{0} min</value>
   </data>
-  <data name="Run.Save" xml:space="preserve">
-    <value>Enregistrer les réglages de séance</value>
-  </data>
   <data name="Run.Saved" xml:space="preserve">
     <value>Réglages de séance enregistrés.</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Retour au profil</value>
+  </data>
+  <data name="Settings.Title" xml:space="preserve">
+    <value>Réglages</value>
+  </data>
+  <data name="Device.Title" xml:space="preserve">
+    <value>Cet appareil</value>
+  </data>
+  <data name="App.Title" xml:space="preserve">
+    <value>Application</value>
+  </data>
+  <data name="Run.Summary" xml:space="preserve">
+    <value>Compte à rebours {0} s · barre {1} kg · repos {2} min</value>
+  </data>
+  <data name="Defaults.Summary" xml:space="preserve">
+    <value>Box {0} cm · haltère {1} kg · kettlebell {2} kg</value>
+  </data>
+  <data name="Push.Row.On" xml:space="preserve">
+    <value>Activées</value>
+  </data>
+  <data name="Push.Row.Off" xml:space="preserve">
+    <value>Désactivées</value>
+  </data>
+  <data name="Push.Row.Denied" xml:space="preserve">
+    <value>Bloquées</value>
+  </data>
+  <data name="Push.Row.Unsupported" xml:space="preserve">
+    <value>Non disponibles</value>
+  </data>
+  <data name="Push.Row.Failed" xml:space="preserve">
+    <value>État inconnu</value>
   </data>
 </root>

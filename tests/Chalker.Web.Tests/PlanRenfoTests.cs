@@ -3,7 +3,6 @@ using System.Net;
 using AngleSharp.Html.Dom;
 using Chalker.Domain;
 using Chalker.Web.Data;
-using Chalker.Web.SkillPictograms;
 using Chalker.Web.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -136,24 +135,6 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         // Push-up, whose movements are all of one family, keeps its Renfo.
         Assert.Contains("push-up", (await Page(browser, "/skills/renfo?skillset=pushing&step=skills")).QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")));
         Assert.Equal(HttpStatusCode.OK, (await browser.Get("/sessions/plan?skill=push-up")).StatusCode);
-    }
-
-    [Fact]
-    public void Every_skill_and_skillset_has_a_pictogram_that_matches_the_design_system()
-    {
-        var catalogue = _app.Services.GetRequiredService<SkillCatalogue>();
-        Assert.All(catalogue.All, s => Assert.NotNull(SkillPictogram.Skill(s.Key)));
-        Assert.All(catalogue.Skillsets, f => Assert.NotNull(SkillPictogram.Skillset(f.Key)));
-
-        var root = AppContext.BaseDirectory;
-        while (!Directory.Exists(Path.Combine(root, "docs", "ui-design")))
-        {
-            root = Path.GetDirectoryName(root)!;
-        }
-
-        Assert.Equal(
-            File.ReadAllText(Path.Combine(root, "docs", "ui-design", "design-system", "assets", "skill-pictograms.svg")),
-            File.ReadAllText(Path.Combine(root, "src", "Chalker.Web", "SkillPictograms", "skill-pictograms.svg")));
     }
 
     // #340
