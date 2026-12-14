@@ -127,11 +127,13 @@ Pasting a workout as text to get its parts proposed ([0008](../explanation/adr/0
 
 ## Profile (`/profile`)
 
-The athlete's name and join date, and default values for a box height, a dumbbell and a kettlebell, used to pre-fill movement lines. The athlete's time zone (the configured one until they choose) defines "now" and "today" and the day shown for when they joined; dates and times already saved do not change.
+The athlete's name and join date, then a menu of settings pages: each row shows the current values and opens a page with the way back and one « Enregistrer », which returns to the profile with its confirmation (#363). « Réglages » holds « Séance » (`/profile/run`: countdown, bar, rest between parts), « Standards par défaut » (`/profile/standards`) and « Fuseau horaire » (`/profile/time-zone`); « Cet appareil » holds « Notifications » (`/profile/notifications`, only where they are set up); « Application » holds « Nouveautés » and « Signaler un bug ».
+
+The standards are default values for a box height, a dumbbell and a kettlebell, used to pre-fill movement lines. The athlete's time zone (the configured one until they choose) defines "now" and "today" and the day shown for when they joined; dates and times already saved do not change.
 
 ## Changelog (`/changelog`)
 
-"Nouveautés", opened from the "À propos" card of the profile: the installed version, then what each version changed, newest first, grouped by day; the latest day is open. Each entry names one or two pages, or "Application". Versions that change nothing an athlete can see are not listed ([0033](../explanation/adr/0033-changelog-from-pull-requests.md)).
+"Nouveautés", opened from the "Application" rows of the profile: the installed version, then what each version changed, newest first, grouped by day; the latest day is open. Each entry names one or two pages, or "Application". Versions that change nothing an athlete can see are not listed ([0033](../explanation/adr/0033-changelog-from-pull-requests.md)).
 
 ## Skills (`/skills`)
 

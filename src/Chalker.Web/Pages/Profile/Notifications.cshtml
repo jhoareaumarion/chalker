@@ -1,0 +1,45 @@
+@page "/profile/notifications"
+@model NotificationsModel
+@inject IStringLocalizer<Profile> T
+@{
+    ViewData["Title"] = T["Push.Title"].Value;
+    ViewData["Nav"] = "profile";
+}
+<div class="stack-lg">
+<partial name="_SettingsTitle" model='T["Push.Title"].Value' />
+@if (Model.Tested is { } tested)
+{
+<div class="alert @(tested == Chalker.Web.Operations.PushOutcome.Sent ? "alert-success" : "alert-warning")" role="status"><p class="alert-body">@T["Push.Tested." + tested]</p></div>
+}
+@* Shown by the script, which alone knows what this device can do and whether it is subscribed (ADR 0027). *@
+<div id="push" class="stack-lg" data-push data-public-key="@Model.PublicKey" hidden>
+@foreach (var endpoint in Model.PushEndpoints)
+{
+<span data-push-endpoint="@endpoint" hidden></span>
+}
+<div role="status">
+<p data-push-state="on" hidden>@T["Push.On"]</p>
+<p data-push-state="off" hidden>@T["Push.Off"]</p>
+<p data-push-state="denied" hidden>@T["Push.Denied"]</p>
+<p data-push-state="unsupported" hidden>@T["Push.Unsupported"]</p>
+<p data-push-state="failed" hidden>@T["Push.Failed"]</p>
+</div>
+<div class="stack-sm">
+@* Shown by the script while this device has notifications on. *@
+<form method="post" asp-page-handler="Test" data-push-test hidden>
+<button type="submit" class="btn btn-block">@T["Push.Test"]</button>
+</form>
+<form method="post" asp-page-handler="Subscribe" data-push-subscribe hidden>
+<input type="hidden" name="endpoint">
+<input type="hidden" name="p256dh">
+<input type="hidden" name="auth">
+<input type="hidden" name="replaces">
+<button type="submit" class="btn btn-primary btn-block">@T["Push.TurnOn"]</button>
+</form>
+<form method="post" asp-page-handler="Unsubscribe" data-push-unsubscribe hidden>
+<input type="hidden" name="endpoint">
+<button type="submit" class="btn btn-block">@T["Push.TurnOff"]</button>
+</form>
+</div>
+</div>
+</div>

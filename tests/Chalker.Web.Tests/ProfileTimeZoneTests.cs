@@ -22,7 +22,7 @@ public class ProfileTimeZoneTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Page(browser, "/profile");
+        var page = await Page(browser, "/profile/time-zone");
 
         var zones = page.QuerySelectorAll("select#zone option").Select(o => o.TextContent).ToList();
         Assert.Superset(new HashSet<string> { "America/Montreal", "Asia/Tokyo", "Europe/Paris", Far }, zones.ToHashSet());
@@ -40,7 +40,8 @@ public class ProfileTimeZoneTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var profile = await Page(mine, saved.Headers.Location!.OriginalString);
         Assert.Equal("Fuseau enregistré.", profile.QuerySelector("[role=status]")!.TextContent.Trim());
-        Assert.Equal(Far, Chosen(profile));
+        Assert.Contains(Far, profile.QuerySelector("a[href='/profile/time-zone']")!.TextContent, StringComparison.Ordinal);
+        Assert.Equal(Far, Chosen(await Page(mine, "/profile/time-zone")));
         Assert.Equal(Minute(Now(Far)), DateOn(await Page(mine, "/sessions/new")));
         Assert.Equal(Minute(Now("Europe/Paris")), DateOn(await Page(other, "/sessions/new")));
         Assert.Equal(Now(Far).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), DateOn(await Page(mine, "/prs/new")));
@@ -79,7 +80,7 @@ public class ProfileTimeZoneTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await Choose(browser, "Mars/Olympus_Mons")).ReadHtml();
 
         Assert.Equal("Choisis un fuseau de la liste.", page.QuerySelector("[role=alert]")!.TextContent.Trim());
-        Assert.Equal("Europe/Paris", Chosen(await Page(browser, "/profile")));
+        Assert.Equal("Europe/Paris", Chosen(await Page(browser, "/profile/time-zone")));
     }
 
     private DateTime Now(string zone) => TimeZoneInfo.ConvertTime(_app.Time.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById(zone)).DateTime;
@@ -93,7 +94,7 @@ public class ProfileTimeZoneTests(PostgresServer postgres) : IAsyncLifetime
     private static async Task<IHtmlDocument> Page(HttpClient browser, string path) => await (await browser.Get(path)).ReadHtml();
 
     private static async Task<HttpResponseMessage> Choose(HttpClient browser, string zone) =>
-        await browser.Post("/profile?handler=TimeZone", await browser.AntiforgeryToken("/profile"), ("Zone", zone));
+        await browser.Post("/profile/time-zone", await browser.AntiforgeryToken("/profile"), ("Zone", zone));
 
     private static async Task<HttpResponseMessage> Log(HttpClient browser, DateTime at) =>
         await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"), ("Date", Minute(at)), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));

@@ -19,25 +19,25 @@ public class ProfileDefaultsTests(PostgresServer postgres) : IAsyncLifetime
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
     [Fact]
-    public async Task The_profile_offers_the_three_standards_with_60_cm_12_5_kg_and_12_kg_chosen()
+    public async Task The_standards_page_offers_the_three_standards_with_60_cm_12_5_kg_and_12_kg_chosen()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await (await browser.Get("/profile")).ReadHtml();
+        var page = await (await browser.Get("/profile/standards")).ReadHtml();
 
-        Assert.Equal("Standards par défaut", page.QuerySelector("#h-defaults")!.TextContent);
+        Assert.Equal("Standards par défaut", page.QuerySelector("h1")!.TextContent);
         Assert.Equal(["50 60 75", "10 12,5 15 17,5 20 22,5", "4 8 12 16 24 32"], Keys.Select(k => string.Join(' ', page.QuerySelectorAll($"input[name={k}]").Select(i => i.GetAttribute("value")))));
         Assert.Equal(["60", "12,5", "12"], Keys.Select(k => page.QuerySelector($"input[name={k}][checked]")!.GetAttribute("value")));
     }
 
     [Fact]
-    public async Task The_profile_ends_with_the_version_of_the_application()
+    public async Task The_profile_shows_the_installed_version()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var page = await (await browser.Get("/profile")).ReadHtml();
 
-        Assert.Matches(@"^Chalker \d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$", page.QuerySelector("#app-version")!.TextContent);
+        Assert.Matches(@"^Version installée : \d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$", page.QuerySelector("#app-version")!.TextContent);
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public class ProfileDefaultsTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member("defaults-a", "A"));
         var other = await _app.SignedInBrowser(StubUser.Member("defaults-b", "B"));
 
-        var saved = await browser.Post("/profile", await browser.AntiforgeryToken("/profile"), ("Box", "75"), ("Dumbbell", "22,5"), ("Kettlebell", "24"));
+        var saved = await browser.Post("/profile/standards", await browser.AntiforgeryToken("/profile"), ("Box", "75"), ("Dumbbell", "22,5"), ("Kettlebell", "24"));
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var profile = await (await browser.Get(saved.Headers.Location!.OriginalString)).ReadHtml();
@@ -60,7 +60,7 @@ public class ProfileDefaultsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await (await browser.Post("/profile", await browser.AntiforgeryToken("/profile"), ("Box", "70"), ("Dumbbell", "22,5"), ("Kettlebell", "24"))).ReadHtml();
+        var page = await (await browser.Post("/profile/standards", await browser.AntiforgeryToken("/profile"), ("Box", "70"), ("Dumbbell", "22,5"), ("Kettlebell", "24"))).ReadHtml();
 
         Assert.Equal("Choisis une des valeurs proposées pour chaque standard.", page.QuerySelector("[role=alert]")!.TextContent.Trim());
         Assert.Equal(["60", "12,5", "12"], await Chosen(browser));
@@ -75,7 +75,7 @@ public class ProfileDefaultsTests(PostgresServer postgres) : IAsyncLifetime
         var detail = (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"),
             ("Parts[0].Movements[0]", devil), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "12,5"))).Headers.Location!.OriginalString;
 
-        await browser.Post("/profile", await browser.AntiforgeryToken("/profile"), ("Box", "60"), ("Dumbbell", "20"), ("Kettlebell", "12"));
+        await browser.Post("/profile/standards", await browser.AntiforgeryToken("/profile"), ("Box", "60"), ("Dumbbell", "20"), ("Kettlebell", "12"));
 
         Assert.Equal("Devil press – 12,5 kg", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .movement-lines > li:not(.wod-line)")!.TextContent);
     }
