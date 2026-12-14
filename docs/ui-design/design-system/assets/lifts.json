@@ -1134,6 +1134,32 @@
       ]
     },
     {
+      "movement": "Pike push-up",
+      "group": "gymnastics",
+      "map": {
+        "delts": 3,
+        "triceps": 3,
+        "traps": 2,
+        "pecs": 1,
+        "abs": 1,
+        "erectors": 1,
+        "forearms": 1
+      },
+      "principal": [
+        "Épaules",
+        "Triceps"
+      ],
+      "secondary": [
+        "Trapèzes"
+      ],
+      "support": [
+        "Lombaires",
+        "Abdominaux",
+        "Pectoraux",
+        "Avant-bras"
+      ]
+    },
+    {
       "movement": "Wall walk",
       "group": "gymnastics",
       "map": {

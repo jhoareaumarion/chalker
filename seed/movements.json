@@ -848,6 +848,16 @@
       }
     },
     {
+      "name": "Pike push-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["delts", "triceps"],
+        "secondary": ["traps"],
+        "support": ["erectors", "abs", "pecs", "forearms"]
+      }
+    },
+    {
       "name": "Box pistol squat",
       "unit": "cm",
       "implements": ["box"],
