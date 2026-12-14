@@ -2,6 +2,7 @@
 @model IndexModel
 @inject IStringLocalizer<Common> T
 @inject IStringLocalizer<Chalker.Web.Resources.Skills> Skills
+@inject IStringLocalizer<Chalker.Web.Resources.Prs> Muscles
 @{
     ViewData["Title"] = T["Home.Title"].Value;
     ViewData["Nav"] = "home";
@@ -33,4 +34,12 @@ else
 <button type="button" class="picker-arrow" data-step="1" aria-label="@Skills["Tiles.Next"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></button>
 </div>
 </section>
+@if (Model.Fatigue is { } fatigue)
+{
+<partial name="_MuscleCard" model='new Chalker.Web.BodyMap.MuscleCard(fatigue, "fatigue", Texts: "Fatigue")' />
+}
+else
+{
+<section class="card stack-sm" aria-labelledby="muscles-h"><h2 id="muscles-h">@Muscles["Fatigue.Title"]</h2><p class="muted">@Muscles["Fatigue.None"]</p></section>
+}
 </div>
