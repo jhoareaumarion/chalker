@@ -41,6 +41,9 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     /// <summary>The session edited, which names where the form is queued and where it goes back to.</summary>
     public virtual Guid? SessionId => null;
 
+    /// <summary>The name of a planned Renfo (#306), which the entry waiting to be sent says in place of its Renfo parts.</summary>
+    public string? RenfoName { get; protected set; }
+
     /// <summary>"Now" in the configured zone, to the minute: what a new session starts with.</summary>
     public DateTime LocalNow { get; private set; }
 

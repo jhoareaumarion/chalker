@@ -8,8 +8,32 @@ namespace Chalker.Web.Pages.Sessions;
 /// <summary>
 /// The display form of a part (ADR 0006): its type tag, its facts and its score, as the list shows it. The score is built from the stored fields, never stored itself.
 /// </summary>
-internal sealed class PartText(IStringLocalizer<Resources.Sessions> text, Chalker.Web.Operations.ChalkerSettings settings)
+internal sealed class PartText(
+    IStringLocalizer<Resources.Sessions> text, Chalker.Web.Operations.ChalkerSettings settings,
+    SkillCatalogue skills, IStringLocalizer<Resources.Skills> skillText)
 {
+    /// <summary>
+    /// "Renfo Tirage", the name of a Renfo planned for these skills (#306), its families in tree order; null when no
+    /// skill was kept.
+    /// </summary>
+    public string? RenfoName(IReadOnlyList<string> plannedSkills)
+    {
+        var families = skills.Families.Where(f => f.Skills.Any(s => plannedSkills.Contains(s.Key))).Select(f => skillText[$"Family.{f.Key}"].Value).ToList();
+        return families.Count == 0 ? null : text["Name.Renfo", string.Join(" + ", families)].Value;
+    }
+
+    /// <summary>
+    /// What a session is named by, to be joined with " + ": each part as <paramref name="title"/> says it, and the
+    /// name of a planned Renfo in place of all its Renfo parts.
+    /// </summary>
+    public IReadOnlyList<string> Names(IReadOnlyList<string> plannedSkills, IEnumerable<SessionPart> parts, Func<SessionPart, string> title)
+    {
+        var all = parts.ToList();
+        return all.Any(p => p is AccessoryPart) && RenfoName(plannedSkills) is { } name
+            ? [name, .. all.Where(p => p is not AccessoryPart).Select(title)]
+            : [.. all.Select(title)];
+    }
+
     /// <summary>m:ss, as an athlete says a time: "8:42", "12:00", "120:00".</summary>
     public static string Duration(int seconds) => string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
 

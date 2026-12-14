@@ -150,6 +150,30 @@ public sealed class OfflineCorrectionTests(PostgresServer postgres)
         Assert.Equal("En ligne", await Description(phone));
     }
 
+    // #306
+    [Fact]
+    public async Task A_planned_Renfo_waiting_to_be_sent_is_told_by_its_name()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await phone.WaitForTheWorker();
+        await page.Visit("/sessions/plan?skill=ring-row");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Planifier" }).ClickAsync();
+        await page.WaitForURLAsync("**/sessions#*");
+        var id = await SessionId(phone);
+        await WaitForTheCopyOf(page, $"/sessions/{id}/edit");
+        await phone.CutNetwork();
+
+        await page.Visit($"/sessions/{id}/edit");
+        await page.Locator("#notes").FillAsync("Hors ligne");
+        await page.Locator("#session-form .actionbar button[type=submit]").ClickAsync();
+        await page.WaitForURLAsync("**/sessions");
+
+        var waiting = page.Locator("[data-outbox-pending=session] li");
+        await Assertions.Expect(waiting).ToContainTextAsync("· Renfo Tirage");
+        await Assertions.Expect(waiting).Not.ToContainTextAsync("Renfo +");
+    }
+
     /// <summary>Saves a free-form session, then waits for the pages that edit it to be on the phone.</summary>
     private static async Task<Guid> NewSession(Phone phone, string description)
     {

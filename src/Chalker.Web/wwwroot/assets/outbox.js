@@ -282,11 +282,16 @@ const sendAlone = () => (navigator.locks
 const dismiss = () => document.querySelector('[data-outbox-queued]')?.remove();
 
 // What the list says of an entry: the fields the form marks, each with its unit.
-// A session is told by its date and the types of its parts.
+// A session is told by its date and the types of its parts; a planned Renfo by its name, in place of its Renfo parts.
 const sessionDetail = (form) => {
   const date = form.querySelector('input[name="Date"]').value;
-  const types = [...form.querySelectorAll('section.part input[type="radio"][name$=".Type"]:checked')]
-    .map((radio) => radio.labels[0].textContent.trim());
+  const checked = [...form.querySelectorAll('section.part input[type="radio"][name$=".Type"]:checked')];
+  const { renfoName } = form.dataset;
+  const named = renfoName && checked.some((radio) => radio.value === 'accessory');
+  const types = [
+    ...(named ? [renfoName] : []),
+    ...checked.filter((radio) => !named || radio.value !== 'accessory').map((radio) => radio.labels[0].textContent.trim()),
+  ];
   return [date ? when(date) : '', types.join(' + ')].filter(Boolean).join(' · ');
 };
 
