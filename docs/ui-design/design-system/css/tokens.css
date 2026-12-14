@@ -88,6 +88,7 @@
   --family-core: #6b3317;
   --family-legs: #3a6200;
   --family-rope: #005c7e;
+  --family-cardio: #9b0062;
 
   /* Type: families ----------------------------------------------------- */
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -217,5 +218,6 @@
     --family-core: #d19c11;
     --family-legs: #8bde57;
     --family-rope: #1cd9db;
+    --family-cardio: #ff85c8;
   }
 }
