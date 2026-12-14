@@ -204,7 +204,7 @@ public class SkillLevelTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Get(browser, "/");
 
-        Assert.Equal("Skills 1/34 acquis · 1 en cours", page.QuerySelector("main h2")!.TextContent);
+        Assert.Equal("Skills 1/34 acquis", page.QuerySelector("main h2")!.TextContent);
         var tile = page.QuerySelector("a.family-tile[href='/skills/tree/pulling']")!;
         Assert.Equal(["Ring row"], tile.QuerySelectorAll(".tile-names.is-achieved li").Select(l => l.TextContent));
         Assert.Equal(["Strict pull-up 1/3 reps", "Box pull-up"], tile.QuerySelectorAll(".tile-names.is-available li").Select(l => l.TextContent));

@@ -17,8 +17,6 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
 
     public int Achieved { get; private set; }
 
-    public int Started { get; private set; }
-
     public int Total => catalogue.All.Count;
 
     public IReadOnlyList<FamilyTile> Families { get; private set; } = [];
@@ -31,7 +29,6 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         var level = catalogue.Level(progress.Achieved).ToList();
 
         Achieved = progress.Achieved.Count;
-        Started = progress.Started.Count;
         Families =
         [
             .. catalogue.Families.Select(f => new FamilyTile(
