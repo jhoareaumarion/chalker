@@ -64,7 +64,7 @@ Skills in a list are `.row` items with a leading `.state-badge`; the state word 
 
 ## Family tiles
 
-The Skills section of the home page (#176): `ul.family-tiles`, two columns on a phone and three from 50rem, one `li.family-<key>` per family holding an `a.family-tile` to the family's tree.
+The Skills section of the home page (#176): `ul.family-tiles`, one line swiped sideways on a phone (one tile and part of the next) and three columns from 50rem, one `li.family-<key>` per family holding an `a.family-tile` to the family's tree.
 
 - A 4 px top edge in the family colour; the head (`.family-tile-head`) holds the family name and its [ring](navigation.md), smaller than in the picker.
 - Two `.tile-block`s, split by a hairline: "Ton niveau", marked by a filled disc with `i-check` (`.tile-mark.is-achieved`), then "À travailler", marked by an outlined disc with `i-target` (`.tile-mark.is-available`): the same looks as the skill states.
