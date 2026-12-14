@@ -29,6 +29,7 @@ A section's directory is created with its first real page. There are no placehol
 - [Kettlebell movements as support of a skill](reference/kettlebell-support.md): what was added and on what research.
 - [Loads of a proposed Renfo](reference/renfo-loads.md): the shares of the 1RM behind the prefilled loads, their sources and what is decided.
 - [Review of the proposed Renfo against training research](reference/renfo-review.md): where the proposal falls short of what research says, and what holds up.
+- [Muscle fatigue over 7 days](reference/muscle-fatigue.md): what research says about modelling fatigue, and the estimate proposed for the home page.
 
 ### Tutorials
 
