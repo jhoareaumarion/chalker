@@ -112,7 +112,7 @@ A movement without a mark takes the prescription of the type:
 | Movement | In a base Renfo | In a strength Renfo |
 | --- | --- | --- |
 | No mark, barbell (11): Bench press, Incline bench press, Strict press, Push press, Back squat, Front squat, Overhead squat, Front rack lunge, Romanian deadlift, Barbell row, Pendlay row | 4 sets of 12 to 15 at 65 % | 4 or 5 sets of 3 to 6 at 80 to 88 % |
-| No mark, dumbbell or kettlebell (12): DB Row, KB Row, DB Bench press, DB Strict press, KB Strict press, DB Goblet squat, KB Goblet squat, DB Cyclist goblet squat, KB Cyclist goblet squat, DB Bulgarian split squat, DB Step-down, DB Single-leg Romanian deadlift | 4 sets of 12 to 15 at 65 % | as the barbell when a bell heavy enough exists, else 4 sets of 12 to 15 |
+| No mark, dumbbell or kettlebell (11 or 12): DB Row, KB Row, DB Bench press, DB Strict press, KB Strict press, DB Goblet squat, KB Goblet squat, DB Cyclist goblet squat (and KB, to settle), DB Bulgarian split squat, DB Step-down, DB Single-leg Romanian deadlift | 4 sets of 12 to 15 at 65 % | as the barbell when a bell heavy enough exists, else 4 sets of 12 to 15 |
 | Isolation (7) | 4 sets of 12 to 15 at 65 % | 4 sets of 12 to 15 at 65 % |
 | Held (3): Overhead hold, Front rack hold, Farmer carry | 30 to 45 seconds | 30 to 45 seconds, with a load that progresses |
 | Power (3) | few reps | few reps |
@@ -129,9 +129,40 @@ Asked for on 2026-12-14. Goblet squat is already in the catalogue, as DB Goblet 
 | Movement | What it is | Mark |
 | --- | --- | --- |
 | Pendlay row | a barbell row pulled from the floor at each rep, the back near horizontal | none |
-| DB Cyclist goblet squat, KB Cyclist goblet squat | a goblet squat with the heels raised and the feet close, which puts more of the work on the quads | none |
+| DB Cyclist goblet squat | a goblet squat with the heels raised and the feet close, which puts more of the work on the quads | none |
 
-Still to settle before they enter `seed/movements.json` and `seed/skills.json`: their muscles, which skills they support and at what level, on what evidence (none was sought), and their share of a lift's 1RM for the load ([Loads of a proposed Renfo](renfo-loads.md)). A skill lists at most 4 movements (`SkillCatalogue.MaxSupports`), and Ring row, Air squat and Pistol squat, the likely ones, already have 4.
+What research says of the skills they support. No study tests either movement against a skill, and none was found on the Pendlay row itself; the levels below are proposals.
+
+| Movement | Skills | Level | Evidence | Basis |
+| --- | --- | --- | --- | --- |
+| Pendlay row | Ring row | principal | inference | Nothing sets it apart from Barbell row, so it takes its links. A standing bent-over row works the whole back and loads the lumbar spine most; the inverted row works the lats most [15]. |
+| Pendlay row | Box chest-to-bar pull-up, Single-leg box chest-to-bar pull-up, Chest-to-bar pull-up | secondary | inference | As Barbell row. |
+| DB Cyclist goblet squat | Pistol squat | secondary | inference | Raised heels give depth [16]; a steeper decline under a single-leg squat moves work to the knee extensors [17]; a goblet squat targets the quads [18]. Two-legged, so no balance; the raised heels go round ankle mobility rather than train it. |
+| DB Cyclist goblet squat | Air squat | secondary | inference, weaker | Helps mostly an athlete whose ankles keep them from depth: a limited ankle cuts knee flexion and quad activity [19]. |
+
+Still to settle before they enter `seed/movements.json` and `seed/skills.json`: their muscles, whether the cyclist goblet squat also comes with a kettlebell, and their share of a lift's 1RM for the load ([Loads of a proposed Renfo](renfo-loads.md)).
+
+### Decided: families of variants
+
+Approved by the owner on 2026-12-14. Movements that are variants of one gesture form a family, and a proposed Renfo takes at most one movement of a family. This is neither the family of a lift (`family` in `seed/movements.json`, used for the 1RM) nor the family of a skill: the name in the code is to choose.
+
+- It removes the repeats of weakness 4 (Strict press then DB Strict press, Bench press then DB Bench press).
+- It gives variety without breaking progression: the die, or a rotation every few weeks, swaps a movement for a variant of its family.
+- A skill can then list more than 4 movements. The limit (`SkillCatalogue.MaxSupports`) came from the issue that created the links (#203), to keep only defensible ones; nothing technical needs it. The order of a list stays the order of priority.
+
+Movements are not drawn at random at each session. Some variation may help hypertrophy and motivation, but too much or random rotation may hold strength gains back [20] (abstract only); and `LoadProgression` starts from what was lifted last time on the same movement.
+
+Proposed families, to approve:
+
+| Family | Movements |
+| --- | --- |
+| Row | Barbell row, Pendlay row, DB Row, KB Row |
+| Horizontal press | Bench press, DB Bench press, Incline bench press |
+| Overhead press | Strict press, DB Strict press, KB Strict press |
+| Squat | Back squat, Front squat, DB Goblet squat, KB Goblet squat, DB Cyclist goblet squat |
+| Single-leg squat | DB Bulgarian split squat, Front rack lunge, DB Step-down |
+
+Every other movement is alone in its family. Open to question: Incline bench press with Bench press, Front squat with Back squat, and Push press apart from the overhead presses.
 
 ### Proposed: the type Chalker suggests
 
@@ -169,3 +200,9 @@ One or two regressions for each of the 34 skills (negatives, holds, an assisted 
 12. Zhang et al. (2025), supersets against traditional sets, meta-analysis: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011898/
 13. Singer et al. (2024), rest between sets and hypertrophy, Bayesian meta-analysis: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11349676/
 14. Robinson et al. (2024), proximity to failure, meta-regressions: https://pubmed.ncbi.nlm.nih.gov/38393985/
+15. Fenwick, Brown and McGill (2009), inverted, bent-over and one-arm cable rows, 7 men: https://pubmed.ncbi.nlm.nih.gov/19197209/
+16. Foot position in front and back squats (2025): https://pmc.ncbi.nlm.nih.gov/articles/PMC12820588
+17. Single-limb squats on declines (2008): https://nata.kglmeridian.com/downloadpdf/view/journals/attr/43/5/article-p477.pdf
+18. Collins et al. (2021), goblet squat against landmine squat: https://pubmed.ncbi.nlm.nih.gov/34341315/
+19. Restricted ankle dorsiflexion in a squat: https://pubmed.ncbi.nlm.nih.gov/22100617/
+20. Kassiano et al. (2022), varying resistance exercises, systematic review: https://pubmed.ncbi.nlm.nih.gov/35438660/
