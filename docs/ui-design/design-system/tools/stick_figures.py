@@ -555,6 +555,16 @@ add("db-row", bent_row("db", support=True))
 add("kb-row", bent_row("kb", support=True))
 
 
+@figure("pendlay-row")
+def _(f):
+    """The barbell row with the back flat, each rep from the floor."""
+    s = hinge(f, hip=(14, 29.5), angle=88, foot=(15, FLOOR))
+    f.start((s[0], 40.5))
+    end = f.arm(s, (s[0] - 2, s[1] + 7), 1)
+    f.barbell(end)
+    f.arrow((8, 40), (8, 28))
+
+
 @figure("bicep-curl")
 def _(f):
     s, _ = stand(f, hands=())
@@ -627,6 +637,20 @@ def goblet(kind):
 
 add("db-goblet-squat", goblet("db"))
 add("kb-goblet-squat", goblet("kb"))
+
+
+@figure("db-cyclist-goblet-squat")
+def _(f):
+    """The goblet squat with the heels raised: knees far forward, torso upright."""
+    f.ground()
+    f.path("lp-prop", "M17.5 45L24 41.5V45", layer=f.back)
+    hip = (17.5, 36.5)
+    foot = f.leg(hip, (23, 41))
+    f.path("lp-limb", f"M{pt(foot)}l3.6 3")
+    s = f.trunk(hip, 7)
+    p = (s[0] + 5.5, s[1] + 3)
+    f.arm(s, p, 1)
+    f.load("db", p, upright=True)
 
 
 def split_squat(f):
