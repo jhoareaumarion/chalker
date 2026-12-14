@@ -58,6 +58,10 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
     [BindProperty]
     public short Countdown { get; set; }
 
+    /// <summary>The athlete's bar (#333), as the radio buttons send it; absent leaves it.</summary>
+    [BindProperty]
+    public short? Bar { get; set; }
+
     [BindProperty(SupportsGet = true)]
     public bool CountdownSaved { get; set; }
 
@@ -169,7 +173,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
             return NotFound();
         }
 
-        if (!athlete.ChooseCountdown(Countdown))
+        if (!athlete.ChooseCountdown(Countdown) || (Bar is { } bar && !athlete.ChooseBar(bar)))
         {
             return BadRequest();
         }
@@ -228,6 +232,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
         Zone = (await clock.Zone()).Id;
         (BoxCm, DumbbellKg, KettlebellKg) = (athlete.DefaultBoxCm, athlete.DefaultDumbbellKg, athlete.DefaultKettlebellKg);
         Countdown = athlete.CountdownSeconds;
+        Bar = athlete.BarKg;
     }
 
     private static decimal? Parse(string? text) =>

@@ -48,6 +48,18 @@ internal sealed class RunModel(
     /// <summary>What to gather before a Renfo (#295).</summary>
     public IReadOnlyList<Equipment> Equipment { get; private set; } = [];
 
+    /// <summary>The athlete's bar (#333).</summary>
+    public short BarKg { get; private set; }
+
+    /// <summary>The fewest plates a side that make every barbell load of the session (#333).</summary>
+    public IReadOnlyList<decimal> Plates { get; private set; } = [];
+
+    public bool UsesBar(RunStep step) => SessionEquipment.UsesBar(step, catalogue);
+
+    /// <summary>The loads these steps put on a barbell (#333).</summary>
+    public IEnumerable<decimal> BarbellLoads(IEnumerable<RunStep> steps) =>
+        steps.Where(UsesBar).Select(s => s.LoadKg).OfType<decimal>().Where(kg => kg > 0).Distinct().Order();
+
     /// <summary>By movement name key, the skill family it is coloured with (#298).</summary>
     public IReadOnlyDictionary<string, string> Families { get; private set; } = new Dictionary<string, string>();
 
@@ -132,7 +144,8 @@ internal sealed class RunModel(
     {
         Problem = problem;
         BackUrl = await IndexModel.CardUrl(db, session);
-        Countdown = await db.Athletes.Where(a => a.Id == athlete.Id).Select(a => a.CountdownSeconds).SingleAsync();
+        var chosen = await db.Athletes.Where(a => a.Id == athlete.Id).Select(a => new { a.CountdownSeconds, a.BarKg }).SingleAsync();
+        (Countdown, BarKg) = (chosen.CountdownSeconds, chosen.BarKg);
         Show(session);
         return Page();
     }
@@ -157,5 +170,6 @@ internal sealed class RunModel(
         var letter = 'A';
         Blocks = [.. SessionRun.Paced(session).GroupBy(s => s.Part)
             .Select(g => new Block(g.Key, g.Key.IsWarmup ? null : letter++, [.. g], SessionEquipment.Of(g.Key, catalogue)))];
+        Plates = BarbellPlates.Fewest(BarbellLoads(Blocks.SelectMany(b => b.Steps)), BarKg);
     }
 }

@@ -124,6 +124,33 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("#run-problem")).ToContainTextAsync("Rien n’est fait");
     }
 
+    // #333: the plates on the card follow the load as it is corrected.
+    [Fact]
+    public async Task The_card_of_a_barbell_set_says_the_plates_of_its_load()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await using (var scope = phone.App.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+            var row = (await db.Movements.SingleAsync(m => m.NameKey == "barbell row", TestContext.Current.CancellationToken)).Id.ToString();
+            await Post(phone,
+            [
+                ["Date", Soon()], ["Parts[0].Type", "accessory"], ["Parts[0].Movements[0]", row], ["Parts[0].Reps[0]", "12"],
+                ["Parts[0].Qty[0].Line", "0"], ["Parts[0].Qty[0].Unit", "kg"], ["Parts[0].Qty[0].Value", "70"],
+            ]);
+        }
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#run-start [data-equipment]")).ToContainTextAsync("Disques : 2 × 25 kg");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
+        var plates = page.Locator(".run-plates");
+        await Assertions.Expect(plates).ToHaveTextAsync("25 par côté");
+        await page.Locator("[data-do=heavier]").ClickAsync();
+        await Assertions.Expect(plates).ToHaveTextAsync("25 + 1,25 par côté");
+        await phone.AssertNoHorizontalScroll();
+    }
+
     // #269: a run finished without a network waits, then is sent when there is one again.
     [Fact]
     public async Task An_athlete_runs_and_validates_a_plan_without_network()

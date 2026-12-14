@@ -61,10 +61,15 @@
     equipment: [...part.querySelectorAll('[data-part-equipment] li')].map((item) => item.textContent),
     steps: [...part.querySelectorAll('[data-step]')].map((step) => {
       const d = step.dataset;
-      return { kind: d.kind, name: d.name, detail: d.detail, reps: number(d.reps), load: number(d.load), loadable: d.loadable === 'true', pair: d.pair === 'true', between: d.between === 'true',
+      return { kind: d.kind, name: d.name, detail: d.detail, reps: number(d.reps), load: number(d.load), loadable: d.loadable === 'true', pair: d.pair === 'true', barbell: d.barbell === 'true', between: d.between === 'true',
         seconds: number(d.seconds), cost: Number(d.cost), round: Number(d.round), rounds: number(d.rounds), family: d.family };
     }),
   }));
+
+  // What to put on the bar for each load it can take (#333), written by the page.
+  const PLATES = JSON.parse(L.plates || '{}');
+  const BAR = Math.min(...Object.keys(PLATES).map(Number));
+  const plates = (load) => PLATES[load] ?? (load < BAR ? L.lPlatesBelow : L.lPlatesInexact);
 
   const KEY = `chalker-run:${L.key}`;
   const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map(() => ({ step: 0, left: null, endsAt: null, paused: false, skipped: {}, reps: {}, loads: {} })) });
@@ -265,6 +270,7 @@
     if (step.loadable) {
       const load = loadOf(index);
       row.append(stepper(index, load === null ? '–' : decimal(load), step.pair ? 'kg × 2' : 'kg', load !== step.load, 'lighter', 'heavier'));
+      if (step.barbell && load > 0) row.append(element('p', { className: 'run-plates', textContent: plates(load) }));
     }
     return row;
   }

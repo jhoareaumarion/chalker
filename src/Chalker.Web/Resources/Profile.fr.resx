@@ -135,6 +135,12 @@
   <data name="Run.Title" xml:space="preserve">
     <value>Séance</value>
   </data>
+  <data name="Run.Bar" xml:space="preserve">
+    <value>Poids de ma barre</value>
+  </data>
+  <data name="Run.Kg" xml:space="preserve">
+    <value>{0} kg</value>
+  </data>
   <data name="Run.Countdown" xml:space="preserve">
     <value>Compte à rebours avant un exercice</value>
   </data>
@@ -148,9 +154,9 @@
     <value>Écouter les bips</value>
   </data>
   <data name="Run.Save" xml:space="preserve">
-    <value>Enregistrer le compte à rebours</value>
+    <value>Enregistrer</value>
   </data>
   <data name="Run.Saved" xml:space="preserve">
-    <value>Compte à rebours enregistré.</value>
+    <value>Réglages de séance enregistrés.</value>
   </data>
 </root>
