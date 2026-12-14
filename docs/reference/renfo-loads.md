@@ -9,6 +9,17 @@ What the loads prefilled in a proposed Renfo rest on ([ADR 0029](../explanation/
 - A dumbbell load is derived from the 1RM of a barbell lift.
 - That no skill lists a kettlebell movement was not meant: the choice of movements is to rest on science. See [Kettlebell movements as support of a skill](kettlebell-support.md).
 
+## Loads follow what was lifted
+
+A movement done from a plan before starts from there, not from the 1RM (#323, rule chosen by the owner on 2026-12-14). From the last of the athlete's 30 latest validated plans in which it was done with a load, working sets of Renfo parts only:
+
+- the heaviest load used;
+- one step up when every planned set was done, each with 15 reps or more;
+- one step down when a set had fewer than 12 reps;
+- else the same.
+
+A step is 5 kg on a barbell (never down under the empty bar), the next standard dumbbell or kettlebell, or 2.5 kg for a movement with neither. The shares below apply to a movement never done from a plan.
+
 ## Share of the 1RM
 
 A barbell or dumbbell load is 65 % of the (estimated) 1RM, for 4 sets of 12 to 15 reps. At that load one set taken to failure gives about 17 reps on average (standard deviation about 4 between people) [1], so a first set of 12 to 15 leaves about 2 to 5 reps in reserve. With 4 sets and 90 s of rest, later sets are probably much closer to failure; no study tested this.

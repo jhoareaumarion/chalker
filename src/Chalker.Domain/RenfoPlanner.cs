@@ -24,6 +24,12 @@ public static class RenfoPlanner
     public const int MaxSkillsPerFamily = 2;
     public const int MaxMovements = 6;
 
+    /// <summary>The working parts, supersets or movements alone, of a proposal (#321).</summary>
+    public const int MaxBlocks = 3;
+
+    /// <summary>The parts of a proposal a muscle is principal in (#321).</summary>
+    public const int MaxBlocksPerMuscle = 2;
+
     /// <summary>The session lasts at most an hour, warm-up included.</summary>
     public const int MaxSeconds = 3600;
 
@@ -89,10 +95,10 @@ public static class RenfoPlanner
     /// <summary>How far under the lightest bell a target may be and still start with it.</summary>
     private const decimal LightestMarginKg = 2m;
 
-    /// <summary>The time of one set, and of setting a part up, to estimate the session.</summary>
+    /// <summary>The time of one set, to estimate the session, and the rest between two parts in which the next is set up (#320).</summary>
     internal const int SetSeconds = 45;
 
-    internal const int SetupSeconds = 60;
+    internal const int SetupSeconds = 120;
 
     /// <summary>Held for time though its load is in kg.</summary>
     private const string Carry = "Farmer carry";
@@ -184,19 +190,28 @@ public static class RenfoPlanner
     }
 
     /// <summary>
-    /// At most <see cref="MaxMovements"/> movements, at least one per skill, a shared one once: each skill first takes
-    /// its most useful movement unless it already has one, then the skills take their next ones in turn. Movements
-    /// that no skill depends on are dropped, the last first, until the session fits in <see cref="MaxSeconds"/>.
+    /// At most <see cref="MaxMovements"/> movements in at most <see cref="MaxBlocks"/> parts, at least one per skill, a
+    /// shared one once: each skill first takes its most useful movement that keeps the limits unless it already has one,
+    /// then the skills take their next ones in turn, those that would break a limit left out. A skill none of whose
+    /// movements keeps them still takes its first one. Movements that no skill depends on are dropped, the last first,
+    /// until the session fits in <see cref="MaxSeconds"/>.
     /// </summary>
     public static RenfoProposal For(IReadOnlyList<Skill> skills, MovementCatalogue movements, int warmupSeconds = WarmupSeconds)
     {
         var supports = skills.Select(s => s.SupportedBy.Select(x => movements.Find(Movement.KeyOf(x.Movement))!.Name).ToList()).ToList();
         var chosen = new List<string>();
+
+        bool Keeps(string candidate)
+        {
+            var (now, then) = (Arrange(chosen, movements), Arrange([.. chosen, candidate], movements));
+            return then.Extra == 0 && then.Forced <= now.Forced && then.Excess <= now.Excess;
+        }
+
         foreach (var own in supports)
         {
             if (own.Count > 0 && !own.Any(chosen.Contains))
             {
-                chosen.Add(own[0]);
+                chosen.Add(own.FirstOrDefault(Keeps) ?? own[0]);
             }
         }
 
@@ -205,7 +220,7 @@ public static class RenfoPlanner
             added = false;
             foreach (var own in supports)
             {
-                if (chosen.Count < MaxMovements && own.FirstOrDefault(m => !chosen.Contains(m)) is { } next)
+                if (chosen.Count < MaxMovements && own.FirstOrDefault(m => !chosen.Contains(m) && Keeps(m)) is { } next)
                 {
                     chosen.Add(next);
                     added = true;
@@ -215,7 +230,7 @@ public static class RenfoPlanner
 
         while (true)
         {
-            var blocks = Supersets(chosen, movements);
+            var blocks = Arrange(chosen, movements).Blocks;
             var seconds = blocks.Sum(b => SetupSeconds + (Rounds * ((b.Count * SetSeconds) + RestSeconds)));
             var spare = chosen.LastOrDefault(m => supports.All(own => !own.Contains(m) || own.Count(chosen.Contains) > 1));
             if (seconds + warmupSeconds <= MaxSeconds || spare is null)
@@ -234,48 +249,55 @@ public static class RenfoPlanner
     public static int WarmupSets(int targeted) => targeted == 0 ? 0 : Math.Max(1, (int)Math.Round(6m / targeted, MidpointRounding.AwayFromZero));
 
     /// <summary>
-    /// The movements in as many supersets as possible of two that share no principal muscle, sharing as few other
-    /// muscles as possible; the movements left alone come after.
+    /// The movements as parts of one or two, with what they break: parts beyond <see cref="MaxBlocks"/>, supersets
+    /// whose two movements share a principal muscle, and parts beyond <see cref="MaxBlocksPerMuscle"/> for a muscle.
     /// </summary>
-    private static List<IReadOnlyList<string>> Supersets(IReadOnlyList<string> names, MovementCatalogue movements)
+    private sealed record Arrangement(List<IReadOnlyList<string>> Blocks, int Extra, int Forced, int Excess);
+
+    /// <summary>
+    /// The best arrangement of the movements: no more parts than allowed; then as few supersets sharing a principal
+    /// muscle as can be; then muscles in as few parts beyond their limit; then as many supersets as possible, sharing
+    /// as few other muscles as possible. The movements left alone come last.
+    /// </summary>
+    private static Arrangement Arrange(IReadOnlyList<string> names, MovementCatalogue movements)
     {
         MuscleLevels Muscles(string name) => movements.Find(Movement.KeyOf(name))!.Muscles;
 
-        (int Pairs, int Overlap, List<IReadOnlyList<string>> Blocks) Best(IReadOnlyList<string> left)
+        static IEnumerable<List<IReadOnlyList<string>>> Splits(IReadOnlyList<string> left)
         {
             if (left.Count == 0)
             {
-                return (0, 0, []);
-            }
-
-            var first = left[0];
-            (int Pairs, int Overlap, List<IReadOnlyList<string>> Blocks)? best = null;
-            void Offer(int pairs, int overlap, List<IReadOnlyList<string>> blocks)
-            {
-                if (best is not { } b || pairs > b.Pairs || (pairs == b.Pairs && overlap < b.Overlap))
-                {
-                    best = (pairs, overlap, blocks);
-                }
+                yield return [];
+                yield break;
             }
 
             foreach (var other in left.Skip(1))
             {
-                if (Muscles(first).Principal.Intersect(Muscles(other).Principal).Any())
+                foreach (var rest in Splits([.. left.Skip(1).Where(n => n != other)]))
                 {
-                    continue;
+                    yield return [[left[0], other], .. rest];
                 }
-
-                var rest = Best([.. left.Skip(1).Where(n => n != other)]);
-                var shared = Muscles(first).Principal.Concat(Muscles(first).Secondary)
-                    .Intersect(Muscles(other).Principal.Concat(Muscles(other).Secondary)).Count();
-                Offer(rest.Pairs + 1, rest.Overlap + shared, [[first, other], .. rest.Blocks]);
             }
 
-            var alone = Best([.. left.Skip(1)]);
-            Offer(alone.Pairs, alone.Overlap, [[first], .. alone.Blocks]);
-            return best!.Value;
+            foreach (var rest in Splits([.. left.Skip(1)]))
+            {
+                yield return [[left[0]], .. rest];
+            }
         }
 
-        return [.. Best(names).Blocks.OrderByDescending(b => b.Count)];
+        var best = Splits(names).Select(blocks =>
+        {
+            var pairs = blocks.Where(b => b.Count > 1).ToList();
+            var forced = pairs.Count(b => Muscles(b[0]).Principal.Intersect(Muscles(b[1]).Principal).Any());
+            var overlap = pairs.Sum(b => Muscles(b[0]).Principal.Concat(Muscles(b[0]).Secondary)
+                .Intersect(Muscles(b[1]).Principal.Concat(Muscles(b[1]).Secondary)).Count());
+            var excess = blocks.SelectMany(b => b.SelectMany(n => Muscles(n).Principal).Distinct())
+                .CountBy(muscle => muscle)
+                .Sum(m => Math.Max(0, m.Value - MaxBlocksPerMuscle));
+            var score = (Math.Max(0, blocks.Count - MaxBlocks), forced, excess, -pairs.Count, overlap);
+            return (Blocks: blocks, Score: score);
+        }).MinBy(a => a.Score);
+
+        return new Arrangement([.. best.Blocks.OrderByDescending(b => b.Count)], best.Score.Item1, best.Score.forced, best.Score.excess);
     }
 }

@@ -172,6 +172,26 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("55", page.QuerySelector($"input[name='{load}']")!.GetAttribute("value"));
     }
 
+    // #323
+    [Fact]
+    public async Task A_movement_done_from_a_plan_is_proposed_from_what_was_lifted()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var bench = await MovementId("bench press");
+        var saved = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"),
+            ("Date", Iso(Today.AddDays(1)) + "T10:00"), ("Parts[0].Type", "accessory"),
+            ("Parts[0].Movements[0]", bench), ("Parts[0].Reps[0]", "12"), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "40"));
+        var session = Html.SessionId(saved.Headers.Location!.OriginalString);
+        _app.Time.Advance(TimeSpan.FromDays(2));
+        browser = await _app.SignedInBrowser(StubUser.Member());
+        var edit = $"/sessions/{session}/edit";
+        await Submit(browser, edit, await Page(browser, edit));
+
+        var page = await Page(browser, "/sessions/plan?skill=push-up");
+
+        Assert.Contains(page.QuerySelectorAll("input[name$='.Value']"), i => i.GetAttribute("value") == "40");
+    }
+
     [Fact]
     public async Task A_movement_of_the_proposal_changes_at_random_or_by_choice_with_the_load_proposed_for_it()
     {
@@ -195,10 +215,11 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("12", picked.QuerySelector("input#p2-mv1-reps")!.GetAttribute("value"));
         Assert.False(picked.QuerySelector("#p2-mv1-random")!.HasAttribute("disabled"));
 
-        // A movement just added has no muscles, and the fresh proposal already holds every movement of the skill.
-        var picker = await (await Submit(browser, path, page, ("Parts[1].Picking", "true"), ("Action", "show"))).ReadHtml();
+        // A movement just added has no muscles, and the fresh proposal of this skill already holds all its movements.
+        const string whole = "/sessions/plan?skill=box-knee-raise";
+        var picker = await (await Submit(browser, whole, await Page(browser, whole), ("Parts[1].Picking", "true"), ("Action", "show"))).ReadHtml();
         ((IHtmlInputElement)picker.QuerySelector("input[name='Parts[1].NewName']")!).Value = "Towel push";
-        var added = await Act(browser, path, picker, "mv-new-2");
+        var added = await Act(browser, whole, picker, "mv-new-2");
         Assert.True(added.QuerySelectorAll("#partie-2 button.die")[^1].HasAttribute("disabled"));
         Assert.Equal(0, await Sessions());
 

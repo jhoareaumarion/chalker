@@ -15,6 +15,8 @@ The owner, 2026-12-13, wants to do a planned Renfo from the phone: part by part,
 
 **The steps are derived in the domain, never stored.** A round of a Renfo part is each of its lines in order, each with its sets; a part done several times repeats the round, and the rest that would end the last round is left out. A Force part is its sets; a Free-form part is one step.
 
+**A rest of 2 minutes stands between two parts** (#320, owner, 2026-12-14), with what the next one needs. It belongs to the page, not to the steps: results are still reported by their index among the derived steps.
+
 **Progress stays on the phone** until the end, in `localStorage`, under the session and the time it was last changed: an edited plan starts again. Timers are kept as end times, so a locked screen loses nothing. The script sends nothing during the run.
 
 **The end posts one form**: for each set, whether it was done, its reps and its load. The server applies it to the stored plan, under the rules of the session form. A plan done as written keeps its structure and only stops being planned. Otherwise each line of a part holds its done sets one after the other and the part is done once, since a part repeated several times cannot say that one round differed. Sets skipped or not reached are left out, as are lines and parts with nothing done.

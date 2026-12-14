@@ -83,6 +83,17 @@ public sealed class Session
         return RemindedAfterAt is null && now >= after && now < after + ReminderExpiry ? SessionReminder.After : null;
     }
 
+    /// <summary>
+    /// The sets as planned, kept when a plan becomes a done session (#322) and never changed after: what was done is in
+    /// <see cref="Parts"/>. Empty for a plan and for a session that never was one. They count nowhere.
+    /// </summary>
+    public List<PlannedSet> PlannedSets { get; private set; } = [];
+
+    /// <summary>Records the plan as its sets, one per step of a run that is not a rest, before it stops being one.</summary>
+    private void KeepPlan() => PlannedSets.AddRange(SessionRun.Steps(this)
+        .Where(s => s.Kind != RunStepKind.Rest && s.MovementId is not null)
+        .Select((s, i) => new PlannedSet(i, s)));
+
     /// <summary>The parts, in no particular order: sort by <see cref="SessionPart.Position"/>.</summary>
     public List<SessionPart> Parts { get; private set; } = [];
 
@@ -102,6 +113,7 @@ public sealed class Session
     /// <summary>A plan done as it was written (#266): only its date, time and state change.</summary>
     internal void Complete(DateOnly on, TimeOnly at, DateTimeOffset now)
     {
+        KeepPlan();
         PerformedOn = on;
         PerformedAt = at;
         IsPlanned = false;
@@ -114,6 +126,11 @@ public sealed class Session
     /// </summary>
     public void Replace(SessionInput.Valid input, DateTimeOffset now)
     {
+        if (IsPlanned && !input.Planned)
+        {
+            KeepPlan();
+        }
+
         // A plan moved to another time is reminded again.
         if (input.PerformedOn != PerformedOn || input.PerformedAt != PerformedAt)
         {
@@ -134,6 +151,50 @@ public sealed class Session
 
         UpdatedAt = now;
     }
+}
+
+/// <summary>One set of a plan as it was when the session was done (#322).</summary>
+public sealed class PlannedSet
+{
+    private PlannedSet()
+    {
+    }
+
+    internal PlannedSet(int position, RunStep step)
+    {
+        Id = Guid.CreateVersion7();
+        Position = position;
+        MovementId = step.MovementId!.Value;
+        Reps = (short?)step.Reps;
+        LoadKg = step.LoadKg;
+        Pair = step.Pair;
+        Seconds = step.Seconds;
+        IsWarmup = step.Part.IsWarmup || step.Line?.IsWarmup == true || step.Force?.IsWarmup == true;
+    }
+
+    public Guid Id { get; private set; }
+
+    /// <summary>Set by the data layer on insert, from the signed-in athlete (ADR 0005).</summary>
+    public Guid AthleteId { get; private set; }
+
+    public Guid SessionId { get; private set; }
+
+    /// <summary>The order in which the plan had the sets, from 0.</summary>
+    public int Position { get; private set; }
+
+    public Guid MovementId { get; private set; }
+
+    public short? Reps { get; private set; }
+
+    /// <summary>The planned load; for a pair, of one bell. Null when the plan gave none.</summary>
+    public decimal? LoadKg { get; private set; }
+
+    public bool Pair { get; private set; }
+
+    /// <summary>The time of an effort, when the set had one.</summary>
+    public int? Seconds { get; private set; }
+
+    public bool IsWarmup { get; private set; }
 }
 
 /// <summary>The two notifications of a planned session (ADR 0031).</summary>

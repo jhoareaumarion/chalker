@@ -24,7 +24,7 @@ internal sealed class RunModel(
     IStringLocalizer<Resources.Sessions> text) : PageModel
 {
     /// <summary>A part with its steps and the letter it goes by in the row of parts; null for a warm-up.</summary>
-    public sealed record Block(SessionPart Part, char? Letter, IReadOnlyList<RunStep> Steps);
+    public sealed record Block(SessionPart Part, char? Letter, IReadOnlyList<RunStep> Steps, IReadOnlyList<Equipment> Equipment);
 
     /// <summary>One done step as the script posts it: numbers with a point, whatever the culture.</summary>
     public sealed class StepResult
@@ -155,6 +155,7 @@ internal sealed class RunModel(
         Equipment = SessionEquipment.For(session, catalogue);
         Families = RenfoPlanner.Families(session.PlannedSkills, skills);
         var letter = 'A';
-        Blocks = [.. SessionRun.Steps(session).GroupBy(s => s.Part).Select(g => new Block(g.Key, g.Key.IsWarmup ? null : letter++, [.. g]))];
+        Blocks = [.. SessionRun.Paced(session).GroupBy(s => s.Part)
+            .Select(g => new Block(g.Key, g.Key.IsWarmup ? null : letter++, [.. g], SessionEquipment.Of(g.Key, catalogue)))];
     }
 }

@@ -21,19 +21,25 @@ public static class SessionEquipment
             return [];
         }
 
-        var needed = session.Parts.SelectMany(part => part switch
-        {
-            StrengthPart strength => strength.Sets.Select(s => new Equipment("barbell", LoadKg: s.LoadKg > 0 ? s.LoadKg : null)),
-            _ => part.Movements.SelectMany(line => Of(line, catalogue)),
-        });
+        return Gathered(session.Parts.SelectMany(part => Needed(part, catalogue)));
+    }
 
-        return [.. needed
+    /// <summary>What one part needs (#320), each item once, in the same order.</summary>
+    public static IReadOnlyList<Equipment> Of(SessionPart part, MovementCatalogue catalogue) => Gathered(Needed(part, catalogue));
+
+    private static IEnumerable<Equipment> Needed(SessionPart part, MovementCatalogue catalogue) => part switch
+    {
+        StrengthPart strength => strength.Sets.Select(s => new Equipment("barbell", LoadKg: s.LoadKg > 0 ? s.LoadKg : null)),
+        _ => part.Movements.SelectMany(line => Needed(line, catalogue)),
+    };
+
+    private static IReadOnlyList<Equipment> Gathered(IEnumerable<Equipment> needed) =>
+        [.. needed
             .GroupBy(e => e.Implement)
             .OrderBy(g => MovementCatalogue.ImplementNames.Index().First(i => i.Item == g.Key).Index)
             .SelectMany(Once)];
-    }
 
-    private static IEnumerable<Equipment> Of(PartMovement line, MovementCatalogue catalogue)
+    private static IEnumerable<Equipment> Needed(PartMovement line, MovementCatalogue catalogue)
     {
         var movement = line.Movement!;
         // An athlete's own movement has no implements, even under a seeded name.

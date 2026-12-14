@@ -32,7 +32,9 @@ public sealed record RunStep(
     int? Seconds = null,
     IReadOnlyList<(QuantityUnit Unit, decimal Value)>? Others = null,
     PartMovement? Line = null,
-    StrengthSet? Force = null);
+    StrengthSet? Force = null,
+    bool Pair = false,
+    bool BetweenParts = false);
 
 /// <summary>What was done at a step: its reps and load, when it has them.</summary>
 public sealed record RunResult(int? Reps, decimal? LoadKg);
@@ -42,6 +44,18 @@ public static class SessionRun
 {
     public static IReadOnlyList<RunStep> Steps(Session session) =>
         [.. session.Parts.OrderBy(p => p.Position).SelectMany(Of)];
+
+    /// <summary>
+    /// The steps as the run shows them (#320): <see cref="Steps"/> with a rest after every part but the last, in which
+    /// the next one is set up. These rests are the page's only: a step is reported by its index in <see cref="Steps"/>.
+    /// </summary>
+    public static IReadOnlyList<RunStep> Paced(Session session)
+    {
+        var parts = Steps(session).GroupBy(s => s.Part).ToList();
+        return [.. parts.SelectMany((steps, i) => i == parts.Count - 1
+            ? steps
+            : steps.Append(new RunStep(steps.Key, RunStepKind.Rest, steps.Key.Times, RenfoPlanner.SetupSeconds, Seconds: RenfoPlanner.SetupSeconds, BetweenParts: true)))];
+    }
 
     /// <summary>
     /// Turns a plan into a done session holding what was done (#266, ADR 0032). <paramref name="results"/> is keyed by
@@ -203,19 +217,13 @@ public static class SessionRun
             steps.RemoveAt(steps.Count - 1);
         }
 
-        // The warm-up is planned as its ten minutes: what its timed steps leave is shared by its other sets. A working
-        // part takes its sets' time, and a minute to set up.
+        // The warm-up is planned as its ten minutes: what its timed steps leave is shared by its other sets.
         if (part.IsWarmup)
         {
             var open = steps.Count(s => s.Kind == RunStepKind.Set);
             var each = open == 0 ? 0 : Math.Max(0, RenfoPlanner.WarmupSeconds - steps.Where(s => s.Kind != RunStepKind.Set).Sum(s => s.Cost)) / open;
             steps = [.. steps.Select(s => s.Kind == RunStepKind.Set ? s with { Cost = each } : s)];
         }
-        else
-        {
-            steps[0] = steps[0] with { Cost = steps[0].Cost + RenfoPlanner.SetupSeconds };
-        }
-
         return steps;
     }
 
@@ -237,6 +245,7 @@ public static class SessionRun
             load is not null || set.Movement?.IsLift == true,
             seconds,
             [.. quantities.Where(q => q.Unit is not (QuantityUnit.Kg or QuantityUnit.Second or QuantityUnit.Minute)).Select(q => (q.Unit, q.Value))],
-            set);
+            set,
+            Pair: load?.Pair ?? false);
     }
 }

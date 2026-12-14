@@ -21,12 +21,14 @@ An athlete plans a Renfo session for skills they want to improve, on today or a 
 **The proposal is computed by rules in the domain (`RenfoPlanner`) and never stored.** It fills the ordinary session form, which the athlete changes freely before saving; nothing remembers that a session came from a proposal.
 
 - At most 6 movements of the chosen skills' `supportedBy`, at least one per skill, a shared one once.
+- A movement done from a plan before is proposed from the load really lifted, one step up or down by the reps reached (#323, `LoadProgression`; the plan is kept in `planned_sets`, #322).
+- At most 3 parts, and a muscle principal in at most 2 of them (#321, owner, 2026-12-14). Each skill keeps at least one movement even when that breaks the second limit; a superset shares a principal muscle only when nothing else fits in 3 parts.
 - Supersets of two movements sharing no principal muscle, one Renfo part each, done 4 times with a 1:30 rest; a movement left alone has its own part.
 - 12 reps (target 12 to 15); 30 s (target 30 to 45) for a movement whose unit is seconds, and for Farmer carry.
 - A lift with a 1RM starts at 65 % of it, to the nearest 5 kg: lifts are done with a barbell, loaded with at least 2.5 kg more on each side.
 - A barbell movement that is not a lift (Barbell row) takes a share of the 1RM of a lift too (`RenfoPlanner.BarbellReferences`, #318).
 - A dumbbell or kettlebell movement has no 1RM of its own. It takes that of a barbell lift, times a share for one bell (`RenfoPlanner.BellReferences`), and starts at the standard dumbbell or kettlebell closest to 65 % of it, or with no load when that is more than 2 kg under the lightest. The shares are estimates, to correct with use; their sources are in [Loads of a proposed Renfo](../../reference/renfo-loads.md).
-- At most one hour with the warm-up, estimated at 45 s a set, the rest, a minute to set up each part and 10 minutes of warm-up. Movements no skill depends on are dropped until it fits.
+- At most one hour with the warm-up, estimated at 45 s a set, the rest, 2 minutes to set up each part and 10 minutes of warm-up. Movements no skill depends on are dropped until it fits.
 - A movement can be drawn again at random (#252): from the chosen skills' `supportedBy` not yet in the session, else from any skill's that share a principal muscle, so that cardio and warm-up movements are never drawn. A movement changed on the proposal, drawn or picked, gets the reps and load proposed for it.
 - The warm-up is one Renfo part flagged as warm-up: a general movement for 4 minutes, then about a minute a set of the movements `WarmupMovements` chooses. It is not proposed when the warm-up feature is off.
 

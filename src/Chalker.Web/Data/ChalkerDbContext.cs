@@ -29,6 +29,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
     public DbSet<PartMovement> PartMovements => Set<PartMovement>();
 
+    public DbSet<PlannedSet> PlannedSets => Set<PlannedSet>();
+
     public DbSet<LineQuantity> LineQuantities => Set<LineQuantity>();
 
     public DbSet<SkillAchievement> SkillAchievements => Set<SkillAchievement>();
@@ -98,6 +100,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             session.Property(s => s.PerformedAt).HasDefaultValue(TimeOnly.MinValue).ValueGeneratedNever();
             session.HasOne<Athlete>().WithMany().HasForeignKey(s => s.AthleteId).OnDelete(DeleteBehavior.Restrict);
             session.HasMany(s => s.Parts).WithOne().HasForeignKey(p => p.SessionId).OnDelete(DeleteBehavior.Cascade);
+            session.HasMany(s => s.PlannedSets).WithOne().HasForeignKey(p => p.SessionId).OnDelete(DeleteBehavior.Cascade);
             session.HasIndex(s => new { s.AthleteId, s.PerformedOn, s.PerformedAt, s.CreatedAt }).IsDescending(false, true, true, true);
             session.HasQueryFilter(OwnershipFilter, s => s.AthleteId == CurrentAthleteId);
         });
@@ -209,6 +212,18 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             set.HasIndex(s => new { s.PartId, s.Position }).IsUnique();
             set.HasOne(s => s.Lift).WithMany().HasForeignKey(s => s.MovementId).OnDelete(DeleteBehavior.Restrict);
             set.HasQueryFilter(OwnershipFilter, s => s.AthleteId == CurrentAthleteId);
+        });
+
+        modelBuilder.Entity<PlannedSet>(planned =>
+        {
+            planned.ToTable("planned_sets");
+            planned.Property(p => p.Id).ValueGeneratedNever();
+            planned.Property(p => p.LoadKg).HasPrecision(5, 2);
+            planned.HasOne<Athlete>().WithMany().HasForeignKey(p => p.AthleteId).OnDelete(DeleteBehavior.Restrict);
+            planned.HasOne<Movement>().WithMany().HasForeignKey(p => p.MovementId).OnDelete(DeleteBehavior.Restrict);
+            planned.HasIndex(p => new { p.SessionId, p.Position }).IsUnique();
+            planned.HasIndex(p => new { p.AthleteId, p.MovementId });
+            planned.HasQueryFilter(OwnershipFilter, p => p.AthleteId == CurrentAthleteId);
         });
 
         modelBuilder.Entity<SkillAchievement>(achievement =>

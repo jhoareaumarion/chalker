@@ -163,6 +163,42 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         }
     }
 
+    // #322
+    [Fact]
+    public async Task What_was_planned_is_kept_next_to_what_was_done_and_goes_with_the_session()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, version, _) = await Renfo(browser);
+
+        await browser.Post(run, await browser.AntiforgeryToken(run), ("version", version), ("results[0].Step", "0"), ("results[0].Reps", "9"), ("results[0].Load", "17.5"));
+
+        Assert.Equal(["12 20.00", "12 20.00"], await Sets("SELECT concat(reps, ' ', load_kg) AS \"Value\" FROM planned_sets ORDER BY position"));
+        var session = run.Split('/')[2];
+        await browser.Post($"/sessions/{session}/delete", await browser.AntiforgeryToken($"/sessions/{session}/delete"));
+        Assert.Empty(await Sets("SELECT concat(reps, ' ', load_kg) AS \"Value\" FROM planned_sets"));
+    }
+
+    private async Task<List<string>> Sets(string sql)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database
+            .SqlQueryRaw<string>(sql).ToListAsync(TestContext.Current.CancellationToken);
+    }
+
+    // #319
+    [Fact]
+    public async Task A_load_held_in_each_hand_reads_twice()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, _, _) = await Renfo(browser, pair: true);
+
+        var page = await (await browser.Get(run)).ReadHtml();
+
+        var step = page.QuerySelector("[data-step]")!;
+        Assert.Equal(("20", "true"), (step.GetAttribute("data-load"), step.GetAttribute("data-pair")));
+        Assert.Contains("2 × 20 kg", step.TextContent, StringComparison.Ordinal);
+    }
+
     private static async Task<HttpResponseMessage> Replay(HttpClient browser, string run, string token, Guid operation, string version)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(run, UriKind.Relative))
@@ -178,7 +214,7 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     /// <summary>A plan of a Renfo part done twice: a set of 12 at 20 kg, then a rest.</summary>
-    private async Task<(string Run, string Version, string Token)> Renfo(HttpClient browser, string restTime = "1:00")
+    private async Task<(string Run, string Version, string Token)> Renfo(HttpClient browser, string restTime = "1:00", bool pair = false)
     {
         string press, rest;
         await using (var scope = _app.Services.CreateAsyncScope())
@@ -192,6 +228,7 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
             ("Date", LocalNow.AddMinutes(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)),
             ("Parts[0].Type", "accessory"), ("Parts[0].Times", "2"),
             ("Parts[0].Movements[0]", press), ("Parts[0].Reps[0]", "12"), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "20"),
+            ("Parts[0].Qty[0].Pair", pair ? "true" : "false"),
             ("Parts[0].Movements[1]", rest), ("Parts[0].Reps[1]", restTime));
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var run = $"/sessions/{Html.SessionId(saved.Headers.Location!.OriginalString)}/run";

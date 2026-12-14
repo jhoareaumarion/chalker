@@ -22,6 +22,8 @@ erDiagram
     athletes ||--o{ sessions : logs
     sessions ||--|{ session_parts : "1 to 10"
     session_parts ||--o{ strength_sets : "Strength: 1 to 20"
+    sessions ||--o{ planned_sets : "was planned as"
+    movements ||--o{ planned_sets : planned
     movements ||--o{ session_parts : "Strength part (a lift)"
     session_parts ||--o{ part_movements : "AMRAP, For Time, EMOM: 0 to 15"
     movements ||--o{ part_movements : listed
@@ -196,6 +198,25 @@ The quantities of a set of a movement line (#92, #138, ADR 0015): a unit and a v
 | `unit` | text | `kg`, `cal`, `cal/h`, `m`, `cm`, `s` or `min`; unique with `part_movement_id` |
 | `value` | numeric(7,2) | greater than 0; at most 500 for `kg` and 200 for `cm` |
 | `pair` | boolean | not null, false by default; true only on `kg`: one dumbbell or kettlebell in each hand, `value` being one bell (#93) |
+
+### `planned_sets`
+
+The sets of a plan as they were when it became a done session (#322): what was done is in the session's parts. Never changed after; deleted with the session. They count in no statistic, record or muscle total. Plans done before this table exist have none.
+
+| Column | Type | Constraints |
+|---|---|---|
+| `id` | uuid | primary key |
+| `athlete_id` | uuid | not null, references `athletes(id)` |
+| `session_id` | uuid | not null, references `sessions(id)`, cascade on delete; unique with `position` |
+| `position` | integer | not null; the order of the sets in the plan |
+| `movement_id` | uuid | not null, references `movements(id)` |
+| `reps` | smallint | null when the plan gave none |
+| `load_kg` | numeric(5,2) | null when the plan gave none; for a pair, of one bell |
+| `pair` | boolean | not null |
+| `seconds` | integer | null unless the set is an effort of a given time |
+| `is_warmup` | boolean | not null |
+
+Index on `(athlete_id, movement_id)`.
 
 ### `rep_max_records`
 

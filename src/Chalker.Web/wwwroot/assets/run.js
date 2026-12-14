@@ -58,9 +58,10 @@
   const PARTS = [...document.querySelectorAll('[data-part]')].map((part) => ({
     short: part.dataset.short,
     title: part.dataset.title,
+    equipment: [...part.querySelectorAll('[data-part-equipment] li')].map((item) => item.textContent),
     steps: [...part.querySelectorAll('[data-step]')].map((step) => {
       const d = step.dataset;
-      return { kind: d.kind, name: d.name, detail: d.detail, reps: number(d.reps), load: number(d.load), loadable: d.loadable === 'true',
+      return { kind: d.kind, name: d.name, detail: d.detail, reps: number(d.reps), load: number(d.load), loadable: d.loadable === 'true', pair: d.pair === 'true', between: d.between === 'true',
         seconds: number(d.seconds), cost: Number(d.cost), round: Number(d.round), rounds: number(d.rounds), family: d.family };
     }),
   }));
@@ -94,7 +95,7 @@
   }
   const changed = (i) => skips(i) > 0 || PARTS[i].steps.some((step, index) => step.kind !== 'rest'
     && (repsOf(index, i) !== step.reps || (step.load !== null && loadOf(index, i) !== step.load)));
-  const target = (step, reps = step.reps, load = step.load) => [reps && `${reps} ${L.lReps}`, load !== null && `${decimal(load)} kg`,
+  const target = (step, reps = step.reps, load = step.load) => [reps && `${reps} ${L.lReps}`, load !== null && `${step.pair ? '2 × ' : ''}${decimal(load)} kg`,
     step.seconds && clock(step.seconds), step.kind !== 'free' && step.detail].filter(Boolean).join(' · ');
   const planned = (index, i = state.part) => target(PARTS[i].steps[index], repsOf(index, i), loadOf(index, i));
 
@@ -108,7 +109,12 @@
   const prepare = () => { at().prep = true; run(countdown); };
   const effort = () => { at().prep = false; run(stepOf().seconds); };
   // A rest starts by itself; an effort waits for the athlete.
-  const enter = () => { clear(); if (!done(state.part) && stepOf().kind === 'rest' && stepOf().seconds) run(stepOf().seconds); };
+  const enter = () => {
+    clear();
+    // Nothing to set up when no part follows, the later ones having been done first.
+    if (!done(state.part) && stepOf().between && nextPart() < 0) at().step += 1;
+    if (!done(state.part) && stepOf().kind === 'rest' && stepOf().seconds) run(stepOf().seconds);
+  };
   // The last step before this one that is not a rest.
   const workBefore = (i, end) => {
     for (let j = end - 1; j >= 0; j -= 1) if (PARTS[i].steps[j].kind !== 'rest') return j;
@@ -258,9 +264,23 @@
     if (step.reps !== null) row.append(stepper(index, repsOf(index), L.lReps, repsOf(index) !== step.reps, 'less', 'plus'));
     if (step.loadable) {
       const load = loadOf(index);
-      row.append(stepper(index, load === null ? '–' : decimal(load), 'kg', load !== step.load, 'lighter', 'heavier'));
+      row.append(stepper(index, load === null ? '–' : decimal(load), step.pair ? 'kg × 2' : 'kg', load !== step.load, 'lighter', 'heavier'));
     }
     return row;
+  }
+
+  // What to set up during the rest between two parts: the next one, its movements and what they need.
+  function setUp() {
+    const part = PARTS[nextPart()];
+    if (!part) return [];
+    const list = (items) => {
+      const node = element('ul', { className: 'run-steps-list' });
+      node.append(...items.map((textContent) => element('li', { textContent })));
+      return node;
+    };
+    const movements = [...new Set(part.steps.filter((s) => s.kind !== 'rest').map((s) => s.name))];
+    return [element('h2', { textContent: `${L.lThen} ${part.title}` }), list(movements),
+      ...(part.equipment.length ? [element('p', { className: 'eyebrow', textContent: L.lEquipment }), list(part.equipment)] : [])];
   }
 
   const shape = (tag, attributes) => {
@@ -310,10 +330,12 @@
     $('run-name').hidden = step.kind === 'rest' && step.seconds !== null;
     $('run-target').textContent = step.kind === 'rest' ? '' : step.detail;
     const correctable = step.kind !== 'rest' && (step.reps !== null || step.loadable);
-    $('run-sets').replaceChildren(...(correctable ? [setRow(at().step)] : []));
+    $('run-sets').replaceChildren(...(correctable ? [setRow(at().step)] : step.between ? setUp() : []));
     $('run-target').classList.toggle('prewrap', step.kind === 'free');
 
-    // The step that really comes next, rests included, shown as a ghost of the card.
+    // The step that really comes next, rests included, shown as a ghost of the card. The rest between two parts
+    // already says what follows it.
+    $('run-next').hidden = step.between;
     const after = part.steps[at().step + 1], following = nextPart();
     $('run-next-name').textContent = after ? after.name : `${L.lEnd} ${part.title}`;
     $('run-next-detail').textContent = after
@@ -366,7 +388,8 @@
     navigator.vibrate?.([200, 100, 200]);
     beeps.go();
     if (at().prep) return effort();
-    const rested = stepOf().kind === 'rest';
+    // A new part waits for the athlete to start it: it may not be set up yet.
+    const rested = stepOf().kind === 'rest' && !stepOf().between;
     advance();
     // The countdown of the rest has already announced the effort that follows it.
     if (rested && !done(state.part) && stepOf().kind === 'timed') effort();
@@ -417,6 +440,8 @@
     formData.append('startedAt', state.started ?? '');
     let step = 0, n = 0;
     PARTS.forEach((part, i) => part.steps.forEach((s, index) => {
+      // The rests between parts are the page's alone: the server does not count them.
+      if (s.between) return;
       if (s.kind !== 'rest' && index < at(i).step && !at(i).skipped[index]) {
         formData.append(`results[${n}].Step`, step);
         formData.append(`results[${n}].Reps`, repsOf(index, i) ?? '');

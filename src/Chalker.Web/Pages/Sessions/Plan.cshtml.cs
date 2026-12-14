@@ -21,6 +21,9 @@ internal sealed class PlanModel(
 
     private const int WarmupReps = 10;
 
+    /// <summary>How far back the loads lifted are looked for.</summary>
+    private const int HistorySessions = 30;
+
     private const string ChoicesUrl = "/skills/renfo";
 
     public sealed record Summary(int Minutes, int WarmupMinutes, int Movements);
@@ -84,6 +87,7 @@ internal sealed class PlanModel(
         var proposal = RenfoPlanner.For(Skills, Catalogue, warmupSeconds);
         var movements = await Db.Movements.AsNoTracking().ToListAsync();
         var records = await Db.RepMaxRecords.AsNoTracking().ToListAsync();
+        var history = await History();
 
         Parts = [];
         if (settings.WarmupEnabled)
@@ -110,7 +114,7 @@ internal sealed class PlanModel(
                 }
 
                 part.Reps.Add(Number(RenfoPlanner.Reps));
-                if (Load(movement, movements, records) is var (unit, value, pair))
+                if (Load(movement, movements, records, history) is var (unit, value, pair))
                 {
                     part.Qty.Add(new QuantityForm { Line = line, Unit = unit, Value = value, Pair = pair });
                 }
@@ -127,15 +131,33 @@ internal sealed class PlanModel(
         Estimate = new Summary(minutes, warmupSeconds / 60, proposal.Movements.Count());
     }
 
+    /// <summary>The last done sessions that were plans, the most recent first: what the athlete really lifted (#323).</summary>
+    private Task<List<Session>> History() => Db.Sessions.AsNoTracking()
+        .Where(s => !s.IsPlanned && s.PlannedSets.Any())
+        .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt)
+        .Take(HistorySessions)
+        .Include(s => s.PlannedSets)
+        .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Movement)
+        .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
+        .AsSplitQuery()
+        .ToListAsync();
+
     /// <summary>
-    /// The load a movement is proposed with: a lift with a 1RM starts at its share, another barbell, dumbbell or
+    /// The load a movement is proposed with. One done from a plan before follows what was lifted. Else a lift with a 1RM starts at its share, another barbell, dumbbell or
     /// kettlebell movement at a share of its reference lift's; else null, and the athlete chooses it.
     /// </summary>
-    private (string Unit, string Value, bool Pair)? Load(Movement movement, List<Movement> movements, List<RepMaxRecord> records)
+    private (string Unit, string Value, bool Pair)? Load(Movement movement, List<Movement> movements, List<RepMaxRecord> records, List<Session> history)
     {
         var lifts = movements.Where(m => m.IsLift).ToList();
         OneRepMax? Max(Movement lift) => OneRepMaxes.Of(lift.Id, records, Catalogue.RatiosFor(lift, lifts), Today);
         var kg = Quantity.Code(QuantityUnit.Kg);
+        var implements = Catalogue.Find(movement.NameKey)?.Implements;
+        var barbellMovement = movement.IsLift || implements?.Contains("barbell") == true;
+        if (LoadProgression.Next(history, movement.Id, Standards.For(implements, QuantityUnit.Kg), barbellMovement) is var (lifted, inPair))
+        {
+            return (kg, PartForm.Number(lifted), inPair);
+        }
+
         if (movement.IsLift && Max(movement) is { } max)
         {
             return (kg, PartForm.Number(RenfoPlanner.Load(max.LoadKg)), false);
@@ -208,7 +230,7 @@ internal sealed class PlanModel(
         var held = seed is not null && RenfoPlanner.IsHeld(seed);
         var load = held
             ? (Quantity.Code(QuantityUnit.Second), Number(RenfoPlanner.HoldSeconds), false)
-            : Load(movement, movements, await Db.RepMaxRecords.AsNoTracking().ToListAsync());
+            : Load(movement, movements, await Db.RepMaxRecords.AsNoTracking().ToListAsync(), await History());
         var reps = held || !choice.TakesReps ? null : Number(RenfoPlanner.Reps);
         part.Reset(line, choice, reps, load, PartView(Parts.IndexOf(part)).DefaultFor);
 
