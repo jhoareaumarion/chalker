@@ -703,20 +703,24 @@ def _(f):
     f.leg(hip, (23, 40), toe=2.5)
     f.leg(hip, (21, 32), toe=2.5)
     s = f.trunk(hip, 52)
-    end = f.arm(s, (31, 19), 1)
+    f.arm(s, (31, 19), 1)
+    f.path("lp-bar", "M28.5 19H34", layer=f.front)
 
 
 @figure("echo-bike")
 def _(f):
     f.ground()
-    hip = (16, 26.5)
+    hip = (15, 26.5)
     f.circle("lp-prop", (34, 36), 8, f.back)
     f.path("lp-prop", "M34 28V44M26 36H42M28.5 30.5L39.5 41.5M39.5 30.5L28.5 41.5", layer=f.back)
-    f.path("lp-prop", "M15 27L19 45M15 27H12M19 45H34M34 36L28 8", layer=f.back)
+    f.path("lp-prop", "M15 27L19 45M15 27H12M19 45H34", layer=f.back)
+    # the two moving handles that serve as handlebars, with their grips
+    f.path("lp-bar", "M34 36L28 17M34 36L39 12", layer=f.back)
+    f.path("lp-bar", "M25.5 17H31M36.5 12H42", layer=f.front)
     f.leg(hip, (23, 42), toe=2.5)
     f.leg(hip, (21, 34), toe=2.5)
     s = f.trunk(hip, 25)
-    end = f.arm(s, (29.5, 13), 1)
+    f.arm(s, (28, 17), 1)
 
 
 @figure("row-erg")
@@ -1158,25 +1162,26 @@ def _(f):
     f.leg(hip, (36, 34.6), -1)
 
 
+def pike(f, hip_from_feet):
+    """The bottom: head to the floor ahead of the hands, forearms upright, elbows back."""
+    s = (31, 37.5)
+    hip, foot = hip_from_feet(s)
+    f.trunk(hip, math.degrees(math.atan2(s[0] - hip[0], hip[1] - s[1])), head=128, shoulder=s)
+    f.arm(s, (28.5, FLOOR), 1)
+    f.leg(hip, foot, -1)
+
+
 @figure("pike-push-up")
 def _(f):
     f.ground()
-    hip = (20, 28)
-    s = polar(hip, 128, TORSO)
-    f.trunk(hip, 128, head=165, shoulder=s)
-    f.arm(s, (35, FLOOR), 1)
-    f.leg(hip, (11, 43), -1)
+    pike(f, lambda s: (polar(s, -35, TORSO), (16, 43)))
 
 
 @figure("box-pike-push-up")
 def _(f):
     f.ground()
     f.box(3, 30, 13)
-    hip = (25, 22.5)
-    s = polar(hip, 150, TORSO)
-    f.trunk(hip, 150, head=175, shoulder=s)
-    f.arm(s, (33, FLOOR), 1)
-    f.leg(hip, (11, 30), -1)
+    pike(f, lambda s: (polar(s, -20, TORSO), (10.5, 30)))
 
 
 def inverted(f, hand=(31, FLOOR), shoulder=(30.5, 31.2), head=215, bend=-1):
@@ -1262,11 +1267,12 @@ def _(f):
 
 @figure("handstand-walk")
 def _(f):
+    """Looking where it goes: the other way round from the handstand holds."""
     f.ground()
-    hip = inverted(f, hand=(22.5, FLOOR), shoulder=(25, 32), head=225)
-    f.arm((25, 32), (31.5, FLOOR - 2), -1)
-    f.leg(hip, (19, 6), 1)
-    f.leg(hip, (30, 6), 1)
+    hip = inverted(f, hand=(25.5, FLOOR), shoulder=(23, 32), head=135, bend=1)
+    f.arm((23, 32), (16.5, FLOOR - 2), 1)
+    f.leg(hip, (29, 6), -1)
+    f.leg(hip, (18, 6), -1)
     f.arrow((33, 36), (44, 36))
 
 
