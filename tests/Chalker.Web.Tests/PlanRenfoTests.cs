@@ -377,6 +377,9 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", bench), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
         browser = await Done(browser, bench, reps: "6", load: "50");
 
+        // Knee push-up is achieved, so push-up can be chosen.
+        await browser.Post("/skills/knee-push-up", await browser.AntiforgeryToken("/skills/knee-push-up"), ("Position", "4"), ("Date", "2026-06-01"));
+
         // Push-up, not yet done, is in strength: 6 reps were the top of 3 to 6, so 5 kg more than the 50 kg lifted.
         var strength = await Page(browser, "/sessions/plan?skill=push-up");
         Assert.Equal("5", strength.QuerySelector("input#p2-times")!.GetAttribute("value"));
