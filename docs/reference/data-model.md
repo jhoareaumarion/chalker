@@ -298,7 +298,7 @@ None of these is stored.
 
 ## Seed files
 
-Both files are at the root of the repository, in `seed/`, and are embedded in the build. Both are loaded into memory at startup as catalogues; only movement names and the lift flag are copied to the database.
+The three files are at the root of the repository, in `seed/`, and are embedded in the build. All are loaded into memory at startup as catalogues; only movement names and the lift flag are copied to the database.
 
 ### `seed/movements.json`
 
@@ -333,7 +333,8 @@ The seeded movements, in no particular order (#25, #35, #36, ADR 0013). Lifts ca
 | `lift` | true for a lift; copied to `is_lift` when the movement is inserted |
 | `family` | lifts only, required: `squat`, `deadlift`, `press`, `clean` or `snatch`; the board shows families in that order. Family names are displayed in English (#35); "Autres lifts" is a resource |
 | `unit` | optional: `kg`, `cal`, `cal/h`, `m`, `cm`, `s` or `min`; the unit a new quantity of the movement starts with in the session form (#92, ADR 0016). A lift without one starts with `kg`. A movement whose unit is `cal`, `s` or `min` takes no reps (#120) |
-| `implements` | optional list: `barbell`, `dumbbell` or `kettlebell` (not both), `box`, `rings`, `pull-up-bar`, `light-band`, `medium-band`, `heavy-band`, `wall`. Dumbbell, kettlebell and box drive the pair toggle (#93) and the standard values (#97) (ADR 0016); all make the equipment list of a Renfo (#295). A lift is done with the barbell without listing it |
+| `implements` | optional list: `barbell`, `dumbbell` or `kettlebell` (not both), `box`, `rings`, `pull-up-bar`, `light-band`, `medium-band`, `heavy-band`, `wall`, `wall-ball-target`, `rower`, `ski-erg`, `bike-erg`, `echo-bike`, `jump-rope`, `pvc-pipe`. Dumbbell, kettlebell and box drive the pair toggle (#93) and the standard values (#97) (ADR 0016); all make the equipment list of a Renfo (#295). A lift is done with the barbell without listing it |
+| `drop` | optional, true for a barbell movement whose bar is dropped: the clean and snatch lifts (not `Sots press`), `Push jerk` and `Split jerk`. An area may forbid it (ADR 0034) |
 | `rest` | optional, true for the one rest entry ("Rest", group `rest`): no muscles, unit or implement; it adds nothing to the muscle map (#95) |
 | `group` | other movements only, required: `cardio`, `gymnastics` or `weights`, the three groups the box sorts its exercises into. The movement picker (#60) shows them in that order, every lift in `weights` with the loaded movements, then "Autres mouvements" (movements athletes added). Group names are resources ("Cardio", "Gym", "Haltéro"). The groups are for picking only: what can hold a PR is still decided by the lift flag |
 | `maxRatio` | lifts only, optional, above 0 and at most 1: the lift's usual 1RM as a share of the reference lift of its family. A lift without a record of its own gets its 1RM converted from a related lift through these ratios (ADR 0020). Only the clean family has them |
@@ -373,6 +374,35 @@ Families in display order, each with its skills in display order.
 | `levels` | optional: the amounts an athlete can record, at least 1, strictly increasing, the last one the amount of `goal`. Without it, the only level is the goal |
 | `supportedBy` | optional: up to 4 `{ "movement": name, "level": l, "evidence": e }`, the most useful first (ADR 0026). `movement` is a name of `movements.json`, not the rest entry, listed once; `l` is `principal`, `secondary` or `support`; `e` is `training`, `weakTraining`, `emg`, `coaching` or `inference`. The skill page lists the names only |
 | `place` | optional: `{ "column": 0 to 2, "row": n }`, the column in the drawing of its family (0 by default) and, to fit the columns, a row lower than its rank. No two skills of a family share a cell, and a skill is below its prerequisites |
+
+### `seed/places.json`
+
+Where athletes train, in display order (ADR 0034). Never copied to the database.
+
+```json
+{
+  "places": [
+    {
+      "key": "crossfit-mvp",
+      "name": "CrossFit MVP",
+      "areas": [
+        { "key": "mvp-mezzanine", "name": "Mezzanine", "implements": ["barbell", "wall"], "maxBarbellKg": 60, "noDrop": true }
+      ]
+    }
+  ]
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| place `key`, area `key` | lower-case slug, unique among places and among areas; never renamed or removed once released |
+| `name` | required, displayed as written, in French |
+| `areas` | at least one; a place with one area does not ask for it |
+| `implements` | the implements available in the area, among those of `movements.json` |
+| `maxBarbellKg` | optional, above 0: no heavier barbell is proposed there |
+| `noDrop` | optional, true where a bar cannot be dropped |
+
+A movement can be done in an area when all its implements are there (a lift needs `barbell`), it is not a `drop` movement where `noDrop` is set, and its barbell load is at most `maxBarbellKg`; a movement with no load passes. A file that breaks a rule above stops the application and the `migrate` command from starting.
 
 ### Skill catalogue
 

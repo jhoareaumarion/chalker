@@ -7,7 +7,7 @@ namespace Chalker.Domain;
 public sealed record MuscleLevels(IReadOnlyList<string> Principal, IReadOnlyList<string> Secondary, IReadOnlyList<string> Support);
 
 /// <summary>A movement of <c>seed/movements.json</c>. A lift has a family; another movement has a group.</summary>
-public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false, decimal? MaxRatio = null)
+public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false, decimal? MaxRatio = null, bool Drop = false)
 {
     /// <summary>The unit a new quantity of this movement starts with (#92): its own, else kg for a lift.</summary>
     public QuantityUnit? DefaultUnit => Unit ?? (IsLift ? QuantityUnit.Kg : null);
@@ -27,7 +27,8 @@ public sealed class MovementCatalogue
     /// may have several, such as a box and a dumbbell. A lift is done with the barbell without saying so.
     /// </summary>
     public static readonly IReadOnlyList<string> ImplementNames =
-        ["barbell", "dumbbell", "kettlebell", "box", "rings", "pull-up-bar", "light-band", "medium-band", "heavy-band", "wall"];
+        ["barbell", "dumbbell", "kettlebell", "box", "rings", "pull-up-bar", "light-band", "medium-band", "heavy-band", "wall",
+            "wall-ball-target", "rower", "ski-erg", "bike-erg", "echo-bike", "jump-rope", "pvc-pipe"];
 
     /// <summary>Groups of the other movements, in the order the movement picker shows them.</summary>
     public static readonly IReadOnlyList<string> Groups = ["cardio", "gymnastics", "weights", "rest"];
@@ -156,6 +157,12 @@ public sealed class MovementCatalogue
                 errors.Add($"{label}: only a lift has a 'maxRatio', above 0 and at most 1.");
             }
 
+            // ADR 0034: what is dropped is a loaded barbell.
+            if (entry.Drop == true && entry.Lift != true && !implements.Contains("barbell"))
+            {
+                errors.Add($"{label}: only a barbell movement has 'drop'.");
+            }
+
             if (entry.Rest == true)
             {
                 // #95: the rest is a line of the WOD, not a movement: no muscles, no unit, no implement.
@@ -185,7 +192,7 @@ public sealed class MovementCatalogue
             errors.AddRange(listed.Where(m => !Muscles.Contains(m)).Distinct().Select(m => $"{label}: unknown muscle '{m}'."));
             errors.AddRange(listed.GroupBy(m => m).Where(g => g.Count() > 1).Select(g => $"{label}: the muscle '{g.Key}' is listed more than once."));
 
-            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit, implements, MaxRatio: entry.MaxRatio));
+            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit, implements, MaxRatio: entry.MaxRatio, Drop: entry.Drop ?? false));
         }
 
         if (movements.Count == 0 && errors.Count == 0)
@@ -198,7 +205,7 @@ public sealed class MovementCatalogue
 
     private sealed record SeedFile(List<SeedEntry>? Movements);
 
-    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null, bool? Rest = null, decimal? MaxRatio = null);
+    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null, bool? Rest = null, decimal? MaxRatio = null, bool? Drop = null);
 
     private sealed record SeedMuscles(List<string>? Principal, List<string>? Secondary, List<string>? Support);
 }
