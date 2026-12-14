@@ -79,7 +79,7 @@
     <value>Hors ligne</value>
   </data>
   <data name="Offline.ReadOnly" xml:space="preserve">
-    <value>Ce que tu notes partira au retour du réseau.</value>
+    <value>Ce que tu notes sera synchronisé une fois connecté à Internet.</value>
   </data>
   <data name="Offline.Kept" xml:space="preserve">
     <value>Données du</value>
