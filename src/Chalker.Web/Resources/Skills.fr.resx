@@ -45,9 +45,6 @@
   <data name="Home.Title" xml:space="preserve">
     <value>Skills</value>
   </data>
-  <data name="Home.Count" xml:space="preserve">
-    <value>{0}/{1} acquis</value>
-  </data>
   <data name="Level.Title" xml:space="preserve">
     <value>Ton niveau</value>
   </data>
@@ -327,7 +324,6 @@
   <data name="State.FirstRep.Climbs" xml:space="preserve"><value>1re montée</value></data>
   <data name="State.InProgress" xml:space="preserve"><value>En progrès</value></data>
   <data name="ReachedOn" xml:space="preserve"><value>{0} · {1}, depuis le {2}</value></data>
-  <data name="Home.CountStarted" xml:space="preserve"><value>{0}/{1} acquis · {2} en cours</value></data>
   <data name="Level.Words" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="Level.Save" xml:space="preserve"><value>Enregistrer</value></data>
   <data name="Level.Field" xml:space="preserve"><value>Ma meilleure série</value></data>
