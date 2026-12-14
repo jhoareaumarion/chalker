@@ -12,7 +12,7 @@ namespace Chalker.Web.Tests;
 // #204 and #220: plan a Renfo session for the skills I want to improve, then validate it.
 public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
 {
-    private const string Proposal = "/sessions/plan?skill=ring-row&skill=push-up";
+    private const string Proposal = "/sessions/plan?skill=ring-row&skill=knee-push-up";
 
     private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
 
@@ -39,12 +39,12 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var home = await Page(browser, "/");
         Assert.Equal("Prévoir un renfo", home.QuerySelector("[aria-labelledby=h-skills] .title-row a[href='/skills/renfo']")!.TextContent.Trim());
 
-        var skillsets = await Page(browser, "/skills/renfo");
-        Assert.Equal(["pulling", "pushing", "inversion", "core", "legs", "rope"], skillsets.QuerySelectorAll("main input[name=skillset]").Select(i => i.GetAttribute("value")));
+        var families = await Page(browser, "/skills/renfo");
+        Assert.Equal(["pulling", "pushing", "inversion", "core", "legs", "rope", "cardio"], families.QuerySelectorAll("main input[name=skillset]").Select(i => i.GetAttribute("value")));
         Assert.NotNull((await Page(browser, "/skills/renfo?skillset=pulling&skillset=pushing&skillset=core&step=skills")).QuerySelector("main .alert-error"));
 
-        Assert.Equal(34, skillsets.QuerySelectorAll("main .gauge i").Length);
-        Assert.Equal(6, skillsets.QuerySelectorAll("main label.pick svg.lift-picto").Length);
+        Assert.Equal(65, families.QuerySelectorAll("main .gauge i").Length);
+        Assert.Equal(7, families.QuerySelectorAll("main label.pick svg.lift-picto").Length);
 
         await browser.Post("/skills/ring-row", await browser.AntiforgeryToken("/skills/ring-row"), ("Position", "5"), ("Date", "2026-06-01"));
         var skills = await Page(browser, "/skills/renfo?skillset=pulling&step=skills");
@@ -61,8 +61,8 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var refused = await Page(browser, "/skills/renfo?skillset=pulling&skillset=pushing&skill=box-pull-up&step=propose");
         Assert.NotNull(refused.QuerySelector("main .alert-error"));
 
-        var chosen = await browser.Get("/skills/renfo?skillset=pulling&skillset=pushing&skill=box-pull-up&skill=push-up&step=propose");
-        Assert.Equal("/sessions/plan?skill=box-pull-up&skill=push-up", chosen.Headers.Location!.OriginalString);
+        var chosen = await browser.Get("/skills/renfo?skillset=pulling&skillset=pushing&skill=box-pull-up&skill=knee-push-up&step=propose");
+        Assert.Equal("/sessions/plan?skill=box-pull-up&skill=knee-push-up", chosen.Headers.Location!.OriginalString);
 
         Assert.Equal(HttpStatusCode.OK, (await browser.Get("/sessions/plan?skill=ring-row")).StatusCode);
     }
@@ -87,11 +87,12 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await browser.Post("/skills/air-squat", await browser.AntiforgeryToken("/skills/air-squat"), ("Position", "5"), ("Date", "2026-06-01"));
+        await browser.Post("/skills/box-pistol-squat", await browser.AntiforgeryToken("/skills/box-pistol-squat"), ("Position", "3"), ("Date", "2026-06-01"));
         await browser.Post("/skills/pistol-squat", await browser.AntiforgeryToken("/skills/pistol-squat"), ("Position", "3"), ("Date", "2026-06-01"));
 
         Assert.Empty((await Page(browser, "/skills/renfo")).QuerySelectorAll("main input[name=skillset][disabled]"));
         var skills = await Page(browser, "/skills/renfo?skillset=legs&step=skills");
-        Assert.Equal(2, skills.QuerySelectorAll("main .achieved-group li.is-achieved").Length);
+        Assert.Equal(3, skills.QuerySelectorAll("main .achieved-group li.is-achieved").Length);
         Assert.Single(skills.QuerySelectorAll("main .pick-carousel"));
         Assert.Equal("Tous les skills sont acquis.", skills.QuerySelector("main .if-achieved-hidden")!.TextContent);
         var chosen = await browser.Get("/skills/renfo?skillset=legs&achieved=true&skill=pistol-squat&step=propose");
@@ -165,7 +166,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var bench = await MovementId("bench press");
         await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", bench), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
 
-        var page = await Page(browser, "/sessions/plan?skill=push-up");
+        var page = await Page(browser, "/sessions/plan?skill=knee-push-up");
 
         Assert.Contains(page.QuerySelectorAll("input[name$='.Value']"), i => i.GetAttribute("value") == "65");
     }
@@ -232,7 +233,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var edit = $"/sessions/{session}/edit";
         await Submit(browser, edit, await Page(browser, edit));
 
-        var page = await Page(browser, "/sessions/plan?skill=push-up");
+        var page = await Page(browser, "/sessions/plan?skill=knee-push-up");
 
         Assert.Contains(page.QuerySelectorAll("input[name$='.Value']"), i => i.GetAttribute("value") == "40");
     }
@@ -243,7 +244,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var bench = await MovementId("bench press");
         await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", bench), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
-        const string path = "/sessions/plan?skill=push-up";
+        const string path = "/sessions/plan?skill=knee-push-up";
         var page = await Page(browser, path);
         Assert.Empty(page.QuerySelectorAll("#partie-1 .mv-change"));
         Assert.NotNull(page.QuerySelector("#partie-2 .has-die > #p2-mv1-random"));

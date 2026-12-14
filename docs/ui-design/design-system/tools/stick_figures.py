@@ -670,7 +670,7 @@ def _(f):
 
 # ---------------------------------------------------------------- cardio
 
-@figure("run")
+@figure("run", "family-cardio")
 def _(f):
     f.ground()
     hip = (21, 27)
@@ -1637,9 +1637,185 @@ def _(f):
         f.limb("leg", hip, (24 + side * 2.6, 13.1), (24 + side * 4.2, 4.6))
 
 
+# ---------------------------------------------------------------- the rest of the Rx skills and their steps
+
+@figure("strict-chest-to-bar-pull-up")
+def _(f):
+    chin_over(f, (31, 16), straight_down, chest=True)
+    f.path("lp-arrow", "M41 24v8M45 24v8", layer=f.front)
+
+
+@figure("chest-to-wall-handstand-push-up")
+def _(f):
+    """The wall in front of the athlete."""
+    f.ground()
+    f.wall(36)
+    s = (30, 38)
+    hip = (s[0] + 2.5, s[1] - 10.2)
+    f.trunk(hip, 166, head=215, shoulder=s)
+    f.arm(s, (27, FLOOR), -1)
+    f.leg(hip, up_the_wall(hip, 36), 1)
+
+
+@figure("freestanding-handstand-push-up")
+def _(f):
+    """No wall."""
+    f.ground()
+    s = (26, 38)
+    hip = (s[0] - 1.5, s[1] - 10.4)
+    f.trunk(hip, 172, head=145, shoulder=s)
+    f.arm(s, (30, FLOOR), 1)
+    f.leg(hip, (hip[0] - 1, hip[1] - THIGH - SHIN + 0.1), 1)
+    f.arrow((40, 36), (40, 22))
+
+
+@figure("ring-handstand-push-up")
+def _(f):
+    """The head lower than the rings."""
+    ring = (30, 36)
+    f.ring(ring)
+    s = (27, 30)
+    hip = (s[0] - 0.5, s[1] - TORSO + 0.1)
+    f.trunk(hip, 177, head=145, shoulder=s)
+    f.arm(s, ring, 1)
+    f.leg(hip, (hip[0] - 0.5, hip[1] - THIGH - SHIN + 0.1), 1)
+
+
+@figure("handstand-pirouette")
+def _(f):
+    """A turn on the hands."""
+    f.ground()
+    hip = inverted(f, hand=(24, FLOOR), shoulder=(24, 31.2), head=220)
+    f.leg(hip, (29, 6), -1)
+    f.leg(hip, (19, 6), -1)
+    f.path("lp-arrow", "M33 26Q45 31 34 37M38.5 37.5L34 37L35.5 33", layer=f.front)
+
+
+@figure("hip-extension")
+def _(f):
+    """Over the pad, feet held, the trunk coming up."""
+    f.ground()
+    f.path("lp-prop", "M20 29H28M24 29V45M6 30V45", layer=f.back)
+    hip = (24, 26)
+    f.leg(hip, (7, 32), 1)
+    s = f.trunk(hip, 75, head=65)
+    f.arm(s, (s[0] - 5, s[1] + 3), 1)
+    f.arrow((42, 34), (42, 18))
+
+
+@figure("ghd-sit-up")
+def _(f):
+    """Seated past the pad, the trunk back."""
+    f.ground()
+    f.path("lp-prop", "M20 31H28M24 31V45M39 24V45", layer=f.back)
+    hip = (23, 28)
+    f.leg(hip, (39, 28), -1)
+    s = f.trunk(hip, -72)
+    f.arm(s, polar(s, -82, 12.9), 1)
+    f.arrow((12, 42), (12, 30))
+
+
+@figure("v-up")
+def _(f):
+    f.ground()
+    hip = (24, 42)
+    s = f.trunk(hip, -38)
+    foot = polar(hip, 42, THIGH + SHIN)
+    f.arm(s, polar(s, 70, 12.9), 1)
+    f.leg(hip, foot, -1)
+
+
+@figure("kip-swing")
+def _(f):
+    """The arch of the swing under the bar."""
+    f.ground()
+    s, hip = hang(f, legs=None)
+    f.leg(hip, (hip[0] - 11, hip[1] + 12), -1)
+    f.swing_arrow(40)
+
+
+@figure("knees-to-elbows")
+def _(f):
+    bar = (27, 5)
+    f.bar(bar)
+    s = polar(bar, 200, UPPER_ARM + FOREARM)
+    hip = polar(s, 150, TORSO)
+    f.trunk(hip, -30, shoulder=s)
+    f.arm(s, bar, 1)
+    elbow, _ = reach(s, bar, UPPER_ARM, FOREARM, 1)
+    f.limb("leg", hip, elbow if math.dist(hip, elbow) <= THIGH else polar(hip, 30, THIGH),
+           polar(polar(hip, 30, THIGH), 160, SHIN))
+
+
+def crossed_rope(turns):
+    """Seen from the front: the arms crossed, the rope with them."""
+    def draw(f):
+        f.ground()
+        left, right = front(f, 16, 26.5)
+        f.arm(left, (28, 25), -1)
+        f.arm(right, (20, 25), 1)
+        for side in (-1, 1):
+            f.limb("leg", (24, 26.5), (24 + side * 2, 34), (24 + side * 2.5, 41))
+        f.path("lp-prop", "M28 25C46 6 38 2 24 2C10 2 2 6 20 25", layer=f.back)
+        f.turns(turns)
+    return draw
+
+
+add("crossover-single-under", crossed_rope(1))
+add("double-under-crossover", crossed_rope(2))
+
+
+@figure("rope-pull-to-stand")
+def _(f):
+    """Heels on the floor, pulling up the rope hand over hand."""
+    f.ground()
+    f.path("lp-prop", "M24 1V30", layer=f.back)
+    foot = (41, FLOOR)
+    hip = polar(foot, -62, 17.4)
+    f.leg(hip, foot, -1)
+    s = f.trunk(hip, -52, head=-40)
+    f.arm(s, (24, 27), -1)
+    f.arm(s, (24, 21), -1)
+    f.arrow((34, 22), (34, 8))
+
+
+@figure("rope-foot-lock")
+def _(f):
+    """Standing on the wrapped rope."""
+    rope(f, lambda f, hip: f.leg(hip, (30, 40), -1))
+    f.path("lp-prop", "M26.5 40.5Q30 45 34 40.5", layer=f.front)
+    f.path("lp-limb", "M30 40l3 1.5")
+
+
+@figure("pegboard")
+def _(f):
+    f.path("lp-prop", "M28 1V46", layer=f.back)
+    for y in (6, 15, 24, 33, 42):
+        f.circle("lp-solid", (33, y), 1.3, f.back)
+    s = (21, 19)
+    hip = (19.5, 29.3)
+    f.trunk(hip, 8, head=-20, shoulder=s)
+    f.arm(s, (28, 9), 1)
+    f.arm(s, (28, 20), 1)
+    f.leg(hip, (19, 45), -1)
+
+
+@figure("burpee-box-jump-over")
+def _(f):
+    """Down beside the box, ready to clear it."""
+    f.ground()
+    f.box(34, 32, 12)
+    s = (25, 39)
+    hip = polar(s, -92, TORSO)
+    f.trunk(hip, 88, head=78, shoulder=s)
+    f.arm(s, (24, FLOOR), 1)
+    f.leg(hip, (hip[0] - 13, FLOOR - 0.5), -1)
+    f.path("lp-arrow", "M22 27Q34 8 43 27M38.5 24.5L43 27L45 22.5", layer=f.front)
+
+
 # ---------------------------------------------------------------- the sprite
 
-FAMILIES = ["pulling", "pushing", "inversion", "core", "legs", "rope"]
+FAMILIES = ["pulling", "pushing", "inversion", "core", "legs", "rope", "cardio"]
 HEADER = """<!-- Figure pictograms (components/figure-pictogram.md). One symbol per seeded movement and per skill, its id
      the name as a slug, one per family (family-<key>) and `neutral`. The server writes a symbol's content inline;
      colours come from the stylesheet. Written by tools/stick_figures.py: change the drawings there. -->

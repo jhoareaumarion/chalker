@@ -120,12 +120,12 @@ public class RenfoPlannerTests
     [Theory]
     [InlineData("ring-row", true)]
     [InlineData("ring-row,hanging-knee-raise,box-knee-raise", false)]
-    [InlineData("ring-row,rope-climb,single-under,push-up", false)]
-    [InlineData("ring-row,rope-climb,single-under", true)]
-    [InlineData("rope-climb,single-under,push-up", true)]
+    [InlineData("ring-row,rope-foot-lock,single-under,knee-push-up", false)]
+    [InlineData("ring-row,rope-foot-lock,single-under", true)]
+    [InlineData("rope-foot-lock,single-under,knee-push-up", true)]
     [InlineData("", false)]
     [InlineData("unknown", false)]
-    [InlineData("ring-row,push-up,air-squat", false)]
+    [InlineData("ring-row,knee-push-up,air-squat", false)]
     public void One_or_two_skillsets_and_one_or_two_skills_in_each(string keys, bool accepted) =>
         Assert.Equal(accepted, RenfoPlanner.Choose(keys.Split(',', StringSplitOptions.RemoveEmptyEntries), Skills, Skills.Progress(new Dictionary<string, int>())) is not null);
 

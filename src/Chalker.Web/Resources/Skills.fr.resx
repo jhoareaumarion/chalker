@@ -42,6 +42,9 @@
   <data name="Skillset.rope" xml:space="preserve">
     <value>Corde</value>
   </data>
+  <data name="Family.cardio" xml:space="preserve">
+    <value>Cardio</value>
+  </data>
   <data name="Home.Title" xml:space="preserve">
     <value>Skills</value>
   </data>
@@ -215,6 +218,9 @@
   </data>
   <data name="Tree.Short.rope" xml:space="preserve">
     <value>Corde</value>
+  </data>
+  <data name="Tree.Short.cardio" xml:space="preserve">
+    <value>Cardio</value>
   </data>
   <data name="Goal.Short.Reps.One" xml:space="preserve">
     <value>{0} rep</value>
