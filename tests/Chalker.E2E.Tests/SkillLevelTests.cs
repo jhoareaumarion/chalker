@@ -29,11 +29,16 @@ public sealed class SkillLevelTests(PostgresServer postgres)
             await phone.AssertNoHorizontalScroll();
         }
 
-        // #296: with a started skill, the title and the renfo button still share a line.
+        // #296: with a started skill, the title and its buttons still share a line.
         await page.SetViewportSizeAsync(384, 800);
         await page.Visit("/");
         var title = (await page.Locator("#h-skills").BoundingBoxAsync())!;
-        var button = (await page.Locator("[aria-labelledby=h-skills] .title-row .btn").BoundingBoxAsync())!;
-        Assert.True(button.X >= title.X + title.Width, $"The button is under the title: title {title.Y}, button {button.Y}.");
+        foreach (var button in await page.Locator("[aria-labelledby=h-skills] .title-row .btn").AllAsync())
+        {
+            var box = (await button.BoundingBoxAsync())!;
+            Assert.True(
+                box.X >= title.X + title.Width && box.Y < title.Y + title.Height,
+                $"A button is under the title: title {title.X}+{title.Width} at {title.Y}, button {box.X}+{box.Width} at {box.Y}.");
+        }
     }
 }
