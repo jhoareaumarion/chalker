@@ -13,6 +13,7 @@ const enhance = (root) => {
   wireFamilyPicker(root);
   wireFamilyTiles(root);
   nameLevels(root);
+  limitPicks(root);
 };
 
 if (!window.htmx) {
