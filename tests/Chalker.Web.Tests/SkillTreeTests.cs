@@ -21,32 +21,32 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
 
         var links = page.QuerySelectorAll(".picker-row a").ToList();
         Assert.Equal(
-            ["/skills/tree/pulling", "/skills/tree/pushing", "/skills/tree/inversion", "/skills/tree/core", "/skills/tree/legs", "/skills/tree/rope"],
+            ["/skills/tree/pulling", "/skills/tree/pushing", "/skills/tree/inversion", "/skills/tree/core", "/skills/tree/legs", "/skills/tree/rope", "/skills/tree/cardio"],
             links.Select(a => a.GetAttribute("href")));
         Assert.Equal("page", links[0].GetAttribute("aria-current"));
-        Assert.Equal("Tirage 0/12 acquis", links[0].TextContent);
+        Assert.Equal("Tirage 0/13 acquis", links[0].TextContent);
         Assert.Equal("0 100", links[0].QuerySelector(".ring-value")!.GetAttribute("stroke-dasharray"));
-        Assert.Equal(6, page.QuerySelectorAll(".picker-dots > i").Length);
+        Assert.Equal(7, page.QuerySelectorAll(".picker-dots > i").Length);
         Assert.Equal("family-pulling is-current", page.QuerySelector(".picker-dots i")!.ClassName);
-        Assert.Equal(14, Nodes(page).Count);
+        Assert.Equal(18, Nodes(page).Count);
         Assert.Equal("320", page.QuerySelector("svg.tree")!.GetAttribute("width"));
     }
 
     [Fact]
-    public async Task The_skillsets_show_the_34_skills_and_every_link()
+    public async Task The_skillsets_show_the_65_skills_and_every_link()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var drawn = new HashSet<string>();
-        foreach (var skillset in new[] { "pulling", "pushing", "inversion", "core", "legs", "rope" })
+        foreach (var skillset in new[] { "pulling", "pushing", "inversion", "core", "legs", "rope", "cardio" })
         {
             drawn.UnionWith(Nodes(await Get(browser, $"/skills/tree/{skillset}")).Where(n => !n.ClassList.Contains("is-ref")).Select(n => n.GetAttribute("href")!));
         }
 
         var whole = await Get(browser, "/skills/tree/all");
 
-        Assert.Equal(34, drawn.Count);
-        Assert.Equal(34, Nodes(whole).Count);
-        Assert.Equal(31, whole.QuerySelectorAll("svg.tree path.edge").Length);
+        Assert.Equal(65, drawn.Count);
+        Assert.Equal(65, Nodes(whole).Count);
+        Assert.Equal(68, whole.QuerySelectorAll("svg.tree path.edge").Length);
     }
 
     [Fact]
@@ -89,12 +89,11 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Get(await _app.SignedInBrowser(StubUser.Member()), "/skills/tree/pushing");
 
         var references = page.QuerySelectorAll("a.node.is-ref");
-        Assert.All(references, r => Assert.Equal("/skills/tree/pulling", r.GetAttribute("href")));
         Assert.Equal(
-            ["Bar muscle-up : Verrouillé, skillset Tirage", "Chest-to-bar pull-up : Verrouillé, skillset Tirage"],
-            references.Select(r => r.GetAttribute("aria-label")).Order());
-        // Push-up, Bar dip, Ring dip, Ring muscle-up, Strict ring muscle-up: 4 links in the skillset, 1 from and 1 to Tirage.
-        Assert.Equal(6, page.QuerySelectorAll("svg.tree path.edge").Length);
+            ["Bar muscle-up : Verrouillé, skillset Tirage", "Chest-to-bar pull-up : Verrouillé, skillset Tirage", "Pike push-up : Verrouillé, skillset Inversion", "Strict chest-to-bar pull-up : Verrouillé, skillset Tirage"],
+            references.Select(r => r.GetAttribute("aria-label")).Order(StringComparer.Ordinal));
+        // 7 links in the skillset, 2 from Tirage, 1 to Tirage and 1 to Inversion.
+        Assert.Equal(11, page.QuerySelectorAll("svg.tree path.edge").Length);
     }
 
     [Fact]
@@ -102,7 +101,7 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
     {
         var page = await Get(await _app.SignedInBrowser(StubUser.Member()), "/skills");
 
-        Assert.Equal(14, Nodes(page).Count);
+        Assert.Equal(18, Nodes(page).Count);
         Assert.Empty(page.QuerySelectorAll(".tabs, main .list"));
     }
 

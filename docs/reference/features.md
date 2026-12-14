@@ -140,7 +140,7 @@ The standards are default values for a box height, a dumbbell and a kettlebell, 
 
 ## Skills (`/skills`)
 
-The 34 gymnastics skills of the seeded tree (`seed/skills.json`), in 6 skillsets. Each skill is achieved, in progress, at its first rep, available (every prerequisite achieved, or none) or locked, computed for the signed-in athlete. Its levels go from the first rep up to the goal; only the goal unlocks what follows. Each has a goal, an unbroken set to reach, written under its name in the tree and on its page; the athlete records it, nothing checks it.
+The 65 skills of the seeded tree (`seed/skills.json`), in 7 skillsets: what CrossFit prescribes as Rx with bodyweight, the jump rope and the rope, and the steps towards it ([0038](../explanation/adr/0038-skill-tree-covers-rx.md)). Each skill is achieved, in progress, at its first rep, available (every prerequisite achieved, or none) or locked, computed for the signed-in athlete. Its levels go from the first rep up to the goal; only the goal unlocks what follows. Each has a goal, an unbroken set to reach, written under its name in the tree and on its page; the athlete records it, nothing checks it.
 
 | Feature | What it does | Decision |
 | --- | --- | --- |
