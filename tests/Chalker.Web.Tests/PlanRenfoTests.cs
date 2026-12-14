@@ -278,6 +278,74 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.NotNull((await Page(browser, card)).QuerySelector("main li.session-fold.planned"));
     }
 
+    // #306
+    [Fact]
+    public async Task A_planned_Renfo_is_named_after_the_families_of_its_skills()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var card = (await SubmitAsShown(browser, Proposal)).Headers.Location!.OriginalString;
+
+        const string name = "Renfo Tirage + Poussée et anneaux";
+        var list = await Page(browser, card);
+        Assert.Equal(name, Heading(list));
+        Assert.True(list.QuerySelectorAll("main .session-fold-part").Length > 1);
+        var id = Html.SessionId(card);
+        var delete = await Page(browser, $"/sessions/{id}/delete");
+        var parts = list.QuerySelectorAll("main .session-fold-part").Length;
+        Assert.EndsWith($" · {name}", delete.QuerySelector("main input[data-outbox-detail]")!.GetAttribute("value"), StringComparison.Ordinal);
+        Assert.Contains($"{parts} parties : {name}", delete.QuerySelectorAll("main .card p").Select(p => p.TextContent));
+        var run = await Page(browser, $"/sessions/{id}/run");
+        Assert.EndsWith($" · {name}", run.QuerySelector("#run-finish input[data-outbox-detail]")!.GetAttribute("value"), StringComparison.Ordinal);
+        var form = await Page(browser, Html.EditPath(card));
+        Assert.Equal(name, form.QuerySelector("form#session-form")!.GetAttribute("data-renfo-name"));
+    }
+
+    // #306
+    [Fact]
+    public async Task The_name_stays_when_the_movements_change_and_once_done_and_another_part_follows_it()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        var row = await MovementId("db row");
+        var card = (await browser.Post("/sessions/plan?skill=ring-row", token,
+            ("Date", Iso(Today.AddDays(1))), ("Parts[0].Type", "accessory"), ("Parts[0].Description", "Renfo"))).Headers.Location!.OriginalString;
+        Assert.Equal("Renfo Tirage", Heading(await Page(browser, card)));
+
+        await browser.Post(Html.EditPath(card), token, ("Date", Iso(Today.AddDays(1))),
+            ("Parts[0].Type", "accessory"), ("Parts[0].Movements[0]", row), ("Parts[0].Reps[0]", "12"));
+        Assert.Equal("Renfo Tirage", Heading(await Page(browser, card)));
+
+        // Moved to today, the plan is due: saving it next validates it, and it may then hold a scored part.
+        await browser.Post(Html.EditPath(card), token, ("Date", Minute(LocalNow.AddMinutes(1))),
+            ("Parts[0].Type", "accessory"), ("Parts[0].Movements[0]", row), ("Parts[0].Reps[0]", "12"));
+        var done = await browser.Post(Html.EditPath(card), token, ("Date", Minute(LocalNow)),
+            ("Parts[0].Type", "accessory"), ("Parts[0].Times", "4"), ("Parts[0].Movements[0]", row), ("Parts[0].Reps[0]", "12"),
+            ("Parts[1].Type", "for_time"), ("Parts[1].Description", "x"), ("Parts[1].Outcome", "capped"), ("Parts[1].CapMin", "15"), ("Parts[1].RepsAtCap", "40"));
+        Assert.Equal(HttpStatusCode.Redirect, done.StatusCode);
+        var list = await Page(browser, card);
+        Assert.Null(list.QuerySelector("main li.session-fold.planned"));
+        Assert.Equal("Renfo Tirage + For Time · cap 15′", Heading(list));
+    }
+
+    // #306
+    [Fact]
+    public async Task A_Renfo_entered_by_hand_is_named_by_its_parts()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var saved = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"),
+            ("Date", Minute(LocalNow)), ("Parts[0].Type", "accessory"), ("Parts[0].Description", "x"), ("Parts[0].Times", "2"));
+
+        var card = saved.Headers.Location!.OriginalString;
+        var list = await Page(browser, card);
+        Assert.Equal("2× Renfo", Heading(list));
+        Assert.Equal("", (await Page(browser, Html.EditPath(card))).QuerySelector("form#session-form")!.GetAttribute("data-renfo-name"));
+    }
+
+    /// <summary>What heads the only card of the list, without the date said to screen readers.</summary>
+    private static string Heading(IHtmlDocument list) => list.QuerySelector("main li.session-fold h2")!.FirstChild!.TextContent;
+
     private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static async Task<IHtmlDocument> Page(HttpClient browser, string path) => await (await browser.Get(path)).ReadHtml();

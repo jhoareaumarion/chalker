@@ -702,6 +702,9 @@
   <data name="Edit.Cancel" xml:space="preserve">
     <value>Annuler</value>
   </data>
+  <data name="Name.Renfo" xml:space="preserve">
+    <value>Renfo {0}</value>
+  </data>
   <data name="Type.Accessory" xml:space="preserve">
     <value>Renfo</value>
   </data>
