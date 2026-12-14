@@ -1,0 +1,24 @@
+@page "/skills/order"
+@model Chalker.Web.Pages.Skills.OrderModel
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> T
+@{
+    ViewData["Title"] = T["Order.Title"].Value;
+    ViewData["Nav"] = "home";
+}
+<div class="stack-lg">
+<div class="stack-sm">
+<h1>@T["Order.Title"]</h1>
+<p class="muted">@T["Order.Hint"]</p>
+</div>
+<form method="post">
+<ol class="list">
+@for (var i = 0; i < Model.Families.Count; i++)
+{
+var key = Model.Families[i].Key;
+var name = T[$"Family.{key}"].Value;
+<li class="family-@key"><div class="row"><span class="row-main">@name</span><button type="submit" class="btn btn-icon" name="Move" value="@key:-1" disabled="@(i == 0)" aria-label="@T["Order.Up", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></button><button type="submit" class="btn btn-icon" name="Move" value="@key:1" disabled="@(i == Model.Families.Count - 1)" aria-label="@T["Order.Down", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg></button></div></li>
+}
+</ol>
+</form>
+<a class="btn btn-primary btn-block" href="/">@T["Order.Done"]</a>
+</div>

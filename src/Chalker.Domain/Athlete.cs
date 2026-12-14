@@ -41,6 +41,35 @@ public sealed class Athlete
     /// <summary>Sessions, records and achievements already saved keep the dates and times entered (ADR 0018).</summary>
     public void ChooseTimeZone(string id) => TimeZone = id;
 
+    /// <summary>The order of the family tiles on the home page, by family key. Null: the order of the tree.</summary>
+    public string[]? FamilyOrder { get; private set; }
+
+    /// <summary>The families in the athlete's order. One they never placed comes after, in the order of the tree.</summary>
+    public IReadOnlyList<SkillFamily> InMyOrder(IReadOnlyList<SkillFamily> families)
+    {
+        var order = FamilyOrder ?? [];
+        return [.. families.OrderBy(f => Array.IndexOf(order, f.Key) is var at && at < 0 ? int.MaxValue : at)];
+    }
+
+    /// <summary>
+    /// Swaps a family with its neighbour, before it (-1) or after it (1). Returns false and changes nothing when there
+    /// is no such family or neighbour.
+    /// </summary>
+    public bool MoveFamily(IReadOnlyList<SkillFamily> families, string key, int step)
+    {
+        var keys = InMyOrder(families).Select(f => f.Key).ToList();
+        var from = keys.IndexOf(key);
+        var to = from + step;
+        if (step is not (-1 or 1) || from < 0 || to < 0 || to >= keys.Count)
+        {
+            return false;
+        }
+
+        (keys[from], keys[to]) = (keys[to], keys[from]);
+        FamilyOrder = [.. keys];
+        return true;
+    }
+
     /// <summary>The box height a new box quantity starts with (#98), one of <see cref="Standards.BoxCm"/>.</summary>
     public decimal DefaultBoxCm { get; private set; } = Standards.DefaultBoxCm;
 

@@ -1,6 +1,8 @@
 using Chalker.Domain;
+using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Pages;
 
@@ -28,10 +30,13 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         var progress = await db.SkillProgress(catalogue);
         var level = catalogue.Level(progress.Achieved).ToList();
 
+        var id = User.AthleteId();
+        var athlete = await db.Athletes.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id);
+
         Achieved = progress.Achieved.Count;
         Families =
         [
-            .. catalogue.Families.Select(f => new FamilyTile(
+            .. (athlete?.InMyOrder(catalogue.Families) ?? catalogue.Families).Select(f => new FamilyTile(
                 f.Key,
                 f.Skills.Count(s => progress.Achieved.Contains(s.Key)),
                 f.Skills.Count,
