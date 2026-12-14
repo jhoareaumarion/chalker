@@ -172,6 +172,26 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("55", page.QuerySelector($"input[name='{load}']")!.GetAttribute("value"));
     }
 
+    // #323
+    [Fact]
+    public async Task A_movement_done_from_a_plan_is_proposed_from_what_was_lifted()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var bench = await MovementId("bench press");
+        var saved = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"),
+            ("Date", Iso(Today.AddDays(1)) + "T10:00"), ("Parts[0].Type", "accessory"),
+            ("Parts[0].Movements[0]", bench), ("Parts[0].Reps[0]", "12"), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "40"));
+        var session = Html.SessionId(saved.Headers.Location!.OriginalString);
+        _app.Time.Advance(TimeSpan.FromDays(2));
+        browser = await _app.SignedInBrowser(StubUser.Member());
+        var edit = $"/sessions/{session}/edit";
+        await Submit(browser, edit, await Page(browser, edit));
+
+        var page = await Page(browser, "/sessions/plan?skill=push-up");
+
+        Assert.Contains(page.QuerySelectorAll("input[name$='.Value']"), i => i.GetAttribute("value") == "40");
+    }
+
     [Fact]
     public async Task A_movement_of_the_proposal_changes_at_random_or_by_choice_with_the_load_proposed_for_it()
     {
