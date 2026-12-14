@@ -204,7 +204,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var bench = await MovementId("bench press");
         await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", bench), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
         // An achieved skill is proposed in base (ADR 0035).
-        await browser.Post("/skills/push-up", await browser.AntiforgeryToken("/skills/push-up"), ("Position", "4"), ("Date", "2026-06-01"));
+        await browser.Post("/skills/knee-push-up", await browser.AntiforgeryToken("/skills/knee-push-up"), ("Position", "4"), ("Date", "2026-06-01"));
 
         var page = await Page(browser, "/sessions/plan?skill=knee-push-up");
 
