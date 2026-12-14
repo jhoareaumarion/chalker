@@ -29,6 +29,8 @@ Specimen: [`../specimens/navigation.html`](../specimens/navigation.html). Styles
 
 `header.focusbar`: replaces the top bar on focused tasks. It is at the top of the screen, out of easy reach of the thumb, on purpose: leaving a task should take a deliberate gesture. On a confirmation, a second "Annuler" sits in the action bar, within reach. It holds one `.text-link` with the chevron-left icon and "Annuler", which leads back to where the athlete came from, and `.focusbar-where` at the end, the wordmark as plain text, so the athlete still sees where they are. No navigation and no sign-out: one way out, one way forward.
 
+The run of a session has no bar at all, neither this one nor the navigation: a back button named "Quitter" sits beside the title of each of its screens (`.back-title`, on a `.page.page-bare`), and leaving a begun run is confirmed in a dialog.
+
 ## Page head and section head
 
 - `.page-head`: the `h1` and, at the end of the line, one forward `.text-link` ("Tous les lifts"). It wraps on a narrow screen.

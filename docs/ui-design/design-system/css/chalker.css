@@ -300,6 +300,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Without the wordmark bar the content starts under the status bar. */
 .topbar:has(.mainnav) + .page { padding-top: calc(var(--s4) + env(safe-area-inset-top, 0px)); }
 .page-plain { padding-bottom: calc(var(--s6) + env(safe-area-inset-bottom, 0px)); }
+/* A page with no bar at all (the run): its content starts under the status bar. */
+.page-bare { padding-top: calc(var(--s4) + env(safe-area-inset-top, 0px)); }
 
 .page-head {
   display: flex;

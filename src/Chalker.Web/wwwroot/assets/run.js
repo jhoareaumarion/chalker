@@ -495,10 +495,12 @@
     render();
   });
   // Quitting a begun run drops its progress, so it is asked first. A validation waiting in the outbox is not lost.
-  const quit = $('run-quit'), leave = $('run-leave');
-  quit.addEventListener('click', (event) => {
+  const leave = $('run-leave');
+  let destination;
+  for (const quit of document.querySelectorAll('[data-quit]')) quit.addEventListener('click', (event) => {
     if (!state.started || !document.querySelector('[data-outbox-pending="run"]').hidden) return;
     event.preventDefault();
+    destination = quit.href;
     leave.returnValue = '';
     leave.showModal();
   });
@@ -508,7 +510,7 @@
     state = fresh();
     render();
     try { localStorage.removeItem(KEY); } catch { /* nothing was kept */ }
-    location.assign(quit.href);
+    location.assign(destination);
   });
   $('run-plan').hidden = true;
   root.hidden = false;
