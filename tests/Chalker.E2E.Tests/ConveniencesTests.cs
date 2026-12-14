@@ -63,16 +63,24 @@ public sealed class ConveniencesTests(PostgresServer postgres)
         var next = page.GetByRole(AriaRole.Button, new() { Name = "Famille suivante" });
         var tiles = page.Locator(".family-tile");
 
-        await Assertions.Expect(previous).ToBeHiddenAsync();
+        await Assertions.Expect(previous).ToHaveAttributeAsync("aria-disabled", "true");
+
+        // Beside the tiles, never over them.
+        var tile = (await tiles.First.BoundingBoxAsync())!;
+        var left = (await previous.BoundingBoxAsync())!;
+        var right = (await next.BoundingBoxAsync())!;
+        Assert.True(left.X + left.Width <= tile.X);
+        Assert.True(tile.X + tile.Width <= right.X);
+
         await next.ClickAsync();
 
         // One tile per press: the second one snaps where the first was.
-        await Assertions.Expect(previous).ToBeVisibleAsync();
+        await Assertions.Expect(previous).ToHaveAttributeAsync("aria-disabled", "false");
         await Assertions.Expect(tiles.Nth(1)).ToBeInViewportAsync(new() { Ratio = 1 });
         await Assertions.Expect(tiles.Nth(0)).Not.ToBeInViewportAsync(new() { Ratio = 0.5f });
         Assert.Equal("/", new Uri(page.Url).AbsolutePath);
 
-        // At the end, the arrow goes and the focus moves to the other one.
+        // At the end, the arrow is dimmed.
         var count = await tiles.CountAsync();
         for (var i = 2; i < count; i++)
         {
@@ -81,8 +89,7 @@ public sealed class ConveniencesTests(PostgresServer postgres)
             await Assertions.Expect(tiles.Nth(i)).ToBeInViewportAsync(new() { Ratio = 1 });
         }
 
-        await Assertions.Expect(next).ToBeHiddenAsync();
-        await Assertions.Expect(previous).ToBeFocusedAsync();
+        await Assertions.Expect(next).ToHaveAttributeAsync("aria-disabled", "true");
 
         // Three columns: nothing to step through.
         await page.SetViewportSizeAsync(1000, 740);

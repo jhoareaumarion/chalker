@@ -112,7 +112,7 @@ const wireFamilyPicker = (root) => {
 };
 
 // The family tiles of the home page are swiped sideways on a phone. This adds an arrow on each side, one tile per
-// press, shown only when there is a tile that way; from three columns nothing scrolls, so neither shows.
+// press, dimmed when there is no tile that way; from three columns the style sheet hides them.
 const wireFamilyTiles = (root) => {
   for (const nav of root.querySelectorAll('[data-tile-nav]')) {
     const row = nav.querySelector('.family-tiles');
@@ -124,15 +124,8 @@ const wireFamilyTiles = (root) => {
       if (aim !== null && Math.abs(row.scrollLeft - aim) < 1) {
         aim = null;
       }
-      const before = row.scrollLeft > 1;
-      const after = row.scrollLeft < reach() - 1;
-      const focused = document.activeElement;
-      previous.hidden = !before;
-      next.hidden = !after;
-      // An arrow that disappears under the keyboard hands the focus to the other one.
-      if ((focused === previous && !before) || (focused === next && !after)) {
-        (focused === previous ? next : previous).focus({ preventScroll: true });
-      }
+      previous.setAttribute('aria-disabled', String(row.scrollLeft <= 1));
+      next.setAttribute('aria-disabled', String(row.scrollLeft >= reach() - 1));
     };
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     for (const arrow of [previous, next]) {
@@ -157,6 +150,8 @@ const wireFamilyTiles = (root) => {
       aim = null;
       sync();
     });
+    previous.hidden = false;
+    next.hidden = false;
     sync();
   }
 };
