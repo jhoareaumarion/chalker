@@ -76,8 +76,6 @@ public enum SkillState
 /// <summary>The skill tree, loaded from <c>seed/skills.json</c> at startup and held in memory (ADR 0007).</summary>
 public sealed partial class SkillCatalogue
 {
-    public const int MaxSupports = 4;
-
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -206,11 +204,6 @@ public sealed partial class SkillCatalogue
 
     private static IEnumerable<string> SupportProblems(Skill skill, MovementCatalogue? movements)
     {
-        if (skill.SupportedBy.Count > MaxSupports)
-        {
-            yield return $"'{skill.Key}': at most {MaxSupports} supporting movements.";
-        }
-
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var support in skill.SupportedBy)
         {

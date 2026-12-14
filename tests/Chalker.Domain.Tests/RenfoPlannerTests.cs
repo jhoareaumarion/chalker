@@ -26,7 +26,10 @@ public class RenfoPlannerTests
             var label = string.Join(", ", chosen.Select(s => s.Key));
 
             Assert.True(listed.Count <= RenfoPlanner.MaxMovements && listed.Distinct().Count() == listed.Count, label);
-            Assert.All(chosen, skill => Assert.True(skill.SupportedBy.Any(s => listed.Contains(s.Movement, StringComparer.OrdinalIgnoreCase)), label));
+            // #351: one movement a family of variants; a skill may count the variant another chosen skill kept.
+            var gestures = listed.Select(Gesture).ToList();
+            Assert.True(gestures.Distinct().Count() == gestures.Count, label);
+            Assert.All(chosen, skill => Assert.True(skill.SupportedBy.Any(s => gestures.Contains(Gesture(s.Movement))), label));
             Assert.True(proposal.Seconds + RenfoPlanner.WarmupSeconds <= RenfoPlanner.MaxSeconds, label);
             // #321: at most 3 parts; two movements of a same muscle are paired only when nothing else fits.
             Assert.InRange(proposal.Blocks.Count, 1, RenfoPlanner.MaxBlocks);
@@ -62,35 +65,84 @@ public class RenfoPlannerTests
     [Fact]
     public void Two_movements_of_the_same_principal_muscle_are_not_paired()
     {
-        // Ring row: DB Row, Barbell row and KB Row all work the lats first, so only two of them are kept (#321).
-        var proposal = RenfoPlanner.For([Skills.Get("ring-row")], Movements);
+        // Kipping handstand push-up: Strict press and Push press both work the delts first, so each is a part (#321).
+        var proposal = RenfoPlanner.For([Skills.Get("kipping-handstand-push-up")], Movements);
 
-        Assert.Equal(["Barbell row", "Bicep curl", "DB Row"], proposal.Movements.Order(StringComparer.Ordinal));
-        Assert.Equal([2, 1], proposal.Blocks.Select(b => b.Count));
+        Assert.Equal(["Strict press", "Push press"], proposal.Movements);
+        Assert.Equal([1, 1], proposal.Blocks.Select(b => b.Count));
+    }
+
+    // #351: Bench press, DB Bench press and Incline bench press are one family.
+    [Fact]
+    public void Push_up_alone_gives_Bench_press()
+    {
+        var proposal = RenfoPlanner.For([Skills.Get("push-up")], Movements);
+
+        Assert.Equal(["Bench press"], proposal.Movements);
+    }
+
+    // #351: DB Strict press and KB Strict press are variants of Strict press, which comes first in the list.
+    [Fact]
+    public void Strict_handstand_push_up_alone_gives_Strict_press_and_Push_press()
+    {
+        var proposal = RenfoPlanner.For([Skills.Get("strict-handstand-push-up")], Movements);
+
+        Assert.Equal(["Strict press", "Push press"], proposal.Movements);
+    }
+
+    // #351: the variant of the first chosen skill is the one of the proposal, and the other skill counts it as its own.
+    [Fact]
+    public void Two_skills_that_list_two_variants_of_a_family_share_the_first_one()
+    {
+        // Wall walk lists Strict press, Handstand walk DB Strict press.
+        var proposal = RenfoPlanner.For([Skills.Get("wall-walk"), Skills.Get("handstand-walk")], Movements);
+
+        Assert.Contains("Strict press", proposal.Movements);
+        Assert.DoesNotContain("DB Strict press", proposal.Movements);
     }
 
     [Fact]
-    public void A_drawn_movement_comes_from_the_chosen_skills_then_from_the_same_principal_muscle()
+    public void A_drawn_movement_is_first_a_variant_then_from_the_chosen_skills_then_from_the_same_principal_muscle()
     {
         Skill[] chosen = [Skills.Get("ring-row")];
+        string[] session = ["DB Row", "Bicep curl"];
 
-        var own = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, ["Barbell row", "DB Row"], []);
-        Assert.Equal(["Bicep curl", "KB Row"], own.Names.Order(StringComparer.Ordinal));
+        // #351: the other variants of the family first, one after the other.
+        var variants = RenfoPlanner.Alternatives("DB Row", chosen, Skills, Movements, session, []);
+        Assert.Equal(["Barbell row", "KB Row"], variants.Names.Order(StringComparer.Ordinal));
+        var last = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, ["Barbell row", "Bicep curl"], ["DB Row"]);
+        Assert.Equal(["KB Row"], last.Names);
 
-        string[] all = ["Barbell row", "DB Row", "KB Row", "Bicep curl"];
-        var similar = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, all, []);
+        // Then as before: the chosen skills, here none left, then any skill's that share a principal muscle.
+        var similar = RenfoPlanner.Alternatives("KB Row", chosen, Skills, Movements, ["KB Row", "Bicep curl"], ["DB Row", "Barbell row"]);
+        Assert.False(similar.Restarted);
         Assert.NotEmpty(similar.Names);
         Assert.All(similar.Names, name =>
         {
-            Assert.DoesNotContain(name, all);
-            Assert.True(Principal(name).Intersect(Principal("Barbell row")).Any(), name);
+            Assert.NotEqual(Gesture("KB Row"), Gesture(name));
+            Assert.True(Principal(name).Intersect(Principal("KB Row")).Any(), name);
         });
 
-        var again = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, ["Barbell row", "DB Row"], ["Bicep curl"]);
-        Assert.Equal(["KB Row"], again.Names);
-        var over = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, ["Barbell row"], [.. similar.Names, .. all]);
+        var over = RenfoPlanner.Alternatives("KB Row", chosen, Skills, Movements, ["KB Row", "Bicep curl"], [.. similar.Names, "DB Row", "Barbell row"]);
         Assert.True(over.Restarted);
-        Assert.NotEmpty(over.Names);
+        Assert.Equal(["Barbell row", "DB Row"], over.Names.Order(StringComparer.Ordinal));
+    }
+
+    // #351
+    [Fact]
+    public void A_drawn_movement_is_never_of_a_family_already_in_the_session()
+    {
+        // Kipping handstand push-up: Strict press, DB Strict press, KB Strict press, Push press.
+        Skill[] chosen = [Skills.Get("kipping-handstand-push-up")];
+
+        var own = RenfoPlanner.Alternatives("Push press", chosen, Skills, Movements, ["Strict press", "Push press"], []);
+
+        Assert.NotEmpty(own.Names);
+        Assert.DoesNotContain(own.Names, name => Gesture(name) == Gesture("Strict press"));
+
+        // A movement alone in its family has no variant: the chosen skills come first.
+        var alone = RenfoPlanner.Alternatives("Bicep curl", [Skills.Get("ring-row")], Skills, Movements, ["Bicep curl"], []);
+        Assert.Equal(["Barbell row", "DB Row", "KB Row"], alone.Names.Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -214,6 +266,8 @@ public class RenfoPlannerTests
         Assert.Equal([SessionError.DateInPast], SessionInput.Validate(today.AddDays(-1), null, [renfo], today, planned: true).Errors.Select(e => e.Code));
         Assert.Equal([SessionError.PlanScoredType], SessionInput.Validate(today, null, [amrap], today, planned: true).Errors.Select(e => e.Code));
     }
+
+    private static string Gesture(string name) => Movements.Find(Movement.KeyOf(name))!.Gesture;
 
     private static IReadOnlyList<string> Principal(string name) => Movements.Find(Movement.KeyOf(name))!.Muscles.Principal;
 }

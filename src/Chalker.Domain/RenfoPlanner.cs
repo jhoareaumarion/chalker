@@ -161,8 +161,9 @@ public static class RenfoPlanner
             .ToDictionary(x => x.Movement, x => x.Skillset);
 
     /// <summary>
-    /// The movements a random draw chooses from to replace <paramref name="current"/> (#252): those the chosen skills
-    /// depend on; when none is left, those any skill depends on that share a principal muscle with it. Never one of
+    /// The movements a random draw chooses from to replace <paramref name="current"/> (#252): first the other variants
+    /// of its family (ADR 0035); then those the chosen skills depend on; when none is left, those any skill depends on
+    /// that share a principal muscle with it. Never one of the session, nor after the variants one whose family is in
     /// the session, and not one already drawn away until all have been: <c>Restarted</c> then says so.
     /// </summary>
     public static (IReadOnlyList<string> Names, bool Restarted) Alternatives(
@@ -171,14 +172,19 @@ public static class RenfoPlanner
     {
         var taken = inSession.Append(current).Select(Movement.KeyOf).ToHashSet();
         var seen = drawn.Select(Movement.KeyOf).ToHashSet();
-        var muscles = movements.Find(Movement.KeyOf(current))?.Muscles.Principal ?? [];
+        var replaced = movements.Find(Movement.KeyOf(current));
+        var muscles = replaced?.Muscles.Principal ?? [];
+        var gestures = taken.Select(movements.Find).OfType<SeedMovement>().Select(m => m.Gesture).ToHashSet();
         List<string> Free(IEnumerable<Skill> from) =>
-            [.. from.SelectMany(s => s.SupportedBy).Select(x => movements.Find(Movement.KeyOf(x.Movement))!.Name)
-                .Distinct().Where(n => !taken.Contains(Movement.KeyOf(n)))];
+            [.. from.SelectMany(s => s.SupportedBy).Select(x => movements.Find(Movement.KeyOf(x.Movement))!)
+                .Where(m => !gestures.Contains(m.Gesture)).Select(m => m.Name).Distinct()];
 
+        List<string> variants = replaced?.VariantOf is { } family
+            ? [.. movements.All.Where(m => m.VariantOf == family && !taken.Contains(Movement.KeyOf(m.Name))).Select(m => m.Name)]
+            : [];
         var own = Free(chosen);
         var similar = Free(skills.All).Where(n => movements.Find(Movement.KeyOf(n))!.Muscles.Principal.Intersect(muscles).Any()).ToList();
-        foreach (var tier in new[] { own, similar })
+        foreach (var tier in new[] { variants, own, similar })
         {
             var fresh = tier.Where(n => !seen.Contains(Movement.KeyOf(n))).ToList();
             if (fresh.Count > 0)
@@ -187,19 +193,19 @@ public static class RenfoPlanner
             }
         }
 
-        return (own.Count > 0 ? own : similar, true);
+        return (variants.Count > 0 ? variants : own.Count > 0 ? own : similar, true);
     }
 
     /// <summary>
     /// At most <see cref="MaxMovements"/> movements in at most <see cref="MaxBlocks"/> parts, at least one per skill, a
-    /// shared one once: each skill first takes its most useful movement that keeps the limits unless it already has one,
+    /// shared one once, and one of a family of variants (<see cref="OneVariant"/>): each skill first takes its most useful movement that keeps the limits unless it already has one,
     /// then the skills take their next ones in turn, those that would break a limit left out. A skill none of whose
     /// movements keeps them still takes its first one. Movements that no skill depends on are dropped, the last first,
     /// until the session fits in <see cref="MaxSeconds"/>, the athlete's rest between parts counted before each (#332).
     /// </summary>
     public static RenfoProposal For(IReadOnlyList<Skill> skills, MovementCatalogue movements, int warmupSeconds = WarmupSeconds, int setupSeconds = SetupSeconds)
     {
-        var supports = skills.Select(s => s.SupportedBy.Select(x => movements.Find(Movement.KeyOf(x.Movement))!.Name).ToList()).ToList();
+        var supports = OneVariant(skills, movements);
         var chosen = new List<string>();
 
         bool Keeps(string candidate)
@@ -241,6 +247,29 @@ public static class RenfoPlanner
 
             chosen.Remove(spare);
         }
+    }
+
+    /// <summary>
+    /// The list of each skill with one movement a family of variants (ADR 0035), at the place of the first of them: its
+    /// first variant, or the one a skill before it kept, which it then counts as its own.
+    /// </summary>
+    private static List<List<string>> OneVariant(IReadOnlyList<Skill> skills, MovementCatalogue movements)
+    {
+        var kept = new Dictionary<string, string>();
+        var lists = new List<List<string>>();
+        foreach (var skill in skills)
+        {
+            var own = new List<string>();
+            foreach (var movement in skill.SupportedBy.Select(x => movements.Find(Movement.KeyOf(x.Movement))!).DistinctBy(m => m.Gesture))
+            {
+                kept.TryAdd(movement.Gesture, movement.Name);
+                own.Add(kept[movement.Gesture]);
+            }
+
+            lists.Add(own);
+        }
+
+        return lists;
     }
 
     /// <summary>

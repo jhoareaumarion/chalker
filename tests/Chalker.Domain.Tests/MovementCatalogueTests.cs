@@ -146,12 +146,44 @@ public class MovementCatalogueTests
     [InlineData("""{ "name": "Back squat", "family": "squat", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "'lift' is required")]
     [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat" }""", "'muscles' is required")]
     [InlineData("""{ "name": "Clean", "lift": true, "family": "clean", "maxRatio": 1.2, "muscles": { "principal": [], "secondary": [], "support": [] } }""", "only a lift has a 'maxRatio'")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "variantOf": "Squat", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "'variantOf' is a key in kebab case")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "variantOf": "single_leg", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "'variantOf' is a key in kebab case")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "variantOf": "squat", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "the only movement of the family of variants 'squat'")]
     [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "colour": "red", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "not valid")]
     public void A_movement_that_breaks_a_rule_is_refused(string movement, string expected)
     {
         var error = Assert.Throws<InvalidCatalogueException>(() => MovementCatalogue.Parse($$"""{ "movements": [{{movement}}] }"""));
 
         Assert.Contains(error.Errors, e => e.Contains(expected, StringComparison.Ordinal));
+    }
+
+    // #351, ADR 0035: the families of variants the owner signed off.
+    [Fact]
+    public void The_committed_seed_file_holds_the_signed_off_families_of_variants()
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+
+        var families = catalogue.All.Where(m => m.VariantOf is not null)
+            .GroupBy(m => m.VariantOf!)
+            .ToDictionary(g => g.Key, g => g.Select(m => m.Name).Order(StringComparer.Ordinal).ToArray());
+
+        Assert.Equal(["horizontal-press", "overhead-press", "row", "single-leg-squat", "squat"], families.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(["Barbell row", "DB Row", "KB Row"], families["row"]);
+        Assert.Equal(["Bench press", "DB Bench press", "Incline bench press"], families["horizontal-press"]);
+        Assert.Equal(["DB Strict press", "KB Strict press", "Strict press"], families["overhead-press"]);
+        Assert.Equal(["Back squat", "DB Goblet squat", "Front squat", "KB Goblet squat"], families["squat"]);
+        Assert.Equal(["DB Bulgarian split squat", "DB Step-down", "Front rack lunge"], families["single-leg-squat"]);
+    }
+
+    [Fact]
+    public void A_movement_without_a_family_of_variants_is_alone_in_its_gesture()
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+
+        // Overhead squat is of the lift family squat, and not a variant of the squat (ADR 0035).
+        Assert.Null(catalogue.Find("overhead squat")!.VariantOf);
+        Assert.Equal(catalogue.Find("back squat")!.Gesture, catalogue.Find("kb goblet squat")!.Gesture);
+        Assert.Equal(catalogue.All.Count(m => m.VariantOf is null) + 5, catalogue.All.Select(m => m.Gesture).Distinct().Count());
     }
 
     [Fact]

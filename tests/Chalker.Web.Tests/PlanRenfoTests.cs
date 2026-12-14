@@ -193,19 +193,21 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
     public async Task A_barbell_movement_that_is_not_a_lift_starts_from_its_reference_lift()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        var bench = await MovementId("bench press");
-        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", bench), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
-        var row = await MovementId("barbell row");
+        var press = await MovementId("strict press");
+        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", press), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
+        var shrug = await MovementId("overhead shrug");
 
-        var page = await Page(browser, "/sessions/plan?skill=ring-row");
+        // Wall walk: Barbell row is no longer proposed for Ring row, which keeps DB Row of the family (#351).
+        var page = await Page(browser, "/sessions/plan?skill=wall-walk");
 
-        var line = page.QuerySelectorAll("input[name$='.Movements[0]'], input[name$='.Movements[1]']").Single(i => i.GetAttribute("value") == row);
+        var line = page.QuerySelectorAll("input[name$='.Movements[0]'], input[name$='.Movements[1]']").Single(i => i.GetAttribute("value") == shrug);
         var name = line.GetAttribute("name")!;
         var part = name[..name.IndexOf(".Movements", StringComparison.Ordinal)];
         var index = name[^2];
         var load = page.QuerySelectorAll($"input[name^='{part}.Qty'][name$='.Line']").Single(i => i.GetAttribute("value") == index.ToString())
             .GetAttribute("name")!.Replace(".Line", ".Value", StringComparison.Ordinal);
-        Assert.Equal("55", page.QuerySelector($"input[name='{load}']")!.GetAttribute("value"));
+        // 0.90 of 100 kg, then 65 %: 58.5, to the nearest 5 kg.
+        Assert.Equal("60", page.QuerySelector($"input[name='{load}']")!.GetAttribute("value"));
     }
 
     [Fact]
@@ -269,7 +271,8 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var first = Line(page);
 
         var drawn = await Act(browser, path, page, "mv-random-2-1");
-        Assert.NotEqual(first, Line(drawn));
+        // #351: the die first offers the other variants of the family of Bench press.
+        Assert.Contains(Line(drawn), new[] { await MovementId("db bench press"), await MovementId("incline bench press") });
         Assert.NotNull(drawn.QuerySelector("input[name='Parts[1].Drawn']"));
         Assert.Equal("p2-mv1-random", Assert.Single(drawn.QuerySelectorAll(".die-rolled")).Id);
 

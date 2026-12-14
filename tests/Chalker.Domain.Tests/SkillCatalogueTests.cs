@@ -16,13 +16,26 @@ public class SkillCatalogueTests
     }
 
     [Fact]
-    public void Every_skill_has_three_or_four_supporting_movements_of_the_movement_file()
+    public void Every_skill_has_at_least_three_supporting_movements_of_the_movement_file()
     {
         var movements = MovementCatalogue.Parse(File.ReadAllText(MovementCatalogueTests.SeedFile()));
 
         var catalogue = SkillCatalogue.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "seed", "skills.json")), movements);
 
-        Assert.All(catalogue.All, s => Assert.InRange(s.SupportedBy.Count, 3, SkillCatalogue.MaxSupports));
+        Assert.All(catalogue.All, s => Assert.True(s.SupportedBy.Count >= 3, s.Key));
+    }
+
+    // #351, ADR 0035: no limit on the movements of a skill; the order of the list is the order of priority.
+    [Fact]
+    public void A_skill_can_list_more_than_four_movements_and_keeps_their_order()
+    {
+        var movements = MovementCatalogue.Parse(File.ReadAllText(MovementCatalogueTests.SeedFile()));
+        string[] names = ["DB Row", "Barbell row", "KB Row", "Bicep curl", "DB Pullover", "Farmer carry"];
+        var supports = string.Join(", ", names.Select(n => $$"""{ "movement": "{{n}}", "level": "support", "evidence": "inference" }"""));
+
+        var catalogue = SkillCatalogue.Parse($$"""{ "skillsets": [ { "key": "f", "skills": [ { "key": "a", "name": "A", "supportedBy": [ {{supports}} ] } ] } ] }""", movements);
+
+        Assert.Equal(names, catalogue.Get("a").SupportedBy.Select(s => s.Movement));
     }
 
     [Theory]
