@@ -41,12 +41,13 @@ All ADRs were reviewed by the owner on 2026-12-04. 0008 was not ruled on and sta
 | [0023](0023-skill-tree-one-family-at-a-time.md) | Skills are shown as a tree only, one family at a time on a phone; the whole tree on wide screens | proposed |
 | [0024](0024-bug-reports-as-github-issues.md) | Bug reports become issues in a private GitHub repository | proposed |
 | [0025](0025-offline-mode.md) | Offline mode: cached server pages, a session form edited in the browser, and an outbox sent once | accepted |
-| [0026](0026-movements-that-support-a-skill.md) | Each skill lists the movements that build towards it, with a level and its evidence; the page shows the names only | proposed |
+| [0026](0026-movements-that-support-a-skill.md) | Each skill lists the movements that build towards it, with a level and its evidence; the page shows the names only | proposed; limit of four movements superseded by 0035 |
 | [0027](0027-push-notifications.md) | Standard Web Push sent by the application, one service worker, subscriptions per athlete and device | accepted |
 | [0028](0028-warm-up-for-strength-and-renfo.md) | Warm-up is on by default, for Strength and Renfo parts only; a flag on a WOD is ignored | proposed |
-| [0029](0029-planned-sessions-and-proposed-renfo.md) | A planned session is a session with `is_planned`; a Renfo session is proposed by rules and edited in the ordinary form | proposed |
+| [0029](0029-planned-sessions-and-proposed-renfo.md) | A planned session is a session with `is_planned`; a Renfo session is proposed by rules and edited in the ordinary form | proposed; single prescription superseded by 0035 |
 | [0030](0030-sessions-calendar-and-edit-page.md) | A week and month calendar over the sessions list, rendered by the server; a session is edited on its own page | proposed |
 | [0031](0031-planned-session-reminders.md) | Planned sessions are reminded by a task inside the application, one athlete at a time | proposed |
 | [0032](0032-run-a-planned-session.md) | A planned session is run on its own page by a script that keeps its progress on the phone, and saved once at the end | proposed |
 | [0033](0033-changelog-from-pull-requests.md) | The changelog is a file in the image; CI appends the new versions from the pull request descriptions | accepted |
 | [0034](0034-training-places.md) | Training places and their areas are seed data; a Renfo is proposed for what the area allows, with bodyweight fallbacks | proposed |
+| [0035](0035-types-of-renfo.md) | Each skill of a proposed Renfo has a type (base, strength, transfer) carried in the address of the plan page; a movement is prescribed by that type and its marks, one variant a family | proposed |
