@@ -29,7 +29,7 @@ public class HomeFatigueTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(0, "Élevée: Quadriceps, fessiers", "Légère: Ischio-jambiers, lombaires")]
+    [InlineData(0, "Élevée: Quadriceps, fessiers", "Modérée: Ischio-jambiers, lombaires")]
     [InlineData(1, "Modérée: Quadriceps, fessiers", "Légère: Ischio-jambiers, lombaires")]
     [InlineData(2, "Légère: Quadriceps, fessiers")]
     public async Task The_map_shows_my_fatigue_which_fades_with_the_days(int age, params string[] levels)
@@ -70,7 +70,7 @@ public class HomeFatigueTests(PostgresServer postgres) : IAsyncLifetime
         [
             ("Date", date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
             ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", squat.ToString()),
-            .. Enumerable.Range(0, 5).SelectMany(i => new[] { ($"Parts[0].Sets[{i}].Reps", "5"), ($"Parts[0].Sets[{i}].Load", "80") }),
+            .. Enumerable.Range(0, 10).SelectMany(i => new[] { ($"Parts[0].Sets[{i}].Reps", "5"), ($"Parts[0].Sets[{i}].Load", "80") }),
         ]);
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
     }

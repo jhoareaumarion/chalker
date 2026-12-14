@@ -52,3 +52,4 @@ All ADRs were reviewed by the owner on 2026-12-04. 0008 was not ruled on and sta
 | [0034](0034-training-places.md) | Training places and their areas are seed data; a Renfo is proposed for what the area allows, with bodyweight fallbacks | proposed |
 | [0035](0035-types-of-renfo.md) | Each skill of a proposed Renfo has a type (base, strength, transfer) carried in the address of the plan page; a movement is prescribed by that type and its marks, one variant a family | proposed |
 | [0036](0036-estimated-muscle-fatigue.md) | The home page estimates muscle fatigue from the session scores of 7 days, halved every 1.5 days; the values are conventions to tune | accepted |
+| [0037](0037-session-rpe.md) | A done session holds one optional rating of effort from 1 to 10, with the words of the OMNI scale; it counts in no other figure | accepted |

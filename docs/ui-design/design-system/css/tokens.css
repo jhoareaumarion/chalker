@@ -63,6 +63,23 @@
   --effort-beyond: #a1231c;      /* red: beyond the predicted maximum */
   --on-effort-beyond: #fffdf8;
 
+  /* Effort of a session (#391), from 1 to 10, the same in both themes; its button is violet, outside the scale. */
+  --rpe-1: #1a7f37;
+  --rpe-2: #3f9b35;
+  --rpe-3: #74b52e;
+  --rpe-4: #b5c824;
+  --rpe-5: #f2d21b;
+  --rpe-6: #f7ae17;
+  --rpe-7: #f28416;
+  --rpe-8: #e65a1c;
+  --rpe-9: #c9301f;
+  --rpe-10: #8f1414;
+  --rpe-ink: #111111;
+  --rpe-ink-light: #ffffff;
+  --rpe-ask: #5b3fc4;
+  --rpe-ask-pressed: #4a31a8;
+  --on-rpe-ask: #ffffff;
+
   /* Skill families (components/domain.md): one hue each, on the chips, the
      tree and the progress bars. Text on them is --inverse-ink, at 7:1. */
   --family-pulling: #1033b0;
@@ -179,6 +196,21 @@
     --on-effort-near: #15181a;
     --effort-beyond: #ff9a90;
     --on-effort-beyond: #15181a;
+    --rpe-1: #1a7f37;
+    --rpe-2: #3f9b35;
+    --rpe-3: #74b52e;
+    --rpe-4: #b5c824;
+    --rpe-5: #f2d21b;
+    --rpe-6: #f7ae17;
+    --rpe-7: #f28416;
+    --rpe-8: #e65a1c;
+    --rpe-9: #c9301f;
+    --rpe-10: #8f1414;
+    --rpe-ink: #111111;
+    --rpe-ink-light: #ffffff;
+    --rpe-ask: #5b3fc4;
+    --rpe-ask-pressed: #4a31a8;
+    --on-rpe-ask: #ffffff;
     --family-pulling: #63a9f4;
     --family-pushing: #fe817a;
     --family-inversion: #e089f4;

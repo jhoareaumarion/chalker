@@ -12,12 +12,13 @@ The values in use, decided by the owner as a starting point.
 |---|---|
 | Half-life | 1.5 days |
 | Days counted | 7, today included |
-| High, moderate, light from | 5, 3, 1 |
+| High, moderate, light from | 10, 5, 2 |
 
 History, newest first. To change a value, follow [Tune the fatigue estimate](../how-to/tune-the-fatigue-estimate.md).
 
 | Date | Half-life | Days | Thresholds | Why | Issue |
 |---|---|---|---|---|---|
+| 2026-12-14 | 1.5 | 7 | 10, 5, 2 | "Élevée" came too fast: one exercise of 5 sets reached it | #391 |
 | 2026-12-14 | 1.5 | 7 | 5, 3, 1 | First version | #374 |
 
 ## Models found
@@ -66,7 +67,7 @@ The session score is the one of the muscle map ([ADR 0020](../explanation/adr/00
 |---|---|---|---|---|---|---|---|
 | Share of the score left | 100 % | 63 % | 40 % | 25 % | 16 % | 10 % | 6 % |
 
-With thresholds equal to those of the session map (5, 3, 1), a session done today reads as on its own map, then fades. A muscle that scored 5 reads moderate the next day, light 2 days after, and disappears 4 days after.
+With thresholds of 10, 5 and 2, twice those of the session map for the high and light ends, a muscle that scored 10 reads high on the day, moderate the next day, light for the 2 days after, and disappears 4 days after. A muscle that scored 5 reads moderate on the day and light the next.
 
 ## What each choice rests on
 
@@ -76,7 +77,7 @@ With thresholds equal to those of the session map (5, 3, 1), a session done toda
 | Effort factor weighs a set | Sets to failure are recovered from more slowly [4] | Direction measured; values from ADR 0020 |
 | Half-life of 1.5 days | About 25 % is left at 3 days, when the slowest measure of [4] had just recovered | Judgement: no study gives it |
 | Window of 7 days | 4 % would be left after 7 days | Follows from the half-life |
-| Thresholds 5, 3, 1 | Those of the session map | Convention |
+| Thresholds 10, 5, 2 | Chosen by the owner. Hypertrophy gains of one session become undetectable around 11 fractional sets [5], which does not measure fatigue | Convention |
 
 ## Limits
 
@@ -94,3 +95,4 @@ To tune the half-life and the thresholds, compare the indicator with what athlet
 2. Frey-Law LA, Looft JM, Heitsman J. A three-compartment muscle fatigue model accurately predicts joint-specific maximum endurance times for sustained isometric tasks. J Biomech. 2012;45(10):1803-1808. <https://pmc.ncbi.nlm.nih.gov/articles/PMC3397684>
 3. Michaud F, Beron S, Lugrís U, Cuadrado J. Four-compartment muscle fatigue model to predict metabolic inhibition and long-lasting nonmetabolic components. Front Physiol. 2024;15:1366172. <https://pmc.ncbi.nlm.nih.gov/articles/PMC10974637/> (the end of the discussion was not read)
 4. Morán-Navarro R, Pérez CE, Mora-Rodríguez R, de la Cruz-Sánchez E, González-Badillo JJ, Sánchez-Medina L, Pallarés JG. Time course of recovery following resistance training leading or not to failure. Eur J Appl Physiol. 2017;117(12):2387-2399. <https://doi.org/10.1007/s00421-017-3725-7>
+5. Per-session volume meta-regression, "Is There Too Much of a Good Thing?" (read from summaries only). <https://link.springer.com/article/10.1007/s40279-026-02590-6>
