@@ -45,15 +45,15 @@ public sealed partial class NotificationTests(PostgresServer postgres) : IAsyncL
     }
 
     [Fact]
-    public async Task A_device_is_subscribed_once_and_listed_on_the_profile()
+    public async Task A_device_is_subscribed_once_and_listed_on_its_page()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var first = await Subscribe(browser, Phone);
         await Subscribe(browser, Phone);
 
-        Assert.Equal("/profile", first.Headers.Location!.OriginalString);
-        var page = await (await browser.Get("/profile")).ReadHtml();
+        Assert.Equal("/profile/notifications", first.Headers.Location!.OriginalString);
+        var page = await (await browser.Get("/profile/notifications")).ReadHtml();
         Assert.Equal(Base64Url.EncodeToString(Point(Vapid.Q)), page.QuerySelector("#push")!.GetAttribute("data-public-key"));
         Assert.Equal(Phone, Assert.Single(page.QuerySelectorAll("[data-push-endpoint]")).GetAttribute("data-push-endpoint"));
     }
@@ -100,7 +100,7 @@ public sealed partial class NotificationTests(PostgresServer postgres) : IAsyncL
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await Subscribe(browser, Phone);
 
-        await browser.Post("/profile?handler=Unsubscribe", await browser.AntiforgeryToken("/profile"), ("endpoint", Phone));
+        await browser.Post("/profile/notifications?handler=Unsubscribe", await browser.AntiforgeryToken("/profile"), ("endpoint", Phone));
 
         Assert.Empty(await Endpoints());
     }
@@ -124,8 +124,8 @@ public sealed partial class NotificationTests(PostgresServer postgres) : IAsyncL
         await Subscribe(owner, Phone);
         var other = await _app.SignedInBrowser(StubUser.Member("athlete-b", "Ada"));
 
-        var page = await (await other.Get("/profile")).ReadHtml();
-        await other.Post("/profile?handler=Unsubscribe", await other.AntiforgeryToken("/profile"), ("endpoint", Phone));
+        var page = await (await other.Get("/profile/notifications")).ReadHtml();
+        await other.Post("/profile/notifications?handler=Unsubscribe", await other.AntiforgeryToken("/profile"), ("endpoint", Phone));
         await other.Post("/signout", await other.AntiforgeryToken("/profile"), ("pushEndpoint", Phone));
 
         Assert.Empty(page.QuerySelectorAll("[data-push-endpoint]"));
@@ -142,7 +142,8 @@ public sealed partial class NotificationTests(PostgresServer postgres) : IAsyncL
         var page = await (await browser.Get("/profile")).ReadHtml();
         var response = await Subscribe(browser, Phone);
 
-        Assert.Null(page.QuerySelector("#push"));
+        Assert.Null(page.QuerySelector("a[href='/profile/notifications']"));
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.Get("/profile/notifications")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
@@ -165,7 +166,7 @@ public sealed partial class NotificationTests(PostgresServer postgres) : IAsyncL
 
         var sent = await Test(browser);
 
-        Assert.Equal("/profile?tested=Sent", sent.Headers.Location!.OriginalString);
+        Assert.Equal("/profile/notifications?tested=Sent", sent.Headers.Location!.OriginalString);
         Assert.Equal([Phone, Phone + "-laptop"], _push.Requests.Select(r => r.Uri).Order());
         var (_, authorization, body) = _push.Requests.First();
         Assert.StartsWith("vapid t=", authorization, StringComparison.Ordinal);
@@ -173,8 +174,8 @@ public sealed partial class NotificationTests(PostgresServer postgres) : IAsyncL
         Assert.Equal("Chalker", notification.GetProperty("title").GetString());
         Assert.Equal("Les notifications fonctionnent.", notification.GetProperty("body").GetString());
         Assert.Equal("/profile", notification.GetProperty("url").GetString());
-        var page = await (await browser.Get("/profile?tested=Sent")).ReadHtml();
-        Assert.Equal("Notification de test envoyée.", page.QuerySelector("#about [role=status]")!.TextContent.Trim());
+        var page = await (await browser.Get("/profile/notifications?tested=Sent")).ReadHtml();
+        Assert.Equal("Notification de test envoyée.", page.QuerySelector(".alert[role=status]")!.TextContent.Trim());
     }
 
     [Fact]
@@ -199,7 +200,7 @@ public sealed partial class NotificationTests(PostgresServer postgres) : IAsyncL
 
         var sent = await Test(browser);
 
-        Assert.Equal("/profile?tested=Gone", sent.Headers.Location!.OriginalString);
+        Assert.Equal("/profile/notifications?tested=Gone", sent.Headers.Location!.OriginalString);
         Assert.Empty(await Endpoints());
     }
 
@@ -216,23 +217,27 @@ public sealed partial class NotificationTests(PostgresServer postgres) : IAsyncL
 
         var sent = await Test(browser);
 
-        Assert.Equal("/profile?tested=Failed", sent.Headers.Location!.OriginalString);
+        Assert.Equal("/profile/notifications?tested=Failed", sent.Headers.Location!.OriginalString);
         Assert.Equal([Phone], await Endpoints());
         Assert.Contains(_app.Logs.Lines, l => l.Contains("Notification not sent", StringComparison.Ordinal));
         Assert.DoesNotContain(_app.Logs.Lines, l => l.Contains(Phone, StringComparison.Ordinal) || l.Contains(P256dh, StringComparison.Ordinal) || l.Contains(Auth, StringComparison.Ordinal));
     }
 
     [Fact]
-    public async Task The_about_section_groups_the_test_button_and_the_version()
+    public async Task The_row_of_the_profile_leads_to_the_notifications_and_holds_each_state_for_the_script()
     {
-        var page = await (await (await _app.SignedInBrowser(StubUser.Member())).Get("/profile")).ReadHtml();
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Subscribe(browser, Phone);
 
-        Assert.NotNull(page.QuerySelector("#about [data-push-test][hidden]"));
-        Assert.NotNull(page.QuerySelector("#about #app-version"));
+        var page = await (await browser.Get("/profile")).ReadHtml();
+
+        var row = page.QuerySelector("[data-push]:has(a[href='/profile/notifications'])")!;
+        Assert.Equal(["on", "off", "denied", "unsupported", "failed"], row.QuerySelectorAll("[data-push-state][hidden]").Select(s => s.GetAttribute("data-push-state")));
+        Assert.Equal(Phone, row.QuerySelector("[data-push-endpoint]")!.GetAttribute("data-push-endpoint"));
     }
 
     private static async Task<HttpResponseMessage> Test(HttpClient browser) =>
-        await browser.Post("/profile?handler=Test", await browser.AntiforgeryToken("/profile"));
+        await browser.Post("/profile/notifications?handler=Test", await browser.AntiforgeryToken("/profile"));
 
     private static byte[] Point(ECPoint q) => [4, .. q.X!, .. q.Y!];
 
@@ -260,7 +265,7 @@ public sealed partial class NotificationTests(PostgresServer postgres) : IAsyncL
     }
 
     private static async Task<HttpResponseMessage> Subscribe(HttpClient browser, string endpoint, string replaces = "") =>
-        await browser.Post("/profile?handler=Subscribe", await browser.AntiforgeryToken("/profile"),
+        await browser.Post("/profile/notifications?handler=Subscribe", await browser.AntiforgeryToken("/profile"),
             ("endpoint", endpoint), ("p256dh", P256dh), ("auth", Auth), ("replaces", replaces));
 
     /// <summary>Every athlete's rows, which only a test reads: the application's filter hides them without an athlete.</summary>

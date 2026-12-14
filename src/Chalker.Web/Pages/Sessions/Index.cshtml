@@ -88,7 +88,23 @@ else
 }
 }
 </ul>
+@if (row.Rpe is { } rpe)
+{
+<p class="rpe-rated"><span class="rpe-chip rpe-@rpe num">@S["Rpe.Chip", rpe, S["Rpe.Label." + rpe].Value]</span></p>
+}
 <div class="part-fold-actions">
+@if (row.AsksRating(Model.Today))
+{
+<details class="rpe-ask">
+<summary class="btn btn-rpe"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-target"/></svg> @S["Rpe.Ask"]<span class="visually-hidden"> @S["List.OfSession", date]</span></summary>
+<form method="post" asp-antiforgery="true" action="/sessions/@row.Id/rpe" class="stack-sm" data-outbox="session" data-outbox-entry="yes" data-outbox-replace="yes" data-outbox-title="@S["Rpe.Outbox"]" data-outbox-back="/sessions">
+<input type="hidden" name="Version" value="@row.Version">
+<input type="hidden" data-outbox-detail value="@SessionDate.Heading(row.PerformedOn, row.PerformedAt, S["List.Date"])">
+<partial name="_RpeFields" model='new RpeFields($"rpe-{i + 1}", "Rpe", null)' />
+<div class="btn-row"><button type="submit" class="btn btn-primary">@S["Rpe.Save"]</button><button type="reset" class="btn btn-ghost" data-rpe-cancel>@S["Rpe.Cancel"]</button></div>
+</form>
+</details>
+}
 @if (due)
 {
 <a class="btn btn-primary run-offer" href="/sessions/@row.Id/run"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-target"/></svg> @S["Run.Offer"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
