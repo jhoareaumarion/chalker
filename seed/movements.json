@@ -305,6 +305,7 @@
       "name": "Pull-up",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["lats", "biceps"],
         "secondary": ["traps", "pecs", "forearms"],
@@ -315,6 +316,7 @@
       "name": "Chest-to-bar pull-up",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["lats", "biceps"],
         "secondary": ["abs", "traps", "pecs", "delts", "forearms"],
@@ -325,6 +327,7 @@
       "name": "Muscle-up",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["lats", "triceps"],
         "secondary": ["traps", "pecs", "delts", "biceps", "forearms"],
@@ -333,7 +336,7 @@
     },
     {
       "name": "Box muscle-up",
-      "implements": ["box"],
+      "implements": ["box", "pull-up-bar"],
       "unit": "cm",
       "lift": false,
       "group": "gymnastics",
@@ -347,6 +350,7 @@
       "name": "Kipping muscle-up",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["lats", "triceps"],
         "secondary": ["abs", "traps", "pecs", "delts", "biceps", "forearms"],
@@ -357,6 +361,7 @@
       "name": "Ring muscle-up",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["rings"],
       "muscles": {
         "principal": ["lats", "biceps", "triceps"],
         "secondary": ["traps", "pecs", "delts", "forearms"],
@@ -367,6 +372,7 @@
       "name": "Ring row",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["rings"],
       "muscles": {
         "principal": ["lats", "traps", "biceps"],
         "secondary": ["delts"],
@@ -397,6 +403,7 @@
       "name": "Burpee over the bar",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["barbell"],
       "muscles": {
         "principal": ["quads", "glutes"],
         "secondary": ["calves", "abs", "pecs", "delts", "triceps"],
@@ -407,6 +414,7 @@
       "name": "Handstand push-up",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["wall"],
       "muscles": {
         "principal": ["delts", "triceps"],
         "secondary": ["traps"],
@@ -417,6 +425,7 @@
       "name": "Wall walk",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["wall"],
       "muscles": {
         "principal": ["delts"],
         "secondary": ["abs", "traps", "triceps"],
@@ -458,6 +467,7 @@
       "unit": "kg",
       "lift": false,
       "group": "weights",
+      "implements": ["wall"],
       "muscles": {
         "principal": ["quads", "glutes", "delts"],
         "secondary": ["erectors", "abs", "triceps"],
@@ -590,6 +600,7 @@
       "unit": "kg",
       "lift": false,
       "group": "weights",
+      "implements": ["barbell"],
       "muscles": {
         "principal": ["quads", "glutes"],
         "secondary": ["hamstrings", "erectors", "abs"],
@@ -601,6 +612,7 @@
       "unit": "kg",
       "lift": false,
       "group": "weights",
+      "implements": ["barbell"],
       "muscles": {
         "principal": ["quads", "glutes"],
         "secondary": ["hamstrings", "erectors", "abs", "traps", "delts"],
@@ -814,7 +826,7 @@
     {
       "name": "Box pull-up",
       "unit": "cm",
-      "implements": ["box"],
+      "implements": ["box", "pull-up-bar"],
       "lift": false,
       "group": "gymnastics",
       "muscles": {
@@ -863,6 +875,7 @@
       "name": "Toes-to-bar",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["abs"],
         "secondary": ["lats", "forearms"],
@@ -884,7 +897,7 @@
     {
       "name": "Box chest-to-bar pull-up",
       "unit": "cm",
-      "implements": ["box"],
+      "implements": ["box", "pull-up-bar"],
       "lift": false,
       "group": "gymnastics",
       "muscles": {
@@ -896,7 +909,7 @@
     {
       "name": "Single-leg box pull-up",
       "unit": "cm",
-      "implements": ["box"],
+      "implements": ["box", "pull-up-bar"],
       "lift": false,
       "group": "gymnastics",
       "muscles": {
@@ -908,7 +921,7 @@
     {
       "name": "Single-leg box chest-to-bar pull-up",
       "unit": "cm",
-      "implements": ["box"],
+      "implements": ["box", "pull-up-bar"],
       "lift": false,
       "group": "gymnastics",
       "muscles": {
@@ -920,7 +933,7 @@
     {
       "name": "Single-leg box muscle-up",
       "unit": "cm",
-      "implements": ["box"],
+      "implements": ["box", "pull-up-bar"],
       "lift": false,
       "group": "gymnastics",
       "muscles": {
@@ -1001,6 +1014,7 @@
       "unit": "s",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["wall"],
       "muscles": {
         "principal": ["delts", "traps"],
         "secondary": ["triceps", "forearms"],
@@ -1012,6 +1026,7 @@
       "unit": "s",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["wall"],
       "muscles": {
         "principal": ["quads"],
         "secondary": ["glutes"],
@@ -1023,6 +1038,7 @@
       "unit": "s",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["forearms"],
         "secondary": [],
@@ -1034,6 +1050,7 @@
       "unit": "s",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["lats", "biceps"],
         "secondary": ["traps", "forearms"],
@@ -1045,6 +1062,7 @@
       "unit": "s",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["rings"],
       "muscles": {
         "principal": ["triceps"],
         "secondary": ["pecs", "delts"],
@@ -1056,6 +1074,7 @@
       "unit": "s",
       "lift": false,
       "group": "weights",
+      "implements": ["barbell"],
       "muscles": {
         "principal": ["abs", "erectors"],
         "secondary": ["traps", "delts"],
@@ -1067,6 +1086,7 @@
       "unit": "s",
       "lift": false,
       "group": "weights",
+      "implements": ["barbell"],
       "muscles": {
         "principal": ["delts", "traps"],
         "secondary": ["triceps", "abs", "erectors"],
@@ -1078,6 +1098,7 @@
       "unit": "kg",
       "lift": false,
       "group": "weights",
+      "implements": ["barbell"],
       "muscles": {
         "principal": ["lats", "traps"],
         "secondary": ["biceps", "erectors", "forearms"],
@@ -1173,6 +1194,7 @@
       "unit": "kg",
       "lift": false,
       "group": "weights",
+      "implements": ["barbell"],
       "muscles": {
         "principal": ["pecs", "delts"],
         "secondary": ["triceps"],
@@ -1208,6 +1230,7 @@
       "unit": "kg",
       "lift": false,
       "group": "weights",
+      "implements": ["barbell"],
       "muscles": {
         "principal": ["traps"],
         "secondary": ["delts"],
@@ -1311,6 +1334,7 @@
       "name": "Scap pull-up",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["lats", "traps"],
         "secondary": ["forearms"],
@@ -1321,6 +1345,7 @@
       "name": "Band pull-apart",
       "lift": false,
       "group": "gymnastics",
+      "implements": ["light-band"],
       "muscles": {
         "principal": ["traps", "delts"],
         "secondary": [],

@@ -41,12 +41,33 @@
 <span class="focusbar-where">Chalker</span>
 </header>
 <main id="contenu" class="page page-plain">
+@{
+    // "2 × DB 12,5 kg": the number and the weight of what is weighted, the name alone of the rest (#295).
+    var equipment = Model.Equipment.Select(e => string.Join(" ", new[]
+    {
+        e.LoadKg is not null ? $"{e.Count} ×" : null,
+        T["Run.Equipment." + e.Implement].Value,
+        e.LoadKg is { } kg ? $"{kg.ToString("0.##", french)} kg" : null,
+    }.OfType<string>())).ToList();
+}
 @* Without the script, the session as a list and the way to validate it. *@
 <div class="stack" id="run-plan">
 <h1>@T["Run.Title"]</h1>
 @if (Model.Problem is { } problem)
 {
 <p class="error-msg" role="alert"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["Run.Problem." + problem]</span></p>
+}
+@if (equipment.Count > 0)
+{
+<div class="card stack-sm" data-equipment>
+<h2>@T["Run.Equipment"]</h2>
+<ul class="run-steps-list">
+@foreach (var item in equipment)
+{
+<li>@item</li>
+}
+</ul>
+</div>
 }
 <ol class="run-list stack">
 @foreach (var block in Model.Blocks)
@@ -83,6 +104,18 @@
 <h1>@T["Run.Title"]</h1>
 <p class="alert alert-warn" id="run-problem" role="alert" hidden><span class="alert-body"></span></p>
 <p class="muted">@T["Run.Kept"]</p>
+@if (equipment.Count > 0)
+{
+<div class="card stack-sm" data-equipment>
+<h2>@T["Run.Equipment"]</h2>
+<ul class="run-steps-list">
+@foreach (var item in equipment)
+{
+<li>@item</li>
+}
+</ul>
+</div>
+}
 <ol class="run-list stack-sm" id="run-overview"></ol>
 <div class="actionbar"><button type="button" class="btn btn-primary btn-block" id="run-begin" data-do="begin">@T["Run.Begin"]</button></div>
 </section>

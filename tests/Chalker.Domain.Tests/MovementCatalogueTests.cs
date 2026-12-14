@@ -90,12 +90,12 @@ public class MovementCatalogueTests
         foreach (var (box, source) in new[] { ("Box pull-up", "Pull-up"), ("Box pike push-up", "Handstand push-up"), ("Box pistol squat", "Air squat"), ("Box dip", "Push-up"), ("Box chest-to-bar pull-up", "Chest-to-bar pull-up"), ("Single-leg box pull-up", "Pull-up"), ("Single-leg box chest-to-bar pull-up", "Chest-to-bar pull-up"), ("Single-leg box muscle-up", "Box muscle-up") })
         {
             Assert.Equal(Of(source).Muscles, Of(box).Muscles, new MusclesComparer());
-            Assert.Equal(["box"], Of(box).Implements!);
+            Assert.Contains("box", Of(box).Implements!);
         }
 
         Assert.Equal(["dumbbell"], Of("Devil press").Implements!);
         Assert.Equal(["kettlebell"], Of("Russian kettlebell swing").Implements!);
-        Assert.Equal(["box"], Of("Box muscle-up").Implements!);
+        Assert.Equal(["box", "pull-up-bar"], Of("Box muscle-up").Implements!);
         Assert.Equal(["dumbbell", "box"], Of("DB Box step-up").Implements!);
     }
 
