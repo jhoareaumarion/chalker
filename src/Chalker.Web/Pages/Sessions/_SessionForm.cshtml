@@ -25,7 +25,10 @@
 }
 @if (Model.CancelUrl is null)
 {
+<div class="back-title">
+<partial name="_Back" model='"/sessions"' />
 <h1>@T[Model.Texts.Heading]</h1>
+</div>
 }
 else
 {

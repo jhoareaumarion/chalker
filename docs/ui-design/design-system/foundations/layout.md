@@ -14,12 +14,12 @@ Holding a phone in one hand, the thumb reaches the bottom third of the screen ea
 | --- | --- |
 | **Bottom** (easy) | The tab bar; the action bar with the primary action; the confirm of a confirmation, lowest of all |
 | **Middle** (reach) | The content: rows, cards, fields; the button of a first-use empty state |
-| **Top** (stretch, or the other hand) | What is rarely needed or safe to miss: the back link, "Annuler" in the focus bar, the wordmark, the page title |
+| **Top** (stretch, or the other hand) | What is rarely needed or safe to miss: the back link or button, the wordmark, the page title |
 
 Consequences:
 
 - **The primary action of every page is at the bottom**, in an action bar: see [actions](../components/actions.md#placement-on-a-phone). No page puts its main action at the top.
-- The way out of a task exists twice on a confirmation: "Annuler" at the top (focus bar) and, quieter, just above the confirm button at the bottom, so it can be reached with the same thumb.
+- The way out of a task exists twice on a confirmation: the back button beside the title and, quieter, "Annuler" just above the confirm button at the bottom, so it can be reached with the same thumb.
 - Nothing important is drawn behind or under a bar: the page reserves the height of the tab bar and of the safe area at its bottom.
 
 ### Target sizes
@@ -54,7 +54,7 @@ Nothing moves or scales when pressed. Pressed is not hover: hover exists only wh
 - `touch-action: manipulation` on links, buttons, fields and labels: no delay waiting for a double-tap zoom. Pinch zoom is never disabled, and the layout never sets `user-scalable=no` or `maximum-scale`.
 - Button, segment, tab and tab-bar labels cannot be selected by a long press (`user-select: none`), so a slow tap does not start a text selection.
 - Text in every field is 18 px: under 16 px, iOS zooms the page when a field gets focus.
-- The layout's viewport is `width=device-width, initial-scale=1, viewport-fit=cover`. The bars add the safe-area insets of the phone: the top bar and the focus bar at the top, the tab bar and the action bar at the bottom, the bars and the page gutters at the sides (landscape with a notch).
+- The layout's viewport is `width=device-width, initial-scale=1, viewport-fit=cover`. The bars add the safe-area insets of the phone: the top bar at the top, the tab bar and the action bar at the bottom, the bars and the page gutters at the sides (landscape with a notch).
 - Fields ask for the right keyboard: see [forms](../components/forms.md#keyboards-on-a-phone).
 
 ### Stacking at the bottom of a phone
@@ -154,7 +154,7 @@ Stacking order, lowest first: `--z-actionbar` (10), `--z-nav` (20), `--z-skip` (
 Every page is, in this order:
 
 1. The skip link (`.skip-link`), first in the focus order.
-2. A bar: the top bar (`.topbar`; on a phone, a browse page shows only its tab bar) on browse and public pages, or the focus bar (`.focusbar`) on focused tasks.
+2. A bar: the top bar (`.topbar`; on a phone, a browse page shows only its tab bar) on every page but a run.
 3. `main`, with `.page`. Pages without the bottom tab bar add `.page-plain`.
 4. Inside `main`, one `.stack` or `.stack-lg` that holds the `h1` and the content.
 5. Where the page has a primary action, the action bar (`.actionbar`) as the last child of the content.

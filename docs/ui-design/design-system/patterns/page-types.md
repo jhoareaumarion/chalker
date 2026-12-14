@@ -29,14 +29,15 @@ When a browse page would stack several independent settings forms (the profile),
 
 For doing one thing that has a clear end: creating or editing a session, recording or editing a max, and every confirmation.
 
-- Focus bar instead of the top bar: "Annuler" and the wordmark as text. No tab bar, no sign-out.
+- The main navigation, as on a browse page. No bar of its own on top.
+- The `h1` sits in a `.back-title`: a back button named "Retour" leads to where the athlete came from and changes nothing. What was typed and not sent is lost.
 - The `h1` names the task ("Nouvelle séance") or asks the question ("Supprimer cette séance ?").
 - One form. Its submit button is the primary button in the action bar, full width, stuck to the bottom of the screen, within reach of the thumb.
 - On a confirmation the action bar stacks "Annuler" (ghost) above the confirm button; the confirm is at the bottom, nearest the thumb.
 - "Annuler" goes back to where the athlete came from and changes nothing. It is a link, not a submit.
 - After a successful submit the athlete lands on a browse page that shows the result, with a feedback alert: see [confirmation and feedback](confirmation-and-feedback.md).
 
-Why drop the navigation: on a phone, a tab bar under a form invites a stray tap that loses what was typed, since the server keeps no draft. One way forward and one way out.
+There is no separate top bar for a task: it looked like another application, and the back button beside the title does the same job (owner's request).
 
 ## Public page
 

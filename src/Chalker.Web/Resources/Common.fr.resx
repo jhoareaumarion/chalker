@@ -222,4 +222,7 @@
   <data name="Outbox.Removal" xml:space="preserve">
     <value>Il faut du réseau pour retirer un skill.</value>
   </data>
+  <data name="Back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
 </root>
