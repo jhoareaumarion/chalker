@@ -121,6 +121,23 @@ public sealed class Athlete
         return true;
     }
 
+    /// <summary>The weight of the bar the athlete loads (#333), in kg.</summary>
+    public short BarKg { get; private set; } = Bars[0];
+
+    /// <summary>The bars the athlete can choose.</summary>
+    public static readonly IReadOnlyList<short> Bars = [20, 15];
+
+    public bool ChooseBar(short kg)
+    {
+        if (!Bars.Contains(kg))
+        {
+            return false;
+        }
+
+        BarKg = kg;
+        return true;
+    }
+
     /// <summary>
     /// Sets the three defaults (#98). Returns false and changes nothing when one is not a standard value. Logged
     /// sessions keep their own values.

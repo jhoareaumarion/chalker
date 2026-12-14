@@ -1656,6 +1656,7 @@ html:has(.cal) { overflow-anchor: none; }
 .run-stepper strong { display: block; font-family: var(--font-display); font-size: var(--display-lg); line-height: var(--lh-num); }
 .run-stepper span { font-size: var(--text-xs); }
 .run-stepper.changed { background: var(--warn-bg); color: var(--warn); }
+.run-plates { grid-column: 1 / -1; text-align: center; font-weight: 600; }
 .run-gauge { width: 80%; margin-inline: auto; padding-block: var(--s2); text-align: center; }
 .run-gauge progress { display: block; width: 100%; }
 .run-gauge p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s3); margin-top: var(--s2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }

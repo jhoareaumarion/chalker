@@ -1011,6 +1011,21 @@
   <data name="Run.Equipment" xml:space="preserve">
     <value>Matériel</value>
   </data>
+  <data name="Run.Plates" xml:space="preserve">
+    <value>Disques : {0}</value>
+  </data>
+  <data name="Run.Plates.Side" xml:space="preserve">
+    <value>{0} par côté</value>
+  </data>
+  <data name="Run.Plates.Bar" xml:space="preserve">
+    <value>Barre seule</value>
+  </data>
+  <data name="Run.Plates.Below" xml:space="preserve">
+    <value>Moins que la barre</value>
+  </data>
+  <data name="Run.Plates.Inexact" xml:space="preserve">
+    <value>Impossible à charger exactement</value>
+  </data>
   <data name="Run.Equipment.barbell" xml:space="preserve">
     <value>Barre</value>
   </data>

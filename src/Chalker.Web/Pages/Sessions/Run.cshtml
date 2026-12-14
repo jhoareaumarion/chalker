@@ -34,6 +34,31 @@
         T["Run.Equipment." + e.Implement].Value,
         e.LoadKg is { } kg ? $"{kg.ToString("0.##", french)} kg" : null,
     }.OfType<string>());
+    string Weight(decimal value) => value.ToString("0.##", french);
+    // What a set says of its plates (#333).
+    string Loading(decimal load) => load < Model.BarKg ? T["Run.Plates.Below"].Value
+        : BarbellPlates.Side(load, Model.BarKg, Model.Plates) is not { } side ? T["Run.Plates.Inexact"].Value
+        : side.Count == 0 ? T["Run.Plates.Bar"].Value
+        : T["Run.Plates.Side", string.Join(" + ", side.Select(Weight))].Value;
+    // Under a list of equipment: the plates these steps use, both sides counted, and the loads no plates give.
+    IEnumerable<string> PlateLines(IEnumerable<RunStep> steps)
+    {
+        var loads = Model.BarbellLoads(steps).ToList();
+        var used = BarbellPlates.Used(loads, Model.BarKg, Model.Plates);
+        if (used.Count > 0)
+        {
+            yield return T["Run.Plates", string.Join(", ", used.GroupBy(p => p).Select(g => $"{2 * g.Count()} × {Weight(g.Key)} kg"))].Value;
+        }
+
+        foreach (var load in loads.Where(l => !BarbellPlates.Makes(l, Model.BarKg)))
+        {
+            yield return $"{Loading(load)} : {Weight(load)} kg";
+        }
+    }
+    // Every load − and + can reach from a plan, so that the script has no rule of its own.
+    string LoadingTable() => System.Text.Json.JsonSerializer.Serialize(Enumerable.Range(0, (int)((Kilograms.Max - Model.BarKg) / 2.5m) + 1)
+        .Select(i => Model.BarKg + (i * 2.5m))
+        .ToDictionary(Number, Loading));
     string Others(RunStep step) => string.Join(" · ", (step.Others ?? []).Select(q => $"{q.Value.ToString("0.##", french)} {Quantity.Code(q.Unit)}"));
 }
 <!DOCTYPE html>
@@ -53,6 +78,12 @@
 @{
     // "2 × DB 12,5 kg": the number and the weight of what is weighted, the name alone of the rest (#295).
     var equipment = Model.Equipment.Select(Gear).ToList();
+    if (equipment.Count > 0)
+    {
+        equipment.AddRange(PlateLines(Model.Blocks.SelectMany(b => b.Steps)));
+    }
+
+    var barbell = Model.Blocks.Any(b => b.Steps.Any(Model.UsesBar));
 }
 @* Without the script, the session as a list and the way to validate it. *@
 <div class="stack" id="run-plan">
@@ -86,14 +117,14 @@
 @foreach (var step in block.Steps)
 {
 <li data-step data-kind="@step.Kind.ToString().ToLowerInvariant()" data-name="@(step.Kind switch { RunStepKind.Rest => T["Run.Rest"].Value, RunStepKind.Free => Name(block), _ => step.Movement })"
-    data-reps="@step.Reps" data-load="@(step.LoadKg is { } kg ? Number(kg) : null)" data-loadable="@(step.Loadable ? "true" : null)" data-pair="@(step.Pair ? "true" : null)" data-seconds="@step.Seconds" data-cost="@step.Cost" data-between="@(step.BetweenParts ? "true" : null)"
+    data-reps="@step.Reps" data-load="@(step.LoadKg is { } kg ? Number(kg) : null)" data-loadable="@(step.Loadable ? "true" : null)" data-pair="@(step.Pair ? "true" : null)" data-barbell="@(Model.UsesBar(step) ? "true" : null)" data-seconds="@step.Seconds" data-cost="@step.Cost" data-between="@(step.BetweenParts ? "true" : null)"
     data-round="@step.Round" data-rounds="@(block.Part.Times > 1 ? block.Part.Times : null)" data-family="@Family(step)" data-detail="@(step.Kind == RunStepKind.Free ? step.Part.Description : Others(step))">@Line(step)</li>
 }
 </ol>
 <ul data-part-equipment hidden>
-@foreach (var item in block.Equipment)
+@foreach (var item in block.Equipment.Select(Gear).Concat(PlateLines(block.Steps)))
 {
-<li>@Gear(item)</li>
+<li>@item</li>
 }
 </ul>
 </li>
@@ -102,7 +133,7 @@
 <div class="actionbar"><a class="btn btn-primary btn-block" href="/sessions/@Model.Session.Id/edit">@T["Detail.Validate"]</a></div>
 </div>
 
-<div id="run" hidden data-countdown="@Model.Countdown" data-l-finish="@T["Run.Finish"]" data-l-ready="@T["Run.Phase.Ready"]" data-l-now="@T["Run.Now"]" data-key="@Model.Session.Id:@Model.Session.UpdatedAt.UtcTicks"
+<div id="run" hidden data-countdown="@Model.Countdown" data-plates="@(barbell ? LoadingTable() : null)" data-l-plates-below="@T["Run.Plates.Below"]" data-l-plates-inexact="@T["Run.Plates.Inexact"]" data-l-finish="@T["Run.Finish"]" data-l-ready="@T["Run.Phase.Ready"]" data-l-now="@T["Run.Now"]" data-key="@Model.Session.Id:@Model.Session.UpdatedAt.UtcTicks"
      data-l-round-of="@T["Run.RoundOf"]" data-l-reps="@T["Run.Reps"]" data-l-next="@T["Run.State.Next"]" data-l-current="@T["Run.State.Current"]"
      data-l-started="@T["Run.State.Started"]" data-l-done="@T["Run.State.Done"]" data-l-todo="@T["Run.State.Todo"]" data-l-changed="@T["Run.State.Changed"]"
      data-l-go="@T["Run.Phase.Go"]" data-l-rest="@T["Run.Phase.Rest"]" data-l-paused="@T["Run.Phase.Paused"]"

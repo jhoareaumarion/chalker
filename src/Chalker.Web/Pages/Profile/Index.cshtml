@@ -51,6 +51,12 @@
 <div class="seg-item"><input type="radio" id="cd-@seconds" name="Countdown" value="@seconds" checked="@(seconds == Model.Countdown)"><label for="cd-@seconds">@T["Run.Seconds", seconds]</label></div>
 }
 </div><p class="hint">@T["Run.Hint"]</p></fieldset>
+<fieldset class="field"><legend class="label">@T["Run.Bar"]</legend><div class="seg">
+@foreach (var kg in Chalker.Domain.Athlete.Bars)
+{
+<div class="seg-item"><input type="radio" id="bar-@kg" name="Bar" value="@kg" checked="@(kg == Model.Bar)"><label for="bar-@kg">@T["Run.Kg", kg]</label></div>
+}
+</div></fieldset>
 <button type="button" class="btn btn-block" data-hear hidden>@T["Run.Hear"]</button>
 <fieldset class="field"><legend class="label">@T["Run.PartRest"]</legend><div class="seg">
 @foreach (var seconds in Chalker.Domain.Athlete.PartRests)

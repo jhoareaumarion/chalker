@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Net;
+using System.Text.Json;
+using AngleSharp.Dom;
 using Chalker.Web.Data;
 using Chalker.Web.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -108,6 +110,45 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         // #332: a rest that is not offered changes nothing.
         Assert.Equal(HttpStatusCode.BadRequest, (await browser.Post("/profile?handler=Run", token, ("Countdown", "3"), ("PartRest", "90"))).StatusCode);
         Assert.True((await (await browser.Get("/profile")).ReadHtml()).QuerySelector("#cd-5")!.HasAttribute("checked"));
+    }
+
+    // #333: the plates of a barbell load, for the athlete's bar.
+    [Fact]
+    public async Task A_barbell_run_says_its_plates_following_the_bar_of_the_profile()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        string row;
+        await using (var scope = _app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+            row = (await db.Movements.SingleAsync(m => m.NameKey == "barbell row", TestContext.Current.CancellationToken)).Id.ToString();
+        }
+
+        var saved = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"),
+            ("Date", LocalNow.AddMinutes(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)),
+            ("Parts[0].Type", "accessory"),
+            ("Parts[0].Movements[0]", row), ("Parts[0].Reps[0]", "12"), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "70"));
+        var run = $"/sessions/{Html.SessionId(saved.Headers.Location!.OriginalString)}/run";
+
+        var page = await (await browser.Get(run)).ReadHtml();
+        Assert.Equal("true", page.QuerySelector("[data-step]")!.GetAttribute("data-barbell"));
+        Assert.Contains("Disques : 2 × 25 kg", Lines(page, "[data-equipment] li"));
+        Assert.Contains("Disques : 2 × 25 kg", Lines(page, "[data-part-equipment] li"));
+        Assert.Equal(("25 par côté", "Barre seule"), (Loading(page, "70"), Loading(page, "20")));
+
+        var token = await browser.AntiforgeryToken("/profile");
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.Post("/profile?handler=Run", token, ("Countdown", "3"), ("PartRest", "120"), ("Bar", "10"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post("/profile?handler=Run", token, ("Countdown", "3"), ("PartRest", "120"), ("Bar", "15"))).StatusCode);
+        Assert.True((await (await browser.Get("/profile")).ReadHtml()).QuerySelector("#bar-15")!.HasAttribute("checked"));
+
+        page = await (await browser.Get(run)).ReadHtml();
+        // 27,5 kg a side on a 15 kg bar.
+        Assert.Contains("Disques : 2 × 25 kg, 2 × 2,5 kg", Lines(page, "[data-equipment] li"));
+        Assert.Equal("25 + 2,5 par côté", Loading(page, "70"));
+
+        static IEnumerable<string> Lines(IParentNode page, string selector) => page.QuerySelectorAll(selector).Select(e => e.TextContent);
+        static string? Loading(IParentNode page, string load) =>
+            JsonSerializer.Deserialize<Dictionary<string, string>>(page.QuerySelector("#run")!.GetAttribute("data-plates")!)!.GetValueOrDefault(load);
     }
 
     // A rest may be written without its time: it is still a rest, not a set to validate.

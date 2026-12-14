@@ -27,6 +27,10 @@ public static class SessionEquipment
     /// <summary>What one part needs (#320), each item once, in the same order.</summary>
     public static IReadOnlyList<Equipment> Of(SessionPart part, MovementCatalogue catalogue) => Gathered(Needed(part, catalogue));
 
+    /// <summary>Whether a step of a run is done with the barbell, and so loaded with plates (#333).</summary>
+    public static bool UsesBar(RunStep step, MovementCatalogue catalogue) =>
+        step.Force is not null || (step.Line is { } line && Needed(line, catalogue).Any(e => e.Implement == "barbell"));
+
     private static IEnumerable<Equipment> Needed(SessionPart part, MovementCatalogue catalogue) => part switch
     {
         StrengthPart strength => strength.Sets.Select(s => new Equipment("barbell", LoadKg: s.LoadKg > 0 ? s.LoadKg : null)),

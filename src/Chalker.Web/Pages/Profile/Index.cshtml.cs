@@ -58,6 +58,10 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
     [BindProperty]
     public short Countdown { get; set; }
 
+    /// <summary>The athlete's bar (#333), as the radio buttons send it; absent leaves it.</summary>
+    [BindProperty]
+    public short? Bar { get; set; }
+
     /// <summary>The rest between two parts of a run (#332), in seconds.</summary>
     [BindProperty]
     public short PartRest { get; set; }
@@ -173,7 +177,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
             return NotFound();
         }
 
-        if (!athlete.ChooseCountdown(Countdown) || !athlete.ChoosePartRest(PartRest))
+        if (!athlete.ChooseCountdown(Countdown) || !athlete.ChoosePartRest(PartRest) || (Bar is { } bar && !athlete.ChooseBar(bar)))
         {
             return BadRequest();
         }
@@ -232,6 +236,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
         Zone = (await clock.Zone()).Id;
         (BoxCm, DumbbellKg, KettlebellKg) = (athlete.DefaultBoxCm, athlete.DefaultDumbbellKg, athlete.DefaultKettlebellKg);
         Countdown = athlete.CountdownSeconds;
+        Bar = athlete.BarKg;
         PartRest = athlete.PartRestSeconds;
     }
 
