@@ -1,6 +1,6 @@
 # Review of the proposed Renfo against training research
 
-A review, made on 2026-12-14, of how a proposed Renfo loads the muscles of the skills it is planned for ([ADR 0026](../explanation/adr/0026-movements-that-support-a-skill.md), [ADR 0029](../explanation/adr/0029-planned-sessions-and-proposed-renfo.md)). It covers `RenfoPlanner`, `LoadProgression` and the `supportedBy` lists of `seed/skills.json`, as they were on `main` that day. Nothing here is decided: the owner has not yet chosen which weaknesses to act on.
+A review, made on 2026-12-14, of how a proposed Renfo loads the muscles of the skills it is planned for ([ADR 0026](../explanation/adr/0026-movements-that-support-a-skill.md), [ADR 0029](../explanation/adr/0029-planned-sessions-and-proposed-renfo.md)). It covers `RenfoPlanner`, `LoadProgression` and the `supportedBy` lists of `seed/skills.json`, as they were on `main` that day. The owner then framed an answer to the first two weaknesses, in [Types of Renfo](#types-of-renfo); the others are not decided.
 
 ## Verdict
 
@@ -72,6 +72,67 @@ Farmer carry and the movements counted in seconds get 30 seconds and no load. `L
 - A rest of 90 seconds is enough for hypertrophy; no gain was detected beyond it [13].
 - Starting a few reps from failure fits the evidence: closeness to failure matters for hypertrophy, little for strength [14].
 - Raising the load once the top of a rep range is reached is a sound principle.
+
+## Types of Renfo
+
+The frame the owner set on 2026-12-14 to answer weaknesses 1 and 2. Nothing of it is built. What is marked "proposed" is not yet approved.
+
+### Decided
+
+- A proposed Renfo has a type: **base**, **strength** or **transfer**. "Strength" here is a type of Renfo, not the Strength part of a session.
+- Chalker proposes the type from the athlete's progress on the skill, and the athlete can change it.
+
+The owner's aims are wider: to build strength, power or muscular endurance, to carry strength and power over to a skill so as to unlock it, and to improve lift PRs. The three types are a first version.
+
+### What a type changes
+
+A prescription is what Chalker asks for a movement once it is chosen: sets, reps, load and rest. Today there is one, the constants of `RenfoPlanner`, for every movement.
+
+| Type | Movements | Prescription |
+| --- | --- | --- |
+| Base | those of `supportedBy`, as today | 4 sets of 12 to 15 reps at 65 % of the 1RM, 90 seconds of rest, supersets |
+| Strength | the same | 4 or 5 sets of 3 to 6 reps at 80 to 88 %, 2 to 3 minutes of rest (proposed) |
+| Transfer | first the skill or a regression of it, then one or two loaded movements | the regression far from failure, then as in strength (proposed) |
+
+Base and strength differ by the prescription; transfer differs by what the session holds.
+
+The base prescription sits in what convention calls the hypertrophy zone, but it builds strength too: moderate loads did clearly better than light ones, and heavy loads only a little better than moderate ones, without reaching significance [2]. It probably suits a beginner about as well as a heavy one (inference), and it is the right one for isolation movements. So it stays.
+
+### Proposed: a category on each movement
+
+The prescription depends on the type of the Renfo and on a category of the movement: a Bicep curl keeps 12 to 15 reps in a strength Renfo. The 33 movements of `supportedBy`:
+
+| Category | Movements | In a strength Renfo |
+| --- | --- | --- |
+| Compound, barbell (10) | Bench press, Incline bench press, Strict press, Push press, Back squat, Front squat, Overhead squat, Front rack lunge, Romanian deadlift, Barbell row | strength prescription |
+| Compound, dumbbell or kettlebell (10) | DB Row, KB Row, DB Bench press, DB Strict press, KB Strict press, DB Goblet squat, KB Goblet squat, DB Bulgarian split squat, DB Step-down, DB Single-leg Romanian deadlift | strength prescription when a bell heavy enough exists, else base |
+| Isolation or stability (7) | Bicep curl, Wrist curl, DB Pullover, DB Prone overhead raise, Overhead shrug, Standing calf raise, KB Bottom-up press | base prescription |
+| Held (3) | Overhead hold, Front rack hold, Farmer carry | a time, with a load that progresses |
+| Power (3) | Hang power clean, Hang power snatch, Push jerk | few reps, in every type |
+
+- Open to question: Overhead squat in heavy sets of 3 to 6, which asks much of technique, and DB Pullover as isolation.
+- Dumbbells stop at 22.5 kg and kettlebells go from 16 to 24 kg, so a strength Renfo will rest mostly on the barbell.
+- The three power movements would get a short prescription at once, without waiting for a power type (weakness 5).
+
+### Proposed: the type Chalker suggests
+
+Thresholds put forward in the discussion, not drawn from research:
+
+| Progress on the skill | Type |
+| --- | --- |
+| Not started, and no 1RM on the lifts concerned | base |
+| Available but not yet done, 1RMs known | strength |
+| Started: a first rep done, levels left to reach | transfer |
+
+### Needed for transfer
+
+One or two regressions for each of the 34 skills (negatives, holds, an assisted version), to research and have the owner approve. Some are already skills or movements of the catalogue (Box pull-up, Pike push-up, Wall walk, Handstand hold); others are to add. [Bodyweight movements as a fallback support of a skill](bodyweight-fallbacks.md) covers a part.
+
+### Proposed order, and what is left out
+
+1. Strength: one more prescription and a category on each movement, no new data.
+2. Transfer: the regressions first.
+3. Later: power and endurance types. Improving lift PRs starts from a lift, not from a skill, and would be a feature of its own.
 
 ## Sources
 
