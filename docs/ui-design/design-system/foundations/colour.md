@@ -44,6 +44,7 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 | `--family-core` | `#6b3317` | `#d19c11` | Skill family `core`: chip, achieved and available skill, progress bar. |
 | `--family-legs` | `#3a6200` | `#8bde57` | Skill family `legs`: chip, achieved and available skill, progress bar. |
 | `--family-rope` | `#005c7e` | `#1cd9db` | Skill family `rope`: chip, achieved and available skill, progress bar. |
+| `--family-cardio` | `#9b0062` | `#ff85c8` | Skill family `cardio`: chip, achieved and available skill, progress bar. |
 
 ## Rules
 
@@ -89,6 +90,8 @@ These are the only pairings the system uses. Ratios are computed by [`../review/
 | `--family-legs` on `--surface` | 7.06 | 9.60 | 3 | outline of an available skill, dot, progress bar |
 | `--inverse-ink` on `--family-rope` | 7.29 | 10.19 | 7 | name on an achieved skill, current chip |
 | `--family-rope` on `--surface` | 7.29 | 9.08 | 3 | outline of an available skill, dot, progress bar |
+| `--inverse-ink` on `--family-cardio` | 8.04 | 8.02 | 7 | name on an achieved skill, current chip |
+| `--family-cardio` on `--surface` | 8.04 | 7.15 | 3 | outline of an available skill, dot, progress bar |
 | `--on-danger` on `--danger` | 6.43 | 7.78 | 4.5 | solid danger button |
 | `--danger` on `--bg` | 5.70 | 8.83 | 4.5 | error text, danger button on the page |
 | `--danger` on `--surface` | 6.43 | 7.78 | 4.5 | error text, danger button on a card |

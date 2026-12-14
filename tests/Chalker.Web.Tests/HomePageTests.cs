@@ -37,12 +37,12 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     {
         var page = await Home(await _app.SignedInBrowser(StubUser.Member()));
 
-        Assert.Equal("Skills 0/34 acquis", page.QuerySelector("main h2")!.TextContent);
+        Assert.Equal("Skills 0/65 acquis", page.QuerySelector("main h2")!.TextContent);
         Assert.Equal(
-            ["/skills/tree/pulling", "/skills/tree/pushing", "/skills/tree/inversion", "/skills/tree/core", "/skills/tree/legs", "/skills/tree/rope"],
+            ["/skills/tree/pulling", "/skills/tree/pushing", "/skills/tree/inversion", "/skills/tree/core", "/skills/tree/legs", "/skills/tree/rope", "/skills/tree/cardio"],
             page.QuerySelectorAll("[aria-labelledby=h-skills] a.family-tile").Select(a => a.GetAttribute("href")));
         Assert.Equal("Tirage", Tile(page, "pulling").QuerySelector(".family-tile-name")!.TextContent);
-        Assert.Equal("0/12 acquis", Tile(page, "pulling").QuerySelector(".ring-count")!.TextContent);
+        Assert.Equal("0/13 acquis", Tile(page, "pulling").QuerySelector(".ring-count")!.TextContent);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.All(page.QuerySelectorAll(".family-tile"), tile => Assert.Equal("Pas encore", tile.QuerySelector(".tile-none")!.TextContent));
         Assert.Equal(["Ring row"], Names(page, "pulling", "is-available"));
-        Assert.Equal(["Single-under", "Rope climb"], Names(page, "rope", "is-available"));
+        Assert.Equal(["Single-under", "Lay-to-stand rope pull", "Rope foot lock"], Names(page, "rope", "is-available"));
     }
 
     [Fact]
@@ -64,12 +64,12 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
         var mine = await Home(browser);
         var theirs = await Home(await _app.SignedInBrowser(StubUser.Member("athlete-b", "B")));
 
-        Assert.Equal("Skills 3/34 acquis", mine.QuerySelector("main h2")!.TextContent);
+        Assert.Equal("Skills 3/65 acquis", mine.QuerySelector("main h2")!.TextContent);
         Assert.Equal(["Box pull-up"], Names(mine, "pulling", "is-achieved"));
         Assert.Equal(["Single-leg box pull-up", "Box chest-to-bar pull-up"], Names(mine, "pulling", "is-available"));
-        Assert.Equal("2/12 acquis", Tile(mine, "pulling").QuerySelector(".ring-count")!.TextContent);
+        Assert.Equal("2/13 acquis", Tile(mine, "pulling").QuerySelector(".ring-count")!.TextContent);
         Assert.Equal(["Wall walk"], Names(mine, "inversion", "is-achieved"));
-        Assert.Equal(["Push-up"], Names(mine, "pushing", "is-available"));
+        Assert.Equal(["Knee push-up"], Names(mine, "pushing", "is-available"));
         Assert.Empty(Names(theirs, "pulling", "is-achieved"));
         Assert.Equal(["Ring row"], Names(theirs, "pulling", "is-available"));
     }
@@ -78,12 +78,12 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     public async Task A_family_with_every_skill_achieved_has_nothing_left_to_work_on()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        await Mark(browser, "box-knee-raise", "hanging-knee-raise", "toes-to-bar");
+        await Mark(browser, "air-squat", "box-pistol-squat", "pistol-squat");
 
         var page = await Home(browser);
 
-        Assert.Equal(["Toes-to-bar"], Names(page, "core", "is-achieved"));
-        Assert.Equal("Famille complète", Tile(page, "core").QuerySelector(".tile-none")!.TextContent);
+        Assert.Equal(["Pistol squat"], Names(page, "legs", "is-achieved"));
+        Assert.Equal("Famille complète", Tile(page, "legs").QuerySelector(".tile-none")!.TextContent);
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Home(browser);
 
-        Assert.Equal("Skills 0/34 acquis", page.QuerySelector("main h2")!.TextContent);
+        Assert.Equal("Skills 0/65 acquis", page.QuerySelector("main h2")!.TextContent);
         Assert.Empty(page.QuerySelectorAll(".tile-names.is-achieved"));
     }
 
@@ -116,13 +116,13 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
         await browser.Post("/skills/order", token, ("Move", "pulling:1"));
 
         Assert.Equal(HttpStatusCode.Redirect, moved.StatusCode);
-        Assert.Equal(["pushing", "pulling", "inversion", "core", "rope", "legs"], Order(await Home(browser)));
-        Assert.Equal(["pulling", "pushing", "inversion", "core", "legs", "rope"], Order(await Home(await _app.SignedInBrowser(StubUser.Member("athlete-b", "B")))));
+        Assert.Equal(["pushing", "pulling", "inversion", "core", "rope", "legs", "cardio"], Order(await Home(browser)));
+        Assert.Equal(["pulling", "pushing", "inversion", "core", "legs", "rope", "cardio"], Order(await Home(await _app.SignedInBrowser(StubUser.Member("athlete-b", "B")))));
     }
 
     [Theory]
     [InlineData("pulling:-1")]
-    [InlineData("rope:1")]
+    [InlineData("cardio:1")]
     [InlineData("pulling:2")]
     [InlineData("unknown:1")]
     [InlineData("pulling")]
