@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213210537_AddRunCountdown";
+    public override string LastMigrationId => "20261214064620_AddFamilyOrder";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -84,6 +84,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)")
                     .HasColumnName("display_name");
+
+                b.PrimitiveCollection<string[]>("FamilyOrder")
+                    .HasColumnType("text[]")
+                    .HasColumnName("family_order");
 
                 b.Property<string>("Issuer")
                     .IsRequired()

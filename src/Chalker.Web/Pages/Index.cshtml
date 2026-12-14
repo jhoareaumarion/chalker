@@ -12,7 +12,7 @@
 <h1>@T["Home.Welcome", User.Identity!.Name!]</h1>
 </div>
 <section aria-labelledby="h-skills" class="stack-sm">
-<div class="title-row"><h2 id="h-skills">@Skills["Home.Title"] <span class="muted small">@Model.Achieved/@Model.Total<span class="visually-hidden"> @Skills["Tree.Achieved"]</span></span></h2><a class="btn btn-sm" href="/skills/renfo"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @Skills["Renfo.Button"]</a></div>
+<div class="title-row"><h2 id="h-skills">@Skills["Home.Title"] <span class="muted small">@Model.Achieved/@Model.Total<span class="visually-hidden"> @Skills["Tree.Achieved"]</span></span></h2><div class="title-actions"><a class="btn btn-sm" href="/skills/renfo"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @Skills["Renfo.Button"]</a><a class="btn btn-icon" href="/skills/order" aria-label="@Skills["Order.Button"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sort"/></svg></a></div></div>
 <ul class="family-tiles">
 @foreach (var family in Model.Families)
 {

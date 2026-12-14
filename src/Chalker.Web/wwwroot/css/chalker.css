@@ -1228,6 +1228,9 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .picker-arrow:active { background: var(--pressed); }
 .picker-arrow[aria-disabled="true"] { opacity: 0.25; cursor: default; background: none; }
 
+/* Buttons beside a section title, kept together when the row wraps. */
+.title-actions { display: flex; gap: var(--tap-gap); }
+
 /* Family tiles (component, domain.md): the Skills section of the home page, one tile per family with
    its ring, the athlete's level and what to work on; a tile opens the family's tree (#176). */
 /* On a phone, one line swiped natively, to keep the page short. A tile is wide enough for the longest skill name

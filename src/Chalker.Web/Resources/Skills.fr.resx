@@ -358,4 +358,22 @@
   <data name="Conflict.Removed" xml:space="preserve">
     <value>Retiré depuis un autre appareil. Rien n’a été changé.</value>
   </data>
+  <data name="Order.Button" xml:space="preserve">
+    <value>Réordonner les familles</value>
+  </data>
+  <data name="Order.Title" xml:space="preserve">
+    <value>Ordre des familles</value>
+  </data>
+  <data name="Order.Hint" xml:space="preserve">
+    <value>L’accueil affiche les familles dans cet ordre.</value>
+  </data>
+  <data name="Order.Up" xml:space="preserve">
+    <value>Monter {0}</value>
+  </data>
+  <data name="Order.Down" xml:space="preserve">
+    <value>Descendre {0}</value>
+  </data>
+  <data name="Order.Done" xml:space="preserve">
+    <value>Terminé</value>
+  </data>
 </root>

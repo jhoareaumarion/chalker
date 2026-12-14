@@ -106,6 +106,36 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task I_choose_the_order_of_the_families_and_it_is_only_mine()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member("athlete-a", "A"));
+        Assert.NotNull((await Home(browser)).QuerySelector("[aria-labelledby=h-skills] a[href='/skills/order']"));
+        var token = await browser.AntiforgeryToken("/skills/order");
+
+        var moved = await browser.Post("/skills/order", token, ("Move", "rope:-1"));
+        await browser.Post("/skills/order", token, ("Move", "pulling:1"));
+
+        Assert.Equal(HttpStatusCode.Redirect, moved.StatusCode);
+        Assert.Equal(["pushing", "pulling", "inversion", "core", "rope", "legs"], Order(await Home(browser)));
+        Assert.Equal(["pulling", "pushing", "inversion", "core", "legs", "rope"], Order(await Home(await _app.SignedInBrowser(StubUser.Member("athlete-b", "B")))));
+    }
+
+    [Theory]
+    [InlineData("pulling:-1")]
+    [InlineData("rope:1")]
+    [InlineData("pulling:2")]
+    [InlineData("unknown:1")]
+    [InlineData("pulling")]
+    public async Task A_move_that_leads_nowhere_is_refused(string move)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var response = await browser.Post("/skills/order", await browser.AntiforgeryToken("/skills/order"), ("Move", move));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task The_home_page_is_the_same_with_or_without_records()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
@@ -147,6 +177,9 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
         var page = await response.ReadHtml();
         Assert.Equal(path, page.QuerySelector(".mainnav a[aria-current=page]")!.GetAttribute("href"));
     }
+
+    private static List<string> Order(IHtmlDocument page) =>
+        [.. page.QuerySelectorAll("[aria-labelledby=h-skills] a.family-tile").Select(a => a.GetAttribute("href")!.Split('/')[^1])];
 
     private static IElement Tile(IHtmlDocument page, string family) =>
         page.QuerySelector($"[aria-labelledby=h-skills] li.family-{family} a.family-tile")!;
