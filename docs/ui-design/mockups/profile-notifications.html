@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Profil · Chalker</title>
+<title>Notifications · Chalker</title>
 <link rel="stylesheet" href="../design-system/css/tokens.css" />
 <link rel="stylesheet" href="../design-system/css/chalker.css" />
 <link rel="stylesheet" href="../design-system/review/theme-preview.css" />
@@ -42,7 +42,7 @@
 <symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18M2 9a15 15 0 0 1 5-3M11 5a15 15 0 0 1 11 4M5 13a10 10 0 0 1 5-3M15 10.5a10 10 0 0 1 4 2.5M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></symbol>
 <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
 </svg>
-<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>profile-about.html</span></div>
+<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>profile-notifications.html</span></div>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
 <header class="topbar">
 <a class="brand" href="home.html"><svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect class="brand-chalk" x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle class="brand-dust" cx="23" cy="21" r="1.6"/><circle class="brand-dust" cx="25" cy="15.5" r="1.1"/><circle class="brand-dust" cx="19.5" cy="24.5" r="1.1"/></svg> Chalker</a>
@@ -60,14 +60,15 @@
 </header>
 <main id="contenu" class="page">
 <div class="stack-lg">
-<h1>Profil</h1>
-<section class="card stack" aria-labelledby="h-about">
-<h2 id="h-about">À propos</h2>
-<button type="button" class="btn btn-block">Envoyer une notification d'essai</button>
-<a class="btn btn-block" href="changelog.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-star"/></svg> Nouveautés</a>
-<p><a class="text-link" href="#">Signaler un bug</a></p>
-<p class="muted small">Chalker 0.53.4</p>
-</section>
+<div class="back-title">
+<a class="btn btn-ghost btn-icon" href="profile.html" aria-label="Retour au profil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a>
+<h1>Notifications</h1>
+</div>
+<p role="status">Les notifications sont activées sur cet appareil.</p>
+<div class="stack-sm">
+<button type="button" class="btn btn-block">Tester les notifications</button>
+<button type="button" class="btn btn-block">Désactiver les notifications</button>
+</div>
 </div>
 </main>
 </body>

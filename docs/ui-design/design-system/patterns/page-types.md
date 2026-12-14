@@ -15,6 +15,16 @@ For looking and choosing: home, the list of sessions, a session's detail, the PR
 - On first use, the button of the empty state is the primary action and the page has no action bar.
 - A small form may live on a browse page when it is the natural next step and has one or two fields: marking an available skill on its own page, adding a lift under the catalogue. It is a card with its own submit button, not an action bar.
 
+### Settings menu
+
+When a browse page would stack several independent settings forms (the profile), it becomes a menu instead:
+
+- Rows in a `ul.list`, grouped under an `h2` by what they act on ("Réglages", "Cet appareil", "Application"). A group may have one row.
+- A row is the name of the subject, its **current values on a second line**, and `i-chevron`. The athlete checks a setting without opening it.
+- Each row leads to its own page. Each of these pages is a browse page: it keeps the main navigation, and its `h1` sits in a `.back-title` behind a back button to the menu. A settings form has one "Enregistrer" in the action bar above the tab bar; after saving, the athlete lands on the menu with the feedback alert. Going back without saving drops the change, which is one tap to redo, so there is no "Annuler" and no confirmation.
+- The menu itself has no form, except sign-out, and no primary button.
+- A row that cannot be used here (notifications not set up, bug reports off) is not shown.
+
 ## Focused-task page
 
 For doing one thing that has a clear end: creating or editing a session, recording or editing a max, and every confirmation.

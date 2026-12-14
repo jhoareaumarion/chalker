@@ -200,6 +200,7 @@ Taken to answer the owner's request for "a minimalist design system, thought mob
 | D48 | Each link of an error summary is 48 px tall; a text link's target reaches 4 px past its text on each side. | Both were targets shorter than the house rule or flush with their text. |
 | D49 | Fields: guidance on `inputmode`, `autocapitalize`, `type="search"`, no `autofocus` on phone pages. | The keyboard is half the screen on a phone; asking for the right one is part of the design. |
 | D50 | `review/colour-proposal.html`, a self-contained page with the 0.1 and 0.2 values side by side and their contrast, is kept as a reviewing aid. | The owner asked for a swatch proposal to review the palette change. Its ratios were computed by script when it was written; `check.pl` does not read it, so it must be updated by hand if a colour changes again. Never shipped. |
+| D51 | The profile is a settings menu: grouped rows showing current values, one page per subject. No new class, and no leading icon: none of the set has these meanings. | Three forms, three save buttons and the notification and about blocks made one long page. Contestable: folding each card in a `details` keeps one page, but still three saves and no overview. |
 
 ## Changes in draft 0.2
 
