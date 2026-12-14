@@ -7,19 +7,44 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages.Prs;
 
 /// <summary>Delete one of my records after confirmation (#40). Another athlete's record is not found (ADR 0005).</summary>
-internal sealed class DeleteModel(ChalkerDbContext db) : PageModel
+internal sealed class DeleteModel(ChalkerDbContext db, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Common> common) : PageModel
 {
     public RepMaxRecord Record { get; private set; } = null!;
 
     public string LiftName { get; private set; } = "";
 
-    public async Task<IActionResult> OnGetAsync(Guid id) => await Find(id) ? Page() : NotFound();
+    /// <summary>The state of the record the form was made from.</summary>
+    [BindProperty]
+    public string? Version { get; set; }
+
+    /// <summary>What to say when the record changed since.</summary>
+    public string? Conflict { get; private set; }
+
+    private string Saved(RepMaxRecord record) => common["Conflict.Saved", $"{record.Reps}RM · {record.LoadKg.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)} kg · {record.PerformedOn.ToString(common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture)}"];
+
+    public async Task<IActionResult> OnGetAsync(Guid id)
+    {
+        if (!await Find(id))
+        {
+            return NotFound();
+        }
+
+        Version = EntryVersion.Of(Record.UpdatedAt);
+        return Page();
+    }
 
     public async Task<IActionResult> OnPostAsync(Guid id)
     {
         if (!await Find(id))
         {
-            return NotFound();
+            // Already deleted: what the phone asked for is done (#200).
+            return EntryVersion.IsReplay(Request) ? Redirect("/prs") : NotFound();
+        }
+
+        if (EntryVersion.Changed(Version, Record.UpdatedAt))
+        {
+            (Conflict, Version) = (Saved(Record), EntryVersion.Of(Record.UpdatedAt));
+            return EntryVersion.IsReplay(Request) ? EntryVersion.Conflict(Conflict, nameof(Version), Version) : Page();
         }
 
         db.RepMaxRecords.Remove(Record);

@@ -147,6 +147,42 @@
   <data name="Draft.Discard" xml:space="preserve">
     <value>Effacer</value>
   </data>
+  <data name="Conflict.Saved" xml:space="preserve">
+    <value>Modifié entre-temps. Version enregistrée : {0}.</value>
+  </data>
+  <data name="Conflict.Again.Save" xml:space="preserve">
+    <value>Enregistre à nouveau pour garder la tienne.</value>
+  </data>
+  <data name="Conflict.Again.Delete" xml:space="preserve">
+    <value>Confirme à nouveau pour supprimer.</value>
+  </data>
+  <data name="Outbox.RecordEdit" xml:space="preserve">
+    <value>Max corrigé</value>
+  </data>
+  <data name="Outbox.RecordDelete" xml:space="preserve">
+    <value>Max à supprimer</value>
+  </data>
+  <data name="Outbox.SessionEdit" xml:space="preserve">
+    <value>Séance modifiée</value>
+  </data>
+  <data name="Outbox.SessionDelete" xml:space="preserve">
+    <value>Séance à supprimer</value>
+  </data>
+  <data name="Outbox.SkillEdit" xml:space="preserve">
+    <value>Skill corrigé</value>
+  </data>
+  <data name="Outbox.SkillRemove" xml:space="preserve">
+    <value>Skill à retirer</value>
+  </data>
+  <data name="Outbox.State.Gone" xml:space="preserve">
+    <value>Supprimée entre-temps</value>
+  </data>
+  <data name="Outbox.KeepMine" xml:space="preserve">
+    <value>Garder la mienne</value>
+  </data>
+  <data name="Outbox.Recreate" xml:space="preserve">
+    <value>Recréer</value>
+  </data>
   <data name="Outbox.Entry" xml:space="preserve">
     <value>Saisie</value>
   </data>

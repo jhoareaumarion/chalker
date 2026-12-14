@@ -10,7 +10,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// creation. "Précédent" and saving lead to the list at that session. On the day of a plan and after it, saving
 /// validates the plan (#204). Another athlete's session is not found (ADR 0005).
 /// </summary>
-internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time) : SessionFormModel(db, clock, catalogue, time)
+internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Common> common, PartText text) : SessionFormModel(db, clock, catalogue, time)
 {
     /// <summary>The session edited is a plan whose day has come: saving it marks it done (#204).</summary>
     private bool _validating;
@@ -26,6 +26,10 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
         : _planning ? ("Edit.Title.Plan", "Edit.Submit")
         : ("Edit.Title", "Edit.Submit");
 
+    private Guid _id;
+
+    public override Guid? SessionId => _id;
+
     /// <summary>The list at the session's card.</summary>
     public string BackUrl { get; private set; } = "/sessions";
 
@@ -37,6 +41,7 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
         }
 
         await Open(session);
+        Version = EntryVersion.Of(session.UpdatedAt);
         Date = session.PerformedOn.ToDateTime(session.PerformedAt);
         Notes = session.Notes;
         Parts = [.. session.Parts.OrderBy(p => p.Position).Select(PartForm.From)];
@@ -57,6 +62,12 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
             return Page();
         }
 
+        if (EntryVersion.Changed(Version, session.UpdatedAt))
+        {
+            (Conflict, Version) = (common["Conflict.Saved", SessionSummary.Of(session, common, text)], EntryVersion.Of(session.UpdatedAt));
+            return EntryVersion.IsReplay(Request) ? EntryVersion.Conflict(Conflict, nameof(Version), Version) : Page();
+        }
+
         session.Replace(input, Now);
         await Db.SaveChangesAsync();
         return await ShowSession(session);
@@ -65,6 +76,7 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
     /// <summary>Before its day a plan stays one; from that day on, saving validates it.</summary>
     private async Task Open(Session session)
     {
+        _id = session.Id;
         await Prepare();
         _validating = session.IsPlanned && session.PerformedOn <= Today;
         _planning = session.IsPlanned && !_validating;
@@ -72,7 +84,8 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
     }
 
     private async Task<Session?> Find(Guid id) => await Db.Sessions
-        .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets)
+        .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets).ThenInclude(s => s.Lift)
+        .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Movement)
         .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
         .AsSplitQuery()
         .SingleOrDefaultAsync(s => s.Id == id);

@@ -10,10 +10,19 @@
     var dateError = Model.ErrorFor("date");
     var notesError = Model.ErrorFor("notes");
     // A new session: kept on the phone while typed, and queued without a network (#199).
-    var entry = Model.CanPlan && !Model.Proposing;
+    var edited = Model.SessionId;
+    var entry = edited is null && Model.CanPlan && !Model.Proposing;
 }
 @* With htmx (ADR 0002), a round trip replaces only this form, so the page keeps its scroll position. Without it, a plain post. *@
-<form method="post" novalidate class="stack-lg" id="session-form" hx-post="" hx-select="#session-form" hx-target="this" hx-swap="outerHTML" data-outbox="@(entry ? "session" : null)" data-outbox-title="@(entry ? T["Outbox.Session"].Value : null)" data-draft="@(entry ? "session" : null)">
+<form method="post" novalidate class="stack-lg" id="session-form" hx-post="" hx-select="#session-form" hx-target="this" hx-swap="outerHTML" data-outbox="@(Model.Proposing ? null : "session")" data-outbox-title="@(entry ? T["Outbox.Session"].Value : Common["Outbox.SessionEdit"].Value)" data-draft="@(entry ? "session" : null)" data-outbox-entry="@(edited is null ? null : "yes")" data-outbox-replace="@(edited is null ? null : "yes")" data-outbox-back="@(Model.Proposing ? null : "/sessions")" data-outbox-recreate="@(edited is null ? null : "/sessions/new")">
+@if (edited is not null)
+{
+<input type="hidden" name="Version" value="@Model.Version">
+}
+@if (Model.Conflict is { } said)
+{
+<partial name="_Conflict" model='(said, Common["Conflict.Again.Save"].Value)' />
+}
 @if (Model.CancelUrl is null)
 {
 <h1>@T[Model.Texts.Heading]</h1>
@@ -39,7 +48,7 @@ else
 }
 @* #79: the date, the parts, then the notes; a session has no title. *@
 <div class="field"><label for="date">@T[Model.Planning ? "Field.PlannedDate" : "Field.Date"]</label>
-<input class="input" type="datetime-local" id="date" name="Date" data-zone="@Model.Zone" value="@Model.Date?.ToString(minute, iso)" min="@(Model.Planning ? Model.Today.ToDateTime(TimeOnly.MinValue).ToString(minute, iso) : null)" max="@(Model.Planning || Model.CanPlan ? null : Model.LocalNow.ToString(minute, iso))" aria-invalid="@(dateError is null ? null : "true")" aria-describedby="@(string.Join(' ', new[] { Model.CanPlan ? "date-hint" : null, dateError is null ? null : "date-err" }.OfType<string>()) is { Length: > 0 } described ? described : null)">
+<input class="input" type="datetime-local" id="date" name="Date" data-zone="@(entry ? Model.Zone : null)" value="@Model.Date?.ToString(minute, iso)" min="@(Model.Planning ? Model.Today.ToDateTime(TimeOnly.MinValue).ToString(minute, iso) : null)" max="@(Model.Planning || Model.CanPlan ? null : Model.LocalNow.ToString(minute, iso))" aria-invalid="@(dateError is null ? null : "true")" aria-describedby="@(string.Join(' ', new[] { Model.CanPlan ? "date-hint" : null, dateError is null ? null : "date-err" }.OfType<string>()) is { Length: > 0 } described ? described : null)">
 @if (Model.CanPlan)
 {
 <p class="hint" id="date-hint">@T["Field.Date.Hint"]</p>

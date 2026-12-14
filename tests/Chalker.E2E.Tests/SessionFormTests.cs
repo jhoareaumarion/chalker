@@ -7,7 +7,7 @@ namespace Chalker.E2E.Tests;
 public sealed class SessionFormTests(PostgresServer postgres)
 {
     private const string Names =
-        "() => [...new FormData(document.querySelector('#session-form')).keys()].filter((name) => name !== '__RequestVerificationToken').sort()";
+        "() => [...new FormData(document.querySelector('#session-form')).keys()].filter((name) => !['__RequestVerificationToken', 'Operation', 'Version'].includes(name)).sort()";
 
     [Fact]
     public async Task Parts_lifts_and_sets_are_edited_offline_and_saved_as_shown()

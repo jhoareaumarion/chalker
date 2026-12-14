@@ -1,12 +1,20 @@
 @page "/prs/{id:guid}/edit"
 @model EditModel
 @inject IStringLocalizer<Prs> T
+@inject IStringLocalizer<Common> Common
 @{
     ViewData["Title"] = T["Edit.Title"].Value;
     ViewData["Nav"] = "prs";
 }
-<form method="post" novalidate class="stack-lg">
+<form method="post" novalidate class="stack-lg" data-outbox="record" data-outbox-entry="yes" data-outbox-replace="yes" data-outbox-title="@Common["Outbox.RecordEdit"]" data-outbox-back="/prs" data-outbox-recreate="/prs/new">
 <h1>@T["Edit.Title"]</h1>
+<input type="hidden" name="Version" value="@Model.Version">
+<input type="hidden" name="Lift" value="@Model.LiftId">
+<input type="hidden" data-outbox-detail value="@Model.LiftName">
+@if (Model.Conflict is { } said)
+{
+<partial name="_Conflict" model='(said, Common["Conflict.Again.Save"].Value)' />
+}
 <partial name="_RecordErrors" model="Model.Form" />
 <p><span class="muted">@T["Edit.Lift"]</span> <strong>@Model.LiftName</strong></p>
 <partial name="_RecordFields" model="Model.Form" />

@@ -8,8 +8,14 @@
     ViewData["Nav"] = "sessions";
     var count = Model.Parts.Count;
 }
-<form method="post" class="stack-lg">
+<form method="post" class="stack-lg" data-outbox="session" data-outbox-entry="yes" data-outbox-replace="yes" data-outbox-title="@Common["Outbox.SessionDelete"]" data-outbox-back="/sessions" data-outbox-drops="/sessions/@Model.Session.Id/edit">
 <h1>@T["Delete.Title"]</h1>
+<input type="hidden" name="Version" value="@Model.Version">
+<input type="hidden" data-outbox-detail value="@SessionDate.Heading(Model.Session.PerformedOn, Model.Session.PerformedAt, Common["Date.WithWeekday"]) · @string.Join(" + ", Model.Parts.Select(Text.Type))">
+@if (Model.Conflict is { } said)
+{
+<partial name="_Conflict" model='(said, Common["Conflict.Again.Delete"].Value)' />
+}
 <div class="card stack-sm">
 <p class="item-title">@SessionDate.Heading(Model.Session.PerformedOn, Model.Session.PerformedAt, Common["Date.WithWeekday"])</p>
 <p class="muted">@(count == 1 ? T["Delete.Parts.One", Text.Type(Model.Parts[0])] : T["Delete.Parts.Other", count, string.Join(", ", Model.Parts.Select(Text.Type))])</p>

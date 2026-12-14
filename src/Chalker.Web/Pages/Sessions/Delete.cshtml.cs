@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>Delete one of my sessions after confirmation (#34), with its parts and sets. Another athlete's session is not found (ADR 0005).</summary>
-internal sealed class DeleteModel(ChalkerDbContext db) : PageModel
+internal sealed class DeleteModel(ChalkerDbContext db, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Common> common, PartText text) : PageModel
 {
     public Session Session { get; private set; } = null!;
 
@@ -16,6 +16,13 @@ internal sealed class DeleteModel(ChalkerDbContext db) : PageModel
     /// <summary>The list at the session's card.</summary>
     public string CancelUrl { get; private set; } = "/sessions";
 
+    /// <summary>The state of the session the form was made from.</summary>
+    [BindProperty]
+    public string? Version { get; set; }
+
+    /// <summary>What to say when the session changed since.</summary>
+    public string? Conflict { get; private set; }
+
     public async Task<IActionResult> OnGetAsync(Guid id)
     {
         if (!await Find(id))
@@ -23,6 +30,7 @@ internal sealed class DeleteModel(ChalkerDbContext db) : PageModel
             return NotFound();
         }
 
+        Version = EntryVersion.Of(Session.UpdatedAt);
         CancelUrl = await IndexModel.CardUrl(db, Session);
         return Page();
     }
@@ -31,7 +39,15 @@ internal sealed class DeleteModel(ChalkerDbContext db) : PageModel
     {
         if (!await Find(id))
         {
-            return NotFound();
+            // Already deleted: what the phone asked for is done (#200).
+            return EntryVersion.IsReplay(Request) ? Redirect("/sessions") : NotFound();
+        }
+
+        if (EntryVersion.Changed(Version, Session.UpdatedAt))
+        {
+            (Conflict, Version) = (common["Conflict.Saved", SessionSummary.Of(Session, common, text)], EntryVersion.Of(Session.UpdatedAt));
+            CancelUrl = await IndexModel.CardUrl(db, Session);
+            return EntryVersion.IsReplay(Request) ? EntryVersion.Conflict(Conflict, nameof(Version), Version) : Page();
         }
 
         db.Sessions.Remove(Session);
@@ -42,7 +58,9 @@ internal sealed class DeleteModel(ChalkerDbContext db) : PageModel
     private async Task<bool> Find(Guid id)
     {
         var session = await db.Sessions
-            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets)
+            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets).ThenInclude(s => s.Lift)
+            .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Movement)
+            .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
             .AsSplitQuery()
             .SingleOrDefaultAsync(s => s.Id == id);
         if (session is null)

@@ -80,7 +80,7 @@ else if (achieved && Model.Unlocked.Count > 1)
 </div></div>
 }
 <ul class="stack-sm" data-outbox-pending="skill" data-outbox-path="/skills/@Model.Skill.Key" hidden></ul>
-<form method="post" novalidate class="stack family-@Model.Skill.Family" data-outbox="skill" data-outbox-title="@Model.Skill.Name" data-outbox-replace>
+<form method="post" novalidate class="stack family-@Model.Skill.Family" data-outbox="skill" data-outbox-title="@Model.Skill.Name" data-outbox-replace="yes">
 <input type="hidden" name="Had" value="@Model.SavedPosition">
 @if (Model.State == Chalker.Domain.SkillState.Locked)
 {

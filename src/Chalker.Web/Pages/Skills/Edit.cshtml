@@ -1,11 +1,19 @@
 @page "/skills/{key}/edit"
 @model EditModel
 @inject IStringLocalizer<Chalker.Web.Resources.Skills> T
+@inject IStringLocalizer<Common> Common
 @{
     ViewData["Title"] = Model.Skill.Name;
     ViewData["Nav"] = "skills";
 }
-<form method="post" novalidate class="stack-lg">
+<form method="post" novalidate class="stack-lg" data-outbox="skill" data-outbox-entry="yes" data-outbox-replace="yes" data-outbox-title="@Common["Outbox.SkillEdit"]" data-outbox-back="/skills/@Model.Skill.Key" data-outbox-recreate="/skills/@Model.Skill.Key">
+<input type="hidden" name="Version" value="@Model.Version">
+<input type="hidden" name="Position" value="@Model.Position">
+<input type="hidden" data-outbox-detail value="@Model.Skill.Name">
+@if (Model.Conflict is { } said)
+{
+<partial name="_Conflict" model='(said, Common["Conflict.Again.Save"].Value)' />
+}
 <div class="stack-sm"><p class="eyebrow">@T[$"Family.{Model.Skill.Family}"]</p><h1>@Model.Skill.Name</h1></div>
 <partial name="_AchievementFields" model="Model.Form" />
 <div class="actionbar"><a class="btn btn-ghost" href="/skills/@Model.Skill.Key">@T["Cancel"]</a><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Edit.Submit"]</button></div>

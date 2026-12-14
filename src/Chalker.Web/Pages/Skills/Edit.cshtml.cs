@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages.Skills;
 
 /// <summary>Change the date or note of my achievement (#37). Without one of mine there is nothing to find (ADR 0005).</summary>
-internal sealed class EditModel(ChalkerDbContext db, SkillCatalogue catalogue, Clock clock, TimeProvider time) : PageModel
+internal sealed class EditModel(ChalkerDbContext db, SkillCatalogue catalogue, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Common> common, Clock clock, TimeProvider time) : PageModel
 {
     [BindProperty]
     public DateOnly? Date { get; set; }
@@ -16,6 +16,16 @@ internal sealed class EditModel(ChalkerDbContext db, SkillCatalogue catalogue, C
     public string? Note { get; set; }
 
     public Skill Skill { get; private set; } = null!;
+
+    /// <summary>The state of the achievement the form was made from.</summary>
+    [BindProperty]
+    public string? Version { get; set; }
+
+    /// <summary>What to say when it changed since.</summary>
+    public string? Conflict { get; private set; }
+
+    /// <summary>The level of the achievement, named by the form to recreate one removed meanwhile (#200).</summary>
+    public int Position { get; private set; }
 
     public IReadOnlyList<SkillAchievementError> Errors { get; private set; } = [];
 
@@ -30,6 +40,7 @@ internal sealed class EditModel(ChalkerDbContext db, SkillCatalogue catalogue, C
             return NotFound();
         }
 
+        Version = EntryVersion.Of(achievement.UpdatedAt);
         Date = achievement.AchievedOn;
         Note = achievement.Note;
         return Page();
@@ -49,6 +60,12 @@ internal sealed class EditModel(ChalkerDbContext db, SkillCatalogue catalogue, C
             return Page();
         }
 
+        if (EntryVersion.Changed(Version, achievement.UpdatedAt))
+        {
+            (Conflict, Version) = (common["Conflict.Saved", $"{achievement.AchievedOn.ToString(common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture)}{(achievement.Note is { } saved ? $" · {saved}" : "")}"], EntryVersion.Of(achievement.UpdatedAt));
+            return EntryVersion.IsReplay(Request) ? EntryVersion.Conflict(Conflict, nameof(Version), Version) : Page();
+        }
+
         achievement.Correct(input, time.GetUtcNow());
         await db.SaveChangesAsync();
         return Redirect($"/skills/{key}");
@@ -63,6 +80,8 @@ internal sealed class EditModel(ChalkerDbContext db, SkillCatalogue catalogue, C
 
         Skill = skill;
         Today = await clock.Today();
-        return await db.SkillAchievements.SingleOrDefaultAsync(a => a.SkillKey == key);
+        var achievement = await db.SkillAchievements.SingleOrDefaultAsync(a => a.SkillKey == key);
+        Position = achievement is null ? 0 : skill.Levels.Count(l => l <= achievement.Level);
+        return achievement;
     }
 }

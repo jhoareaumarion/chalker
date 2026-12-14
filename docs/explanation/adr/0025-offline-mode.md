@@ -45,6 +45,8 @@ A new session (#199, amended 2026-12-14) is queued like the rest. The outbox kee
 
 **Conflicts.** Edit and delete forms carry the `updated_at` they were made from. If the row has another one, nothing is written and the answer is a conflict. This also protects two online edits.
 
+As built (#200, 2026-12-14): the forms carry it as `Version`; a form without one is applied. Online, the page is shown again with what is saved and what was typed; saving again keeps the latter. In the outbox the athlete keeps theirs, drops it, or, when the entry was deleted, makes it again. The pages that correct or delete an entry are copied to the phone for the sessions of the last 3 months, every record and every achievement, and fetched again only when the entry or the release changes.
+
 **New releases.** The browser installs a changed service worker but lets it take over only when the app is next started, so an open form is not disturbed. The outbox is separate from the caches and survives. A queued post must stay readable by the next release: fields are added as optional, and a renamed field is still accepted for one release.
 
 **Data on the phone.** Cached pages and the outbox are not encrypted by Chalker: the phone's lock protects them. No cookie and no token is stored. Signing out warns if the outbox is not empty, then erases the caches and the outbox. Sign-out needs the network. Chalker asks for persistent storage.

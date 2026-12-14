@@ -1,5 +1,4 @@
 using Chalker.Domain;
-using System.Text.Encodings.Web;
 using Chalker.Web.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -100,12 +99,7 @@ internal sealed class SkillModel(
         if (Request.Headers.ContainsKey(AppliedOnce.Header) && Had is { } had && had != SavedPosition)
         {
             var said = Level is { } now ? text["Conflict.Marked", text.Set(Skill, now)].Value : text["Conflict.Removed"].Value;
-            return new ContentResult
-            {
-                StatusCode = StatusCodes.Status409Conflict,
-                ContentType = "text/html; charset=utf-8",
-                Content = $"<p class=\"error-msg\">{HtmlEncoder.Default.Encode(said)}</p>",
-            };
+            return EntryVersion.Conflict(said, nameof(Had), SavedPosition.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         // "Not yet" clears a saved level, after confirmation.

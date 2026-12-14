@@ -19,12 +19,13 @@ document.addEventListener('visibilitychange', keepPages);
   const off = document.querySelector('[data-net="off"]');
   const on = document.querySelector('[data-net="on"]');
   const { kept, down } = document.body.dataset;
-  const writes = 'form[method="post"]:not([data-signout]):not([data-outbox]) button:not([data-act]), form[data-outbox] button[name="Action"]:not([data-act]), a[href]';
+  const writes = 'form[method="post"]:not([data-signout]):not([data-outbox]:not([data-outbox=""])) button:not([data-act]), form[data-outbox]:not([data-outbox=""]) button[name="Action"]:not([data-act]), a[href]';
   const writing = /\/(new|edit|delete|remove|plan)$|^\/bug-report/;
-  // The pages whose entry the outbox takes (#196, #199).
-  const KEPT_FOR_LATER = ['/prs/new', '/sessions/new'];
   let offline = false;
   let probing;
+
+  // A page kept on the phone opens offline, and what it enters is queued (#199, #200).
+  const isKept = async (path) => Boolean(await window.caches?.match(path, { cacheName: 'chalker-pages', ignoreSearch: true }));
 
   const setAside = (aside) => {
     for (const control of document.querySelectorAll(writes)) {
@@ -36,9 +37,14 @@ document.addEventListener('visibilitychange', keepPages);
           control.disabled = false;
           delete control.dataset.aside;
         }
-      } else if (writing.test(new URL(control.href).pathname) && !KEPT_FOR_LATER.includes(new URL(control.href).pathname)) {
-        if (aside) control.setAttribute('aria-disabled', 'true');
-        else control.removeAttribute('aria-disabled');
+      } else if (writing.test(new URL(control.href).pathname)) {
+        const { pathname } = new URL(control.href);
+        if (!aside) control.removeAttribute('aria-disabled');
+        else {
+          isKept(pathname).then((kept) => {
+            if (!kept && offline) control.setAttribute('aria-disabled', 'true');
+          });
+        }
       }
     }
   };

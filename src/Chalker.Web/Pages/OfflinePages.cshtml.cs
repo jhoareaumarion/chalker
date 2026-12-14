@@ -5,6 +5,7 @@ using Chalker.Web.Pages.Sessions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Chalker.Web.Operations;
 
 namespace Chalker.Web.Pages;
 
@@ -17,8 +18,11 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
     /// <summary>How far back the sessions list of the copy goes.</summary>
     public const int Months = 3;
 
-    /// <summary>A page to fetch at <paramref name="Url"/> and to answer with at the path <paramref name="As"/>.</summary>
-    public sealed record Entry(string Url, string As);
+    /// <summary>
+    /// A page to fetch at <paramref name="Url"/> and to answer with at the path <paramref name="As"/>. With a
+    /// <paramref name="Version"/>, it is fetched again only once that changes.
+    /// </summary>
+    public sealed record Entry(string Url, string As, string? Version = null);
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -31,6 +35,11 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
 
         // A plan that can be run today can be run without a network (#269).
         var runs = await db.Sessions.Where(s => s.IsPlanned && s.PerformedOn <= today && s.PerformedOn >= since).Select(s => s.Id).ToListAsync();
+
+        // What corrects or deletes an entry (#200): the sessions of the list, every record and achievement.
+        var edited = await db.Sessions.Where(s => s.PerformedOn >= since).Select(s => new { s.Id, s.UpdatedAt }).ToListAsync();
+        var records = await db.RepMaxRecords.Select(r => new { r.Id, r.UpdatedAt }).ToListAsync();
+        var achievements = await db.SkillAchievements.Select(a => new { a.SkillKey, a.UpdatedAt }).ToListAsync();
 
         List<Entry> pages =
         [
@@ -47,9 +56,16 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
             Same("/skills/tree/all"),
             .. skills.Families.Select(f => Same($"/skills/tree/{f.Key}")),
             .. skills.All.Select(s => Same($"/skills/{s.Key}")),
+            .. edited.SelectMany(s => Changing($"/sessions/{s.Id}", s.UpdatedAt, "edit", "delete")),
+            .. records.SelectMany(r => Changing($"/prs/{r.Id}", r.UpdatedAt, "edit", "delete")),
+            .. achievements.SelectMany(a => Changing($"/skills/{a.SkillKey}", a.UpdatedAt, "edit", "remove")),
         ];
         return new JsonResult(new { athlete = User.AthleteId(), pages });
     }
 
     private static Entry Same(string path) => new(path, path);
+
+    // A release changes the markup, so its version is part of theirs.
+    private static IEnumerable<Entry> Changing(string entry, DateTimeOffset updatedAt, params string[] pages) =>
+        pages.Select(page => new Entry($"{entry}/{page}", $"{entry}/{page}", $"{AppVersion.Current}.{EntryVersion.Of(updatedAt)}"));
 }
