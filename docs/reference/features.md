@@ -19,7 +19,7 @@ The date and a welcome line, then one section per area. Skills is the first, the
 | Feature | What it shows | Decision |
 | --- | --- | --- |
 | Skills | The achieved count out of the total, then one tile per family, on one line swiped sideways on a phone, with "<" and ">" to step one tile (#335), three to a row from 50rem. A tile shows the family's ring (achieved out of its total), "Ton niveau" (the achieved skills that no other achieved skill follows: the top of each branch; "Pas encore" if none) and "À travailler" (the started skills first, with their best set, then the available ones; "Famille complète" if none). The count and "Ton niveau" are of full unlocks; the ring also shows the started share, and opens the family's tree (#176). | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
-| Estimated fatigue | "Fatigue estimée": a body map and the muscles "Élevée", "Modérée" or "Légère", from the done sessions of today and the 6 days before, each counting half as much every 1.5 days. Planned sessions, warm-up work and Free-form parts count nothing. Without a fatigued muscle, one sentence and no map (#374). | [0036](../explanation/adr/0036-estimated-muscle-fatigue.md) |
+| Estimated fatigue | "Fatigue estimée": a body map and the muscles "Élevée", "Modérée" or "Légère", from the done sessions of today and the 6 days before, each counting half as much every 1.5 days. Planned sessions, warm-up work and Free-form parts count nothing. "Élevée" from a score of 10, "Modérée" from 5, "Légère" from 2 (#391). Without a fatigued muscle, one sentence and no map (#374). | [0036](../explanation/adr/0036-estimated-muscle-fatigue.md) |
 
 ## Sessions (`/sessions`)
 
@@ -65,6 +65,7 @@ The date and a welcome line, then one section per area. Skills is the first, the
 | EMOM | Interval length and count, movement lines or text, optional load | intervals held, out of the total |
 | Force | One or more lifts, 1 to 20 sets of reps and load, a required cap (0:01 to 120:00), a note | the heaviest load of each lift |
 | Renfo | Movement lines | none |
+| Effort of a session | A done session can be rated from 1 to 10, with a coloured button and a sentence for each value: at the end of a run, in the session form, or from the card of a session of today or yesterday ("Noter l'effort"). A rated card shows "RPE 6 · Assez difficile". Optional; it counts in no other figure yet (#391). | [0037](../explanation/adr/0037-session-rpe.md) |
 
 Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.md). Parts in one table: [0006](../explanation/adr/0006-session-parts-in-one-table.md).
 

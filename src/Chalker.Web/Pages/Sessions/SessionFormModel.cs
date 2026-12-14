@@ -22,6 +22,10 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     [BindProperty]
     public string? Notes { get; set; }
 
+    /// <summary>The rating of the effort of a done session (#391).</summary>
+    [BindProperty]
+    public int? Rpe { get; set; }
+
     [BindProperty]
     public List<PartForm> Parts { get; set; } = [new()];
 
@@ -189,7 +193,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         // A date the browser mangled does not bind and arrives as null: it is reported as missing.
         var (input, errors) = SessionInput.Validate(Date, Notes, [.. Parts.Select(p => p.ToFields(Choices))], LocalNow, Planning, CanPlan);
         Errors = errors;
-        return input;
+        return input is null ? null : input with { Rpe = Rpe };
     }
 
     /// <summary>Whether <see cref="Draw"/> would find another movement for a line.</summary>

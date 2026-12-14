@@ -280,6 +280,7 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 <form method="post" asp-antiforgery="true" id="run-finish" action="/sessions/@Model.Session.Id/run" data-outbox="run" data-outbox-title="@T["Run.Outbox"]" data-outbox-replace="yes">
 <input type="hidden" data-outbox-detail value="@SessionDate.Heading(Model.Session.PerformedOn, Common["Date.WithWeekday"]) · @string.Join(" + ", Text.Names(Model.Session.PlannedSkills, Model.Blocks.Select(b => b.Part), part => Name(Model.Blocks.First(b => b.Part == part))))">
 <input type="hidden" name="version" value="@Model.Session.UpdatedAt.UtcTicks">
+<partial name="_RpeFields" model='new RpeFields("rpe", "rpe", null, Optional: true)' />
 <div class="actionbar actionbar-run">
 <button type="submit" class="btn btn-primary btn-block">@T["Detail.Validate"]</button>
 <button type="button" class="btn btn-ghost" data-do="home">@T["Run.BackToParts"]</button>

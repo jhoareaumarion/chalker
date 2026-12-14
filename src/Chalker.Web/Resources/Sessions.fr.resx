@@ -1236,4 +1236,97 @@
   <data name="Outbox.Session" xml:space="preserve">
     <value>Séance</value>
   </data>
+  <data name="Rpe.Question" xml:space="preserve">
+    <value>Comment était ta séance, dans son ensemble ? (RPE)</value>
+  </data>
+  <data name="Rpe.Optional" xml:space="preserve">
+    <value>(facultatif)</value>
+  </data>
+  <data name="Rpe.Hint" xml:space="preserve">
+    <value>Touche un chiffre pour voir ce qu’il veut dire.</value>
+  </data>
+  <data name="Rpe.Scale" xml:space="preserve">
+    <value>Voir toute l’échelle</value>
+  </data>
+  <data name="Rpe.Clear" xml:space="preserve">
+    <value>Effacer la note</value>
+  </data>
+  <data name="Rpe.Ask" xml:space="preserve">
+    <value>Noter l’effort</value>
+  </data>
+  <data name="Rpe.Save" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="Rpe.Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Rpe.Title" xml:space="preserve">
+    <value>Noter l’effort</value>
+  </data>
+  <data name="Rpe.Outbox" xml:space="preserve">
+    <value>Effort d’une séance</value>
+  </data>
+  <data name="Rpe.Chip" xml:space="preserve">
+    <value>RPE {0} · {1}</value>
+  </data>
+  <data name="Rpe.Label.1" xml:space="preserve">
+    <value>Extrêmement facile</value>
+  </data>
+  <data name="Rpe.Label.2" xml:space="preserve">
+    <value>Facile</value>
+  </data>
+  <data name="Rpe.Label.3" xml:space="preserve">
+    <value>Facile</value>
+  </data>
+  <data name="Rpe.Label.4" xml:space="preserve">
+    <value>Assez facile</value>
+  </data>
+  <data name="Rpe.Label.5" xml:space="preserve">
+    <value>Assez facile</value>
+  </data>
+  <data name="Rpe.Label.6" xml:space="preserve">
+    <value>Assez difficile</value>
+  </data>
+  <data name="Rpe.Label.7" xml:space="preserve">
+    <value>Assez difficile</value>
+  </data>
+  <data name="Rpe.Label.8" xml:space="preserve">
+    <value>Difficile</value>
+  </data>
+  <data name="Rpe.Label.9" xml:space="preserve">
+    <value>Difficile</value>
+  </data>
+  <data name="Rpe.Label.10" xml:space="preserve">
+    <value>Extrêmement difficile</value>
+  </data>
+  <data name="Rpe.Why.1" xml:space="preserve">
+    <value>tu as à peine senti la séance.</value>
+  </data>
+  <data name="Rpe.Why.2" xml:space="preserve">
+    <value>tout est passé sans forcer.</value>
+  </data>
+  <data name="Rpe.Why.3" xml:space="preserve">
+    <value>facile, avec quelques passages un peu plus exigeants.</value>
+  </data>
+  <data name="Rpe.Why.4" xml:space="preserve">
+    <value>il fallait s’y mettre, sans avoir à lutter.</value>
+  </data>
+  <data name="Rpe.Why.5" xml:space="preserve">
+    <value>un effort réel, encore confortable.</value>
+  </data>
+  <data name="Rpe.Why.6" xml:space="preserve">
+    <value>il a fallu de la volonté par moments.</value>
+  </data>
+  <data name="Rpe.Why.7" xml:space="preserve">
+    <value>il a fallu de la volonté pendant une bonne partie de la séance.</value>
+  </data>
+  <data name="Rpe.Why.8" xml:space="preserve">
+    <value>tu as dû t’accrocher.</value>
+  </data>
+  <data name="Rpe.Why.9" xml:space="preserve">
+    <value>tu étais tout près de ta limite.</value>
+  </data>
+  <data name="Rpe.Why.10" xml:space="preserve">
+    <value>tu n’aurais pas pu faire plus.</value>
+  </data>
 </root>

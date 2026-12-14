@@ -38,6 +38,9 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
 
         // What corrects or deletes an entry (#200): the sessions of the list, every record and achievement.
         var edited = await db.Sessions.Where(s => s.PerformedOn >= since).Select(s => new { s.Id, s.UpdatedAt }).ToListAsync();
+        // A rating made from a card without a network is corrected on its own page (#391).
+        var yesterday = today.AddDays(-1);
+        var rated = await db.Sessions.Where(s => !s.IsPlanned && s.Rpe == null && s.PerformedOn >= yesterday && s.PerformedOn <= today).Select(s => new { s.Id, s.UpdatedAt }).ToListAsync();
         var records = await db.RepMaxRecords.Select(r => new { r.Id, r.UpdatedAt }).ToListAsync();
         var achievements = await db.SkillAchievements.Select(a => new { a.SkillKey, a.UpdatedAt }).ToListAsync();
 
@@ -57,6 +60,7 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
             .. skills.Families.Select(f => Same($"/skills/tree/{f.Key}")),
             .. skills.All.Select(s => Same($"/skills/{s.Key}")),
             .. edited.SelectMany(s => Changing($"/sessions/{s.Id}", s.UpdatedAt, "edit", "delete")),
+            .. rated.SelectMany(s => Changing($"/sessions/{s.Id}", s.UpdatedAt, "rpe")),
             .. records.SelectMany(r => Changing($"/prs/{r.Id}", r.UpdatedAt, "edit", "delete")),
             .. achievements.SelectMany(a => Changing($"/skills/{a.SkillKey}", a.UpdatedAt, "edit", "remove")),
         ];

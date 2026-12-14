@@ -148,3 +148,7 @@ For a long catalogue the athlete picks several items from, sorted into groups: t
 ## Error summary
 
 `.alert.alert-error.error-summary` at the top of a refused form: see [status](status.md#error-summary) and [forms and validation](../patterns/forms-and-validation.md).
+
+## Effort of a session (#391)
+
+`fieldset.rpe`: ten radios in `.rpe-grid`, two rows of five, each label coloured by its class `.rpe-1` (green) to `.rpe-10` (dark red). Under it, the sentence of the chosen value (`.rpe-say-n`, shown by `:has()`), an "Effacer la note" radio when a rating exists, and the whole scale in `.rpe-scale`. Nothing is preselected. On a card, the control folds under a violet button (`.rpe-ask`, `.btn-rpe`); a rated session shows `.rpe-chip` with the number and the words (ADR [0037](../../../explanation/adr/0037-session-rpe.md)).
