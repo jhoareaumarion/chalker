@@ -1044,8 +1044,8 @@
   <data name="Run.Reps" xml:space="preserve">
     <value>reps</value>
   </data>
-  <data name="Run.Round" xml:space="preserve">
-    <value>Tour</value>
+  <data name="Run.RoundOf" xml:space="preserve">
+    <value>Tour {0} sur {1}</value>
   </data>
   <data name="Run.Next" xml:space="preserve">
     <value>Ensuite</value>
@@ -1077,11 +1077,8 @@
   <data name="Run.Phase.Paused" xml:space="preserve">
     <value>En pause</value>
   </data>
-  <data name="Run.Phase.Bravo" xml:space="preserve">
-    <value>Bravo</value>
-  </data>
   <data name="Run.SetDone" xml:space="preserve">
-    <value>Série faite</value>
+    <value>Série terminée</value>
   </data>
   <data name="Run.Start" xml:space="preserve">
     <value>Lancer le chrono</value>
@@ -1090,19 +1087,10 @@
     <value>J’ai fini</value>
   </data>
   <data name="Run.Continue" xml:space="preserve">
-    <value>Continuer</value>
+    <value>Passer le repos</value>
   </data>
   <data name="Run.Resume" xml:space="preserve">
     <value>Reprendre</value>
-  </data>
-  <data name="Run.PartDone" xml:space="preserve">
-    <value>terminé</value>
-  </data>
-  <data name="Run.GoTo" xml:space="preserve">
-    <value>Passer à :</value>
-  </data>
-  <data name="Run.SeeRecap" xml:space="preserve">
-    <value>Voir le récapitulatif</value>
   </data>
   <data name="Run.PartEnd" xml:space="preserve">
     <value>Fin :</value>
@@ -1120,7 +1108,7 @@
     <value>+ 15 s</value>
   </data>
   <data name="Run.Undo" xml:space="preserve">
-    <value>Revenir</value>
+    <value>Série précédente</value>
   </data>
   <data name="Run.Skip" xml:space="preserve">
     <value>Passer la série</value>

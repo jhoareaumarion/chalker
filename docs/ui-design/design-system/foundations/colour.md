@@ -6,7 +6,7 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 
 ## Tokens
 
-44 colour tokens, each with a light and a dark value. Draft 0.2 changed three values (`--ink-2`, `--line`, `--accent-edge` in light) and added two tokens (`--pressed`, `--accent-pressed`). The nine muscle-map tokens (`--body-*`, `--muscle-*`) were added on 2026-12-05 for the [muscle map](../components/muscle-map.md), at the owner's values. The six effort tokens (`--effort-*`, `--on-effort-*`) were added on 2026-12-12 for the effort pill (#142, ADR 0021). The six family tokens (`--family-*`) were added on 2026-12-13 for the skill families, at the owner's choice of palette.
+46 colour tokens, each with a light and a dark value. Draft 0.2 changed three values (`--ink-2`, `--line`, `--accent-edge` in light) and added two tokens (`--pressed`, `--accent-pressed`). The nine muscle-map tokens (`--body-*`, `--muscle-*`) were added on 2026-12-05 for the [muscle map](../components/muscle-map.md), at the owner's values. The six effort tokens (`--effort-*`, `--on-effort-*`) were added on 2026-12-12 for the effort pill (#142, ADR 0021). The six family tokens (`--family-*`) were added on 2026-12-13 for the skill families, at the owner's choice of palette. The two `--skip*` tokens and the blue of the timer buttons are those of the run of a session (#298).
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -28,6 +28,7 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 | `--on-danger` | `#fffdf8` | `#1d2326` | Text on the solid danger button. |
 | `--warn` / `--warn-bg` | `#6b4a00` / `#fff3bf` | `#ffd866` / `#3d3400` | Warning alert: border and icon / fill. |
 | `--info` / `--info-bg` | `#1d4f91` / `#e6ecf2` | `#9cc4f0` / `#22303b` | Information alert: border and icon / fill. |
+| `--skip` / `--skip-bg` | `#8a3b00` / `#ffe6d1` | `#ffb27a` / `#43260f` | The button that skips a set of a run: edge and icon / fill. |
 | `--focus` | `#0b57d0` | `#8fc7ff` | The focus ring, and nothing else. |
 | `--body-fill` / `--body-stroke` | `#f1f5f9` / `#94a3b8` | `#2b2b2b` / `#7a7a7a` | Muscle map only: the silhouette and its outline. |
 | `--muscle-off` | `#e2e8f0` | `#3f3f46` | Muscle map only: a muscle the lift does not work. |
@@ -52,7 +53,7 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 4. **Semantic colours come in pairs.** The strong colour (`--ok`, `--danger`, `--warn`, `--info`) is for borders, icons and, for danger only, text. The `-bg` colour is the fill behind `--ink` text. Success, warning and information messages are written in `--ink`, not in their colour.
 5. **A control is bounded by `--line`, `--danger` or `--accent-edge`**, all of which keep 3:1 against the page and the card. A surface (card, list, bar) is bounded by the `--line-soft` hairline, which does not, and does not need to: it is not a control.
 6. **No colour outside the tokens.** The stylesheet contains no hex value. The one literal is the backdrop of the confirmation dialog (`rgb(21 24 26 / 0.7)`), because `::backdrop` does not inherit custom properties in every supported browser.
-7. **Family colours name a family, nothing else.** Each family also has its name written where its colour shows, and the state of a skill never rests on the colour. Text on them keeps the house 7:1, which makes the light values dark and closer to each other. With a colour-vision deficiency some families look alike, such as Gainage and Jambes in light: the written name is what tells them apart.
+7. **Family colours name a family, nothing else.** (One exception, at the owner's choice: the round bubbles of a run show them without the name; the accessible name gives the round, and no state rests on the colour.) Each family also has its name written where its colour shows, and the state of a skill never rests on the colour. Text on them keeps the house 7:1, which makes the light values dark and closer to each other. With a colour-vision deficiency some families look alike, such as Gainage and Jambes in light: the written name is what tells them apart.
 
 ## Pairings and contrast
 

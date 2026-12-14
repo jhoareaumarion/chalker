@@ -126,6 +126,21 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(0, await Sessions());
     }
 
+    // #298
+    [Fact]
+    public async Task The_saved_plan_keeps_its_skills_which_colour_its_run()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var row = await MovementId("db row");
+
+        var saved = await browser.Post("/sessions/plan?skill=ring-row", await browser.AntiforgeryToken("/sessions/plan?skill=ring-row"),
+            ("Date", Minute(LocalNow.AddMinutes(1))), ("Parts[0].Type", "accessory"), ("Parts[0].Movements[0]", row), ("Parts[0].Reps[0]", "12"));
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        var run = await Page(browser, $"/sessions/{Html.SessionId(saved.Headers.Location!.OriginalString)}/run");
+
+        Assert.Equal("pulling", run.QuerySelector("#run-plan [data-step]")!.GetAttribute("data-family"));
+    }
+
     [Fact]
     public async Task A_lift_with_a_record_starts_at_about_65_percent_of_it()
     {

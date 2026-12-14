@@ -43,6 +43,14 @@ public sealed class Session
     /// </summary>
     public bool IsPlanned { get; private set; }
 
+    /// <summary>
+    /// The keys of the skills the plan was proposed for (#298), which colour its run. Empty for any other session.
+    /// </summary>
+    public string[] PlannedSkills { get; private set; } = [];
+
+    /// <summary>Keeps the skills a proposed Renfo was made for.</summary>
+    public void PlanFor(IEnumerable<Skill> skills) => PlannedSkills = [.. skills.Select(s => s.Key)];
+
     /// <summary>When the reminder of an hour before the plan was sent; null until then (ADR 0031).</summary>
     public DateTimeOffset? RemindedBeforeAt { get; private set; }
 

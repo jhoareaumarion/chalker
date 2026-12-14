@@ -24,6 +24,8 @@
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
 <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
 <symbol id="i-prs" viewBox="0 0 24 24"><path d="M2 12h20M6 7v10M4 9v6M18 7v10M20 9v6"/></symbol>
@@ -200,11 +202,20 @@
 <ol class="run-list stack-sm"><li><button type="button" class="btn run-part-row"><strong>Renfo A</strong><span>À faire</span></button></li></ol>
 <ol class="run-steps-list"><li>Devil press · 12 reps · 20 kg</li></ol>
 <div class="run-gauge"><progress class="progress-bar" max="1" value="0.4" aria-label="Temps écoulé sur la durée prévue"></progress><p><strong>18:00/45:00</strong><span class="tag">Fin prévue à 19:12</span></p></div>
-<div class="run-head"><h3>Renfo A</h3><span class="tag">Tour 1 / 3</span></div>
-<div class="card stack-sm run-card"><p class="eyebrow">Récupère</p><p class="run-name">Repos</p><p class="run-target">0:30</p><p class="run-timer">1:30</p><div class="stack-sm"><div class="run-set"><p class="muted">Devil press</p><div class="run-stepper changed"><button type="button" class="btn" aria-label="Moins de reps">−</button><p><strong>10</strong><span>reps</span></p><button type="button" class="btn" aria-label="Plus de reps">+</button></div><div class="run-stepper"><button type="button" class="btn" aria-label="Moins de kg">−</button><p><strong>20</strong><span>kg</span></p><button type="button" class="btn" aria-label="Plus de kg">+</button></div></div></div></div>
+<div class="run-head"><h3>Renfo A</h3><div class="run-rounds" role="img" aria-label="Tour 2 sur 3"><svg viewBox="0 0 40 40" class="run-bubble" aria-hidden="true"><g class="family-pushing is-done"><path class="run-fill" d="M20 20 L7.98 32.02 A17 17 0 0 1 32.02 7.98 Z"/><path class="run-ring" d="M7.98 32.02 A17 17 0 0 1 32.02 7.98"/></g><g class="family-pulling is-done"><path class="run-fill" d="M20 20 L32.02 7.98 A17 17 0 0 1 7.98 32.02 Z"/><path class="run-ring" d="M32.02 7.98 A17 17 0 0 1 7.98 32.02"/></g></svg><svg viewBox="0 0 40 40" class="run-bubble is-current" aria-hidden="true"><g class="family-pushing is-done"><path class="run-fill" d="M20 20 L7.98 32.02 A17 17 0 0 1 32.02 7.98 Z"/><path class="run-ring" d="M7.98 32.02 A17 17 0 0 1 32.02 7.98"/></g><g class="family-pulling"><path class="run-fill" d="M20 20 L32.02 7.98 A17 17 0 0 1 7.98 32.02 Z"/><path class="run-ring" d="M32.02 7.98 A17 17 0 0 1 7.98 32.02"/></g></svg><svg viewBox="0 0 40 40" class="run-bubble" aria-hidden="true"><g class="family-pushing"><path class="run-fill" d="M20 20 L7.98 32.02 A17 17 0 0 1 32.02 7.98 Z"/><path class="run-ring" d="M7.98 32.02 A17 17 0 0 1 32.02 7.98"/></g><g class="family-pulling"><path class="run-fill" d="M20 20 L32.02 7.98 A17 17 0 0 1 7.98 32.02 Z"/><path class="run-ring" d="M32.02 7.98 A17 17 0 0 1 7.98 32.02"/></g></svg></div></div>
+<div class="card stack-sm run-card"><p class="eyebrow">À toi</p><p class="run-name">Planche</p><p class="run-target">0:30</p><p class="run-timer">1:30</p><div class="stack-sm"><div class="run-set"><p class="muted">Devil press</p><div class="run-stepper changed"><button type="button" class="btn" aria-label="Moins de reps">−</button><p><strong>10</strong><span>reps</span></p><button type="button" class="btn" aria-label="Plus de reps">+</button></div><div class="run-stepper"><button type="button" class="btn" aria-label="Moins de kg">−</button><p><strong>20</strong><span>kg</span></p><button type="button" class="btn" aria-label="Plus de kg">+</button></div></div></div></div>
 <div class="card card-flat run-next"><p class="eyebrow">Ensuite</p><p class="run-next-name">Devil press</p><p>12 reps · 20 kg</p></div>
-<button type="button" class="btn btn-primary btn-block run-main">Continuer</button>
-<div class="run-row"><button type="button" class="btn">Pause</button><button type="button" class="btn">+ 15 s</button><button type="button" class="btn">Revenir</button></div>
+<div class="actionbar-run stack-sm">
+<button type="button" class="btn btn-primary btn-block run-main">Passer le repos</button>
+<div class="run-row">
+<button type="button" class="btn btn-icon" aria-label="Série précédente"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
+<button type="button" class="btn btn-timer" aria-label="Pause"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pause"/></svg></button>
+<button type="button" class="btn btn-timer" disabled>+ 15 s</button>
+<button type="button" class="btn btn-icon btn-skip" aria-label="Passer la série"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></button>
+</div>
+</div>
+<button type="button" class="btn btn-timer-solid btn-block run-main">Lancer le chrono</button>
+<button type="button" class="btn btn-timer" aria-label="Reprendre"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-play"/></svg></button>
 </section>
 </main>
 </body>

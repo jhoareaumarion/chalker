@@ -21,6 +21,7 @@ Source of truth: [`../assets/icons.svg`](../assets/icons.svg). Specimen: [`../sp
 | `i-up`, `i-down` | Arrows | Move a part up or down |
 | `i-back` | Chevron left | Back link; "Annuler" in the focus bar |
 | `i-chevron` | Chevron right | A row or a card that leads somewhere |
+| `i-pause`, `i-play` | Two bars, triangle | Pause and resume a run |
 | `i-search` | Magnifier | The filter button; "no match" empty state |
 | `i-list` | List | The "Liste" tab |
 | `i-star` | Star | The current PR |
@@ -43,7 +44,7 @@ The deferred "paste a workout" mockups use one more icon, `i-paste`, which is no
 - `.icon` is 24 px; add `.icon-sm` for 18 px inside tags, error messages, state badges and text links. No other size, except the 48 px icon that `.empty` draws by itself.
 - An icon takes the colour of the text around it (`stroke: currentColor`). Do not colour an icon on its own; alerts colour theirs through the alert class.
 - **An icon never stands alone as the only carrier of meaning to a sighted reader unless it is one of the conventional controls below.** Next to a label it is decoration: `aria-hidden="true"`, and the label is the name.
-- **Icon-only buttons** are allowed for: move up, move down, remove a part, remove a set, and the filter submit. Each has an accessible name that says what it acts on ("Monter la partie 2", "Retirer la série 3") through `aria-label` or a `.visually-hidden` span, and a `title` with the short verb. They are 48 by 48 px (`.btn-icon`).
+- **Icon-only buttons** are allowed for: move up, move down, remove a part, remove a set, the filter submit, and in a run the previous set, pause and skip. Each has an accessible name that says what it acts on ("Monter la partie 2", "Retirer la série 3") through `aria-label` or a `.visually-hidden` span, and a `title` with the short verb. They are 48 by 48 px (`.btn-icon`).
 - Icons are always inline SVG referencing a symbol: no icon font, no image file per icon, no icon from another origin.
 
 ## Where the symbols live

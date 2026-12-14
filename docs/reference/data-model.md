@@ -102,6 +102,7 @@ ASP.NET Core data-protection key ring. The shape is defined by the framework's E
 | `performed_at` | time | not null, `00:00` by default, to the minute; wall-clock time with no zone (#122, ADR [0018](../explanation/adr/0018-session-time-of-day.md)) |
 | `notes` | varchar(2000) | null |
 | `is_planned` | boolean | not null, false by default; a plan not yet validated (#204, ADR 0029): dated today or later when saved, at any time, without `amrap`, `for_time` or `emom` parts (application rules), with no muscle map or score |
+| `planned_skills` | text[] | not null, empty by default; the keys of the skills a proposed Renfo was made for, which colour its run (#298) |
 | `reminded_before_at` | timestamptz | null until the reminder of an hour before a plan is sent; cleared when the date or time changes (#249, ADR [0031](../explanation/adr/0031-planned-session-reminders.md)) |
 | `reminded_after_at` | timestamptz | the same for the reminder to complete the plan, an hour after its time |
 | `created_at` | timestamptz | not null |

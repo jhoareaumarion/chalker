@@ -65,6 +65,7 @@ internal sealed class PlanModel(
         }
 
         var session = Session.Create(input, Now);
+        session.PlanFor(Skills);
         Db.Sessions.Add(session);
         await Db.SaveChangesAsync();
         return await ShowSession(session);

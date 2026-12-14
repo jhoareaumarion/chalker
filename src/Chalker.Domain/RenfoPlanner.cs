@@ -126,6 +126,16 @@ public static class RenfoPlanner
     }
 
     /// <summary>
+    /// By movement name key, the family it works towards among these skills (#298); the first in tree order for a
+    /// movement that works towards two.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> Families(IReadOnlyList<string> skillKeys, SkillCatalogue catalogue) =>
+        catalogue.All.Where(s => skillKeys.Contains(s.Key))
+            .SelectMany(s => s.SupportedBy.Select(x => (Movement: Movement.KeyOf(x.Movement), s.Family)))
+            .DistinctBy(x => x.Movement)
+            .ToDictionary(x => x.Movement, x => x.Family);
+
+    /// <summary>
     /// The movements a random draw chooses from to replace <paramref name="current"/> (#252): those the chosen skills
     /// depend on; when none is left, those any skill depends on that share a principal muscle with it. Never one of
     /// the session, and not one already drawn away until all have been: <c>Restarted</c> then says so.
