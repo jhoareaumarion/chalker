@@ -219,9 +219,9 @@ public class RenfoPlannerTests
     {
         var legs = Skills.Skillsets.First(f => f.Key == "legs");
 
-        // Pistol squat is locked until Air squat is achieved: the skillset then has nothing to offer.
+        // The pistol squats are locked until Air squat is achieved: the skillset then has nothing to offer.
         Assert.Empty(RenfoPlanner.Offered(legs, Skills.Progress(new Dictionary<string, int>())));
-        Assert.Equal(["pistol-squat"], RenfoPlanner.Offered(legs, Skills.Progress(new Dictionary<string, int> { ["air-squat"] = 20 })).Select(s => s.Key));
+        Assert.Equal(["box-pistol-squat"], RenfoPlanner.Offered(legs, Skills.Progress(new Dictionary<string, int> { ["air-squat"] = 20 })).Select(s => s.Key));
         Assert.Equal(["pistol-squat"], RenfoPlanner.Offered(legs, Skills.Progress(new Dictionary<string, int> { ["air-squat"] = 5, ["pistol-squat"] = 1 })).Select(s => s.Key));
     }
 
@@ -243,7 +243,7 @@ public class RenfoPlannerTests
     [Fact]
     public void Push_up_keeps_its_Renfo_of_one_movement()
     {
-        var progress = Skills.Progress(new Dictionary<string, int>());
+        var progress = Skills.Progress(new Dictionary<string, int> { ["knee-push-up"] = 10 });
         var pushUp = Skills.Get("push-up");
 
         Assert.Single(pushUp.SupportedBy.Select(s => Movements.Find(Movement.KeyOf(s.Movement))!.Gesture).Distinct());
