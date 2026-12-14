@@ -54,10 +54,13 @@ public sealed class SkillLevelTests(PostgresServer postgres)
 
         await page.Visit("/skills/renfo?family=pulling&step=skills");
         var achieved = page.Locator("li.is-achieved");
+        var heading = page.GetByText("Déjà acquis");
         await Assertions.Expect(achieved).ToBeHiddenAsync();
+        await Assertions.Expect(heading).ToBeHiddenAsync();
 
         await page.GetByLabel("Afficher aussi les skills acquis").CheckAsync();
         await Assertions.Expect(achieved).ToBeVisibleAsync();
+        await Assertions.Expect(heading).ToBeVisibleAsync();
         await achieved.Locator("label").ClickAsync();
 
         // Picked, it stays in sight: it is sent with the form.

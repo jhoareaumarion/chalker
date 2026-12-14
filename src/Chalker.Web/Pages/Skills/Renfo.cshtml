@@ -45,12 +45,27 @@ var toWorkOn = choices.Skills.Count(r => r.State != SkillState.Achieved);
 {
 <p class="muted if-achieved-hidden">@T["Renfo.Skills.AllAchieved"]</p>
 }
-<ul class="pick-carousel">
-@foreach (var row in choices.Skills)
+@if (toWorkOn > 0)
 {
-<li class="@(row.State == SkillState.Achieved ? "is-achieved" : null)"><label class="pick"><input type="checkbox" name="skill" value="@row.Skill.Key" checked="@Model.Picked.Contains(row.Skill.Key)"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@SkillPictogram.Skill(row.Skill.Key)<span class="pick-name">@row.Skill.Name</span><span class="pick-note">@Chalker.Web.Pages.Skills.SkillLevelText.State(T, row.Skill, row.State)@(row.Level is { } best ? $" · {best}/{row.Skill.Full}" : "")</span></label></li>
+<ul class="pick-carousel">
+@foreach (var row in choices.Skills.Where(r => r.State != SkillState.Achieved))
+{
+<li><label class="pick"><input type="checkbox" name="skill" value="@row.Skill.Key" checked="@Model.Picked.Contains(row.Skill.Key)"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@SkillPictogram.Skill(row.Skill.Key)<span class="pick-name">@row.Skill.Name</span><span class="pick-note">@Chalker.Web.Pages.Skills.SkillLevelText.State(T, row.Skill, row.State)@(row.Level is { } best ? $" · {best}/{row.Skill.Full}" : "")</span></label></li>
 }
 </ul>
+}
+@if (toWorkOn < choices.Skills.Count)
+{
+<div class="achieved-group">
+<p class="eyebrow" id="achieved-@choices.Family">@T["Renfo.Skills.Achieved"]</p>
+<ul class="pick-carousel" aria-labelledby="achieved-@choices.Family">
+@foreach (var row in choices.Skills.Where(r => r.State == SkillState.Achieved))
+{
+<li class="is-achieved"><label class="pick"><input type="checkbox" name="skill" value="@row.Skill.Key" checked="@Model.Picked.Contains(row.Skill.Key)"><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@SkillPictogram.Skill(row.Skill.Key)<span class="pick-name">@row.Skill.Name</span><span class="pick-note">@Chalker.Web.Pages.Skills.SkillLevelText.State(T, row.Skill, row.State)@(row.Level is { } best ? $" · {best}/{row.Skill.Full}" : "")</span></label></li>
+}
+</ul>
+</div>
+}
 </fieldset>
 }
 <button type="submit" class="btn btn-primary btn-block" name="step" value="@Chalker.Web.Pages.Skills.RenfoModel.ProposeStep">@T["Renfo.Skills.Submit"]</button>

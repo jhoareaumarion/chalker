@@ -52,7 +52,10 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var offered = skills.QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")).ToList();
         // #297: no locked skill; the achieved ring row is there but hidden until asked for.
         Assert.Equal(["box-pull-up", "ring-row"], offered);
-        Assert.Equal("ring-row", skills.QuerySelector("main li.is-achieved input")!.GetAttribute("value"));
+        // #336: apart from the others, in a list named by its heading.
+        var achievedList = skills.QuerySelector("main .achieved-group ul[aria-labelledby=achieved-pulling]")!;
+        Assert.Equal("Déjà acquis", skills.QuerySelector("main #achieved-pulling")!.TextContent);
+        Assert.Equal(["ring-row"], achievedList.QuerySelectorAll("li.is-achieved input").Select(i => i.GetAttribute("value")));
         Assert.False(skills.QuerySelector("main input[name=achieved]")!.HasAttribute("checked"));
         Assert.Equal(2, skills.QuerySelectorAll("main .pick-carousel svg.lift-picto").Length);
 
@@ -74,7 +77,8 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Empty((await Page(browser, "/skills/renfo")).QuerySelectorAll("main input[name=family][disabled]"));
         var skills = await Page(browser, "/skills/renfo?family=legs&step=skills");
-        Assert.Equal(2, skills.QuerySelectorAll("main li.is-achieved").Length);
+        Assert.Equal(2, skills.QuerySelectorAll("main .achieved-group li.is-achieved").Length);
+        Assert.Single(skills.QuerySelectorAll("main .pick-carousel"));
         Assert.Equal("Tous les skills sont acquis.", skills.QuerySelector("main .if-achieved-hidden")!.TextContent);
         var chosen = await browser.Get("/skills/renfo?family=legs&achieved=true&skill=pistol-squat&step=propose");
         Assert.Equal("/sessions/plan?skill=pistol-squat", chosen.Headers.Location!.OriginalString);
