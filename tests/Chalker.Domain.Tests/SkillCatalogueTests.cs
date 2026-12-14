@@ -116,6 +116,29 @@ public class SkillCatalogueTests
         Assert.Equal(27, states[SkillState.Locked].Count());
     }
 
+    // #353: the mark changes nothing in the tree.
+    [Fact]
+    public void Air_squat_alone_has_no_Renfo_and_still_unlocks_Pistol_squat()
+    {
+        Assert.Equal(["air-squat"], Committed.All.Where(s => s.NoRenfo).Select(s => s.Key));
+        Assert.Equal(["pistol-squat"], Committed.LeadsTo("air-squat").Select(s => s.Key));
+
+        var pistol = Committed.Get("pistol-squat");
+        Assert.Equal(SkillState.Available, Progress().StateOf(Committed.Get("air-squat")));
+        Assert.Equal(SkillState.Locked, Progress(("air-squat", 15)).StateOf(pistol));
+        Assert.Equal(SkillState.Achieved, Progress(("air-squat", 20)).StateOf(Committed.Get("air-squat")));
+        Assert.Equal(SkillState.Available, Progress(("air-squat", 20)).StateOf(pistol));
+    }
+
+    [Fact]
+    public void A_skill_is_marked_as_having_no_Renfo_only_when_the_file_says_so()
+    {
+        var catalogue = SkillCatalogue.Parse("""{ "skillsets": [ { "key": "f", "skills": [ { "key": "a", "name": "A", "noRenfo": true }, { "key": "b", "name": "B", "requires": ["a"] } ] } ] }""");
+
+        Assert.True(catalogue.Get("a").NoRenfo);
+        Assert.False(catalogue.Get("b").NoRenfo);
+    }
+
     [Fact]
     public void A_skill_with_two_prerequisites_is_available_only_with_both()
     {

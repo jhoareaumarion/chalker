@@ -127,10 +127,10 @@ public static class RenfoPlanner
 
     /// <summary>
     /// The skills of a skillset one can plan for (#297): the started ones first, then the available ones, then the
-    /// achieved ones, each in tree order. Locked skills are left out.
+    /// achieved ones, each in tree order. Locked skills are left out, and those marked as having no Renfo (#353).
     /// </summary>
     public static IReadOnlyList<Skill> Offered(Skillset skillset, SkillProgress progress) =>
-        [.. skillset.Skills.Where(s => progress.StateOf(s) != SkillState.Locked).OrderBy(s => progress.StateOf(s) switch
+        [.. skillset.Skills.Where(s => !s.NoRenfo && progress.StateOf(s) != SkillState.Locked).OrderBy(s => progress.StateOf(s) switch
         {
             SkillState.Available => 1,
             SkillState.Achieved => 2,
@@ -138,8 +138,8 @@ public static class RenfoPlanner
         })];
 
     /// <summary>
-    /// The skills of these keys, in tree order: 1 or 2 skillsets and 1 or 2 skills in each, none locked. Null when
-    /// the choice breaks one of these rules.
+    /// The skills of these keys, in tree order: 1 or 2 skillsets and 1 or 2 skills in each, none locked or marked as
+    /// having no Renfo (#353). Null when the choice breaks one of these rules.
     /// </summary>
     public static IReadOnlyList<Skill>? Choose(IReadOnlyList<string> keys, SkillCatalogue catalogue, SkillProgress progress)
     {
@@ -147,7 +147,7 @@ public static class RenfoPlanner
         var skillsets = chosen.GroupBy(s => s.Skillset).ToList();
         return chosen.Count > 0 && chosen.Count == keys.Distinct().Count()
             && skillsets.Count <= MaxSkillsets && skillsets.All(f => f.Count() <= MaxSkillsPerSkillset)
-            && !chosen.Any(s => progress.StateOf(s) == SkillState.Locked)
+            && !chosen.Any(s => s.NoRenfo || progress.StateOf(s) == SkillState.Locked)
                 ? chosen
                 : null;
     }

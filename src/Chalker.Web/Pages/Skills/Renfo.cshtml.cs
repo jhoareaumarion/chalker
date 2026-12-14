@@ -7,7 +7,7 @@ namespace Chalker.Web.Pages.Skills;
 
 /// <summary>
 /// The choices of a planned Renfo (#204): 1 or 2 skillsets, then 1 or 2 skills in each, among those not locked (#297). The achieved
-/// ones are shown on request only.
+/// ones are shown on request only. A skillset none of whose skills is offered is not shown (#353).
 /// Each step is a GET form; a complete choice leads to the proposal.
 /// </summary>
 internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue) : PageModel
@@ -43,10 +43,9 @@ internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue) 
         skillset = [.. skillset, .. family];
         ShowAchieved = achieved;
         var progress = await db.SkillProgress(catalogue);
-        var skillsets = catalogue.Skillsets
-            .Where(f => skillset.Contains(f.Key) && RenfoPlanner.Offered(f, progress).Count > 0)
-            .ToList();
-        Skillsets = [.. catalogue.Skillsets.Select(f => new SkillsetChoice(f.Key, f.Skills.Count(s => progress.Achieved.Contains(s.Key)), f.Skills.Count(s => progress.Started.Contains(s.Key)), f.Skills.Count, skillsets.Contains(f)))];
+        var offered = catalogue.Skillsets.Where(f => RenfoPlanner.Offered(f, progress).Count > 0).ToList();
+        var skillsets = offered.Where(f => skillset.Contains(f.Key)).ToList();
+        Skillsets = [.. offered.Select(f => new SkillsetChoice(f.Key, f.Skills.Count(s => progress.Achieved.Contains(s.Key)), f.Skills.Count(s => progress.Started.Contains(s.Key)), f.Skills.Count, skillsets.Contains(f)))];
         if (skillsets.Count is 0 or > RenfoPlanner.MaxSkillsets)
         {
             Refused = step is not null;

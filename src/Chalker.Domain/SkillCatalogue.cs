@@ -20,6 +20,11 @@ public sealed record Skill(string Key, string Name, string Skillset, IReadOnlyLi
 
     /// <summary>The level of a full unlock: the goal.</summary>
     public int Full => Levels[^1];
+
+    /// <summary>
+    /// No Renfo is planned for it (ADR 0035): a loaded session does not help it. It stays in the tree like any other.
+    /// </summary>
+    public bool NoRenfo { get; init; }
 }
 
 /// <summary>A movement that builds towards a skill: how much, and how well the link is supported.</summary>
@@ -142,7 +147,7 @@ public sealed partial class SkillCatalogue
             var members = new List<Skill>();
             foreach (var entry in skillset.Skills ?? [])
             {
-                var skill = new Skill(entry.Key ?? "", entry.Name ?? "", skillsetKey, entry.Requires ?? [], entry.Place?.Column ?? 0, entry.Place?.Row, entry.Goal) { SupportedBy = entry.SupportedBy ?? [] };
+                var skill = new Skill(entry.Key ?? "", entry.Name ?? "", skillsetKey, entry.Requires ?? [], entry.Place?.Column ?? 0, entry.Place?.Row, entry.Goal) { SupportedBy = entry.SupportedBy ?? [], NoRenfo = entry.NoRenfo ?? false };
                 if (entry.Levels is { } levels)
                 {
                     if (levels.Count == 0 || levels[0] < 1 || levels.Zip(levels.Skip(1)).Any(pair => pair.First >= pair.Second))
@@ -266,7 +271,7 @@ public sealed partial class SkillCatalogue
 
     private sealed record SeedSkillset(string? Key, List<SeedSkill>? Skills);
 
-    private sealed record SeedSkill(string? Key, string? Name, List<string>? Requires, SeedPlace? Place = null, SkillGoal? Goal = null, List<SkillSupport>? SupportedBy = null, List<int>? Levels = null);
+    private sealed record SeedSkill(string? Key, string? Name, List<string>? Requires, SeedPlace? Place = null, SkillGoal? Goal = null, List<SkillSupport>? SupportedBy = null, List<int>? Levels = null, bool? NoRenfo = null);
 
     private sealed record SeedPlace(int Column, int? Row = null);
 }

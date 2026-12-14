@@ -158,6 +158,45 @@ public class RenfoPlannerTests
         Assert.Equal(["strict-pull-up", "box-pull-up", "ring-row"], offered.Select(s => s.Key));
     }
 
+    // #353
+    [Fact]
+    public void A_skill_marked_as_having_no_Renfo_is_not_offered_and_its_skillset_offers_the_others()
+    {
+        var legs = Skills.Skillsets.First(f => f.Key == "legs");
+
+        // Pistol squat is locked until Air squat is achieved: the skillset then has nothing to offer.
+        Assert.Empty(RenfoPlanner.Offered(legs, Skills.Progress(new Dictionary<string, int>())));
+        Assert.Equal(["pistol-squat"], RenfoPlanner.Offered(legs, Skills.Progress(new Dictionary<string, int> { ["air-squat"] = 20 })).Select(s => s.Key));
+        Assert.Equal(["pistol-squat"], RenfoPlanner.Offered(legs, Skills.Progress(new Dictionary<string, int> { ["air-squat"] = 5, ["pistol-squat"] = 1 })).Select(s => s.Key));
+    }
+
+    // #353
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    [InlineData(20)]
+    public void A_choice_that_holds_a_skill_marked_as_having_no_Renfo_is_refused(int level)
+    {
+        var progress = Skills.Progress(new Dictionary<string, int> { ["air-squat"] = level, ["pistol-squat"] = 1 });
+
+        Assert.Null(RenfoPlanner.Choose(["air-squat"], Skills, progress));
+        Assert.Null(RenfoPlanner.Choose(["air-squat", "pistol-squat"], Skills, progress));
+        Assert.NotNull(RenfoPlanner.Choose(["pistol-squat"], Skills, progress));
+    }
+
+    // #353: the mark is not a rule on the movements left. Those of Push-up are all of one family.
+    [Fact]
+    public void Push_up_keeps_its_Renfo_of_one_movement()
+    {
+        var progress = Skills.Progress(new Dictionary<string, int>());
+        var pushUp = Skills.Get("push-up");
+
+        Assert.Single(pushUp.SupportedBy.Select(s => Movements.Find(Movement.KeyOf(s.Movement))!.Gesture).Distinct());
+        Assert.False(pushUp.NoRenfo);
+        Assert.Contains(pushUp, RenfoPlanner.Offered(Skills.Skillsets.First(f => f.Key == "pushing"), progress));
+        Assert.Equal(["Bench press"], RenfoPlanner.For(RenfoPlanner.Choose(["push-up"], Skills, progress)!, Movements).Movements);
+    }
+
     // #298
     [Fact]
     public void A_movement_takes_the_first_chosen_skillset_it_works_towards()

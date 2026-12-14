@@ -196,7 +196,7 @@
     {
       "key": "legs",
       "skills": [
-        { "key": "air-squat", "name": "Air squat", "requires": [], "goal": { "amount": 20, "unit": "reps" }, "levels": [1, 5, 10, 15, 20], "supportedBy": [
+        { "key": "air-squat", "name": "Air squat", "requires": [], "goal": { "amount": 20, "unit": "reps" }, "levels": [1, 5, 10, 15, 20], "noRenfo": true, "supportedBy": [
             { "movement": "Back squat", "level": "principal", "evidence": "inference" },
             { "movement": "Front squat", "level": "secondary", "evidence": "inference" },
             { "movement": "DB Goblet squat", "level": "secondary", "evidence": "inference" },

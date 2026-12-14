@@ -41,11 +41,12 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Prévoir un renfo", home.QuerySelector("[aria-labelledby=h-skills] .title-row a[href='/skills/renfo']")!.TextContent.Trim());
 
         var skillsets = await Page(browser, "/skills/renfo");
-        Assert.Equal(["pulling", "pushing", "inversion", "core", "legs", "rope"], skillsets.QuerySelectorAll("main input[name=skillset]").Select(i => i.GetAttribute("value")));
+        // #353: Air squat has no Renfo and Pistol squat is locked, so the legs have nothing to offer yet.
+        Assert.Equal(["pulling", "pushing", "inversion", "core", "rope"], skillsets.QuerySelectorAll("main input[name=skillset]").Select(i => i.GetAttribute("value")));
         Assert.NotNull((await Page(browser, "/skills/renfo?skillset=pulling&skillset=pushing&skillset=core&step=skills")).QuerySelector("main .alert-error"));
 
-        Assert.Equal(34, skillsets.QuerySelectorAll("main .gauge i").Length);
-        Assert.Equal(6, skillsets.QuerySelectorAll("main label.pick svg.lift-picto").Length);
+        Assert.Equal(32, skillsets.QuerySelectorAll("main .gauge i").Length);
+        Assert.Equal(5, skillsets.QuerySelectorAll("main label.pick svg.lift-picto").Length);
 
         await browser.Post("/skills/ring-row", await browser.AntiforgeryToken("/skills/ring-row"), ("Position", "5"), ("Date", "2026-06-01"));
         var skills = await Page(browser, "/skills/renfo?skillset=pulling&step=skills");
@@ -92,7 +93,8 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Empty((await Page(browser, "/skills/renfo")).QuerySelectorAll("main input[name=skillset][disabled]"));
         var skills = await Page(browser, "/skills/renfo?skillset=legs&step=skills");
-        Assert.Equal(2, skills.QuerySelectorAll("main .achieved-group li.is-achieved").Length);
+        // #353: Air squat is achieved too, and is not offered.
+        Assert.Equal(["pistol-squat"], skills.QuerySelectorAll("main .achieved-group li.is-achieved input").Select(i => i.GetAttribute("value")));
         Assert.Single(skills.QuerySelectorAll("main .pick-carousel"));
         Assert.Equal("Tous les skills sont acquis.", skills.QuerySelector("main .if-achieved-hidden")!.TextContent);
         var chosen = await browser.Get("/skills/renfo?skillset=legs&achieved=true&skill=pistol-squat&step=propose");
@@ -100,6 +102,40 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
         var locked = await browser.Get("/sessions/plan?skill=bar-dip");
         Assert.Equal("/skills/renfo", locked.Headers.Location!.OriginalString);
+    }
+
+    // #353
+    [Fact]
+    public async Task Air_squat_is_not_offered_for_a_renfo_and_stays_a_skill_of_the_tree()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        // Not achieved: the picker does not offer it, a choice that holds it is refused, and the plan page sends back.
+        Assert.DoesNotContain("legs", (await Page(browser, "/skills/renfo")).QuerySelectorAll("main input[name=skillset]").Select(i => i.GetAttribute("value")));
+        Assert.NotNull((await Page(browser, "/skills/renfo?skillset=legs&step=skills")).QuerySelector("main .alert-error"));
+        Assert.Equal("/skills/renfo", (await browser.Get("/sessions/plan?skill=air-squat")).Headers.Location!.OriginalString);
+        Assert.Equal("Disponible", (await Page(browser, "/skills/air-squat")).QuerySelector("p.state")!.TextContent.Trim());
+        Assert.Equal("Verrouillé", (await Page(browser, "/skills/pistol-squat")).QuerySelector("p.state")!.TextContent.Trim());
+
+        // It is marked as achieved like any skill, and unlocks Pistol squat.
+        await browser.Post("/skills/air-squat", await browser.AntiforgeryToken("/skills/air-squat"), ("Position", "5"), ("Date", "2026-06-01"));
+        Assert.StartsWith("Acquis", (await Page(browser, "/skills/air-squat")).QuerySelector("p.state")!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Equal("Disponible", (await Page(browser, "/skills/pistol-squat")).QuerySelector("p.state")!.TextContent.Trim());
+
+        // Its skillset is offered, with Pistol squat only, also with the achieved skills shown.
+        Assert.Contains("legs", (await Page(browser, "/skills/renfo")).QuerySelectorAll("main input[name=skillset]").Select(i => i.GetAttribute("value")));
+        var skills = await Page(browser, "/skills/renfo?skillset=legs&achieved=true&step=skills");
+        Assert.Equal(["pistol-squat"], skills.QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")));
+        Assert.NotNull((await Page(browser, "/skills/renfo?skillset=legs&achieved=true&skill=air-squat&step=propose")).QuerySelector("main .alert-error"));
+        Assert.NotNull((await Page(browser, "/skills/renfo?skillset=legs&achieved=true&skill=air-squat&skill=pistol-squat&step=propose")).QuerySelector("main .alert-error"));
+        Assert.Equal("/skills/renfo", (await browser.Get("/sessions/plan?skill=air-squat&skill=pistol-squat")).Headers.Location!.OriginalString);
+        var chosen = await browser.Get("/skills/renfo?skillset=legs&skill=pistol-squat&step=propose");
+        Assert.Equal("/sessions/plan?skill=pistol-squat", chosen.Headers.Location!.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, (await browser.Get("/sessions/plan?skill=pistol-squat")).StatusCode);
+
+        // Push-up, whose movements are all of one family, keeps its Renfo.
+        Assert.Contains("push-up", (await Page(browser, "/skills/renfo?skillset=pushing&step=skills")).QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")));
+        Assert.Equal(HttpStatusCode.OK, (await browser.Get("/sessions/plan?skill=push-up")).StatusCode);
     }
 
     [Fact]
