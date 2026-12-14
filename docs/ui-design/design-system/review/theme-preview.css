@@ -78,6 +78,7 @@
   --family-core: #6b3317;
   --family-legs: #3a6200;
   --family-rope: #005c7e;
+  --family-cardio: #9b0062;
 }
 
 [data-theme="dark"] {
@@ -143,6 +144,7 @@
   --family-core: #d19c11;
   --family-legs: #8bde57;
   --family-rope: #1cd9db;
+  --family-cardio: #ff85c8;
 }
 
 /* The three "follow system / light / dark" buttons. */
