@@ -38,6 +38,7 @@ A section's directory is created with its first real page. There are no placehol
 - [Add or change interface text](how-to/change-interface-text.md): resource files, keys, plural forms.
 - [Add a page with an identifier](how-to/add-a-page-with-an-identifier.md): ownership, 404, the isolation case, the public list.
 - [Write a migration](how-to/write-a-migration.md): add one, keep the previous release working, expand then contract.
+- [Use Chalker without a network](how-to/use-chalker-offline.md): install it, what works offline, what to check on a phone.
 - [Restore the database from a dump](how-to/restore-the-database.md): take a dump by hand, choose one, restore it, start Chalker again.
 - [Turn a feature on or off](how-to/turn-a-feature-on-or-off.md): flip a feature switch in the cluster, and put a new feature behind one.
 - [Set up push notifications](how-to/set-up-push-notifications.md): generate the key pair, give it to the pod, and what changing it breaks.

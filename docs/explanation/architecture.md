@@ -81,7 +81,16 @@ On port 8080: the OIDC callback paths (`/signin-oidc`, `/signout-callback-oidc`)
 
 ## Offline mode
 
-[ADR 0025](adr/0025-offline-mode.md) has the installed app work without a network (epic #188). A service worker keeps a copy of the static files and of server-rendered pages (built). The session form restructured in the browser, and what cannot be sent waiting on the phone to be applied exactly once, are accepted and being built (#195 to #201); until then the rules below describe the application as it is.
+The installed app works without a network ([ADR 0025](adr/0025-offline-mode.md), built in #188); what an athlete can do then is in the [how-to](../how-to/use-chalker-offline.md). Pages stay rendered by the server. The phone keeps:
+
+| Kept | Where | Holds |
+| --- | --- | --- |
+| Static files | Cache `chalker-static` | stylesheets, scripts, fonts, icons |
+| Page copies of one athlete | Cache `chalker-pages`, filled by the service worker from the list at `/offline/pages` | rendered pages, without antiforgery token |
+| Changes not sent | IndexedDB `chalker`, store `outbox` | the posted fields, and what the list shows of them |
+| The new session being typed | `localStorage` | its parts as on screen |
+
+All are erased at sign-out. A queued post goes to the same page handler as an online one and is applied once (`applied_operations`), unless the entry changed since the form was made (`Version`). A release must still read what the previous one queued: add fields as optional.
 
 ## Deployment, upgrade and rollback
 
