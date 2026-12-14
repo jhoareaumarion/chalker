@@ -1,8 +1,24 @@
 # Muscle fatigue over 7 days
 
-Research and reasoning behind the fatigue indicator proposed for the home page (#374). Nothing here is built or decided.
+Research and reasoning behind the "Fatigue estimée" map of the home page (#374, [ADR 0036](../explanation/adr/0036-estimated-muscle-fatigue.md)).
 
-No validated model was found that predicts the fatigue of a muscle over several days from logged sets. The search was not systematic. The formula below takes its shape from a validated family of models and its parameter from a judgement.
+No validated model was found that predicts the fatigue of a muscle over several days from logged sets. The search was not systematic. The formula below takes its shape from a family of models used for performance and its parameter from a judgement.
+
+## Values
+
+The values in use, decided by the owner as a starting point.
+
+| Value | In use |
+|---|---|
+| Half-life | 1.5 days |
+| Days counted | 7, today included |
+| High, moderate, light from | 5, 3, 1 |
+
+History, newest first. To change a value, follow [Tune the fatigue estimate](../how-to/tune-the-fatigue-estimate.md).
+
+| Date | Half-life | Days | Thresholds | Why | Issue |
+|---|---|---|---|---|---|
+| 2026-12-14 | 1.5 | 7 | 5, 3, 1 | First version | #374 |
 
 ## Models found
 
@@ -38,7 +54,7 @@ Ten young resistance-trained men, bench press then squat on a Smith machine at 7
 
 The protocols to failure and not to failure differ mostly between 24 and 48 h.
 
-## Proposed estimate
+## The estimate
 
 For each muscle:
 
@@ -50,7 +66,7 @@ The session score is the one of the muscle map ([ADR 0020](../explanation/adr/00
 |---|---|---|---|---|---|---|---|
 | Share of the score left | 100 % | 63 % | 40 % | 25 % | 16 % | 10 % | 6 % |
 
-With the thresholds of ADR 0020 (5, 3, 1), a session done today reads as on its own map, then fades. A muscle that scored 5 reads "secondary" the next day, "support" 2 days after, and disappears 4 days after.
+With thresholds equal to those of the session map (5, 3, 1), a session done today reads as on its own map, then fades. A muscle that scored 5 reads moderate the next day, light 2 days after, and disappears 4 days after.
 
 ## What each choice rests on
 

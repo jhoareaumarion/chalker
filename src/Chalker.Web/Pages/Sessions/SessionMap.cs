@@ -31,7 +31,11 @@ internal sealed class SessionMap
         new(catalogue, await db.Movements.AsNoTracking().ToListAsync(), await db.RepMaxRecords.AsNoTracking().ToListAsync(), withWarmups);
 
     /// <summary>The levels of a session of this date, or null when no muscle reaches one.</summary>
-    public MuscleLevels? Of(IEnumerable<SessionPart> parts, DateOnly performedOn)
+    public MuscleLevels? Of(IEnumerable<SessionPart> parts, DateOnly performedOn) =>
+        SessionMuscles.Levels(Scores(parts, performedOn), SessionMuscles.Thresholds);
+
+    /// <summary>The score of each muscle a session of this date worked, for a sum over several sessions (#374).</summary>
+    public IReadOnlyDictionary<string, decimal> Scores(IEnumerable<SessionPart> parts, DateOnly performedOn)
     {
         var lifts = _movements.Values.Where(m => m.IsLift).ToList();
         var maxes = new Dictionary<Guid, OneRepMax?>();
@@ -52,7 +56,7 @@ internal sealed class SessionMap
                 ? SetEffort.RepsInReserve(r, load, max)
                 : null);
 
-        return SessionMuscles.Of(parts, id => Seeded(id)?.Muscles, id => Seeded(id)?.IsRest == true, Effort, _withWarmups);
+        return SessionMuscles.Scores(parts, id => Seeded(id)?.Muscles, id => Seeded(id)?.IsRest == true, Effort, _withWarmups);
     }
 
     /// <summary>Only a seeded movement has levels; one an athlete added has none, even under a seeded name.</summary>
