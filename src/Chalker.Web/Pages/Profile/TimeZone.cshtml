@@ -1,0 +1,23 @@
+@page "/profile/time-zone"
+@model TimeZoneModel
+@inject IStringLocalizer<Profile> T
+@{
+    ViewData["Title"] = T["TimeZone.Title"].Value;
+    ViewData["Nav"] = "profile";
+}
+<form method="post" class="stack-lg" novalidate>
+<partial name="_SettingsTitle" model='T["TimeZone.Title"].Value' />
+@if (Model.Refused)
+{
+<p class="error-msg" role="alert"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["TimeZone.Refused"]</span></p>
+}
+<div class="field"><label for="zone">@T["TimeZone.Label"]</label>
+<select class="select" id="zone" name="Zone" aria-describedby="zone-hint">
+@foreach (var zone in Model.Zones)
+{
+<option selected="@(zone == Model.Zone)">@zone</option>
+}
+</select>
+<p class="hint" id="zone-hint">@T["TimeZone.Hint"]</p></div>
+<div class="actionbar actionbar-above-tabs"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Save"]</button></div>
+</form>

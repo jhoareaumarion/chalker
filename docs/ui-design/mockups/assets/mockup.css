@@ -95,3 +95,29 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .run-notification p { margin: 0; }
 .run-notification .eyebrow { color: inherit; }
 .run-mock { border: var(--border) dashed var(--line); border-radius: var(--radius); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3); padding: var(--s3); }
+
+/* 4. Types of Renfo (#356, #361): proposed, not in the design system yet.
+      The issues move these into chalker.css with their specimens. */
+.rt-sw-13 { stroke-width: 1.3; }
+.rt-sw-18 { stroke-width: 1.8; }
+.rt-sw-20 { stroke-width: 2; }
+.rt-sw-32 { stroke-width: 3.2; }
+.rt-sw-36 { stroke-width: 3.6; }
+.lift-picto.rt-size-25 { width: 2.5rem; height: 2.5rem; }
+.lift-picto.rt-size-45 { width: 4.5rem; height: 4.5rem; }
+.lift-picto.rt-size-6 { width: 6rem; height: 6rem; }
+.rt-dim { opacity: 0.45; }
+.rt-ink { display: flex; }
+.rt-line { display: flex; align-items: center; gap: var(--s3); }
+.rt-row-end { display: flex; align-items: flex-end; justify-content: center; gap: var(--s4); }
+.rt-grid-2, .rt-grid-3, .rt-grid-wide { display: grid; gap: var(--s3); list-style: none; margin: 0; padding: 0; }
+.rt-grid-2 { grid-template-columns: 1fr 1fr; }
+.rt-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.rt-grid-wide { grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); }
+.page.rt-wide { max-width: 72rem; }
+.family-pulling.rt-row-end, .family-pulling .rt-ink { color: var(--family-pulling); }
+.family-pushing.rt-row-end, .family-pushing .rt-ink { color: var(--family-pushing); }
+.family-inversion.rt-row-end, .family-inversion .rt-ink { color: var(--family-inversion); }
+.family-core.rt-row-end, .family-core .rt-ink { color: var(--family-core); }
+.family-legs.rt-row-end, .family-legs .rt-ink { color: var(--family-legs); }
+.family-rope.rt-row-end, .family-rope .rt-ink { color: var(--family-rope); }

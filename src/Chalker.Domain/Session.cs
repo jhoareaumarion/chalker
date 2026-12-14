@@ -5,6 +5,9 @@ public sealed class Session
 {
     public const int NotesMaxLength = 2000;
 
+    /// <summary>The lowest and highest rating of the effort of a session (#391).</summary>
+    public const int MinRpe = 1, MaxRpe = 10;
+
     /// <summary>For EF Core, which reads the properties.</summary>
     private Session()
     {
@@ -31,6 +34,25 @@ public sealed class Session
     public TimeOnly PerformedAt { get; private set; }
 
     public string? Notes { get; private set; }
+
+    /// <summary>
+    /// How hard the athlete found the whole session, from <see cref="MinRpe"/> to <see cref="MaxRpe"/> (#391,
+    /// ADR 0037); null when not rated, and always for a plan.
+    /// </summary>
+    public short? Rpe { get; private set; }
+
+    /// <summary>Sets or erases the rating of a done session (#391); a plan has none.</summary>
+    public void Rate(int? rpe, DateTimeOffset now)
+    {
+        var rating = IsPlanned ? null : Rating(rpe);
+        if (rating != Rpe)
+        {
+            Rpe = rating;
+            UpdatedAt = now;
+        }
+    }
+
+    private static short? Rating(int? rpe) => rpe is >= MinRpe and <= MaxRpe ? (short)rpe.Value : null;
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -100,7 +122,7 @@ public sealed class Session
     /// <summary>A session from input already checked by <see cref="SessionInput.Validate"/>; parts keep the order given.</summary>
     public static Session Create(SessionInput.Valid input, DateTimeOffset now)
     {
-        var session = new Session(Guid.CreateVersion7(now), input.PerformedOn, input.PerformedAt, input.Notes, now) { IsPlanned = input.Planned };
+        var session = new Session(Guid.CreateVersion7(now), input.PerformedOn, input.PerformedAt, input.Notes, now) { IsPlanned = input.Planned, Rpe = input.Planned ? null : Rating(input.Rpe) };
         for (var i = 0; i < input.Parts.Count; i++)
         {
             input.Parts[i].Place(session.Id, i, now);
@@ -142,6 +164,7 @@ public sealed class Session
         PerformedAt = input.PerformedAt;
         Notes = input.Notes;
         IsPlanned = input.Planned;
+        Rpe = input.Planned ? null : Rating(input.Rpe);
         Parts.Clear();
         for (var i = 0; i < input.Parts.Count; i++)
         {

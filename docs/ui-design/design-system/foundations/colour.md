@@ -6,7 +6,7 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 
 ## Tokens
 
-46 colour tokens, each with a light and a dark value. Draft 0.2 changed three values (`--ink-2`, `--line`, `--accent-edge` in light) and added two tokens (`--pressed`, `--accent-pressed`). The nine muscle-map tokens (`--body-*`, `--muscle-*`) were added on 2026-12-05 for the [muscle map](../components/muscle-map.md), at the owner's values. The six effort tokens (`--effort-*`, `--on-effort-*`) were added on 2026-12-12 for the effort pill (#142, ADR 0021). The six skillset tokens (`--family-*`) were added on 2026-12-13 for the skillsets, at the owner's choice of palette. The two `--skip*` tokens and the blue of the timer buttons are those of the run of a session (#298).
+46 colour tokens, each with a light and a dark value. Draft 0.2 changed three values (`--ink-2`, `--line`, `--accent-edge` in light) and added two tokens (`--pressed`, `--accent-pressed`). The nine muscle-map tokens (`--body-*`, `--muscle-*`) were added on 2026-12-05 for the [muscle map](../components/muscle-map.md), at the owner's values; the six muscle colours were replaced on 2026-12-14 by stronger steps, chosen by the owner, so that the three levels stay apart with a colour-vision deficiency. The six effort tokens (`--effort-*`, `--on-effort-*`) were added on 2026-12-12 for the effort pill (#142, ADR 0021). The six skillset tokens (`--family-*`) were added on 2026-12-13 for the skillsets, at the owner's choice of palette. The two `--skip*` tokens and the blue of the timer buttons are those of the run of a session (#298).
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -32,9 +32,9 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 | `--focus` | `#0b57d0` | `#8fc7ff` | The focus ring, and nothing else. |
 | `--body-fill` / `--body-stroke` | `#f1f5f9` / `#94a3b8` | `#2b2b2b` / `#7a7a7a` | Muscle map only: the silhouette and its outline. |
 | `--muscle-off` | `#e2e8f0` | `#3f3f46` | Muscle map only: a muscle the lift does not work. |
-| `--muscle-1-core` / `--muscle-1-edge` | `#fdba74` / `#ea8c3a` | `#854d27` / `#54331d` | Muscle map only: en soutien, as a radial gradient from core to edge, in the map and the swatch of its legend. |
-| `--muscle-2-core` / `--muscle-2-edge` | `#fb923c` / `#ea580c` | `#ff7a00` / `#c2410c` | Muscle map only: secondaires. |
-| `--muscle-3-core` / `--muscle-3-edge` | `#ff8a00` / `#dc2626` | `#ffb74d` / `#ff5500` | Muscle map only: principaux. Never any of these for text or for a state; the level is always written as well. |
+| `--muscle-1-core` / `--muscle-1-edge` | `#f0872b` / `#d87a27` | `#b4622b` / `#a25827` | Muscle map only: en soutien, as a radial gradient from core to edge, in the map and the swatch of its legend. |
+| `--muscle-2-core` / `--muscle-2-edge` | `#cf4f0a` / `#ba4709` | `#f97a1a` / `#e06e17` | Muscle map only: secondaires. |
+| `--muscle-3-core` / `--muscle-3-edge` | `#8a2108` / `#7c1e07` | `#ffd9a0` / `#e6c390` | Muscle map only: principaux. Never any of these for text or for a state; the level is always written as well. |
 | `--effort-reserve` / `--on-effort-reserve` | `#14532d` / `#fffdf8` | `#7ee19a` / `#15181a` | Effort pill only: green, 2 reps or more in reserve. The fill, and the label on it. |
 | `--effort-near` / `--on-effort-near` | `#f2b300` / `#15181a` | `#ffd866` / `#15181a` | Effort pill only: yellow, near the predicted maximum. An amber, kept apart from the accent yellow. |
 | `--effort-beyond` / `--on-effort-beyond` | `#a1231c` / `#fffdf8` | `#ff9a90` / `#15181a` | Effort pill only: red, beyond the predicted maximum. Never alone: the pill also has the zone's icon and words. |

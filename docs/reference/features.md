@@ -14,11 +14,12 @@ Status: as built on 2026-12-13. Keep this page in step with the code: a pull req
 
 ## Home (`/`)
 
-The date and a welcome line, then one section per area. Skills is the first; sections for PRs and sessions are to follow.
+The date and a welcome line, then one section per area. Skills is the first, then the estimated fatigue; sections for PRs and sessions are to follow.
 
 | Feature | What it shows | Decision |
 | --- | --- | --- |
 | Skills | The achieved count out of the total, then one tile per skillset, on one line swiped sideways on a phone, with "<" and ">" to step one tile (#335), three to a row from 50rem. A tile shows the skillset's ring (achieved out of its total), "Ton niveau" (the achieved skills that no other achieved skill follows: the top of each branch; "Pas encore" if none) and "À travailler" (the started skills first, with their best set, then the available ones; "Famille complète" if none). The count and "Ton niveau" are of full unlocks; the ring also shows the started share, and opens the skillset's tree (#176). | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
+| Estimated fatigue | "Fatigue estimée": a body map and the muscles "Élevée", "Modérée" or "Légère", from the done sessions of today and the 6 days before, each counting half as much every 1.5 days. Planned sessions, warm-up work and Free-form parts count nothing. "Élevée" from a score of 10, "Modérée" from 5, "Légère" from 2 (#391). Without a fatigued muscle, one sentence and no map (#374). | [0036](../explanation/adr/0036-estimated-muscle-fatigue.md) |
 
 ## Sessions (`/sessions`)
 
@@ -67,6 +68,7 @@ The date and a welcome line, then one section per area. Skills is the first; sec
 | EMOM | Interval length and count, movement lines or text, optional load | intervals held, out of the total |
 | Force | One or more lifts, 1 to 20 sets of reps and load, a required cap (0:01 to 120:00), a note | the heaviest load of each lift |
 | Renfo | Movement lines | none |
+| Effort of a session | A done session can be rated from 1 to 10, with a coloured button and a sentence for each value: at the end of a run, in the session form, or from the card of a session of today or yesterday ("Noter l'effort"). A rated card shows "RPE 6 · Assez difficile". Optional; it counts in no other figure yet (#391). | [0037](../explanation/adr/0037-session-rpe.md) |
 
 Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.md). Parts in one table: [0006](../explanation/adr/0006-session-parts-in-one-table.md).
 
@@ -129,11 +131,13 @@ Pasting a workout as text to get its parts proposed ([0008](../explanation/adr/0
 
 ## Profile (`/profile`)
 
-The athlete's name and join date, and default values for a box height, a dumbbell and a kettlebell, used to pre-fill movement lines. The athlete's time zone (the configured one until they choose) defines "now" and "today" and the day shown for when they joined; dates and times already saved do not change.
+The athlete's name and join date, then a menu of settings pages: each row shows the current values and opens a page with the way back and one « Enregistrer », which returns to the profile with its confirmation (#363). « Réglages » holds « Séance » (`/profile/run`: countdown, bar, rest between parts), « Standards par défaut » (`/profile/standards`) and « Fuseau horaire » (`/profile/time-zone`); « Cet appareil » holds « Notifications » (`/profile/notifications`, only where they are set up); « Application » holds « Nouveautés » and « Signaler un bug ».
+
+The standards are default values for a box height, a dumbbell and a kettlebell, used to pre-fill movement lines. The athlete's time zone (the configured one until they choose) defines "now" and "today" and the day shown for when they joined; dates and times already saved do not change.
 
 ## Changelog (`/changelog`)
 
-"Nouveautés", opened from the "À propos" card of the profile: the installed version, then what each version changed, newest first, grouped by day; the latest day is open. Each entry names one or two pages, or "Application". Versions that change nothing an athlete can see are not listed ([0033](../explanation/adr/0033-changelog-from-pull-requests.md)).
+"Nouveautés", opened from the "Application" rows of the profile: the installed version, then what each version changed, newest first, grouped by day; the latest day is open. Each entry names one or two pages, or "Application". Versions that change nothing an athlete can see are not listed ([0033](../explanation/adr/0033-changelog-from-pull-requests.md)).
 
 ## Skills (`/skills`)
 
