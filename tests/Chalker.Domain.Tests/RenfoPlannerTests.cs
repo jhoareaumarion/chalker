@@ -37,7 +37,10 @@ public class RenfoPlannerTests
             var gestures = listed.Select(Gesture).ToList();
             Assert.True(gestures.Distinct().Count() == gestures.Count, label);
             Assert.All(chosen, skill => Assert.True(skill.SupportedBy.Any(s => gestures.Contains(Gesture(s.Movement))), label));
-            Assert.True(proposal.Seconds + RenfoPlanner.WarmupSeconds <= RenfoPlanner.MaxSeconds, label);
+            // Three strength movements alone in their parts have nothing to spare: they keep their sets and may take a
+            // minute more than the hour (owner, 2026-12-15).
+            var spareless = proposal.Blocks.Count(b => b.Movements.Count == 1 && b.Prescription == Prescription.Strength) == 3;
+            Assert.True(proposal.Seconds + RenfoPlanner.WarmupSeconds <= RenfoPlanner.MaxSeconds + (spareless ? 60 : 0), label);
             // #321: at most 3 parts; two movements of a same muscle are paired only when nothing else fits.
             Assert.InRange(proposal.Blocks.Count, 1, RenfoPlanner.MaxBlocks);
             Assert.All(proposal.Blocks, part =>
@@ -351,6 +354,8 @@ public class RenfoPlannerTests
     [InlineData("single-under", null, true, RenfoType.Base)] // a rope skill, whatever the progress
     [InlineData("double-under", 1, true, RenfoType.Base)]
     [InlineData("triple-under", 1, true, RenfoType.Base)]
+    [InlineData("crossover-single-under", null, true, RenfoType.Base)]
+    [InlineData("double-under-crossover", null, true, RenfoType.Base)]
     public void The_proposed_type_follows_the_progress_on_the_skill(string key, int? level, bool withMaxes, RenfoType expected)
     {
         var progress = Skills.Progress(level is { } l ? new Dictionary<string, int> { [key] = l } : []);
