@@ -596,6 +596,9 @@ public sealed class UnresolvedLine
     /// <summary>The single load in kg that was read, if any.</summary>
     public string? Load { get; set; }
 
+    /// <summary>The ids of the movements an abbreviation with several meanings may stand for (#432), offered first.</summary>
+    public List<string> Options { get; set; } = [];
+
     /// <summary>The catalogue movement chosen to replace it.</summary>
     public string? Pick { get; set; }
 

@@ -1563,4 +1563,7 @@
   <data name="Error.MovementUnresolved" xml:space="preserve">
     <value>Un mouvement lu sur le tableau est encore inconnu : crée-le ou remplace-le.</value>
   </data>
+  <data name="Unknown.Replace.Meant" xml:space="preserve">
+    <value>Peut-être</value>
+  </data>
 </root>

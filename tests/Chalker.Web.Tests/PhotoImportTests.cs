@@ -150,6 +150,52 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("0", page.QuerySelector("[name='Parts[0].Rounds']")!.GetAttribute("value"));
     }
 
+    private static string TextBoard(string text, object? athlete, params object[] movements) => JsonSerializer.Serialize(new
+    {
+        choices = new[]
+        {
+            new { message = new { content = JsonSerializer.Serialize(new { blocks = new object[] { new { kind = "amrap", text, durationMinutes = 12, movements, athlete } } }) } },
+        },
+    });
+
+    [Fact]
+    public async Task Abbreviations_are_linked_to_the_movement_they_stand_for()
+    {
+        _reader.Completion = TextBoard("AMRAP 12", null, new { name = "T2B", reps = Seven }, new { name = "DU", reps = Seven }, new { name = "HSPU", reps = Seven }, new { name = "single", reps = Seven });
+        var browser = await Configured().SignedInBrowser(StubUser.Member());
+
+        var page = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
+
+        Assert.Equal(["Toes-to-bar", "Double under", "Handstand push-up", "Single under"], page.QuerySelectorAll("li.mv-item").Select(l => l.GetAttribute("data-name")));
+    }
+
+    [Fact]
+    public async Task PU_is_chosen_from_the_context_else_flagged_with_its_meanings_offered()
+    {
+        var browser = await Configured().SignedInBrowser(StubUser.Member());
+
+        _reader.Completion = TextBoard("AMRAP 12\nPU\nToes to bar", null, new { name = "PU", reps = Seven }, new { name = "T2B", reps = Seven });
+        var clear = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
+        Assert.Equal(["Pull-up", "Toes-to-bar"], clear.QuerySelectorAll("li.mv-item").Select(l => l.GetAttribute("data-name")));
+
+        _reader.Completion = TextBoard("AMRAP 12\n7 PU", null, new { name = "PU", reps = Seven });
+        var vague = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
+        Assert.Empty(vague.QuerySelectorAll("li.mv-item"));
+        Assert.Equal(["Pull-up", "Push-up"], vague.QuerySelectorAll("#p1-unk optgroup[label='Peut-être'] option").Select(o => o.TextContent));
+        Assert.Null(vague.QuerySelector("#p1-unk button[value^='mv-unk-create']"));
+    }
+
+    [Fact]
+    public async Task An_adaptation_next_to_my_score_replaces_the_movement()
+    {
+        _reader.Completion = TextBoard("AMRAP 12", new { label = "Zoé", count = 1, score = new { rounds = 4, adaptations = new[] { new { movement = "pull-ups", replacement = "box pull-up" } } } }, new { name = "pull-ups", reps = Seven });
+        var browser = await Configured().SignedInBrowser(StubUser.Member() with { GivenName = "Zoé" });
+
+        var page = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
+
+        Assert.Equal(["Box pull-up"], page.QuerySelectorAll("li.mv-item").Select(l => l.GetAttribute("data-name")));
+    }
+
     [Fact]
     public async Task Movements_are_lines_of_the_catalogue_and_the_unknown_ones_are_flagged()
     {

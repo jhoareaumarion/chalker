@@ -259,6 +259,64 @@
     {
       "alias": "relevés de genoux",
       "movement": "Hanging knee raise"
+    },
+    {
+      "alias": "T2B",
+      "movement": "Toes-to-bar"
+    },
+    {
+      "alias": "TTB",
+      "movement": "Toes-to-bar"
+    },
+    {
+      "alias": "DU",
+      "movement": "Double under"
+    },
+    {
+      "alias": "SU",
+      "movement": "Single under"
+    },
+    {
+      "alias": "single",
+      "movement": "Single under"
+    },
+    {
+      "alias": "HSPU",
+      "movement": "Handstand push-up"
+    },
+    {
+      "alias": "PU",
+      "movements": [
+        "Pull-up",
+        "Push-up"
+      ],
+      "context": {
+        "Pull-up": [
+          "pullup",
+          "muscleup",
+          "toestobar",
+          "chesttobar",
+          "ropeclimb",
+          "kneestoelbows",
+          "t2b",
+          "ttb",
+          "c2b",
+          "bar",
+          "rings",
+          "anneaux",
+          "barre",
+          "traction"
+        ],
+        "Push-up": [
+          "pushup",
+          "handstand",
+          "burpee",
+          "dips",
+          "pompe",
+          "hspu",
+          "wallwalk"
+        ]
+      }
     }
   ]
 }

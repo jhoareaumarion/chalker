@@ -117,20 +117,24 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
         var score = ScoreOf(block, firstName);
         if (block.Kind is "amrap" or "for_time" or "emom" or "renfo")
         {
+            var context = block.Text + " " + string.Join(' ', (block.Movements ?? []).Select(m => m.Name));
             foreach (var movement in block.Movements ?? [])
             {
                 var reps = movement.Reps;
-                if (MovementMatcher.Find(movement.Name, Choices, aliases) is { } found)
+                var written = score?.Adaptations?.FirstOrDefault(a => MovementChoices.SearchKey(a.Movement) == MovementChoices.SearchKey(movement.Name))?.Replacement is { Length: > 0 } adapted ? adapted : movement.Name;
+                var (found, options) = MovementMatcher.Resolve(written, context, Choices, aliases);
+                if (found is not null)
                 {
                     part.AddLine(found, reps, LoadOf(score, movement.Name));
                 }
-                else if (movement.Name.Length <= 200)
+                else if (written.Length <= 200)
                 {
                     part.Unresolved.Add(new UnresolvedLine
                     {
-                        Name = movement.Name,
+                        Name = written,
                         Reps = reps is { Count: > 0 } ? string.Join('-', reps) : null,
                         Load = LoadOf(score, movement.Name) is { } kg ? PartForm.Number(kg) : null,
+                        Options = [.. options.Select(o => o.Id.ToString())],
                     });
                 }
             }

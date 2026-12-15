@@ -121,12 +121,24 @@ else
     var unknown = part.Unresolved[u];
     var uname = $"{n}.Unresolved[{u}]";
 <li class="stack-sm">
-<input type="hidden" name="@(uname).Name" value="@unknown.Name"><input type="hidden" name="@(uname).Reps" value="@unknown.Reps"><input type="hidden" name="@(uname).Load" value="@unknown.Load">
+<input type="hidden" name="@(uname).Name" value="@unknown.Name"><input type="hidden" name="@(uname).Reps" value="@unknown.Reps"><input type="hidden" name="@(uname).Load" value="@unknown.Load">@for (var o = 0; o < unknown.Options.Count; o++) {<input type="hidden" name="@(uname).Options[@o]" value="@unknown.Options[o]">}
 <p><strong>@unknown.Name</strong>@if (!string.IsNullOrEmpty(unknown.Reps)) {<span class="muted small num"> · @unknown.Reps</span>}@if (!string.IsNullOrEmpty(unknown.Load)) {<span class="muted small num"> · @unknown.Load kg</span>}</p>
+@if (unknown.Options.Count == 0)
+{
 <button type="submit" class="btn btn-block" name="Action" value="mv-unk-create-@number-@u">@T["Unknown.Create", unknown.Name ?? ""]</button>
+}
 <div class="field"><label for="@p-unk@(u)-pick">@T["Unknown.Replace.Label"]</label>
 <select class="select" id="@p-unk@(u)-pick" name="@(uname).Pick">
 <option value="">@T["Unknown.Replace.Choose"]</option>
+@if (unknown.Options.Select(Model.Choices.Find).OfType<MovementChoice>().ToList() is { Count: > 0 } meant)
+{
+<optgroup label="@T["Unknown.Replace.Meant"]">
+@foreach (var movement in meant)
+{
+<option value="@movement.Id">@movement.Name</option>
+}
+</optgroup>
+}
 @foreach (var (group, movements) in Model.Choices.Search(null))
 {
 <optgroup label="@T["Group." + group]">
