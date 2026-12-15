@@ -2,6 +2,7 @@ using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,10 +10,16 @@ namespace Chalker.Web.Pages;
 
 /// <summary>
 /// My dashboard. Its Skills section has one tile per skillset: my level there and what to work on (#176). Under it, the
-/// tile of the muscle review (#386): the muscles to strengthen first (#388).
+/// tile of the muscle review (#386): the muscles to strengthen first (#388). Above them, the movements I added that the
+/// seed has completed since I last looked (#430).
 /// </summary>
-internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogue catalogue, MovementCatalogue movements, ChalkerSettings settings) : PageModel
+internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogue catalogue, MovementCatalogue movements, ChalkerSettings settings, TimeProvider time) : PageModel
 {
+    /// <summary>A movement I added that the seed completed and I have not dismissed yet.</summary>
+    public sealed record CompletedMovement(Guid Id, string Name);
+
+    public IReadOnlyList<CompletedMovement> Completed { get; private set; } = [];
+
     /// <summary>A skillset on the home page: its progress, my level in it and what to work on.</summary>
     public sealed record SkillsetTile(string Key, int Achieved, int Total, int Started, IReadOnlyList<Skill> Level, IReadOnlyList<ToDoSkill> ToDo);
 
@@ -33,6 +40,13 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
     public async Task OnGetAsync()
     {
         Today = await clock.Now();
+        // The catalogue is shared: the author is filtered here. Only the author is told (#430, an exception to #27).
+        var me = User.AthleteId();
+        Completed = await db.Movements.AsNoTracking()
+            .Where(m => m.CreatedByAthleteId == me && m.CompletedAt != null && m.CompletionSeenAt == null)
+            .OrderBy(m => m.NameKey)
+            .Select(m => new CompletedMovement(m.Id, m.Name))
+            .ToListAsync();
         Review = await Muscles.MuscleReview.Load(db, movements, settings, DateOnly.FromDateTime(Today.DateTime));
 
         var progress = await db.SkillProgress(catalogue);
@@ -54,5 +68,15 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
                 [.. f.Skills.Where(s => progress.Started.Contains(s.Key)).Concat(f.Skills.Where(s => progress.StateOf(s) == SkillState.Available))
                     .Select(s => new ToDoSkill(s, progress.LevelOf(s)))])),
         ];
+    }
+
+    /// <summary>Dismisses the message for the movements shown: only mine, only completed ones.</summary>
+    public async Task<IActionResult> OnPostSeenAsync(Guid[] ids)
+    {
+        var me = User.AthleteId();
+        await db.Movements
+            .Where(m => ids.Contains(m.Id) && m.CreatedByAthleteId == me && m.CompletedAt != null && m.CompletionSeenAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(m => m.CompletionSeenAt, time.GetUtcNow()));
+        return Redirect("/");
     }
 }

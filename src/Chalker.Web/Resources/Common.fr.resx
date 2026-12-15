@@ -57,6 +57,21 @@
   <data name="Home.Welcome" xml:space="preserve">
     <value>Bienvenue, {0}</value>
   </data>
+  <data name="Home.Completed.One" xml:space="preserve">
+    <value>Ton mouvement {0} est maintenant complet : il compte dans tes cartes musculaires.</value>
+  </data>
+  <data name="Home.Completed.Many" xml:space="preserve">
+    <value>Tes mouvements {0} sont maintenant complets : ils comptent dans tes cartes musculaires.</value>
+  </data>
+  <data name="Home.Completed.Seen" xml:space="preserve">
+    <value>J'ai vu</value>
+  </data>
+  <data name="Completed.Push.Title" xml:space="preserve">
+    <value>Mouvement complété</value>
+  </data>
+  <data name="Completed.Push.Body" xml:space="preserve">
+    <value>Un de tes mouvements compte maintenant dans tes cartes musculaires.</value>
+  </data>
   <data name="SignOut" xml:space="preserve">
     <value>Se déconnecter</value>
   </data>

@@ -1824,3 +1824,12 @@ html:has(.cal) { overflow-anchor: none; }
 .rpe-ask[open] > summary { margin-bottom: var(--s3); }
 .btn-rpe { width: 100%; background: var(--rpe-ask); color: var(--on-rpe-ask); border-color: var(--rpe-ask); }
 .btn-rpe:active { background: var(--rpe-ask-pressed); }
+
+/* Evidence page (#209) */
+.ev-grades dt { font-weight: 600; }
+.ev-grades dd { margin: 0 0 var(--s3); color: var(--ink-2); font-size: var(--text-sm); }
+.ev-sk { padding: var(--s3) var(--s4); }
+.ev-sk > summary { font-weight: 600; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.ev-links { list-style: none; padding: 0; margin: var(--s2) 0 0; }
+.ev-links li { padding: var(--s2) 0; border-top: 1px solid var(--line-soft); }
+.ev-links .meta { display: block; font-size: var(--text-sm); color: var(--ink-2); }

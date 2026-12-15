@@ -12,6 +12,12 @@
 <p class="eyebrow">@Model.Today.ToString(T["Date.WithWeekday"], System.Globalization.CultureInfo.CurrentCulture)</p>
 <h1>@T["Home.Welcome", User.Identity!.Name!]</h1>
 </div>
+@if (Model.Completed.Count > 0)
+{
+var names = string.Join(", ", Model.Completed.Select(m => $"« {m.Name} »"));
+<div class="alert" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><div class="alert-body"><p>@T[Model.Completed.Count == 1 ? "Home.Completed.One" : "Home.Completed.Many", names]</p><form method="post" asp-page-handler="Seen">@foreach (var movement in Model.Completed)
+{<input type="hidden" name="ids" value="@movement.Id" />}<button type="submit" class="btn btn-sm">@T["Home.Completed.Seen"]</button></form></div></div>
+}
 <section aria-labelledby="h-skills" class="stack-sm">
 <div class="title-row"><h2 id="h-skills">@Skills["Home.Title"] <span class="muted small">@Model.Achieved/@Model.Total<span class="visually-hidden"> @Skills["Tree.Achieved"]</span></span></h2><div class="title-actions"><a class="btn btn-sm" href="/skills/renfo">@Skills["Renfo.Button"]</a><a class="btn btn-icon" href="/skills/order" aria-label="@Skills["Order.Button"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sort"/></svg></a></div></div>
 <div class="tile-nav" data-tile-nav>
