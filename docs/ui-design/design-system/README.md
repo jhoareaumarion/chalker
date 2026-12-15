@@ -21,7 +21,7 @@ Chalker is a French-only, phone-first, server-rendered training log for one athl
 3. **Focused tasks.** A form or a confirmation shows one way forward and one way out, and nothing else.
 4. **Numbers are the content.** Scores and loads are the largest text of their block, in tabular figures, readable at arm's length.
 5. **Never colour alone.** Every state has a word and a shape as well as a colour, and survives a forced-colours mode.
-6. **The server is the source.** Every screen is a page; every interaction is a link or a form; nothing in the design needs a script to work.
+6. **The server is the source.** Every screen is a page; every interaction is a link or a form; everything works without the enhancement. The scripts that are required (notifications, and opening or saving without a network: architecture rule 3, ADR 0025) are the stated exceptions; any other script only makes a page that already works smoother, as the confirmation dialog and the action sheet do.
 7. **Plain words.** "Tu", short sentences, the facts with their values, the gym's own English terms left alone.
 
 ## What is here
@@ -203,6 +203,8 @@ Taken to answer the owner's request for "a minimalist design system, thought mob
 | D50 | `review/colour-proposal.html`, a self-contained page with the 0.1 and 0.2 values side by side and their contrast, is kept as a reviewing aid. | The owner asked for a swatch proposal to review the palette change. Its ratios were computed by script when it was written; `check.pl` does not read it, so it must be updated by hand if a colour changes again. Never shipped. |
 | D52 | No focus bar: a task keeps the main navigation and has a back button beside its title; the run has that button alone. | Owner's request (2026-12-14): the bar looked like another application. |
 | D51 | The profile is a settings menu: grouped rows showing current values, one page per subject. No new class, and no leading icon: none of the set has these meanings. | Three forms, three save buttons and the notification and about blocks made one long page. Contestable: folding each card in a `details` keeps one page, but still three saves and no overview. |
+| D53 | A new component, the **action sheet** (`.dialog-sheet`, a native dialog rising from the bottom), for one primary action that leads to several ways of doing the same thing. First use: "Nouvelle séance" offers a photo of the whiteboard, a photo from the gallery, or by hand. The confirmation dialog's rule "never a choice of options" now has this one exception. | Owner's request (2026-12-15): a photo import must not cost a second button or a long page, and the primary action must stay single (placement rule). Three buttons in the action bar would take about 190 px of fixed screen on every list page. Contestable: the by-hand path costs one more tap than before. |
+| D54 | Principle 6 is reworded to follow architecture rule 3: everything works without the enhancement, with the required scripts named as exceptions. | The old wording ("nothing needs a script") was stricter than the accepted architecture since ADR 0025 and contradicted it. |
 
 ## Changes in draft 0.2
 

@@ -121,3 +121,7 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .family-core.rt-row-end, .family-core .rt-ink { color: var(--family-core); }
 .family-legs.rt-row-end, .family-legs .rt-ink { color: var(--family-legs); }
 .family-rope.rt-row-end, .family-rope .rt-ink { color: var(--family-rope); }
+
+/* The darkened backdrop of an open action sheet, drawn for the mockup pages: in the
+   product it is the ::backdrop of the modal dialog. */
+.mock-backdrop { position: fixed; inset: 0; z-index: calc(var(--z-nav) + 1); background: rgb(21 24 26 / 0.7); }
