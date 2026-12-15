@@ -924,8 +924,9 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 .list label.row:has(:focus-visible) { outline: var(--focus-width) solid var(--focus); outline-offset: -3px; }
 .list .row[aria-disabled="true"] { cursor: default; }
 .list .row[aria-disabled="true"] .row-title { color: var(--ink-2); }
+/* From 800 px: a window centred on the screen, like the confirmation dialog. */
 @media (min-width: 800px) {
-  .dialog-sheet { inset: auto auto 0 50%; width: 28rem; max-width: 100%; transform: translateX(-50%); border-width: var(--border); }
+  .dialog-sheet { inset: 0; width: 28rem; max-width: calc(100% - 2 * var(--s4)); height: fit-content; margin: auto; border-width: var(--border); border-radius: var(--radius); }
 }
 
 /* ------------------------------------------------------------------ */

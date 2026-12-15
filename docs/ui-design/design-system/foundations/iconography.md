@@ -30,6 +30,9 @@ Source of truth: [`../assets/icons.svg`](../assets/icons.svg). Specimen: [`../sp
 | `i-info` | Circled i | Information alert |
 | `i-warn` | Warning triangle | Warning and error alerts, error messages, the "À corriger" tag |
 | `i-logout` | Door with arrow | "Se déconnecter" |
+| `i-camera` | Camera | The row that takes a photo of the whiteboard (action sheet of "Nouvelle séance") |
+| `i-image` | Picture with a sun and hills | The row that chooses a photo from the gallery |
+| `i-notepad` | Notepad with a pencil | The row that fills a session by hand |
 
 One icon has one meaning. `i-check` is the exception by design: "done" covers both the save button and the achieved state.
 
