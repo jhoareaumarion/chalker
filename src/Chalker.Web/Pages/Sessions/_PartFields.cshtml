@@ -72,7 +72,7 @@ else if (Model.Part.Warmup)
 <partial name="_FieldError" model='(p + "-len-err", lenError)' /></div>
 <div class="field"><label for="@p-count">@T["Field.IntervalCount"]</label><input class="input input-num input-w4" type="text" id="@p-count" name="@(n).IntervalCount" value="@Model.Part.IntervalCount" aria-describedby="@p-count-hint@(countError is null ? "" : $" {p}-count-err")" aria-invalid="@(countError is null ? null : "true")" inputmode="numeric" maxlength="3" autocomplete="off"><p class="hint" id="@p-count-hint">@T["Field.IntervalCount.Hint"]</p>
 <partial name="_FieldError" model='(p + "-count-err", countError)' /></div></div>
-<p class="computed"><span>@T["Field.TotalDuration"]</span> <output class="score score-md" id="@p-total" for="@p-len @p-count" data-total="@p-len @p-count">@(Model.Part.EmomTotal ?? "-")</output></p>
+<p class="computed"><span>@T["Field.TotalDuration"]</span> <output class="score score-md" id="@p-total" for="@p-len @p-count" data-total="@p-len @p-count"></output></p>
 </div>
 <div class="if-strength stack">
 <partial name="_StrengthFields" model="Model" />

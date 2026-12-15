@@ -179,11 +179,8 @@ else
         ? PartForm.Allowed(listed[i], new QuantityForm { Unit = q.Unit, Original = q.Original }) : null).ToList();
     var chosen = sets.Select((x, s) => choices[s] is null ? null
         : x.Quantity!.Value is null ? (decimal?)Model.DefaultFor(Standards.For(listed[i].Implements, Quantity.FromCode(x.Quantity.Unit))!.Value) : PartForm.ParseNumber(x.Quantity.Value)).ToList();
-    var summary = rest ? part.RepsAt(i) ?? "" : LineSummary.Of([.. sets.Select((x, s) => new SummarySet(x.Reps,
-        chosen[s] is { } c ? PartForm.Number(c) : x.Quantity?.Value, x.Quantity?.Unit,
-        x.Quantity is { Pair: true, Unit: "kg" } && listed[i].IsBell))], takesReps, T);
     var open = part.OpenAt(i) || replaced == i || Model.Errors.Any(e => PartFormView.FieldOf(e).StartsWith($"mv{m}-", StringComparison.Ordinal));
-<li class="mv-item@(Model.Proposed && !part.Warmup && !rest ? " has-die" : "")" data-name="@name" data-kind="@listed[i].Kind"><details class="mv-fold" open="@open"><summary class="mv-head" id="@p-mv@(m)-line"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span class="mv-title"><span class="row-title">@name</span> <span class="mv-sum num" data-summary>@summary</span></span></summary>
+<li class="mv-item@(Model.Proposed && !part.Warmup && !rest ? " has-die" : "")" data-name="@name" data-kind="@listed[i].Kind"><details class="mv-fold" open="@open"><summary class="mv-head" id="@p-mv@(m)-line"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span class="mv-title"><span class="row-title">@name</span> <span class="mv-sum num" data-summary></span></span></summary>
 <div class="mv-body stack-sm">
 @if (replaced == i)
 {

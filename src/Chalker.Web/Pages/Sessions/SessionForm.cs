@@ -376,13 +376,6 @@ public sealed class PartForm
 
     public string? Note { get; set; }
 
-    /// <summary>The EMOM total as m:ss when the length and count typed are valid, else null.</summary>
-    public string? EmomTotal =>
-        int.TryParse(IntervalSeconds, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var length) && length is >= 10 and <= 600
-        && int.TryParse(IntervalCount, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var count) && count is >= 1 and <= 120
-            ? PartText.Duration(length * count)
-            : null;
-
     /// <summary>The largest number of intervals held on a failed EMOM, when the count typed is valid.</summary>
     public int? MaxCompleted =>
         int.TryParse(IntervalCount, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var count) && count is >= 1 and <= 120 ? count - 1 : null;

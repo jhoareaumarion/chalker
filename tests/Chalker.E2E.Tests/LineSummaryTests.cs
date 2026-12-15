@@ -3,12 +3,12 @@ using Microsoft.Playwright;
 
 namespace Chalker.E2E.Tests;
 
-// #173: a movement line's summary follows what is typed. The script and LineSummary.cs write the same text: each
-// case is read as the script wrote it, then again from the page the server sends back.
+// #173, #283: a movement line's summary follows what is typed. Only the script writes it: each case is read as the
+// script wrote it while typing, then again after a round trip, which the script writes again when the page comes back.
 public sealed class LineSummaryTests(PostgresServer postgres)
 {
     [Fact]
-    public async Task The_script_writes_the_summary_the_server_writes()
+    public async Task The_script_writes_the_summary_while_typing_and_after_a_round_trip()
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
@@ -46,8 +46,8 @@ public sealed class LineSummaryTests(PostgresServer postgres)
 
         var written = await Summaries(lines);
 
-        // Replacing a movement still makes a round trip: the server draws the summaries again, from the fields the
-        // script numbered.
+        // Replacing a movement still makes a round trip: the server leaves the summaries empty and the script writes them
+        // again from the fields it numbered.
         await lines[0].Locator(".line-menu summary").ClickAsync();
         await Script.Swap(page, () => lines[0].Locator("button[value^='mv-edit']").ClickAsync());
         await page.Locator("#p1-pick [data-act=mv-close]").ClickAsync();
