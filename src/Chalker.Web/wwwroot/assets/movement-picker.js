@@ -93,8 +93,18 @@ const filterAsYouType = (root) => {
       filter();
       field.focus();
     });
+    // Each tick takes the next number, so that the movements are added in the order they were ticked (#465).
+    let ticks = 0;
     for (const box of boxes) {
-      box.addEventListener('change', showTicks);
+      box.addEventListener('change', () => {
+        if (box.checked) {
+          ticks += 1;
+          box.dataset.tick = String(ticks);
+        } else {
+          delete box.dataset.tick;
+        }
+        showTicks();
+      });
     }
     showTicks();
   }

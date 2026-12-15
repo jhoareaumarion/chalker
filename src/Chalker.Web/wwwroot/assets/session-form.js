@@ -447,10 +447,13 @@ const ACTS = {
     const open = part.querySelector('[data-act="mv-open"]');
     return { focus: () => (open && !open.disabled ? open.id : `p${n}-mv`) };
   },
-  // The same movement can be on several lines (#91): a ticked movement is added even when listed.
+  // The same movement can be on several lines (#91): a ticked movement is added even when listed. The ticked
+  // movements come in the order they were ticked (#465); one the server rendered ticked has no number and comes first.
   'mv-add': (form, part, n) => {
     const list = part.querySelector('[data-line-texts]');
-    for (const box of part.querySelectorAll('[data-live-filter] input[data-kind]:checked')) {
+    const ticked = [...part.querySelectorAll('[data-live-filter] input[data-kind]:checked')]
+      .sort((a, b) => Number(a.dataset.tick ?? 0) - Number(b.dataset.tick ?? 0));
+    for (const box of ticked) {
       if (list.children.length >= Number(list.dataset.max)) break;
       addLine(form, part, n, { kind: box.dataset.kind, name: box.dataset.name, id: box.value });
     }
