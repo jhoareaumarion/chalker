@@ -105,10 +105,42 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
         return Page();
     }
 
-    private static PartForm PartFromBlock(BoardBlock block)
+    /// <summary>
+    /// A part of the type read, with the parameters that fit the rules of the part: one that does not is left empty
+    /// and the form flags it on saving (#426). The text of the board stays in the description; a Strength part has no
+    /// description, so its text goes to its note, and to the notes of the session when it does not fit.
+    /// </summary>
+    private PartForm PartFromBlock(BoardBlock block)
     {
         var text = block.Text.Length > SessionPart.DescriptionMaxLength ? block.Text[..SessionPart.DescriptionMaxLength] : block.Text;
-        return new PartForm { Type = "free_form", Description = text };
+        string? Within(int? value, int min, int max) => value is { } v && v >= min && v <= max ? v.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+        switch (block.Kind)
+        {
+            case "amrap":
+                return new PartForm { Type = "amrap", Description = text, DurationMin = Within(block.DurationMinutes, 1, 120) };
+            case "for_time":
+                return new PartForm { Type = "for_time", Description = text, CapMin = Within(block.CapMinutes, 1, 120) };
+            case "emom":
+                return new PartForm
+                {
+                    Type = "emom",
+                    Description = text,
+                    IntervalSeconds = Within(block.IntervalSeconds, 10, 600) ?? "60",
+                    IntervalCount = Within(block.IntervalCount, 1, 120),
+                };
+            case "renfo":
+                return new PartForm { Type = "accessory", Description = text };
+            case "strength":
+                if (text.Length > StrengthPart.NoteMaxLength)
+                {
+                    Notes = string.IsNullOrEmpty(Notes) ? text : $"{Notes}\n\n{text}";
+                    Notes = Notes.Length > Session.NotesMaxLength ? Notes[..Session.NotesMaxLength] : Notes;
+                }
+
+                return new PartForm { Type = "strength", Note = text.Length > StrengthPart.NoteMaxLength ? text[..StrengthPart.NoteMaxLength] : text };
+            default:
+                return new PartForm { Type = "free_form", Description = text };
+        }
     }
 
     private static string? Sniff(byte[] b) => b switch

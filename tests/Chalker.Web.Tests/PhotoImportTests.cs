@@ -41,6 +41,46 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Each_block_becomes_a_part_of_its_type_with_the_parameters_that_fit()
+    {
+        _reader.Completion = JsonSerializer.Serialize(new
+        {
+            choices = new[]
+            {
+                new
+                {
+                    message = new
+                    {
+                        content = JsonSerializer.Serialize(new
+                        {
+                            blocks = new object[]
+                            {
+                                new { kind = "amrap", text = "AMRAP 12", durationMinutes = 12 },
+                                new { kind = "for_time", text = "21-15-9", capMinutes = 9999 },
+                                new { kind = "emom", text = "E2MOM 10", intervalSeconds = 120, intervalCount = 5 },
+                                new { kind = "strength", text = "Back squat 5x5" },
+                                new { kind = "renfo", text = "Gainage" },
+                                new { kind = "weird", text = "Autre" },
+                            },
+                        }),
+                    },
+                },
+            },
+        });
+        var browser = await Configured().SignedInBrowser(StubUser.Member());
+
+        var page = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
+
+        string Value(string name) => page.QuerySelector($"[name='{name}']")!.GetAttribute("value") ?? "";
+        Assert.Equal(["amrap", "for_time", "emom", "strength", "accessory", "free_form"], Enumerable.Range(0, 6).Select(i => page.QuerySelector($"input[name='Parts[{i}].Type']:checked")!.GetAttribute("value")!));
+        Assert.Equal("12", Value("Parts[0].DurationMin"));
+        Assert.Equal("", Value("Parts[1].CapMin"));
+        Assert.Equal(("120", "5"), (Value("Parts[2].IntervalSeconds"), Value("Parts[2].IntervalCount")));
+        Assert.Equal("Back squat 5x5", page.QuerySelector("[name='Parts[3].Note']")!.GetAttribute("value") ?? page.QuerySelector("[name='Parts[3].Note']")!.TextContent);
+        Assert.Equal("Autre", page.QuerySelector("textarea[name='Parts[5].Description']")!.TextContent.Trim());
+    }
+
+    [Fact]
     public async Task The_date_is_that_of_the_photo_else_today_and_never_in_the_future()
     {
         var browser = await Configured().SignedInBrowser(StubUser.Member());
