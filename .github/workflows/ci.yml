@@ -14,14 +14,32 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    # Whether the change needs the app (#483). A change to documentation only (docs/, the mockups and the design
+    # system included, and Markdown at the root) runs the design-system check alone. test and image stay the required
+    # checks: their skipped steps, and a skipped job, count as passed.
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.paths.outputs.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the base of the comparison
+      - name: Changed paths
+        id: paths
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 .github/scripts/changes.py "$BASE" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: changes
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
     steps:
       - uses: actions/checkout@v7
-      - name: Changelog script
+      - name: CI scripts
         run: python3 -m unittest discover --start-directory .github/scripts
       - name: Changelog line of the pull request
         if: github.event_name == 'pull_request'
@@ -32,37 +50,48 @@ jobs:
       - name: Design system
         run: perl docs/ui-design/design-system/review/check.pl
       - uses: actions/setup-dotnet@v6
+        if: needs.changes.outputs.app == 'true'
         with:
           global-json-file: global.json
-      - run: dotnet restore
+      - if: needs.changes.outputs.app == 'true'
+        run: dotnet restore
       - name: Format
+        if: needs.changes.outputs.app == 'true'
         run: dotnet format --no-restore --verify-no-changes
       - name: Build
+        if: needs.changes.outputs.app == 'true'
         run: dotnet build --no-restore --configuration Release
       # One server started beforehand, not one per test project (Testcontainers): a container created or removed
       # while the browser tests run changes the machine's interfaces, and Chromium then drops the loads under way
       # with ERR_NETWORK_CHANGED.
       - name: Start PostgreSQL
+        if: needs.changes.outputs.app == 'true'
         run: |
           docker run --detach --name postgres --publish 5432:5432 --env POSTGRES_PASSWORD=chalker \
             --tmpfs /var/lib/postgresql postgres:18 -c max_connections=500 -c fsync=off
           timeout 60 sh -c 'until docker exec postgres pg_isready --host localhost --quiet; do sleep 1; done'
       # The E2E tests install Chromium when it is missing (Phone.Open): 340 MB and about 45 s at each run without it.
       - name: Playwright version
+        if: needs.changes.outputs.app == 'true'
         id: playwright
         run: echo "version=$(grep -oP 'Include="Microsoft\.Playwright" Version="\K[^"]+' Directory.Packages.props)" >> "$GITHUB_OUTPUT"
       - name: Playwright browsers
+        if: needs.changes.outputs.app == 'true'
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Test
+        if: needs.changes.outputs.app == 'true'
         run: dotnet test --no-build --configuration Release
         env:
           CHALKER_TEST_POSTGRES: Host=localhost;Username=postgres;Password=chalker
 
   image:
-    # Runs beside the tests; publish waits for both.
+    # Runs beside the tests; publish waits for both. Skipped for documentation alone, and with it publish, tag and
+    # deploy: nothing is released.
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
