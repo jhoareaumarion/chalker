@@ -1494,6 +1494,12 @@
   <data name="Plan.Part.Practice.Instruction" xml:space="preserve">
     <value>Version : {0}.</value>
   </data>
+  <data name="Tiles.Previous" xml:space="preserve">
+    <value>Mouvement précédent</value>
+  </data>
+  <data name="Tiles.Next" xml:space="preserve">
+    <value>Mouvement suivant</value>
+  </data>
   <data name="Sheet.Camera" xml:space="preserve">
     <value>Prendre le tableau en photo</value>
   </data>
