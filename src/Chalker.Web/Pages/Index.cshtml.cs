@@ -2,15 +2,14 @@ using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
-using Chalker.Web.Pages.Sessions;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Pages;
 
 /// <summary>
-/// My dashboard. Its Skills section has one tile per skillset: my level there and what to work on (#176). Under it, my
-/// estimated muscle fatigue from the last days (#374).
+/// My dashboard. Its Skills section has one tile per skillset: my level there and what to work on (#176). Under it, the
+/// tile of the muscle review (#386): the muscles to strengthen first (#388).
 /// </summary>
 internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogue catalogue, MovementCatalogue movements, ChalkerSettings settings) : PageModel
 {
@@ -28,12 +27,13 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
 
     public IReadOnlyList<SkillsetTile> Skillsets { get; private set; } = [];
 
-    /// <summary>Null when no muscle is estimated fatigued.</summary>
-    public MuscleLevels? Fatigue { get; private set; }
+    /// <summary>The review the tile is drawn from; no priority without a done session.</summary>
+    public Muscles.MuscleReview Review { get; private set; } = null!;
 
     public async Task OnGetAsync()
     {
         Today = await clock.Now();
+        Review = await Muscles.MuscleReview.Load(db, movements, settings, DateOnly.FromDateTime(Today.DateTime));
 
         var progress = await db.SkillProgress(catalogue);
         var level = catalogue.Level(progress.Achieved).ToList();
@@ -54,26 +54,5 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
                 [.. f.Skills.Where(s => progress.Started.Contains(s.Key)).Concat(f.Skills.Where(s => progress.StateOf(s) == SkillState.Available))
                     .Select(s => new ToDoSkill(s, progress.LevelOf(s)))])),
         ];
-
-        Fatigue = await EstimateFatigue(DateOnly.FromDateTime(Today.DateTime));
-    }
-
-    /// <summary>From my done sessions of the last days; a plan has worked no muscle yet (ADR 0029).</summary>
-    private async Task<MuscleLevels?> EstimateFatigue(DateOnly today)
-    {
-        var first = today.AddDays(1 - MuscleFatigue.Days);
-        var sessions = await db.Sessions.AsNoTracking()
-            .Where(s => !s.IsPlanned && s.PerformedOn >= first && s.PerformedOn <= today)
-            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets)
-            .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
-            .AsSplitQuery()
-            .ToListAsync();
-        if (sessions.Count == 0)
-        {
-            return null;
-        }
-
-        var map = await SessionMap.Load(db, movements, settings.WarmupEnabled);
-        return MuscleFatigue.Of(sessions.Select(s => (s.PerformedOn, map.Scores(s.Parts, s.PerformedOn))), today);
     }
 }

@@ -1,0 +1,62 @@
+@page "/muscles"
+@model MusclesModel
+@inject IStringLocalizer<Chalker.Web.Resources.Prs> T
+@inject IStringLocalizer<Chalker.Web.Resources.Common> Common
+@{
+    ViewData["Title"] = T["Review.Title"].Value;
+    ViewData["Nav"] = "home";
+}
+<div class="stack-lg">
+<div class="back-title">
+<a class="btn btn-ghost btn-icon" href="/" aria-label="@T["Review.Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a>
+<h1>@T["Review.Title"]</h1>
+</div>
+@if (!Model.Review.HasSessions)
+{
+<section class="card stack-sm" aria-labelledby="volume-h"><h2 id="volume-h">@T["Volume.Title"]</h2><p class="muted">@T["Review.NoSession"]</p></section>
+}
+else
+{
+<p>@T["Review.Intro"]</p>
+@if (Model.Review.Provisional)
+{
+<p class="card"><span class="tag">@T["Review.Provisional"]</span> @T["Review.ProvisionalDays", Model.Review.HistoryDays]</p>
+}
+<partial name="_MuscleCard" model='new Chalker.Web.BodyMap.MuscleCard(Model.Volume, "volume", Texts: "Volume", Palette: "volume", Untouched: Model.Untouched)' />
+@if (Model.Fatigue is { } fatigue)
+{
+<partial name="_MuscleCard" model='new Chalker.Web.BodyMap.MuscleCard(fatigue, "fatigue", Texts: "Fatigue", SharedDefs: true)' />
+}
+else
+{
+<section class="card stack-sm" aria-labelledby="fatigue-h"><h2 id="fatigue-h">@T["Fatigue.Title"]</h2><p class="muted">@T["Fatigue.None"]</p></section>
+}
+<section class="stack-sm" aria-labelledby="by-muscle-h">
+<h2 id="by-muscle-h">@T["ByMuscle.Title"]</h2>
+<p class="muted small">@T["ByMuscle.Hint"]</p>
+<div class="choice-groups">
+@foreach (var muscle in Chalker.Domain.MovementCatalogue.Muscles)
+{
+var sessions = Model.Review.Worked[muscle];
+<details class="choice-group" id="m-@muscle"><summary><svg class="icon choice-group-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg> @T["Muscle." + muscle] <span class="choice-group-count">@sessions.Count</span></summary>
+@if (sessions.Count == 0)
+{
+<p class="muted small">@T["ByMuscle.None"]</p>
+}
+else
+{
+<ul>
+@foreach (var session in sessions)
+{
+<li><a href="/sessions/@session.Id/edit">@Chalker.Web.Pages.Sessions.SessionDate.Heading(session.PerformedOn, session.PerformedAt, Common["Date.WithWeekday"])</a>
+<ul>@foreach (var movement in session.Movements)
+{<li><strong>@movement.Name</strong> <span class="muted small">@T[movement.Principal ? "ByMuscle.Principal" : "ByMuscle.Secondary"]</span></li>}</ul></li>
+}
+</ul>
+}
+</details>
+}
+</div>
+</section>
+}
+</div>

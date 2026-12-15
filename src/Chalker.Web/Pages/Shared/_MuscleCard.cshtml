@@ -6,13 +6,17 @@
     string Names(IReadOnlyList<string> ids) => string.Join(", ", ids.Select((m, i) => i == 0 ? T["Muscle." + m].Value : T["Muscle." + m].Value.ToLower(culture)));
     var muscles = Model.Levels;
 }
-@if (!Model.Nested)
+@if (!Model.Nested && !Model.SharedDefs)
 {
 @BodyMapMarkup.Defs
 }
-<section class="@(Model.Nested ? "session-fold-muscles" : "card") lift-anatomy" aria-labelledby="@Model.HeadingId"><div class="lift-anatomy-map">@BodyMapMarkup.Render(muscles, Model.Prefix)</div><div class="lift-anatomy-body stack-sm"><h2 id="@Model.HeadingId">@T[Model.Texts + ".Title"]</h2><dl class="muscle-levels">
+<section class="@(Model.Nested ? "session-fold-muscles" : "card") lift-anatomy" aria-labelledby="@Model.HeadingId"><div class="lift-anatomy-map">@BodyMapMarkup.Render(muscles, Model.Prefix, Model.Palette)</div><div class="lift-anatomy-body stack-sm"><h2 id="@Model.HeadingId">@T[Model.Texts + ".Title"]</h2><dl class="muscle-levels">
 @foreach (var (level, heat, ids) in new[] { ("Principal", 3, muscles.Principal), ("Secondary", 2, muscles.Secondary), ("Support", 1, muscles.Support) }.Where(l => l.Item3.Count > 0))
 {
-<div><dt><span class="heat heat-@heat" aria-hidden="true"></span>@T[Model.Texts + "." + level]</dt><dd>@Names(ids)</dd></div>
+<div><dt><span class="heat @Model.Heat(heat)" aria-hidden="true"></span>@T[Model.Texts + "." + level]</dt><dd>@Names(ids)</dd></div>
+}
+@if (Model.Untouched is { Count: > 0 } untouched)
+{
+<div><dt><span class="heat heat-off" aria-hidden="true"></span>@T[Model.Texts + ".None"]</dt><dd>@Names(untouched)</dd></div>
 }
 </dl><p class="muted small">@(Model.Basis is { } basis ? basis + " " : "")@T[Model.Texts + ".Source"]</p></div></section>

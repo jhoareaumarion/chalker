@@ -267,4 +267,73 @@
   <data name="Fatigue.None" xml:space="preserve">
     <value>Aucune fatigue estimée sur les 7 derniers jours.</value>
   </data>
+  <data name="Review.Title" xml:space="preserve">
+    <value>Bilan musculaire</value>
+  </data>
+  <data name="Review.Detail" xml:space="preserve">
+    <value>Voir le détail</value>
+  </data>
+  <data name="Review.Back" xml:space="preserve">
+    <value>Retour à l'accueil</value>
+  </data>
+  <data name="Priority.Principal" xml:space="preserve">
+    <value>Priorité haute</value>
+  </data>
+  <data name="Priority.Secondary" xml:space="preserve">
+    <value>Priorité moyenne</value>
+  </data>
+  <data name="Priority.Support" xml:space="preserve">
+    <value>Priorité faible</value>
+  </data>
+  <data name="Review.Nothing" xml:space="preserve">
+    <value>Rien à signaler.</value>
+  </data>
+  <data name="Review.Suggestion" xml:space="preserve">
+    <value>À renforcer en priorité : une suggestion, pas une mesure, d'après les muscles peu travaillés sur 21 jours et peu fatigués.</value>
+  </data>
+  <data name="Volume.Title" xml:space="preserve">
+    <value>Volume d'entraînement</value>
+  </data>
+  <data name="Volume.Principal" xml:space="preserve">
+    <value>Élevé</value>
+  </data>
+  <data name="Volume.Secondary" xml:space="preserve">
+    <value>Moyen</value>
+  </data>
+  <data name="Volume.Support" xml:space="preserve">
+    <value>Faible</value>
+  </data>
+  <data name="Volume.None" xml:space="preserve">
+    <value>Aucun</value>
+  </data>
+  <data name="Volume.Source" xml:space="preserve">
+    <value>Moyenne par semaine, d'après tes séances réalisées sur les 21 derniers jours. L'échauffement et les parties libres ne comptent pas.</value>
+  </data>
+  <data name="Review.Intro" xml:space="preserve">
+    <value>L'accueil propose de renforcer en priorité un muscle à la fois peu travaillé et peu fatigué. Les deux sont détaillés ici.</value>
+  </data>
+  <data name="Review.Provisional" xml:space="preserve">
+    <value>Provisoire</value>
+  </data>
+  <data name="Review.ProvisionalDays" xml:space="preserve">
+    <value>Calculé sur {0} jours d'historique ; le bilan porte sur 21 jours.</value>
+  </data>
+  <data name="Review.NoSession" xml:space="preserve">
+    <value>Enregistre une première séance pour obtenir un bilan.</value>
+  </data>
+  <data name="ByMuscle.Title" xml:space="preserve">
+    <value>Par muscle</value>
+  </data>
+  <data name="ByMuscle.Hint" xml:space="preserve">
+    <value>Les séances des 21 derniers jours qui ont sollicité chaque muscle, et les mouvements responsables.</value>
+  </data>
+  <data name="ByMuscle.None" xml:space="preserve">
+    <value>Aucune séance sur les 21 derniers jours.</value>
+  </data>
+  <data name="ByMuscle.Principal" xml:space="preserve">
+    <value>principal</value>
+  </data>
+  <data name="ByMuscle.Secondary" xml:space="preserve">
+    <value>secondaire</value>
+  </data>
 </root>

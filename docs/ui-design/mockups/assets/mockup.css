@@ -157,3 +157,25 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .x-pop{position:absolute;right:0;top:100%;z-index:30;min-width:14rem;background:var(--surface);border:var(--border) solid var(--line);border-radius:var(--radius);box-shadow:0 8px 24px rgb(0 0 0/.25);padding:var(--s1)}
 .x-pop a{display:flex;align-items:center;gap:var(--s3);min-height:var(--tap);padding:0 var(--s3);text-decoration:none;color:var(--ink)}
 .x-pop a.is-danger{color:var(--danger);border-top:var(--border) solid var(--line-soft)}
+
+/* Muscle review (#385): flat fills; the tokens and gradients move to the design system when built. */
+:root { --priority-1: #5b9cf0; --priority-2: #2b6bd9; --priority-3: #163a85; --volume-1: #17a596; --volume-2: #0e7369; --volume-3: #07423c; }
+@media (prefers-color-scheme: dark) { :root { --priority-1: #4a7cc0; --priority-2: #5b9cf0; --priority-3: #c3dcff; --volume-1: #22897d; --volume-2: #2cbfae; --volume-3: #b4f5ea; } }
+[data-theme="light"] { --priority-1: #5b9cf0; --priority-2: #2b6bd9; --priority-3: #163a85; --volume-1: #17a596; --volume-2: #0e7369; --volume-3: #07423c; }
+[data-theme="dark"] { --priority-1: #4a7cc0; --priority-2: #5b9cf0; --priority-3: #c3dcff; --volume-1: #22897d; --volume-2: #2cbfae; --volume-3: #b4f5ea; }
+.bodymap.map-priority [data-intensity="1"] { fill: var(--priority-1); }
+.bodymap.map-priority [data-intensity="2"] { fill: var(--priority-2); }
+.bodymap.map-priority [data-intensity="3"] { fill: var(--priority-3); }
+.bodymap.map-volume [data-intensity="1"] { fill: var(--volume-1); }
+.bodymap.map-volume [data-intensity="2"] { fill: var(--volume-2); }
+.bodymap.map-volume [data-intensity="3"] { fill: var(--volume-3); }
+.heat-volume-1 { background: var(--volume-1); }
+.heat-volume-2 { background: var(--volume-2); }
+.heat-volume-3 { background: var(--volume-3); }
+.heat-off { background: var(--muscle-off); }
+.muscle-tile { --family: var(--priority-2); }
+.muscle-tile .bodymap { width: 100%; max-width: 13rem; margin: 0 auto; }
+.muscle-tile .tile-names.is-achieved { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.muscle-level-1 { --family: var(--priority-1); }
+.muscle-level-2 { --family: var(--priority-2); }
+.muscle-level-3 { --family: var(--priority-3); }

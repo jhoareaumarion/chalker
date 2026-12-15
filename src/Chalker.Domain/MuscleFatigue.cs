@@ -16,9 +16,14 @@ public static class MuscleFatigue
     /// <summary>The fatigue from which it is high (principal), moderate (secondary) and light (support).</summary>
     public static readonly MuscleThresholds Thresholds = new(Principal: 10, Secondary: 5, Support: 2);
 
-    /// <param name="sessions">Each done session's date and muscle scores; dates out of the window are ignored.</param>
+    /// <inheritdoc cref="Estimate" path="/param"/>
     /// <returns>The levels, or null when no muscle reaches one.</returns>
-    public static MuscleLevels? Of(IEnumerable<(DateOnly PerformedOn, IReadOnlyDictionary<string, decimal> Scores)> sessions, DateOnly today)
+    public static MuscleLevels? Of(IEnumerable<(DateOnly PerformedOn, IReadOnlyDictionary<string, decimal> Scores)> sessions, DateOnly today) =>
+        SessionMuscles.Levels(Estimate(sessions, today), Thresholds);
+
+    /// <param name="sessions">Each done session's date and muscle scores; dates out of the window are ignored.</param>
+    /// <returns>The fatigue of each muscle that was worked.</returns>
+    public static IReadOnlyDictionary<string, decimal> Estimate(IEnumerable<(DateOnly PerformedOn, IReadOnlyDictionary<string, decimal> Scores)> sessions, DateOnly today)
     {
         var fatigue = new Dictionary<string, decimal>(StringComparer.Ordinal);
         foreach (var (performedOn, scores) in sessions)
@@ -36,6 +41,6 @@ public static class MuscleFatigue
             }
         }
 
-        return SessionMuscles.Levels(fatigue, Thresholds);
+        return fatigue;
     }
 }

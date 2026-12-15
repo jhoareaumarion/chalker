@@ -74,6 +74,14 @@ The Skills section of the home page (#176): `ul.family-tiles`, one line swiped s
 - An empty block says so in secondary italic (`.tile-none`): "Pas encore", "Skillset complet".
 - On a phone, the script adds the arrows of the [skillset picker](navigation.md#skillset-picker) (`.picker-arrow`, in `div.tile-nav` with `data-tile-nav`, #335), each in its own column beside the tiles, never over them and centred on their height; one tile then fills the row. One tile per press, no loop, dimmed (`aria-disabled`) when there is no tile that way, instant with reduced motion. From 50rem, or without script, there are none.
 
+### Muscle review tile
+
+The "Bilan musculaire" section of the home page (#386, #388, [ADR 0039](../../../explanation/adr/0039-muscle-review.md)): a title row with the button "Voir le détail" and, when the volume is provisional, the word "Provisoire" beside the title, then one `a.family-tile.muscle-tile` to `/muscles`, with a blue top edge.
+
+- The priority map (`svg.bodymap.map-priority`, blue), then one `.tile-block.muscle-level-1` to `3` for each level that has a muscle, in the order "Priorité haute", "Priorité moyenne", "Priorité faible": a disc and a bullet in the colour of the step (`--priority-N-core`), the muscles in two columns. The level is written, never told by colour alone.
+- Under the tile, in small secondary text, that it is a suggestion and not a measure, and, when provisional, over how many days.
+- With no muscle to strengthen, the tile holds "Rien à signaler." in secondary italic and no map; without a done session, a sentence that says to record one.
+
 ## Skill mini-tree
 
 The skill page shows where the skill sits: `section.mini-tree`, three grid columns, the prerequisites (`ul.mt-col.pre`), the skill itself (`.mt-self`) and what it leads to (`ul.mt-col.next`), each column under a small `h2.mt-head`. A column without skills holds a `p.mt-empty` instead. HTML, not SVG: names wrap, and the three columns fit 360 px.

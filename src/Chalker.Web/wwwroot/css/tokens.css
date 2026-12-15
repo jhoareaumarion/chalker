@@ -53,6 +53,20 @@
   --muscle-2-edge: #ba4709;
   --muscle-3-core: #8a2108;  /* principal (intensity 3) */
   --muscle-3-edge: #7c1e07;
+  /* Muscle review (ADR 0039): the volume map, blue-green, same three steps */
+  --volume-1-core: #17a596;  /* weekly volume (intensity 1, faible): radial core ... */
+  --volume-1-edge: #159487;  /* ... to edge */
+  --volume-2-core: #0e7369;  /* moyen (intensity 2) */
+  --volume-2-edge: #0d685e;
+  --volume-3-core: #07423c;  /* élevé (intensity 3) */
+  --volume-3-edge: #063b36;
+  /* Muscle review (ADR 0039): the priority map and the tile of the home page, blue, same three steps */
+  --priority-1-core: #5b9cf0;  /* priority (intensity 1, faible): radial core ... */
+  --priority-1-edge: #528cd8;  /* ... to edge */
+  --priority-2-core: #2b6bd9;
+  --priority-2-edge: #2760c3;
+  --priority-3-core: #163a85;
+  --priority-3-edge: #143478;
   /* Effort zones of a set against the 1RM (#142, ADR 0021): the fill of the
      percentage pill and the text on it. Never alone: the pill also carries
      an icon and its accessible text names the zone. */
@@ -191,6 +205,18 @@
     --muscle-2-edge: #e06e17;
     --muscle-3-core: #ffd9a0;
     --muscle-3-edge: #e6c390;
+    --volume-1-core: #22897d;
+    --volume-1-edge: #1f7b70;
+    --volume-2-core: #2cbfae;
+    --volume-2-edge: #28ac9d;
+    --volume-3-core: #b4f5ea;
+    --volume-3-edge: #a2dcd3;
+    --priority-1-core: #4a7cc0;
+    --priority-1-edge: #4370ad;
+    --priority-2-core: #5b9cf0;
+    --priority-2-edge: #528cd8;
+    --priority-3-core: #c3dcff;
+    --priority-3-edge: #b0c6e6;
     --effort-reserve: #7ee19a;
     --on-effort-reserve: #15181a;
     --effort-near: #ffd866;

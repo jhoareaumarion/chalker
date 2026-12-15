@@ -52,23 +52,65 @@ public static class SessionMuscles
         bool skipWarmups = true)
     {
         var scores = new Dictionary<string, decimal>(StringComparer.Ordinal);
-
-        void Add(Guid movementId, decimal sets)
+        foreach (var (movementId, sets) in Sets(parts, isRest, effort, skipWarmups))
         {
-            if (levels(movementId) is not { } muscles)
+            foreach (var (muscle, score) in Of(levels(movementId), sets))
             {
-                return;
-            }
-
-            foreach (var (ids, factor) in new[] { (muscles.Principal, 1m), (muscles.Secondary, 0.5m) })
-            {
-                foreach (var muscle in ids)
-                {
-                    scores[muscle] = scores.GetValueOrDefault(muscle) + (factor * sets);
-                }
+                scores[muscle] = scores.GetValueOrDefault(muscle) + score;
             }
         }
 
+        return scores;
+    }
+
+    /// <summary>
+    /// What each movement of a session gave to the muscles it worked, for the muscle review (#400): the same sets as
+    /// <see cref="Scores"/>, so the movements add up to the session's scores. A movement worked no muscle is left out.
+    /// </summary>
+    public static IReadOnlyList<MovementWork> Work(
+        IEnumerable<SessionPart> parts,
+        Func<Guid, MuscleLevels?> levels,
+        Func<Guid, bool> isRest,
+        Func<Guid, int?, decimal?, decimal> effort,
+        bool skipWarmups = true)
+    {
+        var work = new Dictionary<Guid, Dictionary<string, decimal>>();
+        foreach (var (movementId, sets) in Sets(parts, isRest, effort, skipWarmups))
+        {
+            foreach (var (muscle, score) in Of(levels(movementId), sets))
+            {
+                var scores = work.TryGetValue(movementId, out var found) ? found : work[movementId] = new Dictionary<string, decimal>(StringComparer.Ordinal);
+                scores[muscle] = scores.GetValueOrDefault(muscle) + score;
+            }
+        }
+
+        return [.. work.Select(w => new MovementWork(w.Key, w.Value))];
+    }
+
+    /// <summary>The score a number of sets of a movement gives each muscle: its muscle factor times the sets. Support gives nothing.</summary>
+    private static IEnumerable<KeyValuePair<string, decimal>> Of(MuscleLevels? muscles, decimal sets)
+    {
+        if (muscles is null)
+        {
+            yield break;
+        }
+
+        foreach (var (ids, factor) in new[] { (muscles.Principal, 1m), (muscles.Secondary, 0.5m) })
+        {
+            foreach (var muscle in ids)
+            {
+                yield return new(muscle, factor * sets);
+            }
+        }
+    }
+
+    /// <summary>The sets that count, as the effort-weighted number of sets of each movement, in the order of the parts.</summary>
+    private static IEnumerable<(Guid MovementId, decimal Sets)> Sets(
+        IEnumerable<SessionPart> parts,
+        Func<Guid, bool> isRest,
+        Func<Guid, int?, decimal?, decimal> effort,
+        bool skipWarmups)
+    {
         decimal Effort(PartMovement set) => effort(
             set.MovementId,
             set.Reps,
@@ -88,14 +130,14 @@ public static class SessionMuscles
                 case StrengthPart strength:
                     foreach (var set in strength.Sets.Where(s => !skips || !s.IsWarmup))
                     {
-                        Add(set.MovementId, effort(set.MovementId, set.Reps, set.LoadKg) * part.Times);
+                        yield return (set.MovementId, effort(set.MovementId, set.Reps, set.LoadKg) * part.Times);
                     }
 
                     break;
                 case AccessoryPart:
                     foreach (var set in lines)
                     {
-                        Add(set.MovementId, Effort(set) * part.Times);
+                        yield return (set.MovementId, Effort(set) * part.Times);
                     }
 
                     break;
@@ -104,14 +146,12 @@ public static class SessionMuscles
                     var movements = lines.GroupBy(m => m.MovementId).ToList();
                     foreach (var movement in movements)
                     {
-                        Add(movement.Key, Seconds(part) * part.Times / SecondsPerSet / movements.Count * movement.Average(Effort));
+                        yield return (movement.Key, Seconds(part) * part.Times / SecondsPerSet / movements.Count * movement.Average(Effort));
                     }
 
                     break;
             }
         }
-
-        return scores;
     }
 
     private static int Seconds(SessionPart part) => part switch
@@ -125,3 +165,6 @@ public static class SessionMuscles
 
 /// <summary>The lowest score of each level of a muscle map.</summary>
 public sealed record MuscleThresholds(decimal Principal, decimal Secondary, decimal Support);
+
+/// <summary>What one movement of a session gave to each muscle it worked (#400).</summary>
+public sealed record MovementWork(Guid MovementId, IReadOnlyDictionary<string, decimal> Scores);

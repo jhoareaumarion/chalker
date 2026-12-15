@@ -35,7 +35,20 @@ internal sealed class SessionMap
         SessionMuscles.Levels(Scores(parts, performedOn), SessionMuscles.Thresholds);
 
     /// <summary>The score of each muscle a session of this date worked, for a sum over several sessions (#374).</summary>
-    public IReadOnlyDictionary<string, decimal> Scores(IEnumerable<SessionPart> parts, DateOnly performedOn)
+    public IReadOnlyDictionary<string, decimal> Scores(IEnumerable<SessionPart> parts, DateOnly performedOn) =>
+        SessionMuscles.Scores(parts, id => Seeded(id)?.Muscles, id => Seeded(id)?.IsRest == true, EffortOn(performedOn), _withWarmups);
+
+    /// <summary>What each movement of a session of this date gave to the muscles it worked, for the muscle review (#400).</summary>
+    public IReadOnlyList<MovementWork> Work(IEnumerable<SessionPart> parts, DateOnly performedOn) =>
+        SessionMuscles.Work(parts, id => Seeded(id)?.Muscles, id => Seeded(id)?.IsRest == true, EffortOn(performedOn), _withWarmups);
+
+    /// <summary>The name of a movement, as entered.</summary>
+    public string NameOf(Guid movementId) => _movements[movementId].Name;
+
+    /// <summary>The levels of a seeded movement; null for one an athlete added.</summary>
+    public MuscleLevels? LevelsOf(Guid movementId) => Seeded(movementId)?.Muscles;
+
+    private Func<Guid, int?, decimal?, decimal> EffortOn(DateOnly performedOn)
     {
         var lifts = _movements.Values.Where(m => m.IsLift).ToList();
         var maxes = new Dictionary<Guid, OneRepMax?>();
@@ -51,12 +64,10 @@ internal sealed class SessionMap
             return max;
         }
 
-        decimal Effort(Guid id, int? reps, decimal? loadKg) =>
+        return (id, reps, loadKg) =>
             SetEffort.Factor(reps is { } r && loadKg is { } load && _movements[id].IsLift && Max(id) is { } max
                 ? SetEffort.RepsInReserve(r, load, max)
                 : null);
-
-        return SessionMuscles.Scores(parts, id => Seeded(id)?.Muscles, id => Seeded(id)?.IsRest == true, Effort, _withWarmups);
     }
 
     /// <summary>Only a seeded movement has levels; one an athlete added has none, even under a seeded name.</summary>

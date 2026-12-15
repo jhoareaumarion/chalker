@@ -18,8 +18,10 @@ internal static partial class BodyMapMarkup
 
     /// <summary>
     /// One map. <paramref name="prefix"/> makes its ids unique in the page. Muscles the levels do not name stay at intensity 0.
+    /// <paramref name="palette"/> is the colours of the map: empty for the orange of the sessions, "volume" for the volume of the
+    /// muscle review (its gradients are in the defs).
     /// </summary>
-    public static IHtmlContent Render(MuscleLevels levels, string prefix)
+    public static IHtmlContent Render(MuscleLevels levels, string prefix, string palette = "")
     {
         var intensity = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var muscle in levels.Support)
@@ -42,7 +44,7 @@ internal static partial class BodyMapMarkup
         map = Muscle().Replace(map, m =>
             $"""<g id="{prefix}-{m.Groups["id"].Value}" data-intensity="{intensity.GetValueOrDefault(m.Groups["muscle"].Value)}">""");
         map = Side().Replace(map, m => $"""<g id="{prefix}-{m.Groups["side"].Value}">""");
-        return new HtmlString(map);
+        return new HtmlString(palette.Length == 0 ? map : map.Replace("""<svg class="bodymap" """, $"""<svg class="bodymap map-{palette}" """, StringComparison.Ordinal));
     }
 
     /// <summary>A slug for map ids: the name key with anything but letters and digits as hyphens.</summary>
