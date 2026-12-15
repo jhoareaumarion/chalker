@@ -1,0 +1,29 @@
+name: project fields
+
+# Keeps the fields of GitHub Project #3 in step with the issue labels (#454).
+on:
+  issues:
+    types: [opened, reopened, labeled, unlabeled]
+  workflow_dispatch: # syncs every open issue
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project-fields-${{ github.event.issue.number || 'all' }}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sync the project fields
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The repository secret PROJECT_TOKEN is missing (a classic token with the project scope)."
+            exit 1
+          fi
+          python3 .github/scripts/project_fields.py --repo "$GITHUB_REPOSITORY" --owner jhoareaumarion --project 3 ${ISSUE:+--issue "$ISSUE"}
