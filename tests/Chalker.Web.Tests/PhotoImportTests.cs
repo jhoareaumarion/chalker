@@ -246,6 +246,20 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_name_is_cleaned_and_a_max_movement_has_no_reps()
+    {
+        _reader.Completion = TextBoard("EMOM 3\nMin 1) Max DOUBLE UNDERS\nMin 2) Max Blorp (gauche)", null, new { name = "Max DOUBLE UNDERS", reps = Seven, max = true }, new { name = "Max Blorp (gauche)", reps = Seven, max = true, side = "left" });
+        var browser = await Configured().SignedInBrowser(StubUser.Member());
+
+        var page = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
+
+        Assert.Equal(["Double under"], page.QuerySelectorAll("li.mv-item").Select(l => l.GetAttribute("data-name")));
+        Assert.Equal(["Blorp"], page.QuerySelectorAll("#p1-unk li > p > strong").Select(n => n.TextContent));
+        Assert.DoesNotContain(page.QuerySelectorAll("li.mv-item input").OfType<AngleSharp.Html.Dom.IHtmlInputElement>(), i => i.Name?.Contains("Reps", StringComparison.Ordinal) == true && i.Value == "7");
+        Assert.Empty(page.QuerySelectorAll("#p1-unk input[name$='Reps'][value='7']"));
+    }
+
+    [Fact]
     public async Task PU_is_chosen_from_the_context_else_flagged_with_its_meanings_offered()
     {
         var browser = await Configured().SignedInBrowser(StubUser.Member());

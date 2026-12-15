@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>Log a training session (#26), with the current date and time to start with.</summary>
-internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, ChalkerSettings settings, PhotoReader reader, PhotoReadLimit limit, MovementAliases aliases) : SessionFormModel(db, clock, catalogue, time, dataRequests)
+internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, ChalkerSettings settings, PhotoReader reader, PhotoReadLimit limit, MovementAliases aliases, BoardNameRules nameRules) : SessionFormModel(db, clock, catalogue, time, dataRequests)
 {
     /// <summary>Photo import is on (ADR 0041): the script offers it, and the handler answers.</summary>
     public bool PhotoImport => settings.PhotoReading is not null;
@@ -120,8 +120,9 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
             var context = block.Text + " " + string.Join(' ', (block.Movements ?? []).Select(m => m.Name));
             foreach (var movement in block.Movements ?? [])
             {
-                var reps = movement.Reps;
-                var written = score?.Adaptations?.FirstOrDefault(a => MovementChoices.SearchKey(a.Movement) == MovementChoices.SearchKey(movement.Name))?.Replacement is { Length: > 0 } adapted ? adapted : movement.Name;
+                // A movement read as "max" has no reps to prefill (#489).
+                var reps = movement.Max == true ? null : movement.Reps;
+                var written = nameRules.Clean(score?.Adaptations?.FirstOrDefault(a => MovementChoices.SearchKey(a.Movement) == MovementChoices.SearchKey(movement.Name))?.Replacement is { Length: > 0 } adapted ? adapted : movement.Name);
                 var (found, options) = MovementMatcher.Resolve(written, context, Choices, aliases);
                 if (found is not null)
                 {

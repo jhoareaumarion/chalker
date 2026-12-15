@@ -149,7 +149,7 @@ internal static class MovementMatcher
     {
         var trimmed = name.Trim();
         yield return trimmed;
-        if (trimmed.Length > 3 && trimmed.EndsWith('s'))
+        if (trimmed.Length > 3 && (trimmed[^1] is 's' or 'S'))
         {
             yield return trimmed[..^1];
         }

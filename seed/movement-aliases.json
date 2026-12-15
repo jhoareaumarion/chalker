@@ -317,6 +317,82 @@
           "wallwalk"
         ]
       }
+    },
+    {
+      "alias": "lunge",
+      "movements": [
+        "Front lunge",
+        "DB Front lunge",
+        "KB Front lunge"
+      ],
+      "context": {
+        "DB Front lunge": [
+          "db",
+          "dumbbell",
+          "haltere"
+        ],
+        "KB Front lunge": [
+          "kb",
+          "kettlebell"
+        ]
+      }
+    },
+    {
+      "alias": "lunges",
+      "movements": [
+        "Front lunge",
+        "DB Front lunge",
+        "KB Front lunge"
+      ],
+      "context": {
+        "DB Front lunge": [
+          "db",
+          "dumbbell",
+          "haltere"
+        ],
+        "KB Front lunge": [
+          "kb",
+          "kettlebell"
+        ]
+      }
+    },
+    {
+      "alias": "fente",
+      "movements": [
+        "Front lunge",
+        "DB Front lunge",
+        "KB Front lunge"
+      ],
+      "context": {
+        "DB Front lunge": [
+          "db",
+          "dumbbell",
+          "haltere"
+        ],
+        "KB Front lunge": [
+          "kb",
+          "kettlebell"
+        ]
+      }
+    },
+    {
+      "alias": "fentes",
+      "movements": [
+        "Front lunge",
+        "DB Front lunge",
+        "KB Front lunge"
+      ],
+      "context": {
+        "DB Front lunge": [
+          "db",
+          "dumbbell",
+          "haltere"
+        ],
+        "KB Front lunge": [
+          "kb",
+          "kettlebell"
+        ]
+      }
     }
   ]
 }
