@@ -47,6 +47,9 @@ public enum SessionError
     SetLoadOutOfRange,
     NoteTooLong,
     MovementCountInvalid,
+
+    /// <summary>A movement read from a photo is still unknown (#427): raised by the form, which knows the unresolved lines.</summary>
+    MovementUnresolved,
     DescriptionOrMovementsRequired,
     MovementRepsInvalid,
     QuantityUnitRequired,

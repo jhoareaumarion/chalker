@@ -96,3 +96,36 @@ public sealed class MovementChoices
             .Where(c => c != '-' && !char.IsWhiteSpace(c) && System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark))
             .ToLowerInvariant();
 }
+
+/// <summary>Finds the catalogue movement a name written on a board stands for (#427): its own name, then an alias, with or without a plural.</summary>
+internal static class MovementMatcher
+{
+    public static MovementChoice? Find(string name, MovementChoices choices, Chalker.Web.Data.MovementAliases aliases)
+    {
+        foreach (var candidate in Candidates(name))
+        {
+            if (choices.All.FirstOrDefault(m => MovementChoices.SearchKey(m.Name) == MovementChoices.SearchKey(candidate)) is { } own)
+            {
+                return own;
+            }
+
+            if (aliases.Target(candidate) is { } target
+                && choices.All.FirstOrDefault(m => MovementChoices.SearchKey(m.Name) == MovementChoices.SearchKey(target)) is { } aliased)
+            {
+                return aliased;
+            }
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<string> Candidates(string name)
+    {
+        var trimmed = name.Trim();
+        yield return trimmed;
+        if (trimmed.Length > 3 && trimmed.EndsWith('s'))
+        {
+            yield return trimmed[..^1];
+        }
+    }
+}

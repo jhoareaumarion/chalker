@@ -110,6 +110,39 @@ else
 }
 <p class="hint" id="@p-mv-hint">@T["Movements.Hint", PartMovement.MaxPerPart]</p>
 <partial name="_FieldError" model='(p + "-mv-err", error)' />
+@if (part.Unresolved.Count > 0)
+{
+<div class="alert alert-warn stack-sm" id="@p-unk" tabindex="-1" role="group" aria-labelledby="@p-unk-h">
+<p class="alert-title" id="@p-unk-h"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg> @(part.Unresolved.Count == 1 ? T["Unknown.Title.One"] : T["Unknown.Title.Other", part.Unresolved.Count])</p>
+<p class="hint">@T["Unknown.Hint"]</p>
+<ul class="list">
+@for (var u = 0; u < part.Unresolved.Count; u++)
+{
+    var unknown = part.Unresolved[u];
+    var uname = $"{n}.Unresolved[{u}]";
+<li class="stack-sm">
+<input type="hidden" name="@(uname).Name" value="@unknown.Name"><input type="hidden" name="@(uname).Reps" value="@unknown.Reps"><input type="hidden" name="@(uname).Load" value="@unknown.Load">
+<p><strong>@unknown.Name</strong>@if (!string.IsNullOrEmpty(unknown.Reps)) {<span class="muted small num"> · @unknown.Reps</span>}@if (!string.IsNullOrEmpty(unknown.Load)) {<span class="muted small num"> · @unknown.Load kg</span>}</p>
+<button type="submit" class="btn btn-block" name="Action" value="mv-unk-create-@number-@u">@T["Unknown.Create", unknown.Name ?? ""]</button>
+<div class="field"><label for="@p-unk@(u)-pick">@T["Unknown.Replace.Label"]</label>
+<select class="select" id="@p-unk@(u)-pick" name="@(uname).Pick">
+<option value="">@T["Unknown.Replace.Choose"]</option>
+@foreach (var (group, movements) in Model.Choices.Search(null))
+{
+<optgroup label="@T["Group." + group]">
+@foreach (var movement in movements)
+{
+<option value="@movement.Id">@movement.Name</option>
+}
+</optgroup>
+}
+</select></div>
+<button type="submit" class="btn btn-block" name="Action" value="mv-unk-swap-@number-@u">@T["Unknown.Replace"]</button>
+</li>
+}
+</ul>
+</div>
+}
 <ol class="list" data-line-texts hidden="@(listed.Count == 0)" data-max="@PartMovement.MaxPerPart" data-max-sets="@PartMovement.MaxSets" data-text-reps="@T["Movements.Summary.Reps"].Value" data-text-sets="@T["Movements.Summary.Sets"].Value" data-text-range="@T["Movements.Summary.Range"].Value">
 @for (var i = 0; i < listed.Count; i++)
 {

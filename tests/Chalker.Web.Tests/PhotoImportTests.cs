@@ -80,6 +80,86 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Autre", page.QuerySelector("textarea[name='Parts[5].Description']")!.TextContent.Trim());
     }
 
+    private static readonly int[] Triple = [21, 15, 9];
+    private static readonly int[] Seven = [7];
+    private static readonly int[] Five = [5];
+
+    private static string Board(params object[] movements) => JsonSerializer.Serialize(new
+    {
+        choices = new[]
+        {
+            new
+            {
+                message = new
+                {
+                    content = JsonSerializer.Serialize(new { blocks = new object[] { new { kind = "amrap", text = "AMRAP 12\n21-15-9 thrusters, tractions, zorglub", durationMinutes = 12, movements } } }),
+                },
+            },
+        },
+    });
+
+    [Fact]
+    public async Task Movements_are_lines_of_the_catalogue_and_the_unknown_ones_are_flagged()
+    {
+        _reader.Completion = Board(
+            new { name = "Thrusters", reps = Triple, loadKg = 43 },
+            new { name = "tractions", reps = Triple },
+            new { name = "Zorglub", reps = Seven });
+        var browser = await Configured().SignedInBrowser(StubUser.Member());
+
+        var page = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
+
+        Assert.Equal(["Thruster", "Pull-up"], page.QuerySelectorAll("li.mv-item").Select(l => l.GetAttribute("data-name")));
+        Assert.Contains("Zorglub", page.QuerySelector("#p1-unk")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("AMRAP 12", page.QuerySelector("textarea[name='Parts[0].Description']")!.TextContent, StringComparison.Ordinal);
+        var sets = page.QuerySelectorAll("input[name='Parts[0].MoreSets[0].Reps'], input[name='Parts[0].MoreSets[1].Reps']").Select(i => i.GetAttribute("value"));
+        Assert.Equal(["15", "9"], sets);
+    }
+
+    [Fact]
+    public async Task The_session_cannot_be_saved_while_a_movement_is_unknown()
+    {
+        _reader.Completion = Board(new { name = "Zorglub", reps = Seven });
+        var browser = await Configured().SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+
+        var page = await (await browser.Post("/sessions/new", token, ("Date", "2020-01-02T10:00"), ("Parts[0].Type", "amrap"), ("Parts[0].Description", "x"), ("Parts[0].DurationMin", "12"),
+            ("Parts[0].Unresolved[0].Name", "Zorglub"), ("Parts[0].Unresolved[0].Reps", "7"))).ReadHtml();
+
+        Assert.Contains("encore inconnu", page.QuerySelector(".error-summary")!.TextContent, StringComparison.Ordinal);
+        Assert.Empty((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("[data-session-list] > *"));
+    }
+
+    [Fact]
+    public async Task An_unknown_movement_can_be_created_or_replaced()
+    {
+        var browser = await Configured().SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        var fields = new[] { ("Date", "2020-01-02T10:00"), ("Parts[0].Type", "amrap"), ("Parts[0].Description", "x"), ("Parts[0].DurationMin", "12"), ("Parts[0].Unresolved[0].Name", "Zorglub"), ("Parts[0].Unresolved[0].Reps", "7"), ("Parts[0].Unresolved[1].Name", "Blorp"), ("Parts[0].Unresolved[1].Reps", "5") };
+
+        var created = await (await browser.Post("/sessions/new", token, [.. fields, ("Action", "mv-unk-create-1-0")])).ReadHtml();
+
+        Assert.Equal(["Zorglub"], created.QuerySelectorAll("li.mv-item").Select(l => l.GetAttribute("data-name")));
+        var remaining = created.QuerySelector("#p1-unk")!;
+        Assert.Equal(["Blorp"], remaining.QuerySelectorAll("li > p > strong").Select(n => n.TextContent));
+
+        var burpee = remaining.QuerySelectorAll("option").First(o => o.TextContent == "Burpee").GetAttribute("value")!;
+        var replaced = await (await browser.Post("/sessions/new", token, [("Date", "2020-01-02T10:00"), ("Parts[0].Type", "amrap"), ("Parts[0].Description", "x"), ("Parts[0].DurationMin", "12"),
+            ("Parts[0].Unresolved[0].Name", "Blorp"), ("Parts[0].Unresolved[0].Reps", "5"), ("Parts[0].Unresolved[0].Pick", burpee), ("Action", "mv-unk-swap-1-0")])).ReadHtml();
+
+        Assert.Equal(["Burpee"], replaced.QuerySelectorAll("li.mv-item").Select(l => l.GetAttribute("data-name")));
+        Assert.Null(replaced.QuerySelector("#p1-unk"));
+    }
+
+    [Fact]
+    public void Every_alias_points_to_a_catalogue_movement()
+    {
+        var names = JsonElement.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "../../../../../seed/movements.json"))).GetProperty("movements").EnumerateArray().Select(m => m.GetProperty("name").GetString()).ToHashSet();
+        var aliases = Chalker.Web.Data.MovementAliases.Load();
+
+        Assert.All(aliases.Targets, target => Assert.Contains(target, names));
+    }
+
     [Fact]
     public async Task The_date_is_that_of_the_photo_else_today_and_never_in_the_future()
     {

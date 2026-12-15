@@ -97,6 +97,44 @@ public sealed class PartForm
     /// <summary>The ids of the movement lines of the part (#60, #91), in order, as the hidden fields send them.</summary>
     public List<string> Movements { get; set; } = [];
 
+    /// <summary>
+    /// The movements read from a photo that the catalogue does not know (#427), each to be created or replaced before
+    /// the session can be saved. They are not lines yet: a line is added when the athlete resolves one.
+    /// </summary>
+    public List<UnresolvedLine> Unresolved { get; set; } = [];
+
+    /// <summary>
+    /// Adds a line for <paramref name="movement"/> with the reps of each set and, on a movement loaded in kg, a single
+    /// load; what is not valid is left out and the line starts with the usual defaults (#427). False when the part
+    /// already has the most lines.
+    /// </summary>
+    public bool AddLine(MovementChoice movement, IReadOnlyList<int>? reps, decimal? load)
+    {
+        if (Movements.Count >= PartMovement.MaxPerPart)
+        {
+            return false;
+        }
+
+        AlignReps();
+        var line = Movements.Count;
+        var sets = (reps ?? []).Where(r => r is >= 1 and <= PartMovement.MaxReps).Take(PartMovement.MaxSets).ToList();
+        string? value = load is { } l && movement.LoadInKg && Quantity.Parse(Number(l), QuantityUnit.Kg).Problem is null ? Number(l) : null;
+        Movements.Add(movement.Id.ToString());
+        Reps.Add(movement.IsRest ? null : sets.Count > 0 ? sets[0].ToString(System.Globalization.CultureInfo.InvariantCulture) : null);
+        Open.Add(false);
+        if (value is not null)
+        {
+            Qty.Add(new QuantityForm { Line = line, Unit = Quantity.Code(QuantityUnit.Kg), Value = value });
+        }
+
+        foreach (var more in sets.Skip(1))
+        {
+            MoreSets.Add(new LineSetForm { Line = line, Reps = more.ToString(System.Globalization.CultureInfo.InvariantCulture), Unit = value is null ? null : Quantity.Code(QuantityUnit.Kg), Value = value });
+        }
+
+        return true;
+    }
+
     /// <summary>The reps of each movement line, as typed, at the same index as <see cref="Movements"/> (#91).</summary>
     public List<string?> Reps { get; set; } = [];
 
@@ -547,6 +585,25 @@ public sealed class QuantityForm
     public bool Warmup { get; set; }
 }
 
+/// <summary>A movement read from a photo that the catalogue does not know (#427), as hidden fields.</summary>
+public sealed class UnresolvedLine
+{
+    public string? Name { get; set; }
+
+    /// <summary>The reps of each set, joined by "-" (21-15-9), as read.</summary>
+    public string? Reps { get; set; }
+
+    /// <summary>The single load in kg that was read, if any.</summary>
+    public string? Load { get; set; }
+
+    /// <summary>The catalogue movement chosen to replace it.</summary>
+    public string? Pick { get; set; }
+
+    public IReadOnlyList<int> RepList => [.. (Reps ?? "").Split('-', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(r => int.TryParse(r, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : 0)];
+
+    public decimal? LoadValue => decimal.TryParse(Load, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.GetCultureInfo("fr-FR"), out var n) ? n : null;
+}
+
 /// <summary>A set of a movement line after its first (#138), as typed.</summary>
 public sealed class LineSetForm
 {
@@ -645,6 +702,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
         SessionError.SetCountInvalid => "addset",
         SessionError.NoteTooLong => "note",
         SessionError.MovementCountInvalid => "mv",
+        SessionError.MovementUnresolved => "unk",
         _ => "desc",
     };
 
