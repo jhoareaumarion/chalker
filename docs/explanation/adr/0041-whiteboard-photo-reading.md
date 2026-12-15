@@ -13,7 +13,7 @@ The homelab already runs LiteLLM, which exposes `gemini-flash` (Gemini Flash) be
 
 ## Decision
 
-**A vision model reads the photo; its answer is a proposal, never a session.** The server sends the photo to an OpenAI-compatible endpoint (`/v1/chat/completions`, an `image_url` data URI, temperature 0, a JSON schema as the response format) and turns the answer into a pre-filled session form. This is the image source that ADR 0008 left a seam for: it feeds the same review step, which is the ordinary session form. Nothing is stored until the athlete saves, and the ordinary validation applies.
+**A vision model reads the photo; its answer is a proposal, never a session.** The server sends the photo to an OpenAI-compatible endpoint (`/v1/chat/completions`, an `image_url` data URI, a JSON response format; no temperature, which Gemini 3 models refuse through LiteLLM) and turns the answer into a pre-filled session form. This is the image source that ADR 0008 left a seam for: it feeds the same review step, which is the ordinary session form. Nothing is stored until the athlete saves, and the ordinary validation applies.
 
 **The photo is never kept.** It is read from the request into memory, sent, and dropped. It is not written to disk or to the database, not logged and not cached (the service worker does not cache a POST). Only what the athlete saves is stored. The saved parts are marked `manual`: the detected text is copied into the part's description, which the athlete may edit, so `source_kind` and `source_text` do not change (ADR 0006).
 
