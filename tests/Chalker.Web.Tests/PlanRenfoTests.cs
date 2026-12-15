@@ -548,7 +548,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var done = await Page(browser, card);
         Assert.Null(done.QuerySelector("main li.session-fold.planned"));
         Assert.NotNull(done.QuerySelector("main .lift-anatomy"));
-        Assert.StartsWith("Modifier", done.QuerySelector("main .part-fold-actions a")!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.StartsWith("Modifier", done.QuerySelector("main .line-menu-pop a")!.TextContent.Trim(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -563,7 +563,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var card = saved.Headers.Location!.OriginalString;
-        Assert.StartsWith("Modifier", (await Page(browser, card)).QuerySelector("main .part-fold-actions a")!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.StartsWith("Modifier", (await Page(browser, card)).QuerySelector("main .line-menu-pop a")!.TextContent.Trim(), StringComparison.Ordinal);
 
         var past = await (await browser.Post(Html.EditPath(card), token, [("Date", Iso(Today.AddDays(-1))), .. renfo])).ReadHtml();
         Assert.Equal("#date", past.QuerySelector(".error-summary a")!.GetAttribute("href"));

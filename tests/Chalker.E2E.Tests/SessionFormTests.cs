@@ -58,6 +58,7 @@ public sealed class SessionFormTests(PostgresServer postgres)
 
         // The form built here and the one the server renders for the same session post the same fields.
         await page.Locator("li.session-fold > details > summary").ClickAsync();
+        await page.Locator("li.session-fold .line-menu > summary").ClickAsync();
         await page.Locator("li.session-fold a[href$='/edit']").ClickAsync();
         await Assertions.Expect(page.Locator("#p1-s3-load")).ToHaveValueAsync("70");
         Assert.Equal(typed, await page.EvaluateAsync<string[]>(Names));
@@ -137,6 +138,7 @@ public sealed class SessionFormTests(PostgresServer postgres)
         await page.WaitForURLAsync("**/sessions*");
 
         await page.Locator("li.session-fold > details > summary").ClickAsync();
+        await page.Locator("li.session-fold .line-menu > summary").ClickAsync();
         await page.Locator("li.session-fold a[href$='/edit']").ClickAsync();
         await Assertions.Expect(page.Locator("#p2-mv2-s2-reps")).ToHaveValueAsync("12");
         Assert.Equal(typed, await page.EvaluateAsync<string[]>(Names));
