@@ -563,7 +563,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Page(browser, "/sessions/plan?skill=ring-row&area=home");
+        var page = await Page(browser, "/sessions/plan?skill=rope-foot-lock&area=home");
 
         Assert.NotNull(page.QuerySelector("main .alert-error"));
         Assert.Null(page.QuerySelector("form#session-form"));

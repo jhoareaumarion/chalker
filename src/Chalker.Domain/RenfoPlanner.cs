@@ -262,7 +262,16 @@ public static class RenfoPlanner
     {
         var type = types.GetValueOrDefault(skill.Key);
         var normal = skill.SupportedBy.Select(x => movements.Find(Movement.KeyOf(x.Movement))!);
-        return [.. at is null ? normal : normal.Where(m => at.Allows(m, PrescriptionOf(m, type, maxes)))];
+        if (at is null)
+        {
+            return [.. normal];
+        }
+
+        bool Fits(SeedMovement m) => at.Allows(m, PrescriptionOf(m, type, maxes));
+
+        // #314: the fallback movements only when none of the normal ones can be done here.
+        List<SeedMovement> kept = [.. normal.Where(Fits)];
+        return kept.Count > 0 ? kept : [.. skill.Fallbacks.Select(x => movements.Find(Movement.KeyOf(x.Movement))!).Where(Fits)];
     }
 
     /// <summary>Whether strength can be chosen for a skill: one movement of its list at least can take the strength prescription.</summary>
@@ -389,7 +398,7 @@ public static class RenfoPlanner
     public static RenfoType TypeOf(string movement, IReadOnlyList<Skill> skills, IReadOnlyDictionary<string, RenfoType> types, string? replaced = null)
     {
         RenfoType? Listed(string name) =>
-            skills.Where(s => s.SupportedBy.Any(x => Movement.KeyOf(x.Movement) == Movement.KeyOf(name)))
+            skills.Where(s => s.SupportedBy.Concat(s.Fallbacks).Any(x => Movement.KeyOf(x.Movement) == Movement.KeyOf(name)))
                 .Select(s => (RenfoType?)types.GetValueOrDefault(s.Key))
                 .OrderByDescending(t => t != RenfoType.Base)
                 .FirstOrDefault();
@@ -453,7 +462,7 @@ public static class RenfoPlanner
     /// </summary>
     public static IReadOnlyDictionary<string, string> Skillsets(IReadOnlyList<string> skillKeys, SkillCatalogue catalogue) =>
         catalogue.All.Where(s => skillKeys.Contains(s.Key))
-            .SelectMany(s => s.SupportedBy.Select(x => (Movement: Movement.KeyOf(x.Movement), s.Skillset)))
+            .SelectMany(s => s.SupportedBy.Concat(s.Fallbacks).Select(x => (Movement: Movement.KeyOf(x.Movement), s.Skillset)))
             .DistinctBy(x => x.Movement)
             .ToDictionary(x => x.Movement, x => x.Skillset);
 
