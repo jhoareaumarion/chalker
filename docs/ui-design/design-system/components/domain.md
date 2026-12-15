@@ -85,6 +85,14 @@ The "Bilan musculaire" section of the home page (#386, #388, [ADR 0039](../../..
 - Under the tile, in small secondary text, that it is a suggestion and not a measure, and, when provisional, over how many days.
 - With no muscle to strengthen, the tile holds "Rien à signaler." in secondary italic and no map; without a done session, a sentence that says to record one.
 
+## Level tiles
+
+The first arrival (#446-#448; mockups [`depart-2-maxes.html`](../../mockups/depart-2-maxes.html), [`depart-3-recap.html`](../../mockups/depart-3-recap.html)): small `.card.level-tile`s in a [`.picks`](../specimens/domain.html#s-level) grid, two columns (`.picks-3`: three), that wraps and never scrolls sideways. Each holds the [lift pictogram](lift-pictogram.md) or the skillset's [figure](figure-pictogram.md) in its colour, the name (`.level-tile-name`), then one of:
+
+- a load field (`.with-unit`), its `label` being the name; `.is-invalid` on the tile when its field has an error, the message under the field;
+- a `progress.progress-bar` (hidden from screen readers) and `.level-tile-count` "10 sur 13" with "acquis" for screen readers;
+- a `dl` with the 1RM `.pr-cell` of the [PR board](#pr-board-family-card), the load only.
+
 ## Skill mini-tree
 
 The skill page shows where the skill sits: `section.mini-tree`, three grid columns, the prerequisites (`ul.mt-col.pre`), the skill itself (`.mt-self`) and what it leads to (`ul.mt-col.next`), each column under a small `h2.mt-head`. A column without skills holds a `p.mt-empty` instead. HTML, not SVG: names wrap, and the three columns fit 360 px.
