@@ -400,4 +400,31 @@
   <data name="Order.Done" xml:space="preserve">
     <value>Terminé</value>
   </data>
+  <data name="Evidence.Title" xml:space="preserve"><value>Sur quoi reposent les suggestions</value></data>
+  <data name="Evidence.Back" xml:space="preserve"><value>Skills</value></data>
+  <data name="Evidence.Intro" xml:space="preserve"><value>Chalker te propose des mouvements pour progresser vers un skill, et colore une carte des muscles. Cette page montre ce que ces choix reposent sur.</value></data>
+  <data name="Evidence.Grades" xml:space="preserve"><value>Les niveaux de preuve</value></data>
+  <data name="Evidence.Inferred" xml:space="preserve"><value>La plupart des liens sont déduits de l’anatomie, pas mesurés. Ce sont des suggestions, pas des certitudes.</value></data>
+  <data name="Evidence.Grade.Training" xml:space="preserve"><value>Étude d’entraînement</value></data>
+  <data name="Evidence.Grade.Training.Text" xml:space="preserve"><value>Une étude a comparé des entraînements avec ce mouvement.</value></data>
+  <data name="Evidence.Grade.WeakTraining" xml:space="preserve"><value>Étude d’entraînement limitée</value></data>
+  <data name="Evidence.Grade.WeakTraining.Text" xml:space="preserve"><value>Une étude existe, mais petite ou indirecte.</value></data>
+  <data name="Evidence.Grade.Emg" xml:space="preserve"><value>Électromyographie (EMG)</value></data>
+  <data name="Evidence.Grade.Emg.Text" xml:space="preserve"><value>Les muscles sont mesurés pendant le mouvement.</value></data>
+  <data name="Evidence.Grade.Coaching" xml:space="preserve"><value>Conseil d’entraîneur</value></data>
+  <data name="Evidence.Grade.Coaching.Text" xml:space="preserve"><value>Pratique courante des entraîneurs, sans étude.</value></data>
+  <data name="Evidence.Grade.Inference" xml:space="preserve"><value>Déduction anatomique</value></data>
+  <data name="Evidence.Grade.Inference.Text" xml:space="preserve"><value>Déduit des muscles et du geste. Le plus fréquent.</value></data>
+  <data name="Evidence.Skills" xml:space="preserve"><value>Mouvements qui préparent chaque skill</value></data>
+  <data name="Evidence.Skills.Hint" xml:space="preserve"><value>Du plus utile au moins utile. « Principal », « Secondaire » et « Appui » disent quelle part le mouvement prend. « Repli sans matériel » : proposé quand tu n’as pas le reste.</value></data>
+  <data name="Evidence.Level.Principal" xml:space="preserve"><value>Principal</value></data>
+  <data name="Evidence.Level.Secondary" xml:space="preserve"><value>Secondaire</value></data>
+  <data name="Evidence.Level.Support" xml:space="preserve"><value>Appui</value></data>
+  <data name="Evidence.Fallback" xml:space="preserve"><value>Repli sans matériel</value></data>
+  <data name="Evidence.Muscles" xml:space="preserve"><value>La carte des muscles</value></data>
+  <data name="Evidence.Muscles.Factors" xml:space="preserve"><value>Pour chaque série d’une séance, les muscles du mouvement comptent selon leur niveau : principal compte 1, secondaire compte ½, appui ne compte pas.</value></data>
+  <data name="Evidence.Muscles.HardSets" xml:space="preserve"><value>Seules les séries dures comptent, d’après la charge par rapport à ton 1RM. Si tu n’as aucun record pour estimer l’effort, la série compte en entier.</value></data>
+  <data name="Evidence.Muscles.NoEvidence" xml:space="preserve"><value>Les niveaux des muscles de chaque mouvement sont un choix du catalogue. Aucune preuve n’est enregistrée pour eux.</value></data>
+  <data name="Evidence.Muscles.Link" xml:space="preserve"><value>Voir le bilan musculaire</value></data>
+  <data name="Evidence.Link" xml:space="preserve"><value>Sur quoi reposent les suggestions</value></data>
 </root>

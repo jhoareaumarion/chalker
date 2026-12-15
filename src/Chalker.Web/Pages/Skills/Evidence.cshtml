@@ -1,0 +1,53 @@
+@page "/skills/evidence"
+@using Chalker.Domain
+@model EvidenceModel
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> T
+@{
+    ViewData["Title"] = T["Evidence.Title"].Value;
+    ViewData["Nav"] = "skills";
+    SupportEvidence[] grades = [SupportEvidence.Training, SupportEvidence.WeakTraining, SupportEvidence.Emg, SupportEvidence.Coaching, SupportEvidence.Inference];
+}
+<div class="stack-lg">
+<div class="stack-sm">
+<a class="text-link" href="/skills"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg> @T["Evidence.Back"]</a>
+<h1>@T["Evidence.Title"]</h1>
+<p>@T["Evidence.Intro"]</p>
+</div>
+<section class="stack" aria-labelledby="h-grades">
+<h2 id="h-grades">@T["Evidence.Grades"]</h2>
+<p class="card card-flat"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg> @T["Evidence.Inferred"]</p>
+<dl class="ev-grades">
+@foreach (var grade in grades)
+{
+<dt>@T[$"Evidence.Grade.{grade}"]</dt><dd>@T[$"Evidence.Grade.{grade}.Text"]</dd>
+}
+</dl>
+</section>
+<section class="stack" aria-labelledby="h-skills">
+<h2 id="h-skills">@T["Evidence.Skills"]</h2>
+<p class="hint">@T["Evidence.Skills.Hint"]</p>
+@foreach (var skillset in Model.Skillsets)
+{
+<h3 class="eyebrow">@T[$"Skillset.{skillset.Key}"]</h3>
+@foreach (var skill in skillset.Skills.Where(s => s.SupportedBy.Count > 0))
+{
+<details class="card ev-sk"@(skill == Model.Skillsets[0].Skills[0] ? " open" : "")>
+<summary>@skill.Name</summary>
+<ul class="ev-links">
+@foreach (var link in skill.SupportedBy.Select(l => (Link: l, Fallback: false)).Concat(skill.Fallbacks.Select(l => (Link: l, Fallback: true))))
+{
+<li>@link.Link.Movement<span class="meta">@T[$"Evidence.Level.{link.Link.Level}"] · @T[$"Evidence.Grade.{link.Link.Evidence}"]@(link.Fallback ? " · " + T["Evidence.Fallback"].Value : "")</span></li>
+}
+</ul>
+</details>
+}
+}
+</section>
+<section class="stack" aria-labelledby="h-muscles">
+<h2 id="h-muscles">@T["Evidence.Muscles"]</h2>
+<p>@T["Evidence.Muscles.Factors"]</p>
+<p>@T["Evidence.Muscles.HardSets"]</p>
+<p class="card card-flat"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg> @T["Evidence.Muscles.NoEvidence"]</p>
+<a class="text-link" href="/muscles">@T["Evidence.Muscles.Link"] <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a>
+</section>
+</div>
