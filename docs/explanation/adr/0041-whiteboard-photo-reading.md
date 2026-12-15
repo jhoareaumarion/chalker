@@ -1,0 +1,62 @@
+# 0041. A photo of the whiteboard is read by a vision model and shown as a session to review
+
+- Status: accepted by the owner on 2026-12-15
+- Date: 2026-12-15
+- Issues: #49 (epic), #423, #425, #426, #427, #428, #432
+- Builds on: [0002](0002-server-rendered-razor-pages-with-htmx.md), [0006](0006-session-parts-in-one-table.md), [0008](0008-workout-text-parsing.md), [0025](0025-offline-mode.md)
+
+## Context
+
+After a WOD the owner wants to take a photo of the box's whiteboard and get the session filled in. The board is written by hand and shows the WOD, sometimes the Renfo, the prescriptions (the men's and women's loads, and levels such as Rx, Inter and Beginner), and the scores of the athletes, with the load written next to a score. ADR 0008 deferred reading text with a rule-based parser and rejected a language model for pasted text, because the stories needed exact, testable proposals. For a photo of handwriting there is no deterministic alternative: an OCR run on the homelab reads handwriting badly, and the rules of ADR 0008 start from text.
+
+The homelab already runs LiteLLM, which exposes `gemini-flash` (Gemini Flash) behind an OpenAI-compatible API.
+
+## Decision
+
+**A vision model reads the photo; its answer is a proposal, never a session.** The server sends the photo to an OpenAI-compatible endpoint (`/v1/chat/completions`, an `image_url` data URI, temperature 0, a JSON schema as the response format) and turns the answer into a pre-filled session form. This is the image source that ADR 0008 left a seam for: it feeds the same review step, which is the ordinary session form. Nothing is stored until the athlete saves, and the ordinary validation applies.
+
+**The photo is never kept.** It is read from the request into memory, sent, and dropped. It is not written to disk or to the database, not logged and not cached (the service worker does not cache a POST). Only what the athlete saves is stored. The saved parts are marked `manual`: the detected text is copied into the part's description, which the athlete may edit, so `source_kind` and `source_text` do not change (ADR 0006).
+
+**What is sent:** the photo, the instructions, and the athlete's first name (the `given_name` claim), so that the model can find their score. Nothing else about the athlete. The photo can show other people's names; the athlete accepted that on 2026-12-15.
+
+**Where the model runs.** In the application, `gemini-flash` through LiteLLM on the cluster, with a key limited to that model (#424). The base URL, key and model name are settings, so that a model can be changed without a release. The key behind `gemini-flash` is a free-tier Gemini key: **Google may use free-tier prompts and images to improve its products, and human reviewers may read them.** The owner accepted this on 2026-12-15 for a few photos a month. Moving the key to the paid tier, where Google says it does not train on the data, is a change of key in LiteLLM and needs no change here.
+
+**The feature exists only when configured.** The settings group `PhotoReading` is null unless its URL and key are set. Without it, "Nouvelle séance" stays a plain link to the form, the photo handler answers 404, and nothing else changes.
+
+**The page and the script.** "Nouvelle séance" is a link to the empty form; the first-party script opens an action sheet instead (design system D53) whose two photo rows are file choosers that send their form as soon as a file is chosen. Choosing a photo therefore needs the script: it is a stated exception to architecture rule 3. The form is a plain multipart POST to a handler of the new-session page (not htmx), and the answer is the page itself, rendered pre-filled. Offline, the two rows are unavailable and say why, because reading needs the network and a photo cannot go through the outbox.
+
+**The date.** The session is dated from the photo's metadata: the EXIF `DateTimeOriginal` of a JPEG. With no such date, or a date in the future, it is today in the athlete's time zone. A photo taken in the app carries today's date, so there is one rule. The date stays editable in the form.
+
+**Failure never blocks.** An unreadable photo, an answer that is not valid against the schema, an answer with no block, a time-out (60 s by default), a refusal or any error from the service ends in the same place: a message and the empty form. The athlete's typed data is never lost, because there is none yet.
+
+**Limits.** A photo is at most 10 MiB (configurable), as JPEG, PNG or WebP; each athlete may read at most 10 photos an hour (configurable), counted in memory and reset at a restart. Both are a guard against a loop or a stolen session, not a quota.
+
+**What the reading returns.** One JSON object against a fixed schema. The first delivery uses the blocks and their text (#425); each story below adds fields it uses; the schema keeps them all so that nothing the board shows is dropped:
+
+- `blocks[]`, in board order, one per part of the session: `kind` (`amrap`, `for_time`, `emom`, `strength`, `renfo`, `free`), `text` (what the board says for the block, as written), and the parameters of the kind that the board gives (duration, time cap, interval length and count) (#426).
+- Per block, `movements[]` in order: the name as written, the abbreviation as written if any, the sets and reps, and `prescriptions[]` (#427): one entry per level written on the board (`rx`, `inter`, `beginner`, or the label as written) with the load for men and for women, in kilograms, when the board gives them. The prescriptions are **data in the reading and text in the part**; no prescription is chosen for the athlete (owner, 2026-12-15) and nothing in the interface asks for one.
+- Per block, `athlete`: the result and the loads or movements written next to the first name given, or null when the name is not found (#428, #432). The scores of the others are not asked for and never used.
+
+Names of movements are matched to the catalogue by the server, not by the model (#427): the model reads, the server decides.
+
+## Alternatives considered
+
+- **OCR on the homelab (Tesseract).** Local, but handwriting on a whiteboard photographed at an angle is exactly where it fails, and it would still need rules to turn lines into parts.
+- **A local vision model on the homelab's Ollama.** Keeps the photo at home, but the available model is small and text-only, and a vision model large enough for handwriting does not fit the hardware. The setting for the base URL leaves room for it later.
+- **Calling Gemini directly, without LiteLLM.** One service fewer, but a second key to keep, no common place to change the model, and no quota tracking.
+- **Keeping the photo** to show it again with the session. More storage, more privacy exposure (other people's names), and nobody asked for it.
+- **Rules instead of a model on the text.** Not applicable: there is no text before the reading.
+
+## Consequences
+
+- The reading is wrong sometimes. The review step is the ordinary form, and the detected text is kept in each part so nothing is lost; the quality is checked on real photos, not in unit tests (the tests use a stub of the service).
+- Choosing a photo needs the script and the network; the rest of the application is unchanged. The action sheet is the one exception to architecture rule 3 of this feature.
+- Part of the data leaves the homelab: the photo and the first name go to Google through LiteLLM.
+- A free-tier key can be throttled or changed by Google; the failure path above is the answer, and the owner can move the key to the paid tier.
+- ADR 0008 stays deferred for pasted text; its seam (a proposal reviewed in the form) is what this ADR uses.
+- The reading does not change the data model, so there is no migration.
+
+## Not verified
+
+- The JSON-schema response format through LiteLLM for `gemini-flash` is stated from the LiteLLM documentation, not from a test against the cluster. #425 tests it against a stub, and the first real photo is the check.
+- The quality on handwritten boards: only a handful of real photos exist, and the schema above is a proposal to be adjusted when they are read.
