@@ -10,8 +10,10 @@ Specimen: [`../specimens/app-components.html`](../specimens/app-components.html#
 
 A `li.card.session-fold` in the list of sessions, holding a `details`. Its `summary` is the only one that opens the card: the types and durations of its parts in `h2.item-title` (the date follows, visually hidden) and a chevron (`.session-fold-chev`).
 
-- **Closed**: `ul.session-fold-lines` under the card head, one line per part: its movements (`.session-fold-moves`), its score. A `li.day-sep.eyebrow` heads the cards of a day, `.is-today` on today's.
-- **Open** (`.session-fold-body`): one section per part, titled (`.session-fold-part`, visually hidden when there is one part), with its movements (`ul.movement-lines`) and its score centred (`.session-fold-score`), then the actions of the session (`.part-fold-actions`), side by side at equal width.
+- **Closed** (#402): `div.session-fold-lines` under the card head, one `section.part-tiles` per part. Its `p.part-label` holds the title of the part (`.part-kind`) and its score on the right (`.parts-summary-score`); the lines of its workout text come next (`ul.part-written`); then `ul.tiles`, one `li.tile` per movement, scrolling sideways when they do not fit. A tile is 5.75 rem wide: the [figure](figure-pictogram.md) at 52 px, the name (`.tile-name`, one line), the sets or reps (`.tile-scheme`: "5 × 5", "12", "400 m") and, for a lift with a 1RM, the [effort pill](#effort-against-the-1rm-142-adr-0021) of its heaviest set. A `li.day-sep.eyebrow` heads the cards of a day, `.is-today` on today's.
+- **Menu**: the `details.line-menu` of a movement line, at the top right of the card, in its own `div` so that the card's `details` stays the first; "Modifier" (not on a plan whose day has come), "Refaire un autre jour", "Supprimer" last, each with the session in a visually hidden suffix. The title leaves room for it.
+- **Open** (`.session-fold-body`): one section per part, titled (`.session-fold-part`, visually hidden when there is one part), with its movements and its score centred (`.session-fold-score`). A movement line of `ul.movement-lines` is a `li.has-figure`: the figure at 40 px, then `.line-body`; the lift of a Strength part has its figure first in its `.lift-head`. The figures are references to symbols written once for the page.
+- **Actions** (`.part-fold-actions`), under the card, only the one of the moment: "Faire la séance" and "Valider" for a plan whose day has come, "Noter l'effort" for a session just done, side by side at equal width.
 
 ### Effort against the 1RM (#142, ADR 0021)
 
