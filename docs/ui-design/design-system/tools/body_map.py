@@ -163,7 +163,7 @@ def details(cx, front):
 NECK = [(-4.6, 22.4), (4.6, 22.4), (5.2, 30.2), (-5.2, 30.2)]
 
 
-PALETTES = ("volume",)
+PALETTES = ("volume", "priority")
 
 
 def defs():

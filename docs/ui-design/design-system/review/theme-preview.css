@@ -72,6 +72,12 @@
   --volume-2-edge: #0d685e;
   --volume-3-core: #07423c;
   --volume-3-edge: #063b36;
+  --priority-1-core: #5b9cf0;
+  --priority-1-edge: #528cd8;
+  --priority-2-core: #2b6bd9;
+  --priority-2-edge: #2760c3;
+  --priority-3-core: #163a85;
+  --priority-3-edge: #143478;
   --effort-reserve: #14532d;
   --on-effort-reserve: #fffdf8;
   --effort-near: #f2b300;
@@ -144,6 +150,12 @@
   --volume-2-edge: #28ac9d;
   --volume-3-core: #b4f5ea;
   --volume-3-edge: #a2dcd3;
+  --priority-1-core: #4a7cc0;
+  --priority-1-edge: #4370ad;
+  --priority-2-core: #5b9cf0;
+  --priority-2-edge: #528cd8;
+  --priority-3-core: #c3dcff;
+  --priority-3-edge: #b0c6e6;
   --effort-reserve: #7ee19a;
   --on-effort-reserve: #15181a;
   --effort-near: #ffd866;

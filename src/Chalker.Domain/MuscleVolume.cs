@@ -16,6 +16,9 @@ public static class MuscleVolume
     /// <summary>Any work at all: a muscle below it has none.</summary>
     private const decimal AnyWork = 0.001m;
 
+    /// <summary>The weekly volume at which the priority of a muscle falls to nothing (<see cref="MusclePriority"/>).</summary>
+    public const decimal Full = 10;
+
     /// <summary>The weekly volume from which it is high (principal), medium (secondary) and low (support).</summary>
     public static readonly MuscleThresholds Thresholds = new(Principal: 10, Secondary: 5, Support: AnyWork);
 

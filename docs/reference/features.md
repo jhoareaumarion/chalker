@@ -19,11 +19,11 @@ The date and a welcome line, then one section per area. Skills is the first, the
 | Feature | What it shows | Decision |
 | --- | --- | --- |
 | Skills | The achieved count out of the total, then one tile per skillset, on one line swiped sideways on a phone, with "<" and ">" to step one tile (#335), three to a row from 50rem. A tile shows the skillset's ring (achieved out of its total), "Ton niveau" (the achieved skills that no other achieved skill follows: the top of each branch; "Pas encore" if none) and "À travailler" (the started skills first, with their best set, then the available ones; "Famille complète" if none). The count and "Ton niveau" are of full unlocks; the ring also shows the started share, and opens the skillset's tree (#176). | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
-| Muscle review | The tile "Bilan musculaire", styled like a skillset tile, with a button "Voir le détail"; both open the detail view. It names the estimated fatigue; the priority map follows (#388) (#386). | [0039](../explanation/adr/0039-muscle-review.md) |
+| Muscle review | The tile "Bilan musculaire", styled like a skillset tile, with a button "Voir le détail" and the word "Provisoire" beside the title under 21 days of history; both open the detail view. It shows a blue body map of the muscles to strengthen first and names them under "Priorité haute", "Priorité moyenne" and "Priorité faible", with a note that it is a suggestion, not a measure. The priority of a muscle is `max(0, 1 − weekly volume / 10) × max(0, 1 − fatigue / "Élevée" fatigue)`, high from 0.6, medium from 0.3, low from 0.1. With none, "Rien à signaler."; without a done session, a sentence that says to record one (#386, #388). | [0039](../explanation/adr/0039-muscle-review.md) |
 
 ## Muscle review (`/muscles`)
 
-"Bilan musculaire", reached from the home tile, with a way back to the home page. Both maps follow a sentence on what the priority will be. It reads only my own sessions ([0005](../explanation/adr/0005-per-athlete-isolation.md)) and stores nothing.
+"Bilan musculaire", reached from the home tile, with a way back to the home page. Both maps follow a sentence that says the home tile combines them. It reads only my own sessions ([0005](../explanation/adr/0005-per-athlete-isolation.md)) and stores nothing.
 
 | Feature | What it shows | Decision |
 | --- | --- | --- |

@@ -10,16 +10,16 @@
 <a class="btn btn-ghost btn-icon" href="/" aria-label="@T["Review.Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a>
 <h1>@T["Review.Title"]</h1>
 </div>
-@if (!Model.HasSessions)
+@if (!Model.Review.HasSessions)
 {
 <section class="card stack-sm" aria-labelledby="volume-h"><h2 id="volume-h">@T["Volume.Title"]</h2><p class="muted">@T["Review.NoSession"]</p></section>
 }
 else
 {
 <p>@T["Review.Intro"]</p>
-@if (Model.Provisional)
+@if (Model.Review.Provisional)
 {
-<p class="card"><span class="tag">@T["Review.Provisional"]</span> @T["Review.ProvisionalDays", Model.HistoryDays]</p>
+<p class="card"><span class="tag">@T["Review.Provisional"]</span> @T["Review.ProvisionalDays", Model.Review.HistoryDays]</p>
 }
 <partial name="_MuscleCard" model='new Chalker.Web.BodyMap.MuscleCard(Model.Volume, "volume", Texts: "Volume", Palette: "volume", Untouched: Model.Untouched)' />
 @if (Model.Fatigue is { } fatigue)

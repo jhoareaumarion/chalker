@@ -18,6 +18,7 @@ It is a diagram drawn by the server, like the skill tree: inline SVG, coloured b
 | Session detail (#61) | As on the lift page | One map for the whole session (lifts of Strength parts and movements listed on parts, #60): hard sets count against fixed thresholds, and warm-up work does not (ADR 0020). Same card as the lift page; left out when no muscle reaches a level. |
 | Muscle review (#374, #386) | As on the lift page | "Fatigue estimée" on the detail view opened by the home tile, with the levels "Élevée", "Modérée" and "Légère" (ADR 0036; the levels start at 10, 5 and 2). Without a level, the card keeps its title and one sentence, and no map. |
 | Muscle review, volume (#387) | As on the lift page | "Volume d'entraînement" above the fatigue, in blue-green (`map-volume` on the `svg.bodymap`, `heat-volume-1` to `3`), with the levels "Élevé", "Moyen" and "Faible" and a fourth row, "Aucun", marked by `heat-off`, for the muscles not worked. Its gradients are in the shared defs (`bm-volume-1` to `3`). A card of the page that follows another one leaves the defs out. |
+| Home tile, priority (#388) | Within a skillset-sized tile, at most 13 rem wide | The map in blue (`map-priority`), then the levels as tile blocks: see [domain](domain.md#muscle-review-tile). The map is the same drawing, with its own gradients (`bm-priority-1` to `3`) in the shared defs. |
 
 Nowhere else: not in the record form, not in the session list, and not on the PR board, whose rows show the [lift pictogram](lift-pictogram.md).
 

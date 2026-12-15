@@ -34,8 +34,30 @@ else
 <button type="button" class="picker-arrow" data-step="1" aria-label="@Skills["Tiles.Next"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></button>
 </div>
 </section>
+@{
+    var priority = Model.Review.Priority;
+    var note = Model.Review.HasSessions && Model.Review.Provisional ? Muscles["Review.Provisional"].Value : null;
+}
 <section class="stack-sm" aria-labelledby="h-review">
-<div class="title-row"><h2 id="h-review">@Muscles["Review.Title"]</h2><div class="title-actions"><a class="btn btn-sm" href="/muscles">@Muscles["Review.Detail"]</a></div></div>
-<a class="family-tile muscle-tile" href="/muscles"><p class="tile-names tile-none">@Muscles["Review.Tile"]</p></a>
+<div class="title-row"><h2 id="h-review">@Muscles["Review.Title"]@if (note is not null) {<text> </text><span class="muted small">@note</span>}</h2><div class="title-actions"><a class="btn btn-sm" href="/muscles">@Muscles["Review.Detail"]</a></div></div>
+@if (!Model.Review.HasSessions)
+{
+<a class="family-tile muscle-tile" href="/muscles"><p class="tile-names tile-none">@Muscles["Review.NoSession"]</p></a>
+}
+else if (priority is null)
+{
+<a class="family-tile muscle-tile" href="/muscles"><p class="tile-names tile-none">@Muscles["Review.Nothing"]</p></a>
+}
+else
+{
+@Chalker.Web.BodyMap.BodyMapMarkup.Defs
+<a class="family-tile muscle-tile" href="/muscles">@Chalker.Web.BodyMap.BodyMapMarkup.Render(priority, "priority", "priority")
+@foreach (var (level, count, ids) in new[] { ("Principal", 3, priority.Principal), ("Secondary", 2, priority.Secondary), ("Support", 1, priority.Support) }.Where(l => l.Item3.Count > 0))
+{
+<div class="tile-block muscle-level-@count"><span class="tile-label"><span class="tile-mark is-achieved"></span>@Muscles["Priority." + level]</span><ul class="tile-names is-achieved">@foreach (var id in ids)
+{<li>@Muscles["Muscle." + id]</li>}</ul></div>
+}</a>
+}
+<p class="muted small">@Muscles["Review.Suggestion"]@if (note is not null) {<text> </text>@Muscles["Review.ProvisionalDays", Model.Review.HistoryDays]}</p>
 </section>
 </div>

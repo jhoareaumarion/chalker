@@ -1,6 +1,7 @@
 using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
+using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,9 +9,9 @@ namespace Chalker.Web.Pages;
 
 /// <summary>
 /// My dashboard. Its Skills section has one tile per skillset: my level there and what to work on (#176). Under it, the
-/// tile of the muscle review (#386).
+/// tile of the muscle review (#386): the muscles to strengthen first (#388).
 /// </summary>
-internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogue catalogue) : PageModel
+internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogue catalogue, MovementCatalogue movements, ChalkerSettings settings) : PageModel
 {
     /// <summary>A skillset on the home page: its progress, my level in it and what to work on.</summary>
     public sealed record SkillsetTile(string Key, int Achieved, int Total, int Started, IReadOnlyList<Skill> Level, IReadOnlyList<ToDoSkill> ToDo);
@@ -26,9 +27,13 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
 
     public IReadOnlyList<SkillsetTile> Skillsets { get; private set; } = [];
 
+    /// <summary>The review the tile is drawn from; no priority without a done session.</summary>
+    public Muscles.MuscleReview Review { get; private set; } = null!;
+
     public async Task OnGetAsync()
     {
         Today = await clock.Now();
+        Review = await Muscles.MuscleReview.Load(db, movements, settings, DateOnly.FromDateTime(Today.DateTime));
 
         var progress = await db.SkillProgress(catalogue);
         var level = catalogue.Level(progress.Achieved).ToList();
