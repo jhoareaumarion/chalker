@@ -158,6 +158,14 @@ The standards are default values for a box height, a dumbbell and a kettlebell, 
 
 "Nouveautés", opened from the "Application" rows of the profile: the installed version, then what each version changed, newest first, grouped by day; the latest day is open. Each entry names one or two pages, or "Application". Versions that change nothing an athlete can see are not listed ([0033](../explanation/adr/0033-changelog-from-pull-requests.md)).
 
+## First arrival (`/start`)
+
+The starting level of a new athlete, in two steps they can leave at any time ([0044](../explanation/adr/0044-skill-tree-declaration-mode.md), epic #444).
+
+| Feature | What it does | Decision |
+| --- | --- | --- |
+| Step 1, "Tes skills" (`/start/skills/{skillset}`) | "Étape 1 sur 2", the skillset picker and one skillset's tree, as in Skills, in declaration mode: each node is a button. A tap on a skill not achieved, locked or not, marks it achieved at its goal with every prerequisite not yet achieved, in any skillset, dated today; a started skill becomes achieved and keeps its note. A tap on an achieved skill removes it and every achieved skill that depends on it, directly or not; a started one keeps its level. No confirmation step. Each tap is saved at once and the page comes back on the same skillset, at the node, with a status line ("Bar muscle-up acquis !", "Avec ses 15 prérequis, dont 6 dans d'autres skillsets.", "Ring dip retiré, avec 2 skills qui en dépendent."). A reference node opens that skillset's tree and declares nothing. "Continuer" leads to step 2. | [0044](../explanation/adr/0044-skill-tree-declaration-mode.md) |
+
 ## Skills (`/skills`)
 
 The 65 skills of the seeded tree (`seed/skills.json`), in 7 skillsets: what CrossFit prescribes as Rx with bodyweight, the jump rope and the rope, and the steps towards it ([0038](../explanation/adr/0038-skill-tree-covers-rx.md)). Each skill is achieved, in progress, at its first rep, available (every prerequisite achieved, or none) or locked, computed for the signed-in athlete. Its levels go from the first rep up to the goal; only the goal unlocks what follows. Each has a goal, an unbroken set to reach, written under its name in the tree and on its page; the athlete records it, nothing checks it.

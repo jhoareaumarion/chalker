@@ -1435,6 +1435,11 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .tree a:focus-visible { outline: none; }
 .tree a.node:focus-visible rect { stroke: var(--focus); stroke-width: 5; stroke-dasharray: none; }
 .tree a.node:active rect { stroke-width: 4; }
+/* The declaration mode of the first arrival (ADR 0044): a transparent button covers each node, the drawing under it
+   shows the state. */
+.tree foreignObject > button { display: block; width: 100%; height: 100%; padding: 0; background: transparent; border: 0; border-radius: 10px; cursor: pointer; }
+.tree foreignObject > button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.tree .node:has(> foreignObject > button:active) rect { stroke-width: 4; }
 
 /* ------------------------------------------------------------------ */
 /* 6. Environment                                                      */

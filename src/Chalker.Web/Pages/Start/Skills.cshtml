@@ -1,0 +1,36 @@
+@page "/start/skills/{skillset?}"
+@model Chalker.Web.Pages.Start.SkillsModel
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> T
+@{
+    ViewData["Title"] = T["Start.Skills.Title"].Value;
+}
+<div class="stack">
+<div class="stack-sm">
+<p class="eyebrow">@T["Start.Step", 1]</p>
+<h1>@T["Start.Skills.Title"]</h1>
+<p>@T["Start.Skills.Intro"]</p>
+<p class="muted">@T["Start.Skills.Remove"]</p>
+</div>
+@if (Model.Status is { } status)
+{
+<div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><div class="alert-body"><p class="alert-title">@status.Title</p>@if (status.Detail is not null){<p>@status.Detail</p>}</div></div>
+}
+<nav class="family-picker" aria-label="@T["Tree.Skillsets"]" data-family-picker>
+<button type="button" class="picker-arrow" data-step="-1" aria-label="@T["Tree.PreviousSkillsets"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></button>
+<ul class="picker-row">
+@foreach (var skillset in Model.Skillsets)
+{
+<li><a class="family-@skillset.Key" href="/start/skills/@skillset.Key" aria-current="@(skillset.Key == Model.Skillset ? "page" : null)"><span class="picker-name">@T[$"Skillset.{skillset.Key}"]</span> <partial name="/Pages/Skills/_Ring.cshtml" model="new Chalker.Web.Pages.Skills.Ring(skillset.Achieved, skillset.Total, skillset.Started)" /></a></li>
+}
+</ul>
+<button type="button" class="picker-arrow" data-step="1" aria-label="@T["Tree.NextSkillsets"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></button>
+<div class="picker-dots" aria-hidden="true" hidden>@foreach (var skillset in Model.Skillsets){<i class="family-@skillset.Key@(skillset.Key == Model.Skillset ? " is-current" : "")"></i>}</div>
+</nav>
+<form method="post" action="/start/skills/@Model.Skillset" asp-antiforgery="true" class="tree-fit">
+@Model.Drawing
+</form>
+<partial name="/Pages/Skills/_Legend.cshtml" />
+<div class="actionbar actionbar-above-tabs">
+<a class="btn btn-primary" href="/start/maxes">@T["Start.Continue"] <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a>
+</div>
+</div>
