@@ -145,6 +145,8 @@ const wireSessions = () => {
             } else {
               list.prepend(here);
             }
+            // The arrows of its movement tiles (#450), now that it can be measured.
+            wireTileArrows(here);
           }
           previous = here;
         }

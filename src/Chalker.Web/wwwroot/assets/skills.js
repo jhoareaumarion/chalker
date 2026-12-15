@@ -1,5 +1,5 @@
 // The skill pages: the level slider, the picks of a Renfo, the skillset picker of the tree and the skillset tiles of the
-// home page.
+// home page; the arrows of those tiles serve the movement tiles of a session card too.
 
 // A level slider (#15) names the level under the thumb while it is dragged. The server sends the words of every
 // position in data-words; without the script, the scale under the track is enough.
@@ -130,12 +130,15 @@ const wireSkillsetPicker = (root) => {
   }
 };
 
-// The skillset tiles of the home page are swiped sideways on a phone. This adds an arrow on each side, one tile per
-// press, dimmed when there is no tile that way; from three columns the style sheet hides them.
-const wireSkillsetTiles = (root) => {
+// The skillset tiles of the home page (#335) and the movement tiles of a session card (#450) are swiped sideways on a
+// phone. This adds an arrow on each side, one tile per press, dimmed when there is no tile that way; from three
+// columns the style sheet hides those of the home page. With data-tile-nav="fit", the arrows show only while the row
+// does not fit: it is measured without them, as they only make it narrower.
+const wireTileArrows = (root) => {
   for (const nav of root.querySelectorAll('[data-tile-nav]')) {
-    const row = nav.querySelector('.family-tiles');
+    const row = nav.querySelector('ul');
     const [previous, next] = ['-1', '1'].map((step) => nav.querySelector(`[data-step="${step}"]`));
+    const fit = nav.dataset.tileNav === 'fit';
     const reach = () => row.scrollWidth - row.clientWidth;
     // Where the last press is heading, so that a press during the glide moves one tile further.
     let aim = null;
@@ -145,6 +148,13 @@ const wireSkillsetTiles = (root) => {
       }
       previous.setAttribute('aria-disabled', String(row.scrollLeft <= 1));
       next.setAttribute('aria-disabled', String(row.scrollLeft >= reach() - 1));
+    };
+    const show = () => {
+      if (fit) {
+        previous.hidden = next.hidden = true;
+      }
+      previous.hidden = next.hidden = fit && reach() <= 1;
+      sync();
     };
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     for (const arrow of [previous, next]) {
@@ -165,12 +175,16 @@ const wireSkillsetTiles = (root) => {
       row.addEventListener(event, () => (aim = null), { passive: true });
     }
     row.addEventListener('scroll', sync, { passive: true });
-    window.addEventListener('resize', () => {
+    // A width change, a card opened or closed, or the figures drawn: the row is measured again.
+    const measure = () => {
       aim = null;
-      sync();
-    });
-    previous.hidden = false;
-    next.hidden = false;
-    sync();
+      show();
+    };
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(measure).observe(fit ? nav : row);
+    } else {
+      window.addEventListener('resize', measure);
+    }
+    show();
   }
 };

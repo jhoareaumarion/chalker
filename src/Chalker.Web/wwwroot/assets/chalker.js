@@ -11,7 +11,7 @@ const enhance = (root) => {
   showTotals(root);
   filterAsYouType(root);
   wireSkillsetPicker(root);
-  wireSkillsetTiles(root);
+  wireTileArrows(root);
   nameLevels(root);
   limitPicks(root);
 };
