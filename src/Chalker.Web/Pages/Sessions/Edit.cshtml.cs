@@ -85,10 +85,5 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
         BackUrl = await IndexModel.CardUrl(Db, session);
     }
 
-    private async Task<Session?> Find(Guid id) => await Db.Sessions
-        .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets).ThenInclude(s => s.Lift)
-        .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Movement)
-        .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
-        .AsSplitQuery()
-        .SingleOrDefaultAsync(s => s.Id == id);
+    private Task<Session?> Find(Guid id) => FindWithParts(id);
 }

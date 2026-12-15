@@ -56,7 +56,7 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["3 × 5 @ 100 kg", "1 × 3 @ 110 kg"], part.QuerySelectorAll("ol.sets-view li").Select(l => l.TextContent));
         Assert.Equal("Note : Tempo contrôlé", part.QuerySelector("p.muted")!.TextContent);
         Assert.Null(part.QuerySelector(".movement-lines"));
-        var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines li"));
+        var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines .part-tiles"));
         Assert.Equal("Force 10′", line.Closest("li.card")!.QuerySelector("summary h2")!.FirstChild!.TextContent);
         Assert.Null(line.QuerySelector(".parts-summary-score"));
         Assert.Equal(0, await Count("rep_max_records"));
@@ -118,7 +118,7 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
             ("Parts[0].Sets[1].Reps", "3"), ("Parts[0].Sets[1].Load", "90"), ("Parts[0].Sets[1].Lift", "0"),
             ("Parts[0].Sets[2].Reps", "3"), ("Parts[0].Sets[2].Load", "70"), ("Parts[0].Sets[2].Lift", "1")]);
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines li"));
+        var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines .part-tiles"));
         Assert.Null(line.QuerySelector(".parts-summary-score"));
         var edit = await (await browser.Get(Html.EditPath(response.Headers.Location!.OriginalString))).ReadHtml();
         Assert.Equal(front.ToString(), edit.QuerySelector("select#p1-lift2 option[selected]")!.GetAttribute("value"));
@@ -186,8 +186,66 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("100 % du 1RM, au-delà du max", lines[1].QuerySelector(".effort")!.GetAttribute("aria-label"));
         var line = lines[0];
         Assert.Equal("12 Back squat – 50 kg", line.QuerySelector(".set-row > span")!.TextContent);
+        Assert.Equal("#fig-back-squat", line.QuerySelector("svg.lift-picto use")!.GetAttribute("href"));
         Assert.Equal("1RM 85 kg", line.QuerySelector(".lift-max")!.TextContent);
         Assert.Equal("59 % du 1RM, de la marge", line.QuerySelector(".effort")!.GetAttribute("aria-label"));
+    }
+
+    // #402: the closed card draws a tile per movement, its figure once for the page, and the effort of the heaviest set.
+    [Fact]
+    public async Task The_closed_card_shows_a_tile_per_lift_with_the_effort_of_its_heaviest_set()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        var front = await LiftId("front squat");
+        await Record(browser, squat, 1, "140", "2026-11-01");
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        await browser.Post("/sessions/new", token,
+            ("Date", "2026-12-03"), ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "20"), ("Parts[0].Lifts[0]", squat.ToString()), ("Parts[0].Lifts[1]", front.ToString()),
+            ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "100"), ("Parts[0].Sets[0].Lift", "0"),
+            ("Parts[0].Sets[1].Reps", "3"), ("Parts[0].Sets[1].Load", "120"), ("Parts[0].Sets[1].Lift", "0"),
+            ("Parts[0].Sets[2].Reps", "3"), ("Parts[0].Sets[2].Load", "80"), ("Parts[0].Sets[2].Lift", "1"));
+        await browser.Post("/sessions/new", token,
+            ("Date", "2026-12-02"), ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "20"), ("Parts[0].Lifts[0]", squat.ToString()),
+            ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "90"), ("Parts[0].Sets[0].Lift", "0"));
+
+        var page = await (await browser.Get("/sessions")).ReadHtml();
+
+        // The newest card first: the heaviest set of the squat is 3 × 120 kg, 86 % of 140, with margin.
+        var tiles = page.QuerySelectorAll("main li.session-fold")[0].QuerySelectorAll(".tile").ToList();
+        Assert.Equal(["Back squat", "Front squat"], tiles.Select(t => t.QuerySelector(".tile-name")!.TextContent));
+        Assert.Equal("#fig-back-squat", tiles[0].QuerySelector("svg.lift-picto use")!.GetAttribute("href"));
+        Assert.Equal("1 × 3", tiles[0].QuerySelector(".tile-scheme")!.TextContent);
+        Assert.Equal("86 % du 1RM, de la marge", tiles[0].QuerySelector(".effort")!.GetAttribute("aria-label"));
+        Assert.Equal("85", tiles[0].QuerySelector(".effort")!.GetAttribute("data-fill"));
+        // No 1RM for the front squat: a tile without a pill, with the figure of its own.
+        Assert.Null(tiles[1].QuerySelector(".effort"));
+        Assert.Equal("#fig-front-squat", tiles[1].QuerySelector("svg.lift-picto use")!.GetAttribute("href"));
+        // The squat is on both cards, its figure drawn once for the page.
+        Assert.Equal(2, page.QuerySelectorAll("main .tile svg use[href='#fig-back-squat']").Length);
+        Assert.Single(page.QuerySelectorAll("[data-figure-defs] symbol#fig-back-squat"));
+    }
+
+    // #402: a movement line of a WOD has its tile too: reps, and the effort when it is a loaded lift.
+    [Fact]
+    public async Task A_wod_movement_has_a_tile_with_its_reps_and_the_effort_of_a_loaded_lift()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        var pullUp = await LiftId("pull-up");
+        await Record(browser, squat, 1, "85", "2026-11-01");
+
+        await Save(browser, [
+            ("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"),
+            ("Parts[0].Movements[0]", pullUp.ToString()), ("Parts[0].Reps[0]", "10"),
+            ("Parts[0].Movements[1]", squat.ToString()), ("Parts[0].Reps[1]", "3"),
+            ("Parts[0].Qty[0].Line", "1"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", "85")]);
+
+        var tiles = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines .tile").ToList();
+
+        Assert.Equal([("Pull-up", "10"), ("Back squat", "3")], tiles.Select(t => (t.QuerySelector(".tile-name")!.TextContent, t.QuerySelector(".tile-scheme")!.TextContent)));
+        Assert.Null(tiles[0].QuerySelector(".effort"));
+        Assert.Equal("100 % du 1RM, au-delà du max", tiles[1].QuerySelector(".effort")!.GetAttribute("aria-label"));
     }
 
     private static async Task Record(HttpClient browser, Guid lift, int reps, string load, string date)

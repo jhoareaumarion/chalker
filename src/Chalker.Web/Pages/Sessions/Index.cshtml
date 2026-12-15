@@ -31,6 +31,8 @@ else
 {
 @* Once for every map of the page, and for those of the cards the script adds (#211). *@
 @Chalker.Web.BodyMap.BodyMapMarkup.Defs
+@* The figures of the movements, drawn once for every card, and for those the script adds (#402). *@
+@Chalker.Web.FigurePictograms.FigurePictogram.Defs(MovementTiles.Names(Model.Rows.SelectMany(r => r.Parts)))
 <partial name="_Calendar" model="Model" />
 @* A day heads its sessions, and each card is headed by the types and durations of its parts. With plans of later
    dates above (#211), the script opens the list at the first day that is not later. *@
@@ -76,22 +78,50 @@ else
 }
 </div>
 </details>
-<ul class="session-fold-lines">
-@foreach (var (part, (_, contents, score)) in row.Parts.Zip(titled))
+@* The closed card (#402): per part, its title and result, then a tile for each movement. *@
+<div class="session-fold-lines">
+@foreach (var (part, (title, _, score)) in row.Parts.Zip(titled))
 {
-    // The sets of a Strength part already say its loads.
-    var moves = string.Join(", ", contents);
-    var result = part is Chalker.Domain.StrengthPart && moves.Length > 0 ? null : score;
-@if (moves.Length > 0 || result is not null)
+    var tiles = MovementTiles.Of(part, row.Maxes, Text);
+    var written = (part.Description ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    // The sets of a Strength part are in its tiles.
+    var result = part is Chalker.Domain.StrengthPart && tiles.Count > 0 ? null : score;
+<section class="part-tiles" aria-label="@title">
+<p class="part-label"><span class="part-kind">@title</span>@if (result is not null) {<span class="parts-summary-score num">@result</span>}</p>
+@if (written.Length > 0)
 {
-<li>@if (moves.Length > 0) {<span class="session-fold-moves">@moves</span>}@if (result is not null) {@(moves.Length > 0 ? " – " : "")<span class="parts-summary-score num">@result</span>}</li>
+<ul class="part-written">@foreach (var line in written) {<li>@line</li>}</ul>
 }
+@if (tiles.Count > 0)
+{
+<ul class="tiles">
+@foreach (var tile in tiles)
+{
+<li class="tile">@Chalker.Web.FigurePictograms.FigurePictogram.Use(tile.Name)<span class="tile-name">@tile.Name</span><span class="tile-scheme num">@tile.Scheme</span>@if (tile.Effort is { } effort) {<partial name="_EffortPill" model="effort" />}</li>
 }
 </ul>
+}
+</section>
+}
+</div>
+@* The other actions (#402), at the top right of the card: it keeps the one of the moment. *@
+<div><details class="line-menu">
+<summary class="btn btn-icon" aria-label="@S["Menu.Label", date]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-more"/></svg></summary>
+<div class="line-menu-pop">
+@if (!due)
+{
+<a class="btn btn-ghost" href="/sessions/@row.Id/edit"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @S["Detail.Edit"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
+}
+<a class="btn btn-ghost" href="/sessions/new?from=@row.Id"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["Menu.Copy"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
+<a class="btn btn-ghost btn-danger" href="/sessions/@row.Id/delete"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @S["Detail.Delete"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
+</div>
+</details></div>
 @if (row.Rpe is { } rpe)
 {
 <p class="rpe-rated"><span class="rpe-chip rpe-@rpe num">@S["Rpe.Chip", rpe, S["Rpe.Label." + rpe].Value]</span></p>
 }
+@if (due || row.AsksRating(Model.Today))
+{
 <div class="part-fold-actions">
 @if (row.AsksRating(Model.Today))
 {
@@ -108,10 +138,10 @@ else
 @if (due)
 {
 <a class="btn btn-primary run-offer" href="/sessions/@row.Id/run"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-target"/></svg> @S["Run.Offer"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
+<a class="btn" href="/sessions/@row.Id/edit"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @S["Detail.Validate"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
 }
-<a class="btn" href="/sessions/@row.Id/edit"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@(due ? "i-check" : "i-edit")"/></svg> @S[due ? "Detail.Validate" : "Detail.Edit"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
-<a class="btn btn-danger" href="/sessions/@row.Id/delete"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @S["Detail.Delete"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
 </div>
+}
 </li>
 }
 </ul>

@@ -16,7 +16,7 @@
 @foreach (var liftId in strength.LiftIds())
 {
     var max = Model.Maxes.GetValueOrDefault(liftId);
-<div class="lift-head"><h4 class="lift-name">@PartText.LiftName(strength, liftId)</h4>
+<div class="lift-head">@Chalker.Web.FigurePictograms.FigurePictogram.Use(PartText.LiftName(strength, liftId))<h4 class="lift-name">@PartText.LiftName(strength, liftId)</h4>
 @if (max is not null)
 {
 <partial name="_LiftMax" model="max" />
@@ -48,27 +48,28 @@ else if (description.Length + lines.Count > 0)
 @foreach (var sets in lines)
 {
     var line = Text.Line(part, sets);
+    var figure = Chalker.Web.FigurePictograms.FigurePictogram.Use(sets[0].Movement!.Name);
     var max = Model.Maxes.GetValueOrDefault(sets[0].MovementId);
     var efforts = max is null ? [] : PartText.Loaded(sets)
         .Select(g => (g.Text, Effort: SetEffortView.Of(g.Reps, g.LoadKg, max.Max)!))
         .ToList();
     if (max is null || efforts.Count == 0)
     {
-<li>@line</li>
+<li class="has-figure">@figure<div class="line-body">@line</div></li>
     }
     else if (efforts is [var only])
     {
-<li><div class="set-row"><span>@line</span><partial name="_EffortPill" model="only.Effort" /></div><div class="lift-head"><partial name="_LiftMax" model="max" /></div></li>
+<li class="has-figure">@figure<div class="line-body"><div class="set-row"><span>@line</span><partial name="_EffortPill" model="only.Effort" /></div><div class="lift-head"><partial name="_LiftMax" model="max" /></div></div></li>
     }
     else
     {
-<li><div class="lift-head"><span>@line</span><partial name="_LiftMax" model="max" /></div>
+<li class="has-figure">@figure<div class="line-body"><div class="lift-head"><span>@line</span><partial name="_LiftMax" model="max" /></div>
 <ol class="sets-view">
 @foreach (var (set, effort) in efforts)
 {
 <li class="set-row"><span>@set</span><partial name="_EffortPill" model="effort" /></li>
 }
-</ol>
+</ol></div>
 </li>
     }
 }

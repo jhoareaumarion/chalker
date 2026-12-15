@@ -57,7 +57,7 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(score, part.QuerySelector(".score")!.TextContent);
 
         var list = await (await browser.Get("/sessions")).ReadHtml();
-        var line = Assert.Single(list.QuerySelectorAll("main .session-fold-lines li"));
+        var line = Assert.Single(list.QuerySelectorAll("main .session-fold-lines .part-tiles"));
         Assert.Equal("AMRAP 12′", line.Closest("li.card")!.QuerySelector("summary h2")!.FirstChild!.TextContent);
         Assert.Equal(score, line.QuerySelector(".parts-summary-score")!.TextContent);
     }
@@ -93,8 +93,9 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         var saved = await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "accessory"), ("Parts[0].Times", "3"), ("Parts[0].Description", "12 curls\n15 dips"), ("Parts[0].Load", "12,5"));
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
-        var line = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main .session-fold-lines li")!;
-        Assert.Equal("12 curls, 15 dips – 12,5 kg", line.TextContent);
+        var line = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main .session-fold-lines .part-tiles")!;
+        Assert.Equal(["12 curls", "15 dips"], line.QuerySelectorAll(".part-written li").Select(l => l.TextContent));
+        Assert.Equal("12,5 kg", line.QuerySelector(".parts-summary-score")!.TextContent);
         var detail = await (await browser.Get(saved.Headers.Location!.OriginalString)).ReadHtml();
         Assert.Equal("3× Renfo", detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part")!.TextContent);
         var edit = await (await browser.Get(Html.EditPath(saved.Headers.Location!.OriginalString))).ReadHtml();

@@ -45,6 +45,10 @@ The drawings are not edited by hand: pose the figure in the generator, then run 
 
 No colour is written in the sprite: the parts take the colour of the text (`currentColor`). On a skill or a skillset tile that is the skillset's colour. A movement with no skillset stays neutral. The classes (`lp-limb`, `lp-solid`, `lp-bar`, `lp-prop`…) and `data-part` let the stylesheet recolour the athlete or the equipment alone.
 
+## On a session card
+
+The closed card has a tile per movement and the open one a figure before each ([session card](domain.md#session-card)): the movement's own figure, or `neutral` for a movement athletes added. A page with many cards would repeat the drawings, so the server writes each figure once, as `<symbol id="fig-<slug>">` in an `svg.bm-defs` (`data-figure-defs`) before the first card, and each use is `<svg class="lift-picto" viewBox="0 0 48 48"><use href="#fig-<slug>"/></svg>`. The classes of the drawing still colour it: the rules match the symbol, and the colour comes from the text of the use. The script that adds older sessions adds the symbols they need to that `svg`.
+
 ## Picks
 
 A checkbox drawn as a tile (`label.pick`): figure, name, note, and a mark in the corner. The native checkbox is kept, out of sight.

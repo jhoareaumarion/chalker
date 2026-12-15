@@ -126,6 +126,13 @@ const wireSessions = () => {
         if (!response.ok || !fresh) {
           throw new Error(`${response.status}`);
         }
+        // The figures of the cards it brings (#402): the symbols the page lacks join its own.
+        const figures = document.querySelector('[data-figure-defs]');
+        for (const symbol of page.querySelectorAll('[data-figure-defs] symbol')) {
+          if (figures && !figures.querySelector(`#${symbol.id}`)) {
+            figures.append(document.importNode(symbol, true));
+          }
+        }
         const keyOf = (item) => item.id || item.dataset.when;
         const known = new Map([...list.children].map((item) => [keyOf(item), item]));
         let previous = null;
@@ -267,4 +274,21 @@ wireSessions();
 // « Annuler » closes the rating of a card (#391); the reset button has already cleared it.
 document.addEventListener('click', (event) => {
   event.target.closest?.('[data-rpe-cancel]')?.closest('details').removeAttribute('open');
+});
+
+// The menu of a card closes on a tap elsewhere and on Escape (#402), as that of a movement line does.
+document.addEventListener('click', (event) => {
+  const own = event.target.closest?.('.line-menu');
+  for (const menu of document.querySelectorAll('.session-fold .line-menu[open]')) {
+    if (menu !== own) {
+      menu.open = false;
+    }
+  }
+});
+document.addEventListener('keydown', (event) => {
+  const menu = event.key === 'Escape' ? event.target.closest?.('.session-fold .line-menu[open]') : null;
+  if (menu) {
+    menu.open = false;
+    menu.querySelector('summary').focus();
+  }
 });

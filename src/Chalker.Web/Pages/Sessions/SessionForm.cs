@@ -351,6 +351,18 @@ public sealed class PartForm
     /// <summary>The type chosen, or null when none is: a new part, or an unknown value (#78).</summary>
     public PartType? ChosenType => Types.FirstOrDefault(t => t.Value == Type) is { Value: not null } known ? known.Type : null;
 
+    /// <summary>
+    /// A saved part as the form shows it to be done again (#402): what it is made of, without the result it had.
+    /// </summary>
+    public static PartForm CopyOf(SessionPart part)
+    {
+        var form = From(part);
+        var blank = new PartForm();
+        (form.Rounds, form.ExtraReps, form.Outcome, form.TimeMin, form.TimeSec, form.RepsAtCap, form.Result, form.IntervalsCompleted) =
+            (blank.Rounds, blank.ExtraReps, blank.Outcome, blank.TimeMin, blank.TimeSec, blank.RepsAtCap, blank.Result, blank.IntervalsCompleted);
+        return form;
+    }
+
     /// <summary>A saved part as the form shows it for editing (#34): every value as an athlete would type it.</summary>
     public static PartForm From(SessionPart part)
     {
