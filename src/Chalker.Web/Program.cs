@@ -65,6 +65,7 @@ builder.Services.Configure<FormOptions>(o => o.ValueCountLimit = 32 * 1024);
 
 builder.Services.AddSingleton(settings);
 builder.Services.AddSingleton(movements);
+builder.Services.AddSingleton(MovementAliases.Load());
 builder.Services.AddSingleton(skills);
 builder.Services.AddSingleton(places);
 builder.Services.TryAddSingleton(TimeProvider.System);

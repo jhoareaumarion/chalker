@@ -1533,4 +1533,28 @@
   <data name="Photo.Read" xml:space="preserve">
     <value>Le tableau a été lu : vérifie chaque bloc avant d’enregistrer.</value>
   </data>
+  <data name="Unknown.Title.One" xml:space="preserve">
+    <value>Un mouvement est inconnu</value>
+  </data>
+  <data name="Unknown.Title.Other" xml:space="preserve">
+    <value>{0} mouvements sont inconnus</value>
+  </data>
+  <data name="Unknown.Hint" xml:space="preserve">
+    <value>Crée-le dans le catalogue ou remplace-le par un mouvement existant avant d’enregistrer.</value>
+  </data>
+  <data name="Unknown.Create" xml:space="preserve">
+    <value>Créer « {0} »</value>
+  </data>
+  <data name="Unknown.Replace.Label" xml:space="preserve">
+    <value>Ou le remplacer par</value>
+  </data>
+  <data name="Unknown.Replace.Choose" xml:space="preserve">
+    <value>Choisir un mouvement</value>
+  </data>
+  <data name="Unknown.Replace" xml:space="preserve">
+    <value>Remplacer</value>
+  </data>
+  <data name="Error.MovementUnresolved" xml:space="preserve">
+    <value>Un mouvement lu sur le tableau est encore inconnu : crée-le ou remplace-le.</value>
+  </data>
 </root>

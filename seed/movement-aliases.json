@@ -1,0 +1,264 @@
+{
+  "aliases": [
+    {
+      "alias": "tractions",
+      "movement": "Pull-up"
+    },
+    {
+      "alias": "traction",
+      "movement": "Pull-up"
+    },
+    {
+      "alias": "pompes",
+      "movement": "Push-up"
+    },
+    {
+      "alias": "pompe",
+      "movement": "Push-up"
+    },
+    {
+      "alias": "pompes sur les genoux",
+      "movement": "Knee push-up"
+    },
+    {
+      "alias": "squat arrière",
+      "movement": "Back squat"
+    },
+    {
+      "alias": "squat avant",
+      "movement": "Front squat"
+    },
+    {
+      "alias": "squat overhead",
+      "movement": "Overhead squat"
+    },
+    {
+      "alias": "squats",
+      "movement": "Air squat"
+    },
+    {
+      "alias": "squat au poids du corps",
+      "movement": "Air squat"
+    },
+    {
+      "alias": "soulevé de terre",
+      "movement": "Deadlift"
+    },
+    {
+      "alias": "soulevé de terre sumo",
+      "movement": "Sumo deadlift"
+    },
+    {
+      "alias": "soulevé de terre roumain",
+      "movement": "Romanian deadlift"
+    },
+    {
+      "alias": "développé couché",
+      "movement": "Bench press"
+    },
+    {
+      "alias": "développé militaire",
+      "movement": "Strict press"
+    },
+    {
+      "alias": "push press",
+      "movement": "Push press"
+    },
+    {
+      "alias": "arraché",
+      "movement": "Snatch"
+    },
+    {
+      "alias": "arraché puissance",
+      "movement": "Power snatch"
+    },
+    {
+      "alias": "épaulé",
+      "movement": "Clean"
+    },
+    {
+      "alias": "épaulé puissance",
+      "movement": "Power clean"
+    },
+    {
+      "alias": "épaulé-jeté",
+      "movement": "Clean and jerk"
+    },
+    {
+      "alias": "clean & jerk",
+      "movement": "Clean and jerk"
+    },
+    {
+      "alias": "clean and jerk",
+      "movement": "Clean and jerk"
+    },
+    {
+      "alias": "pompes en équilibre",
+      "movement": "Handstand push-up"
+    },
+    {
+      "alias": "marche sur les mains",
+      "movement": "Handstand walk"
+    },
+    {
+      "alias": "montée de corde",
+      "movement": "Rope climb"
+    },
+    {
+      "alias": "corde à grimper",
+      "movement": "Rope climb"
+    },
+    {
+      "alias": "wallballs",
+      "movement": "Wall ball"
+    },
+    {
+      "alias": "lancers de medecine ball",
+      "movement": "Wall ball"
+    },
+    {
+      "alias": "rameur",
+      "movement": "Row erg"
+    },
+    {
+      "alias": "rowing",
+      "movement": "Row erg"
+    },
+    {
+      "alias": "row",
+      "movement": "Row erg"
+    },
+    {
+      "alias": "skierg",
+      "movement": "Ski erg"
+    },
+    {
+      "alias": "assault bike",
+      "movement": "Echo bike"
+    },
+    {
+      "alias": "echo bike",
+      "movement": "Echo bike"
+    },
+    {
+      "alias": "bike erg",
+      "movement": "Bike erg"
+    },
+    {
+      "alias": "course",
+      "movement": "Run"
+    },
+    {
+      "alias": "course à pied",
+      "movement": "Run"
+    },
+    {
+      "alias": "running",
+      "movement": "Run"
+    },
+    {
+      "alias": "fentes marchées",
+      "movement": "Walking lunge"
+    },
+    {
+      "alias": "montées sur box",
+      "movement": "Box step-up"
+    },
+    {
+      "alias": "sauts sur box",
+      "movement": "Box jump"
+    },
+    {
+      "alias": "box jumps",
+      "movement": "Box jump"
+    },
+    {
+      "alias": "gainage",
+      "movement": "Plank"
+    },
+    {
+      "alias": "planche",
+      "movement": "Plank"
+    },
+    {
+      "alias": "traction australienne",
+      "movement": "Ring row"
+    },
+    {
+      "alias": "tractions strictes",
+      "movement": "Strict pull-up"
+    },
+    {
+      "alias": "tractions kipping",
+      "movement": "Kipping pull-up"
+    },
+    {
+      "alias": "tractions poitrine à la barre",
+      "movement": "Chest-to-bar pull-up"
+    },
+    {
+      "alias": "chest to bar",
+      "movement": "Chest-to-bar pull-up"
+    },
+    {
+      "alias": "toes to bar",
+      "movement": "Toes-to-bar"
+    },
+    {
+      "alias": "muscle up",
+      "movement": "Muscle-up"
+    },
+    {
+      "alias": "muscle ups",
+      "movement": "Muscle-up"
+    },
+    {
+      "alias": "muscle-up barre",
+      "movement": "Bar muscle-up"
+    },
+    {
+      "alias": "muscle-up anneaux",
+      "movement": "Ring muscle-up"
+    },
+    {
+      "alias": "double unders",
+      "movement": "Double under"
+    },
+    {
+      "alias": "doubles unders",
+      "movement": "Double under"
+    },
+    {
+      "alias": "single unders",
+      "movement": "Single under"
+    },
+    {
+      "alias": "pistol",
+      "movement": "Pistol squat"
+    },
+    {
+      "alias": "pistols",
+      "movement": "Pistol squat"
+    },
+    {
+      "alias": "dips",
+      "movement": "Bar dip"
+    },
+    {
+      "alias": "dips anneaux",
+      "movement": "Ring dip"
+    },
+    {
+      "alias": "dips barre",
+      "movement": "Bar dip"
+    },
+    {
+      "alias": "genoux aux coudes",
+      "movement": "Knees-to-elbows"
+    },
+    {
+      "alias": "relevés de genoux",
+      "movement": "Hanging knee raise"
+    }
+  ]
+}

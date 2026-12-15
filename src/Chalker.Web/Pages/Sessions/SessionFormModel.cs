@@ -195,6 +195,17 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
             return null;
         }
 
+        if (Action?.Split('-', 5) is ["mv", "unk", var unknownKind, var unknownPart, var unknownLine]
+            && int.TryParse(unknownPart, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var unknownNumber)
+            && unknownNumber >= 1 && unknownNumber <= Parts.Count
+            && int.TryParse(unknownLine, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var unknownIndex)
+            && unknownIndex >= 0 && unknownIndex < Parts[unknownNumber - 1].Unresolved.Count)
+        {
+            await Resolve(Parts[unknownNumber - 1], unknownIndex, create: unknownKind == "create");
+            FillLines();
+            return null;
+        }
+
         if (Action is not null)
         {
             PartActions.Apply(Parts, Action);
@@ -206,8 +217,35 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
         // A date the browser mangled does not bind and arrives as null: it is reported as missing.
         var (input, errors) = SessionInput.Validate(Date, Notes, [.. Parts.Select(p => p.ToFields(Choices))], LocalNow, Planning, CanPlan);
-        Errors = errors;
-        return input is null ? null : input with { Rpe = Rpe };
+        // A movement read from a photo that is still unknown stops the save, whatever else is right (#427).
+        var unresolved = Parts.Select((p, i) => (p, i)).Where(x => x.p.Unresolved.Count > 0).Select(x => new FormError(x.i, SessionError.MovementUnresolved)).ToList();
+        Errors = [.. errors, .. unresolved];
+        return input is null || unresolved.Count > 0 ? null : input with { Rpe = Rpe };
+    }
+
+    /// <summary>
+    /// Resolves a movement read from a photo that the catalogue lacked (#427): created (for every athlete, as with
+    /// the picker's "new movement") or replaced by the catalogue movement chosen, then added as a line with the reps and
+    /// load read. A name of the wrong length is not created and the line stays unknown.
+    /// </summary>
+    private async Task Resolve(PartForm part, int index, bool create)
+    {
+        var unknown = part.Unresolved[index];
+        MovementChoice? choice;
+        if (create)
+        {
+            var name = unknown.Name?.Trim() ?? "";
+            choice = !Movement.IsValidName(name) ? null : Existing(name) ?? await AddToCatalogue(name);
+        }
+        else
+        {
+            choice = Choices.Find(unknown.Pick ?? "");
+        }
+
+        if (choice is not null && part.AddLine(choice, unknown.RepList, unknown.LoadValue))
+        {
+            part.Unresolved.RemoveAt(index);
+        }
     }
 
     /// <summary>Whether <see cref="Draw"/> would find another movement for a line.</summary>

@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>Log a training session (#26), with the current date and time to start with.</summary>
-internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, ChalkerSettings settings, PhotoReader reader, PhotoReadLimit limit) : SessionFormModel(db, clock, catalogue, time, dataRequests)
+internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, ChalkerSettings settings, PhotoReader reader, PhotoReadLimit limit, MovementAliases aliases) : SessionFormModel(db, clock, catalogue, time, dataRequests)
 {
     /// <summary>Photo import is on (ADR 0041): the script offers it, and the handler answers.</summary>
     public bool PhotoImport => settings.PhotoReading is not null;
@@ -111,6 +111,33 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
     /// description, so its text goes to its note, and to the notes of the session when it does not fit.
     /// </summary>
     private PartForm PartFromBlock(BoardBlock block)
+    {
+        var part = TypedPart(block);
+        if (block.Kind is "amrap" or "for_time" or "emom" or "renfo")
+        {
+            foreach (var movement in block.Movements ?? [])
+            {
+                var reps = movement.Reps;
+                if (MovementMatcher.Find(movement.Name, Choices, aliases) is { } found)
+                {
+                    part.AddLine(found, reps, movement.LoadKg);
+                }
+                else if (movement.Name.Length <= 200)
+                {
+                    part.Unresolved.Add(new UnresolvedLine
+                    {
+                        Name = movement.Name,
+                        Reps = reps is { Count: > 0 } ? string.Join('-', reps) : null,
+                        Load = movement.LoadKg is { } kg ? PartForm.Number(kg) : null,
+                    });
+                }
+            }
+        }
+
+        return part;
+    }
+
+    private PartForm TypedPart(BoardBlock block)
     {
         var text = block.Text.Length > SessionPart.DescriptionMaxLength ? block.Text[..SessionPart.DescriptionMaxLength] : block.Text;
         string? Within(int? value, int min, int max) => value is { } v && v >= min && v <= max ? v.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
