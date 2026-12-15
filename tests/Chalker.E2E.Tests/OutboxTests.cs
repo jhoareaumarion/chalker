@@ -27,6 +27,8 @@ public sealed class OutboxTests(PostgresServer postgres)
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
+        // The page is opened again without a network below: only the worker can answer then (#479).
+        await phone.WaitForTheWorker();
         await page.Visit("/prs/new");
         await phone.CutNetwork();
 

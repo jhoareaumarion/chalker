@@ -26,7 +26,7 @@ The drawings are not edited by hand: pose the figure in the generator, then run 
 
 ### Equipment and contacts
 
-- One drawing of each thing: ground, wall, box, bar seen from its end, ring on its strap, rope, barbell (plate and hub), dumbbell, kettlebell, ball, ergs and bikes, band, PVC pipe.
+- One drawing of each thing: ground, wall, box, bar seen from its end, ring on its strap, rope, barbell (plate and hub), plate alone (with its hole), dumbbell, kettlebell, ball, ergs and bikes, band, PVC pipe.
 - Contacts are real: hands on the bar, rings, rope or floor; feet on the box, wall or floor when they support the athlete. The generator stops when a limb cannot reach.
 - A pull assisted by a box is drawn at the top: legs straight, feet clear of the box. Single leg: the other leg is held out.
 - The key position is recognisable: chin over the bar, chest to the bar, support above the bar, head to the floor.

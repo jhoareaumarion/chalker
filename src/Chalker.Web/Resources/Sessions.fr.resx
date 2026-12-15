@@ -477,6 +477,15 @@
   <data name="Movements.Up" xml:space="preserve">
     <value>Monter {0}</value>
   </data>
+  <data name="Movements.Duplicate" xml:space="preserve">
+    <value>Dupliquer {0}</value>
+  </data>
+  <data name="Movements.Duplicate.Short" xml:space="preserve">
+    <value>Dupliquer</value>
+  </data>
+  <data name="Movements.Duplicated" xml:space="preserve">
+    <value>{0} dupliqué en ligne {1}, avec ses séries. Déplace-le avec ⋯ si besoin.</value>
+  </data>
   <data name="Movements.Down" xml:space="preserve">
     <value>Descendre {0}</value>
   </data>
@@ -512,6 +521,9 @@
   </data>
   <data name="Picker.Title" xml:space="preserve">
     <value>Ajouter des mouvements</value>
+  </data>
+  <data name="Picker.Again" xml:space="preserve">
+    <value>Un mouvement déjà dans la partie peut être coché à nouveau : il est ajouté sur une ligne de plus.</value>
   </data>
   <data name="Picker.Close" xml:space="preserve">
     <value>Fermer le choix des mouvements</value>

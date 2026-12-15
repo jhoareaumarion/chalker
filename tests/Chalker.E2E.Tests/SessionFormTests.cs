@@ -60,6 +60,8 @@ public sealed class SessionFormTests(PostgresServer postgres)
         await page.Locator("li.session-fold > details > summary").ClickAsync();
         await page.Locator("li.session-fold .line-menu > summary").ClickAsync();
         await page.Locator("li.session-fold a[href$='/edit']").ClickAsync();
+        // The whole form, not only its first parts: the fields are read below (#479).
+        await page.WaitForURLAsync("**/edit");
         await Assertions.Expect(page.Locator("#p1-s3-load")).ToHaveValueAsync("70");
         Assert.Equal(typed, await page.EvaluateAsync<string[]>(Names));
     }
@@ -143,6 +145,8 @@ public sealed class SessionFormTests(PostgresServer postgres)
         await page.Locator("li.session-fold > details > summary").ClickAsync();
         await page.Locator("li.session-fold .line-menu > summary").ClickAsync();
         await page.Locator("li.session-fold a[href$='/edit']").ClickAsync();
+        // The whole form, not only its first parts: the fields are read below (#479).
+        await page.WaitForURLAsync("**/edit");
         await Assertions.Expect(page.Locator("#p2-mv2-s2-reps")).ToHaveValueAsync("12");
         Assert.Equal(typed, await page.EvaluateAsync<string[]>(Names));
     }
@@ -170,6 +174,67 @@ public sealed class SessionFormTests(PostgresServer postgres)
         var names = page.Locator("#p1-mv .mv-item");
         await Assertions.Expect(names).ToHaveCountAsync(4);
         Assert.Equal(["Wall ball", "Burpee", "Run", "Plank"], await names.EvaluateAllAsync<string[]>("lines => lines.map((line) => line.dataset.name)"));
+    }
+
+    // #470: a line is duplicated just below it, with what is typed in it; the copy is then a line of its own.
+    [Fact]
+    public async Task A_duplicated_line_is_a_copy_changed_apart_from_its_original()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit("/sessions/new");
+        await page.Locator("#partie-1").GetByRole(AriaRole.Radio, new() { Name = "AMRAP" }).CheckAsync();
+        await page.Locator("#p1-dur-min").FillAsync("12");
+        await page.Locator("#p1-rounds").FillAsync("5");
+        await page.Locator("#p1-mv-open").ClickAsync();
+        await Assertions.Expect(page.Locator("#p1-pick")).ToContainTextAsync("peut être coché à nouveau");
+        foreach (var name in new[] { "Run", "Devil press" })
+        {
+            await Script.Tick(page, name);
+        }
+
+        await page.Locator("#p1-pick [data-add]").ClickAsync();
+        var lines = page.Locator("#p1-mv .mv-item");
+        await Assertions.Expect(lines).ToHaveCountAsync(2);
+        await lines.Nth(1).Locator("button[data-act=mv-addset]").ClickAsync();
+        await page.Locator("#p1-mv2-s2-reps").FillAsync("8");
+        await page.Locator("#p1-mv2-s2-q1-value input[value='15']").CheckAsync();
+
+        await lines.Nth(1).Locator(".line-menu summary").ClickAsync();
+        await lines.Nth(1).GetByRole(AriaRole.Button, new() { Name = "Dupliquer Devil press" }).ClickAsync();
+        await Assertions.Expect(lines).ToHaveCountAsync(3);
+        await Assertions.Expect(page.Locator("#p1-mv3-line")).ToBeFocusedAsync();
+        await Assertions.Expect(page.Locator("#p1-mv [role=status]")).ToHaveTextAsync("Devil press dupliqué en ligne 3, avec ses séries. Déplace-le avec ⋯ si besoin.");
+        await Assertions.Expect(page.Locator("#p1-mv3-s2-reps")).ToHaveValueAsync("8");
+        await Assertions.Expect(page.Locator("#p1-mv3-s2-q1-value input:checked")).ToHaveValueAsync("15");
+        await Assertions.Expect(page.Locator("#p1-mv2-s2-q1-value input:checked")).ToHaveValueAsync("15");
+        await Assertions.Expect(page.Locator("#p1-mv3-reps")).ToBeHiddenAsync();
+
+        // The copy changes apart; then lines move, are duplicated again and removed, each keeping its own sets.
+        await page.Locator("#p1-mv3-line").ClickAsync();
+        await page.Locator("#p1-mv3-s2-reps").FillAsync("4");
+        await lines.Nth(1).Locator(".line-menu summary").ClickAsync();
+        await lines.Nth(1).Locator("button[data-act=mv-up]").ClickAsync();
+        await Assertions.Expect(page.Locator("#p1-mv [role=status]")).ToBeHiddenAsync();
+        // Its menu stays open where it moved, as after any move.
+        await lines.Nth(0).GetByRole(AriaRole.Button, new() { Name = "Dupliquer Devil press" }).ClickAsync();
+        await lines.Nth(1).Locator(".line-menu summary").ClickAsync();
+        await lines.Nth(1).Locator("button[data-act=mv-remove]").ClickAsync();
+        Assert.Equal(["Devil press", "Run", "Devil press"], await lines.EvaluateAllAsync<string[]>("lines => lines.map((line) => line.dataset.name)"));
+        await Assertions.Expect(page.Locator("#p1-mv1-s2-reps")).ToHaveValueAsync("8");
+        await Assertions.Expect(page.Locator("#p1-mv3-s2-reps")).ToHaveValueAsync("4");
+        await phone.AssertNoHorizontalScroll();
+
+        var typed = await page.EvaluateAsync<string[]>(Names);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync("**/sessions*");
+        await page.Locator("li.session-fold > details > summary").ClickAsync();
+        await page.Locator("li.session-fold .line-menu > summary").ClickAsync();
+        await page.Locator("li.session-fold a[href$='/edit']").ClickAsync();
+        await Assertions.Expect(page.Locator("#p1-mv1-s2-reps")).ToHaveValueAsync("8");
+        await Assertions.Expect(page.Locator("#p1-mv3-s2-reps")).ToHaveValueAsync("4");
+        await Assertions.Expect(page.Locator("#p1-mv3-s2-q1-value input:checked")).ToHaveValueAsync("15");
+        Assert.Equal(typed, await page.EvaluateAsync<string[]>(Names));
     }
 
     [Fact]

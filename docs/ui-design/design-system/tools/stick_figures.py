@@ -164,6 +164,11 @@ class Figure:
     def load(self, kind, p, **options):
         {"db": self.dumbbell, "kb": self.kettlebell, "bb": self.barbell}[kind](p, **options)
 
+    def plate(self, p):
+        """A bumper plate held on its own, its hole showing."""
+        self.circle("lp-bar", p, 4.5)
+        self.circle("lp-bar", p, 1.1)
+
     def ball(self, p):
         self.circle("lp-bar", p, 3.6)
 
@@ -553,6 +558,15 @@ def bent_row(kind, support=False):
 add("barbell-row", bent_row("bb"))
 add("db-row", bent_row("db", support=True))
 add("kb-row", bent_row("kb", support=True))
+
+
+@figure("plate-row")
+def _(f):
+    """The bent-over row, a plate held by its rim in both hands."""
+    s = hinge(f, hip=(15, 29), angle=78, foot=(15, FLOOR))
+    end = f.arm(s, (s[0] - 2, s[1] + 8), 1)
+    f.plate(end)
+    f.arrow((8, 40), (8, 28))
 
 
 @figure("pendlay-row")
@@ -1113,6 +1127,14 @@ def push_up(f, knees=False):
 
 add("push-up", push_up)
 add("knee-push-up", push_up, knees=True)
+
+
+@figure("offset-push-up")
+def _(f):
+    """The bottom of the push-up, one hand raised on a plate."""
+    push_up(f)
+    f.path("lp-bar", "M33.5 43.6H41.5", layer=f.back)
+    f.arm((31, 37.5), (37.5, 41.8), -1)
 
 
 @figure("scap-push-up")

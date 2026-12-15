@@ -23,7 +23,7 @@ public class ReplaceMovementTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Post(browser, [.. await TwoSets(), ("Action", "mv-edit-1-1")]);
 
-        Assert.Equal(["mv-up", "mv-down", "mv-edit-1-1", "mv-remove"], page.QuerySelectorAll("#p1-mv > ol > li > .line-menu button").Select(b => b.GetAttribute("data-act") ?? b.GetAttribute("value")));
+        Assert.Equal(["mv-up", "mv-down", "mv-dup", "mv-edit-1-1", "mv-remove"], page.QuerySelectorAll("#p1-mv > ol > li > .line-menu button").Select(b => b.GetAttribute("data-act") ?? b.GetAttribute("value")));
         Assert.Equal("Remplacer Thruster", page.QuerySelector("#p1-mv > ol > li details.mv-fold[open] #p1-pick h3")!.TextContent);
         Assert.Equal(["21", "15"], Reps(page));
         Assert.True(page.QuerySelector($"button[value='mv-swap-1-{thruster}']")!.HasAttribute("disabled"));
