@@ -1,6 +1,7 @@
 # 0033. The changelog is a file in the image, completed from pull request descriptions
 
 - Status: accepted by the owner on 2026-12-13
+- Date: 2026-12-13
 
 ## Context
 

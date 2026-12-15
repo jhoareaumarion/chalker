@@ -1,7 +1,8 @@
 # 0034. Training places from a seed file; a Renfo is proposed for what a place allows
 
-- Status: proposed; the decisions were confirmed by the owner on 2026-12-14
+- Status: accepted by the owner on 2026-12-15; the decisions were confirmed on 2026-12-14
 - Date: 2026-12-14
+- Supersedes: in [0016](0016-movement-implements-and-standard-values.md), the single `implement` of a movement, now a list, `implements`
 - Extends: [0016](0016-movement-implements-and-standard-values.md), [0029](0029-planned-sessions-and-proposed-renfo.md)
 
 ## Context

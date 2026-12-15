@@ -1,6 +1,6 @@
 # 0007. Catalogues from seed files; PR status and skill states derived
 
-- Status: accepted by the owner on 2026-12-04
+- Status: accepted by the owner on 2026-12-04; "never updates" is amended by [0040](0040-seed-completes-movements-athletes-added.md) (`completed_at`); the skill figures (27, then 34 skills in 6 families, 7 available) are those of their date: [0038](0038-skill-tree-covers-rx.md) adds skills and a `cardio` family, families are called skillsets since #350, and the seed test holds the current figures
 - Date: 2026-12-04
 - Issues: #3, #4, #25, #27, #28, #29, #35, #36, #37, #41
 

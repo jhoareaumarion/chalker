@@ -1,6 +1,6 @@
 # 0021. Effort zones of a set against the 1RM
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-15
 - Date: 2026-12-12
 - Issues: #142
 - Builds on: [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md) part A

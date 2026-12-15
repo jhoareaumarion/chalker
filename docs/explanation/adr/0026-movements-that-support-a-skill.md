@@ -1,6 +1,7 @@
 # 0026. Each skill lists the movements that build towards it
 
-Status: proposed, 2026-12-13; the limit of four movements a skill is superseded by [0035](0035-types-of-renfo.md).
+- Status: accepted by the owner on 2026-12-15; the limit of four movements a skill is superseded by [0035](0035-types-of-renfo.md)
+- Date: 2026-12-13
 
 ## Context
 

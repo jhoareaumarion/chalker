@@ -1,6 +1,6 @@
 # 0027. Push notifications: standard Web Push sent by the application
 
-- Status: accepted by the owner on 2026-12-13
+- Status: accepted by the owner on 2026-12-13; "sending happens in the request" is amended by [0031](0031-planned-session-reminders.md) (reminders sent by a hosted service)
 - Date: 2026-12-13
 - Issues: #213, epic #212
 - Amends: in [0002](0002-server-rendered-razor-pages-with-htmx.md), "at most one small first-party script file"

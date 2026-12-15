@@ -1,6 +1,6 @@
 # 0016. Movement implements, standard values and athlete defaults
 
-- Status: accepted by the owner on 2026-12-06
+- Status: accepted by the owner on 2026-12-06; the single `implement` is superseded by [0034](0034-training-places.md): a movement lists its `implements`, and the "×2" toggle and the standard values follow the dumbbell, kettlebell or box among them
 - Date: 2026-12-06
 - Issues: #92, #93, #97, #98, #99
 - Extends: [0007](0007-catalogues-and-derived-state.md) and [0013](0013-one-movement-catalogue.md) (seed rules unchanged)

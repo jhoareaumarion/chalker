@@ -1,6 +1,6 @@
 # 0005. Per-athlete isolation by an ownership query filter
 
-- Status: accepted by the owner on 2026-12-04
+- Status: accepted by the owner on 2026-12-04; where the current athlete comes from is amended by [0031](0031-planned-session-reminders.md): a hosted service acts for one athlete at a time
 - Date: 2026-12-04
 - Issues: #22, #26, #28, #34, #37, #40, epic #5
 
