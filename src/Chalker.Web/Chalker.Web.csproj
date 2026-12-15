@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
+    <!-- For the read-photo command run on a workstation (#492): the service key lives in user secrets, never in the repository. -->
+    <UserSecretsId>chalker-web</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

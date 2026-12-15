@@ -29,6 +29,14 @@ if (args is ["migrate"])
     return await MigrateCommand.Run(builder.Configuration, logger);
 }
 
+if (args is ["read-photo", .. var photoArgs])
+{
+    // A workstation command (#492): the keys come from the environment or user secrets, nothing else is needed.
+    builder.Configuration.AddUserSecrets<Program>(optional: true);
+    using var loggerFactory = LoggerFactory.Create(l => l.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace));
+    return await ReadPhotoCommand.Run(photoArgs, builder.Configuration, MovementSeed.LoadCatalogue(), MovementAliases.Load(), BoardNameRules.Load(), Console.Out, Console.Error, loggerFactory.CreateLogger<PhotoReader>(), null);
+}
+
 ChalkerSettings settings;
 try
 {

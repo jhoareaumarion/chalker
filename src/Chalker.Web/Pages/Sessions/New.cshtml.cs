@@ -82,7 +82,7 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
             await stream.ReadExactlyAsync(bytes, cancellationToken);
         }
 
-        if (Sniff(bytes) is not { } contentType)
+        if (PhotoReader.Sniff(bytes) is not { } contentType)
         {
             PhotoNotice = "Photo.Format";
             return Page();
@@ -232,12 +232,4 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
                 return new PartForm { Type = "free_form", Description = text };
         }
     }
-
-    private static string? Sniff(byte[] b) => b switch
-    {
-        [0xFF, 0xD8, 0xFF, ..] => "image/jpeg",
-        [0x89, 0x50, 0x4E, 0x47, ..] => "image/png",
-        [0x52, 0x49, 0x46, 0x46, _, _, _, _, 0x57, 0x45, 0x42, 0x50, ..] => "image/webp",
-        _ => null,
-    };
 }
