@@ -119,6 +119,29 @@ internal static class MovementMatcher
         return null;
     }
 
+    /// <summary>
+    /// The movement a name stands for, or the movements it may stand for (#432). An abbreviation with several meanings
+    /// is resolved by the words of <paramref name="context"/> (the block's text and movements) when exactly one meaning
+    /// has a word in it; otherwise every meaning is offered and none is chosen.
+    /// </summary>
+    public static (MovementChoice? Choice, IReadOnlyList<MovementChoice> Options) Resolve(string name, string context, MovementChoices choices, Chalker.Web.Data.MovementAliases aliases)
+    {
+        if (Find(name, choices, aliases) is { } found)
+        {
+            return (found, []);
+        }
+
+        if (aliases.Meanings(name) is not { } meanings)
+        {
+            return (null, []);
+        }
+
+        var options = meanings.Movements.Select(n => choices.All.FirstOrDefault(m => MovementChoices.SearchKey(m.Name) == MovementChoices.SearchKey(n))).OfType<MovementChoice>().ToList();
+        var text = MovementChoices.SearchKey(context);
+        var hits = options.Where(o => meanings.Context.GetValueOrDefault(o.Name)?.Any(w => text.Contains(MovementChoices.SearchKey(w), StringComparison.Ordinal)) == true).ToList();
+        return hits.Count == 1 ? (hits[0], []) : (null, options);
+    }
+
     private static IEnumerable<string> Candidates(string name)
     {
         var trimmed = name.Trim();
