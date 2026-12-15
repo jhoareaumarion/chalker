@@ -84,7 +84,7 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var saved = await Save(browser, [.. Amrap, ("Parts[0].Movements[0]", await Id("run")), ("Parts[0].Reps[0]", ""),
-            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", unit), ("Parts[0].Qty[0].Value", "25"),
+            ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", unit), ("Parts[0].Qty[0].Value", first),
             ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].Unit", unit), ("Parts[0].MoreSets[0].Value", second)]);
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);

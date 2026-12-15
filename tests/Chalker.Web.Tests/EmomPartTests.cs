@@ -23,7 +23,8 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal("emom", page.PartTypes().First());
         Assert.Equal("60", page.QuerySelector("#partie-1 .if-emom input#p1-len")!.GetAttribute("value"));
-        Assert.Equal("-", page.QuerySelector("output#p1-total")!.TextContent);
+        // The script writes the total (#283): the server only leaves the output for it.
+        Assert.Equal("", page.QuerySelector("output#p1-total")!.TextContent);
         Assert.Equal("p1-len p1-count", page.QuerySelector("output#p1-total")!.GetAttribute("data-total"));
         Assert.Empty(page.QuerySelectorAll("input[name='Parts[0].Result'][checked]"));
         Assert.NotNull(page.QuerySelector(".if-b input#p1-done"));
@@ -31,15 +32,15 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("60", "10", "10:00")]
-    [InlineData("90", "8", "12:00")]
-    public async Task The_form_shows_the_total_duration_computed_by_the_server(string length, string count, string total)
+    [InlineData("60", "10")]
+    [InlineData("90", "8")]
+    public async Task The_form_leaves_the_total_duration_to_the_script_and_states_the_range_of_intervals_done(string length, string count)
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var page = await (await Log(browser, length, count, "", "", "")).ReadHtml();
 
-        Assert.Equal(total, page.QuerySelector("output#p1-total")!.TextContent);
+        Assert.Equal("", page.QuerySelector("output#p1-total")!.TextContent);
         Assert.Equal($"De 0 à {int.Parse(count, System.Globalization.CultureInfo.InvariantCulture) - 1}.", page.QuerySelector("#p1-done-hint")!.TextContent);
     }
 
