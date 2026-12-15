@@ -66,6 +66,12 @@
   --muscle-2-edge: #ba4709;
   --muscle-3-core: #8a2108;
   --muscle-3-edge: #7c1e07;
+  --volume-1-core: #17a596;
+  --volume-1-edge: #159487;
+  --volume-2-core: #0e7369;
+  --volume-2-edge: #0d685e;
+  --volume-3-core: #07423c;
+  --volume-3-edge: #063b36;
   --effort-reserve: #14532d;
   --on-effort-reserve: #fffdf8;
   --effort-near: #f2b300;
@@ -132,6 +138,12 @@
   --muscle-2-edge: #e06e17;
   --muscle-3-core: #ffd9a0;
   --muscle-3-edge: #e6c390;
+  --volume-1-core: #22897d;
+  --volume-1-edge: #1f7b70;
+  --volume-2-core: #2cbfae;
+  --volume-2-edge: #28ac9d;
+  --volume-3-core: #b4f5ea;
+  --volume-3-edge: #a2dcd3;
   --effort-reserve: #7ee19a;
   --on-effort-reserve: #15181a;
   --effort-near: #ffd866;

@@ -1063,6 +1063,16 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 .bm-stop-2-edge { stop-color: var(--muscle-2-edge); }
 .bm-stop-3-core { stop-color: var(--muscle-3-core); }
 .bm-stop-3-edge { stop-color: var(--muscle-3-edge); }
+/* The volume map of the muscle review (ADR 0039): its own gradients, in the same defs. */
+.bodymap.map-volume [data-intensity="1"] { fill: url(#bm-volume-1); }
+.bodymap.map-volume [data-intensity="2"] { fill: url(#bm-volume-2); }
+.bodymap.map-volume [data-intensity="3"] { fill: url(#bm-volume-3); }
+.bm-stop-volume-1-core { stop-color: var(--volume-1-core); }
+.bm-stop-volume-1-edge { stop-color: var(--volume-1-edge); }
+.bm-stop-volume-2-core { stop-color: var(--volume-2-core); }
+.bm-stop-volume-2-edge { stop-color: var(--volume-2-edge); }
+.bm-stop-volume-3-core { stop-color: var(--volume-3-core); }
+.bm-stop-volume-3-edge { stop-color: var(--volume-3-edge); }
 .lift-anatomy { padding: 0; overflow: hidden; }
 .lift-anatomy-map { padding: var(--s4) var(--s4) var(--s3); background: var(--bg); border-bottom: var(--border) solid var(--line-soft); }
 .lift-anatomy-map .bodymap { max-width: 13rem; margin: 0 auto; }
@@ -1075,6 +1085,10 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 .heat-1 { background: radial-gradient(circle at 50% 45%, var(--muscle-1-core), var(--muscle-1-edge)); }
 .heat-2 { background: radial-gradient(circle at 50% 45%, var(--muscle-2-core), var(--muscle-2-edge)); }
 .heat-3 { background: radial-gradient(circle at 50% 45%, var(--muscle-3-core), var(--muscle-3-edge)); }
+.heat-volume-1 { background: radial-gradient(circle at 50% 45%, var(--volume-1-core), var(--volume-1-edge)); }
+.heat-volume-2 { background: radial-gradient(circle at 50% 45%, var(--volume-2-core), var(--volume-2-edge)); }
+.heat-volume-3 { background: radial-gradient(circle at 50% 45%, var(--volume-3-core), var(--volume-3-edge)); }
+.heat-off { background: var(--muscle-off); }
 
 /* Record history ------------------------------------------------------------------ */
 .record { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s3); align-items: center; padding: var(--s3); }

@@ -163,12 +163,20 @@ def details(cx, front):
 NECK = [(-4.6, 22.4), (4.6, 22.4), (5.2, 30.2), (-5.2, 30.2)]
 
 
+PALETTES = ("volume",)
+
+
 def defs():
     """The gradients, once per page (they are shared by every map on it)."""
     g = ['<svg class="bm-defs" aria-hidden="true" focusable="false"><defs>']
     for k in (1, 2, 3):
         g.append(f'<radialGradient id="bm-grad-{k}" cx="50%" cy="45%" r="62%">'
                  f'<stop offset="0" class="bm-stop-{k}-core"/><stop offset="1" class="bm-stop-{k}-edge"/></radialGradient>')
+    # The palettes of the muscle review (ADR 0039) share the defs: one more set of gradients each.
+    for palette in PALETTES:
+        for k in (1, 2, 3):
+            g.append(f'<radialGradient id="bm-{palette}-{k}" cx="50%" cy="45%" r="62%">'
+                     f'<stop offset="0" class="bm-stop-{palette}-{k}-core"/><stop offset="1" class="bm-stop-{palette}-{k}-edge"/></radialGradient>')
     g.append('<linearGradient id="bm-neck-fade" x1="0" y1="0" x2="0" y2="1">'
              '<stop offset="0" class="bm-stop-neck-top"/><stop offset="1" class="bm-stop-neck-bottom"/></linearGradient>')
     g.append("</defs></svg>")

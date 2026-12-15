@@ -23,10 +23,11 @@ The date and a welcome line, then one section per area. Skills is the first, the
 
 ## Muscle review (`/muscles`)
 
-"Bilan musculaire", reached from the home tile, with a way back to the home page. It reads only my own sessions ([0005](../explanation/adr/0005-per-athlete-isolation.md)) and stores nothing.
+"Bilan musculaire", reached from the home tile, with a way back to the home page. Both maps follow a sentence on what the priority will be. It reads only my own sessions ([0005](../explanation/adr/0005-per-athlete-isolation.md)) and stores nothing.
 
 | Feature | What it shows | Decision |
 | --- | --- | --- |
+| Volume | "Volume d'entraînement", above the fatigue: a blue-green body map and the muscles "Élevé" (a weekly score of 10 or more), "Moyen" (5 to under 10) and "Faible" (under 5), then "Aucun" for those not worked. A muscle's volume is its session scores of today and the 20 days before, per week of history: the days since the first done session, today included, no less than 7 and no more than 21, over 7. Each session is scored with the records as of its date. Planned sessions, warm-up work and Free-form parts count nothing. Under 21 days of history it says "Provisoire" and over how many days; without a done session, one sentence says to record one (#387). | [0039](../explanation/adr/0039-muscle-review.md), [research](muscle-volume.md) |
 | Estimated fatigue | "Fatigue estimée": a body map and the muscles "Élevée", "Modérée" or "Légère", from the done sessions of today and the 6 days before, each counting half as much every 1.5 days. Planned sessions, warm-up work and Free-form parts count nothing. "Élevée" from a score of 10, "Modérée" from 5, "Légère" from 2 (#391). Without a fatigued muscle, one sentence and no map (#374, moved here from the home page by #386). | [0036](../explanation/adr/0036-estimated-muscle-fatigue.md) |
 
 ## Sessions (`/sessions`)

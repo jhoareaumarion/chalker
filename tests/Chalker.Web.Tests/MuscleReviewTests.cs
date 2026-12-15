@@ -1,4 +1,5 @@
 using System.Globalization;
+using AngleSharp.Dom;
 using System.Net;
 using Chalker.Web.Data;
 using Chalker.Web.Tests.Infrastructure;
@@ -41,15 +42,28 @@ public class MuscleReviewTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Without_a_session_the_page_says_that_no_fatigue_is_estimated()
+    public async Task Without_a_done_session_the_review_says_to_record_one_and_draws_no_map()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var page = await (await browser.Get("/muscles")).ReadHtml();
 
-        Assert.Equal("Fatigue estimée", page.QuerySelector("#muscles-h")!.TextContent);
-        Assert.Contains("Aucune fatigue estimée sur les 7 derniers jours.", page.QuerySelector("main")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Enregistre une première séance pour obtenir un bilan.", page.QuerySelector("main")!.TextContent, StringComparison.Ordinal);
         Assert.Null(page.QuerySelector("main svg.bodymap"));
+    }
+
+    [Fact]
+    public async Task Without_a_fatigued_muscle_the_fatigue_says_so_and_draws_no_map()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await LogSquats(browser, age: 10);
+
+        var page = await (await browser.Get("/muscles")).ReadHtml();
+
+        var fatigue = page.QuerySelector("[aria-labelledby=fatigue-h]")!;
+        Assert.Equal("Fatigue estimée", fatigue.QuerySelector("h2")!.TextContent);
+        Assert.Contains("Aucune fatigue estimée sur les 7 derniers jours.", fatigue.TextContent, StringComparison.Ordinal);
+        Assert.Single(page.QuerySelectorAll("main svg.bodymap"));
     }
 
     [Theory]
@@ -63,7 +77,44 @@ public class MuscleReviewTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(levels, await Levels(browser));
         var page = await (await browser.Get("/muscles")).ReadHtml();
-        Assert.NotNull(page.QuerySelector("main svg.bodymap"));
+        Assert.NotNull(page.QuerySelector("[aria-labelledby=fatigue-muscles-h] svg.bodymap"));
+    }
+
+    [Fact]
+    public async Task The_volume_of_a_first_day_is_over_a_week_and_provisional()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await LogSquats(browser, age: 0);
+
+        var page = await (await browser.Get("/muscles")).ReadHtml();
+
+        Assert.Equal(
+            ["Élevé: Quadriceps, fessiers", "Moyen: Ischio-jambiers, lombaires", "Aucun: Mollets, abdominaux, grand dorsal, trapèzes, pectoraux, épaules, biceps, triceps, avant-bras"],
+            Rows(page, "volume"));
+        Assert.Contains("Calculé sur 7 jours d'historique", page.QuerySelector("main .card .tag")!.ParentElement!.TextContent, StringComparison.Ordinal);
+        Assert.NotNull(page.QuerySelector("[aria-labelledby=volume-muscles-h] svg.bodymap.map-volume"));
+    }
+
+    [Fact]
+    public async Task The_volume_is_the_average_per_week_over_the_days_since_my_first_session()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await LogSquats(browser, age: 10);
+
+        // 11 days of history: a score of 10 is 6.4 a week, 5 is 3.2.
+        Assert.Equal(["Moyen: Quadriceps, fessiers", "Faible: Ischio-jambiers, lombaires"], Rows(await (await browser.Get("/muscles")).ReadHtml(), "volume").Take(2));
+    }
+
+    [Fact]
+    public async Task A_session_older_than_21_days_does_not_count_and_the_volume_is_no_longer_provisional()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await LogSquats(browser, age: 25);
+
+        var page = await (await browser.Get("/muscles")).ReadHtml();
+
+        Assert.Equal(["Aucun: Quadriceps, fessiers, ischio-jambiers, mollets, lombaires, abdominaux, grand dorsal, trapèzes, pectoraux, épaules, biceps, triceps, avant-bras"], Rows(page, "volume"));
+        Assert.Null(page.QuerySelector("main .card .tag"));
     }
 
     [Fact]
@@ -71,7 +122,9 @@ public class MuscleReviewTests(PostgresServer postgres) : IAsyncLifetime
     {
         await LogSquats(await _app.SignedInBrowser(StubUser.Member("athlete-a", "A")), age: 0);
 
-        Assert.Empty(await Levels(await _app.SignedInBrowser(StubUser.Member("athlete-b", "B"))));
+        var other = await _app.SignedInBrowser(StubUser.Member("athlete-b", "B"));
+        Assert.Empty(await Levels(other));
+        Assert.Contains("Enregistre une première séance", (await (await other.Get("/muscles")).ReadHtml()).QuerySelector("main")!.TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -99,7 +152,10 @@ public class MuscleReviewTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
     }
 
+    private static IEnumerable<string> Rows(IParentNode page, string card) =>
+        [.. page.QuerySelectorAll($"[aria-labelledby={card}-muscles-h] .muscle-levels > div").Select(d => $"{d.QuerySelector("dt")!.TextContent}: {d.QuerySelector("dd")!.TextContent}")];
+
     private static async Task<IEnumerable<string>> Levels(HttpClient browser) =>
-        [.. (await (await browser.Get("/muscles")).ReadHtml()).QuerySelectorAll("main .muscle-levels > div")
+        [.. (await (await browser.Get("/muscles")).ReadHtml()).QuerySelectorAll("[aria-labelledby=fatigue-muscles-h] .muscle-levels > div")
             .Select(d => $"{d.QuerySelector("dt")!.TextContent}: {d.QuerySelector("dd")!.TextContent}")];
 }
