@@ -1360,7 +1360,7 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .tile-nav .picker-arrow:not([hidden]) ~ .family-tiles { padding-inline: 0; scroll-padding-inline: 0; }
 .tile-nav .picker-arrow:not([hidden]) ~ .family-tiles > li { flex-basis: 100%; }
 @media (min-width: 50rem) { .tile-nav { margin-inline: 0; } .tile-nav .picker-arrow { display: none; } .tile-nav .family-tiles { grid-column: 1 / -1; } .tile-nav .picker-arrow ~ .family-tiles > li { flex-basis: auto; } }
-.picker-dots { grid-area: dots; display: flex; justify-content: center; align-items: center; gap: var(--s3); min-height: 1rem; }
+.picker-dots { grid-area: dots; margin-top: var(--s2); display: flex; justify-content: center; align-items: center; gap: var(--s3); min-height: 1rem; }
 .picker-dots i { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--family); opacity: 0.4; }
 .picker-dots i.is-shown { opacity: 1; }
 .picker-dots i.is-current { outline: 2px solid var(--family); outline-offset: 2px; }
