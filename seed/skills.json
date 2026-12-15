@@ -94,6 +94,7 @@
         { "key": "strict-chest-to-bar-pull-up", "name": "Strict chest-to-bar pull-up", "requires": ["strict-pull-up"], "goal": { "amount": 3, "unit": "reps" }, "levels": [1, 2, 3], "supportedBy": [
             { "movement": "Chin-over-bar hold", "level": "principal", "evidence": "inference" },
             { "movement": "DB Row", "level": "secondary", "evidence": "inference" },
+            { "movement": "Pendlay row", "level": "secondary", "evidence": "inference" },
             { "movement": "Barbell row", "level": "secondary", "evidence": "inference" }
           ] }
       ]
@@ -350,6 +351,8 @@
         { "key": "rope-pull-to-stand", "name": "Lay-to-stand rope pull", "requires": [], "goal": { "amount": 5, "unit": "reps" }, "levels": [1, 3, 5], "place": { "column": 2 }, "supportedBy": [
             { "movement": "Ring row", "level": "principal", "evidence": "inference" },
             { "movement": "DB Row", "level": "secondary", "evidence": "inference" },
+            { "movement": "Barbell row", "level": "secondary", "evidence": "inference" },
+            { "movement": "Pendlay row", "level": "secondary", "evidence": "inference" },
             { "movement": "Dead hang", "level": "secondary", "evidence": "inference" }
           ] },
         { "key": "rope-foot-lock", "name": "Rope foot lock", "requires": [], "goal": { "amount": 3, "unit": "reps" }, "levels": [1, 2, 3], "place": { "column": 1 }, "supportedBy": [

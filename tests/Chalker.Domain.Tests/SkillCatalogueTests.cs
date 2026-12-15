@@ -82,8 +82,8 @@ public class SkillCatalogueTests
     public void The_two_added_variants_support_no_other_skill()
     {
         Assert.Equal(18, Committed.All.Count(s => s.SupportedBy.Any(x => x.Movement == "DB Row")));
-        Assert.Equal(16, Committed.All.Count(s => s.SupportedBy.Any(x => x.Movement == "Pendlay row")));
-        Assert.Equal(17, Committed.All.Count(s => s.SupportedBy.Any(x => x.Movement == "Barbell row")));
+        Assert.Equal(18, Committed.All.Count(s => s.SupportedBy.Any(x => x.Movement == "Pendlay row")));
+        Assert.Equal(18, Committed.All.Count(s => s.SupportedBy.Any(x => x.Movement == "Barbell row")));
         var cyclist = Assert.Single(Committed.All, s => s.SupportedBy.Any(x => x.Movement == "DB Cyclist goblet squat"));
         Assert.Equal("pistol-squat", cyclist.Key);
         Assert.Contains(new SkillSupport("DB Cyclist goblet squat", SupportLevel.Secondary, SupportEvidence.Inference), cyclist.SupportedBy);

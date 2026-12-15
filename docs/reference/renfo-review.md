@@ -140,6 +140,7 @@ What research says of the skills they support. No study tests either movement ag
 | --- | --- | --- | --- | --- |
 | Pendlay row | Ring row | principal | inference | Nothing sets it apart from Barbell row, so it takes its links. A standing bent-over row works the whole back and loads the lumbar spine most; the inverted row works the lats most [15]. |
 | Pendlay row | Box chest-to-bar pull-up, Single-leg box chest-to-bar pull-up, Chest-to-bar pull-up | secondary | inference | As Barbell row. |
+| Pendlay row | Strict chest-to-bar pull-up, Lay-to-stand rope pull | secondary | inference | As Barbell row, on two skills added by ADR 0038; the lay-to-stand rope pull takes Barbell row too (owner, 2026-12-15). |
 | Pendlay row, then Barbell row | The twelve skills below | that of DB Row for the skill | inference | As DB Row, which they follow in the list. |
 | DB Cyclist goblet squat | Pistol squat | secondary | inference | Raised heels give depth [16]; a steeper decline under a single-leg squat moves work to the knee extensors [17]; a goblet squat targets the quads [18]. Two-legged, so no balance; the raised heels go round ankle mobility rather than train it. |
 | DB Cyclist goblet squat | Air squat | secondary | inference, weaker | Helps mostly an athlete whose ankles keep them from depth: a limited ankle cuts knee flexion and quad activity [19]. |
