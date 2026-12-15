@@ -71,7 +71,10 @@ public static class RenfoPlanner
     /// <summary>The parts of a proposal a muscle is principal in (#321).</summary>
     public const int MaxBlocksPerMuscle = 2;
 
-    /// <summary>The session lasts at most an hour, warm-up included.</summary>
+    /// <summary>
+    /// The session lasts at most an hour, warm-up included, when a set or a movement can still be spared: three strength
+    /// movements alone in their parts keep their sets and may take a minute more.
+    /// </summary>
     public const int MaxSeconds = 3600;
 
     public const int WarmupSeconds = 600;
@@ -140,7 +143,8 @@ public static class RenfoPlanner
     /// The rope skills, proposed in base whatever the progress until a power type exists (ADR 0035). A constant and not
     /// a mark in the seed: the exception ends with that type.
     /// </summary>
-    private static readonly string[] RopeSkills = ["single-under", "double-under", "triple-under"];
+    private static readonly string[] RopeSkills =
+        ["single-under", "double-under", "triple-under", "crossover-single-under", "double-under-crossover"];
 
     private static readonly IReadOnlyDictionary<string, decimal> NoMaxes = new Dictionary<string, decimal>();
 
