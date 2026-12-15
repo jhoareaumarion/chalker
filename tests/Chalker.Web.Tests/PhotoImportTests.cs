@@ -355,6 +355,8 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(3, page.QuerySelectorAll("[data-sheet] ul.list > li").Length);
         Assert.Equal("/sessions/new", page.QuerySelector("[data-new-session]")!.GetAttribute("href"));
         Assert.Equal(2, page.QuerySelectorAll("[data-sheet] input[type=file]").Length);
+        // A form with its own action gets no antiforgery token unless asked (the upload was refused with a 403 in production).
+        Assert.All(page.QuerySelectorAll("[data-sheet] form[data-photo-form]"), f => Assert.NotNull(f.QuerySelector("input[name=__RequestVerificationToken]")));
     }
 
     [Fact]
