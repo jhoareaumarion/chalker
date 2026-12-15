@@ -186,7 +186,7 @@ Approved by the owner on 2026-12-14. The thresholds are reasoning, not drawn fro
 | Available: its requirements are achieved, no rep done | strength when a 1RM exists, else base |
 | First rep done, or in progress | strength when the goal is 5 reps or fewer and a 1RM exists, else base; transfer once that type exists |
 | Achieved | base |
-| Single-under, Double-under, Triple-under, whatever the progress | base, until a power type exists |
+| Single-under, Double-under, Triple-under and the two crossover rope skills (owner, 2026-12-15), whatever the progress | base, until a power type exists |
 
 - Without a 1RM Chalker cannot work out a heavy load; and an athlete without a record progresses well on the base prescription (inference).
 - Once a first rep is done, practising the skill is what brings most (specificity): that is transfer.
