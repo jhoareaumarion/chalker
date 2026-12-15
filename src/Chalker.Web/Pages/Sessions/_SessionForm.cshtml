@@ -49,6 +49,10 @@ else
 </div>
 </div>
 }
+@if (Model.PhotoNotice is { } notice)
+{
+<div class="alert alert-warn" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T[notice]</p></div>
+}
 @* #79: the date, the parts, then the notes; a session has no title. *@
 <div class="field"><label for="date">@T[Model.Planning ? "Field.PlannedDate" : "Field.Date"]</label>
 <input class="input" type="datetime-local" id="date" name="Date" data-zone="@(entry ? Model.Zone : null)" value="@Model.Date?.ToString(minute, iso)" min="@(Model.Planning ? Model.Today.ToDateTime(TimeOnly.MinValue).ToString(minute, iso) : null)" max="@(Model.Planning || Model.CanPlan ? null : Model.LocalNow.ToString(minute, iso))" aria-invalid="@(dateError is null ? null : "true")" aria-describedby="@(string.Join(' ', new[] { Model.CanPlan ? "date-hint" : null, dateError is null ? null : "date-err" }.OfType<string>()) is { Length: > 0 } described ? described : null)">

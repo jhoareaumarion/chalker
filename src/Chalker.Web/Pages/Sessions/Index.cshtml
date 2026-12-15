@@ -4,6 +4,7 @@
 @inject IStringLocalizer<Sessions> S
 @inject PartText Text
 @inject Chalker.Domain.PlaceCatalogue Places
+@inject Chalker.Web.Operations.ChalkerSettings Settings
 @{
     ViewData["Title"] = T["Nav.Sessions"].Value;
     ViewData["Nav"] = "sessions";
@@ -25,7 +26,7 @@
 <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sessions"/></svg>
 <h2>@S["List.Empty.Title"]</h2>
 <p>@S["List.Empty.Text"]</p>
-<a class="btn btn-primary btn-block" href="/sessions/new"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["New.Button"]</a>
+<a class="btn btn-primary btn-block" href="/sessions/new" data-new-session><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["New.Button"]</a>
 </div>
 }
 else
@@ -161,7 +162,19 @@ else
 }
 <p class="cal-key hint"><span><i class="cal-dot is-done" aria-hidden="true"></i> @S["Cal.Done"]</span><span><i class="cal-dot" aria-hidden="true"></i> @S["Cal.Planned"]</span></p>
 <div class="actionbar actionbar-above-tabs">
-<a class="btn btn-primary" href="/sessions/new"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["New.Button"]</a>
+<a class="btn btn-primary" href="/sessions/new" data-new-session><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["New.Button"]</a>
 </div>
+}
+@if (Settings.PhotoReading is not null)
+{
+<dialog class="dialog dialog-sheet stack" id="new-sheet" aria-labelledby="sheet-h" data-sheet>
+<h2 id="sheet-h">@S["New.Button"]</h2>
+<ul class="list">
+<li><form action="/sessions/new?handler=photo" method="post" enctype="multipart/form-data" data-photo-form data-needs-network><label class="row" for="photo-camera"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-camera"/></svg><span class="row-main"><span class="row-title">@S["Sheet.Camera"]</span><br /><span class="muted small" data-hint="@S["Sheet.Camera.Hint"]" data-offline="@S["Sheet.Offline"]">@S["Sheet.Camera.Hint"]</span></span><input type="file" class="visually-hidden" id="photo-camera" name="photo" accept="image/*" capture="environment" /></label></form></li>
+<li><form action="/sessions/new?handler=photo" method="post" enctype="multipart/form-data" data-photo-form data-needs-network><label class="row" for="photo-gallery"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-image"/></svg><span class="row-main"><span class="row-title">@S["Sheet.Gallery"]</span><br /><span class="muted small" data-hint="@S["Sheet.Gallery.Hint"]" data-offline="@S["Sheet.Offline"]">@S["Sheet.Gallery.Hint"]</span></span><input type="file" class="visually-hidden" id="photo-gallery" name="photo" accept="image/*" /></label></form></li>
+<li><a class="row" href="/sessions/new"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-notepad"/></svg><span class="row-main"><span class="row-title">@S["Sheet.Manual"]</span><br /><span class="muted small">@S["Sheet.Manual.Hint"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+</ul>
+<div class="btn-row"><button type="button" class="btn btn-ghost" data-sheet-close>@S["Sheet.Cancel"]</button></div>
+</dialog>
 }
 </div>

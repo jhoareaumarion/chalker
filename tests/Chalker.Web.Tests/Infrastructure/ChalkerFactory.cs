@@ -29,6 +29,9 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
     /// <summary>Stands for api.github.com (#180).</summary>
     public HttpMessageHandler? GitHub { get; set; }
 
+    /// <summary>Stands in for the vision service that reads the whiteboard (ADR 0041).</summary>
+    public HttpMessageHandler? PhotoService { get; set; }
+
     /// <summary>Stands for the push services of the browsers (#216).</summary>
     public HttpMessageHandler? PushService { get; set; }
 
@@ -89,6 +92,11 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
             if (GitHub is { } github)
             {
                 services.AddHttpClient(nameof(Operations.GitHubIssues)).ConfigurePrimaryHttpMessageHandler(() => github);
+            }
+
+            if (PhotoService is { } photo)
+            {
+                services.AddHttpClient(nameof(Operations.PhotoReader)).ConfigurePrimaryHttpMessageHandler(() => photo);
             }
 
             if (PushService is { } push)

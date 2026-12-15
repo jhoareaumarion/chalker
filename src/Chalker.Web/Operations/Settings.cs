@@ -41,6 +41,12 @@ internal sealed record BugReportSettings(string Token, string Repository);
 /// <summary>The VAPID key pair of Web Push, in base64url (ADR 0027). Without it there are no notifications.</summary>
 internal sealed record PushSettings(string PublicKey, string PrivateKey);
 
+/// <summary>
+/// Where a photo of the whiteboard is read (ADR 0041): an OpenAI-compatible service, its key and its model. Without
+/// the address and the key there is no photo import.
+/// </summary>
+internal sealed record PhotoReadingSettings(Uri BaseUrl, string ApiKey, string Model, int MaxImageBytes, int TimeoutSeconds, int ReadsPerHour);
+
 /// <summary>Every setting the web server needs, read once at startup. See docs/reference/configuration.md.</summary>
 internal sealed record ChalkerSettings(
     Uri PublicUrl,
@@ -51,7 +57,8 @@ internal sealed record ChalkerSettings(
     int RequestsPerSecond,
     bool WarmupEnabled = true,
     BugReportSettings? BugReport = null,
-    PushSettings? Push = null)
+    PushSettings? Push = null,
+    PhotoReadingSettings? PhotoReading = null)
 {
     public static ChalkerSettings Load(IConfiguration config)
     {
@@ -74,6 +81,7 @@ internal sealed record ChalkerSettings(
         var bugReport = token.Length == 0 ? null : new BugReportSettings(token, repository);
 
         var push = reader.KeyPair("Chalker:Push:PublicKey", "Chalker:Push:PrivateKey");
+        var photoReading = reader.PhotoReading();
 
         DatabaseSettings? database = null;
         try
@@ -86,7 +94,7 @@ internal sealed record ChalkerSettings(
         }
 
         reader.ThrowIfInvalid();
-        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup, bugReport, push);
+        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup, bugReport, push, photoReading);
     }
 }
 
@@ -121,6 +129,35 @@ internal sealed class SettingsReader(IConfiguration config)
     {
         var value = config[key];
         return string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
+    }
+
+    /// <summary>The photo-reading group: both the address and the key, or neither (ADR 0041).</summary>
+    public PhotoReadingSettings? PhotoReading()
+    {
+        var url = Optional("Chalker:PhotoReading:BaseUrl", "");
+        var key = Optional("Chalker:PhotoReading:ApiKey", "");
+        var model = Optional("Chalker:PhotoReading:Model", "gemini-flash");
+        var maxBytes = Int("Chalker:PhotoReading:MaxImageBytes", 10 * 1024 * 1024);
+        var timeout = Int("Chalker:PhotoReading:TimeoutSeconds", 60);
+        var perHour = Int("Chalker:PhotoReading:ReadsPerHour", 10);
+        if (url.Length == 0 && key.Length == 0)
+        {
+            return null;
+        }
+
+        if (url.Length == 0 || key.Length == 0)
+        {
+            Add("Chalker__PhotoReading__BaseUrl and Chalker__PhotoReading__ApiKey must both be set, or neither.");
+            return null;
+        }
+
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var baseUrl) || baseUrl.Scheme is not ("http" or "https"))
+        {
+            Add("Chalker__PhotoReading__BaseUrl must be an absolute http or https URL.");
+            return null;
+        }
+
+        return new PhotoReadingSettings(baseUrl, key, model, maxBytes, timeout, perHour);
     }
 
     public Uri? AbsoluteUrl(string key)

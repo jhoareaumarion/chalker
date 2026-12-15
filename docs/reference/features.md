@@ -50,6 +50,10 @@ The date and a welcome line, then one section per area. Between them, when the s
 - In the week strip, a day with a single session names its type: WOD (AMRAP, For Time or EMOM), FORCE or RENFO, the first of these it holds; a free-form one has no name.
 - A period shows how many sessions were done in it.
 
+### Start from a photo of the whiteboard
+
+When `Chalker__PhotoReading__*` is set (ADR [0041](../explanation/adr/0041-whiteboard-photo-reading.md)), "Nouvelle séance" opens a sheet with three rows: take the board in photo, choose a photo, enter by hand (the last is the link the button holds without the script). A photo row sends the photo as soon as it is chosen; offline the two photo rows are unavailable. The answer is the ordinary new-session form: dated by the photo's EXIF date (today when it has none or it is in the future), one free-form part per block read, with the text of the board in its description, including any prescriptions. Nothing is saved until the athlete saves; the photo is read in memory and never kept. When the reading fails, a message appears above the empty form. Each athlete may read ten photos an hour.
+
 ### Planned Renfo
 
 - A planned Renfo is named « Renfo » followed by the skillsets of the skills chosen for it, in tree order (« Renfo Tirage + Inversion »), in place of the titles of its Renfo parts: in the session list, the delete confirmation and the entries waiting to be sent. Parts of another type follow the name. The name stays when the plan is edited and once done. A session with no kept choice is named by its parts (#306).

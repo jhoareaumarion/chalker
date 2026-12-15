@@ -1,0 +1,189 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.Configuration;
+using Chalker.Web.Operations;
+using Chalker.Web.Tests.Infrastructure;
+
+namespace Chalker.Web.Tests;
+
+// #425: a photo of the whiteboard fills the session form; nothing is saved and the photo is not kept (ADR 0041).
+public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
+{
+    private readonly ReaderStub _reader = new();
+    private readonly ChalkerFactory _app = new(postgres);
+
+    public async ValueTask InitializeAsync() => await _app.InitializeAsync();
+
+    public async ValueTask DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        _reader.Dispose();
+    }
+
+    [Fact]
+    public async Task The_board_fills_the_form_and_nothing_is_saved()
+    {
+        var browser = await Configured().SignedInBrowser(StubUser.Member());
+
+        var response = await Upload(browser, Jpeg(DateTime.MinValue));
+
+        var page = await response.ReadHtml();
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var descriptions = page.QuerySelectorAll("textarea[name$='.Description']").Select(t => t.TextContent.Trim()).ToList();
+        Assert.Equal(["AMRAP 12'\n10 pull-ups\nRx 43/30 lb", "Renfo: 3 x 10 rowing"], descriptions);
+        var request = Assert.Single(_reader.Requests);
+        Assert.Equal("Bearer test-key", request.Authorization);
+        Assert.Equal("https://llm.test/v1/chat/completions", request.Uri);
+        Assert.Contains("data:image/jpeg;base64,", request.Body, StringComparison.Ordinal);
+        Assert.Contains("\"gemini-flash\"", request.Body, StringComparison.Ordinal);
+        Assert.Empty((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("[data-session-list] > *"));
+    }
+
+    [Fact]
+    public async Task The_date_is_that_of_the_photo_else_today_and_never_in_the_future()
+    {
+        var browser = await Configured().SignedInBrowser(StubUser.Member());
+        var today = (await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml()).QuerySelector("#date")!.GetAttribute("value");
+
+        var taken = new DateTime(2026, 11, 3, 18, 42, 7);
+        var dated = (await (await Upload(browser, Jpeg(taken))).ReadHtml()).QuerySelector("#date")!.GetAttribute("value");
+        var future = (await (await Upload(browser, Jpeg(new DateTime(2099, 1, 1, 8, 0, 0)))).ReadHtml()).QuerySelector("#date")!.GetAttribute("value");
+
+        Assert.Equal("2026-11-03T18:42", dated);
+        Assert.Equal(today, future);
+        Assert.NotEqual(dated, today);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.OK)]
+    public async Task A_reading_that_fails_says_so_above_an_empty_form(HttpStatusCode answer)
+    {
+        _reader.Answer = answer;
+        _reader.Completion = "not json at all";
+        var browser = await Configured().SignedInBrowser(StubUser.Member());
+
+        var page = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
+
+        Assert.Contains("n’a pas pu être lu", page.QuerySelector("[role=status].alert-warn")!.TextContent, StringComparison.Ordinal);
+        Assert.Empty(page.QuerySelectorAll("#session-form section.part-typed"));
+    }
+
+    [Fact]
+    public async Task A_file_that_is_not_a_photo_is_not_sent_to_the_service()
+    {
+        var browser = await Configured().SignedInBrowser(StubUser.Member());
+
+        var page = await (await Upload(browser, Encoding.UTF8.GetBytes("hello"))).ReadHtml();
+
+        Assert.Contains("n’est pas une photo", page.QuerySelector("[role=status].alert-warn")!.TextContent, StringComparison.Ordinal);
+        Assert.Empty(_reader.Requests);
+    }
+
+    [Fact]
+    public async Task Reads_are_limited_per_athlete()
+    {
+        _app.Settings["Chalker:PhotoReading:ReadsPerHour"] = "1";
+        var browser = await Configured().SignedInBrowser(StubUser.Member());
+        await Upload(browser, Jpeg(DateTime.MinValue));
+
+        var page = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
+
+        Assert.Contains("Trop de photos", page.QuerySelector("[role=status].alert-warn")!.TextContent, StringComparison.Ordinal);
+        Assert.Single(_reader.Requests);
+    }
+
+    [Fact]
+    public async Task Without_the_settings_there_is_no_sheet_and_the_handler_is_gone()
+    {
+        await using var bare = new ChalkerFactory(postgres);
+        await bare.InitializeAsync();
+        var browser = await bare.SignedInBrowser(StubUser.Member());
+
+        Assert.Null((await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("[data-sheet]"));
+        Assert.Equal(HttpStatusCode.NotFound, (await Upload(browser, Jpeg(DateTime.MinValue))).StatusCode);
+    }
+
+    [Fact]
+    public async Task With_the_settings_the_list_offers_the_sheet_and_keeps_the_link()
+    {
+        var browser = await Configured().SignedInBrowser(StubUser.Member());
+        await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"), ("Date", "2020-01-02T10:00"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "x"));
+
+        var page = await (await browser.Get("/sessions")).ReadHtml();
+
+        Assert.Equal(3, page.QuerySelectorAll("[data-sheet] ul.list > li").Length);
+        Assert.Equal("/sessions/new", page.QuerySelector("[data-new-session]")!.GetAttribute("href"));
+        Assert.Equal(2, page.QuerySelectorAll("[data-sheet] input[type=file]").Length);
+    }
+
+    [Fact]
+    public void Half_a_configuration_is_refused()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Chalker:PhotoReading:BaseUrl"] = "https://llm.test",
+        }).Build();
+        var reader = new SettingsReader(config);
+
+        Assert.Null(reader.PhotoReading());
+        Assert.Throws<SettingsException>(reader.ThrowIfInvalid);
+    }
+
+    private ChalkerFactory Configured()
+    {
+        _app.Settings["Chalker:PhotoReading:BaseUrl"] = "https://llm.test";
+        _app.Settings["Chalker:PhotoReading:ApiKey"] = "test-key";
+        _app.PhotoService = _reader;
+        return _app;
+    }
+
+    private static async Task<HttpResponseMessage> Upload(HttpClient browser, byte[] photo)
+    {
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        using var form = new MultipartFormDataContent { { new StringContent(token), "__RequestVerificationToken" } };
+        var file = new ByteArrayContent(photo);
+        file.Headers.ContentType = new("image/jpeg");
+        form.Add(file, "photo", "board.jpg");
+        return await browser.PostAsync(new Uri("/sessions/new?handler=photo", UriKind.Relative), form, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>A minimal JPEG with an EXIF block holding <c>DateTimeOriginal</c>, or without one for <see cref="DateTime.MinValue"/>.</summary>
+    private static byte[] Jpeg(DateTime taken)
+    {
+        var bytes = new List<byte> { 0xFF, 0xD8 };
+        if (taken != DateTime.MinValue)
+        {
+            var text = Encoding.ASCII.GetBytes(taken.ToString("yyyy:MM:dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) + "\0");
+            var tiff = new List<byte> { (byte)'M', (byte)'M', 0, 42, 0, 0, 0, 8 };
+            tiff.AddRange([0, 1, 0x87, 0x69, 0, 4, 0, 0, 0, 1, 0, 0, 0, 26, 0, 0, 0, 0]); // IFD0: ExifIFD pointer to 26
+            tiff.AddRange([0, 1, 0x90, 0x03, 0, 2, 0, 0, 0, 20, 0, 0, 0, 44, 0, 0, 0, 0]); // ExifIFD: DateTimeOriginal at 44
+            tiff.AddRange(text);
+            var payload = Encoding.ASCII.GetBytes("Exif\0\0").Concat(tiff).ToArray();
+            bytes.AddRange([0xFF, 0xE1, (byte)((payload.Length + 2) >> 8), (byte)((payload.Length + 2) & 0xFF)]);
+            bytes.AddRange(payload);
+        }
+
+        bytes.AddRange([0xFF, 0xDA, 0, 2, 0xFF, 0xD9]);
+        return [.. bytes];
+    }
+
+    private sealed class ReaderStub : HttpMessageHandler
+    {
+        public HttpStatusCode Answer { get; set; } = HttpStatusCode.OK;
+
+        public string Completion { get; set; } = JsonSerializer.Serialize(new
+        {
+            choices = new[] { new { message = new { content = "{\"blocks\":[{\"kind\":\"amrap\",\"text\":\"AMRAP 12'\\n10 pull-ups\\nRx 43/30 lb\"},{\"kind\":\"renfo\",\"text\":\"Renfo: 3 x 10 rowing\"}]}" } } },
+        });
+
+        public List<(string Uri, string Authorization, string Body)> Requests { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests.Add((request.RequestUri!.ToString(), request.Headers.Authorization!.ToString(), await request.Content!.ReadAsStringAsync(cancellationToken)));
+            return new HttpResponseMessage(Answer) { Content = new StringContent(Completion) };
+        }
+    }
+}
