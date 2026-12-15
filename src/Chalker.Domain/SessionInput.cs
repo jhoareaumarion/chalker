@@ -34,6 +34,7 @@ public enum SessionError
     ResultRequired,
     IntervalsCompletedRequired,
     IntervalsCompletedInvalid,
+    TotalRepsInvalid,
     LoadNotANumber,
     LoadTooPrecise,
     LoadOutOfRange,
@@ -125,7 +126,8 @@ public sealed record PartFields(
     IReadOnlyList<LineFields>? Movements = null,
     string? Times = null,
     bool Warmup = false,
-    string? SourceText = null);
+    string? SourceText = null,
+    string? TotalReps = null);
 
 /// <summary>The rules of the session form (#26, #31, #32, #33, #38, #43), on the values as typed.</summary>
 public static class SessionInput
@@ -555,7 +557,8 @@ public static class SessionInput
 
     /// <summary>
     /// EMOM (#33): the interval length (10 to 600 s) and count (1 to 120), the workout, the result (all held, or
-    /// failed with 0 to count − 1 intervals held), then an optional load.
+    /// failed with 0 to count − 1 intervals held), an optional total of reps (#490, 1 to 99 999, whatever the result),
+    /// then an optional load.
     /// </summary>
     private static (SessionPart? Part, List<SessionError> Errors) Emom(PartFields fields, bool hasLines, List<SessionError> errors)
     {
@@ -578,9 +581,15 @@ public static class SessionInput
                 break;
         }
 
+        int? total = null;
+        if (!string.IsNullOrWhiteSpace(fields.TotalReps))
+        {
+            total = Bounded(fields.TotalReps, 1, MaxCount, SessionError.TotalRepsInvalid, SessionError.TotalRepsInvalid, errors);
+        }
+
         var load = WodLoad(fields.Load, errors);
 
-        return errors.Count > 0 ? (null, errors) : (new EmomPart(description, length!.Value, count!.Value, completed!.Value, load), errors);
+        return errors.Count > 0 ? (null, errors) : (new EmomPart(description, length!.Value, count!.Value, completed!.Value, load, total), errors);
     }
 
     /// <summary>The optional load of a whole WOD part (#33, #94): over 0, up to 500 kg, 2 decimals; null when blank.</summary>

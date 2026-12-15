@@ -312,6 +312,24 @@
   <data name="Error.IntervalsCompletedInvalid" xml:space="preserve">
     <value>Les intervalles tenus sont un nombre entier, de 0 au nombre d'intervalles moins 1.</value>
   </data>
+  <data name="Error.TotalRepsInvalid" xml:space="preserve">
+    <value>Un nombre entier, de 1 à 99 999. Laisse vide si tu n'as pas compté.</value>
+  </data>
+  <data name="Error.TotalRepsInvalid.Summary" xml:space="preserve">
+    <value>le total de reps doit être un nombre entier entre 1 et 99 999</value>
+  </data>
+  <data name="Field.TotalReps" xml:space="preserve">
+    <value>Total de reps</value>
+  </data>
+  <data name="Field.TotalReps.Hint" xml:space="preserve">
+    <value>Pour un EMOM en max reps : le total de toutes les minutes. De 1 à 99 999.</value>
+  </data>
+  <data name="Unit.Reps" xml:space="preserve">
+    <value>reps</value>
+  </data>
+  <data name="Field.Result.Read" xml:space="preserve">
+    <value>Lu à côté de « {0} » : {1}.</value>
+  </data>
   <data name="Error.LoadNotANumber" xml:space="preserve">
     <value>La charge doit être un nombre, par exemple 62,5.</value>
   </data>

@@ -135,6 +135,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                     + " and (type in ('emom', 'amrap', 'for_time', 'accessory') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500))"
                     + " and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120"
                     + " and intervals_completed between 0 and interval_count))");
+                // #490: the total of reps of an EMOM in max reps, optional whatever the result.
+                t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
                 t.HasCheckConstraint(
                     "ck_session_parts_strength",
                     "(type = 'strength') = (cap_seconds is not null) and (cap_seconds is null or cap_seconds between 1 and 7200) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");

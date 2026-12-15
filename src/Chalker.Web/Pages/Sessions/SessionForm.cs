@@ -79,6 +79,16 @@ public sealed class PartForm
 
     public string? IntervalsCompleted { get; set; }
 
+    /// <summary>The total of reps of an EMOM in max reps (#490), as typed; optional, whatever the result.</summary>
+    public string? TotalReps { get; set; }
+
+    /// <summary>
+    /// What was read next to my first name on the board for an EMOM (#490): shown under its result to be checked, only
+    /// on the form the photo fills; null for any other part.
+    /// </summary>
+    [BindNever]
+    public ReadEntry? ReadFromBoard { get; set; }
+
     public string? Load { get; set; }
 
     /// <summary>The lift of a one-lift Strength part, as a form before #103 sends it; read as the first lift.</summary>
@@ -399,8 +409,8 @@ public sealed class PartForm
     {
         var form = From(part);
         var blank = new PartForm();
-        (form.Rounds, form.ExtraReps, form.Outcome, form.TimeMin, form.TimeSec, form.RepsAtCap, form.Result, form.IntervalsCompleted) =
-            (blank.Rounds, blank.ExtraReps, blank.Outcome, blank.TimeMin, blank.TimeSec, blank.RepsAtCap, blank.Result, blank.IntervalsCompleted);
+        (form.Rounds, form.ExtraReps, form.Outcome, form.TimeMin, form.TimeSec, form.RepsAtCap, form.Result, form.IntervalsCompleted, form.TotalReps) =
+            (blank.Rounds, blank.ExtraReps, blank.Outcome, blank.TimeMin, blank.TimeSec, blank.RepsAtCap, blank.Result, blank.IntervalsCompleted, blank.TotalReps);
         // A copy is entered by the athlete, not read from a photo.
         (form.SourceText, form.SourceType) = (null, null);
         return form;
@@ -470,6 +480,7 @@ public sealed class PartForm
                 form.IntervalCount = Text(emom.IntervalCount);
                 form.Result = emom.HeldAll ? "all" : "failed";
                 form.IntervalsCompleted = emom.HeldAll ? null : Text(emom.IntervalsCompleted);
+                form.TotalReps = emom.TotalReps is { } total ? Text(total) : null;
                 form.Load = emom.LoadKg is { } load ? Kg(load) : null;
                 break;
             case StrengthPart strength:
@@ -554,6 +565,7 @@ public sealed class PartForm
         Times: Times,
         Warmup: Warmup,
         SourceText: SourceType is not null && SourceType == Type ? SourceText : null,
+        TotalReps: TotalReps,
         Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Index: i)).Where(l => l.Choice is not null)
             .Select(l => Line(l.Choice!, l.Index))]);
 
@@ -709,6 +721,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
         SessionError.IntervalCountRequired or SessionError.IntervalCountInvalid => "count",
         SessionError.ResultRequired => "res-all",
         SessionError.IntervalsCompletedRequired or SessionError.IntervalsCompletedInvalid => "done",
+        SessionError.TotalRepsInvalid => "totalreps",
         SessionError.LoadNotANumber or SessionError.LoadTooPrecise or SessionError.LoadOutOfRange => "load",
         SessionError.TypeRequired => "t-amrap",
         SessionError.PlanScoredType => "t-strength",
@@ -776,3 +789,9 @@ public static class PartActions
             ? number - 1
             : null;
 }
+
+/// <summary>
+/// The entry next to my first name on the board, as read for an EMOM (#490): the name as written, the total of reps,
+/// the loads and the movements done in place of the board's.
+/// </summary>
+public sealed record ReadEntry(string Label, int? TotalReps, IReadOnlyList<decimal> Loads, IReadOnlyList<string> Adaptations);
