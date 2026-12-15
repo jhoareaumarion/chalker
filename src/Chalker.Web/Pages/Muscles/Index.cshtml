@@ -2,6 +2,7 @@
 @model MusclesModel
 @inject IStringLocalizer<Chalker.Web.Resources.Prs> T
 @inject IStringLocalizer<Chalker.Web.Resources.Common> Common
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> Skills
 @{
     ViewData["Title"] = T["Review.Title"].Value;
     ViewData["Nav"] = "home";
@@ -59,4 +60,5 @@ else
 </div>
 </section>
 }
+<p><a class="text-link" href="/skills/evidence">@Skills["Evidence.Link"] <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a></p>
 </div>
