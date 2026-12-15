@@ -10,10 +10,14 @@ namespace Chalker.Web.Pages.Skills;
 
 /// <summary>
 /// The skill tree as inline SVG with links (#41, architecture rule 12, ADR 0023). Sizes are SVG user units;
-/// colours come from <c>chalker.css</c> through the classes.
+/// colours come from <c>chalker.css</c> through the classes. In the declaration mode of the first arrival (#446, ADR
+/// 0044) a node is a submit button of the form around the drawing, and a reference opens that skillset's step 1.
 /// </summary>
-internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, SkillProgress progress, IStringLocalizer<Resources.Skills> text)
+internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, SkillProgress progress, IStringLocalizer<Resources.Skills> text, bool declare = false)
 {
+    /// <summary>The page of step 1, where a reference node leads in the declaration mode.</summary>
+    public const string DeclarePath = "/start/skills";
+
     private const int NodeWidth = 98;
     private const int NodeHeight = 108;
     private const int ColumnPitch = NodeWidth + 5;
@@ -119,7 +123,7 @@ internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, SkillPro
         var (note, noteClass) = skill.Goal is { } goal ? (text.Short(goal), "goal") : (null, "");
         if (node.IsReference)
         {
-            href = $"/skills/tree/{skill.Skillset}";
+            href = declare ? $"{DeclarePath}/{skill.Skillset}" : $"/skills/tree/{skill.Skillset}";
             label = text["Tree.Reference", label, text[$"Skillset.{skill.Skillset}"].Value].Value;
             (note, noteClass) = ($"→ {text[$"Tree.Short.{skill.Skillset}"].Value}", "ref");
         }
@@ -128,7 +132,11 @@ internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, SkillPro
             label = $"{label}, {text.Long(target)}";
         }
 
-        svg.Append(CultureInfo.InvariantCulture, $"<a class=\"node family-{skill.Skillset} {SkillLook.Of(state).Css}{(node.IsReference ? " is-ref" : "")}\" href=\"{href}\" aria-label=\"{Encode(label)}\"><rect x=\"{x}\" y=\"{y}\" width=\"{NodeWidth}\" height=\"{NodeHeight}\" rx=\"10\"/>");
+        var css = $"node family-{skill.Skillset} {SkillLook.Of(state).Css}{(node.IsReference ? " is-ref" : "")}";
+        var button = declare && !node.IsReference;
+        svg.Append(button
+            ? string.Create(CultureInfo.InvariantCulture, $"<g class=\"{css}\"><g aria-hidden=\"true\"><rect x=\"{x}\" y=\"{y}\" width=\"{NodeWidth}\" height=\"{NodeHeight}\" rx=\"10\"/>")
+            : string.Create(CultureInfo.InvariantCulture, $"<a class=\"{css}\" href=\"{href}\" aria-label=\"{Encode(label)}\"><rect x=\"{x}\" y=\"{y}\" width=\"{NodeWidth}\" height=\"{NodeHeight}\" rx=\"10\"/>"));
         Glyph(svg, skill, state, level, centre, y + 18);
         var total = lines.Count + (note is null ? 0 : 1);
         var baseline = y + 69 - (total - 1) * 15 / 2.0;
@@ -143,7 +151,10 @@ internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, SkillPro
             svg.Append(CultureInfo.InvariantCulture, $"<text class=\"{noteClass}\" x=\"{centre}\" y=\"{baseline}\" text-anchor=\"middle\">{Encode(note)}</text>");
         }
 
-        svg.Append("</a>\n");
+        // The button covers the node: the drawing under it shows the state, the button is what is focused and announced.
+        svg.Append(button
+            ? string.Create(CultureInfo.InvariantCulture, $"</g><foreignObject x=\"{x}\" y=\"{y}\" width=\"{NodeWidth}\" height=\"{NodeHeight}\"><button type=\"submit\" id=\"n-{skill.Key}\" name=\"skill\" value=\"{skill.Key}\" aria-label=\"{Encode(label)}\"></button></foreignObject></g>\n")
+            : "</a>\n");
     }
 
     /// <summary>A started skill writes its best set, in a ring filled by the rank of that level.</summary>

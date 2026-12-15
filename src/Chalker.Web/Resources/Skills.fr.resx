@@ -427,4 +427,18 @@
   <data name="Evidence.Muscles.NoEvidence" xml:space="preserve"><value>Les niveaux des muscles de chaque mouvement sont un choix du catalogue. Aucune preuve n’est enregistrée pour eux.</value></data>
   <data name="Evidence.Muscles.Link" xml:space="preserve"><value>Voir le bilan musculaire</value></data>
   <data name="Evidence.Link" xml:space="preserve"><value>Sur quoi reposent les suggestions</value></data>
+  <data name="Start.Step" xml:space="preserve"><value>Étape {0} sur 2</value></data>
+  <data name="Start.Continue" xml:space="preserve"><value>Continuer</value></data>
+  <data name="Start.Skills.Title" xml:space="preserve"><value>Tes skills</value></data>
+  <data name="Start.Skills.Intro" xml:space="preserve"><value>Touche chaque skill que tu sais déjà faire, même verrouillé : ses prérequis sont acquis avec.</value></data>
+  <data name="Start.Skills.Remove" xml:space="preserve"><value>Touche à nouveau un skill acquis pour le retirer, avec ceux qui en dépendent. Chaque skillset a son arbre.</value></data>
+  <data name="Start.Skills.Marked" xml:space="preserve"><value>{0} acquis !</value></data>
+  <data name="Start.Skills.MarkedWithOne" xml:space="preserve"><value>Avec son prérequis.</value></data>
+  <data name="Start.Skills.MarkedWithOneElsewhere" xml:space="preserve"><value>Avec son prérequis, dans un autre skillset.</value></data>
+  <data name="Start.Skills.MarkedWith" xml:space="preserve"><value>Avec ses {0} prérequis.</value></data>
+  <data name="Start.Skills.MarkedWithOneOfThemElsewhere" xml:space="preserve"><value>Avec ses {0} prérequis, dont 1 dans un autre skillset.</value></data>
+  <data name="Start.Skills.MarkedWithElsewhere" xml:space="preserve"><value>Avec ses {0} prérequis, dont {1} dans d’autres skillsets.</value></data>
+  <data name="Start.Skills.Removed" xml:space="preserve"><value>{0} retiré.</value></data>
+  <data name="Start.Skills.RemovedWithOne" xml:space="preserve"><value>{0} retiré, avec 1 skill qui en dépend.</value></data>
+  <data name="Start.Skills.RemovedWith" xml:space="preserve"><value>{0} retiré, avec {1} skills qui en dépendent.</value></data>
 </root>
