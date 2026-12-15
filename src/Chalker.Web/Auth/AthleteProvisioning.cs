@@ -6,13 +6,14 @@ namespace Chalker.Web.Auth;
 
 /// <summary>
 /// Creates the athlete at the first sign-in and refreshes the display name at every later one.
-/// An athlete is found by issuer and subject only; email and username are never used to match.
+/// <c>Created</c> tells the first sign-in, the one that opens the first arrival (#448). An athlete is found by issuer and subject only; email and username are never used to match.
 /// </summary>
 internal static class AthleteProvisioning
 {
-    public static async Task<Athlete> SignIn(ChalkerDbContext db, string issuer, string subject, string displayName, DateTimeOffset now)
+    public static async Task<(Athlete Athlete, bool Created)> SignIn(ChalkerDbContext db, string issuer, string subject, string displayName, DateTimeOffset now)
     {
         var athlete = await db.Athletes.SingleOrDefaultAsync(a => a.Issuer == issuer && a.Subject == subject);
+        var created = athlete is null;
         if (athlete is null)
         {
             athlete = Athlete.FirstSignIn(issuer, subject, displayName, now);
@@ -24,6 +25,6 @@ internal static class AthleteProvisioning
         }
 
         await db.SaveChangesAsync();
-        return athlete;
+        return (athlete, created);
     }
 }

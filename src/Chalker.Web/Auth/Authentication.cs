@@ -90,6 +90,9 @@ internal static class Authentication
         return Task.CompletedTask;
     }
 
+    /// <summary>Where the sign-in that creates the athlete leads: step 1 of the starting level.</summary>
+    internal const string FirstArrivalPath = "/start/skills";
+
     /// <summary>
     /// Replaces the token's principal with the few claims Chalker keeps, and keeps only the ID token
     /// (needed as id_token_hint at sign-out). Access and refresh tokens are discarded.
@@ -123,8 +126,14 @@ internal static class Authentication
         var isMember = token.FindAll(auth.GroupClaim).Any(c => string.Equals(c.Value, auth.RequiredGroup, StringComparison.Ordinal));
         if (isMember)
         {
-            var athlete = await AthleteProvisioning.SignIn(
+            var (athlete, created) = await AthleteProvisioning.SignIn(
                 services.GetRequiredService<ChalkerDbContext>(), issuer, subject, displayName, services.GetRequiredService<TimeProvider>().GetUtcNow());
+            if (created)
+            {
+                // The first arrival (#448, ADR 0044): step 1 instead of the page asked for. Nothing is stored; later sign-ins keep the usual return URL.
+                context.Properties!.RedirectUri = FirstArrivalPath;
+            }
+
             claims.Add(new Claim(ChalkerClaims.AthleteId, athlete.Id.ToString()));
             Log(context.HttpContext).LogInformation("Athlete {AthleteId} signed in", athlete.Id);
         }

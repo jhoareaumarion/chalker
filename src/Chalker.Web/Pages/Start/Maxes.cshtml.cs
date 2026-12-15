@@ -16,7 +16,7 @@ namespace Chalker.Web.Pages.Start;
 internal sealed class MaxesModel(ChalkerDbContext db, Clock clock, TimeProvider time) : PageModel
 {
     /// <summary>The lifts offered, in the catalogue's names.</summary>
-    private static readonly string[] LiftNames = ["Back squat", "Front squat", "Deadlift", "Strict press", "Clean", "Snatch"];
+    internal static readonly string[] LiftNames = ["Back squat", "Front squat", "Deadlift", "Strict press", "Clean", "Snatch"];
 
     /// <summary>One lift's field: the slug is the field's name and id, the pictogram's key.</summary>
     public sealed record Tile(string Slug, string Name, string? Load, RepMaxError? Error);
