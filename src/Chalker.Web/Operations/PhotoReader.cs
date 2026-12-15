@@ -42,6 +42,15 @@ internal sealed class PhotoReader(HttpClient http, ChalkerSettings settings, ILo
         "athlete: when the user message gives the athlete\u0027s first name, look in each block for the entries of the board that carry that first name (ignore case and accents) and answer {\"label\":\"the name as written\",\"count\":number of entries of the block carrying it,\"score\":{\"rounds\":null,\"extraReps\":null,\"timeSeconds\":null,\"capped\":null,\"repsAtCap\":null,\"allIntervals\":null,\"intervalsCompleted\":null,\"loadKg\":null,\"loads\":[{\"movement\":\"name as written in movements\",\"loadKg\":0}],\"adaptations\":[{\"movement\":\"name as written in movements\",\"replacement\":\"the movement written next to the name instead\"}]}}; rounds and extraReps for an AMRAP (\"5+12\" is 5 rounds and 12 reps), timeSeconds for a For Time finished, capped true with repsAtCap when the time cap was hit, allIntervals and intervalsCompleted for an EMOM, loadKg for a load written next to the name that applies to the whole block, loads for a load written for one movement (convert pounds to kilograms), adaptations when the entry says it did another movement in place of one of the block (for example \"box pull-up\" for \"pull-up\"). Use null for what is not written next to that name. Never report any other athlete\u0027s entry; athlete is null when the first name is not on the block. " +
         "Use \"free\" when the type is unclear. If the photo is not a whiteboard with a workout, answer {\"blocks\":[]}.";
 
+    /// <summary>The content type of a JPEG, PNG or WebP photo from its first bytes; null for anything else.</summary>
+    public static string? Sniff(byte[] b) => b switch
+    {
+        [0xFF, 0xD8, 0xFF, ..] => "image/jpeg",
+        [0x89, 0x50, 0x4E, 0x47, ..] => "image/png",
+        [0x52, 0x49, 0x46, 0x46, _, _, _, _, 0x57, 0x45, 0x42, 0x50, ..] => "image/webp",
+        _ => null,
+    };
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>The reading, or null when the service refused, failed, took too long or answered something unusable. Nothing about the photo or the answer is logged.</summary>

@@ -5,7 +5,7 @@ title: "Board names: <date of the board>"
 labels: task, area:import, model:sonnet
 ---
 
-Never attach the photo: it shows other people's names.
+Never attach the photo: it shows other people's names. Paste the table printed by `dotnet run --project src/Chalker.Web -- read-photo <photo> --table` below, and correct the right column.
 
 Board of: <date, YYYY-MM-DD>
 
