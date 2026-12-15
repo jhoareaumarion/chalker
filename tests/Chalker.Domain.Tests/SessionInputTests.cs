@@ -470,8 +470,8 @@ public class EmomInputTests
     private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
 
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Emom(
-        string length = "60", string count = "10", bool? heldAll = true, string? completed = null, string? load = null, string description = "3 power cleans") =>
-        SessionInput.Validate(Today, null, [new PartFields(PartType.Emom, description, IntervalSeconds: length, IntervalCount: count, HeldAll: heldAll, IntervalsCompleted: completed, Load: load)], Today);
+        string length = "60", string count = "10", bool? heldAll = true, string? completed = null, string? load = null, string description = "3 power cleans", string? total = null) =>
+        SessionInput.Validate(Today, null, [new PartFields(PartType.Emom, description, IntervalSeconds: length, IntervalCount: count, HeldAll: heldAll, IntervalsCompleted: completed, Load: load, TotalReps: total)], Today);
 
     private static IReadOnlyList<SessionError> Codes(IReadOnlyList<FormError> errors) => [.. errors.Select(e => e.Code)];
 
@@ -513,6 +513,35 @@ public class EmomInputTests
     [InlineData("1", "1", false)]
     public void A_failed_emom_held_from_0_to_count_minus_one(string count, string completed, bool valid) =>
         Assert.Equal(valid ? [] : [SessionError.IntervalsCompletedInvalid], Codes(Emom(count: count, heldAll: false, completed: completed).Errors));
+
+    [Theory]
+    [InlineData(true, null)]
+    [InlineData(true, "")]
+    [InlineData(true, "  ")]
+    [InlineData(true, "399")]
+    [InlineData(false, "1")]
+    [InlineData(false, "99999")]
+    public void The_total_of_reps_is_optional_from_1_to_99999_whatever_the_result(bool heldAll, string? total)
+    {
+        var part = Assert.IsType<EmomPart>(Emom(heldAll: heldAll, completed: heldAll ? null : "6", total: total).Value!.Parts[0]);
+
+        Assert.Equal(string.IsNullOrWhiteSpace(total) ? null : int.Parse(total, System.Globalization.CultureInfo.InvariantCulture), part.TotalReps);
+        Assert.Equal(heldAll, part.HeldAll);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("100000")]
+    [InlineData("399,5")]
+    [InlineData("399.5")]
+    [InlineData("-3")]
+    [InlineData("beaucoup")]
+    public void A_total_of_reps_that_is_not_a_whole_number_from_1_to_99999_is_refused(string total) =>
+        Assert.Equal([SessionError.TotalRepsInvalid], Codes(Emom(total: total).Errors));
+
+    [Fact]
+    public void An_emom_saved_without_a_total_has_none() =>
+        Assert.Null(Assert.IsType<EmomPart>(Emom().Value!.Parts[0]).TotalReps);
 
     [Fact]
     public void A_result_is_required_and_failed_needs_the_intervals_held()

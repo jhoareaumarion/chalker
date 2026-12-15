@@ -100,7 +100,74 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.NotNull(page.QuerySelector("input#p1-res-failed[checked]"));
     }
 
-    private static async Task<HttpResponseMessage> Log(HttpClient browser, string length, string count, string result, string done, string load)
+    // #490: an EMOM in max reps, scored by its total of reps.
+    [Fact]
+    public async Task The_form_offers_an_optional_total_of_reps_after_the_result()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+
+        var page = await (await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "emom"), ("Parts[1].Type", ""), ("Action", "mv-open-1"))).ReadHtml();
+
+        var input = page.QuerySelector("#partie-1 .if-emom input#p1-totalreps")!;
+        Assert.Equal(("Parts[0].TotalReps", "numeric", "5"), (input.GetAttribute("name"), input.GetAttribute("inputmode"), input.GetAttribute("maxlength")));
+        Assert.Equal("Total de reps (facultatif)", page.QuerySelector("label[for='p1-totalreps']")!.TextContent);
+        Assert.Equal("Pour un EMOM en max reps : le total de toutes les minutes. De 1 à 99\u00a0999.", page.QuerySelector("#p1-totalreps-hint")!.TextContent);
+        // It comes after the result, which stays as it was.
+        Assert.True(page.QuerySelector("#p1-res-all")!.CompareDocumentPosition(input).HasFlag(AngleSharp.Dom.DocumentPositions.Following));
+    }
+
+    [Theory]
+    [InlineData("all", "", "", "Tenu · 399 reps")]
+    [InlineData("failed", "6", "", "6/10 intervalles · 399 reps")]
+    [InlineData("all", "", "12", "Tenu · 399 reps @ 12 kg")]
+    public async Task A_total_of_reps_is_saved_with_either_result_and_shown_after_it(string result, string done, string load, string score)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var detail = await Follow(browser, await Log(browser, "60", "10", result, done, load, "399"));
+
+        Assert.Equal(score, detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
+        var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines .part-tiles"));
+        Assert.Equal(score, line.QuerySelector(".parts-summary-score")!.TextContent);
+    }
+
+    [Fact]
+    public async Task The_total_is_shown_on_the_edit_form_and_left_out_of_a_copy()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var saved = await Log(browser, "60", "15", "all", "", "", "399");
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+
+        var edit = await (await browser.Get(Html.EditPath(saved.Headers.Location!.OriginalString))).ReadHtml();
+        Assert.Equal("399", edit.QuerySelector("#p1-totalreps")!.GetAttribute("value"));
+
+        // A copy is to be done again: like the result, the total is not carried (#402).
+        var copy = await (await browser.Get($"/sessions/new?from={Html.SessionId(saved.Headers.Location!.OriginalString)}")).ReadHtml();
+        Assert.Null(copy.QuerySelector("#p1-totalreps")!.GetAttribute("value"));
+        Assert.Equal("15", copy.QuerySelector("#p1-count")!.GetAttribute("value"));
+    }
+
+    [Theory]
+    [InlineData("399,5")]
+    [InlineData("0")]
+    [InlineData("beaucoup")]
+    public async Task A_total_that_is_not_a_whole_number_from_1_to_99999_is_refused_on_its_field(string total)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var response = await Log(browser, "60", "15", "all", "", "", total);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var page = await response.ReadHtml();
+        var link = Assert.Single(page.QuerySelectorAll(".error-summary a"));
+        Assert.Equal(("#p1-totalreps", "Partie 1 : le total de reps doit être un nombre entier entre 1 et 99\u00a0999"), (link.GetAttribute("href"), link.TextContent));
+        Assert.Equal("Un nombre entier, de 1 à 99\u00a0999. Laisse vide si tu n'as pas compté.", page.QuerySelector("#p1-totalreps-err")!.TextContent);
+        Assert.Equal("true", page.QuerySelector("#p1-totalreps")!.GetAttribute("aria-invalid"));
+        Assert.Equal(total, page.QuerySelector("#p1-totalreps")!.GetAttribute("value"));
+    }
+
+    private static async Task<HttpResponseMessage> Log(HttpClient browser, string length, string count, string result, string done, string load, string total = "")
     {
         var token = await browser.AntiforgeryToken("/sessions/new");
         return await browser.Post(
@@ -113,7 +180,8 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
             ("Parts[0].Description", "3 power cleans"),
             ("Parts[0].Result", result),
             ("Parts[0].IntervalsCompleted", done),
-            ("Parts[0].Load", load));
+            ("Parts[0].Load", load),
+            ("Parts[0].TotalReps", total));
     }
 
     private static async Task<IHtmlDocument> Follow(HttpClient browser, HttpResponseMessage redirect)

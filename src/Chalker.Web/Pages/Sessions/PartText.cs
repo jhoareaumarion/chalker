@@ -95,7 +95,8 @@ internal sealed class PartText(
         part is EmomPart emom ? (emom.IntervalCount, emom.IntervalSeconds) : null;
 
     /// <summary>
-    /// The score, or null for a part without one: "5+12", "87 reps", "1 rep", "8:42", "Cap + 143 reps", "Tenu".
+    /// The score, or null for a part without one: "5+12", "87 reps", "1 rep", "8:42", "Cap + 143 reps", "Tenu",
+    /// "Tenu · 399 reps".
     /// A Strength part's summary is its lift and grouped sets: "Back squat : 3 × 5 @ 100 kg, 1 × 3 @ 110 kg".
     /// </summary>
     public string? Score(SessionPart part) => part switch
@@ -108,9 +109,11 @@ internal sealed class PartText(
         ForTimePart { TimeSeconds: { } time } forTime => WithLoad(Duration(time), forTime.LoadKg),
         ForTimePart forTime => WithLoad(forTime.RepsAtCap == 1 ? text["Score.Capped.One", 1] : text["Score.Capped.Other", forTime.RepsAtCap ?? 0], forTime.LoadKg),
         EmomPart emom => WithLoad(
-            emom.HeldAll ? text["Score.Held"]
+            (emom.HeldAll ? text["Score.Held"]
             : emom.IntervalCount == 1 ? text["Score.Intervals.One", emom.IntervalsCompleted, emom.IntervalCount]
-            : text["Score.Intervals.Other", emom.IntervalsCompleted, emom.IntervalCount],
+            : text["Score.Intervals.Other", emom.IntervalsCompleted, emom.IntervalCount])
+            // #490: "Tenu · 399 reps" for an EMOM in max reps.
+            + (emom.TotalReps is { } total ? $" · {Reps(total)}" : ""),
             emom.LoadKg),
         AmrapPart { Rounds: 0 } amrap => WithLoad(Reps(amrap.ExtraReps), amrap.LoadKg),
         AmrapPart amrap => WithLoad(string.Create(CultureInfo.InvariantCulture, $"{amrap.Rounds}+{amrap.ExtraReps}"), amrap.LoadKg),

@@ -35,7 +35,7 @@ The homelab already runs LiteLLM, which exposes `gemini-flash` (Gemini Flash) be
 
 - `blocks[]`, in board order, one per part of the session: `kind` (`amrap`, `for_time`, `emom`, `strength`, `renfo`, `free`), `text` (what the board says for the block, as written), and the parameters of the kind that the board gives (duration, time cap, interval length and count) (#426).
 - Per block, `movements[]` in order: the name as written, the abbreviation as written if any, the sets and reps, and `prescriptions[]` (#427): one entry per level written on the board (`rx`, `inter`, `beginner`, or the label as written) with the load for men and for women, in kilograms, when the board gives them. The prescriptions are **data in the reading and text in the part**; no prescription is chosen for the athlete (owner, 2026-12-15) and nothing in the interface asks for one.
-- Per block, `athlete`: the result and the loads or movements written next to the first name given, or null when the name is not found (#428, #432). The scores of the others are not asked for and never used.
+- Per block, `athlete`: the result and the loads or movements written next to the first name given, or null when the name is not found (#428, #432); for an EMOM in max reps, the result includes `totalReps`, the total of reps written next to the name (#490). The scores of the others are not asked for and never used.
 
 Names of movements are matched to the catalogue by the server, not by the model (#427): the model reads, the server decides.
 

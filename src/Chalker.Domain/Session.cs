@@ -552,6 +552,7 @@ public sealed class ForTimePart : SessionPart
 /// <summary>
 /// Every minute on the minute (#33): a number of intervals of a fixed length, how many were held, and an
 /// optional load. All intervals held means <see cref="IntervalsCompleted"/> equals <see cref="IntervalCount"/>.
+/// An EMOM in max reps also has its total of reps (#490), whatever the result.
 /// </summary>
 public sealed class EmomPart : SessionPart
 {
@@ -559,13 +560,14 @@ public sealed class EmomPart : SessionPart
     {
     }
 
-    public EmomPart(string? description, int intervalSeconds, int intervalCount, int intervalsCompleted, decimal? loadKg)
+    public EmomPart(string? description, int intervalSeconds, int intervalCount, int intervalsCompleted, decimal? loadKg, int? totalReps = null)
         : base(description)
     {
         IntervalSeconds = intervalSeconds;
         IntervalCount = intervalCount;
         IntervalsCompleted = intervalsCompleted;
         LoadKg = loadKg;
+        TotalReps = totalReps;
     }
 
     public int IntervalSeconds { get; private set; }
@@ -574,6 +576,8 @@ public sealed class EmomPart : SessionPart
 
     public int IntervalsCompleted { get; private set; }
 
+    /// <summary>The reps of all the intervals added up, 1 to 99 999, when given (#490); null otherwise.</summary>
+    public int? TotalReps { get; private set; }
 
     public bool HeldAll => IntervalsCompleted == IntervalCount;
 
