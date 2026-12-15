@@ -1,6 +1,6 @@
 # Regressions of each skill for the transfer Renfo
 
-Research on what opens a transfer Renfo: the skill itself once the athlete has done one rep, else a regression of it ([Types of Renfo](renfo-review.md#types-of-renfo), #359). Proposed on 2026-12-14; it awaits the owner's sign-off. It is in `seed/skills.json` and `seed/movements.json` since #360. It covers the first 34 skills of the tree, not those added by [ADR 0038](../explanation/adr/0038-skill-tree-covers-rx.md).
+Research on what opens a transfer Renfo: the skill itself once the athlete has done one rep, else a regression of it ([Types of Renfo](renfo-review.md#types-of-renfo), #359). Proposed on 2026-12-14. The first 33 skills were signed off by the owner on 2026-12-14; those added by [ADR 0038](../explanation/adr/0038-skill-tree-covers-rx.md) are [below](#skills-added-by-adr-0038), signed off by the owner on 2026-12-15, as is the absence of Transfer for the `cardio` skillset. It is in `seed/skills.json` and `seed/movements.json` since #360.
 
 No study was found that tests whether any of these regressions brings its skill closer, except partly for the pull-up and the push-up; the search was not systematic.
 
@@ -44,6 +44,57 @@ For each skill that can have a Renfo (all but `air-squat`), in order, the most u
 | `legless-rope-climb` | Rope climb (inference), **Lying-to-standing rope climb** (coaching) |
 
 A movement counted in centimetres (Box pull-up, Box pike push-up, Box dip, Box pistol squat...) gets easier with a higher box: the height is the progression.
+
+## Skills added by ADR 0038
+
+Proposed and signed off by the owner on 2026-12-15. Most have no source: the regression is then the step that comes before in the tree, coded `inference`. The `coaching` ones rest on the pages listed below, of which only the search summaries were read. The prescription is the one signed off above.
+
+| Skill | Regressions |
+| --- | --- |
+| `strict-chest-to-bar-pull-up` | Strict pull-up (inference), Chin-over-bar hold (coaching [N5]) |
+| `knee-push-up` | Scap push-up (inference), Knee push-up with the hands raised (inference) |
+| `ring-support-hold` | Box dip (inference), Push-up (inference) |
+| `pike-push-up` | Push-up (inference) |
+| `box-pike-push-up` | Pike push-up (coaching [N1]) |
+| `chest-to-wall-handstand-push-up` | Strict handstand push-up (coaching [N1]), Wall walk (inference) |
+| `freestanding-handstand-push-up` | Chest-to-wall handstand push-up (coaching [N1]), Handstand hold (inference) |
+| `ring-handstand-push-up` | Deficit handstand push-up (inference), Ring support hold (inference) |
+| `handstand-pirouette` | Handstand walk (inference), Handstand shoulder tap (inference) |
+| `hollow-hold` | Dead bug (inference) |
+| `arch-hold` | Glute bridge (inference) |
+| `kip-swing` | Hollow hold (inference), Arch hold (inference) |
+| `knees-to-elbows` | Hanging knee raise (coaching [N2]), Kip swing (coaching [N2]) |
+| `v-up` | Hollow hold (inference), Dead bug (inference) |
+| `l-sit` | L-sit tucked (coaching [N3]), Ring support hold (coaching [N3]) |
+| `hip-extension` | Glute bridge (inference) |
+| `ghd-sit-up` | GHD sit-up to parallel only (coaching [N2]), Hip extension (inference) |
+| `box-pistol-squat` | Box pistol squat on a higher box (inference), Air squat (inference) |
+| `crossover-single-under` | Single under (inference) |
+| `double-under-crossover` | Crossover single-under (inference), Double under (inference) |
+| `rope-pull-to-stand` | Ring row (inference) |
+| `rope-foot-lock` | Foot lock seated on a box (coaching [N4]), Dead hang (inference) |
+| `pegboard` | Legless rope climb (inference), Chin-over-bar hold (inference) |
+| `burpee` | Burpee stepping the feet (coaching [N5]), Push-up (inference) |
+| `box-step-up` | Box step-up on a lower box (inference) |
+| `walking-lunge` | Back lunge (inference) |
+| `burpee-over-the-bar` | Burpee stepping the feet (coaching [N5]), Burpee (inference) |
+| `burpee-broad-jump` | Burpee (inference) |
+| `box-jump` | Box step-up (coaching [N5]), Box jump on a lower box (coaching [N5]) |
+| `box-jump-over` | Box jump (inference), Box step-up (coaching [N5]) |
+| `burpee-box-jump-over` | Burpee then box step-over (coaching [N5]) |
+
+- A regression written as a movement done differently (tucked, lower box, hands raised) is that movement with the instruction in a note, as decided for the first skills.
+- Lay-to-stand rope pull is now a skill of the tree: it is the movement proposed above as "Lying-to-standing rope climb" for `rope-climb` and `legless-rope-climb`, under its own name.
+- Kip swing is now a skill too, and needs one movement of that name, not two.
+- For the eight `cardio` skills nothing suggests that a transfer session with a heavy lift helps: burpees, box jumps and lunges are limited by conditioning more than by maximal strength. Decided (owner, 2026-12-15): no Transfer for this skillset, only base and strength.
+
+Pages of this section:
+
+- N1: CrossFit, "HSPU and You" and "The Chest-to-Wall Handstand Push-up": https://crossfit.com/essentials/hspu-and-you-master-the-movement, https://crossfit.com/essentials/the-chest-to-wall-handstand-push-up
+- N2: CrossFit Open training plan, toes-to-bar, and "Midline Stabilization: the GHD Sit-up": https://www.crossfit.com/wp-content/uploads/2025/10/30140034/CAP_Open_Training_Plans_05_ToesToBar_20251027_R1.pdf, https://crossfit.com/essentials/midline-stabilization-the-ghd-sit-up
+- N3: L-sit progressions: https://gmb.io/l-sit/, https://antranik.org/?p=6184
+- N4: Rope climb foot locks: https://theprogrm.com/rope-climb-tutorial
+- N5: Scaling notes of CrossFit workouts of the day: https://www.crossfit.com/search/burpee, https://www.crossfit.com/search/chest
 
 ## Movements to add
 
