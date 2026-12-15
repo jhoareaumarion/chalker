@@ -1,6 +1,6 @@
 # 0039. The muscle review: a priority from the volume and the fatigue of each muscle
 
-- Status: proposed. The owner accepted the rules below on 2026-12-14; the screens wait for the owner to validate the [mockup](../../ui-design/mockups/home-muscle-review.html).
+- Status: accepted by the owner on 2026-12-15: the rules on 2026-12-14, the screens when the owner validated the [mockup](../../ui-design/mockups/home-muscle-review.html) on 2026-12-15.
 - Date: 2026-12-15
 - Issues: #383, #384, #385, #386, #387, #388, #400
 - Builds on: [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md), [0036](0036-estimated-muscle-fatigue.md)
