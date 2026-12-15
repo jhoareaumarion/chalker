@@ -195,7 +195,7 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 @foreach (var step in block.Steps)
 {
 <li data-step data-kind="@step.Kind.ToString().ToLowerInvariant()" data-name="@(step.Kind switch { RunStepKind.Rest => T["Run.Rest"].Value, RunStepKind.Free => Name(block), _ => step.Movement })"
-    data-reps="@step.Reps" data-load="@(step.LoadKg is { } kg ? Number(kg) : null)" data-loadable="@(step.Loadable ? "true" : null)" data-pair="@(step.Pair ? "true" : null)" data-barbell="@(Model.UsesBar(step) ? "true" : null)" data-seconds="@step.Seconds" data-cost="@step.Cost" data-between="@(step.BetweenParts ? "true" : null)"
+    data-reps="@step.Reps" data-load="@(step.LoadKg is { } kg ? Number(kg) : null)" data-loadable="@(step.Loadable ? "true" : null)" data-pair="@(step.Pair ? "true" : null)" data-barbell="@(Model.UsesBar(step) ? "true" : null)" data-seconds="@step.Seconds" data-max="@step.MaxSeconds" data-cost="@step.Cost" data-between="@(step.BetweenParts ? "true" : null)"
     data-round="@step.Round" data-rounds="@(block.Part.Times > 1 ? block.Part.Times : null)" data-skillset="@Skillset(step)" data-detail="@(step.Kind == RunStepKind.Free ? step.Part.Description : Others(step))">@Line(step)</li>
 }
 </ol>

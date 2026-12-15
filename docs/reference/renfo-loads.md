@@ -113,7 +113,7 @@ A first load that is too light costs one session: the load steps up when every s
 - `Overhead hold` and `Front rack hold` have the unit `s` in `seed/movements.json`: their line takes the load in place of the time, which their part says and the run times for 30 s, as for the Farmer carry (`RenfoPlanner.LoadedHolds`).
 - `Farmer carry` and `KB Farmer carry` are the same movement in the catalogue (unit `kg`, kettlebell). Only `Farmer carry` is listed by skills, is in `BellReferences` and is held (`IsHeld` compares the name), so `KB Farmer carry` and `DB Farmer carry` would be proposed for reps and without a load. No skill lists them today.
 - `DB Farmer carry` cannot follow the share: the heaviest dumbbell is 22.5 kg, reached with a deadlift of 78 kg, and 32 kg, the heaviest kettlebell, with one of 110 kg. Above, the load no longer moves; only the time could.
-- `LoadProgression` skips a planned set without reps: the rule of #358 (up at 45 s on every set, down under 30 s on one) needs the seconds held, which a `kg` line of the carry does not store.
+- `LoadProgression` skipped a planned set without reps. The run now times a loaded hold for up to 45 s and keeps the seconds held in `planned_sets.held_seconds`; the load steps up when every set reached 45 s and down when one fell under 30 s (#358, owner, 2026-12-15). A plan done without the run has no seconds, and its load stays.
 
 ## Barbell movements that are not lifts
 

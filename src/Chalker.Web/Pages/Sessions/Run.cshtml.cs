@@ -34,6 +34,9 @@ internal sealed class RunModel(
         public string? Reps { get; set; }
 
         public string? Load { get; set; }
+
+        /// <summary>The seconds a loaded hold was held, when the page timed it (#358).</summary>
+        public string? Seconds { get; set; }
     }
 
     public Session Session { get; private set; } = null!;
@@ -108,7 +111,8 @@ internal sealed class RunModel(
 
         var done = results.DistinctBy(r => r.Step).ToDictionary(r => r.Step, r => new RunResult(
             int.TryParse(r.Reps, NumberStyles.None, CultureInfo.InvariantCulture, out var reps) ? reps : null,
-            decimal.TryParse(r.Load, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var load) ? load : null));
+            decimal.TryParse(r.Load, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var load) ? load : null,
+            int.TryParse(r.Seconds, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ? Math.Min(seconds, RenfoPlanner.MaxHoldSeconds) : null));
         // Dated when the run started, in the athlete's zone, never in the future.
         var now = time.GetUtcNow();
         var started = startedAt is { } ms && ms > 0 && ms <= now.ToUnixTimeMilliseconds() ? DateTimeOffset.FromUnixTimeMilliseconds(ms) : now;

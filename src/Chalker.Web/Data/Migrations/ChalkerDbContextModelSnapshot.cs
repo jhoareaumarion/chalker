@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214171517_AddSessionRpe";
+    public override string LastMigrationId => "20261215095735_AddPlannedSetHeldSeconds";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -91,10 +91,6 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(200)")
                     .HasColumnName("display_name");
 
-                b.PrimitiveCollection<string[]>("SkillsetOrder")
-                    .HasColumnType("text[]")
-                    .HasColumnName("family_order");
-
                 b.Property<string>("Issuer")
                     .IsRequired()
                     .HasColumnType("text")
@@ -113,6 +109,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint")
                     .HasDefaultValue((short)120)
                     .HasColumnName("part_rest_seconds");
+
+                b.Property<string[]>("SkillsetOrder")
+                    .HasColumnType("text[]")
+                    .HasColumnName("family_order");
 
                 b.Property<string>("Subject")
                     .IsRequired()
@@ -337,6 +337,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("AthleteId")
                     .HasColumnType("uuid")
                     .HasColumnName("athlete_id");
+
+                b.Property<int?>("HeldSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("held_seconds");
 
                 b.Property<bool>("IsWarmup")
                     .HasColumnType("boolean")

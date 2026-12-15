@@ -7,6 +7,8 @@ public sealed class LoadProgressionTests
 {
     private static readonly Guid Row = Guid.NewGuid();
 
+    private static readonly Movement Carry = Movement.Seeded("Farmer carry", false, DateTimeOffset.UnixEpoch);
+
     [Theory]
     [InlineData(15, 45)] // every set at the top of the target
     [InlineData(13, 40)]
@@ -82,6 +84,36 @@ public sealed class LoadProgressionTests
     [InlineData(1)]
     public void A_power_movement_keeps_its_load_whatever_the_reps(int reps) =>
         Assert.Equal((50m, false), LoadProgression.Next([Done(Row, "50", reps, planned: 3)], Row, null, barbell: true, Prescription.Power));
+
+    // #358: a hold of 30 s, held for up to 45 s: up when every set reached 45 s, down when one fell under 30 s.
+    [Theory]
+    [InlineData(45, 45, 45, 45.0)]
+    [InlineData(45, 40, 45, 40.0)] // between 30 and 45 s: the load stays
+    [InlineData(45, 29, 45, 35.0)]
+    [InlineData(45, 45, null, 40.0)] // a set not timed or not done does not step up
+    public void A_loaded_hold_moves_with_the_seconds_held(int first, int second, int? third, double next) =>
+        Assert.Equal(((decimal)next, false), LoadProgression.Next([Held("40", first, second, third)], Carry.Id, null, barbell: true, Prescription.Base));
+
+    [Fact]
+    public void A_loaded_hold_the_run_did_not_time_keeps_its_load() =>
+        Assert.Equal((40m, false), LoadProgression.Next([Held("40", null, null, null)], Carry.Id, null, barbell: true, Prescription.Base));
+
+    /// <summary>A plan of 3 sets of a carry at a load, held for these seconds (null: done without a time).</summary>
+    private static Session Held(string load, params int?[] seconds)
+    {
+        var now = new DateTime(2026, 12, 14, 18, 0, 0);
+        var part = new PartFields(PartType.Accessory, null, Times: "3", Movements: [new LineFields(Carry.Id, null, [new QuantityFields("kg", load)])]);
+        var plan = Session.Create(SessionInput.Validate(now.AddDays(1), null, [part], now, planned: true).Value!, DateTimeOffset.UnixEpoch);
+        // The data layer gives a line its movement; the run times a carry by its name.
+        foreach (var line in plan.Parts.SelectMany(p => p.Lines()).SelectMany(l => l))
+        {
+            typeof(PartMovement).GetProperty(nameof(PartMovement.Movement))!.SetValue(line, Carry);
+        }
+
+        var results = seconds.Select((s, i) => (s, i)).ToDictionary(x => x.i, x => new RunResult(null, decimal.Parse(load, System.Globalization.CultureInfo.InvariantCulture), x.s));
+        Assert.True(SessionRun.Finish(plan, results, now, DateTimeOffset.UnixEpoch));
+        return plan;
+    }
 
     /// <summary>A plan of 3 sets of 12, or of <paramref name="planned"/> reps, at a load, done with these reps, the last sets skipped.</summary>
     private static Session Done(Guid movement, string load, int reps, bool pair = false, int skipped = 0, int planned = 12)

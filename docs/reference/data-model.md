@@ -217,6 +217,7 @@ The sets of a plan as they were when it became a done session (#322): what was d
 | `load_kg` | numeric(5,2) | null when the plan gave none; for a pair, of one bell |
 | `pair` | boolean | not null |
 | `seconds` | integer | null unless the set is an effort of a given time |
+| `held_seconds` | integer | null; the seconds a loaded hold (Farmer carry, Overhead hold, Front rack hold) was held in the run, at most 45 (#358) |
 | `is_warmup` | boolean | not null |
 
 Index on `(athlete_id, movement_id)`.

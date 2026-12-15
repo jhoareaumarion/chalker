@@ -31,7 +31,9 @@ public static class LoadProgression
         {
             var reps = session.PlannedSets.Where(p => p.MovementId == movementId && !p.IsWarmup && p.Reps is not null).Select(p => (int)p.Reps!.Value).ToList();
             var planned = reps.Count;
-            if (planned == 0)
+            // A loaded hold has no reps: its sets are timed (#358).
+            var held = session.PlannedSets.Where(p => p.MovementId == movementId && !p.IsWarmup && p.Reps is null && p.LoadKg is not null && p.Seconds is not null).ToList();
+            if (planned == 0 && held.Count == 0)
             {
                 continue;
             }
@@ -42,6 +44,11 @@ public static class LoadProgression
             if (done.Where(s => s.LoadKg > 0).MaxBy(s => s.LoadKg) is not { LoadKg: { } heaviest } top)
             {
                 continue;
+            }
+
+            if (planned == 0)
+            {
+                return (Step(heaviest, HeldMove(held), bell, barbell), top.Pair);
             }
 
             var was = PlannedWith(reps, proposed);
@@ -60,6 +67,15 @@ public static class LoadProgression
 
         return null;
     }
+
+    /// <summary>
+    /// A step up when every planned set of a hold was held for <see cref="RenfoPlanner.MaxHoldSeconds"/>, a step down
+    /// when one was held for less than <see cref="RenfoPlanner.HoldSeconds"/>; none when the run did not time them.
+    /// </summary>
+    private static int HeldMove(List<PlannedSet> sets) =>
+        sets.Any(s => s.HeldSeconds < RenfoPlanner.HoldSeconds) ? -1
+        : sets.All(s => s.HeldSeconds >= RenfoPlanner.MaxHoldSeconds) ? 1
+        : 0;
 
     /// <summary>
     /// The prescription a movement was planned with, which no column stores: power for a power movement, which is
