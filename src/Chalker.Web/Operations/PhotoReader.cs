@@ -25,7 +25,7 @@ public sealed record BoardScore(int? Rounds = null, int? ExtraReps = null, int? 
 public sealed record BoardLoad(string Movement, decimal LoadKg);
 
 /// <summary>Reads a photo of the whiteboard through an OpenAI-compatible service (ADR 0041). The photo is never kept or logged.</summary>
-internal sealed class PhotoReader(HttpClient http, ChalkerSettings settings, ILogger<PhotoReader> logger)
+internal sealed class PhotoReader(HttpClient http, ChalkerSettings settings, PhotoToken token, ILogger<PhotoReader> logger)
 {
     public const string Instructions =
         "You read a photo of a CrossFit box whiteboard. Answer with JSON only: {\"blocks\":[{\"kind\":\"amrap|for_time|emom|strength|renfo|free\",\"text\":\"...\",\"durationMinutes\":null,\"capMinutes\":null,\"intervalSeconds\":null,\"intervalCount\":null,\"movements\":[{\"name\":\"...\",\"reps\":[21,15,9]}],\"athlete\":null}]}. " +
@@ -62,12 +62,18 @@ internal sealed class PhotoReader(HttpClient http, ChalkerSettings settings, ILo
             },
         };
         using var request = new HttpRequestMessage(HttpMethod.Post, uri) { Content = JsonContent.Create(body) };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(options.TimeoutSeconds));
         try
         {
+            var credential = options.ServiceAccount is { } account ? await token.Get(account, http, timeout.Token) : options.ApiKey;
+            if (credential is null)
+            {
+                return null;
+            }
+
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", credential);
             using var response = await http.SendAsync(request, timeout.Token);
             if (!response.IsSuccessStatusCode)
             {
@@ -115,4 +121,53 @@ internal sealed class PhotoReader(HttpClient http, ChalkerSettings settings, ILo
     private sealed record Answer([property: JsonPropertyName("blocks")] List<Block>? Blocks);
 
     private sealed record Block(string? Kind, string? Text, int? DurationMinutes, int? CapMinutes, int? IntervalSeconds, int? IntervalCount, List<BoardMovement>? Movements, BoardAthlete? Athlete);
+}
+
+/// <summary>The access token of the Keycloak service account, shared by every reading and kept until shortly before it expires (ADR 0041).</summary>
+internal sealed class PhotoToken(TimeProvider time, ILogger<PhotoToken> logger) : IDisposable
+{
+    private string? _token;
+    private DateTimeOffset _expires;
+    private readonly SemaphoreSlim _lock = new(1, 1);
+
+    public void Dispose() => _lock.Dispose();
+
+    /// <summary>The token, or null when Keycloak refuses.</summary>
+    public async Task<string?> Get(ServiceAccountSettings account, HttpClient http, CancellationToken cancellationToken)
+    {
+        await _lock.WaitAsync(cancellationToken);
+        try
+        {
+            if (_token is not null && time.GetUtcNow() < _expires)
+            {
+                return _token;
+            }
+
+            using var request = new HttpRequestMessage(HttpMethod.Post, account.TokenUrl)
+            {
+                Content = new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["grant_type"] = "client_credentials",
+                    ["client_id"] = account.ClientId,
+                    ["client_secret"] = account.ClientSecret,
+                }),
+            };
+            using var response = await http.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                logger.LogWarning("Photo not read: the token endpoint answered {Status}", (int)response.StatusCode);
+                return null;
+            }
+
+            using var answer = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            _token = answer.RootElement.TryGetProperty("access_token", out var access) ? access.GetString() : null;
+            var seconds = answer.RootElement.TryGetProperty("expires_in", out var lifetime) && lifetime.TryGetInt32(out var value) ? value : 60;
+            _expires = time.GetUtcNow().AddSeconds(Math.Max(seconds - 30, 0));
+            return _token;
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
 }
