@@ -7,7 +7,8 @@
   class of ../css/chalker.css on the <svg> that references a symbol.
 
   In the application: serve this file from the app's own origin and write
-  <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg>.
+  <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></symbol>
+</svg>.
   In the mockups and specimens the same symbols are repeated inline at the
   top of each page, because Chromium does not load an external <use> from
   file://. A script checks that those copies match this file.

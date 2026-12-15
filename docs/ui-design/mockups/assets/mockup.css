@@ -125,3 +125,8 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 /* The darkened backdrop of an open action sheet, drawn for the mockup pages: in the
    product it is the ::backdrop of the modal dialog. */
 .mock-backdrop { position: fixed; inset: 0; z-index: calc(var(--z-nav) + 1); background: rgb(21 24 26 / 0.7); }
+
+/* State switcher of a page that shows several states (assets/mock-states.js). */
+.mock-states { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.mock-states [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.mock-new { outline: 2px dashed var(--accent); outline-offset: -2px; border-radius: var(--radius); }
