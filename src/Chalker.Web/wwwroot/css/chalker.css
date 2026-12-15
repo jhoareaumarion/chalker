@@ -441,12 +441,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 /* Busy: the request this button sent has not come back yet. htmx puts
    .htmx-request on the element that sent the request; .is-busy is the
-   same look for the first-party script. A half ring turns after the
+   same look for the first-party script, on a button or on a sheet row
+   (#491: the photo being read). A half ring turns after the
    label; with reduced motion it stays still. */
 .btn.is-busy,
-.btn.htmx-request { cursor: progress; }
+.btn.htmx-request,
+.row.is-busy { cursor: progress; }
 .btn.is-busy::after,
-.btn.htmx-request::after {
+.btn.htmx-request::after,
+.row.is-busy::after {
   content: "";
   flex: none;
   width: 1em;
@@ -1565,7 +1568,8 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 /* Reduced motion: the only movement in the system is the busy ring. */
 @media (prefers-reduced-motion: reduce) {
   .btn.is-busy::after,
-  .btn.htmx-request::after { animation: none; }
+  .btn.htmx-request::after,
+  .row.is-busy::after { animation: none; }
 }
 
 /* Print: the content, without the navigation and the sticky bars. */

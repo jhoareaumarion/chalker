@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -52,16 +53,19 @@ internal sealed class PhotoReader(HttpClient http, ChalkerSettings settings, ILo
     };
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Request = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     /// <summary>The reading, or null when the service refused, failed, took too long or answered something unusable. Nothing about the photo or the answer is logged.</summary>
     public async Task<BoardReading?> Read(byte[] photo, string contentType, string? firstName, CancellationToken cancellationToken)
     {
         var options = settings.PhotoReading!;
+        (photo, contentType) = PhotoResizer.Reduce(photo, contentType, options.MaxImageSide);
         var uri = new Uri(options.BaseUrl.AbsoluteUri.TrimEnd('/') + "/v1/chat/completions");
         var body = new
         {
             model = options.Model,
             response_format = new { type = "json_object" },
+            reasoning_effort = options.ReasoningEffort,
             messages = new object[]
             {
                 new { role = "system", content = Instructions },
@@ -76,7 +80,9 @@ internal sealed class PhotoReader(HttpClient http, ChalkerSettings settings, ILo
                 },
             },
         };
-        using var request = new HttpRequestMessage(HttpMethod.Post, uri) { Content = JsonContent.Create(body) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, uri) { Content = JsonContent.Create(body, options: Request) };
+        var sent = photo.Length;
+        var started = Stopwatch.GetTimestamp();
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(options.TimeoutSeconds));
@@ -86,15 +92,17 @@ internal sealed class PhotoReader(HttpClient http, ChalkerSettings settings, ILo
             using var response = await http.SendAsync(request, timeout.Token);
             if (!response.IsSuccessStatusCode)
             {
-                logger.LogWarning("Photo not read: the service answered {Status}", (int)response.StatusCode);
+                logger.LogWarning("Photo not read: the service answered {Status} after {Milliseconds} ms ({Bytes} bytes sent)", (int)response.StatusCode, (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds, sent);
                 return null;
             }
 
-            return Parse(await response.Content.ReadAsStringAsync(timeout.Token));
+            var reading = Parse(await response.Content.ReadAsStringAsync(timeout.Token));
+            logger.LogInformation("Photo read in {Milliseconds} ms ({Bytes} bytes sent)", (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds, sent);
+            return reading;
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException)
         {
-            logger.LogWarning("Photo not read: {Reason}", e.GetType().Name);
+            logger.LogWarning("Photo not read: {Reason} after {Milliseconds} ms ({Bytes} bytes sent)", e.GetType().Name, (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds, sent);
             return null;
         }
     }

@@ -60,7 +60,9 @@ internal static class ReadPhotoCommand
         // The reader only needs the photo-reading group of the settings.
         var settings = new ChalkerSettings(new Uri("http://localhost"), null!, null!, TimeZoneInfo.Utc, [], 0, false, PhotoReading: options);
         using var http = new HttpClient(handler ?? new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         var reading = await new PhotoReader(http, settings, logger).Read(photo, contentType, null, CancellationToken.None);
+        error.WriteLine($"Read in {(long)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds} ms ({photo.Length} bytes in the file; the size sent is in the log line).");
         if (reading is null)
         {
             error.WriteLine("The photo was not read (see above). The reading is empty, or the service refused or failed.");
