@@ -2,6 +2,8 @@
 
 Status: proposed (2026-12-13)
 
+Amended (2026-12-15, #418): the same token and repository also receive a `data-request` issue each time an athlete adds a movement or a lift, right after it is saved, so that the operator gives it its muscle levels and data. The issue holds the name in a code block, whether it is a lift and the date; no athlete name, address or id. The call is bounded to 5 seconds and a failure is only logged, with the movement id: the movement is kept and a lost request is not retried. Without a token nothing is posted.
+
 ## Context
 
 Athletes need a way to report a bug from Chalker, without a GitHub account. The maintainer works from GitHub issues.

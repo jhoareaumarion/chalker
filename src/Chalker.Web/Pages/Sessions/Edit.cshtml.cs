@@ -1,3 +1,4 @@
+using Chalker.Web.Operations;
 using Chalker.Domain;
 using Chalker.Web.Data;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +11,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// creation. "Précédent" and saving lead to the list at that session. On the day of a plan and after it, saving
 /// validates the plan (#204). Another athlete's session is not found (ADR 0005).
 /// </summary>
-internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Common> common, PartText text) : SessionFormModel(db, clock, catalogue, time)
+internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Common> common, PartText text) : SessionFormModel(db, clock, catalogue, time, dataRequests)
 {
     /// <summary>The session edited is a plan whose day has come: saving it marks it done (#204).</summary>
     private bool _validating;

@@ -1,6 +1,7 @@
 using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
+using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,7 @@ namespace Chalker.Web.Pages.Lifts;
 /// The lift catalogue (#25): every lift, alphabetically, filtered by part of the name; and adding a missing
 /// lift for the whole group (#27). The author is recorded for the operator and never shown.
 /// </summary>
-internal sealed class IndexModel(ChalkerDbContext db, TimeProvider time) : PageModel
+internal sealed class IndexModel(ChalkerDbContext db, TimeProvider time, DataRequests dataRequests) : PageModel
 {
     public enum AddError
     {
@@ -77,6 +78,7 @@ internal sealed class IndexModel(ChalkerDbContext db, TimeProvider time) : PageM
             return await Refused(AddError.Duplicate);
         }
 
+        await dataRequests.Request(lift.Id, lift.Name, isLift: true);
         return Redirect($"/lifts/{lift.Id}?added=true");
     }
 

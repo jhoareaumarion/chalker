@@ -93,7 +93,7 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 - Dumbbell and kettlebell loads can be a pair ("×2").
 - Box, dumbbell and kettlebell values are offered as standard choices, starting from the athlete's defaults ([0016](../explanation/adr/0016-movement-implements-and-standard-values.md)).
 - A rest line holds a duration only.
-- A movement missing from the catalogue can be added from the picker; it is shared with every athlete.
+- A movement missing from the catalogue can be added from the picker; it is shared with every athlete and usable at once, without muscles. When a bug report token is set, the operator is asked for its data through a `data-request` issue in the feedback repository, which names the movement and nobody else (#418, [0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). The athlete is never blocked by it.
 - The movement of a line can be replaced. Sets, reps, loads and warm-up marks stay; a rest has only its duration, and a line with no value typed takes the new movement's unit.
 
 ### Session card
@@ -131,7 +131,7 @@ Pasting a workout as text to get its parts proposed ([0008](../explanation/adr/0
 | Feature | Rules | Decision |
 | --- | --- | --- |
 | Catalogue | Every lift, alphabetically, filtered by part of the name. Seeded lifts come from `seed/movements.json`. | [0007](../explanation/adr/0007-catalogues-and-derived-state.md), [0013](../explanation/adr/0013-one-movement-catalogue.md) |
-| Add a lift | Shared with the whole group. A duplicate name is refused and the existing lift offered. The author is kept for the operator, never shown. | |
+| Add a lift | Shared with the whole group. A duplicate name is refused and the existing lift offered. The author is kept for the operator, never shown. The operator is asked for its data through a `data-request` issue, as for a movement added from the session form, when a bug report token is set (#418, [0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). | |
 | Lift page | Its muscle card, then the athlete's records for one rep count, with their PR marks. | |
 
 ## PRs (`/prs`)
