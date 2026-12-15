@@ -1,6 +1,6 @@
 # Regressions of each skill for the transfer Renfo
 
-Research on what opens a transfer Renfo: the skill itself once the athlete has done one rep, else a regression of it ([Types of Renfo](renfo-review.md#types-of-renfo), #359). Proposed on 2026-12-14; it awaits the owner's sign-off. Nothing of it is in `seed/skills.json` or `seed/movements.json`. The first 33 skills were signed off by the owner on 2026-12-14; those added by [ADR 0038](../explanation/adr/0038-skill-tree-covers-rx.md) are [below](#skills-added-by-adr-0038), proposed on 2026-12-15 and awaiting sign-off.
+Research on what opens a transfer Renfo: the skill itself once the athlete has done one rep, else a regression of it ([Types of Renfo](renfo-review.md#types-of-renfo), #359). Proposed on 2026-12-14; it awaits the owner's sign-off. Nothing of it is in `seed/skills.json` or `seed/movements.json`. The first 33 skills were signed off by the owner on 2026-12-14; those added by [ADR 0038](../explanation/adr/0038-skill-tree-covers-rx.md) are [below](#skills-added-by-adr-0038), signed off by the owner on 2026-12-15, as is the absence of Transfer for the `cardio` skillset.
 
 No study was found that tests whether any of these regressions brings its skill closer, except partly for the pull-up and the push-up; the search was not systematic.
 
@@ -47,7 +47,7 @@ A movement counted in centimetres (Box pull-up, Box pike push-up, Box dip, Box p
 
 ## Skills added by ADR 0038
 
-Proposed on 2026-12-15, awaiting the owner's sign-off. Most have no source: the regression is then the step that comes before in the tree, coded `inference`. The `coaching` ones rest on the pages listed below, of which only the search summaries were read. The prescription is the one signed off above.
+Proposed and signed off by the owner on 2026-12-15. Most have no source: the regression is then the step that comes before in the tree, coded `inference`. The `coaching` ones rest on the pages listed below, of which only the search summaries were read. The prescription is the one signed off above.
 
 | Skill | Regressions |
 | --- | --- |
@@ -86,7 +86,7 @@ Proposed on 2026-12-15, awaiting the owner's sign-off. Most have no source: the 
 - A regression written as a movement done differently (tucked, lower box, hands raised) is that movement with the instruction in a note, as decided for the first skills.
 - Lay-to-stand rope pull is now a skill of the tree: it is the movement proposed above as "Lying-to-standing rope climb" for `rope-climb` and `legless-rope-climb`, under its own name.
 - Kip swing is now a skill too, and needs one movement of that name, not two.
-- For the eight `cardio` skills nothing suggests that a transfer session with a heavy lift helps: burpees, box jumps and lunges are limited by conditioning more than by maximal strength. Proposed: no Transfer for this skillset, only base and strength.
+- For the eight `cardio` skills nothing suggests that a transfer session with a heavy lift helps: burpees, box jumps and lunges are limited by conditioning more than by maximal strength. Decided (owner, 2026-12-15): no Transfer for this skillset, only base and strength.
 
 Pages of this section:
 
