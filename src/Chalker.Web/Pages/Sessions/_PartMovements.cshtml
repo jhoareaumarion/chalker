@@ -59,6 +59,10 @@ else
 {
 <p class="hint">@T["Picker.Replace.Hint"]</p>
 }
+else
+{
+<p class="hint">@T["Picker.Again"]</p>
+}
 <div class="filter" role="search"><div class="field"><label for="@p-q">@T["Picker.Search.Label"]</label><input class="input" type="search" id="@p-q" name="@(n).Query" value="@part.Query" autocomplete="off" enterkeyhint="search" aria-describedby="@p-q-hint"><p class="hint" id="@p-q-hint" hidden>@T["Picker.Search.Hint"]</p></div><button type="button" class="btn" data-search><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg><span class="visually-hidden">@T["Picker.Search"]</span></button></div>
 <p class="muted small num" role="status"><span data-count>@(!searching ? T["Picker.Count", total, allGroups.Count] : matches == 0 ? T["Picker.NoMatch", query!] : matches == 1 ? T["Picker.Matches.One", total, query!] : T["Picker.Matches.Other", matches, total, query!])</span> <button type="button" class="btn btn-ghost btn-sm" data-clear hidden="@(!searching)">@T["Picker.Clear"]</button></p>
 <div class="stack-sm" id="@p-new" hidden="@(!(noMatch || newError is not null))"><h4>@T["Picker.New.Title"]</h4><div class="field"><label for="@p-new-name">@T["Picker.New.Label"]</label><input class="input" type="text" id="@p-new-name" name="@(n).NewName" value="@newName" maxlength="@Movement.NameMaxLength" autocomplete="off" aria-describedby="@p-new-hint@(newError is null ? "" : $" {p}-new-err")" aria-invalid="@(newError is null ? null : "true")"><p class="hint" id="@p-new-hint">@T["Picker.New.Hint", Movement.NameMinLength, Movement.NameMaxLength]</p>
@@ -109,6 +113,7 @@ else
 <div class="alert alert-success" role="status"><p class="alert-body">@T["Movements.Added", added]</p></div>
 }
 <p class="hint" id="@p-mv-hint">@T["Movements.Hint", PartMovement.MaxPerPart]</p>
+<div class="alert alert-success" role="status" data-line-notice="@T["Movements.Duplicated", "{0}", "{1}"]" hidden><p class="alert-body"></p></div>
 <partial name="_FieldError" model='(p + "-mv-err", error)' />
 @if (part.Unresolved.Count > 0)
 {
@@ -345,7 +350,7 @@ else if (warmup)
 <div class="mv-change"><button type="submit" class="btn btn-sm" name="Action" value="mv-edit-@number-@m" data-return="@p-pick-h" aria-label="@T["Movements.Edit", name]"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Movements.Change.Short"]</button></div>
 <button type="submit" class="btn btn-icon die@(part.Rolled == i ? " die-rolled" : "")" id="@p-mv@(m)-random" name="Action" value="mv-random-@number-@m" data-return="@p-mv@(m)-random" disabled="@(!Model.CanDraw(i))" aria-label="@T["Movements.Random", name]" title="@T["Movements.Random.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-die"/></svg></button>
 }
-<details class="line-menu"><summary class="btn btn-icon" aria-label="@T["Movements.Actions", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-more"/></svg></summary><div class="line-menu-pop"><button type="button" class="btn btn-ghost" data-act="mv-up" data-return="@p-mv" aria-label="@T["Movements.Up", name]" disabled="@(i == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg> @T["Part.Up.Short"]</button><button type="button" class="btn btn-ghost" data-act="mv-down" data-return="@p-mv" aria-label="@T["Movements.Down", name]" disabled="@(i == listed.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg> @T["Part.Down.Short"]</button>@if (!Model.Proposed || part.Warmup || rest)
+<details class="line-menu"><summary class="btn btn-icon" aria-label="@T["Movements.Actions", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-more"/></svg></summary><div class="line-menu-pop"><button type="button" class="btn btn-ghost" data-act="mv-up" data-return="@p-mv" aria-label="@T["Movements.Up", name]" disabled="@(i == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg> @T["Part.Up.Short"]</button><button type="button" class="btn btn-ghost" data-act="mv-down" data-return="@p-mv" aria-label="@T["Movements.Down", name]" disabled="@(i == listed.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg> @T["Part.Down.Short"]</button><button type="button" class="btn btn-ghost" data-act="mv-dup" aria-label="@T["Movements.Duplicate", name]" disabled="@full"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-copy"/></svg> @T["Movements.Duplicate.Short"]</button>@if (!Model.Proposed || part.Warmup || rest)
 {
 <button type="submit" class="btn btn-ghost" name="Action" value="mv-edit-@number-@m" data-return="@p-pick-h" aria-label="@T["Movements.Edit", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Movements.Edit.Short"]</button>
 }<button type="button" class="btn btn-ghost btn-danger" data-act="mv-remove" data-return="@p-mv" aria-label="@T["Movements.Remove", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Part.Remove.Short"]</button></div></details>
