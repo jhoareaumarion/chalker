@@ -16,15 +16,41 @@ internal static class MovementSeed
     }
 
     /// <summary>
-    /// Inserts every seeded movement whose name key is absent. Never updates or deletes (ADR 0007),
-    /// so redeploying neither duplicates nor removes entries. Returns the number inserted.
+    /// Inserts every seeded movement whose name key is absent, and marks as completed every movement an athlete added
+    /// that the seed now holds with the same lift flag (#429, ADR 0040). Never deletes, and changes nothing else
+    /// (ADR 0007), so redeploying neither duplicates nor removes entries. A movement whose lift flag differs from
+    /// the seed's is left as it is and named in the result, for the operator.
     /// </summary>
-    public static async Task<int> Apply(ChalkerDbContext db, MovementCatalogue catalogue, DateTimeOffset now)
+    public static async Task<SeedResult> Apply(ChalkerDbContext db, MovementCatalogue catalogue, DateTimeOffset now)
     {
-        var present = (await db.Movements.Select(m => m.NameKey).ToListAsync()).ToHashSet(StringComparer.Ordinal);
+        var existing = await db.Movements.ToListAsync();
+        var present = existing.Select(m => m.NameKey).ToHashSet(StringComparer.Ordinal);
         var missing = catalogue.All.Where(m => !present.Contains(Movement.KeyOf(m.Name))).ToList();
         db.Movements.AddRange(missing.Select(m => Movement.Seeded(m.Name, m.IsLift, now)));
+
+        var completed = 0;
+        var mismatched = new List<string>();
+        foreach (var movement in existing.Where(m => !m.IsSeeded))
+        {
+            if (catalogue.Find(movement.NameKey) is not { } seed)
+            {
+                continue;
+            }
+
+            if (seed.IsLift != movement.IsLift)
+            {
+                mismatched.Add(movement.Name);
+                continue;
+            }
+
+            movement.Complete(now);
+            completed++;
+        }
+
         await db.SaveChangesAsync();
-        return missing.Count;
+        return new SeedResult(missing.Count, completed, mismatched);
     }
 }
+
+/// <summary>What <see cref="MovementSeed.Apply"/> did: movements inserted, movements athletes added that it completed, and those it left because their lift flag differs from the seed's.</summary>
+internal sealed record SeedResult(int Inserted, int Completed, IReadOnlyList<string> Mismatched);

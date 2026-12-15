@@ -46,8 +46,8 @@ public static class SessionEquipment
     private static IEnumerable<Equipment> Needed(PartMovement line, MovementCatalogue catalogue)
     {
         var movement = line.Movement!;
-        // An athlete's own movement has no implements, even under a seeded name.
-        var implements = (movement.CreatedByAthleteId is null ? catalogue.Find(movement.NameKey)?.Implements : null) ?? [];
+        // An athlete's own movement has no implements, even under a seeded name, until the seed completes it.
+        var implements = (movement.IsSeeded ? catalogue.Find(movement.NameKey)?.Implements : null) ?? [];
         var load = line.Quantities.FirstOrDefault(q => q.Unit == QuantityUnit.Kg);
         foreach (var implement in movement.IsLift ? implements.Append("barbell").Distinct() : implements)
         {

@@ -24,8 +24,15 @@ internal static class MigrateCommand
             var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
             logger.LogInformation("Applying {Count} pending migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
             await db.Database.MigrateAsync();
-            var inserted = await MovementSeed.Apply(db, catalogue, DateTimeOffset.UtcNow);
-            logger.LogInformation("Inserted {Count} seeded movement(s)", inserted);
+            var seeded = await MovementSeed.Apply(db, catalogue, DateTimeOffset.UtcNow);
+            logger.LogInformation("Inserted {Count} seeded movement(s)", seeded.Inserted);
+            logger.LogInformation("Completed {Count} movement(s) added by athletes that the seed now holds", seeded.Completed);
+            foreach (var name in seeded.Mismatched)
+            {
+                // ADR 0040: records may hang on the lift flag, so the operator decides.
+                logger.LogWarning("Movement {Name} is in the seed with another lift flag than the one it was added with: left as it is", name);
+            }
+
             // A skill removed from the tree keeps its achievements, which are not shown (#29).
             var keys = skills.All.Select(s => s.Key).ToList();
             var unknown = await UnknownSkillAchievements.Count(db, keys);

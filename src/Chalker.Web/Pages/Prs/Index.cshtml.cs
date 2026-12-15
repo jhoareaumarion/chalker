@@ -27,8 +27,9 @@ internal sealed class IndexModel(ChalkerDbContext db, MovementCatalogue catalogu
 
         var rows = lifts.Select(lift =>
         {
-            // Family and pictogram only for a seeded movement (ADR 0013): a lift an athlete added has neither.
-            var seeded = lift.CreatedByAthleteId is null ? catalogue.Find(lift.NameKey) : null;
+            // Family and pictogram only for a movement the seed holds (ADR 0013, ADR 0040): a lift an athlete added
+            // has neither until the seed completes it.
+            var seeded = lift.IsSeeded ? catalogue.Find(lift.NameKey) : null;
             var ofLift = records.Where(r => r.MovementId == lift.Id).ToList();
             var prs = RepMaxRecord.RepChoices.Select(reps => PrRules.CurrentPr(ofLift.Where(r => r.Reps == reps))).ToList();
             return (Family: seeded?.Family, Row: new Row(lift.Id, lift.Name, seeded is null ? null : BodyMapMarkup.Slug(seeded.Name), prs), lift.NameKey);

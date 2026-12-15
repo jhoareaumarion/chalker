@@ -89,7 +89,7 @@ public sealed partial class MovementCatalogue
             .ToDictionary(m => m.Id, m => m.Seed!.MaxRatio!.Value);
     }
 
-    private SeedMovement? Seeded(Movement movement) => movement.CreatedByAthleteId is null ? Find(movement.NameKey) : null;
+    private SeedMovement? Seeded(Movement movement) => movement.IsSeeded ? Find(movement.NameKey) : null;
 
     /// <summary>Reads and validates the seed file. Throws <see cref="InvalidCatalogueException"/> listing every problem.</summary>
     public static MovementCatalogue Parse(string json)

@@ -29,10 +29,39 @@ public sealed class Movement
 
     public bool IsLift { get; private set; }
 
-    /// <summary>Null for a seeded movement. Never displayed (#27); kept for the operator.</summary>
+    /// <summary>
+    /// Null for a seeded movement. Never displayed (#27); kept for the operator, and kept when the seed completes
+    /// the movement (<see cref="CompletedAt"/>).
+    /// </summary>
     public Guid? CreatedByAthleteId { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
+
+    /// <summary>
+    /// When the seed file took in a movement an athlete added (#429, ADR 0040): from then on the seed holds its data.
+    /// Null for a seeded movement and for one the seed does not hold. Its author stays recorded.
+    /// </summary>
+    public DateTimeOffset? CompletedAt { get; private set; }
+
+    /// <summary>
+    /// True when the seed file holds this movement: it was seeded, or the seed has since completed it.
+    /// Only such a movement takes its family, group, muscles, implements and figure from the catalogue.
+    /// </summary>
+    public bool IsSeeded => CreatedByAthleteId is null || CompletedAt is not null;
+
+    /// <summary>
+    /// Records that the seed now holds this movement an athlete added. Its name, lift flag and author are kept.
+    /// Does nothing for a movement that is already seeded.
+    /// </summary>
+    public void Complete(DateTimeOffset now)
+    {
+        if (IsSeeded)
+        {
+            return;
+        }
+
+        CompletedAt = now;
+    }
 
     /// <summary>A movement of the seed file, inserted by the <c>migrate</c> step.</summary>
     public static Movement Seeded(string name, bool isLift, DateTimeOffset now)
