@@ -77,7 +77,7 @@ A line takes one quantity, so the carry's line holds the load and its time stays
 
 ## Held movements
 
-**Proposed on 2026-12-14, awaiting the owner's approval** (#358). Nothing below is in `RenfoPlanner` yet, except the Farmer carry. Read by a research agent; the owner has not checked it.
+**Approved by the owner on 2026-12-15** (#358); proposed on 2026-12-14. The shares are in `RenfoPlanner`. Read by a research agent; the owner has not checked the sources.
 
 A held movement is proposed for 4 sets of 30 to 45 s with 90 s of rest. Its share is read as elsewhere on this page: a fraction of the 1RM of the reference lift, then the 65 % above. The last column gives the result, the load to start with as a part of that 1RM.
 
@@ -110,15 +110,14 @@ A first load that is too light costs one session: the load steps up when every s
 
 ### Notes for the developer
 
-- `Overhead hold` and `Front rack hold` have the unit `s` in `seed/movements.json`, and a line takes one quantity: as they stand they cannot take a load. `Farmer carry` has the unit `kg` and its time in the text of its part; the two holds need the same treatment (`RenfoPlanner.IsHeld`, `Carry`) or a line with two quantities. An athlete without a 1RM of the reference lift must still get the 30 s.
-- `BarbellReferences` leaves held movements out on purpose (its comment says so), and the section above states that they get no load: both change with this proposal.
+- `Overhead hold` and `Front rack hold` have the unit `s` in `seed/movements.json`: their line takes the load in place of the time, which their part says and the run times for 30 s, as for the Farmer carry (`RenfoPlanner.LoadedHolds`).
 - `Farmer carry` and `KB Farmer carry` are the same movement in the catalogue (unit `kg`, kettlebell). Only `Farmer carry` is listed by skills, is in `BellReferences` and is held (`IsHeld` compares the name), so `KB Farmer carry` and `DB Farmer carry` would be proposed for reps and without a load. No skill lists them today.
 - `DB Farmer carry` cannot follow the share: the heaviest dumbbell is 22.5 kg, reached with a deadlift of 78 kg, and 32 kg, the heaviest kettlebell, with one of 110 kg. Above, the load no longer moves; only the time could.
 - `LoadProgression` skips a planned set without reps: the rule of #358 (up at 45 s on every set, down under 30 s on one) needs the seconds held, which a `kg` line of the carry does not store.
 
 ## Barbell movements that are not lifts
 
-A share of the 1RM of the reference lift, then the 65 % above, to the nearest 5 kg and never under the empty 20 kg bar (#318). Held movements (Front rack hold, Overhead hold) get no load today; a load is proposed in [Held movements](#held-movements). Numbers are read by a research agent on 2026-12-14; the owner has not checked them.
+A share of the 1RM of the reference lift, then the 65 % above, to the nearest 5 kg and never under the empty 20 kg bar (#318). The held ones (Front rack hold, Overhead hold) have their shares in [Held movements](#held-movements). Numbers are read by a research agent on 2026-12-14; the owner has not checked them.
 
 | Movement | Reference lift | Share | Grade | Basis |
 |---|---|---|---|---|

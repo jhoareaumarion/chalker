@@ -112,13 +112,15 @@ public static class RenfoPlanner
 
     /// <summary>
     /// By barbell movement that is not a lift, the lift its load comes from and the share of that lift's 1RM it is
-    /// estimated to have (docs/reference/renfo-loads.md). Held movements are absent: they are proposed with a time only.
+    /// estimated to have (docs/reference/renfo-loads.md). For a held one, the share of the lift's 1RM it is loaded from.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, (string Lift, decimal Share)> BarbellReferences = new Dictionary<string, (string, decimal)>
     {
         ["Barbell row"] = ("Bench press", 0.85m),
+        ["Front rack hold"] = ("Front squat", 1.00m),
         ["Front rack lunge"] = ("Front squat", 0.65m),
         ["Incline bench press"] = ("Bench press", 0.75m),
+        ["Overhead hold"] = ("Strict press", 1.00m),
         ["Overhead shrug"] = ("Strict press", 0.90m),
         ["Pendlay row"] = ("Bench press", 0.85m),
     };
@@ -136,6 +138,12 @@ public static class RenfoPlanner
 
     /// <summary>Held for time though its load is in kg: its line takes the load, and its part says the time.</summary>
     internal const string Carry = "Farmer carry";
+
+    /// <summary>
+    /// The held movements proposed with a load (#358): a line takes one quantity, so theirs holds the load, the time
+    /// being told by their part and timed by the run.
+    /// </summary>
+    internal static readonly string[] LoadedHolds = [Carry, "Front rack hold", "Overhead hold"];
 
     public static bool IsHeld(SeedMovement movement) => movement.Unit == QuantityUnit.Second || movement.Name == Carry;
 

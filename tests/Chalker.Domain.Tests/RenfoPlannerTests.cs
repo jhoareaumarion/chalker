@@ -532,11 +532,11 @@ public class RenfoPlannerTests
     }
 
     [Fact]
-    public void Every_barbell_movement_a_skill_depends_on_has_a_reference_lift_unless_held()
+    public void Every_barbell_movement_a_skill_depends_on_has_a_reference_lift()
     {
         var proposable = Skills.All.SelectMany(s => s.SupportedBy)
             .Select(s => Movements.Find(Movement.KeyOf(s.Movement))!)
-            .Where(m => !m.IsLift && !RenfoPlanner.IsHeld(m) && m.Implements is { } i && i.Contains("barbell"))
+            .Where(m => !m.IsLift && m.Implements is { } i && i.Contains("barbell"))
             .Select(m => m.Name)
             .Distinct()
             .Order(StringComparer.Ordinal);
@@ -544,6 +544,14 @@ public class RenfoPlannerTests
         Assert.Equal(proposable, RenfoPlanner.BarbellReferences.Keys.Order(StringComparer.Ordinal));
         Assert.All(RenfoPlanner.BarbellReferences.Values, r => Assert.True(Movements.Find(Movement.KeyOf(r.Lift))!.IsLift));
     }
+
+    // #358: the loads a hold starts with, 65 % of its share of the 1RM, to the nearest 5 kg and never under the bar.
+    [Theory]
+    [InlineData("Overhead hold", 50, 35)]
+    [InlineData("Front rack hold", 80, 50)]
+    [InlineData("Overhead hold", 20, 20)]
+    public void A_loaded_hold_starts_from_the_1RM_of_its_lift(string name, int max, int load) =>
+        Assert.Equal(load, RenfoPlanner.BarbellLoad(max, RenfoPlanner.BarbellReferences[name].Share, Prescription.Base));
 
     [Fact]
     public void A_plan_is_dated_today_or_later_and_has_no_scored_part()
