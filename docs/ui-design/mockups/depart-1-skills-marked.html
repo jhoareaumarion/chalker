@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tes skills · Chalker</title>
+<link rel="stylesheet" href="../design-system/css/tokens.css" />
+<link rel="stylesheet" href="../design-system/css/chalker.css" />
+<link rel="stylesheet" href="../design-system/review/theme-preview.css" />
+<link rel="stylesheet" href="assets/mockup.css" />
+<script src="../design-system/review/theme-preview.js"></script>
+</head>
+<body>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-die" viewBox="0 0 24 24"><path d="M3 7h7a1.5 1.5 0 011.5 1.5v7A1.5 1.5 0 0110 17H3a1.5 1.5 0 01-1.5-1.5v-7A1.5 1.5 0 013 7zM4.5 10h.01M6.5 12h.01M8.5 14h.01M14 7.5h2c3 0 3 9 6 9M14 16.5h2c3 0 3-9 6-9M20 5.5l2 2-2 2M20 14.5l2 2-2 2"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+<symbol id="i-prs" viewBox="0 0 24 24"><path d="M2 12h20M6 7v10M4 9v6M18 7v10M20 9v6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+<symbol id="i-sessions" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/></symbol>
+<symbol id="i-skills" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M12 7.5V12M12 12l-6 4.5M12 12l6 4.5"/></symbol>
+<symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 19V5M4 9l4-4 4 4M16 5v14M12 15l4 4 4-4"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L2.8 9.5l6.1-.9z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18M2 9a15 15 0 0 1 5-3M11 5a15 15 0 0 1 11 4M5 13a10 10 0 0 1 5-3M15 10.5a10 10 0 0 1 4 2.5M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z"/><circle cx="8.5" cy="9" r="1.5"/><path d="M3 17l5-5 5 5 3-3 5 5"/></symbol>
+<symbol id="i-notepad" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 00-2 2v14a2 2 0 002 2h7M17 8V5a2 2 0 00-2-2h-2M8 8h5M8 12h3"/><path d="M12.5 20.5l.7-3 6.3-6.3a1.4 1.4 0 012 2L15.2 19.5l-2.7 1z"/></symbol>
+</svg>
+<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>depart-1-skills-marked.html</span> <span>#446</span></div>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<header class="topbar">
+<a class="brand" href="home.html"><svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect class="brand-chalk" x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle class="brand-dust" cx="23" cy="21" r="1.6"/><circle class="brand-dust" cx="25" cy="15.5" r="1.1"/><circle class="brand-dust" cx="19.5" cy="24.5" r="1.1"/></svg> Chalker</a>
+<nav class="mainnav" aria-label="Navigation principale">
+<ul>
+<li><a href="home.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span>Accueil</span></a></li>
+<li><a href="sessions.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sessions"/></svg><span>Séances</span></a></li>
+<li><a href="prs.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-prs"/></svg><span>PRs</span></a></li>
+<li><a href="skills-tree.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-skills"/></svg><span>Skills</span></a></li>
+<li><a href="profile.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-profile"/></svg><span>Profil</span></a></li>
+</ul>
+</nav>
+<div class="topbar-who"><span>Enzo MUZART</span>
+<form action="index.html" method="get"><button type="submit" class="btn btn-sm">Se déconnecter</button></form></div>
+</header>
+<main id="contenu" class="page">
+<div class="stack">
+<div class="stack-sm">
+<p class="eyebrow">Étape 1 sur 2</p>
+<h1>Tes skills</h1>
+<p>Touche chaque skill que tu sais déjà faire, même verrouillé&#160;: ses prérequis sont acquis avec.</p>
+<p class="muted">Touche à nouveau un skill acquis pour le retirer, avec ceux qui en dépendent. Chaque skillset a son arbre.</p>
+</div>
+<div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><div class="alert-body"><p class="alert-title">Bar muscle-up acquis !</p><p>Avec ses 15 prérequis, dont 6 dans d'autres skillsets.</p></div></div>
+<nav class="family-picker" aria-label="Skillset" data-family-picker>
+<ul class="picker-row">
+<li><a class="family-pulling" href="#" aria-current="page"><span class="picker-name">Tirage</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="77 100"/></svg><span class="ring-count">10/13<span class="visually-hidden"> acquis</span></span></span></a></li>
+<li><a class="family-pushing" href="#"><span class="picker-name">Poussée et anneaux</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="43 100"/></svg><span class="ring-count">3/7<span class="visually-hidden"> acquis</span></span></span></a></li>
+<li><a class="family-inversion" href="#"><span class="picker-name">Inversion</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/13<span class="visually-hidden"> acquis</span></span></span></a></li>
+<li><a class="family-core" href="#"><span class="picker-name">Gainage</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="27 100"/></svg><span class="ring-count">3/11<span class="visually-hidden"> acquis</span></span></span></a></li>
+<li><a class="family-legs" href="#"><span class="picker-name">Jambes</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/3<span class="visually-hidden"> acquis</span></span></span></a></li>
+<li><a class="family-rope" href="#"><span class="picker-name">Corde</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/10<span class="visually-hidden"> acquis</span></span></span></a></li>
+<li><a class="family-cardio" href="#"><span class="picker-name">Cardio</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/8<span class="visually-hidden"> acquis</span></span></span></a></li>
+</ul>
+<div class="picker-dots" aria-hidden="true" hidden><i class="family-pulling is-current"></i><i class="family-pushing"></i><i class="family-inversion"></i><i class="family-core"></i><i class="family-legs"></i><i class="family-rope"></i><i class="family-cardio"></i></div>
+</nav>
+<div class="tree-fit">
+<svg class="tree" xmlns="http://www.w3.org/2000/svg" width="320" height="1104" viewBox="0 0 320 1104" aria-labelledby="tree-title">
+<title id="tree-title">Arbre Tirage</title>
+<g aria-hidden="true">
+<path class="edge" d="M59 116 V142"/><polygon class="arrow" points="53,142 65,142 59,148"/>
+<path class="edge" d="M59 256 V282"/><polygon class="arrow" points="53,282 65,282 59,288"/>
+<path class="edge" d="M59 396 V422"/><polygon class="arrow" points="53,422 65,422 59,428"/>
+<path class="edge" d="M265 396 V412 H59 V422"/><polygon class="arrow" points="53,422 65,422 59,428"/>
+<path class="edge" d="M59 536 V562"/><polygon class="arrow" points="53,562 65,562 59,568"/>
+<path class="edge is-pending" d="M59 676 V692 H162 V702"/><polygon class="arrow is-pending" points="156,702 168,702 162,708"/>
+<path class="edge" d="M59 256 V272 H162 V282"/><polygon class="arrow" points="156,282 168,282 162,288"/>
+<path class="edge" d="M162 396 V422"/><polygon class="arrow" points="156,422 168,422 162,428"/>
+<path class="edge" d="M59 536 V544 H4 V832 H162 V842"/><polygon class="arrow" points="156,842 168,842 162,848"/>
+<path class="edge" d="M162 536 V544 H107 V832 H162 V842"/><polygon class="arrow" points="156,842 168,842 162,848"/>
+<path class="edge" d="M162 956 V982"/><polygon class="arrow" points="156,982 168,982 162,988"/>
+<path class="edge" d="M162 396 V412 H265 V422"/><polygon class="arrow" points="259,422 271,422 265,428"/>
+<path class="edge" d="M265 536 V562"/><polygon class="arrow" points="259,562 271,562 265,568"/>
+<path class="edge" d="M162 956 V972 H265 V982"/><polygon class="arrow" points="259,982 271,982 265,988"/>
+<path class="edge" d="M265 676 V684 H210 V972 H265 V982"/><polygon class="arrow" points="259,982 271,982 265,988"/>
+<path class="edge" d="M265 956 V982"/><polygon class="arrow" points="259,982 271,982 265,988"/>
+<path class="edge" d="M59 536 V552 H162 V562"/><polygon class="arrow" points="156,562 168,562 162,568"/>
+<path class="edge is-pending" d="M59 676 V702"/><polygon class="arrow is-pending" points="53,702 65,702 59,708"/>
+<path class="edge is-pending" d="M59 816 V842"/><polygon class="arrow is-pending" points="53,842 65,842 59,848"/>
+</g>
+<a class="node family-pulling is-achieved" href="depart-1-skills-marked.html" aria-label="Ring row&#xA0;: Acquis, 10 reps d&#x27;affil&#xE9;e"><rect x="10" y="8" width="98" height="108" rx="10"/><circle class="glyph-bg" cx="59" cy="26" r="11"/><path class="glyph" d="M54 26.5l3.5 3.5 6.5 -7"/><text x="59" y="69.5" text-anchor="middle">Ring row</text><text class="goal" x="59" y="84.5" text-anchor="middle">10 reps</text></a>
+<a class="node family-pulling is-achieved" href="depart-1-skills-marked.html" aria-label="Box pull-up&#xA0;: Acquis, 8 reps d&#x27;affil&#xE9;e"><rect x="10" y="148" width="98" height="108" rx="10"/><circle class="glyph-bg" cx="59" cy="166" r="11"/><path class="glyph" d="M54 166.5l3.5 3.5 6.5 -7"/><text x="59" y="209.5" text-anchor="middle">Box pull-up</text><text class="goal" x="59" y="224.5" text-anchor="middle">8 reps</text></a>
+<a class="node family-pulling is-achieved" href="depart-1-skills-marked.html" aria-label="Single-leg box pull-up&#xA0;: Acquis, 6 reps d&#x27;affil&#xE9;e"><rect x="10" y="288" width="98" height="108" rx="10"/><circle class="glyph-bg" cx="59" cy="306" r="11"/><path class="glyph" d="M54 306.5l3.5 3.5 6.5 -7"/><text x="59" y="342" text-anchor="middle">Single-leg</text><text x="59" y="357" text-anchor="middle">box pull-up</text><text class="goal" x="59" y="372" text-anchor="middle">6 reps</text></a>
+<a class="node family-pulling is-achieved" href="depart-1-skills-marked.html" aria-label="Kipping pull-up&#xA0;: Acquis, 5 reps d&#x27;affil&#xE9;e"><rect x="10" y="428" width="98" height="108" rx="10"/><circle class="glyph-bg" cx="59" cy="446" r="11"/><path class="glyph" d="M54 446.5l3.5 3.5 6.5 -7"/><text x="59" y="482" text-anchor="middle">Kipping</text><text x="59" y="497" text-anchor="middle">pull-up</text><text class="goal" x="59" y="512" text-anchor="middle">5 reps</text></a>
+<a class="node family-pulling is-available" href="depart-1-skills-marked.html" aria-label="Strict pull-up&#xA0;: Disponible, 3 reps d&#x27;affil&#xE9;e"><rect x="10" y="568" width="98" height="108" rx="10"/><circle class="glyph-bg" cx="59" cy="586" r="10"/><circle class="glyph-dot" cx="59" cy="586" r="3.5"/><text x="59" y="622" text-anchor="middle">Strict pull-</text><text x="59" y="637" text-anchor="middle">up</text><text class="goal" x="59" y="652" text-anchor="middle">3 reps</text></a>
+<a class="node family-pulling is-achieved" href="depart-1-skills-marked.html" aria-label="Box chest-to-bar pull-up&#xA0;: Acquis, 6 reps d&#x27;affil&#xE9;e"><rect x="113" y="288" width="98" height="108" rx="10"/><circle class="glyph-bg" cx="162" cy="306" r="11"/><path class="glyph" d="M157 306.5l3.5 3.5 6.5 -7"/><text x="162" y="334.5" text-anchor="middle">Box chest-</text><text x="162" y="349.5" text-anchor="middle">to-bar pull-</text><text x="162" y="364.5" text-anchor="middle">up</text><text class="goal" x="162" y="379.5" text-anchor="middle">6 reps</text></a>
+<a class="node family-pulling is-achieved" href="depart-1-skills-marked.html" aria-label="Single-leg box chest-to-bar pull-up&#xA0;: Acquis, 5 reps d&#x27;affil&#xE9;e"><rect x="113" y="428" width="98" height="108" rx="10"/><circle class="glyph-bg" cx="162" cy="446" r="11"/><path class="glyph" d="M157 446.5l3.5 3.5 6.5 -7"/><text x="162" y="467" text-anchor="middle">Single-leg</text><text x="162" y="482" text-anchor="middle">box chest-</text><text x="162" y="497" text-anchor="middle">to-bar pull-</text><text x="162" y="512" text-anchor="middle">up</text><text class="goal" x="162" y="527" text-anchor="middle">5 reps</text></a>
+<a class="node family-pulling is-achieved" href="depart-1-skills-marked.html" aria-label="Chest-to-bar pull-up&#xA0;: Acquis, 5 reps d&#x27;affil&#xE9;e"><rect x="113" y="848" width="98" height="108" rx="10"/><circle class="glyph-bg" cx="162" cy="866" r="11"/><path class="glyph" d="M157 866.5l3.5 3.5 6.5 -7"/><text x="162" y="902" text-anchor="middle">Chest-to-bar</text><text x="162" y="917" text-anchor="middle">pull-up</text><text class="goal" x="162" y="932" text-anchor="middle">5 reps</text></a>
+<a class="node family-pulling is-achieved" href="depart-1-skills-marked.html" aria-label="Box muscle-up&#xA0;: Acquis, 5 reps d&#x27;affil&#xE9;e"><rect x="216" y="428" width="98" height="108" rx="10"/><circle class="glyph-bg" cx="265" cy="446" r="11"/><path class="glyph" d="M260 446.5l3.5 3.5 6.5 -7"/><text x="265" y="482" text-anchor="middle">Box muscle-</text><text x="265" y="497" text-anchor="middle">up</text><text class="goal" x="265" y="512" text-anchor="middle">5 reps</text></a>
+<a class="node family-pulling is-achieved" href="depart-1-skills-marked.html" aria-label="Single-leg box muscle-up&#xA0;: Acquis, 3 reps d&#x27;affil&#xE9;e"><rect x="216" y="568" width="98" height="108" rx="10"/><circle class="glyph-bg" cx="265" cy="586" r="11"/><path class="glyph" d="M260 586.5l3.5 3.5 6.5 -7"/><text x="265" y="614.5" text-anchor="middle">Single-leg</text><text x="265" y="629.5" text-anchor="middle">box muscle-</text><text x="265" y="644.5" text-anchor="middle">up</text><text class="goal" x="265" y="659.5" text-anchor="middle">3 reps</text></a>
+<a class="node family-pulling is-achieved" href="depart-1-skills.html" aria-label="Bar muscle-up&#xA0;: Acquis, 2 reps d&#x27;affil&#xE9;e"><rect x="216" y="988" width="98" height="108" rx="10"/><circle class="glyph-bg" cx="265" cy="1006" r="11"/><path class="glyph" d="M260 1006.5l3.5 3.5 6.5 -7"/><text x="265" y="1042" text-anchor="middle">Bar muscle-</text><text x="265" y="1057" text-anchor="middle">up</text><text class="goal" x="265" y="1072" text-anchor="middle">2 reps</text></a>
+<a class="node family-pulling is-available" href="depart-1-skills-marked.html" aria-label="Butterfly pull-up&#xA0;: Disponible, 10 reps d&#x27;affil&#xE9;e"><rect x="113" y="568" width="98" height="108" rx="10"/><circle class="glyph-bg" cx="162" cy="586" r="10"/><circle class="glyph-dot" cx="162" cy="586" r="3.5"/><text x="162" y="622" text-anchor="middle">Butterfly</text><text x="162" y="637" text-anchor="middle">pull-up</text><text class="goal" x="162" y="652" text-anchor="middle">10 reps</text></a>
+<a class="node family-pulling is-locked" href="depart-1-skills-marked.html" aria-label="Strict chest-to-bar pull-up&#xA0;: Verrouill&#xE9;, 3 reps d&#x27;affil&#xE9;e"><rect x="10" y="708" width="98" height="108" rx="10"/><rect class="glyph" x="52" y="725" width="14" height="10" rx="2"/><path class="glyph" d="M55 725v-3a4 4 0 0 1 8 0v3"/><text x="59" y="754.5" text-anchor="middle">Strict</text><text x="59" y="769.5" text-anchor="middle">chest-to-bar</text><text x="59" y="784.5" text-anchor="middle">pull-up</text><text class="goal" x="59" y="799.5" text-anchor="middle">3 reps</text></a>
+<a class="node family-core is-achieved is-ref" href="depart-1-skills-marked.html" aria-label="Kip swing&#xA0;: Acquis, skillset Gainage"><rect x="216" y="288" width="98" height="108" rx="10"/><circle class="glyph-bg" cx="265" cy="306" r="11"/><path class="glyph" d="M260 306.5l3.5 3.5 6.5 -7"/><text x="265" y="349.5" text-anchor="middle">Kip swing</text><text class="ref" x="265" y="364.5" text-anchor="middle">&#x2192; Gainage</text></a>
+<a class="node family-rope is-locked is-ref" href="depart-1-skills-marked.html" aria-label="Legless rope climb&#xA0;: Verrouill&#xE9;, skillset Corde"><rect x="113" y="708" width="98" height="108" rx="10"/><rect class="glyph" x="155" y="725" width="14" height="10" rx="2"/><path class="glyph" d="M158 725v-3a4 4 0 0 1 8 0v3"/><text x="162" y="762" text-anchor="middle">Legless rope</text><text x="162" y="777" text-anchor="middle">climb</text><text class="ref" x="162" y="792" text-anchor="middle">&#x2192; Corde</text></a>
+<a class="node family-pushing is-locked is-ref" href="depart-1-skills-marked.html" aria-label="Ring muscle-up&#xA0;: Verrouill&#xE9;, skillset Pouss&#xE9;e et anneaux"><rect x="113" y="988" width="98" height="108" rx="10"/><rect class="glyph" x="155" y="1005" width="14" height="10" rx="2"/><path class="glyph" d="M158 1005v-3a4 4 0 0 1 8 0v3"/><text x="162" y="1042" text-anchor="middle">Ring muscle-</text><text x="162" y="1057" text-anchor="middle">up</text><text class="ref" x="162" y="1072" text-anchor="middle">&#x2192; Pouss&#xE9;e</text></a>
+<a class="node family-pushing is-achieved is-ref" href="depart-1-skills-marked.html" aria-label="Bar dip&#xA0;: Acquis, skillset Pouss&#xE9;e et anneaux"><rect x="216" y="848" width="98" height="108" rx="10"/><circle class="glyph-bg" cx="265" cy="866" r="11"/><path class="glyph" d="M260 866.5l3.5 3.5 6.5 -7"/><text x="265" y="909.5" text-anchor="middle">Bar dip</text><text class="ref" x="265" y="924.5" text-anchor="middle">&#x2192; Pouss&#xE9;e</text></a>
+<a class="node family-pushing is-locked is-ref" href="depart-1-skills-marked.html" aria-label="Strict ring muscle-up&#xA0;: Verrouill&#xE9;, skillset Pouss&#xE9;e et anneaux"><rect x="10" y="848" width="98" height="108" rx="10"/><rect class="glyph" x="52" y="865" width="14" height="10" rx="2"/><path class="glyph" d="M55 865v-3a4 4 0 0 1 8 0v3"/><text x="59" y="902" text-anchor="middle">Strict ring</text><text x="59" y="917" text-anchor="middle">muscle-up</text><text class="ref" x="59" y="932" text-anchor="middle">&#x2192; Pouss&#xE9;e</text></a>
+</svg>
+</div>
+<ul class="legend" aria-label="Légende"><li class="state is-achieved"><span class="state-badge is-achieved"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span> Acquis</li><li class="state is-available"><span class="state-badge is-available"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span> Disponible</li><li class="state is-locked"><span class="state-badge is-locked"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span> Verrouillé</li></ul>
+<p class="mock-note" lang="en">Declaration mode of the skillset tree (#41), shown once after the first sign-in and reachable again from Profil. Same drawing, states and picker as Skills. Each node is a toggle, not a link to the skill page: in this mockup only Bar muscle-up does something. A tap on a skill not achieved marks it and every prerequisite, in any skillset, at its goal, dated today; a tap on an achieved one removes it and every skill that depends on it. Each tap is saved at once and the page returns on the same tree, scrolled to the node (how a node submits without script is the architect's call). A reference node (→ other skillset) opens that skillset's tree. Screen readers: each node is a button named "Bar muscle-up : verrouillé", "… : acquis".</p>
+<div class="actionbar actionbar-above-tabs">
+<a class="btn btn-primary" href="depart-2-maxes.html">Continuer <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a>
+</div>
+</div>
+</main>
+</body>
+</html>
