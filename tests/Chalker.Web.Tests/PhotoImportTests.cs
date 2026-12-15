@@ -98,6 +98,58 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
         },
     });
 
+    private static string ScoredBoard(string kind, object athlete, params object[] movements) => JsonSerializer.Serialize(new
+    {
+        choices = new[]
+        {
+            new
+            {
+                message = new
+                {
+                    content = JsonSerializer.Serialize(new { blocks = new object[] { new { kind, text = "WOD", durationMinutes = 12, capMinutes = 12, movements, athlete } } }),
+                },
+            },
+        },
+    });
+
+    [Fact]
+    public async Task My_score_and_my_load_are_taken_from_the_entry_with_my_first_name()
+    {
+        _reader.Completion = ScoredBoard("amrap", new { label = "zoe", count = 1, score = new { rounds = 5, extraReps = 12, loads = new[] { new { movement = "Thrusters", loadKg = 43 } } } }, new { name = "Thrusters", reps = Seven }, new { name = "tractions", reps = Seven });
+        var browser = await Configured().SignedInBrowser(StubUser.Member() with { GivenName = "Zoé" });
+
+        var page = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
+
+        Assert.Equal(("5", "12"), (page.QuerySelector("[name='Parts[0].Rounds']")!.GetAttribute("value"), page.QuerySelector("[name='Parts[0].ExtraReps']")!.GetAttribute("value")));
+        Assert.Equal("43", page.QuerySelector("[name='Parts[0].Qty[0].Value']")!.GetAttribute("value"));
+        Assert.NotEqual("43", page.QuerySelector("[name='Parts[0].Qty[1].Value']")?.GetAttribute("value"));
+        Assert.Equal("The athlete's first name: Zoé", JsonElement.Parse(_reader.Requests.Single().Body).GetProperty("messages")[1].GetProperty("content")[0].GetProperty("text").GetString());
+    }
+
+    [Fact]
+    public async Task A_finished_For_Time_fills_the_time()
+    {
+        _reader.Completion = ScoredBoard("for_time", new { label = "Zoé", count = 1, score = new { timeSeconds = 485 } });
+        var browser = await Configured().SignedInBrowser(StubUser.Member() with { GivenName = "Zoé" });
+
+        var page = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
+
+        Assert.Equal(("8", "5"), (page.QuerySelector("[name='Parts[0].TimeMin']")!.GetAttribute("value"), page.QuerySelector("[name='Parts[0].TimeSec']")!.GetAttribute("value")));
+    }
+
+    [Theory]
+    [InlineData("Zoé", 2)]
+    [InlineData("Lucas", 1)]
+    public async Task A_name_found_several_times_or_not_mine_leaves_the_score_empty(string label, int count)
+    {
+        _reader.Completion = ScoredBoard("amrap", new { label, count, score = new { rounds = 9, extraReps = 3 } });
+        var browser = await Configured().SignedInBrowser(StubUser.Member() with { GivenName = "Zoé" });
+
+        var page = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
+
+        Assert.Equal("0", page.QuerySelector("[name='Parts[0].Rounds']")!.GetAttribute("value"));
+    }
+
     [Fact]
     public async Task Movements_are_lines_of_the_catalogue_and_the_unknown_ones_are_flagged()
     {

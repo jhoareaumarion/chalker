@@ -8,25 +8,37 @@ namespace Chalker.Web.Operations;
 public sealed record BoardReading(IReadOnlyList<BoardBlock> Blocks);
 
 /// <summary>One block of the board. <c>Kind</c> is amrap, for_time, emom, strength, renfo or free; <c>Text</c> is what the board says, as written. The parameters are those the board gives for the kind: AMRAP duration, For Time cap, EMOM interval length and count (#426).</summary>
-public sealed record BoardBlock(string Kind, string Text, int? DurationMinutes = null, int? CapMinutes = null, int? IntervalSeconds = null, int? IntervalCount = null, IReadOnlyList<BoardMovement>? Movements = null);
+public sealed record BoardBlock(string Kind, string Text, int? DurationMinutes = null, int? CapMinutes = null, int? IntervalSeconds = null, int? IntervalCount = null, IReadOnlyList<BoardMovement>? Movements = null, BoardAthlete? Athlete = null);
 
-/// <summary>One movement of a block as the board writes it (#427): its name as written, the reps of each set (21-15-9 is three sets), and a load in kilograms only when the board gives one single load.</summary>
-public sealed record BoardMovement(string Name, IReadOnlyList<int>? Reps = null, decimal? LoadKg = null);
+/// <summary>One movement of a block as the board writes it (#427): its name as written and the reps of each set (21-15-9 is three sets).</summary>
+public sealed record BoardMovement(string Name, IReadOnlyList<int>? Reps = null);
+
+/// <summary>
+/// The entry of the board that carries the athlete's first name (#428): the name as written, how many entries of the
+/// block carry it, and the result and loads written next to it. Other athletes' entries are never asked for.
+/// </summary>
+public sealed record BoardAthlete(string? Label, int Count, BoardScore? Score);
+
+/// <summary>The result next to the athlete's name: AMRAP rounds and extra reps, For Time seconds or the reps at the cap, EMOM intervals; a load for the block and the loads written for named movements.</summary>
+public sealed record BoardScore(int? Rounds = null, int? ExtraReps = null, int? TimeSeconds = null, bool? Capped = null, int? RepsAtCap = null, bool? AllIntervals = null, int? IntervalsCompleted = null, decimal? LoadKg = null, IReadOnlyList<BoardLoad>? Loads = null);
+
+public sealed record BoardLoad(string Movement, decimal LoadKg);
 
 /// <summary>Reads a photo of the whiteboard through an OpenAI-compatible service (ADR 0041). The photo is never kept or logged.</summary>
 internal sealed class PhotoReader(HttpClient http, ChalkerSettings settings, ILogger<PhotoReader> logger)
 {
     public const string Instructions =
-        "You read a photo of a CrossFit box whiteboard. Answer with JSON only: {\"blocks\":[{\"kind\":\"amrap|for_time|emom|strength|renfo|free\",\"text\":\"...\",\"durationMinutes\":null,\"capMinutes\":null,\"intervalSeconds\":null,\"intervalCount\":null,\"movements\":[{\"name\":\"...\",\"reps\":[21,15,9],\"loadKg\":null}]}]}. " +
-        "durationMinutes: the length of an AMRAP in minutes. capMinutes: the time cap of a For Time in minutes. intervalSeconds and intervalCount: the length of one interval in seconds and the number of intervals of an EMOM (\"EMOM 12\" is 60 seconds, 12 intervals; \"E2MOM 10\" is 120 seconds, 5 intervals). Use null for what the board does not say. movements: the movements of the block in order, each with its name as written on the board (abbreviations as written), the reps of each set (\"21-15-9\" is [21,15,9]; one number for one set; null when there are no reps, as for a distance or calories), and loadKg only when the board gives one single load for it in kilograms (convert pounds); null when there are several loads (men/women) or none. Leave movements empty for a block that lists none. " +
+        "You read a photo of a CrossFit box whiteboard. Answer with JSON only: {\"blocks\":[{\"kind\":\"amrap|for_time|emom|strength|renfo|free\",\"text\":\"...\",\"durationMinutes\":null,\"capMinutes\":null,\"intervalSeconds\":null,\"intervalCount\":null,\"movements\":[{\"name\":\"...\",\"reps\":[21,15,9]}],\"athlete\":null}]}. " +
+        "durationMinutes: the length of an AMRAP in minutes. capMinutes: the time cap of a For Time in minutes. intervalSeconds and intervalCount: the length of one interval in seconds and the number of intervals of an EMOM (\"EMOM 12\" is 60 seconds, 12 intervals; \"E2MOM 10\" is 120 seconds, 5 intervals). Use null for what the board does not say. movements: the movements of the block in order, each with its name as written on the board (abbreviations as written), the reps of each set (\"21-15-9\" is [21,15,9]; one number for one set; null when there are no reps, as for a distance or calories), Leave movements empty for a block that lists none. " +
         "One block per part of the session, in board order. \"text\" is everything the board says for that block, as written, one line per line of the board, " +
-        "including the prescriptions (loads for men and women, levels such as Rx, Inter, Beginner). Do not include the scores or names of athletes. " +
+        "including the prescriptions (loads for men and women, levels such as Rx, Inter, Beginner). Do not put the scores or names of athletes in \"text\". " +
+        "athlete: when the user message gives the athlete\u0027s first name, look in each block for the entries of the board that carry that first name (ignore case and accents) and answer {\"label\":\"the name as written\",\"count\":number of entries of the block carrying it,\"score\":{\"rounds\":null,\"extraReps\":null,\"timeSeconds\":null,\"capped\":null,\"repsAtCap\":null,\"allIntervals\":null,\"intervalsCompleted\":null,\"loadKg\":null,\"loads\":[{\"movement\":\"name as written in movements\",\"loadKg\":0}]}}; rounds and extraReps for an AMRAP (\"5+12\" is 5 rounds and 12 reps), timeSeconds for a For Time finished, capped true with repsAtCap when the time cap was hit, allIntervals and intervalsCompleted for an EMOM, loadKg for a load written next to the name that applies to the whole block, loads for a load written for one movement (convert pounds to kilograms). Use null for what is not written next to that name. Never report any other athlete\u0027s entry; athlete is null when the first name is not on the block. " +
         "Use \"free\" when the type is unclear. If the photo is not a whiteboard with a workout, answer {\"blocks\":[]}.";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>The reading, or null when the service refused, failed, took too long or answered something unusable. Nothing about the photo or the answer is logged.</summary>
-    public async Task<BoardReading?> Read(byte[] photo, string contentType, CancellationToken cancellationToken)
+    public async Task<BoardReading?> Read(byte[] photo, string contentType, string? firstName, CancellationToken cancellationToken)
     {
         var options = settings.PhotoReading!;
         var uri = new Uri(options.BaseUrl.AbsoluteUri.TrimEnd('/') + "/v1/chat/completions");
@@ -43,6 +55,7 @@ internal sealed class PhotoReader(HttpClient http, ChalkerSettings settings, ILo
                     role = "user",
                     content = new object[]
                     {
+                        new { type = "text", text = string.IsNullOrWhiteSpace(firstName) ? "No first name." : $"The athlete's first name: {firstName}" },
                         new { type = "image_url", image_url = new { url = $"data:{contentType};base64,{Convert.ToBase64String(photo)}" } },
                     },
                 },
@@ -92,7 +105,7 @@ internal sealed class PhotoReader(HttpClient http, ChalkerSettings settings, ILo
         var answer = JsonSerializer.Deserialize<Answer>(text, Json);
         var blocks = answer?.Blocks?
             .Where(b => !string.IsNullOrWhiteSpace(b.Text))
-            .Select(b => new BoardBlock(Kinds.Contains(b.Kind ?? "") ? b.Kind! : "free", b.Text!.Trim(), b.DurationMinutes, b.CapMinutes, b.IntervalSeconds, b.IntervalCount, b.Movements?.Where(m => !string.IsNullOrWhiteSpace(m.Name)).Select(m => m with { Name = m.Name.Trim() }).ToList()))
+            .Select(b => new BoardBlock(Kinds.Contains(b.Kind ?? "") ? b.Kind! : "free", b.Text!.Trim(), b.DurationMinutes, b.CapMinutes, b.IntervalSeconds, b.IntervalCount, b.Movements?.Where(m => !string.IsNullOrWhiteSpace(m.Name)).Select(m => m with { Name = m.Name.Trim() }).ToList(), b.Athlete))
             .ToList();
         return blocks is { Count: > 0 } ? new BoardReading(blocks) : null;
     }
@@ -101,5 +114,5 @@ internal sealed class PhotoReader(HttpClient http, ChalkerSettings settings, ILo
 
     private sealed record Answer([property: JsonPropertyName("blocks")] List<Block>? Blocks);
 
-    private sealed record Block(string? Kind, string? Text, int? DurationMinutes, int? CapMinutes, int? IntervalSeconds, int? IntervalCount, List<BoardMovement>? Movements);
+    private sealed record Block(string? Kind, string? Text, int? DurationMinutes, int? CapMinutes, int? IntervalSeconds, int? IntervalCount, List<BoardMovement>? Movements, BoardAthlete? Athlete);
 }
