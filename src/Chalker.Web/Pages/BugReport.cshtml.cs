@@ -12,6 +12,8 @@ namespace Chalker.Web.Pages;
 /// <summary>An athlete describes a bug; it becomes an issue in the private feedback repository (#180).</summary>
 internal sealed class BugReportModel(ChalkerSettings settings, GitHubIssues issues, TimeProvider time) : PageModel
 {
+    private static readonly string[] BugLabels = ["bug"];
+
     public const int TitleMaxLength = 100;
     public const int DescriptionMaxLength = 4000;
     private const int MetadataMaxLength = 300;
@@ -68,7 +70,7 @@ internal sealed class BugReportModel(ChalkerSettings settings, GitHubIssues issu
             return Page();
         }
 
-        if (!await issues.Create(title, Body(description)))
+        if (!await issues.Create(title, Body(description), BugLabels))
         {
             Failed = true;
             return Page();

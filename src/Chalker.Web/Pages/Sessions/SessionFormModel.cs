@@ -1,6 +1,7 @@
 using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
+using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +14,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// #43, #60). Adding, moving, removing a part, changing its type, adding or removing a set and the movement picker are round trips that
 /// return the same form with what was typed, without saving.
 /// </summary>
-internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time) : PageModel
+internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests) : PageModel
 {
     /// <summary>The date and time of the session, as the athlete reads them on their clock (ADR 0018).</summary>
     [BindProperty]
@@ -260,6 +261,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     {
         var movement = Movement.AddedBy(User.AthleteId()!.Value, name, isLift: false, time.GetUtcNow());
         db.Movements.Add(movement);
+        var added = true;
         try
         {
             await db.SaveChangesAsync();
@@ -267,6 +269,12 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             db.ChangeTracker.Clear();
+            added = false;
+        }
+
+        if (added)
+        {
+            await dataRequests.Request(movement.Id, movement.Name, isLift: false);
         }
 
         await Prepare();
@@ -309,6 +317,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
             return;
         }
 
+        await dataRequests.Request(movement.Id, movement.Name, isLift: false);
         await Prepare();
         if (part.Replacing is { } line)
         {

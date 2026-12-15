@@ -49,7 +49,7 @@ A missing or malformed required setting stops the process at startup with a mess
 | `Chalker__TrustedProxies` | no | empty | Comma-separated CIDR ranges from which `X-Forwarded-For` is believed. Empty: the header is ignored and the connection's address is the client. |
 | `Chalker__RateLimit__RequestsPerSecond` | no | `20` | Per client address; beyond it the answer is 429. |
 | `Chalker__Features__Warmup` | no | `true` | The warm-up flag of Strength and Renfo parts (ADR [0028](../explanation/adr/0028-warm-up-for-strength-and-renfo.md)): the session form offers it, the pages show it, and flagged work counts nothing in the muscle map. `false` turns it off: flags already saved are kept but ignored. Any other value stops the process at startup. See [Turn a feature on or off](../how-to/turn-a-feature-on-or-off.md). |
-| `Chalker__BugReport__Token` | no, secret | empty | GitHub fine-grained token with "Issues: read and write" on the feedback repository only. Empty: no bug report page and no link to it (ADR [0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). |
+| `Chalker__BugReport__Token` | no, secret | empty | GitHub fine-grained token with "Issues: read and write" on the feedback repository only. Empty: no bug report page and no link to it, and no `data-request` issue when an athlete adds a movement (#418; ADR [0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). |
 | `Chalker__BugReport__Repository` | no | `jhoareaumarion/chalker-feedbacks` | Where reports become issues, as `owner/name`. Keep it private: the issues carry names and email addresses. |
 | `Chalker__Push__PublicKey` | no | empty | VAPID public key of Web Push, base64url (ADR [0027](../explanation/adr/0027-push-notifications.md)). Set both keys or neither. Neither: no page offers notifications. See [Set up push notifications](../how-to/set-up-push-notifications.md). |
 | `Chalker__Push__PrivateKey` | no, secret | empty | The private key of the same pair, base64url. |
@@ -89,7 +89,7 @@ Every other registered route answers a request without a session with a redirect
 | --- | --- |
 | PostgreSQL 18 | Reachable with the settings above. The user must be able to create tables in the database. Its volume is on the homelab's NFS storage (owner's decision; risk and mitigations in ADR 0003). |
 | Keycloak client | Confidential; standard flow; PKCE S256; redirect URI `<PublicUrl>/signin-oidc`; post-logout redirect URI `<PublicUrl>/signout-callback-oidc`; a group-membership mapper adding the group claim to the ID token, without the full group path. |
-| Outbound HTTPS to `api.github.com` | Only for bug reports, when a token is set. |
+| Outbound HTTPS to `api.github.com` | Only for bug reports and data requests (a movement an athlete added), when a token is set. |
 | Outbound HTTPS to the push services | Only for notifications, when the keys are set: `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com`, `*.notify.windows.com`. |
 | TLS and HTTP-to-HTTPS redirect | At the gateway. The application listens in plain HTTP. |
 | Probes | Liveness on `8081/healthz`, readiness on `8081/readyz`. |

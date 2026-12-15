@@ -14,9 +14,9 @@ namespace Chalker.Web.Pages.Sessions;
 /// Nothing is saved before. A choice that breaks a rule leads back to the choices.
 /// </summary>
 internal sealed class PlanModel(
-    ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, SkillCatalogue skills,
+    ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, SkillCatalogue skills,
     ChalkerSettings settings, IStringLocalizer<Resources.Sessions> text, PlaceCatalogue places,
-    CurrentAthlete athlete) : SessionFormModel(db, clock, catalogue, time)
+    CurrentAthlete athlete) : SessionFormModel(db, clock, catalogue, time, dataRequests)
 {
     private const int WarmupGeneralMinutes = 4;
 
