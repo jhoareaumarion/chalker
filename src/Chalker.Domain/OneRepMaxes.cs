@@ -18,12 +18,12 @@ public sealed record OneRepMax(decimal LoadKg, OneRepMaxSource Source, RepMaxRec
 /// <summary>The only estimate of a 1RM (ADR 0020): every view that shows or uses one calls it. Nothing is stored.</summary>
 public static class OneRepMaxes
 {
-    /// <summary>A rep count's PR times its factor, in the order of preference.</summary>
-    private static readonly (int Reps, decimal Factor, OneRepMaxSource Source)[] Sources =
+    /// <summary>The rep counts whose PR gives a 1RM, in the order of preference: a 3RM or a 5RM by Epley, load × (30 + reps) / 30.</summary>
+    private static readonly (int Reps, OneRepMaxSource Source)[] Sources =
     [
-        (1, 1.00m, OneRepMaxSource.Recorded),
-        (3, 1.08m, OneRepMaxSource.FromThreeRepMax),
-        (5, 1.15m, OneRepMaxSource.FromFiveRepMax),
+        (1, OneRepMaxSource.Recorded),
+        (3, OneRepMaxSource.FromThreeRepMax),
+        (5, OneRepMaxSource.FromFiveRepMax),
     ];
 
     /// <param name="liftId">The lift whose 1RM is wanted.</param>
@@ -60,11 +60,11 @@ public static class OneRepMaxes
 
     private static OneRepMax? Own(IEnumerable<RepMaxRecord> records)
     {
-        foreach (var (reps, factor, source) in Sources)
+        foreach (var (reps, source) in Sources)
         {
             if (PrRules.CurrentPr(records.Where(r => r.Reps == reps)) is { } pr)
             {
-                return new OneRepMax(pr.LoadKg * factor, source, pr, Converted: false);
+                return new OneRepMax(reps == 1 ? pr.LoadKg : pr.LoadKg * (30 + reps) / 30, source, pr, Converted: false);
             }
         }
 
