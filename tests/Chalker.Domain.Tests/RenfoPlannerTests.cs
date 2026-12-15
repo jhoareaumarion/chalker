@@ -13,14 +13,24 @@ public class RenfoPlannerTests
     /// <summary>A 1RM of 100 kg on every lift: a barbell movement can take strength, most dumbbell ones would be too heavy.</summary>
     private static readonly Dictionary<string, decimal> Maxes = Movements.All.Where(m => m.IsLift).ToDictionary(m => Movement.KeyOf(m.Name), _ => 100m);
 
+    /// <summary>The choices of three or four skills across two skillsets that are tried, each with every type.</summary>
+    private const int SampledChoices = 3000;
+
     [Fact]
-    public void Every_possible_choice_gives_a_proposal_within_the_rules()
+    public void The_choices_tried_give_a_proposal_within_the_rules()
     {
+        // Every choice within a skillset and every pair of skills across two of them. The choices of three or four
+        // skills across two skillsets grow with the fourth power of the tree (227 632 proposals, 5 minutes of CI on
+        // 2026-12-15): a sample of them is drawn, always the same for the same tree.
         List<Skill[]> perSkillset = [.. Skills.Skillsets.SelectMany(f => f.Skills.SelectMany((a, i) =>
             f.Skills.Skip(i + 1).Select(b => new[] { a, b }).Prepend([a])))];
-        var choices = perSkillset.Concat(perSkillset.SelectMany(a => perSkillset
+        var across = perSkillset.SelectMany(a => perSkillset
             .Where(b => string.CompareOrdinal(a[0].Skillset, b[0].Skillset) < 0)
-            .Select(b => a.Concat(b).ToArray())));
+            .Select(b => a.Concat(b).ToArray()))
+            .ToLookup(chosen => chosen.Length == 2);
+        var sampled = across[false].ToArray();
+        new Random(355).Shuffle(sampled);
+        var choices = perSkillset.Concat(across[true]).Concat(sampled.Take(SampledChoices));
 
         // #355: every skill in base, every skill in strength, and one skill out of two in strength.
         var cases = choices.SelectMany(chosen => new Func<int, RenfoType>[] { _ => RenfoType.Base, _ => RenfoType.Strength, i => (RenfoType)(i % 2), i => (RenfoType)((i + 1) % 2) }

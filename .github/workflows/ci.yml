@@ -47,6 +47,15 @@ jobs:
           docker run --detach --name postgres --publish 5432:5432 --env POSTGRES_PASSWORD=chalker \
             --tmpfs /var/lib/postgresql postgres:18 -c max_connections=500 -c fsync=off
           timeout 60 sh -c 'until docker exec postgres pg_isready --host localhost --quiet; do sleep 1; done'
+      # The E2E tests install Chromium when it is missing (Phone.Open): 340 MB and about 45 s at each run without it.
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(grep -oP 'Include="Microsoft\.Playwright" Version="\K[^"]+' Directory.Packages.props)" >> "$GITHUB_OUTPUT"
+      - name: Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Test
         run: dotnet test --no-build --configuration Release
         env:
