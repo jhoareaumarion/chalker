@@ -1,0 +1,16 @@
+{
+  "rows": [
+    { "board": "2026-12-15", "name": "Max DOUBLE UNDERS", "expected": "Double under" },
+    { "board": "2026-12-15", "name": "Min 1) Max DOUBLE UNDERS", "expected": "Double under" },
+    { "board": "2026-12-15", "name": "Max BAR MUSCLE UPS", "cleaned": "BAR MUSCLE UPS", "expected": "Bar muscle-up" },
+    { "board": "2026-12-15", "name": "offset push-ups (gauche)", "expected": "Offset push-up" },
+    { "board": "2026-12-15", "name": "6 offset push-ups (droite)", "expected": "Offset push-up" },
+    { "board": "2026-12-15", "name": "plate row", "expected": "Plate row" },
+    { "board": "2026-12-15", "name": "12 plate row", "expected": "Plate row" },
+    { "board": "2026-12-15", "name": "2DB/2KB LUNGES*", "context": "Min 2) Max 2DB/2KB LUNGES*", "expected": "unknown", "options": ["Front lunge", "DB Front lunge", "KB Front lunge"] },
+    { "board": "2026-12-15", "name": "2DB lunges", "context": "2DB lunges", "expected": "DB Front lunge" },
+    { "board": "2026-12-15", "name": "Max cal Echo Bike", "cleaned": "Echo Bike", "expected": "Echo bike" },
+    { "board": "2026-12-15", "name": "Max Blorp (gauche)", "cleaned": "Blorp", "expected": "unknown" },
+    { "board": "2026-12-15", "name": "2x16kg Front squat 20 kg", "cleaned": "Front squat", "expected": "Front squat" }
+  ]
+}

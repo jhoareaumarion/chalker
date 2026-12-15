@@ -1,0 +1,18 @@
+{
+  "leadingPatterns": [
+    "min\\s*\\d+\\s*[).:-]",
+    "max\\s+reps\\s+of",
+    "max\\s+reps",
+    "max\\s+cal(?:ories|s)?",
+    "max\\s+of",
+    "max\\b",
+    "\\d+(?:-\\d+)*\\s+"
+  ],
+  "removePatterns": [
+    "\\b\\d+\\s*x\\s*\\d+(?:[.,]\\d+)?\\s*(?:kg|lbs?)\\b",
+    "\\b\\d+(?:[.,]\\d+)?\\s*(?:kg|lbs?)\\b",
+    "\\b\\d+\\s*(?:cal|m)\\b",
+    "\\b\\d+\\s*(?:db|kb)\\b"
+  ],
+  "trailingParentheses": true
+}
