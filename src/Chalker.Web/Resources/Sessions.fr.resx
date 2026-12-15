@@ -1530,6 +1530,9 @@
   <data name="Sheet.Manual.Hint" xml:space="preserve">
     <value>Un formulaire vide.</value>
   </data>
+  <data name="Sheet.Reading" xml:space="preserve">
+    <value>Lecture du tableau…</value>
+  </data>
   <data name="Sheet.Cancel" xml:space="preserve">
     <value>Annuler</value>
   </data>

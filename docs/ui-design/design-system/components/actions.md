@@ -52,7 +52,7 @@ The rules, in order of precedence:
 
 **Unavailable is not hidden.** A control that cannot be used now but could in another state stays in place, dashed: move up on the first part, remove on the only part, "add a part" at ten parts. That keeps the layout still and shows that the action exists. An unavailable control must have its reason nearby when the reason is not obvious (a hint under the group).
 
-**Busy** exists only where htmx sends a request without a page load. The button that was pressed shows it, and is disabled until the response replaces the region (`hx-disabled-elt="this"`), so a second tap cannot send the form twice. With a plain form post there is no busy state: the browser's own loading indication applies. Under reduced motion the ring is still.
+**Busy** exists only where htmx sends a request without a page load. The button that was pressed shows it, and is disabled until the response replaces the region (`hx-disabled-elt="this"`), so a second tap cannot send the form twice. With a plain form post there is no busy state: the browser's own loading indication applies, except for a photo read (#491), which takes seconds: the first-party script marks the row of the sheet that sent it `.row.is-busy` (the same ring after the row, its hint replaced by "Lecture du tableau…") and the other rows are disabled. Under reduced motion the ring is still.
 
 ### Wording
 

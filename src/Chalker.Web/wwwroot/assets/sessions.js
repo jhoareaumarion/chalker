@@ -322,11 +322,47 @@ const wireNewSheet = () => {
   });
   sheet.addEventListener('close', () => opener?.focus());
 
-  // The photo rows send their form as soon as a file is chosen.
+  // The photo rows send their form as soon as a file is chosen (#425), after reducing the photo (#491): the longest
+  // side is at most the size set by the server and the photo is a JPEG, so that far fewer bytes are sent and read. The
+  // original is never sent; if the browser cannot reduce it, the server does. While the photo is read, the row says so.
+  const reduce = async (file, maxSide) => {
+    try {
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close?.();
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+      return blob ? new File([blob], 'board.jpg', { type: 'image/jpeg' }) : file;
+    } catch {
+      return file;
+    }
+  };
+
   for (const input of sheet.querySelectorAll('[data-photo-form] input[type="file"]')) {
-    input.addEventListener('change', () => {
-      if (input.files.length > 0) {
-        input.form.submit();
+    input.addEventListener('change', async () => {
+      if (input.files.length === 0) {
+        return;
+      }
+      const form = input.form;
+      const row = input.closest('label.row');
+      row.classList.add('is-busy');
+      row.querySelector('[data-hint]').textContent = form.dataset.reading;
+      sheet.setAttribute('aria-busy', 'true');
+      const file = await reduce(input.files[0], Number(form.dataset.maxSide) || 1600);
+      if (file !== input.files[0]) {
+        const files = new DataTransfer();
+        files.items.add(file);
+        input.files = files.files;
+      }
+      form.submit();
+      // Only now are the inputs disabled: a disabled file input is not sent.
+      for (const other of sheet.querySelectorAll('input[type="file"]')) {
+        if (other !== input) {
+          other.disabled = true;
+        }
       }
     });
   }

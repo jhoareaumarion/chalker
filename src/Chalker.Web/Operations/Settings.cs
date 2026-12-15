@@ -45,7 +45,7 @@ internal sealed record PushSettings(string PublicKey, string PrivateKey);
 /// Where a photo of the whiteboard is read (ADR 0041): an OpenAI-compatible service, its key and its model. Without
 /// the address and the key there is no photo import.
 /// </summary>
-internal sealed record PhotoReadingSettings(Uri BaseUrl, string ApiKey, string Model, int MaxImageBytes, int TimeoutSeconds, int ReadsPerHour);
+internal sealed record PhotoReadingSettings(Uri BaseUrl, string ApiKey, string Model, int MaxImageBytes, int TimeoutSeconds, int ReadsPerHour, int MaxImageSide = 1600, string? ReasoningEffort = "low");
 
 /// <summary>Every setting the web server needs, read once at startup. See docs/reference/configuration.md.</summary>
 internal sealed record ChalkerSettings(
@@ -140,6 +140,8 @@ internal sealed class SettingsReader(IConfiguration config)
         var maxBytes = Int("Chalker:PhotoReading:MaxImageBytes", 10 * 1024 * 1024);
         var timeout = Int("Chalker:PhotoReading:TimeoutSeconds", 60);
         var perHour = Int("Chalker:PhotoReading:ReadsPerHour", 10);
+        var side = Int("Chalker:PhotoReading:MaxImageSide", 1600);
+        var effort = Optional("Chalker:PhotoReading:ReasoningEffort", "low");
         if (url.Length == 0 && key.Length == 0)
         {
             return null;
@@ -157,7 +159,7 @@ internal sealed class SettingsReader(IConfiguration config)
             return null;
         }
 
-        return new PhotoReadingSettings(baseUrl, key, model, maxBytes, timeout, perHour);
+        return new PhotoReadingSettings(baseUrl, key, model, maxBytes, timeout, perHour, side, effort.Equals("off", StringComparison.OrdinalIgnoreCase) ? null : effort);
     }
 
     public Uri? AbsoluteUrl(string key)

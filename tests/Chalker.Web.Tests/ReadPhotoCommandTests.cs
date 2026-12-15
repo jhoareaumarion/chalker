@@ -3,6 +3,7 @@ using System.Text.Json;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Chalker.Web.Tests;
@@ -107,11 +108,77 @@ public sealed class ReadPhotoCommandTests : IDisposable
         Assert.Empty(_service.Requests);
     }
 
-    private static IConfiguration Configured() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    [Fact]
+    public async Task A_large_photo_is_reduced_to_the_setting_before_it_is_sent()
+    {
+        using (var bitmap = new SkiaSharp.SKBitmap(3200, 2400))
+        using (var image = SkiaSharp.SKImage.FromBitmap(bitmap))
+        using (var jpeg = image.Encode(SkiaSharp.SKEncodedImageFormat.Jpeg, 80))
+        {
+            File.WriteAllBytes(_photo, jpeg.ToArray());
+        }
+
+        var code = await Run([_photo], Configured(("Chalker:PhotoReading:MaxImageSide", "800")));
+
+        Assert.Equal(0, code);
+        using var request = JsonDocument.Parse(_service.Requests.Single().Body);
+        var url = request.RootElement.GetProperty("messages")[1].GetProperty("content")[1].GetProperty("image_url").GetProperty("url").GetString()!;
+        Assert.StartsWith("data:image/jpeg;base64,", url, StringComparison.Ordinal);
+        using var sent = SkiaSharp.SKBitmap.Decode(Convert.FromBase64String(url["data:image/jpeg;base64,".Length..]));
+        Assert.Equal((800, 600), (sent.Width, sent.Height));
+    }
+
+    [Fact]
+    public async Task A_photo_within_the_setting_is_sent_as_it_is()
+    {
+        await Run([_photo], Configured());
+
+        using var request = JsonDocument.Parse(_service.Requests.Single().Body);
+        var url = request.RootElement.GetProperty("messages")[1].GetProperty("content")[1].GetProperty("image_url").GetProperty("url").GetString()!;
+        Assert.Equal(Jpeg, Convert.FromBase64String(url["data:image/jpeg;base64,".Length..]));
+    }
+
+    [Fact]
+    public async Task The_reading_asks_for_the_least_thinking_and_the_setting_can_change_or_drop_it()
+    {
+        await Run([_photo], Configured());
+        await Run([_photo], Configured(("Chalker:PhotoReading:ReasoningEffort", "minimal")));
+        await Run([_photo], Configured(("Chalker:PhotoReading:ReasoningEffort", "off")));
+
+        var efforts = _service.Requests.Select(r => JsonElement.Parse(r.Body).TryGetProperty("reasoning_effort", out var e) ? e.GetString() : null).ToList();
+        Assert.Equal(["low", "minimal", null], efforts);
+    }
+
+    [Fact]
+    public async Task The_duration_and_the_size_sent_are_logged_and_nothing_else()
+    {
+        var logger = new ListLogger();
+        var options = new PhotoReadingSettings(new Uri("http://litellm.test"), Key, "gemini-flash", 1000, 5, 10);
+        var settings = new ChalkerSettings(new Uri("http://localhost"), null!, null!, TimeZoneInfo.Utc, [], 0, false, PhotoReading: options);
+        using var http = new HttpClient(_service);
+
+        await new PhotoReader(http, settings, logger).Read(Jpeg, "image/jpeg", "Zorglub", TestContext.Current.CancellationToken);
+
+        var line = Assert.Single(logger.Lines);
+        Assert.Matches(@"^Photo read in \d+ ms \(7 bytes sent\)$", line);
+    }
+
+    private sealed class ListLogger : ILogger<PhotoReader>
+    {
+        public List<string> Lines { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => Lines.Add(formatter(state, exception));
+    }
+
+    private static IConfiguration Configured(params (string Key, string Value)[] more) => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
         ["Chalker:PhotoReading:BaseUrl"] = "http://litellm.test",
         ["Chalker:PhotoReading:ApiKey"] = Key,
-    }).Build();
+    }.Concat(more.Select(m => new KeyValuePair<string, string?>(m.Key, m.Value)))).Build();
 
     private Task<int> Run(string[] args, IConfiguration config) =>
         ReadPhotoCommand.Run(args, config, MovementSeed.LoadCatalogue(), MovementAliases.Load(), BoardNameRules.Load(), _output, _error, NullLogger<PhotoReader>.Instance, _service);

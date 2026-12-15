@@ -58,6 +58,8 @@ A missing or malformed required setting stops the process at startup with a mess
 | `Chalker__PhotoReading__ApiKey` | no, secret | empty | The key of that service, a LiteLLM virtual key limited to the model below (LiteLLM's JWT authentication is an enterprise feature, so a Keycloak token cannot be used). Never logged. |
 | `Chalker__PhotoReading__Model` | no | `gemini-flash` | The model name the service knows. |
 | `Chalker__PhotoReading__MaxImageBytes` | no | `10485760` | Largest photo accepted (JPEG, PNG or WebP), in bytes. |
+| `Chalker__PhotoReading__MaxImageSide` | no | `1600` | Longest side, in pixels, of the photo sent to the model (#491). The browser reduces the photo to it (JPEG) before sending; a photo that arrives larger is reduced the same way on the server. A smaller photo is read faster. |
+| `Chalker__PhotoReading__ReasoningEffort` | no | `low` | The `reasoning_effort` sent with each reading, so that the model thinks as little as it accepts (#491). LiteLLM maps it for Gemini: on Gemini 3 models `minimal` and `low` set the thinking level (`minimal` is accepted by the Flash models only, `low` by all), on Gemini 2.5 `low` is a budget of 1024 tokens (`none` is 0). Set `off` to send nothing and keep the model's own default. |
 | `Chalker__PhotoReading__TimeoutSeconds` | no | `60` | How long the reading may take before it counts as failed. |
 | `Chalker__PhotoReading__ReadsPerHour` | no | `10` | Per athlete, counted in memory (reset at a restart); beyond it the answer is the failure page. |
 | `Logging__LogLevel__Default` | no | `Information` | Standard ASP.NET Core logging setting. |
