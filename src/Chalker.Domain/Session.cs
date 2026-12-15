@@ -245,10 +245,14 @@ public enum SessionReminder
     After,
 }
 
-/// <summary>Where a part came from. Stored as text: <c>manual</c>; <c>text</c> is reserved for the deferred paste (ADR 0008).</summary>
+/// <summary>
+/// Where a part came from. Stored as text: <c>manual</c>, or <c>image</c> for a part read from a whiteboard photo (#462,
+/// ADR 0041); <c>text</c> is reserved for the deferred paste (ADR 0008).
+/// </summary>
 public enum PartSource
 {
     Manual,
+    Image,
 }
 
 /// <summary>
@@ -313,8 +317,18 @@ public abstract class SessionPart
     /// <summary>The load of the whole part, kg, when given: EMOM (#33), AMRAP and For Time (#94); null otherwise.</summary>
     public decimal? LoadKg { get; protected set; }
 
-    /// <summary>The pasted text exactly as received; always null until the deferred paste ships (ADR 0008).</summary>
+    /// <summary>
+    /// The text the part was read from, never changed by an edit (ADR 0006): for an <see cref="PartSource.Image"/>
+    /// part, the block's text as the reading gave it (#462); null for a <see cref="PartSource.Manual"/> part.
+    /// </summary>
     public string? SourceText { get; private set; }
+
+    /// <summary>Marks the part as read from a whiteboard photo, from the block's text as read (#462, ADR 0041).</summary>
+    internal void ReadFromImage(string text)
+    {
+        SourceKind = PartSource.Image;
+        SourceText = text;
+    }
 
     /// <summary>
     /// The catalogue movements listed on an AMRAP, For Time or EMOM part (#60, ADR 0013), at most 15, in no

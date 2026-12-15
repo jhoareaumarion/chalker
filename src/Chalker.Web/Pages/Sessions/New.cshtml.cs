@@ -141,6 +141,12 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
         }
 
         ApplyScore(part, block, score);
+        // #462, ADR 0041: saved as read from a photo, with the block's text as read, while it keeps the type read.
+        if (!string.IsNullOrWhiteSpace(block.Text))
+        {
+            (part.SourceText, part.SourceType) = (block.Text.Length > SessionPart.DescriptionMaxLength ? block.Text[..SessionPart.DescriptionMaxLength] : block.Text, part.Type);
+        }
+
         return part;
     }
 

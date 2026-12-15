@@ -117,8 +117,38 @@ public class SessionInputTests
 
         var part = Assert.IsType<FreeFormPart>(Assert.Single(session.Parts));
         Assert.Equal((0, session.Id, PartSource.Manual), (part.Position, part.SessionId, part.SourceKind));
+        Assert.Null(part.SourceText);
         Assert.NotEqual(Guid.Empty, part.Id);
         Assert.Equal(session.CreatedAt, session.UpdatedAt);
+    }
+
+    // #462, ADR 0041: a part read from a photo keeps the block's text as read, apart from what the athlete edited.
+    [Fact]
+    public void A_part_read_from_a_photo_keeps_the_text_read_whatever_its_description()
+    {
+        var (value, _) = Validate(FreeForm("Edited") with { SourceText = "AMRAP 12'\r\n10 pull-ups" }, FreeForm("By hand"));
+
+        Assert.Equal(
+            [(PartSource.Image, "AMRAP 12'\n10 pull-ups", "Edited"), (PartSource.Manual, null, "By hand")],
+            value!.Parts.Select(p => (p.SourceKind, p.SourceText, p.Description)));
+    }
+
+    [Theory]
+    [InlineData(" \r\n ")]
+    [InlineData(null)]
+    public void A_blank_source_text_leaves_the_part_manual(string? text)
+    {
+        var part = Assert.Single(Validate(FreeForm("Run") with { SourceText = text }).Value!.Parts);
+
+        Assert.Equal((PartSource.Manual, null), (part.SourceKind, part.SourceText));
+    }
+
+    [Fact]
+    public void A_source_text_longer_than_the_column_leaves_the_part_manual()
+    {
+        var part = Assert.Single(Validate(FreeForm("Run") with { SourceText = new string('x', SessionPart.DescriptionMaxLength + 1) }).Value!.Parts);
+
+        Assert.Equal(PartSource.Manual, part.SourceKind);
     }
 
     [Fact]
