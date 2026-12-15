@@ -79,7 +79,7 @@ public sealed class SessionFormTests(PostgresServer postgres)
         await page.Locator("#p1-mv-open").ClickAsync();
         await Assertions.Expect(page.Locator("#p1-pick-h")).ToBeFocusedAsync();
         await Assertions.Expect(page.Locator("#p1-pick [data-add]")).ToBeDisabledAsync();
-        foreach (var name in new[] { "Burpee", "Devil press", "Run", "Plank" })
+        foreach (var name in new[] { "Run", "Burpee", "Plank", "Devil press" })
         {
             await Script.Tick(page, name);
         }
@@ -98,7 +98,7 @@ public sealed class SessionFormTests(PostgresServer postgres)
         await page.Locator("#p1-pick [data-add]").ClickAsync();
         await Assertions.Expect(lines).ToHaveCountAsync(5);
 
-        // Lines come in the order of the picker: Run, Burpee, Plank, Devil press, then the second Burpee.
+        // Lines come in the order they were ticked: Run, Burpee, Plank, Devil press, then the second Burpee.
         // The dumbbell keeps the weight the catalogue proposes.
         await Assertions.Expect(page.Locator("#p1-mv4-q1-value input:checked")).ToHaveValueAsync("12,5");
         await page.Locator("#p1-mv2-reps").FillAsync("15");
@@ -142,6 +142,31 @@ public sealed class SessionFormTests(PostgresServer postgres)
         await page.Locator("li.session-fold a[href$='/edit']").ClickAsync();
         await Assertions.Expect(page.Locator("#p2-mv2-s2-reps")).ToHaveValueAsync("12");
         Assert.Equal(typed, await page.EvaluateAsync<string[]>(Names));
+    }
+
+    // #465: the ticked movements are added in the order they were ticked, not in the order of the catalogue.
+    [Fact]
+    public async Task Ticked_movements_are_added_in_the_order_they_were_ticked()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit("/sessions/new");
+        await page.Locator("#partie-1").GetByRole(AriaRole.Radio, new() { Name = "AMRAP" }).CheckAsync();
+        await page.Locator("#p1-mv-open").ClickAsync();
+        foreach (var name in new[] { "Wall ball", "Plank", "Burpee", "Run" })
+        {
+            await Script.Tick(page, name);
+        }
+
+        // Unticked then ticked again, a movement goes after the others.
+        await page.Locator("#p1-q").FillAsync("Plank");
+        await page.Locator("input[data-name='Plank']").UncheckAsync();
+        await page.Locator("input[data-name='Plank']").CheckAsync();
+        await page.Locator("#p1-pick [data-add]").ClickAsync();
+
+        var names = page.Locator("#p1-mv .mv-item");
+        await Assertions.Expect(names).ToHaveCountAsync(4);
+        Assert.Equal(["Wall ball", "Burpee", "Run", "Plank"], await names.EvaluateAllAsync<string[]>("lines => lines.map((line) => line.dataset.name)"));
     }
 
     [Fact]
