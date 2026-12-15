@@ -90,7 +90,6 @@ builder.Services.AddHttpClient<PhotoReader>().ConfigureHttpClient(c => c.Timeout
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
     .RemoveAllLoggers();
 builder.Services.AddSingleton<PhotoReadLimit>();
-builder.Services.AddSingleton<PhotoToken>();
 builder.Services.AddSingleton<SessionReminders>();
 builder.Services.AddHostedService(services => services.GetRequiredService<SessionReminders>());
 builder.Services.AddSingleton<MovementCompletionNotices>();

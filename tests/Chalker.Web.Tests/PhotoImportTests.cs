@@ -313,27 +313,6 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_service_account_token_is_the_credential_and_is_reused()
-    {
-        _app.Settings["Chalker:PhotoReading:BaseUrl"] = "https://llm.test";
-        _app.Settings["Chalker:PhotoReading:TokenUrl"] = "https://auth.test/realms/r/protocol/openid-connect/token";
-        _app.Settings["Chalker:PhotoReading:ClientId"] = "chalker-photo";
-        _app.Settings["Chalker:PhotoReading:ClientSecret"] = "s3cret";
-        _app.PhotoService = _reader;
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-
-        await Upload(browser, Jpeg(DateTime.MinValue));
-        await Upload(browser, Jpeg(DateTime.MinValue));
-
-        var token = Assert.Single(_reader.Requests, r => r.Uri.EndsWith("/token", StringComparison.Ordinal));
-        Assert.Contains("grant_type=client_credentials", token.Body, StringComparison.Ordinal);
-        Assert.Contains("client_id=chalker-photo", token.Body, StringComparison.Ordinal);
-        var reads = _reader.Requests.Where(r => r.Uri.EndsWith("/chat/completions", StringComparison.Ordinal)).ToList();
-        Assert.Equal(2, reads.Count);
-        Assert.All(reads, r => Assert.Equal("Bearer jwt-1", r.Authorization));
-    }
-
-    [Fact]
     public async Task Without_the_settings_there_is_no_sheet_and_the_handler_is_gone()
     {
         await using var bare = new ChalkerFactory(postgres);

@@ -45,13 +45,7 @@ internal sealed record PushSettings(string PublicKey, string PrivateKey);
 /// Where a photo of the whiteboard is read (ADR 0041): an OpenAI-compatible service, its key and its model. Without
 /// the address and the key there is no photo import.
 /// </summary>
-internal sealed record PhotoReadingSettings(Uri BaseUrl, string ApiKey, string Model, int MaxImageBytes, int TimeoutSeconds, int ReadsPerHour, ServiceAccountSettings? ServiceAccount = null);
-
-/// <summary>
-/// A Keycloak service account (client credentials) whose token is the credential of the photo-reading service, in
-/// place of a static key (ADR 0041). <c>TokenUrl</c> is the realm's token endpoint.
-/// </summary>
-internal sealed record ServiceAccountSettings(Uri TokenUrl, string ClientId, string ClientSecret);
+internal sealed record PhotoReadingSettings(Uri BaseUrl, string ApiKey, string Model, int MaxImageBytes, int TimeoutSeconds, int ReadsPerHour);
 
 /// <summary>Every setting the web server needs, read once at startup. See docs/reference/configuration.md.</summary>
 internal sealed record ChalkerSettings(
@@ -137,30 +131,23 @@ internal sealed class SettingsReader(IConfiguration config)
         return string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
     }
 
-    /// <summary>
-    /// The photo-reading group (ADR 0041): the address and one credential, either a static key or a Keycloak service
-    /// account (<c>TokenUrl</c>, <c>ClientId</c>, <c>ClientSecret</c>); none of them: the feature is off.
-    /// </summary>
+    /// <summary>The photo-reading group (ADR 0041): the address and the key together, or neither: the feature is off.</summary>
     public PhotoReadingSettings? PhotoReading()
     {
         var url = Optional("Chalker:PhotoReading:BaseUrl", "");
         var key = Optional("Chalker:PhotoReading:ApiKey", "");
-        var tokenUrl = Optional("Chalker:PhotoReading:TokenUrl", "");
-        var clientId = Optional("Chalker:PhotoReading:ClientId", "");
-        var clientSecret = Optional("Chalker:PhotoReading:ClientSecret", "");
         var model = Optional("Chalker:PhotoReading:Model", "gemini-flash");
         var maxBytes = Int("Chalker:PhotoReading:MaxImageBytes", 10 * 1024 * 1024);
         var timeout = Int("Chalker:PhotoReading:TimeoutSeconds", 60);
         var perHour = Int("Chalker:PhotoReading:ReadsPerHour", 10);
-        var account = tokenUrl.Length + clientId.Length + clientSecret.Length > 0;
-        if (url.Length == 0 && key.Length == 0 && !account)
+        if (url.Length == 0 && key.Length == 0)
         {
             return null;
         }
 
-        if (url.Length == 0 || (key.Length == 0) == !account || (key.Length > 0 && account))
+        if (url.Length == 0 || key.Length == 0)
         {
-            Add("Chalker__PhotoReading__BaseUrl and one credential must be set: ApiKey, or TokenUrl, ClientId and ClientSecret together.");
+            Add("Chalker__PhotoReading__BaseUrl and Chalker__PhotoReading__ApiKey must both be set, or neither.");
             return null;
         }
 
@@ -170,18 +157,7 @@ internal sealed class SettingsReader(IConfiguration config)
             return null;
         }
 
-        if (!account)
-        {
-            return new PhotoReadingSettings(baseUrl, key, model, maxBytes, timeout, perHour);
-        }
-
-        if (tokenUrl.Length == 0 || clientId.Length == 0 || clientSecret.Length == 0 || !Uri.TryCreate(tokenUrl, UriKind.Absolute, out var token) || token.Scheme is not ("http" or "https"))
-        {
-            Add("Chalker__PhotoReading__TokenUrl (an absolute URL), ClientId and ClientSecret must be set together.");
-            return null;
-        }
-
-        return new PhotoReadingSettings(baseUrl, "", model, maxBytes, timeout, perHour, new ServiceAccountSettings(token, clientId, clientSecret));
+        return new PhotoReadingSettings(baseUrl, key, model, maxBytes, timeout, perHour);
     }
 
     public Uri? AbsoluteUrl(string key)
