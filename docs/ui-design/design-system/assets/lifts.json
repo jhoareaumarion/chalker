@@ -2121,6 +2121,60 @@
         "Fessiers",
         "Avant-bras"
       ]
+    },
+    {
+      "movement": "Plate row",
+      "group": "weights",
+      "map": {
+        "lats": 3,
+        "traps": 3,
+        "biceps": 2,
+        "forearms": 2,
+        "erectors": 2,
+        "delts": 1,
+        "hamstrings": 1,
+        "abs": 1
+      },
+      "principal": [
+        "Grand dorsal",
+        "Trapèzes"
+      ],
+      "secondary": [
+        "Lombaires",
+        "Biceps",
+        "Avant-bras"
+      ],
+      "support": [
+        "Ischio-jambiers",
+        "Abdominaux",
+        "Épaules"
+      ]
+    },
+    {
+      "movement": "Offset push-up",
+      "group": "gymnastics",
+      "map": {
+        "pecs": 3,
+        "triceps": 3,
+        "delts": 2,
+        "abs": 2,
+        "erectors": 1,
+        "glutes": 1,
+        "quads": 1
+      },
+      "principal": [
+        "Pectoraux",
+        "Triceps"
+      ],
+      "secondary": [
+        "Abdominaux",
+        "Épaules"
+      ],
+      "support": [
+        "Quadriceps",
+        "Fessiers",
+        "Lombaires"
+      ]
     }
   ]
 }

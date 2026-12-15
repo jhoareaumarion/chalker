@@ -72,17 +72,20 @@ public class MovementCatalogueTests
 
         // #95: a rest between movements.
         "Rest",
+
+        // Data requests from athletes (chalker-feedbacks#8, #9).
+        "Plate row", "Offset push-up",
     ];
 
     [Fact]
-    public void The_committed_seed_file_holds_exactly_the_151_signed_off_movements_in_their_groups()
+    public void The_committed_seed_file_holds_exactly_the_153_signed_off_movements_in_their_groups()
     {
         var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
 
         var movements = catalogue.All.Where(m => !m.IsLift).ToList();
 
         Assert.Equal(SignedOffMovements.Order(StringComparer.Ordinal), movements.Select(m => m.Name).Order(StringComparer.Ordinal));
-        Assert.Equal([("cardio", 11), ("gymnastics", 102), ("rest", 1), ("weights", 37)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
+        Assert.Equal([("cardio", 11), ("gymnastics", 103), ("rest", 1), ("weights", 38)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
         Assert.All(movements.Where(m => !m.IsRest), m => Assert.NotEmpty(m.Muscles.Principal));
         Assert.True(Assert.Single(movements, m => m.IsRest).Name == "Rest");
     }
@@ -184,7 +187,7 @@ public class MovementCatalogueTests
             .ToDictionary(g => g.Key, g => g.Select(m => m.Name).Order(StringComparer.Ordinal).ToArray());
 
         Assert.Equal(["horizontal-press", "overhead-press", "row", "single-leg-squat", "squat"], families.Keys.Order(StringComparer.Ordinal));
-        Assert.Equal(["Barbell row", "DB Row", "KB Row", "Pendlay row"], families["row"]);
+        Assert.Equal(["Barbell row", "DB Row", "KB Row", "Pendlay row", "Plate row"], families["row"]);
         Assert.Equal(["Bench press", "DB Bench press", "Incline bench press"], families["horizontal-press"]);
         Assert.Equal(["DB Strict press", "KB Strict press", "Strict press"], families["overhead-press"]);
         Assert.Equal(["Back squat", "DB Cyclist goblet squat", "DB Goblet squat", "Front squat", "KB Goblet squat"], families["squat"]);

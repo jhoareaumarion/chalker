@@ -282,6 +282,15 @@ Light work, never measured for itself: every level below is a convention, with n
 | Cossack squat | Quadriceps, fessiers | Ischio-jambiers | Mollets, lombaires, abdominaux |
 | Wrist circles | Avant-bras |  |  |
 
+### Movements from data requests (#418)
+
+Movements athletes added, completed by the seed. No study read: each level is taken from the closest movement above, to correct on real use.
+
+| Movement | Principaux | Secondaires | En soutien | Basis |
+| --- | --- | --- | --- | --- |
+| Plate row | Grand dorsal, trapèzes | Biceps, avant-bras, lombaires | Épaules, ischio-jambiers, abdominaux | the barbell row, by analogy; the grip on the rim of the plate raises the forearms |
+| Offset push-up | Pectoraux, triceps | Abdominaux, épaules | Quadriceps, fessiers, lombaires | [36]: the push-up, one hand raised; no direct study |
+
 ## Drawing
 
 - Front view on the left, back view on the right, in one 168 by 210 viewBox. No labels: front and back read from the body (pectorals and abdominals, or trapezius and glutes).

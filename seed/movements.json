@@ -1981,6 +1981,29 @@
         "secondary": ["calves", "abs", "pecs", "delts", "triceps"],
         "support": ["hamstrings", "erectors"]
       }
+    },
+    {
+      "name": "Plate row",
+      "unit": "kg",
+      "lift": false,
+      "group": "weights",
+      "variantOf": "row",
+      "implements": ["barbell"],
+      "muscles": {
+        "principal": ["lats", "traps"],
+        "secondary": ["biceps", "forearms", "erectors"],
+        "support": ["delts", "hamstrings", "abs"]
+      }
+    },
+    {
+      "name": "Offset push-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["pecs", "triceps"],
+        "secondary": ["abs", "delts"],
+        "support": ["quads", "glutes", "erectors"]
+      }
     }
   ]
 }
