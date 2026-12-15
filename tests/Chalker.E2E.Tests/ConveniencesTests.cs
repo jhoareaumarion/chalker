@@ -1,5 +1,8 @@
 using System.Text.RegularExpressions;
+using Chalker.Web.Data;
 using Chalker.Web.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 
 namespace Chalker.E2E.Tests;
@@ -95,6 +98,79 @@ public sealed class ConveniencesTests(PostgresServer postgres)
         await page.SetViewportSizeAsync(1000, 740);
         await Assertions.Expect(previous).ToBeHiddenAsync();
         await Assertions.Expect(next).ToBeHiddenAsync();
+    }
+
+    // #450: the arrows of the skillset tiles, on a row of movement tiles that does not fit; none on a row that fits.
+    [Fact]
+    public async Task The_movement_tiles_of_a_session_card_are_stepped_through_when_they_do_not_fit()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        string[] ids;
+        await using (var scope = phone.App.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+            ids = [.. (await db.Movements.OrderBy(m => m.NameKey).Take(4).ToListAsync(TestContext.Current.CancellationToken)).Select(m => m.Id.ToString())];
+        }
+
+        var today = DateOnly.FromDateTime(phone.App.Time.GetUtcNow().UtcDateTime);
+        await page.Visit("/sessions/new");
+        await PostSession(page, today.AddDays(-1), ids);
+        await PostSession(page, today.AddDays(-2), ids[..1]);
+        await page.Visit("/sessions");
+
+        var cards = page.Locator("li.session-fold");
+        var many = cards.Nth(0).Locator(".tiles-nav");
+        var previous = many.GetByRole(AriaRole.Button, new() { Name = "Mouvement précédent" });
+        var next = many.GetByRole(AriaRole.Button, new() { Name = "Mouvement suivant" });
+        var tiles = many.Locator(".tile");
+
+        await Assertions.Expect(tiles).ToHaveCountAsync(4);
+        await Assertions.Expect(previous).ToHaveAttributeAsync("aria-disabled", "true");
+
+        // Beside the tiles, never over them.
+        var row = (await many.Locator(".tiles").BoundingBoxAsync())!;
+        var left = (await previous.BoundingBoxAsync())!;
+        var right = (await next.BoundingBoxAsync())!;
+        Assert.True(left.X + left.Width <= row.X);
+        Assert.True(row.X + row.Width <= right.X);
+
+        await next.ClickAsync();
+        await Assertions.Expect(previous).ToHaveAttributeAsync("aria-disabled", "false");
+        await Assertions.Expect(tiles.Nth(0)).Not.ToBeInViewportAsync(new() { Ratio = 1 });
+
+        // A row that fits has no arrows.
+        var one = cards.Nth(1).Locator(".tiles-nav");
+        await Assertions.Expect(one.Locator(".tile")).ToHaveCountAsync(1);
+        await Assertions.Expect(one.Locator(".picker-arrow")).ToHaveCountAsync(2);
+        await Assertions.Expect(one.Locator(".picker-arrow:visible")).ToHaveCountAsync(0);
+
+        // Wide enough for all four: the arrows go.
+        await page.SetViewportSizeAsync(1000, 740);
+        await Assertions.Expect(previous).ToBeHiddenAsync();
+        await Assertions.Expect(next).ToBeHiddenAsync();
+        await phone.AssertNoHorizontalScroll();
+    }
+
+    private static async Task PostSession(IPage page, DateOnly date, string[] movements)
+    {
+        string[][] fields =
+        [
+            ["Date", date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)], ["Parts[0].Type", "accessory"],
+            .. movements.Select((id, i) => new[] { $"Parts[0].Movements[{i}]", id }),
+        ];
+        var status = await page.EvaluateAsync<int>(
+            """
+            async (fields) => {
+              const body = new URLSearchParams(fields);
+              const form = new DOMParser().parseFromString(await (await fetch('/sessions/new')).text(), 'text/html');
+              body.set('__RequestVerificationToken', form.querySelector('form:has(#date) [name=__RequestVerificationToken]').value);
+              const response = await fetch('/sessions/new', { method: 'POST', body });
+              return response.redirected ? response.status : 0;
+            }
+            """,
+            fields);
+        Assert.Equal(200, status);
     }
 
     [Fact]

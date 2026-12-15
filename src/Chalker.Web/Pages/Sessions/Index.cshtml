@@ -100,12 +100,17 @@ else
 }
 @if (tiles.Count > 0)
 {
+@* The arrows of the home page's skillset tiles (#450): the script shows them only when the row does not fit. *@
+<div class="tiles-nav" data-tile-nav="fit">
+<button type="button" class="picker-arrow" data-step="-1" aria-label="@S["Tiles.Previous"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></button>
 <ul class="tiles">
 @foreach (var tile in tiles)
 {
 <li class="tile">@Chalker.Web.FigurePictograms.FigurePictogram.Use(tile.Name)<span class="tile-name">@tile.Name</span><span class="tile-scheme num">@tile.Scheme</span>@if (tile.Effort is { } effort) {<partial name="_EffortPill" model="effort" />}</li>
 }
 </ul>
+<button type="button" class="picker-arrow" data-step="1" aria-label="@S["Tiles.Next"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></button>
+</div>
 }
 </section>
 }
