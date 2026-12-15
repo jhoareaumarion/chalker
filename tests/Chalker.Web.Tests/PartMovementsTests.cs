@@ -160,7 +160,8 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         string Unit(string name) => page.QuerySelector($"#p1-mv{titles.IndexOf(name) + 1}-q1-unit") switch
         {
             IHtmlSelectElement select => select.Value!,
-            var hidden => hidden!.GetAttribute("value")!,
+            null => "", // #476: a movement with no unit has no field
+            var hidden => hidden.GetAttribute("value")!,
         };
         string? Reps(string name) => page.QuerySelector($"#p1-mv{titles.IndexOf(name) + 1}-reps")?.GetAttribute("value");
         Assert.Equal(["m", "", "kg", "cal", "kg"], Names.Select(Unit));
@@ -170,7 +171,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Null(page.QuerySelector($"#p1-mv{line}-q1-value")!.GetAttribute("value"));
         Assert.Empty(page.QuerySelectorAll("#p1-mv input[placeholder]:not([id$='-reps'][placeholder='1:00'])"));
         Assert.Empty(page.QuerySelectorAll("#p1-mv button[value^='mv-q']"));
-        Assert.All(Enumerable.Range(1, 5), l => Assert.Single(page.QuerySelectorAll($"#p1-mv [id='p1-mv{l}-q1-unit']")));
+        Assert.All(Enumerable.Range(1, 5), l => Assert.Equal(l == 2 ? 0 : 1, page.QuerySelectorAll($"#p1-mv [id='p1-mv{l}-q1-unit']").Length));
     }
 
     [Theory]
@@ -401,7 +402,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await (await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"), ("Parts[0].Movements[0]", await Id("burpee broad jump")),
+        var page = await (await Save(browser, [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"), ("Parts[0].Movements[0]", await Id("box jump")),
             ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "cm"), ("Parts[0].Qty[0].Value", "250")])).ReadHtml();
 
         Assert.Equal(["#p1-mv1-q1-value"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));

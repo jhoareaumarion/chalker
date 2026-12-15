@@ -251,7 +251,8 @@ public sealed class PartForm
         }
 
         var quantities = QuantitiesOf(line);
-        if (quantities.All(q => string.IsNullOrWhiteSpace(q.Value)) && more.All(s => string.IsNullOrWhiteSpace(s.Value)))
+        // #476: a movement with no unit drops the line's units and values.
+        if (movement.NoUnit || quantities.All(q => string.IsNullOrWhiteSpace(q.Value)) && more.All(s => string.IsNullOrWhiteSpace(s.Value)))
         {
             var (unit, value) = DefaultQuantity(movement, defaultFor);
             quantities.ForEach(q => (q.Unit, q.Value, q.Pair, q.Original) = (unit, value, false, null));
@@ -277,8 +278,8 @@ public sealed class PartForm
         AlignReps();
         Movements[line] = movement.Id.ToString();
         Reps[line] = reps is null ? null : Reps[line] ?? reps;
-        var (unit, value) = load is { } l ? (l.Unit, l.Value) : DefaultQuantity(movement, defaultFor);
-        var pair = load?.Pair == true;
+        var (unit, value) = load is { } l && !movement.NoUnit ? (l.Unit, l.Value) : DefaultQuantity(movement, defaultFor);
+        var pair = load?.Pair == true && !movement.NoUnit;
         var warmup = QuantitiesOf(line).FirstOrDefault()?.Warmup == true;
         Qty.RemoveAll(q => q.Line == line);
         Qty.Add(new QuantityForm { Line = line, Unit = unit, Value = value, Pair = pair, Warmup = warmup });
@@ -550,8 +551,9 @@ public sealed class PartForm
     {
         var sets = LineSetsOf(index).Select(set => new LineSetFields(
             movement.TakesReps || movement.IsRest ? set.Reps : null,
-            // #120: one quantity per set, and an empty value means no quantity, whatever the unit.
-            set.Quantity is { } q && !string.IsNullOrWhiteSpace(q.Value)
+            // #120: one quantity per set, and an empty value means no quantity, whatever the unit. #476: a movement with
+            // no unit takes none, so a stale page or a value saved before cannot keep one.
+            set.Quantity is { } q && !movement.NoUnit && !string.IsNullOrWhiteSpace(q.Value)
                 ? [new QuantityFields(q.Unit, q.Value, q.Pair && movement.IsBell, Allowed(movement, q))]
                 : [],
             set.Warmup)).ToList();
