@@ -53,6 +53,12 @@ A missing or malformed required setting stops the process at startup with a mess
 | `Chalker__BugReport__Repository` | no | `jhoareaumarion/chalker-feedbacks` | Where reports become issues, as `owner/name`. Keep it private: the issues carry names and email addresses. |
 | `Chalker__Push__PublicKey` | no | empty | VAPID public key of Web Push, base64url (ADR [0027](../explanation/adr/0027-push-notifications.md)). Set both keys or neither. Neither: no page offers notifications. See [Set up push notifications](../how-to/set-up-push-notifications.md). |
 | `Chalker__Push__PrivateKey` | no, secret | empty | The private key of the same pair, base64url. |
+| `Chalker__PhotoReading__BaseUrl` | no | empty | Base URL of an OpenAI-compatible service that reads a photo of the whiteboard (ADR [0041](../explanation/adr/0041-whiteboard-photo-reading.md)), for example the in-cluster address of LiteLLM. Set it together with the key, or neither. Neither: no photo import, "Nouvelle séance" is a plain link and the photo handler answers 404. |
+| `Chalker__PhotoReading__ApiKey` | no, secret | empty | The key of that service, limited to the model below. Never logged. |
+| `Chalker__PhotoReading__Model` | no | `gemini-flash` | The model name the service knows. |
+| `Chalker__PhotoReading__MaxImageBytes` | no | `10485760` | Largest photo accepted (JPEG, PNG or WebP), in bytes. |
+| `Chalker__PhotoReading__TimeoutSeconds` | no | `60` | How long the reading may take before it counts as failed. |
+| `Chalker__PhotoReading__ReadsPerHour` | no | `10` | Per athlete, counted in memory (reset at a restart); beyond it the answer is the failure page. |
 | `Logging__LogLevel__Default` | no | `Information` | Standard ASP.NET Core logging setting. |
 
 Nothing is read from files in the image. There is no `appsettings.Production.json` with environment-specific values.
@@ -90,6 +96,7 @@ Every other registered route answers a request without a session with a redirect
 | PostgreSQL 18 | Reachable with the settings above. The user must be able to create tables in the database. Its volume is on the homelab's NFS storage (owner's decision; risk and mitigations in ADR 0003). |
 | Keycloak client | Confidential; standard flow; PKCE S256; redirect URI `<PublicUrl>/signin-oidc`; post-logout redirect URI `<PublicUrl>/signout-callback-oidc`; a group-membership mapper adding the group claim to the ID token, without the full group path. |
 | Outbound HTTPS to `api.github.com` | Only for bug reports and data requests (a movement an athlete added), when a token is set. |
+| Outbound HTTP to the photo-reading service | Only when `Chalker__PhotoReading__*` is set: the LiteLLM address, from the Chalker namespace. |
 | Outbound HTTPS to the push services | Only for notifications, when the keys are set: `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com`, `*.notify.windows.com`. |
 | TLS and HTTP-to-HTTPS redirect | At the gateway. The application listens in plain HTTP. |
 | Probes | Liveness on `8081/healthz`, readiness on `8081/readyz`. |
