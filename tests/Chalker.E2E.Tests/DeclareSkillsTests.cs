@@ -48,6 +48,26 @@ public sealed partial class DeclareSkillsTests(PostgresServer postgres)
         await phone.AssertNoHorizontalScroll();
     }
 
+    // #448: the recap's tiles wrap in three columns, with skills and maxes.
+    [Fact]
+    public async Task The_recap_has_no_sideways_scroll_on_a_small_phone()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.SetViewportSizeAsync(320, 640);
+        await page.Visit("/start/skills/pulling");
+        await page.GetByRole(AriaRole.Button, new() { NameRegex = BarMuscleUp() }).ClickAsync();
+        await Assertions.Expect(page.Locator("[role=status] .alert-title")).ToHaveTextAsync("Bar muscle-up acquis !");
+        await page.Visit("/start/maxes");
+        await page.Locator("#back-squat").FillAsync("120");
+        await page.Locator("#deadlift").FillAsync("150");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Terminer" }).ClickAsync();
+
+        await Assertions.Expect(page.Locator("h1")).ToHaveTextAsync("Ton carnet est prêt");
+        await Assertions.Expect(page.Locator("#h-maxes")).ToBeVisibleAsync();
+        await phone.AssertNoHorizontalScroll();
+    }
+
     [GeneratedRegex(@"^Bar muscle-up\s?: Verrouillé")]
     private static partial Regex BarMuscleUp();
 }

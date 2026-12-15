@@ -39,6 +39,7 @@ public class SignInTests(PostgresServer postgres) : IAsyncLifetime
     [Fact]
     public async Task After_logging_in_I_land_on_the_page_I_requested()
     {
+        await _app.SignedInBrowser(StubUser.Member());
         var browser = _app.CreateBrowser();
 
         var callback = await _app.SignIn(browser, StubUser.Member(), "/?from=test");
@@ -47,6 +48,31 @@ public class SignInTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("/?from=test", callback.Headers.Location!.OriginalString);
         var home = await browser.Get("/?from=test");
         Assert.Equal(HttpStatusCode.OK, home.StatusCode);
+    }
+
+    // #448, ADR 0044: the sign-in that creates the athlete opens step 1 of the first arrival.
+    [Fact]
+    public async Task The_sign_in_that_creates_the_athlete_opens_step_1_instead_of_the_page_requested()
+    {
+        var browser = _app.CreateBrowser();
+
+        var callback = await _app.SignIn(browser, StubUser.Member(), "/sessions");
+
+        Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
+        Assert.Equal("/start/skills", callback.Headers.Location!.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, (await browser.Get("/start/skills")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_later_sign_in_opens_the_home_page_and_a_non_member_is_not_sent_to_the_first_arrival()
+    {
+        await _app.SignedInBrowser(StubUser.Member());
+
+        var again = await _app.SignIn(_app.CreateBrowser(), StubUser.Member());
+        var outsider = await _app.SignIn(_app.CreateBrowser(), StubUser.Member("outsider") with { Groups = [] });
+
+        Assert.Equal("/", again.Headers.Location!.OriginalString);
+        Assert.NotEqual("/start/skills", outsider.Headers.Location!.OriginalString);
     }
 
     [Fact]

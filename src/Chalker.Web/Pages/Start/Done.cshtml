@@ -1,0 +1,81 @@
+@page "/start/done"
+@using Chalker.Web.FigurePictograms
+@using Chalker.Web.LiftPictograms
+@model Chalker.Web.Pages.Start.DoneModel
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> S
+@inject IStringLocalizer<Chalker.Web.Resources.Prs> T
+@inject IStringLocalizer<Chalker.Web.Resources.Common> Common
+@{
+    ViewData["Title"] = S["Start.Done.Title"].Value;
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    var skills = Model.Achieved;
+    var maxes = Model.Maxes.Count;
+    var title = (skills, maxes) switch
+    {
+        (0, 0) => null,
+        (0, 1) => S["Start.Done.OneMaxOnly"].Value,
+        (0, _) => S["Start.Done.MaxesOnly", maxes].Value,
+        (1, 0) => S["Start.Done.OneSkillOnly"].Value,
+        (_, 0) => S["Start.Done.SkillsOnly", skills].Value,
+        (1, 1) => S["Start.Done.OneSkillOneMax"].Value,
+        (1, _) => S["Start.Done.OneSkillMaxes", maxes].Value,
+        (_, 1) => S["Start.Done.BothOneMax", skills].Value,
+        _ => S["Start.Done.Both", skills, maxes].Value,
+    };
+    var prerequisites = skills - Model.Declared;
+    var split = prerequisites switch
+    {
+        0 => null,
+        1 => S["Start.Done.SplitOne", Model.Declared].Value,
+        _ => S["Start.Done.Split", Model.Declared, prerequisites].Value,
+    };
+}
+<div class="stack-lg">
+<h1>@S["Start.Done.Title"]</h1>
+@if (title is not null)
+{
+<div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><div class="alert-body"><p class="alert-title">@title</p>@if (split is not null){<p>@split</p>}</div></div>
+}
+<section aria-labelledby="h-skills" class="stack-sm">
+<h2 id="h-skills">@S["Start.Done.Skills"]</h2>
+@if (skills == 0)
+{
+<p>@S["Start.Done.NoSkills"]</p>
+}
+else
+{
+<ul class="picks picks-3">
+@foreach (var tile in Model.Skillsets)
+{
+var name = S[$"Skillset.{tile.Key}"].Value;
+var label = tile.Achieved switch
+{
+    0 => S["Start.Done.SkillsetLabelNone", name, tile.Total].Value,
+    1 => S["Start.Done.SkillsetLabelOne", name, tile.Total].Value,
+    _ => S["Start.Done.SkillsetLabel", name, tile.Achieved, tile.Total].Value,
+};
+<li class="family-@tile.Key"><div class="card level-tile">@FigurePictogram.Skillset(tile.Key)<span class="level-tile-name">@name</span><progress class="progress-bar" value="@tile.Achieved" max="@tile.Total" aria-label="@label">@tile.Achieved/@tile.Total</progress><span class="level-tile-count num" aria-hidden="true">@S["Start.Done.Count", tile.Achieved, tile.Total]</span></div></li>
+}
+</ul>
+<p><a class="text-link" href="/start/skills"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @S["Start.Done.Edit"]</a></p>
+}
+</section>
+@if (Model.On is { } on)
+{
+<section aria-labelledby="h-maxes" class="stack-sm">
+<h2 id="h-maxes">@S["Start.Done.Maxes"]</h2>
+<p class="muted small">@S["Start.Done.MaxesOn", on.ToString(Common["Date.Short"], culture)]</p>
+<ul class="picks picks-3">
+@foreach (var tile in Model.Maxes)
+{
+<li><div class="card level-tile">@LiftPictogram.Render(tile.Slug)<span class="level-tile-name">@tile.Name</span><dl><div class="pr-cell"><dt>1RM</dt><dd class="pr-cell-load">@tile.LoadKg.ToString("0.##", culture) <small>@T["Unit.Kg"]</small></dd></div></dl></div></li>
+}
+</ul>
+<p><a class="text-link" href="/prs"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-prs"/></svg> @S["Start.Done.Prs"]</a></p>
+</section>
+}
+<div class="actionbar">
+<a class="btn" href="/sessions/new"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["Start.Done.FirstSession"]</a>
+<a class="btn btn-primary" href="/"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-home"/></svg> @S["Start.Done.Home"]</a>
+</div>
+</div>

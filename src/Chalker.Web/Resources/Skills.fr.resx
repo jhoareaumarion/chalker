@@ -441,4 +441,27 @@
   <data name="Start.Skills.Removed" xml:space="preserve"><value>{0} retiré.</value></data>
   <data name="Start.Skills.RemovedWithOne" xml:space="preserve"><value>{0} retiré, avec 1 skill qui en dépend.</value></data>
   <data name="Start.Skills.RemovedWith" xml:space="preserve"><value>{0} retiré, avec {1} skills qui en dépendent.</value></data>
+  <data name="Start.Done.Title" xml:space="preserve"><value>Ton carnet est prêt</value></data>
+  <data name="Start.Done.Both" xml:space="preserve"><value>{0} skills acquis, {1} maxes enregistrés</value></data>
+  <data name="Start.Done.BothOneMax" xml:space="preserve"><value>{0} skills acquis, 1 max enregistré</value></data>
+  <data name="Start.Done.OneSkillMaxes" xml:space="preserve"><value>1 skill acquis, {0} maxes enregistrés</value></data>
+  <data name="Start.Done.OneSkillOneMax" xml:space="preserve"><value>1 skill acquis, 1 max enregistré</value></data>
+  <data name="Start.Done.SkillsOnly" xml:space="preserve"><value>{0} skills acquis</value></data>
+  <data name="Start.Done.OneSkillOnly" xml:space="preserve"><value>1 skill acquis</value></data>
+  <data name="Start.Done.MaxesOnly" xml:space="preserve"><value>{0} maxes enregistrés</value></data>
+  <data name="Start.Done.OneMaxOnly" xml:space="preserve"><value>1 max enregistré</value></data>
+  <data name="Start.Done.Split" xml:space="preserve"><value>Tu en as déclaré {0}&#160;; les {1} autres sont leurs prérequis.</value></data>
+  <data name="Start.Done.SplitOne" xml:space="preserve"><value>Tu en as déclaré {0}&#160;; l’autre est son prérequis.</value></data>
+  <data name="Start.Done.Skills" xml:space="preserve"><value>Skills acquis</value></data>
+  <data name="Start.Done.NoSkills" xml:space="preserve"><value>Aucun skill déclaré. Tu pourras les marquer depuis Skills.</value></data>
+  <data name="Start.Done.SkillsetLabel" xml:space="preserve"><value>{0}&#160;: {1} skills acquis sur {2}</value></data>
+  <data name="Start.Done.SkillsetLabelOne" xml:space="preserve"><value>{0}&#160;: 1 skill acquis sur {1}</value></data>
+  <data name="Start.Done.SkillsetLabelNone" xml:space="preserve"><value>{0}&#160;: aucun skill acquis sur {1}</value></data>
+  <data name="Start.Done.Count" xml:space="preserve"><value>{0} sur {1}</value></data>
+  <data name="Start.Done.Edit" xml:space="preserve"><value>Modifier mes skills</value></data>
+  <data name="Start.Done.Maxes" xml:space="preserve"><value>Maxes</value></data>
+  <data name="Start.Done.MaxesOn" xml:space="preserve"><value>Enregistrés au {0}.</value></data>
+  <data name="Start.Done.Prs" xml:space="preserve"><value>Voir mes PRs</value></data>
+  <data name="Start.Done.FirstSession" xml:space="preserve"><value>Noter ma première séance</value></data>
+  <data name="Start.Done.Home" xml:space="preserve"><value>Aller à l’accueil</value></data>
 </root>
