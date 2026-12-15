@@ -21,13 +21,45 @@ public class OneRepMaxTests
     }
 
     [Theory]
-    [InlineData(3, 64.8, OneRepMaxSource.FromThreeRepMax)]
-    [InlineData(5, 69, OneRepMaxSource.FromFiveRepMax)]
+    [InlineData(3, 66, OneRepMaxSource.FromThreeRepMax)]
+    [InlineData(5, 70, OneRepMaxSource.FromFiveRepMax)]
     public void Without_a_1RM_it_is_estimated_from_the_PR(int reps, double expected, OneRepMaxSource source)
     {
         var max = Of(PowerClean, Record(PowerClean, reps, 50), Record(PowerClean, reps, 60))!;
 
-        Assert.Equal((Math.Round((decimal)expected, 2), source, 60m), (max.LoadKg, max.Source, max.Record.LoadKg));
+        Assert.Equal(((decimal)expected, source, 60m), (max.LoadKg, max.Source, max.Record.LoadKg));
+    }
+
+    // Epley, load x (1 + reps / 30): x 1.1 for a 3RM, x 7/6 for a 5RM, not rounded.
+    [Fact]
+    public void A_5RM_is_estimated_at_7_sixths_of_its_load()
+    {
+        Assert.Equal(50m * 35 / 30, Of(PowerClean, Record(PowerClean, 5, 50))!.LoadKg);
+        Assert.Equal(70m, Of(PowerClean, Record(PowerClean, 5, 60))!.LoadKg);
+    }
+
+    // The same formula as the reps in reserve: a set at one's own 3RM or 5RM load, for those reps, has a margin of 0.
+    [Theory]
+    [InlineData(3, 100)]
+    [InlineData(5, 100)]
+    [InlineData(5, 57.5)]
+    [InlineData(5, 53)]
+    public void A_set_at_ones_own_3RM_or_5RM_for_those_reps_has_no_reserve_and_is_near_the_max(int reps, decimal load)
+    {
+        var max = Of(PowerClean, Record(PowerClean, reps, load))!;
+
+        Assert.Equal(0, SetEffort.RepsInReserve(reps, load, max));
+        Assert.Equal(EffortZone.NearMax, SetEffort.Zone(reps, load, max));
+    }
+
+    [Fact]
+    public void The_order_of_the_sources_is_unchanged()
+    {
+        var all = new[] { Record(PowerClean, 5, 70), Record(PowerClean, 3, 70) };
+
+        Assert.Equal(OneRepMaxSource.FromThreeRepMax, Of(PowerClean, all)!.Source);
+        Assert.Equal(OneRepMaxSource.FromFiveRepMax, Of(PowerClean, all[0])!.Source);
+        Assert.Equal(OneRepMaxSource.Recorded, Of(PowerClean, [.. all, Record(PowerClean, 1, 60)])!.Source);
     }
 
     [Fact]
@@ -44,7 +76,7 @@ public class OneRepMaxTests
 
         Assert.True(max.Converted);
         Assert.Equal(PowerClean.Id, max.Record.MovementId);
-        Assert.Equal(64.8m * 0.60m / 0.85m, max.LoadKg);
+        Assert.Equal(66m * 0.60m / 0.85m, max.LoadKg);
     }
 
     [Fact]

@@ -151,13 +151,13 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var part = (await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml()).QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
         Assert.Equal(["Back squat", "Front squat", "Power clean", "Strict press"], part.QuerySelectorAll(".lift-head h4.lift-name").Select(h => h.TextContent));
-        // Recorded; 3RM 112 × 1.08 = 120.96, shown to 0.5 kg; converted from the clean, 100 × 0.85; none for the press.
-        Assert.Equal(["1RM 140 kg", "1RM ≈\u00a0estimé à 121 kg (3RM)", "1RM ≈\u00a0estimé à 85 kg (1RM Clean)"], part.QuerySelectorAll(".lift-max").Select(p => p.TextContent));
+        // Recorded; 3RM 112 × 1.1 = 123.2, shown to 0.5 kg; converted from the clean, 100 × 0.85; none for the press.
+        Assert.Equal(["1RM 140 kg", "1RM ≈\u00a0estimé à 123 kg (3RM)", "1RM ≈\u00a0estimé à 85 kg (1RM Clean)"], part.QuerySelectorAll(".lift-max").Select(p => p.TextContent));
         Assert.Equal(
             [
                 ("effort effort-reserve", "70", "71 % du 1RM, de la marge"),
                 ("effort effort-beyond", "100", "100 % du 1RM, au-delà du max"),
-                ("effort effort-reserve", "65", "66 % du 1RM, de la marge"),
+                ("effort effort-reserve", "65", "65 % du 1RM, de la marge"),
                 ("effort effort-near", "95", "94 % du 1RM, proche du max"),
             ],
             part.QuerySelectorAll("li.set-row .effort").Select(e => (e.ClassName, e.GetAttribute("data-fill"), e.GetAttribute("aria-label"))));

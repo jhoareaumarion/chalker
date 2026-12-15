@@ -48,7 +48,7 @@ public static class SetEffort
 Rules:
 
 1. **As of a date.** Only records performed on or before `asOf` count. A view of a session passes the session's date, so a later record does not change what an old session shows.
-2. **Source, in this order:** the PR (`PrRules.CurrentPr`) at 1 rep; else the PR at 3 reps × 1.08; else the PR at 5 reps × 1.15.
+2. **Source, in this order:** the PR (`PrRules.CurrentPr`) at 1 rep; else the PR at 3 reps × 1.1; else the PR at 5 reps × 7/6 (Epley, `load × (1 + reps / 30)`, as in rule 4).
 3. **Own records first, then a related lift.** When the lift has no record of its own, its 1RM is converted from a lift of the same family: `source 1RM × ratio of the lift / ratio of the source`, the source 1RM being found by rule 2. With several sources, the one whose record is the most recent; on the same date, the one with the higher ratio. A converted value is never converted again. The ratios are in the movement seed:
 
    | Lift | Ratio to the clean | Basis |
