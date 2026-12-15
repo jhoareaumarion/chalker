@@ -30,6 +30,24 @@ public sealed partial class DeclareSkillsTests(PostgresServer postgres)
         Assert.NotEqual("none", await node.EvaluateAsync<string>("b => getComputedStyle(b).outlineStyle"));
     }
 
+    // #447: the six tiles wrap in two columns and the error state fits too.
+    [Fact]
+    public async Task Step_2_has_no_sideways_scroll_on_a_small_phone_with_or_without_an_error()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.SetViewportSizeAsync(320, 640);
+        await page.Visit("/start/maxes");
+        await phone.AssertNoHorizontalScroll();
+
+        await page.Locator("#front-squat").FillAsync("1OO");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Terminer" }).ClickAsync();
+
+        await Assertions.Expect(page.Locator(".error-summary")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("#front-squat")).ToHaveValueAsync("1OO");
+        await phone.AssertNoHorizontalScroll();
+    }
+
     [GeneratedRegex(@"^Bar muscle-up\s?: Verrouillé")]
     private static partial Regex BarMuscleUp();
 }

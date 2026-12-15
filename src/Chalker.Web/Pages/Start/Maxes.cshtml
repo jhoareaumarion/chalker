@@ -1,0 +1,66 @@
+@page "/start/maxes"
+@using Chalker.Domain
+@using Chalker.Web.LiftPictograms
+@model Chalker.Web.Pages.Start.MaxesModel
+@inject IStringLocalizer<Chalker.Web.Resources.Prs> T
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> S
+@inject IStringLocalizer<Chalker.Web.Resources.Common> Common
+@{
+    ViewData["Title"] = T["Start.Maxes.Title"].Value;
+    var iso = System.Globalization.CultureInfo.InvariantCulture;
+    var today = Model.Today.ToString(Common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture);
+    string Text(RepMaxError error) => error == RepMaxError.DateInFuture ? T["Error.DateInFuture", today].Value : T["Error." + error].Value;
+}
+<form method="post" action="/start/maxes" asp-antiforgery="true" novalidate class="stack-lg">
+<div class="stack-sm">
+<p class="eyebrow">@S["Start.Step", 2]</p>
+<h1>@T["Start.Maxes.Title"]</h1>
+<p>@T["Start.Maxes.Intro"]</p>
+<p class="hint" id="load-hint">@T["Record.Load.Hint"]</p>
+</div>
+@if (Model.ErrorCount > 0)
+{
+<div class="alert alert-error error-summary" role="alert" aria-labelledby="err-h" tabindex="-1">
+<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg>
+<div class="alert-body">
+<p class="alert-title" id="err-h">@(Model.ErrorCount == 1 ? T["Start.Maxes.Errors.One"] : T["Start.Maxes.Errors.Other", Model.ErrorCount])</p>
+<ul>
+@foreach (var tile in Model.Tiles.Where(t => t.Error is not null))
+{
+<li><a href="#@tile.Slug">@T["Start.Maxes.Error", tile.Name, Text(tile.Error!.Value)]</a></li>
+}
+@if (Model.DateError is { } dateError)
+{
+<li><a href="#date">@Text(dateError)</a></li>
+}
+</ul>
+</div>
+</div>
+}
+<fieldset class="stack-sm">
+<legend class="label">@T["Start.Maxes.Legend"] <span class="optional">@T["Record.Optional"]</span></legend>
+<ul class="picks">
+@foreach (var tile in Model.Tiles)
+{
+<li><div class="card level-tile@(tile.Error is null ? "" : " is-invalid")">@LiftPictogram.Render(tile.Slug)<label class="level-tile-name" for="@tile.Slug">@tile.Name</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@tile.Slug" name="@tile.Slug" value="@tile.Load" aria-describedby="load-hint@(tile.Error is null ? "" : " " + tile.Slug + "-err")" aria-invalid="@(tile.Error is null ? null : "true")" inputmode="decimal" maxlength="6" autocomplete="off"><span class="unit">@T["Unit.Kg"]</span></div>
+@if (tile.Error is { } error)
+{
+<p class="error-msg" id="@(tile.Slug)-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@Text(error)</span></p>
+}
+</div></li>
+}
+</ul>
+</fieldset>
+<div class="field"><label for="date">@T["Start.Maxes.Date"]</label><input class="input" type="date" id="date" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd", iso)" max="@Model.Today.ToString("yyyy-MM-dd", iso)" aria-describedby="date-hint@(Model.DateError is null ? "" : " date-err")" aria-invalid="@(Model.DateError is null ? null : "true")">
+<p class="hint" id="date-hint">@T["Start.Maxes.Date.Hint"]</p>
+@if (Model.DateError is { } e)
+{
+<p class="error-msg" id="date-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@Text(e)</span></p>
+}
+</div>
+<p class="muted small">@T["Start.Maxes.Other"]</p>
+<div class="actionbar">
+<a class="btn btn-ghost" href="/start/done">@T["Start.Maxes.Skip"]</a>
+<button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Start.Maxes.Submit"]</button>
+</div>
+</form>

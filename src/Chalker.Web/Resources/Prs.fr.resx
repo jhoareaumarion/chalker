@@ -336,4 +336,37 @@
   <data name="ByMuscle.Secondary" xml:space="preserve">
     <value>secondaire</value>
   </data>
+  <data name="Start.Maxes.Title" xml:space="preserve">
+    <value>Tes maxes</value>
+  </data>
+  <data name="Start.Maxes.Intro" xml:space="preserve">
+    <value>Ton 1RM sur les lifts les plus courants. Laisse vide ce que tu ne connais pas.</value>
+  </data>
+  <data name="Start.Maxes.Legend" xml:space="preserve">
+    <value>1RM</value>
+  </data>
+  <data name="Start.Maxes.Date" xml:space="preserve">
+    <value>Date approximative</value>
+  </data>
+  <data name="Start.Maxes.Date.Hint" xml:space="preserve">
+    <value>La même pour tous ces maxes. Ils apparaîtront à cette date dans l'historique de tes PRs.</value>
+  </data>
+  <data name="Start.Maxes.Other" xml:space="preserve">
+    <value>Un autre lift, un 3RM ou un 5RM&#8239;? Tu pourras l'ajouter depuis PRs.</value>
+  </data>
+  <data name="Start.Maxes.Skip" xml:space="preserve">
+    <value>Passer cette étape</value>
+  </data>
+  <data name="Start.Maxes.Submit" xml:space="preserve">
+    <value>Terminer</value>
+  </data>
+  <data name="Start.Maxes.Error" xml:space="preserve">
+    <value>{0}&#160;: {1}</value>
+  </data>
+  <data name="Start.Maxes.Errors.One" xml:space="preserve">
+    <value>Tes maxes n'ont pas été enregistrés&#160;: 1 point à corriger</value>
+  </data>
+  <data name="Start.Maxes.Errors.Other" xml:space="preserve">
+    <value>Tes maxes n'ont pas été enregistrés&#160;: {0} points à corriger</value>
+  </data>
 </root>
