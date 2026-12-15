@@ -1,6 +1,6 @@
 # 0028. Warm-up is on, for Strength and Renfo parts only
 
-- Status: proposed; the decisions were confirmed by the owner on 2026-12-13 (#220)
+- Status: accepted by the owner on 2026-12-15; the decisions were confirmed on 2026-12-13 (#220)
 - Date: 2026-12-13
 - Issues: #220
 - Supersedes: [0022](0022-warm-up-behind-a-switch.md)

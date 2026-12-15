@@ -1,6 +1,6 @@
 # 0015. Structured movement lines on WOD parts
 
-- Status: accepted by the owner on 2026-12-06
+- Status: accepted by the owner on 2026-12-06; one row per line is superseded by [0019](0019-sets-on-movement-lines.md) (one row per set)
 - Date: 2026-12-06
 - Issues: #91, #92, #93, #95, #96, #97, #98, #99, #102
 - Supersedes: part of [0013](0013-one-movement-catalogue.md) ("Part movements are rows": a movement once per part, reps and loads only in the description)

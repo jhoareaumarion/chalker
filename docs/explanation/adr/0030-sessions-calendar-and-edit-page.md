@@ -1,6 +1,6 @@
 # 0030. A calendar over the sessions list; a session is edited on its own page
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-15
 - Date: 2026-12-13
 - Issues: #211
 - Supersedes the editing in place of #102

@@ -3,6 +3,7 @@
 - Status: accepted by the owner on 2026-12-15: the rules on 2026-12-14, the screens when the owner validated the [mockup](../../ui-design/mockups/home-muscle-review.html) on 2026-12-15.
 - Date: 2026-12-15
 - Issues: #383, #384, #385, #386, #387, #388, #400
+- Amends: in [0036](0036-estimated-muscle-fatigue.md), the "Fatigue estimée" map of the home page, which moves to the detail view
 - Builds on: [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md), [0036](0036-estimated-muscle-fatigue.md)
 
 ## Context

@@ -1,6 +1,8 @@
 # 0023. Skills are shown as a tree only, one family at a time on a phone
 
-Status: proposed, 2026-12-13.
+- Status: accepted by the owner on 2026-12-15
+- Date: 2026-12-13
+- Issues: #168, #176
 
 ## Context
 

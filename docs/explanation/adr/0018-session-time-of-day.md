@@ -1,6 +1,6 @@
 # 0018. A session has a time of day, as wall-clock time in the configured zone
 
-- Status: accepted by the owner on 2026-12-07
+- Status: accepted by the owner on 2026-12-07; "not in the future" does not apply to a plan ([0029](0029-planned-sessions-and-proposed-renfo.md)); the configured zone is superseded by [0043](0043-time-zone-per-athlete.md) (the athlete's zone)
 - Date: 2026-12-07
 - Issues: #122 (#124)
 - Amended on 2026-12-13 by the owner: the session list orders by the time but no longer shows it on a card.

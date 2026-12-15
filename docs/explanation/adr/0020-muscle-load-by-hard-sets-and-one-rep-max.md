@@ -1,6 +1,6 @@
 # 0020. Session muscle load by hard sets, and one shared estimate of the 1RM
 
-- Status: accepted by the owner on 2026-12-12
+- Status: accepted by the owner on 2026-12-12; the warm-up rule is amended by [0022](0022-warm-up-behind-a-switch.md), then [0028](0028-warm-up-for-strength-and-renfo.md) (Strength and Renfo parts only, on by default); rule 2 is amended on 2026-12-15 by the owner: a 3RM or a 5RM is converted with Epley, the formula of rule 4 (`load × (1 + reps / 30)`, so × 1.1 and × 7/6), in place of × 1.08 and × 1.15
 - Date: 2026-12-12
 - Issues: #61, #138
 - Supersedes: [0014](0014-session-muscle-load-by-part.md)

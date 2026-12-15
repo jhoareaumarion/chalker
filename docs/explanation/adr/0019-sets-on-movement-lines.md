@@ -1,6 +1,6 @@
 # 0019. A movement line holds several sets
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-15; at acceptance, its consequence on muscle load was brought into line with [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md), accepted the same day
 - Date: 2026-12-12
 - Issues: #138
 - Supersedes: part of [0015](0015-structured-movement-lines.md) (one row per line)
@@ -23,4 +23,4 @@ The owner, 2026-12-12: each set of a movement is recorded on its own, with its r
 
 - The migration only adds `set_position` (0 for existing rows, each a line of one set), widens the unique index and the unit check.
 - Code that reads lines groups the rows by `position` (`SessionPart.Lines()`).
-- Muscle load (ADR 0014) is unchanged: a movement counts once per part.
+- Muscle load ([0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md)) counts each set of a line; a rest line counts nothing.
