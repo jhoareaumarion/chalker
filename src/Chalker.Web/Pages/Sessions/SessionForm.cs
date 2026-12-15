@@ -39,6 +39,15 @@ public sealed class PartForm
     /// <summary>The part is a warm-up (ADR 0020).</summary>
     public bool Warmup { get; set; }
 
+    /// <summary>
+    /// The text of the whiteboard block the part was read from (#462, ADR 0041), carried by the form until it is saved
+    /// and kept by later edits; null for a part entered by hand.
+    /// </summary>
+    public string? SourceText { get; set; }
+
+    /// <summary>The type the part was read as: a part whose type the athlete changed is no longer the one read (#462).</summary>
+    public string? SourceType { get; set; }
+
     /// <summary>The count typed, when it is a whole number from 1 to 10.</summary>
     public int? TimesValue => int.TryParse(Times, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var t) && t is >= 1 and <= SessionPart.MaxTimes ? t : null;
 
@@ -392,6 +401,8 @@ public sealed class PartForm
         var blank = new PartForm();
         (form.Rounds, form.ExtraReps, form.Outcome, form.TimeMin, form.TimeSec, form.RepsAtCap, form.Result, form.IntervalsCompleted) =
             (blank.Rounds, blank.ExtraReps, blank.Outcome, blank.TimeMin, blank.TimeSec, blank.RepsAtCap, blank.Result, blank.IntervalsCompleted);
+        // A copy is entered by the athlete, not read from a photo.
+        (form.SourceText, form.SourceType) = (null, null);
         return form;
     }
 
@@ -475,6 +486,11 @@ public sealed class PartForm
                 break;
         }
 
+        if (part.SourceKind == PartSource.Image)
+        {
+            (form.SourceText, form.SourceType) = (part.SourceText, form.Type);
+        }
+
         return form;
     }
 
@@ -537,6 +553,7 @@ public sealed class PartForm
         Note,
         Times: Times,
         Warmup: Warmup,
+        SourceText: SourceType is not null && SourceType == Type ? SourceText : null,
         Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Index: i)).Where(l => l.Choice is not null)
             .Select(l => Line(l.Choice!, l.Index))]);
 

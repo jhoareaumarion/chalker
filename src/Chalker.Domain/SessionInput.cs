@@ -98,7 +98,8 @@ public sealed record SetFields(string? Reps, string? Load, int Lift = 0, bool Wa
 
 /// <summary>
 /// One part of the session form, with every value as typed. Only the fields of <see cref="Type"/> are read; a part
-/// with no type is refused (#78).
+/// with no type is refused (#78). <see cref="SourceText"/> is the text of the whiteboard block the part was read from
+/// (#462), for a part still of the type it was read as; null for any other part.
 /// </summary>
 public sealed record PartFields(
     PartType? Type,
@@ -123,7 +124,8 @@ public sealed record PartFields(
     string? Note = null,
     IReadOnlyList<LineFields>? Movements = null,
     string? Times = null,
-    bool Warmup = false);
+    bool Warmup = false,
+    string? SourceText = null);
 
 /// <summary>The rules of the session form (#26, #31, #32, #33, #38, #43), on the values as typed.</summary>
 public static class SessionInput
@@ -262,6 +264,12 @@ public static class SessionInput
             if (parts[i].Warmup && parts[i].Type is not PartType.FreeForm)
             {
                 part?.MarkWarmup();
+            }
+
+            // #462, ADR 0041: a part read from a photo keeps the block's text as read, whatever was edited since.
+            if (SourceText(parts[i].SourceText) is { } read)
+            {
+                part?.ReadFromImage(read);
             }
 
             errors.AddRange(partErrors.Select(e => e with { Part = i }));
@@ -714,6 +722,16 @@ public static class SessionInput
     }
 
     /// <summary>Line breaks as LF, surrounding blank space removed, and null for a blank value.</summary>
+    /// <summary>
+    /// The text a part was read from, with the line breaks a browser sends as CRLF kept as LF; null when blank or longer
+    /// than the column holds, which leaves the part manual.
+    /// </summary>
+    private static string? SourceText(string? text)
+    {
+        var read = text?.Replace("\r\n", "\n", StringComparison.Ordinal);
+        return string.IsNullOrWhiteSpace(read) || read.Length > SessionPart.DescriptionMaxLength ? null : read;
+    }
+
     private static string? Clean(string? text)
     {
         var cleaned = text?.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Trim();

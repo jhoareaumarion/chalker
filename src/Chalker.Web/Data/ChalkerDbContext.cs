@@ -117,7 +117,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                 t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
                 t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
                 t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
-                t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind = 'text' and source_text is not null)");
+                t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind in ('text', 'image') and source_text is not null)");
                 t.HasCheckConstraint(
                     "ck_session_parts_amrap",
                     "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null)"
@@ -298,12 +298,14 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
     private static string SourceText(PartSource source) => source switch
     {
         PartSource.Manual => "manual",
+        PartSource.Image => "image",
         _ => throw new ArgumentOutOfRangeException(nameof(source)),
     };
 
     private static PartSource ParseSource(string text) => text switch
     {
         "manual" => PartSource.Manual,
+        "image" => PartSource.Image,
         _ => throw new ArgumentOutOfRangeException(nameof(text)),
     };
 

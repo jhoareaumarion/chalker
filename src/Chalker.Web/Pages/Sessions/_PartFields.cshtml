@@ -24,6 +24,12 @@
 }
 <section class="part part-typed" id="partie-@(Model.Index + 1)" aria-labelledby="@p-h">
 <div class="part-bar"><h2 id="@p-h" tabindex="-1"><span data-part-title="@T["Part", "{0}"]">@T["Part", Model.Index + 1]</span>@if (Model.Errors.Count > 0) { <span class="tag tag-error">@T["Part.ToFix"]</span> }</h2><div class="part-tools"><button type="button" class="btn btn-icon" data-act="up" data-part-label="@T["Part.Up", "{0}"]" aria-label="@T["Part.Up", number]" title="@T["Part.Up.Short"]" disabled="@(Model.Index == 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></button><button type="button" class="btn btn-icon" data-act="down" data-part-label="@T["Part.Down", "{0}"]" aria-label="@T["Part.Down", number]" title="@T["Part.Down.Short"]" disabled="@(Model.Index == Model.Count - 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg></button><button type="button" class="btn btn-icon btn-danger" data-act="remove" data-part-label="@T["Part.Remove", "{0}"]" aria-label="@T["Part.Remove", number]" title="@T["Part.Remove.Short"]" disabled="@(Model.Count == 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg></button></div></div>
+@if (Model.Part.SourceText is not null)
+{
+    // #462: the block read from a photo travels with the part until it is saved; nothing shows it.
+<input type="hidden" name="@(n).SourceText" value="@Model.Part.SourceText">
+<input type="hidden" name="@(n).SourceType" value="@Model.Part.SourceType">
+}
 <div class="stack">
 <fieldset class="field" aria-describedby="@p-type-hint@(typeError is null ? "" : $" {p}-type-err")"><legend class="label">@T["Field.Type"]</legend>
 <div class="seg seg-types">

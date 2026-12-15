@@ -1,7 +1,11 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using AngleSharp.Html.Dom;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Chalker.Web.Data;
 using Chalker.Web.Operations;
 using Chalker.Web.Tests.Infrastructure;
 
@@ -38,6 +42,78 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains("data:image/jpeg;base64,", request.Body, StringComparison.Ordinal);
         Assert.Contains("\"gemini-flash\"", request.Body, StringComparison.Ordinal);
         Assert.Empty((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("[data-session-list] > *"));
+    }
+
+    // #462, ADR 0041: a part read from the photo is saved as such, with the block's text as read.
+    [Fact]
+    public async Task A_part_read_from_the_photo_is_saved_with_the_text_read_and_keeps_it_when_edited()
+    {
+        var browser = await Configured().SignedInBrowser(StubUser.Member());
+        var fields = Fields(await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml())
+            .Select(f => f.Name switch
+            {
+                "Parts[0].Description" => (f.Name, "Edited before saving"),
+                "Parts[0].DurationMin" => (f.Name, "12"),
+                "Parts[0].Rounds" => (f.Name, "5"),
+                // The Renfo block becomes a Free-form part.
+                "Parts[1].Type" => (f.Name, "free_form"),
+                _ => f,
+            })
+            .ToList();
+        fields.AddRange([("Parts[2].Type", "free_form"), ("Parts[2].Description", "Added by hand")]);
+        var token = await browser.AntiforgeryToken("/sessions/new");
+
+        var saved = await browser.Post("/sessions/new", token, [.. fields]);
+
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        const string read = "image:AMRAP 12'\n10 pull-ups\nRx 43/30 lb";
+        Assert.Equal([read, "manual:", "manual:"], await Sources());
+
+        var edit = Html.EditPath(saved.Headers.Location!.OriginalString);
+        var changed = Fields(await (await browser.Get(edit)).ReadHtml())
+            .Select(f => f.Name switch { "Parts[0].Description" => (f.Name, "Edited after saving"), "Parts[0].Rounds" => (f.Name, "6"), _ => f })
+            .ToList();
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post(edit, token, [.. changed])).StatusCode);
+        Assert.Equal([read, "manual:", "manual:"], await Sources());
+
+        var retyped = Fields(await (await browser.Get(edit)).ReadHtml())
+            .Select(f => f.Name == "Parts[0].Type" ? (f.Name, "free_form") : f)
+            .ToList();
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post(edit, token, [.. retyped])).StatusCode);
+        Assert.Equal(["manual:", "manual:", "manual:"], await Sources());
+    }
+
+    /// <summary>The fields of the session form as a browser would send them unchanged.</summary>
+    private static IEnumerable<(string Name, string Value)> Fields(IHtmlDocument page)
+    {
+        foreach (var element in page.QuerySelectorAll("#session-form input[name], #session-form textarea[name], #session-form select[name]"))
+        {
+            var name = element.GetAttribute("name")!;
+            switch (element)
+            {
+                case IHtmlInputElement { Type: "radio" or "checkbox" } box when !box.IsChecked:
+                case IHtmlInputElement { Type: "hidden" } when name == "__RequestVerificationToken":
+                    break;
+                case IHtmlInputElement input:
+                    yield return (name, input.Value);
+                    break;
+                case IHtmlTextAreaElement area:
+                    yield return (name, area.Value);
+                    break;
+                case IHtmlSelectElement select:
+                    yield return (name, select.Value ?? "");
+                    break;
+            }
+        }
+    }
+
+    /// <summary>The origin of every saved part, by position: <c>kind:text</c>.</summary>
+    private async Task<List<string>> Sources()
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+        return await db.Database.SqlQueryRaw<string>("SELECT source_kind || ':' || coalesce(source_text, '') AS \"Value\" FROM session_parts ORDER BY position")
+            .ToListAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]

@@ -136,10 +136,16 @@ Common columns:
 | `times` | smallint | not null, 1 by default; 1 to 10; always 1 for `free_form` (#101) |
 | `is_warmup` | boolean | not null, false by default; false for `free_form` (ADR 0020); read on `strength` and `accessory` only (ADR 0028) |
 | `note` | varchar(300) | `strength` only; optional |
-| `source_kind` | text | not null; `manual` or `text`; always `manual` in v1 |
-| `source_text` | varchar(2000) | required when `source_kind` is `text`, else null; the pasted text exactly as received; never changed by an edit; always null in v1 |
+| `source_kind` | text | not null; `manual`, `image` or `text` (`ck_session_parts_source`) |
+| `source_text` | varchar(2000) | required when `source_kind` is `image` or `text`, null for `manual`; the text the part was read from; never changed by an edit |
 
-`source_kind` and `source_text` are reserved for features that are deferred: creating a part from pasted text (#45 to #47) and from an image (#49, which will add the value `image`). They are part of the first migration on purpose, so that those features can be added without rewriting existing rows: every part saved before then is already correctly marked `manual`.
+`source_kind` says where a part came from:
+
+- `manual`: entered by hand, including a part added by hand to a session read from a photo, a part whose type the athlete changed from the one read, and a copy of a session (#402). `source_text` is null.
+- `image`: read from a photo of the whiteboard and saved with the type read (#462, ADR 0041). `source_text` is the block's text as the reading gave it, cut at 2000 characters, whatever the athlete edited in the description or fields before or after saving. Nothing shows it.
+- `text`: reserved for creating a part from pasted text, which is deferred (#45 to #47, ADR 0008); `source_text` would be the pasted text exactly as received.
+
+Both columns are part of the first migration, so every part saved before #462 is correctly marked `manual`.
 
 Columns by type. A column is null for every other type; check constraints enforce both directions.
 
