@@ -1,6 +1,6 @@
 # 0032. A planned session is run on its own page, by a script that keeps its progress on the phone
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-15
 - Date: 2026-12-13
 - Issues: #264 to #269, epic #263
 - Amends: in [0002](0002-server-rendered-razor-pages-with-htmx.md) and [0025](0025-offline-mode.md), the list of first-party scripts

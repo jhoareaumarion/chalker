@@ -1,6 +1,6 @@
 # 0009. French-only UI through IStringLocalizer; fixed culture and time zone
 
-- Status: accepted by the owner on 2026-12-04, with the localisation mechanism changed from the proposal; Rx and Scaled left the app on 2026-12-06 (#39 closed as not planned), so they are no longer displayed terms; the stored session date rule is superseded by [0018](0018-session-time-of-day.md) on 2026-12-07 (a session has a time of day); the one zone for everyone is now the default, each athlete choosing theirs since #124
+- Status: accepted by the owner on 2026-12-04, with the localisation mechanism changed from the proposal; Rx and Scaled left the app on 2026-12-06 (#39 closed as not planned), so they are no longer displayed terms; the stored session date rule is superseded by [0018](0018-session-time-of-day.md) on 2026-12-07 (a session has a time of day); the one zone for everyone is superseded by [0043](0043-time-zone-per-athlete.md) (each athlete chooses theirs, #124)
 - Date: 2026-12-04
 - Issues: #1, #17, #26, #28, #33
 

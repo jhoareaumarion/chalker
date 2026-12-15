@@ -1,8 +1,9 @@
 # 0029. A planned session is a session with a flag; a Renfo is proposed by rules
 
-- Status: proposed; the decisions were confirmed by the owner on 2026-12-13 (#204); the single prescription of a proposed Renfo (4 times, 12 reps, 65 %, 1:30) is superseded by [0035](0035-types-of-renfo.md)
+- Status: accepted by the owner on 2026-12-15; the decisions were confirmed on 2026-12-13 (#204); at acceptance, "nothing remembers that a session came from a proposal" was brought into line with `planned_skills` and `planned_sets`; the single prescription of a proposed Renfo (4 times, 12 reps, 65 %, 1:30) is superseded by [0035](0035-types-of-renfo.md)
 - Date: 2026-12-13
 - Issues: #204, #220
+- Amends: in [0018](0018-session-time-of-day.md), "not in the future": a plan is dated now or later
 - Amended on 2026-12-13 by the owner (#257): a plan can also come from the ordinary form, and be moved on its day.
 
 ## Context
@@ -18,7 +19,7 @@ An athlete plans a Renfo session for skills they want to improve, on today or a 
 - Saving an edit before its date keeps it a plan. Saving it on its date or after, where "Modifier" reads "Valider", makes it done, under the rules of any session.
 - A plan has no muscle map and shows no score. Records are entered by hand (#28), so no plan can create one. Anything that later counts sessions filters on `is_planned`.
 
-**The proposal is computed by rules in the domain (`RenfoPlanner`) and never stored.** It fills the ordinary session form, which the athlete changes freely before saving; nothing remembers that a session came from a proposal.
+**The proposal is computed by rules in the domain (`RenfoPlanner`) and never stored.** It fills the ordinary session form, which the athlete changes freely before saving; the session keeps only the skills it was planned for (`sessions.planned_skills`) and, once done from a run, the sets as planned (`planned_sets`, #322).
 
 - At most 6 movements of the chosen skills' `supportedBy`, at least one per skill, a shared one once.
 - A movement done from a plan before is proposed from the load really lifted, one step up or down by the reps reached (#323, `LoadProgression`; the plan is kept in `planned_sets`, #322).
