@@ -28,6 +28,7 @@ The seeded movements are in `seed/movements.json` ([data model](../reference/dat
 ## What a deployment does with it
 
 - A new name is inserted at the next deployment.
-- A name already in the database (compared trimmed and case-insensitive), whether seeded or added by an athlete, is left as it is. Correcting the spelling of a seeded name in the file therefore does not rename it: rename it in the database as the operator.
+- A name already in the database (compared trimmed and case-insensitive) is not inserted again. Correcting the spelling of a seeded name in the file therefore does not rename it: rename it in the database as the operator.
+- A name an athlete added is completed: from the next deployment it takes the entry's family or group, muscles, unit, implements and figure, keeps the name as the athlete typed it and keeps its author ([ADR 0040](../explanation/adr/0040-seed-completes-movements-athletes-added.md)). Give it the same `lift` value as the movement in the database: if they differ, `migrate` leaves the movement as it is and logs a warning, and the operator decides.
 - Removing an entry from the file does not remove the movement.
 - Families and muscle levels are read from the file at startup and never copied to the database: changing them needs no migration.

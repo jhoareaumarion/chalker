@@ -70,7 +70,10 @@ internal sealed class SessionMap
                 : null);
     }
 
-    /// <summary>Only a seeded movement has levels; one an athlete added has none, even under a seeded name.</summary>
+    /// <summary>
+    /// Only a movement the seed holds has levels; one an athlete added has none, even under a seeded name, until the
+    /// seed completes it (ADR 0040).
+    /// </summary>
     private SeedMovement? Seeded(Guid id) =>
-        _movements.TryGetValue(id, out var movement) && movement.CreatedByAthleteId is null ? _catalogue.Find(movement.NameKey) : null;
+        _movements.TryGetValue(id, out var movement) && movement.IsSeeded ? _catalogue.Find(movement.NameKey) : null;
 }

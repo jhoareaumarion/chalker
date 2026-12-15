@@ -75,6 +75,7 @@ The shared movement catalogue (#25, #27, ADR 0013). A lift is a movement with `i
 | `name_key` | varchar(60) | not null, unique; `name` trimmed and case-folded |
 | `created_by_athlete_id` | uuid | null for a seeded movement; else references `athletes(id)`; recorded for the operator only |
 | `created_at` | timestamptz | not null |
+| `completed_at` | timestamptz | null; set once by `migrate` when the seed holds the name of a movement an athlete added, with the same `is_lift` (#429, ADR 0040). From then on the movement takes the seed's data like a seeded one, and keeps its author |
 
 Movements are never deleted by the application. The author of a movement is never displayed, on any screen, to any athlete including the author (#27); the column exists so that the operator can trace a bad entry in the database.
 

@@ -45,7 +45,7 @@ public sealed class MovementChoices
             .OrderBy(m => m.NameKey, StringComparer.Ordinal)
             .Select(m =>
             {
-                var seeded = m.CreatedByAthleteId is null ? catalogue.Find(m.NameKey) : null;
+                var seeded = m.IsSeeded ? catalogue.Find(m.NameKey) : null;
                 return new MovementChoice(m.Id, m.Name, m.IsLift, m.IsLift ? "weights" : seeded?.Group ?? Other, seeded?.DefaultUnit ?? (m.IsLift ? QuantityUnit.Kg : null), seeded?.Implements, seeded?.IsRest ?? false);
             })];
         _byId = All.ToDictionary(m => m.Id);

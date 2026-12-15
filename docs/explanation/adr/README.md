@@ -55,3 +55,4 @@ All ADRs were reviewed by the owner on 2026-12-04. 0008 was not ruled on and sta
 | [0037](0037-session-rpe.md) | A done session holds one optional rating of effort from 1 to 10, with the words of the OMNI scale; it counts in no other figure | accepted |
 | [0038](0038-skill-tree-covers-rx.md) | The skill tree covers what CrossFit prescribes as Rx, with a cardio family; kipping stays before strict | proposed |
 | [0039](0039-muscle-review.md) | The muscle review: a priority from the weekly volume (21 days) and the fatigue of each muscle, on the home page and a detail view; the values are conventions | accepted |
+| [0040](0040-seed-completes-movements-athletes-added.md) | `migrate` marks as completed a movement an athlete added once the seed holds its name with the same lift flag; it then takes the seed's data and keeps its author | proposed |

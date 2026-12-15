@@ -178,7 +178,7 @@ public static class SessionRun
 
     // A rest may have no time: it is then told by its seeded movement, as nothing else is stored.
     private static bool IsRest(IReadOnlyList<PartMovement> line) =>
-        line[0].RestSeconds is not null || line[0].Movement is { CreatedByAthleteId: null, Name: "Rest" };
+        line[0].RestSeconds is not null || line[0].Movement is { IsSeeded: true, Name: "Rest" };
 
     private static IEnumerable<RunStep> Of(SessionPart part)
     {
