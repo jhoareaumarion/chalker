@@ -67,6 +67,10 @@ public sealed partial class MovementCatalogue
     /// <summary>The seeded movement with this name key, if any.</summary>
     public SeedMovement? Find(string nameKey) => _byKey.GetValueOrDefault(nameKey);
 
+    /// <summary>The movement of a skill, named like it, a hyphen reading as a space (Single-under, Single under) (#360).</summary>
+    public SeedMovement? OfSkill(Skill skill) =>
+        Find(Movement.KeyOf(skill.Name)) ?? _byKey.Values.FirstOrDefault(m => Movement.KeyOf(m.Name.Replace('-', ' ')) == Movement.KeyOf(skill.Name.Replace('-', ' ')));
+
     /// <summary>
     /// The ratios <see cref="OneRepMaxes.Of"/> takes for <paramref name="lift"/> (ADR 0020 rule 3), by movement id:
     /// its own and those of the seeded lifts of its family. Empty for a lift without a ratio.

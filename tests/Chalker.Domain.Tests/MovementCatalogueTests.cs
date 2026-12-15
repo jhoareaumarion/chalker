@@ -59,19 +59,30 @@ public class MovementCatalogueTests
         "Inchworm", "Scap pull-up", "Band pull-apart", "Scap push-up", "PVC pass-through", "Dead bug", "Glute bridge", "Cossack squat",
         "Wrist circles",
 
+        // #360: a movement for every skill that can have a Renfo, and the regressions that were missing.
+        "Kipping pull-up", "Strict pull-up", "Butterfly pull-up", "Strict chest-to-bar pull-up", "Negative pull-up",
+        "False-grip ring pull-up", "Bar muscle-up", "Strict ring muscle-up", "Toe-assisted ring muscle-up", "Bar dip", "Negative bar dip",
+        "Ring dip", "Negative ring dip", "Wall handstand hold", "Freestanding handstand", "Handstand scissor balance",
+        "Kipping handstand push-up", "Strict handstand push-up", "Deficit handstand push-up", "Chest-to-wall handstand push-up",
+        "Freestanding handstand push-up", "Ring handstand push-up", "Negative handstand push-up", "Handstand walk pirouette",
+        "Handstand shoulder tap", "Box pike walk", "Hanging knee raise", "Kip swing", "Knees-to-elbows", "V-up", "Hip extension",
+        "GHD sit-up", "Pistol squat", "Assisted pistol squat", "Triple-under", "Crossover single-under", "Double-under crossover",
+        "Jump without rope", "Rope climb", "Legless rope climb", "Lying-to-standing rope climb", "Lay-to-stand rope pull",
+        "Rope foot lock", "Pegboard", "Burpee box jump-over",
+
         // #95: a rest between movements.
         "Rest",
     ];
 
     [Fact]
-    public void The_committed_seed_file_holds_exactly_the_106_signed_off_movements_in_their_groups()
+    public void The_committed_seed_file_holds_exactly_the_151_signed_off_movements_in_their_groups()
     {
         var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
 
         var movements = catalogue.All.Where(m => !m.IsLift).ToList();
 
         Assert.Equal(SignedOffMovements.Order(StringComparer.Ordinal), movements.Select(m => m.Name).Order(StringComparer.Ordinal));
-        Assert.Equal([("cardio", 7), ("gymnastics", 61), ("rest", 1), ("weights", 37)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
+        Assert.Equal([("cardio", 11), ("gymnastics", 102), ("rest", 1), ("weights", 37)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
         Assert.All(movements.Where(m => !m.IsRest), m => Assert.NotEmpty(m.Muscles.Principal));
         Assert.True(Assert.Single(movements, m => m.IsRest).Name == "Rest");
     }

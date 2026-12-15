@@ -14,6 +14,13 @@ public sealed record Skill(string Key, string Name, string Skillset, IReadOnlyLi
     public IReadOnlyList<SkillSupport> SupportedBy { get; init; } = [];
 
     /// <summary>
+    /// The movements that are easier than the skill, the most useful first (#360, ADR 0035): what a transfer Renfo
+    /// practises while the athlete has not done a first rep. Not counted among <see cref="SupportedBy"/> and never
+    /// drawn by the die in their place.
+    /// </summary>
+    public IReadOnlyList<SkillRegression> Regressions { get; init; } = [];
+
+    /// <summary>
     /// The amounts an athlete can record, in the unit of the goal, from the first rep up to <see cref="Full"/> (#15).
     /// </summary>
     public IReadOnlyList<int> Levels { get; init; } = [Goal?.Amount ?? 1];
@@ -29,6 +36,12 @@ public sealed record Skill(string Key, string Name, string Skillset, IReadOnlyLi
 
 /// <summary>A movement that builds towards a skill: how much, and how well the link is supported.</summary>
 public sealed record SkillSupport(string Movement, SupportLevel Level, SupportEvidence Evidence);
+
+/// <summary>
+/// A regression of a skill: a movement of the catalogue, what it rests on, and an optional instruction for a movement
+/// done differently (a lower box, a more upright body): a key whose French text the Renfo puts in the note of the part.
+/// </summary>
+public sealed record SkillRegression(string Movement, SupportEvidence Evidence, string? Instruction = null);
 
 public enum SupportLevel
 {
@@ -147,7 +160,7 @@ public sealed partial class SkillCatalogue
             var members = new List<Skill>();
             foreach (var entry in skillset.Skills ?? [])
             {
-                var skill = new Skill(entry.Key ?? "", entry.Name ?? "", skillsetKey, entry.Requires ?? [], entry.Place?.Column ?? 0, entry.Place?.Row, entry.Goal) { SupportedBy = entry.SupportedBy ?? [], NoRenfo = entry.NoRenfo ?? false };
+                var skill = new Skill(entry.Key ?? "", entry.Name ?? "", skillsetKey, entry.Requires ?? [], entry.Place?.Column ?? 0, entry.Place?.Row, entry.Goal) { SupportedBy = entry.SupportedBy ?? [], Regressions = entry.Regressions ?? [], NoRenfo = entry.NoRenfo ?? false };
                 if (entry.Levels is { } levels)
                 {
                     if (levels.Count == 0 || levels[0] < 1 || levels.Zip(levels.Skip(1)).Any(pair => pair.First >= pair.Second))
@@ -184,6 +197,7 @@ public sealed partial class SkillCatalogue
                 }
 
                 errors.AddRange(SupportProblems(skill, movements));
+                errors.AddRange(RegressionProblems(skill, movements));
                 members.Add(skill);
             }
 
@@ -221,6 +235,58 @@ public sealed partial class SkillCatalogue
             {
                 yield return $"'{skill.Key}': unknown movement '{support.Movement}'.";
             }
+        }
+    }
+
+    /// <summary>
+    /// A skill that can have a Renfo has regressions, each a movement of the catalogue listed once, with an instruction
+    /// that is a slug; and a movement of its own name (the hyphens read as spaces), so that a part can hold the skill.
+    /// </summary>
+    private static IEnumerable<string> RegressionProblems(Skill skill, MovementCatalogue? movements)
+    {
+        // The fixtures of tests give no catalogue of movements, and none of regressions.
+        if (movements is null)
+        {
+            yield break;
+        }
+
+        if (skill.NoRenfo)
+        {
+            if (skill.Regressions.Count > 0)
+            {
+                yield return $"'{skill.Key}': a skill without a Renfo has no regressions.";
+            }
+
+            yield break;
+        }
+
+        if (skill.Regressions.Count == 0)
+        {
+            yield return $"'{skill.Key}': a skill that can have a Renfo lists its regressions.";
+        }
+
+        var seen = new HashSet<(string, string?)>();
+        foreach (var regression in skill.Regressions)
+        {
+            var key = Movement.KeyOf(regression.Movement ?? "");
+            if (!seen.Add((key, regression.Instruction)))
+            {
+                yield return $"'{skill.Key}': the regression '{regression.Movement}' is listed twice.";
+            }
+            else if (movements is not null && movements.Find(key) is null or { IsRest: true })
+            {
+                yield return $"'{skill.Key}': unknown regression '{regression.Movement}'.";
+            }
+
+            if (regression.Instruction is { } instruction && !IsKey(instruction))
+            {
+                yield return $"'{skill.Key}': the instruction of '{regression.Movement}' is a lower-case slug.";
+            }
+        }
+
+        if (movements is not null && movements.OfSkill(skill) is null)
+        {
+            yield return $"'{skill.Key}': no movement is named like the skill.";
         }
     }
 
@@ -271,7 +337,7 @@ public sealed partial class SkillCatalogue
 
     private sealed record SeedSkillset(string? Key, List<SeedSkill>? Skills);
 
-    private sealed record SeedSkill(string? Key, string? Name, List<string>? Requires, SeedPlace? Place = null, SkillGoal? Goal = null, List<SkillSupport>? SupportedBy = null, List<int>? Levels = null, bool? NoRenfo = null);
+    private sealed record SeedSkill(string? Key, string? Name, List<string>? Requires, SeedPlace? Place = null, SkillGoal? Goal = null, List<SkillSupport>? SupportedBy = null, List<int>? Levels = null, bool? NoRenfo = null, List<SkillRegression>? Regressions = null);
 
     private sealed record SeedPlace(int Column, int? Row = null);
 }

@@ -1499,6 +1499,488 @@
       "rest": true,
       "lift": false,
       "group": "rest"
+    },
+    {
+      "name": "Kipping pull-up",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["pull-up-bar"],
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["traps", "pecs", "forearms"],
+        "support": ["erectors", "abs", "delts"]
+      }
+    },
+    {
+      "name": "Strict pull-up",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["pull-up-bar"],
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["traps", "pecs", "forearms"],
+        "support": ["erectors", "abs", "delts"]
+      }
+    },
+    {
+      "name": "Butterfly pull-up",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["pull-up-bar"],
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["traps", "pecs", "forearms"],
+        "support": ["erectors", "abs", "delts"]
+      }
+    },
+    {
+      "name": "Strict chest-to-bar pull-up",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["pull-up-bar"],
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["abs", "traps", "pecs", "delts", "forearms"],
+        "support": []
+      }
+    },
+    {
+      "name": "Negative pull-up",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["pull-up-bar"],
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["traps", "pecs", "forearms"],
+        "support": ["erectors", "abs", "delts"]
+      }
+    },
+    {
+      "name": "False-grip ring pull-up",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["rings"],
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["traps", "pecs", "forearms"],
+        "support": ["erectors", "abs", "delts"]
+      }
+    },
+    {
+      "name": "Bar muscle-up",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["pull-up-bar"],
+      "muscles": {
+        "principal": ["lats", "triceps"],
+        "secondary": ["traps", "pecs", "delts", "biceps", "forearms"],
+        "support": ["abs"]
+      }
+    },
+    {
+      "name": "Strict ring muscle-up",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["rings"],
+      "muscles": {
+        "principal": ["lats", "biceps", "triceps"],
+        "secondary": ["traps", "pecs", "delts", "forearms"],
+        "support": ["abs"]
+      }
+    },
+    {
+      "name": "Toe-assisted ring muscle-up",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["rings"],
+      "muscles": {
+        "principal": ["lats", "biceps", "triceps"],
+        "secondary": ["traps", "pecs", "delts", "forearms"],
+        "support": ["abs"]
+      }
+    },
+    {
+      "name": "Bar dip",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["pecs", "triceps"],
+        "secondary": ["abs", "delts"],
+        "support": ["quads", "glutes", "erectors"]
+      }
+    },
+    {
+      "name": "Negative bar dip",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["pecs", "triceps"],
+        "secondary": ["abs", "delts"],
+        "support": ["quads", "glutes", "erectors"]
+      }
+    },
+    {
+      "name": "Ring dip",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["rings"],
+      "muscles": {
+        "principal": ["triceps"],
+        "secondary": ["pecs", "delts"],
+        "support": ["abs", "traps", "forearms"]
+      }
+    },
+    {
+      "name": "Negative ring dip",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["rings"],
+      "muscles": {
+        "principal": ["triceps"],
+        "secondary": ["pecs", "delts"],
+        "support": ["abs", "traps", "forearms"]
+      }
+    },
+    {
+      "name": "Wall handstand hold",
+      "unit": "s",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["wall"],
+      "muscles": {
+        "principal": ["delts", "traps"],
+        "secondary": ["triceps", "forearms"],
+        "support": ["erectors", "abs"]
+      }
+    },
+    {
+      "name": "Freestanding handstand",
+      "unit": "s",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["delts", "traps"],
+        "secondary": ["triceps", "forearms"],
+        "support": ["erectors", "abs"]
+      }
+    },
+    {
+      "name": "Handstand scissor balance",
+      "unit": "s",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["wall"],
+      "muscles": {
+        "principal": ["delts", "traps"],
+        "secondary": ["triceps", "forearms"],
+        "support": ["erectors", "abs"]
+      }
+    },
+    {
+      "name": "Kipping handstand push-up",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["wall"],
+      "muscles": {
+        "principal": ["delts", "triceps"],
+        "secondary": ["traps"],
+        "support": ["erectors", "abs", "pecs", "forearms"]
+      }
+    },
+    {
+      "name": "Strict handstand push-up",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["wall"],
+      "muscles": {
+        "principal": ["delts", "triceps"],
+        "secondary": ["traps"],
+        "support": ["erectors", "abs", "pecs", "forearms"]
+      }
+    },
+    {
+      "name": "Deficit handstand push-up",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["wall"],
+      "muscles": {
+        "principal": ["delts", "triceps"],
+        "secondary": ["traps"],
+        "support": ["erectors", "abs", "pecs", "forearms"]
+      }
+    },
+    {
+      "name": "Chest-to-wall handstand push-up",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["wall"],
+      "muscles": {
+        "principal": ["delts", "triceps"],
+        "secondary": ["traps"],
+        "support": ["erectors", "abs", "pecs", "forearms"]
+      }
+    },
+    {
+      "name": "Freestanding handstand push-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["delts", "triceps"],
+        "secondary": ["traps"],
+        "support": ["erectors", "abs", "pecs", "forearms"]
+      }
+    },
+    {
+      "name": "Ring handstand push-up",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["rings"],
+      "muscles": {
+        "principal": ["delts", "triceps"],
+        "secondary": ["traps"],
+        "support": ["erectors", "abs", "pecs", "forearms"]
+      }
+    },
+    {
+      "name": "Negative handstand push-up",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["wall"],
+      "muscles": {
+        "principal": ["delts", "triceps"],
+        "secondary": ["traps"],
+        "support": ["erectors", "abs", "pecs", "forearms"]
+      }
+    },
+    {
+      "name": "Handstand walk pirouette",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["traps", "delts", "forearms"],
+        "secondary": ["abs", "triceps"],
+        "support": ["erectors", "pecs"]
+      }
+    },
+    {
+      "name": "Handstand shoulder tap",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["wall"],
+      "muscles": {
+        "principal": ["delts", "traps"],
+        "secondary": ["triceps", "forearms"],
+        "support": ["erectors", "abs"]
+      }
+    },
+    {
+      "name": "Box pike walk",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["box"],
+      "muscles": {
+        "principal": ["delts"],
+        "secondary": ["abs", "traps", "triceps"],
+        "support": ["glutes", "erectors", "pecs", "forearms"]
+      }
+    },
+    {
+      "name": "Hanging knee raise",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["pull-up-bar"],
+      "muscles": {
+        "principal": ["abs"],
+        "secondary": ["lats", "forearms"],
+        "support": ["quads", "delts"]
+      }
+    },
+    {
+      "name": "Kip swing",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["pull-up-bar"],
+      "muscles": {
+        "principal": ["abs"],
+        "secondary": ["lats", "forearms"],
+        "support": ["quads", "delts"]
+      }
+    },
+    {
+      "name": "Knees-to-elbows",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["pull-up-bar"],
+      "muscles": {
+        "principal": ["abs"],
+        "secondary": ["lats", "forearms"],
+        "support": ["quads", "delts"]
+      }
+    },
+    {
+      "name": "V-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["abs"],
+        "secondary": [],
+        "support": ["quads"]
+      }
+    },
+    {
+      "name": "Hip extension",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["glutes"],
+        "secondary": ["hamstrings"],
+        "support": ["erectors", "abs"]
+      }
+    },
+    {
+      "name": "GHD sit-up",
+      "unit": "kg",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["abs"],
+        "secondary": [],
+        "support": []
+      }
+    },
+    {
+      "name": "Pistol squat",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads"],
+        "secondary": ["glutes"],
+        "support": ["hamstrings", "calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "Assisted pistol squat",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["quads"],
+        "secondary": ["glutes"],
+        "support": ["hamstrings", "calves", "erectors", "abs"]
+      }
+    },
+    {
+      "name": "Triple-under",
+      "lift": false,
+      "group": "cardio",
+      "implements": ["jump-rope"],
+      "muscles": {
+        "principal": ["calves"],
+        "secondary": ["quads", "glutes", "forearms"],
+        "support": ["hamstrings", "abs", "delts"]
+      }
+    },
+    {
+      "name": "Crossover single-under",
+      "lift": false,
+      "group": "cardio",
+      "implements": ["jump-rope"],
+      "muscles": {
+        "principal": ["calves"],
+        "secondary": ["quads"],
+        "support": ["glutes", "hamstrings", "abs", "delts", "forearms"]
+      }
+    },
+    {
+      "name": "Double-under crossover",
+      "lift": false,
+      "group": "cardio",
+      "implements": ["jump-rope"],
+      "muscles": {
+        "principal": ["calves"],
+        "secondary": ["quads", "glutes", "forearms"],
+        "support": ["hamstrings", "abs", "delts"]
+      }
+    },
+    {
+      "name": "Jump without rope",
+      "lift": false,
+      "group": "cardio",
+      "muscles": {
+        "principal": ["calves"],
+        "secondary": ["quads"],
+        "support": ["glutes", "hamstrings", "abs", "delts", "forearms"]
+      }
+    },
+    {
+      "name": "Rope climb",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["traps", "pecs", "forearms"],
+        "support": ["erectors", "abs", "delts"]
+      }
+    },
+    {
+      "name": "Legless rope climb",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["traps", "pecs", "forearms"],
+        "support": ["erectors", "abs", "delts"]
+      }
+    },
+    {
+      "name": "Lying-to-standing rope climb",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["traps", "pecs", "forearms"],
+        "support": ["erectors", "abs", "delts"]
+      }
+    },
+    {
+      "name": "Lay-to-stand rope pull",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["traps", "pecs", "forearms"],
+        "support": ["erectors", "abs", "delts"]
+      }
+    },
+    {
+      "name": "Rope foot lock",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["forearms"],
+        "secondary": [],
+        "support": ["lats", "traps", "delts"]
+      }
+    },
+    {
+      "name": "Pegboard",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["traps", "pecs", "forearms"],
+        "support": ["erectors", "abs", "delts"]
+      }
+    },
+    {
+      "name": "Burpee box jump-over",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["barbell"],
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["calves", "abs", "pecs", "delts", "triceps"],
+        "support": ["hamstrings", "erectors"]
+      }
     }
   ]
 }

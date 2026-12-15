@@ -33,9 +33,49 @@ public class SkillCatalogueTests
         string[] names = ["DB Row", "Barbell row", "KB Row", "Bicep curl", "DB Pullover", "Farmer carry"];
         var supports = string.Join(", ", names.Select(n => $$"""{ "movement": "{{n}}", "level": "support", "evidence": "inference" }"""));
 
-        var catalogue = SkillCatalogue.Parse($$"""{ "skillsets": [ { "key": "f", "skills": [ { "key": "a", "name": "A", "supportedBy": [ {{supports}} ] } ] } ] }""", movements);
+        var catalogue = SkillCatalogue.Parse($$"""{ "skillsets": [ { "key": "f", "skills": [ { "key": "a", "name": "A", "noRenfo": true, "supportedBy": [ {{supports}} ] } ] } ] }""", movements);
 
         Assert.Equal(names, catalogue.Get("a").SupportedBy.Select(s => s.Movement));
+    }
+
+    // #360
+    [Fact]
+    public void Every_skill_with_a_Renfo_lists_regressions_that_are_movements_and_has_a_movement_of_its_name()
+    {
+        var movements = MovementCatalogue.Parse(File.ReadAllText(MovementCatalogueTests.SeedFile()));
+
+        Assert.All(Committed.All.Where(s => !s.NoRenfo), skill =>
+        {
+            Assert.NotEmpty(skill.Regressions);
+            Assert.All(skill.Regressions, r => Assert.NotNull(movements.Find(Movement.KeyOf(r.Movement))));
+            Assert.NotNull(movements.OfSkill(skill));
+        });
+        Assert.Empty(Committed.Get("air-squat").Regressions);
+    }
+
+    // #360: regressions are not supports.
+    [Fact]
+    public void A_regression_is_not_among_the_movements_that_support_the_skill()
+    {
+        var kipping = Committed.Get("kipping-pull-up");
+
+        Assert.Equal(["Kip swing", "Single-leg box pull-up"], kipping.Regressions.Select(r => r.Movement));
+        Assert.DoesNotContain(kipping.Regressions, r => kipping.SupportedBy.Any(s => s.Movement == r.Movement));
+        Assert.Equal(new SkillRegression("Ring row", SupportEvidence.Inference, "more-upright"), Committed.Get("ring-row").Regressions.Single());
+    }
+
+    [Theory]
+    [InlineData("""{ "key": "a", "name": "A", "regressions": [ { "movement": "Nothing", "evidence": "inference" } ] }""", "unknown regression")]
+    [InlineData("""{ "key": "a", "name": "A", "regressions": [ { "movement": "Push-up", "evidence": "inference" }, { "movement": "Push-up", "evidence": "emg" } ] }""", "listed twice")]
+    [InlineData("""{ "key": "a", "name": "A", "regressions": [ { "movement": "Push-up", "evidence": "inference", "instruction": "Not a slug" } ] }""", "lower-case slug")]
+    [InlineData("""{ "key": "a", "name": "A" }""", "lists its regressions")]
+    public void A_regression_that_does_not_hold_is_refused(string skill, string problem)
+    {
+        var movements = MovementCatalogue.Parse(File.ReadAllText(MovementCatalogueTests.SeedFile()));
+
+        var error = Assert.Throws<InvalidCatalogueException>(() => SkillCatalogue.Parse($$"""{ "skillsets": [ { "key": "f", "skills": [ {{skill}} ] } ] }""", movements));
+
+        Assert.Contains(error.Errors, p => p.Contains(problem, StringComparison.Ordinal));
     }
 
     // #352: Pendlay row comes just before Barbell row, for the four skills that already listed Barbell row.

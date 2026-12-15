@@ -776,6 +776,7 @@ add("single-under", rope_jump(1))
 add("double-under", rope_jump(2))
 add("triple-under", rope_jump(3))
 add("family-rope", rope_jump(0))
+add("jump-without-rope", rope_jump(0))
 
 
 # ---------------------------------------------------------------- hanging from a bar
@@ -846,9 +847,10 @@ def strict(f, marks=None):
 
 add("pull-up", strict)
 add("strict-pull-up", strict)
+add("false-grip-ring-pull-up", strict)
 
 
-@figure("chin-over-bar-hold")
+@figure("chin-over-bar-hold", "negative-pull-up")
 def _(f):
     chin_over(f, (29, 13), tucked)
     f.path("lp-arrow", "M39 22v8M43 22v8", layer=f.front)
@@ -951,7 +953,7 @@ def on_rings(f, legs, arrow):
         f.arrow((42, 24), (42, 8))
 
 
-@figure("ring-muscle-up")
+@figure("ring-muscle-up", "toe-assisted-ring-muscle-up")
 def _(f):
     on_rings(f, arched, True)
 
@@ -975,7 +977,7 @@ def dip_bottom(f, grip):
     f.leg(hip, (10, 40), -1)
 
 
-@figure("bar-dip")
+@figure("bar-dip", "negative-bar-dip")
 def _(f):
     f.ground()
     f.pole(27, 28)
@@ -983,7 +985,7 @@ def _(f):
     dip_bottom(f, (27, 25))
 
 
-@figure("ring-dip")
+@figure("ring-dip", "negative-ring-dip")
 def _(f):
     f.ground()
     f.ring((27, 25))
@@ -1198,7 +1200,7 @@ def _(f):
     pike(f, lambda s: (polar(s, -35, TORSO), (16, 43)))
 
 
-@figure("box-pike-push-up")
+@figure("box-pike-push-up", "box-pike-walk")
 def _(f):
     f.ground()
     f.box(3, 30, 13)
@@ -1232,6 +1234,7 @@ def handstand_hold(f):
 
 
 add("handstand-hold", handstand_hold)
+add("handstand-shoulder-tap", handstand_hold)
 add("wall-handstand-hold", handstand_hold)
 
 
@@ -1256,6 +1259,7 @@ def hspu(f):
 
 add("handstand-push-up", hspu)
 add("strict-handstand-push-up", hspu)
+add("negative-handstand-push-up", hspu)
 
 
 @figure("kipping-handstand-push-up")
@@ -1279,7 +1283,7 @@ def _(f):
     f.leg(hip, up_the_wall(hip, 39), 1)
 
 
-@figure("freestanding-handstand")
+@figure("freestanding-handstand", "handstand-scissor-balance")
 def _(f):
     f.ground()
     hip = inverted(f, hand=(24, FLOOR), shoulder=(24, 31.2), head=220)
@@ -1391,7 +1395,7 @@ def _(f):
     f.arm(s, (s[0] + 12.8, s[1]), 1)
 
 
-@figure("pistol-squat", "family-legs")
+@figure("pistol-squat", "family-legs", "assisted-pistol-squat")
 def _(f):
     f.ground()
     hip = (17, 39)
@@ -1705,7 +1709,7 @@ def _(f):
     f.leg(hip, (hip[0] - 0.5, hip[1] - THIGH - SHIN + 0.1), 1)
 
 
-@figure("handstand-pirouette")
+@figure("handstand-pirouette", "handstand-walk-pirouette")
 def _(f):
     """A turn on the hands."""
     f.ground()
@@ -1789,7 +1793,7 @@ add("crossover-single-under", crossed_rope(1))
 add("double-under-crossover", crossed_rope(2))
 
 
-@figure("rope-pull-to-stand")
+@figure("rope-pull-to-stand", "lay-to-stand-rope-pull", "lying-to-standing-rope-climb")
 def _(f):
     """Heels on the floor, pulling up the rope hand over hand."""
     f.ground()

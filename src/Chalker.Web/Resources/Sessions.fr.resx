@@ -1407,4 +1407,34 @@
   <data name="Plan.Types.Cancel" xml:space="preserve">
     <value>Retour sans changer</value>
   </data>
+  <data name="Plan.Regression.lower-box" xml:space="preserve">
+    <value>sur une box plus basse</value>
+  </data>
+  <data name="Plan.Regression.higher-box" xml:space="preserve">
+    <value>sur une box plus haute</value>
+  </data>
+  <data name="Plan.Regression.hands-raised" xml:space="preserve">
+    <value>mains surélevées</value>
+  </data>
+  <data name="Plan.Regression.step-feet" xml:space="preserve">
+    <value>en posant les pieds un par un</value>
+  </data>
+  <data name="Plan.Regression.then-step-over" xml:space="preserve">
+    <value>puis passer la box en montant dessus, sans sauter</value>
+  </data>
+  <data name="Plan.Regression.higher-jump" xml:space="preserve">
+    <value>avec un saut plus haut</value>
+  </data>
+  <data name="Plan.Regression.seated-on-box" xml:space="preserve">
+    <value>assis sur une box</value>
+  </data>
+  <data name="Plan.Regression.to-parallel" xml:space="preserve">
+    <value>jusqu’à la parallèle seulement</value>
+  </data>
+  <data name="Plan.Regression.tucked" xml:space="preserve">
+    <value>jambes groupées</value>
+  </data>
+  <data name="Plan.Regression.more-upright" xml:space="preserve">
+    <value>corps plus redressé</value>
+  </data>
 </root>

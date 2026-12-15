@@ -1,6 +1,6 @@
 # Regressions of each skill for the transfer Renfo
 
-Research on what opens a transfer Renfo: the skill itself once the athlete has done one rep, else a regression of it ([Types of Renfo](renfo-review.md#types-of-renfo), #359). Proposed on 2026-12-14; it awaits the owner's sign-off. Nothing of it is in `seed/skills.json` or `seed/movements.json`. It covers the first 34 skills of the tree, not those added by [ADR 0038](../explanation/adr/0038-skill-tree-covers-rx.md).
+Research on what opens a transfer Renfo: the skill itself once the athlete has done one rep, else a regression of it ([Types of Renfo](renfo-review.md#types-of-renfo), #359). Proposed on 2026-12-14; it awaits the owner's sign-off. It is in `seed/skills.json` and `seed/movements.json` since #360. It covers the first 34 skills of the tree, not those added by [ADR 0038](../explanation/adr/0038-skill-tree-covers-rx.md).
 
 No study was found that tests whether any of these regressions brings its skill closer, except partly for the pull-up and the push-up; the search was not systematic.
 
