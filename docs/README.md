@@ -31,6 +31,7 @@ A section's directory is created with its first real page. There are no placehol
 - [Review of the proposed Renfo against training research](reference/renfo-review.md): where the proposal falls short of what research says, what holds up, and the types of Renfo the owner decided (ADR 0035).
 - [Regressions of each skill for the transfer Renfo](reference/skill-regressions.md): the regressions proposed for each skill, the prescription of the skill practice, and on what research.
 - [Muscle fatigue over 7 days](reference/muscle-fatigue.md): what research says about modelling fatigue, the estimate of the home page and its values.
+- [Weekly volume per muscle](reference/muscle-volume.md): what research says about weekly sets, maintenance and detraining, and the limits of comparing it with Chalker's scores.
 
 ### Tutorials
 
