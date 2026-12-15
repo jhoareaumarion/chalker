@@ -26,8 +26,9 @@ const requireFilled = (root) => {
   }
 };
 
-// An <output data-total="length-id count-id"> shows an EMOM's total duration as m:ss while the athlete types
-// (#33). The server computes the same value on every round trip; "-" stands for a value it cannot compute.
+// An <output data-total="length-id count-id"> shows an EMOM's total duration as m:ss: when the page or a region of it
+// is shown, then while the athlete types (#33, #283). The script is the only place that computes it; "-" stands for a
+// value it cannot compute.
 const showTotals = (root) => {
   for (const output of root.querySelectorAll('output[data-total]')) {
     const [length, count] = output.dataset.total.split(' ').map((id) => document.getElementById(id));
@@ -51,11 +52,12 @@ const showTotals = (root) => {
     };
     length.addEventListener('input', update);
     count.addEventListener('input', update);
+    update();
   }
 };
 
 // A movement line of the session form (#173). Whether it is unfolded goes back to the server in its data-open
-// field, so that a round trip keeps it; its summary follows what is typed, as LineSummary writes it. Listened on the
+// field, so that a round trip keeps it; its summary is written by this script, when shown and while typing (#283). Listened on the
 // document: lines are also added by this script.
 document.addEventListener('toggle', (event) => {
   if (event.target.matches?.('.mv-fold')) event.target.closest('.mv-item').querySelector('[data-open]').value = String(event.target.open);
@@ -64,6 +66,14 @@ document.addEventListener('toggle', (event) => {
 const summarise = (line) => {
   const list = line.closest('[data-line-texts]');
   line.querySelector('[data-summary]').textContent = lineSummary(line, list.dataset);
+};
+
+// Writes the summary of every movement line of a page, or of a region htmx has just put in it (#283): the server
+// leaves them empty, the script is the only place that writes them.
+const summariseLines = (root) => {
+  for (const line of root.querySelectorAll('.mv-item')) {
+    if (line.querySelector('[data-summary]') && line.closest('[data-line-texts]')) summarise(line);
+  }
 };
 
 for (const type of ['input', 'change']) {
