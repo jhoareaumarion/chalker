@@ -14,7 +14,7 @@ Status: as built on 2026-12-13. Keep this page in step with the code: a pull req
 
 ## Home (`/`)
 
-The date and a welcome line, then one section per area. Skills is the first, then the muscle review; sections for PRs and sessions are to follow.
+The date and a welcome line, then one section per area. Between them, when the seed has completed movements the athlete added (#429), an information message names them, « Ton mouvement « X » est maintenant complet : il compte dans tes cartes musculaires. » (one message for all of them), with « J'ai vu », which hides it for good. With notifications on, each such movement also sends one notification to its author's devices, which names no movement and opens the home page. Only the author is told; no other athlete learns who added a movement (#430, an exception to #27 decided by the owner on 2026-12-15). Skills is the first, then the muscle review; sections for PRs and sessions are to follow.
 
 | Feature | What it shows | Decision |
 | --- | --- | --- |
