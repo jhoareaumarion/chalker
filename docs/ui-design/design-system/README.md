@@ -43,7 +43,7 @@ components/
   numbers.md              scores, loads, counts
   domain.md               session card, part view, session-form part, PR board, records, skill tree
   lift-pictogram.md       the drawing of each lift on the PR board
-  figure-pictogram.md     the stick figure of each movement, skill and family, and the pick tiles of a planned Renfo
+  figure-pictogram.md     the stick figure of each movement, skill and skillset, and the pick tiles of a planned Renfo
   equipment.md            the equipment tiles of a run, the bar tile and the drawing of each implement
   muscle-map.md           lift families and the muscle map: where they appear, muscle levels and their sources
 patterns/
@@ -60,7 +60,7 @@ assets/
   fonts/                  Barlow Condensed Bold (WOFF2), its licence and provenance
   icons.svg               the canonical icon sprite
   lift-pictograms.svg     one symbol per catalogue lift, written inline by the server
-  figure-pictograms.svg   one symbol per movement, skill and family, written inline by the server
+  figure-pictograms.svg   one symbol per movement, skill and skillset, written inline by the server
   equipment-pictograms.svg  one symbol per implement, written inline by the server
   body-map.svg            the reference muscle map, every part neutral, muscle parts tagged data-muscle
   lifts.json              each catalogue lift's family and muscles by level
@@ -387,7 +387,7 @@ Open [`review/colour-proposal.html`](review/colour-proposal.html), [`specimens/i
 ### For the product owner
 
 - **Order of a confirmation on a phone.** The design puts the confirm ("Supprimer") at the bottom, nearest the thumb, and "Annuler" just above it (D37). iOS action sheets do the opposite (Cancel at the bottom, as the safe default). Chalker's confirmation is already a second, separate page, so the design favours the action the athlete came for. Confirm, or ask for the iOS order for destructive confirmations only.
-- **Home**: answered by the owner on 2026-12-05 (a dashboard, with no "Nouvelle séance" action, so D38 no longer applies to it) and on 2026-12-13 (it shows the skill progress, #168; then one section per area, Skills first as one tile per family with "Ton niveau" and "À travailler", PRs and sessions to follow, #176). The family tiles are its only tiles.
+- **Home**: answered by the owner on 2026-12-05 (a dashboard, with no "Nouvelle séance" action, so D38 no longer applies to it) and on 2026-12-13 (it shows the skill progress, #168; then one section per area, Skills first as one tile per skillset with "Ton niveau" and "À travailler", PRs and sessions to follow, #176). The skillset tiles are its only tiles.
 - **The look**: the brand questions above (items 1 to 7) replace those of 0.1; the tape, the stencilled capitals and the 2 px outlines they asked about are gone.
 - **"×" in score summaries**: if an acceptance criterion quotes "3x5 @ 80 kg" literally, it now differs from the display.
 - **A page title in the mockups** reads "Confirmer : Ring muscle-up"; the copy rule would make it the page's question. Left as it was.

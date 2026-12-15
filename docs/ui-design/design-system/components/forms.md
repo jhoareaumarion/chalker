@@ -6,7 +6,7 @@ Native controls only (architecture rule 7): text inputs, the native date input, 
 
 ## Level slider
 
-`.lv` holds a native `input.lv-range` and its scale (`.lv-scale`, one value per position, hidden from assistive technology); above them, an `output.lv-out` names the level. It stops on each level of a skill, position 0 being "not yet" (#15). The thumb and track take the family colour (`accent-color`); the rest of its look is the browser's.
+`.lv` holds a native `input.lv-range` and its scale (`.lv-scale`, one value per position, hidden from assistive technology); above them, an `output.lv-out` names the level. It stops on each level of a skill, position 0 being "not yet" (#15). The thumb and track take the skillset colour (`accent-color`); the rest of its look is the browser's.
 
 - It must work without script: the scale carries the values, and the script only refreshes the output and `aria-valuetext` while dragging.
 - `.lv-scale` lines up with the thumb: the input has 1rem of margin and each value is 3rem wide.

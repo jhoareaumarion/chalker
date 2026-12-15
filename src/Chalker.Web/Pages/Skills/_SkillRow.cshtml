@@ -4,7 +4,7 @@
     var css = Chalker.Web.Pages.Skills.SkillLook.Of(Model.State).Css;
     var word = Chalker.Web.Pages.Skills.SkillLevelText.State(T, Model.Skill, Model.State);
 }
-<li class="family-@Model.Skill.Family"><a class="row @(Model.State == Chalker.Domain.SkillState.Locked ? "is-locked" : null)" href="/skills/@Model.Skill.Key"><partial name="_StateBadge" model="new Chalker.Web.Pages.Skills.StateBadge(Model.State, Model.Level)" /><span class="row-main"><span class="row-title">@Model.Skill.Name</span>@if (Model.Detail is { } detail)
+<li class="family-@Model.Skill.Skillset"><a class="row @(Model.State == Chalker.Domain.SkillState.Locked ? "is-locked" : null)" href="/skills/@Model.Skill.Key"><partial name="_StateBadge" model="new Chalker.Web.Pages.Skills.StateBadge(Model.State, Model.Level)" /><span class="row-main"><span class="row-title">@Model.Skill.Name</span>@if (Model.Detail is { } detail)
 {<br /><span class="muted small num">@detail</span>}</span>@if (Model.ShowState)
 {<span class="row-end"><span class="state @css">@word</span></span>}
 else

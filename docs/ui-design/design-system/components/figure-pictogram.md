@@ -4,7 +4,7 @@ Specimen: [`../specimens/domain.html#s-pick`](../specimens/domain.html#s-pick). 
 
 ## Figures
 
-One stick figure per seeded movement and per skill (symbol id: the name as a slug, which is the skill's key), one per family (`family-<key>`) and one, `neutral`, for the movements athletes add. A movement and a skill of the same name are one symbol. Drawn on the 48 by 48 grid with the marks of the [lift pictogram](lift-pictogram.md), decorative: the name carries the meaning. A movement, skill or family added to the seed needs its figure; a test fails until it has one.
+One stick figure per seeded movement and per skill (symbol id: the name as a slug, which is the skill's key), one per skillset (`family-<key>`) and one, `neutral`, for the movements athletes add. A movement and a skill of the same name are one symbol. Drawn on the 48 by 48 grid with the marks of the [lift pictogram](lift-pictogram.md), decorative: the name carries the meaning. A movement, skill or skillset added to the seed needs its figure; a test fails until it has one.
 
 The drawings are not edited by hand: pose the figure in the generator, then run `python3 docs/ui-design/design-system/tools/stick_figures.py`. It writes this sprite and the copy the app serves.
 
@@ -43,7 +43,7 @@ The drawings are not edited by hand: pose the figure in the generator, then run 
 
 ### Colour
 
-No colour is written in the sprite: the parts take the colour of the text (`currentColor`). On a skill or a family tile that is the family's colour. A movement with no family stays neutral. The classes (`lp-limb`, `lp-solid`, `lp-bar`, `lp-prop`…) and `data-part` let the stylesheet recolour the athlete or the equipment alone.
+No colour is written in the sprite: the parts take the colour of the text (`currentColor`). On a skill or a skillset tile that is the skillset's colour. A movement with no skillset stays neutral. The classes (`lp-limb`, `lp-solid`, `lp-bar`, `lp-prop`…) and `data-part` let the stylesheet recolour the athlete or the equipment alone.
 
 ## Picks
 

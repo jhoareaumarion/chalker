@@ -35,7 +35,7 @@ One word per thing, everywhere. The product vocabulary of the stories is in Engl
 | Skill; achieved, available, locked | Skill; Acquis, Disponible, Verrouillé |
 | Mark as achieved | Marquer comme acquis |
 | Prerequisites, leads to | Prérequis, Mène à |
-| Skill families | Tirage, Poussée et anneaux, Inversion, Gainage, Jambes, Corde |
+| Skillsets | Tirage, Poussée et anneaux, Inversion, Gainage, Jambes, Corde |
 | Profile, sign out | Profil, Se déconnecter |
 | Optional | (facultatif) |
 

@@ -6,12 +6,19 @@ namespace Chalker.Domain;
 
 /// <summary>A skill of <c>seed/skills.json</c>. <see cref="Requires"/> holds the keys of the skills that come before it.</summary>
 /// <param name="Goal">The unbroken set that shows the skill is achieved, or null.</param>
-/// <param name="Column">Its column in the drawing of its family, from 0.</param>
+/// <param name="Column">Its column in the drawing of its skillset, from 0.</param>
 /// <param name="Row">A row lower than its rank, to fit the columns; null for the rank.</param>
-public sealed record Skill(string Key, string Name, string Family, IReadOnlyList<string> Requires, int Column = 0, int? Row = null, SkillGoal? Goal = null)
+public sealed record Skill(string Key, string Name, string Skillset, IReadOnlyList<string> Requires, int Column = 0, int? Row = null, SkillGoal? Goal = null)
 {
     /// <summary>The movements that build towards it, the most useful first (ADR 0026).</summary>
     public IReadOnlyList<SkillSupport> SupportedBy { get; init; } = [];
+
+    /// <summary>
+    /// The movements that are easier than the skill, the most useful first (#360, ADR 0035): what a transfer Renfo
+    /// practises while the athlete has not done a first rep. Not counted among <see cref="SupportedBy"/> and never
+    /// drawn by the die in their place.
+    /// </summary>
+    public IReadOnlyList<SkillRegression> Regressions { get; init; } = [];
 
     /// <summary>
     /// The amounts an athlete can record, in the unit of the goal, from the first rep up to <see cref="Full"/> (#15).
@@ -20,10 +27,21 @@ public sealed record Skill(string Key, string Name, string Family, IReadOnlyList
 
     /// <summary>The level of a full unlock: the goal.</summary>
     public int Full => Levels[^1];
+
+    /// <summary>
+    /// No Renfo is planned for it (ADR 0035): a loaded session does not help it. It stays in the tree like any other.
+    /// </summary>
+    public bool NoRenfo { get; init; }
 }
 
 /// <summary>A movement that builds towards a skill: how much, and how well the link is supported.</summary>
 public sealed record SkillSupport(string Movement, SupportLevel Level, SupportEvidence Evidence);
+
+/// <summary>
+/// A regression of a skill: a movement of the catalogue, what it rests on, and an optional instruction for a movement
+/// done differently (a lower box, a more upright body): a key whose French text the Renfo puts in the note of the part.
+/// </summary>
+public sealed record SkillRegression(string Movement, SupportEvidence Evidence, string? Instruction = null);
 
 public enum SupportLevel
 {
@@ -55,7 +73,7 @@ public enum SkillGoalUnit
 /// <summary>An unbroken set to reach, such as 5 reps or 30 seconds. A guide: the athlete still marks the skill (ADR 0007).</summary>
 public sealed record SkillGoal(int Amount, SkillGoalUnit Unit);
 
-public sealed record SkillFamily(string Key, IReadOnlyList<Skill> Skills);
+public sealed record Skillset(string Key, IReadOnlyList<Skill> Skills);
 
 /// <summary>Where an athlete stands on a skill; derived, never stored (ADR 0007).</summary>
 public enum SkillState
@@ -76,8 +94,6 @@ public enum SkillState
 /// <summary>The skill tree, loaded from <c>seed/skills.json</c> at startup and held in memory (ADR 0007).</summary>
 public sealed partial class SkillCatalogue
 {
-    public const int MaxSupports = 4;
-
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -87,15 +103,15 @@ public sealed partial class SkillCatalogue
 
     private readonly Dictionary<string, Skill> _byKey;
 
-    private SkillCatalogue(IReadOnlyList<SkillFamily> families)
+    private SkillCatalogue(IReadOnlyList<Skillset> skillsets)
     {
-        Families = families;
-        All = [.. families.SelectMany(f => f.Skills)];
+        Skillsets = skillsets;
+        All = [.. skillsets.SelectMany(f => f.Skills)];
         _byKey = All.ToDictionary(s => s.Key, StringComparer.Ordinal);
     }
 
-    /// <summary>Families and their skills, in display order.</summary>
-    public IReadOnlyList<SkillFamily> Families { get; }
+    /// <summary>Skillsets and their skills, in display order.</summary>
+    public IReadOnlyList<Skillset> Skillsets { get; }
 
     public IReadOnlyList<Skill> All { get; }
 
@@ -130,21 +146,21 @@ public sealed partial class SkillCatalogue
         }
 
         var errors = new List<string>();
-        var families = new List<SkillFamily>();
-        var familyKeys = new HashSet<string>(StringComparer.Ordinal);
+        var skillsets = new List<Skillset>();
+        var skillsetKeys = new HashSet<string>(StringComparer.Ordinal);
         var skills = new Dictionary<string, Skill>(StringComparer.Ordinal);
-        foreach (var family in file?.Families ?? [])
+        foreach (var skillset in file?.Skillsets ?? [])
         {
-            var familyKey = family.Key ?? "";
-            if (!IsKey(familyKey) || !familyKeys.Add(familyKey))
+            var skillsetKey = skillset.Key ?? "";
+            if (!IsKey(skillsetKey) || !skillsetKeys.Add(skillsetKey))
             {
-                errors.Add($"Family '{familyKey}': the key is a unique lower-case slug.");
+                errors.Add($"Skillset '{skillsetKey}': the key is a unique lower-case slug.");
             }
 
             var members = new List<Skill>();
-            foreach (var entry in family.Skills ?? [])
+            foreach (var entry in skillset.Skills ?? [])
             {
-                var skill = new Skill(entry.Key ?? "", entry.Name ?? "", familyKey, entry.Requires ?? [], entry.Place?.Column ?? 0, entry.Place?.Row, entry.Goal) { SupportedBy = entry.SupportedBy ?? [] };
+                var skill = new Skill(entry.Key ?? "", entry.Name ?? "", skillsetKey, entry.Requires ?? [], entry.Place?.Column ?? 0, entry.Place?.Row, entry.Goal) { SupportedBy = entry.SupportedBy ?? [], Regressions = entry.Regressions ?? [], NoRenfo = entry.NoRenfo ?? false };
                 if (entry.Levels is { } levels)
                 {
                     if (levels.Count == 0 || levels[0] < 1 || levels.Zip(levels.Skip(1)).Any(pair => pair.First >= pair.Second))
@@ -181,10 +197,11 @@ public sealed partial class SkillCatalogue
                 }
 
                 errors.AddRange(SupportProblems(skill, movements));
+                errors.AddRange(RegressionProblems(skill, movements));
                 members.Add(skill);
             }
 
-            families.Add(new SkillFamily(familyKey, members));
+            skillsets.Add(new Skillset(skillsetKey, members));
         }
 
         errors.AddRange(skills.Values.SelectMany(s => s.Requires.Where(r => !skills.ContainsKey(r)).Select(r => $"'{s.Key}': unknown prerequisite '{r}'.")));
@@ -199,18 +216,13 @@ public sealed partial class SkillCatalogue
             throw Invalid(errors);
         }
 
-        var catalogue = new SkillCatalogue(families);
+        var catalogue = new SkillCatalogue(skillsets);
         var layout = SkillTreeLayout.Problems(catalogue).ToList();
         return layout.Count > 0 ? throw Invalid(layout) : catalogue;
     }
 
     private static IEnumerable<string> SupportProblems(Skill skill, MovementCatalogue? movements)
     {
-        if (skill.SupportedBy.Count > MaxSupports)
-        {
-            yield return $"'{skill.Key}': at most {MaxSupports} supporting movements.";
-        }
-
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var support in skill.SupportedBy)
         {
@@ -223,6 +235,58 @@ public sealed partial class SkillCatalogue
             {
                 yield return $"'{skill.Key}': unknown movement '{support.Movement}'.";
             }
+        }
+    }
+
+    /// <summary>
+    /// A skill that can have a Renfo has regressions, each a movement of the catalogue listed once, with an instruction
+    /// that is a slug; and a movement of its own name (the hyphens read as spaces), so that a part can hold the skill.
+    /// </summary>
+    private static IEnumerable<string> RegressionProblems(Skill skill, MovementCatalogue? movements)
+    {
+        // The fixtures of tests give no catalogue of movements, and none of regressions.
+        if (movements is null)
+        {
+            yield break;
+        }
+
+        if (skill.NoRenfo)
+        {
+            if (skill.Regressions.Count > 0)
+            {
+                yield return $"'{skill.Key}': a skill without a Renfo has no regressions.";
+            }
+
+            yield break;
+        }
+
+        if (skill.Regressions.Count == 0)
+        {
+            yield return $"'{skill.Key}': a skill that can have a Renfo lists its regressions.";
+        }
+
+        var seen = new HashSet<(string, string?)>();
+        foreach (var regression in skill.Regressions)
+        {
+            var key = Movement.KeyOf(regression.Movement ?? "");
+            if (!seen.Add((key, regression.Instruction)))
+            {
+                yield return $"'{skill.Key}': the regression '{regression.Movement}' is listed twice.";
+            }
+            else if (movements is not null && movements.Find(key) is null or { IsRest: true })
+            {
+                yield return $"'{skill.Key}': unknown regression '{regression.Movement}'.";
+            }
+
+            if (regression.Instruction is { } instruction && !IsKey(instruction))
+            {
+                yield return $"'{skill.Key}': the instruction of '{regression.Movement}' is a lower-case slug.";
+            }
+        }
+
+        if (movements is not null && movements.OfSkill(skill) is null)
+        {
+            yield return $"'{skill.Key}': no movement is named like the skill.";
         }
     }
 
@@ -269,11 +333,11 @@ public sealed partial class SkillCatalogue
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
     private static partial Regex Slug();
 
-    private sealed record SeedFile(List<SeedFamily>? Families);
+    private sealed record SeedFile(List<SeedSkillset>? Skillsets);
 
-    private sealed record SeedFamily(string? Key, List<SeedSkill>? Skills);
+    private sealed record SeedSkillset(string? Key, List<SeedSkill>? Skills);
 
-    private sealed record SeedSkill(string? Key, string? Name, List<string>? Requires, SeedPlace? Place = null, SkillGoal? Goal = null, List<SkillSupport>? SupportedBy = null, List<int>? Levels = null);
+    private sealed record SeedSkill(string? Key, string? Name, List<string>? Requires, SeedPlace? Place = null, SkillGoal? Goal = null, List<SkillSupport>? SupportedBy = null, List<int>? Levels = null, bool? NoRenfo = null, List<SkillRegression>? Regressions = null);
 
     private sealed record SeedPlace(int Column, int? Row = null);
 }

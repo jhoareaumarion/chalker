@@ -6,23 +6,127 @@ public class SkillCatalogueTests
     private static readonly SkillCatalogue Committed = SkillCatalogue.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "seed", "skills.json")));
 
     [Fact]
-    public void The_committed_tree_has_the_signed_off_families_and_totals()
+    public void The_committed_tree_has_the_signed_off_skillsets_and_totals()
     {
         Assert.Equal(65, Committed.All.Count);
         Assert.Equal(
             [("pulling", 13), ("pushing", 7), ("inversion", 13), ("core", 11), ("legs", 3), ("rope", 10), ("cardio", 8)],
-            Committed.Families.Select(f => (f.Key, f.Skills.Count)));
+            Committed.Skillsets.Select(f => (f.Key, f.Skills.Count)));
         Assert.Equal(68, Committed.All.Sum(s => s.Requires.Count));
     }
 
     [Fact]
-    public void Every_skill_has_three_or_four_supporting_movements_of_the_movement_file()
+    public void Every_skill_has_at_least_three_supporting_movements_of_the_movement_file()
     {
         var movements = MovementCatalogue.Parse(File.ReadAllText(MovementCatalogueTests.SeedFile()));
 
         var catalogue = SkillCatalogue.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "seed", "skills.json")), movements);
 
-        Assert.All(catalogue.All, s => Assert.InRange(s.SupportedBy.Count, 3, SkillCatalogue.MaxSupports));
+        Assert.All(catalogue.All, s => Assert.True(s.SupportedBy.Count >= 3, s.Key));
+    }
+
+    // #351, ADR 0035: no limit on the movements of a skill; the order of the list is the order of priority.
+    [Fact]
+    public void A_skill_can_list_more_than_four_movements_and_keeps_their_order()
+    {
+        var movements = MovementCatalogue.Parse(File.ReadAllText(MovementCatalogueTests.SeedFile()));
+        string[] names = ["DB Row", "Barbell row", "KB Row", "Bicep curl", "DB Pullover", "Farmer carry"];
+        var supports = string.Join(", ", names.Select(n => $$"""{ "movement": "{{n}}", "level": "support", "evidence": "inference" }"""));
+
+        var catalogue = SkillCatalogue.Parse($$"""{ "skillsets": [ { "key": "f", "skills": [ { "key": "a", "name": "A", "noRenfo": true, "supportedBy": [ {{supports}} ] } ] } ] }""", movements);
+
+        Assert.Equal(names, catalogue.Get("a").SupportedBy.Select(s => s.Movement));
+    }
+
+    // #360
+    [Fact]
+    public void Every_skill_with_a_Renfo_lists_regressions_that_are_movements_and_has_a_movement_of_its_name()
+    {
+        var movements = MovementCatalogue.Parse(File.ReadAllText(MovementCatalogueTests.SeedFile()));
+
+        Assert.All(Committed.All.Where(s => !s.NoRenfo), skill =>
+        {
+            Assert.NotEmpty(skill.Regressions);
+            Assert.All(skill.Regressions, r => Assert.NotNull(movements.Find(Movement.KeyOf(r.Movement))));
+            Assert.NotNull(movements.OfSkill(skill));
+        });
+        Assert.Empty(Committed.Get("air-squat").Regressions);
+    }
+
+    // #360: regressions are not supports.
+    [Fact]
+    public void A_regression_is_not_among_the_movements_that_support_the_skill()
+    {
+        var kipping = Committed.Get("kipping-pull-up");
+
+        Assert.Equal(["Kip swing", "Single-leg box pull-up"], kipping.Regressions.Select(r => r.Movement));
+        Assert.DoesNotContain(kipping.Regressions, r => kipping.SupportedBy.Any(s => s.Movement == r.Movement));
+        Assert.Equal(new SkillRegression("Ring row", SupportEvidence.Inference, "more-upright"), Committed.Get("ring-row").Regressions.Single());
+    }
+
+    [Theory]
+    [InlineData("""{ "key": "a", "name": "A", "regressions": [ { "movement": "Nothing", "evidence": "inference" } ] }""", "unknown regression")]
+    [InlineData("""{ "key": "a", "name": "A", "regressions": [ { "movement": "Push-up", "evidence": "inference" }, { "movement": "Push-up", "evidence": "emg" } ] }""", "listed twice")]
+    [InlineData("""{ "key": "a", "name": "A", "regressions": [ { "movement": "Push-up", "evidence": "inference", "instruction": "Not a slug" } ] }""", "lower-case slug")]
+    [InlineData("""{ "key": "a", "name": "A" }""", "lists its regressions")]
+    public void A_regression_that_does_not_hold_is_refused(string skill, string problem)
+    {
+        var movements = MovementCatalogue.Parse(File.ReadAllText(MovementCatalogueTests.SeedFile()));
+
+        var error = Assert.Throws<InvalidCatalogueException>(() => SkillCatalogue.Parse($$"""{ "skillsets": [ { "key": "f", "skills": [ {{skill}} ] } ] }""", movements));
+
+        Assert.Contains(error.Errors, p => p.Contains(problem, StringComparison.Ordinal));
+    }
+
+    // #352: Pendlay row comes just before Barbell row, for the four skills that already listed Barbell row.
+    [Theory]
+    [InlineData("ring-row", SupportLevel.Principal)]
+    [InlineData("box-chest-to-bar-pull-up", SupportLevel.Secondary)]
+    [InlineData("single-leg-box-chest-to-bar-pull-up", SupportLevel.Secondary)]
+    [InlineData("chest-to-bar-pull-up", SupportLevel.Secondary)]
+    public void Pendlay_row_supports_the_skills_of_Barbell_row_just_before_it(string key, SupportLevel level)
+    {
+        var supports = Committed.Get(key).SupportedBy;
+        var pendlay = supports.Index().Single(s => s.Item.Movement == "Pendlay row");
+
+        Assert.Equal(new SkillSupport("Pendlay row", level, SupportEvidence.Inference), pendlay.Item);
+        Assert.Equal("Barbell row", supports[pendlay.Index + 1].Movement);
+        Assert.Equal("DB Row", supports[0].Movement);
+    }
+
+    // #352: without a barbell row, strength would change nothing for these skills.
+    [Theory]
+    [InlineData("box-pull-up")]
+    [InlineData("single-leg-box-pull-up")]
+    [InlineData("kipping-pull-up")]
+    [InlineData("strict-pull-up")]
+    [InlineData("box-muscle-up")]
+    [InlineData("single-leg-box-muscle-up")]
+    [InlineData("bar-muscle-up")]
+    [InlineData("butterfly-pull-up")]
+    [InlineData("ring-muscle-up")]
+    [InlineData("strict-ring-muscle-up")]
+    [InlineData("rope-climb")]
+    [InlineData("legless-rope-climb")]
+    public void The_other_skills_of_DB_Row_list_Pendlay_row_then_Barbell_row_right_after_it_at_its_level(string key)
+    {
+        var supports = Committed.Get(key).SupportedBy;
+        var row = supports.Index().Single(s => s.Item.Movement == "DB Row");
+
+        Assert.Equal(new SkillSupport("Pendlay row", row.Item.Level, SupportEvidence.Inference), supports[row.Index + 1]);
+        Assert.Equal(new SkillSupport("Barbell row", row.Item.Level, SupportEvidence.Inference), supports[row.Index + 2]);
+    }
+
+    // #352
+    [Fact]
+    public void The_two_added_variants_support_no_other_skill()
+    {
+        Assert.Equal(18, Committed.All.Count(s => s.SupportedBy.Any(x => x.Movement == "DB Row")));
+        Assert.Equal(18, Committed.All.Count(s => s.SupportedBy.Any(x => x.Movement == "Pendlay row")));
+        Assert.Equal(18, Committed.All.Count(s => s.SupportedBy.Any(x => x.Movement == "Barbell row")));
+        var cyclist = Assert.Single(Committed.All, s => s.SupportedBy.Any(x => x.Movement == "DB Cyclist goblet squat"));
+        Assert.Equal("pistol-squat", cyclist.Key);
+        Assert.Contains(new SkillSupport("DB Cyclist goblet squat", SupportLevel.Secondary, SupportEvidence.Inference), cyclist.SupportedBy);
     }
 
     [Theory]
@@ -35,7 +139,7 @@ public class SkillCatalogueTests
         var movements = MovementCatalogue.Parse(File.ReadAllText(MovementCatalogueTests.SeedFile()));
 
         var error = Assert.Throws<InvalidCatalogueException>(
-            () => SkillCatalogue.Parse($$"""{ "families": [ { "key": "f", "skills": [ { "key": "a", "name": "A", "supportedBy": [ {{supports}} ] } ] } ] }""", movements));
+            () => SkillCatalogue.Parse($$"""{ "skillsets": [ { "key": "f", "skills": [ { "key": "a", "name": "A", "supportedBy": [ {{supports}} ] } ] } ] }""", movements));
 
         Assert.Contains(problem, error.Message, StringComparison.Ordinal);
     }
@@ -50,6 +154,31 @@ public class SkillCatalogueTests
             ["Ring row", "Knee push-up", "Wall walk", "Box knee raise", "Hollow hold", "Arch hold", "Hip extension", "Air squat", "Single-under", "Lay-to-stand rope pull", "Rope foot lock", "Burpee", "Box step-up"],
             states[SkillState.Available]);
         Assert.Equal(52, states[SkillState.Locked].Count());
+    }
+
+    // #353: the mark changes nothing in the tree.
+    [Fact]
+    public void Air_squat_alone_has_no_Renfo_and_still_unlocks_Pistol_squat()
+    {
+        Assert.Equal(["air-squat"], Committed.All.Where(s => s.NoRenfo).Select(s => s.Key));
+        Assert.Equal(["box-pistol-squat", "walking-lunge", "box-jump"], Committed.LeadsTo("air-squat").Select(s => s.Key));
+
+        var box = Committed.Get("box-pistol-squat");
+        var pistol = Committed.Get("pistol-squat");
+        Assert.Equal(SkillState.Available, Progress().StateOf(Committed.Get("air-squat")));
+        Assert.Equal(SkillState.Locked, Progress(("air-squat", 15)).StateOf(box));
+        Assert.Equal(SkillState.Achieved, Progress(("air-squat", 20)).StateOf(Committed.Get("air-squat")));
+        Assert.Equal(SkillState.Available, Progress(("air-squat", 20)).StateOf(box));
+        Assert.Equal(SkillState.Available, Progress(("air-squat", 20), ("box-pistol-squat", 5)).StateOf(pistol));
+    }
+
+    [Fact]
+    public void A_skill_is_marked_as_having_no_Renfo_only_when_the_file_says_so()
+    {
+        var catalogue = SkillCatalogue.Parse("""{ "skillsets": [ { "key": "f", "skills": [ { "key": "a", "name": "A", "noRenfo": true }, { "key": "b", "name": "B", "requires": ["a"] } ] } ] }""");
+
+        Assert.True(catalogue.Get("a").NoRenfo);
+        Assert.False(catalogue.Get("b").NoRenfo);
     }
 
     [Fact]
@@ -72,7 +201,7 @@ public class SkillCatalogueTests
     }
 
     [Fact]
-    public void A_follower_in_another_family_moves_my_level_past_its_prerequisite()
+    public void A_follower_in_another_skillset_moves_my_level_past_its_prerequisite()
     {
         var achieved = new HashSet<string> { "chest-to-bar-pull-up", "ring-muscle-up" };
 
@@ -91,7 +220,7 @@ public class SkillCatalogueTests
     public void A_tree_that_breaks_a_rule_is_refused(string skills, string problem)
     {
         var error = Assert.Throws<InvalidCatalogueException>(
-            () => SkillCatalogue.Parse($$"""{ "families": [ { "key": "f", "skills": [ {{skills}} ] } ] }"""));
+            () => SkillCatalogue.Parse($$"""{ "skillsets": [ { "key": "f", "skills": [ {{skills}} ] } ] }"""));
 
         Assert.Contains(problem, error.Message, StringComparison.Ordinal);
     }
@@ -104,11 +233,11 @@ public class SkillCatalogueTests
     }
 
     [Fact]
-    public void Each_family_fits_three_columns_with_every_link_going_down()
+    public void Each_skillset_fits_three_columns_with_every_link_going_down()
     {
-        foreach (var family in Committed.Families)
+        foreach (var skillset in Committed.Skillsets)
         {
-            var drawing = SkillTreeLayout.Family(Committed, family.Key);
+            var drawing = SkillTreeLayout.Skillset(Committed, skillset.Key);
             var rows = drawing.Nodes.ToDictionary(n => n.Skill.Key, n => n.Row);
 
             Assert.All(drawing.Nodes, n => Assert.InRange(n.Column, 0, SkillTreeLayout.MaxColumns - 1));
@@ -118,7 +247,7 @@ public class SkillCatalogueTests
     }
 
     [Fact]
-    public void In_the_whole_tree_every_link_goes_down_also_across_families()
+    public void In_the_whole_tree_every_link_goes_down_also_across_skillsets()
     {
         var ranks = SkillTreeLayout.Ranks(Committed);
 
@@ -126,10 +255,10 @@ public class SkillCatalogueTests
     }
 
     [Fact]
-    public void A_link_to_another_family_is_drawn_in_both_with_a_reference()
+    public void A_link_to_another_skillset_is_drawn_in_both_with_a_reference()
     {
-        static IEnumerable<string> References(string family) =>
-            SkillTreeLayout.Family(Committed, family).Nodes.Where(n => n.IsReference).Select(n => n.Skill.Key).Order();
+        static IEnumerable<string> References(string skillset) =>
+            SkillTreeLayout.Skillset(Committed, skillset).Nodes.Where(n => n.IsReference).Select(n => n.Skill.Key).Order();
 
         Assert.Equal(["bar-dip", "kip-swing", "legless-rope-climb", "ring-muscle-up", "strict-ring-muscle-up"], References("pulling"));
         Assert.Equal(["bar-muscle-up", "chest-to-bar-pull-up", "pike-push-up", "strict-chest-to-bar-pull-up"], References("pushing"));
@@ -141,7 +270,7 @@ public class SkillCatalogueTests
     public void A_drawing_that_does_not_fit_is_refused(string skills, string problem)
     {
         var error = Assert.Throws<InvalidCatalogueException>(
-            () => SkillCatalogue.Parse($$"""{ "families": [ { "key": "f", "skills": [ {{skills}} ] } ] }"""));
+            () => SkillCatalogue.Parse($$"""{ "skillsets": [ { "key": "f", "skills": [ {{skills}} ] } ] }"""));
 
         Assert.Contains(problem, error.Message, StringComparison.Ordinal);
     }
@@ -183,7 +312,7 @@ public class SkillCatalogueTests
     public void Levels_that_break_a_rule_are_refused(string levels, string problem)
     {
         var error = Assert.Throws<InvalidCatalogueException>(() => SkillCatalogue.Parse(
-            $$"""{ "families": [ { "key": "f", "skills": [ { "key": "a", "name": "A", "goal": { "amount": 5, "unit": "reps" }, "levels": {{levels}} } ] } ] }"""));
+            $$"""{ "skillsets": [ { "key": "f", "skills": [ { "key": "a", "name": "A", "goal": { "amount": 5, "unit": "reps" }, "levels": {{levels}} } ] } ] }"""));
 
         Assert.Contains(problem, error.Message, StringComparison.Ordinal);
     }

@@ -11,16 +11,32 @@ What the loads prefilled in a proposed Renfo rest on ([ADR 0029](../explanation/
 
 ## Loads follow what was lifted
 
-A movement done from a plan before starts from there, not from the 1RM (#323, rule chosen by the owner on 2026-12-14). From the last of the athlete's 30 latest validated plans in which it was done with a load, working sets of Renfo parts only:
+A movement done from a plan before starts from there, not from the 1RM (#323, rule chosen by the owner on 2026-12-14; `LoadProgression`). From the last of the athlete's 30 latest validated plans in which it was done with a load, working sets of Renfo parts only:
 
 - the heaviest load used;
-- one step up when every planned set was done, each with 15 reps or more;
-- one step down when a set had fewer than 12 reps;
+- one step up when every planned set was done, each at the top of the target or more;
+- one step down when a set was short of the bottom of the target;
 - else the same.
+
+The target is that of the prescription the movement was planned with (#357): 12 to 15 reps in base, 3 to 6 in strength. No column stores the prescription ([ADR 0035](../explanation/adr/0035-types-of-renfo.md)): it is strength when the reps planned for the working sets of the movement are all 6 or fewer, else base. A plan of before the types, at 12 reps, reads as base; an athlete who rewrites the reps of a plan across 6 changes how it is read.
+
+When that last plan held the movement with another prescription than the one now proposed (strength then base, or the reverse), what was lifted is not used: the load starts again from the 1RM, by the shares below. 85 % and 65 % of a 1RM are not on one scale.
 
 A step is 5 kg on a barbell (never down under the empty bar), the next standard dumbbell or kettlebell, or 2.5 kg for a movement with neither. The shares below apply to a movement never done from a plan.
 
+**A power movement does not step** (Hang power clean, Hang power snatch, Push jerk; decided with the owner for #357). Its load is always 65 % of its current 1RM, so it moves only when the 1RM does: with a target of exactly 3 reps, "every set at the top" would raise it at every session, and a power load is meant to stay light and fast. Without a 1RM, it is proposed with the heaviest load of the last plan it was done in, unchanged.
+
 ## Share of the 1RM
+
+The figures are those of `Prescription` (`RenfoPlanner.cs`, [ADR 0035](../explanation/adr/0035-types-of-renfo.md)):
+
+| Prescription | Sets | Reps prefilled | Target | Share of the 1RM | Rest |
+| --- | --- | --- | --- | --- | --- |
+| Base | 4 | 12 | 12 to 15 | 65 % | 1 min 30 |
+| Strength | 5 | 5 | 3 to 6 | 85 % | 2 min 30 |
+| Power | 5 | 3 | 3 | 65 % | 2 min |
+
+A movement takes strength when its skill is worked in strength and a 1RM gives it a load (`RenfoPlanner.CanTakeStrength`). For a dumbbell or kettlebell movement, 85 % of its estimated 1RM must not be over the heaviest standard bell (22.5 kg for a dumbbell, 32 kg for a kettlebell): DB Row takes strength up to a bench press of 58 kg, and stays in base above. The shares of the tables below are applied before the share of the prescription.
 
 A barbell or dumbbell load is 65 % of the (estimated) 1RM, for 4 sets of 12 to 15 reps. At that load one set taken to failure gives about 17 reps on average (standard deviation about 4 between people) [1], so a first set of 12 to 15 leaves about 2 to 5 reps in reserve. With 4 sets and 90 s of rest, later sets are probably much closer to failure; no study tested this.
 
@@ -37,6 +53,7 @@ A kettlebell movement takes the share of its dumbbell equivalent, an extrapolati
 | DB Bulgarian split squat | Back squat | 0.25 | B | [5]: barbell version about 0.49 of the back squat in total; [4] |
 | Bicep curl | Strict press | 0.33 | C | [4]: 0.30 to 0.39 |
 | DB Goblet squat, KB Goblet squat | Front squat | 0.40 | C | [4]: 0.32 to 0.45 |
+| DB Cyclist goblet squat | Front squat | 0.40 | D | no data read for the raised heels: the share of DB Goblet squat, approved by the owner on 2026-12-14 as a start (#352) |
 | DB Pullover | Bench press | 0.30 | C | [4]: 0.31 to 0.39 |
 | DB Row, KB Row | Bench press | 0.45 | C | [4]: 0.39 to 0.46 |
 | DB Single-leg Romanian deadlift | Romanian deadlift | 0.30 | C | [4]: 0.22 to 0.34; unclear whether one or two dumbbells are held |
@@ -60,7 +77,7 @@ A line takes one quantity, so the carry's line holds the load and its time stays
 
 ## Held movements
 
-**Proposed on 2026-12-14, awaiting the owner's approval** (#358). Nothing below is in `RenfoPlanner` yet, except the Farmer carry. Read by a research agent; the owner has not checked it.
+**Approved by the owner on 2026-12-15** (#358); proposed on 2026-12-14. The shares are in `RenfoPlanner`. Read by a research agent; the owner has not checked the sources.
 
 A held movement is proposed for 4 sets of 30 to 45 s with 90 s of rest. Its share is read as elsewhere on this page: a fraction of the 1RM of the reference lift, then the 65 % above. The last column gives the result, the load to start with as a part of that 1RM.
 
@@ -93,19 +110,19 @@ A first load that is too light costs one session: the load steps up when every s
 
 ### Notes for the developer
 
-- `Overhead hold` and `Front rack hold` have the unit `s` in `seed/movements.json`, and a line takes one quantity: as they stand they cannot take a load. `Farmer carry` has the unit `kg` and its time in the text of its part; the two holds need the same treatment (`RenfoPlanner.IsHeld`, `Carry`) or a line with two quantities. An athlete without a 1RM of the reference lift must still get the 30 s.
-- `BarbellReferences` leaves held movements out on purpose (its comment says so), and the section above states that they get no load: both change with this proposal.
+- `Overhead hold` and `Front rack hold` have the unit `s` in `seed/movements.json`: their line takes the load in place of the time, which their part says and the run times for 30 s, as for the Farmer carry (`RenfoPlanner.LoadedHolds`).
 - `Farmer carry` and `KB Farmer carry` are the same movement in the catalogue (unit `kg`, kettlebell). Only `Farmer carry` is listed by skills, is in `BellReferences` and is held (`IsHeld` compares the name), so `KB Farmer carry` and `DB Farmer carry` would be proposed for reps and without a load. No skill lists them today.
 - `DB Farmer carry` cannot follow the share: the heaviest dumbbell is 22.5 kg, reached with a deadlift of 78 kg, and 32 kg, the heaviest kettlebell, with one of 110 kg. Above, the load no longer moves; only the time could.
-- `LoadProgression` skips a planned set without reps: the rule of #358 (up at 45 s on every set, down under 30 s on one) needs the seconds held, which a `kg` line of the carry does not store.
+- `LoadProgression` skipped a planned set without reps. The run now times a loaded hold for up to 45 s and keeps the seconds held in `planned_sets.held_seconds`; the load steps up when every set reached 45 s and down when one fell under 30 s (#358, owner, 2026-12-15). A plan done without the run has no seconds, and its load stays.
 
 ## Barbell movements that are not lifts
 
-A share of the 1RM of the reference lift, then the 65 % above, to the nearest 5 kg and never under the empty 20 kg bar (#318). Held movements (Front rack hold, Overhead hold) get no load today; a load is proposed in [Held movements](#held-movements). Numbers are read by a research agent on 2026-12-14; the owner has not checked them.
+A share of the 1RM of the reference lift, then the 65 % above, to the nearest 5 kg and never under the empty 20 kg bar (#318). The held ones (Front rack hold, Overhead hold) have their shares in [Held movements](#held-movements). Numbers are read by a research agent on 2026-12-14; the owner has not checked them.
 
 | Movement | Reference lift | Share | Grade | Basis |
 |---|---|---|---|---|
 | Barbell row | Bench press | 0.85 | C | [4] `bent-over-row`: 0.86 to 0.91 |
+| Pendlay row | Bench press | 0.85 | D | no data read for the row pulled from the floor: the share of Barbell row, approved by the owner on 2026-12-14 as a start (#352) |
 | Front rack lunge | Front squat | 0.65 | C | [4] `barbell-lunge`: 0.68 to 0.86, taken lower as the page does not say the bar is held in front |
 | Incline bench press | Bench press | 0.75 | D | no data read: a cautious guess |
 | Overhead shrug | Strict press | 0.90 | D | no data found for the overhead version |

@@ -555,6 +555,16 @@ add("db-row", bent_row("db", support=True))
 add("kb-row", bent_row("kb", support=True))
 
 
+@figure("pendlay-row")
+def _(f):
+    """The barbell row with the back flat, each rep from the floor."""
+    s = hinge(f, hip=(14, 29.5), angle=88, foot=(15, FLOOR))
+    f.start((s[0], 40.5))
+    end = f.arm(s, (s[0] - 2, s[1] + 7), 1)
+    f.barbell(end)
+    f.arrow((8, 40), (8, 28))
+
+
 @figure("bicep-curl")
 def _(f):
     s, _ = stand(f, hands=())
@@ -627,6 +637,20 @@ def goblet(kind):
 
 add("db-goblet-squat", goblet("db"))
 add("kb-goblet-squat", goblet("kb"))
+
+
+@figure("db-cyclist-goblet-squat")
+def _(f):
+    """The goblet squat with the heels raised: knees far forward, torso upright."""
+    f.ground()
+    f.path("lp-prop", "M17.5 45L24 41.5V45", layer=f.back)
+    hip = (17.5, 36.5)
+    foot = f.leg(hip, (23, 41))
+    f.path("lp-limb", f"M{pt(foot)}l3.6 3")
+    s = f.trunk(hip, 7)
+    p = (s[0] + 5.5, s[1] + 3)
+    f.arm(s, p, 1)
+    f.load("db", p, upright=True)
 
 
 def split_squat(f):
@@ -752,6 +776,7 @@ add("single-under", rope_jump(1))
 add("double-under", rope_jump(2))
 add("triple-under", rope_jump(3))
 add("family-rope", rope_jump(0))
+add("jump-without-rope", rope_jump(0))
 
 
 # ---------------------------------------------------------------- hanging from a bar
@@ -822,9 +847,10 @@ def strict(f, marks=None):
 
 add("pull-up", strict)
 add("strict-pull-up", strict)
+add("false-grip-ring-pull-up", strict)
 
 
-@figure("chin-over-bar-hold")
+@figure("chin-over-bar-hold", "negative-pull-up")
 def _(f):
     chin_over(f, (29, 13), tucked)
     f.path("lp-arrow", "M39 22v8M43 22v8", layer=f.front)
@@ -927,7 +953,7 @@ def on_rings(f, legs, arrow):
         f.arrow((42, 24), (42, 8))
 
 
-@figure("ring-muscle-up")
+@figure("ring-muscle-up", "toe-assisted-ring-muscle-up")
 def _(f):
     on_rings(f, arched, True)
 
@@ -951,7 +977,7 @@ def dip_bottom(f, grip):
     f.leg(hip, (10, 40), -1)
 
 
-@figure("bar-dip")
+@figure("bar-dip", "negative-bar-dip")
 def _(f):
     f.ground()
     f.pole(27, 28)
@@ -959,7 +985,7 @@ def _(f):
     dip_bottom(f, (27, 25))
 
 
-@figure("ring-dip")
+@figure("ring-dip", "negative-ring-dip")
 def _(f):
     f.ground()
     f.ring((27, 25))
@@ -1174,7 +1200,7 @@ def _(f):
     pike(f, lambda s: (polar(s, -35, TORSO), (16, 43)))
 
 
-@figure("box-pike-push-up")
+@figure("box-pike-push-up", "box-pike-walk")
 def _(f):
     f.ground()
     f.box(3, 30, 13)
@@ -1208,6 +1234,7 @@ def handstand_hold(f):
 
 
 add("handstand-hold", handstand_hold)
+add("handstand-shoulder-tap", handstand_hold)
 add("wall-handstand-hold", handstand_hold)
 
 
@@ -1232,6 +1259,7 @@ def hspu(f):
 
 add("handstand-push-up", hspu)
 add("strict-handstand-push-up", hspu)
+add("negative-handstand-push-up", hspu)
 
 
 @figure("kipping-handstand-push-up")
@@ -1255,7 +1283,7 @@ def _(f):
     f.leg(hip, up_the_wall(hip, 39), 1)
 
 
-@figure("freestanding-handstand")
+@figure("freestanding-handstand", "handstand-scissor-balance")
 def _(f):
     f.ground()
     hip = inverted(f, hand=(24, FLOOR), shoulder=(24, 31.2), head=220)
@@ -1367,7 +1395,7 @@ def _(f):
     f.arm(s, (s[0] + 12.8, s[1]), 1)
 
 
-@figure("pistol-squat", "family-legs")
+@figure("pistol-squat", "family-legs", "assisted-pistol-squat")
 def _(f):
     f.ground()
     hip = (17, 39)
@@ -1681,7 +1709,7 @@ def _(f):
     f.leg(hip, (hip[0] - 0.5, hip[1] - THIGH - SHIN + 0.1), 1)
 
 
-@figure("handstand-pirouette")
+@figure("handstand-pirouette", "handstand-walk-pirouette")
 def _(f):
     """A turn on the hands."""
     f.ground()
@@ -1765,7 +1793,7 @@ add("crossover-single-under", crossed_rope(1))
 add("double-under-crossover", crossed_rope(2))
 
 
-@figure("rope-pull-to-stand")
+@figure("rope-pull-to-stand", "lay-to-stand-rope-pull", "lying-to-standing-rope-climb")
 def _(f):
     """Heels on the floor, pulling up the rope hand over hand."""
     f.ground()
@@ -1817,7 +1845,7 @@ def _(f):
 
 FAMILIES = ["pulling", "pushing", "inversion", "core", "legs", "rope", "cardio"]
 HEADER = """<!-- Figure pictograms (components/figure-pictogram.md). One symbol per seeded movement and per skill, its id
-     the name as a slug, one per family (family-<key>) and `neutral`. The server writes a symbol's content inline;
+     the name as a slug, one per skillset (family-<key>) and `neutral`. The server writes a symbol's content inline;
      colours come from the stylesheet. Written by tools/stick_figures.py: change the drawings there. -->
 <svg xmlns="http://www.w3.org/2000/svg">
 """
@@ -1829,7 +1857,7 @@ def slug(name):
 
 def main():
     movements = [slug(m["name"]) for m in json.loads((ROOT / "seed/movements.json").read_text())["movements"]]
-    skills = json.loads((ROOT / "seed/skills.json").read_text())["families"]
+    skills = json.loads((ROOT / "seed/skills.json").read_text())["skillsets"]
     wanted = [f"family-{key}" for key in FAMILIES]
     wanted += [s["key"] for family in skills for s in family["skills"]]
     wanted += [m for m in movements if m not in wanted]

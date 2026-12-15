@@ -1,6 +1,6 @@
 # Regressions of each skill for the transfer Renfo
 
-Research on what opens a transfer Renfo: the skill itself once the athlete has done one rep, else a regression of it ([Types of Renfo](renfo-review.md#types-of-renfo), #359). Proposed on 2026-12-14; it awaits the owner's sign-off. Nothing of it is in `seed/skills.json` or `seed/movements.json`. The first 33 skills were signed off by the owner on 2026-12-14; those added by [ADR 0038](../explanation/adr/0038-skill-tree-covers-rx.md) are [below](#skills-added-by-adr-0038), signed off by the owner on 2026-12-15, as is the absence of Transfer for the `cardio` skillset.
+Research on what opens a transfer Renfo: the skill itself once the athlete has done one rep, else a regression of it ([Types of Renfo](renfo-review.md#types-of-renfo), #359). Proposed on 2026-12-14. The first 33 skills were signed off by the owner on 2026-12-14; those added by [ADR 0038](../explanation/adr/0038-skill-tree-covers-rx.md) are [below](#skills-added-by-adr-0038), signed off by the owner on 2026-12-15, as is the absence of Transfer for the `cardio` skillset. It is in `seed/skills.json` and `seed/movements.json` since #360.
 
 No study was found that tests whether any of these regressions brings its skill closer, except partly for the pull-up and the push-up; the search was not systematic.
 
@@ -135,7 +135,7 @@ Some skills named as a regression have no movement of their name: the catalogue 
 
 ## Prescription of the skill practice
 
-Proposed. The practice comes first, right after the warm-up, before the loaded movements.
+Signed off by the owner on 2026-12-14 and built in `RenfoPlanner.PracticeOf` (#361). The practice comes first, right after the warm-up, before the loaded movements.
 
 | What is practised | Sets | Reps or time | Rest | Stop when |
 | --- | --- | --- | --- | --- |

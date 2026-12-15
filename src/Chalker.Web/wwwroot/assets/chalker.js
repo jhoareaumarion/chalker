@@ -10,8 +10,8 @@ const enhance = (root) => {
   requireFilled(root);
   showTotals(root);
   filterAsYouType(root);
-  wireFamilyPicker(root);
-  wireFamilyTiles(root);
+  wireSkillsetPicker(root);
+  wireSkillsetTiles(root);
   nameLevels(root);
   limitPicks(root);
 };

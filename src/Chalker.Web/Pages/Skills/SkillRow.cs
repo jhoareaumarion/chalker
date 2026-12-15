@@ -8,11 +8,11 @@ namespace Chalker.Web.Pages.Skills;
 public sealed record SkillRow(Skill Skill, SkillState State, string? Detail, bool ShowState, int? Level = null);
 
 /// <summary>A prerequisite or a next skill in the mini-tree of a skill page.</summary>
-/// <param name="PageFamily">The family of the page's skill: a node of another family also writes its family name.</param>
+/// <param name="PageSkillset">The skillset of the page's skill: a node of another skillset also writes its skillset name.</param>
 /// <param name="Pending">The link from this node is dashed: a prerequisite not yet achieved.</param>
-public sealed record MiniNode(SkillRow Row, string PageFamily, bool Pending);
+public sealed record MiniNode(SkillRow Row, string PageSkillset, bool Pending);
 
-/// <summary>A family's progress drawn as a ring: in the family picker of the tree and on the tiles of the home page.</summary>
+/// <summary>A skillset's progress drawn as a ring: in the skillset picker of the tree and on the tiles of the home page.</summary>
 /// <param name="Started">The skills with a level below their goal.</param>
 public sealed record Ring(int Achieved, int Total, int Started);
 

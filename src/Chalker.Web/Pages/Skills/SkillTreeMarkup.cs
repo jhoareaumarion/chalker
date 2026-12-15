@@ -19,24 +19,24 @@ internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, SkillPro
     private const int ColumnPitch = NodeWidth + 5;
     private const int RowPitch = NodeHeight + 32;
 
-    /// <summary>The width of one family: it never scrolls sideways on a phone.</summary>
-    private const int FamilyWidth = 320;
+    /// <summary>The width of one skillset: it never scrolls sideways on a phone.</summary>
+    private const int SkillsetWidth = 320;
 
     private const int HeaderHeight = 64;
-    private const int FamilyMinWidth = 144;
-    private const int FamilyGap = 30;
+    private const int SkillsetMinWidth = 144;
+    private const int SkillsetGap = 30;
 
     private sealed record Box(SkillNode Node, int X, int Y);
 
-    public IHtmlContent Family(string family)
+    public IHtmlContent Skillset(string skillset)
     {
-        var drawing = SkillTreeLayout.Family(catalogue, family);
+        var drawing = SkillTreeLayout.Skillset(catalogue, skillset);
         var columns = drawing.Nodes.Max(n => n.Column) + 1;
-        var left = ((FamilyWidth - (columns * ColumnPitch - (ColumnPitch - NodeWidth))) / 2) + 2;
+        var left = ((SkillsetWidth - (columns * ColumnPitch - (ColumnPitch - NodeWidth))) / 2) + 2;
         var boxes = drawing.Nodes.Select(n => new Box(n, left + n.Column * ColumnPitch, 8 + n.Row * RowPitch)).ToList();
         var height = boxes.Max(b => b.Y) + NodeHeight + 8;
-        var title = text["Tree.FamilyTitle", text[$"Family.{family}"].Value].Value;
-        return Svg(FamilyWidth, height, title, "", boxes, drawing.Links);
+        var title = text["Tree.SkillsetTitle", text[$"Skillset.{skillset}"].Value].Value;
+        return Svg(SkillsetWidth, height, title, "", boxes, drawing.Links);
     }
 
     public IHtmlContent All()
@@ -45,20 +45,20 @@ internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, SkillPro
         var boxes = new List<Box>();
         var headers = new StringBuilder();
         var x = 16;
-        foreach (var family in catalogue.Families)
+        foreach (var skillset in catalogue.Skillsets)
         {
-            var columns = family.Skills.Max(s => s.Column) + 1;
+            var columns = skillset.Skills.Max(s => s.Column) + 1;
             var used = columns * ColumnPitch - (ColumnPitch - NodeWidth);
-            var width = Math.Max(used, FamilyMinWidth);
-            boxes.AddRange(family.Skills.Select(s => new Box(new SkillNode(s, s.Column, ranks[s.Key]), x + (width - used) / 2 + s.Column * ColumnPitch, HeaderHeight + ranks[s.Key] * RowPitch)));
-            var count = text["Tree.Count", family.Skills.Count(s => progress.Achieved.Contains(s.Key)), family.Skills.Count].Value;
-            headers.Append(CultureInfo.InvariantCulture, $"<g id=\"fam-{family.Key}\" class=\"family-{family.Key}\"><text class=\"fam-label\" x=\"{x}\" y=\"22\">{Encode(text[$"Family.{family.Key}"].Value)}</text><text class=\"fam-count\" x=\"{x}\" y=\"42\">{Encode(count)}</text><line class=\"fam-rule\" x1=\"{x}\" y1=\"52\" x2=\"{x + width}\" y2=\"52\"/></g>\n");
-            x += width + FamilyGap;
+            var width = Math.Max(used, SkillsetMinWidth);
+            boxes.AddRange(skillset.Skills.Select(s => new Box(new SkillNode(s, s.Column, ranks[s.Key]), x + (width - used) / 2 + s.Column * ColumnPitch, HeaderHeight + ranks[s.Key] * RowPitch)));
+            var count = text["Tree.Count", skillset.Skills.Count(s => progress.Achieved.Contains(s.Key)), skillset.Skills.Count].Value;
+            headers.Append(CultureInfo.InvariantCulture, $"<g id=\"fam-{skillset.Key}\" class=\"family-{skillset.Key}\"><text class=\"fam-label\" x=\"{x}\" y=\"22\">{Encode(text[$"Skillset.{skillset.Key}"].Value)}</text><text class=\"fam-count\" x=\"{x}\" y=\"42\">{Encode(count)}</text><line class=\"fam-rule\" x1=\"{x}\" y1=\"52\" x2=\"{x + width}\" y2=\"52\"/></g>\n");
+            x += width + SkillsetGap;
         }
 
         var links = catalogue.All.SelectMany(s => s.Requires.Select(r => new SkillLink(r, s.Key))).ToList();
         var height = boxes.Max(b => b.Y) + NodeHeight + 8;
-        return Svg(x - FamilyGap + 16, height, text["Tree.AllTitle", catalogue.All.Count].Value, headers.ToString(), boxes, links);
+        return Svg(x - SkillsetGap + 16, height, text["Tree.AllTitle", catalogue.All.Count].Value, headers.ToString(), boxes, links);
     }
 
     private HtmlString Svg(int width, int height, string title, string headers, IReadOnlyList<Box> boxes, IReadOnlyList<SkillLink> links)
@@ -115,20 +115,20 @@ internal sealed partial class SkillTreeMarkup(SkillCatalogue catalogue, SkillPro
 
         var href = $"/skills/{skill.Key}";
         var lines = Wrap(skill.Name);
-        // The line under the name: the goal, or for a reference the family it belongs to.
+        // The line under the name: the goal, or for a reference the skillset it belongs to.
         var (note, noteClass) = skill.Goal is { } goal ? (text.Short(goal), "goal") : (null, "");
         if (node.IsReference)
         {
-            href = $"/skills/tree/{skill.Family}";
-            label = text["Tree.Reference", label, text[$"Family.{skill.Family}"].Value].Value;
-            (note, noteClass) = ($"→ {text[$"Tree.Short.{skill.Family}"].Value}", "ref");
+            href = $"/skills/tree/{skill.Skillset}";
+            label = text["Tree.Reference", label, text[$"Skillset.{skill.Skillset}"].Value].Value;
+            (note, noteClass) = ($"→ {text[$"Tree.Short.{skill.Skillset}"].Value}", "ref");
         }
         else if (skill.Goal is { } target && state is not (SkillState.FirstRep or SkillState.InProgress))
         {
             label = $"{label}, {text.Long(target)}";
         }
 
-        svg.Append(CultureInfo.InvariantCulture, $"<a class=\"node family-{skill.Family} {SkillLook.Of(state).Css}{(node.IsReference ? " is-ref" : "")}\" href=\"{href}\" aria-label=\"{Encode(label)}\"><rect x=\"{x}\" y=\"{y}\" width=\"{NodeWidth}\" height=\"{NodeHeight}\" rx=\"10\"/>");
+        svg.Append(CultureInfo.InvariantCulture, $"<a class=\"node family-{skill.Skillset} {SkillLook.Of(state).Css}{(node.IsReference ? " is-ref" : "")}\" href=\"{href}\" aria-label=\"{Encode(label)}\"><rect x=\"{x}\" y=\"{y}\" width=\"{NodeWidth}\" height=\"{NodeHeight}\" rx=\"10\"/>");
         Glyph(svg, skill, state, level, centre, y + 18);
         var total = lines.Count + (note is null ? 0 : 1);
         var baseline = y + 69 - (total - 1) * 15 / 2.0;

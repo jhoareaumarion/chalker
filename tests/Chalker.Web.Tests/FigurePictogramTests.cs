@@ -35,7 +35,7 @@ public partial class FigurePictogramTests(PostgresServer postgres) : IAsyncLifet
 
         Assert.All(movements.All, m => Assert.True(FigurePictogram.Seeded(m.Name) is not null, m.Name));
         Assert.All(skills.All, s => Assert.True(FigurePictogram.Skill(s.Key) is not null, s.Key));
-        Assert.All(skills.Families, f => Assert.True(FigurePictogram.Family(f.Key) is not null, f.Key));
+        Assert.All(skills.Skillsets, f => Assert.True(FigurePictogram.Skillset(f.Key) is not null, f.Key));
         Assert.NotNull(FigurePictogram.Neutral);
     }
 

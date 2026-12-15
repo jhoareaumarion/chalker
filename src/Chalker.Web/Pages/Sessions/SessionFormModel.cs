@@ -172,9 +172,11 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         {
             if (Choices.Find(movementId) is { } choice)
             {
-                var line = Parts[swapNumber - 1].Replacing;
-                Parts[swapNumber - 1].Replace(choice, Choices, PartView(swapNumber - 1).DefaultFor);
-                await Replaced(Parts[swapNumber - 1], line);
+                var swapped = Parts[swapNumber - 1];
+                var line = swapped.Replacing;
+                var old = Replacing(swapped);
+                swapped.Replace(choice, Choices, PartView(swapNumber - 1).DefaultFor);
+                await Replaced(swapped, line, old);
             }
 
             FillLines();
@@ -202,8 +204,12 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     /// <summary>Replaces the movement of a line by another drawn at random; only a proposal offers it.</summary>
     protected virtual Task Draw(PartForm part, int line) => Task.CompletedTask;
 
-    /// <summary>What a page does once the picker has replaced the movement of a line.</summary>
-    protected virtual Task Replaced(PartForm part, int? line) => Task.CompletedTask;
+    /// <summary>What a page does once the picker has replaced the movement <paramref name="old"/> of a line.</summary>
+    protected virtual Task Replaced(PartForm part, int? line, MovementChoice? old) => Task.CompletedTask;
+
+    /// <summary>The movement of the line the picker is about to replace.</summary>
+    private MovementChoice? Replacing(PartForm part) =>
+        part.Replacing is { } line && line >= 0 && line < part.Movements.Count ? Choices.Find(part.Movements[line]) : null;
 
     /// <summary>Gives every movement line of the form exactly one quantity, with its defaults (#120).</summary>
     protected void FillLines()
@@ -298,8 +304,9 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         await Prepare();
         if (part.Replacing is { } line)
         {
+            var old = Replacing(part);
             part.Replace(Choices.Find(movement.Id.ToString())!, Choices, PartView(index).DefaultFor);
-            await Replaced(part, line);
+            await Replaced(part, line, old);
         }
         else if (part.Movements.Count < PartMovement.MaxPerPart)
         {

@@ -34,10 +34,11 @@ public sealed record RunStep(
     PartMovement? Line = null,
     StrengthSet? Force = null,
     bool Pair = false,
-    bool BetweenParts = false);
+    bool BetweenParts = false,
+    int? MaxSeconds = null);
 
-/// <summary>What was done at a step: its reps and load, when it has them.</summary>
-public sealed record RunResult(int? Reps, decimal? LoadKg);
+/// <summary>What was done at a step: its reps and load, when it has them, and the seconds held by a loaded hold (#358).</summary>
+public sealed record RunResult(int? Reps, decimal? LoadKg, int? Seconds = null);
 
 /// <summary>A planned session as the steps to do, derived from its parts and never stored (ADR 0032).</summary>
 public static class SessionRun
@@ -68,9 +69,10 @@ public static class SessionRun
         var on = DateOnly.FromDateTime(startedAt);
         var at = new TimeOnly(startedAt.Hour, startedAt.Minute);
         var work = Enumerable.Range(0, steps.Count).Where(i => steps[i].Kind != RunStepKind.Rest).ToList();
+        var held = results.Where(r => r.Value.Seconds is not null).ToDictionary(r => r.Key, r => r.Value.Seconds!.Value);
         if (work.All(i => results.TryGetValue(i, out var r) && r.Reps == steps[i].Reps && r.LoadKg == steps[i].LoadKg))
         {
-            session.Complete(on, at, now);
+            session.Complete(on, at, now, held);
             return true;
         }
 
@@ -87,7 +89,7 @@ public static class SessionRun
             return false;
         }
 
-        session.Replace(new SessionInput.Valid(on, at, session.Notes, parts), now);
+        session.Replace(new SessionInput.Valid(on, at, session.Notes, parts), now, held);
         return true;
     }
 
@@ -232,11 +234,14 @@ public static class SessionRun
         var quantities = set.OrderedQuantities().ToList();
         var seconds = quantities.Where(q => q.Unit is QuantityUnit.Second or QuantityUnit.Minute)
             .Select(q => (int?)(int)(q.Value * (q.Unit == QuantityUnit.Minute ? 60 : 1))).FirstOrDefault();
-        // A carry of a Renfo has its load on its line, which takes one quantity: it is timed all the same.
-        if (seconds is null && set.Reps is null && set.Movement?.Name == RenfoPlanner.Carry && part is AccessoryPart
+        int? most = null;
+        // A carry or a loaded hold of a Renfo has its load on its line, which takes one quantity: it is timed all the same.
+        if (seconds is null && set.Reps is null && RenfoPlanner.LoadedHolds.Contains(set.Movement?.Name) && part is AccessoryPart
             && quantities.All(q => q.Unit == QuantityUnit.Kg))
         {
+            // Planned for 30 s, held for up to 45: the run records how long, to judge the load (#358).
             seconds = RenfoPlanner.HoldSeconds;
+            most = RenfoPlanner.MaxHoldSeconds;
         }
 
         var load = quantities.FirstOrDefault(q => q.Unit == QuantityUnit.Kg);
@@ -253,6 +258,7 @@ public static class SessionRun
             seconds,
             [.. quantities.Where(q => q.Unit is not (QuantityUnit.Kg or QuantityUnit.Second or QuantityUnit.Minute)).Select(q => (q.Unit, q.Value))],
             set,
-            Pair: load?.Pair ?? false);
+            Pair: load?.Pair ?? false,
+            MaxSeconds: most);
     }
 }

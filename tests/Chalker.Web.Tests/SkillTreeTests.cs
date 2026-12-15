@@ -5,7 +5,7 @@ using Chalker.Web.Tests.Infrastructure;
 
 namespace Chalker.Web.Tests;
 
-// #41: the skills drawn as a tree, one family at a time (ADR 0023).
+// #41: the skills drawn as a tree, one skillset at a time (ADR 0023).
 public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
 {
     private readonly ChalkerFactory _app = new(postgres);
@@ -15,7 +15,7 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
     [Fact]
-    public async Task The_tree_opens_on_the_first_family_with_a_link_to_each()
+    public async Task The_tree_opens_on_the_first_skillset_with_a_link_to_each()
     {
         var page = await Get(await _app.SignedInBrowser(StubUser.Member()), "/skills/tree");
 
@@ -33,13 +33,13 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_families_show_the_65_skills_and_every_link()
+    public async Task The_skillsets_show_the_65_skills_and_every_link()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var drawn = new HashSet<string>();
-        foreach (var family in new[] { "pulling", "pushing", "inversion", "core", "legs", "rope", "cardio" })
+        foreach (var skillset in new[] { "pulling", "pushing", "inversion", "core", "legs", "rope", "cardio" })
         {
-            drawn.UnionWith(Nodes(await Get(browser, $"/skills/tree/{family}")).Where(n => !n.ClassList.Contains("is-ref")).Select(n => n.GetAttribute("href")!));
+            drawn.UnionWith(Nodes(await Get(browser, $"/skills/tree/{skillset}")).Where(n => !n.ClassList.Contains("is-ref")).Select(n => n.GetAttribute("href")!));
         }
 
         var whole = await Get(browser, "/skills/tree/all");
@@ -50,7 +50,7 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Each_family_has_its_colour_and_a_reference_keeps_its_own()
+    public async Task Each_skillset_has_its_colour_and_a_reference_keeps_its_own()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
@@ -84,15 +84,15 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Ring_muscle_up_shows_both_links_and_refers_to_the_other_family()
+    public async Task Ring_muscle_up_shows_both_links_and_refers_to_the_other_skillset()
     {
         var page = await Get(await _app.SignedInBrowser(StubUser.Member()), "/skills/tree/pushing");
 
         var references = page.QuerySelectorAll("a.node.is-ref");
         Assert.Equal(
-            ["Bar muscle-up : Verrouillé, famille Tirage", "Chest-to-bar pull-up : Verrouillé, famille Tirage", "Pike push-up : Verrouillé, famille Inversion", "Strict chest-to-bar pull-up : Verrouillé, famille Tirage"],
+            ["Bar muscle-up : Verrouillé, skillset Tirage", "Chest-to-bar pull-up : Verrouillé, skillset Tirage", "Pike push-up : Verrouillé, skillset Inversion", "Strict chest-to-bar pull-up : Verrouillé, skillset Tirage"],
             references.Select(r => r.GetAttribute("aria-label")).Order(StringComparer.Ordinal));
-        // 7 links in the family, 2 from Tirage, 1 to Tirage and 1 to Inversion.
+        // 7 links in the skillset, 2 from Tirage, 1 to Tirage and 1 to Inversion.
         Assert.Equal(11, page.QuerySelectorAll("svg.tree path.edge").Length);
     }
 
@@ -106,7 +106,7 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task An_unknown_family_is_not_found()
+    public async Task An_unknown_skillset_is_not_found()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 

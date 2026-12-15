@@ -3,7 +3,8 @@ namespace Chalker.Domain;
 /// <summary>
 /// The load to propose for a movement from what the athlete really lifted (#323): the heaviest load of the last plan
 /// in which they did it, a step up when every planned set reached the top of the target, a step down when a set fell
-/// short of it. Only the working sets of Renfo parts count: a Force part aims at other reps.
+/// short of its bottom. The target is that of the prescription the movement was planned with (#357, ADR 0035), found
+/// again from the reps planned. Only the working sets of Renfo parts count: a Force part aims at other reps.
 /// </summary>
 public static class LoadProgression
 {
@@ -19,13 +20,20 @@ public static class LoadProgression
     /// <param name="movementId">The movement to load.</param>
     /// <param name="bell">The list its load is taken from, for a dumbbell or kettlebell movement.</param>
     /// <param name="barbell">Done with a barbell.</param>
-    /// <returns>Null when no session tells anything of this movement.</returns>
-    public static (decimal LoadKg, bool Pair)? Next(IEnumerable<Session> sessions, Guid movementId, StandardKind? bell, bool barbell)
+    /// <param name="proposed">The prescription the movement is now proposed with.</param>
+    /// <returns>
+    /// Null when no session tells anything of this movement, or when the last one that does planned it with another
+    /// prescription: the load then starts again from the 1RM.
+    /// </returns>
+    public static (decimal LoadKg, bool Pair)? Next(IEnumerable<Session> sessions, Guid movementId, StandardKind? bell, bool barbell, Prescription proposed)
     {
         foreach (var session in sessions)
         {
-            var planned = session.PlannedSets.Count(p => p.MovementId == movementId && !p.IsWarmup && p.Reps is not null);
-            if (planned == 0)
+            var reps = session.PlannedSets.Where(p => p.MovementId == movementId && !p.IsWarmup && p.Reps is not null).Select(p => (int)p.Reps!.Value).ToList();
+            var planned = reps.Count;
+            // A loaded hold has no reps: its sets are timed (#358).
+            var held = session.PlannedSets.Where(p => p.MovementId == movementId && !p.IsWarmup && p.Reps is null && p.LoadKg is not null && p.Seconds is not null).ToList();
+            if (planned == 0 && held.Count == 0)
             {
                 continue;
             }
@@ -38,14 +46,47 @@ public static class LoadProgression
                 continue;
             }
 
-            var move = done.Any(s => s.Reps < RenfoPlanner.Reps) ? -1
-                : done.Count >= planned && done.All(s => s.Reps >= RenfoPlanner.MaxReps) ? 1
+            if (planned == 0)
+            {
+                return (Step(heaviest, HeldMove(held), bell, barbell), top.Pair);
+            }
+
+            var was = PlannedWith(reps, proposed);
+            if (was != proposed)
+            {
+                return null;
+            }
+
+            // A power load stays at its share of the 1RM, so that the bar stays fast: it never steps.
+            var move = was == Prescription.Power ? 0
+                : done.Any(s => s.Reps < was.MinReps) ? -1
+                : done.Count >= planned && done.All(s => s.Reps >= was.MaxReps) ? 1
                 : 0;
             return (Step(heaviest, move, bell, barbell), top.Pair);
         }
 
         return null;
     }
+
+    /// <summary>
+    /// A step up when every planned set of a hold was held for <see cref="RenfoPlanner.MaxHoldSeconds"/>, a step down
+    /// when one was held for less than <see cref="RenfoPlanner.HoldSeconds"/>; none when the run did not time them.
+    /// </summary>
+    private static int HeldMove(List<PlannedSet> sets) =>
+        sets.Any(s => s.HeldSeconds < RenfoPlanner.HoldSeconds) ? -1
+        : sets.All(s => s.HeldSeconds >= RenfoPlanner.MaxHoldSeconds) ? 1
+        : 0;
+
+    /// <summary>
+    /// The prescription a movement was planned with, which no column stores: power for a power movement, which is
+    /// always proposed so; else strength when its working sets were planned with <see cref="Prescription.Strength"/>'s
+    /// top of 6 reps or fewer; else base. The targets do not overlap, and a plan of before the types, at 12 reps, reads
+    /// as base.
+    /// </summary>
+    private static Prescription PlannedWith(List<int> reps, Prescription proposed) =>
+        proposed == Prescription.Power ? Prescription.Power
+        : reps.Max() <= Prescription.Strength.MaxReps ? Prescription.Strength
+        : Prescription.Base;
 
     private static decimal Step(decimal load, int move, StandardKind? bell, bool barbell)
     {

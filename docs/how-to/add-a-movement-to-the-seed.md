@@ -19,7 +19,7 @@ The seeded movements are in `seed/movements.json` ([data model](../reference/dat
    }
    ```
 
-   Another movement has `"lift": false` and a `group` (`cardio`, `gymnastics` or `weights`) instead of a `family`.
+   Another movement has `"lift": false` and a `group` (`cardio`, `gymnastics` or `weights`) instead of a `family`. A variant of a gesture that already has a family of variants takes its key (`"variantOf": "row"`), so that a proposed Renfo never holds both.
 2. Take the muscle levels from the design system's `docs/ui-design/design-system/assets/lifts.json`; add them there first if they are missing.
 3. If the entry changes a signed-off list, update the expected names in `tests/Chalker.Domain.Tests/MovementCatalogueTests.cs`, and the alphabetical list in `tests/Chalker.Web.Tests/LiftCatalogueTests.cs` for a lift.
 4. Draw its stick figure: pose it in `docs/ui-design/design-system/tools/stick_figures.py` under the name's slug, then run `python3 docs/ui-design/design-system/tools/stick_figures.py` ([rules](../ui-design/design-system/components/figure-pictogram.md)). A test fails until it has one.

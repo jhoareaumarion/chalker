@@ -70,7 +70,7 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `home.html` | Home after sign-in: date, display name, then the Skills section: one tile per family with its ring, "Ton niveau" and "À travailler" | #53, #168, #176 (shell: #17, #23) |
+| `home.html` | Home after sign-in: date, display name, then the Skills section: one tile per skillset with its ring, "Ton niveau" and "À travailler" | #53, #168, #176 (shell: #17, #23) |
 | `home-first.html` | Home after the very first sign-in, with "Bienvenue": every tile at "Pas encore", the starting skills to work on | #53, #168 (shell: #17, #23) |
 | `section-blank.html` | Blank page of a tab whose feature is not built yet (here Séances): title and navigation only | #53 |
 | `profile.html` | Display name and join date, the settings rows grouped with their current value, sign-out | #23, #20 |
@@ -118,7 +118,7 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `skill-locked.html`, `skill-locked-confirm.html`, `skill-marked-locked.html` | Locked skill, confirmation, result | #29, #37 |
 | `skill-marked.html` | After marking: achieved and what it unlocked | #37 |
 | `skill-achieved.html`, `skill-edit.html`, `skill-remove-confirm.html` | Achieved skill, change date or note, remove | #37 |
-| `skills-tree.html`, `skills-tree-pushing.html`, `-inversion`, `-core`, `-legs`, `-rope` | Tree view, one family per page, Tirage first | #41 |
+| `skills-tree.html`, `skills-tree-pushing.html`, `-inversion`, `-core`, `-legs`, `-rope` | Tree view, one skillset per page, Tirage first | #41 |
 | `skills-tree-map.html` | The whole tree, 34 skills and 30 links, for wide screens | #41 |
 
 ### Offline and back online (proposal)
@@ -174,7 +174,7 @@ One sample athlete, Enzo MUZART, on Friday 4 December 2026. 47 sessions, 9 lifts
 | Lifts | Lifts |
 | Achieved, Available, Locked | Acquis, Disponible, Verrouillé |
 | Mark as achieved | Marquer comme acquis |
-| Families | Tirage, Poussée et anneaux, Inversion, Gainage, Jambes, Corde |
+| Skillsets | Tirage, Poussée et anneaux, Inversion, Gainage, Jambes, Corde |
 | Sign out, Profile | Se déconnecter, Profil |
 
 The athlete is addressed as "tu". Sentences avoid gendered agreement where possible. The full rules (punctuation and no-break spaces, date formats, numbers, plurals) are in [voice and copy](../design-system/content/voice-and-copy.md).
@@ -261,29 +261,29 @@ PRs
 
 Skills
 
-25. **State words**: Acquis, Disponible, Verrouillé. **Family names**: Tirage, Poussée et anneaux, Inversion, Gainage, Jambes, Corde.
+25. **State words**: Acquis, Disponible, Verrouillé. **Skillset names**: Tirage, Poussée et anneaux, Inversion, Gainage, Jambes, Corde.
 26. **Marking happens on the skill page, in one tap**: "Acquis aujourd'hui" marks the skill with today's date. Another date or a note is behind "Autre date ou une note", a `details` on the same page, open again after a refused value. A locked skill shows a warning and leads to the confirmation page, which repeats the date and note.
 27. **After marking**, the message names the skills that became available.
-28. **Tree layout.** The tree view draws one family at a time (ADR 0023): 320 units wide, at most three columns, nodes 98 by 92 px with 13 px labels wrapped at 12 characters per line. In "Tirage", "Strict pull-up" sits one row lower than its rank requires, to stay within three columns. The whole tree (ten columns, 1876 by 780 px) is offered on wide screens. Both need a placement in the seed file.
+28. **Tree layout.** The tree view draws one skillset at a time (ADR 0023): 320 units wide, at most three columns, nodes 98 by 92 px with 13 px labels wrapped at 12 characters per line. In "Tirage", "Strict pull-up" sits one row lower than its rank requires, to stay within three columns. The whole tree (ten columns, 1876 by 780 px) is offered on wide screens. Both need a placement in the seed file.
 29. **Link style in the tree**: solid from an achieved skill, dashed from a skill not yet achieved. Not asked by #41.
-30. **Switching family** is a set of links, one URL per family, drawn as progress rings in two swipeable groups of three. The whole tree keeps its "jump to a family" fragment links.
+30. **Switching skillset** is a set of links, one URL per skillset, drawn as progress rings in two swipeable groups of three. The whole tree keeps its "jump to a skillset" fragment links.
 31. **Legend** of the three states on the tree.
-32. **The home page has one section per area**, Skills first, PRs and sessions to follow. Skills is one tile per family: its ring, "Ton niveau" (the achieved skills that no achieved skill follows), then "À travailler" (the available ones), as bulleted lines; the overall count and the latest unlocks are gone (#168, #176).
-33. **The skill page draws its neighbourhood as a mini-tree**: prerequisites, the skill, what it leads to, in three columns that fit 360 px (at most two prerequisites and three next skills in the seed). Each node has the colour of its own family, locked included (a dashed border in that colour), and a skill of another family also writes its family name. The "depuis le" date of an achieved prerequisite is on its own page only.
+32. **The home page has one section per area**, Skills first, PRs and sessions to follow. Skills is one tile per skillset: its ring, "Ton niveau" (the achieved skills that no achieved skill follows), then "À travailler" (the available ones), as bulleted lines; the overall count and the latest unlocks are gone (#168, #176).
+33. **The skill page draws its neighbourhood as a mini-tree**: prerequisites, the skill, what it leads to, in three columns that fit 360 px (at most two prerequisites and three next skills in the seed). Each node has the colour of its own skillset, locked included (a dashed border in that colour), and a skill of another skillset also writes its skillset name. The "depuis le" date of an achieved prerequisite is on its own page only.
 
 ## Awkward on a phone, or with server-rendered forms
 
 - **"Capped is not selectable without a cap" (#32).** The cap and the result are in the same form. Without a round trip the server cannot know a cap has just been typed, so a radio rendered as disabled stays disabled. Proposed: the first-party script enables it as soon as a cap is typed; without script the radio is rendered enabled and the save is refused with a message on the cap. The literal criterion holds only with the script.
 - **EMOM total (#33)** is exact only after a round trip; the script refreshes it while typing, as the architecture foresees.
 - **A lift missing while filling a Strength part (#43, #27).** Adding it means leaving the session form, which loses what was typed, since the server keeps no draft. Options: an "add a lift" field inside the Strength part as one more round trip of the same form, or accept the loss.
-- **The whole tree on a phone (#41)** is 1876 px wide, more than five screens of sideways scrolling. The phone therefore gets one family at a time; "Poussée et anneaux" shows Chest-to-bar pull-up as a reference to "Tirage".
+- **The whole tree on a phone (#41)** is 1876 px wide, more than five screens of sideways scrolling. The phone therefore gets one skillset at a time; "Poussée et anneaux" shows Chest-to-bar pull-up as a reference to "Tirage".
 - **Ten parts with Strength sets (#38, #43)** make a very long form on a phone. Collapsing parts would need script or more round trips; not proposed.
 - **PR board with long custom lift names (#27, up to 60 characters)**: the name wraps above its cells; fine in the card layout, it would not fit in a table.
 
 ## Open questions
 
 - "Cap atteint" without script, and adding a lift from inside the session form: which option above? (product owner, architect)
-- Tree: with one family per page, is "the whole tree is reachable by scrolling" (#41) still the right wording of the criterion? (product owner)
+- Tree: with one skillset per page, is "the whole tree is reachable by scrolling" (#41) still the right wording of the criterion? (product owner)
 
 ## What was checked
 

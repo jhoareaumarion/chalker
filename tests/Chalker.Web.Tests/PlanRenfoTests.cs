@@ -29,7 +29,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
     private static string Minute(DateTime at) => at.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
 
     [Fact]
-    public async Task The_skills_page_offers_to_plan_a_Renfo_then_asks_for_families_and_skills()
+    public async Task The_skills_page_offers_to_plan_a_Renfo_then_asks_for_skillsets_and_skills()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
@@ -39,15 +39,16 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var home = await Page(browser, "/");
         Assert.Equal("Prévoir un renfo", home.QuerySelector("[aria-labelledby=h-skills] .title-row a[href='/skills/renfo']")!.TextContent.Trim());
 
-        var families = await Page(browser, "/skills/renfo");
-        Assert.Equal(["pulling", "pushing", "inversion", "core", "legs", "rope", "cardio"], families.QuerySelectorAll("main input[name=family]").Select(i => i.GetAttribute("value")));
-        Assert.NotNull((await Page(browser, "/skills/renfo?family=pulling&family=pushing&family=core&step=skills")).QuerySelector("main .alert-error"));
+        var skillsets = await Page(browser, "/skills/renfo");
+        // #353: Air squat has no Renfo and the other legs skills are locked, so the legs have nothing to offer yet.
+        Assert.Equal(["pulling", "pushing", "inversion", "core", "rope", "cardio"], skillsets.QuerySelectorAll("main input[name=skillset]").Select(i => i.GetAttribute("value")));
+        Assert.NotNull((await Page(browser, "/skills/renfo?skillset=pulling&skillset=pushing&skillset=core&step=skills")).QuerySelector("main .alert-error"));
 
-        Assert.Equal(65, families.QuerySelectorAll("main .gauge i").Length);
-        Assert.Equal(7, families.QuerySelectorAll("main label.pick svg.lift-picto").Length);
+        Assert.Equal(62, skillsets.QuerySelectorAll("main .gauge i").Length);
+        Assert.Equal(6, skillsets.QuerySelectorAll("main label.pick svg.lift-picto").Length);
 
         await browser.Post("/skills/ring-row", await browser.AntiforgeryToken("/skills/ring-row"), ("Position", "5"), ("Date", "2026-06-01"));
-        var skills = await Page(browser, "/skills/renfo?family=pulling&step=skills");
+        var skills = await Page(browser, "/skills/renfo?skillset=pulling&step=skills");
         var offered = skills.QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")).ToList();
         // #297: no locked skill; the achieved ring row is there but hidden until asked for.
         Assert.Equal(["box-pull-up", "ring-row"], offered);
@@ -58,33 +59,85 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.False(skills.QuerySelector("main input[name=achieved]")!.HasAttribute("checked"));
         Assert.Equal(2, skills.QuerySelectorAll("main .pick-carousel svg.lift-picto").Length);
 
-        var refused = await Page(browser, "/skills/renfo?family=pulling&family=pushing&skill=box-pull-up&step=propose");
+        var refused = await Page(browser, "/skills/renfo?skillset=pulling&skillset=pushing&skill=box-pull-up&step=propose");
         Assert.NotNull(refused.QuerySelector("main .alert-error"));
 
-        var chosen = await browser.Get("/skills/renfo?family=pulling&family=pushing&skill=box-pull-up&skill=knee-push-up&step=propose");
+        var chosen = await browser.Get("/skills/renfo?skillset=pulling&skillset=pushing&skill=box-pull-up&skill=knee-push-up&step=propose");
         Assert.Equal("/sessions/plan?skill=box-pull-up&skill=knee-push-up", chosen.Headers.Location!.OriginalString);
 
         Assert.Equal(HttpStatusCode.OK, (await browser.Get("/sessions/plan?skill=ring-row")).StatusCode);
     }
 
+    // #350: "family" was the name of "skillset" in the address.
     [Fact]
-    public async Task A_family_fully_achieved_can_be_chosen_and_a_locked_skill_cannot()
+    public async Task An_address_from_when_skillsets_were_families_still_works()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var skills = await Page(browser, "/skills/renfo?family=pulling&step=skills");
+        Assert.Equal(["ring-row"], skills.QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")));
+        Assert.Equal("pulling", skills.QuerySelector("main input[type=hidden][name=skillset]")!.GetAttribute("value"));
+
+        var chosen = await browser.Get("/skills/renfo?family=pulling&skillset=pushing&skill=ring-row&skill=knee-push-up&step=propose");
+        Assert.Equal("/sessions/plan?skill=ring-row&skill=knee-push-up", chosen.Headers.Location!.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, (await browser.Get("/skills/tree/pulling")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_skillset_fully_achieved_can_be_chosen_and_a_locked_skill_cannot()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await browser.Post("/skills/air-squat", await browser.AntiforgeryToken("/skills/air-squat"), ("Position", "5"), ("Date", "2026-06-01"));
         await browser.Post("/skills/box-pistol-squat", await browser.AntiforgeryToken("/skills/box-pistol-squat"), ("Position", "3"), ("Date", "2026-06-01"));
         await browser.Post("/skills/pistol-squat", await browser.AntiforgeryToken("/skills/pistol-squat"), ("Position", "3"), ("Date", "2026-06-01"));
 
-        Assert.Empty((await Page(browser, "/skills/renfo")).QuerySelectorAll("main input[name=family][disabled]"));
-        var skills = await Page(browser, "/skills/renfo?family=legs&step=skills");
-        Assert.Equal(3, skills.QuerySelectorAll("main .achieved-group li.is-achieved").Length);
+        Assert.Empty((await Page(browser, "/skills/renfo")).QuerySelectorAll("main input[name=skillset][disabled]"));
+        var skills = await Page(browser, "/skills/renfo?skillset=legs&step=skills");
+        // #353: Air squat is achieved too, and is not offered.
+        Assert.Equal(["pistol-squat", "box-pistol-squat"], skills.QuerySelectorAll("main .achieved-group li.is-achieved input").Select(i => i.GetAttribute("value")));
         Assert.Single(skills.QuerySelectorAll("main .pick-carousel"));
         Assert.Equal("Tous les skills sont acquis.", skills.QuerySelector("main .if-achieved-hidden")!.TextContent);
-        var chosen = await browser.Get("/skills/renfo?family=legs&achieved=true&skill=pistol-squat&step=propose");
+        var chosen = await browser.Get("/skills/renfo?skillset=legs&achieved=true&skill=pistol-squat&step=propose");
         Assert.Equal("/sessions/plan?skill=pistol-squat", chosen.Headers.Location!.OriginalString);
 
         var locked = await browser.Get("/sessions/plan?skill=bar-dip");
         Assert.Equal("/skills/renfo", locked.Headers.Location!.OriginalString);
+    }
+
+    // #353
+    [Fact]
+    public async Task Air_squat_is_not_offered_for_a_renfo_and_stays_a_skill_of_the_tree()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        // Not achieved: the picker does not offer it, a choice that holds it is refused, and the plan page sends back.
+        Assert.DoesNotContain("legs", (await Page(browser, "/skills/renfo")).QuerySelectorAll("main input[name=skillset]").Select(i => i.GetAttribute("value")));
+        Assert.NotNull((await Page(browser, "/skills/renfo?skillset=legs&step=skills")).QuerySelector("main .alert-error"));
+        Assert.Equal("/skills/renfo", (await browser.Get("/sessions/plan?skill=air-squat")).Headers.Location!.OriginalString);
+        Assert.Equal("Disponible", (await Page(browser, "/skills/air-squat")).QuerySelector("p.state")!.TextContent.Trim());
+        Assert.Equal("Verrouillé", (await Page(browser, "/skills/pistol-squat")).QuerySelector("p.state")!.TextContent.Trim());
+
+        // It is marked as achieved like any skill, and unlocks Box pistol squat, which unlocks Pistol squat.
+        await browser.Post("/skills/air-squat", await browser.AntiforgeryToken("/skills/air-squat"), ("Position", "5"), ("Date", "2026-06-01"));
+        Assert.StartsWith("Acquis", (await Page(browser, "/skills/air-squat")).QuerySelector("p.state")!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Equal("Disponible", (await Page(browser, "/skills/box-pistol-squat")).QuerySelector("p.state")!.TextContent.Trim());
+        await browser.Post("/skills/box-pistol-squat", await browser.AntiforgeryToken("/skills/box-pistol-squat"), ("Position", "3"), ("Date", "2026-06-01"));
+        Assert.Equal("Disponible", (await Page(browser, "/skills/pistol-squat")).QuerySelector("p.state")!.TextContent.Trim());
+
+        // Its skillset is offered, without Air squat, also with the achieved skills shown.
+        Assert.Contains("legs", (await Page(browser, "/skills/renfo")).QuerySelectorAll("main input[name=skillset]").Select(i => i.GetAttribute("value")));
+        var skills = await Page(browser, "/skills/renfo?skillset=legs&achieved=true&step=skills");
+        Assert.Equal(["pistol-squat", "box-pistol-squat"], skills.QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")));
+        Assert.NotNull((await Page(browser, "/skills/renfo?skillset=legs&achieved=true&skill=air-squat&step=propose")).QuerySelector("main .alert-error"));
+        Assert.NotNull((await Page(browser, "/skills/renfo?skillset=legs&achieved=true&skill=air-squat&skill=pistol-squat&step=propose")).QuerySelector("main .alert-error"));
+        Assert.Equal("/skills/renfo", (await browser.Get("/sessions/plan?skill=air-squat&skill=pistol-squat")).Headers.Location!.OriginalString);
+        var chosen = await browser.Get("/skills/renfo?skillset=legs&skill=pistol-squat&step=propose");
+        Assert.Equal("/sessions/plan?skill=pistol-squat", chosen.Headers.Location!.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, (await browser.Get("/sessions/plan?skill=pistol-squat")).StatusCode);
+
+        // A skill other than Air squat keeps its Renfo.
+        Assert.Contains("knee-push-up", (await Page(browser, "/skills/renfo?skillset=pushing&step=skills")).QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")));
+        Assert.Equal(HttpStatusCode.OK, (await browser.Get("/sessions/plan?skill=knee-push-up")).StatusCode);
     }
 
     // #340
@@ -141,7 +194,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var run = await Page(browser, $"/sessions/{Html.SessionId(saved.Headers.Location!.OriginalString)}/run");
 
-        Assert.Equal("pulling", run.QuerySelector("#run-plan [data-step]")!.GetAttribute("data-family"));
+        Assert.Equal("pulling", run.QuerySelector("#run-plan [data-step]")!.GetAttribute("data-skillset"));
     }
 
     [Fact]
@@ -150,29 +203,121 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var bench = await MovementId("bench press");
         await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", bench), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
+        // An achieved skill is proposed in base (ADR 0035).
+        await browser.Post("/skills/knee-push-up", await browser.AntiforgeryToken("/skills/knee-push-up"), ("Position", "4"), ("Date", "2026-06-01"));
 
         var page = await Page(browser, "/sessions/plan?skill=knee-push-up");
 
         Assert.Contains(page.QuerySelectorAll("input[name$='.Value']"), i => i.GetAttribute("value") == "65");
+        Assert.Equal("4", page.QuerySelector("input#p2-times")!.GetAttribute("value"));
+        Assert.StartsWith("Base · 12 à 15 reps", page.QuerySelector("textarea#p2-desc")!.TextContent.Trim(), StringComparison.Ordinal);
+    }
+
+    // #355, ADR 0035: until the athlete can change the type (#356), the page takes the proposed one.
+    [Fact]
+    public async Task A_skill_not_yet_done_is_proposed_in_strength_once_a_1RM_gives_a_load()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        const string path = "/sessions/plan?skill=ring-row";
+        var without = await Page(browser, path);
+        var bench = await MovementId("bench press");
+        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", bench), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
+
+        var page = await Page(browser, path);
+
+        // Without a 1RM: base, DB Row and Bicep curl in a superset.
+        Assert.Equal("4", without.QuerySelector("input#p2-times")!.GetAttribute("value"));
+        Assert.StartsWith("Superset A · Base · 12 à 15 reps", without.QuerySelector("textarea#p2-desc")!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Equal(await MovementId("db row"), without.QuerySelector("input[name='Parts[1].Movements[0]']")!.GetAttribute("value"));
+
+        // With one: Pendlay row, the first row that can take strength, 5 times 5 reps at 85 % of 0.85 of 100 kg with
+        // 2 min 30 of rest; then Bicep curl, an isolation movement, in base.
+        Assert.Equal(await MovementId("pendlay row"), page.QuerySelector("input[name='Parts[1].Movements[0]']")!.GetAttribute("value"));
+        Assert.Equal("5", page.QuerySelector("input#p2-times")!.GetAttribute("value"));
+        Assert.Equal("5", page.QuerySelector("input#p2-mv1-reps")!.GetAttribute("value"));
+        Assert.Equal("70", page.QuerySelector("input[name='Parts[1].Qty[0].Value']")!.GetAttribute("value"));
+        Assert.Equal("2:30", page.QuerySelector("#partie-2 input[data-rest]")!.GetAttribute("value"));
+        Assert.StartsWith("Force · 3 à 6 reps", page.QuerySelector("textarea#p2-desc")!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Equal(await MovementId("bicep curl"), page.QuerySelector("input[name='Parts[2].Movements[0]']")!.GetAttribute("value"));
+        Assert.Equal("4", page.QuerySelector("input#p3-times")!.GetAttribute("value"));
+        Assert.StartsWith("Base · 12 à 15 reps", page.QuerySelector("textarea#p3-desc")!.TextContent.Trim(), StringComparison.Ordinal);
+        // The type asked in the address wins over the proposed one (#356).
+        Assert.Equal("4", (await Page(browser, path + "&type[ring-row]=base")).QuerySelector("input#p2-times")!.GetAttribute("value"));
+
+        // The die on a part alone: a row too light for strength brings the sets, the rest and the target of base.
+        var drawn = page;
+        string[] bells = [await MovementId("db row"), await MovementId("kb row")];
+        for (var i = 0; i < 3 && !bells.Contains(drawn.QuerySelector("input[name='Parts[1].Movements[0]']")!.GetAttribute("value")); i++)
+        {
+            drawn = await Act(browser, path, drawn, "mv-random-2-1");
+            Assert.Equal(drawn.QuerySelector("input[name='Parts[1].Movements[0]']")!.GetAttribute("value") == await MovementId("barbell row") ? "5" : "4",
+                drawn.QuerySelector("input#p2-times")!.GetAttribute("value"));
+        }
+
+        Assert.Equal("12", drawn.QuerySelector("input#p2-mv1-reps")!.GetAttribute("value"));
+        Assert.Equal("1:30", drawn.QuerySelector("#partie-2 input[data-rest]")!.GetAttribute("value"));
+        Assert.StartsWith("Base · 12 à 15 reps", drawn.QuerySelector("textarea#p2-desc")!.TextContent.Trim(), StringComparison.Ordinal);
+    }
+
+    // #354, ADR 0035: Double-under lists Hang power clean, Standing calf raise and Push jerk.
+    [Fact]
+    public async Task A_power_movement_is_proposed_in_short_sets_and_a_movement_picked_in_its_place_brings_its_own()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await browser.Post("/skills/single-under", await browser.AntiforgeryToken("/skills/single-under"), ("Position", "5"), ("Date", "2026-06-01"));
+        var clean = await MovementId("hang power clean");
+        var bench = await MovementId("bench press");
+        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", clean), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
+        const string path = "/sessions/plan?skill=double-under";
+
+        var page = await Page(browser, path);
+
+        // The two power movements first, each alone: 5 sets of 3 reps at 65 % with 2 min of rest.
+        Assert.Equal(
+            [clean, await MovementId("push jerk"), await MovementId("standing calf raise")],
+            Enumerable.Range(1, 3).Select(i => page.QuerySelector($"input[name='Parts[{i}].Movements[0]']")!.GetAttribute("value")));
+        Assert.Equal(("5", "3", "65", "2:00"), Shown(page, 2));
+        Assert.StartsWith("Puissance · 3 reps rapides", page.QuerySelector("textarea#p2-desc")!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.DoesNotContain("12 à 15", page.QuerySelector("textarea#p2-desc")!.TextContent, StringComparison.Ordinal);
+        Assert.Equal("5", page.QuerySelector("input#p3-times")!.GetAttribute("value"));
+        Assert.Equal("4", page.QuerySelector("input#p4-times")!.GetAttribute("value"));
+        Assert.Contains("12 à 15 reps", page.QuerySelector("textarea#p4-desc")!.TextContent, StringComparison.Ordinal);
+
+        // A base movement picked in place of a power one alone in its part: the part takes its sets, rest and target.
+        var picked = await Act(browser, path, await Act(browser, path, page, "mv-edit-2-1"), $"mv-swap-2-{bench}");
+        Assert.Equal(("4", "12", null, "1:30"), Shown(picked, 2) with { Load = null });
+        Assert.Contains("12 à 15 reps", picked.QuerySelector("textarea#p2-desc")!.TextContent, StringComparison.Ordinal);
+
+        var back = await Act(browser, path, await Act(browser, path, picked, "mv-edit-2-1"), $"mv-swap-2-{clean}");
+        Assert.Equal(("5", "3", "65", "2:00"), Shown(back, 2));
+        Assert.Contains("3 reps rapides", back.QuerySelector("textarea#p2-desc")!.TextContent, StringComparison.Ordinal);
+
+        static (string? Times, string? Reps, string? Load, string? Pause) Shown(IHtmlDocument document, int part) => (
+            document.QuerySelector($"input#p{part}-times")!.GetAttribute("value"),
+            document.QuerySelector($"input#p{part}-mv1-reps")!.GetAttribute("value"),
+            document.QuerySelector($"input[name='Parts[{part - 1}].Qty[0].Value']")!.GetAttribute("value"),
+            document.QuerySelector($"#partie-{part} input[data-rest]")!.GetAttribute("value"));
     }
 
     [Fact]
     public async Task A_barbell_movement_that_is_not_a_lift_starts_from_its_reference_lift()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        var bench = await MovementId("bench press");
-        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", bench), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
-        var row = await MovementId("barbell row");
+        var press = await MovementId("strict press");
+        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", press), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
+        var shrug = await MovementId("overhead shrug");
 
-        var page = await Page(browser, "/sessions/plan?skill=ring-row");
+        // Wall walk: Barbell row is no longer proposed for Ring row, which keeps DB Row of the family (#351).
+        var page = await Page(browser, "/sessions/plan?skill=wall-walk");
 
-        var line = page.QuerySelectorAll("input[name$='.Movements[0]'], input[name$='.Movements[1]']").Single(i => i.GetAttribute("value") == row);
+        var line = page.QuerySelectorAll("input[name$='.Movements[0]'], input[name$='.Movements[1]']").Single(i => i.GetAttribute("value") == shrug);
         var name = line.GetAttribute("name")!;
         var part = name[..name.IndexOf(".Movements", StringComparison.Ordinal)];
         var index = name[^2];
         var load = page.QuerySelectorAll($"input[name^='{part}.Qty'][name$='.Line']").Single(i => i.GetAttribute("value") == index.ToString())
             .GetAttribute("name")!.Replace(".Line", ".Value", StringComparison.Ordinal);
-        Assert.Equal("55", page.QuerySelector($"input[name='{load}']")!.GetAttribute("value"));
+        // 0.90 of 100 kg, then 65 %: 58.5, to the nearest 5 kg.
+        Assert.Equal("60", page.QuerySelector($"input[name='{load}']")!.GetAttribute("value"));
     }
 
     [Fact]
@@ -223,27 +368,147 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains(page.QuerySelectorAll("input[name$='.Value']"), i => i.GetAttribute("value") == "40");
     }
 
+    // #357
+    [Fact]
+    public async Task A_heavy_load_follows_the_reps_of_its_own_target_and_another_prescription_starts_from_the_1RM()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var bench = await MovementId("bench press");
+        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", bench), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
+        browser = await Done(browser, bench, reps: "6", load: "50");
+
+        // Knee push-up is achieved, so push-up can be chosen.
+        await browser.Post("/skills/knee-push-up", await browser.AntiforgeryToken("/skills/knee-push-up"), ("Position", "4"), ("Date", "2026-06-01"));
+
+        // Push-up, not yet done, is in strength: 6 reps were the top of 3 to 6, so 5 kg more than the 50 kg lifted.
+        var strength = await Page(browser, "/sessions/plan?skill=push-up");
+        Assert.Equal("5", strength.QuerySelector("input#p2-times")!.GetAttribute("value"));
+        Assert.Equal("55", strength.QuerySelector("input[name='Parts[1].Qty[0].Value']")!.GetAttribute("value"));
+
+        // Achieved, it is in base: the load of the heavy sets says nothing of 12 reps, so 65 % of the 1RM.
+        await browser.Post("/skills/push-up", await browser.AntiforgeryToken("/skills/push-up"), ("Position", "4"), ("Date", "2026-06-01"));
+        var inBase = await Page(browser, "/sessions/plan?skill=push-up");
+        Assert.Equal("4", inBase.QuerySelector("input#p2-times")!.GetAttribute("value"));
+        Assert.Equal("65", inBase.QuerySelector("input[name='Parts[1].Qty[0].Value']")!.GetAttribute("value"));
+    }
+
+    // #357, decided with the owner: the load of a power movement is 65 % of its 1RM and does not climb with the reps.
+    [Fact]
+    public async Task A_power_movement_stays_at_its_share_of_the_1RM_and_without_one_at_what_was_lifted()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await browser.Post("/skills/single-under", await browser.AntiforgeryToken("/skills/single-under"), ("Position", "5"), ("Date", "2026-06-01"));
+        var clean = await MovementId("hang power clean");
+        browser = await Done(browser, clean, reps: "3", load: "40");
+
+        var lifted = await Page(browser, "/sessions/plan?skill=double-under");
+        Assert.Equal(clean, lifted.QuerySelector("input[name='Parts[1].Movements[0]']")!.GetAttribute("value"));
+        Assert.Equal("40", lifted.QuerySelector("input[name='Parts[1].Qty[0].Value']")!.GetAttribute("value"));
+
+        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", clean), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
+        var fromMax = await Page(browser, "/sessions/plan?skill=double-under");
+        Assert.Equal("65", fromMax.QuerySelector("input[name='Parts[1].Qty[0].Value']")!.GetAttribute("value"));
+    }
+
+    // #356
+    [Fact]
+    public async Task The_type_of_a_skill_is_shown_can_be_changed_and_travels_in_the_address()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        // Without a 1RM: base, and strength cannot be chosen; a sentence names the PR to record.
+        var without = await Page(browser, "/sessions/plan/types?skill=knee-push-up");
+        Assert.True(without.QuerySelector("input[value=strength]")!.HasAttribute("disabled"));
+        Assert.Contains("enregistre un PR de Bench press", without.QuerySelector("fieldset .hint")!.TextContent, StringComparison.Ordinal);
+
+        await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", await MovementId("bench press")), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
+        var proposed = await Page(browser, "/sessions/plan?skill=knee-push-up");
+        Assert.Contains("Force 5 × 5 · proposé", Text(proposed.QuerySelector(".renfo-type")!), StringComparison.Ordinal);
+        Assert.Equal("/sessions/plan/types?skill=knee-push-up", proposed.QuerySelector("a.text-link[href^='/sessions/plan/types']")!.GetAttribute("href"));
+
+        var types = await Page(browser, "/sessions/plan/types?skill=knee-push-up");
+        Assert.True(types.QuerySelector("input[name='type[knee-push-up]'][value=strength]")!.HasAttribute("checked"));
+        Assert.Equal("/sessions/plan", types.QuerySelector("form[method=get]")!.GetAttribute("action"));
+
+        var changed = await Page(browser, "/sessions/plan?skill=knee-push-up&type%5Bknee-push-up%5D=base");
+        Assert.Contains("Base 4 × 12", Text(changed.QuerySelector(".renfo-type")!), StringComparison.Ordinal);
+        Assert.DoesNotContain("proposé", Text(changed.QuerySelector(".renfo-type")!), StringComparison.Ordinal);
+        Assert.Equal("4", changed.QuerySelector("input#p2-times")!.GetAttribute("value"));
+
+        // An unknown type gives the proposed one.
+        var unknown = await Page(browser, "/sessions/plan?skill=knee-push-up&type%5Bknee-push-up%5D=power");
+        Assert.Equal("5", unknown.QuerySelector("input#p2-times")!.GetAttribute("value"));
+    }
+
+    // #361: a skill started is practised first, then loaded; a skill of the cardio skillset has no such type.
+    [Fact]
+    public async Task A_skill_started_is_proposed_in_transfer_with_its_practice_first_and_the_cardio_has_no_transfer()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await browser.Post("/skills/knee-push-up", await browser.AntiforgeryToken("/skills/knee-push-up"), ("Position", "4"), ("Date", "2026-06-01"));
+        await browser.Post("/skills/push-up", await browser.AntiforgeryToken("/skills/push-up"), ("Position", "2"), ("Date", "2026-06-01"));
+
+        var proposed = await Page(browser, "/sessions/plan?skill=push-up");
+        Assert.Contains("Transfert · proposé", Text(proposed.QuerySelector(".renfo-type")!), StringComparison.Ordinal);
+        // After the warm-up: the skill itself, half of its 2 reps, with the rest of its kind.
+        Assert.Equal("5", proposed.QuerySelector("input#p2-times")!.GetAttribute("value"));
+        Assert.Equal("1", proposed.QuerySelector("input#p2-mv1-reps")!.GetAttribute("value"));
+        Assert.Contains("Transfert", proposed.QuerySelector("textarea[name='Parts[1].Description']")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("la moitié de ton meilleur enchaînement", proposed.QuerySelector("textarea[name='Parts[1].Description']")!.TextContent, StringComparison.Ordinal);
+
+        var types = await Page(browser, "/sessions/plan/types?skill=push-up");
+        Assert.Equal(3, types.QuerySelectorAll("input[name='type[push-up]']").Length);
+        Assert.True(types.QuerySelector("input[name='type[push-up]'][value=transfer]")!.HasAttribute("checked"));
+        Assert.NotNull(types.QuerySelector("input[value=transfer] ~ svg .lp-fig"));
+
+        var cardio = await Page(browser, "/sessions/plan/types?skill=burpee");
+        Assert.Equal(2, cardio.QuerySelectorAll("input[name='type[burpee]']").Length);
+        Assert.Null(cardio.QuerySelector("input[value=transfer]"));
+    }
+
+    private static string Text(AngleSharp.Dom.IElement element) =>
+        string.Join(' ', element.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>Plans a Renfo part of one set of a movement for tomorrow, then validates it as written two days later.</summary>
+    private async Task<HttpClient> Done(HttpClient browser, string movement, string reps, string load)
+    {
+        var saved = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"),
+            ("Date", Iso(Today.AddDays(1)) + "T10:00"), ("Parts[0].Type", "accessory"),
+            ("Parts[0].Movements[0]", movement), ("Parts[0].Reps[0]", reps), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "kg"), ("Parts[0].Qty[0].Value", load));
+        _app.Time.Advance(TimeSpan.FromDays(2));
+        browser = await _app.SignedInBrowser(StubUser.Member());
+        var edit = $"/sessions/{Html.SessionId(saved.Headers.Location!.OriginalString)}/edit";
+        await Submit(browser, edit, await Page(browser, edit));
+        return browser;
+    }
+
     [Fact]
     public async Task A_movement_of_the_proposal_changes_at_random_or_by_choice_with_the_load_proposed_for_it()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var bench = await MovementId("bench press");
         await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", bench), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
-        const string path = "/sessions/plan?skill=knee-push-up";
+        // Push-up, whose movements are the variants of Bench press, available once the knee push-up is achieved.
+        await browser.Post("/skills/knee-push-up", await browser.AntiforgeryToken("/skills/knee-push-up"), ("Position", "4"), ("Date", "2026-06-01"));
+
+        const string path = "/sessions/plan?skill=push-up";
         var page = await Page(browser, path);
         Assert.Empty(page.QuerySelectorAll("#partie-1 .mv-change"));
         Assert.NotNull(page.QuerySelector("#partie-2 .has-die > #p2-mv1-random"));
         var first = Line(page);
 
         var drawn = await Act(browser, path, page, "mv-random-2-1");
-        Assert.NotEqual(first, Line(drawn));
+        // #351: the die first offers the other variants of the family of Bench press.
+        Assert.Contains(Line(drawn), new[] { await MovementId("db bench press"), await MovementId("incline bench press") });
         Assert.NotNull(drawn.QuerySelector("input[name='Parts[1].Drawn']"));
         Assert.Equal("p2-mv1-random", Assert.Single(drawn.QuerySelectorAll(".die-rolled")).Id);
 
         var picked = await Act(browser, path, await Act(browser, path, drawn, "mv-edit-2-1"), $"mv-swap-2-{bench}");
         Assert.Equal(bench, Line(picked));
-        Assert.Equal("65", picked.QuerySelector("input[name='Parts[1].Qty[0].Value']")!.GetAttribute("value"));
-        Assert.Equal("12", picked.QuerySelector("input#p2-mv1-reps")!.GetAttribute("value"));
+        // Push-up, not yet done, is proposed in strength with a 1RM: 85 % of it, 5 reps (ADR 0035).
+        Assert.Equal("85", picked.QuerySelector("input[name='Parts[1].Qty[0].Value']")!.GetAttribute("value"));
+        Assert.Equal("5", picked.QuerySelector("input#p2-mv1-reps")!.GetAttribute("value"));
+        Assert.Equal("5", picked.QuerySelector("input#p2-times")!.GetAttribute("value"));
         Assert.False(picked.QuerySelector("#p2-mv1-random")!.HasAttribute("disabled"));
 
         // A movement just added has no muscles, and the fresh proposal of this skill already holds all its movements.
@@ -311,7 +576,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
     // #306
     [Fact]
-    public async Task A_planned_Renfo_is_named_after_the_families_of_its_skills()
+    public async Task A_planned_Renfo_is_named_after_the_skillsets_of_its_skills()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 

@@ -1,4 +1,5 @@
 @page "/sessions/plan"
+@using Chalker.Domain
 @model Chalker.Web.Pages.Sessions.PlanModel
 @inject IStringLocalizer<Sessions> T
 @{
@@ -11,7 +12,21 @@
 <partial name="_Back" model='"/skills"' />
 <h1>@T["Plan.Title"]</h1>
 </div>
-<p class="muted">@string.Join(", ", Model.Skills.Select(s => s.Name))</p>
+<div class="card stack-sm">
+<ul class="stack-sm">
+@foreach (var skill in Model.Skills)
+{
+    var type = Model.Types[skill.Key];
+    var prescription = type == RenfoType.Base ? Prescription.Base : Prescription.Strength;
+<li class="renfo-type family-@skill.Skillset">
+<partial name="_RenfoTypePicto" model="type" view-data='new ViewDataDictionary(ViewData) { { "Skillset", skill.Skillset } }' />
+<div><p class="label">@skill.Name</p><p><strong>@T[$"Plan.Part.Type.{type}"]</strong> @if (type != RenfoType.Transfer){<span class="count">@prescription.Sets × @prescription.Reps</span>}@if (type == Model.ProposedTypes[skill.Key])
+{<span class="muted small"> · @T["Plan.Types.Proposed"]</span>}</p></div>
+</li>
+}
+</ul>
+<p><a class="text-link" href="@Model.TypesUrl">@T["Plan.Types.Change"]</a></p>
+</div>
 @if (Model.Estimate is { } estimate)
 {
 <p class="plan-summary"><strong>@(estimate.WarmupMinutes > 0 ? T["Plan.Summary", estimate.Minutes, estimate.WarmupMinutes, estimate.Movements] : T["Plan.Summary.NoWarmup", estimate.Minutes, estimate.Movements])</strong></p>

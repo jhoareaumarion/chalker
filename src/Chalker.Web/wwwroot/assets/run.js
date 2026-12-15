@@ -63,7 +63,7 @@
     steps: [...part.querySelectorAll('[data-step]')].map((step) => {
       const d = step.dataset;
       return { kind: d.kind, name: d.name, detail: d.detail, reps: number(d.reps), load: number(d.load), loadable: d.loadable === 'true', pair: d.pair === 'true', barbell: d.barbell === 'true', between: d.between === 'true',
-        seconds: number(d.seconds), cost: Number(d.cost), round: Number(d.round), rounds: number(d.rounds), family: d.family };
+        seconds: number(d.seconds), max: number(d.max), cost: Number(d.cost), round: Number(d.round), rounds: number(d.rounds), skillset: d.skillset };
     }),
   }));
 
@@ -74,7 +74,7 @@
   const plates = (load) => PLATES[bar()]?.[load] ?? (load < bar() ? L.lPlatesBelow : L.lPlatesInexact);
 
   const KEY = `chalker-run:${L.key}`;
-  const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map(() => ({ step: 0, left: null, endsAt: null, paused: false, skipped: {}, reps: {}, loads: {} })) });
+  const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map(() => ({ step: 0, left: null, endsAt: null, paused: false, skipped: {}, reps: {}, loads: {}, held: {} })) });
   let state = fresh();
   try {
     const kept = JSON.parse(localStorage.getItem(KEY));
@@ -114,7 +114,8 @@
   // The get-ready countdown before an effort the athlete starts.
   const countdown = Number(L.countdown);
   const prepare = () => { at().prep = true; run(countdown); };
-  const effort = () => { at().prep = false; run(stepOf().seconds); };
+  // A loaded hold is timed for up to its longest target: how long it was held is what judges its load (#358).
+  const effort = () => { at().prep = false; run(stepOf().max ?? stepOf().seconds); };
   // A rest starts by itself; an effort waits for the athlete.
   const enter = () => {
     clear();
@@ -144,8 +145,10 @@
   const nextPart = () => PARTS.findIndex((_, i) => i > state.part && !done(i));
   // The last set of a part leads to the next one, and the last part to the recap.
   const advance = (skipped = false) => {
+    const step = stepOf();
     if (skipped) at().skipped[at().step] = true;
     else delete at().skipped[at().step];
+    if (!skipped && step.max && at().left !== null && !at().prep) (at().held ??= {})[at().step] = Math.max(0, step.max - left());
     at().step += 1;
     at().reopened = false;
     enter();
@@ -305,13 +308,13 @@
     return node;
   };
 
-  // A round as a disc with a slice for each of its sets, in the colour of the family it works, filled once done.
+  // A round as a disc with a slice for each of its sets, in the colour of the skillset it works, filled once done.
   // Two slices are split on the diagonal.
   function bubble(sets, current) {
     const svg = shape('svg', { viewBox: '0 0 40 40', class: current ? 'run-bubble is-current' : 'run-bubble', 'aria-hidden': 'true' });
     const point = (turn, radius) => `${(20 + radius * Math.sin(turn * 2 * Math.PI)).toFixed(2)} ${(20 - radius * Math.cos(turn * 2 * Math.PI)).toFixed(2)}`;
-    svg.append(...sets.map(({ family, filled }, n) => {
-      const slice = shape('g', { class: [family && `family-${family}`, filled && 'is-done'].filter(Boolean).join(' ') });
+    svg.append(...sets.map(({ skillset, filled }, n) => {
+      const slice = shape('g', { class: [skillset && `family-${skillset}`, filled && 'is-done'].filter(Boolean).join(' ') });
       if (sets.length === 1) {
         slice.append(shape('circle', { class: 'run-fill', cx: 20, cy: 20, r: 17 }), shape('circle', { class: 'run-ring', cx: 20, cy: 20, r: 17 }));
         return slice;
@@ -331,7 +334,7 @@
     if (!step.rounds) return;
     node.setAttribute('aria-label', L.lRoundOf.replace('{0}', step.round).replace('{1}', step.rounds));
     node.replaceChildren(...Array.from({ length: step.rounds }, (_, r) => bubble(PARTS[state.part].steps
-      .map((set, index) => ({ kind: set.kind, round: set.round, family: set.family, filled: index < at().step && !at().skipped[index] }))
+      .map((set, index) => ({ kind: set.kind, round: set.round, skillset: set.skillset, filled: index < at().step && !at().skipped[index] }))
       .filter((set) => set.kind !== 'rest' && set.round === r + 1), step.round === r + 1)));
   }
 
@@ -394,12 +397,14 @@
 
   // One beep for each second: a double one at ten seconds, then the countdown.
   let heard = '';
-  function beep(seconds, duration) {
+  function beep(seconds, duration, target) {
     const now = `${state.part}:${at().step}:${at().prep}:${seconds}`;
     if (at().paused || !at().endsAt || now === heard) return;
     heard = now;
     if (seconds > 0 && seconds <= countdown) beeps.count();
     else if (seconds === 10 && duration > 10) beeps.warn();
+    // A loaded hold has held its planned time: the rest of it is a bonus.
+    else if (target && seconds === duration - target) beeps.warn();
   }
 
   // A timer has run out: the high beep starts what comes next.
@@ -423,7 +428,7 @@
       const { step, left: stored, endsAt, prep } = at(i);
       const now = part.steps[step];
       const remaining = endsAt ? Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)) : stored;
-      return sum + plannedTime(part.steps.slice(0, step)) + (now?.seconds && !prep && remaining !== null ? Math.max(0, now.seconds - remaining) : 0);
+      return sum + plannedTime(part.steps.slice(0, step)) + (now?.seconds && !prep && remaining !== null ? Math.min(now.seconds, Math.max(0, (now.max ?? now.seconds) - remaining)) : 0);
     }, 0);
     $('run-progress').value = TOTAL ? spent / TOTAL : 0;
     $('run-elapsed').textContent = `${clock(spent)}/${clock(TOTAL)}`;
@@ -438,9 +443,9 @@
     const step = stepOf();
     $('run-timer').hidden = !step.seconds;
     if (!step.seconds) return;
-    const seconds = left() ?? step.seconds;
+    const seconds = left() ?? (step.max ?? step.seconds);
     $('run-timer').textContent = at().prep ? seconds : clock(seconds);
-    beep(seconds, step.seconds);
+    beep(seconds, at().prep ? countdown : (step.max ?? step.seconds), at().prep || !step.max ? undefined : step.seconds);
     if (seconds === 0) {
       finish();
       save();
@@ -465,6 +470,7 @@
         formData.append(`results[${n}].Step`, step);
         formData.append(`results[${n}].Reps`, repsOf(index, i) ?? '');
         formData.append(`results[${n}].Load`, loadOf(index, i) ?? '');
+        formData.append(`results[${n}].Seconds`, at(i).held?.[index] ?? '');
         n += 1;
       }
       step += 1;

@@ -75,14 +75,14 @@ Farmer carry and the movements counted in seconds get 30 seconds and no load (si
 
 ## Types of Renfo
 
-The frame the owner set on 2026-12-14 to answer weaknesses 1 and 2. Nothing of it is built. What is marked "proposed" is not yet approved. The decisions, and how the code carries them, are in [ADR 0035](../explanation/adr/0035-types-of-renfo.md).
+The frame the owner set on 2026-12-14 to answer weaknesses 1 and 2. Built so far: the families of variants (#351), the two added movements (#352), Air squat left out (#353), the two marks with the short sets of the power movements (#354), and the base and strength types with their prescriptions, proposed from the progress on each skill (#355). The loads of heavy sets follow the reps of their own target (#357). The athlete can change the type of a skill (#356). Not yet: transfer (#361). What is marked "proposed" is not yet approved. The decisions, and how the code carries them, are in [ADR 0035](../explanation/adr/0035-types-of-renfo.md).
 
 ### Decided
 
 - There are three types: **base**, **strength** and **transfer**. "Strength" here is a type, not the Strength part of a session.
 - The type belongs to each chosen skill, not to the Renfo: a movement takes the prescription of the skill it supports. Chalker proposes the type of a skill from the athlete's progress on it, and the athlete can change it, skill by skill.
 - A movement that supports two chosen skills of different types is proposed once, with the strength prescription.
-- Transfer is built apart, after base and strength.
+- Transfer is built after base and strength (#361): it opens with the practice of the skill, then one or two loaded movements. The cardio skillset has none.
 
 The owner's aims are wider: to build strength, power or muscular endurance, to carry strength and power over to a skill so as to unlock it, and to improve lift PRs. The three types are a first version.
 
@@ -140,6 +140,7 @@ What research says of the skills they support. No study tests either movement ag
 | --- | --- | --- | --- | --- |
 | Pendlay row | Ring row | principal | inference | Nothing sets it apart from Barbell row, so it takes its links. A standing bent-over row works the whole back and loads the lumbar spine most; the inverted row works the lats most [15]. |
 | Pendlay row | Box chest-to-bar pull-up, Single-leg box chest-to-bar pull-up, Chest-to-bar pull-up | secondary | inference | As Barbell row. |
+| Pendlay row | Strict chest-to-bar pull-up, Lay-to-stand rope pull | secondary | inference | As Barbell row, on two skills added by ADR 0038; the lay-to-stand rope pull takes Barbell row too (owner, 2026-12-15). |
 | Pendlay row, then Barbell row | The twelve skills below | that of DB Row for the skill | inference | As DB Row, which they follow in the list. |
 | DB Cyclist goblet squat | Pistol squat | secondary | inference | Raised heels give depth [16]; a steeper decline under a single-leg squat moves work to the knee extensors [17]; a goblet squat targets the quads [18]. Two-legged, so no balance; the raised heels go round ankle mobility rather than train it. |
 | DB Cyclist goblet squat | Air squat | secondary | inference, weaker | Helps mostly an athlete whose ankles keep them from depth: a limited ankle cuts knee flexion and quad activity [19]. |
@@ -150,7 +151,7 @@ Also approved on 2026-12-14: Pendlay row takes the muscles and the share of Barb
 
 ### Decided: families of variants
 
-Approved by the owner on 2026-12-14. Movements that are variants of one gesture form a family, and a proposed Renfo takes at most one movement of a family. What is called a family of skills today (Pulling, Inversion...) is to be renamed "skillset", in the interface and in the code, so that "family" is free for this; the owner chose the name on 2026-12-14, an anglicism accepted in the French interface. The rename is not done: it touches about a dozen interface texts, the `families` key of `seed/skills.json`, the code and the pages that use the word, and perhaps a migration for the order of families an athlete saved. A lift keeps its own `family` in `seed/movements.json`, used for the 1RM, so the code has another name for the family of variants.
+Approved by the owner on 2026-12-14. Movements that are variants of one gesture form a family, and a proposed Renfo takes at most one movement of a family. What was called a family of skills (Pulling, Inversion...) is a "skillset" since #350, in the interface and in the code, so that "family" is free for this; the owner chose the name on 2026-12-14, an anglicism accepted in the French interface. The keys of the skillsets did not change, and the column of the order an athlete saved keeps its name, `family_order`. A lift keeps its own `family` in `seed/movements.json`, used for the 1RM, so the code has another name for the family of variants.
 
 - It removes the repeats of weakness 4 (Strict press then DB Strict press, Bench press then DB Bench press).
 - It gives variety without breaking progression: the die, or a rotation every few weeks, swaps a movement for a variant of its family.
@@ -183,9 +184,9 @@ Approved by the owner on 2026-12-14. The thresholds are reasoning, not drawn fro
 | Progress on the skill | Type |
 | --- | --- |
 | Available: its requirements are achieved, no rep done | strength when a 1RM exists, else base |
-| First rep done, or in progress | strength when the goal is 5 reps or fewer and a 1RM exists, else base; transfer once that type exists |
+| First rep done, or in progress | transfer (#361); for the cardio skillset, which has none: strength when the goal is 5 reps or fewer and a 1RM exists, else base |
 | Achieved | base |
-| Single-under, Double-under, Triple-under, whatever the progress | base, until a power type exists |
+| Single-under, Double-under, Triple-under and the two crossover rope skills (owner, 2026-12-15), whatever the progress | base, until a power type exists |
 
 - Without a 1RM Chalker cannot work out a heavy load; and an athlete without a record progresses well on the base prescription (inference).
 - Once a first rep is done, practising the skill is what brings most (specificity): that is transfer.

@@ -17,16 +17,16 @@
 <div class="tile-nav" data-tile-nav>
 <button type="button" class="picker-arrow" data-step="-1" aria-label="@Skills["Tiles.Previous"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></button>
 <ul class="family-tiles">
-@foreach (var family in Model.Families)
+@foreach (var skillset in Model.Skillsets)
 {
-<li class="family-@family.Key"><a class="family-tile" href="/skills/tree/@family.Key"><div class="family-tile-head"><span class="family-tile-name">@Skills[$"Family.{family.Key}"]</span><partial name="Skills/_Ring" model="new Chalker.Web.Pages.Skills.Ring(family.Achieved, family.Total, family.Started)" /></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-achieved"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@Skills["Level.Title"]</span>@if (family.Level.Count == 0)
+<li class="family-@skillset.Key"><a class="family-tile" href="/skills/tree/@skillset.Key"><div class="family-tile-head"><span class="family-tile-name">@Skills[$"Skillset.{skillset.Key}"]</span><partial name="Skills/_Ring" model="new Chalker.Web.Pages.Skills.Ring(skillset.Achieved, skillset.Total, skillset.Started)" /></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-achieved"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@Skills["Level.Title"]</span>@if (skillset.Level.Count == 0)
 {<p class="tile-names tile-none">@Skills["Level.None"]</p>}
 else
-{<ul class="tile-names is-achieved">@foreach (var skill in family.Level)
-{<li>@skill.Name</li>}</ul>}</div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-available"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-target"/></svg></span>@Skills["ToDo.Title"]</span>@if (family.ToDo.Count == 0)
+{<ul class="tile-names is-achieved">@foreach (var skill in skillset.Level)
+{<li>@skill.Name</li>}</ul>}</div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-available"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-target"/></svg></span>@Skills["ToDo.Title"]</span>@if (skillset.ToDo.Count == 0)
 {<p class="tile-names tile-none">@Skills["ToDo.Empty"]</p>}
 else
-{<ul class="tile-names is-available">@foreach (var todo in family.ToDo)
+{<ul class="tile-names is-available">@foreach (var todo in skillset.ToDo)
 {<li class="@(todo.Best is null ? null : "is-started")">@todo.Skill.Name@if (todo.Best is { } best)
 {<text> </text><span class="lv-frac">@Chalker.Web.Pages.Skills.SkillLevelText.Fraction(Skills, todo.Skill, best)</span>}</li>}</ul>}</div></a></li>
 }

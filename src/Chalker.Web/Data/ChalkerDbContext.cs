@@ -275,6 +275,9 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                 property.SetColumnName(SnakeCase(property.Name));
             }
         }
+
+        // The column keeps the name it had when skillsets were called families (#350): a rename takes two releases.
+        modelBuilder.Entity<Athlete>().Property(a => a.SkillsetOrder).HasColumnName("family_order");
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)

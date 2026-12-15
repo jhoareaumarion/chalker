@@ -62,24 +62,24 @@ On a lift page, under the 1RM / 3RM / 5RM tabs: `ul.list` of `li.record`, heavie
 
 Skills in a list are `.row` items with a leading `.state-badge`; the state word is there for screen readers only (`.visually-hidden`): see [containers](containers.md#list-and-rows) and [status](status.md#skill-state).
 
-## Family tiles
+## Skillset tiles
 
-The Skills section of the home page (#176): `ul.family-tiles`, one line swiped sideways on a phone (a tile of 20rem, wide enough for the longest skill name on one line, and part of the next) and three columns from 50rem, one `li.family-<key>` per family holding an `a.family-tile` to the family's tree.
+The Skills section of the home page (#176): `ul.family-tiles`, one line swiped sideways on a phone (a tile of 20rem, wide enough for the longest skill name on one line, and part of the next) and three columns from 50rem, one `li.family-<key>` per skillset holding an `a.family-tile` to the skillset's tree.
 
-- The athlete chooses their order: the `.btn-icon` with `i-sort` beside "Prévoir un renfo" opens `/skills/order`, a `.list` with up and down buttons per family.
-- A 4 px top edge in the family colour; the head (`.family-tile-head`) holds the family name and its [ring](navigation.md), smaller than in the picker.
+- The athlete chooses their order: the `.btn-icon` with `i-sort` beside "Prévoir un renfo" opens `/skills/order`, a `.list` with up and down buttons per skillset.
+- A 4 px top edge in the skillset colour; the head (`.family-tile-head`) holds the skillset name and its [ring](navigation.md), smaller than in the picker.
 - Two `.tile-block`s, split by a hairline: "Ton niveau", marked by a filled disc with `i-check` (`.tile-mark.is-achieved`), then "À travailler", marked by an outlined disc with `i-target` (`.tile-mark.is-available`): the same looks as the skill states.
-- Each skill on its own line (`ul.tile-names`) behind a bullet in the family colour, filled for the level, hollow for what to work on, with a hanging indent so a name on two lines still starts at its bullet. No "+n": every skill is listed.
+- Each skill on its own line (`ul.tile-names`) behind a bullet in the skillset colour, filled for the level, hollow for what to work on, with a hanging indent so a name on two lines still starts at its bullet. No "+n": every skill is listed.
 - A started skill comes first in "À travailler", with a half-filled bullet (`li.is-started`) and its best set under its name (`.lv-frac`). The ring shows the started share as a paler arc (`.ring-started`) behind the achieved one.
-- An empty block says so in secondary italic (`.tile-none`): "Pas encore", "Famille complète".
-- On a phone, the script adds the arrows of the [family picker](navigation.md#family-picker) (`.picker-arrow`, in `div.tile-nav` with `data-tile-nav`, #335), each in its own column beside the tiles, never over them and centred on their height; one tile then fills the row. One tile per press, no loop, dimmed (`aria-disabled`) when there is no tile that way, instant with reduced motion. From 50rem, or without script, there are none.
+- An empty block says so in secondary italic (`.tile-none`): "Pas encore", "Skillset complet".
+- On a phone, the script adds the arrows of the [skillset picker](navigation.md#skillset-picker) (`.picker-arrow`, in `div.tile-nav` with `data-tile-nav`, #335), each in its own column beside the tiles, never over them and centred on their height; one tile then fills the row. One tile per press, no loop, dimmed (`aria-disabled`) when there is no tile that way, instant with reduced motion. From 50rem, or without script, there are none.
 
 ## Skill mini-tree
 
 The skill page shows where the skill sits: `section.mini-tree`, three grid columns, the prerequisites (`ul.mt-col.pre`), the skill itself (`.mt-self`) and what it leads to (`ul.mt-col.next`), each column under a small `h2.mt-head`. A column without skills holds a `p.mt-empty` instead. HTML, not SVG: names wrap, and the three columns fit 360 px.
 
-- Each node is an `a.mt-node` to its skill page, with its state class and badge, and its state word for screen readers. Its `li` carries the class of the node's **own** family, never the page's: a prerequisite of another family keeps its colour and also writes its family name (`.mt-fam`).
-- Achieved: filled with the family colour. Available: thick border in the family colour. Locked: dashed border and lock in the family colour, on the page background, secondary ink. Unlike the big tree, a locked node keeps its family colour, so that the neighbourhood reads by family.
+- Each node is an `a.mt-node` to its skill page, with its state class and badge, and its state word for screen readers. Its `li` carries the class of the node's **own** skillset, never the page's: a prerequisite of another skillset keeps its colour and also writes its skillset name (`.mt-fam`).
+- Achieved: filled with the skillset colour. Available: thick border in the skillset colour. Locked: dashed border and lock in the skillset colour, on the page background, secondary ink. Unlike the big tree, a locked node keeps its skillset colour, so that the neighbourhood reads by skillset.
 - Connectors follow the tree: solid from an achieved skill, dashed (`.is-pending`, `.pre-pending`, `.next-pending`) from one not yet achieved.
 - Above the mini-tree, the [level slider](forms.md#level-slider), "Enregistrer", and a `details.mark-more` holding the date and note.
 
@@ -87,25 +87,25 @@ The skill page shows where the skill sits: `section.mini-tree`, three grid colum
 
 A server-rendered SVG (`svg.tree`), drawn in one of two ways. The drawing has a fixed size on a grid and is legible without zoom.
 
-- **One family** (`div.tree-fit`), the view the "Skills" destination opens on: 320 units wide, at most three columns, scrolled vertically only. A [family picker](navigation.md#family-picker) above it switches family, one progress ring per family, each on its own URL. A link from or to another family is drawn as a reference node (`.node.is-ref`): the state look of the skill, the family name under it, and a link to that family's tree.
-- **The whole tree** (`div.tree-scroll`, a focusable region with `role="region"`, `aria-label`, `tabindex="0"`): every family side by side, scrolled in both directions, with jump links to each family. It is offered from 50rem (`.wide-only`).
+- **One skillset** (`div.tree-fit`), the view the "Skills" destination opens on: 320 units wide, at most three columns, scrolled vertically only. A [skillset picker](navigation.md#skillset-picker) above it switches skillset, one progress ring per skillset, each on its own URL. A link from or to another skillset is drawn as a reference node (`.node.is-ref`): the state look of the skill, the skillset name under it, and a link to that skillset's tree.
+- **The whole tree** (`div.tree-scroll`, a focusable region with `role="region"`, `aria-label`, `tabindex="0"`): every skillset side by side, scrolled in both directions, with jump links to each skillset. It is offered from 50rem (`.wide-only`).
 
 | Element | Class | Look |
 | --- | --- | --- |
-| Family header | `text.fam-label`, `text.fam-count`, `line.fam-rule` | Name in the condensed face, sentence case, "3/6 acquis", a hairline as wide as the family's columns |
-| Node | `a.node` with `.is-achieved`, `.is-progress`, `.is-first`, `.is-available` or `.is-locked` | A rounded rectangle with a glyph and the name. 144 by 66 with the glyph on the left in the whole tree; 98 by 92 with the glyph on top and up to four lines in one family |
-| Achieved | `.is-achieved` | Filled in the family colour; a tick on a light disc (dark in the dark theme) |
-| First rep, in progress | `.is-first`, `.is-progress` | Surface fill (tinted when in progress), outline in the family colour; the best set (`text.lv-glyph`) in a ring (`circle.glyph-arc`) filled by the rank of the level |
-| Available | `.is-available` | Surface fill, outline in the family colour; a target |
+| Skillset header | `text.fam-label`, `text.fam-count`, `line.fam-rule` | Name in the condensed face, sentence case, "3/6 acquis", a hairline as wide as the skillset's columns |
+| Node | `a.node` with `.is-achieved`, `.is-progress`, `.is-first`, `.is-available` or `.is-locked` | A rounded rectangle with a glyph and the name. 144 by 66 with the glyph on the left in the whole tree; 98 by 92 with the glyph on top and up to four lines in one skillset |
+| Achieved | `.is-achieved` | Filled in the skillset colour; a tick on a light disc (dark in the dark theme) |
+| First rep, in progress | `.is-first`, `.is-progress` | Surface fill (tinted when in progress), outline in the skillset colour; the best set (`text.lv-glyph`) in a ring (`circle.glyph-arc`) filled by the rank of the level |
+| Available | `.is-available` | Surface fill, outline in the skillset colour; a target |
 | Locked | `.is-locked` | Page fill, dashed outline in secondary ink; a padlock |
 | Link | `path.edge`, `polygon.arrow` | Solid ink from an achieved skill; `.is-pending`, dashed in secondary ink, from a skill not yet achieved |
 
 - Each node is a link to its skill page, named "skill : state" with `aria-label`. Focus thickens the rectangle's outline in the focus colour; hover and press thicken it in its own colour.
 - Links between nodes are in a group hidden from assistive technology.
-- Sizes inside the drawing are SVG user units (13 px names, 16 px family labels), not `rem`: the drawing is a fixed picture.
+- Sizes inside the drawing are SVG user units (13 px names, 16 px skillset labels), not `rem`: the drawing is a fixed picture.
 - The tree keeps its own colours in forced-colours mode.
-- With every tree: the legend of the five states. In one family the legend is under the drawing, so that the first skills show without scrolling.
-- A `.family-<key>` class sets the family colour ([colour](../foundations/colour.md)) on a node, a list row, a chip or a family group; a reference node takes the colour of its own family. Locked skills stay neutral. Outside a family, as in the legend, the badges are neutral. A new family in the seed needs its token and its class.
+- With every tree: the legend of the five states. In one skillset the legend is under the drawing, so that the first skills show without scrolling.
+- A `.family-<key>` class sets the skillset colour ([colour](../foundations/colour.md)) on a node, a list row, a chip or a skillset group; a reference node takes the colour of its own skillset. Locked skills stay neutral. Outside a skillset, as in the legend, the badges are neutral. A new skillset in the seed needs its token and its class. The classes, the tokens (`--family-*`), `data-family-picker` and the symbols of the pictograms keep the word "family", the name of a skillset before #350.
 
 ## Deferred, not specified
 

@@ -92,7 +92,7 @@ The scale applies to the space between and inside blocks. Inside a small drawn e
 
 ### Full-width blocks
 
-A block that runs to the edges of the screen (chip row, family picker, trees, mini-tree) cancels the page gutter with `margin-inline` only. A `margin` shorthand would also erase the space its parent puts above it.
+A block that runs to the edges of the screen (chip row, skillset picker, trees, mini-tree) cancels the page gutter with `margin-inline` only. A `margin` shorthand would also erase the space its parent puts above it.
 
 ## Shape
 

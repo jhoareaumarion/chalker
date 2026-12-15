@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace Chalker.Domain;
 
@@ -7,8 +8,17 @@ namespace Chalker.Domain;
 public sealed record MuscleLevels(IReadOnlyList<string> Principal, IReadOnlyList<string> Secondary, IReadOnlyList<string> Support);
 
 /// <summary>A movement of <c>seed/movements.json</c>. A lift has a family; another movement has a group.</summary>
-public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false, decimal? MaxRatio = null, bool Drop = false)
+/// <param name="VariantOf">The key of its family of variants (ADR 0035), such as <c>row</c>; null for a movement alone in its family.</param>
+/// <param name="Isolation">Works one joint: a proposed Renfo keeps it on the base prescription (ADR 0035).</param>
+/// <param name="Power">Moved fast: a proposed Renfo gives it the power prescription, whatever the type of its skill (ADR 0035).</param>
+public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false, decimal? MaxRatio = null, bool Drop = false, string? VariantOf = null, bool Isolation = false, bool Power = false)
 {
+    /// <summary>
+    /// What two variants of one gesture share and no other movement has: <see cref="VariantOf"/>, else a key of its own.
+    /// A proposed Renfo holds at most one movement a gesture.
+    /// </summary>
+    public string Gesture => VariantOf ?? $"name:{Movement.KeyOf(Name)}";
+
     /// <summary>The unit a new quantity of this movement starts with (#92): its own, else kg for a lift.</summary>
     public QuantityUnit? DefaultUnit => Unit ?? (IsLift ? QuantityUnit.Kg : null);
 }
@@ -17,7 +27,7 @@ public sealed record SeedMovement(string Name, bool IsLift, string? Family, stri
 /// The seeded movements, loaded from <c>seed/movements.json</c> at startup and held in memory (ADR 0007, ADR 0013).
 /// Only names and the lift flag are copied to the database; families and muscles are looked up here by name key.
 /// </summary>
-public sealed class MovementCatalogue
+public sealed partial class MovementCatalogue
 {
     /// <summary>Lift families, in the order the PR board shows them.</summary>
     public static readonly IReadOnlyList<string> Families = ["squat", "deadlift", "press", "clean", "snatch"];
@@ -56,6 +66,10 @@ public sealed class MovementCatalogue
 
     /// <summary>The seeded movement with this name key, if any.</summary>
     public SeedMovement? Find(string nameKey) => _byKey.GetValueOrDefault(nameKey);
+
+    /// <summary>The movement of a skill, named like it, a hyphen reading as a space (Single-under, Single under) (#360).</summary>
+    public SeedMovement? OfSkill(Skill skill) =>
+        Find(Movement.KeyOf(skill.Name)) ?? _byKey.Values.FirstOrDefault(m => Movement.KeyOf(m.Name.Replace('-', ' ')) == Movement.KeyOf(skill.Name.Replace('-', ' ')));
 
     /// <summary>
     /// The ratios <see cref="OneRepMaxes.Of"/> takes for <paramref name="lift"/> (ADR 0020 rule 3), by movement id:
@@ -163,12 +177,23 @@ public sealed class MovementCatalogue
                 errors.Add($"{label}: only a barbell movement has 'drop'.");
             }
 
+            if (entry.VariantOf is { } variantOf && !Kebab().IsMatch(variantOf))
+            {
+                errors.Add($"{label}: 'variantOf' is a key in kebab case, such as 'overhead-press'.");
+            }
+
+            if (entry.Isolation == true && entry.Power == true)
+            {
+                errors.Add($"{label}: a movement is an isolation or a power one, not both.");
+            }
+
             if (entry.Rest == true)
             {
                 // #95: the rest is a line of the WOD, not a movement: no muscles, no unit, no implement.
-                if (entry.Group != "rest" || entry.Muscles is not null || entry.Unit is not null || implements.Count > 0 || entry.Lift == true)
+                if (entry.Group != "rest" || entry.Muscles is not null || entry.Unit is not null || implements.Count > 0 || entry.Lift == true || entry.VariantOf is not null
+                    || entry.Isolation == true || entry.Power == true)
                 {
-                    errors.Add($"{label}: a rest is in the 'rest' group and has no muscles, unit or implement.");
+                    errors.Add($"{label}: a rest is in the 'rest' group and has no muscles, unit, implement, family of variants or mark.");
                 }
 
                 movements.Add(new SeedMovement(name, false, null, "rest", new MuscleLevels([], [], []), IsRest: true));
@@ -192,9 +217,11 @@ public sealed class MovementCatalogue
             errors.AddRange(listed.Where(m => !Muscles.Contains(m)).Distinct().Select(m => $"{label}: unknown muscle '{m}'."));
             errors.AddRange(listed.GroupBy(m => m).Where(g => g.Count() > 1).Select(g => $"{label}: the muscle '{g.Key}' is listed more than once."));
 
-            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit, implements, MaxRatio: entry.MaxRatio, Drop: entry.Drop ?? false));
+            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit, implements, MaxRatio: entry.MaxRatio, Drop: entry.Drop ?? false, VariantOf: entry.VariantOf, Isolation: entry.Isolation ?? false, Power: entry.Power ?? false));
         }
 
+        errors.AddRange(movements.Where(m => m.VariantOf is not null).GroupBy(m => m.VariantOf).Where(g => g.Count() == 1)
+            .Select(g => $"'{g.Single().Name}': it is the only movement of the family of variants '{g.Key}'."));
         if (movements.Count == 0 && errors.Count == 0)
         {
             errors.Add("The file lists no movement.");
@@ -203,9 +230,12 @@ public sealed class MovementCatalogue
         return errors.Count > 0 ? throw new InvalidCatalogueException("movement", errors) : new MovementCatalogue(movements);
     }
 
+    [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
+    private static partial Regex Kebab();
+
     private sealed record SeedFile(List<SeedEntry>? Movements);
 
-    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null, bool? Rest = null, decimal? MaxRatio = null, bool? Drop = null);
+    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null, bool? Rest = null, decimal? MaxRatio = null, bool? Drop = null, string? VariantOf = null, bool? Isolation = null, bool? Power = null);
 
     private sealed record SeedMuscles(List<string>? Principal, List<string>? Secondary, List<string>? Support);
 }

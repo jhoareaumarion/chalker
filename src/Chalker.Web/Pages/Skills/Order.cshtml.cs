@@ -8,10 +8,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Pages.Skills;
 
-/// <summary>The order of the family tiles on my home page, changed one step at a time. No script is needed.</summary>
+/// <summary>The order of the skillset tiles on my home page, changed one step at a time. No script is needed.</summary>
 internal sealed class OrderModel(ChalkerDbContext db, SkillCatalogue catalogue) : PageModel
 {
-    public IReadOnlyList<SkillFamily> Families { get; private set; } = [];
+    public IReadOnlyList<Skillset> Skillsets { get; private set; } = [];
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -21,11 +21,11 @@ internal sealed class OrderModel(ChalkerDbContext db, SkillCatalogue catalogue) 
             return NotFound();
         }
 
-        Families = athlete.InMyOrder(catalogue.Families);
+        Skillsets = athlete.InMyOrder(catalogue.Skillsets);
         return Page();
     }
 
-    /// <param name="move">"pulling:-1" moves that family one place up, "pulling:1" one place down.</param>
+    /// <param name="move">"pulling:-1" moves that skillset one place up, "pulling:1" one place down.</param>
     public async Task<IActionResult> OnPostAsync(string? move)
     {
         var athlete = await Load();
@@ -36,7 +36,7 @@ internal sealed class OrderModel(ChalkerDbContext db, SkillCatalogue catalogue) 
 
         if (move?.Split(':') is not [var key, var text]
             || !int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var step)
-            || !athlete.MoveFamily(catalogue.Families, key, step))
+            || !athlete.MoveSkillset(catalogue.Skillsets, key, step))
         {
             return BadRequest();
         }

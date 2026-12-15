@@ -81,6 +81,25 @@
 <div class="stepper"><button type="button" class="btn btn-icon" aria-label="Une fois de moins"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-minus"/></svg></button><input class="input input-num input-w4" type="text" value="3" inputmode="numeric" aria-label="Nombre de tours" /><button type="button" class="btn btn-icon" aria-label="Une fois de plus"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg></button></div>
 </div>
 </section>
+<section class="spec" aria-labelledby="s-renfo-type">
+<h2 id="s-renfo-type">Type of a proposed Renfo</h2>
+<ul class="card stack-sm">
+<li class="renfo-type family-inversion"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-bar" d="M2 24H46"/><path class="lp-limb lp-heavy" d="M11 15V33M16.5 15V33M31.5 15V33M37 15V33"/><path class="lp-prop" d="M6.5 21V27M41.5 21V27"/></svg><div><p class="label">Strict handstand push-up</p><p><strong>Force</strong> <span class="count">5 × 5</span> <span class="muted small">· proposé</span></p></div></li>
+<li class="renfo-type family-pulling"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-bar" d="M3 24H45"/><path class="lp-limb" d="M13 17V31M35 17V31"/></svg><div><p class="label">Ring row</p><p><strong>Base</strong> <span class="count">4 × 12</span></p></div></li>
+<li class="renfo-type family-pulling"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><g class="lp-fig" transform="translate(6 0) scale(.75)"><path class="lp-bar" d="M8 13.5H40"/><path class="lp-limb" d="M16 13.5L14.4 21.5L20.8 17.5H27.2L33.6 21.5L32 13.5M24 17.5V26.3M24 26.3L21.6 31.9L22.4 37.5M24 26.3L26.4 31.9L25.6 37.5"/><circle class="lp-solid" cx="24" cy="9.5" r="2.9"/></g><path class="lp-bar" d="M1 40H47"/><path class="lp-limb lp-heavy" d="M7.5 34V46M12.5 34V46M35.5 34V46M40.5 34V46"/><path class="lp-prop" d="M3.5 37.6V42.4M44.5 37.6V42.4"/></svg><div><p class="label">Strict pull-up</p><p><strong>Transfert</strong> <span class="muted small">· proposé</span></p></div></li>
+</ul>
+</section>
+
+<section class="spec" aria-labelledby="s-type-tiles">
+<h2 id="s-type-tiles">Types of Renfo, three tiles</h2>
+<p class="spec-note">A skill that can be in transfer: three tiles in a row, in place of two.</p>
+<div class="spec-demo" lang="fr"><ul class="picks picks-3 family-pulling">
+<li><label class="pick"><input type="radio" name="ty-tiles" value="base" /><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="#i-check"/></svg></span><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-bar" d="M3 24H45"/><path class="lp-limb" d="M13 17V31M35 17V31"/></svg><span class="pick-name">Base</span><span class="count">4 × 12</span><span class="pick-note">charge modérée</span></label></li>
+<li><label class="pick"><input type="radio" name="ty-tiles" value="strength" /><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="#i-check"/></svg></span><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-bar" d="M2 24H46"/><path class="lp-limb lp-heavy" d="M11 15V33M16.5 15V33M31.5 15V33M37 15V33"/><path class="lp-prop" d="M6.5 21V27M41.5 21V27"/></svg><span class="pick-name">Force</span><span class="count">5 × 5</span><span class="pick-note">lourd</span></label></li>
+<li><label class="pick"><input type="radio" name="ty-tiles" value="transfer" checked /><span class="pick-mark" aria-hidden="true"><svg class="icon" focusable="false"><use href="#i-check"/></svg></span><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><g class="lp-fig" transform="translate(6 0) scale(.75)"><path class="lp-bar" d="M8 13.5H40"/><path class="lp-limb" d="M16 13.5L14.4 21.5L20.8 17.5H27.2L33.6 21.5L32 13.5M24 17.5V26.3M24 26.3L21.6 31.9L22.4 37.5M24 26.3L26.4 31.9L25.6 37.5"/><circle class="lp-solid" cx="24" cy="9.5" r="2.9"/></g><path class="lp-bar" d="M1 40H47"/><path class="lp-limb lp-heavy" d="M7.5 34V46M12.5 34V46M35.5 34V46M40.5 34V46"/><path class="lp-prop" d="M3.5 37.6V42.4M44.5 37.6V42.4"/></svg><span class="pick-name">Transfert</span><span class="count">Skill + charge</span><span class="pick-note">le skill d’abord, puis charge</span></label></li>
+</ul></div>
+</section>
+
 <section class="spec" aria-labelledby="s-types">
 <h2 id="s-types">Part type</h2>
 <p class="spec-note">Six segments in a 3 + 3 grid on a phone.</p>
@@ -104,8 +123,8 @@
 <h2 id="s-picker">Family picker</h2>
 <p class="spec-note">One ring per family. The arrows and the dots are shown by skills.js.</p>
 <div class="spec-demo" lang="fr">
-<nav class="family-picker" aria-label="Famille" data-family-picker>
-<button type="button" class="picker-arrow" data-step="-1" aria-label="Familles précédentes"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
+<nav class="family-picker" aria-label="Skillset" data-family-picker>
+<button type="button" class="picker-arrow" data-step="-1" aria-label="Skillsets précédents"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
 <ul class="picker-row">
 <li><a class="family-pulling" href="#main"><span class="picker-name">Tirage</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="75 100"/></svg><span class="ring-count">9/12<span class="visually-hidden"> acquis</span></span></span></a></li>
 <li><a class="family-pushing" href="#main"><span class="picker-name">Poussée et anneaux</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="40 100"/></svg><span class="ring-count">2/5<span class="visually-hidden"> acquis</span></span></span></a></li>
@@ -114,7 +133,7 @@
 <li><a class="family-legs" href="#main"><span class="picker-name">Jambes</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="50 100"/></svg><span class="ring-count">1/2<span class="visually-hidden"> acquis</span></span></span></a></li>
 <li><a class="family-rope" href="#main"><span class="picker-name">Corde</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="60 100"/></svg><span class="ring-count">3/5<span class="visually-hidden"> acquis</span></span></span></a></li>
 </ul>
-<button type="button" class="picker-arrow" data-step="1" aria-label="Familles suivantes"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></button>
+<button type="button" class="picker-arrow" data-step="1" aria-label="Skillsets suivants"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></button>
 <div class="picker-dots" aria-hidden="true"><i class="family-pulling"></i><i class="family-pushing"></i><i class="family-inversion"></i><i class="family-core is-current"></i><i class="family-legs"></i><i class="family-rope"></i><i class="family-cardio"></i></div>
 </nav>
 </div>
@@ -123,9 +142,9 @@
 <h2 id="s-tiles">Family tiles</h2>
 <p class="spec-note">The skills section of the home page.</p>
 <div class="spec-demo" lang="fr">
-<div class="title-actions"><a class="btn btn-sm" href="#">Prévoir un renfo</a><a class="btn btn-icon" href="#" aria-label="Réordonner les familles"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sort"/></svg></a></div>
+<div class="title-actions"><a class="btn btn-sm" href="#">Prévoir un renfo</a><a class="btn btn-icon" href="#" aria-label="Réordonner les skillsets"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sort"/></svg></a></div>
 <div class="tile-nav" data-tile-nav>
-<button type="button" class="picker-arrow" data-step="-1" aria-label="Famille précédente" aria-disabled="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
+<button type="button" class="picker-arrow" data-step="-1" aria-label="Skillset précédent" aria-disabled="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
 <ul class="family-tiles">
 <li class="family-pulling"><a class="family-tile" href="#main"><div class="family-tile-head"><span class="family-tile-name">Tirage</span><span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/12<span class="visually-hidden"> acquis</span></span></span></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-achieved"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span>Ton niveau</span><p class="tile-names tile-none">Pas encore</p></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-available"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span>À travailler</span><ul class="tile-names is-available"><li>Ring row</li></ul></div></a></li>
 <li class="family-pushing"><a class="family-tile" href="#main"><div class="family-tile-head"><span class="family-tile-name">Poussée et anneaux</span><span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/5<span class="visually-hidden"> acquis</span></span></span></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-achieved"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span>Ton niveau</span><p class="tile-names tile-none">Pas encore</p></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-available"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span>À travailler</span><ul class="tile-names is-available"><li>Push-up</li></ul></div></a></li>
@@ -134,7 +153,7 @@
 <li class="family-legs"><a class="family-tile" href="#main"><div class="family-tile-head"><span class="family-tile-name">Jambes</span><span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/2<span class="visually-hidden"> acquis</span></span></span></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-achieved"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span>Ton niveau</span><p class="tile-names tile-none">Pas encore</p></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-available"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span>À travailler</span><ul class="tile-names is-available"><li>Air squat</li></ul></div></a></li>
 <li class="family-rope"><a class="family-tile" href="#main"><div class="family-tile-head"><span class="family-tile-name">Corde</span><span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/5<span class="visually-hidden"> acquis</span></span></span></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-achieved"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span>Ton niveau</span><p class="tile-names tile-none">Pas encore</p></div><div class="tile-block"><span class="tile-label"><span class="tile-mark is-available"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span>À travailler</span><ul class="tile-names is-available"><li>Single-under</li><li>Rope climb</li></ul></div></a></li>
 </ul>
-<button type="button" class="picker-arrow" data-step="1" aria-label="Famille suivante"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></button>
+<button type="button" class="picker-arrow" data-step="1" aria-label="Skillset suivant"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></button>
 </div>
 </div>
 </section>

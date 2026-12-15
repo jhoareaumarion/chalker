@@ -112,9 +112,11 @@ public sealed class Session
     public List<PlannedSet> PlannedSets { get; private set; } = [];
 
     /// <summary>Records the plan as its sets, one per step of a run that is not a rest, before it stops being one.</summary>
-    private void KeepPlan() => PlannedSets.AddRange(SessionRun.Steps(this)
-        .Where(s => s.Kind != RunStepKind.Rest && s.MovementId is not null)
-        .Select((s, i) => new PlannedSet(i, s)));
+    /// <param name="held">By the index of a step of the run, the seconds a loaded hold was held (#358).</param>
+    private void KeepPlan(IReadOnlyDictionary<int, int>? held = null) => PlannedSets.AddRange(SessionRun.Steps(this)
+        .Select((s, index) => (Step: s, Index: index))
+        .Where(x => x.Step.Kind != RunStepKind.Rest && x.Step.MovementId is not null)
+        .Select((x, i) => new PlannedSet(i, x.Step, held is not null && held.TryGetValue(x.Index, out var seconds) ? seconds : null)));
 
     /// <summary>The parts, in no particular order: sort by <see cref="SessionPart.Position"/>.</summary>
     public List<SessionPart> Parts { get; private set; } = [];
@@ -133,9 +135,9 @@ public sealed class Session
     }
 
     /// <summary>A plan done as it was written (#266): only its date, time and state change.</summary>
-    internal void Complete(DateOnly on, TimeOnly at, DateTimeOffset now)
+    internal void Complete(DateOnly on, TimeOnly at, DateTimeOffset now, IReadOnlyDictionary<int, int>? held = null)
     {
-        KeepPlan();
+        KeepPlan(held);
         PerformedOn = on;
         PerformedAt = at;
         IsPlanned = false;
@@ -146,11 +148,11 @@ public sealed class Session
     /// Corrects the session (#34) with input already checked by <see cref="SessionInput.Validate"/>. Its parts are
     /// replaced as a whole (ADR 0006); <see cref="CreatedAt"/> does not change.
     /// </summary>
-    public void Replace(SessionInput.Valid input, DateTimeOffset now)
+    public void Replace(SessionInput.Valid input, DateTimeOffset now, IReadOnlyDictionary<int, int>? held = null)
     {
         if (IsPlanned && !input.Planned)
         {
-            KeepPlan();
+            KeepPlan(held);
         }
 
         // A plan moved to another time is reminded again.
@@ -183,7 +185,7 @@ public sealed class PlannedSet
     {
     }
 
-    internal PlannedSet(int position, RunStep step)
+    internal PlannedSet(int position, RunStep step, int? heldSeconds = null)
     {
         Id = Guid.CreateVersion7();
         Position = position;
@@ -192,6 +194,7 @@ public sealed class PlannedSet
         LoadKg = step.LoadKg;
         Pair = step.Pair;
         Seconds = step.Seconds;
+        HeldSeconds = heldSeconds;
         IsWarmup = step.Part.IsWarmup || step.Line?.IsWarmup == true || step.Force?.IsWarmup == true;
     }
 
@@ -216,6 +219,9 @@ public sealed class PlannedSet
 
     /// <summary>The time of an effort, when the set had one.</summary>
     public int? Seconds { get; private set; }
+
+    /// <summary>The seconds a loaded hold was really held in the run, when it was done there (#358).</summary>
+    public int? HeldSeconds { get; private set; }
 
     public bool IsWarmup { get; private set; }
 }

@@ -53,7 +53,7 @@ One row per member who has signed in (#23).
 | `joined_at` | timestamptz | not null; first sign-in |
 | `last_sign_in_at` | timestamptz | not null |
 | `time_zone` | varchar(64) | null; the IANA zone chosen in the profile (#124). Null: the configured zone applies |
-| `family_order` | text[] | null; the skill family keys in the order of the home page tiles. Null: the order of the tree. A family not listed comes last |
+| `family_order` | text[] | null; the skillset keys in the order of the home page tiles. The column keeps the name it had when skillsets were called families (#350). Null: the order of the tree. A skillset not listed comes last |
 | `countdown_seconds` | smallint | not null, default 3; the get-ready countdown of a run, 3 or 5 (#267) |
 | `bar_kg` | smallint | not null, default 20; the bar the athlete loads, 20, 15 or 10 (#333, #340) |
 | `part_rest_seconds` | smallint | not null, default 120; the rest between two parts of a run, 60, 120, 180 or 300 (#332) |
@@ -204,7 +204,7 @@ The quantities of a set of a movement line (#92, #138, ADR 0015): a unit and a v
 
 ### `planned_sets`
 
-The sets of a plan as they were when it became a done session (#322): what was done is in the session's parts. Never changed after; deleted with the session. They count in no statistic, record or muscle total. Plans done before this table exist have none.
+The sets of a plan as they were when it became a done session (#322): what was done is in the session's parts. Never changed after; deleted with the session. They count in no statistic, record or muscle total. Plans done before this table exist have none. `LoadProgression` reads them to find the prescription a movement was planned with (strength when its working sets were planned with 6 reps or fewer, else base) and to judge the reps done against its target (#357, ADR 0035): no column stores the prescription.
 
 | Column | Type | Constraints |
 |---|---|---|
@@ -217,6 +217,7 @@ The sets of a plan as they were when it became a done session (#322): what was d
 | `load_kg` | numeric(5,2) | null when the plan gave none; for a pair, of one bell |
 | `pair` | boolean | not null |
 | `seconds` | integer | null unless the set is an effort of a given time |
+| `held_seconds` | integer | null; the seconds a loaded hold (Farmer carry, Overhead hold, Front rack hold) was held in the run, at most 45 (#358) |
 | `is_warmup` | boolean | not null |
 
 Index on `(athlete_id, movement_id)`.
@@ -294,8 +295,8 @@ None of these is stored.
 | Message when a record is entered | the loads of the athlete's other records for that lift and rep count, whatever their dates | Strictly heavier than all: new PR, with the gain over the previous heaviest load (none for a first record). Equal to the heaviest: equals the current PR. Lighter: not a PR, with the current PR. A backdated record that is not the heaviest gets no "new PR" message, even if it is a past PR. |
 | Worked muscles of a session | none for a planned session; else the sets of every part of the session (`strength_sets`, `part_movements`), the levels of their movements, and the athlete's rep-max records up to the session's date | ADR 0020: a muscle's score is the sum over sets of muscle factor (principal 1, secondary 0.5, support 0) × effort factor (from the reps in reserve against the recorded or estimated 1RM; 1 when unknown). A WOD counts one set per 2 minutes, shared between its movements. Warm-up work of Strength and Renfo parts counts nothing (ADR 0028). Principal from 5, secondary from 3, support from 1. Shown as a map and written list on the session detail and the list. |
 | Skill state for an athlete | skill catalogue and the athlete's levels | With a row: achieved at the goal, first rep at the first level, else in progress. Without one: available if every prerequisite is achieved, or there is none; locked otherwise. |
-| Skill level for an athlete | the same | The achieved skills none of whose followers, in any family, is achieved: the top of each branch the athlete climbed (#176). |
-| Family progress | the same | Count of achieved skills over the family's total. |
+| Skill level for an athlete | the same | The achieved skills none of whose followers, in any skillset, is achieved: the top of each branch the athlete climbed (#176). |
+| Skillset progress | the same | Count of achieved skills over the skillset's total. |
 
 ## Seed files
 
@@ -339,21 +340,24 @@ The seeded movements, in no particular order (#25, #35, #36, ADR 0013). Lifts ca
 | `rest` | optional, true for the one rest entry ("Rest", group `rest`): no muscles, unit or implement; it adds nothing to the muscle map (#95) |
 | `group` | other movements only, required: `cardio`, `gymnastics` or `weights`, the three groups the box sorts its exercises into. The movement picker (#60) shows them in that order, every lift in `weights` with the loaded movements, then "Autres mouvements" (movements athletes added). Group names are resources ("Cardio", "Gym", "Haltéro"). The groups are for picking only: what can hold a PR is still decided by the lift flag |
 | `maxRatio` | lifts only, optional, above 0 and at most 1: the lift's usual 1RM as a share of the reference lift of its family. A lift without a record of its own gets its 1RM converted from a related lift through these ratios (ADR 0020). Only the clean family has them |
+| `variantOf` | optional: the key of the family of variants of the movement, in kebab case, for movements that are variants of one gesture: `row` (Barbell row, Pendlay row, DB Row, KB Row), `horizontal-press`, `overhead-press`, `squat` (with the three goblet squats), `single-leg-squat` (ADR 0035). At least two movements carry a key; a movement without one is alone in its family. A proposed Renfo holds at most one movement of a family (#351). Not the `family` of a lift: `Overhead squat` is of the lift family `squat` and has no `variantOf`. Never shown |
+| `isolation` | optional, true for a movement that works one joint: `Bicep curl`, `Wrist curl`, `DB Pullover`, `DB Prone overhead raise`, `Overhead shrug`, `Standing calf raise`, `KB Bottom-up press` (ADR 0035). Read into `SeedMovement.Isolation`: the movement keeps 4 sets of 12 to 15 reps when its skill is worked in strength (#355) |
+| `power` | optional, true for a movement moved fast: `Hang power clean`, `Hang power snatch`, `Push jerk` (ADR 0035, #354). A proposed Renfo gives it 5 sets of 3 reps at 65 % of the 1RM with 2 min of rest, alone in its part. Never with `isolation`: the catalogue refuses a movement with both, and a rest with either |
 | `muscles` | the three levels; each a list of muscle ids in display order; a level may be empty; a muscle appears at most once |
 
 Muscle ids are the groups of the muscle map: `quads`, `glutes`, `hamstrings`, `calves`, `erectors`, `abs`, `lats`, `traps`, `pecs`, `delts`, `biceps`, `triceps`, `forearms`. `biceps` is new for the session movements (Bicep curl, pulling movements); the muscle map must colour it. Their French names ("Quadriceps", "Fessiers"…) are resources looked up by id (ADR 0009). The levels come from the design system's `lifts.json` ([muscle map](../ui-design/design-system/components/muscle-map.md)); the seed file holds only the ids.
 
 At each deployment the `migrate` step inserts every name whose `name_key` is absent. It never updates or deletes. Removing a name from the file does not remove the movement.
 
-**Movement catalogue.** Like the skill catalogue, the application loads the file into memory at startup. Families, groups and muscle levels are not copied to the database. A movement's family and muscles are found by its `name_key`, and only for a seeded movement (`created_by_athlete_id` null). A movement an athlete added has no family and no map: a lift added this way goes to "Autres lifts", even if its name later appears in the file. Changing a level is a pull request on the file, live at the next deployment, with no migration. A unit test asserts that the file holds the 24 signed-off lifts (#25, ADR 0020) and the 104 signed-off other movements (#60, #202, #220, #244, #314), and that every family and muscle id is known. A file that breaks these rules stops the application and the `migrate` command from starting.
+**Movement catalogue.** Like the skill catalogue, the application loads the file into memory at startup. Families, groups and muscle levels are not copied to the database. A movement's family and muscles are found by its `name_key`, and only for a seeded movement (`created_by_athlete_id` null). A movement an athlete added has no family and no map: a lift added this way goes to "Autres lifts", even if its name later appears in the file. Changing a level is a pull request on the file, live at the next deployment, with no migration. A unit test asserts that the file holds the 24 signed-off lifts (#25, ADR 0020) and the 106 signed-off other movements (#60, #202, #220, #244, #314, #352), and that every family and muscle id is known. A file that breaks these rules stops the application and the `migrate` command from starting.
 
 ### `seed/skills.json`
 
-Families in display order, each with its skills in display order.
+Skillsets in display order, each with its skills in display order.
 
 ```json
 {
-  "families": [
+  "skillsets": [
     {
       "key": "pulling",
       "skills": [
@@ -367,14 +371,16 @@ Families in display order, each with its skills in display order.
 
 | Field | Rule |
 | --- | --- |
-| family `key` | unique; lower-case slug; its French display name is a resource of the application, looked up by this key |
-| skill `key` | unique across all families; lower-case slug; permanent once released |
+| skillset `key` | unique; lower-case slug; its French display name is a resource of the application, looked up by this key |
+| skill `key` | unique across all skillsets; lower-case slug; permanent once released |
 | skill `name` | displayed as written, in English; may be changed |
-| `requires` | keys of the skills that come before this one; may point to another family; no cycles |
+| `requires` | keys of the skills that come before this one; may point to another skillset; no cycles |
 | `goal` | optional: `{ "amount": n, "unit": u }`, the unbroken set that shows the skill is achieved; `n` at least 1, `u` one of `reps`, `repsPerLeg`, `seconds`, `metres`, `climbs`. Shown in the tree and on the skill page; nothing checks it, the athlete marks the skill |
 | `levels` | optional: the amounts an athlete can record, at least 1, strictly increasing, the last one the amount of `goal`. Without it, the only level is the goal |
-| `supportedBy` | optional: up to 4 `{ "movement": name, "level": l, "evidence": e }`, the most useful first (ADR 0026). `movement` is a name of `movements.json`, not the rest entry, listed once; `l` is `principal`, `secondary` or `support`; `e` is `training`, `weakTraining`, `emg`, `coaching` or `inference`. The skill page lists the names only |
-| `place` | optional: `{ "column": 0 to 2, "row": n }`, the column in the drawing of its family (0 by default) and, to fit the columns, a row lower than its rank. No two skills of a family share a cell, and a skill is below its prerequisites |
+| `supportedBy` | optional: any number of `{ "movement": name, "level": l, "evidence": e }`, the most useful first: the order is the order of priority of a proposed Renfo (ADR 0026, ADR 0035). `movement` is a name of `movements.json`, not the rest entry, listed once; `l` is `principal`, `secondary` or `support`; `e` is `training`, `weakTraining`, `emg`, `coaching` or `inference`. The skill page lists the names only |
+| `regressions` | any number of `{ "movement": name, "evidence": e, "instruction": key }`, the most useful first, for a skill that can have a Renfo (#360, ADR 0035): the movements that are easier than the skill, which a transfer Renfo practises until a first rep is done. `movement` is a name of `movements.json`, not the rest entry; `e` is as for `supportedBy`; `instruction` is optional, a slug whose French text `Plan.Regression.<key>` the Renfo puts in the note of the part, for an existing movement done differently (a lower box, a more upright body). A regression is not a supporting movement and the die never draws it. The skill has a movement named like it (a hyphen reads as a space), so that a part can hold the skill itself. Validated at startup, and absent from `air-squat` |
+| `noRenfo` | optional, true for a skill no Renfo is planned for: `air-squat` only (#353, ADR 0035). The Renfo picker does not offer it and a choice that holds it is refused; nothing else changes: it stays in the tree, is marked as achieved and unlocks what requires it |
+| `place` | optional: `{ "column": 0 to 2, "row": n }`, the column in the drawing of its skillset (0 by default) and, to fit the columns, a row lower than its rank. No two skills of a skillset share a cell, and a skill is below its prerequisites |
 
 ### `seed/places.json`
 

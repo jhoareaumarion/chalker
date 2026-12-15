@@ -52,23 +52,37 @@ public class MovementCatalogueTests
         // Kettlebell work that builds towards the skills.
         "KB Goblet squat", "KB Strict press", "KB Row", "KB Bottom-up press",
 
+        // #352: two more variants, of the row and of the squat.
+        "Pendlay row", "DB Cyclist goblet squat",
+
         // #220: warm-up movements.
         "Inchworm", "Scap pull-up", "Band pull-apart", "Scap push-up", "PVC pass-through", "Dead bug", "Glute bridge", "Cossack squat",
         "Wrist circles",
+
+        // #360: a movement for every skill that can have a Renfo, and the regressions that were missing.
+        "Kipping pull-up", "Strict pull-up", "Butterfly pull-up", "Strict chest-to-bar pull-up", "Negative pull-up",
+        "False-grip ring pull-up", "Bar muscle-up", "Strict ring muscle-up", "Toe-assisted ring muscle-up", "Bar dip", "Negative bar dip",
+        "Ring dip", "Negative ring dip", "Wall handstand hold", "Freestanding handstand", "Handstand scissor balance",
+        "Kipping handstand push-up", "Strict handstand push-up", "Deficit handstand push-up", "Chest-to-wall handstand push-up",
+        "Freestanding handstand push-up", "Ring handstand push-up", "Negative handstand push-up", "Handstand walk pirouette",
+        "Handstand shoulder tap", "Box pike walk", "Hanging knee raise", "Kip swing", "Knees-to-elbows", "V-up", "Hip extension",
+        "GHD sit-up", "Pistol squat", "Assisted pistol squat", "Triple-under", "Crossover single-under", "Double-under crossover",
+        "Jump without rope", "Rope climb", "Legless rope climb", "Lying-to-standing rope climb", "Lay-to-stand rope pull",
+        "Rope foot lock", "Pegboard", "Burpee box jump-over",
 
         // #95: a rest between movements.
         "Rest",
     ];
 
     [Fact]
-    public void The_committed_seed_file_holds_exactly_the_104_signed_off_movements_in_their_groups()
+    public void The_committed_seed_file_holds_exactly_the_151_signed_off_movements_in_their_groups()
     {
         var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
 
         var movements = catalogue.All.Where(m => !m.IsLift).ToList();
 
         Assert.Equal(SignedOffMovements.Order(StringComparer.Ordinal), movements.Select(m => m.Name).Order(StringComparer.Ordinal));
-        Assert.Equal([("cardio", 7), ("gymnastics", 61), ("rest", 1), ("weights", 35)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
+        Assert.Equal([("cardio", 11), ("gymnastics", 102), ("rest", 1), ("weights", 37)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
         Assert.All(movements.Where(m => !m.IsRest), m => Assert.NotEmpty(m.Muscles.Principal));
         Assert.True(Assert.Single(movements, m => m.IsRest).Name == "Rest");
     }
@@ -146,12 +160,76 @@ public class MovementCatalogueTests
     [InlineData("""{ "name": "Back squat", "family": "squat", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "'lift' is required")]
     [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat" }""", "'muscles' is required")]
     [InlineData("""{ "name": "Clean", "lift": true, "family": "clean", "maxRatio": 1.2, "muscles": { "principal": [], "secondary": [], "support": [] } }""", "only a lift has a 'maxRatio'")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "variantOf": "Squat", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "'variantOf' is a key in kebab case")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "variantOf": "single_leg", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "'variantOf' is a key in kebab case")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "variantOf": "squat", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "the only movement of the family of variants 'squat'")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "isolation": true, "power": true, "muscles": { "principal": [], "secondary": [], "support": [] } }""", "an isolation or a power one, not both")]
+    [InlineData("""{ "name": "Rest", "lift": false, "group": "rest", "rest": true, "power": true }""", "a rest is in the 'rest' group")]
     [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "colour": "red", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "not valid")]
     public void A_movement_that_breaks_a_rule_is_refused(string movement, string expected)
     {
         var error = Assert.Throws<InvalidCatalogueException>(() => MovementCatalogue.Parse($$"""{ "movements": [{{movement}}] }"""));
 
         Assert.Contains(error.Errors, e => e.Contains(expected, StringComparison.Ordinal));
+    }
+
+    // #351, ADR 0035: the families of variants the owner signed off.
+    [Fact]
+    public void The_committed_seed_file_holds_the_signed_off_families_of_variants()
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+
+        var families = catalogue.All.Where(m => m.VariantOf is not null)
+            .GroupBy(m => m.VariantOf!)
+            .ToDictionary(g => g.Key, g => g.Select(m => m.Name).Order(StringComparer.Ordinal).ToArray());
+
+        Assert.Equal(["horizontal-press", "overhead-press", "row", "single-leg-squat", "squat"], families.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(["Barbell row", "DB Row", "KB Row", "Pendlay row"], families["row"]);
+        Assert.Equal(["Bench press", "DB Bench press", "Incline bench press"], families["horizontal-press"]);
+        Assert.Equal(["DB Strict press", "KB Strict press", "Strict press"], families["overhead-press"]);
+        Assert.Equal(["Back squat", "DB Cyclist goblet squat", "DB Goblet squat", "Front squat", "KB Goblet squat"], families["squat"]);
+        Assert.Equal(["DB Bulgarian split squat", "DB Step-down", "Front rack lunge"], families["single-leg-squat"]);
+    }
+
+    // #354, ADR 0035: the two marks the owner signed off. Overhead squat has none.
+    [Fact]
+    public void The_committed_seed_file_holds_the_signed_off_power_and_isolation_marks()
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+
+        Assert.Equal(["Hang power clean", "Hang power snatch", "Push jerk"], catalogue.All.Where(m => m.Power).Select(m => m.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            ["Bicep curl", "DB Prone overhead raise", "DB Pullover", "KB Bottom-up press", "Overhead shrug", "Standing calf raise", "Wrist curl"],
+            catalogue.All.Where(m => m.Isolation).Select(m => m.Name).Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(catalogue.All, m => m.Power && m.Isolation);
+        Assert.False(catalogue.Find("overhead squat")!.Power);
+    }
+
+    // #352: each takes the implement of its name and the muscles of the movement it is a variant of.
+    [Theory]
+    [InlineData("Pendlay row", "barbell", "row", "Barbell row")]
+    [InlineData("DB Cyclist goblet squat", "dumbbell", "squat", "DB Goblet squat")]
+    public void The_two_added_variants_have_the_implement_family_and_muscles_signed_off(string name, string implement, string family, string source)
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+        var movement = catalogue.Find(name.ToLowerInvariant())!;
+
+        Assert.Equal([implement], movement.Implements!);
+        Assert.Equal(family, movement.VariantOf);
+        Assert.Equal(QuantityUnit.Kg, movement.Unit);
+        Assert.False(movement.Drop);
+        Assert.Equal(catalogue.Find(source.ToLowerInvariant())!.Muscles, movement.Muscles, new MusclesComparer());
+    }
+
+    [Fact]
+    public void A_movement_without_a_family_of_variants_is_alone_in_its_gesture()
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+
+        // Overhead squat is of the lift family squat, and not a variant of the squat (ADR 0035).
+        Assert.Null(catalogue.Find("overhead squat")!.VariantOf);
+        Assert.Equal(catalogue.Find("back squat")!.Gesture, catalogue.Find("kb goblet squat")!.Gesture);
+        Assert.Equal(catalogue.All.Count(m => m.VariantOf is null) + 5, catalogue.All.Select(m => m.Gesture).Distinct().Count());
     }
 
     [Fact]
