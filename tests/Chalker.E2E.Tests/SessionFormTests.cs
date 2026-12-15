@@ -60,6 +60,8 @@ public sealed class SessionFormTests(PostgresServer postgres)
         await page.Locator("li.session-fold > details > summary").ClickAsync();
         await page.Locator("li.session-fold .line-menu > summary").ClickAsync();
         await page.Locator("li.session-fold a[href$='/edit']").ClickAsync();
+        // The whole form, not only its first parts: the fields are read below (#479).
+        await page.WaitForURLAsync("**/edit");
         await Assertions.Expect(page.Locator("#p1-s3-load")).ToHaveValueAsync("70");
         Assert.Equal(typed, await page.EvaluateAsync<string[]>(Names));
     }
@@ -143,6 +145,8 @@ public sealed class SessionFormTests(PostgresServer postgres)
         await page.Locator("li.session-fold > details > summary").ClickAsync();
         await page.Locator("li.session-fold .line-menu > summary").ClickAsync();
         await page.Locator("li.session-fold a[href$='/edit']").ClickAsync();
+        // The whole form, not only its first parts: the fields are read below (#479).
+        await page.WaitForURLAsync("**/edit");
         await Assertions.Expect(page.Locator("#p2-mv2-s2-reps")).ToHaveValueAsync("12");
         Assert.Equal(typed, await page.EvaluateAsync<string[]>(Names));
     }
