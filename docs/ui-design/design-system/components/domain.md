@@ -74,6 +74,10 @@ The Skills section of the home page (#176): `ul.family-tiles`, one line swiped s
 - An empty block says so in secondary italic (`.tile-none`): "Pas encore", "Skillset complet".
 - On a phone, the script adds the arrows of the [skillset picker](navigation.md#skillset-picker) (`.picker-arrow`, in `div.tile-nav` with `data-tile-nav`, #335), each in its own column beside the tiles, never over them and centred on their height; one tile then fills the row. One tile per press, no loop, dimmed (`aria-disabled`) when there is no tile that way, instant with reduced motion. From 50rem, or without script, there are none.
 
+### Muscle review tile
+
+The "Bilan musculaire" section of the home page (#386, [ADR 0039](../../../explanation/adr/0039-muscle-review.md)): a title row with the button "Voir le détail", then one `a.family-tile.muscle-tile` to `/muscles`, with a blue top edge (`--info` for now; the priority colour from #388). Until the priority map (#388) it holds one sentence in secondary italic (`.tile-none`).
+
 ## Skill mini-tree
 
 The skill page shows where the skill sits: `section.mini-tree`, three grid columns, the prerequisites (`ul.mt-col.pre`), the skill itself (`.mt-self`) and what it leads to (`ul.mt-col.next`), each column under a small `h2.mt-head`. A column without skills holds a `p.mt-empty` instead. HTML, not SVG: names wrap, and the three columns fit 360 px.

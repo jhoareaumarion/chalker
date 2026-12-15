@@ -267,4 +267,16 @@
   <data name="Fatigue.None" xml:space="preserve">
     <value>Aucune fatigue estimée sur les 7 derniers jours.</value>
   </data>
+  <data name="Review.Title" xml:space="preserve">
+    <value>Bilan musculaire</value>
+  </data>
+  <data name="Review.Detail" xml:space="preserve">
+    <value>Voir le détail</value>
+  </data>
+  <data name="Review.Tile" xml:space="preserve">
+    <value>La fatigue estimée de chaque muscle sur les 7 derniers jours.</value>
+  </data>
+  <data name="Review.Back" xml:space="preserve">
+    <value>Retour à l'accueil</value>
+  </data>
 </root>

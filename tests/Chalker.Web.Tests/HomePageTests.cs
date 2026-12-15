@@ -50,7 +50,7 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     {
         var page = await Home(await _app.SignedInBrowser(StubUser.Member()));
 
-        Assert.All(page.QuerySelectorAll(".family-tile"), tile => Assert.Equal("Pas encore", tile.QuerySelector(".tile-none")!.TextContent));
+        Assert.All(page.QuerySelectorAll("[aria-labelledby=h-skills] .family-tile"), tile => Assert.Equal("Pas encore", tile.QuerySelector(".tile-none")!.TextContent));
         Assert.Equal(["Ring row"], Names(page, "pulling", "is-available"));
         Assert.Equal(["Single-under", "Lay-to-stand rope pull", "Rope foot lock"], Names(page, "rope", "is-available"));
     }

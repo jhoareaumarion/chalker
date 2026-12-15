@@ -7,8 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Chalker.Web.Tests;
 
-// #374: see on the home page how fatigued each muscle is from the last 7 days.
-public class HomeFatigueTests(PostgresServer postgres) : IAsyncLifetime
+// #374, #386: the home tile opens the muscle review, which shows how fatigued each muscle is from the last 7 days.
+public class MuscleReviewTests(PostgresServer postgres) : IAsyncLifetime
 {
     private readonly ChalkerFactory _app = new(postgres);
 
@@ -17,11 +17,35 @@ public class HomeFatigueTests(PostgresServer postgres) : IAsyncLifetime
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
     [Fact]
+    public async Task The_home_page_has_a_tile_that_opens_the_review_and_no_map()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await LogSquats(browser, age: 0);
+
+        var page = await (await browser.Get("/")).ReadHtml();
+
+        var section = page.QuerySelector("[aria-labelledby=h-review]")!;
+        Assert.Equal("Bilan musculaire", section.QuerySelector("h2")!.TextContent);
+        Assert.Equal(["/muscles", "/muscles"], section.QuerySelectorAll("a").Select(a => a.GetAttribute("href")));
+        Assert.Null(page.QuerySelector("main svg.bodymap"));
+        Assert.Null(page.QuerySelector("#muscles-h"));
+    }
+
+    [Fact]
+    public async Task The_review_is_titled_and_leads_back_to_the_home_page()
+    {
+        var page = await (await (await _app.SignedInBrowser(StubUser.Member())).Get("/muscles")).ReadHtml();
+
+        Assert.Equal("Bilan musculaire", page.QuerySelector("main h1")!.TextContent);
+        Assert.Equal("/", page.QuerySelector("main .back-title a")!.GetAttribute("href"));
+    }
+
+    [Fact]
     public async Task Without_a_session_the_page_says_that_no_fatigue_is_estimated()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await (await browser.Get("/")).ReadHtml();
+        var page = await (await browser.Get("/muscles")).ReadHtml();
 
         Assert.Equal("Fatigue estimée", page.QuerySelector("#muscles-h")!.TextContent);
         Assert.Contains("Aucune fatigue estimée sur les 7 derniers jours.", page.QuerySelector("main")!.TextContent, StringComparison.Ordinal);
@@ -38,7 +62,7 @@ public class HomeFatigueTests(PostgresServer postgres) : IAsyncLifetime
         await LogSquats(browser, age);
 
         Assert.Equal(levels, await Levels(browser));
-        var page = await (await browser.Get("/")).ReadHtml();
+        var page = await (await browser.Get("/muscles")).ReadHtml();
         Assert.NotNull(page.QuerySelector("main svg.bodymap"));
     }
 
@@ -76,6 +100,6 @@ public class HomeFatigueTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     private static async Task<IEnumerable<string>> Levels(HttpClient browser) =>
-        [.. (await (await browser.Get("/")).ReadHtml()).QuerySelectorAll("main .muscle-levels > div")
+        [.. (await (await browser.Get("/muscles")).ReadHtml()).QuerySelectorAll("main .muscle-levels > div")
             .Select(d => $"{d.QuerySelector("dt")!.TextContent}: {d.QuerySelector("dd")!.TextContent}")];
 }

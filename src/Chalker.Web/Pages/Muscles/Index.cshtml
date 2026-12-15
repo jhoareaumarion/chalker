@@ -1,0 +1,21 @@
+@page "/muscles"
+@model MusclesModel
+@inject IStringLocalizer<Chalker.Web.Resources.Prs> T
+@{
+    ViewData["Title"] = T["Review.Title"].Value;
+    ViewData["Nav"] = "home";
+}
+<div class="stack-lg">
+<div class="back-title">
+<a class="btn btn-ghost btn-icon" href="/" aria-label="@T["Review.Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a>
+<h1>@T["Review.Title"]</h1>
+</div>
+@if (Model.Fatigue is { } fatigue)
+{
+<partial name="_MuscleCard" model='new Chalker.Web.BodyMap.MuscleCard(fatigue, "fatigue", Texts: "Fatigue")' />
+}
+else
+{
+<section class="card stack-sm" aria-labelledby="muscles-h"><h2 id="muscles-h">@T["Fatigue.Title"]</h2><p class="muted">@T["Fatigue.None"]</p></section>
+}
+</div>
