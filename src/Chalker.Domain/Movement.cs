@@ -43,6 +43,12 @@ public sealed class Movement
     /// </summary>
     public DateTimeOffset? CompletedAt { get; private set; }
 
+    /// <summary>When the author's devices were sent the notice that the seed completed it (#430). Set once, before sending.</summary>
+    public DateTimeOffset? CompletionNotifiedAt { get; private set; }
+
+    /// <summary>When the author dismissed the home page message that the seed completed it (#430).</summary>
+    public DateTimeOffset? CompletionSeenAt { get; private set; }
+
     /// <summary>
     /// True when the seed file holds this movement: it was seeded, or the seed has since completed it.
     /// Only such a movement takes its family, group, muscles, implements and figure from the catalogue.
