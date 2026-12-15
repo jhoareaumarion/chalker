@@ -12,6 +12,10 @@
 <partial name="_Back" model='"/skills"' />
 <h1>@T["Plan.Title"]</h1>
 </div>
+@if (Model.Area is { } area)
+{
+<p class="plan-area"><strong>@T["Plan.Area", Model.Place is { Areas.Count: > 1 } place ? $"{place.Name} · {area.Name}" : area.Name]</strong> · <a class="text-link" href="/skills/renfo">@T["Plan.Area.Change"]</a></p>
+}
 <div class="card stack-sm">
 <ul class="stack-sm">
 @foreach (var skill in Model.Skills)
@@ -27,10 +31,18 @@
 </ul>
 <p><a class="text-link" href="@Model.TypesUrl">@T["Plan.Types.Change"]</a></p>
 </div>
+@if (Model.NothingHere)
+{
+<div class="alert alert-error" role="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p>@T["Plan.Nothing"]</p></div></div>
+<a class="btn btn-block" href="/skills/renfo">@T["Plan.Nothing.Back"]</a>
+}
+else
+{
 @if (Model.Estimate is { } estimate)
 {
 <p class="plan-summary"><strong>@(estimate.WarmupMinutes > 0 ? T["Plan.Summary", estimate.Minutes, estimate.WarmupMinutes, estimate.Movements] : T["Plan.Summary.NoWarmup", estimate.Minutes, estimate.Movements])</strong></p>
 <p class="hint">@T["Plan.Hint"]</p>
 }
 <partial name="_SessionForm" model="Model" />
+}
 </div>

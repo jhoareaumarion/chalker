@@ -15,7 +15,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// </summary>
 internal sealed class PlanModel(
     ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, SkillCatalogue skills,
-    ChalkerSettings settings, IStringLocalizer<Resources.Sessions> text,
+    ChalkerSettings settings, IStringLocalizer<Resources.Sessions> text, PlaceCatalogue places,
     CurrentAthlete athlete) : SessionFormModel(db, clock, catalogue, time)
 {
     private const int WarmupGeneralMinutes = 4;
@@ -45,6 +45,22 @@ internal sealed class PlanModel(
 
     private Dictionary<string, string> _asked = [];
 
+    /// <summary>The area the Renfo is proposed for (#313, ADR 0034); none for an address without one, which filters nothing.</summary>
+    public TrainingArea? Area { get; private set; }
+
+    /// <summary>The place of <see cref="Area"/>, which names it with the area when it has several.</summary>
+    public TrainingPlace? Place { get; private set; }
+
+    /// <summary>Nothing of what the chosen skills need can be done in <see cref="Area"/>: there is no proposal.</summary>
+    public bool NothingHere { get; private set; }
+
+    /// <summary>The movements, the records and the sessions done from a plan, read once for the loads that the area may cap.</summary>
+    private List<Movement> _movements = [];
+
+    private List<RepMaxRecord> _records = [];
+
+    private List<Session> _history = [];
+
     /// <summary>What the athlete has done of each skill: a skill in transfer practises the skill once a rep is done (#361).</summary>
     private SkillProgress _progress = null!;
 
@@ -62,9 +78,10 @@ internal sealed class PlanModel(
 
     public override bool Proposing => true;
 
-    public async Task<IActionResult> OnGetAsync([FromQuery(Name = "skill")] List<string> skill, [FromQuery(Name = "type")] Dictionary<string, string>? type)
+    public async Task<IActionResult> OnGetAsync([FromQuery(Name = "skill")] List<string> skill, [FromQuery(Name = "type")] Dictionary<string, string>? type, string? area)
     {
         _asked = type ?? [];
+        ChooseArea(area);
         if (!await Choose(skill))
         {
             return Redirect(ChoicesUrl);
@@ -77,9 +94,10 @@ internal sealed class PlanModel(
         return Page();
     }
 
-    public async Task<IActionResult> OnPostAsync([FromQuery(Name = "skill")] List<string> skill, [FromQuery(Name = "type")] Dictionary<string, string>? type)
+    public async Task<IActionResult> OnPostAsync([FromQuery(Name = "skill")] List<string> skill, [FromQuery(Name = "type")] Dictionary<string, string>? type, [FromQuery] string? area)
     {
         _asked = type ?? [];
+        ChooseArea(area);
         if (!await Choose(skill))
         {
             return GoTo(ChoicesUrl);
@@ -93,10 +111,17 @@ internal sealed class PlanModel(
         }
 
         var session = Session.Create(input, Now);
-        session.PlanFor(Skills);
+        session.PlanFor(Skills, Area?.Key);
         Db.Sessions.Add(session);
         await Db.SaveChangesAsync();
         return await ShowSession(session);
+    }
+
+    /// <summary>The area of this key; an unknown one counts as none (ADR 0034).</summary>
+    private void ChooseArea(string? key)
+    {
+        Area = places.FindArea(key);
+        Place = places.All.FirstOrDefault(p => p.Areas.Contains(Area));
     }
 
     private async Task<bool> Choose(IReadOnlyList<string> keys)
@@ -110,6 +135,9 @@ internal sealed class PlanModel(
     {
         _maxes = await Maxes(Db, Catalogue, Today);
         _progress = await Db.SkillProgress(skills);
+        _movements = await Db.Movements.AsNoTracking().ToListAsync();
+        _records = await Db.RepMaxRecords.AsNoTracking().ToListAsync();
+        _history = await History();
         ProposedTypes = RenfoPlanner.Types(Skills, _progress, Catalogue, _maxes);
         Types = RenfoPlanner.Types(Skills, _progress, Catalogue, _maxes, _asked);
     }
@@ -129,12 +157,16 @@ internal sealed class PlanModel(
         // With the warm-up feature off (ADR 0022) a flag counts for nothing, so no warm-up is proposed.
         var warmupSeconds = settings.WarmupEnabled ? RenfoPlanner.WarmupSeconds : 0;
         var partRest = await Db.Athletes.Where(a => a.Id == athlete.Id).Select(a => a.PartRestSeconds).SingleAsync();
-        var proposal = RenfoPlanner.For(Skills, Catalogue, warmupSeconds, partRest, Types, _maxes, _progress);
-        var movements = await Db.Movements.AsNoTracking().ToListAsync();
-        var records = await Db.RepMaxRecords.AsNoTracking().ToListAsync();
-        var history = await History();
+        var proposal = RenfoPlanner.For(Skills, Catalogue, warmupSeconds, partRest, Types, _maxes, _progress, At);
+        var (movements, records, history) = (_movements, _records, _history);
 
         Parts = [];
+        NothingHere = Area is not null && proposal.Blocks.Count == 0;
+        if (NothingHere)
+        {
+            return;
+        }
+
         if (settings.WarmupEnabled)
         {
             Parts.Add(Warmup(proposal));
@@ -175,6 +207,28 @@ internal sealed class PlanModel(
         FillLines();
         var minutes = (int)Math.Ceiling((proposal.Seconds + warmupSeconds) / 60m);
         Estimate = new Summary(minutes, warmupSeconds / 60, proposal.Movements.Count());
+    }
+
+    /// <summary>What the area allows, with the barbell loads the proposal would give; null without an area.</summary>
+    private AreaFilter? At => Area is null ? null : new AreaFilter(Area, BarbellKg);
+
+    /// <summary>
+    /// The barbell load a movement would be proposed with, for the area to cap (ADR 0034); null for a movement that
+    /// does not use the barbell, or that has no load.
+    /// </summary>
+    private decimal? BarbellKg(SeedMovement seed, Prescription prescription)
+    {
+        if (!seed.IsLift && seed.Implements?.Contains("barbell") != true)
+        {
+            return null;
+        }
+
+        var movement = _movements.SingleOrDefault(m => m.NameKey == Movement.KeyOf(seed.Name));
+        var proposed = movement is null ? null
+            : RenfoPlanner.IsHeld(seed) ? Hold(movement, _movements, _records, _history)
+            : Load(movement, _movements, _records, _history, prescription);
+        return proposed is { Unit: var unit, Value: var value } && unit == Quantity.Code(QuantityUnit.Kg)
+            && decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var kg) ? kg : null;
     }
 
     /// <summary>
@@ -317,7 +371,7 @@ internal sealed class PlanModel(
     private (IReadOnlyList<string> Names, bool Restarted) Alternatives(PartForm part, string current)
     {
         var inSession = Parts.SelectMany(p => p.Movements).Select(id => Choices.Find(id)?.Name).OfType<string>();
-        return RenfoPlanner.Alternatives(current, Skills, skills, Catalogue, inSession, part.Drawn, superset: Names(part).Count > 1, Types, _maxes, _progress);
+        return RenfoPlanner.Alternatives(current, Skills, skills, Catalogue, inSession, part.Drawn, superset: Names(part).Count > 1, Types, _maxes, _progress, At);
     }
 
     protected override async Task Replaced(PartForm part, int? line, MovementChoice? old)
@@ -396,7 +450,7 @@ internal sealed class PlanModel(
     private PartForm Warmup(RenfoProposal proposal)
     {
         var muscles = proposal.Movements.SelectMany(name => Seed(name).Muscles.Principal).Distinct();
-        var names = WarmupMovements.For(muscles, Catalogue);
+        var names = WarmupMovements.For(muscles, Catalogue, Area);
         var sets = RenfoPlanner.WarmupSets(names.Count - 1);
         var part = new PartForm { Type = "accessory", Warmup = true, Description = text["Plan.Part.Warmup"].Value };
         foreach (var name in names)

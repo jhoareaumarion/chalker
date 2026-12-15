@@ -71,6 +71,17 @@ var toWorkOn = choices.Skills.Count(r => r.State != SkillState.Achieved);
 }
 </fieldset>
 }
+<fieldset class="field"><legend class="label">@T["Renfo.Place.Title"]</legend>
+<div class="seg">
+@foreach (var place in Model.Places)
+{
+@foreach (var area in place.Areas)
+{
+<div class="seg-item"><input type="radio" id="area-@area.Key" name="area" value="@area.Key" checked="@(area.Key == Model.Area)"><label for="area-@area.Key">@(place.Areas.Count > 1 ? $"{place.Name} · {area.Name}" : place.Name)</label></div>
+}
+}
+</div>
+</fieldset>
 <button type="submit" class="btn btn-primary btn-block" name="step" value="@Chalker.Web.Pages.Skills.RenfoModel.ProposeStep">@T["Renfo.Skills.Submit"]</button>
 <a class="btn btn-block" href="/skills/renfo">@T["Renfo.Back"]</a>
 }

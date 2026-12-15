@@ -3,6 +3,7 @@
 @inject IStringLocalizer<Common> T
 @inject IStringLocalizer<Sessions> S
 @inject PartText Text
+@inject Chalker.Domain.PlaceCatalogue Places
 @{
     ViewData["Title"] = T["Nav.Sessions"].Value;
     ViewData["Nav"] = "sessions";
@@ -54,6 +55,10 @@ else
 <details>
 <summary id="s-@(i + 1)"><h2 class="item-title">@heading<span class="visually-hidden">, @SessionDate.Heading(row.PerformedOn, S["List.Date"])</span></h2>@if (row.Planned) {<span class="tag">@S["List.Planned"]</span>}<svg class="icon session-fold-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></summary>
 <div class="session-fold-body stack">
+@if (Places.FindArea(row.AreaKey) is { } area)
+{
+<p class="muted session-fold-area">@S["Detail.Area", Places.All.First(p => p.Areas.Contains(area)) is { Areas.Count: > 1 } place ? $"{place.Name} · {area.Name}" : area.Name]</p>
+}
 @if (row.Notes is { } notes)
 {
 <p class="muted prewrap session-fold-notes">@notes</p>

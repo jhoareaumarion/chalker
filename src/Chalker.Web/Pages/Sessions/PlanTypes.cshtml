@@ -17,6 +17,10 @@
 <h1>@T["Plan.Types.Title"]</h1>
 </div>
 <p class="muted">@T["Plan.Types.Intro"]</p>
+@if (Request.Query["area"].ToString() is { Length: > 0 } area)
+{
+<input type="hidden" name="area" value="@area">
+}
 @foreach (var row in Model.Rows)
 {
 <input type="hidden" name="skill" value="@row.Skill.Key">

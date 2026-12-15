@@ -94,6 +94,17 @@ public sealed record BellReference(string Lift, decimal Share, bool Pair = false
 /// Proposes a Renfo session for chosen skills from the movements that build towards them (ADR 0026, ADR 0029). Pure:
 /// loads, dates and French text belong to the page.
 /// </summary>
+/// <summary>
+/// Where a Renfo is proposed for (ADR 0034): the area, and the barbell load a movement would be proposed with, which
+/// the area may cap. The load depends on the athlete's history, so whoever proposes works it out.
+/// </summary>
+/// <param name="Area">The area the athlete will train in.</param>
+/// <param name="BarbellKg">The barbell load proposed for a movement with a prescription; null when it has none.</param>
+public sealed record AreaFilter(TrainingArea Area, Func<SeedMovement, Prescription, decimal?> BarbellKg)
+{
+    public bool Allows(SeedMovement movement, Prescription prescription) => Area.Allows(movement, BarbellKg(movement, prescription));
+}
+
 public static class RenfoPlanner
 {
     public const int MaxSkillsets = 2;
@@ -242,6 +253,18 @@ public static class RenfoPlanner
             && BellLoad(max, bell, kind, Prescription.Strength) is not null;
     }
 
+    /// <summary>
+    /// The movements that build towards a skill, the most useful first, that can be done where the Renfo is (ADR 0034);
+    /// all of them without an area.
+    /// </summary>
+    private static List<SeedMovement> Supports(
+        Skill skill, MovementCatalogue movements, IReadOnlyDictionary<string, RenfoType> types, IReadOnlyDictionary<string, decimal> maxes, AreaFilter? at)
+    {
+        var type = types.GetValueOrDefault(skill.Key);
+        var normal = skill.SupportedBy.Select(x => movements.Find(Movement.KeyOf(x.Movement))!);
+        return [.. at is null ? normal : normal.Where(m => at.Allows(m, PrescriptionOf(m, type, maxes)))];
+    }
+
     /// <summary>Whether strength can be chosen for a skill: one movement of its list at least can take the strength prescription.</summary>
     public static bool CanTakeStrength(Skill skill, MovementCatalogue movements, IReadOnlyDictionary<string, decimal> maxes) =>
         skill.SupportedBy.Any(s => CanTakeStrength(movements.Find(Movement.KeyOf(s.Movement))!, maxes));
@@ -283,12 +306,16 @@ public static class RenfoPlanner
 
     /// <summary>
     /// What a skill in transfer opens with (#361): the skill itself when the athlete has done a rep of it, else its
-    /// first regression. Null for a skill with neither.
+    /// first regression. Null for a skill with neither, or none of which <paramref name="can"/> be done where the Renfo is.
     /// </summary>
-    public static (string Movement, Practice Practice, Prescription Prescription)? PracticeOf(Skill skill, SkillProgress progress, MovementCatalogue movements) =>
-        OwnPractice(skill, progress, movements) is { } own ? own
-        : skill.Regressions.Count > 0 ? PracticeOf(skill, skill.Regressions[0], movements)
-        : null;
+    public static (string Movement, Practice Practice, Prescription Prescription)? PracticeOf(
+        Skill skill, SkillProgress progress, MovementCatalogue movements, Func<SeedMovement, bool>? can = null)
+    {
+        can ??= _ => true;
+        return OwnPractice(skill, progress, movements) is { } own && can(movements.Find(Movement.KeyOf(own.Movement))!) ? own
+            : skill.Regressions.FirstOrDefault(r => can(movements.Find(Movement.KeyOf(r.Movement))!)) is { } regression ? PracticeOf(skill, regression, movements)
+            : null;
+    }
 
     /// <summary>The practice of a regression of a skill, with the prescription of its kind (skill-regressions.md).</summary>
     public static (string Movement, Practice Practice, Prescription Prescription) PracticeOf(Skill skill, SkillRegression regression, MovementCatalogue movements)
@@ -441,10 +468,12 @@ public static class RenfoPlanner
     /// <param name="types">The type of each chosen skill, by skill key; base without one.</param>
     /// <param name="maxes">The athlete's 1RM in kg by name key of the lift.</param>
     /// <param name="progress">The athlete's progress: with it, the practice of a skill in transfer is replaced by its other regressions (#361).</param>
+    /// <param name="at">Where the Renfo is done: only movements that can be done there are drawn (ADR 0034).</param>
     public static (IReadOnlyList<string> Names, bool Restarted) Alternatives(
         string current, IReadOnlyList<Skill> chosen, SkillCatalogue skills, MovementCatalogue movements,
         IEnumerable<string> inSession, IEnumerable<string> drawn, bool superset = false,
-        IReadOnlyDictionary<string, RenfoType>? types = null, IReadOnlyDictionary<string, decimal>? maxes = null, SkillProgress? progress = null)
+        IReadOnlyDictionary<string, RenfoType>? types = null, IReadOnlyDictionary<string, decimal>? maxes = null, SkillProgress? progress = null,
+        AreaFilter? at = null)
     {
         var taken = inSession.Append(current).Select(Movement.KeyOf).ToHashSet();
         var seen = drawn.Select(Movement.KeyOf).ToHashSet();
@@ -453,7 +482,7 @@ public static class RenfoPlanner
         if (progress is not null && types is not null && PracticeOf(current, chosen, types, progress, movements) is { } practised)
         {
             var regressions = chosen.Single(s => s.Key == practised.Practice.SkillKey).Regressions
-                .Select(r => r.Movement).Distinct().Where(n => !taken.Contains(Movement.KeyOf(n))).ToList();
+                .Select(r => r.Movement).Distinct().Where(n => !taken.Contains(Movement.KeyOf(n)) && at?.Area.Allows(movements.Find(Movement.KeyOf(n))!) != false).ToList();
             var unseen = regressions.Where(n => !seen.Contains(Movement.KeyOf(n))).ToList();
             return unseen.Count > 0 ? (unseen, false) : (regressions, regressions.Count > 0);
         }
@@ -462,9 +491,9 @@ public static class RenfoPlanner
         var muscles = replaced?.Muscles.Principal ?? [];
         var gestures = taken.Select(movements.Find).OfType<SeedMovement>().Select(m => m.Gesture).ToHashSet();
         Prescription Of(SeedMovement m) => PrescriptionOf(m, TypeOf(m.Name, chosen, types ?? NoTypes, current), maxes);
-        bool Fits(SeedMovement m) => !superset || replaced is null || Of(m) == Of(replaced);
+        bool Fits(SeedMovement m) => (!superset || replaced is null || Of(m) == Of(replaced)) && (at is null || at.Allows(m, Of(m)));
         List<string> Free(IEnumerable<Skill> from) =>
-            [.. from.SelectMany(s => s.SupportedBy).Select(x => movements.Find(Movement.KeyOf(x.Movement))!)
+            [.. from.SelectMany(s => Supports(s, movements, types ?? NoTypes, maxes ?? NoMaxes, at))
                 .Where(m => !gestures.Contains(m.Gesture) && Fits(m)).Select(m => m.Name).Distinct()];
 
         List<string> variants = replaced?.VariantOf is { } family
@@ -495,22 +524,25 @@ public static class RenfoPlanner
     /// </summary>
     /// <param name="types">The type of each skill, by skill key (<see cref="Types"/>); base without one.</param>
     /// <param name="maxes">The athlete's 1RM in kg, recorded or estimated, by name key of the lift: what tells whether a movement can take strength.</param>
+    /// <param name="at">Where the Renfo is done (ADR 0034): only movements that can be done there are proposed; none when nothing can.</param>
     public static RenfoProposal For(
         IReadOnlyList<Skill> skills, MovementCatalogue movements, int warmupSeconds = WarmupSeconds, int setupSeconds = SetupSeconds,
-        IReadOnlyDictionary<string, RenfoType>? types = null, IReadOnlyDictionary<string, decimal>? maxes = null, SkillProgress? progress = null)
+        IReadOnlyDictionary<string, RenfoType>? types = null, IReadOnlyDictionary<string, decimal>? maxes = null, SkillProgress? progress = null,
+        AreaFilter? at = null)
     {
         types ??= NoTypes;
         maxes ??= NoMaxes;
+        Func<SeedMovement, bool>? can = at is null ? null : m => at.Area.Allows(m);
         // #361: a skill in transfer opens with its practice, in a part of its own, counted in the movements, the parts and the hour.
         var practices = progress is null ? [] : skills
-            .Where(s => types.GetValueOrDefault(s.Key) == RenfoType.Transfer && PracticeOf(s, progress, movements) is not null)
-            .Select(s => PracticeOf(s, progress, movements)!.Value)
+            .Where(s => types.GetValueOrDefault(s.Key) == RenfoType.Transfer && PracticeOf(s, progress, movements, can) is not null)
+            .Select(s => PracticeOf(s, progress, movements, can)!.Value)
             .DistinctBy(p => p.Movement)
             .Select(p => new RenfoPart([p.Movement], p.Prescription, p.Practice))
             .ToList();
         var room = Math.Max(1, MaxMovements - practices.Count);
         var blocksLeft = Math.Max(1, MaxBlocks - practices.Count);
-        var supports = OneVariant(skills, movements, types, maxes)
+        var supports = OneVariant(skills, movements, types, maxes, at)
             .Select((own, i) => types.GetValueOrDefault(skills[i].Key) == RenfoType.Transfer && progress is not null ? own.Take(MaxLoadedInTransfer).ToList() : own)
             .ToList();
         var chosen = new List<string>();
@@ -564,11 +596,11 @@ public static class RenfoPlanner
     /// in base, else that of the first skill; the other skill counts it as its own.
     /// </summary>
     private static List<List<string>> OneVariant(
-        IReadOnlyList<Skill> skills, MovementCatalogue movements, IReadOnlyDictionary<string, RenfoType> types, IReadOnlyDictionary<string, decimal> maxes)
+        IReadOnlyList<Skill> skills, MovementCatalogue movements, IReadOnlyDictionary<string, RenfoType> types, IReadOnlyDictionary<string, decimal> maxes, AreaFilter? at)
     {
         bool Strong(Skill skill) => types.GetValueOrDefault(skill.Key) != RenfoType.Base;
         ILookup<string, SeedMovement> Families(Skill skill) =>
-            skill.SupportedBy.Select(x => movements.Find(Movement.KeyOf(x.Movement))!).ToLookup(m => m.Gesture);
+            Supports(skill, movements, types, maxes, at).ToLookup(m => m.Gesture);
 
         var kept = new Dictionary<string, string>();
         foreach (var skill in skills.OrderByDescending(Strong))

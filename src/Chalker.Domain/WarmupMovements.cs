@@ -28,9 +28,12 @@ public static class WarmupMovements
     /// <param name="muscles">The muscles to prepare, such as the principal ones of a Renfo's movements.</param>
     /// <param name="catalogue">The seeded movements, which hold every name of both lists.</param>
     /// <returns>Names of the catalogue, in the order to do them.</returns>
-    public static IReadOnlyList<string> For(IEnumerable<string> muscles, MovementCatalogue catalogue)
+    /// <param name="area">Where the warm-up is done (ADR 0034): only movements that can be done there are chosen.</param>
+    public static IReadOnlyList<string> For(IEnumerable<string> muscles, MovementCatalogue catalogue, TrainingArea? area = null)
     {
         MuscleLevels Levels(string name) => catalogue.Find(Movement.KeyOf(name))!.Muscles;
+        IReadOnlyList<string> Here(IReadOnlyList<string> names) => area is null ? names : [.. names.Where(n => area.Allows(catalogue.Find(Movement.KeyOf(n))!))];
+        var (General, Targeted) = (Here(WarmupMovements.General), Here(WarmupMovements.Targeted));
 
         var left = muscles.ToHashSet(StringComparer.Ordinal);
         var neverPrincipal = left.Except(Targeted.SelectMany(n => Levels(n).Principal)).ToHashSet(StringComparer.Ordinal);
