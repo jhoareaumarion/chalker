@@ -87,10 +87,10 @@ The "Bilan musculaire" section of the home page (#386, #388, [ADR 0039](../../..
 
 ## Level tiles
 
-The first arrival (#446-#448; mockups [`depart-2-maxes.html`](../../mockups/depart-2-maxes.html), [`depart-3-recap.html`](../../mockups/depart-3-recap.html)): small `.card.level-tile`s in a [`.picks`](../specimens/domain.html#s-level) grid, two columns (`.picks-3`: three), that wraps and never scrolls sideways. Each holds the [lift pictogram](lift-pictogram.md) or the skillset's [figure](figure-pictogram.md) in its colour, the name (`.level-tile-name`), then one of:
+The first arrival (#446-#448; mockups [`depart-2-maxes.html`](../../mockups/depart-2-maxes.html), [`depart-3-recap.html`](../../mockups/depart-3-recap.html)): small `.card.level-tile`s, with the 12 px padding of a [pick](figure-pictogram.md) rather than a card's 16 px so that three fit at 320 px, in a [`.picks`](../specimens/domain.html#s-level) grid, two columns (`.picks-3`: three), that wraps and never scrolls sideways. Each holds the [lift pictogram](lift-pictogram.md) or the skillset's [figure](figure-pictogram.md) in its colour, the name (`.level-tile-name`), then one of:
 
 - a load field (`.with-unit`), its `label` being the name; `.is-invalid` on the tile when its field has an error, the message under the field;
-- a `progress.progress-bar` (hidden from screen readers) and `.level-tile-count` "10 sur 13" with "acquis" for screen readers;
+- a [`progress.progress-bar`](status.md#progress-bar) with its `aria-label` in words ("Tirage : 10 skills acquis sur 13"), then `.level-tile-count` "10 sur 13", hidden from screen readers as the bar says it;
 - a `dl` with the 1RM `.pr-cell` of the [PR board](#pr-board-family-card), the load only.
 
 ## Skill mini-tree

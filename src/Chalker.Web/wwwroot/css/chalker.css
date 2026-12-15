@@ -808,17 +808,17 @@ legend { padding: 0; }
 @media (min-width: 50rem) { .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pick-carousel > li { flex-basis: 11rem; } }
 /* Level tiles (domain.md, first arrival #446-#448): a lift or a skillset shown small in a .picks grid that wraps, never
    scrolled sideways: its pictogram above its name, then a load field, a progress bar or a 1RM cell. */
-.level-tile { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--s2); padding: var(--s3) var(--s1); text-align: center; }
+.level-tile { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--s2); padding: var(--s3); text-align: center; }
 .level-tile .lift-picto { width: 3.5rem; height: 3.5rem; color: var(--family, var(--ink)); }
 .level-tile-name { flex: 1; font-weight: 700; font-size: var(--text-sm); line-height: var(--lh-tight); hyphens: manual; overflow-wrap: normal; }
 label.level-tile-name { flex: none; }
 .picks-3 .level-tile-name { font-size: var(--text-xs); }
 .level-tile-count { font-size: var(--text-xs); color: var(--ink-2); }
 .level-tile > :is(progress, dl) { align-self: stretch; margin: 0; }
-.level-tile .with-unit { justify-content: center; align-self: stretch; padding-inline: var(--s2); }
+.level-tile .with-unit { justify-content: center; align-self: stretch; }
 .level-tile .with-unit .input { flex: 1; min-width: 0; width: auto; }
 .level-tile .unit { white-space: nowrap; }
-.level-tile .error-msg { text-align: start; padding-inline: var(--s2); }
+.level-tile .error-msg { text-align: start; }
 .level-tile.is-invalid { border-color: var(--danger); }
 .achieved-group { margin-top: var(--s3); }
 /* #297: achieved skills show only on request; a picked one stays in sight, as it is sent with the form.
