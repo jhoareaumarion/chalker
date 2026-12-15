@@ -64,6 +64,41 @@ public class MuscleReviewTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Each_muscle_lists_its_sessions_with_the_movements_that_worked_it()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await LogSquats(browser, age: 1);
+        await LogSquats(browser, age: 3);
+
+        var page = await (await browser.Get("/muscles")).ReadHtml();
+
+        var quads = page.QuerySelector("#m-quads")!;
+        Assert.Equal("2", quads.QuerySelector(".choice-group-count")!.TextContent);
+        Assert.Equal(2, quads.QuerySelectorAll(":scope > ul > li").Length);
+        Assert.All(quads.QuerySelectorAll(":scope > ul > li > a"), a => Assert.Matches("^/sessions/[0-9a-f-]{36}/edit$", a.GetAttribute("href")!));
+        Assert.Equal(["Back squat principal", "Back squat principal"], quads.QuerySelectorAll("li li").Select(li => li.TextContent.Trim()));
+        Assert.Equal(["Back squat secondaire", "Back squat secondaire"], page.QuerySelectorAll("#m-hamstrings li li").Select(li => li.TextContent.Trim()));
+        Assert.Equal("0", page.QuerySelector("#m-pecs .choice-group-count")!.TextContent);
+        Assert.Contains("Aucune séance sur les 21 derniers jours.", page.QuerySelector("#m-pecs")!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_most_recent_session_comes_first_and_an_old_one_is_left_out()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await LogSquats(browser, age: 25);
+        await LogSquats(browser, age: 5);
+        await LogSquats(browser, age: 2);
+
+        var links = (await (await browser.Get("/muscles")).ReadHtml()).QuerySelectorAll("#m-quads > ul > li > a").Select(a => a.TextContent).ToList();
+
+        var date = (int age) => TimeZoneInfo.ConvertTime(_app.Time.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris")).AddDays(-age).ToString("dddd d MMMM", CultureInfo.GetCultureInfo("fr-FR"));
+        Assert.Equal(2, links.Count);
+        Assert.StartsWith(date(2), links[0], StringComparison.OrdinalIgnoreCase);
+        Assert.StartsWith(date(5), links[1], StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task The_review_is_titled_and_leads_back_to_the_home_page()
     {
         var page = await (await (await _app.SignedInBrowser(StubUser.Member())).Get("/muscles")).ReadHtml();
@@ -157,6 +192,7 @@ public class MuscleReviewTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Empty(await Levels(other));
         Assert.Contains("Enregistre une première séance", (await (await other.Get("/muscles")).ReadHtml()).QuerySelector("main")!.TextContent, StringComparison.Ordinal);
         Assert.Null((await (await other.Get("/")).ReadHtml()).QuerySelector("[aria-labelledby=h-review] svg"));
+        Assert.Empty((await (await other.Get("/muscles")).ReadHtml()).QuerySelectorAll("#m-quads li"));
     }
 
     [Fact]

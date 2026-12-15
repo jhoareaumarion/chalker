@@ -321,4 +321,19 @@
   <data name="Review.NoSession" xml:space="preserve">
     <value>Enregistre une première séance pour obtenir un bilan.</value>
   </data>
+  <data name="ByMuscle.Title" xml:space="preserve">
+    <value>Par muscle</value>
+  </data>
+  <data name="ByMuscle.Hint" xml:space="preserve">
+    <value>Les séances des 21 derniers jours qui ont sollicité chaque muscle, et les mouvements responsables.</value>
+  </data>
+  <data name="ByMuscle.None" xml:space="preserve">
+    <value>Aucune séance sur les 21 derniers jours.</value>
+  </data>
+  <data name="ByMuscle.Principal" xml:space="preserve">
+    <value>principal</value>
+  </data>
+  <data name="ByMuscle.Secondary" xml:space="preserve">
+    <value>secondaire</value>
+  </data>
 </root>

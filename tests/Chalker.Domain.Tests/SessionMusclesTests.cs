@@ -47,6 +47,23 @@ public class SessionMusclesTests
     }
 
     [Fact]
+    public void The_work_of_the_movements_adds_up_to_the_scores_of_the_session()
+    {
+        // #400: the muscle review lists, per muscle, the movements that gave its score.
+        SessionPart[] parts = [Force(("Clean", 4), ("Strict press", 4)), Amrap("20", "Pull-up", "Air squat", "Rest")];
+
+        var work = SessionMuscles.Work(parts, id => Movements[id].Muscles, id => Movements[id].IsRest, (_, _, _) => 1);
+        var scores = SessionMuscles.Scores(parts, id => Movements[id].Muscles, id => Movements[id].IsRest, (_, _, _) => 1);
+
+        Assert.Equal(
+            scores.OrderBy(s => s.Key, StringComparer.Ordinal),
+            work.SelectMany(w => w.Scores).GroupBy(s => s.Key).Select(g => KeyValuePair.Create(g.Key, g.Sum(s => s.Value))).OrderBy(s => s.Key, StringComparer.Ordinal));
+        Assert.Equal(4, work.Single(w => w.MovementId == Id("Strict press")).Scores["delts"]);
+        Assert.Equal(2, work.Single(w => w.MovementId == Id("Clean")).Scores["delts"]);
+        Assert.DoesNotContain(work, w => w.MovementId == Id("Rest"));
+    }
+
+    [Fact]
     public void A_wod_counts_a_set_per_two_minutes_shared_between_its_movements()
     {
         // 20 minutes make 10 sets, 5 for each movement.

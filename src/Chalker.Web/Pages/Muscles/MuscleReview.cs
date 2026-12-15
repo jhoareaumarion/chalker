@@ -11,8 +11,19 @@ namespace Chalker.Web.Pages.Muscles;
 /// (#374) and the weekly volume (#387) of each muscle, derived from the done sessions of the last 21 days and never stored.
 /// A plan has worked no muscle yet (ADR 0029).
 /// </summary>
-internal sealed record MuscleReview(bool HasSessions, int HistoryDays, IReadOnlyDictionary<string, decimal> Volume, IReadOnlyDictionary<string, decimal> Fatigue)
+internal sealed record MuscleReview(
+    bool HasSessions,
+    int HistoryDays,
+    IReadOnlyDictionary<string, decimal> Volume,
+    IReadOnlyDictionary<string, decimal> Fatigue,
+    IReadOnlyDictionary<string, IReadOnlyList<MuscleReview.WorkedSession>> Worked)
 {
+    /// <summary>A movement that worked a muscle in a session, with its score for that muscle; principal when the catalogue says so.</summary>
+    public sealed record WorkedMovement(string Name, bool Principal, decimal Score);
+
+    /// <summary>A session that worked a muscle: its score for that muscle and the movements that gave it.</summary>
+    public sealed record WorkedSession(Guid Id, DateOnly PerformedOn, TimeOnly PerformedAt, decimal Score, IReadOnlyList<WorkedMovement> Movements);
+
     /// <summary>The volume is averaged over fewer days than its window: it is provisional.</summary>
     public bool Provisional => HistoryDays < MuscleVolume.Days;
 
@@ -24,7 +35,7 @@ internal sealed record MuscleReview(bool HasSessions, int HistoryDays, IReadOnly
         var firstDone = await db.Sessions.AsNoTracking().Where(s => !s.IsPlanned).MinAsync(s => (DateOnly?)s.PerformedOn);
         if (firstDone is not { } first)
         {
-            return new MuscleReview(false, 0, new Dictionary<string, decimal>(), new Dictionary<string, decimal>());
+            return new MuscleReview(false, 0, new Dictionary<string, decimal>(), new Dictionary<string, decimal>(), new Dictionary<string, IReadOnlyList<WorkedSession>>());
         }
 
         var historyDays = MuscleVolume.HistoryDays(first, today);
@@ -36,9 +47,31 @@ internal sealed record MuscleReview(bool HasSessions, int HistoryDays, IReadOnly
             .AsSplitQuery()
             .ToListAsync();
 
-        // Each session is scored with my records as of its date.
+        // Each session is scored with my records as of its date; most recent first, so that each muscle lists them so.
         var map = await SessionMap.Load(db, movements, settings.WarmupEnabled);
-        var scores = sessions.Select(s => (s.PerformedOn, map.Scores(s.Parts, s.PerformedOn))).ToList();
-        return new MuscleReview(true, historyDays, MuscleVolume.Of(scores, today, historyDays), MuscleFatigue.Estimate(scores, today));
+        var worked = MovementCatalogue.Muscles.ToDictionary(m => m, _ => new List<WorkedSession>(), StringComparer.Ordinal);
+        var scores = new List<(DateOnly PerformedOn, IReadOnlyDictionary<string, decimal> Scores)>();
+        foreach (var session in sessions.OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt))
+        {
+            var work = map.Work(session.Parts, session.PerformedOn);
+            scores.Add((session.PerformedOn, work.SelectMany(w => w.Scores).GroupBy(s => s.Key).ToDictionary(g => g.Key, g => g.Sum(s => s.Value), StringComparer.Ordinal)));
+            foreach (var muscle in MovementCatalogue.Muscles)
+            {
+                var moves = work.Where(w => w.Scores.GetValueOrDefault(muscle) > 0)
+                    .Select(w => new WorkedMovement(map.NameOf(w.MovementId), map.LevelsOf(w.MovementId)?.Principal.Contains(muscle) == true, w.Scores[muscle]))
+                    .OrderByDescending(m => m.Score).ToList();
+                if (moves.Count > 0)
+                {
+                    worked[muscle].Add(new WorkedSession(session.Id, session.PerformedOn, session.PerformedAt, moves.Sum(m => m.Score), moves));
+                }
+            }
+        }
+
+        return new MuscleReview(
+            true,
+            historyDays,
+            MuscleVolume.Of(scores, today, historyDays),
+            MuscleFatigue.Estimate(scores, today),
+            worked.ToDictionary(w => w.Key, w => (IReadOnlyList<WorkedSession>)w.Value, StringComparer.Ordinal));
     }
 }

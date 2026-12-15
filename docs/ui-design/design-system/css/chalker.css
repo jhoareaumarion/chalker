@@ -841,7 +841,10 @@ legend { padding: 0; }
 .choice-group-chev { flex: none; transition: transform 0.15s ease-out; }
 .choice-group[open] > summary .choice-group-chev { transform: rotate(90deg); }
 .choice-group-count { margin-left: auto; color: var(--ink-2); font-weight: 600; font-variant-numeric: tabular-nums; }
-.choice-group > ul { padding: 0 var(--s3) var(--s2) var(--s5); }
+.choice-group > ul, .choice-group > p { padding: 0 var(--s3) var(--s2) var(--s5); }
+/* The muscle review (#400): under each muscle, its sessions, each with the movements that worked it. */
+.choice-group > ul > li + li { margin-top: var(--s2); }
+.choice-group > ul ul { padding-left: var(--s3); }
 
 /* Link tabs (1RM / 3RM / 5RM): real links, one per URL. */
 .tabs { display: flex; gap: var(--tap-gap); }
