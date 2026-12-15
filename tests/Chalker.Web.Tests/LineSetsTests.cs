@@ -49,7 +49,7 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var saved = await Save(browser, [.. Amrap, ("Parts[0].Movements[0]", await Id("burpee")), ("Parts[0].Reps[0]", ""),
+        var saved = await Save(browser, [.. Amrap, ("Parts[0].Movements[0]", await Id("run")), ("Parts[0].Reps[0]", ""),
             ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "m"), ("Parts[0].Qty[0].Value", "400"),
             ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].Unit", "cal"), ("Parts[0].MoreSets[0].Value", "15")]);
 
@@ -60,7 +60,7 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("cal", ((IHtmlSelectElement)edit.QuerySelector("#p1-mv1-s2-q1-unit")!).Value);
 
         Assert.Equal(HttpStatusCode.Redirect, (await Save(browser, Fields(edit), Html.EditPath(detail))).StatusCode);
-        Assert.Equal("Burpee : 400 m · 15 cal", (await Page(browser, detail)).QuerySelector("main .movement-lines > li:not(.wod-line)")!.TextContent);
+        Assert.Equal("Run : 400 m · 15 cal", (await Page(browser, detail)).QuerySelector("main .movement-lines > li:not(.wod-line)")!.TextContent);
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var refused = await Post(browser, [.. Amrap, ("Parts[0].Movements[0]", await Id("burpee")), ("Parts[0].Reps[0]", ""),
+        var refused = await Post(browser, [.. Amrap, ("Parts[0].Movements[0]", await Id("run")), ("Parts[0].Reps[0]", ""),
             ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "m"), ("Parts[0].Qty[0].Value", "400"),
             ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].Value", "15")]);
 
@@ -83,13 +83,13 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var saved = await Save(browser, [.. Amrap, ("Parts[0].Movements[0]", await Id("burpee")), ("Parts[0].Reps[0]", ""),
+        var saved = await Save(browser, [.. Amrap, ("Parts[0].Movements[0]", await Id("run")), ("Parts[0].Reps[0]", ""),
             ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", unit), ("Parts[0].Qty[0].Value", first),
             ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].Unit", unit), ("Parts[0].MoreSets[0].Value", second)]);
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var line = (await Page(browser, saved.Headers.Location!.OriginalString)).QuerySelector("main .movement-lines > li:not(.wod-line)")!;
-        Assert.Equal($"Burpee : {first} {unit} · {second} {unit}", line.TextContent);
+        Assert.Equal($"Run : {first} {unit} · {second} {unit}", line.TextContent);
     }
 
     [Theory]
@@ -151,7 +151,7 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
     public async Task The_unit_chosen_once_for_a_line_applies_to_all_its_sets()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        var added = await Post(browser, [.. Amrap, ("Parts[0].Movements[0]", await Id("burpee")), ("Parts[0].Reps[0]", ""),
+        var added = await Post(browser, [.. Amrap, ("Parts[0].Movements[0]", await Id("run")), ("Parts[0].Reps[0]", ""),
             ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Unit", "m"), ("Parts[0].Qty[0].Value", "400"),
             ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].SharedUnit", "true"), ("Parts[0].MoreSets[0].Value", "400"), ("Parts[0].MoreSets[0].Reps", ""), ("Action", "show")]);
         var changed = Fields(added).Select(f => f.Item1 == "Parts[0].Qty[0].Unit" ? (f.Item1, "cal") : f).ToArray();
@@ -159,7 +159,7 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
         var saved = await Save(browser, changed);
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
-        Assert.Equal("2 × Burpee – 400 cal", (await Page(browser, saved.Headers.Location!.OriginalString)).QuerySelector("main .movement-lines > li:not(.wod-line)")!.TextContent);
+        Assert.Equal("2 × Run – 400 cal", (await Page(browser, saved.Headers.Location!.OriginalString)).QuerySelector("main .movement-lines > li:not(.wod-line)")!.TextContent);
     }
 
     [Fact]

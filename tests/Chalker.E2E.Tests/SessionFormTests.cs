@@ -108,6 +108,9 @@ public sealed class SessionFormTests(PostgresServer postgres)
         await lines.Nth(1).GetByRole(AriaRole.Button, new() { Name = "Retirer la série 2" }).ClickAsync();
         await Assertions.Expect(page.Locator("#p1-mv2-s2-reps")).ToHaveValueAsync("12");
         await Assertions.Expect(lines.Nth(1).Locator("[data-summary]")).ToContainTextAsync("15");
+        // #476: Burpee takes no unit, so none of its sets asks for a unit or a value, however many are added; Run does.
+        await Assertions.Expect(lines.Nth(1).Locator("select, .mv-unit, .set-value, input[data-f=value]")).ToHaveCountAsync(0);
+        await Assertions.Expect(lines.Nth(0).Locator("select[data-unit]")).ToHaveCountAsync(1);
 
         // The line moves down with its sets; removing the Run leaves the others numbered from 1.
         await lines.Nth(1).Locator(".line-menu summary").ClickAsync();

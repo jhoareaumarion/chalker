@@ -168,6 +168,10 @@ else
     var g = first is null ? -1 : part.Qty.IndexOf(first);
     // #173: the unit and the "×2" are chosen once for the line, unless its sets already differ.
     var shared = first is not null && sets.All(x => (x.Quantity?.Unit ?? "") == (first.Unit ?? "") && x.Quantity?.Pair == first.Pair);
+    // #476: a seeded movement with no unit shows neither the unit nor the value, unless the line still has a value saved
+    // before, shown until the session is next saved. The quantity itself stays, to keep the numbering of the lines.
+    var noUnit = listed[i].NoUnit && !sets.Any(x => !string.IsNullOrWhiteSpace(x.Quantity?.Value));
+    shared = shared && !noUnit;
     // A barbell or bell load has no unit to choose. A set saved in another unit keeps the selector, to be fixed by hand.
     var kgOnly = listed[i].LoadInKg && sets.All(x => x.Quantity?.Unit == "kg");
     // A value off the fixed list is typed; a standard one is picked, the athlete's default on a new quantity (#97).
@@ -234,7 +238,7 @@ if (kgOnly)
 <div class="set-grid set-head@(takesReps ? "" : " no-reps")" aria-hidden="true"><span class="set-no-head">@T["Sets.Set"]</span>@if (takesReps)
 {
 <span class="line-reps">@T["Sets.Reps"]</span>
-}@if (first is not null && (kgOnly || !picked))
+}@if (first is not null && !noUnit && (kgOnly || !picked))
 {
 <span class="set-value">@T[kgOnly ? "Sets.Load" : first.Unit == "kg" ? "Movements.Load.Head" : "Movements.Value.Head"]</span>
 }</div>
@@ -278,7 +282,7 @@ else
 {
     // Binding stops at the first missing index: a line without reps posts an empty one, or the lines after it lose theirs.
 <input type="hidden" name="@repsName" value="" data-f="reps">
-}@if (quantity is not null)
+}@if (quantity is not null && !noUnit)
 {
 if (choices[s] is { } standard)
 {

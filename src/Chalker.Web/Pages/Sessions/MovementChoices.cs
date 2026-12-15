@@ -3,8 +3,11 @@ using Chalker.Domain;
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>A movement of the catalogue as the session form offers it.</summary>
-public sealed record MovementChoice(Guid Id, string Name, bool IsLift, string Group, QuantityUnit? DefaultUnit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false)
+public sealed record MovementChoice(Guid Id, string Name, bool IsLift, string Group, QuantityUnit? DefaultUnit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false, bool NoUnit = false)
 {
+    // NoUnit (#476): a seeded movement that is neither a lift nor a rest and has no unit, so its line asks for none.
+    // A movement an athlete added has no known unit and keeps the fields.
+
     /// <summary>A dumbbell or kettlebell movement, whose kg quantity can be a pair (#93).</summary>
     public bool IsBell => Implements is { } i && (i.Contains("dumbbell") || i.Contains("kettlebell"));
 
@@ -17,7 +20,7 @@ public sealed record MovementChoice(Guid Id, string Name, bool IsLift, string Gr
     /// name only, so the script copies one line per kind (ADR 0025).
     /// </summary>
     public string Kind => string.Create(System.Globalization.CultureInfo.InvariantCulture,
-        $"{(IsRest ? 1 : 0)}{(TakesReps ? 1 : 0)}{(LoadInKg ? 1 : 0)}{(IsBell ? 1 : 0)}-{DefaultUnit}-{(DefaultUnit is { } unit ? Standards.For(Implements, unit)?.ToString() : null)}-{string.Join('+', Implements?.Order(StringComparer.Ordinal) ?? Enumerable.Empty<string>())}");
+        $"{(IsRest ? 1 : 0)}{(NoUnit ? 1 : 0)}{(TakesReps ? 1 : 0)}{(LoadInKg ? 1 : 0)}{(IsBell ? 1 : 0)}-{DefaultUnit}-{(DefaultUnit is { } unit ? Standards.For(Implements, unit)?.ToString() : null)}-{string.Join('+', Implements?.Order(StringComparer.Ordinal) ?? Enumerable.Empty<string>())}");
 
     public bool TakesReps => !IsRest && DefaultUnit is not (QuantityUnit.Cal or QuantityUnit.Second or QuantityUnit.Minute);
 }
@@ -46,7 +49,7 @@ public sealed class MovementChoices
             .Select(m =>
             {
                 var seeded = m.IsSeeded ? catalogue.Find(m.NameKey) : null;
-                return new MovementChoice(m.Id, m.Name, m.IsLift, m.IsLift ? "weights" : seeded?.Group ?? Other, seeded?.DefaultUnit ?? (m.IsLift ? QuantityUnit.Kg : null), seeded?.Implements, seeded?.IsRest ?? false);
+                return new MovementChoice(m.Id, m.Name, m.IsLift, m.IsLift ? "weights" : seeded?.Group ?? Other, seeded?.DefaultUnit ?? (m.IsLift ? QuantityUnit.Kg : null), seeded?.Implements, seeded?.IsRest ?? false, seeded is { DefaultUnit: null, IsRest: false } && !m.IsLift);
             })];
         _byId = All.ToDictionary(m => m.Id);
         Lifts = [.. All.Where(m => m.IsLift)];
