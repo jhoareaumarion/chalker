@@ -74,7 +74,8 @@ public class RenfoPlannerAreaTests
     [Fact]
     public void Nothing_is_proposed_when_nothing_can_be_done()
     {
-        var skill = Skills.All.First(s => s.SupportedBy.Count > 0 && s.SupportedBy.All(x => !At("home").Area.Allows(Seed(x.Movement))));
+        var skill = Skills.Get("rope-foot-lock");
+        Assert.Empty(skill.Fallbacks);
         Assert.Empty(RenfoPlanner.For([skill], Movements, maxes: Maxes, at: At("home")).Blocks);
     }
 
@@ -105,5 +106,52 @@ public class RenfoPlannerAreaTests
 
         Assert.Contains("Ring row", WarmupMovements.For(muscles, Movements));
         Assert.DoesNotContain("Ring row", WarmupMovements.For(muscles, Movements, Places.FindArea("home")));
+    }
+
+    // #314
+    [Fact]
+    public void Every_skill_has_a_movement_that_can_be_done_at_home()
+    {
+        var home = Places.FindArea("home")!;
+        var without = Skills.All.Where(s => !s.NoRenfo && !s.SupportedBy.Concat(s.Fallbacks).Any(x => home.Allows(Seed(x.Movement)))).Select(s => s.Key);
+
+        // Known gap: these skills are not in the list the owner approved on 2026-12-14, so they have no fallback yet (#314).
+        // Remove a key here once the owner has signed off its fallbacks.
+        Assert.Equal(
+            ["strict-chest-to-bar-pull-up", "ring-handstand-push-up", "rope-pull-to-stand", "rope-foot-lock", "pegboard", "box-step-up", "box-jump", "box-jump-over"],
+            without);
+    }
+
+    [Fact]
+    public void A_fallback_is_proposed_only_where_no_normal_movement_can_be_done()
+    {
+        var skill = Skills.Get("strict-pull-up");
+        Assert.NotEmpty(skill.Fallbacks);
+
+        var home = RenfoPlanner.For([skill], Movements, maxes: Maxes, at: At("home")).Movements.ToList();
+        Assert.NotEmpty(home);
+        Assert.All(home, name => Assert.Contains(skill.Fallbacks, x => x.Movement == name));
+
+        var floor = RenfoPlanner.For([skill], Movements, maxes: Maxes, at: At("mvp-floor")).Movements.ToList();
+        Assert.All(floor, name => Assert.DoesNotContain(skill.Fallbacks, x => x.Movement == name));
+        Assert.DoesNotContain(skill.Fallbacks, x => RenfoPlanner.For([skill], Movements, maxes: Maxes).Movements.Contains(x.Movement));
+    }
+
+    [Fact]
+    public void A_fallback_never_completes_a_short_session()
+    {
+        // Air squat has a Renfo of its own nowhere, so use a skill with normal movements the mezzanine allows.
+        var skill = Skills.All.First(s => !s.NoRenfo && s.Fallbacks.Count > 0 && s.SupportedBy.Any(x => Places.FindArea("mvp-mezzanine")!.Allows(Seed(x.Movement))));
+        var proposed = RenfoPlanner.For([skill], Movements, maxes: Maxes, at: At("mvp-mezzanine")).Movements;
+        Assert.DoesNotContain(proposed, name => skill.Fallbacks.Any(x => x.Movement == name));
+    }
+
+    [Fact]
+    public void A_fallback_movement_takes_the_type_of_its_skill_and_draws_from_its_skillset()
+    {
+        var skill = Skills.Get("strict-pull-up");
+        var name = skill.Fallbacks[0].Movement;
+        Assert.Equal(RenfoType.Base, RenfoPlanner.TypeOf(name, [skill], new Dictionary<string, RenfoType>()));
+        Assert.Equal(skill.Skillset, RenfoPlanner.Skillsets([skill.Key], Skills)[Movement.KeyOf(name)]);
     }
 }
