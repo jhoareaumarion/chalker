@@ -93,14 +93,15 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
             Date = new DateTime(taken.Year, taken.Month, taken.Day, taken.Hour, taken.Minute, 0);
         }
 
-        var reading = await reader.Read(bytes, contentType, cancellationToken);
+        var firstName = User.FindFirst(ChalkerClaims.GivenName)?.Value?.Trim();
+        var reading = await reader.Read(bytes, contentType, firstName, cancellationToken);
         if (reading is null)
         {
             PhotoNotice = "Photo.Failed";
             return Page();
         }
 
-        Parts = [.. reading.Blocks.Take(SessionInput.MaxParts).Select(PartFromBlock)];
+        Parts = [.. reading.Blocks.Take(SessionInput.MaxParts).Select(b => PartFromBlock(b, firstName))];
         FillLines();
         return Page();
     }
@@ -110,9 +111,10 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
     /// and the form flags it on saving (#426). The text of the board stays in the description; a Strength part has no
     /// description, so its text goes to its note, and to the notes of the session when it does not fit.
     /// </summary>
-    private PartForm PartFromBlock(BoardBlock block)
+    private PartForm PartFromBlock(BoardBlock block, string? firstName)
     {
         var part = TypedPart(block);
+        var score = ScoreOf(block, firstName);
         if (block.Kind is "amrap" or "for_time" or "emom" or "renfo")
         {
             foreach (var movement in block.Movements ?? [])
@@ -120,7 +122,7 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
                 var reps = movement.Reps;
                 if (MovementMatcher.Find(movement.Name, Choices, aliases) is { } found)
                 {
-                    part.AddLine(found, reps, movement.LoadKg);
+                    part.AddLine(found, reps, LoadOf(score, movement.Name));
                 }
                 else if (movement.Name.Length <= 200)
                 {
@@ -128,13 +130,63 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
                     {
                         Name = movement.Name,
                         Reps = reps is { Count: > 0 } ? string.Join('-', reps) : null,
-                        Load = movement.LoadKg is { } kg ? PartForm.Number(kg) : null,
+                        Load = LoadOf(score, movement.Name) is { } kg ? PartForm.Number(kg) : null,
                     });
                 }
             }
         }
 
+        ApplyScore(part, block, score);
         return part;
+    }
+
+    /// <summary>
+    /// My entry of a block (#428): used only when the first name Keycloak gives is on the board exactly once, as the
+    /// reading reports it and as it is written there (case and accents ignored). Anything else leaves the score empty.
+    /// </summary>
+    private static BoardScore? ScoreOf(BoardBlock block, string? firstName) =>
+        block.Athlete is { Count: 1, Label: { } label, Score: { } score } && !string.IsNullOrWhiteSpace(firstName)
+            && MovementChoices.SearchKey(label) == MovementChoices.SearchKey(firstName) ? score : null;
+
+    /// <summary>The load written next to my score for a movement, by the name the board gives it; never one of the board's own loads.</summary>
+    private static decimal? LoadOf(BoardScore? score, string movement) =>
+        score?.Loads?.FirstOrDefault(l => MovementChoices.SearchKey(l.Movement) == MovementChoices.SearchKey(movement))?.LoadKg;
+
+    /// <summary>The score of the part from my entry; a value outside the rules of the part is left as the form starts, to fill in.</summary>
+    private static void ApplyScore(PartForm part, BoardBlock block, BoardScore? score)
+    {
+        if (score is null)
+        {
+            return;
+        }
+
+        static string? Count(int? value) => value is >= 0 and <= SessionInput.MaxCount ? value.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+        switch (part.Type)
+        {
+            case "amrap":
+                part.Rounds = Count(score.Rounds) ?? part.Rounds;
+                part.ExtraReps = Count(score.ExtraReps) ?? part.ExtraReps;
+                part.Load = score.LoadKg is { } kg && Quantity.Parse(PartForm.Number(kg), QuantityUnit.Kg).Problem is null ? PartForm.Number(kg) : null;
+                break;
+            case "for_time" when score.Capped == true && part.CapMin is not null && score.RepsAtCap is >= 0 and <= SessionInput.MaxCount:
+                part.Outcome = "capped";
+                part.RepsAtCap = Count(score.RepsAtCap);
+                break;
+            case "for_time" when score.Capped != true && score.TimeSeconds is >= 1 and <= SessionInput.MaxTimeSeconds:
+                part.Outcome = "finished";
+                part.TimeMin = (score.TimeSeconds.Value / 60).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                part.TimeSec = (score.TimeSeconds.Value % 60).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                break;
+            case "emom" when score.AllIntervals == true:
+                part.Result = "all";
+                break;
+            case "emom" when score.AllIntervals == false && int.TryParse(part.IntervalCount, out var count) && score.IntervalsCompleted is { } done && done >= 0 && done < count:
+                part.Result = "failed";
+                part.IntervalsCompleted = done.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                break;
+            default:
+                break;
+        }
     }
 
     private PartForm TypedPart(BoardBlock block)
