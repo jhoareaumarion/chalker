@@ -48,7 +48,6 @@ internal sealed class PhotoReader(HttpClient http, ChalkerSettings settings, Pho
         var body = new
         {
             model = options.Model,
-            temperature = 0,
             response_format = new { type = "json_object" },
             messages = new object[]
             {
