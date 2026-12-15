@@ -324,7 +324,13 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var bench = await MovementId("bench press");
         await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", bench), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
-        const string path = "/sessions/plan?skill=knee-push-up";
+        // Push-up, whose movements are the variants of Bench press, achieved so that it stays in base.
+        foreach (var achieved in new[] { "knee-push-up", "push-up" })
+        {
+            await browser.Post($"/skills/{achieved}", await browser.AntiforgeryToken($"/skills/{achieved}"), ("Position", "4"), ("Date", "2026-06-01"));
+        }
+
+        const string path = "/sessions/plan?skill=push-up";
         var page = await Page(browser, path);
         Assert.Empty(page.QuerySelectorAll("#partie-1 .mv-change"));
         Assert.NotNull(page.QuerySelector("#partie-2 .has-die > #p2-mv1-random"));
