@@ -145,12 +145,12 @@ public class RenfoPlannerTests
 
         // #351: the other variants of the family first, one after the other.
         var variants = RenfoPlanner.Alternatives("DB Row", chosen, Skills, Movements, session, []);
-        Assert.Equal(["Barbell row", "KB Row", "Pendlay row"], variants.Names.Order(StringComparer.Ordinal));
-        var last = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, ["Barbell row", "Bicep curl"], ["DB Row", "Pendlay row"]);
+        Assert.Equal(["Barbell row", "KB Row", "Pendlay row", "Plate row"], variants.Names.Order(StringComparer.Ordinal));
+        var last = RenfoPlanner.Alternatives("Barbell row", chosen, Skills, Movements, ["Barbell row", "Bicep curl"], ["DB Row", "Pendlay row", "Plate row"]);
         Assert.Equal(["KB Row"], last.Names);
 
         // Then as before: the chosen skills, here none left, then any skill's that share a principal muscle.
-        string[] rows = ["DB Row", "Pendlay row", "Barbell row"];
+        string[] rows = ["DB Row", "Pendlay row", "Barbell row", "Plate row"];
         var similar = RenfoPlanner.Alternatives("KB Row", chosen, Skills, Movements, ["KB Row", "Bicep curl"], rows);
         Assert.False(similar.Restarted);
         Assert.NotEmpty(similar.Names);
@@ -337,7 +337,7 @@ public class RenfoPlannerTests
         Assert.Equal(["Barbell row"], variants.Names);
         // Alone in its part, every variant is offered: the part takes the sets and the rest of the one drawn.
         var alone = RenfoPlanner.Alternatives("Pendlay row", chosen, Skills, Movements, ["Pendlay row"], [], superset: false, types, Maxes);
-        Assert.Equal(["Barbell row", "DB Row", "KB Row"], alone.Names.Order(StringComparer.Ordinal));
+        Assert.Equal(["Barbell row", "DB Row", "KB Row", "Plate row"], alone.Names.Order(StringComparer.Ordinal));
 
         // The skill's own: for Bicep curl, in base, no row in strength.
         var own = RenfoPlanner.Alternatives("Bicep curl", chosen, Skills, Movements, ["Bicep curl"], [], superset: true, types, Maxes);
