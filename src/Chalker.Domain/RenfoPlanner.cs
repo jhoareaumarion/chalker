@@ -33,13 +33,48 @@ public enum RenfoType
     Base,
     Strength,
 
-    /// <summary>Built later (#361): until then it cannot be chosen, and a movement that works for it takes strength.</summary>
+    /// <summary>
+    /// The skill itself, or a regression of it, practised first (#361); then up to two loaded movements of the skill,
+    /// which work for strength.
+    /// </summary>
     Transfer,
 }
 
+/// <summary>What a practice of a skill is: it sets its prescription (docs/reference/skill-regressions.md).</summary>
+public enum PracticeKind
+{
+    /// <summary>The skill itself, counted in reps: half of the most reps in a row.</summary>
+    Skill,
+
+    /// <summary>The skill itself, counted in seconds or metres: half of the best.</summary>
+    Hold,
+
+    /// <summary>A rope skill: half of the best unbroken set, a short rest.</summary>
+    Rope,
+
+    /// <summary>A negative: 1 rep, then up to 3, each lowered in 5 seconds.</summary>
+    Negative,
+
+    /// <summary>A hold that is a regression: half of the best hold, between 5 and 20 seconds.</summary>
+    ShortHold,
+
+    /// <summary>An assisted or easier version, or the skill before: 3 to 6 reps with 3 in reserve.</summary>
+    Easier,
+
+    /// <summary>A drill: 5 to 10 reps, a short rest.</summary>
+    Drill,
+}
+
+/// <summary>
+/// The practice a part of a transfer Renfo holds (#361): which skill it works towards, and the instruction of the
+/// regression when it is a movement done differently.
+/// </summary>
+public sealed record Practice(string SkillKey, PracticeKind Kind, string? Instruction = null);
+
 /// <summary>A part of a proposed Renfo: a superset of two movements or a movement alone, and their prescription.</summary>
 /// <param name="Movements">The names of its one or two movements.</param>
-public sealed record RenfoPart(IReadOnlyList<string> Movements, Prescription Prescription);
+/// <param name="Practice">Set for the practice of a skill in transfer, always alone in its part.</param>
+public sealed record RenfoPart(IReadOnlyList<string> Movements, Prescription Prescription, Practice? Practice = null);
 
 /// <summary>A proposed Renfo (#204): its parts and how long it lasts.</summary>
 /// <param name="Blocks">The parts in order.</param>
@@ -64,6 +99,9 @@ public static class RenfoPlanner
     public const int MaxSkillsets = 2;
     public const int MaxSkillsPerSkillset = 2;
     public const int MaxMovements = 6;
+
+    /// <summary>The loaded movements a skill in transfer adds to its practice (#361).</summary>
+    public const int MaxLoadedInTransfer = 2;
 
     /// <summary>The working parts, supersets or movements alone, of a proposal (#321).</summary>
     public const int MaxBlocks = 3;
@@ -154,6 +192,12 @@ public static class RenfoPlanner
     private static readonly string[] RopeSkills =
         ["single-under", "double-under", "triple-under", "crossover-single-under", "double-under-crossover"];
 
+    /// <summary>The skillset that has no transfer type: burpees, jumps and lunges are limited by conditioning (owner, 2026-12-15).</summary>
+    private const string NoTransferSkillset = "cardio";
+
+    /// <summary>Drills, which are not regressions of the strength of a skill: 5 to 10 reps with a short rest.</summary>
+    private static readonly string[] Drills = ["Kip swing", "Jump without rope", "Handstand shoulder tap", "Box pike walk"];
+
     private static readonly IReadOnlyDictionary<string, decimal> NoMaxes = new Dictionary<string, decimal>();
 
     private static readonly IReadOnlyDictionary<string, RenfoType> NoTypes = new Dictionary<string, RenfoType>();
@@ -208,7 +252,8 @@ public static class RenfoPlanner
     /// take it; else base.
     /// </summary>
     public static RenfoType ProposedType(Skill skill, SkillProgress progress, MovementCatalogue movements, IReadOnlyDictionary<string, decimal> maxes) =>
-        !RopeSkills.Contains(skill.Key) && CanTakeStrength(skill, movements, maxes) && progress.StateOf(skill) switch
+        !RopeSkills.Contains(skill.Key) && CanTransfer(skill) && progress.StateOf(skill) is SkillState.FirstRep or SkillState.InProgress ? RenfoType.Transfer
+        : !RopeSkills.Contains(skill.Key) && CanTakeStrength(skill, movements, maxes) && progress.StateOf(skill) switch
         {
             SkillState.Available => true,
             SkillState.FirstRep or SkillState.InProgress => skill.Full <= 5,
@@ -217,10 +262,13 @@ public static class RenfoPlanner
             ? RenfoType.Strength
             : RenfoType.Base;
 
+    /// <summary>Whether transfer can be chosen for a skill: it has regressions, and its skillset is not cardio.</summary>
+    public static bool CanTransfer(Skill skill) => !skill.NoRenfo && skill.Skillset != NoTransferSkillset && skill.Regressions.Count > 0;
+
     /// <summary>
-    /// The type of each chosen skill, by skill key: the one asked (<c>base</c> or <c>strength</c>) when it can be
-    /// chosen, else the proposed one. Strength cannot be chosen for a skill that cannot take it, nor transfer before it
-    /// is built.
+    /// The type of each chosen skill, by skill key: the one asked (<c>base</c>, <c>strength</c> or <c>transfer</c>) when
+    /// it can be chosen, else the proposed one. Strength cannot be chosen for a skill that cannot take it, nor
+    /// transfer for one of the cardio skillset.
     /// </summary>
     public static IReadOnlyDictionary<string, RenfoType> Types(
         IReadOnlyList<Skill> skills, SkillProgress progress, MovementCatalogue movements, IReadOnlyDictionary<string, decimal> maxes,
@@ -229,8 +277,82 @@ public static class RenfoPlanner
         {
             "base" => RenfoType.Base,
             "strength" when CanTakeStrength(s, movements, maxes) => RenfoType.Strength,
+            "transfer" when CanTransfer(s) => RenfoType.Transfer,
             _ => ProposedType(s, progress, movements, maxes),
         });
+
+    /// <summary>
+    /// What a skill in transfer opens with (#361): the skill itself when the athlete has done a rep of it, else its
+    /// first regression. Null for a skill with neither.
+    /// </summary>
+    public static (string Movement, Practice Practice, Prescription Prescription)? PracticeOf(Skill skill, SkillProgress progress, MovementCatalogue movements) =>
+        OwnPractice(skill, progress, movements) is { } own ? own
+        : skill.Regressions.Count > 0 ? PracticeOf(skill, skill.Regressions[0], movements)
+        : null;
+
+    /// <summary>The practice of a regression of a skill, with the prescription of its kind (skill-regressions.md).</summary>
+    public static (string Movement, Practice Practice, Prescription Prescription) PracticeOf(Skill skill, SkillRegression regression, MovementCatalogue movements)
+    {
+        var seed = movements.Find(Movement.KeyOf(regression.Movement))!;
+        var kind = Drills.Contains(seed.Name) ? PracticeKind.Drill
+            : seed.Name.StartsWith("Negative", StringComparison.Ordinal) ? PracticeKind.Negative
+            : IsHeld(seed) ? PracticeKind.ShortHold
+            : PracticeKind.Easier;
+        return (seed.Name, new Practice(skill.Key, kind, regression.Instruction), PracticePrescription(kind, 0));
+    }
+
+    /// <summary>
+    /// The practice that a movement is, among the skills in transfer: the skill itself, once a rep is done, or one of
+    /// its regressions. Null for any other movement.
+    /// </summary>
+    public static (Practice Practice, Prescription Prescription)? PracticeOf(
+        string movement, IReadOnlyList<Skill> skills, IReadOnlyDictionary<string, RenfoType> types, SkillProgress progress, MovementCatalogue movements)
+    {
+        foreach (var skill in skills.Where(s => types.GetValueOrDefault(s.Key) == RenfoType.Transfer))
+        {
+            if (OwnPractice(skill, progress, movements) is { } own && Movement.KeyOf(own.Movement) == Movement.KeyOf(movement))
+            {
+                return (own.Practice, own.Prescription);
+            }
+
+            if (skill.Regressions.FirstOrDefault(r => Movement.KeyOf(r.Movement) == Movement.KeyOf(movement)) is { } regression)
+            {
+                var (_, practice, prescription) = PracticeOf(skill, regression, movements);
+                return (practice, prescription);
+            }
+        }
+
+        return null;
+    }
+
+    private static (string Movement, Practice Practice, Prescription Prescription)? OwnPractice(Skill skill, SkillProgress progress, MovementCatalogue movements)
+    {
+        var best = progress.LevelOf(skill) ?? 0;
+        if (best < 1 || movements.OfSkill(skill) is not { } own)
+        {
+            return null;
+        }
+
+        var kind = RopeSkills.Contains(skill.Key) ? PracticeKind.Rope
+            : skill.Goal?.Unit is SkillGoalUnit.Seconds or SkillGoalUnit.Metres ? PracticeKind.Hold
+            : PracticeKind.Skill;
+        return (own.Name, new Practice(skill.Key, kind), PracticePrescription(kind, best));
+    }
+
+    /// <summary>The prescription of a practice of this kind, <paramref name="best"/> being the athlete's best amount of the skill.</summary>
+    public static Prescription PracticePrescription(PracticeKind kind, int best)
+    {
+        var half = Math.Max(1, best / 2);
+        return kind switch
+        {
+            PracticeKind.Skill or PracticeKind.Hold => new Prescription(5, half, half, half, 0m, 120, SetSeconds, Superset: false),
+            PracticeKind.Rope => new Prescription(5, half, half, half, 0m, 60, SetSeconds, Superset: false),
+            PracticeKind.Negative => new Prescription(5, 1, 1, 3, 0m, 120, SetSeconds, Superset: false),
+            PracticeKind.ShortHold => new Prescription(5, 10, 5, 20, 0m, 90, SetSeconds, Superset: false),
+            PracticeKind.Drill => new Prescription(5, 5, 5, 10, 0m, 60, SetSeconds, Superset: false),
+            _ => new Prescription(4, 5, 3, 6, 0m, 120, SetSeconds, Superset: false),
+        };
+    }
 
     /// <summary>
     /// The type a movement works for among the chosen skills (ADR 0035): strength when a skill in strength or in
@@ -318,13 +440,24 @@ public static class RenfoPlanner
     /// </summary>
     /// <param name="types">The type of each chosen skill, by skill key; base without one.</param>
     /// <param name="maxes">The athlete's 1RM in kg by name key of the lift.</param>
+    /// <param name="progress">The athlete's progress: with it, the practice of a skill in transfer is replaced by its other regressions (#361).</param>
     public static (IReadOnlyList<string> Names, bool Restarted) Alternatives(
         string current, IReadOnlyList<Skill> chosen, SkillCatalogue skills, MovementCatalogue movements,
         IEnumerable<string> inSession, IEnumerable<string> drawn, bool superset = false,
-        IReadOnlyDictionary<string, RenfoType>? types = null, IReadOnlyDictionary<string, decimal>? maxes = null)
+        IReadOnlyDictionary<string, RenfoType>? types = null, IReadOnlyDictionary<string, decimal>? maxes = null, SkillProgress? progress = null)
     {
         var taken = inSession.Append(current).Select(Movement.KeyOf).ToHashSet();
         var seen = drawn.Select(Movement.KeyOf).ToHashSet();
+
+        // #361: the practice of a skill in transfer is replaced by another regression of that skill.
+        if (progress is not null && types is not null && PracticeOf(current, chosen, types, progress, movements) is { } practised)
+        {
+            var regressions = chosen.Single(s => s.Key == practised.Practice.SkillKey).Regressions
+                .Select(r => r.Movement).Distinct().Where(n => !taken.Contains(Movement.KeyOf(n))).ToList();
+            var unseen = regressions.Where(n => !seen.Contains(Movement.KeyOf(n))).ToList();
+            return unseen.Count > 0 ? (unseen, false) : (regressions, regressions.Count > 0);
+        }
+
         var replaced = movements.Find(Movement.KeyOf(current));
         var muscles = replaced?.Muscles.Principal ?? [];
         var gestures = taken.Select(movements.Find).OfType<SeedMovement>().Select(m => m.Gesture).ToHashSet();
@@ -364,17 +497,28 @@ public static class RenfoPlanner
     /// <param name="maxes">The athlete's 1RM in kg, recorded or estimated, by name key of the lift: what tells whether a movement can take strength.</param>
     public static RenfoProposal For(
         IReadOnlyList<Skill> skills, MovementCatalogue movements, int warmupSeconds = WarmupSeconds, int setupSeconds = SetupSeconds,
-        IReadOnlyDictionary<string, RenfoType>? types = null, IReadOnlyDictionary<string, decimal>? maxes = null)
+        IReadOnlyDictionary<string, RenfoType>? types = null, IReadOnlyDictionary<string, decimal>? maxes = null, SkillProgress? progress = null)
     {
         types ??= NoTypes;
         maxes ??= NoMaxes;
-        var supports = OneVariant(skills, movements, types, maxes);
+        // #361: a skill in transfer opens with its practice, in a part of its own, counted in the movements, the parts and the hour.
+        var practices = progress is null ? [] : skills
+            .Where(s => types.GetValueOrDefault(s.Key) == RenfoType.Transfer && PracticeOf(s, progress, movements) is not null)
+            .Select(s => PracticeOf(s, progress, movements)!.Value)
+            .DistinctBy(p => p.Movement)
+            .Select(p => new RenfoPart([p.Movement], p.Prescription, p.Practice))
+            .ToList();
+        var room = Math.Max(1, MaxMovements - practices.Count);
+        var blocksLeft = Math.Max(1, MaxBlocks - practices.Count);
+        var supports = OneVariant(skills, movements, types, maxes)
+            .Select((own, i) => types.GetValueOrDefault(skills[i].Key) == RenfoType.Transfer && progress is not null ? own.Take(MaxLoadedInTransfer).ToList() : own)
+            .ToList();
         var chosen = new List<string>();
         Prescription Of(string name) => PrescriptionOf(movements.Find(Movement.KeyOf(name))!, TypeOf(name, skills, types), maxes);
 
         bool Keeps(string candidate)
         {
-            var (now, then) = (Arrange(chosen, movements, Of), Arrange([.. chosen, candidate], movements, Of));
+            var (now, then) = (Arrange(chosen, movements, Of, blocksLeft), Arrange([.. chosen, candidate], movements, Of, blocksLeft));
             return then.Extra == 0 && then.Forced <= now.Forced && then.Excess <= now.Excess;
         }
 
@@ -386,12 +530,12 @@ public static class RenfoPlanner
             }
         }
 
-        for (var added = true; added && chosen.Count < MaxMovements;)
+        for (var added = true; added && chosen.Count < room;)
         {
             added = false;
             foreach (var own in supports)
             {
-                if (chosen.Count < MaxMovements && own.FirstOrDefault(m => !chosen.Contains(m) && Keeps(m)) is { } next)
+                if (chosen.Count < room && own.FirstOrDefault(m => !chosen.Contains(m) && Keeps(m)) is { } next)
                 {
                     chosen.Add(next);
                     added = true;
@@ -401,12 +545,12 @@ public static class RenfoPlanner
 
         while (true)
         {
-            var blocks = Arrange(chosen, movements, Of).Blocks;
-            var seconds = blocks.Sum(b => setupSeconds + (b.Prescription.Sets * ((b.Movements.Count * b.Prescription.SetSeconds) + b.Prescription.RestSeconds)));
+            var blocks = Arrange(chosen, movements, Of, blocksLeft).Blocks;
+            var seconds = practices.Concat(blocks).Sum(b => setupSeconds + (b.Prescription.Sets * ((b.Movements.Count * b.Prescription.SetSeconds) + b.Prescription.RestSeconds)));
             var spare = chosen.LastOrDefault(m => supports.All(own => !own.Contains(m) || own.Count(chosen.Contains) > 1));
             if (seconds + warmupSeconds <= MaxSeconds || spare is null)
             {
-                return new RenfoProposal(blocks, seconds);
+                return new RenfoProposal([.. practices, .. blocks], seconds);
             }
 
             chosen.Remove(spare);
@@ -458,7 +602,7 @@ public static class RenfoPlanner
     /// (ADR 0035). The strength parts come first, then the power parts, then the base parts, and in each prescription
     /// the movements left alone come last.
     /// </summary>
-    private static Arrangement Arrange(IReadOnlyList<string> names, MovementCatalogue movements, Func<string, Prescription> prescriptionOf)
+    private static Arrangement Arrange(IReadOnlyList<string> names, MovementCatalogue movements, Func<string, Prescription> prescriptionOf, int maxBlocks = MaxBlocks)
     {
         MuscleLevels Muscles(string name) => movements.Find(Movement.KeyOf(name))!.Muscles;
         var prescriptions = names.ToDictionary(n => n, prescriptionOf);
@@ -495,7 +639,7 @@ public static class RenfoPlanner
             var excess = blocks.SelectMany(b => b.SelectMany(n => Muscles(n).Principal).Distinct())
                 .CountBy(muscle => muscle)
                 .Sum(m => Math.Max(0, m.Value - MaxBlocksPerMuscle));
-            var score = (Math.Max(0, blocks.Count - MaxBlocks), forced, excess, -pairs.Count, overlap);
+            var score = (Math.Max(0, blocks.Count - maxBlocks), forced, excess, -pairs.Count, overlap);
             return (Blocks: blocks, Score: score);
         }).MinBy(a => a.Score);
 

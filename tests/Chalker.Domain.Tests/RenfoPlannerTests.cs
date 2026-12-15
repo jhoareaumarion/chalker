@@ -343,14 +343,14 @@ public class RenfoPlannerTests
     [Theory]
     [InlineData("ring-row", null, true, RenfoType.Strength)] // available
     [InlineData("ring-row", null, false, RenfoType.Base)] // available, no 1RM: it cannot take strength
-    [InlineData("ring-row", 3, true, RenfoType.Base)] // in progress, goal of 10
+    [InlineData("ring-row", 3, true, RenfoType.Transfer)] // in progress (#361)
     [InlineData("ring-row", 10, true, RenfoType.Base)] // achieved
-    [InlineData("wall-walk", 1, true, RenfoType.Strength)] // first rep, goal of 3
-    [InlineData("wall-walk", 2, true, RenfoType.Strength)] // in progress, goal of 3
-    [InlineData("wall-walk", 2, false, RenfoType.Base)]
+    [InlineData("wall-walk", 1, true, RenfoType.Transfer)] // first rep
+    [InlineData("wall-walk", 2, false, RenfoType.Transfer)] // transfer needs no 1RM: the skill is practised
     [InlineData("wall-walk", 3, true, RenfoType.Base)] // achieved
-    [InlineData("bar-dip", 2, true, RenfoType.Strength)] // goal of exactly 5
-    [InlineData("box-pull-up", 1, true, RenfoType.Base)] // lists DB Row only, too light a dumbbell for 100 kg
+    [InlineData("bar-dip", 2, true, RenfoType.Transfer)]
+    [InlineData("box-pull-up", 1, true, RenfoType.Transfer)]
+    [InlineData("burpee", 2, true, RenfoType.Base)] // cardio has no transfer, and its goal is over 5
     [InlineData("single-under", null, true, RenfoType.Base)] // a rope skill, whatever the progress
     [InlineData("double-under", 1, true, RenfoType.Base)]
     [InlineData("triple-under", 1, true, RenfoType.Base)]
@@ -370,7 +370,9 @@ public class RenfoPlannerTests
     [InlineData("ring-row", "base", true, RenfoType.Base)] // proposed in strength
     [InlineData("ring-row", "strength", true, RenfoType.Strength)]
     [InlineData("ring-row", "strength", false, RenfoType.Base)] // it cannot take strength
-    [InlineData("ring-row", "transfer", true, RenfoType.Strength)] // not built: the proposed one
+    [InlineData("ring-row", "transfer", true, RenfoType.Transfer)]
+    [InlineData("ring-row", "transfer", false, RenfoType.Transfer)] // it needs no 1RM
+    [InlineData("burpee", "transfer", false, RenfoType.Base)] // cardio has none: the proposed one
     [InlineData("ring-row", "Strength", true, RenfoType.Strength)] // not a type: the proposed one
     [InlineData("single-under", "strength", true, RenfoType.Strength)] // a rope skill is proposed in base, and can be changed
     [InlineData("single-under", "", true, RenfoType.Base)]
@@ -383,6 +385,87 @@ public class RenfoPlannerTests
 
         Assert.Equal(expected, Assert.Single(types).Value);
         Assert.Equal(withMaxes, RenfoPlanner.CanTakeStrength(Skills.Get(key), Movements, maxes));
+    }
+
+    // #361: a skill in transfer opens with the skill itself once a rep is done, else its first regression.
+    [Theory]
+    [InlineData("strict-pull-up", 2, "Strict pull-up", PracticeKind.Skill, 5, 120)] // half of 2 reps, at least 1
+    [InlineData("kipping-pull-up", 5, "Kipping pull-up", PracticeKind.Skill, 5, 120)]
+    [InlineData("wall-handstand-hold", 40, "Wall handstand hold", PracticeKind.Hold, 5, 120)] // half of the best, in seconds
+    [InlineData("double-under", 20, "Double under", PracticeKind.Rope, 5, 60)]
+    public void A_skill_in_transfer_practises_the_skill_itself_once_a_rep_is_done(string key, int level, string movement, PracticeKind kind, int sets, int rest)
+    {
+        var skill = Skills.Get(key);
+        var progress = Skills.Progress(new Dictionary<string, int> { [key] = Math.Min(level, skill.Full) });
+
+        var (name, practice, prescription) = RenfoPlanner.PracticeOf(skill, progress, Movements)!.Value;
+
+        Assert.Equal((movement, kind), (name, practice.Kind));
+        Assert.Equal((sets, Math.Max(1, Math.Min(level, skill.Full) / 2), rest), (prescription.Sets, prescription.Reps, prescription.RestSeconds));
+    }
+
+    [Theory]
+    [InlineData("pistol-squat", "Box pistol squat", PracticeKind.Easier, 4, 3, 6, 120)]
+    [InlineData("strict-pull-up", "Negative pull-up", PracticeKind.Negative, 5, 1, 3, 120)]
+    [InlineData("kipping-pull-up", "Kip swing", PracticeKind.Drill, 5, 5, 10, 60)]
+    [InlineData("box-knee-raise", "Hollow hold", PracticeKind.ShortHold, 5, 5, 20, 90)]
+    public void Before_a_first_rep_a_skill_in_transfer_practises_its_first_regression(string key, string movement, PracticeKind kind, int sets, int min, int max, int rest)
+    {
+        var progress = Skills.Progress(new Dictionary<string, int>());
+
+        var (name, practice, prescription) = RenfoPlanner.PracticeOf(Skills.Get(key), progress, Movements)!.Value;
+
+        Assert.Equal(Skills.Get(key).Regressions[0].Movement, name);
+        Assert.Equal((movement, kind), (name, practice.Kind));
+        Assert.Equal((sets, min, max, rest, 0m), (prescription.Sets, prescription.MinReps, prescription.MaxReps, prescription.RestSeconds, prescription.LoadShare));
+    }
+
+    [Fact]
+    public void A_proposal_for_a_skill_in_transfer_starts_with_its_practice_then_up_to_two_loaded_movements()
+    {
+        var skill = Skills.Get("strict-pull-up");
+        var progress = Skills.Progress(new Dictionary<string, int> { ["strict-pull-up"] = 2 });
+        var types = new Dictionary<string, RenfoType> { [skill.Key] = RenfoType.Transfer };
+
+        var proposal = RenfoPlanner.For([skill], Movements, types: types, maxes: Maxes, progress: progress);
+
+        var first = proposal.Blocks[0];
+        Assert.Equal(["Strict pull-up"], first.Movements);
+        Assert.Equal(PracticeKind.Skill, first.Practice!.Kind);
+        Assert.All(proposal.Blocks.Skip(1), b => Assert.Null(b.Practice));
+        Assert.InRange(proposal.Blocks.Skip(1).Sum(b => b.Movements.Count), 1, RenfoPlanner.MaxLoadedInTransfer);
+        Assert.InRange(proposal.Movements.Count(), 2, RenfoPlanner.MaxMovements);
+        Assert.InRange(proposal.Blocks.Count, 2, RenfoPlanner.MaxBlocks);
+        Assert.True(proposal.Seconds + RenfoPlanner.WarmupSeconds <= RenfoPlanner.MaxSeconds);
+    }
+
+    // #314: with no 1RM nothing can be loaded, and the practice is still proposed.
+    [Fact]
+    public void A_skill_in_transfer_is_proposed_without_any_1RM()
+    {
+        var skill = Skills.Get("wall-walk");
+        var progress = Skills.Progress(new Dictionary<string, int>());
+        var types = new Dictionary<string, RenfoType> { [skill.Key] = RenfoType.Transfer };
+
+        var proposal = RenfoPlanner.For([skill], Movements, types: types, maxes: new Dictionary<string, decimal>(), progress: progress);
+
+        Assert.Equal(skill.Regressions[0].Movement, proposal.Blocks[0].Movements.Single());
+        Assert.NotNull(proposal.Blocks[0].Practice);
+    }
+
+    // #361: the die offers the other regressions of the skill in place of the practice.
+    [Fact]
+    public void The_die_replaces_a_practice_by_another_regression_of_its_skill()
+    {
+        var skill = Skills.Get("strict-pull-up");
+        var progress = Skills.Progress(new Dictionary<string, int>());
+        var types = new Dictionary<string, RenfoType> { [skill.Key] = RenfoType.Transfer };
+        var first = skill.Regressions[0].Movement;
+
+        var (names, _) = RenfoPlanner.Alternatives(first, [skill], Skills, Movements, [first], [], types: types, maxes: Maxes, progress: progress);
+
+        Assert.Equal(skill.Regressions.Skip(1).Select(r => r.Movement), names);
+        Assert.DoesNotContain(first, names);
     }
 
     [Fact]

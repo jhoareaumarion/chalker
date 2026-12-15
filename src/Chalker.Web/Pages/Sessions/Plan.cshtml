@@ -19,8 +19,8 @@
     var type = Model.Types[skill.Key];
     var prescription = type == RenfoType.Base ? Prescription.Base : Prescription.Strength;
 <li class="renfo-type family-@skill.Skillset">
-<partial name="_RenfoTypePicto" model="type" />
-<div><p class="label">@skill.Name</p><p><strong>@T[$"Plan.Part.Type.{type}"]</strong> <span class="count">@prescription.Sets × @prescription.Reps</span>@if (type == Model.ProposedTypes[skill.Key])
+<partial name="_RenfoTypePicto" model="type" view-data='new ViewDataDictionary(ViewData) { { "Skillset", skill.Skillset } }' />
+<div><p class="label">@skill.Name</p><p><strong>@T[$"Plan.Part.Type.{type}"]</strong> @if (type != RenfoType.Transfer){<span class="count">@prescription.Sets × @prescription.Reps</span>}@if (type == Model.ProposedTypes[skill.Key])
 {<span class="muted small"> · @T["Plan.Types.Proposed"]</span>}</p></div>
 </li>
 }

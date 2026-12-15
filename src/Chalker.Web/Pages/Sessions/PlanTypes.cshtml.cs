@@ -15,7 +15,7 @@ internal sealed class PlanTypesModel(
     ChalkerDbContext db, Clock clock, MovementCatalogue movements, SkillCatalogue skills,
     IStringLocalizer<Resources.Sessions> text) : PageModel
 {
-    public sealed record Row(Skill Skill, SkillState State, int? Level, RenfoType Type, RenfoType Proposed, bool CanTakeStrength, string Why);
+    public sealed record Row(Skill Skill, SkillState State, int? Level, RenfoType Type, RenfoType Proposed, bool CanTakeStrength, bool CanTransfer, string Why);
 
     public IReadOnlyList<Row> Rows { get; private set; } = [];
 
@@ -33,7 +33,7 @@ internal sealed class PlanTypesModel(
         Rows = [.. chosen.Select(s =>
         {
             var strong = RenfoPlanner.CanTakeStrength(s, movements, maxes);
-            return new Row(s, progress.StateOf(s), progress.LevelOf(s), types[s.Key], proposed[s.Key], strong, Why(s, progress.StateOf(s), proposed[s.Key], strong, maxes));
+            return new Row(s, progress.StateOf(s), progress.LevelOf(s), types[s.Key], proposed[s.Key], strong, RenfoPlanner.CanTransfer(s), Why(s, progress.StateOf(s), proposed[s.Key], strong, maxes));
         })];
         return Page();
     }
@@ -41,6 +41,11 @@ internal sealed class PlanTypesModel(
     /// <summary>Why this type is proposed, and what strength needs when it cannot be chosen.</summary>
     private string Why(Skill skill, SkillState state, RenfoType proposed, bool strong, Dictionary<string, decimal> maxes)
     {
+        if (proposed == RenfoType.Transfer)
+        {
+            return text["Plan.Types.Why.Transfer"].Value;
+        }
+
         if (!strong)
         {
             // The lifts whose 1RM would let a movement of the skill be loaded heavy.

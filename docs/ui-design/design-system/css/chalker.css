@@ -1039,6 +1039,10 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 .lp-solid { fill: currentColor; }
 .lp-ground { stroke-width: 1; opacity: 0.25; }
 .lp-heavy { stroke-width: 3.6; }
+/* Transfer: the figure of a skillset on the barbell of strength, a thinner line once scaled (#361). */
+.lp-fig .lp-limb { stroke-width: 2.7; }
+.lp-fig .lp-bar, .lp-fig .lp-prop { stroke-width: 2.2; }
+.picks-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
 /* The type of each skill of a proposed Renfo: its barbell beside its name and sets (#356). */
 .renfo-type { display: flex; align-items: center; gap: var(--s3); }
 .renfo-type .lift-picto { width: 2.5rem; height: 2.5rem; color: var(--family); }

@@ -21,7 +21,7 @@ Each chosen skill has one of three types: **base**, **strength**, **transfer** (
 | --- | --- |
 | Single-under, Double-under, Triple-under, whatever the progress | base, until a power type exists |
 | Available (no rep done) | strength when the skill can take it, else base |
-| First rep done, or in progress | strength when the goal is 5 or fewer (in its own unit) and the skill can take it, else base. Once transfer is built (#361): transfer, in place of this rule |
+| First rep done, or in progress | transfer (#361), except for a skill of the cardio skillset: strength when the goal is 5 or fewer (in its own unit) and the skill can take it, else base |
 | Achieved | base |
 
 - A skill **can take strength** when at least one movement of its `supportedBy` can take the strength prescription for this athlete (below). When none can, strength cannot be chosen for it, and the page names the lift whose PR would open it: the reference lift of the first unmarked movement of its list.
@@ -98,15 +98,17 @@ A proposal is never stored (ADR 0029), and the chosen skills already travel as `
 
 A skill of `seed/skills.json` may carry `"noRenfo": true` (`Skill.NoRenfo`); Air squat does. `RenfoPlanner.Offered` leaves such a skill out and `RenfoPlanner.Choose` refuses a choice that holds it. Nothing else changes for it: it stays in the tree, is marked as achieved, and unlocks what requires it. Its skillset is offered as long as another of its skills is. It is a mark, not a rule on the movements left: Push-up, whose movements are all of one family, keeps a Renfo of one movement.
 
-### Transfer, built later
+### Transfer (#359, #360, #361)
 
-What is known today; the figures and the lists come from the research of #359, and #360 and #361 build it.
+Built, with the figures and the lists of the research of #359 (signed off by the owner on 2026-12-14 and 2026-12-15).
 
 - A skill in transfer opens the Renfo, right after the warm-up, with a part of its own: the skill itself when the athlete has done a rep of it, else its first regression. One or two movements of its `supportedBy` follow, chosen and prescribed as for a skill in strength.
 - A skill of `seed/skills.json` lists its regressions in order (`regressions`), each a movement of `seed/movements.json`, checked at startup. They are apart from `supportedBy`: never drawn in place of a loaded movement, and the die on the transfer part offers the other regressions only.
-- A part line holds a movement, so a skill that can be in transfer needs a movement of its name in the catalogue. 19 of the 34 skills have none today.
-- The transfer part has a fourth prescription, to be signed off in #359; it counts in the hour and in the 6 movements.
-- Until #361, `transfer` in an address is not a valid type and gives the proposed one.
+- A part line holds a movement, so a skill that can have a Renfo has a movement of its name in the catalogue (`MovementCatalogue.OfSkill`, a hyphen reading as a space): 33 were added in #360.
+- The practice has the prescription of its kind (`RenfoPlanner.PracticeOf`, `PracticeKind`; [Prescription of the skill practice](../../reference/skill-regressions.md#prescription-of-the-skill-practice)): half of the best amount for the skill itself, 5 sets; a negative, a short hold, an easier version or a drill otherwise. It is alone in its part, counts in the hour and in the 6 movements, and takes one of the 3 parts. The instruction of a regression is put in the note of the part (`Plan.Regression.<key>`).
+- Transfer is proposed for a skill with a first rep or in progress, in place of the rule above; the athlete can choose it for any skill that has regressions. The `cardio` skillset has no transfer (owner, 2026-12-15): `transfer` in an address then gives the proposed type.
+- A skill in transfer adds at most 2 loaded movements to its practice (`RenfoPlanner.MaxLoadedInTransfer`), and none without a 1RM: the practice is still proposed.
+- The die on a practice offers the other regressions of its skill.
 
 ## Alternatives considered
 

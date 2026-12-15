@@ -82,7 +82,7 @@ The frame the owner set on 2026-12-14 to answer weaknesses 1 and 2. Built so far
 - There are three types: **base**, **strength** and **transfer**. "Strength" here is a type, not the Strength part of a session.
 - The type belongs to each chosen skill, not to the Renfo: a movement takes the prescription of the skill it supports. Chalker proposes the type of a skill from the athlete's progress on it, and the athlete can change it, skill by skill.
 - A movement that supports two chosen skills of different types is proposed once, with the strength prescription.
-- Transfer is built apart, after base and strength.
+- Transfer is built after base and strength (#361): it opens with the practice of the skill, then one or two loaded movements. The cardio skillset has none.
 
 The owner's aims are wider: to build strength, power or muscular endurance, to carry strength and power over to a skill so as to unlock it, and to improve lift PRs. The three types are a first version.
 
@@ -184,7 +184,7 @@ Approved by the owner on 2026-12-14. The thresholds are reasoning, not drawn fro
 | Progress on the skill | Type |
 | --- | --- |
 | Available: its requirements are achieved, no rep done | strength when a 1RM exists, else base |
-| First rep done, or in progress | strength when the goal is 5 reps or fewer and a 1RM exists, else base; transfer once that type exists |
+| First rep done, or in progress | transfer (#361); for the cardio skillset, which has none: strength when the goal is 5 reps or fewer and a 1RM exists, else base |
 | Achieved | base |
 | Single-under, Double-under, Triple-under and the two crossover rope skills (owner, 2026-12-15), whatever the progress | base, until a power type exists |
 

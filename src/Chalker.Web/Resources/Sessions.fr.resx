@@ -1437,4 +1437,40 @@
   <data name="Plan.Regression.more-upright" xml:space="preserve">
     <value>corps plus redressé</value>
   </data>
+  <data name="Plan.Part.Type.Transfer" xml:space="preserve">
+    <value>Transfert</value>
+  </data>
+  <data name="Plan.Types.Note.Transfer" xml:space="preserve">
+    <value>le skill d’abord, puis charge</value>
+  </data>
+  <data name="Plan.Types.Count.Transfer" xml:space="preserve">
+    <value>Skill + charge</value>
+  </data>
+  <data name="Plan.Types.Why.Transfer" xml:space="preserve">
+    <value>Tu as commencé ce skill : on le travaille lui-même, puis on charge.</value>
+  </data>
+  <data name="Plan.Types.Help.Transfer" xml:space="preserve">
+    <value>Le skill (ou sa version plus facile) en début de séance, quelques séries loin de l’échec, puis un ou deux mouvements lourds. Pour un skill que tu as commencé à réussir.</value>
+  </data>
+  <data name="Plan.Part.Practice.Half" xml:space="preserve">
+    <value>{0} reps par série, la moitié de ton meilleur enchaînement.</value>
+  </data>
+  <data name="Plan.Part.Practice.HalfSeconds" xml:space="preserve">
+    <value>{0} s par série, la moitié de ton meilleur temps.</value>
+  </data>
+  <data name="Plan.Part.Practice.Negative" xml:space="preserve">
+    <value>{0} à {1} reps, chaque descente en 5 s.</value>
+  </data>
+  <data name="Plan.Part.Practice.ShortHold" xml:space="preserve">
+    <value>Tenues de {0} à {1} s.</value>
+  </data>
+  <data name="Plan.Part.Practice.Reps" xml:space="preserve">
+    <value>{0} à {1} reps, sans fatigue.</value>
+  </data>
+  <data name="Plan.Part.Practice.Easier" xml:space="preserve">
+    <value>{0} à {1} reps, 3 en réserve.</value>
+  </data>
+  <data name="Plan.Part.Practice.Instruction" xml:space="preserve">
+    <value>Version : {0}.</value>
+  </data>
 </root>

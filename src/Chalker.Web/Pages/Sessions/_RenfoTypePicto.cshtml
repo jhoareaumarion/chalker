@@ -1,8 +1,14 @@
 @using Chalker.Domain
+@using Chalker.Web.FigurePictograms
 @model RenfoType
 @* The barbell of a type of Renfo (ADR 0035): one small plate a side for base; two larger ones, a thicker line and
    collars outside for strength. Decorative, always next to the name. *@
-@if (Model == RenfoType.Base)
+@if (Model == RenfoType.Transfer && ViewData["Skillset"] is string skillset)
+{
+@* Transfer: the figure of the skillset, a thinner line, over the barbell of strength, which sits lower. *@
+<svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><g class="lp-fig" transform="translate(6 0) scale(.75)">@FigurePictogram.Skillset(skillset)</g><path class="lp-bar" d="M1 40H47"/><path class="lp-limb lp-heavy" d="M7.5 34V46M12.5 34V46M35.5 34V46M40.5 34V46"/><path class="lp-prop" d="M3.5 37.6V42.4M44.5 37.6V42.4"/></svg>
+}
+else if (Model == RenfoType.Base)
 {
 <svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-bar" d="M3 24H45"/><path class="lp-limb" d="M13 17V31M35 17V31"/></svg>
 }

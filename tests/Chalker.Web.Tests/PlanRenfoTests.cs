@@ -440,6 +440,32 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("5", unknown.QuerySelector("input#p2-times")!.GetAttribute("value"));
     }
 
+    // #361: a skill started is practised first, then loaded; a skill of the cardio skillset has no such type.
+    [Fact]
+    public async Task A_skill_started_is_proposed_in_transfer_with_its_practice_first_and_the_cardio_has_no_transfer()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await browser.Post("/skills/knee-push-up", await browser.AntiforgeryToken("/skills/knee-push-up"), ("Position", "4"), ("Date", "2026-06-01"));
+        await browser.Post("/skills/push-up", await browser.AntiforgeryToken("/skills/push-up"), ("Position", "2"), ("Date", "2026-06-01"));
+
+        var proposed = await Page(browser, "/sessions/plan?skill=push-up");
+        Assert.Contains("Transfert · proposé", Text(proposed.QuerySelector(".renfo-type")!), StringComparison.Ordinal);
+        // After the warm-up: the skill itself, half of its 2 reps, with the rest of its kind.
+        Assert.Equal("5", proposed.QuerySelector("input#p2-times")!.GetAttribute("value"));
+        Assert.Equal("1", proposed.QuerySelector("input#p2-mv1-reps")!.GetAttribute("value"));
+        Assert.Contains("Transfert", proposed.QuerySelector("textarea[name='Parts[1].Description']")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("la moitié de ton meilleur enchaînement", proposed.QuerySelector("textarea[name='Parts[1].Description']")!.TextContent, StringComparison.Ordinal);
+
+        var types = await Page(browser, "/sessions/plan/types?skill=push-up");
+        Assert.Equal(3, types.QuerySelectorAll("input[name='type[push-up]']").Length);
+        Assert.True(types.QuerySelector("input[name='type[push-up]'][value=transfer]")!.HasAttribute("checked"));
+        Assert.NotNull(types.QuerySelector("input[value=transfer] ~ svg .lp-fig"));
+
+        var cardio = await Page(browser, "/sessions/plan/types?skill=burpee");
+        Assert.Equal(2, cardio.QuerySelectorAll("input[name='type[burpee]']").Length);
+        Assert.Null(cardio.QuerySelector("input[value=transfer]"));
+    }
+
     private static string Text(AngleSharp.Dom.IElement element) =>
         string.Join(' ', element.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 

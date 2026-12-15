@@ -84,7 +84,7 @@ Some skills named as a regression have no movement of their name: the catalogue 
 
 ## Prescription of the skill practice
 
-Proposed. The practice comes first, right after the warm-up, before the loaded movements.
+Signed off by the owner on 2026-12-14 and built in `RenfoPlanner.PracticeOf` (#361). The practice comes first, right after the warm-up, before the loaded movements.
 
 | What is practised | Sets | Reps or time | Rest | Stop when |
 | --- | --- | --- | --- | --- |
