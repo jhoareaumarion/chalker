@@ -74,6 +74,14 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     /// <summary>The resource keys of the page heading and of the save button.</summary>
     public abstract (string Heading, string Submit) Texts { get; }
 
+    /// <summary>One of my sessions with its parts and what they hold; null for another athlete's or an unknown one (ADR 0005).</summary>
+    protected async Task<Session?> FindWithParts(Guid id) => await db.Sessions
+        .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets).ThenInclude(s => s.Lift)
+        .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Movement)
+        .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
+        .AsSplitQuery()
+        .SingleOrDefaultAsync(s => s.Id == id);
+
     protected ChalkerDbContext Db => db;
 
     protected MovementCatalogue Catalogue => catalogue;

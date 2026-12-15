@@ -1,0 +1,67 @@
+using System.Globalization;
+using Chalker.Domain;
+
+namespace Chalker.Web.Pages.Sessions;
+
+/// <summary>
+/// One movement of a part as its closed card shows it (#402): the figure of the movement, its name, its sets or reps,
+/// and, for a lift with a 1RM, how heavy its heaviest set is against it.
+/// </summary>
+internal sealed record MovementTile(string Name, string Scheme, SetEffortView? Effort);
+
+/// <summary>The tiles of a part, in the order of its movements.</summary>
+internal static class MovementTiles
+{
+    /// <summary>The names whose figures the cards of these parts draw.</summary>
+    public static IEnumerable<string> Names(IEnumerable<SessionPart> parts) => parts.SelectMany(part => part is StrengthPart strength
+        ? strength.LiftIds().Select(id => PartText.LiftName(strength, id))
+        : part.Movements.Where(m => m.Movement is not null).Select(m => m.Movement!.Name));
+
+    public static IReadOnlyList<MovementTile> Of(SessionPart part, IReadOnlyDictionary<Guid, LiftMaxView> maxes, PartText text)
+    {
+        if (part is StrengthPart strength)
+        {
+            return [.. strength.LiftIds().Select(id =>
+            {
+                var heaviest = text.Groups(strength, id).MaxBy(g => (g.LoadKg, g.Reps));
+                var effort = maxes.TryGetValue(id, out var max) ? SetEffortView.Of(heaviest.Reps, heaviest.LoadKg, max.Max) : null;
+                return new MovementTile(PartText.LiftName(strength, id), string.Create(CultureInfo.InvariantCulture, $"{heaviest.Count} × {heaviest.Reps}"), effort);
+            })];
+        }
+
+        return [.. part.Lines().Where(sets => sets[0].Movement is not null).Select(sets =>
+        {
+            var heaviest = PartText.Loaded(sets).OrderByDescending(g => g.LoadKg).ThenByDescending(g => g.Reps).Cast<(string Text, int Reps, decimal LoadKg)?>().FirstOrDefault();
+            var effort = heaviest is { } set && maxes.TryGetValue(sets[0].MovementId, out var max) ? SetEffortView.Of(set.Reps, set.LoadKg, max.Max) : null;
+            return new MovementTile(sets[0].Movement!.Name, Scheme(sets), effort);
+        })];
+    }
+
+    /// <summary>"5 × 5" or "12", from the reps of the sets; with no reps, the first quantity ("400 m"), else a rest.</summary>
+    private static string Scheme(IReadOnlyList<PartMovement> sets)
+    {
+        var first = sets[0];
+        if (first.RestSeconds is { } rest)
+        {
+            return PartText.Duration(rest);
+        }
+
+        var reps = sets.Select(s => s.Reps).Distinct().ToList();
+        if (reps is [{ } same])
+        {
+            return Times(sets.Count, same);
+        }
+
+        if (reps.All(r => r is not null) && sets.Count <= 4)
+        {
+            return string.Join("-", sets.Select(s => s.Reps));
+        }
+
+        var quantity = first.OrderedQuantities().FirstOrDefault();
+        var shown = quantity is null ? "" : PartText.QuantityText(quantity.Value, quantity.Unit);
+        return sets.Count > 1 ? string.Create(CultureInfo.InvariantCulture, $"{sets.Count} × {shown}").TrimEnd() : shown;
+    }
+
+    private static string Times(int count, int reps) =>
+        count > 1 ? string.Create(CultureInfo.InvariantCulture, $"{count} × {reps}") : reps.ToString(CultureInfo.InvariantCulture);
+}

@@ -11,10 +11,24 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
 
     public override bool CanPlan => true;
 
-    public async Task OnGetAsync()
+    /// <summary>
+    /// <c>?from=id</c> starts from the parts of one of my sessions (#402), nothing saved until I confirm. Without a
+    /// scored part (AMRAP, For Time, EMOM) it is for the next day at the time of the source, which makes it a plan;
+    /// with one, which a plan cannot hold, it starts now. Another athlete's session starts an empty form.
+    /// </summary>
+    public async Task OnGetAsync(Guid? from = null)
     {
         await Prepare();
         Date = LocalNow;
+        if (from is { } id && await FindWithParts(id) is { } source)
+        {
+            Parts = [.. source.Parts.OrderBy(p => p.Position).Select(PartForm.CopyOf)];
+            FillLines();
+            if (!source.Parts.Any(p => p is AmrapPart or ForTimePart or EmomPart))
+            {
+                Date = LocalNow.Date.AddDays(1).Add(source.PerformedAt.ToTimeSpan());
+            }
+        }
     }
 
     public async Task<IActionResult> OnPostAsync()

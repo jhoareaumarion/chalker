@@ -435,6 +435,12 @@
   <data name="Detail.Edit" xml:space="preserve">
     <value>Modifier</value>
   </data>
+  <data name="Menu.Label" xml:space="preserve">
+    <value>Autres actions, {0}</value>
+  </data>
+  <data name="Menu.Copy" xml:space="preserve">
+    <value>Refaire un autre jour</value>
+  </data>
   <data name="Detail.Delete" xml:space="preserve">
     <value>Supprimer</value>
   </data>
