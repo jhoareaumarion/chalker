@@ -71,6 +71,7 @@
 <p class="muted">Touche à nouveau un skill acquis pour le retirer, avec ceux qui en dépendent. Chaque skillset a son arbre.</p>
 </div>
 <nav class="family-picker" aria-label="Skillset" data-family-picker>
+<button type="button" class="picker-arrow" data-step="-1" aria-label="Skillsets précédents" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
 <ul class="picker-row">
 <li><a class="family-pulling" href="#" aria-current="page"><span class="picker-name">Tirage</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/13<span class="visually-hidden"> acquis</span></span></span></a></li>
 <li><a class="family-pushing" href="#"><span class="picker-name">Poussée et anneaux</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/7<span class="visually-hidden"> acquis</span></span></span></a></li>
@@ -80,6 +81,7 @@
 <li><a class="family-rope" href="#"><span class="picker-name">Corde</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/10<span class="visually-hidden"> acquis</span></span></span></a></li>
 <li><a class="family-cardio" href="#"><span class="picker-name">Cardio</span> <span class="ring"><svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-value" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 100"/></svg><span class="ring-count">0/8<span class="visually-hidden"> acquis</span></span></span></a></li>
 </ul>
+<button type="button" class="picker-arrow" data-step="1" aria-label="Skillsets suivants" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></button>
 <div class="picker-dots" aria-hidden="true" hidden><i class="family-pulling is-current"></i><i class="family-pushing"></i><i class="family-inversion"></i><i class="family-core"></i><i class="family-legs"></i><i class="family-rope"></i><i class="family-cardio"></i></div>
 </nav>
 <div class="tree-fit">
@@ -127,11 +129,15 @@
 </svg>
 </div>
 <ul class="legend" aria-label="Légende"><li class="state is-achieved"><span class="state-badge is-achieved"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span> Acquis</li><li class="state is-available"><span class="state-badge is-available"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-target"/></svg></span> Disponible</li><li class="state is-locked"><span class="state-badge is-locked"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span> Verrouillé</li></ul>
-<p class="mock-note" lang="en">Declaration mode of the skillset tree (#41), shown once after the first sign-in and reachable again from Profil. Same drawing, states and picker as Skills. Each node is a toggle, not a link to the skill page: in this mockup only Bar muscle-up does something. A tap on a skill not achieved marks it and every prerequisite, in any skillset, at its goal, dated today; a tap on an achieved one removes it and every skill that depends on it. Each tap is saved at once and the page returns on the same tree, scrolled to the node (how a node submits without script is the architect's call). A reference node (→ other skillset) opens that skillset's tree. Screen readers: each node is a button named "Bar muscle-up : verrouillé", "… : acquis".</p>
+<p class="mock-note" lang="en">Declaration mode of the skillset tree (#41), shown once after the first sign-in and reachable again from Profil. Same drawing, states and picker as Skills: three skillsets on a phone, the arrows and the dots, one skillset per press (the app's script). Each node is a toggle, not a link to the skill page: in this mockup only Bar muscle-up does something. A tap on a skill not achieved marks it and every prerequisite, in any skillset, at its goal, dated today; a tap on an achieved one removes it and every skill that depends on it. Each tap is saved at once and the page returns on the same tree, scrolled to the node (how a node submits without script is the architect's call). A reference node (→ other skillset) opens that skillset's tree. Screen readers: each node is a button named "Bar muscle-up : verrouillé", "… : acquis".</p>
 <div class="actionbar actionbar-above-tabs">
 <a class="btn btn-primary" href="depart-2-maxes.html">Continuer <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a>
 </div>
 </div>
 </main>
+<script src="../../../src/Chalker.Web/wwwroot/assets/session-form.js"></script>
+<script src="../../../src/Chalker.Web/wwwroot/assets/movement-picker.js"></script>
+<script src="../../../src/Chalker.Web/wwwroot/assets/skills.js"></script>
+<script src="../../../src/Chalker.Web/wwwroot/assets/chalker.js"></script>
 </body>
 </html>
