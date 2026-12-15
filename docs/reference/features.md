@@ -98,6 +98,7 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 - Box, dumbbell and kettlebell values are offered as standard choices, starting from the athlete's defaults ([0016](../explanation/adr/0016-movement-implements-and-standard-values.md)).
 - A rest line holds a duration only.
 - A movement missing from the catalogue can be added from the picker; it is shared with every athlete and usable at once, without muscles. When a bug report token is set, the operator is asked for its data through a `data-request` issue in the feedback repository, which names the movement and nobody else (#418, [0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). The athlete is never blocked by it.
+- The same movement can be on several lines: ticked again in the picker, or with "Dupliquer" in the line menu, which copies the line just below it with its sets, reps, loads, rest and warm-up marks. The copy is a line of its own; changing one leaves the other as it was (#470).
 - The movement of a line can be replaced. Sets, reps, loads and warm-up marks stay; a rest has only its duration, and a line with no value typed takes the new movement's unit.
 
 ### Session card

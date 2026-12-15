@@ -252,8 +252,10 @@ const numberLines = (part, p, n) => {
     quantity += 1;
   });
   list.hidden = lines.length === 0;
+  const full = lines.length >= Number(list.dataset.max);
   const open = part.querySelector('[data-act="mv-open"]');
-  if (open) open.disabled = lines.length >= Number(list.dataset.max);
+  if (open) open.disabled = full;
+  for (const duplicate of list.querySelectorAll('[data-act="mv-dup"]')) duplicate.disabled = full;
   for (const line of lines) summarise(line);
 };
 
@@ -474,6 +476,29 @@ const ACTS = {
     line.nextElementSibling.after(line);
     return { focus: () => `p${n}-mv` };
   },
+  // A copy of the line just below it, with what is typed in it (#470); the two lines are not linked afterwards.
+  'mv-dup': (form, part, n, count, button) => {
+    closePicker(part);
+    const line = button.closest('.mv-item');
+    line.querySelector('.line-menu').open = false;
+    const copy = line.cloneNode(true);
+    const fields = line.querySelectorAll('input, select, textarea');
+    copy.querySelectorAll('input, select, textarea').forEach((field, i) => {
+      if (field.type !== 'checkbox' && field.type !== 'radio') field.value = fields[i].value;
+    });
+    copy.querySelector('.mv-fold').open = false;
+    copy.querySelector(':scope > [data-open]').value = 'false';
+    line.after(copy);
+    const notice = part.querySelector('[data-line-notice]');
+    return {
+      focus: () => {
+        const at = [...copy.parentElement.children].indexOf(copy) + 1;
+        notice.querySelector('.alert-body').textContent = format(notice.dataset.lineNotice, line.dataset.name, at);
+        notice.hidden = false;
+        return copy.querySelector('.mv-head').id;
+      },
+    };
+  },
   'mv-remove': (form, part, n, count, button) => {
     closePicker(part);
     button.closest('.mv-item').remove();
@@ -513,6 +538,8 @@ document.addEventListener('click', (event) => {
   const part = button.closest('section.part');
   const parts = [...form.querySelectorAll(':scope > section.part')];
   clearErrors(form);
+  // What a duplication said is about the form before this act.
+  for (const notice of form.querySelectorAll('[data-line-notice]')) notice.hidden = true;
   // Renumbering renames radios, and two of one name would lose one of their ticks: they are set again at the end.
   for (const ticked of form.querySelectorAll('input:checked')) ticked.dataset.wasChecked = '';
   const { added, wire, focus } = act(form, part, parts.indexOf(part) + 1, parts.length, button);
