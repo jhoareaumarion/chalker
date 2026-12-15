@@ -14,6 +14,12 @@ public sealed record Skill(string Key, string Name, string Skillset, IReadOnlyLi
     public IReadOnlyList<SkillSupport> SupportedBy { get; init; } = [];
 
     /// <summary>
+    /// The bodyweight movements that stand in for <see cref="SupportedBy"/> where none of those can be done (#314, ADR
+    /// 0034), the most useful first. Never proposed beside a movement of that list.
+    /// </summary>
+    public IReadOnlyList<SkillSupport> Fallbacks { get; init; } = [];
+
+    /// <summary>
     /// The movements that are easier than the skill, the most useful first (#360, ADR 0035): what a transfer Renfo
     /// practises while the athlete has not done a first rep. Not counted among <see cref="SupportedBy"/> and never
     /// drawn by the die in their place.
@@ -35,7 +41,7 @@ public sealed record Skill(string Key, string Name, string Skillset, IReadOnlyLi
 }
 
 /// <summary>A movement that builds towards a skill: how much, and how well the link is supported.</summary>
-public sealed record SkillSupport(string Movement, SupportLevel Level, SupportEvidence Evidence);
+public sealed record SkillSupport(string Movement, SupportLevel Level, SupportEvidence Evidence, bool Fallback = false);
 
 /// <summary>
 /// A regression of a skill: a movement of the catalogue, what it rests on, and an optional instruction for a movement
@@ -160,7 +166,7 @@ public sealed partial class SkillCatalogue
             var members = new List<Skill>();
             foreach (var entry in skillset.Skills ?? [])
             {
-                var skill = new Skill(entry.Key ?? "", entry.Name ?? "", skillsetKey, entry.Requires ?? [], entry.Place?.Column ?? 0, entry.Place?.Row, entry.Goal) { SupportedBy = entry.SupportedBy ?? [], Regressions = entry.Regressions ?? [], NoRenfo = entry.NoRenfo ?? false };
+                var skill = new Skill(entry.Key ?? "", entry.Name ?? "", skillsetKey, entry.Requires ?? [], entry.Place?.Column ?? 0, entry.Place?.Row, entry.Goal) { SupportedBy = (entry.SupportedBy ?? []).Where(s => !s.Fallback).ToList(), Fallbacks = (entry.SupportedBy ?? []).Where(s => s.Fallback).ToList(), Regressions = entry.Regressions ?? [], NoRenfo = entry.NoRenfo ?? false };
                 if (entry.Levels is { } levels)
                 {
                     if (levels.Count == 0 || levels[0] < 1 || levels.Zip(levels.Skip(1)).Any(pair => pair.First >= pair.Second))
@@ -224,7 +230,7 @@ public sealed partial class SkillCatalogue
     private static IEnumerable<string> SupportProblems(Skill skill, MovementCatalogue? movements)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var support in skill.SupportedBy)
+        foreach (var support in skill.SupportedBy.Concat(skill.Fallbacks))
         {
             var key = Movement.KeyOf(support.Movement ?? "");
             if (!seen.Add(key))
