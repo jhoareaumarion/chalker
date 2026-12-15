@@ -70,8 +70,20 @@ public sealed class Session
     /// </summary>
     public string[] PlannedSkills { get; private set; } = [];
 
-    /// <summary>Keeps the skills a proposed Renfo was made for.</summary>
-    public void PlanFor(IEnumerable<Skill> skills) => PlannedSkills = [.. skills.Select(s => s.Key)];
+    /// <summary>
+    /// The key of the training area the session was proposed for (#313, ADR 0034); null for a session saved before, for
+    /// which nothing is filtered. A key is never renamed or removed, and an unknown one counts as none.
+    /// </summary>
+    public string? AreaKey { get; private set; }
+
+    public const int AreaKeyMaxLength = 40;
+
+    /// <summary>Keeps the skills a proposed Renfo was made for, and the area it was made for.</summary>
+    public void PlanFor(IEnumerable<Skill> skills, string? areaKey = null)
+    {
+        PlannedSkills = [.. skills.Select(s => s.Key)];
+        AreaKey = areaKey;
+    }
 
     /// <summary>When the reminder of an hour before the plan was sent; null until then (ADR 0031).</summary>
     public DateTimeOffset? RemindedBeforeAt { get; private set; }

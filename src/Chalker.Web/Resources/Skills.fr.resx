@@ -333,6 +333,9 @@
   <data name="Renfo.Skills.Submit" xml:space="preserve">
     <value>Proposer un renfo</value>
   </data>
+  <data name="Renfo.Place.Title" xml:space="preserve">
+    <value>Où t'entraînes-tu ?</value>
+  </data>
   <data name="Renfo.Skills.Error" xml:space="preserve">
     <value>Choisis 1 ou 2 skills dans chaque skillset.</value>
   </data>

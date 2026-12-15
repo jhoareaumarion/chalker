@@ -834,6 +834,21 @@
   <data name="Plan.Summary.NoWarmup" xml:space="preserve">
     <value>≈ {0} min · {1} mouvements</value>
   </data>
+  <data name="Plan.Area" xml:space="preserve">
+    <value>Lieu : {0}</value>
+  </data>
+  <data name="Plan.Area.Change" xml:space="preserve">
+    <value>Changer</value>
+  </data>
+  <data name="Plan.Nothing" xml:space="preserve">
+    <value>Rien de ce qu'il faut pour ces skills ne peut se faire ici. Choisis un autre lieu ou d'autres skills.</value>
+  </data>
+  <data name="Plan.Nothing.Back" xml:space="preserve">
+    <value>Changer le lieu ou les skills</value>
+  </data>
+  <data name="Detail.Area" xml:space="preserve">
+    <value>Lieu : {0}</value>
+  </data>
   <data name="Plan.Hint" xml:space="preserve">
     <value>C'est une suggestion : change ce que tu veux avant de planifier.</value>
   </data>

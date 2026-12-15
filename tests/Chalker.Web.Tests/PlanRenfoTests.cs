@@ -63,7 +63,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.NotNull(refused.QuerySelector("main .alert-error"));
 
         var chosen = await browser.Get("/skills/renfo?skillset=pulling&skillset=pushing&skill=box-pull-up&skill=knee-push-up&step=propose");
-        Assert.Equal("/sessions/plan?skill=box-pull-up&skill=knee-push-up", chosen.Headers.Location!.OriginalString);
+        Assert.Equal("/sessions/plan?skill=box-pull-up&skill=knee-push-up&area=mvp-floor", chosen.Headers.Location!.OriginalString);
 
         Assert.Equal(HttpStatusCode.OK, (await browser.Get("/sessions/plan?skill=ring-row")).StatusCode);
     }
@@ -79,7 +79,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("pulling", skills.QuerySelector("main input[type=hidden][name=skillset]")!.GetAttribute("value"));
 
         var chosen = await browser.Get("/skills/renfo?family=pulling&skillset=pushing&skill=ring-row&skill=knee-push-up&step=propose");
-        Assert.Equal("/sessions/plan?skill=ring-row&skill=knee-push-up", chosen.Headers.Location!.OriginalString);
+        Assert.Equal("/sessions/plan?skill=ring-row&skill=knee-push-up&area=mvp-floor", chosen.Headers.Location!.OriginalString);
         Assert.Equal(HttpStatusCode.OK, (await browser.Get("/skills/tree/pulling")).StatusCode);
     }
 
@@ -98,7 +98,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Single(skills.QuerySelectorAll("main .pick-carousel"));
         Assert.Equal("Tous les skills sont acquis.", skills.QuerySelector("main .if-achieved-hidden")!.TextContent);
         var chosen = await browser.Get("/skills/renfo?skillset=legs&achieved=true&skill=pistol-squat&step=propose");
-        Assert.Equal("/sessions/plan?skill=pistol-squat", chosen.Headers.Location!.OriginalString);
+        Assert.Equal("/sessions/plan?skill=pistol-squat&area=mvp-floor", chosen.Headers.Location!.OriginalString);
 
         var locked = await browser.Get("/sessions/plan?skill=bar-dip");
         Assert.Equal("/skills/renfo", locked.Headers.Location!.OriginalString);
@@ -132,7 +132,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.NotNull((await Page(browser, "/skills/renfo?skillset=legs&achieved=true&skill=air-squat&skill=pistol-squat&step=propose")).QuerySelector("main .alert-error"));
         Assert.Equal("/skills/renfo", (await browser.Get("/sessions/plan?skill=air-squat&skill=pistol-squat")).Headers.Location!.OriginalString);
         var chosen = await browser.Get("/skills/renfo?skillset=legs&skill=pistol-squat&step=propose");
-        Assert.Equal("/sessions/plan?skill=pistol-squat", chosen.Headers.Location!.OriginalString);
+        Assert.Equal("/sessions/plan?skill=pistol-squat&area=mvp-floor", chosen.Headers.Location!.OriginalString);
         Assert.Equal(HttpStatusCode.OK, (await browser.Get("/sessions/plan?skill=pistol-squat")).StatusCode);
 
         // A skill other than Air squat keeps its Renfo.
@@ -520,6 +520,66 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(0, await Sessions());
 
         static string Line(IHtmlDocument document) => document.QuerySelector("input[name='Parts[1].Movements[0]']")!.GetAttribute("value")!;
+    }
+
+    // #313
+    [Fact]
+    public async Task The_choice_asks_for_the_place_and_leads_to_the_proposal_for_it()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var step = await Page(browser, "/skills/renfo?skillset=pushing&step=skills");
+        Assert.Equal(["home", "mvp-floor", "mvp-mezzanine"], step.QuerySelectorAll("main input[name=area]").Select(i => i.GetAttribute("value")));
+        Assert.Equal(["Chez moi", "CrossFit MVP · Floor", "CrossFit MVP · Mezzanine"], step.QuerySelectorAll("main label[for^=area-]").Select(l => l.TextContent));
+        Assert.Equal(["mvp-floor"], step.QuerySelectorAll("main input[name=area]").Where(i => i.HasAttribute("checked")).Select(i => i.GetAttribute("value")));
+
+        var chosen = await browser.Get("/skills/renfo?skillset=pushing&skill=knee-push-up&area=home&step=propose");
+        Assert.Equal("/sessions/plan?skill=knee-push-up&area=home", chosen.Headers.Location!.OriginalString);
+        Assert.NotNull((await Page(browser, "/skills/renfo?skillset=pushing&skill=knee-push-up&area=garage&step=propose")).QuerySelector("main .alert-error"));
+    }
+
+    // #313
+    [Fact]
+    public async Task A_Renfo_proposed_for_home_holds_what_can_be_done_there_and_keeps_its_area()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        const string home = "/sessions/plan?skill=knee-push-up&area=home";
+
+        var page = await Page(browser, home);
+        Assert.Equal("Lieu : Chez moi", page.QuerySelector("main .plan-area strong")!.TextContent);
+        Assert.Null(page.QuerySelector("main .alert-error"));
+        Assert.NotNull(page.QuerySelector("form#session-form"));
+
+        Assert.Equal(HttpStatusCode.Redirect, (await SubmitAsShown(browser, home)).StatusCode);
+        await using var scope = _app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+        Assert.Equal("home", await db.Database.SqlQueryRaw<string>("SELECT area_key AS \"Value\" FROM sessions").SingleAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("Lieu : Chez moi", (await Page(browser, "/sessions")).QuerySelector("main .session-fold-area")!.TextContent);
+    }
+
+    // #313
+    [Fact]
+    public async Task The_page_says_when_nothing_can_be_done_in_the_area()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Page(browser, "/sessions/plan?skill=ring-row&area=home");
+
+        Assert.NotNull(page.QuerySelector("main .alert-error"));
+        Assert.Null(page.QuerySelector("form#session-form"));
+    }
+
+    // #313
+    [Fact]
+    public async Task An_address_without_an_area_is_proposed_as_before_and_leaves_no_area()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        Assert.Null((await Page(browser, Proposal)).QuerySelector("main .plan-area"));
+        Assert.Equal(HttpStatusCode.Redirect, (await SubmitAsShown(browser, Proposal)).StatusCode);
+        await using var scope = _app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+        Assert.Null(await db.Database.SqlQueryRaw<string?>("SELECT area_key AS \"Value\" FROM sessions").SingleAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]

@@ -99,6 +99,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             session.Property(s => s.Id).ValueGeneratedNever();
             session.Property(s => s.Notes).HasMaxLength(Session.NotesMaxLength);
             session.Property(s => s.IsPlanned).HasDefaultValue(false);
+            session.Property(s => s.AreaKey).HasMaxLength(Session.AreaKeyMaxLength);
             session.Property(s => s.PerformedAt).HasDefaultValue(TimeOnly.MinValue).ValueGeneratedNever();
             session.HasOne<Athlete>().WithMany().HasForeignKey(s => s.AthleteId).OnDelete(DeleteBehavior.Restrict);
             session.HasMany(s => s.Parts).WithOne().HasForeignKey(p => p.SessionId).OnDelete(DeleteBehavior.Cascade);

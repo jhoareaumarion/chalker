@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215095735_AddPlannedSetHeldSeconds";
+    public override string LastMigrationId => "20261215155450_AddSessionAreaKey";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -446,6 +446,11 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid")
                     .HasColumnName("id");
+
+                b.Property<string>("AreaKey")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("area_key");
 
                 b.Property<Guid>("AthleteId")
                     .HasColumnType("uuid")

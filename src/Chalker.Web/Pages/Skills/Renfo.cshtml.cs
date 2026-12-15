@@ -10,7 +10,7 @@ namespace Chalker.Web.Pages.Skills;
 /// ones are shown on request only. A skillset none of whose skills is offered is not shown (#353).
 /// Each step is a GET form; a complete choice leads to the proposal.
 /// </summary>
-internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue) : PageModel
+internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue, PlaceCatalogue places) : PageModel
 {
     public const string SkillsStep = "skills";
 
@@ -32,14 +32,24 @@ internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue) 
     /// <summary>Step 2 also shows the achieved skills.</summary>
     public bool ShowAchieved { get; private set; }
 
+    /// <summary>The default area of step 2: the main floor of CrossFit MVP, where nothing is left out.</summary>
+    public const string DefaultArea = "mvp-floor";
+
+    /// <summary>The training places, for the choice of step 2.</summary>
+    public IReadOnlyList<TrainingPlace> Places => places.All;
+
+    /// <summary>The area picked in step 2.</summary>
+    public string Area { get; private set; } = DefaultArea;
+
     /// <summary>The choice just submitted breaks a rule.</summary>
     public bool Refused { get; private set; }
 
     /// <param name="family">The name of <paramref name="skillset"/> before #350: an address kept from then still works.</param>
     public async Task<IActionResult> OnGetAsync(
         [FromQuery(Name = "skillset")] List<string> skillset, [FromQuery(Name = "family")] List<string> family,
-        [FromQuery(Name = "skill")] List<string> skill, string? step, bool achieved)
+        [FromQuery(Name = "skill")] List<string> skill, string? step, bool achieved, string? area)
     {
+        Area = area ?? DefaultArea;
         skillset = [.. skillset, .. family];
         ShowAchieved = achieved;
         var progress = await db.SkillProgress(catalogue);
@@ -67,6 +77,12 @@ internal sealed class RenfoModel(ChalkerDbContext db, SkillCatalogue catalogue) 
             return Page();
         }
 
-        return Redirect("/sessions/plan?" + string.Join('&', chosen.Select(s => $"skill={Uri.EscapeDataString(s.Key)}")));
+        if (places.FindArea(Area) is null)
+        {
+            Refused = true;
+            return Page();
+        }
+
+        return Redirect("/sessions/plan?" + string.Join('&', chosen.Select(s => $"skill={Uri.EscapeDataString(s.Key)}").Append($"area={Uri.EscapeDataString(Area)}")));
     }
 }
