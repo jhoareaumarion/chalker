@@ -7,14 +7,15 @@ namespace Chalker.Web.Operations;
 /// <summary>What the model read on the board: the blocks of the session, in board order (ADR 0041).</summary>
 internal sealed record BoardReading(IReadOnlyList<BoardBlock> Blocks);
 
-/// <summary>One block of the board. <c>Kind</c> is amrap, for_time, emom, strength, renfo or free; <c>Text</c> is what the board says, as written.</summary>
-internal sealed record BoardBlock(string Kind, string Text);
+/// <summary>One block of the board. <c>Kind</c> is amrap, for_time, emom, strength, renfo or free; <c>Text</c> is what the board says, as written. The parameters are those the board gives for the kind: AMRAP duration, For Time cap, EMOM interval length and count (#426).</summary>
+internal sealed record BoardBlock(string Kind, string Text, int? DurationMinutes = null, int? CapMinutes = null, int? IntervalSeconds = null, int? IntervalCount = null);
 
 /// <summary>Reads a photo of the whiteboard through an OpenAI-compatible service (ADR 0041). The photo is never kept or logged.</summary>
 internal sealed class PhotoReader(HttpClient http, ChalkerSettings settings, ILogger<PhotoReader> logger)
 {
     public const string Instructions =
-        "You read a photo of a CrossFit box whiteboard. Answer with JSON only: {\"blocks\":[{\"kind\":\"amrap|for_time|emom|strength|renfo|free\",\"text\":\"...\"}]}. " +
+        "You read a photo of a CrossFit box whiteboard. Answer with JSON only: {\"blocks\":[{\"kind\":\"amrap|for_time|emom|strength|renfo|free\",\"text\":\"...\",\"durationMinutes\":null,\"capMinutes\":null,\"intervalSeconds\":null,\"intervalCount\":null}]}. " +
+        "durationMinutes: the length of an AMRAP in minutes. capMinutes: the time cap of a For Time in minutes. intervalSeconds and intervalCount: the length of one interval in seconds and the number of intervals of an EMOM (\"EMOM 12\" is 60 seconds, 12 intervals; \"E2MOM 10\" is 120 seconds, 5 intervals). Use null for what the board does not say. " +
         "One block per part of the session, in board order. \"text\" is everything the board says for that block, as written, one line per line of the board, " +
         "including the prescriptions (loads for men and women, levels such as Rx, Inter, Beginner). Do not include the scores or names of athletes. " +
         "Use \"free\" when the type is unclear. If the photo is not a whiteboard with a workout, answer {\"blocks\":[]}.";
@@ -88,7 +89,7 @@ internal sealed class PhotoReader(HttpClient http, ChalkerSettings settings, ILo
         var answer = JsonSerializer.Deserialize<Answer>(text, Json);
         var blocks = answer?.Blocks?
             .Where(b => !string.IsNullOrWhiteSpace(b.Text))
-            .Select(b => new BoardBlock(Kinds.Contains(b.Kind ?? "") ? b.Kind! : "free", b.Text!.Trim()))
+            .Select(b => new BoardBlock(Kinds.Contains(b.Kind ?? "") ? b.Kind! : "free", b.Text!.Trim(), b.DurationMinutes, b.CapMinutes, b.IntervalSeconds, b.IntervalCount))
             .ToList();
         return blocks is { Count: > 0 } ? new BoardReading(blocks) : null;
     }
@@ -97,5 +98,5 @@ internal sealed class PhotoReader(HttpClient http, ChalkerSettings settings, ILo
 
     private sealed record Answer([property: JsonPropertyName("blocks")] List<Block>? Blocks);
 
-    private sealed record Block(string? Kind, string? Text);
+    private sealed record Block(string? Kind, string? Text, int? DurationMinutes, int? CapMinutes, int? IntervalSeconds, int? IntervalCount);
 }
