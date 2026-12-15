@@ -292,3 +292,54 @@ document.addEventListener('keydown', (event) => {
     menu.querySelector('summary').focus();
   }
 });
+
+// « Nouvelle séance » opens a sheet of ways to start (#425, ADR 0041, design system D53). Without the script, or when
+// the photo import is off (no sheet in the page), the link goes to the empty form.
+const wireNewSheet = () => {
+  const sheet = document.querySelector('[data-sheet]');
+  if (!sheet || typeof sheet.showModal !== 'function') {
+    return;
+  }
+
+  let opener = null;
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest?.('[data-new-session]');
+    if (!link) {
+      return;
+    }
+    event.preventDefault();
+    opener = link;
+    sheet.showModal();
+    sheet.querySelector('label.row, a.row')?.focus();
+  });
+  sheet.addEventListener('click', (event) => {
+    // A tap on the backdrop is a click on the dialog itself.
+    if (event.target === sheet || event.target.closest('[data-sheet-close]')) {
+      sheet.close();
+    }
+  });
+  sheet.addEventListener('close', () => opener?.focus());
+
+  // The photo rows send their form as soon as a file is chosen.
+  for (const input of sheet.querySelectorAll('[data-photo-form] input[type="file"]')) {
+    input.addEventListener('change', () => {
+      if (input.files.length > 0) {
+        input.form.submit();
+      }
+    });
+  }
+
+  // Reading needs the network: offline, the photo rows say so and do nothing.
+  const offline = (off) => {
+    for (const row of sheet.querySelectorAll('[data-needs-network]')) {
+      const label = row.querySelector('label.row');
+      const hint = row.querySelector('[data-hint]');
+      label.toggleAttribute('aria-disabled', off);
+      row.querySelector('input').disabled = off;
+      hint.textContent = off ? hint.dataset.offline : hint.dataset.hint;
+    }
+  };
+  document.addEventListener('chalker:offline', () => offline(true));
+  document.addEventListener('chalker:online', () => offline(false));
+};
+wireNewSheet();

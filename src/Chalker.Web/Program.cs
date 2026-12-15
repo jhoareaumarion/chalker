@@ -85,6 +85,10 @@ builder.Services.AddHttpClient<GitHubIssues>(c => c.Timeout = TimeSpan.FromSecon
 builder.Services.AddHttpClient<PushSender>(c => c.Timeout = TimeSpan.FromSeconds(10))
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
     .RemoveAllLoggers();
+builder.Services.AddHttpClient<PhotoReader>().ConfigureHttpClient(c => c.Timeout = Timeout.InfiniteTimeSpan)
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
+    .RemoveAllLoggers();
+builder.Services.AddSingleton<PhotoReadLimit>();
 builder.Services.AddSingleton<SessionReminders>();
 builder.Services.AddHostedService(services => services.GetRequiredService<SessionReminders>());
 builder.Services.AddSingleton<MovementCompletionNotices>();

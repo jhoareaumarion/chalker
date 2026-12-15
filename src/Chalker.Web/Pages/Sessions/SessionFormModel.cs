@@ -40,6 +40,9 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     [BindProperty]
     public string? Version { get; set; }
 
+    /// <summary>The resource key of what to say about a photo that gave nothing, shown above the empty form (#425).</summary>
+    public string? PhotoNotice { get; protected set; }
+
     /// <summary>What to say when the session changed since.</summary>
     public string? Conflict { get; protected set; }
 

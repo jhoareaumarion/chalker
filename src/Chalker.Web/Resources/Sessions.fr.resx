@@ -1494,4 +1494,43 @@
   <data name="Plan.Part.Practice.Instruction" xml:space="preserve">
     <value>Version : {0}.</value>
   </data>
+  <data name="Sheet.Camera" xml:space="preserve">
+    <value>Prendre le tableau en photo</value>
+  </data>
+  <data name="Sheet.Camera.Hint" xml:space="preserve">
+    <value>Le tableau est lu, puis la photo est effacée.</value>
+  </data>
+  <data name="Sheet.Gallery" xml:space="preserve">
+    <value>Choisir une photo</value>
+  </data>
+  <data name="Sheet.Gallery.Hint" xml:space="preserve">
+    <value>Dans ta galerie.</value>
+  </data>
+  <data name="Sheet.Manual" xml:space="preserve">
+    <value>Saisir à la main</value>
+  </data>
+  <data name="Sheet.Manual.Hint" xml:space="preserve">
+    <value>Un formulaire vide.</value>
+  </data>
+  <data name="Sheet.Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Sheet.Offline" xml:space="preserve">
+    <value>Indisponible hors connexion</value>
+  </data>
+  <data name="Photo.Failed" xml:space="preserve">
+    <value>Le tableau n’a pas pu être lu. Tu peux saisir la séance à la main.</value>
+  </data>
+  <data name="Photo.TooBig" xml:space="preserve">
+    <value>Cette photo est trop lourde. Prends-en une autre ou saisis la séance à la main.</value>
+  </data>
+  <data name="Photo.Format" xml:space="preserve">
+    <value>Ce fichier n’est pas une photo lisible (JPEG, PNG ou WebP).</value>
+  </data>
+  <data name="Photo.Limit" xml:space="preserve">
+    <value>Trop de photos lues cette heure-ci. Saisis la séance à la main ou réessaie plus tard.</value>
+  </data>
+  <data name="Photo.Read" xml:space="preserve">
+    <value>Le tableau a été lu : vérifie chaque bloc avant d’enregistrer.</value>
+  </data>
 </root>
