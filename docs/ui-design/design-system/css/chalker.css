@@ -1696,11 +1696,18 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 /* The result of the card, between its title and its first part, with the effort chip on its line (M15): the score of
    each WOD part, in large type. Its type names it only when the card has several scores. */
 .score-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); margin: var(--s2) 0 var(--s3); }
-.score-band .rpe-chip { margin-left: auto; }
-.score-hero { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); }
-.score-hero-item { display: inline-flex; align-items: baseline; gap: var(--s2); }
+.score-band :is(.rpe-chip, .rpe-ask-chip, .run-chip) { margin-left: auto; }
+.score-hero { margin: 0; display: grid; grid-template-columns: auto auto; justify-content: start; align-items: baseline; gap: var(--s1) var(--s2); }
+.score-hero-item { display: contents; }
 .score-hero .num { font-family: var(--font-display); font-weight: 700; font-size: var(--display-md); line-height: var(--lh-num); }
-.score-kind { font-family: var(--font-display); font-weight: 700; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); }
+.score-lines { display: flex; flex-direction: column; align-items: flex-start; }
+.score-lines > span { white-space: nowrap; }
+.score-kind { font-family: var(--font-display); white-space: nowrap; font-weight: 700; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); }
+/* A session card that leads to its page (#557): its heading is one link, stretched over the card (.card-link), with
+   its "Planifiée" or "À noter" tag and a chevron pointing to the side. Nothing in it opens or folds. */
+.session-head { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); }
+.session-head > .item-title { min-width: 0; }
+.session-head-chev { flex: none; margin-left: auto; color: var(--ink-2); }
 .part-label { display: flex; align-items: baseline; gap: var(--s2); margin-bottom: var(--s1); }
 .part-kind { font-family: var(--font-display); font-weight: 700; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; }
 .part-written { color: var(--ink-2); }
@@ -1905,6 +1912,10 @@ html:has(.cal) { overflow-anchor: none; }
   .rpe:has(input[value="10"]:checked) .rpe-say-10 { display: block; }
   .rpe:has(.rpe-item input:checked) .rpe-hint { display: none; }
 }
+.rpe-ask-chip, .run-chip { display: inline-flex; align-items: center; justify-content: center; gap: var(--s1); min-width: 2rem; min-height: var(--tap); padding: var(--s1) var(--s3); font-weight: 700; text-decoration: none; background: var(--rpe-ask); color: var(--on-rpe-ask); border: var(--border) solid var(--rpe-ask); border-radius: 999px; position: relative; z-index: 1; }
+.rpe-ask-chip:active { background: var(--rpe-ask-pressed); }
+.run-chip { background: var(--accent); color: var(--on-accent); border-color: var(--accent-edge); }
+.run-chip:active { background: var(--accent-pressed); }
 .rpe-chip { display: inline-block; min-width: 2rem; padding: var(--s1) var(--s3); text-align: center; font-weight: 700; background: var(--level); color: var(--on-level); border-radius: 999px; }
 .rpe-scale summary { min-height: var(--tap); display: flex; align-items: center; text-decoration: underline; cursor: pointer; }
 .rpe-scale ul { list-style: none; margin: 0; padding: 0; }
