@@ -22,6 +22,19 @@ public class AutomaticPrsTests
         RepMaxRecord.Create(lift, RepMaxInput.Validate(reps, load.ToString(System.Globalization.CultureInfo.InvariantCulture), on, null, on).Value!, Now, session);
 
     [Fact]
+    public void Only_a_record_saved_with_its_session_is_celebrated_not_one_added_from_an_offer_or_typed_by_hand()
+    {
+        var session = Force((Squat, "1", "120", false));
+
+        var saved = AutomaticPrs.Apply(session, [], Now).Added.Single();
+        var offered = AutomaticPrs.Create(session, session.Parts.OfType<StrengthPart>().Single().Sets.Single(), Now)!;
+
+        Assert.Null(saved.NotifiedAt);
+        Assert.Equal(Now, offered.NotifiedAt);
+        Assert.Equal(Now, Record(Squat, 1, 100, new(2026, 11, 1)).NotifiedAt);
+    }
+
+    [Fact]
     public void The_heaviest_set_heavier_than_the_PR_is_recorded_for_each_lift_and_rep_count()
     {
         var session = Force((Squat, "3", "100", false), (Squat, "3", "105", false), (Squat, "1", "120", false), (Deadlift, "5", "140", false));

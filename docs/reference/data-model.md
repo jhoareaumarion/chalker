@@ -250,7 +250,7 @@ Index on `(athlete_id, movement_id)`.
 | `performed_on` | date | not null |
 | `note` | varchar(300) | null |
 | `session_id` | uuid | null; references `sessions(id)`, cascade; the done session whose Force set became this record (ADR 0045), of the same athlete. Deleted with the session, and when the session is saved again without a Force set of its lift and reps at least as heavy, done and not failed |
-| `notified_at` | timestamptz | null; when the notification of 19:00 named this record (ADR 0045, #567). Set at creation for a record typed by hand or added from « PR trouvés », which are not notified |
+| `notified_at` | timestamptz | null; when the notification of 19:00 named this record (ADR 0045, #567). Set at creation for a record typed by hand or added from « PR trouvés », which are not notified; set by the migration on the records that existed. Marked by one conditional update before sending, so two pods never send it twice |
 | `created_at` | timestamptz | not null |
 | `updated_at` | timestamptz | not null |
 
