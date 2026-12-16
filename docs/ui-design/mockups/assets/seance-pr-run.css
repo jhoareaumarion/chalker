@@ -1,7 +1,7 @@
 /* Mockup of a failed set and of the first-PR search in the run (#569). The rest is the run screen of chalker.css. */
-.run-outcome { display: grid; grid-template-columns: auto 1fr; gap: var(--tap-gap); }
-.run-outcome .btn { white-space: nowrap; }
-.run-outcome:has(#fail[hidden]) { grid-template-columns: 1fr; }
+#outcome { display: grid; grid-template-columns: auto 1fr; gap: var(--tap-gap); }
+#outcome .btn { white-space: nowrap; }
+#outcome:has(#fail[hidden]) { grid-template-columns: 1fr; }
 #rir legend { font-weight: 700; margin-bottom: var(--s2); }
 #rir-values { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--s2); }
 #rir-values .btn { min-width: 0; padding-inline: 0; font-size: var(--text-lg); }

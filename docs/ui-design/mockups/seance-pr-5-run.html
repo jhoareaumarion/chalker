@@ -62,9 +62,9 @@
 <h2>Matériel</h2>
 <div class="gear gear-bar"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-bar" d="M3 24H45"/><path class="lp-limb" d="M11 14V34M15 17V31M37 14V34M33 17V31"/></svg><span class="gear-name num" id="bar-name"></span><button type="button" class="btn btn-sm" data-do="bars" id="bar-change" aria-expanded="false" aria-controls="bars">Changer de barre</button>
 <fieldset id="bars" hidden><legend class="eyebrow">Quelle barre utilises-tu&#8239;?</legend><div class="seg">
-<div class="seg-item"><input type="radio" id="bar-10" name="bar" value="10" data-do="bar"><label for="bar-10">10 kg</label></div>
-<div class="seg-item"><input type="radio" id="bar-15" name="bar" value="15" data-do="bar"><label for="bar-15">15 kg</label></div>
-<div class="seg-item"><input type="radio" id="bar-20" name="bar" value="20" data-do="bar"><label for="bar-20">20 kg</label></div>
+<div class="seg-item"><input type="radio" id="bar-10" name="bar" value="10" data-do="bar" /><label for="bar-10">10 kg</label></div>
+<div class="seg-item"><input type="radio" id="bar-15" name="bar" value="15" data-do="bar" /><label for="bar-15">15 kg</label></div>
+<div class="seg-item"><input type="radio" id="bar-20" name="bar" value="20" data-do="bar" /><label for="bar-20">20 kg</label></div>
 </div></fieldset></div>
 <div class="stack-sm" aria-live="polite">
 <p class="eyebrow" id="plates-for"></p>
@@ -83,7 +83,7 @@
 </div>
 <div class="run-head"><div class="back-title">
 <a class="btn btn-ghost btn-icon" href="seances-1-semaine.html" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a>
-<h1 id="title"></h1>
+<h2 id="title"></h2>
 </div><span id="round" class="tag"></span></div>
 
 <div id="card" class="card stack-sm run-card" aria-live="polite">
@@ -119,9 +119,9 @@
 </div>
 
 <div class="actionbar actionbar-run">
-<div class="run-outcome">
+<div id="outcome">
 <button type="button" class="btn btn-danger" id="fail" data-do="fail"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg> Échec</button>
-<button type="button" class="btn btn-primary btn-block run-main" id="main" data-do="main"></button>
+<button type="button" class="btn btn-primary btn-block run-main" id="main" data-do="main">Série terminée</button>
 </div>
 <div class="run-row">
 <button type="button" class="btn btn-icon" id="undo" data-do="undo" aria-label="Série précédente"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
@@ -135,7 +135,7 @@
 <section id="end" class="stack" hidden>
 <div class="back-title">
 <a class="btn btn-ghost btn-icon" href="seances-1-semaine.html" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a>
-<h1>Récapitulatif</h1>
+<h2>Récapitulatif</h2>
 </div>
 <p id="sent" class="alert alert-success" role="status" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span class="alert-body">Séance validée et enregistrée.</span></p>
 <div id="waiting" class="alert alert-warn" role="status" hidden><span class="alert-body">En attente de synchronisation. La séance reste sur ce téléphone et part au retour du réseau, quand Chalker est ouvert. Tes nouveaux PR seront enregistrés à l’envoi de la séance.</span></div>
@@ -145,16 +145,16 @@
 <fieldset class="rpe stack-sm">
 <legend>Comment était ta séance, dans son ensemble&#8239;? (RPE) <span class="optional">(facultatif)</span></legend>
 <div class="rpe-grid">
-<div class="rpe-item"><input type="radio" id="rpe-1" name="rpe" value="1"><label for="rpe-1" class="rpe-1 num">1</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-2" name="rpe" value="2"><label for="rpe-2" class="rpe-2 num">2</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-3" name="rpe" value="3"><label for="rpe-3" class="rpe-3 num">3</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-4" name="rpe" value="4"><label for="rpe-4" class="rpe-4 num">4</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-5" name="rpe" value="5"><label for="rpe-5" class="rpe-5 num">5</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-6" name="rpe" value="6"><label for="rpe-6" class="rpe-6 num">6</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-7" name="rpe" value="7"><label for="rpe-7" class="rpe-7 num">7</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-8" name="rpe" value="8"><label for="rpe-8" class="rpe-8 num">8</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-9" name="rpe" value="9"><label for="rpe-9" class="rpe-9 num">9</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-10" name="rpe" value="10"><label for="rpe-10" class="rpe-10 num">10</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-1" name="rpe" value="1" /><label for="rpe-1" class="rpe-1 num">1</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-2" name="rpe" value="2" /><label for="rpe-2" class="rpe-2 num">2</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-3" name="rpe" value="3" /><label for="rpe-3" class="rpe-3 num">3</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-4" name="rpe" value="4" /><label for="rpe-4" class="rpe-4 num">4</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-5" name="rpe" value="5" /><label for="rpe-5" class="rpe-5 num">5</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-6" name="rpe" value="6" /><label for="rpe-6" class="rpe-6 num">6</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-7" name="rpe" value="7" /><label for="rpe-7" class="rpe-7 num">7</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-8" name="rpe" value="8" /><label for="rpe-8" class="rpe-8 num">8</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-9" name="rpe" value="9" /><label for="rpe-9" class="rpe-9 num">9</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-10" name="rpe" value="10" /><label for="rpe-10" class="rpe-10 num">10</label></div>
 </div>
 <div aria-live="polite">
 <p class="rpe-hint hint">Touche un chiffre pour voir ce qu’il veut dire.</p>
