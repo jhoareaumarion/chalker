@@ -315,11 +315,6 @@ public abstract class SessionPart
     internal void MarkWarmup() => IsWarmup = true;
 
     /// <summary>
-    /// Not read, written or shown any more (#522): the migration nulled it. Mapped until the contract step (#523) drops the column.
-    /// </summary>
-    public decimal? LoadKg { get; protected set; }
-
-    /// <summary>
     /// The text the part was read from, never changed by an edit (ADR 0006): for an <see cref="PartSource.Image"/>
     /// part, the block's text as the reading gave it (#462); null for a <see cref="PartSource.Manual"/> part.
     /// </summary>
@@ -612,17 +607,12 @@ public sealed class EmomPart : SessionPart
     {
         IntervalSeconds = intervalSeconds;
         IntervalCount = intervalCount;
-        // Expand step (ADR 0003): every interval held, so that the previous release still reads it after a rollback.
-        IntervalsCompleted = intervalCount;
         TotalReps = totalReps;
     }
 
     public int IntervalSeconds { get; private set; }
 
     public int IntervalCount { get; private set; }
-
-    /// <summary>Not read any more (#520): written as <see cref="IntervalCount"/> until the contract step (#523) drops the column.</summary>
-    public int IntervalsCompleted { get; private set; }
 
     /// <summary>
     /// The result, the reps of all the intervals added up, 1 to 99 999 (#490, #520). Null only on an EMOM saved before

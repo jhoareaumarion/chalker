@@ -131,10 +131,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                     + " or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
                 t.HasCheckConstraint(
                     "ck_session_parts_emom",
-                    "(type = 'emom') = (interval_seconds is not null and interval_count is not null and intervals_completed is not null)"
-                    + " and (type in ('emom', 'amrap', 'for_time', 'accessory') or load_kg is null) and (load_kg is null or (load_kg > 0 and load_kg <= 500))"
-                    + " and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120"
-                    + " and intervals_completed between 0 and interval_count))");
+                    "(type = 'emom') = (interval_seconds is not null and interval_count is not null)"
+                    + " and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120))");
                 // #490: the total of reps of an EMOM in max reps, optional whatever the result.
                 t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
                 // #521: what was done of each line in an AMRAP's last round, one entry per line; a tile is at most its line's
@@ -152,7 +150,6 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             part.Property(p => p.SourceText).HasMaxLength(SessionPart.DescriptionMaxLength);
             part.HasOne<Athlete>().WithMany().HasForeignKey(p => p.AthleteId).OnDelete(DeleteBehavior.Restrict);
             part.HasIndex(p => new { p.SessionId, p.Position }).IsUnique();
-            part.Property(p => p.LoadKg).HasPrecision(5, 2);
             part.Property(p => p.Times).HasDefaultValue((short)1);
             part.Property(p => p.IsWarmup).HasDefaultValue(false);
             modelBuilder.Entity<StrengthPart>(strength =>

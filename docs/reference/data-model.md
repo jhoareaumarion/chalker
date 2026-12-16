@@ -161,9 +161,7 @@ Columns by type. A column is null for every other type; check constraints enforc
 | | `reps_at_cap` | integer | required when `capped`, else null; 0 or more |
 | `emom` | `interval_seconds` | integer | required; 10 to 600 |
 | | `interval_count` | integer | required; 1 to 120 |
-| | `intervals_completed` | integer | required; 0 to `interval_count`; unused since #520: nothing reads it, new saves write `interval_count` so that the previous release still reads a valid EMOM after a rollback, and the contract step (#523) drops it |
 | | `total_reps` | integer | the result of the EMOM since #520 (#490 before): the reps of all the intervals added up, 1 to 99 999 (`ck_session_parts_emom_total`); required on save, pre-filled with the sum of the sets (below) and taken as that sum when posted blank; null on other types, and on an EMOM saved before #520 whose sets add up to 0, which has no score. The migration `EmomSumOfSets` set every saved EMOM to the sum of its sets, #490 totals included |
-| | `load_kg` | numeric(5,2) | unused since #522: no part has a load of its own any more (the loads are those of the movement lines and of the Force sets); the migration set every value to null, nothing reads or writes it, and the column is dropped by the contract step (#523) |
 | `strength` | `cap_seconds` | integer | required; 1 to 7200 (0:01 to 120:00); null on other types (#103) |
 
 A Strength (Force) part has 1 to 20 rows in `strength_sets`, each lift at least one; that count is an application rule. Its lifts are the distinct `movement_id` of its sets, in the order of their first set, and its score, the heaviest `load_kg` of each lift, is derived, never stored (ADR 0017).
