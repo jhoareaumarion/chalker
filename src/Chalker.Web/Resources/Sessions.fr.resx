@@ -1666,10 +1666,10 @@
     <value>Ta séance PR</value>
   </data>
   <data name="Plan.Pr.Summary" xml:space="preserve">
-    <value>{0} lifts</value>
+    <value>≈ {1} min · {0} lifts</value>
   </data>
   <data name="Plan.Pr.Summary.One" xml:space="preserve">
-    <value>1 lift</value>
+    <value>≈ {0} min · 1 lift</value>
   </data>
   <data name="Plan.Pr.Warn.Title" xml:space="preserve">
     <value>Lifts qui se gênent</value>
