@@ -1696,6 +1696,9 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .session-head { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); }
 .session-head > .item-title { min-width: 0; }
 .session-head-chev { flex: none; margin-left: auto; color: var(--ink-2); }
+/* The two actions a card keeps (#557): icon-only, above the stretched link. */
+.session-head > .btn-icon { flex: none; margin-left: auto; position: relative; z-index: 1; }
+.session-head > .btn-icon + .session-head-chev { margin-left: 0; }
 .part-label { display: flex; align-items: baseline; gap: var(--s2); margin-bottom: var(--s1); }
 .part-kind { font-family: var(--font-display); font-weight: 700; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; }
 .part-written { color: var(--ink-2); }
