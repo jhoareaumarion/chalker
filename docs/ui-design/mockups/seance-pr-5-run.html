@@ -8,7 +8,6 @@
 <link rel="stylesheet" href="../design-system/css/chalker.css" />
 <link rel="stylesheet" href="../design-system/review/theme-preview.css" />
 <link rel="stylesheet" href="assets/mockup.css" />
-<link rel="stylesheet" href="assets/faire-renfo.css" />
 <link rel="stylesheet" href="assets/seance-pr-run.css" />
 <script src="../design-system/review/theme-preview.js"></script>
 <script src="assets/beeps.js" defer></script>
@@ -51,39 +50,56 @@
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></symbol>
 </svg>
 <div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>seance-pr-5-run.html</span> <span>clickable</span></div>
-<main id="contenu" class="page page-bare">
+<main id="contenu" class="page page-plain page-bare">
 
 <section id="start" class="stack">
-<p class="eyebrow">Aujourd’hui · ≈ 35 min</p>
 <div class="back-title">
-<button type="button" class="btn btn-ghost btn-icon" data-do="home" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
-<h1>Ta séance PR</h1>
+<a class="btn btn-ghost btn-icon" href="seances-1-semaine.html" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a>
+<h1>Ta séance</h1>
 </div>
-<p class="muted">Ta progression reste sur ce téléphone, même sans réseau.</p>
-<ol id="overview" class="run-list stack-sm"></ol>
-<div class="actionbar"><button type="button" class="btn btn-primary btn-block" id="begin" data-do="begin">Commencer</button></div>
+<p class="muted">Ta progression reste sur ce téléphone.</p>
+<div class="card stack-sm">
+<h2>Matériel</h2>
+<div class="gear gear-bar"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="lp-bar" d="M3 24H45"/><path class="lp-limb" d="M11 14V34M15 17V31M37 14V34M33 17V31"/></svg><span class="gear-name num" id="bar-name"></span><button type="button" class="btn btn-sm" data-do="bars" id="bar-change" aria-expanded="false" aria-controls="bars">Changer de barre</button>
+<fieldset id="bars" hidden><legend class="eyebrow">Quelle barre utilises-tu&#8239;?</legend><div class="seg">
+<div class="seg-item"><input type="radio" id="bar-10" name="bar" value="10" data-do="bar"><label for="bar-10">10 kg</label></div>
+<div class="seg-item"><input type="radio" id="bar-15" name="bar" value="15" data-do="bar"><label for="bar-15">15 kg</label></div>
+<div class="seg-item"><input type="radio" id="bar-20" name="bar" value="20" data-do="bar"><label for="bar-20">20 kg</label></div>
+</div></fieldset></div>
+<div class="stack-sm" aria-live="polite">
+<p class="eyebrow" id="plates-for"></p>
+<ul class="gears" id="plates"></ul>
+</div>
+</div>
+<ol class="run-list stack-sm" id="overview"></ol>
+<div class="actionbar actionbar-run"><button type="button" class="btn btn-primary btn-block" id="begin" data-do="begin">Commencer</button></div>
 </section>
 
 <section id="run" class="stack-sm" hidden>
-<nav aria-label="Parties"><ol id="steps" class="run-steps"></ol></nav>
+<nav aria-label="Parties"><ol id="parts" class="run-parts"></ol></nav>
 <div class="run-gauge">
-<progress id="gauge" max="1" value="0" aria-label="Séries faites sur les séries prévues"></progress>
-<p><span id="elapsed"></span></p>
+<progress class="progress-bar" id="gauge" max="1" value="0" aria-label="Temps écoulé sur la durée prévue"></progress>
+<p><strong id="elapsed"></strong><span id="finish" class="tag"></span></p>
 </div>
 <div class="run-head"><div class="back-title">
-<button type="button" class="btn btn-ghost btn-icon" data-do="home" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
-<h2 id="title"></h2>
+<a class="btn btn-ghost btn-icon" href="seances-1-semaine.html" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a>
+<h1 id="title"></h1>
 </div><span id="round" class="tag"></span></div>
 
 <div id="card" class="card stack-sm run-card" aria-live="polite">
 <p id="phase" class="eyebrow"></p>
 <p id="name" class="run-name"></p>
 <p id="target" class="run-target"></p>
+<div id="found" class="alert alert-pr" role="status" hidden>
+<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-star"/></svg>
+<div class="alert-body"><p class="alert-title" id="found-title"></p><p id="found-text"></p></div>
+</div>
 <p id="timer" class="run-timer" role="timer" hidden></p>
+<div id="sets" class="stack-sm"></div>
 <p id="hint" class="muted"></p>
 <fieldset id="rir" class="stack-sm" hidden>
 <legend>Combien de reps aurais-tu encore pu faire&#8239;?</legend>
-<div class="seg seg-values" id="rir-values"></div>
+<div id="rir-values"></div>
 <p class="muted small">0 ou 1&#8239;: tu as trouvé ton 3RM.</p>
 </fieldset>
 <div id="advice" class="alert alert-warn" role="status" hidden>
@@ -94,10 +110,7 @@
 <div class="btn-row" id="advice-choices"></div>
 </div>
 </div>
-<div id="found" class="alert alert-pr" role="status" hidden>
-<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-star"/></svg>
-<div class="alert-body"><p class="alert-title" id="found-title"></p><p id="found-text"></p></div>
-</div>
+<button type="button" class="btn btn-sm" id="stop" data-do="stop" hidden>J’arrête ce lift</button>
 </div>
 <div id="next" class="card card-flat run-next">
 <p class="eyebrow">Ensuite</p>
@@ -105,44 +118,74 @@
 <p id="next-detail"></p>
 </div>
 
-<div class="actionbar">
-<div class="run-outcome" id="outcome">
+<div class="actionbar actionbar-run">
+<div class="run-outcome">
 <button type="button" class="btn btn-danger" id="fail" data-do="fail"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg> Échec</button>
-<button type="button" class="btn btn-primary run-main" id="main" data-do="main">Série faite</button>
+<button type="button" class="btn btn-primary btn-block run-main" id="main" data-do="main"></button>
 </div>
 <div class="run-row">
-<button type="button" class="btn btn-timer" id="pause" data-do="pause">Pause</button>
-<button type="button" class="btn btn-timer" id="more" data-do="more" hidden>+ 15 s</button>
-<button type="button" class="btn btn-skip" id="skip" data-do="skip">Passer la série</button>
-<button type="button" class="btn" id="stop" data-do="stop" hidden>J’arrête ce lift</button>
+<button type="button" class="btn btn-icon" id="undo" data-do="undo" aria-label="Série précédente"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
+<button type="button" class="btn btn-timer" id="pause" data-do="pause" aria-label="Pause"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pause"/></svg></button>
+<button type="button" class="btn btn-timer" id="more" data-do="more">+ 15 s</button>
+<button type="button" class="btn btn-icon btn-skip" id="skip" data-do="skip" aria-label="Passer la série"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></button>
 </div>
 </div>
 </section>
 
 <section id="end" class="stack" hidden>
-<p class="eyebrow">Fin de séance</p>
 <div class="back-title">
-<button type="button" class="btn btn-ghost btn-icon" data-do="home" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button>
-<h2>Récapitulatif</h2>
+<a class="btn btn-ghost btn-icon" href="seances-1-semaine.html" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a>
+<h1>Récapitulatif</h1>
 </div>
 <p id="sent" class="alert alert-success" role="status" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span class="alert-body">Séance validée et enregistrée.</span></p>
 <div id="waiting" class="alert alert-warn" role="status" hidden><span class="alert-body">En attente de synchronisation. La séance reste sur ce téléphone et part au retour du réseau, quand Chalker est ouvert. Tes nouveaux PR seront enregistrés à l’envoi de la séance.</span></div>
 <div id="prs" class="alert alert-pr" role="status" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-star"/></svg><div class="alert-body"><p class="alert-title" id="prs-title"></p><ul id="prs-list"></ul><p>Ils sont dans tes PRs. Une série comptée par erreur&#8239;? Supprime le record depuis la page du lift.</p></div></div>
-<ol id="summary" class="run-list stack-sm"></ol>
-<p class="muted">Une série en échec est enregistrée avec sa charge, mais ne devient jamais un PR. Les séries passées ou non faites ne comptent pas.</p>
+<ol class="run-list stack" id="summary"></ol>
+<div id="finish-form" class="stack">
+<fieldset class="rpe stack-sm">
+<legend>Comment était ta séance, dans son ensemble&#8239;? (RPE) <span class="optional">(facultatif)</span></legend>
+<div class="rpe-grid">
+<div class="rpe-item"><input type="radio" id="rpe-1" name="rpe" value="1"><label for="rpe-1" class="rpe-1 num">1</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-2" name="rpe" value="2"><label for="rpe-2" class="rpe-2 num">2</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-3" name="rpe" value="3"><label for="rpe-3" class="rpe-3 num">3</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-4" name="rpe" value="4"><label for="rpe-4" class="rpe-4 num">4</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-5" name="rpe" value="5"><label for="rpe-5" class="rpe-5 num">5</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-6" name="rpe" value="6"><label for="rpe-6" class="rpe-6 num">6</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-7" name="rpe" value="7"><label for="rpe-7" class="rpe-7 num">7</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-8" name="rpe" value="8"><label for="rpe-8" class="rpe-8 num">8</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-9" name="rpe" value="9"><label for="rpe-9" class="rpe-9 num">9</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-10" name="rpe" value="10"><label for="rpe-10" class="rpe-10 num">10</label></div>
+</div>
+<div aria-live="polite">
+<p class="rpe-hint hint">Touche un chiffre pour voir ce qu’il veut dire.</p>
+<p class="rpe-say rpe-say-1"><strong>1 · Extrêmement facile</strong> : tu as à peine senti la séance.</p>
+<p class="rpe-say rpe-say-2"><strong>2 · Facile</strong> : tout est passé sans forcer.</p>
+<p class="rpe-say rpe-say-3"><strong>3 · Facile</strong> : facile, avec quelques passages un peu plus exigeants.</p>
+<p class="rpe-say rpe-say-4"><strong>4 · Assez facile</strong> : il fallait s’y mettre, sans avoir à lutter.</p>
+<p class="rpe-say rpe-say-5"><strong>5 · Assez facile</strong> : un effort réel, encore confortable.</p>
+<p class="rpe-say rpe-say-6"><strong>6 · Assez difficile</strong> : il a fallu de la volonté par moments.</p>
+<p class="rpe-say rpe-say-7"><strong>7 · Assez difficile</strong> : il a fallu de la volonté pendant une bonne partie de la séance.</p>
+<p class="rpe-say rpe-say-8"><strong>8 · Difficile</strong> : tu as dû t’accrocher.</p>
+<p class="rpe-say rpe-say-9"><strong>9 · Difficile</strong> : tu étais tout près de ta limite.</p>
+<p class="rpe-say rpe-say-10"><strong>10 · Extrêmement difficile</strong> : tu n’aurais pas pu faire plus.</p>
+</div>
+</fieldset>
 <fieldset class="run-mock"><legend>Maquette</legend>
 <label class="check"><input type="checkbox" id="offline" /> Valider sans réseau</label>
 </fieldset>
-<div class="actionbar">
-<a class="btn btn-block" href="session-edit.html">Corriger la séance</a>
-<button type="button" class="btn btn-primary btn-block" id="validate" data-do="validate">Valider la séance</button>
-<a class="btn btn-primary btn-block" id="see-prs" href="prs-seance-pr.html" hidden>Voir mes PRs</a>
+<div class="actionbar actionbar-run">
+<button type="button" class="btn btn-primary btn-block" data-do="validate">Valider la séance</button>
 <button type="button" class="btn btn-ghost" data-do="home">Revenir aux parties</button>
+</div>
+</div>
+<div class="actionbar" id="after" hidden>
+<a class="btn btn-primary btn-block" href="prs-seance-pr.html">Voir mes PRs</a>
+<a class="btn btn-block" href="seance-pr-4-vue.html">Voir la séance</a>
 <button type="button" class="btn btn-ghost btn-sm" data-do="reset">Recommencer la maquette</button>
 </div>
 </section>
 
-<div class="mock-note" lang="en">#569, ADR 0045. Two Force parts. <strong>A · Back squat 1RM</strong> (PR 105 kg, target 107,5 kg): every set offers « Échec » beside « Série faite ». A failed warm-up set is only noted; a failed attempt opens the advice of pr-attempts.md: retry the same load once after 3 min, or lower by 2,5 or 5 %, or stop the lift. A retry that fails again no longer offers a retry. Outside a PR session, « Échec » only marks the set. <strong>B · Bench press, first 3RM</strong> (no record, nothing to estimate from, upper body): the empty bar for 10, then sets of 3. After each set the athlete says how many reps were left; the next load adds 5 kg for 5 or more, 2,5 kg for 2 to 4 (10, 5, 2,5 kg on a lower-body lift); rest 2 min, 3 min once 3 or fewer were left. 0 or 1 left, a failed set or « J’arrête ce lift » ends the search; the heaviest completed set of 3 is the record. The load and reps steppers and « Revenir » work as in faire-renfo.html and are left out here.</div>
+<div class="mock-note" lang="en">#569, ADR 0045, on the run screen as the app shows it today (Run.cshtml, run.js): the Matériel card with the bar and its plates before the start, the parts above, the gauge, the reps and kg steppers with the plates per side, the four buttons under the main one, the set-up rest between two parts and the effort question at the end. What is new is only what #570 and #571 add. <strong>Force A · Back squat 1RM</strong> (PR 105 kg, target 107,5 kg): « Échec » beside « Série terminée » on every set. A failed warm-up set is only noted; a failed attempt shows the advice of pr-attempts.md: retry the same load once after 3 min (the attempts still planned are kept), lower it by 2,5 or 5 % (that set ends the lift), or stop the lift; a retry that fails again offers no retry. Outside a PR session « Échec » only marks the set. <strong>Force B · Bench press, first 3RM</strong> (no record, nothing to estimate from, upper body): 10 with the empty bar, then sets of 3; after each, the reps left; next load +5 kg for 5 or more, +2,5 kg for 2 to 4 (10, 5, 2,5 kg on a lower-body lift); rest 2 min, 3 min once 3 or fewer were left. 0 or 1 left, a failed set or « J’arrête ce lift » ends it; the heaviest completed set of 3 is the record. Its plates are known only as it goes, so the Matériel card counts the planned sets alone. The tag beside the title (essai, série) is new: a Force part has no rounds to draw as bubbles.</div>
 </main>
 </body>
 </html>
