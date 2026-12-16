@@ -81,6 +81,8 @@ At the rest times above, one lift at 1RM takes about 20 minutes with its warm-up
 
 ## Lifts that interfere
 
+> The owner found the shared-principal-muscle rule below too broad (2026-12-16). A rule by movement pattern, at two levels, is proposed in [Lifts that interfere: a rule by movement pattern](lift-interference.md).
+
 ### What research says
 
 - **An exercise done later in a session does worse.** This holds whatever the size of the muscles [19][20][21]. A back squat at 85 % gave 8.0 reps first and 5.4 after a whole-body session [22]; a bench press gave less force after a military press and triceps work [23].
