@@ -1,0 +1,42 @@
+@page "/sessions/plan/pr"
+@using Chalker.Domain
+@using Chalker.Web.LiftPictograms
+@model Chalker.Web.Pages.Sessions.PrPlanModel
+@inject IStringLocalizer<Sessions> T
+@inject IStringLocalizer<Prs> P
+@{
+    ViewData["Title"] = T["Plan.Pr.Title"].Value;
+    ViewData["Nav"] = "prs";
+    string Picto(string? slug) => slug is null ? "" : LiftPictogram.Render(slug)?.ToString() ?? "";
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    string Kg(decimal kg) => kg.ToString("0.##", culture);
+}
+<div class="stack">
+<p class="eyebrow">@T["Plan.Pr.Step"]</p>
+<div class="back-title">
+<partial name="_Back" model="Model.BackUrl" />
+<h1>@T["Plan.Pr.Title"]</h1>
+</div>
+<p class="muted">@string.Join(", ", Model.Picks.Select(p => $"{p.Lift.Name} {p.Reps}RM"))</p>
+<p><strong>@(Model.Picks.Count == 1 ? T["Plan.Pr.Summary.One"] : T["Plan.Pr.Summary", Model.Picks.Count])</strong></p>
+@if (Model.Pairs.Count > 0)
+{
+<div class="alert alert-warn" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p class="alert-title">@T["Plan.Pr.Warn.Title"]</p>
+@foreach (var pair in Model.Pairs)
+{
+<p><strong>@T["Plan.Pr.Warn.Pair", pair.First.Lift.Name, pair.Second.Lift.Name]</strong> : @Model.Reason(pair). @T[pair.Interference.Level == InterferenceLevel.Strong ? "Plan.Pr.Warn.Advice.Strong" : "Plan.Pr.Warn.Advice.Moderate"]</p>
+}
+</div></div>
+}
+@foreach (var pick in Model.Picks)
+{
+<section class="card stack-sm" aria-label="@pick.Lift.Name"><p class="eyebrow">@T["Plan.Pr.Lift.Eyebrow", pick.CapMinutes, pick.Reps]</p>
+<div class="lift-head">@Html.Raw(Picto(pick.Slug))<h2 class="item-title">@pick.Lift.Name</h2></div>
+<p class="lift-max">@Model.Beat(pick)</p>
+<p><strong>@(pick.Beat.Kind == Chalker.Web.Pages.Prs.BeatKind.None ? T["Plan.Pr.Start", Kg(pick.Beat.Target)] : T["Plan.Pr.Target", Kg(pick.Beat.Target)])</strong>@if (pick.Beat.Kind == Chalker.Web.Pages.Prs.BeatKind.Pr)
+{<text> <span class="delta-up num"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg>@T["Plan.Pr.Gain", Kg(pick.Beat.Target - pick.Beat.LoadKg)]</span></text>}</p>
+</section>
+}
+<p class="hint">@T["Plan.Pr.Hint"]</p>
+<partial name="_SessionForm" model="Model" />
+</div>
