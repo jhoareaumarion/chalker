@@ -67,8 +67,8 @@ else
 <p class="error-msg" id="date-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@Message(e1)</span></p>
 }
 </div>
-@* The figures of the AMRAP tiles (#521): those of the lines shown, and the neutral one for a line added in the browser. *@
-@Chalker.Web.FigurePictograms.FigurePictogram.Defs([.. Model.Parts.SelectMany(p => p.Movements).Select(id => Model.Choices.Find(id)?.Name).OfType<string>(), ""])
+@* The figures of the AMRAP tiles (#521): those of every movement the picker offers, so that a line added in the browser (#559) has its own, and the neutral one. *@
+@Chalker.Web.FigurePictograms.FigurePictogram.Defs([.. Model.Choices.All.Select(m => m.Name), ""])
 @for (var i = 0; i < Model.Parts.Count; i++)
 {
 <partial name="_PartFields" model="Model.PartView(i)" />
