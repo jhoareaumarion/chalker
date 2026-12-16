@@ -1,6 +1,6 @@
 # 0045. A PR session is a plan of Force parts; a heavier Force set becomes a PR by itself
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-16
 - Date: 2026-12-16
 - Issues: #543, for #545, #546, #547, #567, #570 and #571 (epic #541); research #542 and #566, mockups #544 and #569
 - Amends: [0017](0017-force-part-several-lifts-and-a-cap.md), [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md) (the hang clean ratio), [0029](0029-planned-sessions-and-proposed-renfo.md) and [0032](0032-run-a-planned-session.md); supersedes, for Force parts, "a session set is not a record" ([0021](0021-effort-zones-of-a-set.md), #43)
