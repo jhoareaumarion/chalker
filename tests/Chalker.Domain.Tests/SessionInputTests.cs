@@ -247,13 +247,13 @@ public class AccessoryInputTests
     private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
 
     [Fact]
-    public void A_renfo_part_keeps_its_text_count_and_load_and_has_no_score()
+    public void A_renfo_part_keeps_its_text_and_count_and_ignores_a_load()
     {
         var (value, errors) = SessionInput.Validate(Today, null, [new PartFields(PartType.Accessory, "3 x 12 curls", Load: "12,5", Times: "3")], Today);
 
         Assert.Empty(errors);
         var part = Assert.IsType<AccessoryPart>(Assert.Single(value!.Parts));
-        Assert.Equal(("3 x 12 curls", 12.5m, (short)3), (part.Description, part.LoadKg, part.Times));
+        Assert.Equal(("3 x 12 curls", (decimal?)null, (short)3), (part.Description, part.LoadKg, part.Times));
     }
 
     [Fact]
@@ -299,25 +299,27 @@ public class WodLoadInputTests
 
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Validate(PartFields part) => SessionInput.Validate(Today, null, [part], Today);
 
-    [Fact]
-    public void Amrap_and_for_time_keep_an_optional_load()
-    {
-        var amrap = Validate(new PartFields(PartType.Amrap, "x", DurationMinutes: "12", Rounds: "5", Load: "40")).Value!.Parts[0];
-        var capped = Validate(new PartFields(PartType.ForTime, "x", CapMinutes: "15", Outcome: ForTimeOutcome.Capped, RepsAtCap: "143", Load: "42,5")).Value!.Parts[0];
-        var none = Validate(new PartFields(PartType.ForTime, "x", Outcome: ForTimeOutcome.Finished, TimeMinutes: "8", TimeSeconds: "42")).Value!.Parts[0];
-
-        Assert.Equal([40m, 42.5m, null], new[] { amrap.LoadKg, capped.LoadKg, none.LoadKg });
-    }
-
+    // #522: the part load is accepted and ignored, even when it is not a number (ADR 0025).
     [Theory]
-    [InlineData("0", SessionError.LoadOutOfRange)]
-    [InlineData("500,5", SessionError.LoadOutOfRange)]
-    [InlineData("12,345", SessionError.LoadTooPrecise)]
-    [InlineData("lourd", SessionError.LoadNotANumber)]
-    public void A_wrong_load_gets_the_emom_messages(string load, SessionError expected)
+    [InlineData("40")]
+    [InlineData("lourd")]
+    [InlineData("500,5")]
+    public void A_post_that_still_carries_a_part_load_is_accepted_and_the_load_ignored(string load)
     {
-        Assert.Equal([new FormError(0, expected)], Validate(new PartFields(PartType.Amrap, "x", DurationMinutes: "12", Rounds: "5", Load: load)).Errors);
-        Assert.Equal([new FormError(0, expected)], Validate(new PartFields(PartType.ForTime, "x", Outcome: ForTimeOutcome.Finished, TimeMinutes: "8", Load: load)).Errors);
+        var parts = new[]
+        {
+            Validate(new PartFields(PartType.Amrap, "x", DurationMinutes: "12", Rounds: "5", Load: load)),
+            Validate(new PartFields(PartType.ForTime, "x", CapMinutes: "15", Outcome: ForTimeOutcome.Capped, RepsAtCap: "143", Load: load)),
+            Validate(new PartFields(PartType.ForTime, "x", Outcome: ForTimeOutcome.Finished, TimeMinutes: "8", Load: load)),
+            Validate(new PartFields(PartType.Emom, "x", IntervalSeconds: "60", IntervalCount: "10", HeldAll: true, Load: load)),
+            Validate(new PartFields(PartType.Accessory, "x", Load: load)),
+        };
+
+        Assert.All(parts, p =>
+        {
+            Assert.Empty(p.Errors);
+            Assert.Null(p.Value!.Parts[0].LoadKg);
+        });
     }
 }
 
@@ -484,11 +486,11 @@ public class EmomInputTests
     }
 
     [Fact]
-    public void A_failed_emom_keeps_the_intervals_held_and_the_load()
+    public void A_failed_emom_keeps_the_intervals_held()
     {
-        var part = Assert.IsType<EmomPart>(Emom(heldAll: false, completed: "6", load: "62,5").Value!.Parts[0]);
+        var part = Assert.IsType<EmomPart>(Emom(heldAll: false, completed: "6").Value!.Parts[0]);
 
-        Assert.Equal((6, false, 62.5m), (part.IntervalsCompleted, part.HeldAll, part.LoadKg!.Value));
+        Assert.Equal((6, false), (part.IntervalsCompleted, part.HeldAll));
     }
 
     [Theory]
@@ -549,15 +551,6 @@ public class EmomInputTests
         Assert.Equal([SessionError.ResultRequired], Codes(Emom(heldAll: null).Errors));
         Assert.Equal([SessionError.IntervalsCompletedRequired], Codes(Emom(heldAll: false, completed: "").Errors));
     }
-
-    [Theory]
-    [InlineData("0", SessionError.LoadOutOfRange)]
-    [InlineData("500,01", SessionError.LoadOutOfRange)]
-    [InlineData("500.5", SessionError.LoadOutOfRange)]
-    [InlineData("60.125", SessionError.LoadTooPrecise)]
-    [InlineData("soixante", SessionError.LoadNotANumber)]
-    public void The_load_is_above_0_at_most_500_with_two_decimals(string load, SessionError expected) =>
-        Assert.Equal([expected], Codes(Emom(load: load).Errors));
 }
 
 // #43: the rules of a Strength part.

@@ -86,7 +86,7 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
 
     // #96: Renfo has a count, text, load and no score; the list shows "3× Renfo" and its load.
     [Fact]
-    public async Task A_renfo_part_is_saved_without_a_score_and_listed_with_its_count_and_load()
+    public async Task A_renfo_part_is_saved_without_a_score_and_listed_with_its_count_and_ignores_a_posted_load()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var token = await browser.AntiforgeryToken("/sessions/new");
@@ -96,21 +96,21 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var line = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main .session-fold-lines .part-tiles")!;
         Assert.Equal(["12 curls", "15 dips"], line.QuerySelectorAll(".part-written li").Select(l => l.TextContent));
-        // M15: a Renfo part has no score under the title; its load stays on the open part.
+        // M15: a Renfo part has no score under the title; the posted load is ignored (#522).
         Assert.Null(line.Closest("li.card")!.QuerySelector(".score-band"));
         var detail = await (await browser.Get(saved.Headers.Location!.OriginalString)).ReadHtml();
         Assert.Equal("3× Renfo", detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part")!.TextContent);
         var edit = await (await browser.Get(Html.EditPath(saved.Headers.Location!.OriginalString))).ReadHtml();
         Assert.True(edit.QuerySelector("#p1-t-accessory")!.HasAttribute("checked"));
-        Assert.Equal("12,5", edit.QuerySelector("#p1-load")!.GetAttribute("value"));
+        Assert.Null(edit.QuerySelector("#p1-load"));
     }
 
-    // #94: a load for the whole WOD, as on the EMOM.
+    // #522: a load posted for the whole WOD is ignored: not shown, not saved.
     [Theory]
-    [InlineData("amrap", "5t + 12 @ 40 kg")]
-    [InlineData("for_time", "8:42 @ 40 kg")]
-    [InlineData("capped", "Cap + 143 reps @ 40 kg")]
-    public async Task A_whole_wod_load_follows_the_score_on_the_detail_and_the_list(string kind, string score)
+    [InlineData("amrap", "5t + 12")]
+    [InlineData("for_time", "8:42")]
+    [InlineData("capped", "Cap + 143 reps")]
+    public async Task A_posted_whole_wod_load_is_ignored(string kind, string score)
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var token = await browser.AntiforgeryToken("/sessions/new");
@@ -128,7 +128,7 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         var list = await (await browser.Get("/sessions")).ReadHtml();
         Assert.Equal(score, list.QuerySelector("main .score-hero .num")!.TextContent);
         var edit = await (await browser.Get(Html.EditPath(response.Headers.Location!.OriginalString))).ReadHtml();
-        Assert.Equal("40", edit.QuerySelector("#p1-load")!.GetAttribute("value"));
+        Assert.Null(edit.QuerySelector("#p1-load"));
     }
 
     [Fact]

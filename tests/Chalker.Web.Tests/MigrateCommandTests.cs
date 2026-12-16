@@ -88,6 +88,33 @@ public class MigrateCommandTests(PostgresServer postgres)
         Assert.Equal([$"bar-dip={int.MaxValue}", "legless-rope-climb=1", "ring-row=10", "wall-handstand-hold=30"], levels);
     }
 
+    // #522: the load of a whole part is nulled (expand step); the column stays for the previous release.
+    [Fact]
+    public async Task Every_part_load_is_nulled_and_the_column_stays()
+    {
+        var database = await postgres.CreateDatabase();
+        var connection = new NpgsqlConnectionStringBuilder(postgres.Server.ConnectionString) { Database = database }.ConnectionString;
+        await using var db = new ChalkerDbContext(new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(connection).Options);
+        await db.GetService<IMigrator>().MigrateAsync("AddEmomTotalReps", TestContext.Current.CancellationToken);
+        await Execute(database, """
+            insert into athletes (id, issuer, subject, display_name, joined_at, last_sign_in_at)
+            values ('00000000-0000-0000-0000-000000000001', 'i', 's', 'A', now(), now());
+            insert into sessions (id, athlete_id, performed_on, planned_skills, created_at, updated_at)
+            values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000001', date '2026-12-01', '{}', now(), now());
+            insert into session_parts (id, athlete_id, session_id, position, type, description, source_kind, duration_seconds, rounds, extra_reps, load_kg)
+            values ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 0, 'amrap', 'x', 'manual', 720, 5, 0, 40.5);
+            insert into session_parts (id, athlete_id, session_id, position, type, description, source_kind, load_kg)
+            values ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 1, 'accessory', 'y', 'manual', 12);
+            """);
+
+        await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
+
+        var loads = await db.Database
+            .SqlQuery<string>($"select coalesce(load_kg::text, 'null') as \"Value\" from session_parts order by position")
+            .ToListAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(["null", "null"], loads);
+    }
+
     private IConfiguration Config(string database, string? port = null) => new ConfigurationBuilder()
         .AddInMemoryCollection(new Dictionary<string, string?>
         {

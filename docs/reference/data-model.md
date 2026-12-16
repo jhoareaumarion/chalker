@@ -162,7 +162,7 @@ Columns by type. A column is null for every other type; check constraints enforc
 | | `interval_count` | integer | required; 1 to 120 |
 | | `intervals_completed` | integer | required; 0 to `interval_count`; equal to `interval_count` means "completed all intervals" |
 | | `total_reps` | integer | optional; 1 to 99 999; the total of reps of an EMOM in max reps, whatever `intervals_completed` (#490, `ck_session_parts_emom_total`); null on other types and on the EMOM parts saved before |
-| | `load_kg` | numeric(5,2) | optional; greater than 0, at most 500. Also on `amrap`, `for_time` and `accessory`, with the same rule (#94, #96) |
+| | `load_kg` | numeric(5,2) | unused since #522: no part has a load of its own any more (the loads are those of the movement lines and of the Force sets); the migration set every value to null, nothing reads or writes it, and the column is dropped by the contract step (#523) |
 | `strength` | `cap_seconds` | integer | required; 1 to 7200 (0:01 to 120:00); null on other types (#103) |
 
 A Strength (Force) part has 1 to 20 rows in `strength_sets`, each lift at least one; that count is an application rule. Its lifts are the distinct `movement_id` of its sets, in the order of their first set, and its score, the heaviest `load_kg` of each lift, is derived, never stored (ADR 0017).

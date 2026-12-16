@@ -314,7 +314,9 @@ public abstract class SessionPart
 
     internal void MarkWarmup() => IsWarmup = true;
 
-    /// <summary>The load of the whole part, kg, when given: EMOM (#33), AMRAP and For Time (#94); null otherwise.</summary>
+    /// <summary>
+    /// Not read, written or shown any more (#522): the migration nulled it. Mapped until the contract step (#523) drops the column.
+    /// </summary>
     public decimal? LoadKg { get; protected set; }
 
     /// <summary>
@@ -467,7 +469,7 @@ public sealed class FreeFormPart : SessionPart
 
 /// <summary>
 /// Renfo (#96): accessory and strengthening work, with the count of #101 for its rounds, a workout text or movement
-/// lines, and an optional load for the whole part. It has no score.
+/// lines. It has no score.
 /// </summary>
 public sealed class AccessoryPart : SessionPart
 {
@@ -475,10 +477,9 @@ public sealed class AccessoryPart : SessionPart
     {
     }
 
-    public AccessoryPart(string? description, decimal? loadKg = null)
+    public AccessoryPart(string? description)
         : base(description)
     {
-        LoadKg = loadKg;
     }
 }
 
@@ -489,10 +490,9 @@ public sealed class AmrapPart : SessionPart
     {
     }
 
-    public AmrapPart(string? description, int durationSeconds, int rounds, int extraReps, decimal? loadKg = null)
+    public AmrapPart(string? description, int durationSeconds, int rounds, int extraReps)
         : base(description)
     {
-        LoadKg = loadKg;
         DurationSeconds = durationSeconds;
         Rounds = rounds;
         ExtraReps = extraReps;
@@ -522,10 +522,9 @@ public sealed class ForTimePart : SessionPart
     {
     }
 
-    private ForTimePart(string? description, int? timeCapSeconds, ForTimeOutcome outcome, int? timeSeconds, int? repsAtCap, decimal? loadKg)
+    private ForTimePart(string? description, int? timeCapSeconds, ForTimeOutcome outcome, int? timeSeconds, int? repsAtCap)
         : base(description)
     {
-        LoadKg = loadKg;
         TimeCapSeconds = timeCapSeconds;
         Outcome = outcome;
         TimeSeconds = timeSeconds;
@@ -542,16 +541,16 @@ public sealed class ForTimePart : SessionPart
     /// <summary>Only when <see cref="ForTimeOutcome.Capped"/>.</summary>
     public int? RepsAtCap { get; private set; }
 
-    public static ForTimePart Finished(string? description, int? timeCapSeconds, int timeSeconds, decimal? loadKg = null) =>
-        new(description, timeCapSeconds, ForTimeOutcome.Finished, timeSeconds, null, loadKg);
+    public static ForTimePart Finished(string? description, int? timeCapSeconds, int timeSeconds) =>
+        new(description, timeCapSeconds, ForTimeOutcome.Finished, timeSeconds, null);
 
-    public static ForTimePart Capped(string? description, int timeCapSeconds, int repsAtCap, decimal? loadKg = null) =>
-        new(description, timeCapSeconds, ForTimeOutcome.Capped, null, repsAtCap, loadKg);
+    public static ForTimePart Capped(string? description, int timeCapSeconds, int repsAtCap) =>
+        new(description, timeCapSeconds, ForTimeOutcome.Capped, null, repsAtCap);
 }
 
 /// <summary>
 /// Every minute on the minute (#33): a number of intervals of a fixed length, how many were held, and an
-/// optional load. All intervals held means <see cref="IntervalsCompleted"/> equals <see cref="IntervalCount"/>.
+/// All intervals held means <see cref="IntervalsCompleted"/> equals <see cref="IntervalCount"/>.
 /// An EMOM in max reps also has its total of reps (#490), whatever the result.
 /// </summary>
 public sealed class EmomPart : SessionPart
@@ -560,13 +559,12 @@ public sealed class EmomPart : SessionPart
     {
     }
 
-    public EmomPart(string? description, int intervalSeconds, int intervalCount, int intervalsCompleted, decimal? loadKg, int? totalReps = null)
+    public EmomPart(string? description, int intervalSeconds, int intervalCount, int intervalsCompleted, int? totalReps = null)
         : base(description)
     {
         IntervalSeconds = intervalSeconds;
         IntervalCount = intervalCount;
         IntervalsCompleted = intervalsCompleted;
-        LoadKg = loadKg;
         TotalReps = totalReps;
     }
 

@@ -89,6 +89,7 @@ public sealed class PartForm
     [BindNever]
     public ReadEntry? ReadFromBoard { get; set; }
 
+    /// <summary>Accepted and ignored since #522 (ADR 0025: an old queued post still carries it); removed with #523.</summary>
     public string? Load { get; set; }
 
     /// <summary>The lift of a one-lift Strength part, as a form before #103 sends it; read as the first lift.</summary>
@@ -447,16 +448,14 @@ public sealed class PartForm
             case FreeFormPart:
                 form.Type = "free_form";
                 break;
-            case AccessoryPart accessory:
+            case AccessoryPart:
                 form.Type = "accessory";
-                form.Load = accessory.LoadKg is { } accessoryLoad ? Kg(accessoryLoad) : null;
                 break;
             case AmrapPart amrap:
                 form.Type = "amrap";
                 form.DurationMin = WholeMinutes(amrap.DurationSeconds);
                 form.Rounds = Text(amrap.Rounds);
                 form.ExtraReps = Text(amrap.ExtraReps);
-                form.Load = amrap.LoadKg is { } amrapLoad ? Kg(amrapLoad) : null;
                 break;
             case ForTimePart forTime:
                 form.Type = "for_time";
@@ -472,7 +471,6 @@ public sealed class PartForm
                 }
 
                 form.RepsAtCap = forTime.RepsAtCap is { } reps ? Text(reps) : null;
-                form.Load = forTime.LoadKg is { } forTimeLoad ? Kg(forTimeLoad) : null;
                 break;
             case EmomPart emom:
                 form.Type = "emom";
@@ -481,7 +479,6 @@ public sealed class PartForm
                 form.Result = emom.HeldAll ? "all" : "failed";
                 form.IntervalsCompleted = emom.HeldAll ? null : Text(emom.IntervalsCompleted);
                 form.TotalReps = emom.TotalReps is { } total ? Text(total) : null;
-                form.Load = emom.LoadKg is { } load ? Kg(load) : null;
                 break;
             case StrengthPart strength:
                 form.Type = "strength";
@@ -558,7 +555,7 @@ public sealed class PartForm
         IntervalCount,
         Result switch { "all" => true, "failed" => false, _ => null },
         IntervalsCompleted,
-        Load,
+        null,
         [.. LiftList().Select(id => choices.Find(id) is { IsLift: true } lift ? (Guid?)lift.Id : null)],
         [.. Sets.Select(s => new SetFields(s.Reps, s.Load, s.Lift, s.Warmup))],
         Note,
@@ -722,7 +719,6 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
         SessionError.ResultRequired => "res-all",
         SessionError.IntervalsCompletedRequired or SessionError.IntervalsCompletedInvalid => "done",
         SessionError.TotalRepsInvalid => "totalreps",
-        SessionError.LoadNotANumber or SessionError.LoadTooPrecise or SessionError.LoadOutOfRange => "load",
         SessionError.TypeRequired => "t-amrap",
         SessionError.PlanScoredType => "t-strength",
         SessionError.TimesInvalid => "times",
