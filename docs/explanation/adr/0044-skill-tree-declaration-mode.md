@@ -1,6 +1,6 @@
 # 0044. The skill tree declares skills on the first arrival
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-16
 - Date: 2026-12-15
 - Issues: #445, for #446, #447 and #448 (epic #444); mockups #451 and #478
 - Amends: [architecture rules](../architecture.md) 9 and 12, for this mode only
