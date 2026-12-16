@@ -89,7 +89,7 @@ Always two fields in one fieldset, minutes then seconds, inside `.duration`: inp
 
 ## Segmented choice
 
-`.seg`: a group of native radio buttons drawn as large equal segments, for two or three short, mutually exclusive options that deserve to be seen at once (Terminé / Cap atteint, 1RM / 3RM / 5RM). Each radio covers its whole segment, so the whole segment is the target; segments are 8 px apart, and wrap onto a new line rather than shrink under 88 px wide (at 320 px, "Terminé / Cap atteint" may take two lines inside a form part).
+`.seg`: a group of native radio buttons drawn as large equal segments, for two or three short, mutually exclusive options that deserve to be seen at once (Terminé / Cap atteint, 1RM / 3RM / 5RM). Each radio covers its whole segment, so the whole segment is the target; segments are 8 px apart, and wrap onto a new line rather than shrink under 88 px wide or under their longest word, which is never split across lines (#497; at 320 px, "Terminé / Cap atteint" may take two lines inside a form part).
 
 ```html
 <fieldset class="field">

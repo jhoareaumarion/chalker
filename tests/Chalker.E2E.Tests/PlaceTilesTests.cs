@@ -3,20 +3,26 @@ using Microsoft.Playwright;
 
 namespace Chalker.E2E.Tests;
 
-// #497: checking a place tile (bold text and a tick) must not resize any tile, nor wrap a label differently.
+// #497: checking a place tile (bold text and a tick) must not resize any tile, nor wrap a label differently, and no
+// word of a label is ever split across lines (also with a larger system font, which many phones default to).
 public sealed class PlaceTilesTests(PostgresServer postgres)
 {
     [Theory]
-    [InlineData(320)]
-    [InlineData(360)]
-    [InlineData(412)]
-    [InlineData(768)]
-    public async Task Checking_a_place_tile_resizes_no_tile_and_breaks_no_word(int width)
+    [InlineData(320, 100)]
+    [InlineData(360, 100)]
+    [InlineData(412, 100)]
+    [InlineData(768, 100)]
+    [InlineData(320, 125)]
+    [InlineData(360, 125)]
+    [InlineData(412, 125)]
+    [InlineData(768, 125)]
+    public async Task Checking_a_place_tile_resizes_no_tile_and_breaks_no_word(int width, int fontPercent)
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
         await page.SetViewportSizeAsync(width, 800);
         await page.Visit("/skills/renfo?skillset=pulling");
+        await page.EvaluateAsync($"() => document.documentElement.style.fontSize = '{fontPercent}%'");
         var radios = page.Locator(".seg .seg-item input");
         var count = await radios.CountAsync();
         Assert.True(count >= 3);
@@ -28,8 +34,31 @@ public sealed class PlaceTilesTests(PostgresServer postgres)
             Assert.Equal(before, await Boxes(page));
             Assert.True(await page.EvaluateAsync<bool>(
                 "() => [...document.querySelectorAll('.seg label')].every(l => l.scrollWidth <= l.clientWidth)"));
+            Assert.Empty(await SplitWords(page));
         }
     }
+
+    // The words whose text spans more than one line: a Range over each word has one rectangle per line it covers.
+    private static async Task<string[]> SplitWords(IPage page) =>
+        await page.EvaluateAsync<string[]>(
+            """
+            () => {
+              const split = [];
+              for (const label of document.querySelectorAll('.seg label')) {
+                const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+                for (let node; (node = walker.nextNode());) {
+                  for (const m of node.data.matchAll(/\S+/g)) {
+                    const range = document.createRange();
+                    range.setStart(node, m.index);
+                    range.setEnd(node, m.index + m[0].length);
+                    const lines = new Set([...range.getClientRects()].map(q => Math.round(q.top))).size;
+                    if (lines > 1) split.push(m[0]);
+                  }
+                }
+              }
+              return split;
+            }
+            """);
 
     // Per tile: its size and the number of lines of its text.
     private static async Task<string[]> Boxes(IPage page) =>

@@ -671,22 +671,26 @@ legend { padding: 0; }
    radio covers its segment, so the whole segment is the target. The
    checked segment is inverted and gets a tick drawn as a shape, so the
    choice does not rely on colour and no glyph lives in the CSS. Segments
-   wrap onto a new line rather than shrink under 88px. The tick's room and
-   the bold weight are the same in every state, so checking a segment
-   never changes its size nor wraps its label differently (#497). */
+   wrap onto a new line rather than shrink under 88px, or under their
+   longest word: a word is never split, a segment grows to fit it and
+   takes a row of its own when it does not fit beside the others. The
+   tick's room and the bold weight are the same in every state, so checking
+   a segment never changes its size nor wraps its label differently (#497). */
 .seg { display: flex; flex-wrap: wrap; gap: var(--tap-gap); }
-.seg > .seg-item { flex: 1 1 0; min-width: 5.5rem; position: relative; }
+.seg > .seg-item { flex: 1 1 0; min-width: min-content; position: relative; }
 .seg input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .seg label {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--s2);
+  min-width: 5.5rem;
   min-height: var(--tap);
   height: 100%;
   padding: var(--s2) var(--s3);
   font-size: var(--text-md);
   font-weight: 700;
+  overflow-wrap: normal;
   line-height: var(--lh-tight);
   text-align: center;
   background: var(--surface);
@@ -727,7 +731,7 @@ legend { padding: 0; }
    stays, which is still a correct form. */
 .seg-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .seg-types > .seg-item { min-width: 0; }
-.seg-types label { padding-left: var(--s1); padding-right: var(--s1); }
+.seg-types label { min-width: 0; padding-left: var(--s1); padding-right: var(--s1); }
 @media (min-width: 35rem) { .seg-types { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @supports selector(:has(*)) {
   .part-typed:not(:has(.t-amrap:checked)) .if-amrap,
@@ -803,7 +807,7 @@ legend { padding: 0; }
 .gear-bar fieldset { flex: 0 0 100%; }
 .gear-bar legend { margin-bottom: var(--s2); }
 .gear-bar .seg-item { min-width: 0; }
-.gear-bar .seg label { padding-left: var(--s1); padding-right: var(--s1); white-space: nowrap; }
+.gear-bar .seg label { min-width: 0; padding-left: var(--s1); padding-right: var(--s1); white-space: nowrap; }
 /* One segment per skill: achieved, then started, then the rest. */
 .gauge { display: flex; align-self: stretch; gap: 2px; height: 0.5rem; }
 .gauge i { flex: 1; border-radius: 2px; background: var(--line-soft); }
@@ -1640,7 +1644,7 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 @media (prefers-reduced-motion: reduce) { .switch-track::after { transition: none; } }
 /* Standard box heights and bell weights as one-tap choices (#97) */
 .seg-values > .seg-item { min-width: 3.25rem; flex: 0 1 auto; }
-.seg-values label { padding: var(--s2); font-size: var(--text-sm); }
+.seg-values label { min-width: 0; padding: var(--s2); font-size: var(--text-sm); }
 
 /* The count of a part (#101): − and + around a typeable number */
 .stepper { display: flex; align-items: center; gap: var(--s2); }
