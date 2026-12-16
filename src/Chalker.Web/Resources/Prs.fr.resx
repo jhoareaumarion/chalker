@@ -352,7 +352,7 @@
     <value>La même pour tous ces maxes. Ils apparaîtront à cette date dans l'historique de tes PRs.</value>
   </data>
   <data name="Start.Maxes.Other" xml:space="preserve">
-    <value>Un autre lift, un 3RM ou un 5RM&#8239;? Tu pourras l'ajouter depuis PRs.</value>
+    <value>Un 3RM ou un 5RM&#8239;? Tu pourras l'ajouter depuis PRs.</value>
   </data>
   <data name="Start.Maxes.Skip" xml:space="preserve">
     <value>Passer cette étape</value>
@@ -368,5 +368,38 @@
   </data>
   <data name="Start.Maxes.Errors.Other" xml:space="preserve">
     <value>Tes maxes n'ont pas été enregistrés&#160;: {0} points à corriger</value>
+  </data>
+  <data name="Start.Maxes.Add" xml:space="preserve">
+    <value>Ajouter d'autres lifts</value>
+  </data>
+  <data name="Start.Maxes.AddedLegend" xml:space="preserve">
+    <value>Lifts ajoutés</value>
+  </data>
+  <data name="Start.Lifts.Title" xml:space="preserve">
+    <value>Ajouter d'autres lifts</value>
+  </data>
+  <data name="Start.Lifts.Intro" xml:space="preserve">
+    <value>Appuie sur «&#160;+&#160;» pour ajouter un lift à tes maxes&#160;; la coche indique qu'il l'est déjà.</value>
+  </data>
+  <data name="Start.Lifts.Count" xml:space="preserve">
+    <value>{0} lifts, {1} ajoutés</value>
+  </data>
+  <data name="Start.Lifts.CountOne" xml:space="preserve">
+    <value>{0} lifts, 1 ajouté</value>
+  </data>
+  <data name="Start.Lifts.CountNone" xml:space="preserve">
+    <value>{0} lifts, aucun ajouté</value>
+  </data>
+  <data name="Start.Lifts.Add" xml:space="preserve">
+    <value>Ajouter {0}</value>
+  </data>
+  <data name="Start.Lifts.Added" xml:space="preserve">
+    <value>{0}, ajouté</value>
+  </data>
+  <data name="Start.Lifts.Back" xml:space="preserve">
+    <value>Retour à tes maxes</value>
+  </data>
+  <data name="Start.Lifts.Done" xml:space="preserve">
+    <value>Valider</value>
   </data>
 </root>

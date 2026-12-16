@@ -120,6 +120,115 @@ public class StartMaxesTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Empty(await Records());
     }
 
+    // #513: other lifts of the catalogue, added from a list and carried by the form until "Terminer".
+    [Fact]
+    public async Task Step_2_has_a_small_button_next_to_the_1RM_label_that_opens_the_list_of_the_other_lifts()
+    {
+        var page = await Get(await _app.SignedInBrowser(StubUser.Member()), "/start/maxes");
+
+        var button = page.QuerySelector("main .title-row button")!;
+        Assert.Equal("Ajouter d'autres lifts", button.TextContent.Trim());
+        Assert.Equal("/start/maxes/lifts", button.GetAttribute("formaction"));
+        Assert.Equal("1RM", page.QuerySelector("main .title-row .label")!.TextContent);
+        Assert.Null(page.QuerySelector("main fieldset"));
+    }
+
+    [Fact]
+    public async Task The_list_has_every_lift_but_the_six_with_a_plus_button_and_a_check_once_added_and_keeps_what_was_typed()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var list = await OpenList(browser, ("back-squat", "120"));
+
+        var names = list.QuerySelectorAll(".list .row-title").Select(n => n.TextContent).ToList();
+        Assert.Contains("Power clean", names);
+        Assert.Contains("Thruster", names);
+        Assert.Equal([.. names.Order(StringComparer.OrdinalIgnoreCase)], names);
+        Assert.DoesNotContain(names, n => n is "Back squat" or "Front squat" or "Deadlift" or "Strict press" or "Clean" or "Snatch");
+        Assert.All(list.QuerySelectorAll(".list button"), b => Assert.Equal("false", b.GetAttribute("aria-pressed")));
+        Assert.Equal("aucun ajouté", list.QuerySelector("[role=status]")!.TextContent.Split(", ")[1]);
+        Assert.Equal("120", list.QuerySelector("input[type=hidden][name=back-squat]")!.GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task Adding_a_lift_shows_its_tile_back_in_step_2_with_the_values_typed_and_removing_it_drops_the_tile_and_its_value()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var added = await Toggle(browser, "power-clean", ("back-squat", "120"), ("Date", "2026-03-04"));
+        var check = added.QuerySelector("#lift-power-clean button")!;
+        Assert.Equal("true", check.GetAttribute("aria-pressed"));
+        Assert.Equal("1 ajouté", added.QuerySelector("[role=status]")!.TextContent.Split(", ")[1]);
+
+        var back = await Back(browser, ("back-squat", "120"), ("Date", "2026-03-04"), ("added", "power-clean"), ("extra-power-clean", "85"));
+        Assert.Equal("Power clean", back.QuerySelector("fieldset label[for=extra-power-clean]")!.TextContent);
+        Assert.Equal("85", back.QuerySelector("#extra-power-clean")!.GetAttribute("value"));
+        Assert.Equal("120", back.QuerySelector("#back-squat")!.GetAttribute("value"));
+        Assert.Equal("2026-03-04", back.QuerySelector("#date")!.GetAttribute("value"));
+        Assert.Equal("power-clean", back.QuerySelector("input[type=hidden][name=added]")!.GetAttribute("value"));
+        Assert.Empty(await Records());
+
+        var removed = await Toggle(browser, "power-clean", ("back-squat", "120"), ("Date", "2026-03-04"), ("added", "power-clean"), ("extra-power-clean", "85"));
+        Assert.Equal("false", removed.QuerySelector("#lift-power-clean button")!.GetAttribute("aria-pressed"));
+        Assert.Null(removed.QuerySelector("input[name=extra-power-clean]"));
+        Assert.Equal("120", removed.QuerySelector("input[type=hidden][name=back-squat]")!.GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task A_filled_added_tile_records_a_1RM_at_the_date_and_an_empty_one_creates_nothing()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var response = await Submit(browser, "2026-03-04", ("back-squat", "120"), ("added", "power-clean"), ("added", "thruster"), ("extra-power-clean", "85"), ("extra-thruster", ""));
+
+        Assert.Equal("/start/done?on=2026-03-04", response.Headers.Location!.OriginalString);
+        Assert.Equal([("Back squat", 1, 120m, new DateOnly(2026, 3, 4)), ("Power clean", 1, 85m, new DateOnly(2026, 3, 4))], await Records());
+    }
+
+    [Fact]
+    public async Task An_invalid_added_value_saves_nothing_and_the_form_comes_back_with_the_added_tiles_and_the_values()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var response = await Submit(browser, "2026-03-04", ("back-squat", "120"), ("added", "thruster"), ("extra-thruster", "7O"));
+
+        Assert.Empty(await Records());
+        var page = await response.ReadHtml();
+        Assert.Equal("7O", page.QuerySelector("fieldset #extra-thruster")!.GetAttribute("value"));
+        Assert.Equal("120", page.QuerySelector("#back-squat")!.GetAttribute("value"));
+        Assert.Equal("#extra-thruster", page.QuerySelector(".error-summary a")!.GetAttribute("href"));
+        Assert.Equal("La charge doit être un nombre, par exemple 97,5.", page.QuerySelector("#extra-thruster-err")!.TextContent);
+        Assert.Equal("thruster", page.QuerySelector("input[type=hidden][name=added]")!.GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task A_lift_that_is_not_in_the_catalogue_or_is_one_of_the_six_is_ignored()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var response = await Submit(browser, "2026-03-04", ("added", "swimming"), ("added", "snatch"), ("extra-swimming", "50"), ("extra-snatch", "60"));
+
+        Assert.Equal("/start/done", response.Headers.Location!.OriginalString);
+        Assert.Empty(await Records());
+    }
+
+    private static async Task<AngleSharp.Html.Dom.IHtmlDocument> OpenList(HttpClient browser, params (string Name, string Value)[] form) =>
+        await Toggle(browser, "", form);
+
+    private static async Task<AngleSharp.Html.Dom.IHtmlDocument> Toggle(HttpClient browser, string slug, params (string Name, string Value)[] form)
+    {
+        var response = await browser.Post("/start/maxes/lifts", await browser.AntiforgeryToken("/start/maxes"), [.. form, ("toggle", slug)]);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.ReadHtml();
+    }
+
+    private static async Task<AngleSharp.Html.Dom.IHtmlDocument> Back(HttpClient browser, params (string Name, string Value)[] form)
+    {
+        var response = await browser.Post("/start/maxes?handler=back", await browser.AntiforgeryToken("/start/maxes"), form);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.ReadHtml();
+    }
+
     private static async Task<HttpResponseMessage> Submit(HttpClient browser, string date, params (string Name, string Value)[] loads) =>
         await browser.Post("/start/maxes", await browser.AntiforgeryToken("/start/maxes"), [.. loads, ("Date", date)]);
 
