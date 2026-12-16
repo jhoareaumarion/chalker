@@ -335,6 +335,52 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("1:00", edit.QuerySelector("#p1-mv2-reps")!.GetAttribute("value"));
     }
 
+    // #561: a rest line takes sets, each with its duration, saved, shown, edited and done again.
+    [Fact]
+    public async Task The_sets_of_a_rest_line_are_saved_shown_and_come_back_on_edit_and_copy()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, rest) = (await Id("run"), await Id("rest"));
+
+        var detail = (await Save(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Outcome", "finished"), ("Parts[0].TimeMin", "20"),
+            ("Parts[0].Movements[0]", run), ("Parts[0].Reps[0]", ""),
+            ("Parts[0].Movements[1]", rest), ("Parts[0].Reps[1]", "1:00"),
+            ("Parts[0].MoreSets[0].Line", "1"), ("Parts[0].MoreSets[0].Reps", "1:30"), ("Parts[0].MoreSets[1].Line", "1"), ("Parts[0].MoreSets[1].Reps", "2"),
+            ("Parts[0].Movements[2]", rest), ("Parts[0].Reps[2]", "1:00"),
+            ("Parts[0].MoreSets[2].Line", "2"), ("Parts[0].MoreSets[2].Reps", "1:00"), ("Parts[0].MoreSets[3].Line", "2"), ("Parts[0].MoreSets[3].Reps", "1")])).Headers.Location!.OriginalString;
+
+        var page = await (await browser.Get(detail)).ReadHtml();
+        Assert.Equal(["Run", "Rest – 1:00 · 1:30 · 2:00", "Rest – 3 × 1:00"], page.QuerySelectorAll("main .movement-lines > li:not(.wod-line)").Select(l => l.TextContent));
+        var tiles = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines .tile");
+        Assert.Equal(["1:00 · 1:30 · 2:00", "3 × 1:00"], tiles.Where(t => t.QuerySelector(".tile-name")!.TextContent == "Rest").Select(t => t.QuerySelector(".tile-scheme")!.TextContent));
+
+        string?[] durations = ["1:00", "1:30", "2:00", "1:00", "1:00", "1:00"];
+        foreach (var path in (string[])[Html.EditPath(detail), $"/sessions/new?from={Html.SessionId(detail)}"])
+        {
+            var form = await (await browser.Get(path)).ReadHtml();
+            Assert.Equal(durations, form.QuerySelectorAll("#p1-mv input[data-rest]").Select(i => i.GetAttribute("value")));
+            Assert.Equal(["p1-mv2-reps", "p1-mv2-s2-reps", "p1-mv2-s3-reps"], form.QuerySelectorAll("#p1-mv > ol > li:nth-child(2) input[data-rest]").Select(i => i.Id));
+            Assert.Equal(["Parts[0].MoreSets[0].Line", "Parts[0].MoreSets[0].Reps"], form.QuerySelectorAll("#p1-mv > ol > li:nth-child(2) .line-sets > li:nth-child(2) input").Select(i => i.GetAttribute("name")));
+            Assert.False(form.QuerySelector("#p1-mv2-addset")!.HasAttribute("disabled"));
+            Assert.Null(form.QuerySelector("#p1-mv > ol > li:nth-child(2) [name*='Qty[']"));
+        }
+    }
+
+    [Fact]
+    public async Task A_rest_set_outside_0_05_to_30_00_is_refused_on_its_set()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, rest) = (await Id("run"), await Id("rest"));
+
+        var form = await Post(browser, [("Parts[0].Type", "for_time"), ("Parts[0].Outcome", "finished"), ("Parts[0].TimeMin", "20"),
+            ("Parts[0].Movements[0]", run), ("Parts[0].Reps[0]", ""),
+            ("Parts[0].Movements[1]", rest), ("Parts[0].Reps[1]", "1:00"), ("Parts[0].MoreSets[0].Line", "1"), ("Parts[0].MoreSets[0].Reps", "31:00")]);
+
+        Assert.Equal("true", form.QuerySelector("#p1-mv2-s2-reps")!.GetAttribute("aria-invalid"));
+        Assert.Null(form.QuerySelector("#p1-mv2-reps")!.GetAttribute("aria-invalid"));
+        Assert.Equal("31:00", form.QuerySelector("#p1-mv2-s2-reps")!.GetAttribute("value"));
+    }
+
     [Fact]
     public async Task Rest_is_not_a_lift()
     {

@@ -344,8 +344,9 @@ public abstract class SessionPart
         Position = (short)position;
     }
 
-    internal void ListMovements(IEnumerable<(Guid MovementId, IReadOnlyList<(int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value, bool Pair)> Quantities, bool Warmup)> Sets, int? RestSeconds)> lines) =>
-        Movements = [.. lines.SelectMany((line, i) => line.Sets.Select((set, s) => new PartMovement(i, s, line.MovementId, set.Reps, set.Quantities, line.RestSeconds, set.Warmup)))];
+    /// <summary>Lists the lines, each as its sets in order; a set of a rest line carries its own rest (#561).</summary>
+    internal void ListMovements(IEnumerable<(Guid MovementId, IReadOnlyList<(int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value, bool Pair)> Quantities, bool Warmup, int? RestSeconds)> Sets)> lines) =>
+        Movements = [.. lines.SelectMany((line, i) => line.Sets.Select((set, s) => new PartMovement(i, s, line.MovementId, set.Reps, set.Quantities, set.RestSeconds, set.Warmup)))];
 }
 
 /// <summary>
@@ -400,7 +401,7 @@ public sealed class PartMovement
     /// <summary>1 to 999, or null when not given (#91).</summary>
     public short? Reps { get; private set; }
 
-    /// <summary>The length of a rest line, 5 to 1800 seconds, when given (#95); null on any other line.</summary>
+    /// <summary>The length of this set of a rest line, 5 to 1800 seconds, when given (#95, #561); null on any other line.</summary>
     public short? RestSeconds { get; private set; }
 
     /// <summary>The shortest and longest rest a line takes: 0:05 to 30:00 (#95).</summary>

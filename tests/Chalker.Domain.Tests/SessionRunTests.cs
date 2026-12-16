@@ -35,6 +35,42 @@ public class SessionRunTests
         Assert.Equal(30, steps[1].Seconds);
     }
 
+    // #561: a rest line runs like any line, each of its sets in turn every round, and none closes the last round.
+    [Fact]
+    public void Each_set_of_a_rest_line_is_a_rest_of_every_round()
+    {
+        var steps = SessionRun.Steps(Plan(new PartFields(PartType.Accessory, null, Times: "2", Movements:
+        [
+            new LineFields(Row, "12", [new QuantityFields("kg", "20")]),
+            new LineFields(Rest, "1:00", IsRest: true, MoreSets: [new("1:30"), new("2:00")]),
+        ])));
+
+        Assert.Equal(
+            [(RunStepKind.Set, 1, null), (RunStepKind.Rest, 1, 60), (RunStepKind.Rest, 1, 90), (RunStepKind.Rest, 1, 120), (RunStepKind.Set, 2, (int?)null)],
+            steps.Select(s => (s.Kind, s.Round, s.Seconds)));
+    }
+
+    // #561: a run of a plan not done as written keeps every set of a rest line it keeps.
+    [Fact]
+    public void A_rest_line_kept_by_a_run_keeps_all_its_sets()
+    {
+        var plan = Plan(new PartFields(PartType.Accessory, null, Times: "2", Movements:
+        [
+            new LineFields(Row, "12", [new QuantityFields("kg", "20")]),
+            new LineFields(Rest, "1:00", IsRest: true, MoreSets: [new("1:30"), new("2:00")]),
+            new LineFields(Hold, null, [new QuantityFields("s", "30")]),
+        ]));
+        var results = All(plan);
+        results.Remove(results.Keys.Max());
+
+        Assert.True(SessionRun.Finish(plan, results, Started, DateTimeOffset.UnixEpoch));
+
+        var lines = Assert.Single(plan.Parts).Lines();
+        Assert.Equal(3, lines.Count);
+        Assert.Equal([(short?)60, 90, 120], lines[1].Select(s => s.RestSeconds));
+        Assert.Equal(Rest, lines[1][0].MovementId);
+    }
+
     // 45 s a set, its time for an effort, and the rests.
     [Fact]
     public void Each_step_has_its_planned_time()

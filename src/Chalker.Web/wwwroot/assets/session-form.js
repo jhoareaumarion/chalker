@@ -84,9 +84,9 @@ for (const type of ['input', 'change']) {
 }
 
 const lineSummary = (line, text) => {
-  const rest = line.querySelector('[data-rest]');
-  if (rest) {
-    return rest.value;
+  // #561: a rest line lists the durations of its sets.
+  if (line.querySelector('[data-rest]')) {
+    return [...line.querySelectorAll('[data-rest]')].map((rest) => rest.value.trim()).filter(Boolean).join(' · ');
   }
   const sets = [...line.querySelectorAll('.line-sets > li')].map((set) => {
     const unit = (set.querySelector('[data-unit]') ?? line.querySelector('.mv-unit [data-unit]'))?.value ?? '';
@@ -373,11 +373,25 @@ const numberLines = (part, p, n) => {
     line.querySelector(':scope > [data-open]').name = `${prefix}.Open[${i}]`;
     line.querySelector('[data-act="mv-up"]').disabled = i === 0;
     line.querySelector('[data-act="mv-down"]').disabled = i === lines.length - 1;
-    const rest = line.querySelector('[data-rest]');
-    if (rest) {
-      rest.name = `${prefix}.Reps[${i}]`;
-      const label = line.querySelector('[data-line-text]');
-      label.textContent = format(label.dataset.lineText, m);
+    // #561: the sets of a rest line are named like other sets, but its first has no quantity.
+    if (line.querySelector('[data-rest]')) {
+      const sets = [...line.querySelector('.line-sets').children];
+      sets.forEach((set, s) => {
+        for (const element of set.querySelectorAll('[id], [for], [aria-describedby]')) {
+          for (const attribute of ['id', 'for', 'aria-describedby']) renamed(element, attribute, /(-mv\d+)(-s\d+)?-/g, `$1${s === 0 ? '' : `-s${s + 1}`}-`);
+        }
+        for (const added of set.querySelectorAll('[data-f="line"]')) added.remove();
+        set.querySelector('[data-rest]').name = s === 0 ? `${prefix}.Reps[${i}]` : `${prefix}.MoreSets[${more}].Reps`;
+        if (s > 0) set.querySelector('.set-grid').append(hidden(`${prefix}.MoreSets[${more}].Line`, String(i), 'line'));
+        const label = set.querySelector('[data-line-text]');
+        label.textContent = sets.length === 1 ? format(label.dataset.lineText, m) : format(label.dataset.setText, m, s + 1);
+        set.querySelector('[data-set-number]').textContent = String(s + 1);
+        const remove = set.querySelector('[data-act="mv-rmset"]');
+        remove.setAttribute('aria-label', format(remove.dataset.rmsetLabel, s + 1, name));
+        remove.disabled = sets.length === 1;
+        if (s > 0) more += 1;
+      });
+      line.querySelector('[data-act="mv-addset"]').disabled = sets.length >= Number(list.dataset.maxSets);
       return;
     }
 

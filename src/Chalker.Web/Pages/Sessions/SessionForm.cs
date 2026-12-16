@@ -247,6 +247,8 @@ public sealed class PartForm
 
             if (movement.IsRest)
             {
+                // #561: a rest set has a duration only, typed in its reps.
+                MoreSets.ForEach(s => (s.Unit, s.Value, s.Pair, s.Original, s.Warmup) = s.Line == line ? (null, null, false, null, false) : (s.Unit, s.Value, s.Pair, s.Original, s.Warmup));
                 continue;
             }
 
@@ -263,8 +265,8 @@ public sealed class PartForm
         }
 
         Qty = filled;
-        // A rest line has no sets, and a set of a line that is gone goes with it.
-        MoreSets = [.. MoreSets.Where(s => s.Line >= 0 && s.Line < Movements.Count && choices.Find(Movements[s.Line]) is { IsRest: false }).OrderBy(s => s.Line)];
+        // A set of a line that is gone goes with it.
+        MoreSets = [.. MoreSets.Where(s => s.Line >= 0 && s.Line < Movements.Count && choices.Find(Movements[s.Line]) is not null).OrderBy(s => s.Line)];
     }
 
     private static (string? Unit, string? Value) DefaultQuantity(MovementChoice movement, Func<StandardKind, decimal> defaultFor)
@@ -279,7 +281,7 @@ public sealed class PartForm
     /// <summary>
     /// Puts <paramref name="movement"/> on the line being replaced (#172), and closes its picker. The sets, reps,
     /// quantities and warm-up marks stay as configured. Only what cannot carry over changes: a rest has a duration
-    /// instead of reps and no sets, a line that had no reps starts with the usual ones, and a line with no value
+    /// instead of reps on each set (#561), a line that had no reps starts with the usual ones, and a line with no value
     /// typed takes the new movement's unit and default.
     /// </summary>
     public void Replace(MovementChoice movement, MovementChoices choices, Func<StandardKind, decimal> defaultFor)
@@ -296,7 +298,11 @@ public sealed class PartForm
         var more = MoreSets.Where(s => s.Line == line).ToList();
         if (movement.IsRest)
         {
-            Reps[line] = old?.IsRest == true ? Reps[line] : null;
+            if (old?.IsRest != true)
+            {
+                Reps[line] = null;
+                more.ForEach(s => s.Reps = null);
+            }
         }
         else if (old?.TakesReps != true && movement.TakesReps)
         {
@@ -471,7 +477,7 @@ public sealed class PartForm
             Times = Text(part.Times),
             Warmup = part.IsWarmup,
             Movements = [.. lines.Select(sets => sets[0].MovementId.ToString())],
-            Reps = [.. lines.Select(sets => sets[0].RestSeconds is { } rest ? PartText.Duration(rest) : RepsText(sets[0]))],
+            Reps = [.. lines.Select(sets => RepsText(sets[0]))],
             Qty = [.. lines.SelectMany((sets, line) => units[line] is not { } unit
                 ? []
                 : sets[0].OrderedQuantities().Any()
@@ -562,7 +568,9 @@ public sealed class PartForm
         }
     }
 
-    private static string? RepsText(PartMovement set) => set.Reps is { } reps ? Text(reps) : null;
+    /// <summary>The reps of a set, or the duration of a set of a rest line (#95, #561), as typed.</summary>
+    private static string? RepsText(PartMovement set) =>
+        set.RestSeconds is { } rest ? PartText.Duration(rest) : set.Reps is { } reps ? Text(reps) : null;
 
     private static (string Minutes, string Seconds) MinutesSeconds(int seconds) => (Text(seconds / 60), (seconds % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture));
 

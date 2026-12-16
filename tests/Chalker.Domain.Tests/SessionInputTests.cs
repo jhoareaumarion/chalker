@@ -353,6 +353,38 @@ public class MovementLineInputTests
     public void A_rest_outside_0_05_to_30_00_is_refused_on_its_line(string duration) =>
         Assert.Equal([new FormError(0, SessionError.RestDurationInvalid, Line: 0)], Amrap("x", new LineFields(Guid.NewGuid(), duration, IsRest: true)).Errors);
 
+    // #561
+    [Fact]
+    public void Each_set_of_a_rest_line_has_its_own_duration()
+    {
+        var rest = Guid.NewGuid();
+        var (value, errors) = Amrap("x", new(Run, "10"), new(rest, "1:00", IsRest: true, MoreSets: [new("1:30", [new("kg", "20")], Warmup: true), new(""), new("2")]));
+
+        Assert.Empty(errors);
+        var sets = Assert.Single(value!.Parts).Lines()[1];
+        Assert.Equal([(short?)60, 90, null, 120], sets.Select(s => s.RestSeconds));
+        Assert.All(sets, s => Assert.Equal((null, 0, false, rest), (s.Reps, s.Quantities.Count, s.IsWarmup, s.MovementId)));
+    }
+
+    [Fact]
+    public void A_rest_outside_0_05_to_30_00_is_refused_on_its_set()
+    {
+        var errors = Amrap("x", new(Run, "10"), new(Guid.NewGuid(), "1:00", IsRest: true, MoreSets: [new("45:00")])).Errors;
+
+        Assert.Equal([new FormError(0, SessionError.RestDurationInvalid, Set: 1, Line: 1)], errors);
+    }
+
+    [Fact]
+    public void A_rest_line_takes_20_sets_at_most_and_counts_nothing()
+    {
+        LineFields Rest(int sets) => new(Guid.NewGuid(), "1:00", IsRest: true, MoreSets: [.. Enumerable.Repeat(new LineSetFields("1:00"), sets - 1)]);
+
+        Assert.Empty(Amrap("x", new(Run, "10"), Rest(20)).Errors);
+        Assert.Equal([new FormError(0, SessionError.MovementSetCountInvalid, Line: 1)], Amrap("x", new(Run, "10"), Rest(21)).Errors);
+        Assert.Equal(0, SessionInput.LineCount(Rest(3)));
+        Assert.Equal(10, SessionInput.SumOfSets(new PartFields(PartType.Emom, null, Movements: [new(Run, "10"), Rest(3)])));
+    }
+
     [Fact]
     public void Rest_lines_alone_do_not_describe_a_wod() =>
         Assert.Equal([new FormError(0, SessionError.DescriptionOrMovementsRequired)], Amrap(null, new LineFields(Guid.NewGuid(), "1:00", IsRest: true)).Errors);

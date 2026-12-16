@@ -189,7 +189,7 @@ A done session's heaviest Force set of 1, 3 or 5 reps per lift, neither a warm-u
 
 ### `part_movements`
 
-The movement lines of an AMRAP, For Time, EMOM or Renfo part (ADR 0013, ADR 0015), one row per set of a line (#138, ADR 0019). The rows of a line share its `position` and `movement_id`. The same movement can be on several lines. A part has at most 15 lines of at most 20 sets; a rest line has one row. Replaced with the parts when a session is edited.
+The movement lines of an AMRAP, For Time, EMOM or Renfo part (ADR 0013, ADR 0015), one row per set of a line (#138, ADR 0019). The rows of a line share its `position` and `movement_id`. The same movement can be on several lines. A part has at most 15 lines of at most 20 sets; a rest line has one row per set, each with its `rest_seconds` (#561). Replaced with the parts when a session is edited.
 
 | Column | Type | Rule |
 | --- | --- | --- |
@@ -201,7 +201,7 @@ The movement lines of an AMRAP, For Time, EMOM or Renfo part (ADR 0013, ADR 0015
 | `is_warmup` | boolean | not null, false by default; a warm-up set of a Renfo part counts nothing in the muscle map (ADR 0020); ignored on the other types (ADR 0028) |
 | `movement_id` | uuid | not null; references `movements(id)` |
 | `reps` | smallint | null, or 1 to 999 (#91) |
-| `rest_seconds` | smallint | null, or 5 to 1800 (0:05 to 30:00) on a rest line, which has no `reps` and no quantities (#95) |
+| `rest_seconds` | smallint | null, or 5 to 1800 (0:05 to 30:00) on a set of a rest line, which has no `reps` and no quantities (#95); each set its own (#561) |
 
 Only parts of type `amrap`, `for_time` and `emom` have rows here; that is an application rule. Such a part needs its `description`, at least one line, or both (#91).
 
