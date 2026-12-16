@@ -1,0 +1,40 @@
+@* The result of a session (M15, #557), between its title and its parts, on its card and on its page, where it is shown
+   once: the score of each WOD and Force part, its type before it when several, and in the slot at the right what the
+   session asks for: its effort, or the chip to rate it, or the chip to run it. Renfo and Libre have no score, nor has a plan. *@
+@using Chalker.Domain
+@model Chalker.Web.Pages.Sessions.ScoreBand
+@inject IStringLocalizer<Sessions> S
+@inject PartText Text
+@{
+    var row = Model.Row;
+    var scores = row.Planned ? [] : row.Parts
+        .Where(p => p is AmrapPart or ForTimePart or EmomPart or StrengthPart)
+        .Select(p => (Title: Text.Title(p), Lines: p is StrengthPart force ? Text.HeaviestLifts(force).ToList() : [Text.Score(p) ?? ""]))
+        .Where(x => x.Lines.Any(l => l.Length > 0))
+        .ToList();
+    var asks = row.AsksRating(Model.Today);
+    var due = row.IsDue(Model.Today);
+    var name = string.Join(" + ", Text.Names(row.PlannedSkills, row.Parts, Text.Title));
+    var day = SessionDate.Heading(row.PerformedOn, S["List.Date"]);
+}
+@if (scores.Count > 0 || row.Rpe is not null || asks || due)
+{
+<div class="score-band">
+@if (scores.Count > 0)
+{
+<p class="score-hero">@foreach (var (title, lines) in scores) {<span class="score-hero-item">@if (scores.Count > 1) {<span class="score-kind">@title</span> }<span class="num">@if (lines.Count > 1) {<span class="score-lines">@foreach (var line in lines) {<span>@line</span>}</span>} else {@lines[0]}</span></span>}</p>
+}
+@if (row.Rpe is { } rpe)
+{
+<span class="rpe-chip rpe-@rpe num" title="@S["Rpe.Label." + rpe]">@S["Rpe.Chip", rpe]<span class="visually-hidden">@S["Rpe.Chip.Words", S["Rpe.Label." + rpe].Value]</span></span>
+}
+else if (asks)
+{
+<a class="rpe-ask-chip num" href="/sessions/@row.Id/rpe" aria-label="@S["Rpe.Chip.Ask.Label", name, day]" title="@S["Rpe.Chip.Ask.Label", name, day]"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-flame"/></svg>@S["Rpe.Chip.Ask"]</a>
+}
+else if (due)
+{
+<a class="run-chip num" href="/sessions/@row.Id/run" aria-label="@S["Run.Chip.Label", name, day]" title="@S["Run.Chip.Label", name, day]"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-play"/></svg>@S["Run.Chip"]</a>
+}
+</div>
+}

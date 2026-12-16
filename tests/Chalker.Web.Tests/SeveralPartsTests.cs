@@ -56,9 +56,9 @@ public class SeveralPartsTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var detail = await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml();
-        Assert.Equal(["EMOM 10′", "For Time", "Libre"], detail.QuerySelectorAll("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part").Select(t => t.TextContent));
+        Assert.Equal(["EMOM 10′", "For Time", "Libre"], detail.QuerySelectorAll("main section.card h2.part-label").Select(t => t.TextContent));
         var list = await (await browser.Get("/sessions")).ReadHtml();
-        Assert.Equal(["EMOM 10′", "For Time", "Libre"], list.QuerySelector("main summary h2")!.FirstChild!.TextContent.Split(" + "));
+        Assert.Equal(["EMOM 10′", "For Time", "Libre"], list.QuerySelector("main li.session-fold h2 a")!.FirstChild!.TextContent.Split(" + "));
     }
 
     [Fact]

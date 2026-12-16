@@ -81,7 +81,7 @@ internal sealed class RunModel(
 
         if (!await Runnable(session))
         {
-            return Redirect(await IndexModel.CardUrl(db, session));
+            return Redirect(IndexModel.PageUrl(session.Id));
         }
 
         return await Render(session);
@@ -100,7 +100,7 @@ internal sealed class RunModel(
 
         if (!await Runnable(session))
         {
-            return Request.Headers.ContainsKey(AppliedOnce.Header) ? await Render(session, "done") : Redirect(await IndexModel.CardUrl(db, session));
+            return Request.Headers.ContainsKey(AppliedOnce.Header) ? await Render(session, "done") : Redirect(IndexModel.PageUrl(session.Id));
         }
 
         // The steps posted are those of the plan as it was when the run began.
@@ -126,7 +126,7 @@ internal sealed class RunModel(
         var recorded = await PrRecorder.Apply(db, session, now);
         await db.SaveChangesAsync();
         PrRecorder.Tell(TempData, recorded);
-        var card = await IndexModel.CardUrl(db, session);
+        var card = IndexModel.PageUrl(session.Id);
         // It waited on the phone, maybe for hours: the athlete is told it arrived.
         if (Request.Headers.ContainsKey(AppliedOnce.Queued))
         {
@@ -156,7 +156,7 @@ internal sealed class RunModel(
     private async Task<IActionResult> Render(Session session, string? problem = null)
     {
         Problem = problem;
-        BackUrl = await IndexModel.CardUrl(db, session);
+        BackUrl = IndexModel.PageUrl(session.Id);
         var settings = await db.Athletes.Where(a => a.Id == athlete.Id).Select(a => new { a.CountdownSeconds, a.PartRestSeconds, a.BarKg }).SingleAsync();
         (Countdown, BarKg) = (settings.CountdownSeconds, settings.BarKg);
         Show(session, settings.PartRestSeconds);

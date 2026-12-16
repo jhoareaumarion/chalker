@@ -1,0 +1,112 @@
+using System.Net;
+using System.Text.Json;
+using Chalker.Web.Data;
+using Chalker.Web.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Chalker.Web.Tests;
+
+// #558: a session of the list opens on a page of its own.
+public class SessionPageTests(PostgresServer postgres) : IAsyncLifetime
+{
+    private readonly ChalkerFactory _app = new(postgres);
+
+    public ValueTask InitializeAsync() => _app.InitializeAsync();
+
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    // Everything the open card showed, laid out as in the mockup, the score once.
+    [Fact]
+    public async Task The_page_shows_the_whole_session_with_its_score_once_and_its_actions()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        var saved = await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Notes", "Genou gauche"), ("Rpe", "7"),
+            ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "100"), ("Parts[0].Note", "Pause en bas"),
+            ("Parts[1].Type", "amrap"), ("Parts[1].DurationMin", "12"), ("Parts[1].Description", "10 pull-ups"), ("Parts[1].Rounds", "5"), ("Parts[1].ExtraReps", "12"));
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        var address = saved.Headers.Location!.OriginalString;
+        var id = Html.SessionId(address);
+
+        var page = await (await browser.Get(address)).ReadHtml();
+
+        Assert.Equal("Force 10′ + AMRAP 12′", page.QuerySelector("main h1")!.TextContent);
+        Assert.Equal("Jeu. 3 déc. 2026", page.QuerySelector("main .stack-sm p")!.TextContent);
+        Assert.Equal("Genou gauche", page.QuerySelector("main .stack-sm .prewrap")!.TextContent);
+        // The score appears once, in the band, with the effort; the parts carry none of their own.
+        Assert.Equal(["FORCE 10′", "AMRAP 12′"], page.QuerySelectorAll("main .score-band .score-kind").Select(k => k.TextContent.ToUpperInvariant()));
+        Assert.Equal(["Back squat 100 kg", "5t + 12"], page.QuerySelectorAll("main .score-band .score-hero .num").Select(n => n.TextContent));
+        Assert.Equal("RPE 7 · Assez difficile", page.QuerySelector("main .score-band .rpe-chip")!.TextContent);
+        Assert.Empty(page.QuerySelectorAll("main .score, main .session-fold-score"));
+        // Each part is a card with its title, its lines and its note; the muscles of the session follow.
+        Assert.Equal(["Force 10′", "AMRAP 12′"], page.QuerySelectorAll("main section.card h2.part-label").Select(h => h.TextContent));
+        Assert.Equal("Note : Pause en bas", page.QuerySelector("main section.card p.muted")!.TextContent);
+        Assert.Equal(["10 pull-ups"], page.QuerySelectorAll("main .wod-line").Select(l => l.TextContent));
+        Assert.NotNull(page.QuerySelector("main section.lift-anatomy"));
+        Assert.NotNull(page.QuerySelector("main section.card .sets-view"));
+        // The actions, with the way back to the list at the card of the session.
+        Assert.Equal(["Modifier", "Refaire un autre jour", "Supprimer"], page.QuerySelectorAll("main .btn-row a").Select(a => a.TextContent.Trim()));
+        Assert.Equal($"/sessions#session-{id}", page.QuerySelector("main .back-title a")!.GetAttribute("href"));
+        Assert.Null(page.QuerySelector("main .rpe-ask-chip"));
+    }
+
+    [Fact]
+    public async Task A_session_without_effort_asks_for_it_in_the_band()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        var done = await browser.Post("/sessions/new", token, ("Date", Today()), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
+        var doneId = Html.SessionId(done.Headers.Location!.OriginalString);
+
+        var page = await (await browser.Get($"/sessions/{doneId}")).ReadHtml();
+
+        Assert.Equal($"/sessions/{doneId}/rpe", page.QuerySelector("main .score-band a.rpe-ask-chip")!.GetAttribute("href"));
+        Assert.Null(page.QuerySelector("main .score-hero"));
+        Assert.DoesNotContain(page.QuerySelectorAll("main .btn-row a"), a => a.TextContent.Contains("Valider", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Another_athletes_session_has_no_page()
+    {
+        var other = await _app.SignedInBrowser(StubUser.Member("page-athlete-a", "A"));
+        var saved = await other.Post("/sessions/new", await other.AntiforgeryToken("/sessions/new"), ("Date", "2026-12-03"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
+        var me = await _app.SignedInBrowser(StubUser.Member("page-athlete-b", "B"));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await me.Get(saved.Headers.Location!.OriginalString)).StatusCode);
+    }
+
+    // The page is kept on the phone with the list; a new record changes the 1RM pills it shows, so it is fetched again.
+    [Fact]
+    public async Task The_page_is_kept_for_offline_use_and_fetched_again_when_a_record_changes()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var saved = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"), ("Date", Today()), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "Run"));
+        var address = saved.Headers.Location!.OriginalString;
+
+        var before = await Version(browser, address);
+
+        Assert.False(string.IsNullOrEmpty(before));
+        var lift = await LiftId("back squat");
+        var recorded = await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", lift.ToString()), ("Reps", "1"), ("Load", "100"), ("Date", Today()), ("Note", ""));
+        Assert.Equal(HttpStatusCode.Redirect, recorded.StatusCode);
+        Assert.NotEqual(before, await Version(browser, address));
+    }
+
+    private string Today() => TimeZoneInfo.ConvertTime(_app.Time.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris")).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static async Task<string?> Version(HttpClient browser, string address)
+    {
+        using var list = JsonDocument.Parse(await (await browser.Get("/offline/pages")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var entry = list.RootElement.GetProperty("pages").EnumerateArray().Single(p => p.GetProperty("as").GetString() == address && p.TryGetProperty("version", out var v) && v.ValueKind == JsonValueKind.String);
+        return entry.GetProperty("version").GetString();
+    }
+
+    private async Task<Guid> LiftId(string nameKey)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Movements
+            .Where(m => m.NameKey == nameKey).Select(m => m.Id).SingleAsync(TestContext.Current.CancellationToken);
+    }
+}

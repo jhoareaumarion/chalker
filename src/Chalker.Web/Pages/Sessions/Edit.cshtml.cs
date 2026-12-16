@@ -31,7 +31,7 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
 
     public override Guid? SessionId => _id;
 
-    /// <summary>The list at the session's card.</summary>
+    /// <summary>The session's page.</summary>
     public string BackUrl { get; private set; } = "/sessions";
 
     public async Task<IActionResult> OnGetAsync(Guid id)
@@ -74,7 +74,7 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
         var recorded = await PrRecorder.Apply(Db, session, Now);
         await Db.SaveChangesAsync();
         PrRecorder.Tell(TempData, recorded);
-        return await ShowSession(session);
+        return ShowSession(session);
     }
 
     /// <summary>Before its day a plan stays one; from that day on, saving validates it.</summary>
@@ -85,7 +85,7 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
         await Prepare();
         _validating = session.IsPlanned && session.PerformedOn <= Today;
         _planning = session.IsPlanned && !_validating;
-        BackUrl = await IndexModel.CardUrl(Db, session);
+        BackUrl = IndexModel.PageUrl(session.Id);
     }
 
     private Task<Session?> Find(Guid id) => FindWithParts(id);

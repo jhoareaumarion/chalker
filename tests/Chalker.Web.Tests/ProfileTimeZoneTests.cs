@@ -56,8 +56,7 @@ public class ProfileTimeZoneTests(PostgresServer postgres) : IAsyncLifetime
     {
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var location = saved.Headers.Location!.OriginalString;
-        var card = (await Page(browser, location)).QuerySelector($"#{location[(location.IndexOf('#') + 1)..]}")!;
-        return card.ClassList.Contains("planned");
+        return (await Page(browser, location)).QuerySelector("main .stack-sm .tag") is not null;
     }
 
     [Fact]

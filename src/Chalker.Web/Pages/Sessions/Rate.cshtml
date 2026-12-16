@@ -7,7 +7,7 @@
     ViewData["Title"] = T["Rpe.Title"].Value;
     ViewData["Nav"] = "sessions";
 }
-<form method="post" class="stack-lg" data-outbox="session" data-outbox-entry="yes" data-outbox-replace="yes" data-outbox-title="@T["Rpe.Outbox"]" data-outbox-back="/sessions">
+<form method="post" class="stack-lg" data-outbox="session" data-outbox-entry="yes" data-outbox-replace="yes" data-outbox-title="@T["Rpe.Outbox"]" data-outbox-back="/sessions/@Model.Session.Id">
 <div class="back-title">
 <partial name="_Back" model='Model.BackUrl' />
 <h1>@T["Rpe.Title"]</h1>

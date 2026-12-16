@@ -10,7 +10,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// My sessions, newest date and time first, then newest created first (#30, #122), so that plans of later dates sit above today.
 /// <c>?shown=n</c> shows the first n, a multiple of 20, so "the next 20" adds to the list rather than replacing it;
 /// the page always reaches the first 20 of today and before. (<c>page</c> is a route value in Razor Pages.) Each card
-/// opens and closes; editing one has its own page. The calendar above the list (#211) shows the week of
+/// leads to its page (#558); editing one has its own page. The calendar above the list (#211) shows the week of
 /// <c>?at=date</c>, today by default, or its month with <c>?cal=month</c>. Only the athlete's own sessions are read
 /// (ADR 0005).
 /// </summary>
@@ -35,6 +35,9 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     /// <summary>The PRs the last save recorded, told once on the page it lands on.</summary>
     public IReadOnlyList<Recorded> PrsRecorded { get; private set; } = [];
 
+    /// <summary>The session's page, which is where saving, rating and finishing a run lead (#558).</summary>
+    public static string PageUrl(Guid id) => $"/sessions/{id}";
+
     public DateOnly Today { get; private set; }
 
     /// <summary>How many rows this page may show: a multiple of <see cref="PageSize"/>.</summary>
@@ -50,7 +53,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     public async Task OnGetAsync(int shown = PageSize, string? cal = null, DateOnly? at = null)
     {
         Today = await clock.Today();
-        await LoadRecorded();
+        PrsRecorded = await LoadRecorded(db, TempData);
         var all = await db.Sessions.AsNoTracking()
             .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .Select(s => new CalendarSession(
@@ -70,19 +73,20 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
         await List();
     }
 
-    private async Task LoadRecorded()
+    /// <summary>The PRs the last save recorded, told once: on the page the save lands on, a session's page or the list.</summary>
+    internal static async Task<IReadOnlyList<Recorded>> LoadRecorded(ChalkerDbContext db, Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataDictionary tempData)
     {
-        var ids = PrRecorder.Told(TempData);
+        var ids = PrRecorder.Told(tempData);
         if (ids.Count == 0)
         {
-            return;
+            return [];
         }
 
         var recorded = await db.RepMaxRecords.AsNoTracking().Where(r => ids.Contains(r.Id)).ToListAsync();
         var liftIds = recorded.Select(r => r.MovementId).Distinct().ToList();
         var names = await db.Movements.AsNoTracking().Where(m => liftIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.Name);
         var all = await db.RepMaxRecords.AsNoTracking().Where(r => liftIds.Contains(r.MovementId)).ToListAsync();
-        PrsRecorded = [.. recorded.OrderBy(r => names[r.MovementId], StringComparer.CurrentCulture).ThenBy(r => r.Reps).Select(r =>
+        return [.. recorded.OrderBy(r => names[r.MovementId], StringComparer.CurrentCulture).ThenBy(r => r.Reps).Select(r =>
             new Recorded(names[r.MovementId], r.Reps, r.LoadKg, PrRules.PrsAtTheirDate(all.Where(x => x.MovementId == r.MovementId && x.Reps == r.Reps)).GetValueOrDefault(r.Id)))];
     }
 
@@ -108,18 +112,26 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
 
     private async Task List()
     {
-        var sessions = await db.Sessions.AsNoTracking()
+        var sessions = await WithParts(db.Sessions.AsNoTracking()
             .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
-            .Take(Shown + 1)
-            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets).ThenInclude(s => s.Lift)
-            .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Movement)
-            .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
-            .AsSplitQuery()
-            .ToListAsync();
+            .Take(Shown + 1)).ToListAsync();
         HasMore = sessions.Count > Shown;
+        Rows = await Of(db, catalogue, settings, sessions.Take(Shown).ToList());
+    }
+
+    /// <summary>The sessions with what a card or a page shows of them.</summary>
+    internal static IQueryable<Session> WithParts(IQueryable<Session> sessions) => sessions
+        .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets).ThenInclude(s => s.Lift)
+        .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Movement)
+        .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
+        .AsSplitQuery();
+
+    /// <summary>The rows of sessions loaded with <see cref="WithParts"/>: the list shows them as cards, the session's page as a whole.</summary>
+    internal static async Task<IReadOnlyList<Row>> Of(ChalkerDbContext db, MovementCatalogue catalogue, ChalkerSettings settings, IReadOnlyList<Session> sessions)
+    {
         var map = await SessionMap.Load(db, catalogue, settings.WarmupEnabled);
         var maxes = await SessionMaxes.Load(db, catalogue);
-        Rows = [.. sessions.Take(Shown).Select(s =>
+        return [.. sessions.Select(s =>
         {
             var parts = s.Parts.OrderBy(p => p.Position).ToList();
             // A plan has worked no muscle yet.

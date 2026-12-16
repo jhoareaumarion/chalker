@@ -13,7 +13,7 @@ internal sealed class DeleteModel(ChalkerDbContext db, Microsoft.Extensions.Loca
 
     public IReadOnlyList<SessionPart> Parts { get; private set; } = [];
 
-    /// <summary>The list at the session's card.</summary>
+    /// <summary>The session's page.</summary>
     public string CancelUrl { get; private set; } = "/sessions";
 
     /// <summary>The state of the session the form was made from.</summary>
@@ -31,7 +31,7 @@ internal sealed class DeleteModel(ChalkerDbContext db, Microsoft.Extensions.Loca
         }
 
         Version = EntryVersion.Of(Session.UpdatedAt);
-        CancelUrl = await IndexModel.CardUrl(db, Session);
+        CancelUrl = IndexModel.PageUrl(Session.Id);
         return Page();
     }
 
@@ -46,7 +46,7 @@ internal sealed class DeleteModel(ChalkerDbContext db, Microsoft.Extensions.Loca
         if (EntryVersion.Changed(Version, Session.UpdatedAt))
         {
             (Conflict, Version) = (common["Conflict.Saved", SessionSummary.Of(Session, common, text)], EntryVersion.Of(Session.UpdatedAt));
-            CancelUrl = await IndexModel.CardUrl(db, Session);
+            CancelUrl = IndexModel.PageUrl(Session.Id);
             return EntryVersion.IsReplay(Request) ? EntryVersion.Conflict(Conflict, nameof(Version), Version) : Page();
         }
 
