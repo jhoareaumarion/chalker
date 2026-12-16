@@ -126,7 +126,7 @@ internal sealed class PrPlanModel(
         var session = Session.Create(input, Now);
         Db.Sessions.Add(session);
         await Db.SaveChangesAsync();
-        return await ShowSession(session);
+        return ShowSession(session);
     }
 
     /// <summary>
