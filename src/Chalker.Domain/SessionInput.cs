@@ -35,9 +35,6 @@ public enum SessionError
     IntervalsCompletedRequired,
     IntervalsCompletedInvalid,
     TotalRepsInvalid,
-    LoadNotANumber,
-    LoadTooPrecise,
-    LoadOutOfRange,
     PartCountInvalid,
     LiftRequired,
     SetCountInvalid,
@@ -119,7 +116,7 @@ public sealed record PartFields(
     string? IntervalCount = null,
     bool? HeldAll = null,
     string? IntervalsCompleted = null,
-    string? Load = null,
+    string? Load = null, // Accepted and ignored since #522 (ADR 0025: a queued post stays readable); removed with #523.
     IReadOnlyList<Guid?>? Lifts = null,
     IReadOnlyList<SetFields>? Sets = null,
     string? Note = null,
@@ -488,8 +485,7 @@ public static class SessionInput
                     errors.Add(SessionError.ScoreRequired);
                 }
 
-                var amrapLoad = WodLoad(fields.Load, errors);
-                return errors.Count > 0 ? (null, errors) : (new AmrapPart(description, duration!.Value, rounds!.Value, extraReps!.Value, amrapLoad), errors);
+                return errors.Count > 0 ? (null, errors) : (new AmrapPart(description, duration!.Value, rounds!.Value, extraReps!.Value), errors);
 
             case PartType.ForTime:
                 return ForTime(fields, hasLines, errors);
@@ -498,10 +494,9 @@ public static class SessionInput
                 return Emom(fields, hasLines, errors);
 
             case PartType.Accessory:
-                // #96: no score; the text or the movement lines, then the load of the whole part.
+                // #96: no score; the text or the movement lines.
                 var accessoryText = WodText(fields.Description, hasLines, errors);
-                var accessoryLoad = WodLoad(fields.Load, errors);
-                return errors.Count > 0 ? (null, errors) : (new AccessoryPart(accessoryText, accessoryLoad), errors);
+                return errors.Count > 0 ? (null, errors) : (new AccessoryPart(accessoryText), errors);
 
             default:
                 var text = Description(fields.Description, errors);
@@ -527,8 +522,7 @@ public static class SessionInput
                     errors.Add(SessionError.TimeOverCap);
                 }
 
-                var finishedLoad = WodLoad(fields.Load, errors);
-                return errors.Count > 0 ? (null, errors) : (ForTimePart.Finished(description, cap, time!.Value, finishedLoad), errors);
+                return errors.Count > 0 ? (null, errors) : (ForTimePart.Finished(description, cap, time!.Value), errors);
 
             case ForTimeOutcome.Capped:
                 if (cap is null && capValid)
@@ -546,8 +540,7 @@ public static class SessionInput
                     reps = Count(fields.RepsAtCap, SessionError.RepsAtCapInvalid, errors);
                 }
 
-                var cappedLoad = WodLoad(fields.Load, errors);
-                return errors.Count > 0 ? (null, errors) : (ForTimePart.Capped(description, cap!.Value, reps!.Value, cappedLoad), errors);
+                return errors.Count > 0 ? (null, errors) : (ForTimePart.Capped(description, cap!.Value, reps!.Value), errors);
 
             default:
                 errors.Add(SessionError.OutcomeRequired);
@@ -557,8 +550,7 @@ public static class SessionInput
 
     /// <summary>
     /// EMOM (#33): the interval length (10 to 600 s) and count (1 to 120), the workout, the result (all held, or
-    /// failed with 0 to count − 1 intervals held), an optional total of reps (#490, 1 to 99 999, whatever the result),
-    /// then an optional load.
+    /// failed with 0 to count − 1 intervals held), an optional total of reps (#490, 1 to 99 999, whatever the result).
     /// </summary>
     private static (SessionPart? Part, List<SessionError> Errors) Emom(PartFields fields, bool hasLines, List<SessionError> errors)
     {
@@ -587,33 +579,7 @@ public static class SessionInput
             total = Bounded(fields.TotalReps, 1, MaxCount, SessionError.TotalRepsInvalid, SessionError.TotalRepsInvalid, errors);
         }
 
-        var load = WodLoad(fields.Load, errors);
-
-        return errors.Count > 0 ? (null, errors) : (new EmomPart(description, length!.Value, count!.Value, completed!.Value, load, total), errors);
-    }
-
-    /// <summary>The optional load of a whole WOD part (#33, #94): over 0, up to 500 kg, 2 decimals; null when blank.</summary>
-    private static decimal? WodLoad(string? text, List<SessionError> errors)
-    {
-        var loadText = text?.Trim() ?? "";
-        if (loadText.Length == 0)
-        {
-            return null;
-        }
-
-        var (value, problem) = Kilograms.Parse(loadText);
-        if (problem is { } p)
-        {
-            errors.Add(p switch
-            {
-                Kilograms.Problem.NotANumber => SessionError.LoadNotANumber,
-                Kilograms.Problem.OutOfRange => SessionError.LoadOutOfRange,
-                _ => SessionError.LoadTooPrecise,
-            });
-            return null;
-        }
-
-        return value;
+        return errors.Count > 0 ? (null, errors) : (new EmomPart(description, length!.Value, count!.Value, completed!.Value, total), errors);
     }
 
     /// <summary>A required whole number from <paramref name="min"/> to <paramref name="max"/>.</summary>

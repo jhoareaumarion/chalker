@@ -187,7 +187,6 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
             case "amrap":
                 part.Rounds = Count(score.Rounds) ?? part.Rounds;
                 part.ExtraReps = Count(score.ExtraReps) ?? part.ExtraReps;
-                part.Load = score.LoadKg is { } kg && Quantity.Parse(PartForm.Number(kg), QuantityUnit.Kg).Problem is null ? PartForm.Number(kg) : null;
                 break;
             case "for_time" when score.Capped == true && part.CapMin is not null && score.RepsAtCap is >= 0 and <= SessionInput.MaxCount:
                 part.Outcome = "capped";

@@ -25,7 +25,6 @@
         .Concat(read.Adaptations)
         .OfType<string>());
     var resDescribed = string.Join(' ', new[] { string.IsNullOrEmpty(readSaid) ? null : $"{p}-res-hint", resError is null ? null : $"{p}-res-err" }.OfType<string>());
-    var loadError = Model.ErrorFor("load");
     var failed = Model.Part.Result == "failed";
     var roundsError = Model.ErrorFor("rounds");
     var repsError = Model.ErrorFor("reps");
@@ -98,11 +97,6 @@ else if (Model.Part.Warmup)
 </div>
 <div class="if-scored">
 <partial name="_PartMovements" model="Model" />
-</div>
-@* #121: the load comes before the score, which ends the part. *@
-<div class="if-scored field"><label for="@p-load">@T["Field.Load"] <span class="optional">@T["Optional"]</span></label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@p-load" name="@(n).Load" value="@Model.Part.Load" aria-describedby="@p-load-hint@(loadError is null ? "" : $" {p}-load-err")" aria-invalid="@(loadError is null ? null : "true")" inputmode="decimal" maxlength="6" autocomplete="off"><span class="unit">@T["Unit.Kg"]</span></div>
-<p class="hint" id="@p-load-hint">@T["Field.Load.Hint"]</p>
-<partial name="_FieldError" model='(p + "-load-err", loadError)' />
 </div>
 @if (!Model.Planning)
 {

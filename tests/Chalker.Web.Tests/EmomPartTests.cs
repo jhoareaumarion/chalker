@@ -14,7 +14,7 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
     [Fact]
-    public async Task Choosing_emom_shows_60_seconds_by_default_the_count_the_total_the_result_and_an_optional_load()
+    public async Task Choosing_emom_shows_60_seconds_by_default_the_count_the_total_and_the_result()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var token = await browser.AntiforgeryToken("/sessions/new");
@@ -28,7 +28,7 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("p1-len p1-count", page.QuerySelector("output#p1-total")!.GetAttribute("data-total"));
         Assert.Empty(page.QuerySelectorAll("input[name='Parts[0].Result'][checked]"));
         Assert.NotNull(page.QuerySelector(".if-b input#p1-done"));
-        Assert.Equal("decimal", page.QuerySelector("input#p1-load")!.GetAttribute("inputmode"));
+        Assert.Null(page.QuerySelector("input#p1-load"));
     }
 
     [Theory]
@@ -46,8 +46,8 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
 
     [Theory]
     [InlineData("all", "", "", "Tenu", "EMOM 10′")]
-    [InlineData("all", "", "60", "Tenu @ 60 kg", "EMOM 10′")]
-    [InlineData("failed", "6", "62,5", "6/10 intervalles @ 62,5 kg", "EMOM 10′")]
+    [InlineData("all", "", "60", "Tenu", "EMOM 10′")]
+    [InlineData("failed", "6", "62,5", "6/10 intervalles", "EMOM 10′")]
     public async Task The_saved_emom_shows_its_score_on_the_detail_and_the_list(string result, string done, string load, string score, string tag)
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
@@ -63,7 +63,7 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_card_shows_the_intervals_the_total_and_the_load()
+    public async Task The_card_shows_the_intervals_and_ignores_a_posted_load()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
@@ -72,7 +72,7 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
         var part = detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
         Assert.Equal("EMOM 12′", part.QuerySelector("h3.session-fold-part")!.TextContent);
         Assert.Equal("8 × 90 s", part.QuerySelector("p.muted")!.TextContent);
-        Assert.Equal("Tenu @ 40 kg", part.QuerySelector(".score")!.TextContent);
+        Assert.Equal("Tenu", part.QuerySelector(".score")!.TextContent);
     }
 
     [Fact]
@@ -94,9 +94,8 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
-        Assert.Equal(["#p1-len", "#p1-done", "#p1-load"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+        Assert.Equal(["#p1-len", "#p1-done"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
         Assert.Equal("La durée d'un intervalle est un nombre entier de secondes, de 10 à 600.", page.QuerySelector("#p1-len-err")!.TextContent);
-        Assert.Equal("La charge doit être supérieure à 0 et ne pas dépasser 500 kg.", page.QuerySelector("#p1-load-err")!.TextContent);
         Assert.NotNull(page.QuerySelector("input#p1-res-failed[checked]"));
     }
 
@@ -120,7 +119,7 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
     [Theory]
     [InlineData("all", "", "", "Tenu · 399 reps")]
     [InlineData("failed", "6", "", "6/10 intervalles · 399 reps")]
-    [InlineData("all", "", "12", "Tenu · 399 reps @ 12 kg")]
+    [InlineData("all", "", "12", "Tenu · 399 reps")]
     public async Task A_total_of_reps_is_saved_with_either_result_and_shown_after_it(string result, string done, string load, string score)
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());

@@ -51,7 +51,7 @@ public class CopySessionTests(PostgresServer postgres) : IAsyncLifetime
 
         var date = form.QuerySelector("input#date")!.GetAttribute("value")!;
         Assert.Equal($"{Today.AddDays(1):yyyy-MM-dd}T10:30", date);
-        Assert.Equal("12,5", form.QuerySelector("#p1-load")!.GetAttribute("value"));
+        Assert.Null(form.QuerySelector("#p1-load"));
         var plan = await browser.Post("/sessions/new", token, ("Date", date), ("Parts[0].Type", "accessory"), ("Parts[0].Description", "12 curls"), ("Parts[0].Load", "12,5"));
 
         Assert.Equal(HttpStatusCode.Redirect, plan.StatusCode);

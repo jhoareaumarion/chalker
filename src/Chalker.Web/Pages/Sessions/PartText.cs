@@ -101,23 +101,20 @@ internal sealed class PartText(
     /// </summary>
     public string? Score(SessionPart part) => part switch
     {
-        // #96: a Renfo part has no score; its load, when given, stands in its place.
-        AccessoryPart { LoadKg: { } accessoryLoad } => Kilograms(accessoryLoad),
         AccessoryPart => null,
         // #103: the heaviest load of each lift, "Back squat 90 kg · Front squat 70 kg".
         StrengthPart strength => string.Join(" · ", strength.Heaviest().Select(h => text["Score.Strength", LiftName(strength, h.LiftId), Kilograms(h.LoadKg)].Value)),
-        ForTimePart { TimeSeconds: { } time } forTime => WithLoad(Duration(time), forTime.LoadKg),
-        ForTimePart forTime => WithLoad(forTime.RepsAtCap == 1 ? text["Score.Capped.One", 1] : text["Score.Capped.Other", forTime.RepsAtCap ?? 0], forTime.LoadKg),
-        EmomPart emom => WithLoad(
+        ForTimePart { TimeSeconds: { } time } => Duration(time),
+        ForTimePart forTime => forTime.RepsAtCap == 1 ? text["Score.Capped.One", 1] : text["Score.Capped.Other", forTime.RepsAtCap ?? 0],
+        EmomPart emom =>
             (emom.HeldAll ? text["Score.Held"]
             : emom.IntervalCount == 1 ? text["Score.Intervals.One", emom.IntervalsCompleted, emom.IntervalCount]
             : text["Score.Intervals.Other", emom.IntervalsCompleted, emom.IntervalCount])
             // #490: "Tenu · 399 reps" for an EMOM in max reps.
             + (emom.TotalReps is { } total ? $" · {Reps(total)}" : ""),
-            emom.LoadKg),
-        AmrapPart { Rounds: 0 } amrap => WithLoad(Reps(amrap.ExtraReps), amrap.LoadKg),
+        AmrapPart { Rounds: 0 } amrap => Reps(amrap.ExtraReps),
         // "5t + 12" (t for tours), "5t" without extra reps.
-        AmrapPart amrap => WithLoad(amrap.ExtraReps == 0 ? text["Score.Amrap.Rounds", amrap.Rounds] : text["Score.Amrap.Extra", amrap.Rounds, amrap.ExtraReps], amrap.LoadKg),
+        AmrapPart amrap => amrap.ExtraReps == 0 ? text["Score.Amrap.Rounds", amrap.Rounds] : text["Score.Amrap.Extra", amrap.Rounds, amrap.ExtraReps],
         _ => null,
     };
 
@@ -228,7 +225,6 @@ internal sealed class PartText(
     /// <summary>A load with a decimal comma and its unit: "62,5 kg".</summary>
     public string Kilograms(decimal load) => text["Load", load.ToString("0.##", CultureInfo.CurrentCulture)];
 
-    private string WithLoad(string score, decimal? load) => load is { } kg ? text["Score.WithLoad", score, Kilograms(kg)] : score;
 
     private string Reps(int count) => count == 1 ? text["Score.Reps.One", count] : text["Score.Reps.Other", count];
 }

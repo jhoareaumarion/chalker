@@ -252,9 +252,6 @@
   <data name="Score.Intervals.Other" xml:space="preserve">
     <value>{0}/{1} intervalles</value>
   </data>
-  <data name="Score.WithLoad" xml:space="preserve">
-    <value>{0} @ {1}</value>
-  </data>
   <data name="Field.IntervalSeconds" xml:space="preserve">
     <value>Durée d'un intervalle</value>
   </data>
@@ -287,12 +284,6 @@
   </data>
   <data name="Field.IntervalsCompleted.HintUnknown" xml:space="preserve">
     <value>Moins que le nombre d'intervalles.</value>
-  </data>
-  <data name="Field.Load" xml:space="preserve">
-    <value>Charge</value>
-  </data>
-  <data name="Field.Load.Hint" xml:space="preserve">
-    <value>Plus de 0, jusqu'à 500 kg. Virgule ou point, 2 décimales au plus.</value>
   </data>
   <data name="Unit.Kg" xml:space="preserve">
     <value>kg</value>
@@ -335,15 +326,6 @@
   </data>
   <data name="Field.Result.Read" xml:space="preserve">
     <value>Lu à côté de « {0} » : {1}.</value>
-  </data>
-  <data name="Error.LoadNotANumber" xml:space="preserve">
-    <value>La charge doit être un nombre, par exemple 62,5.</value>
-  </data>
-  <data name="Error.LoadTooPrecise" xml:space="preserve">
-    <value>La charge a 2 décimales au plus.</value>
-  </data>
-  <data name="Error.LoadOutOfRange" xml:space="preserve">
-    <value>La charge doit être supérieure à 0 et ne pas dépasser 500 kg.</value>
   </data>
   <data name="Part.Up" xml:space="preserve">
     <value>Monter la partie {0}</value>

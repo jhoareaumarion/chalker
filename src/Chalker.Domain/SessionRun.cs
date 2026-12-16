@@ -114,7 +114,7 @@ public static class SessionRun
             yield break;
         }
 
-        if (part is not AccessoryPart accessory)
+        if (part is not AccessoryPart)
         {
             yield return new FreeFormPart(part.Description!);
             yield break;
@@ -146,7 +146,7 @@ public static class SessionRun
             lines.RemoveAt(lines.Count - 1);
         }
 
-        var renfo = new AccessoryPart(part.Description, accessory.LoadKg);
+        var renfo = new AccessoryPart(part.Description);
         renfo.ListMovements(lines.Take(PartMovement.MaxPerPart));
         yield return Mark(renfo, part);
     }

@@ -44,7 +44,7 @@ else
     var row = Model.Rows[i];
     var date = SessionDate.Heading(row.PerformedOn, row.PerformedAt, S["List.Date"]);
     // A plan has no result: only the load of a Renfo part, which stands where a score would, is kept (#204).
-    var titled = row.Parts.Select(p => (Title: Text.Title(p), Contents: Text.Contents(p), Score: row.Planned && p is not Chalker.Domain.AccessoryPart ? null : Text.Score(p))).ToList();
+    var titled = row.Parts.Select(p => (Title: Text.Title(p), Contents: Text.Contents(p), Score: row.Planned ? null : Text.Score(p))).ToList();
     var due = row.IsDue(Model.Today);
     var heading = string.Join(" + ", Text.Names(row.PlannedSkills, row.Parts, Text.Title));
     var day = row.PerformedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);

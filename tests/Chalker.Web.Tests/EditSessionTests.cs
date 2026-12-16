@@ -32,7 +32,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Back squat", page.QuerySelector("select#p1-lift option[selected]")!.TextContent);
         Assert.Equal([("5", "80"), ("3", "92,5")], page.QuerySelectorAll("#partie-1 tbody tr").Select(r => (r.QuerySelector("input[id$='-reps']")!.GetAttribute("value"), r.QuerySelector("input[id$='-load']")!.GetAttribute("value"))));
         Assert.Equal("Tempo", page.QuerySelector("textarea#p1-note")!.TextContent);
-        Assert.Equal(("60", "10", "6", "62,5"), (Value(page, "p2-len"), Value(page, "p2-count"), Value(page, "p2-done"), Value(page, "p2-load")));
+        Assert.Equal(("60", "10", "6"), (Value(page, "p2-len"), Value(page, "p2-count"), Value(page, "p2-done")));
         Assert.NotNull(page.QuerySelector("input#p2-res-failed[checked]"));
         Assert.Equal(("15", "143"), (Value(page, "p3-cap-min"), Value(page, "p3-capreps")));
         Assert.NotNull(page.QuerySelector("input#p3-out-capped[checked]"));

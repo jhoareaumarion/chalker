@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Chalker.Web.Tests;
 
-// #121: durations and time caps in whole minutes, the load before the score, the score last.
+// #121: durations and time caps in whole minutes (the load field was removed by #522).
 public class MinutesAndScoreLastTests(PostgresServer postgres) : IAsyncLifetime
 {
     private readonly ChalkerFactory _app = new(postgres);
@@ -58,26 +58,6 @@ public class MinutesAndScoreLastTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Post(browser, part);
 
         Assert.Equal(message, page.QuerySelector(error)!.TextContent);
-    }
-
-    [Theory]
-    [InlineData("amrap", "#p1-rounds")]
-    [InlineData("for_time", "#p1-out-finished")]
-    [InlineData("emom", "#p1-res-all")]
-    public async Task The_load_comes_before_the_score_which_is_the_last_field_of_the_part(string type, string score)
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-
-        var page = await Post(browser, [("Parts[0].Type", type), ("Parts[1].Type", ""), ("Action", "mv-open-1")]);
-
-        var load = page.QuerySelector("#p1-load")!;
-        Assert.True(load.CompareDocumentPosition(page.QuerySelector(score)!).HasFlag(DocumentPositions.Following));
-        Assert.True(load.CompareDocumentPosition(page.QuerySelector("#p1-mv")!).HasFlag(DocumentPositions.Preceding));
-        // After the load, the part holds only score and result fields (each type's are rendered, CSS shows one).
-        var section = page.QuerySelector("#partie-1")!;
-        var after = section.QuerySelectorAll("input, select, textarea").Where(e => load.CompareDocumentPosition(e).HasFlag(DocumentPositions.Following)).ToList();
-        Assert.NotEmpty(after);
-        Assert.All(after, e => Assert.NotNull(e.Closest(".if-amrap, .if-fortime, .if-emom")));
     }
 
     [Fact]
