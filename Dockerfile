@@ -1,4 +1,5 @@
-# syntax=docker/dockerfile:1
+# syntax=mirror.gcr.io/docker/dockerfile:1
+# The frontend comes from Google's Docker Hub mirror: Docker Hub pulls fail from the hosted runners (#587).
 
 # Build with the SDK named in global.json.
 FROM mcr.microsoft.com/dotnet/sdk:11.0@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d AS build
