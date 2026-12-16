@@ -101,7 +101,7 @@ Always two fields in one fieldset, minutes then seconds, inside `.duration`: inp
 </fieldset>
 ```
 
-- Checked: inverted, bold, with a tick drawn before the label.
+- Checked: inverted, with a tick drawn before the label. The label is bold in every state and the tick's room is reserved (hidden) when unchecked, so checking a segment never changes its size nor wraps its label differently (#497).
 - Pressed: the pressed fill, on an unchecked segment.
 - Focus: the ring is on the label of the focused radio. Arrow keys move the choice, as for any radio group.
 - Unavailable option: dashed, struck through, and a hint under the group says why ("« Cap atteint » est possible seulement si un time cap est renseigné.").
