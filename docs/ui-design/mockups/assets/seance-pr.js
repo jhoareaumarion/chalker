@@ -1,5 +1,6 @@
 // Mockup only (#544): the lift picker of a PR session. The app's first-party script would do the same from the
-// attributes the server writes: data-gene lists the lifts a tile interferes with (ADR 0045), data-why says why.
+// attributes the server writes: data-gene and data-gene-mod list the lifts a tile interferes with, strongly or
+// moderately (research #566), data-why says why.
 (() => {
   const root = document.querySelector('[data-pr-picker]');
   if (!root) return;
@@ -11,18 +12,20 @@
     const chosen = boxes.filter((b) => b.checked);
     for (const box of boxes) {
       box.disabled = !box.checked && chosen.length >= max;
-      const gene = box.dataset.gene.split(' ');
-      const others = chosen.filter((c) => c !== box && gene.includes(c.value)).map((c) => c.dataset.name);
+      // Strong (same movement, or a movement the lift contains) before moderate (research #566).
+      const names = (list) => chosen.filter((c) => c !== box && list.split(' ').includes(c.value)).map((c) => c.dataset.name);
+      const strong = names(box.dataset.gene), mod = names(box.dataset.geneMod);
+      const say = (verb, list) => list.length === 1 ? `${verb} ${list[0]}` : `${verb} tes ${list.length} lifts`;
       const warn = box.closest('label').querySelector('[data-warn]');
-      warn.hidden = others.length === 0;
-      warn.lastElementChild.textContent = others.length === 1 ? `Gêne ${others[0]}` : others.length ? `Gêne tes ${others.length} lifts` : '';
+      warn.hidden = strong.length + mod.length === 0;
+      warn.lastElementChild.textContent = strong.length ? say('Gêne', strong) : mod.length ? say('Peut gêner', mod) : '';
       const card = form.querySelector(`[data-chosen="${box.value}"]`);
       card.hidden = !box.checked;
       const why = JSON.parse(card.dataset.why);
       const reasons = chosen.filter((c) => c !== box && why[c.value]).map((c) => why[c.value]);
       const line = card.querySelector('[data-warn-chosen]');
       line.hidden = reasons.length === 0;
-      line.lastElementChild.textContent = reasons.length ? `Peut gêner ${reasons.join(', ')}` : '';
+      line.lastElementChild.textContent = reasons.join(', ');
     }
     form.querySelector('[data-count]').textContent = `${chosen.length} sur ${max}`;
   }
