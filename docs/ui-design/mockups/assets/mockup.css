@@ -144,10 +144,10 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .score-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .score-extra { min-width: 2ch; font-family: var(--font-display); font-weight: 700; font-size: var(--text-xl); text-align: center; }
 .seg-round label { padding-inline: var(--s2); font-size: var(--text-sm); white-space: nowrap; }
-.tile-input { flex-basis: 6.5rem; }
+.tile-input { flex-basis: 7rem; }
 .tile-entry { display: flex; align-items: baseline; gap: var(--s1); margin-top: var(--s1); }
 .tile-entry .input { width: 3.25rem; padding-inline: var(--s1); text-align: center; }
-.tile-entry .unit { font-size: var(--text-xs); }
+.tile-entry .unit { font-size: var(--text-xs); white-space: nowrap; }
 /* "Tour complet": the tiles of the last round are greyed out and not counted (CSS alone, so it works without the script). */
 .last-round:has(input[value="full"]:checked) .tiles-nav { opacity: .4; pointer-events: none; }
 /* A typed result that does not match what the movement lines give: information, not an error. */
