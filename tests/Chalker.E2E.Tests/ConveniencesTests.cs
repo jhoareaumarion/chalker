@@ -135,8 +135,13 @@ public sealed class ConveniencesTests(PostgresServer postgres)
         Assert.True(left.X + left.Width <= row.X);
         Assert.True(row.X + row.Width <= right.X);
 
+        // The tile arrows move the tiles only, never the calendar's week (#555).
+        var period = page.Locator("[data-calendar] [data-period]:not([hidden])");
+        var shown = await period.InnerTextAsync();
+
         await next.ClickAsync();
         await Assertions.Expect(previous).ToHaveAttributeAsync("aria-disabled", "false");
+        Assert.Equal(shown, await period.InnerTextAsync());
         await Assertions.Expect(tiles.Nth(0)).Not.ToBeInViewportAsync(new() { Ratio = 1 });
 
         // A row that fits has no arrows.

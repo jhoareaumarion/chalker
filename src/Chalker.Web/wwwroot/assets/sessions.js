@@ -216,6 +216,10 @@ const wireSessions = () => {
     if (!target) {
       return;
     }
+    // Other arrows of the page, such as the movement tiles of a card (#555), are not the calendar's.
+    if ((target.dataset.step || target.dataset.calView) && !calendar.contains(target)) {
+      return;
+    }
     event.preventDefault();
     if (target.dataset.session) {
       choose(target);
