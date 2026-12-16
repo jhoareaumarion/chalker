@@ -13,7 +13,7 @@
 }
 <form method="post" action="/start/maxes" asp-antiforgery="true" novalidate class="stack-lg">
 <div class="stack-sm">
-<p class="eyebrow">@S["Start.Step", 2]</p>
+<div class="title-row"><p class="eyebrow">@S["Start.Step", 2]</p><a class="btn btn-ghost btn-sm" href="/start/skills"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg> @S["Start.Previous"]</a></div>
 <h1>@T["Start.Maxes.Title"]</h1>
 <p>@T["Start.Maxes.Intro"]</p>
 <p class="hint" id="load-hint">@T["Record.Load.Hint"]</p>
