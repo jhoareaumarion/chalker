@@ -219,28 +219,29 @@
 
   // The loaded bar, drawn: the same plates on each side, the heaviest against the collar. A bumper plate carries its
   // weight inside; a small change plate has it underneath.
-  const PLATE = { 25: [88, 20], 20: [82, 18], 15: [74, 16], 10: [64, 14], 5: [46, 11], 2.5: [36, 9], 1.25: [28, 8] };
+  const PLATE = { 25: [74, 12], 20: [68, 11], 15: [60, 11], 10: [52, 10], 5: [38, 7], 2.5: [30, 6], 1.25: [24, 5] };
+  const GAP = 6, C = 40;
   function barbell(load) {
     const used = load >= state.bar ? side(load) : null;
     const box = el('div', { className: 'run-plates' });
-    let body = '<line class="bb-sleeve" x1="6" y1="50" x2="110" y2="50"/><line class="bb-sleeve" x1="190" y1="50" x2="294" y2="50"/>'
-      + '<line class="bb-grip" x1="115" y1="50" x2="185" y2="50"/><rect class="bb-collar" x="109" y="41" width="6" height="18" rx="1"/><rect class="bb-collar" x="185" y="41" width="6" height="18" rx="1"/>';
-    let right = 192, left = 108, small = 0;
+    let body = `<line class="bb-sleeve" x1="6" y1="${C}" x2="110" y2="${C}"/><line class="bb-sleeve" x1="190" y1="${C}" x2="294" y2="${C}"/>`
+      + `<line class="bb-grip" x1="115" y1="${C}" x2="185" y2="${C}"/><rect class="bb-collar" x="109" y="${C - 8}" width="6" height="16" rx="1"/><rect class="bb-collar" x="185" y="${C - 8}" width="6" height="16" rx="1"/>`;
+    let right = 194, left = 106, small = 0;
     for (const size of used ?? []) {
       const [h, w] = PLATE[size];
       const bumper = size >= 10;
       for (const x of [right, left - w]) {
-        body += `<rect class="${bumper ? 'bb-plate' : 'bb-plate bb-change'}" x="${x}" y="${50 - h / 2}" width="${w}" height="${h}" rx="2"/>`;
+        body += `<rect class="${bumper ? 'bb-plate' : 'bb-plate bb-change'}" x="${x}" y="${C - h / 2}" width="${w}" height="${h}" rx="2"/>`;
         const cx = x + w / 2;
         body += bumper
-          ? `<text class="bb-in" x="${cx}" y="50" transform="rotate(-90 ${cx} 50)" text-anchor="middle" dominant-baseline="central">${num(size)}</text>`
-          : `<text class="bb-kg" x="${cx}" y="${102 + (small % 2) * 14}" text-anchor="middle">${num(size)}</text>`;
+          ? `<text class="bb-in" x="${cx}" y="${C}" transform="rotate(-90 ${cx} ${C})" text-anchor="middle" dominant-baseline="central">${num(size)}</text>`
+          : `<text class="bb-kg" x="${cx}" y="${C + 32 + (small % 2) * 12}" text-anchor="middle">${num(size)}</text>`;
       }
       if (!bumper) small += 1;
-      right += w + 2;
-      left -= w + 2;
+      right += w + GAP;
+      left -= w + GAP;
     }
-    box.innerHTML = `<svg viewBox="0 0 300 ${small ? 122 : 98}" role="img" aria-label="${plates(load)}">${body}</svg>`;
+    box.innerHTML = `<svg viewBox="0 0 300 ${small ? 90 : 80}" role="img" aria-label="${plates(load)}">${body}</svg>`;
     // Said in words when the drawing has nothing to show.
     if (!used?.length) box.append(el('p', { textContent: plates(load) }));
     return box;
