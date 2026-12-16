@@ -98,6 +98,27 @@ public sealed class LoadProgressionTests
     public void A_loaded_hold_the_run_did_not_time_keeps_its_load() =>
         Assert.Equal((40m, false), LoadProgression.Next([Held("40", null, null, null)], Carry.Id, null, barbell: true, Prescription.Base));
 
+    // #529, ADR 0046: a support of a Renfo for a lift PR steps as in a Renfo for a skill; the Force part of the lift does not.
+    [Fact]
+    public void A_movement_done_from_a_plan_for_a_lift_is_followed_as_from_a_plan_for_a_skill()
+    {
+        var squat = Guid.NewGuid();
+        var now = new DateTime(2026, 12, 14, 18, 0, 0);
+        var lift = new PartFields(PartType.Strength, null, CapMinutes: "20", Lifts: [squat],
+            Sets: [new("5", "52.5", Warmup: true), new("3", "72.5", Warmup: true), new("3", "90"), new("3", "90")]);
+        var support = new PartFields(PartType.Accessory, null, Times: "3", Movements: [new LineFields(Row, "5", [new QuantityFields("kg", "70")])]);
+        var plan = Session.Create(SessionInput.Validate(now.AddDays(1), null, [lift, support], now, planned: true).Value!, DateTimeOffset.UnixEpoch);
+        plan.PlanForLifts([squat]);
+        var results = SessionRun.Steps(plan).Select((step, i) => (step, i)).Where(x => x.step.Kind != RunStepKind.Rest)
+            .ToDictionary(x => x.i, x => new RunResult(x.step.MovementId == Row ? 6 : x.step.Reps, x.step.LoadKg));
+        Assert.True(SessionRun.Finish(plan, results, now, DateTimeOffset.UnixEpoch));
+
+        Assert.Equal([squat], plan.PlannedLifts);
+        Assert.Empty(plan.PlannedSkills);
+        Assert.Equal((75m, false), LoadProgression.Next([plan], Row, null, barbell: true, Prescription.Strength));
+        Assert.Null(LoadProgression.Next([plan], squat, null, barbell: true, Prescription.Strength));
+    }
+
     /// <summary>A plan of 3 sets of a carry at a load, held for these seconds (null: done without a time).</summary>
     private static Session Held(string load, params int?[] seconds)
     {

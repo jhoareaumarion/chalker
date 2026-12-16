@@ -59,6 +59,7 @@ A kettlebell movement takes the share of its dumbbell equivalent, an extrapolati
 | DB Single-leg Romanian deadlift | Romanian deadlift | 0.30 | C | [4]: 0.22 to 0.34; unclear whether one or two dumbbells are held |
 | Wrist curl | Deadlift | 0.10 | D | [4]: 0.12 to 0.20; nothing links it to a lift |
 | DB Step-down | Back squat | 0.20 | D | no data found |
+| DB Overhead triceps extension | Bench press | 0.30 | — | one dumbbell; an estimate from a bench press equation ([lift supports](lift-supports.md#movements-to-add) [P21], #529); not graded here |
 | DB Prone overhead raise | none | no load | D | no load data found; [6] measures muscle activation only |
 | KB Bottom-up press | none | no load | D | no load data |
 
@@ -126,6 +127,26 @@ A share of the 1RM of the reference lift, then the 65 % above, to the nearest 5 
 | Front rack lunge | Front squat | 0.65 | C | [4] `barbell-lunge`: 0.68 to 0.86, taken lower as the page does not say the bar is held in front |
 | Incline bench press | Bench press | 0.75 | D | no data read: a cautious guess |
 | Overhead shrug | Strict press | 0.90 | D | no data found for the overhead version |
+| Close-grip bench press | Bench press | 0.95 | — | [lift supports](lift-supports.md#movements-to-add) [P6] (#529) |
+| Pin press | Bench press | 1.00 | — | [lift supports](lift-supports.md#movements-to-add) [P10] (#529) |
+| Jerk dip squat | Push jerk | 1.05 | — | an estimate; the coaching source says it "can exceed" the jerk (lift supports [P15], #529) |
+| Clean pull | Clean | 0.90 | — | coaching range 0.80 to 1.05 (lift supports [W7], #529) |
+| Snatch pull | Snatch | 0.90 | — | coaching range 0.80 to 1.05 (lift supports [W7], #529) |
+| Snatch balance | Snatch | 0.90 | — | an estimate (lift supports, #529) |
+
+The shares marked — come from the research of #525 ([lift supports](lift-supports.md#movements-to-add)) and are not graded here. Overhead lunge, a support of Split jerk, has no reference: the research of #525 gives it no load, and it is proposed without one.
+
+## The lift of a Renfo for its PR
+
+A Renfo for a lift PR opens with the lift as a Force part ([ADR 0046](../explanation/adr/0046-renfo-for-a-lift-pr.md), `RenfoPlanner.LiftPartOf`). Its load follows the 1RM on the plan's date, recorded or estimated (`OneRepMaxes.Of`), never what was lifted: `LoadProgression` reads Renfo parts only.
+
+| Sets | Reps | Share of the 1RM | Rest |
+| --- | --- | --- | --- |
+| Warm-up, flagged | 5, then 3 | 50 %, then 70 % | 1 min 30 |
+| Working, `Prescription.Lift` | 4 × 3, target 3 to 5 | 85 % | 3 min |
+| Working, `Prescription.DropLift`, for a lift marked `drop` | 5 × 2, target 2 to 4 | 80 % | 2 min |
+
+Each load is to the nearest 2.5 kg and never under the athlete's bar. The supports that follow take their loads as on the rest of this page, each worked for strength.
 
 ## Limits
 
