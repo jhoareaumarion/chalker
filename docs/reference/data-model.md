@@ -182,7 +182,7 @@ A Strength (Force) part has 1 to 20 rows in `strength_sets`, each lift at least 
 | `load_kg` | numeric(5,2) | not null; 0 to 500 |
 | `is_warmup` | boolean | not null, false by default; a warm-up set counts nothing in the muscle map (ADR 0020) |
 | `pr_declined` | boolean | not null, false by default; the athlete chose « Ignorer » for this set in « PR trouvés », the sets of sessions saved before automatic PRs (ADR 0045). Lost when the session is edited, since its sets are replaced |
-| `failed` | boolean | not null, false by default; the athlete marked the set « Échec » in a run (ADR 0045, #570): never a record, no effort pill |
+| `failed` | boolean | not null, false by default; the athlete marked the set « Échec » in a run (ADR 0045, #570): never a record, no effort pill, not part of the score; counts in the muscle load. The session form keeps it as a hidden field when the session is corrected |
 | `reps_in_reserve` | smallint | null; 0 to 5, 5 meaning 5 or more; the reps the athlete said they had left after a set of a first-PR search (ADR 0045, #571) |
 
 A done session's heaviest Force set of 1, 3 or 5 reps per lift, neither a warm-up nor failed, heavier than the PR on the session's date, becomes a rep-max record linked to the session when the session is saved (ADR 0045).

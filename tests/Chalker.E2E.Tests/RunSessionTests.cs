@@ -175,10 +175,10 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await Assertions.Expect(equipment.Locator(".gears .gear:visible")).ToHaveTextAsync(["2 × 25 kg 1 par côté"]);
         await phone.AssertNoHorizontalScroll();
         await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
-        var plates = page.Locator(".run-plates");
-        await Assertions.Expect(plates).ToHaveTextAsync("25 par côté");
+        // #570: the loaded bar is drawn, and its words are its name.
+        await Assertions.Expect(page.GetByRole(AriaRole.Img, new() { Name = "25 par côté" })).ToBeVisibleAsync();
         await page.Locator("[data-do=heavier]").ClickAsync();
-        await Assertions.Expect(plates).ToHaveTextAsync("25 + 1,25 par côté");
+        await Assertions.Expect(page.GetByRole(AriaRole.Img, new() { Name = "25 + 1,25 par côté" })).ToBeVisibleAsync();
         await phone.AssertNoHorizontalScroll();
     }
 
@@ -219,7 +219,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await page.ReloadAsync();
         await Assertions.Expect(equipment.Locator(".gear-bar .gear-name:visible")).ToHaveTextAsync("1 × Barre 15 kg");
         await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
-        await Assertions.Expect(page.Locator(".run-plates")).ToHaveTextAsync("25 + 2,5 par côté");
+        await Assertions.Expect(page.GetByRole(AriaRole.Img, new() { Name = "25 + 2,5 par côté" })).ToBeVisibleAsync();
 
         // The profile keeps the usual bar.
         await page.GotoAsync("/profile/run");
@@ -257,7 +257,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
 
     // The plan is posted as soon as its form is loaded, so a copy of the list read before it may still be on its way:
     // the copies are made again until they hold the page.
-    private static Task WaitForTheCopyOf(IPage page, string path) =>
+    internal static Task WaitForTheCopyOf(IPage page, string path) =>
         page.EvaluateAsync(
             """
             async (path) => {
@@ -287,7 +287,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
     }
 
     /// <summary>Saves a plan by posting the ordinary form, then opens its card.</summary>
-    private static async Task Post(Phone phone, string[][] fields)
+    internal static async Task Post(Phone phone, string[][] fields)
     {
         var page = phone.Page;
         await page.Visit("/sessions/new");
@@ -306,7 +306,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await page.Locator("li.session-fold.planned h2 a").ClickAsync();
     }
 
-    private static string Soon() => TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris"))
+    internal static string Soon() => TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris"))
         .AddMinutes(2).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
 
     /// <summary>A plan of a Renfo part done twice: a set of 12 at 20 kg, then a rest of a minute.</summary>

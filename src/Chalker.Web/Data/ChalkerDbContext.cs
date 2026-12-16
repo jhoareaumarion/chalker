@@ -216,6 +216,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             set.Property(s => s.LoadKg).HasPrecision(5, 2);
             set.Property(s => s.IsWarmup).HasDefaultValue(false);
             set.Property(s => s.PrDeclined).HasDefaultValue(false);
+            set.Property(s => s.Failed).HasDefaultValue(false);
             set.HasOne<Athlete>().WithMany().HasForeignKey(s => s.AthleteId).OnDelete(DeleteBehavior.Restrict);
             set.HasIndex(s => new { s.PartId, s.Position }).IsUnique();
             set.HasOne(s => s.Lift).WithMany().HasForeignKey(s => s.MovementId).OnDelete(DeleteBehavior.Restrict);

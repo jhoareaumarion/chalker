@@ -657,7 +657,7 @@ public class StrengthInputTests
     {
         var part = Assert.IsType<StrengthPart>(Strength(Squat, null, ("5", "100"), ("5", "100"), ("5", "100"), ("3", "110"), ("5", "100")).Value!.Parts[0]);
 
-        Assert.Equal([(3, 5, 100m, false), (1, 3, 110m, false), (1, 5, 100m, false)], part.GroupedSets(Squat));
+        Assert.Equal([(3, 5, 100m, false, false), (1, 3, 110m, false, false), (1, 5, 100m, false, false)], part.GroupedSets(Squat));
     }
 
     [Fact]

@@ -98,7 +98,7 @@ public sealed record LineSetFields(string? Reps = null, IReadOnlyList<QuantityFi
 public sealed record QuantityFields(string? Unit, string? Value, bool Pair = false, IReadOnlyList<decimal>? Allowed = null);
 
 /// <summary>One Strength set as typed (#43), with the 0-based index of its lift among the part's lifts (#103).</summary>
-public sealed record SetFields(string? Reps, string? Load, int Lift = 0, bool Warmup = false);
+public sealed record SetFields(string? Reps, string? Load, int Lift = 0, bool Warmup = false, bool Failed = false);
 
 /// <summary>
 /// One part of the session form, with every value as typed. Only the fields of <see cref="Type"/> are read; a part
@@ -436,6 +436,7 @@ public static class SessionInput
 
         var valid = new List<(Guid, int Reps, decimal LoadKg)>();
         var warmups = new HashSet<int>();
+        var failed = new HashSet<int>();
         for (var i = 0; i < sets.Count; i++)
         {
             var repsText = sets[i].Reps?.Trim() ?? "";
@@ -467,6 +468,11 @@ public static class SessionInput
                     warmups.Add(valid.Count);
                 }
 
+                if (sets[i].Failed)
+                {
+                    failed.Add(valid.Count);
+                }
+
                 valid.Add((id, int.Parse(repsText, CultureInfo.InvariantCulture), load));
             }
         }
@@ -477,7 +483,7 @@ public static class SessionInput
             errors.Add(new(null, SessionError.NoteTooLong));
         }
 
-        return errors.Count > 0 ? (null, errors) : (new StrengthPart(valid, cap!.Value, note, warmups), errors);
+        return errors.Count > 0 ? (null, errors) : (new StrengthPart(valid, cap!.Value, note, warmups, failed), errors);
     }
 
     /// <summary>

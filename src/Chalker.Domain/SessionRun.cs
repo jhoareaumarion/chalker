@@ -37,12 +37,24 @@ public sealed record RunStep(
     bool BetweenParts = false,
     int? MaxSeconds = null);
 
-/// <summary>What was done at a step: its reps and load, when it has them, and the seconds held by a loaded hold (#358).</summary>
-public sealed record RunResult(int? Reps, decimal? LoadKg, int? Seconds = null);
+/// <summary>
+/// What was done at a step: its reps and load, when it has them, the seconds held by a loaded hold (#358), and whether
+/// a Force set failed (#570).
+/// </summary>
+public sealed record RunResult(int? Reps, decimal? LoadKg, int? Seconds = null, bool Failed = false);
+
+/// <summary>
+/// A Force set the run added after a failed attempt of a PR session (#570): <see cref="After"/> is the index, among
+/// <see cref="SessionRun.Steps"/>, of the step it follows.
+/// </summary>
+public sealed record RunExtra(int After, RunResult Result);
 
 /// <summary>A planned session as the steps to do, derived from its parts and never stored (ADR 0032).</summary>
 public static class SessionRun
 {
+    /// <summary>The most sets a run adds after failed attempts (#570).</summary>
+    public const int MaxExtras = 10;
+
     public static IReadOnlyList<RunStep> Steps(Session session) =>
         [.. session.Parts.OrderBy(p => p.Position).SelectMany(Of)];
 
@@ -63,23 +75,25 @@ public static class SessionRun
     /// the index of a step in <see cref="Steps"/>; a step without one was not done. A plan done as written keeps its
     /// structure. Otherwise each line holds its done sets and each part is done once. False when nothing was done.
     /// </summary>
-    public static bool Finish(Session session, IReadOnlyDictionary<int, RunResult> results, DateTime startedAt, DateTimeOffset now)
+    public static bool Finish(Session session, IReadOnlyDictionary<int, RunResult> results, DateTime startedAt, DateTimeOffset now, IReadOnlyList<RunExtra>? extras = null)
     {
         var steps = Steps(session);
         var on = DateOnly.FromDateTime(startedAt);
         var at = new TimeOnly(startedAt.Hour, startedAt.Minute);
         var work = Enumerable.Range(0, steps.Count).Where(i => steps[i].Kind != RunStepKind.Rest).ToList();
         var held = results.Where(r => r.Value.Seconds is not null).ToDictionary(r => r.Key, r => r.Value.Seconds!.Value);
-        if (work.All(i => results.TryGetValue(i, out var r) && r.Reps == steps[i].Reps && r.LoadKg == steps[i].LoadKg))
+        // Only a work set of a Force part can be followed by another attempt.
+        extras = [.. (extras ?? []).Where(e => e.After >= 0 && e.After < steps.Count && steps[e.After] is { Kind: RunStepKind.Set, Force: { IsWarmup: false } }).Take(MaxExtras)];
+        if (extras.Count == 0 && work.All(i => results.TryGetValue(i, out var r) && r.Reps == steps[i].Reps && r.LoadKg == steps[i].LoadKg && !r.Failed))
         {
             session.Complete(on, at, now, held);
             return true;
         }
 
-        var done = work.Where(results.ContainsKey)
-            // A set of no rep was not done.
-            .Where(i => steps[i].Reps is null || results[i].Reps is null or > 0)
-            .Select(i => (Step: steps[i], Result: results[i]))
+        // A set of no rep was not done. An extra set comes right after the step it follows, in the order it was done.
+        var done = work.SelectMany(i => (results.TryGetValue(i, out var result) ? [(Step: steps[i], Result: result)] : Array.Empty<(RunStep Step, RunResult Result)>())
+                .Concat(extras.Where(e => e.After == i).Select(e => (Step: steps[i], e.Result))))
+            .Where(d => d.Step.Reps is null || d.Result.Reps is null or > 0)
             .ToList();
         var parts = session.Parts.OrderBy(p => p.Position)
             .SelectMany(part => Done(part, [.. done.Where(d => d.Step.Part == part)]))
@@ -105,9 +119,10 @@ public static class SessionRun
             foreach (var sets in done.Chunk(StrengthPart.MaxSets))
             {
                 var warmups = sets.Select((s, i) => (s.Step.Force!.IsWarmup, i)).Where(s => s.IsWarmup).Select(s => s.i).ToHashSet();
+                var failed = sets.Select((s, i) => (s.Result.Failed, i)).Where(s => s.Failed).Select(s => s.i).ToHashSet();
                 var force = new StrengthPart(
                     sets.Select(s => (s.Step.MovementId!.Value, Math.Clamp(s.Result.Reps ?? s.Step.Reps!.Value, 1, StrengthSet.MaxReps), Math.Clamp(s.Result.LoadKg ?? 0, 0, Kilograms.Max))),
-                    strength.CapSeconds ?? 0, strength.Note, warmups);
+                    strength.CapSeconds ?? 0, strength.Note, warmups, failed);
                 yield return Mark(force, part);
             }
 

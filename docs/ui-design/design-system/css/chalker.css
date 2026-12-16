@@ -1875,6 +1875,20 @@ html:has(.cal) { overflow-anchor: none; }
 .run-stepper span { font-size: var(--text-xs); }
 .run-stepper.changed { background: var(--warn-bg); color: var(--warn); }
 .run-plates { grid-column: 1 / -1; text-align: center; font-weight: 600; }
+/* The loaded bar of a set, drawn (#570): the same plates on each side, the heaviest against the collar. A bumper plate
+   (10 kg and more) is filled and carries its weight inside; a change plate is outlined, its weight underneath. */
+.run-plates svg { display: block; width: 100%; max-width: 24rem; margin-inline: auto; }
+.bb-sleeve { stroke: var(--ink-2); stroke-width: 7; stroke-linecap: round; }
+.bb-grip { stroke: var(--ink-2); stroke-width: 3; }
+.bb-collar { fill: var(--ink); }
+.bb-plate { fill: var(--ink); stroke: var(--ink); stroke-width: 1.5; }
+.bb-change { fill: var(--surface); }
+.bb-kg { fill: var(--ink); font-size: 12px; font-weight: 700; }
+.bb-in { fill: var(--surface); font-size: 12px; font-weight: 700; }
+/* « Échec » beside the main button of a set of a Force part (#570). */
+.run-outcome { display: grid; grid-template-columns: auto 1fr; gap: var(--tap-gap); }
+.run-outcome .btn { white-space: nowrap; }
+.run-outcome:has(> .btn-danger[hidden]) { grid-template-columns: 1fr; }
 .run-gauge { width: 80%; margin-inline: auto; padding-block: var(--s2); text-align: center; }
 .run-gauge progress { display: block; width: 100%; }
 .run-gauge p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s3); margin-top: var(--s2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }

@@ -625,8 +625,8 @@ public sealed class EmomPart : SessionPart
 }
 
 /// <summary>
-/// Strength work (#43): one lift and 1 to 20 sets of reps and load, with an optional note. It has no workout text,
-/// and it never creates a rep-max record: PRs are entered by hand (#28).
+/// Strength work (#43): one lift and 1 to 20 sets of reps and load, with an optional note. It has no workout text.
+/// A heavier set becomes a rep-max record by itself, a failed one never does (ADR 0045).
 /// </summary>
 public sealed class StrengthPart : SessionPart
 {
@@ -641,12 +641,12 @@ public sealed class StrengthPart : SessionPart
     /// A Force part (#43, #103, ADR 0017): its sets in order, each naming its lift (the caller checks the lift flag,
     /// ADR 0013), a required cap and an optional note.
     /// </summary>
-    public StrengthPart(IEnumerable<(Guid LiftId, int Reps, decimal LoadKg)> sets, int capSeconds, string? note, IReadOnlySet<int>? warmupSets = null)
+    public StrengthPart(IEnumerable<(Guid LiftId, int Reps, decimal LoadKg)> sets, int capSeconds, string? note, IReadOnlySet<int>? warmupSets = null, IReadOnlySet<int>? failedSets = null)
         : base(null)
     {
         CapSeconds = capSeconds;
         Note = note;
-        Sets = [.. sets.Select((set, i) => new StrengthSet(i, set.LiftId, set.Reps, set.LoadKg, warmupSets?.Contains(i) == true))];
+        Sets = [.. sets.Select((set, i) => new StrengthSet(i, set.LiftId, set.Reps, set.LoadKg, warmupSets?.Contains(i) == true, failedSets?.Contains(i) == true))];
     }
 
     /// <summary>The time cap of the block, 0:01 to 120:00 (#103).</summary>
@@ -663,26 +663,26 @@ public sealed class StrengthPart : SessionPart
     /// <summary>The sets of one lift, in order.</summary>
     public IReadOnlyList<StrengthSet> SetsOf(Guid liftId) => [.. Sets.Where(s => s.MovementId == liftId).OrderBy(s => s.Position)];
 
-    /// <summary>The score (#103): the heaviest load of each lift, in the order of the lifts.</summary>
-    public IReadOnlyList<(Guid LiftId, decimal LoadKg)> Heaviest() => [.. LiftIds().Select(id => (id, SetsOf(id).Max(s => s.LoadKg)))];
+    /// <summary>The score (#103): the heaviest load of each lift, in the order of the lifts. A failed set is not lifted (#570).</summary>
+    public IReadOnlyList<(Guid LiftId, decimal LoadKg)> Heaviest() => [.. LiftIds().Select(id => (id, SetsOf(id).Where(s => !s.Failed).Select(s => s.LoadKg).DefaultIfEmpty().Max()))];
 
     /// <summary>
     /// Consecutive identical sets grouped, in order: 5 @ 80, 5 @ 80, 3 @ 90 gives (2, 5, 80), (1, 3, 90). Warm-up sets
-    /// group apart; with <paramref name="withWarmups"/> false the flag is ignored and always false.
+    /// group apart; with <paramref name="withWarmups"/> false the flag is ignored and always false. Failed sets group apart too (#570).
     /// </summary>
-    public IReadOnlyList<(int Count, int Reps, decimal LoadKg, bool Warmup)> GroupedSets(Guid liftId, bool withWarmups = true)
+    public IReadOnlyList<(int Count, int Reps, decimal LoadKg, bool Warmup, bool Failed)> GroupedSets(Guid liftId, bool withWarmups = true)
     {
-        var groups = new List<(int Count, int Reps, decimal LoadKg, bool Warmup)>();
+        var groups = new List<(int Count, int Reps, decimal LoadKg, bool Warmup, bool Failed)>();
         foreach (var set in SetsOf(liftId))
         {
             var warmup = withWarmups && set.IsWarmup;
-            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].LoadKg == set.LoadKg && groups[^1].Warmup == warmup)
+            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].LoadKg == set.LoadKg && groups[^1].Warmup == warmup && groups[^1].Failed == set.Failed)
             {
-                groups[^1] = (groups[^1].Count + 1, set.Reps, set.LoadKg, warmup);
+                groups[^1] = (groups[^1].Count + 1, set.Reps, set.LoadKg, warmup, set.Failed);
             }
             else
             {
-                groups.Add((1, set.Reps, set.LoadKg, warmup));
+                groups.Add((1, set.Reps, set.LoadKg, warmup, set.Failed));
             }
         }
 
@@ -699,9 +699,10 @@ public sealed class StrengthSet
     {
     }
 
-    internal StrengthSet(int position, Guid movementId, int reps, decimal loadKg, bool isWarmup = false)
+    internal StrengthSet(int position, Guid movementId, int reps, decimal loadKg, bool isWarmup = false, bool failed = false)
     {
         IsWarmup = isWarmup;
+        Failed = failed;
         Id = Guid.CreateVersion7();
         Position = (short)position;
         MovementId = movementId;
@@ -736,6 +737,12 @@ public sealed class StrengthSet
     public bool PrDeclined { get; private set; }
 
     public void DeclinePr() => PrDeclined = true;
+
+    /// <summary>
+    /// The athlete could not lift it, said in the run (#570, ADR 0045). A failed set keeps its load and reps as planned,
+    /// never becomes a record and has no effort pill; it counts in the muscle load, the effort having been made.
+    /// </summary>
+    public bool Failed { get; private set; }
 }
 
 /// <summary>The type an athlete picks for a part, as the form sends it.</summary>
