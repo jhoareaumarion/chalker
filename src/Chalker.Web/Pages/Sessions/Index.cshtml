@@ -84,16 +84,33 @@ else
 }
 </div>
 </details>
-@* The closed card (#402): per part, its title and result, then a tile for each movement. *@
+@* The result of the card (M15), between its title and its first part, with the effort on its line: the score of each
+   WOD part, its type before it when several. Force, Renfo and Libre have none here, nor has a plan. *@
+@{
+    var scores = row.Parts.Zip(titled, (p, t) => (t.Title, t.Score, Wod: p is Chalker.Domain.AmrapPart or Chalker.Domain.ForTimePart or Chalker.Domain.EmomPart))
+        .Where(x => x.Wod && x.Score is not null).ToList();
+}
+@if (scores.Count > 0 || row.Rpe is not null)
+{
+<div class="score-band">
+@if (scores.Count > 0)
+{
+<p class="score-hero">@foreach (var (title, score, _) in scores) {<span class="score-hero-item">@if (scores.Count > 1) {<span class="score-kind">@title</span> }<span class="num">@score</span></span>}</p>
+}
+@if (row.Rpe is { } rpe)
+{
+<span class="rpe-chip rpe-@rpe num" title="@S["Rpe.Label." + rpe]">@S["Rpe.Chip", rpe]<span class="visually-hidden">@S["Rpe.Chip.Words", S["Rpe.Label." + rpe].Value]</span></span>
+}
+</div>
+}
+@* The closed card (#402): per part, its title, then a tile for each movement. *@
 <div class="session-fold-lines">
-@foreach (var (part, (title, _, score)) in row.Parts.Zip(titled))
+@foreach (var (part, (title, _, _)) in row.Parts.Zip(titled))
 {
     var tiles = MovementTiles.Of(part, row.Maxes, Text);
     var written = (part.Description ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-    // The sets of a Strength part are in its tiles.
-    var result = part is Chalker.Domain.StrengthPart && tiles.Count > 0 ? null : score;
 <section class="part-tiles" aria-label="@title">
-<p class="part-label"><span class="part-kind">@title</span>@if (result is not null) {<span class="parts-summary-score num">@result</span>}</p>
+<p class="part-label"><span class="part-kind">@title</span></p>
 @if (written.Length > 0)
 {
 <ul class="part-written">@foreach (var line in written) {<li>@line</li>}</ul>
@@ -127,10 +144,6 @@ else
 <a class="btn btn-ghost btn-danger" href="/sessions/@row.Id/delete"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @S["Detail.Delete"]<span class="visually-hidden"> @S["List.OfSession", date]</span></a>
 </div>
 </details></div>
-@if (row.Rpe is { } rpe)
-{
-<p class="rpe-rated"><span class="rpe-chip rpe-@rpe num">@S["Rpe.Chip", rpe, S["Rpe.Label." + rpe].Value]</span></p>
-}
 @if (due || row.AsksRating(Model.Today))
 {
 <div class="part-fold-actions">

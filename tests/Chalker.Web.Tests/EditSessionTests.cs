@@ -69,7 +69,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.EndsWith(", Mer. 2 déc. 2026", page.QuerySelector("main summary h2")!.TextContent, StringComparison.Ordinal);
         Assert.Null(page.QuerySelector("main .prewrap"));
         Assert.Equal(["AMRAP 20′"], page.QuerySelectorAll("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part").Select(t => t.TextContent));
-        Assert.Equal("18+3", page.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
+        Assert.Equal("18t + 3", page.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
         Assert.Equal(0, await Count("strength_sets"));
     }
 

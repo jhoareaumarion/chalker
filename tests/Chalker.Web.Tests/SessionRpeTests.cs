@@ -30,7 +30,7 @@ public class SessionRpeTests(PostgresServer postgres) : IAsyncLifetime
         var card = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main li.session-fold")!;
 
         Assert.Equal(asks, card.QuerySelector("details.rpe-ask") is not null);
-        Assert.Null(card.QuerySelector(".rpe-rated"));
+        Assert.Null(card.QuerySelector(".score-band .rpe-chip"));
         Assert.Null(card.QuerySelector("details.rpe-ask input[checked]"));
         // The form of the card posts with its own token.
         Assert.Equal(asks, card.QuerySelector("details.rpe-ask input[name='__RequestVerificationToken']") is not null);
@@ -46,14 +46,14 @@ public class SessionRpeTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal($"/sessions#session-{id}", rated.Headers.Location!.OriginalString);
         var card = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector($"#session-{id}")!;
-        Assert.Equal("RPE 6 · Assez difficile", card.QuerySelector(".rpe-rated .rpe-chip.rpe-6")!.TextContent);
+        Assert.Equal("RPE 6 · Assez difficile", card.QuerySelector(".score-band .rpe-chip.rpe-6")!.TextContent);
         Assert.Null(card.QuerySelector("details.rpe-ask"));
         var editing = await (await browser.Get($"/sessions/{id}/edit")).ReadHtml();
         Assert.Equal("6", editing.QuerySelector("form#session-form input[name='Rpe'][checked]")!.GetAttribute("value"));
 
         await Rate(browser, id, "");
 
-        Assert.Empty((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .rpe-rated"));
+        Assert.Empty((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .score-band .rpe-chip"));
     }
 
     [Theory]
@@ -66,7 +66,7 @@ public class SessionRpeTests(PostgresServer postgres) : IAsyncLifetime
         await Log(browser, Today, ("Rpe", posted));
 
         var page = await (await browser.Get("/sessions")).ReadHtml();
-        Assert.Equal(shown, page.QuerySelector("main .rpe-rated")?.TextContent);
+        Assert.Equal(shown, page.QuerySelector("main .score-band .rpe-chip")?.TextContent);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public class SessionRpeTests(PostgresServer postgres) : IAsyncLifetime
         var id = Html.SessionId(await Log(browser, Today.AddDays(1), ("Rpe", "5")));
 
         Assert.Equal(HttpStatusCode.NotFound, (await browser.Get($"/sessions/{id}/rpe")).StatusCode);
-        Assert.Empty((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .rpe-rated, main details.rpe-ask"));
+        Assert.Empty((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .score-band .rpe-chip, main details.rpe-ask"));
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public class SessionRpeTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.NotFound, (await me.Get($"/sessions/{id}/rpe")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await me.Post($"/sessions/{id}/rpe", token, ("Rpe", "3"))).StatusCode);
-        Assert.Empty((await (await other.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .rpe-rated"));
+        Assert.Empty((await (await other.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .score-band .rpe-chip"));
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public class SessionRpeTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Post($"/sessions/{id}/rpe", token, ("Rpe", "9"), ("Version", version))).ReadHtml();
 
         Assert.NotNull(page.QuerySelector("main .alert-warn"));
-        Assert.Equal("RPE 4 · Assez facile", (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main .rpe-rated")!.TextContent);
+        Assert.Equal("RPE 4 · Assez facile", (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main .score-band .rpe-chip")!.TextContent);
     }
 
     private static async Task<HttpResponseMessage> Rate(HttpClient browser, string id, string rpe)

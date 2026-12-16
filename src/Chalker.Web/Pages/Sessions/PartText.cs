@@ -95,7 +95,7 @@ internal sealed class PartText(
         part is EmomPart emom ? (emom.IntervalCount, emom.IntervalSeconds) : null;
 
     /// <summary>
-    /// The score, or null for a part without one: "5+12", "87 reps", "1 rep", "8:42", "Cap + 143 reps", "Tenu",
+    /// The score, or null for a part without one: "5t + 12", "87 reps", "1 rep", "8:42", "Cap + 143 reps", "Tenu",
     /// "Tenu · 399 reps".
     /// A Strength part's summary is its lift and grouped sets: "Back squat : 3 × 5 @ 100 kg, 1 × 3 @ 110 kg".
     /// </summary>
@@ -116,7 +116,8 @@ internal sealed class PartText(
             + (emom.TotalReps is { } total ? $" · {Reps(total)}" : ""),
             emom.LoadKg),
         AmrapPart { Rounds: 0 } amrap => WithLoad(Reps(amrap.ExtraReps), amrap.LoadKg),
-        AmrapPart amrap => WithLoad(string.Create(CultureInfo.InvariantCulture, $"{amrap.Rounds}+{amrap.ExtraReps}"), amrap.LoadKg),
+        // "5t + 12" (t for tours), "5t" without extra reps.
+        AmrapPart amrap => WithLoad(amrap.ExtraReps == 0 ? text["Score.Amrap.Rounds", amrap.Rounds] : text["Score.Amrap.Extra", amrap.Rounds, amrap.ExtraReps], amrap.LoadKg),
         _ => null,
     };
 

@@ -41,7 +41,8 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("5", "12", "5+12")]
+    [InlineData("5", "12", "5t + 12")]
+    [InlineData("5", "0", "5t")]
     [InlineData("0", "87", "87 reps")]
     [InlineData("0", "1", "1 rep")]
     public async Task The_saved_amrap_shows_type_duration_wod_and_score_on_the_detail_and_the_list(string rounds, string reps, string score)
@@ -59,7 +60,7 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         var list = await (await browser.Get("/sessions")).ReadHtml();
         var line = Assert.Single(list.QuerySelectorAll("main .session-fold-lines .part-tiles"));
         Assert.Equal("AMRAP 12′", line.Closest("li.card")!.QuerySelector("summary h2")!.FirstChild!.TextContent);
-        Assert.Equal(score, line.QuerySelector(".parts-summary-score")!.TextContent);
+        Assert.Equal(score, line.Closest("li.card")!.QuerySelector(".score-hero .num")!.TextContent);
     }
 
     // #101: − and + around the count, from 1 to 10; the saved count shows before the type.
@@ -95,7 +96,8 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var line = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main .session-fold-lines .part-tiles")!;
         Assert.Equal(["12 curls", "15 dips"], line.QuerySelectorAll(".part-written li").Select(l => l.TextContent));
-        Assert.Equal("12,5 kg", line.QuerySelector(".parts-summary-score")!.TextContent);
+        // M15: a Renfo part has no score under the title; its load stays on the open part.
+        Assert.Null(line.Closest("li.card")!.QuerySelector(".score-band"));
         var detail = await (await browser.Get(saved.Headers.Location!.OriginalString)).ReadHtml();
         Assert.Equal("3× Renfo", detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part")!.TextContent);
         var edit = await (await browser.Get(Html.EditPath(saved.Headers.Location!.OriginalString))).ReadHtml();
@@ -105,7 +107,7 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
 
     // #94: a load for the whole WOD, as on the EMOM.
     [Theory]
-    [InlineData("amrap", "5+12 @ 40 kg")]
+    [InlineData("amrap", "5t + 12 @ 40 kg")]
     [InlineData("for_time", "8:42 @ 40 kg")]
     [InlineData("capped", "Cap + 143 reps @ 40 kg")]
     public async Task A_whole_wod_load_follows_the_score_on_the_detail_and_the_list(string kind, string score)
@@ -124,7 +126,7 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         var detail = await Follow(browser, response);
         Assert.Equal(score, detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
         var list = await (await browser.Get("/sessions")).ReadHtml();
-        Assert.Equal(score, list.QuerySelector("main .parts-summary-score")!.TextContent);
+        Assert.Equal(score, list.QuerySelector("main .score-hero .num")!.TextContent);
         var edit = await (await browser.Get(Html.EditPath(response.Headers.Location!.OriginalString))).ReadHtml();
         Assert.Equal("40", edit.QuerySelector("#p1-load")!.GetAttribute("value"));
     }

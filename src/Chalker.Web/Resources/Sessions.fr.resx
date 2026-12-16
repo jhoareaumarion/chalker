@@ -237,6 +237,12 @@
   <data name="Load" xml:space="preserve">
     <value>{0} kg</value>
   </data>
+  <data name="Score.Amrap.Rounds" xml:space="preserve">
+    <value>{0}t</value>
+  </data>
+  <data name="Score.Amrap.Extra" xml:space="preserve">
+    <value>{0}t + {1}</value>
+  </data>
   <data name="Score.Held" xml:space="preserve">
     <value>Tenu</value>
   </data>
@@ -1333,7 +1339,10 @@
     <value>Effort d’une séance</value>
   </data>
   <data name="Rpe.Chip" xml:space="preserve">
-    <value>RPE {0} · {1}</value>
+    <value>RPE {0}</value>
+  </data>
+  <data name="Rpe.Chip.Words" xml:space="preserve">
+    <value> · {0}</value>
   </data>
   <data name="Rpe.Label.1" xml:space="preserve">
     <value>Extrêmement facile</value>

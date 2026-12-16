@@ -57,7 +57,7 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("8:42", part.QuerySelector(".score")!.TextContent);
         var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines .part-tiles"));
         Assert.Equal("For Time · cap 15′", line.Closest("li.card")!.QuerySelector("summary h2")!.FirstChild!.TextContent);
-        Assert.Equal("8:42", line.QuerySelector(".parts-summary-score")!.TextContent);
+        Assert.Equal("8:42", line.Closest("li.card")!.QuerySelector(".score-hero .num")!.TextContent);
     }
 
     [Fact]
