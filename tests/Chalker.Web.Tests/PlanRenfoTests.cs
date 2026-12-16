@@ -498,8 +498,16 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var first = Line(page);
 
         var drawn = await Act(browser, path, page, "mv-random-2-1");
-        // #351: the die first offers the other variants of the family of Bench press.
-        Assert.Contains(Line(drawn), new[] { await MovementId("db bench press"), await MovementId("incline bench press") });
+        // #351: the die first offers the other variants of the family of Bench press, all of them: it draws among them at random.
+        var catalogue = MovementSeed.LoadCatalogue();
+        var family = catalogue.Find(Movement.KeyOf("bench press"))!.VariantOf;
+        var variants = new List<string>();
+        foreach (var variant in catalogue.All.Where(m => m.VariantOf == family && Movement.KeyOf(m.Name) != "bench press"))
+        {
+            variants.Add(await MovementId(Movement.KeyOf(variant.Name)));
+        }
+
+        Assert.Contains(Line(drawn), variants);
         Assert.NotNull(drawn.QuerySelector("input[name='Parts[1].Drawn']"));
         Assert.Equal("p2-mv1-random", Assert.Single(drawn.QuerySelectorAll(".die-rolled")).Id);
 
