@@ -1560,4 +1560,28 @@
   <data name="Unknown.Replace.Meant" xml:space="preserve">
     <value>Peut-être</value>
   </data>
+  <data name="Unit.Rounds" xml:space="preserve">
+    <value>t</value>
+  </data>
+  <data name="LastRound.Label" xml:space="preserve">
+    <value>Dernier tour</value>
+  </data>
+  <data name="LastRound.Partial" xml:space="preserve">
+    <value>Tour incomplet</value>
+  </data>
+  <data name="LastRound.Full" xml:space="preserve">
+    <value>Tour complet</value>
+  </data>
+  <data name="LastRound.Of" xml:space="preserve">
+    <value>/ {0}</value>
+  </data>
+  <data name="LastRound.Error" xml:space="preserve">
+    <value>{0} : un nombre entier de 0 à {1}.</value>
+  </data>
+  <data name="Error.LastRoundInvalid" xml:space="preserve">
+    <value>Le dernier tour se compte en nombres entiers, 0 ou plus.</value>
+  </data>
+  <data name="Error.LastRoundOverCount" xml:space="preserve">
+    <value>Le dernier tour ne dépasse pas ce que compte chaque mouvement en un tour.</value>
+  </data>
 </root>

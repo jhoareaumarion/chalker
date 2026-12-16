@@ -59,6 +59,21 @@ public sealed class Phone : IAsyncDisposable
         return phone;
     }
 
+    /// <summary>A page of the same phone, signed in as it is, with the script turned off.</summary>
+    public async Task<IPage> PageWithoutScript()
+    {
+        var context = await _browser.NewContextAsync(new()
+        {
+            BaseURL = App.Url.ToString(),
+            ViewportSize = new() { Width = 360, Height = 740 },
+            Locale = "fr-FR",
+            IgnoreHTTPSErrors = true,
+            JavaScriptEnabled = false,
+            StorageState = await Context.StorageStateAsync(),
+        });
+        return await context.NewPageAsync();
+    }
+
     /// <summary>The server stops answering and the browser reports no network.</summary>
     public async Task CutNetwork()
     {

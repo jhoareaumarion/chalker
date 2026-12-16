@@ -89,7 +89,7 @@ if (replacing is { } line)
 }
 else
 {
-<li data-key="@MovementChoices.SearchKey(movement.Name)" hidden="@(!Matches(movement))"><label class="check"><input type="checkbox" name="@(n).Add" value="@id" checked="@part.Add.Contains(id)" data-name="@movement.Name" data-kind="@movement.Kind"> @movement.Name@if (already) {<span class="muted small"> @T["Picker.Listed"]</span>}</label></li>
+<li data-key="@MovementChoices.SearchKey(movement.Name)" hidden="@(!Matches(movement))"><label class="check"><input type="checkbox" name="@(n).Add" value="@id" checked="@part.Add.Contains(id)" data-name="@movement.Name" data-kind="@movement.Kind" data-figure="@Chalker.Web.FigurePictograms.FigurePictogram.SymbolOf(movement.Name)"> @movement.Name@if (already) {<span class="muted small"> @T["Picker.Listed"]</span>}</label></li>
 }
 }
 </ul></details>
@@ -185,7 +185,7 @@ else
     var chosen = sets.Select((x, s) => choices[s] is null ? null
         : x.Quantity!.Value is null ? (decimal?)Model.DefaultFor(Standards.For(listed[i].Implements, Quantity.FromCode(x.Quantity.Unit))!.Value) : PartForm.ParseNumber(x.Quantity.Value)).ToList();
     var open = part.OpenAt(i) || replaced == i || Model.Errors.Any(e => PartFormView.FieldOf(e).StartsWith($"mv{m}-", StringComparison.Ordinal));
-<li class="mv-item@(Model.Proposed && !part.Warmup && !rest ? " has-die" : "")" data-name="@name" data-kind="@listed[i].Kind"><details class="mv-fold" open="@open"><summary class="mv-head" id="@p-mv@(m)-line"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span class="mv-title"><span class="row-title">@name</span> <span class="mv-sum num" data-summary></span></span></summary>
+<li class="mv-item@(Model.Proposed && !part.Warmup && !rest ? " has-die" : "")" data-name="@name" data-kind="@listed[i].Kind" data-figure="@Chalker.Web.FigurePictograms.FigurePictogram.SymbolOf(name)"><details class="mv-fold" open="@open"><summary class="mv-head" id="@p-mv@(m)-line"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span class="mv-title"><span class="row-title">@name</span> <span class="mv-sum num" data-summary></span></span></summary>
 <div class="mv-body stack-sm">
 @if (replaced == i)
 {

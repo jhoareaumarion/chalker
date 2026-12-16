@@ -63,6 +63,12 @@ public enum SessionError
     MovementSetCountInvalid,
     DateInPast,
     PlanScoredType,
+
+    /// <summary>A tile of an AMRAP's last round is not a whole number (#521).</summary>
+    LastRoundInvalid,
+
+    /// <summary>A tile of an AMRAP's last round is above the count of its line (#521).</summary>
+    LastRoundOverCount,
 }
 
 /// <summary>
@@ -76,8 +82,9 @@ public sealed record FormError(int? Part, SessionError Code, int? Set = null, in
 /// One movement line as typed (#91, #92): a catalogue movement, its reps and its quantities. On a rest line (#95)
 /// <see cref="Reps"/> holds the duration, "1:00" or "1", and quantities are ignored. <see cref="Reps"/> and
 /// <see cref="Quantities"/> are those of the first set; <see cref="MoreSets"/> are the following ones (#138).
+/// <see cref="LastRound"/> is what was done of the line in an AMRAP's last round (#521), as typed in its tile.
 /// </summary>
-public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool IsRest = false, IReadOnlyList<LineSetFields>? MoreSets = null, bool Warmup = false);
+public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool IsRest = false, IReadOnlyList<LineSetFields>? MoreSets = null, bool Warmup = false, string? LastRound = null);
 
 /// <summary>One further set of a movement line as typed (#138).</summary>
 public sealed record LineSetFields(string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool Warmup = false);
@@ -95,7 +102,8 @@ public sealed record SetFields(string? Reps, string? Load, int Lift = 0, bool Wa
 /// <summary>
 /// One part of the session form, with every value as typed. Only the fields of <see cref="Type"/> are read; a part
 /// with no type is refused (#78). <see cref="SourceText"/> is the text of the whiteboard block the part was read from
-/// (#462), for a part still of the type it was read as; null for any other part.
+/// (#462), for a part still of the type it was read as; null for any other part. <see cref="FullRound"/> is the
+/// "Tour incomplet / Tour complet" bar of an AMRAP (#521); null in a post from a page before it.
 /// </summary>
 public sealed record PartFields(
     PartType? Type,
@@ -122,7 +130,8 @@ public sealed record PartFields(
     string? Times = null,
     bool Warmup = false,
     string? SourceText = null,
-    string? TotalReps = null);
+    string? TotalReps = null,
+    bool? FullRound = null);
 
 /// <summary>The rules of the session form (#26, #31, #32, #33, #38, #43), on the values as typed.</summary>
 public static class SessionInput
@@ -194,7 +203,13 @@ public static class SessionInput
             var wod = parts[i].Type is PartType.Amrap or PartType.ForTime or PartType.Emom or PartType.Accessory;
             var lines = wod ? parts[i].Movements ?? [] : [];
             // Rest lines alone do not describe a WOD (#95).
-            var (part, partErrors) = parts[i].Type == PartType.Strength ? Strength(parts[i]) : Wrap(ValidatePart(parts[i], lines.Any(l => !l.IsRest)));
+            var hasLines = lines.Any(l => !l.IsRest);
+            var (part, partErrors) = parts[i].Type switch
+            {
+                PartType.Strength => Strength(parts[i]),
+                PartType.Amrap => Amrap(parts[i], hasLines),
+                _ => Wrap(ValidatePart(parts[i], hasLines)),
+            };
             if (wod)
             {
                 // #60, #91: up to 15 lines, the same movement allowed on several; the caller passes only ids it
@@ -473,18 +488,6 @@ public static class SessionInput
         var errors = new List<SessionError>();
         switch (fields.Type)
         {
-            case PartType.Amrap:
-                var duration = Duration(fields.DurationMinutes, fields.DurationSeconds, required: true, SessionError.DurationRequired, SessionError.DurationInvalid, SessionError.DurationOutOfRange, MaxDurationSeconds, errors);
-                var description = WodText(fields.Description, hasLines, errors);
-                var rounds = Count(fields.Rounds, SessionError.RoundsInvalid, errors);
-                var extraReps = Count(fields.ExtraReps, SessionError.ExtraRepsInvalid, errors);
-                if (rounds == 0 && extraReps == 0)
-                {
-                    errors.Add(SessionError.ScoreRequired);
-                }
-
-                return errors.Count > 0 ? (null, errors) : (new AmrapPart(description, duration!.Value, rounds!.Value, extraReps!.Value), errors);
-
             case PartType.ForTime:
                 return ForTime(fields, hasLines, errors);
 
@@ -501,6 +504,135 @@ public static class SessionInput
                 return errors.Count > 0 ? (null, errors) : (new FreeFormPart(text!), errors);
         }
     }
+
+    /// <summary>
+    /// AMRAP (#31): the duration, the workout, then the score: complete rounds and the reps of the last round. When a
+    /// line counts something (<see cref="LineCount"/>), the last round is entered movement by movement (#521): each
+    /// tile from 0 to its line's count, blank as 0, and the extra reps are their sum; "Tour complet" ignores the tiles,
+    /// stores no last round and makes the extra reps 0. A part without such a line, or a post from a page before the
+    /// tiles (no <see cref="PartFields.FullRound"/>, ADR 0025), keeps the extra reps typed.
+    /// </summary>
+    private static (SessionPart? Part, List<FormError> Errors) Amrap(PartFields fields, bool hasLines)
+    {
+        var errors = new List<SessionError>();
+        var duration = Duration(fields.DurationMinutes, fields.DurationSeconds, required: true, SessionError.DurationRequired, SessionError.DurationInvalid, SessionError.DurationOutOfRange, MaxDurationSeconds, errors);
+        var description = WodText(fields.Description, hasLines, errors);
+        var rounds = Count(fields.Rounds, SessionError.RoundsInvalid, errors);
+        var formErrors = errors.Select(e => new FormError(null, e)).ToList();
+        errors.Clear();
+
+        var lines = fields.Movements ?? [];
+        var counts = lines.Select(LineCount).ToList();
+        int? extraReps;
+        int[]? lastRound = null;
+        if (fields.FullRound is null || counts.All(c => c == 0))
+        {
+            extraReps = Count(fields.ExtraReps, SessionError.ExtraRepsInvalid, errors);
+        }
+        else if (fields.FullRound == true)
+        {
+            extraReps = 0;
+        }
+        else
+        {
+            lastRound = new int[lines.Count];
+            for (var l = 0; l < lines.Count; l++)
+            {
+                if (counts[l] == 0)
+                {
+                    continue;
+                }
+
+                if (!Whole(lines[l].LastRound?.Trim() ?? "", out var done))
+                {
+                    formErrors.Add(new(null, SessionError.LastRoundInvalid, Line: l));
+                }
+                else if (done > counts[l])
+                {
+                    formErrors.Add(new(null, SessionError.LastRoundOverCount, Line: l));
+                }
+                else
+                {
+                    lastRound[l] = done;
+                }
+            }
+
+            extraReps = lastRound.Sum();
+            if (extraReps > MaxCount)
+            {
+                errors.Add(SessionError.ExtraRepsInvalid);
+            }
+        }
+
+        if (rounds == 0 && extraReps == 0 && formErrors.All(e => e.Line is null))
+        {
+            errors.Add(SessionError.ScoreRequired);
+        }
+
+        formErrors.AddRange(errors.Select(e => new FormError(null, e)));
+        return formErrors.Count > 0
+            ? (null, formErrors)
+            : (new AmrapPart(description, duration!.Value, rounds!.Value, extraReps!.Value, lastRound), formErrors);
+    }
+
+    /// <summary>
+    /// What a movement line counts in one round (#520, #521): the sum of its sets under <see cref="PartMovement.Count"/>,
+    /// not times the part's count; 0 for a rest line. A value that is not valid counts nothing: its own error is what to
+    /// fix. It is the most an AMRAP tile takes.
+    /// </summary>
+    public static int LineCount(LineFields line)
+    {
+        if (line.IsRest)
+        {
+            return 0;
+        }
+
+        var sum = 0L;
+        foreach (var set in (LineSetFields[])[new(line.Reps, line.Quantities), .. line.MoreSets ?? []])
+        {
+            sum += PartMovement.Count(SetReps(set), SetQuantities(set));
+        }
+
+        return (int)Math.Min(sum, int.MaxValue);
+    }
+
+    /// <summary>The unit a line is counted in (#521), that of its first set; null when it counts reps.</summary>
+    public static QuantityUnit? LineUnit(LineFields line) => PartMovement.CountedUnit(SetQuantities(new(line.Reps, line.Quantities)));
+
+    /// <summary>
+    /// Extra reps spread over the tiles of a last round in line order, each up to its line's count (#521): what a photo
+    /// read (#428), or a part saved before the tiles. Null when they do not fit in one round.
+    /// </summary>
+    public static int[]? Spread(int extraReps, IReadOnlyList<int> counts)
+    {
+        if (extraReps < 0 || extraReps > counts.Sum(c => (long)c))
+        {
+            return null;
+        }
+
+        var left = extraReps;
+        var tiles = new int[counts.Count];
+        for (var l = 0; l < counts.Count; l++)
+        {
+            tiles[l] = Math.Min(left, counts[l]);
+            left -= tiles[l];
+        }
+
+        return tiles;
+    }
+
+    private static int? SetReps(LineSetFields set)
+    {
+        var repsText = set.Reps?.Trim() ?? "";
+        return repsText.Length > 0 && Whole(repsText, out var r) && r is >= 1 and <= PartMovement.MaxReps ? r : null;
+    }
+
+    private static IEnumerable<(QuantityUnit Unit, decimal Value)> SetQuantities(LineSetFields set) => (set.Quantities ?? [])
+        .Select(q => (Unit: Quantity.FromCode(q.Unit), Text: q.Value?.Trim() ?? ""))
+        .Where(q => q.Unit is not null && q.Text.Length > 0)
+        .Select(q => (Unit: q.Unit!.Value, Parsed: Quantity.Parse(q.Text, q.Unit!.Value)))
+        .Where(q => q.Parsed.Problem is null)
+        .Select(q => (q.Unit, q.Parsed.Value));
 
     /// <summary>
     /// For Time (#32): an optional cap, the workout, then the outcome. Only the fields of the chosen outcome are
@@ -587,23 +719,7 @@ public static class SessionInput
     public static int SumOfSets(PartFields fields)
     {
         var times = Whole(fields.Times?.Trim() ?? "", out var t) && t is >= 1 and <= SessionPart.MaxTimes ? t : 1;
-        var sum = 0L;
-        foreach (var line in (fields.Movements ?? []).Where(l => !l.IsRest))
-        {
-            foreach (var set in (LineSetFields[])[new(line.Reps, line.Quantities), .. line.MoreSets ?? []])
-            {
-                var repsText = set.Reps?.Trim() ?? "";
-                int? reps = repsText.Length > 0 && Whole(repsText, out var r) && r is >= 1 and <= PartMovement.MaxReps ? r : null;
-                var quantities = (set.Quantities ?? [])
-                    .Select(q => (Unit: Quantity.FromCode(q.Unit), Text: q.Value?.Trim() ?? ""))
-                    .Where(q => q.Unit is not null && q.Text.Length > 0)
-                    .Select(q => (Unit: q.Unit!.Value, Parsed: Quantity.Parse(q.Text, q.Unit!.Value)))
-                    .Where(q => q.Parsed.Problem is null)
-                    .Select(q => (q.Unit, q.Parsed.Value));
-                sum += PartMovement.Count(reps, quantities);
-            }
-        }
-
+        var sum = (fields.Movements ?? []).Sum(line => (long)LineCount(line));
         return (int)Math.Min(sum * times, int.MaxValue);
     }
 

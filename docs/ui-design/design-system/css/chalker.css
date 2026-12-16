@@ -1705,6 +1705,17 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .tiles-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "previous row next"; }
 .tiles-nav .tiles { grid-area: row; }
 .tiles-nav .picker-arrow { width: 2rem; height: auto; align-self: stretch; }
+/* The result of an AMRAP part in the form (#521): complete rounds, then the reps of the last round, the sum of its
+   tiles, one per movement line, each typed out of what its line counts in a round. */
+.score-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.score-extra { min-width: 2ch; font-family: var(--font-display); font-weight: 700; font-size: var(--text-xl); text-align: center; }
+.seg-round label { padding-inline: var(--s2); font-size: var(--text-sm); white-space: nowrap; }
+.tile-input { flex-basis: 7rem; }
+.tile-entry { display: flex; align-items: baseline; gap: var(--s1); margin-top: var(--s1); }
+.tile-entry .input { width: 3.25rem; padding-inline: var(--s1); text-align: center; }
+.tile-entry .unit { font-size: var(--text-xs); white-space: nowrap; }
+/* "Tour complet": the tiles of the last round are hidden and not counted (the style sheet alone, so without the script too). */
+.last-round:has(input[value="full"]:checked) .tiles-nav { display: none; }
 /* The open card: a figure before each movement. */
 .has-figure { display: flex; align-items: flex-start; gap: var(--s3); }
 .has-figure > .lift-picto, .lift-head > .lift-picto { width: 2.5rem; height: 2.5rem; align-self: center; }

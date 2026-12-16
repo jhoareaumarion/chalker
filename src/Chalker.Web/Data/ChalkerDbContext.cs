@@ -137,6 +137,9 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                     + " and intervals_completed between 0 and interval_count))");
                 // #490: the total of reps of an EMOM in max reps, optional whatever the result.
                 t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
+                // #521: what was done of each line in an AMRAP's last round, one entry per line; a tile is at most its line's
+                // count, which the form checks: metres and seconds count too, so an entry can pass 999.
+                t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
                 t.HasCheckConstraint(
                     "ck_session_parts_strength",
                     "(type = 'strength') = (cap_seconds is not null) and (cap_seconds is null or cap_seconds between 1 and 7200) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");

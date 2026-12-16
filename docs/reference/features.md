@@ -81,7 +81,7 @@ When `Chalker__PhotoReading__*` is set (ADR [0041](../explanation/adr/0041-white
 | Type (French label) | Fields | Score |
 | --- | --- | --- |
 | Libre | Free text | none |
-| AMRAP | Duration, movement lines or text | rounds + reps |
+| AMRAP | Duration, movement lines or text, the result on one line: complete rounds, then the reps of the last round (#521) | rounds + reps: "5t + 425" |
 | For Time | Optional time cap, movement lines or text | time, or reps at the cap |
 | EMOM | Interval length and count, movement lines or text, the result in reps (1 to 99 999), required (#520) | the result: "113 reps" |
 | Force | One or more lifts, 1 to 20 sets of reps and load, a required cap (0:01 to 120:00), a note | the heaviest load of each lift |
@@ -89,6 +89,14 @@ When `Chalker__PhotoReading__*` is set (ADR [0041](../explanation/adr/0041-white
 | Effort of a session | A done session can be rated from 1 to 10, with a coloured button and a sentence for each value: at the end of a run, in the session form, or from the card of a session of today or yesterday ("Noter l'effort"). A rated card shows "RPE 6" in the score band, with "Assez difficile" for screen readers. Optional; it counts in no other figure yet (#391). | [0037](../explanation/adr/0037-session-rpe.md) |
 
 Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.md). Parts in one table: [0006](../explanation/adr/0006-session-parts-in-one-table.md).
+
+### The last round of an AMRAP (#521)
+
+- The extra reps are not typed: they are the sum of the last round, entered movement by movement. Under the result, one tile per movement line, in the order of the lines: its figure, its name and what was done of it in the last round, out of what the line counts in one round in its own unit ("/ 10", "/ 15 cal", "/ 400 m", "/ 30 s"; minutes as seconds), all added into one number (10 reps + 200 m = 210). The count of a line is the sum of its sets, not times the part's count. A rest line, or a line that counts nothing, has no tile. A value above the line's count is refused. The tiles scroll sideways with the arrows of the session card (#450), shown only when the row does not fit.
+- A bar "Tour incomplet / Tour complet" above the tiles starts on "Tour incomplet". "Tour complet" hides the tiles (the style sheet, without the script too): they are not counted and the extra reps are 0; their values stay in the form and come back with "Tour incomplet". Saving with "Tour complet" stores no last round.
+- With the script the extra reps follow the tiles and the bar as they change, and a moved or removed line takes its tile with it; without it, the server counts after a submit. The draft of a new session and the outbox keep the tiles and the bar. A tile added in the browser shows the neutral figure when the page does not hold that movement's figure yet.
+- An AMRAP with no line that counts keeps a typed extra-reps field, and a post from a page before the tiles keeps its typed extra reps (ADR 0025). An AMRAP saved before the tiles shows its extra reps spread over them when edited.
+- From a photo, the extra reps read are spread over the tiles in line order, each up to its line's count; when they do not fit in one round, the tiles stay empty. "Refaire un autre jour" does not copy the last round.
 
 ### Movement lines (AMRAP, For Time, EMOM, Renfo)
 
