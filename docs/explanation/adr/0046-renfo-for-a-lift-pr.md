@@ -1,6 +1,6 @@
 # 0046. A Renfo for a lift PR holds the lift as a Force part, then the movements that support it
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-16
 - Date: 2026-12-16
 - Issues: #526, for #527, #528, #529 and #530 (epic #524); research #525
 - Extends: [0029](0029-planned-sessions-and-proposed-renfo.md) and [0035](0035-types-of-renfo.md); reuses `LiftInterference` and the Force parts of a plan from [0045](0045-pr-session-and-pr-offers.md)
