@@ -53,5 +53,6 @@ Choose a list of rows over a list of cards when items have no inner structure. C
 - The button is full width (`.btn-block`) and stands in the middle of the screen, within reach of the thumb; on first use it replaces the action bar.
 - An empty state that results from a filter has no primary button: the way out is to change the filter, or the form that follows it.
 - Wording: [voice and copy](../content/voice-and-copy.md#empty-states).
+- `.empty-screen` (modifier): for a first-use screen with nothing else on it, such as the welcome page. The block is a flex column centred horizontally and vertically in the visible space of the page (the viewport minus the page padding, the tab bar on a phone, the top bar from 50 rem). It uses `min-height`, so a short screen still scrolls. The icon may be the Chalker mark (`.brand-mark`, also drawn at 48 px).
 
 The patterns that use these (lists, pagination, first use) are in [lists and empty states](../patterns/lists-and-empty.md).
