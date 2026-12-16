@@ -90,8 +90,8 @@ internal static class Authentication
         return Task.CompletedTask;
     }
 
-    /// <summary>Where the sign-in that creates the athlete leads: step 1 of the starting level.</summary>
-    internal const string FirstArrivalPath = "/start/skills";
+    /// <summary>Where the sign-in that creates the athlete leads: the welcome page of the starting level.</summary>
+    internal const string FirstArrivalPath = "/start";
 
     /// <summary>
     /// Replaces the token's principal with the few claims Chalker keeps, and keeps only the ID token

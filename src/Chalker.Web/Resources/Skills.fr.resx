@@ -427,6 +427,9 @@
   <data name="Evidence.Muscles.NoEvidence" xml:space="preserve"><value>Les niveaux des muscles de chaque mouvement sont un choix du catalogue. Aucune preuve n’est enregistrée pour eux.</value></data>
   <data name="Evidence.Muscles.Link" xml:space="preserve"><value>Voir le bilan musculaire</value></data>
   <data name="Evidence.Link" xml:space="preserve"><value>Sur quoi reposent les suggestions</value></data>
+  <data name="Start.Welcome.Title" xml:space="preserve"><value>Bienvenue sur Chalker</value></data>
+  <data name="Start.Welcome.Text" xml:space="preserve"><value>Ton carnet d’entraînement. Deux étapes rapides pour partir à ton niveau&#160;: les skills que tu as déjà, puis tes maxes.</value></data>
+  <data name="Start.Welcome.Begin" xml:space="preserve"><value>Commencer</value></data>
   <data name="Start.Step" xml:space="preserve"><value>Étape {0} sur 2</value></data>
   <data name="Start.Continue" xml:space="preserve"><value>Continuer</value></data>
   <data name="Start.Skills.Title" xml:space="preserve"><value>Tes skills</value></data>

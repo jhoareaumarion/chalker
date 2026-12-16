@@ -1,0 +1,12 @@
+@page "/start"
+@model Chalker.Web.Pages.Start.WelcomeModel
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> T
+@{
+    ViewData["Title"] = T["Start.Welcome.Title"].Value;
+}
+<section class="empty" aria-labelledby="welcome-h">
+<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-star"/></svg>
+<h1 id="welcome-h">@T["Start.Welcome.Title"]</h1>
+<p>@T["Start.Welcome.Text"]</p>
+<a class="btn btn-primary" href="/start/skills">@T["Start.Welcome.Begin"]</a>
+</section>

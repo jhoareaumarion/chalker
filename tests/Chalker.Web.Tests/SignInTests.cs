@@ -50,17 +50,17 @@ public class SignInTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, home.StatusCode);
     }
 
-    // #448, ADR 0044: the sign-in that creates the athlete opens step 1 of the first arrival.
+    // #448, #511, ADR 0044: the sign-in that creates the athlete opens the welcome page of the first arrival.
     [Fact]
-    public async Task The_sign_in_that_creates_the_athlete_opens_step_1_instead_of_the_page_requested()
+    public async Task The_sign_in_that_creates_the_athlete_opens_the_welcome_page_instead_of_the_page_requested()
     {
         var browser = _app.CreateBrowser();
 
         var callback = await _app.SignIn(browser, StubUser.Member(), "/sessions");
 
         Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
-        Assert.Equal("/start/skills", callback.Headers.Location!.OriginalString);
-        Assert.Equal(HttpStatusCode.OK, (await browser.Get("/start/skills")).StatusCode);
+        Assert.Equal("/start", callback.Headers.Location!.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, (await browser.Get("/start")).StatusCode);
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public class SignInTests(PostgresServer postgres) : IAsyncLifetime
         var outsider = await _app.SignIn(_app.CreateBrowser(), StubUser.Member("outsider") with { Groups = [] });
 
         Assert.Equal("/", again.Headers.Location!.OriginalString);
-        Assert.NotEqual("/start/skills", outsider.Headers.Location!.OriginalString);
+        Assert.NotEqual("/start", outsider.Headers.Location!.OriginalString);
     }
 
     [Fact]
