@@ -80,7 +80,8 @@ public sealed record FormError(int? Part, SessionError Code, int? Set = null, in
 
 /// <summary>
 /// One movement line as typed (#91, #92): a catalogue movement, its reps and its quantities. On a rest line (#95)
-/// <see cref="Reps"/> holds the duration, "1:00" or "1", and quantities are ignored. <see cref="Reps"/> and
+/// <see cref="Reps"/>, and that of each of <see cref="MoreSets"/> (#561), holds a set's duration, "1:00" or "1", and
+/// quantities are ignored. <see cref="Reps"/> and
 /// <see cref="Quantities"/> are those of the first set; <see cref="MoreSets"/> are the following ones (#138).
 /// <see cref="LastRound"/> is what was done of the line in an AMRAP's last round (#521), as typed in its tile.
 /// </summary>
@@ -216,28 +217,16 @@ public static class SessionInput
                     partErrors.Add(new(null, SessionError.MovementCountInvalid));
                 }
 
-                var valid = new List<(Guid, IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool)>, int?)>();
+                var valid = new List<(Guid, IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool, int?)>)>();
                 for (var l = 0; l < lines.Count; l++)
                 {
-                    if (lines[l].IsRest)
-                    {
-                        var rest = RestDuration(lines[l].Reps);
-                        if (rest is 0)
-                        {
-                            partErrors.Add(new(null, SessionError.RestDurationInvalid, Line: l));
-                        }
-
-                        valid.Add((lines[l].MovementId, [(null, [], false)], rest is > 0 ? rest : null));
-                        continue;
-                    }
-
                     LineSetFields[] sets = [new(lines[l].Reps, lines[l].Quantities, lines[l].Warmup), .. lines[l].MoreSets ?? []];
                     if (sets.Length > PartMovement.MaxSets)
                     {
                         partErrors.Add(new(null, SessionError.MovementSetCountInvalid, Line: l));
                     }
 
-                    valid.Add((lines[l].MovementId, [.. sets.Select((set, s) => LineSet(set, l, s, partErrors))], null));
+                    valid.Add((lines[l].MovementId, [.. sets.Select((set, s) => lines[l].IsRest ? RestSet(set, l, s, partErrors) : LineSet(set, l, s, partErrors))]));
                 }
 
                 if (partErrors.Count > 0)
@@ -323,10 +312,25 @@ public static class SessionInput
     }
 
     /// <summary>
+    /// Set <paramref name="set"/> of rest line <paramref name="line"/> (#95, #561): its optional duration, typed in its
+    /// reps field; quantities and the warm-up mark are ignored. The error of a set after the first carries its index.
+    /// </summary>
+    private static (int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool, int?) RestSet(LineSetFields fields, int line, int set, List<FormError> errors)
+    {
+        var rest = RestDuration(fields.Reps);
+        if (rest is 0)
+        {
+            errors.Add(new(null, SessionError.RestDurationInvalid, set == 0 ? null : set, line));
+        }
+
+        return (null, [], false, rest is > 0 ? rest : null);
+    }
+
+    /// <summary>
     /// Set <paramref name="set"/> of line <paramref name="line"/> (#138): optional reps, 1 to 999, and its quantities.
     /// Errors of the sets after the first carry their index.
     /// </summary>
-    private static (int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool) LineSet(LineSetFields fields, int line, int set, List<FormError> errors)
+    private static (int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool, int?) LineSet(LineSetFields fields, int line, int set, List<FormError> errors)
     {
         var found = new List<FormError>();
         var repsText = fields.Reps?.Trim() ?? "";
@@ -345,7 +349,7 @@ public static class SessionInput
 
         var quantities = Quantities(fields.Quantities ?? [], line, found);
         errors.AddRange(found.Select(e => set == 0 ? e : e with { Set = set }));
-        return (reps, quantities, fields.Warmup);
+        return (reps, quantities, fields.Warmup, null);
     }
 
     /// <summary>

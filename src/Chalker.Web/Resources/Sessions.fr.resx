@@ -639,6 +639,9 @@
   <data name="Movements.Rest.Label" xml:space="preserve">
     <value>Durée du repos, ligne {0} (m:ss)</value>
   </data>
+  <data name="Movements.Rest.Set.Label" xml:space="preserve">
+    <value>Durée du repos, ligne {0}, série {1} (m:ss)</value>
+  </data>
   <data name="Error.RestDurationInvalid" xml:space="preserve">
     <value>Le repos va de 0:05 à 30:00, ou laisse vide.</value>
   </data>

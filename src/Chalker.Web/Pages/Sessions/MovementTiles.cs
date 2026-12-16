@@ -37,13 +37,13 @@ internal static class MovementTiles
         })];
     }
 
-    /// <summary>"5 × 5" or "12", from the reps of the sets; with no reps, the first quantity ("400 m"), else a rest.</summary>
+    /// <summary>"5 × 5" or "12", from the reps of the sets; with no reps, the first quantity ("400 m"); for a rest, its durations.</summary>
     private static string Scheme(IReadOnlyList<PartMovement> sets)
     {
         var first = sets[0];
-        if (first.RestSeconds is { } rest)
+        if (PartText.Rests(sets) is { } rests)
         {
-            return PartText.Duration(rest);
+            return rests;
         }
 
         var reps = sets.Select(s => s.Reps).Distinct().ToList();
