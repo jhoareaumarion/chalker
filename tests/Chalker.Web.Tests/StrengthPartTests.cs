@@ -50,14 +50,14 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var detail = await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml();
-        var part = detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
-        Assert.Equal("Force 10′", part.QuerySelector("h3.session-fold-part")!.TextContent);
+        var part = detail.QuerySelector("main section.card")!;
+        Assert.Equal("Force 10′", part.QuerySelector("h2.part-label")!.TextContent);
         Assert.Equal("Back squat", part.QuerySelector("h4.lift-name")!.TextContent);
         Assert.Equal(["3 × 5 @ 100 kg", "1 × 3 @ 110 kg"], part.QuerySelectorAll("ol.sets-view li").Select(SetText));
         Assert.Equal("Note : Tempo contrôlé", part.QuerySelector("p.muted")!.TextContent);
         Assert.Null(part.QuerySelector(".movement-lines"));
         var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines .part-tiles"));
-        Assert.Equal("Force 10′", line.Closest("li.card")!.QuerySelector("summary h2")!.FirstChild!.TextContent);
+        Assert.Equal("Force 10′", line.Closest("li.card")!.QuerySelector("h2 a")!.FirstChild!.TextContent);
         Assert.Null(line.QuerySelector(".parts-summary-score"));
         // #545: the heaviest set of each rep count is a first record.
         Assert.Equal(2, await Count("rep_max_records"));
@@ -150,7 +150,7 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
             ("Parts[0].Sets[4].Reps", "6"), ("Parts[0].Sets[4].Load", "40"), ("Parts[0].Sets[4].Lift", "3")]);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        var part = (await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml()).QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
+        var part = (await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml()).QuerySelector("main section.card")!;
         Assert.Equal(["Back squat", "Front squat", "Power clean", "Strict press"], part.QuerySelectorAll(".lift-head h4.lift-name").Select(h => h.TextContent));
         // Recorded; 3RM 112 × 1.1 = 123.2, shown to 0.5 kg; converted from the clean, 100 × 0.85; none for the press.
         Assert.Equal(["1RM 140 kg", "1RM ≈\u00a0estimé à 123 kg (3RM)", "1RM ≈\u00a0estimé à 85 kg (1RM Clean)"], part.QuerySelectorAll(".lift-max").Select(p => p.TextContent));

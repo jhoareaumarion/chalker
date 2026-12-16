@@ -48,9 +48,9 @@ public sealed class OfflineSessionTests(PostgresServer postgres)
         phone.App.Time.Advance(TimeSpan.FromMinutes(5));
         await phone.RestoreNetwork();
         await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(1, new() { Timeout = 30_000 });
-        await page.Locator("li.session-fold > details > summary").ClickAsync();
-        await Assertions.Expect(page.Locator("li.session-fold")).ToContainTextAsync("Sandbag carry");
-        await Assertions.Expect(page.Locator("li.session-fold")).ToContainTextAsync("Au parc");
+        await page.Locator("li.session-fold h2 a").ClickAsync();
+        await Assertions.Expect(page.Locator("main")).ToContainTextAsync("Sandbag carry");
+        await Assertions.Expect(page.Locator("main")).ToContainTextAsync("Au parc");
 
         using var scope = phone.App.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
@@ -125,7 +125,7 @@ public sealed class OfflineSessionTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Radio, new() { Name = "Libre" }).CheckAsync();
         await page.Locator("#p1-desc").FillAsync("Course");
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
-        await page.WaitForURLAsync("**/sessions#*");
+        await page.WaitForURLAsync(Script.SessionPage);
         await page.Visit("/sessions/new");
         await Assertions.Expect(page.Locator("#p1-desc")).ToHaveValueAsync("");
         await Assertions.Expect(page.GetByText("Saisie reprise")).ToHaveCountAsync(0);

@@ -1,0 +1,60 @@
+@page "/sessions/{id:guid}"
+@model DetailModel
+@inject IStringLocalizer<Common> T
+@inject IStringLocalizer<Sessions> S
+@inject PartText Text
+@inject Chalker.Domain.PlaceCatalogue Places
+@{
+    var row = Model.Row;
+    var heading = string.Join(" + ", Text.Names(row.PlannedSkills, row.Parts, Text.Title));
+    var due = row.IsDue(Model.Today);
+    var titles = row.Parts.Select(p => Text.Title(p)).ToList();
+    ViewData["Title"] = heading;
+    ViewData["Nav"] = "sessions";
+}
+<div class="stack">
+<div class="back-title"><a class="btn btn-ghost btn-icon" href="@Model.BackUrl" aria-label="@S["Detail.Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a><h1>@heading</h1></div>
+<partial name="_PrsRecorded" model="Model.PrsRecorded" />
+@* What was changed on this session without a network and not sent yet (#269, #558). *@
+<ul class="stack-sm" data-outbox-pending="run" data-outbox-path="/sessions/@row.Id/run" hidden></ul>
+<ul class="stack-sm" data-outbox-pending="session" data-outbox-path="/sessions/@row.Id/rpe" hidden></ul>
+<ul class="stack-sm" data-outbox-pending="session" data-outbox-path="/sessions/@row.Id/edit" hidden></ul>
+@* Written once for the maps of the page (#211) and the figures of its movements (#402). *@
+@Chalker.Web.BodyMap.BodyMapMarkup.Defs
+@Chalker.Web.FigurePictograms.FigurePictogram.Defs(MovementTiles.Names(row.Parts))
+<div class="stack-sm">
+<p>@SessionDate.Heading(row.PerformedOn, S["List.Date"])@if (row.Planned) {<text> <span class="tag">@S["List.Planned"]</span></text>}</p>
+@if (Places.FindArea(row.AreaKey) is { } area)
+{
+<p class="muted">@S["Detail.Area", Places.All.First(p => p.Areas.Contains(area)) is { Areas.Count: > 1 } place ? $"{place.Name} · {area.Name}" : area.Name]</p>
+}
+@if (row.Notes is { } notes)
+{
+<p class="muted prewrap">@notes</p>
+}
+</div>
+<partial name="_ScoreBand" model="new ScoreBand(row, Model.Today)" />
+@foreach (var (title, part) in titles.Zip(row.Parts))
+{
+<section class="card stack-sm" aria-label="@title"><h2 class="part-label"><span class="part-kind">@title</span></h2>
+<partial name="_CardPart" model="new CardPart(part, row.Maxes, row.PrSets)" />
+@if (part is Chalker.Domain.StrengthPart { Note: { } note })
+{
+<p class="muted prewrap">@S["Detail.PartNote", note]</p>
+}
+</section>
+}
+@if (row.Muscles is { } muscles)
+{
+<partial name="_MuscleCard" model='new Chalker.Web.BodyMap.MuscleCard(muscles, "session", S["Muscles.Basis"].Value, Nested: true)' />
+}
+<div class="btn-row">
+@if (due)
+{
+<a class="btn" href="/sessions/@row.Id/edit"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @S["Detail.Validate"]</a>
+}
+<a class="btn" href="/sessions/@row.Id/edit"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @S["Detail.Edit"]</a>
+<a class="btn" href="/sessions/new?from=@row.Id"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["Menu.Copy"]</a>
+<a class="btn btn-danger" href="/sessions/@row.Id/delete"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @S["Detail.Delete"]</a>
+</div>
+</div>

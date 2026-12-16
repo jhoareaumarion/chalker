@@ -144,7 +144,7 @@ public sealed class OfflineCorrectionTests(PostgresServer postgres)
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer" }).ClickAsync();
 
-        await page.WaitForURLAsync("**/sessions#*");
+        await page.WaitForURLAsync(Script.SessionPage);
         await page.WaitForTimeoutAsync(500);
         Assert.Equal(1, posts);
         Assert.Equal("En ligne", await Description(phone));
@@ -159,15 +159,16 @@ public sealed class OfflineCorrectionTests(PostgresServer postgres)
         await phone.WaitForTheWorker();
         await page.Visit("/sessions/plan?skill=ring-row");
         await page.GetByRole(AriaRole.Button, new() { Name = "Planifier" }).ClickAsync();
-        await page.WaitForURLAsync("**/sessions#*");
+        await page.WaitForURLAsync(Script.SessionPage);
         var id = await SessionId(phone);
         await WaitForTheCopyOf(page, $"/sessions/{id}/edit");
+        await WaitForTheCopyOf(page, $"/sessions/{id}");
         await phone.CutNetwork();
 
         await page.Visit($"/sessions/{id}/edit");
         await page.Locator("#notes").FillAsync("Hors ligne");
         await page.Locator("#session-form .actionbar button[type=submit]").ClickAsync();
-        await page.WaitForURLAsync("**/sessions");
+        await page.WaitForURLAsync(Script.SessionPage);
 
         var waiting = page.Locator("[data-outbox-pending=session] li");
         await Assertions.Expect(waiting).ToContainTextAsync("· Renfo Tirage");
@@ -183,10 +184,11 @@ public sealed class OfflineCorrectionTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Radio, new() { Name = "Libre" }).CheckAsync();
         await page.Locator("#p1-desc").FillAsync(description);
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
-        await page.WaitForURLAsync("**/sessions#*");
+        await page.WaitForURLAsync(Script.SessionPage);
         var id = await SessionId(phone);
         await WaitForTheCopyOf(page, $"/sessions/{id}/edit");
         await WaitForTheCopyOf(page, $"/sessions/{id}/delete");
+        await WaitForTheCopyOf(page, $"/sessions/{id}");
         return id;
     }
 
@@ -207,7 +209,7 @@ public sealed class OfflineCorrectionTests(PostgresServer postgres)
         await page.Visit($"/sessions/{id}/edit");
         await page.Locator("#p1-desc").FillAsync(description);
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer" }).ClickAsync();
-        await page.WaitForURLAsync("**/sessions");
+        await page.WaitForURLAsync(Script.SessionPage);
     }
 
     private static async Task ChangeElsewhere(Phone phone, string description)

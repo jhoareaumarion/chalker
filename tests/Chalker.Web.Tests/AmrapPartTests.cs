@@ -52,14 +52,14 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         var response = await Log(browser, "12", rounds, reps, "10 pull-ups\r\n15 push-ups");
 
         var detail = await Follow(browser, response);
-        var part = detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
-        Assert.Equal("AMRAP 12′", part.QuerySelector("h3.session-fold-part")!.TextContent);
+        var part = detail.QuerySelector("main section.card")!;
+        Assert.Equal("AMRAP 12′", part.QuerySelector("h2.part-label")!.TextContent);
         Assert.Equal(["10 pull-ups", "15 push-ups"], part.QuerySelectorAll(".wod-line").Select(l => l.TextContent));
-        Assert.Equal(score, part.QuerySelector(".score")!.TextContent);
+        Assert.Equal(score, detail.QuerySelector("main .score-hero .num")!.TextContent);
 
         var list = await (await browser.Get("/sessions")).ReadHtml();
         var line = Assert.Single(list.QuerySelectorAll("main .session-fold-lines .part-tiles"));
-        Assert.Equal("AMRAP 12′", line.Closest("li.card")!.QuerySelector("summary h2")!.FirstChild!.TextContent);
+        Assert.Equal("AMRAP 12′", line.Closest("li.card")!.QuerySelector("h2 a")!.FirstChild!.TextContent);
         Assert.Equal(score, line.Closest("li.card")!.QuerySelector(".score-hero .num")!.TextContent);
     }
 
@@ -79,7 +79,7 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
 
         var saved = await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "amrap"), ("Parts[0].Times", "2"), ("Parts[0].DurationMin", "12"), ("Parts[0].Description", "x"), ("Parts[0].Rounds", "5"));
         var list = await (await browser.Get("/sessions")).ReadHtml();
-        Assert.Equal("2× AMRAP 12′", list.QuerySelector("main summary h2")!.FirstChild!.TextContent);
+        Assert.Equal("2× AMRAP 12′", list.QuerySelector("main li.session-fold h2 a")!.FirstChild!.TextContent);
         var edit = await (await browser.Get(Html.EditPath(saved.Headers.Location!.OriginalString))).ReadHtml();
         Assert.Equal("2", edit.QuerySelector("#p1-times")!.GetAttribute("value"));
     }
@@ -99,7 +99,7 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         // M15: a Renfo part has no score under the title; the posted load is ignored (#522).
         Assert.Null(line.Closest("li.card")!.QuerySelector(".score-band"));
         var detail = await (await browser.Get(saved.Headers.Location!.OriginalString)).ReadHtml();
-        Assert.Equal("3× Renfo", detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part")!.TextContent);
+        Assert.Equal("3× Renfo", detail.QuerySelector("main section.card h2.part-label")!.TextContent);
         var edit = await (await browser.Get(Html.EditPath(saved.Headers.Location!.OriginalString))).ReadHtml();
         Assert.True(edit.QuerySelector("#p1-t-accessory")!.HasAttribute("checked"));
         Assert.Null(edit.QuerySelector("#p1-load"));
@@ -124,7 +124,7 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         var response = await browser.Post("/sessions/new", token, [("Date", "2026-12-03"), ("Parts[0].Description", "x"), ("Parts[0].Load", "40"), .. fields]);
 
         var detail = await Follow(browser, response);
-        Assert.Equal(score, detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
+        Assert.Equal(score, detail.QuerySelector("main .score-hero .num")!.TextContent);
         var list = await (await browser.Get("/sessions")).ReadHtml();
         Assert.Equal(score, list.QuerySelector("main .score-hero .num")!.TextContent);
         var edit = await (await browser.Get(Html.EditPath(response.Headers.Location!.OriginalString))).ReadHtml();

@@ -73,7 +73,7 @@ public class AmrapLastRoundTests(PostgresServer postgres) : IAsyncLifetime
         var saved = await Post(browser, [.. await Round("400", "10", "3"), ("Parts[0].LastRoundState", "partial"), ("Parts[0].ExtraReps", "999")]);
 
         var detail = await Follow(browser, saved);
-        Assert.Equal("5t + 413", detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
+        Assert.Equal("5t + 413", detail.QuerySelector("main .score-hero .num")!.TextContent);
         Assert.Equal("413 {400,10,0,3}", await Stored());
         var edit = await (await browser.Get(Html.EditPath(saved.Headers.Location!.OriginalString))).ReadHtml();
         Assert.Equal(["400", "10", "0", "3"], edit.QuerySelectorAll("[name^='Parts[0].LastRound[']").Select(t => t.GetAttribute("value")));
@@ -89,7 +89,7 @@ public class AmrapLastRoundTests(PostgresServer postgres) : IAsyncLifetime
         var saved = await Post(browser, [.. await Round("400", "99", "x"), ("Parts[0].LastRoundState", "full")]);
 
         var detail = await Follow(browser, saved);
-        Assert.Equal("5t", detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
+        Assert.Equal("5t", detail.QuerySelector("main .score-hero .num")!.TextContent);
         Assert.Equal("0 null", await Stored());
         var edit = await (await browser.Get(Html.EditPath(saved.Headers.Location!.OriginalString))).ReadHtml();
         Assert.True(edit.QuerySelector("#p1-lr-full")!.HasAttribute("checked"));
@@ -119,7 +119,7 @@ public class AmrapLastRoundTests(PostgresServer postgres) : IAsyncLifetime
 
         var saved = await Post(browser, [.. await Round(null, null, null), ("Parts[0].ExtraReps", "12")]);
 
-        Assert.Equal("5t + 12", (await Follow(browser, saved)).QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
+        Assert.Equal("5t + 12", (await Follow(browser, saved)).QuerySelector("main .score-hero .num")!.TextContent);
         Assert.Equal("12 null", await Stored());
     }
 

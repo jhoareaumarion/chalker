@@ -75,7 +75,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var detail = response.Headers.Location!.OriginalString;
-        var part = (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
+        var part = (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main section.card")!;
         Assert.Equal(["Thruster", "Pull-up"], part.QuerySelectorAll(".movement-lines > li:not(.wod-line)").Select(l => l.TextContent));
         Assert.Equal("Fran", part.QuerySelector(".wod-line")!.TextContent);
 
@@ -125,7 +125,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var detail = response.Headers.Location!.OriginalString;
-        var part = (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
+        var part = (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main section.card")!;
         Assert.Equal(["10 Burpee", "Power snatch", "5 Burpee"], part.QuerySelectorAll(".movement-lines > li:not(.wod-line)").Select(l => l.TextContent));
         Assert.Null(part.QuerySelector(".wod-line"));
 

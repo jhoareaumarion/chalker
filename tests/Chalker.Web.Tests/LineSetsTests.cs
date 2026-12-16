@@ -35,7 +35,6 @@ public class LineSetsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var detail = saved.Headers.Location!.OriginalString;
         Assert.Equal(["5 · 4 · 3 Burpee", "Wall ball : 2 × 10 – 6 kg · 8 – 9 kg"], (await Page(browser, detail)).QuerySelectorAll("main .movement-lines > li:not(.wod-line)").Select(l => l.TextContent));
-        Assert.Contains("5 · 4 · 3 Burpee", (await Page(browser, "/sessions")).QuerySelector("main")!.TextContent, StringComparison.Ordinal);
 
         var edit = await Page(browser, Html.EditPath(detail));
         Assert.Equal(["5", "4", "3", "10", "10", "8"], Reps(edit));

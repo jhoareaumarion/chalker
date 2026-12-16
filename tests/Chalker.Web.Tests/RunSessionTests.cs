@@ -79,14 +79,19 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains("Rien n’est fait", (await nothing.ReadHtml()).QuerySelector(".error-msg")!.TextContent, StringComparison.Ordinal);
 
         // Two rounds of two steps with a rest between: the second round's set is step 2.
+        var quit = (await (await browser.Get(run)).ReadHtml()).QuerySelector("a[data-quit]")!.GetAttribute("href");
         var saved = await browser.Post(run, token, ("version", version), ("startedAt", started),
             ("results[0].Step", "0"), ("results[0].Reps", "10"), ("results[0].Load", "17.5"),
             ("results[1].Step", "2"), ("results[1].Reps", "12"), ("results[1].Load", "20"));
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        // Finishing, like quitting, lands on the page of the session (#558).
+        var page = run[..^"/run".Length];
+        Assert.Equal(page, quit);
+        Assert.Equal(page, saved.Headers.Location!.OriginalString);
 
         var list = await (await browser.Get("/sessions")).ReadHtml();
         Assert.Empty(list.QuerySelectorAll("li.session-fold.planned"));
-        var card = list.QuerySelector("li.session-fold")!.TextContent;
+        var card = (await (await browser.Get(saved.Headers.Location!.OriginalString)).ReadHtml()).QuerySelector("main")!.TextContent;
         Assert.Contains("17,5", card, StringComparison.Ordinal);
         Assert.Contains("10", card, StringComparison.Ordinal);
     }

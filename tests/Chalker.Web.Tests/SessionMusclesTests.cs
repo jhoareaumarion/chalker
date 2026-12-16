@@ -31,9 +31,9 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
         Assert.EndsWith("Indicatif, d'après des études d'électromyographie.", card.QuerySelector("p.muted")!.TextContent, StringComparison.Ordinal);
         var map = card.QuerySelector("svg.bodymap")!;
         Assert.Equal("true", map.GetAttribute("aria-hidden"));
-        Assert.Equal("2", map.QuerySelector("#s1-erector-spinae-right")!.GetAttribute("data-intensity"));
-        Assert.Equal("2", map.QuerySelector("#s1-triceps-right")!.GetAttribute("data-intensity"));
-        Assert.True(card.CompareDocumentPosition(page.QuerySelectorAll("main .session-fold-body > section:not(.lift-anatomy)")[^1]) == AngleSharp.Dom.DocumentPositions.Preceding);
+        Assert.Equal("2", map.QuerySelector("#session-erector-spinae-right")!.GetAttribute("data-intensity"));
+        Assert.Equal("2", map.QuerySelector("#session-triceps-right")!.GetAttribute("data-intensity"));
+        Assert.True(card.CompareDocumentPosition(page.QuerySelectorAll("main section.card")[^1]) == AngleSharp.Dom.DocumentPositions.Preceding);
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get(detail)).ReadHtml();
 
-        Assert.Contains("échauffement", page.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("échauffement", page.QuerySelector("main section.card h2.part-label")!.TextContent, StringComparison.Ordinal);
         Assert.Null(page.QuerySelector("main .lift-anatomy"));
     }
 
@@ -119,7 +119,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get(flagged)).ReadHtml();
 
-        Assert.DoesNotContain("éch", page.QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!.TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("éch", page.QuerySelector("main section.card")!.TextContent, StringComparison.OrdinalIgnoreCase);
         var list = await (await browser.Get("/sessions")).ReadHtml();
         Assert.All(list.QuerySelectorAll("main .session-fold-lines"), l => Assert.DoesNotContain("éch", l.TextContent, StringComparison.OrdinalIgnoreCase));
         Assert.Equal(["Principaux: Quadriceps, fessiers"], (await Levels(browser, flagged)).Take(1));
@@ -135,7 +135,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get(detail)).ReadHtml();
 
-        Assert.Contains("échauffement", page.QuerySelector("main .session-fold-body h3.session-fold-part")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("échauffement", page.QuerySelector("main section.card h2.part-label")!.TextContent, StringComparison.Ordinal);
         Assert.Null(page.QuerySelector("main .lift-anatomy"));
     }
 
@@ -153,7 +153,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
         var plain = await Log(browser, await Squats(sets: 5, load: "80"));
 
         var page = await (await browser.Get(flagged)).ReadHtml();
-        Assert.DoesNotContain("éch", page.QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!.TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("éch", page.QuerySelector("main section.card")!.TextContent, StringComparison.OrdinalIgnoreCase);
         // The first set is a record (#545): its mark and pill are not the set.
         Assert.Equal(["5 × 5 @ 80 kg"], page.QuerySelectorAll("main ol.sets-view li").Select(l => l.QuerySelector("span")!.FirstChild!.TextContent.Trim()));
         Assert.Equal(await Levels(browser, plain), await Levels(browser, flagged));
@@ -173,7 +173,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get(detail)).ReadHtml();
 
         Assert.Null(page.QuerySelector("main .lift-anatomy"));
-        Assert.Contains("Sandbag carry", page.QuerySelector("main .session-fold-body")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Sandbag carry", page.QuerySelector("main .stack")!.TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
