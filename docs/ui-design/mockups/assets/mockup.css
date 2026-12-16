@@ -143,9 +143,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .tile-entry .unit { font-size: var(--text-xs); white-space: nowrap; }
 /* "Tour complet": the tiles of the last round are hidden and not counted (CSS alone, so it works without the script). */
 .last-round:has(input[value="full"]:checked) .tiles-nav { display: none; }
-/* A typed result that does not match what the movement lines give: information, not an error. */
-.score-info { display: flex; align-items: flex-start; gap: var(--s2); }
-.score-info .icon { flex: none; color: var(--info); }
 
 /* The effort line of the cards before M15 (seances-*, sessions-rpe); the product now has it in the score band. */
 .rpe-rated { margin: 0; }

@@ -160,8 +160,8 @@ Columns by type. A column is null for every other type; check constraints enforc
 | | `reps_at_cap` | integer | required when `capped`, else null; 0 or more |
 | `emom` | `interval_seconds` | integer | required; 10 to 600 |
 | | `interval_count` | integer | required; 1 to 120 |
-| | `intervals_completed` | integer | required; 0 to `interval_count`; equal to `interval_count` means "completed all intervals" |
-| | `total_reps` | integer | optional; 1 to 99 999; the total of reps of an EMOM in max reps, whatever `intervals_completed` (#490, `ck_session_parts_emom_total`); null on other types and on the EMOM parts saved before |
+| | `intervals_completed` | integer | required; 0 to `interval_count`; unused since #520: nothing reads it, new saves write `interval_count` so that the previous release still reads a valid EMOM after a rollback, and the contract step (#523) drops it |
+| | `total_reps` | integer | the result of the EMOM since #520 (#490 before): the reps of all the intervals added up, 1 to 99 999 (`ck_session_parts_emom_total`); required on save, pre-filled with the sum of the sets (below) and taken as that sum when posted blank; null on other types, and on an EMOM saved before #520 whose sets add up to 0, which has no score. The migration `EmomSumOfSets` set every saved EMOM to the sum of its sets, #490 totals included |
 | | `load_kg` | numeric(5,2) | unused since #522: no part has a load of its own any more (the loads are those of the movement lines and of the Force sets); the migration set every value to null, nothing reads or writes it, and the column is dropped by the contract step (#523) |
 | `strength` | `cap_seconds` | integer | required; 1 to 7200 (0:01 to 120:00); null on other types (#103) |
 
@@ -297,8 +297,9 @@ None of these is stored.
 
 | Value | Derived from | Rule |
 | --- | --- | --- |
-| Score summary of a part | the part's typed columns | AMRAP: "5+12", or "87 reps" when rounds is 0. For Time: the time as m:ss, or "Cap + 143 reps". EMOM: the French for "Completed", or "6/10" with the French for intervals. AMRAP, For Time and EMOM: then "@ 60 kg" when a load is set (#94). Strength: lift name, then consecutive identical sets grouped, "3 x 5 @ 100 kg". |
+| Score summary of a part | the part's typed columns | AMRAP: "5+12", or "87 reps" when rounds is 0. For Time: the time as m:ss, or "Cap + 143 reps". EMOM: `total_reps`, "113 reps", none when null (#520). Strength: lift name, then consecutive identical sets grouped, "3 x 5 @ 100 kg". |
 | EMOM total duration | `interval_seconds * interval_count` | shown as m:ss |
+| Sum of the sets of a part (#520) | its `part_movements` rows and their quantities, and `times` | each set counts its `cal`, `m` or `s` quantity, or its `min` quantity as seconds, rounded down to a whole number (the first of these units when it has several), else its `reps`, else 0 (a rest line); everything is added into one number and multiplied by `times` (`PartMovement.Count`, `SessionInput.SumOfSets`; the same rule in SQL in the migration `EmomSumOfSets`). The pre-filled EMOM result; #521 reuses the count of a set for the AMRAP tiles. |
 | History order of a lift's records for a rep count | the athlete's records for that lift and rep count | `load_kg` descending, then `performed_on` ascending, then `created_at` ascending. |
 | Current PR for a lift and rep count | the same records | The first record in history order: the greatest load; among equal loads, the earliest date; among equal dates, the earliest created. |
 | PR at its date, and its gain | the same records, in time order (`performed_on`, then `created_at`) | A record is a PR at its date when its load is strictly greater than every record before it in time order. Its gain is the difference with the preceding PR at its date; the first has none. The current PR is always one of them. |

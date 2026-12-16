@@ -111,7 +111,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
         (string, string)[] wod =
         [
             ("Parts[0].Type", type), ("Parts[0].Description", "x"), ("Parts[0].DurationMin", "20"), ("Parts[0].Rounds", "3"),
-            ("Parts[0].Outcome", "finished"), ("Parts[0].TimeMin", "20"), ("Parts[0].IntervalCount", "20"), ("Parts[0].Result", "all"),
+            ("Parts[0].Outcome", "finished"), ("Parts[0].TimeMin", "20"), ("Parts[0].IntervalCount", "20"), ("Parts[0].TotalReps", "100"),
             ("Parts[0].Movements[0]", await Id("air squat")), ("Parts[0].Reps[0]", "10"), ("Parts[0].Qty[0].Line", "0"), ("Parts[0].Qty[0].Value", ""),
         ];
         var flagged = await Log(browser, [.. wod, ("Parts[0].Warmup", "true"), ("Parts[0].Qty[0].Warmup", "true")]);
@@ -201,7 +201,7 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
     private async Task<(string, string)[]> SampleSession() =>
     [
         ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", await Id("back squat")), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80"),
-        ("Parts[1].Type", "emom"), ("Parts[1].IntervalCount", "10"), ("Parts[1].Description", "3 power cleans"), ("Parts[1].Result", "all"), ("Parts[1].Movements[0]", await Id("power clean")),
+        ("Parts[1].Type", "emom"), ("Parts[1].IntervalCount", "10"), ("Parts[1].Description", "3 power cleans"), ("Parts[1].TotalReps", "100"), ("Parts[1].Movements[0]", await Id("power clean")),
         ("Parts[2].Type", "for_time"), ("Parts[2].Description", "Fran"), ("Parts[2].Outcome", "finished"), ("Parts[2].TimeMin", "4"), ("Parts[2].Movements[0]", await Id("thruster")), ("Parts[2].Movements[1]", await Id("pull-up")),
         ("Parts[3].Type", "amrap"), ("Parts[3].DurationMin", "10"), ("Parts[3].Description", "Cindy"), ("Parts[3].Rounds", "12"), ("Parts[3].Movements[0]", await Id("pull-up")), ("Parts[3].Movements[1]", await Id("push-up")),
     ];

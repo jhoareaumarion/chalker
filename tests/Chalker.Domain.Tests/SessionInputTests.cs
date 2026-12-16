@@ -311,7 +311,7 @@ public class WodLoadInputTests
             Validate(new PartFields(PartType.Amrap, "x", DurationMinutes: "12", Rounds: "5", Load: load)),
             Validate(new PartFields(PartType.ForTime, "x", CapMinutes: "15", Outcome: ForTimeOutcome.Capped, RepsAtCap: "143", Load: load)),
             Validate(new PartFields(PartType.ForTime, "x", Outcome: ForTimeOutcome.Finished, TimeMinutes: "8", Load: load)),
-            Validate(new PartFields(PartType.Emom, "x", IntervalSeconds: "60", IntervalCount: "10", HeldAll: true, Load: load)),
+            Validate(new PartFields(PartType.Emom, "x", IntervalSeconds: "60", IntervalCount: "10", TotalReps: "100", Load: load)),
             Validate(new PartFields(PartType.Accessory, "x", Load: load)),
         };
 
@@ -466,31 +466,38 @@ public class ForTimeInputTests
             Codes(ForTime(ForTimeOutcome.Finished, "200", "00", description: "").Errors));
 }
 
-// #33: the rules of an EMOM part.
+// #33, #520: the rules of an EMOM part; its result is one number of reps, by default the sum of its sets.
 public class EmomInputTests
 {
     private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
 
+    // The mockup's EMOM: Row 14, 13, 13, 12, 12 cal and Burpee 11, 10, 10, 9, 9 reps, 64 cal + 49 reps = 113.
+    private static readonly LineFields[] RowAndBurpees =
+    [
+        Line(null, "cal", "14", "13", "13", "12", "12"),
+        Line("11", null, null, "10", "9", "9", "10"),
+    ];
+
+    private static LineFields Line(string? reps, string? unit, string? value, params string[] more) => new(
+        Guid.NewGuid(),
+        reps,
+        value is null ? [] : [new QuantityFields(unit, value)],
+        MoreSets: [.. more.Select(m => unit is null ? new LineSetFields(m) : new LineSetFields(null, [new QuantityFields(unit, m)]))]);
+
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Emom(
-        string length = "60", string count = "10", bool? heldAll = true, string? completed = null, string? load = null, string description = "3 power cleans", string? total = null) =>
-        SessionInput.Validate(Today, null, [new PartFields(PartType.Emom, description, IntervalSeconds: length, IntervalCount: count, HeldAll: heldAll, IntervalsCompleted: completed, Load: load, TotalReps: total)], Today);
+        string length = "60", string count = "10", string? total = "50", IReadOnlyList<LineFields>? lines = null, string description = "3 power cleans", string? times = null, bool? heldAll = null, string? completed = null, string? load = null) =>
+        SessionInput.Validate(Today, null, [new PartFields(PartType.Emom, description, IntervalSeconds: length, IntervalCount: count, HeldAll: heldAll, IntervalsCompleted: completed, Load: load, TotalReps: total, Movements: lines, Times: times)], Today);
 
     private static IReadOnlyList<SessionError> Codes(IReadOnlyList<FormError> errors) => [.. errors.Select(e => e.Code)];
 
     [Fact]
-    public void All_intervals_held_stores_the_count_as_completed()
+    public void The_result_is_one_number_of_reps_and_every_interval_is_written_as_held_until_the_contract()
     {
-        var part = Assert.IsType<EmomPart>(Emom("90", "8").Value!.Parts[0]);
+        var part = Assert.IsType<EmomPart>(Emom("90", "8", total: "120").Value!.Parts[0]);
 
-        Assert.Equal((90, 8, 8, true, 720, (decimal?)null), (part.IntervalSeconds, part.IntervalCount, part.IntervalsCompleted, part.HeldAll, part.TotalSeconds, part.LoadKg));
-    }
-
-    [Fact]
-    public void A_failed_emom_keeps_the_intervals_held()
-    {
-        var part = Assert.IsType<EmomPart>(Emom(heldAll: false, completed: "6").Value!.Parts[0]);
-
-        Assert.Equal((6, false), (part.IntervalsCompleted, part.HeldAll));
+        Assert.Equal((90, 8, 720, 120, (decimal?)null), (part.IntervalSeconds, part.IntervalCount, part.TotalSeconds, part.TotalReps, part.LoadKg));
+        // #520, ADR 0003: the previous release still reads a valid EMOM after a rollback.
+        Assert.Equal(8, part.IntervalsCompleted);
     }
 
     [Theory]
@@ -508,28 +515,11 @@ public class EmomInputTests
         Assert.Equal([expected], Codes(Emom(count: count).Errors));
 
     [Theory]
-    [InlineData("10", "9", true)]
-    [InlineData("10", "0", true)]
-    [InlineData("10", "10", false)]
-    [InlineData("1", "0", true)]
-    [InlineData("1", "1", false)]
-    public void A_failed_emom_held_from_0_to_count_minus_one(string count, string completed, bool valid) =>
-        Assert.Equal(valid ? [] : [SessionError.IntervalsCompletedInvalid], Codes(Emom(count: count, heldAll: false, completed: completed).Errors));
-
-    [Theory]
-    [InlineData(true, null)]
-    [InlineData(true, "")]
-    [InlineData(true, "  ")]
-    [InlineData(true, "399")]
-    [InlineData(false, "1")]
-    [InlineData(false, "99999")]
-    public void The_total_of_reps_is_optional_from_1_to_99999_whatever_the_result(bool heldAll, string? total)
-    {
-        var part = Assert.IsType<EmomPart>(Emom(heldAll: heldAll, completed: heldAll ? null : "6", total: total).Value!.Parts[0]);
-
-        Assert.Equal(string.IsNullOrWhiteSpace(total) ? null : int.Parse(total, System.Globalization.CultureInfo.InvariantCulture), part.TotalReps);
-        Assert.Equal(heldAll, part.HeldAll);
-    }
+    [InlineData("1")]
+    [InlineData("399")]
+    [InlineData("99999")]
+    public void A_result_from_1_to_99999_is_kept_as_typed_whatever_the_sets(string total) =>
+        Assert.Equal(int.Parse(total, System.Globalization.CultureInfo.InvariantCulture), Assert.IsType<EmomPart>(Emom(total: total, lines: RowAndBurpees).Value!.Parts[0]).TotalReps);
 
     [Theory]
     [InlineData("0")]
@@ -538,19 +528,94 @@ public class EmomInputTests
     [InlineData("399.5")]
     [InlineData("-3")]
     [InlineData("beaucoup")]
-    public void A_total_of_reps_that_is_not_a_whole_number_from_1_to_99999_is_refused(string total) =>
+    public void A_result_that_is_not_a_whole_number_from_1_to_99999_is_refused(string total) =>
         Assert.Equal([SessionError.TotalRepsInvalid], Codes(Emom(total: total).Errors));
 
-    [Fact]
-    public void An_emom_saved_without_a_total_has_none() =>
-        Assert.Null(Assert.IsType<EmomPart>(Emom().Value!.Parts[0]).TotalReps);
+    // A post without the script, or an old outbox entry (ADR 0025), sends the result blank.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void A_blank_result_takes_the_sum_of_the_sets(string? total) =>
+        Assert.Equal(113, Assert.IsType<EmomPart>(Emom(total: total, lines: RowAndBurpees).Value!.Parts[0]).TotalReps);
 
     [Fact]
-    public void A_result_is_required_and_failed_needs_the_intervals_held()
+    public void A_blank_result_is_required_when_the_sets_add_up_to_0()
     {
-        Assert.Equal([SessionError.ResultRequired], Codes(Emom(heldAll: null).Errors));
-        Assert.Equal([SessionError.IntervalsCompletedRequired], Codes(Emom(heldAll: false, completed: "").Errors));
+        Assert.Equal([SessionError.ResultRequired], Codes(Emom(total: "").Errors));
+        Assert.Equal([SessionError.ResultRequired], Codes(Emom(total: "", lines: [Line(null, null, null)]).Errors));
     }
+
+    // #101: "2× EMOM 10′".
+    [Theory]
+    [InlineData("2", 226)]
+    [InlineData("", 113)]
+    [InlineData("11", 113)]
+    public void A_part_done_several_times_multiplies_the_sum(string times, int sum)
+    {
+        Assert.Equal(sum, SessionInput.SumOfSets(new PartFields(PartType.Emom, null, Movements: RowAndBurpees, Times: times)));
+        if (times != "11")
+        {
+            Assert.Equal(sum, Assert.IsType<EmomPart>(Emom(total: "", lines: RowAndBurpees, times: times).Value!.Parts[0]).TotalReps);
+        }
+    }
+
+    [Fact]
+    public void The_sum_counts_each_set_in_its_own_unit_and_leaves_out_rests_and_values_that_are_not_valid()
+    {
+        LineFields[] lines =
+        [
+            Line("10", "kg", "40"),
+            Line("5", "m", "200"),
+            Line(null, "min", "1,5"),
+            new(Guid.NewGuid(), "1:00", IsRest: true),
+            Line("7", "cal", "beaucoup"),
+            Line("abc", null, null),
+        ];
+
+        // 10 reps (kg counts nothing) + 200 m + 90 s + the reps of a set whose calories are not valid.
+        Assert.Equal(10 + 200 + 90 + 7, SessionInput.SumOfSets(new PartFields(PartType.Emom, null, Movements: lines)));
+    }
+
+    // ADR 0025: a page from before #520 still posts "Tous tenus / Échec", the intervals held and the part load.
+    [Theory]
+    [InlineData(true, null)]
+    [InlineData(false, "6")]
+    [InlineData(false, "")]
+    [InlineData(false, "99")]
+    [InlineData(null, null)]
+    public void The_old_result_fields_are_accepted_and_ignored(bool? heldAll, string? completed)
+    {
+        var (value, errors) = Emom(total: "", lines: RowAndBurpees, heldAll: heldAll, completed: completed, load: "40");
+
+        Assert.Empty(errors);
+        var part = Assert.IsType<EmomPart>(value!.Parts[0]);
+        Assert.Equal((113, 10), (part.TotalReps, part.IntervalsCompleted));
+    }
+}
+
+// #520, #521: what one set counts in a score.
+public class SetCountTests
+{
+    [Theory]
+    [InlineData(12, null, "0", 12)]
+    [InlineData(null, null, "0", 0)]
+    [InlineData(10, QuantityUnit.Kg, "40", 10)]
+    [InlineData(10, QuantityUnit.Cm, "60", 10)]
+    [InlineData(10, QuantityUnit.CalPerHour, "900", 10)]
+    [InlineData(null, QuantityUnit.Cal, "15", 15)]
+    [InlineData(3, QuantityUnit.Cal, "12.75", 12)]
+    [InlineData(null, QuantityUnit.M, "250", 250)]
+    [InlineData(null, QuantityUnit.Second, "45.5", 45)]
+    [InlineData(null, QuantityUnit.Minute, "1.5", 90)]
+    [InlineData(null, QuantityUnit.Minute, "1.15", 69)]
+    [InlineData(null, QuantityUnit.Minute, "0.01", 0)]
+    public void A_set_counts_its_calories_metres_or_seconds_rounded_down_else_its_reps(int? reps, QuantityUnit? unit, string value, int count) =>
+        Assert.Equal(count, PartMovement.Count(reps, unit is { } u ? [(u, decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture))] : []));
+
+    [Fact]
+    public void A_set_with_several_quantities_counts_its_calories_first() =>
+        Assert.Equal(15, PartMovement.Count(null, [(QuantityUnit.Kg, 20m), (QuantityUnit.M, 100m), (QuantityUnit.Cal, 15m)]));
 }
 
 // #43: the rules of a Strength part.

@@ -95,8 +95,8 @@ internal sealed class PartText(
         part is EmomPart emom ? (emom.IntervalCount, emom.IntervalSeconds) : null;
 
     /// <summary>
-    /// The score, or null for a part without one: "5t + 12", "87 reps", "1 rep", "8:42", "Cap + 143 reps", "Tenu",
-    /// "Tenu · 399 reps".
+    /// The score, or null for a part without one: "5t + 12", "87 reps", "1 rep", "8:42", "Cap + 143 reps", "113 reps"
+    /// for an EMOM.
     /// A Strength part's summary is its lift and grouped sets: "Back squat : 3 × 5 @ 100 kg, 1 × 3 @ 110 kg".
     /// </summary>
     public string? Score(SessionPart part) => part switch
@@ -106,12 +106,9 @@ internal sealed class PartText(
         StrengthPart strength => string.Join(" · ", strength.Heaviest().Select(h => text["Score.Strength", LiftName(strength, h.LiftId), Kilograms(h.LoadKg)].Value)),
         ForTimePart { TimeSeconds: { } time } => Duration(time),
         ForTimePart forTime => forTime.RepsAtCap == 1 ? text["Score.Capped.One", 1] : text["Score.Capped.Other", forTime.RepsAtCap ?? 0],
-        EmomPart emom =>
-            (emom.HeldAll ? text["Score.Held"]
-            : emom.IntervalCount == 1 ? text["Score.Intervals.One", emom.IntervalsCompleted, emom.IntervalCount]
-            : text["Score.Intervals.Other", emom.IntervalsCompleted, emom.IntervalCount])
-            // #490: "Tenu · 399 reps" for an EMOM in max reps.
-            + (emom.TotalReps is { } total ? $" · {Reps(total)}" : ""),
+        // #520: one number of reps; none for an EMOM saved before it whose sets add up to 0.
+        EmomPart { TotalReps: { } total } => Reps(total),
+        EmomPart => null,
         AmrapPart { Rounds: 0 } amrap => Reps(amrap.ExtraReps),
         // "5t + 12" (t for tours), "5t" without extra reps.
         AmrapPart amrap => amrap.ExtraReps == 0 ? text["Score.Amrap.Rounds", amrap.Rounds] : text["Score.Amrap.Extra", amrap.Rounds, amrap.ExtraReps],

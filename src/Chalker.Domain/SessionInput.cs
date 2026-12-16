@@ -32,8 +32,6 @@ public enum SessionError
     IntervalCountRequired,
     IntervalCountInvalid,
     ResultRequired,
-    IntervalsCompletedRequired,
-    IntervalsCompletedInvalid,
     TotalRepsInvalid,
     PartCountInvalid,
     LiftRequired,
@@ -114,7 +112,7 @@ public sealed record PartFields(
     string? RepsAtCap = null,
     string? IntervalSeconds = null,
     string? IntervalCount = null,
-    bool? HeldAll = null,
+    bool? HeldAll = null, // Accepted and ignored since #520 (ADR 0025), as IntervalsCompleted; removed with #523.
     string? IntervalsCompleted = null,
     string? Load = null, // Accepted and ignored since #522 (ADR 0025: a queued post stays readable); removed with #523.
     IReadOnlyList<Guid?>? Lifts = null,
@@ -549,8 +547,10 @@ public static class SessionInput
     }
 
     /// <summary>
-    /// EMOM (#33): the interval length (10 to 600 s) and count (1 to 120), the workout, the result (all held, or
-    /// failed with 0 to count − 1 intervals held), an optional total of reps (#490, 1 to 99 999, whatever the result).
+    /// EMOM (#33): the interval length (10 to 600 s) and count (1 to 120), the workout, then the result (#520), a
+    /// number of reps from 1 to 99 999. Blank, it is the sum of the sets (a post without the script, an old outbox
+    /// entry, ADR 0025), required when that is 0. "Tous tenus / Échec" and the intervals held, still posted by an old
+    /// page, are ignored.
     /// </summary>
     private static (SessionPart? Part, List<SessionError> Errors) Emom(PartFields fields, bool hasLines, List<SessionError> errors)
     {
@@ -558,28 +558,53 @@ public static class SessionInput
         var count = Bounded(fields.IntervalCount, 1, 120, SessionError.IntervalCountRequired, SessionError.IntervalCountInvalid, errors);
         var description = WodText(fields.Description, hasLines, errors);
 
-        int? completed = null;
-        switch (fields.HeldAll)
+        int? total;
+        if (string.IsNullOrWhiteSpace(fields.TotalReps))
         {
-            case true:
-                completed = count;
-                break;
-            case false:
-                // Without a valid count, any whole number is accepted here: the count's own error is what to fix.
-                completed = Bounded(fields.IntervalsCompleted, 0, count is { } c ? c - 1 : MaxCount, SessionError.IntervalsCompletedRequired, SessionError.IntervalsCompletedInvalid, errors);
-                break;
-            default:
+            total = SumOfSets(fields);
+            if (total is 0)
+            {
                 errors.Add(SessionError.ResultRequired);
-                break;
+            }
+            else if (total > MaxCount)
+            {
+                errors.Add(SessionError.TotalRepsInvalid);
+            }
         }
-
-        int? total = null;
-        if (!string.IsNullOrWhiteSpace(fields.TotalReps))
+        else
         {
             total = Bounded(fields.TotalReps, 1, MaxCount, SessionError.TotalRepsInvalid, SessionError.TotalRepsInvalid, errors);
         }
 
-        return errors.Count > 0 ? (null, errors) : (new EmomPart(description, length!.Value, count!.Value, completed!.Value, total), errors);
+        return errors.Count > 0 ? (null, errors) : (new EmomPart(description, length!.Value, count!.Value, total!.Value), errors);
+    }
+
+    /// <summary>
+    /// The sum of the sets of a part's movement lines as typed (#520), each counted under <see cref="PartMovement.Count"/>,
+    /// multiplied by the times the part was done (#101). A value that is not valid counts nothing, an invalid count of
+    /// times counts once: their own errors are what to fix. It pre-fills the EMOM result and is said in its note.
+    /// </summary>
+    public static int SumOfSets(PartFields fields)
+    {
+        var times = Whole(fields.Times?.Trim() ?? "", out var t) && t is >= 1 and <= SessionPart.MaxTimes ? t : 1;
+        var sum = 0L;
+        foreach (var line in (fields.Movements ?? []).Where(l => !l.IsRest))
+        {
+            foreach (var set in (LineSetFields[])[new(line.Reps, line.Quantities), .. line.MoreSets ?? []])
+            {
+                var repsText = set.Reps?.Trim() ?? "";
+                int? reps = repsText.Length > 0 && Whole(repsText, out var r) && r is >= 1 and <= PartMovement.MaxReps ? r : null;
+                var quantities = (set.Quantities ?? [])
+                    .Select(q => (Unit: Quantity.FromCode(q.Unit), Text: q.Value?.Trim() ?? ""))
+                    .Where(q => q.Unit is not null && q.Text.Length > 0)
+                    .Select(q => (Unit: q.Unit!.Value, Parsed: Quantity.Parse(q.Text, q.Unit!.Value)))
+                    .Where(q => q.Parsed.Problem is null)
+                    .Select(q => (q.Unit, q.Parsed.Value));
+                sum += PartMovement.Count(reps, quantities);
+            }
+        }
+
+        return (int)Math.Min(sum * times, int.MaxValue);
     }
 
     /// <summary>A required whole number from <paramref name="min"/> to <paramref name="max"/>.</summary>

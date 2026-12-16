@@ -243,15 +243,6 @@
   <data name="Score.Amrap.Extra" xml:space="preserve">
     <value>{0}t + {1}</value>
   </data>
-  <data name="Score.Held" xml:space="preserve">
-    <value>Tenu</value>
-  </data>
-  <data name="Score.Intervals.One" xml:space="preserve">
-    <value>{0}/{1} intervalle</value>
-  </data>
-  <data name="Score.Intervals.Other" xml:space="preserve">
-    <value>{0}/{1} intervalles</value>
-  </data>
   <data name="Field.IntervalSeconds" xml:space="preserve">
     <value>Durée d'un intervalle</value>
   </data>
@@ -270,21 +261,6 @@
   <data name="Field.Result" xml:space="preserve">
     <value>Résultat</value>
   </data>
-  <data name="Result.All" xml:space="preserve">
-    <value>Tous tenus</value>
-  </data>
-  <data name="Result.Failed" xml:space="preserve">
-    <value>Échec</value>
-  </data>
-  <data name="Field.IntervalsCompleted" xml:space="preserve">
-    <value>Intervalles tenus</value>
-  </data>
-  <data name="Field.IntervalsCompleted.Hint" xml:space="preserve">
-    <value>De 0 à {0}.</value>
-  </data>
-  <data name="Field.IntervalsCompleted.HintUnknown" xml:space="preserve">
-    <value>Moins que le nombre d'intervalles.</value>
-  </data>
   <data name="Unit.Kg" xml:space="preserve">
     <value>kg</value>
   </data>
@@ -301,28 +277,22 @@
     <value>Le nombre d'intervalles est un nombre entier, de 1 à 120.</value>
   </data>
   <data name="Error.ResultRequired" xml:space="preserve">
-    <value>Choisis « Tous tenus » ou « Échec ».</value>
-  </data>
-  <data name="Error.IntervalsCompletedRequired" xml:space="preserve">
-    <value>Indique combien d'intervalles tu as tenus.</value>
-  </data>
-  <data name="Error.IntervalsCompletedInvalid" xml:space="preserve">
-    <value>Les intervalles tenus sont un nombre entier, de 0 au nombre d'intervalles moins 1.</value>
+    <value>Indique ton résultat, en reps.</value>
   </data>
   <data name="Error.TotalRepsInvalid" xml:space="preserve">
-    <value>Un nombre entier, de 1 à 99 999. Laisse vide si tu n'as pas compté.</value>
+    <value>Le résultat est un nombre entier de reps, de 1 à 99 999.</value>
   </data>
   <data name="Error.TotalRepsInvalid.Summary" xml:space="preserve">
-    <value>le total de reps doit être un nombre entier entre 1 et 99 999</value>
-  </data>
-  <data name="Field.TotalReps" xml:space="preserve">
-    <value>Total de reps</value>
-  </data>
-  <data name="Field.TotalReps.Hint" xml:space="preserve">
-    <value>Pour un EMOM en max reps : le total de toutes les minutes. De 1 à 99 999.</value>
+    <value>le résultat doit être un nombre entier entre 1 et 99 999</value>
   </data>
   <data name="Unit.Reps" xml:space="preserve">
     <value>reps</value>
+  </data>
+  <data name="Field.Result.Differs.One" xml:space="preserve">
+    <value>Ce score n'a pas l'air de correspondre à la somme des mouvements ({0} rep). Tu peux l'enregistrer quand même.</value>
+  </data>
+  <data name="Field.Result.Differs.Other" xml:space="preserve">
+    <value>Ce score n'a pas l'air de correspondre à la somme des mouvements ({0} reps). Tu peux l'enregistrer quand même.</value>
   </data>
   <data name="Field.Result.Read" xml:space="preserve">
     <value>Lu à côté de « {0} » : {1}.</value>

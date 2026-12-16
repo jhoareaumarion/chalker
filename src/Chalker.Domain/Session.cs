@@ -421,6 +421,28 @@ public sealed class PartMovement
 
     /// <summary>The movement, when loaded with the part.</summary>
     public Movement? Movement { get; private set; }
+
+    /// <summary>The units a set counts in a score instead of its reps (#520), in the order one is picked.</summary>
+    private static readonly QuantityUnit[] CountedUnits = [QuantityUnit.Cal, QuantityUnit.M, QuantityUnit.Second, QuantityUnit.Minute];
+
+    /// <summary>
+    /// What one set counts in a score (#520, #521; owner, 2026-12-16): its calories, metres or seconds when it is in
+    /// one of those units, minutes counted as seconds, rounded down to a whole number; else its reps; else 0, as a rest
+    /// line. A kg, cm or cal/h quantity counts nothing. The migration <c>EmomSumOfSets</c> holds the same rule in SQL.
+    /// </summary>
+    public static int Count(int? reps, IEnumerable<(QuantityUnit Unit, decimal Value)> quantities)
+    {
+        var given = quantities.ToList();
+        foreach (var unit in CountedUnits)
+        {
+            if (given.FirstOrDefault(q => q.Unit == unit) is { Value: > 0 } quantity)
+            {
+                return (int)decimal.Floor(unit == QuantityUnit.Minute ? quantity.Value * 60 : quantity.Value);
+            }
+        }
+
+        return reps ?? 0;
+    }
 }
 
 /// <summary>A unit and a value on a movement line (#92, ADR 0015): "25 kg", "500 m", "15 cal".</summary>
@@ -549,9 +571,8 @@ public sealed class ForTimePart : SessionPart
 }
 
 /// <summary>
-/// Every minute on the minute (#33): a number of intervals of a fixed length, how many were held, and an
-/// All intervals held means <see cref="IntervalsCompleted"/> equals <see cref="IntervalCount"/>.
-/// An EMOM in max reps also has its total of reps (#490), whatever the result.
+/// Every minute on the minute (#33): a number of intervals of a fixed length, and its result, one number of reps
+/// (#520): by default the sum of the sets of its movement lines.
 /// </summary>
 public sealed class EmomPart : SessionPart
 {
@@ -559,12 +580,13 @@ public sealed class EmomPart : SessionPart
     {
     }
 
-    public EmomPart(string? description, int intervalSeconds, int intervalCount, int intervalsCompleted, int? totalReps = null)
+    public EmomPart(string? description, int intervalSeconds, int intervalCount, int totalReps)
         : base(description)
     {
         IntervalSeconds = intervalSeconds;
         IntervalCount = intervalCount;
-        IntervalsCompleted = intervalsCompleted;
+        // Expand step (ADR 0003): every interval held, so that the previous release still reads it after a rollback.
+        IntervalsCompleted = intervalCount;
         TotalReps = totalReps;
     }
 
@@ -572,12 +594,14 @@ public sealed class EmomPart : SessionPart
 
     public int IntervalCount { get; private set; }
 
+    /// <summary>Not read any more (#520): written as <see cref="IntervalCount"/> until the contract step (#523) drops the column.</summary>
     public int IntervalsCompleted { get; private set; }
 
-    /// <summary>The reps of all the intervals added up, 1 to 99 999, when given (#490); null otherwise.</summary>
+    /// <summary>
+    /// The result, the reps of all the intervals added up, 1 to 99 999 (#490, #520). Null only on an EMOM saved before
+    /// #520 whose sets add up to 0: it has no score.
+    /// </summary>
     public int? TotalReps { get; private set; }
-
-    public bool HeldAll => IntervalsCompleted == IntervalCount;
 
     public int TotalSeconds => IntervalSeconds * IntervalCount;
 }

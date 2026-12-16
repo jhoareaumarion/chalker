@@ -10,6 +10,7 @@ const enhance = (root) => {
   requireFilled(root);
   showTotals(root);
   summariseLines(root);
+  followSums(root);
   filterAsYouType(root);
   wireSkillsetPicker(root);
   wireTileArrows(root);

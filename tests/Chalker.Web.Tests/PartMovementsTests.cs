@@ -106,11 +106,11 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var refused = await (await Save(browser, [("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].Result", "all"), ("Parts[0].Movements[0]", Guid.NewGuid().ToString())])).ReadHtml();
+        var refused = await (await Save(browser, [("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].TotalReps", "100"), ("Parts[0].Movements[0]", Guid.NewGuid().ToString())])).ReadHtml();
         Assert.Equal(["#p1-desc"], refused.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
         Assert.Empty(refused.QuerySelectorAll("#p1-mv ol li"));
 
-        var saved = await Save(browser, [("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].Result", "all"), ("Parts[0].Description", "Burpees"), ("Parts[0].Movements[0]", Guid.NewGuid().ToString())]);
+        var saved = await Save(browser, [("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].TotalReps", "100"), ("Parts[0].Description", "Burpees"), ("Parts[0].Movements[0]", Guid.NewGuid().ToString())]);
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         Assert.Equal(0, await Count());
     }
@@ -498,7 +498,7 @@ public class PartMovementsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var (bike, chestToBar, pullUp) = (await Id("bike erg"), await Id("chest-to-bar pull-up"), await Id("pull-up"));
-        var form = await Post(browser, [("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].Result", "all"), ("Parts[0].Movements[0]", bike), ("Parts[0].Movements[1]", chestToBar), ("Parts[0].Movements[2]", pullUp), ("Parts[0].Reps[0]", "10"), ("Parts[0].Reps[1]", "10"), ("Parts[0].Reps[2]", "10"), ("Action", "show")]);
+        var form = await Post(browser, [("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].TotalReps", "100"), ("Parts[0].Movements[0]", bike), ("Parts[0].Movements[1]", chestToBar), ("Parts[0].Movements[2]", pullUp), ("Parts[0].Reps[0]", "10"), ("Parts[0].Reps[1]", "10"), ("Parts[0].Reps[2]", "10"), ("Action", "show")]);
 
         var created = await Save(browser, TypeReps(form, "8", "6"));
 

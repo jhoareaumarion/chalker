@@ -607,6 +607,9 @@ legend { padding: 0; }
 .stack > * + .hint { margin-top: var(--s4); }
 .stack-sm > * + .hint { margin-top: var(--s2); }
 .stack-lg > * + .hint { margin-top: var(--s5); }
+/* A typed result that does not match what the movement lines give (#520): information under the field, not an error. */
+.score-info { display: flex; align-items: flex-start; gap: var(--s2); }
+.score-info .icon { flex: none; color: var(--info); }
 .error-msg {
   display: flex;
   gap: var(--s2);

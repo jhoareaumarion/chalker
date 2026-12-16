@@ -142,7 +142,7 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var token = await browser.AntiforgeryToken("/sessions/new");
         var saved = await browser.Post("/sessions/new", token, ("Date", "2026-12-03"),
-            ("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].IntervalSeconds", "60"), ("Parts[0].Description", "10 thrusters\n10 burpees"), ("Parts[0].Result", "all"),
+            ("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].IntervalSeconds", "60"), ("Parts[0].Description", "10 thrusters\n10 burpees"), ("Parts[0].TotalReps", "100"),
             ("Parts[1].Type", "amrap"), ("Parts[1].Times", "2"), ("Parts[1].DurationMin", "12"), ("Parts[1].Description", "x"), ("Parts[1].Rounds", "5"));
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
 
@@ -155,11 +155,11 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["EMOM 10′", "2× AMRAP 12′"], parts.Select(p => p.QuerySelector(".part-kind")!.TextContent));
         Assert.Empty(card.QuerySelectorAll(".part-label .parts-summary-score"));
         // With several scores, each is named by its part.
-        Assert.Equal(["EMOM 10′ Tenu", "2× AMRAP 12′ 5t"], card.QuerySelectorAll(".score-band .score-hero-item").Select(i => i.TextContent));
+        Assert.Equal(["EMOM 10′ 100 reps", "2× AMRAP 12′ 5t"], card.QuerySelectorAll(".score-band .score-hero-item").Select(i => i.TextContent));
         Assert.Equal(["10 thrusters", "10 burpees"], parts[0].QuerySelectorAll(".part-written li").Select(l => l.TextContent));
         Assert.Equal(["EMOM 10′", "2× AMRAP 12′"], fold.QuerySelectorAll("h3.session-fold-part").Select(h => h.TextContent));
         Assert.Equal(["10 thrusters", "10 burpees"], fold.QuerySelectorAll("section")[0].QuerySelectorAll(".movement-lines li").Select(l => l.TextContent));
-        Assert.Equal("Tenu", fold.QuerySelector(".session-fold-score")!.TextContent);
+        Assert.Equal("100 reps", fold.QuerySelector(".session-fold-score")!.TextContent);
     }
 
     // M15: the score is under the title, its type before it only when there are several, the effort on its line.

@@ -115,6 +115,57 @@ public class MigrateCommandTests(PostgresServer postgres)
         Assert.Equal(["null", "null"], loads);
     }
 
+    // #520: a saved EMOM gets the sum of its sets as result, #490 totals included, times its count; none when it is 0.
+    [Fact]
+    public async Task Saved_emoms_get_the_sum_of_their_sets_as_result()
+    {
+        var database = await postgres.CreateDatabase();
+        var connection = new NpgsqlConnectionStringBuilder(postgres.Server.ConnectionString) { Database = database }.ConnectionString;
+        await using var db = new ChalkerDbContext(new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(connection).Options);
+        await db.GetService<IMigrator>().MigrateAsync("NullPartLoads", TestContext.Current.CancellationToken);
+        const string Athlete = "'00000000-0000-0000-0000-000000000001'";
+        const string Move = "'00000000-0000-0000-0000-0000000000c1'";
+        static string Part(int n, string times, string? total, string completed = "10") =>
+            $"insert into session_parts (id, athlete_id, session_id, position, type, description, source_kind, interval_seconds, interval_count, intervals_completed, times, total_reps) "
+            + $"values ('00000000-0000-0000-0000-0000000000b{n}', {Athlete}, '00000000-0000-0000-0000-0000000000a1', {n}, 'emom', 'x', 'manual', 60, 10, {completed}, {times}, {total ?? "null"});";
+        static string Set(int part, int n, int line, int set, string? reps, string? rest = null) =>
+            $"insert into part_movements (id, athlete_id, part_id, position, set_position, movement_id, reps, rest_seconds) "
+            + $"values ('00000000-0000-0000-0000-000000000{part}{n:D2}', {Athlete}, '00000000-0000-0000-0000-0000000000b{part}', {line}, {set}, {Move}, {reps ?? "null"}, {rest ?? "null"});";
+        static string Quantity(int part, int set, string unit, string value) =>
+            $"insert into part_movement_quantities (id, athlete_id, line_id, unit, value) "
+            + $"values (gen_random_uuid(), {Athlete}, '00000000-0000-0000-0000-000000000{part}{set:D2}', '{unit}', {value});";
+        await Execute(database, $"""
+            insert into athletes (id, issuer, subject, display_name, joined_at, last_sign_in_at)
+            values ({Athlete}, 'i', 's', 'A', now(), now());
+            insert into movements (id, name, name_key, is_lift, created_at) values ({Move}, 'Row', 'row', false, now());
+            insert into sessions (id, athlete_id, performed_on, planned_skills, created_at, updated_at)
+            values ('00000000-0000-0000-0000-0000000000a1', {Athlete}, date '2026-12-01', '{"{}"}', now(), now());
+            {Part(1, "1", "399", "6")}
+            {Set(1, 1, 0, 0, null)} {Quantity(1, 1, "cal", "14.5")}
+            {Set(1, 2, 0, 1, "9")} {Quantity(1, 2, "kg", "20")}
+            {Set(1, 3, 1, 0, "3")} {Quantity(1, 3, "m", "200")}
+            {Set(1, 4, 2, 0, null)} {Quantity(1, 4, "min", "1.15")}
+            {Set(1, 5, 3, 0, null, "60")}
+            {Part(2, "2", null)}
+            {Set(2, 1, 0, 0, "10")}
+            {Part(3, "1", "250")}
+            {Set(3, 1, 0, 0, null)} {Quantity(3, 1, "kg", "40")}
+            {Part(4, "1", null)}
+            {Part(5, "1", null)}
+            update session_parts set times = 10 where position = 5;
+            """);
+        // Past 99 999: 20 sets of 999 reps, done 10 times.
+        await Execute(database, string.Concat(Enumerable.Range(0, 20).Select(s => Set(5, s + 1, 0, s, "999"))));
+
+        await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
+
+        var results = await db.Database
+            .SqlQuery<string>($"select coalesce(total_reps::text, 'null') || ' ' || intervals_completed as \"Value\" from session_parts order by position")
+            .ToListAsync(TestContext.Current.CancellationToken);
+        // 14 cal + 9 reps (kg counts nothing) + 200 m + 69 s (1,15 min) + a rest; 2 × 10; only kg; no lines; capped.
+        Assert.Equal(["292 6", "20 10", "null 10", "null 10", "99999 10"], results);
+    }
+
     private IConfiguration Config(string database, string? port = null) => new ConfigurationBuilder()
         .AddInMemoryCollection(new Dictionary<string, string?>
         {
