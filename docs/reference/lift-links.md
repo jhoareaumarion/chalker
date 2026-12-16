@@ -48,7 +48,7 @@ Level of evidence: **P** = peer-reviewed study testing both lifts; **C** = corre
 | Jerk (from rack) / Clean and jerk | 1.01 (1.00–1.02) | Soviet-derived | [P3] | W |
 | Clean / Clean and jerk | 1.03 (1.01–1.04) | Soviet-derived; BoxRox 1.025 | [P3][P5] | T |
 | Power clean / Clean | 0.85 (0.80–0.90) | Catalyst 0.80–0.90 [P2]; Soviet-derived power clean 84–88 % of C&J [P3]; "power lifts 87–90 % of full" [P6] | [P2][P3][P6] | T. Already in the seed |
-| Hang clean / Clean | 0.90 (0.88–0.94) | Hang clean 91–95 % of C&J [P3], so 0.88–0.94 of the clean | [P3] | W. The seed uses 0.95 |
+| Hang clean / Clean | 0.90 (0.88–0.94) | Hang clean 91–95 % of C&J [P3], so 0.88–0.94 of the clean | [P3] | W. The seed used 0.95 until #546, which took 0.90 (ADR 0045) |
 | Hang power clean / Clean | 0.80 | None found | | N. Seed convention |
 | Muscle clean / Clean | 0.60 | None found | | N. Seed convention |
 | Clean / Front squat | 0.80 (0.78–0.92) | Weightlifters: C&J/FS 0.78–0.83 developing, up to 0.94 elite [P4]; 0.85–0.90 [P2]; FS = 109–118 % of C&J [P3]. FS 1RM correlates with C&J (r = 0.72) [8]; 3RM FS is a main predictor of C&J in elite lifters [9] | [8][9][P2][P3][P4] | T + C. Overestimates athletes with weak technique |

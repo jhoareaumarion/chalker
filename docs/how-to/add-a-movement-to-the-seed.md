@@ -19,6 +19,8 @@ The seeded movements are in `seed/movements.json` ([data model](../reference/dat
    }
    ```
 
+   A lift also has a `pattern` (`squat`, `hinge`, `clean`, `snatch`, `overhead-press`, `jerk` or `horizontal-press`, plus `contains` and `interferesWith` when they apply): without one, it interferes with no other lift in a PR session ([data model](../reference/data-model.md#seedmovementsjson)).
+
    Another movement has `"lift": false` and a `group` (`cardio`, `gymnastics` or `weights`) instead of a `family`. A variant of a gesture that already has a family of variants takes its key (`"variantOf": "row"`), so that a proposed Renfo never holds both.
 2. Take the muscle levels from the design system's `docs/ui-design/design-system/assets/lifts.json`; add them there first if they are missing.
 3. If the entry changes a signed-off list, update the expected names in `tests/Chalker.Domain.Tests/MovementCatalogueTests.cs`, and the alphabetical list in `tests/Chalker.Web.Tests/LiftCatalogueTests.cs` for a lift.

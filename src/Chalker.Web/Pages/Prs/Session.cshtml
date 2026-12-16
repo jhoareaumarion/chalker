@@ -1,0 +1,57 @@
+@page "/prs/session"
+@using Chalker.Web.LiftPictograms
+@model SessionModel
+@inject IStringLocalizer<Prs> T
+@{
+    ViewData["Title"] = T["Session.Title"].Value;
+    ViewData["Nav"] = "prs";
+    string Picto(string? slug) => slug is null ? "" : LiftPictogram.Render(slug)?.ToString() ?? "";
+}
+<div class="stack">
+<p class="eyebrow">@T["Session.Step"]</p>
+<div class="back-title">
+<partial name="_Back" model='"/prs"' />
+<h1>@T["Session.Lifts.Title"]</h1>
+</div>
+<p class="muted">@T["Session.Lifts.Hint", SessionModel.MaxLifts]</p>
+@if (Model.Refused)
+{
+<div class="alert alert-error" role="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p>@T["Session.Error", SessionModel.MaxLifts]</p></div></div>
+}
+<form method="get" novalidate class="stack">
+@* Without the script there is no search and nothing says which lifts interfere before the plan page, which does (ADR 0045). *@
+<div class="field" role="search" data-lift-search hidden><label for="lift-q">@T["Session.Search"]</label><input class="input" type="search" id="lift-q" placeholder="@T["Session.Search.Placeholder"]" aria-describedby="lift-q-status" autocomplete="off" data-lift-filter></div>
+<p class="muted small num" id="lift-q-status" role="status" data-lift-status hidden>@T["Session.Search.All", Model.Total]</p>
+<div class="stack" data-max-picks="@SessionModel.MaxLifts" data-pr-picker data-text-strong="@T["Interference.Strong", "{0}"]" data-text-moderate="@T["Interference.Moderate", "{0}"]" data-text-many="@T["Session.Warn.Many", "{0}"]" data-text-count="@T["Session.Count", "{0}", SessionModel.MaxLifts]" data-text-all="@T["Session.Search.All", "{0}"]" data-text-one="@T["Session.Search.One", "{0}", Model.Total]" data-text-other="@T["Session.Search.Other", "{0}", Model.Total]" data-text-none="@T["Session.Search.None"]">
+@foreach (var family in Model.Families)
+{
+<section class="stack-sm" aria-labelledby="f-@family.Key" data-family><h2 class="lift-group-title" id="f-@family.Key">@(char.ToUpperInvariant(family.Key[0]) + family.Key[1..])</h2><ul class="picks picks-3 lift-picks">
+@foreach (var tile in family.Tiles)
+{
+<li data-keywords="@tile.Keywords"><label class="pick"><input type="checkbox" name="lift" value="@tile.Id" data-name="@tile.Name" data-gene="@string.Join(' ', tile.Strong)" data-gene-mod="@string.Join(' ', tile.Moderate)" checked="@tile.Checked"><span class="pick-mark" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@Html.Raw(Picto(tile.Slug))<span class="pick-name">@tile.Name</span><span class="pick-note num">@tile.Note</span><span class="pick-warn" data-warn hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span></span></span></label></li>
+}
+</ul></section>
+}
+</div>
+<section class="stack-sm" aria-labelledby="chosen-title" data-chosen-list hidden><h2 id="chosen-title">@T["Session.Chosen"] <span class="muted small num" data-count>@T["Session.Count", Model.Chosen, SessionModel.MaxLifts]</span></h2><ul class="stack-sm">
+@foreach (var tile in Model.Families.SelectMany(f => f.Tiles))
+{
+var current = tile.Reps.First(r => r.Checked);
+<li class="card stack-sm" data-chosen="@tile.Id" data-why="@SessionModel.WhyJson(tile)" hidden="@(!tile.Checked)"><div class="lift-head">@Html.Raw(Picto(tile.Slug))<h3 class="item-title">@tile.Name</h3></div>
+<fieldset class="field"><legend class="visually-hidden">@T["Session.Reps.Legend", tile.Name]</legend><div class="seg">
+@foreach (var option in tile.Reps)
+{
+<div class="seg-item"><input type="radio" id="reps-@tile.Id-@option.Reps" name="reps-@tile.Id" value="@option.Reps" data-beat="@option.Beat" checked="@option.Checked"><label for="reps-@tile.Id-@option.Reps">@(option.Reps)RM</label></div>
+}
+</div></fieldset>
+@if (tile.Reps.Count == 1)
+{
+<p class="hint">@T["Session.Reps.DropOnly"]</p>
+}
+<p class="lift-max" data-beat-line>@current.Beat</p>
+<p><span class="pick-warn" data-warn-chosen hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span></span></span></p></li>
+}
+</ul></section>
+<div class="actionbar"><button type="submit" class="btn btn-primary" name="step" value="@SessionModel.PlanStep">@T["Session.Submit"]</button></div>
+</form>
+</div>

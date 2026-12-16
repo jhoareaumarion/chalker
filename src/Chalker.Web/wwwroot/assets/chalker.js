@@ -16,6 +16,7 @@ const enhance = (root) => {
   wireTileArrows(root);
   nameLevels(root);
   limitPicks(root);
+  wirePrPicker(root);
 };
 
 if (!window.htmx) {
