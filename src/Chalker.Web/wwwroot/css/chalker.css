@@ -1687,8 +1687,8 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
    each WOD part, in large type. Its type names it only when the card has several scores. */
 .score-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); margin: var(--s2) 0 var(--s3); }
 .score-band :is(.rpe-chip, .rpe-ask-chip, .run-chip) { margin-left: auto; }
-.score-hero { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); }
-.score-hero-item { display: inline-flex; align-items: baseline; gap: var(--s2); }
+.score-hero { margin: 0; display: grid; grid-template-columns: auto auto; justify-content: start; align-items: baseline; gap: var(--s1) var(--s2); }
+.score-hero-item { display: contents; }
 .score-hero .num { font-family: var(--font-display); font-weight: 700; font-size: var(--display-md); line-height: var(--lh-num); }
 .score-lines { display: flex; flex-direction: column; align-items: flex-start; }
 .score-lines > span { white-space: nowrap; }
