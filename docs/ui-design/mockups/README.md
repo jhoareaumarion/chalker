@@ -78,6 +78,7 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `profile-standards.html` | Default box height, dumbbell and kettlebell | #98 |
 | `profile-time-zone.html` | Time zone | #124 |
 | `profile-notifications.html` | Notifications of this device: state, test, turn on or off | #215, #216 |
+| `profile-reset.html`, `profile-reset-confirm.html`, `profile-reset-done.html` | Reset my account: the entry set apart at the bottom of Profil, the confirmation dialog with the typed word, the signed-out page that leads to the onboarding | #553, #554 |
 | `access-denied.html` | 403 "no access" with sign-out button | #19 |
 | `signin-unavailable.html` | Sign-in unavailable | #17 |
 
