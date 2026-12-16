@@ -13,7 +13,7 @@ public sealed class RepMaxRecord
     {
     }
 
-    private RepMaxRecord(Guid id, Guid movementId, int reps, decimal loadKg, DateOnly performedOn, string? note, DateTimeOffset now, Guid? sessionId)
+    private RepMaxRecord(Guid id, Guid movementId, int reps, decimal loadKg, DateOnly performedOn, string? note, DateTimeOffset now, Guid? sessionId, bool celebrate)
     {
         Id = id;
         SessionId = sessionId;
@@ -24,6 +24,7 @@ public sealed class RepMaxRecord
         Note = note;
         CreatedAt = now;
         UpdatedAt = now;
+        NotifiedAt = celebrate ? null : now;
     }
 
     public Guid Id { get; private set; }
@@ -45,6 +46,12 @@ public sealed class RepMaxRecord
 
     public string? Note { get; private set; }
 
+    /// <summary>
+    /// When the notification of 19:00 named this record (#567, ADR 0045); null until then. Only an automatic PR is
+    /// celebrated: every other record is created already marked.
+    /// </summary>
+    public DateTimeOffset? NotifiedAt { get; private set; }
+
     /// <summary>Set once; the last tie-breaker of the PR rules.</summary>
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -63,9 +70,12 @@ public sealed class RepMaxRecord
         UpdatedAt = now;
     }
 
-    /// <summary>A record from input already checked by <see cref="RepMaxInput.Validate"/>.</summary>
-    public static RepMaxRecord Create(Guid movementId, RepMaxInput.Valid input, DateTimeOffset now, Guid? sessionId = null) =>
-        new(Guid.CreateVersion7(now), movementId, input.Reps, input.LoadKg, input.PerformedOn, input.Note, now, sessionId);
+    /// <summary>
+    /// A record from input already checked by <see cref="RepMaxInput.Validate"/>. It is created already notified
+    /// unless <paramref name="celebrate"/>, which only an automatic PR asks for (#567).
+    /// </summary>
+    public static RepMaxRecord Create(Guid movementId, RepMaxInput.Valid input, DateTimeOffset now, Guid? sessionId = null, bool celebrate = false) =>
+        new(Guid.CreateVersion7(now), movementId, input.Reps, input.LoadKg, input.PerformedOn, input.Note, now, sessionId, celebrate);
 }
 
 /// <summary>What can be wrong with the record form. Codes, not sentences: the page picks the French text.</summary>

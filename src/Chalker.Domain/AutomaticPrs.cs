@@ -34,7 +34,7 @@ public static class AutomaticPrs
         foreach (var heaviest in Heaviest(sets))
         {
             var pr = PrRules.CurrentPr(kept.Where(r => r.MovementId == heaviest.MovementId && r.Reps == heaviest.Reps && r.PerformedOn <= session.PerformedOn));
-            if ((pr is null || heaviest.LoadKg > pr.LoadKg) && Create(session, heaviest, now) is { } record)
+            if ((pr is null || heaviest.LoadKg > pr.LoadKg) && Create(session, heaviest, now, celebrate: true) is { } record)
             {
                 added.Add(record);
             }
@@ -71,12 +71,15 @@ public static class AutomaticPrs
         }
     }
 
-    /// <summary>The record an offer becomes, linked to its session; null when its load is not a valid record.</summary>
-    public static RepMaxRecord? Create(Session session, StrengthSet set, DateTimeOffset now)
+    /// <summary>
+    /// The record a set becomes, linked to its session; null when its load is not a valid record. Only a record saved
+    /// with the session is <paramref name="celebrate"/>d by the notification of 19:00 (#567); one added from an offer is not.
+    /// </summary>
+    public static RepMaxRecord? Create(Session session, StrengthSet set, DateTimeOffset now, bool celebrate = false)
     {
         var load = set.LoadKg.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var (value, _) = RepMaxInput.Validate(set.Reps, load, session.PerformedOn, null, session.PerformedOn);
-        return value is null ? null : RepMaxRecord.Create(set.MovementId, value, now, session.Id);
+        return value is null ? null : RepMaxRecord.Create(set.MovementId, value, now, session.Id, celebrate);
     }
 
     /// <summary>

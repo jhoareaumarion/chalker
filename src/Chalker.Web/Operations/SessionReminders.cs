@@ -7,8 +7,9 @@ using Microsoft.Extensions.Localization;
 namespace Chalker.Web.Operations;
 
 /// <summary>
-/// Reminds athletes of their planned sessions, an hour before and an hour after (ADR 0031). Every minute, it goes
-/// through the athletes one at a time, each with a context that sees only their rows (ADR 0005).
+/// Reminds athletes of their planned sessions, an hour before and an hour after (ADR 0031), and celebrates their new
+/// automatic PRs at 19:00 (#567, ADR 0045). Every minute, it goes through the athletes one at a time, each with a
+/// context that sees only their rows (ADR 0005).
 /// </summary>
 internal sealed class SessionReminders(
     IServiceScopeFactory scopes,
@@ -21,6 +22,9 @@ internal sealed class SessionReminders(
 
     /// <summary>How many bodies each reminder has: <c>Reminder.Before.Body.1</c>, <c>.2</c>...</summary>
     public const int Lines = 12;
+
+    /// <summary>The hour, in the athlete's time zone, from which the day's new PRs are celebrated.</summary>
+    private const int PrNoticeHour = 19;
 
     /// <summary>Sends every reminder due now.</summary>
     public async Task SendDue(CancellationToken cancellation)
@@ -98,13 +102,63 @@ internal sealed class SessionReminders(
                 continue;
             }
 
-            var notification = await Compose(db, plan, due);
-            var outcomes = await Task.WhenAll(devices.Select(d => sender.Send(d, notification, cancellation)));
-            var gone = devices.Where((_, i) => outcomes[i] == PushOutcome.Gone).ToList();
-            db.PushSubscriptions.RemoveRange(gone);
-            await db.SaveChangesAsync(cancellation);
-            devices = [.. devices.Except(gone)];
+            devices = await SendToAll(db, sender, devices, await Compose(db, plan, due), cancellation);
         }
+
+        await CelebratePrs(db, sender, devices, zone, now, cancellation);
+    }
+
+    /// <summary>Sends to every device, forgets those that are gone, and returns the others.</summary>
+    private static async Task<List<DeviceSubscription>> SendToAll(ChalkerDbContext db, PushSender sender, List<DeviceSubscription> devices, Notification notification, CancellationToken cancellation)
+    {
+        var outcomes = await Task.WhenAll(devices.Select(d => sender.Send(d, notification, cancellation)));
+        var gone = devices.Where((_, i) => outcomes[i] == PushOutcome.Gone).ToList();
+        db.PushSubscriptions.RemoveRange(gone);
+        await db.SaveChangesAsync(cancellation);
+        return [.. devices.Except(gone)];
+    }
+
+    /// <summary>
+    /// From 19:00 until midnight, one notification names the PRs recorded automatically today and not yet celebrated.
+    /// A PR recorded later that evening is sent at the next tick; a day's PRs left unsent are never sent the next day.
+    /// </summary>
+    private async Task CelebratePrs(ChalkerDbContext db, PushSender sender, List<DeviceSubscription> devices, TimeZoneInfo zone, DateTimeOffset now, CancellationToken cancellation)
+    {
+        var local = TimeZoneInfo.ConvertTime(now, zone);
+        if (devices.Count == 0 || local.Hour < PrNoticeHour)
+        {
+            return;
+        }
+
+        var dayStart = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(local.Date, zone), TimeSpan.Zero);
+        var due = await db.RepMaxRecords.AsNoTracking()
+            .Where(r => r.NotifiedAt == null && r.SessionId != null && r.CreatedAt >= dayStart)
+            .OrderBy(r => r.CreatedAt).ThenBy(r => r.Id)
+            .ToListAsync(cancellation);
+        // One statement per record, before sending: of two pods, each record goes with one of them.
+        var claimed = new List<RepMaxRecord>();
+        foreach (var record in due)
+        {
+            if (await db.RepMaxRecords.Where(r => r.Id == record.Id && r.NotifiedAt == null)
+                .ExecuteUpdateAsync(set => set.SetProperty(r => r.NotifiedAt, now), cancellation) == 1)
+            {
+                claimed.Add(record);
+            }
+        }
+
+        if (claimed.Count > 0)
+        {
+            await SendToAll(db, sender, devices, await ComposePrs(db, claimed, cancellation), cancellation);
+        }
+    }
+
+    /// <summary>The fixed title, the PRs (lift, load, rep count), then one of twelve sentences; a tap opens the PR board.</summary>
+    private async Task<Notification> ComposePrs(ChalkerDbContext db, List<RepMaxRecord> records, CancellationToken cancellation)
+    {
+        var ids = records.Select(r => r.MovementId).Distinct().ToList();
+        var names = await db.Movements.AsNoTracking().Where(m => ids.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.Name, cancellation);
+        var prs = string.Join(", ", records.Select(r => text["PR.Notice.Prs", names.GetValueOrDefault(r.MovementId, ""), text["Load", r.LoadKg.ToString("0.##", CultureInfo.CurrentCulture)], r.Reps].Value));
+        return new Notification(text["PR.Notice.Title"], $"{prs}. {text[$"PR.Notice.Body.{Random.Shared.Next(1, Lines + 1)}"]}", "/prs");
     }
 
     /// <summary>

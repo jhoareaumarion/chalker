@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216190803_AutomaticPrs";
+    public override string LastMigrationId => "20261216194814_NotifyAutomaticPrs";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -426,6 +426,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(300)
                     .HasColumnType("character varying(300)")
                     .HasColumnName("note");
+
+                b.Property<DateTimeOffset?>("NotifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("notified_at");
 
                 b.Property<DateOnly>("PerformedOn")
                     .HasColumnType("date")
