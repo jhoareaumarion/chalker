@@ -5,6 +5,13 @@
       "lift": true,
       "family": "squat",
       "variantOf": "squat",
+      "supportedBy": [
+        { "movement": "Front squat", "level": "principal", "evidence": "emg" },
+        { "movement": "DB Bulgarian split squat", "level": "secondary", "evidence": "weakTraining" },
+        { "movement": "Romanian deadlift", "level": "secondary", "evidence": "inference" },
+        { "movement": "Hip extension", "level": "support", "evidence": "inference" },
+        { "movement": "Plank", "level": "support", "evidence": "inference" }
+      ],
       "muscles": {
         "principal": ["quads", "glutes"],
         "secondary": ["hamstrings", "erectors"],
@@ -16,6 +23,12 @@
       "lift": true,
       "family": "squat",
       "variantOf": "squat",
+      "supportedBy": [
+        { "movement": "Back squat", "level": "principal", "evidence": "emg" },
+        { "movement": "DB Bulgarian split squat", "level": "secondary", "evidence": "weakTraining" },
+        { "movement": "Front rack hold", "level": "support", "evidence": "inference" },
+        { "movement": "Arch hold", "level": "support", "evidence": "inference" }
+      ],
       "muscles": {
         "principal": ["quads", "glutes"],
         "secondary": ["erectors", "abs"],
@@ -26,6 +39,7 @@
       "name": "Overhead squat",
       "lift": true,
       "family": "squat",
+      "variantOf": "overhead-squat",
       "muscles": {
         "principal": ["quads", "glutes"],
         "secondary": ["erectors", "abs", "traps", "delts"],
@@ -46,6 +60,14 @@
       "name": "Deadlift",
       "lift": true,
       "family": "deadlift",
+      "supportedBy": [
+        { "movement": "Romanian deadlift", "level": "principal", "evidence": "emg" },
+        { "movement": "Back squat", "level": "secondary", "evidence": "weakTraining" },
+        { "movement": "Hip thrust", "level": "secondary", "evidence": "weakTraining" },
+        { "movement": "Farmer carry", "level": "support", "evidence": "emg" },
+        { "movement": "Barbell row", "level": "support", "evidence": "inference" },
+        { "movement": "Hip extension", "level": "support", "evidence": "inference" }
+      ],
       "muscles": {
         "principal": ["glutes", "hamstrings", "erectors"],
         "secondary": ["quads", "lats", "traps", "forearms"],
@@ -56,6 +78,14 @@
       "name": "Sumo deadlift",
       "lift": true,
       "family": "deadlift",
+      "supportedBy": [
+        { "movement": "Deadlift", "level": "principal", "evidence": "emg" },
+        { "movement": "Back squat", "level": "principal", "evidence": "emg" },
+        { "movement": "Hip thrust", "level": "secondary", "evidence": "inference" },
+        { "movement": "Romanian deadlift", "level": "secondary", "evidence": "inference" },
+        { "movement": "Cossack squat", "level": "support", "evidence": "inference" },
+        { "movement": "Farmer carry", "level": "support", "evidence": "emg" }
+      ],
       "muscles": {
         "principal": ["quads", "glutes", "erectors"],
         "secondary": ["hamstrings", "lats", "traps", "forearms"],
@@ -66,6 +96,7 @@
       "name": "Romanian deadlift",
       "lift": true,
       "family": "deadlift",
+      "variantOf": "hinge",
       "muscles": {
         "principal": ["glutes", "hamstrings", "erectors"],
         "secondary": ["lats", "forearms"],
@@ -76,6 +107,7 @@
       "name": "Hip thrust",
       "lift": true,
       "family": "deadlift",
+      "variantOf": "hip-thrust",
       "muscles": {
         "principal": ["glutes"],
         "secondary": ["quads", "hamstrings"],
@@ -87,6 +119,15 @@
       "lift": true,
       "family": "press",
       "variantOf": "horizontal-press",
+      "supportedBy": [
+        { "movement": "Close-grip bench press", "level": "principal", "evidence": "emg" },
+        { "movement": "DB Bench press", "level": "principal", "evidence": "weakTraining" },
+        { "movement": "Pin press", "level": "secondary", "evidence": "weakTraining" },
+        { "movement": "Incline bench press", "level": "secondary", "evidence": "emg" },
+        { "movement": "Bar dip", "level": "secondary", "evidence": "inference" },
+        { "movement": "DB Overhead triceps extension", "level": "secondary", "evidence": "weakTraining" },
+        { "movement": "Barbell row", "level": "support", "evidence": "inference" }
+      ],
       "muscles": {
         "principal": ["pecs", "triceps"],
         "secondary": ["delts"],
@@ -98,6 +139,15 @@
       "lift": true,
       "family": "press",
       "variantOf": "overhead-press",
+      "supportedBy": [
+        { "movement": "DB Strict press", "level": "principal", "evidence": "emg" },
+        { "movement": "Strict handstand push-up", "level": "principal", "evidence": "inference" },
+        { "movement": "Push press", "level": "secondary", "evidence": "coaching" },
+        { "movement": "Incline bench press", "level": "secondary", "evidence": "inference" },
+        { "movement": "Bar dip", "level": "secondary", "evidence": "inference" },
+        { "movement": "Overhead hold", "level": "support", "evidence": "inference" },
+        { "movement": "Hollow hold", "level": "support", "evidence": "inference" }
+      ],
       "muscles": {
         "principal": ["delts"],
         "secondary": ["triceps", "abs"],
@@ -108,6 +158,14 @@
       "name": "Push press",
       "lift": true,
       "family": "press",
+      "supportedBy": [
+        { "movement": "Strict press", "level": "principal", "evidence": "inference" },
+        { "movement": "Jerk dip squat", "level": "principal", "evidence": "coaching" },
+        { "movement": "Front squat", "level": "secondary", "evidence": "emg" },
+        { "movement": "Push jerk", "level": "secondary", "evidence": "emg" },
+        { "movement": "Strict handstand push-up", "level": "secondary", "evidence": "inference" },
+        { "movement": "Front rack hold", "level": "support", "evidence": "inference" }
+      ],
       "muscles": {
         "principal": ["delts", "triceps"],
         "secondary": ["quads", "glutes", "abs", "traps"],
@@ -118,8 +176,17 @@
       "name": "Push jerk",
       "lift": true,
       "family": "press",
+      "techniqueLimited": true,
       "drop": true,
       "power": true,
+      "supportedBy": [
+        { "movement": "Push press", "level": "principal", "evidence": "emg" },
+        { "movement": "Jerk dip squat", "level": "principal", "evidence": "coaching" },
+        { "movement": "Strict press", "level": "secondary", "evidence": "inference" },
+        { "movement": "Front squat", "level": "secondary", "evidence": "inference" },
+        { "movement": "Overhead squat", "level": "secondary", "evidence": "inference" },
+        { "movement": "Overhead hold", "level": "support", "evidence": "inference" }
+      ],
       "muscles": {
         "principal": ["delts", "triceps"],
         "secondary": ["quads", "glutes", "abs", "traps"],
@@ -130,7 +197,16 @@
       "name": "Split jerk",
       "lift": true,
       "family": "press",
+      "techniqueLimited": true,
       "drop": true,
+      "supportedBy": [
+        { "movement": "Push press", "level": "principal", "evidence": "emg" },
+        { "movement": "Jerk dip squat", "level": "principal", "evidence": "coaching" },
+        { "movement": "Strict press", "level": "secondary", "evidence": "inference" },
+        { "movement": "Back squat", "level": "secondary", "evidence": "inference" },
+        { "movement": "Overhead lunge", "level": "secondary", "evidence": "inference" },
+        { "movement": "Overhead hold", "level": "support", "evidence": "inference" }
+      ],
       "muscles": {
         "principal": ["delts", "triceps"],
         "secondary": ["quads", "glutes", "abs", "traps"],
@@ -141,8 +217,17 @@
       "name": "Clean",
       "lift": true,
       "family": "clean",
+      "techniqueLimited": true,
+      "variantOf": "clean",
       "maxRatio": 1.00,
       "drop": true,
+      "supportedBy": [
+        { "movement": "Clean pull", "level": "principal", "evidence": "coaching" },
+        { "movement": "Front squat", "level": "principal", "evidence": "coaching" },
+        { "movement": "Back squat", "level": "secondary", "evidence": "coaching" },
+        { "movement": "Deadlift", "level": "secondary", "evidence": "inference" },
+        { "movement": "Front rack hold", "level": "support", "evidence": "inference" }
+      ],
       "muscles": {
         "principal": ["glutes"],
         "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
@@ -153,8 +238,17 @@
       "name": "Squat clean",
       "lift": true,
       "family": "clean",
+      "techniqueLimited": true,
+      "variantOf": "clean",
       "maxRatio": 1.00,
       "drop": true,
+      "supportedBy": [
+        { "movement": "Clean pull", "level": "principal", "evidence": "coaching" },
+        { "movement": "Front squat", "level": "principal", "evidence": "coaching" },
+        { "movement": "Back squat", "level": "secondary", "evidence": "coaching" },
+        { "movement": "Deadlift", "level": "secondary", "evidence": "inference" },
+        { "movement": "Front rack hold", "level": "support", "evidence": "inference" }
+      ],
       "muscles": {
         "principal": ["glutes"],
         "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
@@ -165,8 +259,16 @@
       "name": "Power clean",
       "lift": true,
       "family": "clean",
+      "variantOf": "clean",
       "maxRatio": 0.85,
       "drop": true,
+      "supportedBy": [
+        { "movement": "Clean pull", "level": "principal", "evidence": "coaching" },
+        { "movement": "Back squat", "level": "principal", "evidence": "coaching" },
+        { "movement": "Front squat", "level": "secondary", "evidence": "coaching" },
+        { "movement": "Romanian deadlift", "level": "secondary", "evidence": "inference" },
+        { "movement": "Deadlift", "level": "secondary", "evidence": "inference" }
+      ],
       "muscles": {
         "principal": ["glutes"],
         "secondary": ["quads", "hamstrings", "erectors", "traps", "delts"],
@@ -177,6 +279,7 @@
       "name": "Hang power clean",
       "lift": true,
       "family": "clean",
+      "variantOf": "clean",
       "maxRatio": 0.80,
       "drop": true,
       "power": true,
@@ -190,6 +293,7 @@
       "name": "Hang clean",
       "lift": true,
       "family": "clean",
+      "variantOf": "clean",
       "maxRatio": 0.95,
       "drop": true,
       "muscles": {
@@ -202,6 +306,7 @@
       "name": "Muscle clean",
       "lift": true,
       "family": "clean",
+      "variantOf": "clean",
       "maxRatio": 0.60,
       "drop": true,
       "muscles": {
@@ -214,7 +319,17 @@
       "name": "Clean and jerk",
       "lift": true,
       "family": "clean",
+      "techniqueLimited": true,
+      "variantOf": "clean",
       "drop": true,
+      "supportedBy": [
+        { "movement": "Front squat", "level": "principal", "evidence": "coaching" },
+        { "movement": "Clean pull", "level": "principal", "evidence": "coaching" },
+        { "movement": "Split jerk", "level": "principal", "evidence": "coaching" },
+        { "movement": "Push press", "level": "secondary", "evidence": "coaching" },
+        { "movement": "Back squat", "level": "secondary", "evidence": "coaching" },
+        { "movement": "Front rack hold", "level": "support", "evidence": "inference" }
+      ],
       "muscles": {
         "principal": ["quads", "glutes", "erectors", "traps"],
         "secondary": ["hamstrings", "calves", "abs", "delts", "triceps"],
@@ -225,7 +340,17 @@
       "name": "Snatch",
       "lift": true,
       "family": "snatch",
+      "techniqueLimited": true,
+      "variantOf": "snatch",
       "drop": true,
+      "supportedBy": [
+        { "movement": "Snatch pull", "level": "principal", "evidence": "coaching" },
+        { "movement": "Overhead squat", "level": "principal", "evidence": "coaching" },
+        { "movement": "Snatch balance", "level": "principal", "evidence": "coaching" },
+        { "movement": "Back squat", "level": "secondary", "evidence": "coaching" },
+        { "movement": "Front squat", "level": "secondary", "evidence": "coaching" },
+        { "movement": "Sots press", "level": "support", "evidence": "coaching" }
+      ],
       "muscles": {
         "principal": ["quads", "glutes", "erectors", "traps"],
         "secondary": ["hamstrings", "calves", "abs", "delts", "triceps"],
@@ -236,7 +361,15 @@
       "name": "Power snatch",
       "lift": true,
       "family": "snatch",
+      "variantOf": "snatch",
       "drop": true,
+      "supportedBy": [
+        { "movement": "Snatch pull", "level": "principal", "evidence": "coaching" },
+        { "movement": "Back squat", "level": "principal", "evidence": "coaching" },
+        { "movement": "Romanian deadlift", "level": "secondary", "evidence": "inference" },
+        { "movement": "Overhead squat", "level": "secondary", "evidence": "coaching" },
+        { "movement": "Overhead shrug", "level": "support", "evidence": "inference" }
+      ],
       "muscles": {
         "principal": ["glutes", "erectors", "traps"],
         "secondary": ["quads", "hamstrings", "calves", "abs", "delts", "triceps"],
@@ -247,6 +380,7 @@
       "name": "Hang power snatch",
       "lift": true,
       "family": "snatch",
+      "variantOf": "snatch",
       "drop": true,
       "power": true,
       "muscles": {
@@ -1331,6 +1465,7 @@
       "implements": ["dumbbell"],
       "lift": false,
       "group": "weights",
+      "variantOf": "hinge",
       "muscles": {
         "principal": ["glutes", "hamstrings", "erectors"],
         "secondary": ["forearms"],
@@ -1468,6 +1603,7 @@
       "name": "Glute bridge",
       "lift": false,
       "group": "gymnastics",
+      "variantOf": "hip-thrust",
       "muscles": {
         "principal": ["glutes"],
         "secondary": ["hamstrings"],
@@ -2003,6 +2139,104 @@
         "principal": ["pecs", "triceps"],
         "secondary": ["abs", "delts"],
         "support": ["quads", "glutes", "erectors"]
+      }
+    },
+    {
+      "name": "Nordic hamstring curl",
+      "lift": false,
+      "group": "weights",
+      "isolation": true,
+      "muscles": {
+        "principal": ["hamstrings"],
+        "secondary": ["glutes", "calves"],
+        "support": ["erectors", "abs"]
+      }
+    },
+    {
+      "name": "Close-grip bench press",
+      "unit": "kg",
+      "implements": ["barbell"],
+      "lift": false,
+      "group": "weights",
+      "variantOf": "horizontal-press",
+      "muscles": {
+        "principal": ["triceps", "pecs"],
+        "secondary": ["delts"],
+        "support": ["forearms"]
+      }
+    },
+    {
+      "name": "Pin press",
+      "unit": "kg",
+      "implements": ["barbell"],
+      "lift": false,
+      "group": "weights",
+      "variantOf": "horizontal-press",
+      "muscles": {
+        "principal": ["pecs", "triceps"],
+        "secondary": ["delts"],
+        "support": ["lats", "forearms"]
+      }
+    },
+    {
+      "name": "DB Overhead triceps extension",
+      "unit": "kg",
+      "implements": ["dumbbell"],
+      "lift": false,
+      "group": "weights",
+      "isolation": true,
+      "muscles": {
+        "principal": ["triceps"],
+        "support": ["delts", "abs"]
+      }
+    },
+    {
+      "name": "Jerk dip squat",
+      "unit": "kg",
+      "implements": ["barbell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["erectors", "abs"],
+        "support": ["calves", "delts"]
+      }
+    },
+    {
+      "name": "Clean pull",
+      "unit": "kg",
+      "implements": ["barbell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["glutes", "hamstrings", "erectors"],
+        "secondary": ["quads", "traps"],
+        "support": ["calves", "forearms", "lats"]
+      }
+    },
+    {
+      "name": "Snatch pull",
+      "unit": "kg",
+      "implements": ["barbell"],
+      "lift": false,
+      "group": "weights",
+      "muscles": {
+        "principal": ["glutes", "hamstrings", "erectors"],
+        "secondary": ["quads", "traps", "delts"],
+        "support": ["calves", "forearms", "lats"]
+      }
+    },
+    {
+      "name": "Snatch balance",
+      "unit": "kg",
+      "implements": ["barbell"],
+      "lift": false,
+      "group": "weights",
+      "variantOf": "overhead-squat",
+      "muscles": {
+        "principal": ["quads", "glutes"],
+        "secondary": ["erectors", "abs", "traps", "delts"],
+        "support": ["hamstrings", "triceps"]
       }
     }
   ]
