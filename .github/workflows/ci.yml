@@ -134,7 +134,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.semVer }}
         run: python3 .github/scripts/changelog.py build --repo "$GITHUB_REPOSITORY" --version "$VERSION"
+      # BuildKit comes from Google's Docker Hub mirror too (#587).
       - uses: docker/setup-buildx-action@v4
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
       - name: Build
         uses: docker/build-push-action@v7
         with:
@@ -206,7 +209,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.image.outputs.version }}
         run: python3 .github/scripts/changelog.py build --repo "$GITHUB_REPOSITORY" --version "$VERSION"
+      # BuildKit comes from Google's Docker Hub mirror too (#587).
       - uses: docker/setup-buildx-action@v4
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
       - id: meta
         uses: docker/metadata-action@v6
         with:
