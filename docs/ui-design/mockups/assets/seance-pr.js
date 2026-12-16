@@ -1,4 +1,4 @@
-// Mockup only (#544): the lift picker of a PR session. The app's first-party script would do the same from the
+// Mockup only (#544, #528): the lift picker of a PR session and of a PR Renfo. data-locked keeps a tile greyed out (no 1RM). The app's first-party script would do the same from the
 // attributes the server writes: data-gene and data-gene-mod list the lifts a tile interferes with, strongly or
 // moderately (research #566), data-why says why.
 (() => {
@@ -11,7 +11,7 @@
   function update() {
     const chosen = boxes.filter((b) => b.checked);
     for (const box of boxes) {
-      box.disabled = !box.checked && chosen.length >= max;
+      box.disabled = box.hasAttribute('data-locked') || (!box.checked && chosen.length >= max);
       // Strong (same movement, or a movement the lift contains) before moderate (research #566).
       const names = (list) => chosen.filter((c) => c !== box && list.split(' ').includes(c.value)).map((c) => c.dataset.name);
       const strong = names(box.dataset.gene), mod = names(box.dataset.geneMod);
