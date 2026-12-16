@@ -25,7 +25,7 @@
       const reasons = chosen.filter((c) => c !== box && why[c.value]).map((c) => why[c.value]);
       const line = card.querySelector('[data-warn-chosen]');
       line.hidden = reasons.length === 0;
-      line.lastElementChild.textContent = reasons.join(', ');
+      line.lastElementChild.textContent = reasons.join('. ');
     }
     form.querySelector('[data-count]').textContent = `${chosen.length} sur ${max}`;
   }
