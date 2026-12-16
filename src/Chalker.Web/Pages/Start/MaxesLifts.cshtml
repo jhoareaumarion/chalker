@@ -1,0 +1,38 @@
+@page "/start/maxes/lifts"
+@model Chalker.Web.Pages.Start.MaxesLiftsModel
+@inject IStringLocalizer<Chalker.Web.Resources.Prs> T
+@{
+    ViewData["Title"] = T["Start.Lifts.Title"].Value;
+}
+<form method="post" action="/start/maxes/lifts" asp-antiforgery="true" class="stack-lg">
+@foreach (var field in Model.Carried)
+{
+<input type="hidden" name="@field.Key" value="@field.Value">
+}
+<div class="stack-sm">
+<div class="back-title">
+<button type="submit" class="btn btn-ghost btn-icon" formaction="/start/maxes?handler=back" aria-label="@T["Start.Lifts.Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></button>
+<h1>@T["Start.Lifts.Title"]</h1>
+</div>
+<p>@T["Start.Lifts.Intro"]</p>
+<p class="muted small num" role="status">@(Model.AddedCount switch { 0 => T["Start.Lifts.CountNone", Model.Rows.Count], 1 => T["Start.Lifts.CountOne", Model.Rows.Count], _ => T["Start.Lifts.Count", Model.Rows.Count, Model.AddedCount] })</p>
+</div>
+<ul class="list">
+@foreach (var row in Model.Rows)
+{
+<li id="lift-@row.Slug"><div class="row"><span class="row-main row-title">@row.Name</span><span class="row-end">
+@if (row.IsAdded)
+{
+<button type="submit" class="btn btn-primary btn-icon" name="toggle" value="@row.Slug" formaction="/start/maxes/lifts#lift-@row.Slug" aria-pressed="true" aria-label="@T["Start.Lifts.Added", row.Name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></button>
+}
+else
+{
+<button type="submit" class="btn btn-icon" name="toggle" value="@row.Slug" formaction="/start/maxes/lifts#lift-@row.Slug" aria-pressed="false" aria-label="@T["Start.Lifts.Add", row.Name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg></button>
+}
+</span></div></li>
+}
+</ul>
+<div class="actionbar">
+<button type="submit" class="btn btn-primary" formaction="/start/maxes?handler=back"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Start.Lifts.Done"]</button>
+</div>
+</form>

@@ -1,0 +1,12 @@
+@using Chalker.Web.LiftPictograms
+@model Chalker.Web.Pages.Start.MaxesModel.TileView
+@inject IStringLocalizer<Chalker.Web.Resources.Prs> T
+@{
+    var tile = Model.Tile;
+}
+<li><div class="card level-tile@(tile.Error is null ? "" : " is-invalid")">@LiftPictogram.Render(tile.Slug)<label class="level-tile-name" for="@tile.Field">@tile.Name</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@tile.Field" name="@tile.Field" value="@tile.Load" aria-describedby="load-hint@(tile.Error is null ? "" : " " + tile.Field + "-err")" aria-invalid="@(tile.Error is null ? null : "true")" inputmode="decimal" maxlength="6" autocomplete="off"><span class="unit">@T["Unit.Kg"]</span></div>
+@if (Model.ErrorText is not null)
+{
+<p class="error-msg" id="@(tile.Field)-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@Model.ErrorText</span></p>
+}
+</div></li>
