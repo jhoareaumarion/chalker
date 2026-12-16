@@ -67,6 +67,8 @@ else
 <p class="error-msg" id="date-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@Message(e1)</span></p>
 }
 </div>
+@* The figures of the AMRAP tiles (#521): those of the lines shown, and the neutral one for a line added in the browser. *@
+@Chalker.Web.FigurePictograms.FigurePictogram.Defs([.. Model.Parts.SelectMany(p => p.Movements).Select(id => Model.Choices.Find(id)?.Name).OfType<string>(), ""])
 @for (var i = 0; i < Model.Parts.Count; i++)
 {
 <partial name="_PartFields" model="Model.PartView(i)" />
@@ -77,6 +79,8 @@ else
 @* The part session-form.js adds, rendered as the others are: one source of markup (ADR 0025). *@
 <template data-part-template><partial name="_PartFields" model="Model.NewPartView()" /></template>
 <template data-line-template><partial name="_PartMovements" model="Model.LineSamples()" /></template>
+@* The tile of the last round of an AMRAP (#521) that the script adds for a new line; it names and numbers it. *@
+<template data-tile-template><li class="tile tile-input"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#fig-neutral"/></svg><label class="tile-name"></label><span class="tile-entry"><input class="input input-num" type="text" placeholder="0" inputmode="numeric" maxlength="5" autocomplete="off"><span class="unit"></span></span></li></template>
 @if (!Model.Planning && !Model.Proposing)
 {
 <partial name="_RpeFields" model='new RpeFields("rpe", "Rpe", Model.Rpe, Optional: true)' />

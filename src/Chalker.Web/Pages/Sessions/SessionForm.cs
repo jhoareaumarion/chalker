@@ -58,6 +58,44 @@ public sealed class PartForm
 
     public string? ExtraReps { get; set; } = "0";
 
+    /// <summary>
+    /// What was done of each movement line in an AMRAP's last round (#521), as typed in its tile, at the same index as
+    /// <see cref="Movements"/>.
+    /// </summary>
+    public List<string?> LastRound { get; set; } = [];
+
+    /// <summary>The tile of line <paramref name="index"/>, or null.</summary>
+    public string? LastRoundAt(int index) => index < LastRound.Count ? LastRound[index] : null;
+
+    /// <summary>
+    /// The bar above the tiles (#521): <c>full</c> for "Tour complet", <c>partial</c> for "Tour incomplet", which a new
+    /// part starts on. Null in a post from a page before the tiles, which keeps the extra reps typed (ADR 0025).
+    /// </summary>
+    public string? LastRoundState { get; set; }
+
+    /// <summary>"Tour complet" is chosen.</summary>
+    public bool FullRound => LastRoundState == "full";
+
+    /// <summary>
+    /// What line <paramref name="index"/> counts in one round and its unit (#521): the most its tile takes. 0 for a rest
+    /// line, a line that counts nothing, or a movement no longer in the catalogue: such a line has no tile.
+    /// </summary>
+    public (int Count, QuantityUnit? Unit) TileOf(int index, MovementChoices choices) =>
+        index < Movements.Count && choices.Find(Movements[index]) is { } movement && Line(movement, index) is var line
+            ? (SessionInput.LineCount(line), SessionInput.LineUnit(line))
+            : (0, null);
+
+    /// <summary>
+    /// Spreads <paramref name="extraReps"/> over the tiles of the last round in line order, each up to its line's count
+    /// (#521): what a photo read (#428). When they do not fit in one round, the tiles stay empty.
+    /// </summary>
+    public void SpreadLastRound(int extraReps, MovementChoices choices)
+    {
+        AlignReps();
+        var spread = SessionInput.Spread(extraReps, [.. Movements.Select((_, i) => TileOf(i, choices).Count)]);
+        LastRound = [.. Movements.Select((_, i) => spread is null ? null : Text(spread[i]))];
+    }
+
     public string? CapMin { get; set; }
 
     /// <summary><c>finished</c> or <c>capped</c>; a new For Time part starts as finished.</summary>
@@ -148,6 +186,7 @@ public sealed class PartForm
         Movements.Add(movement.Id.ToString());
         Reps.Add(movement.IsRest ? null : sets.Count > 0 ? sets[0].ToString(System.Globalization.CultureInfo.InvariantCulture) : null);
         Open.Add(false);
+        LastRound.Add(null);
         if (value is not null)
         {
             Qty.Add(new QuantityForm { Line = line, Unit = Quantity.Code(QuantityUnit.Kg), Value = value });
@@ -324,11 +363,21 @@ public sealed class PartForm
     public int? Rolled { get; set; }
 
     /// <summary>
-    /// Makes <see cref="Reps"/> and <see cref="Open"/> as long as <see cref="Movements"/>, so that a line action moves
-    /// them all.
+    /// Makes <see cref="Reps"/>, <see cref="Open"/> and <see cref="LastRound"/> as long as <see cref="Movements"/>, so
+    /// that a line action moves them all.
     /// </summary>
     public void AlignReps()
     {
+        while (LastRound.Count < Movements.Count)
+        {
+            LastRound.Add(null);
+        }
+
+        if (LastRound.Count > Movements.Count)
+        {
+            LastRound.RemoveRange(Movements.Count, LastRound.Count - Movements.Count);
+        }
+
         while (Reps.Count < Movements.Count)
         {
             Reps.Add(null);
@@ -414,6 +463,8 @@ public sealed class PartForm
         var blank = new PartForm();
         (form.Rounds, form.ExtraReps, form.Outcome, form.TimeMin, form.TimeSec, form.RepsAtCap, form.TotalReps) =
             (blank.Rounds, blank.ExtraReps, blank.Outcome, blank.TimeMin, blank.TimeSec, blank.RepsAtCap, blank.TotalReps);
+        // #521: nor the last round.
+        (form.LastRound, form.LastRoundState) = ([], null);
         // A copy is entered by the athlete, not read from a photo.
         (form.SourceText, form.SourceType) = (null, null);
         return form;
@@ -458,6 +509,7 @@ public sealed class PartForm
                 form.DurationMin = WholeMinutes(amrap.DurationSeconds);
                 form.Rounds = Text(amrap.Rounds);
                 form.ExtraReps = Text(amrap.ExtraReps);
+                LastRoundOf(form, amrap, lines);
                 break;
             case ForTimePart forTime:
                 form.Type = "for_time";
@@ -500,6 +552,25 @@ public sealed class PartForm
         }
 
         return form;
+    }
+
+    /// <summary>
+    /// The last round of a saved AMRAP as its tiles show it (#521): as saved; else "Tour complet" when its extra reps are
+    /// 0; else, for a part saved before the tiles, its extra reps spread over them as a photo's are.
+    /// </summary>
+    private static void LastRoundOf(PartForm form, AmrapPart amrap, IReadOnlyList<IReadOnlyList<PartMovement>> lines)
+    {
+        var counts = lines.Select(sets => sets.Sum(set => PartMovement.Count(set.Reps, set.Quantities.Select(q => (q.Unit, q.Value))))).ToList();
+        if (amrap.LastRoundReps is { } saved)
+        {
+            (form.LastRound, form.LastRoundState) = ([.. lines.Select((_, i) => i < saved.Length ? Text(saved[i]) : null)], "partial");
+        }
+        else if (counts.Any(c => c > 0))
+        {
+            var spread = amrap.ExtraReps == 0 ? null : SessionInput.Spread(amrap.ExtraReps, counts);
+            form.LastRound = [.. lines.Select((_, i) => spread is null ? null : Text(spread[i]))];
+            form.LastRoundState = amrap.ExtraReps == 0 ? "full" : "partial";
+        }
     }
 
     private static string? RepsText(PartMovement set) => set.Reps is { } reps ? Text(reps) : null;
@@ -563,6 +634,7 @@ public sealed class PartForm
         Warmup: Warmup,
         SourceText: SourceType is not null && SourceType == Type ? SourceText : null,
         TotalReps: TotalReps,
+        FullRound: LastRoundState switch { "full" => true, "partial" => false, _ => null },
         Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Index: i)).Where(l => l.Choice is not null)
             .Select(l => Line(l.Choice!, l.Index))]);
 
@@ -576,7 +648,7 @@ public sealed class PartForm
                 ? [new QuantityFields(q.Unit, q.Value, q.Pair && movement.IsBell, Allowed(movement, q))]
                 : [],
             set.Warmup)).ToList();
-        return new LineFields(movement.Id, sets[0].Reps, sets[0].Quantities, movement.IsRest, [.. sets.Skip(1)], sets[0].Warmup);
+        return new LineFields(movement.Id, sets[0].Reps, sets[0].Quantities, movement.IsRest, [.. sets.Skip(1)], sets[0].Warmup, LastRoundAt(index));
     }
 }
 
@@ -700,6 +772,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
             ? $"mv{line + 1}{SetOfLine(error)}-q{q + 1}-unit"
             : $"mv{line + 1}{SetOfLine(error)}-q{q + 1}-value",
         (_, { } line) when error.Code == SessionError.MovementSetCountInvalid => $"mv{line + 1}-addset",
+        (_, { } line) when error.Code is SessionError.LastRoundInvalid or SessionError.LastRoundOverCount => $"lr{line + 1}",
         (_, { } line) => $"mv{line + 1}{SetOfLine(error)}-reps",
         _ => FieldOf(error.Code),
     };

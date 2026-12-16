@@ -430,18 +430,30 @@ public sealed class PartMovement
     /// one of those units, minutes counted as seconds, rounded down to a whole number; else its reps; else 0, as a rest
     /// line. A kg, cm or cal/h quantity counts nothing. The migration <c>EmomSumOfSets</c> holds the same rule in SQL.
     /// </summary>
-    public static int Count(int? reps, IEnumerable<(QuantityUnit Unit, decimal Value)> quantities)
+    public static int Count(int? reps, IEnumerable<(QuantityUnit Unit, decimal Value)> quantities) =>
+        Counted(quantities) is { } quantity
+            ? (int)decimal.Floor(quantity.Unit == QuantityUnit.Minute ? quantity.Value * 60 : quantity.Value)
+            : reps ?? 0;
+
+    /// <summary>
+    /// The unit a set is counted in (#521): that of the quantity <see cref="Count"/> takes, seconds for minutes; null
+    /// when it counts its reps.
+    /// </summary>
+    public static QuantityUnit? CountedUnit(IEnumerable<(QuantityUnit Unit, decimal Value)> quantities) =>
+        Counted(quantities)?.Unit is { } unit ? (unit == QuantityUnit.Minute ? QuantityUnit.Second : unit) : null;
+
+    private static (QuantityUnit Unit, decimal Value)? Counted(IEnumerable<(QuantityUnit Unit, decimal Value)> quantities)
     {
         var given = quantities.ToList();
         foreach (var unit in CountedUnits)
         {
             if (given.FirstOrDefault(q => q.Unit == unit) is { Value: > 0 } quantity)
             {
-                return (int)decimal.Floor(unit == QuantityUnit.Minute ? quantity.Value * 60 : quantity.Value);
+                return quantity;
             }
         }
 
-        return reps ?? 0;
+        return null;
     }
 }
 
@@ -505,26 +517,41 @@ public sealed class AccessoryPart : SessionPart
     }
 }
 
-/// <summary>As many rounds as possible in a duration (#31). The score is rounds plus extra reps, at least one above 0.</summary>
+/// <summary>
+/// As many rounds as possible in a duration (#31). The score is rounds plus extra reps, at least one above 0; the extra
+/// reps are those of the last round, entered movement by movement (#521) when the part has lines that count.
+/// </summary>
 public sealed class AmrapPart : SessionPart
 {
     private AmrapPart()
     {
     }
 
-    public AmrapPart(string? description, int durationSeconds, int rounds, int extraReps)
+    /// <summary>
+    /// With <paramref name="lastRoundReps"/>, the extra reps are their sum and <paramref name="extraReps"/> is not read.
+    /// </summary>
+    public AmrapPart(string? description, int durationSeconds, int rounds, int extraReps, IReadOnlyList<int>? lastRoundReps = null)
         : base(description)
     {
         DurationSeconds = durationSeconds;
         Rounds = rounds;
-        ExtraReps = extraReps;
+        LastRoundReps = lastRoundReps is null ? null : [.. lastRoundReps];
+        ExtraReps = lastRoundReps?.Sum() ?? extraReps;
     }
 
     public int DurationSeconds { get; private set; }
 
     public int Rounds { get; private set; }
 
+    /// <summary>The reps of the last round; the sum of <see cref="LastRoundReps"/> when there is one.</summary>
     public int ExtraReps { get; private set; }
+
+    /// <summary>
+    /// What was done of each movement line in the last, unfinished round (#521), one entry per line in line order, 0 for
+    /// a line without a tile (a rest, or a line that counts nothing). Null when the last round was complete, when the
+    /// part has no line that counts, and for a part saved before #521.
+    /// </summary>
+    public int[]? LastRoundReps { get; private set; }
 }
 
 /// <summary>How a For Time part ended. Stored as text: <c>finished</c> or <c>capped</c>.</summary>

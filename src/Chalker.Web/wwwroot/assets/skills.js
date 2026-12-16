@@ -130,9 +130,9 @@ const wireSkillsetPicker = (root) => {
   }
 };
 
-// The skillset tiles of the home page (#335) and the movement tiles of a session card (#450) are swiped sideways on a
-// phone. This adds an arrow on each side, one tile per press, dimmed when there is no tile that way; from three
-// columns the style sheet hides those of the home page. With data-tile-nav="fit", the arrows show only while the row
+// The skillset tiles of the home page (#335), the movement tiles of a session card (#450) and the tiles of an AMRAP's
+// last round (#521) are swiped sideways on a phone. This adds an arrow on each side, one tile per press, dimmed when
+// there is no tile that way; from three columns the style sheet hides those of the home page. With data-tile-nav="fit", the arrows show only while the row
 // does not fit: it is measured without them, as they only make it narrower.
 const wireTileArrows = (root) => {
   for (const nav of root.querySelectorAll('[data-tile-nav]')) {
@@ -185,6 +185,8 @@ const wireTileArrows = (root) => {
     } else {
       window.addEventListener('resize', measure);
     }
+    // A tile added, removed or hidden, as in the last round of an AMRAP (#521).
+    if (fit) new MutationObserver(measure).observe(row, { childList: true, attributes: true, subtree: true, attributeFilter: ['hidden'] });
     show();
   }
 };

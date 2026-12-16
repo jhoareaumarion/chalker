@@ -199,9 +199,26 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
 
         Assert.Equal(("5", "12"), (page.QuerySelector("[name='Parts[0].Rounds']")!.GetAttribute("value"), page.QuerySelector("[name='Parts[0].ExtraReps']")!.GetAttribute("value")));
+        // #521: the extra reps go over the tiles of the last round in line order, each up to its line's count.
+        Assert.Equal(["7", "5"], page.QuerySelectorAll("[name^='Parts[0].LastRound[']").Select(t => t.GetAttribute("value")));
+        Assert.Equal("12", page.QuerySelector("#p1-extra")!.TextContent);
         Assert.Equal("43", page.QuerySelector("[name='Parts[0].Qty[0].Value']")!.GetAttribute("value"));
         Assert.NotEqual("43", page.QuerySelector("[name='Parts[0].Qty[1].Value']")?.GetAttribute("value"));
         Assert.Equal("The athlete's first name: Zoé", JsonElement.Parse(_reader.Requests.Single().Body).GetProperty("messages")[1].GetProperty("content")[0].GetProperty("text").GetString());
+    }
+
+    // #521: extra reps that do not fit in one round leave the tiles empty, and the last round at 0.
+    [Fact]
+    public async Task Extra_reps_read_beyond_one_round_leave_the_tiles_empty()
+    {
+        _reader.Completion = ScoredBoard("amrap", new { label = "zoe", count = 1, score = new { rounds = 5, extraReps = 15 } }, new { name = "Thrusters", reps = Seven }, new { name = "tractions", reps = Seven });
+        var browser = await Configured().SignedInBrowser(StubUser.Member() with { GivenName = "Zoé" });
+
+        var page = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
+
+        Assert.Equal([null, null], page.QuerySelectorAll("[name^='Parts[0].LastRound[']").Select(t => t.GetAttribute("value")));
+        Assert.Equal("0", page.QuerySelector("#p1-extra")!.TextContent);
+        Assert.True(page.QuerySelector("#p1-lr-partial")!.HasAttribute("checked"));
     }
 
     [Fact]

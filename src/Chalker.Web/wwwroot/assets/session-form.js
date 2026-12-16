@@ -125,16 +125,26 @@ const lineSummary = (line, text) => {
 // (PartMovement.Count): a set counts its calories, metres or seconds, minutes as seconds, rounded down, else its reps.
 const COUNTED = { cal: 1, m: 1, s: 1, min: 60 };
 
-const setCount = (line, set) => {
+// What a set counts and in which unit: '' for reps, seconds for minutes (#521).
+const setCounted = (line, set) => {
   const unit = (set.querySelector('[data-unit]') ?? line.querySelector('.mv-unit [data-unit]'))?.value ?? '';
   const value = set.querySelector('.set-value input, .set-values input:checked')?.value.trim() ?? '';
   if (unit in COUNTED && /^\d{1,6}([.,]\d{1,2})?$/.test(value)) {
     // In hundredths, so that 1,15 min is 69 s and not 68.
     const hundredths = Math.round(Number(value.replace(',', '.')) * 100);
-    if (hundredths > 0 && hundredths <= 9999999) return Math.floor((hundredths * COUNTED[unit]) / 100);
+    if (hundredths > 0 && hundredths <= 9999999) return { count: Math.floor((hundredths * COUNTED[unit]) / 100), unit: unit === 'min' ? 's' : unit };
   }
   const reps = set.querySelector('.line-reps input')?.value.trim() ?? '';
-  return /^\d+$/.test(reps) && Number(reps) >= 1 && Number(reps) <= 999 ? Number(reps) : 0;
+  return { count: /^\d+$/.test(reps) && Number(reps) >= 1 && Number(reps) <= 999 ? Number(reps) : 0, unit: '' };
+};
+
+const setCount = (line, set) => setCounted(line, set).count;
+
+// What a movement line counts in one round, and its unit, that of its first set: 0 for a rest line.
+const lineCount = (line) => {
+  if (line.querySelector('[data-rest]')) return { count: 0, unit: '' };
+  const sets = [...line.querySelectorAll('.line-sets > li')];
+  return { count: sets.reduce((sum, set) => sum + setCount(line, set), 0), unit: sets.length ? setCounted(line, sets[0]).unit : '' };
 };
 
 const sumOfSets = (part) => {
@@ -166,14 +176,91 @@ const followSum = (part, typing) => {
   else input.removeAttribute('aria-describedby');
 };
 
+// An AMRAP's last round (#521): one tile per movement line, in the order of the lines, out of what the line counts in
+// one round (not times the part's count); a line that counts nothing, such as a rest, has its tile hidden. A tile goes
+// with its line when the line moves or goes; a new or duplicated line gets a new tile. The extra reps are the sum of the
+// tiles, 0 on "Tour complet", whose tiles the style sheet hides; a part with no tile keeps its extra reps typed. The
+// server checks the same (SessionInput), and draws the tiles in the order of the lines it is sent.
+const tileOf = new WeakMap();
+const paired = new WeakSet();
+
+const newTile = (line) => {
+  const tile = document.querySelector('template[data-tile-template]').content.firstElementChild.cloneNode(true);
+  tile.querySelector('.tile-name').textContent = line.dataset.name;
+  tile.querySelector('use').setAttribute('href', `#fig-${line.dataset.figure ?? 'neutral'}`);
+  return tile;
+};
+
+const followRound = (part) => {
+  const list = part.querySelector('[data-tiles]');
+  const rounds = part.querySelector('input[name$=".Rounds"]');
+  if (!list || !rounds) return;
+  const lines = [...part.querySelectorAll('[data-line-texts] > .mv-item')];
+  // The tiles the server drew are those of its lines, in order.
+  if (!paired.has(list)) {
+    [...list.children].forEach((tile, i) => lines[i] && tileOf.set(lines[i], tile));
+    paired.add(list);
+  }
+  const used = new Set();
+  const tiles = lines.map((line) => {
+    let tile = tileOf.get(line);
+    if (!tile || used.has(tile)) {
+      tile = newTile(line);
+      tileOf.set(line, tile);
+    }
+    used.add(tile);
+    return tile;
+  });
+  // Put back only when the order changed, so that a tile being typed in keeps the focus.
+  if (tiles.length !== list.children.length || tiles.some((tile, i) => list.children[i] !== tile)) list.replaceChildren(...tiles);
+
+  const prefix = rounds.name.replace(/\.Rounds$/, '');
+  const p = rounds.id.replace(/-rounds$/, '');
+  let sum = 0;
+  let tiled = false;
+  tiles.forEach((tile, i) => {
+    const input = tile.querySelector('input');
+    const of = tile.querySelector('.tile-entry .unit');
+    input.name = `${prefix}.LastRound[${i}]`;
+    input.id = `${p}-lr${i + 1}`;
+    of.id = `${input.id}-of`;
+    tile.querySelector('label').htmlFor = input.id;
+    input.setAttribute('aria-describedby', [of.id, ...(document.getElementById(`${input.id}-err`) ? [`${input.id}-err`] : [])].join(' '));
+    // A figure missing from the page, as in a draft taken up, is the neutral one.
+    const use = tile.querySelector('use');
+    if (!document.getElementById(use.getAttribute('href').slice(1))) use.setAttribute('href', '#fig-neutral');
+    const { count, unit } = lineCount(lines[i]);
+    tile.hidden = count === 0;
+    of.textContent = format(list.dataset.of, unit ? `${count} ${unit}` : count);
+    const value = input.value.trim();
+    if (count > 0) {
+      tiled = true;
+      if (/^\d{1,5}$/.test(value)) sum += Number(value);
+    }
+  });
+  const block = part.querySelector('[data-last-round]');
+  const full = block.querySelector('input[value="full"]').checked;
+  block.hidden = !tiled;
+  const extra = part.querySelector('[data-extra]');
+  extra.hidden = !tiled;
+  extra.value = String(full ? 0 : sum);
+  part.querySelector('[data-typed-extra]').hidden = tiled;
+};
+
 const followSums = (root) => {
-  for (const part of root.matches?.('section.part') ? [root] : root.querySelectorAll('section.part')) followSum(part, false);
+  for (const part of root.matches?.('section.part') ? [root] : root.querySelectorAll('section.part')) {
+    followSum(part, false);
+    followRound(part);
+  }
 };
 
 for (const type of ['input', 'change']) {
   document.addEventListener(type, (event) => {
     const part = event.target.closest?.('section.part');
-    if (part) followSum(part, event.target.matches('input[data-sum]'));
+    if (part) {
+      followSum(part, event.target.matches('input[data-sum]'));
+      followRound(part);
+    }
   });
 }
 document.addEventListener('chalker:changed', () => followSums(document));
@@ -329,7 +416,7 @@ const numberLines = (part, p, n) => {
 };
 
 // A copy of the line of a movement, from the sample of its kind, under its name.
-const lineOf = (form, { kind, name, id }) => {
+const lineOf = (form, { kind, name, id, figure }) => {
   const sample = form.querySelector('[data-line-template]').content.querySelector(`li.mv-item[data-kind="${CSS.escape(kind)}"]`);
   const line = sample.cloneNode(true);
   for (const element of [line, ...line.querySelectorAll('*')]) {
@@ -341,6 +428,7 @@ const lineOf = (form, { kind, name, id }) => {
     }
   }
   line.querySelector(':scope > [data-f="movement"]').value = id;
+  line.dataset.figure = figure ?? 'neutral';
   // Marked so that numbering sets them again: two radios of one name lose one tick on the way.
   for (const checked of line.querySelectorAll('input[checked]')) checked.dataset.wasChecked = '';
   return line;
@@ -507,7 +595,7 @@ const ACTS = {
     const list = part.querySelector('[data-line-texts]');
     const known = [...picker.querySelectorAll('input[data-kind]')].find((box) => box.dataset.name.toLowerCase() === name.toLowerCase());
     if (list.children.length < Number(list.dataset.max)) {
-      addLine(form, part, n, known ? { kind: known.dataset.kind, name: known.dataset.name, id: known.value }
+      addLine(form, part, n, known ? { kind: known.dataset.kind, name: known.dataset.name, id: known.value, figure: known.dataset.figure }
         : { kind: button.dataset.kind, name, id: `new:${name}` });
     }
     closePicker(part);
@@ -526,7 +614,7 @@ const ACTS = {
       .sort((a, b) => Number(a.dataset.tick ?? 0) - Number(b.dataset.tick ?? 0));
     for (const box of ticked) {
       if (list.children.length >= Number(list.dataset.max)) break;
-      addLine(form, part, n, { kind: box.dataset.kind, name: box.dataset.name, id: box.value });
+      addLine(form, part, n, { kind: box.dataset.kind, name: box.dataset.name, id: box.value, figure: box.dataset.figure });
     }
     closePicker(part);
     const open = part.querySelector('[data-act="mv-open"]');

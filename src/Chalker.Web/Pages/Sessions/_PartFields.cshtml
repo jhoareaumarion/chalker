@@ -104,8 +104,42 @@ else if (Model.Part.Warmup)
 @if (!Model.Planning)
 {
 <div class="if-amrap">
-<fieldset class="field" aria-describedby="@p-score-hint"><legend class="label">@T["Field.Score"]</legend>
-<div class="inline-fields"><div class="field"><label for="@p-rounds">@T["Field.Rounds"]</label><input class="input input-num input-w6" type="text" id="@p-rounds" name="@(n).Rounds" value="@Model.Part.Rounds" inputmode="numeric" maxlength="5" autocomplete="off" aria-invalid="@(roundsError is null ? null : "true")" aria-describedby="@(roundsError is null ? null : $"{p}-rounds-err")"></div><div class="field"><label for="@p-reps">@T["Field.ExtraReps"]</label><input class="input input-num input-w6" type="text" id="@p-reps" name="@(n).ExtraReps" value="@Model.Part.ExtraReps" inputmode="numeric" maxlength="5" autocomplete="off" aria-invalid="@(repsError is null ? null : "true")" aria-describedby="@(repsError is null ? null : $"{p}-reps-err")"></div></div>
+@{
+    // #521: one tile per movement line, in the order of the lines (a rest, or a line that counts nothing, has its tile
+    // hidden), out of what the line counts in one round. The extra reps are their sum; "Tour complet" hides the tiles
+    // (the style sheet, without the script too) and makes them 0. A part with no tile keeps the extra reps typed.
+    var lastLines = Model.Part.Movements.Select(id => Model.Choices.Find(id)).OfType<MovementChoice>().ToList();
+    var tiles = lastLines.Select((movement, i) => (movement.Name, Tile: Model.Part.TileOf(i, Model.Choices), Value: Model.Part.LastRoundAt(i)?.Trim(), Error: Model.ErrorFor($"lr{i + 1}"))).ToList();
+    var tiled = tiles.Any(t => t.Tile.Count > 0);
+    var fullRound = Model.Part.FullRound;
+    var extraShown = fullRound ? 0 : tiles.Where(t => t.Tile.Count > 0).Sum(t => int.TryParse(t.Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var v) && v <= SessionInput.MaxCount ? v : 0);
+    string CountOf((int Count, QuantityUnit? Unit) tile) => tile.Unit is { } unit ? $"{tile.Count} {Quantity.Code(unit)}" : tile.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+}
+<fieldset class="field stack-sm" aria-describedby="@p-score-hint"><legend class="label">@T["Field.Result"]</legend>
+<div class="score-line"><input class="input input-num input-w4" type="text" id="@p-rounds" name="@(n).Rounds" value="@Model.Part.Rounds" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="@T["Field.Rounds"]" aria-invalid="@(roundsError is null ? null : "true")" aria-describedby="@(roundsError is null ? null : $"{p}-rounds-err")"><span class="unit" aria-hidden="true">@T["Unit.Rounds"]</span><span class="duration-sep" aria-hidden="true">+</span><span data-typed-extra hidden="@tiled"><input class="input input-num input-w4" type="text" id="@p-reps" name="@(n).ExtraReps" value="@Model.Part.ExtraReps" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="@T["Field.ExtraReps"]" aria-invalid="@(repsError is null ? null : "true")" aria-describedby="@(repsError is null ? null : $"{p}-reps-err")"></span><output class="score-extra num" id="@p-extra" aria-label="@T["Field.ExtraReps"]" data-extra hidden="@(!tiled)">@extraShown</output><span class="unit">@T["Unit.Reps"]</span></div>
+<div class="last-round stack-sm" data-last-round hidden="@(!tiled)">
+<div class="seg seg-round" role="radiogroup" aria-label="@T["LastRound.Label"]"><div class="seg-item"><input type="radio" id="@p-lr-partial" name="@(n).LastRoundState" value="partial" checked="@(!fullRound)"><label for="@p-lr-partial">@T["LastRound.Partial"]</label></div><div class="seg-item"><input type="radio" id="@p-lr-full" name="@(n).LastRoundState" value="full" checked="@fullRound"><label for="@p-lr-full">@T["LastRound.Full"]</label></div></div>
+@* The arrows of the session card's tiles (#450): the script shows them only when the row does not fit. *@
+<div class="tiles-nav" data-tile-nav="fit">
+<button type="button" class="picker-arrow" data-step="-1" aria-label="@T["Tiles.Previous"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></button>
+<ul class="tiles" data-tiles data-of="@T["LastRound.Of", "{0}"]">
+@for (var i = 0; i < tiles.Count; i++)
+{
+    var (name, tile, value, error) = tiles[i];
+    var id = $"{p}-lr{i + 1}";
+<li class="tile tile-input" hidden="@(tile.Count == 0)">@Chalker.Web.FigurePictograms.FigurePictogram.Use(name)<label class="tile-name" for="@id">@name</label><span class="tile-entry"><input class="input input-num" type="text" id="@id" name="@(n).LastRound[@i]" value="@value" placeholder="0" inputmode="numeric" maxlength="5" autocomplete="off" aria-invalid="@(error is null ? null : "true")" aria-describedby="@id-of@(error is null ? "" : $" {id}-err")"><span class="unit" id="@id-of">@T["LastRound.Of", CountOf(tile)]</span></span></li>
+}
+</ul>
+<button type="button" class="picker-arrow" data-step="1" aria-label="@T["Tiles.Next"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></button>
+</div>
+@for (var i = 0; i < tiles.Count; i++)
+{
+    if (tiles[i].Error is not null)
+    {
+<p class="error-msg" id="@p-lr@(i + 1)-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["LastRound.Error", tiles[i].Name, CountOf(tiles[i].Tile)]</span></p>
+    }
+}
+</div>
 <p class="hint" id="@p-score-hint">@T["Field.Score.Hint"]</p>
 <partial name="_FieldError" model='(p + "-rounds-err", roundsError)' />
 <partial name="_FieldError" model='(p + "-reps-err", repsError)' />

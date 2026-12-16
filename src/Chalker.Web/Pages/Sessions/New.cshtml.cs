@@ -103,6 +103,15 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
 
         Parts = [.. reading.Blocks.Take(SessionInput.MaxParts).Select(b => PartFromBlock(b, firstName))];
         FillLines();
+        // #521: the extra reps read go over the tiles of the last round, once every line has its quantity.
+        foreach (var part in Parts.Where(p => p.Type == "amrap"))
+        {
+            if (int.TryParse(part.ExtraReps, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var extra) && extra > 0)
+            {
+                part.SpreadLastRound(extra, Choices);
+            }
+        }
+
         return Page();
     }
 
@@ -184,6 +193,7 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
         static string? Count(int? value) => value is >= 0 and <= SessionInput.MaxCount ? value.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
         switch (part.Type)
         {
+            // #521: the extra reps also go over the tiles of the last round, once the lines are filled.
             case "amrap":
                 part.Rounds = Count(score.Rounds) ?? part.Rounds;
                 part.ExtraReps = Count(score.ExtraReps) ?? part.ExtraReps;

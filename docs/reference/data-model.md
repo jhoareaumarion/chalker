@@ -153,7 +153,8 @@ Columns by type. A column is null for every other type; check constraints enforc
 | --- | --- | --- | --- |
 | `amrap` | `duration_seconds` | integer | required; 1 to 7200 |
 | | `rounds` | integer | required; 0 or more |
-| | `extra_reps` | integer | required; 0 or more; `rounds + extra_reps > 0` |
+| | `extra_reps` | integer | required; 0 or more; `rounds + extra_reps > 0`. The reps of the last round: the sum of `last_round_reps` when there is one, 0 on "Tour complet", typed when the part has no line that counts (#521) |
+| | `last_round_reps` | integer[] | what was done of each movement line in the last, unfinished round (#521): one entry per line in line order, 1 to 15 entries, each 0 to 99 999 (`ck_session_parts_last_round`), 0 for a line without a tile (a rest, or a line that counts nothing). Each is at most what its line counts in one round, the sum of its sets under the counting rule of #520 (reps, cal, m, s; minutes as seconds), an application rule; metres and seconds count, so an entry can pass 999. Null on "Tour complet", on a part with no line that counts, on a post from a page before the tiles, and on a part saved before #521, whose edit form spreads its extra reps over the tiles in line order. Only the form and its validation read it; scores read `rounds` and `extra_reps`. Not copied by "Refaire un autre jour" |
 | `for_time` | `time_cap_seconds` | integer | optional; 1 to 7200 (0:01 to 120:00) |
 | | `outcome` | text | required; `finished` or `capped`; `capped` requires a time cap |
 | | `time_seconds` | integer | required when `finished`, else null; 1 to 35999 (0:01 to 599:59); not greater than the cap when there is one |

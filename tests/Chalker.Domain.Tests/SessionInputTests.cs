@@ -749,3 +749,117 @@ public class LineSetInputTests
             Amrap(new(Burpee, "5", MoreSets: [.. Enumerable.Repeat(new LineSetFields("5"), 20)])).Errors);
     }
 }
+
+// #521: an AMRAP's last round, movement by movement.
+public class LastRoundInputTests
+{
+    private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
+    private static readonly Guid Run = Guid.NewGuid();
+    private static readonly Guid Burpee = Guid.NewGuid();
+    private static readonly Guid Rest = Guid.NewGuid();
+
+    private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) LastRound(bool? full, string? extraReps, params LineFields[] lines) =>
+        SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, null, DurationMinutes: "20", Rounds: "5", ExtraReps: extraReps, Movements: lines, FullRound: full)], Today);
+
+    private static LineFields[] RoundOf(string? run, string? pullUps, string? burpees) =>
+    [
+        new(Run, null, [new("m", "400")], LastRound: run),
+        new(Burpee, "10", LastRound: pullUps),
+        new(Rest, "1:00", IsRest: true, LastRound: "99"),
+        new(Burpee, "8", LastRound: burpees),
+    ];
+
+    [Fact]
+    public void The_extra_reps_are_the_sum_of_the_tiles_each_line_in_its_own_unit()
+    {
+        var (value, errors) = LastRound(false, "999", RoundOf("400", "10", " 3 "));
+
+        Assert.Empty(errors);
+        var part = Assert.IsType<AmrapPart>(Assert.Single(value!.Parts));
+        Assert.Equal((5, 413), (part.Rounds, part.ExtraReps));
+        // One entry per line in line order; the rest line has no tile and its value is ignored.
+        Assert.Equal([400, 10, 0, 3], part.LastRoundReps!);
+    }
+
+    [Fact]
+    public void A_blank_tile_is_0_and_a_tile_of_0_still_stores_the_round()
+    {
+        var part = Assert.IsType<AmrapPart>(Assert.Single(LastRound(false, null, RoundOf("", "0", null)).Value!.Parts));
+
+        Assert.Equal(0, part.ExtraReps);
+        Assert.Equal([0, 0, 0, 0], part.LastRoundReps!);
+    }
+
+    [Theory]
+    [InlineData("401", "10", "3", SessionError.LastRoundOverCount, 0)]
+    [InlineData("400", "11", "3", SessionError.LastRoundOverCount, 1)]
+    [InlineData("400", "10", "-1", SessionError.LastRoundInvalid, 3)]
+    [InlineData("400", "trois", "3", SessionError.LastRoundInvalid, 1)]
+    public void A_tile_above_its_line_or_not_a_whole_number_is_refused_on_its_line(string run, string pullUps, string burpees, SessionError expected, int line)
+    {
+        Assert.Equal([new FormError(0, expected, Line: line)], LastRound(false, null, RoundOf(run, pullUps, burpees)).Errors);
+    }
+
+    [Fact]
+    public void The_maximum_of_a_tile_is_its_line_counted_over_its_sets_minutes_as_seconds_not_times_the_part()
+    {
+        LineFields plank = new(Burpee, null, [new("min", "1,5")], MoreSets: [new(null, [new("s", "30")])], LastRound: "120");
+
+        Assert.Equal(120, SessionInput.LineCount(plank));
+        Assert.Equal(QuantityUnit.Second, SessionInput.LineUnit(plank));
+        Assert.Null(SessionInput.LineUnit(new LineFields(Burpee, "10")));
+        Assert.Equal(15, SessionInput.LineCount(new LineFields(Run, "10", [new("cal", "15")])));
+        var (value, errors) = SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, null, DurationMinutes: "20", Rounds: "5", Movements: [plank], Times: "3", FullRound: false)], Today);
+        Assert.Empty(errors);
+        Assert.Equal(120, Assert.IsType<AmrapPart>(Assert.Single(value!.Parts)).ExtraReps);
+        Assert.Equal([new FormError(0, SessionError.LastRoundOverCount, Line: 0)], LastRound(false, null, plank with { LastRound = "121" }).Errors);
+    }
+
+    [Fact]
+    public void A_complete_round_ignores_the_tiles_and_stores_no_last_round()
+    {
+        var part = Assert.IsType<AmrapPart>(Assert.Single(LastRound(true, "12", RoundOf("999", "x", "3")).Value!.Parts));
+
+        Assert.Equal((5, 0), (part.Rounds, part.ExtraReps));
+        Assert.Null(part.LastRoundReps);
+    }
+
+    [Fact]
+    public void A_post_without_the_bar_or_a_part_without_a_counted_line_keeps_its_typed_extra_reps()
+    {
+        // A page from before the tiles (ADR 0025): an old outbox entry.
+        var old = Assert.IsType<AmrapPart>(Assert.Single(LastRound(null, "12", RoundOf("400", "10", "3")).Value!.Parts));
+        Assert.Equal(12, old.ExtraReps);
+        Assert.Null(old.LastRoundReps);
+
+        var uncounted = Assert.IsType<AmrapPart>(Assert.Single(LastRound(false, "7", new LineFields(Burpee, null, LastRound: "3"), new LineFields(Rest, "1:00", IsRest: true)).Value!.Parts));
+        Assert.Equal(7, uncounted.ExtraReps);
+        Assert.Null(uncounted.LastRoundReps);
+
+        Assert.Equal([new FormError(0, SessionError.ExtraRepsInvalid)], LastRound(false, "x", new LineFields(Burpee, null)).Errors);
+    }
+
+    [Fact]
+    public void No_round_and_an_empty_last_round_is_no_score()
+    {
+        var errors = SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, null, DurationMinutes: "20", Rounds: "0", Movements: RoundOf("0", "", "0"), FullRound: false)], Today).Errors;
+
+        Assert.Equal([new FormError(0, SessionError.ScoreRequired)], errors);
+    }
+
+    [Theory]
+    [InlineData(0, new[] { 0, 0, 0 })]
+    [InlineData(413, new[] { 400, 10, 3 })]
+    [InlineData(418, new[] { 400, 10, 8 })]
+    public void Extra_reps_are_spread_over_the_tiles_in_line_order_each_up_to_its_count(int extra, int[] expected)
+    {
+        Assert.Equal(expected, SessionInput.Spread(extra, [400, 10, 8])!);
+    }
+
+    [Fact]
+    public void Extra_reps_that_do_not_fit_in_one_round_are_not_spread()
+    {
+        Assert.Null(SessionInput.Spread(419, [400, 10, 8]));
+        Assert.Equal([0, 5, 0], SessionInput.Spread(5, [0, 10, 8])!);
+    }
+}

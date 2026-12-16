@@ -372,6 +372,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
             part.Movements.Add(movement.Id.ToString());
             part.Reps.Add(PartForm.DefaultReps);
             part.Open.Add(true);
+            part.LastRound.Add(null);
         }
 
         (part.Picking, part.Query, part.NewName, part.Added) = (false, null, null, movement.Name);
