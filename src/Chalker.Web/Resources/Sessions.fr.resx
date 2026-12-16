@@ -930,6 +930,48 @@
   <data name="List.Today" xml:space="preserve">
     <value>Aujourd'hui · {0}</value>
   </data>
+  <data name="PR.Notice.Title" xml:space="preserve">
+    <value>Nouveau PR&#8239;!</value>
+  </data>
+  <data name="PR.Notice.Prs" xml:space="preserve">
+    <value>{0} {1} en {2}RM</value>
+  </data>
+  <data name="PR.Notice.Body.1" xml:space="preserve">
+    <value>La barre a plié avant toi.</value>
+  </data>
+  <data name="PR.Notice.Body.2" xml:space="preserve">
+    <value>Ta prochaine séance part de plus haut.</value>
+  </data>
+  <data name="PR.Notice.Body.3" xml:space="preserve">
+    <value>Récupère bien, tu l'as gagné.</value>
+  </data>
+  <data name="PR.Notice.Body.4" xml:space="preserve">
+    <value>Le chiffre a bougé, et c'est toi.</value>
+  </data>
+  <data name="PR.Notice.Body.5" xml:space="preserve">
+    <value>Ce PR n'est pas tombé du ciel.</value>
+  </data>
+  <data name="PR.Notice.Body.6" xml:space="preserve">
+    <value>Bravo, la barre s'en souviendra.</value>
+  </data>
+  <data name="PR.Notice.Body.7" xml:space="preserve">
+    <value>Beau travail, la marge s'agrandit.</value>
+  </data>
+  <data name="PR.Notice.Body.8" xml:space="preserve">
+    <value>Les efforts de la semaine payent.</value>
+  </data>
+  <data name="PR.Notice.Body.9" xml:space="preserve">
+    <value>Garde ce sourire jusqu'au dîner.</value>
+  </data>
+  <data name="PR.Notice.Body.10" xml:space="preserve">
+    <value>Tu peux être fier de celui-là.</value>
+  </data>
+  <data name="PR.Notice.Body.11" xml:space="preserve">
+    <value>Un de plus au tableau, un !</value>
+  </data>
+  <data name="PR.Notice.Body.12" xml:space="preserve">
+    <value>Ce soir, tu as le droit de te vanter.</value>
+  </data>
   <data name="Reminder.Before.Title" xml:space="preserve">
     <value>Séance prévue à {0}</value>
   </data>
