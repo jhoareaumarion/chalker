@@ -29,12 +29,12 @@ ADR 0045 already makes a plan of Force parts from a picker of lifts on the PR bo
 - A lift that gains less because technique limits it more than strength (Clean, Squat clean, Snatch, Clean and jerk, Push jerk, Split jerk) carries `"techniqueLimited": true`. The picker and the plan page say so in one sentence: the Renfo builds strength; the lift is practised in barbell sessions. Nothing else changes for it.
 - The research's `variantOf` keys are adopted: `clean` on the lifts of the clean family and `snatch` on those of the snatch family, `clean-pull` and `snatch-pull` on the pulls, one key for Overhead squat and Snatch balance (`overhead-squat`), `hinge` for Romanian deadlift and DB Single-leg Romanian deadlift, `hip-thrust` for Hip thrust and Glute bridge. #527 writes them with the lists.
 
-### One lift, or two that do not interfere
+### One or two lifts, with a warning when they interfere
 
-- From the PR board, "Prévoir un renfo" opens a picker of the athlete's lifts that are offered. The athlete chooses **one lift, or two that do not interfere** by `LiftInterference` (ADR 0045): an upper-body lift and a lower-body one. A second lift that interferes is refused when the form is sent, with a sentence naming both, since the picker has no script.
-- Where ADR 0045 only warns, this one refuses: the measures of interference are of rep work to failure, which a Renfo is; and two interfering lifts leave the second one done tired, and no room for supports (below).
+- From the PR board, "Prévoir un renfo" opens a picker of the athlete's lifts that are offered. The athlete chooses **one or two lifts**. Two lifts are best an upper-body one and a lower-body one.
+- **Two lifts that interfere** by `LiftInterference` (ADR 0045) are warned about on the plan page, naming both, and the athlete is **advised to remove the second**: the measures of interference are of rep work to failure, which a Renfo is, so the second lift is done tired. Nothing is refused or reordered, as in ADR 0045 (owner, 2026-12-16). The plan page offers a link that opens the proposal again with the first lift only.
 - **A lift needs a 1RM**, recorded or estimated (`OneRepMaxes.Of`), for its loads. One without cannot be chosen; the picker says which PR to record, as ADR 0035 does for strength.
-- **Skills and lifts are not chosen together.** "Prévoir un renfo" of the skills does not change. Many skills already list a lift among their supports (Strict press for the handstand push-ups, Bench press for the dips, Back squat for the air squat): a skill Renfo already works lifts. Mixing would need one picker and a share of the six movements between skills and lifts, for a case no one has asked for.
+- **Skills and lifts are not chosen together**, in this milestone. "Prévoir un renfo" of the skills does not change. A skill Renfo does **not** train the PR of the lifts it lists: Strict press, a support of the handstand push-ups, gets 4 × 12 at 65 % for a skill in base, which is no dose for a 1RM; 5 × 5 at 85 % for a skill in strength or transfer, which is heavy but comes after the skill practice, may be supersetted, and may be replaced by DB Strict press, of its family. Mixing is useful when a skill and a lift share supports (Strict press and the handstand push-ups, Bench press and the dips, Back squat and the pistol): one session would hold the lift with its own dose and the skill's practice. It needs one picker and a share of the six movements and the hour between the two; it is left for a later issue.
 
 ### The proposal
 
@@ -65,7 +65,7 @@ ADR 0045 already makes a plan of Force parts from a picker of lifts on the PR bo
 - **The lift as a line of a Renfo part**, with a fourth `Prescription`: one more case in the planner, the run and `LoadProgression`, for what a Force part already is.
 - **A list of supports in a separate file**, or lifts as pseudo-skills in `skills.json`: the lift is already a movement; a skill has a goal, levels and a place in the tree that a lift has not.
 - **Up to three lifts, as the PR session**: three Force parts fill the three parts and leave no support.
-- **Warning only for interfering lifts**, as ADR 0045: consistent, but here the research measures that the second lift suffers.
+- **Refusing a second lift that interferes**: the research measures that it suffers, but the athlete may have reasons; a warning with the advice to remove it, as ADR 0045 warns, leaves the choice to them.
 - **A type to choose per lift**: the research gives each movement its dose from what it is, not from the athlete's progress. A lift has no goal or state to propose a type from.
 
 ## Consequences
