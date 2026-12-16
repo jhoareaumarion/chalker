@@ -1664,7 +1664,7 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .session-fold > details > summary > .tag { margin-right: auto; }
 .session-fold-chev { flex: none; transform: rotate(90deg); transition: transform .15s; }
 .session-fold details[open] .session-fold-chev { transform: rotate(-90deg); }
-.session-fold details[open] + .session-fold-lines { display: none; }
+.session-fold details[open] ~ .session-fold-lines { display: none; }
 .session-fold-part { font-weight: 700; font-size: inherit; font-family: inherit; }
 .session-fold-body { padding-top: var(--s2); }
 @media (prefers-reduced-motion: reduce) { .session-fold-chev { transition: none; } }
@@ -1676,9 +1676,16 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .session-fold > details > summary { padding-right: calc(var(--tap) + var(--s1)); }
 .session-fold-lines { display: flex; flex-direction: column; gap: var(--s3); }
 .part-tiles { min-width: 0; }
+/* The result of the card, between its title and its first part, with the effort chip on its line (M15): the score of
+   each WOD part, in large type. Its type names it only when the card has several scores. */
+.score-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); margin: var(--s2) 0 var(--s3); }
+.score-band .rpe-chip { margin-left: auto; }
+.score-hero { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); }
+.score-hero-item { display: inline-flex; align-items: baseline; gap: var(--s2); }
+.score-hero .num { font-family: var(--font-display); font-weight: 700; font-size: var(--display-md); line-height: var(--lh-num); }
+.score-kind { font-family: var(--font-display); font-weight: 700; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); }
 .part-label { display: flex; align-items: baseline; gap: var(--s2); margin-bottom: var(--s1); }
 .part-kind { font-family: var(--font-display); font-weight: 700; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; }
-.part-label .parts-summary-score { margin-left: auto; font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg); }
 .part-written { color: var(--ink-2); }
 .tiles { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; }
 .tile { flex: 0 0 5.75rem; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--s2) var(--s1); text-align: center; border: var(--border) solid var(--line-soft); border-radius: var(--radius-sm); }
@@ -1846,7 +1853,6 @@ html:has(.cal) { overflow-anchor: none; }
   .rpe:has(.rpe-item input:checked) .rpe-hint { display: none; }
 }
 .rpe-chip { display: inline-block; min-width: 2rem; padding: var(--s1) var(--s3); text-align: center; font-weight: 700; background: var(--level); color: var(--on-level); border-radius: 999px; }
-.rpe-rated { margin: 0; }
 .rpe-scale summary { min-height: var(--tap); display: flex; align-items: center; text-decoration: underline; cursor: pointer; }
 .rpe-scale ul { list-style: none; margin: 0; padding: 0; }
 .rpe-scale li { display: flex; align-items: baseline; gap: var(--s3); }

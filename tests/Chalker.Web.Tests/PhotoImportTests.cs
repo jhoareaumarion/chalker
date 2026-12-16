@@ -333,7 +333,7 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
         var saved = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"), [.. Fields(page)]);
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines .part-tiles"));
-        Assert.Equal("Tenu · 399 reps", line.QuerySelector(".parts-summary-score")!.TextContent);
+        Assert.Equal("Tenu · 399 reps", line.Closest("li.card")!.QuerySelector(".score-hero .num")!.TextContent);
     }
 
     [Fact]

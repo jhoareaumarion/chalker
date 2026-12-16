@@ -59,7 +59,7 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(score, part.QuerySelector(".score")!.TextContent);
         var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines .part-tiles"));
         Assert.Equal(tag, line.Closest("li.card")!.QuerySelector("summary h2")!.FirstChild!.TextContent);
-        Assert.Equal(score, line.QuerySelector(".parts-summary-score")!.TextContent);
+        Assert.Equal(score, line.Closest("li.card")!.QuerySelector(".score-hero .num")!.TextContent);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(score, detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
         var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines .part-tiles"));
-        Assert.Equal(score, line.QuerySelector(".parts-summary-score")!.TextContent);
+        Assert.Equal(score, line.Closest("li.card")!.QuerySelector(".score-hero .num")!.TextContent);
     }
 
     [Fact]

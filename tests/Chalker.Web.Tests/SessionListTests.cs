@@ -58,7 +58,7 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Null(row.QuerySelector(".eyebrow, .untitled"));
         Assert.StartsWith("day-", row.PreviousElementSibling!.Id, StringComparison.Ordinal);
         Assert.Equal(["Run"], row.QuerySelectorAll(".session-fold-lines .part-written li").Select(l => l.TextContent));
-        Assert.Empty(row.QuerySelectorAll(".parts-summary-score"));
+        Assert.Null(row.QuerySelector(".score-band"));
         Assert.Equal(detail, $"/sessions#{row.Id}");
     }
 
@@ -153,11 +153,39 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("EMOM 10′ + 2× AMRAP 12′, Jeu. 3 déc. 2026", fold.QuerySelector("summary h2")!.TextContent);
         var parts = card.QuerySelectorAll(".session-fold-lines > .part-tiles").ToList();
         Assert.Equal(["EMOM 10′", "2× AMRAP 12′"], parts.Select(p => p.QuerySelector(".part-kind")!.TextContent));
-        Assert.Equal(["Tenu", "5+0"], parts.Select(p => p.QuerySelector(".parts-summary-score")!.TextContent));
+        Assert.Empty(card.QuerySelectorAll(".part-label .parts-summary-score"));
+        // With several scores, each is named by its part.
+        Assert.Equal(["EMOM 10′ Tenu", "2× AMRAP 12′ 5t"], card.QuerySelectorAll(".score-band .score-hero-item").Select(i => i.TextContent));
         Assert.Equal(["10 thrusters", "10 burpees"], parts[0].QuerySelectorAll(".part-written li").Select(l => l.TextContent));
         Assert.Equal(["EMOM 10′", "2× AMRAP 12′"], fold.QuerySelectorAll("h3.session-fold-part").Select(h => h.TextContent));
         Assert.Equal(["10 thrusters", "10 burpees"], fold.QuerySelectorAll("section")[0].QuerySelectorAll(".movement-lines li").Select(l => l.TextContent));
         Assert.Equal("Tenu", fold.QuerySelector(".session-fold-score")!.TextContent);
+    }
+
+    // M15: the score is under the title, its type before it only when there are several, the effort on its line.
+    [Fact]
+    public async Task The_score_is_under_the_title_with_its_type_only_when_there_are_several_and_the_effort_beside_it()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        string Id(HttpResponseMessage saved) => Html.SessionId(saved.Headers.Location!.OriginalString);
+        var one = Id(await browser.Post("/sessions/new", token, ("Date", "2026-12-01"), ("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Description", "x"), ("Parts[0].Rounds", "5"), ("Parts[0].ExtraReps", "12"), ("Rpe", "7")));
+        var free = Id(await browser.Post("/sessions/new", token, ("Date", "2026-12-02"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "x"), ("Rpe", "5")));
+        var renfo = Id(await browser.Post("/sessions/new", token, ("Date", "2026-12-03"), ("Parts[0].Type", "accessory"), ("Parts[0].Description", "curls"), ("Parts[0].Load", "12,5")));
+
+        var page = await (await browser.Get("/sessions")).ReadHtml();
+
+        var band = page.QuerySelector($"#session-{one} > .score-band")!;
+        Assert.Equal("5t + 12", band.QuerySelector(".score-hero")!.TextContent);
+        Assert.Empty(band.QuerySelectorAll(".score-kind"));
+        Assert.Equal("RPE 7 · Assez difficile", band.QuerySelector(".rpe-chip")!.TextContent);
+        // The title, then the band, then the parts.
+        Assert.True(band.PreviousElementSibling!.LocalName == "details" && band.NextElementSibling!.ClassList.Contains("session-fold-lines"));
+        // A session without a score shows its effort alone; one without either has no band; a Renfo has no score there.
+        Assert.Null(page.QuerySelector($"#session-{free} .score-hero"));
+        Assert.Equal("RPE 5 · Assez facile", page.QuerySelector($"#session-{free} .score-band .rpe-chip")!.TextContent);
+        Assert.Null(page.QuerySelector($"#session-{renfo} .score-band"));
+        Assert.Empty(page.QuerySelectorAll("main .part-label .parts-summary-score"));
     }
 
     // #211: Modifier opens the session on its own page; "Précédent" and saving return to the list at its card.

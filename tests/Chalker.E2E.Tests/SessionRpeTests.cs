@@ -25,7 +25,7 @@ public sealed class SessionRpeTests(PostgresServer postgres)
         await phone.AssertNoHorizontalScroll();
         await first.GetByRole(AriaRole.Button, new() { Name = "Enregistrer" }).ClickAsync();
 
-        await Assertions.Expect(first.Locator(".rpe-rated")).ToHaveTextAsync("RPE 8 · Difficile");
+        await Assertions.Expect(first.Locator(".score-band .rpe-chip")).ToHaveTextAsync("RPE 8 · Difficile");
 
         await phone.WaitForTheWorker();
         await phone.WaitForTheCopies();
@@ -43,6 +43,6 @@ public sealed class SessionRpeTests(PostgresServer postgres)
         await page.Visit("/sessions");
 
         await phone.RestoreNetwork();
-        await Assertions.Expect(page.Locator("li.session-fold .rpe-rated")).ToHaveTextAsync(["RPE 8 · Difficile", "RPE 3 · Facile"], new() { Timeout = 30_000 });
+        await Assertions.Expect(page.Locator("li.session-fold .score-band .rpe-chip")).ToHaveTextAsync(["RPE 8 · Difficile", "RPE 3 · Facile"], new() { Timeout = 30_000 });
     }
 }
