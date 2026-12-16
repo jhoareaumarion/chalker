@@ -550,11 +550,12 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Null(page.QuerySelector("main .alert-error"));
         Assert.NotNull(page.QuerySelector("form#session-form"));
 
-        Assert.Equal(HttpStatusCode.Redirect, (await SubmitAsShown(browser, home)).StatusCode);
+        var saved = await SubmitAsShown(browser, home);
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         await using var scope = _app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
         Assert.Equal("home", await db.Database.SqlQueryRaw<string>("SELECT area_key AS \"Value\" FROM sessions").SingleAsync(TestContext.Current.CancellationToken));
-        Assert.Equal("Lieu : Chez moi", (await Page(browser, "/sessions")).QuerySelector("main .session-fold-area")!.TextContent);
+        Assert.Equal("Lieu : Chez moi", (await Page(browser, saved.Headers.Location!.OriginalString)).QuerySelector("main .stack-sm .muted")!.TextContent);
     }
 
     // #313
@@ -592,11 +593,12 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var card = saved.Headers.Location!.OriginalString;
         var plan = await Page(browser, card);
-        Assert.NotNull(plan.QuerySelector("main li.session-fold.planned"));
-        Assert.Equal("Planifiée", plan.QuerySelector("main summary .tag")!.TextContent);
+        Assert.Equal("Planifiée", plan.QuerySelector("main .stack-sm .tag")!.TextContent);
         Assert.Null(plan.QuerySelector("main .lift-anatomy"));
-        Assert.Null(plan.QuerySelector("main .session-fold-score"));
-        Assert.Equal(["Faire la séance", "Valider"], plan.QuerySelectorAll("main .part-fold-actions a.btn:not(.btn-danger)").Select(a => a.FirstChild!.NextSibling!.TextContent.Trim()));
+        Assert.Null(plan.QuerySelector("main .score-hero"));
+        // The band holds the chip that runs the plan; "Valider" comes first among the actions (#558).
+        Assert.Equal($"/sessions/{Html.SessionId(card)}/run", plan.QuerySelector("main .score-band a.run-chip")!.GetAttribute("href"));
+        Assert.Equal(["Valider", "Modifier", "Refaire un autre jour"], plan.QuerySelectorAll("main .btn-row a.btn:not(.btn-danger)").Select(a => a.TextContent.Trim()));
 
         var form = await Page(browser, Html.EditPath(card));
         Assert.Equal("Valider la séance", form.QuerySelector("main h1")!.TextContent);
@@ -606,9 +608,10 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, (await SubmitAsShown(browser, Html.EditPath(card))).StatusCode);
 
         var done = await Page(browser, card);
-        Assert.Null(done.QuerySelector("main li.session-fold.planned"));
+        Assert.Null(done.QuerySelector("main .stack-sm .tag"));
+        Assert.Null(done.QuerySelector("main .run-chip"));
         Assert.NotNull(done.QuerySelector("main .lift-anatomy"));
-        Assert.StartsWith("Modifier", done.QuerySelector("main .line-menu-pop a")!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.StartsWith("Modifier", done.QuerySelector("main .btn-row a")!.TextContent.Trim(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -623,7 +626,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var card = saved.Headers.Location!.OriginalString;
-        Assert.StartsWith("Modifier", (await Page(browser, card)).QuerySelector("main .line-menu-pop a")!.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.StartsWith("Modifier", (await Page(browser, card)).QuerySelector("main .btn-row a")!.TextContent.Trim(), StringComparison.Ordinal);
 
         var past = await (await browser.Post(Html.EditPath(card), token, [("Date", Iso(Today.AddDays(-1))), .. renfo])).ReadHtml();
         Assert.Equal("#date", past.QuerySelector(".error-summary a")!.GetAttribute("href"));
@@ -631,7 +634,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("#p1-t-strength", scored.QuerySelector(".error-summary a")!.GetAttribute("href"));
 
         Assert.Equal(HttpStatusCode.Redirect, (await browser.Post(Html.EditPath(card), token, [("Date", tomorrow), .. renfo])).StatusCode);
-        Assert.NotNull((await Page(browser, card)).QuerySelector("main li.session-fold.planned"));
+        Assert.NotNull((await Page(browser, card)).QuerySelector("main .stack-sm .tag"));
     }
 
     // #306
@@ -645,10 +648,10 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         const string name = "Renfo Tirage + Poussée et anneaux";
         var list = await Page(browser, card);
         Assert.Equal(name, Heading(list));
-        Assert.True(list.QuerySelectorAll("main .session-fold-part").Length > 1);
+        Assert.True(list.QuerySelectorAll("main section.card h2.part-label").Length > 1);
         var id = Html.SessionId(card);
         var delete = await Page(browser, $"/sessions/{id}/delete");
-        var parts = list.QuerySelectorAll("main .session-fold-part").Length;
+        var parts = list.QuerySelectorAll("main section.card h2.part-label").Length;
         Assert.EndsWith($" · {name}", delete.QuerySelector("main input[data-outbox-detail]")!.GetAttribute("value"), StringComparison.Ordinal);
         Assert.Contains($"{parts} parties : {name}", delete.QuerySelectorAll("main .card p").Select(p => p.TextContent));
         var run = await Page(browser, $"/sessions/{id}/run");
@@ -680,7 +683,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
             ("Parts[1].Type", "for_time"), ("Parts[1].Description", "x"), ("Parts[1].Outcome", "capped"), ("Parts[1].CapMin", "15"), ("Parts[1].RepsAtCap", "40"));
         Assert.Equal(HttpStatusCode.Redirect, done.StatusCode);
         var list = await Page(browser, card);
-        Assert.Null(list.QuerySelector("main li.session-fold.planned"));
+        Assert.Null(list.QuerySelector("main .stack-sm .tag"));
         Assert.Equal("Renfo Tirage + For Time · cap 15′", Heading(list));
     }
 
@@ -699,8 +702,8 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("", (await Page(browser, Html.EditPath(card))).QuerySelector("form#session-form")!.GetAttribute("data-renfo-name"));
     }
 
-    /// <summary>What heads the only card of the list, without the date said to screen readers.</summary>
-    private static string Heading(IHtmlDocument list) => list.QuerySelector("main li.session-fold h2")!.FirstChild!.TextContent;
+    /// <summary>What heads the page of the session.</summary>
+    private static string Heading(IHtmlDocument page) => page.QuerySelector("main h1")!.TextContent;
 
     private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

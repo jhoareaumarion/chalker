@@ -102,13 +102,12 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
     private static (string, string)[] Amrap(DateTime at) =>
         [("Date", Minute(at)), ("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "10"), ("Parts[0].Description", "x"), ("Parts[0].Rounds", "1")];
 
-    /// <summary>The planned card a save led to, or null when the session saved is a done one.</summary>
+    /// <summary>The "Planifiée" tag of the page a save led to, or null when the session saved is a done one.</summary>
     private static async Task<AngleSharp.Dom.IElement?> PlannedCard(HttpClient browser, HttpResponseMessage saved)
     {
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
-        var location = saved.Headers.Location!.OriginalString;
-        var page = await (await browser.Get(location)).ReadHtml();
-        return page.QuerySelector($"main li.session-fold.planned#{location[(location.IndexOf('#') + 1)..]}");
+        var page = await (await browser.Get(saved.Headers.Location!.OriginalString)).ReadHtml();
+        return page.QuerySelector("main .stack-sm .tag");
     }
 
     // #122: the column's default is what gave sessions saved before the change their time.
@@ -172,13 +171,13 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
         var response = await Log(browser, date, "Peu dormi.\r\nBonnes sensations.", "21-15-9\r\nThrusters\r\n\r\nPull-ups");
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Matches("^/sessions#session-[0-9a-f-]{36}$", response.Headers.Location!.OriginalString);
+        Assert.Matches("^/sessions/[0-9a-f-]{36}$", response.Headers.Location!.OriginalString);
         var page = await Follow(browser, response);
         // #79: the date heads the session.
-        Assert.EndsWith(", Jeu. 3 déc. 2026", page.QuerySelector("main summary h2")!.TextContent, StringComparison.Ordinal);
+        Assert.Equal("Jeu. 3 déc. 2026", page.QuerySelector("main .stack-sm p")!.TextContent);
         Assert.Equal("Peu dormi.\nBonnes sensations.", page.QuerySelector("main .prewrap")!.TextContent);
-        var part = Assert.Single(page.QuerySelectorAll("main .session-fold-body > section:not(.lift-anatomy)"));
-        Assert.Equal("Libre", part.QuerySelector("h3.session-fold-part")!.TextContent);
+        var part = Assert.Single(page.QuerySelectorAll("main section.card"));
+        Assert.Equal("Libre", part.QuerySelector("h2.part-label")!.TextContent);
         Assert.Equal(["21-15-9", "Thrusters", "Pull-ups"], part.QuerySelectorAll(".wod-line").Select(l => l.TextContent));
     }
 

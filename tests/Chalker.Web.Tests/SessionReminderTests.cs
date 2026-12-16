@@ -22,8 +22,9 @@ public sealed partial class NotificationTests
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await Subscribe(browser, Phone);
         var start = PlanTime;
-        var card = await PlanSession(browser, start);
-        var id = card[(card.IndexOf("#session-", StringComparison.Ordinal) + "#session-".Length)..];
+        var id = Html.SessionId(await PlanSession(browser, start));
+        // The reminder opens the list at the card of the plan.
+        var card = $"/sessions#session-{id}";
 
         await RemindAt(start.AddMinutes(-61));
         Assert.Empty(_push.Requests);
@@ -133,7 +134,7 @@ public sealed partial class NotificationTests
     private static (string, string)[] PlanFields(DateTime at) =>
         [("Date", at.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)), ("Parts[0].Type", "accessory"), ("Parts[0].Description", "Renfo")];
 
-    /// <summary>Plans a session and returns the address of its card.</summary>
+    /// <summary>Plans a session and returns the address of its page.</summary>
     private static async Task<string> PlanSession(HttpClient browser, DateTime at)
     {
         var saved = await browser.Post("/sessions/plan?skill=knee-push-up", await browser.AntiforgeryToken("/sessions/new"), PlanFields(at));

@@ -65,10 +65,10 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal(detail, response.Headers.Location!.OriginalString);
         var page = await (await browser.Get(detail)).ReadHtml();
-        Assert.EndsWith(", Mer. 2 déc. 2026", page.QuerySelector("main summary h2")!.TextContent, StringComparison.Ordinal);
+        Assert.Equal("Mer. 2 déc. 2026", page.QuerySelector("main .stack-sm p")!.TextContent);
         Assert.Null(page.QuerySelector("main .prewrap"));
-        Assert.Equal(["AMRAP 20′"], page.QuerySelectorAll("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part").Select(t => t.TextContent));
-        Assert.Equal("18t + 3", page.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
+        Assert.Equal(["AMRAP 20′"], page.QuerySelectorAll("main section.card h2.part-label").Select(t => t.TextContent));
+        Assert.Equal("18t + 3", page.QuerySelector("main .score-hero .num")!.TextContent);
         Assert.Equal(0, await Count("strength_sets"));
     }
 
@@ -83,7 +83,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
         Assert.Equal(["#date", "#p1-desc"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
-        Assert.EndsWith(", Jeu. 3 déc. 2026", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main summary h2")!.TextContent, StringComparison.Ordinal);
+        Assert.Equal("Jeu. 3 déc. 2026", (await (await browser.Get(detail)).ReadHtml()).QuerySelector("main .stack-sm p")!.TextContent);
     }
 
     [Fact]
@@ -124,19 +124,19 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         {
             var detail = await LogFullSession(athleteA);
             return new IsolationCase(
-                [(HttpMethod.Get, Html.EditPath(detail)), (HttpMethod.Post, Html.EditPath(detail)), (HttpMethod.Get, Html.DeletePath(detail)), (HttpMethod.Post, Html.DeletePath(detail))],
+                [(HttpMethod.Get, detail), (HttpMethod.Get, Html.EditPath(detail)), (HttpMethod.Post, Html.EditPath(detail)), (HttpMethod.Get, Html.DeletePath(detail)), (HttpMethod.Post, Html.DeletePath(detail))],
                 async owner =>
                 {
                     var page = await (await owner.Get(detail)).ReadHtml();
-                    Assert.EndsWith(", Jeu. 3 déc. 2026", page.QuerySelector("main summary h2")!.TextContent, StringComparison.Ordinal);
-                    Assert.Equal(5, page.QuerySelectorAll("main .session-fold-body > section:not(.lift-anatomy)").Length);
+                    Assert.Equal("Jeu. 3 déc. 2026", page.QuerySelector("main .stack-sm p")!.TextContent);
+                    Assert.Equal(5, page.QuerySelectorAll("main section.card").Length);
                 });
         });
 
     private static string? Value(IHtmlDocument page, string id) => page.QuerySelector($"#{id}")!.GetAttribute("value");
 
     private static string Summary(IHtmlDocument page) =>
-        string.Join("|", page.QuerySelectorAll("main summary h2, main .prewrap, main .session-fold-body > section:not(.lift-anatomy)").Select(e => e.TextContent));
+        string.Join("|", page.QuerySelectorAll("main h1, main .stack-sm p, main .prewrap, main section.card").Select(e => e.TextContent));
 
     private async Task<string> LogFullSession(HttpClient browser)
     {

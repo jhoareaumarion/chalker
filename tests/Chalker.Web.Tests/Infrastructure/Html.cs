@@ -24,8 +24,9 @@ public static class Html
     private static string? CardOf(Uri address) =>
         address.Fragment.StartsWith("#session-", StringComparison.Ordinal) ? address.Fragment[1..] : null;
 
-    /// <summary>The id of the session at a card address.</summary>
-    public static string SessionId(string card) => card[(card.IndexOf("#session-", StringComparison.Ordinal) + "#session-".Length)..];
+    /// <summary>The id of the session at the address of its card in the list, or of its page.</summary>
+    public static string SessionId(string card) =>
+        card.Contains("#session-", StringComparison.Ordinal) ? card[(card.IndexOf("#session-", StringComparison.Ordinal) + "#session-".Length)..] : card[(card.LastIndexOf('/') + 1)..];
 
     public static string EditPath(string card) => $"/sessions/{SessionId(card)}/edit";
 

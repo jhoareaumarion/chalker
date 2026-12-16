@@ -51,12 +51,12 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
 
         var detail = await Follow(browser, await Log(browser, "15", "finished", "8", "42", ""));
 
-        var part = detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
-        Assert.Equal("For Time · cap 15′", part.QuerySelector("h3.session-fold-part")!.TextContent);
+        var part = detail.QuerySelector("main section.card")!;
+        Assert.Equal("For Time · cap 15′", part.QuerySelector("h2.part-label")!.TextContent);
         Assert.Equal("21-15-9", part.QuerySelector(".wod-line")!.TextContent);
-        Assert.Equal("8:42", part.QuerySelector(".score")!.TextContent);
+        Assert.Equal("8:42", detail.QuerySelector("main .score-hero .num")!.TextContent);
         var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines .part-tiles"));
-        Assert.Equal("For Time · cap 15′", line.Closest("li.card")!.QuerySelector("summary h2")!.FirstChild!.TextContent);
+        Assert.Equal("For Time · cap 15′", line.Closest("li.card")!.QuerySelector("h2 a")!.FirstChild!.TextContent);
         Assert.Equal("8:42", line.Closest("li.card")!.QuerySelector(".score-hero .num")!.TextContent);
     }
 
@@ -67,8 +67,8 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
 
         var detail = await Follow(browser, await Log(browser, "", "finished", "6", "48", ""));
 
-        Assert.Equal("For Time", detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part")!.TextContent);
-        Assert.Equal("For Time", (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main summary h2")!.FirstChild!.TextContent);
+        Assert.Equal("For Time", detail.QuerySelector("main section.card h2.part-label")!.TextContent);
+        Assert.Equal("For Time", (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main li.session-fold h2 a")!.FirstChild!.TextContent);
     }
 
     [Theory]
@@ -80,7 +80,7 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
 
         var detail = await Follow(browser, await Log(browser, "30", "capped", "", "", reps));
 
-        Assert.Equal(score, detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
+        Assert.Equal(score, detail.QuerySelector("main .score-hero .num")!.TextContent);
     }
 
     [Fact]

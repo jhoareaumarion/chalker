@@ -54,12 +54,10 @@ public sealed class SessionFormTests(PostgresServer postgres)
         var typed = await page.EvaluateAsync<string[]>(Names);
         await phone.RestoreNetwork();
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
-        await page.WaitForURLAsync("**/sessions*");
+        await page.WaitForURLAsync(Script.SessionPage);
 
         // The form built here and the one the server renders for the same session post the same fields.
-        await page.Locator("li.session-fold > details > summary").ClickAsync();
-        await page.Locator("li.session-fold .line-menu > summary").ClickAsync();
-        await page.Locator("li.session-fold a[href$='/edit']").ClickAsync();
+        await page.Locator("main .btn-row a[href$='/edit']").First.ClickAsync();
         // The whole form, not only its first parts: the fields are read below (#479).
         await page.WaitForURLAsync("**/edit");
         await Assertions.Expect(page.Locator("#p1-s3-load")).ToHaveValueAsync("70");
@@ -140,11 +138,9 @@ public sealed class SessionFormTests(PostgresServer postgres)
         var typed = await page.EvaluateAsync<string[]>(Names);
         await phone.RestoreNetwork();
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
-        await page.WaitForURLAsync("**/sessions*");
+        await page.WaitForURLAsync(Script.SessionPage);
 
-        await page.Locator("li.session-fold > details > summary").ClickAsync();
-        await page.Locator("li.session-fold .line-menu > summary").ClickAsync();
-        await page.Locator("li.session-fold a[href$='/edit']").ClickAsync();
+        await page.Locator("main .btn-row a[href$='/edit']").First.ClickAsync();
         // The whole form, not only its first parts: the fields are read below (#479).
         await page.WaitForURLAsync("**/edit");
         await Assertions.Expect(page.Locator("#p2-mv2-s2-reps")).ToHaveValueAsync("12");
@@ -197,10 +193,8 @@ public sealed class SessionFormTests(PostgresServer postgres)
 
         var typed = await page.EvaluateAsync<string[]>(Names);
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
-        await page.WaitForURLAsync("**/sessions*");
-        await page.Locator("li.session-fold > details > summary").ClickAsync();
-        await page.Locator("li.session-fold .line-menu > summary").ClickAsync();
-        await page.Locator("li.session-fold a[href$='/edit']").ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+        await page.Locator("main .btn-row a[href$='/edit']").First.ClickAsync();
         await page.WaitForURLAsync("**/edit");
         await Assertions.Expect(page.Locator("#p1-mv2-s2-reps")).ToHaveValueAsync("2:00");
         Assert.Equal(typed, await page.EvaluateAsync<string[]>(Names));
@@ -282,10 +276,8 @@ public sealed class SessionFormTests(PostgresServer postgres)
 
         var typed = await page.EvaluateAsync<string[]>(Names);
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
-        await page.WaitForURLAsync("**/sessions*");
-        await page.Locator("li.session-fold > details > summary").ClickAsync();
-        await page.Locator("li.session-fold .line-menu > summary").ClickAsync();
-        await page.Locator("li.session-fold a[href$='/edit']").ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+        await page.Locator("main .btn-row a[href$='/edit']").First.ClickAsync();
         await Assertions.Expect(page.Locator("#p1-mv1-s2-reps")).ToHaveValueAsync("8");
         await Assertions.Expect(page.Locator("#p1-mv3-s2-reps")).ToHaveValueAsync("4");
         await Assertions.Expect(page.Locator("#p1-mv3-s2-q1-value input:checked")).ToHaveValueAsync("15");

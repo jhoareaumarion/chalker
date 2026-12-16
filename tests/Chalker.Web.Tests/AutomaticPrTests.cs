@@ -30,8 +30,8 @@ public class AutomaticPrTests(PostgresServer postgres) : IAsyncLifetime
         var saved = await Force(browser, squat, [("1", "95"), ("1", "105")]);
 
         Assert.Equal(["100 kg|2026-03-01", "105 kg|2026-12-03"], await Records(squat));
-        var listResponse = await browser.Get("/sessions");
-        var list = await listResponse.ReadHtml();
+        // The page the save lands on tells the PR, and marks the set (#558).
+        var list = await (await browser.Get(saved)).ReadHtml();
         var banner = list.QuerySelector(".alert-pr")!;
         Assert.Equal("1 nouveau PR enregistré\u202f!", banner.QuerySelector(".alert-title")!.TextContent);
         Assert.Contains("Back squat · 1RM", banner.QuerySelector("li")!.TextContent, StringComparison.Ordinal);
@@ -40,7 +40,7 @@ public class AutomaticPrTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal([false, true], sets.Select(s => s.QuerySelector(".tag-pr") is not null));
         Assert.Equal("PR", sets[1].QuerySelector(".tag-pr")!.TextContent);
         // Told once.
-        Assert.Null((await (await browser.Get("/sessions")).ReadHtml()).QuerySelector(".alert-pr"));
+        Assert.Null((await (await browser.Get(saved)).ReadHtml()).QuerySelector(".alert-pr"));
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class AutomaticPrTests(PostgresServer postgres) : IAsyncLifetime
         var saved = await Force(browser, squat, [("1", "105")]);
         var link = (await (await browser.Get($"/lifts/{squat}?reps=1")).ReadHtml()).QuerySelector(".record .record-note a")!;
         Assert.Equal("Voir la séance", link.TextContent);
-        Assert.Equal(saved, link.GetAttribute("href"));
+        Assert.Equal($"/sessions#session-{Html.SessionId(saved)}", link.GetAttribute("href"));
 
         var edit = Html.EditPath(saved);
         var form = await (await browser.Get(edit)).ReadHtml();
@@ -206,7 +206,7 @@ public class AutomaticPrTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
     }
 
-    /// <summary>A Force part of one lift, sets as (reps, load); the address of the card it lands on.</summary>
+    /// <summary>A Force part of one lift, sets as (reps, load); the address of the page it lands on.</summary>
     private static async Task<string> Force(HttpClient browser, Guid lift, (string Reps, string Load)[] sets, string date = "2026-12-03")
     {
         var fields = new List<(string, string)> { ("Date", date), ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "20"), ("Parts[0].Lift", lift.ToString()) };

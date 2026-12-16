@@ -51,7 +51,7 @@ public sealed class SessionsCalendarTests(PostgresServer postgres)
 
         var card = page.Locator($"li.session-fold[data-date='{oldest}']");
         await Assertions.Expect(card).ToBeInViewportAsync();
-        await Assertions.Expect(card.Locator(":scope > details > summary")).ToBeFocusedAsync();
+        await Assertions.Expect(card.Locator("h2 a")).ToBeFocusedAsync();
         await Assertions.Expect(day).ToHaveClassAsync(new Regex("\\bis-shown\\b"));
         await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(22);
         await Assertions.Expect(page).ToHaveURLAsync(new Regex("shown=40"));
@@ -82,8 +82,44 @@ public sealed class SessionsCalendarTests(PostgresServer postgres)
         Assert.Equal(before, await page.EvaluateAsync<double>("() => window.scrollY"));
     }
 
+    // #558: a card leads to the page of its session, and the way back lands on the list at the same week.
     [Fact]
-    public async Task Older_sessions_are_added_as_the_end_comes_near_and_open_cards_stay_open()
+    public async Task A_card_opens_the_page_of_its_session_and_going_back_returns_to_the_same_week()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        var today = DateOnly.FromDateTime(phone.App.Time.GetUtcNow().UtcDateTime);
+        var old = today.AddDays(-21);
+        await Script.Log(page, old, "Run ancien");
+        await Script.Log(page, today, "Run récent");
+        await page.Visit("/sessions");
+        var period = page.Locator("[data-calendar] [data-period]:not([hidden])");
+
+        var day = page.Locator("[data-calendar]").Locator($"a[data-date='{old:yyyy-MM-dd}']");
+        for (var i = 0; i < 4 && !await day.IsVisibleAsync(); i++)
+        {
+            await page.Locator("[data-calendar] [data-step='-1']").ClickAsync();
+        }
+
+        await day.ClickAsync();
+        var card = page.Locator($"li.session-fold[data-date='{old:yyyy-MM-dd}']");
+        await Assertions.Expect(card).ToBeInViewportAsync();
+        var week = await period.TextContentAsync();
+
+        await card.Locator("h2 a").ClickAsync();
+
+        await Assertions.Expect(page).ToHaveURLAsync(Script.SessionPage);
+        await Assertions.Expect(page.Locator("main")).ToContainTextAsync("Run ancien");
+        await Assertions.Expect(page.Locator("main details")).ToHaveCountAsync(0);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Retour aux séances" }).ClickAsync();
+
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/sessions#session-"));
+        await Assertions.Expect(card).ToBeInViewportAsync();
+        await Assertions.Expect(period).ToHaveTextAsync(week!);
+    }
+
+    [Fact]
+    public async Task Older_sessions_are_added_as_the_end_comes_near()
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
@@ -96,11 +132,9 @@ public sealed class SessionsCalendarTests(PostgresServer postgres)
         await page.Visit("/sessions");
         var cards = page.Locator("li.session-fold");
         await Assertions.Expect(cards).ToHaveCountAsync(20);
-        await cards.First.Locator(":scope > details > summary").ClickAsync();
 
         await page.Locator("[data-more]").ScrollIntoViewIfNeededAsync();
 
         await Assertions.Expect(cards).ToHaveCountAsync(22);
-        await Assertions.Expect(cards.First.Locator(":scope > details")).ToHaveAttributeAsync("open", "");
     }
 }
