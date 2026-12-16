@@ -1,0 +1,17 @@
+/* Mockup of a failed set and of the first-PR search in the run (#569). The rest is the run screen of chalker.css. */
+#outcome { display: grid; grid-template-columns: auto 1fr; gap: var(--tap-gap); }
+#outcome .btn { white-space: nowrap; }
+#outcome:has(#fail[hidden]) { grid-template-columns: 1fr; }
+#rir legend { font-weight: 700; margin-bottom: var(--s2); }
+#rir-values { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--s2); }
+#rir-values .btn { min-width: 0; padding-inline: 0; font-size: var(--text-lg); }
+.run-list .btn span { white-space: nowrap; }
+/* The loaded bar of a set: plates drawn on each side instead of « 25 + 15 par côté ». */
+#sets .run-plates svg { display: block; width: 100%; max-width: 24rem; margin-inline: auto; }
+#sets .bb-sleeve { stroke: var(--ink-2); stroke-width: 7; stroke-linecap: round; }
+#sets .bb-grip { stroke: var(--ink-2); stroke-width: 3; }
+#sets .bb-collar { fill: var(--ink); }
+#sets .bb-plate { fill: var(--ink); stroke: var(--ink); stroke-width: 1.5; }
+#sets .bb-change { fill: var(--surface); }
+#sets .bb-kg { fill: var(--ink); font-size: 12px; font-weight: 700; }
+#sets .bb-in { fill: var(--surface); font-size: 12px; font-weight: 700; }
