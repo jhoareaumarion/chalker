@@ -33,6 +33,7 @@ A section's directory is created with its first real page. There are no placehol
 - [Estimating a lift from other lifts, and the first PR](reference/lift-links.md): the ratios between lifts and their evidence, the links Chalker may estimate a 1RM along, and the ramp that finds a first record.
 - [Lifts that interfere: a rule by movement pattern](reference/lift-interference.md): what the science says about doing two heavy lifts in one session, a movement pattern per lift, and which pairs interfere, strongly or moderately.
 - [Regressions of each skill for the transfer Renfo](reference/skill-regressions.md): the regressions proposed for each skill, the prescription of the skill practice, and on what research.
+- [Movements that support each lift](reference/lift-supports.md): the movements proposed to raise the PR of each lift, the lifts that gain little from a Renfo, the prescription, and on what research.
 - [Muscle fatigue over 7 days](reference/muscle-fatigue.md): what research says about modelling fatigue, the estimate of the home page and its values.
 - [Weekly volume per muscle](reference/muscle-volume.md): what research says about weekly sets, maintenance and detraining, and the limits of comparing it with Chalker's scores.
 
