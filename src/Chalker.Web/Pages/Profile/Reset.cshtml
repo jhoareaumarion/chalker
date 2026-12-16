@@ -1,0 +1,16 @@
+@page "/profile/reset"
+@model ResetModel
+@inject IStringLocalizer<Profile> T
+@{
+    ViewData["Title"] = T["Reset.Question"].Value;
+    ViewData["Nav"] = "profile";
+}
+@* The page of the reset question: without the script, or after a wrong word. The button is always on; the server checks the word. *@
+<form method="post" class="stack-lg" novalidate>
+<partial name="_SettingsTitle" model='T["Reset.Question"].Value' />
+<partial name="_ResetQuestion" model="Model.Question" />
+<div class="actionbar actionbar-above-tabs">
+<a class="btn btn-ghost" href="/profile">@T["Reset.Cancel"]</a>
+<button type="submit" class="btn btn-danger-solid"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Reset.Submit"]</button>
+</div>
+</form>

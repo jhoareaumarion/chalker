@@ -189,4 +189,73 @@
   <data name="Push.Row.Failed" xml:space="preserve">
     <value>État inconnu</value>
   </data>
+  <data name="Reset.Title" xml:space="preserve">
+    <value>Repartir de zéro</value>
+  </data>
+  <data name="Reset.Intro" xml:space="preserve">
+    <value>Efface tes séances, tes records, tes skills et tes réglages, puis recommence Chalker comme à ta première connexion.</value>
+  </data>
+  <data name="Reset.Open" xml:space="preserve">
+    <value>Réinitialiser mon compte</value>
+  </data>
+  <data name="Reset.Question" xml:space="preserve">
+    <value>Réinitialiser ton compte ?</value>
+  </data>
+  <data name="Reset.Warning" xml:space="preserve">
+    <value>Tout sera effacé pour de bon. Tu ne pourras pas revenir en arrière.</value>
+  </data>
+  <data name="Reset.Sessions.One" xml:space="preserve">
+    <value>séance</value>
+  </data>
+  <data name="Reset.Sessions.Other" xml:space="preserve">
+    <value>séances</value>
+  </data>
+  <data name="Reset.Records.One" xml:space="preserve">
+    <value>record</value>
+  </data>
+  <data name="Reset.Records.Other" xml:space="preserve">
+    <value>records</value>
+  </data>
+  <data name="Reset.Skills.One" xml:space="preserve">
+    <value>skill acquis</value>
+  </data>
+  <data name="Reset.Skills.Other" xml:space="preserve">
+    <value>skills acquis</value>
+  </data>
+  <data name="Reset.Settings" xml:space="preserve">
+    <value>Tes réglages : séance, standards, fuseau horaire</value>
+  </data>
+  <data name="Reset.After" xml:space="preserve">
+    <value>Chalker te déconnecte ensuite. À ta prochaine connexion, tu repars de zéro avec l'accueil des nouveaux. Les autres athlètes et les catalogues partagés ne changent pas.</value>
+  </data>
+  <data name="Reset.Label" xml:space="preserve">
+    <value>Pour confirmer, tape {0}</value>
+  </data>
+  <data name="Reset.Hint" xml:space="preserve">
+    <value>Le bouton « Tout effacer » s'active quand le mot est juste.</value>
+  </data>
+  <data name="Reset.Refused" xml:space="preserve">
+    <value>Tape {0} pour confirmer.</value>
+  </data>
+  <data name="Reset.Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Reset.Submit" xml:space="preserve">
+    <value>Tout effacer</value>
+  </data>
+  <data name="Reset.Done.Status" xml:space="preserve">
+    <value>Ton compte a été réinitialisé.</value>
+  </data>
+  <data name="Reset.Done.Title" xml:space="preserve">
+    <value>Tu repars de zéro</value>
+  </data>
+  <data name="Reset.Done.Body" xml:space="preserve">
+    <value>Tes séances, tes records, tes skills et tes réglages ont été effacés, et ta session Chalker est fermée.</value>
+  </data>
+  <data name="Reset.Done.Next" xml:space="preserve">
+    <value>À ta prochaine connexion, Chalker t'accueille comme à la première : deux étapes rapides pour partir à ton niveau.</value>
+  </data>
+  <data name="Reset.Done.SignIn" xml:space="preserve">
+    <value>Se reconnecter</value>
+  </data>
 </root>
