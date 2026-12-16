@@ -71,16 +71,20 @@ public class ReplaceMovementTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_rest_has_no_reps_and_leaving_it_gives_the_usual_ones()
+    public async Task A_rest_has_no_reps_keeps_the_sets_and_leaving_it_gives_the_usual_ones()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var (thruster, rest) = (await Id("thruster"), await Id("rest"));
 
+        // #561: the sets stay, with no reps, no load and no warm-up mark.
         var toRest = await Post(browser, [.. await TwoSets(), ("Parts[0].Replacing", "0"), ("Action", $"mv-swap-1-{rest}")]);
-        Assert.Equal("", toRest.QuerySelector("input[name='Parts[0].Reps[0]']")!.GetAttribute("value") ?? "");
+        Assert.Equal(["", ""], Reps(toRest).Select(r => r ?? ""));
+        Assert.Empty(Values(toRest));
+        Assert.Null(toRest.QuerySelector("#p1-mv .line-sets [name*='Warmup']"));
 
-        var back = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", rest), ("Parts[0].Reps[0]", "1:00"), ("Parts[0].Replacing", "0"), ("Action", $"mv-swap-1-{thruster}")]);
-        Assert.Equal(["10"], Reps(back));
+        var back = await Post(browser, [("Parts[0].Type", "amrap"), ("Parts[0].Movements[0]", rest), ("Parts[0].Reps[0]", "1:00"),
+            ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].Reps", "1:30"), ("Parts[0].Replacing", "0"), ("Action", $"mv-swap-1-{thruster}")]);
+        Assert.Equal(["10", "10"], Reps(back));
     }
 
     [Fact]

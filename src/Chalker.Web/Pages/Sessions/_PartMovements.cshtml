@@ -193,9 +193,25 @@ else
 }
 @if (rest)
 {
-    var restError = Model.ErrorFor($"mv{m}-reps");
-<div class="field line-reps"><label class="visually-hidden" for="@p-mv@(m)-reps" data-line-text="@T["Movements.Rest.Label", "{0}"]">@T["Movements.Rest.Label", m]</label><input class="input input-num input-w4" type="text" id="@p-mv@(m)-reps" name="@(n).Reps[@i]" value="@part.RepsAt(i)" inputmode="text" maxlength="5" autocomplete="off" placeholder="1:00" data-rest aria-invalid="@(restError is null ? null : "true")" aria-describedby="@(restError is null ? null : $"{p}-mv{m}-reps-err")"></div>
-<partial name="_FieldError" model='($"{p}-mv{m}-reps-err", restError)' />
+    // #561: a rest line has sets like any line, each with its duration only, typed in its reps.
+    var setsError = Model.ErrorFor($"mv{m}-addset");
+<ol class="line-sets">
+@for (var s = 0; s < sets.Count; s++)
+{
+    var suffix = s == 0 ? "" : $"-s{s + 1}";
+    var more = s == 0 ? -1 : part.MoreSets.FindIndex(x => x.Line == i) + s - 1;
+    var repsId = $"{p}-mv{m}{suffix}-reps";
+    var restError = Model.ErrorFor($"mv{m}{suffix}-reps");
+<li><div class="set-grid"><span class="set-no" aria-hidden="true" data-set-number>@(s + 1)</span>@if (s > 0)
+{
+<input type="hidden" name="@(n).MoreSets[@more].Line" value="@i" data-f="line">
+}<div class="field line-reps"><label class="visually-hidden" for="@repsId" data-line-text="@T["Movements.Rest.Label", "{0}"]" data-set-text="@T["Movements.Rest.Set.Label", "{0}", "{1}"]">@(sets.Count == 1 ? T["Movements.Rest.Label", m] : T["Movements.Rest.Set.Label", m, s + 1])</label><input class="input input-num input-w4" type="text" data-f="reps" id="@repsId" name="@(s == 0 ? $"{n}.Reps[{i}]" : $"{n}.MoreSets[{more}].Reps")" value="@sets[s].Reps" inputmode="text" maxlength="5" autocomplete="off" placeholder="1:00" data-rest aria-invalid="@(restError is null ? null : "true")" aria-describedby="@(restError is null ? null : $"{repsId}-err")"></div><button type="button" class="btn btn-icon set-remove" data-act="mv-rmset" data-return="@p-mv@(m)-addset" data-rmset-label="@T["Movements.Set.Remove", "{0}", "{1}"]" aria-label="@T["Movements.Set.Remove", s + 1, name]" title="@T["Sets.Remove.Short"]" disabled="@(sets.Count == 1)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></button></div>
+<partial name="_FieldError" model='($"{repsId}-err", restError)' />
+</li>
+}
+</ol>
+<button type="button" class="btn btn-block" id="@p-mv@(m)-addset" data-act="mv-addset" data-return="@p-mv@(m)-addset" aria-label="@T["Movements.Set.Add", name]" disabled="@(sets.Count >= PartMovement.MaxSets)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Sets.Add"]</button>
+<partial name="_FieldError" model='($"{p}-mv{m}-addset-err", setsError)' />
 }
 else
 {

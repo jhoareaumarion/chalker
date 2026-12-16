@@ -125,9 +125,9 @@ internal sealed class PartText(
         string Mark(bool warmup) => warmup ? $" {text["Set.Warmup"].Value}" : "";
         var first = sets[0];
         var name = first.Movement!.Name;
-        if (first.RestSeconds is { } rest)
+        if (Rests(sets) is { } rests)
         {
-            return $"{name} – {Duration(rest)}";
+            return $"{name} – {rests}";
         }
 
         if (sets.Count == 1)
@@ -160,6 +160,34 @@ internal sealed class PartText(
         return groups is [{ Reps: null } only]
             ? string.Create(CultureInfo.InvariantCulture, $"{only.Count} × {name}{only.Quantities}{Mark(only.Warmup)}")
             : $"{listed} {name}{groups[0].Quantities}{Mark(groups[0].Warmup)}";
+    }
+
+    /// <summary>
+    /// The durations of the sets of a rest line (#561), consecutive equal ones grouped: "1:00 · 1:30 · 2:00",
+    /// "3 × 1:00"; a set without one is "—". Null when no set has a duration: the line is shown as any other.
+    /// </summary>
+    public static string? Rests(IReadOnlyList<PartMovement> sets)
+    {
+        if (sets.All(s => s.RestSeconds is null))
+        {
+            return null;
+        }
+
+        var groups = new List<(int Count, short? Seconds)>();
+        foreach (var set in sets)
+        {
+            if (groups.Count > 0 && groups[^1].Seconds == set.RestSeconds)
+            {
+                groups[^1] = (groups[^1].Count + 1, set.RestSeconds);
+            }
+            else
+            {
+                groups.Add((1, set.RestSeconds));
+            }
+        }
+
+        return string.Join(" · ", groups.Select(g =>
+            (g.Count > 1 ? string.Create(CultureInfo.InvariantCulture, $"{g.Count} × ") : "") + (g.Seconds is { } seconds ? Duration(seconds) : "—")));
     }
 
     /// <summary>

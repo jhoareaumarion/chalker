@@ -151,6 +151,61 @@ public sealed class SessionFormTests(PostgresServer postgres)
         Assert.Equal(typed, await page.EvaluateAsync<string[]>(Names));
     }
 
+    // #561: a rest line takes sets like any line, each with its own duration, and the server renders them as built here.
+    [Fact]
+    public async Task A_rest_line_takes_sets_each_with_its_duration()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit("/sessions/new");
+        await page.Locator("#partie-1").GetByRole(AriaRole.Radio, new() { Name = "AMRAP" }).CheckAsync();
+        await page.Locator("#p1-dur-min").FillAsync("12");
+        await page.Locator("#p1-rounds").FillAsync("5");
+        await page.Locator("#p1-mv-open").ClickAsync();
+        foreach (var name in new[] { "Rest", "Burpee" })
+        {
+            await Script.Tick(page, name);
+        }
+
+        await page.Locator("#p1-pick [data-add]").ClickAsync();
+        var lines = page.Locator("#p1-mv .mv-item");
+        await Assertions.Expect(lines).ToHaveCountAsync(2);
+        var rest = lines.Nth(0);
+        if (await rest.Locator(".mv-fold").GetAttributeAsync("open") is null)
+        {
+            await rest.Locator(".mv-head").ClickAsync();
+        }
+
+        await page.Locator("#p1-mv1-reps").FillAsync("1:00");
+        await rest.GetByRole(AriaRole.Button, new() { Name = "Ajouter une série : Rest" }).ClickAsync();
+        await page.Locator("#p1-mv1-s2-reps").FillAsync("1:30");
+        await rest.GetByRole(AriaRole.Button, new() { Name = "Ajouter une série : Rest" }).ClickAsync();
+        await page.Locator("#p1-mv1-s3-reps").FillAsync("2:00");
+        await Assertions.Expect(page.GetByLabel("Durée du repos, ligne 1, série 3 (m:ss)")).ToHaveValueAsync("2:00");
+        await rest.GetByRole(AriaRole.Button, new() { Name = "Retirer la série 2 de Rest" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#p1-mv1-s2-reps")).ToHaveValueAsync("2:00");
+        await Assertions.Expect(rest.Locator("[data-summary]")).ToHaveTextAsync("1:00 · 2:00");
+
+        // The rest moves below the Burpee with its sets, renumbered, and still has no tile in the last round.
+        await rest.Locator(".line-menu summary").ClickAsync();
+        await rest.Locator("button[data-act=mv-down]").ClickAsync();
+        await Assertions.Expect(page.Locator("#p1-mv2-reps")).ToHaveValueAsync("1:00");
+        await Assertions.Expect(page.Locator("#p1-mv2-s2-reps")).ToHaveValueAsync("2:00");
+        await Assertions.Expect(page.Locator("#p1-mv2-s2-reps")).ToHaveAttributeAsync("name", "Parts[0].MoreSets[0].Reps");
+        await Assertions.Expect(page.Locator("#partie-1 [data-tiles] > li:visible .tile-name")).ToHaveTextAsync(["Burpee"]);
+        await phone.AssertNoHorizontalScroll();
+
+        var typed = await page.EvaluateAsync<string[]>(Names);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync("**/sessions*");
+        await page.Locator("li.session-fold > details > summary").ClickAsync();
+        await page.Locator("li.session-fold .line-menu > summary").ClickAsync();
+        await page.Locator("li.session-fold a[href$='/edit']").ClickAsync();
+        await page.WaitForURLAsync("**/edit");
+        await Assertions.Expect(page.Locator("#p1-mv2-s2-reps")).ToHaveValueAsync("2:00");
+        Assert.Equal(typed, await page.EvaluateAsync<string[]>(Names));
+    }
+
     // #465: the ticked movements are added in the order they were ticked, not in the order of the catalogue.
     [Fact]
     public async Task Ticked_movements_are_added_in_the_order_they_were_ticked()

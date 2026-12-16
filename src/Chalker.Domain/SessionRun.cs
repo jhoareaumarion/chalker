@@ -120,7 +120,7 @@ public static class SessionRun
             yield break;
         }
 
-        var lines = new List<(Guid, IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool)>, int?)>();
+        var lines = new List<(Guid, IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool, int?)>)>();
         var endsWithRest = false;
         foreach (var line in part.Lines())
         {
@@ -129,7 +129,7 @@ public static class SessionRun
                 // A rest stands between two lines kept.
                 if (lines.Count > 0 && !endsWithRest)
                 {
-                    lines.Add((line[0].MovementId, [(null, [], false)], line[0].RestSeconds));
+                    lines.Add((line[0].MovementId, [.. line.Select(set => ((int?)null, (IReadOnlyList<(QuantityUnit, decimal, bool)>)[], false, (int?)set.RestSeconds))]));
                     endsWithRest = true;
                 }
 
@@ -137,7 +137,7 @@ public static class SessionRun
             }
 
             var sets = done.Where(d => line.Contains(d.Step.Line!)).Select(d => Set(d.Step.Line!, d.Result)).ToList();
-            lines.AddRange(sets.Chunk(PartMovement.MaxSets).Select(chunk => (line[0].MovementId, (IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool)>)chunk, (int?)null)));
+            lines.AddRange(sets.Chunk(PartMovement.MaxSets).Select(chunk => (line[0].MovementId, (IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool, int?)>)chunk)));
             endsWithRest &= sets.Count == 0;
         }
 
@@ -163,7 +163,7 @@ public static class SessionRun
     }
 
     /// <summary>A set as done: the planned one with the reps and the load of the result.</summary>
-    private static (int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool) Set(PartMovement planned, RunResult result)
+    private static (int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool, int?) Set(PartMovement planned, RunResult result)
     {
         var quantities = planned.OrderedQuantities().Where(q => q.Unit != QuantityUnit.Kg).Select(q => (q.Unit, q.Value, q.Pair)).ToList();
         if (result.LoadKg is { } load && load > 0)
@@ -173,7 +173,7 @@ public static class SessionRun
         }
 
         int? reps = planned.Reps is null ? null : Math.Clamp(result.Reps ?? planned.Reps.Value, 1, PartMovement.MaxReps);
-        return (reps, quantities, planned.IsWarmup);
+        return (reps, quantities, planned.IsWarmup, null);
     }
 
     // A rest may have no time: it is then told by its seeded movement, as nothing else is stored.
@@ -202,10 +202,10 @@ public static class SessionRun
         {
             foreach (var line in lines)
             {
+                // A rest line runs like any line (#561): each of its sets in turn, each round.
                 if (IsRest(line))
                 {
-                    int? rest = line[0].RestSeconds;
-                    steps.Add(new RunStep(part, RunStepKind.Rest, round, rest ?? 0, Seconds: rest));
+                    steps.AddRange(line.Select(set => new RunStep(part, RunStepKind.Rest, round, set.RestSeconds ?? 0, Seconds: set.RestSeconds)));
                     continue;
                 }
 
@@ -213,8 +213,8 @@ public static class SessionRun
             }
         }
 
-        // Nothing follows the last round: its closing rest is not one.
-        if (steps.Count > 1 && steps[^1].Kind == RunStepKind.Rest)
+        // Nothing follows the last round: its closing rests are not ones.
+        while (steps.Count > 1 && steps[^1].Kind == RunStepKind.Rest)
         {
             steps.RemoveAt(steps.Count - 1);
         }
