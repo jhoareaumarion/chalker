@@ -671,7 +671,9 @@ legend { padding: 0; }
    radio covers its segment, so the whole segment is the target. The
    checked segment is inverted and gets a tick drawn as a shape, so the
    choice does not rely on colour and no glyph lives in the CSS. Segments
-   wrap onto a new line rather than shrink under 88px. */
+   wrap onto a new line rather than shrink under 88px. The tick's room and
+   the bold weight are the same in every state, so checking a segment
+   never changes its size nor wraps its label differently (#497). */
 .seg { display: flex; flex-wrap: wrap; gap: var(--tap-gap); }
 .seg > .seg-item { flex: 1 1 0; min-width: 5.5rem; position: relative; }
 .seg input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
@@ -684,7 +686,7 @@ legend { padding: 0; }
   height: 100%;
   padding: var(--s2) var(--s3);
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: 700;
   line-height: var(--lh-tight);
   text-align: center;
   background: var(--surface);
@@ -694,9 +696,10 @@ legend { padding: 0; }
   user-select: none;
 }
 .seg input:active + label { background: var(--pressed); }
-.seg input:checked + label { --ink-2: var(--inverse-ink); background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); font-weight: 700; }
-.seg input:checked + label::before {
+.seg input:checked + label { --ink-2: var(--inverse-ink); background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); }
+.seg label::before {
   content: "";
+  visibility: hidden;
   flex: none;
   width: 0.4375rem;
   height: 0.8125rem;
@@ -705,6 +708,7 @@ legend { padding: 0; }
   border-width: 0 3px 3px 0;
   transform: rotate(45deg);
 }
+.seg input:checked + label::before { visibility: visible; }
 .seg input:focus-visible + label { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
 .seg input:disabled { cursor: not-allowed; }
 .seg input:disabled + label { color: var(--ink-2); border-style: dashed; border-color: var(--ink-2); background: transparent; text-decoration: line-through; }
