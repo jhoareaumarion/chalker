@@ -1,6 +1,6 @@
 # 0041. A photo of the whiteboard is read by a vision model and shown as a session to review
 
-- Status: accepted by the owner on 2026-12-15; amended the same day by the owner: a part read from a photo is saved with `source_kind = image` and, in `source_text`, the block's text as read, unchanged by later edits, in place of `manual`; the description stays editable (ADR 0006)
+- Status: accepted by the owner on 2026-12-15; amended the same day by the owner: a part read from a photo is saved with `source_kind = image` and, in `source_text`, the block's text as read, unchanged by later edits, in place of `manual`; the description stays editable (ADR 0006); amended on 2026-12-16 by the owner: the photo is read by a Mistral vision model instead of Gemini (#507)
 - Date: 2026-12-15
 - Issues: #49 (epic), #423, #425, #426, #427, #428, #432
 - Builds on: [0002](0002-server-rendered-razor-pages-with-htmx.md), [0006](0006-session-parts-in-one-table.md), [0008](0008-workout-text-parsing.md), [0025](0025-offline-mode.md)
@@ -9,17 +9,19 @@
 
 After a WOD the owner wants to take a photo of the box's whiteboard and get the session filled in. The board is written by hand and shows the WOD, sometimes the Renfo, the prescriptions (the men's and women's loads, and levels such as Rx, Inter and Beginner), and the scores of the athletes, with the load written next to a score. ADR 0008 deferred reading text with a rule-based parser and rejected a language model for pasted text, because the stories needed exact, testable proposals. For a photo of handwriting there is no deterministic alternative: an OCR run on the homelab reads handwriting badly, and the rules of ADR 0008 start from text.
 
-The homelab already runs LiteLLM, which exposes `gemini-flash` (Gemini Flash) behind an OpenAI-compatible API.
+The homelab already runs LiteLLM, which exposes models behind an OpenAI-compatible API: `gemini-flash` (Gemini Flash) at first, and since 2026-12-16 `board-reader` (Mistral Medium 3.1).
 
 ## Decision
 
-**A vision model reads the photo; its answer is a proposal, never a session.** The server sends the photo to an OpenAI-compatible endpoint (`/v1/chat/completions`, an `image_url` data URI, a JSON response format, `reasoning_effort` set to `low` by default so that the model thinks as little as it accepts (#491); no temperature, which Gemini 3 models refuse through LiteLLM) and turns the answer into a pre-filled session form. This is the image source that ADR 0008 left a seam for: it feeds the same review step, which is the ordinary session form. Nothing is stored until the athlete saves, and the ordinary validation applies.
+**A vision model reads the photo; its answer is a proposal, never a session.** The server sends the photo to an OpenAI-compatible endpoint (`/v1/chat/completions`, an `image_url` data URI, a JSON response format, `reasoning_effort` set to `low` by default so that a reasoning model thinks as little as it accepts (#491), `off` for a model that does not reason, such as Mistral Medium; no temperature, which Gemini 3 models refuse through LiteLLM) and turns the answer into a pre-filled session form. This is the image source that ADR 0008 left a seam for: it feeds the same review step, which is the ordinary session form. Nothing is stored until the athlete saves, and the ordinary validation applies.
 
-**The photo is never kept.** It is read from the request into memory, sent, and dropped. It is not written to disk or to the database, not logged (only the duration of the reading and the size sent are, #491) and not cached (the service worker does not cache a POST). Only what the athlete saves is stored. The saved parts are marked `manual`: the detected text is copied into the part's description, which the athlete may edit, so `source_kind` and `source_text` do not change (ADR 0006).
+**The photo is never kept.** It is read from the request into memory, sent, and dropped. It is not written to disk or to the database, not logged (only the duration of the reading and the size sent are, #491) and not cached (the service worker does not cache a POST). Only what the athlete saves is stored. The detected text is copied into the part's description, which the athlete may edit; a saved part read from the photo has `source_kind = image` and keeps the text as read in `source_text` (ADR 0006, #462).
 
 **What is sent:** the photo reduced to a JPEG whose longest side is at most 1600 px (setting, #491; the original is never sent: the first-party script reduces it in the browser, and the server reduces a photo that arrives larger, with SkiaSharp), the instructions, and the athlete's first name (the `given_name` claim), so that the model can find their score. Nothing else about the athlete. The photo can show other people's names; the athlete accepted that on 2026-12-15.
 
-**Where the model runs.** In the application, `gemini-flash` through LiteLLM on the cluster, with a key limited to that model (#424). The base URL, key and model name are settings, so that a model can be changed without a release. The key behind `gemini-flash` is a free-tier Gemini key: **Google may use free-tier prompts and images to improve its products, and human reviewers may read them.** The owner accepted this on 2026-12-15 for a few photos a month. Moving the key to the paid tier, where Google says it does not train on the data, is a change of key in LiteLLM and needs no change here.
+**Where the model runs.** In the application, `board-reader` through LiteLLM on the cluster: Mistral Medium 3.1 (`mistral-medium-2508`), a vision model, with a key limited to that model (#424, homelab-kubernetes-apps#468). The base URL, key, model name, reasoning effort and image size are settings, so that a model can be changed without a release. Mistral reads images up to 1540 px on their longest side, so `MaxImageSide` is 1540. The key is on Mistral's free Experiment plan: **it requires accepting that Mistral uses the requests, photos included, to train its models.** The owner accepted this on 2026-12-16 for a few photos a month, as for Gemini's free tier before, and does not want a paid plan.
+
+The first model was `gemini-flash` (`gemini-3.8-flash`, a preview model, on a free-tier key, accepted on 2026-12-15 on the same terms). Under load it answered `503 UNAVAILABLE`: on 2026-12-16 a reading failed after 28 s (three attempts, no fallback). The owner chose to move to Mistral rather than pay for Gemini (#507).
 
 **The feature exists only when configured.** The settings group `PhotoReading` is null unless its URL and key are set. Without it, "Nouvelle séance" stays a plain link to the form, the photo handler answers 404, and nothing else changes.
 
@@ -43,7 +45,9 @@ Names of movements are matched to the catalogue by the server, not by the model 
 
 - **OCR on the homelab (Tesseract).** Local, but handwriting on a whiteboard photographed at an angle is exactly where it fails, and it would still need rules to turn lines into parts.
 - **A local vision model on the homelab's Ollama.** Keeps the photo at home, but the available model is small and text-only, and a vision model large enough for handwriting does not fit the hardware. The setting for the base URL leaves room for it later.
-- **Calling Gemini directly, without LiteLLM.** One service fewer, but a second key to keep, no common place to change the model, and no quota tracking.
+- **Gemini Flash on the free tier.** The first choice (2026-12-15); dropped on 2026-12-16 because the preview model was often unavailable on the free tier, and the paid tier was not wanted.
+- **Groq (Qwen vision), OpenRouter free models, Cloudflare Workers AI.** Free tiers with image input, considered on 2026-12-16; the owner chose Mistral. Each is a change of model in LiteLLM if Mistral does not read the boards well enough.
+- **Calling a provider directly, without LiteLLM.** One service fewer, but a second key to keep, no common place to change the model, and no quota tracking.
 - **Keeping the photo** to show it again with the session. More storage, more privacy exposure (other people's names), and nobody asked for it.
 - **Rules instead of a model on the text.** Not applicable: there is no text before the reading.
 
@@ -51,12 +55,12 @@ Names of movements are matched to the catalogue by the server, not by the model 
 
 - The reading is wrong sometimes. The review step is the ordinary form, and the detected text is kept in each part so nothing is lost; the quality is checked on real photos, not in unit tests (the tests use a stub of the service).
 - Choosing a photo needs the script and the network; the rest of the application is unchanged. The action sheet is the one exception to architecture rule 3 of this feature.
-- Part of the data leaves the homelab: the photo and the first name go to Google through LiteLLM.
-- A free-tier key can be throttled or changed by Google; the failure path above is the answer, and the owner can move the key to the paid tier.
+- Part of the data leaves the homelab: the photo and the first name go to Mistral through LiteLLM (to Google until 2026-12-16).
+- A free-plan key can be throttled or changed by Mistral; the failure path above is the answer, and another model is a change in LiteLLM.
 - ADR 0008 stays deferred for pasted text; its seam (a proposal reviewed in the form) is what this ADR uses.
-- The reading does not change the data model, so there is no migration.
+- The reading itself needs no table; recording where a part came from widened a check constraint (`image`, #462).
 
 ## Not verified
 
-- The JSON-schema response format through LiteLLM for `gemini-flash` is stated from the LiteLLM documentation, not from a test against the cluster. #425 tests it against a stub, and the first real photo is the check.
+- The JSON-schema response format through LiteLLM for `board-reader` (Mistral) is stated from the LiteLLM documentation, not from a test against the cluster. #425 tests it against a stub, and the first real photo is the check.
 - The quality on handwritten boards: only a handful of real photos exist, and the schema above is a proposal to be adjusted when they are read.
