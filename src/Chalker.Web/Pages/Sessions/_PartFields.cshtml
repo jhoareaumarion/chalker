@@ -15,17 +15,20 @@
     var capRepsError = Model.ErrorFor("capreps");
     var lenError = Model.ErrorFor("len");
     var countError = Model.ErrorFor("count");
-    var resError = Model.ErrorFor("res-all");
-    var doneError = Model.ErrorFor("done");
     var totalRepsError = Model.ErrorFor("totalreps");
+    // #520: the EMOM result starts as the sum of the sets; a note says when the result typed differs from it.
+    var sum = Model.Sum;
+    var typedTotal = int.TryParse(Model.Part.TotalReps?.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var typed) ? typed : (int?)null;
+    var totalShown = string.IsNullOrWhiteSpace(Model.Part.TotalReps) && sum is > 0 and <= SessionInput.MaxCount ? sum.ToString(System.Globalization.CultureInfo.InvariantCulture) : Model.Part.TotalReps;
+    var differs = sum > 0 && typedTotal is { } t && t != sum;
+    string SumNote(int value) => T[value == 1 ? "Field.Result.Differs.One" : "Field.Result.Differs.Other", value];
     // #490: what the photo read next to my first name, said under the EMOM result to be checked.
     var read = Model.Part.ReadFromBoard;
     var readSaid = read is null ? null : string.Join(", ", new[] { read.TotalReps is { } readTotal ? (readTotal == 1 ? T["Score.Reps.One", readTotal] : T["Score.Reps.Other", readTotal]).Value : null }
         .Concat(read.Loads.Select(kg => PartText.QuantityText(kg, QuantityUnit.Kg)))
         .Concat(read.Adaptations)
         .OfType<string>());
-    var resDescribed = string.Join(' ', new[] { string.IsNullOrEmpty(readSaid) ? null : $"{p}-res-hint", resError is null ? null : $"{p}-res-err" }.OfType<string>());
-    var failed = Model.Part.Result == "failed";
+    var totalDescribed = string.Join(' ', new[] { string.IsNullOrEmpty(readSaid) ? null : $"{p}-res-hint", differs ? $"{p}-totalreps-info" : null, totalRepsError is null ? null : $"{p}-totalreps-err" }.OfType<string>());
     var roundsError = Model.ErrorFor("rounds");
     var repsError = Model.ErrorFor("reps");
 }
@@ -121,23 +124,14 @@ else if (Model.Part.Warmup)
 </div></div>
 </div>
 </div>
-<div class="if-emom stack">
-<div class="cond stack"><fieldset class="field" aria-describedby="@(resDescribed.Length == 0 ? null : resDescribed)"><legend class="label">@T["Field.Result"]</legend>
-<div class="seg"><div class="seg-item"><input type="radio" id="@p-res-all" name="@(n).Result" value="all" class="opt-a" checked="@(Model.Part.Result == "all")"><label for="@p-res-all">@T["Result.All"]</label></div><div class="seg-item"><input type="radio" id="@p-res-failed" name="@(n).Result" value="failed" class="opt-b" checked="@failed"><label for="@p-res-failed">@T["Result.Failed"]</label></div></div>
+@* #520: one number of reps, pre-filled with the sum of the sets and free to change. *@
+<div class="if-emom">
+<div class="field"><label for="@p-totalreps">@T["Field.Result"]</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@p-totalreps" name="@(n).TotalReps" value="@totalShown" data-sum="@sum" aria-describedby="@(totalDescribed.Length == 0 ? null : totalDescribed)" aria-invalid="@(totalRepsError is null ? null : "true")" inputmode="numeric" maxlength="5" autocomplete="off"><span class="unit">@T["Unit.Reps"]</span></div>
 @if (!string.IsNullOrEmpty(readSaid))
 {
 <p class="hint" id="@p-res-hint">@T["Field.Result.Read", read!.Label, readSaid]</p>
 }
-<partial name="_FieldError" model='(p + "-res-err", resError)' />
-</fieldset>
-<div class="if-b"><div class="field"><label for="@p-done">@T["Field.IntervalsCompleted"]</label><input class="input input-num input-w4" type="text" id="@p-done" name="@(n).IntervalsCompleted" value="@Model.Part.IntervalsCompleted" aria-describedby="@p-done-hint@(doneError is null ? "" : $" {p}-done-err")" aria-invalid="@(doneError is null ? null : "true")" inputmode="numeric" maxlength="3" autocomplete="off">
-<p class="hint" id="@p-done-hint">@(Model.Part.MaxCompleted is { } max ? T["Field.IntervalsCompleted.Hint", max] : T["Field.IntervalsCompleted.HintUnknown"])</p>
-<partial name="_FieldError" model='(p + "-done-err", doneError)' />
-</div></div>
-</div>
-@* #490: an EMOM in max reps; optional, whatever the result. *@
-<div class="field"><label for="@p-totalreps">@T["Field.TotalReps"] <span class="optional">@T["Optional"]</span></label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@p-totalreps" name="@(n).TotalReps" value="@Model.Part.TotalReps" aria-describedby="@p-totalreps-hint@(totalRepsError is null ? "" : $" {p}-totalreps-err")" aria-invalid="@(totalRepsError is null ? null : "true")" inputmode="numeric" maxlength="5" autocomplete="off"><span class="unit">@T["Unit.Reps"]</span></div>
-<p class="hint" id="@p-totalreps-hint">@T["Field.TotalReps.Hint"]</p>
+<p class="hint score-info" id="@p-totalreps-info" hidden="@(!differs)" data-note-one="@T["Field.Result.Differs.One", "{0}"]" data-note-other="@T["Field.Result.Differs.Other", "{0}"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg> <span>@(differs ? SumNote(sum) : null)</span></p>
 <partial name="_FieldError" model='(p + "-totalreps-err", totalRepsError)' />
 </div>
 </div>

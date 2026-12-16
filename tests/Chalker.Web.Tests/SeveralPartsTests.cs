@@ -50,7 +50,7 @@ public class SeveralPartsTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var response = await Save(browser, [
-            ("Parts[0].Type", "emom"), ("Parts[0].Description", "Skill"), ("Parts[0].IntervalSeconds", "60"), ("Parts[0].IntervalCount", "10"), ("Parts[0].Result", "all"),
+            ("Parts[0].Type", "emom"), ("Parts[0].Description", "Skill"), ("Parts[0].IntervalSeconds", "60"), ("Parts[0].IntervalCount", "10"), ("Parts[0].TotalReps", "100"),
             ("Parts[1].Type", "for_time"), ("Parts[1].Description", "Fran"), ("Parts[1].Outcome", "finished"), ("Parts[1].TimeMin", "6"), ("Parts[1].TimeSec", "48"),
             ("Parts[2].Type", "free_form"), ("Parts[2].Description", "Cool-down")]);
 

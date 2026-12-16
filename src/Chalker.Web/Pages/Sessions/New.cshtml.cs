@@ -197,25 +197,13 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
                 part.TimeMin = (score.TimeSeconds.Value / 60).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 part.TimeSec = (score.TimeSeconds.Value % 60).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 break;
-            case "emom" when score.AllIntervals == true:
-                part.Result = "all";
-                break;
-            // #490: a total of reps alone is an EMOM in max reps, where every interval is done.
-            case "emom" when score.AllIntervals is null && score.TotalReps is >= 1 and <= SessionInput.MaxCount:
-                part.Result = "all";
-                break;
-            case "emom" when score.AllIntervals == false && int.TryParse(part.IntervalCount, out var count) && score.IntervalsCompleted is { } done && done >= 0 && done < count:
-                part.Result = "failed";
-                part.IntervalsCompleted = done.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            // #490, #520: the EMOM result is the total of reps read; without one, the form shows the sum of the sets.
+            // The intervals held that the reading may still give are not read any more.
+            case "emom" when score.TotalReps is >= 1 and <= SessionInput.MaxCount:
+                part.TotalReps = Count(score.TotalReps);
                 break;
             default:
                 break;
-        }
-
-        // #490: the total of reps of an EMOM in max reps, whatever the result.
-        if (part.Type == "emom" && score.TotalReps is >= 1 and <= SessionInput.MaxCount)
-        {
-            part.TotalReps = Count(score.TotalReps);
         }
     }
 

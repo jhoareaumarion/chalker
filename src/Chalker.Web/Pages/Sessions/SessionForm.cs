@@ -74,12 +74,18 @@ public sealed class PartForm
 
     public string? IntervalCount { get; set; }
 
-    /// <summary><c>all</c> or <c>failed</c>; nothing is chosen for a new EMOM part.</summary>
+    /// <summary>
+    /// "Tous tenus / Échec" and the intervals held of an EMOM before #520: accepted and ignored (ADR 0025: an old queued
+    /// post still carries them); removed with #523.
+    /// </summary>
     public string? Result { get; set; }
 
     public string? IntervalsCompleted { get; set; }
 
-    /// <summary>The total of reps of an EMOM in max reps (#490), as typed; optional, whatever the result.</summary>
+    /// <summary>
+    /// The result of an EMOM (#490, #520), a number of reps, as typed. Blank, the form shows the sum of the sets and
+    /// saving takes it.
+    /// </summary>
     public string? TotalReps { get; set; }
 
     /// <summary>
@@ -396,10 +402,6 @@ public sealed class PartForm
 
     public string? Note { get; set; }
 
-    /// <summary>The largest number of intervals held on a failed EMOM, when the count typed is valid.</summary>
-    public int? MaxCompleted =>
-        int.TryParse(IntervalCount, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var count) && count is >= 1 and <= 120 ? count - 1 : null;
-
     /// <summary>The type chosen, or null when none is: a new part, or an unknown value (#78).</summary>
     public PartType? ChosenType => Types.FirstOrDefault(t => t.Value == Type) is { Value: not null } known ? known.Type : null;
 
@@ -410,8 +412,8 @@ public sealed class PartForm
     {
         var form = From(part);
         var blank = new PartForm();
-        (form.Rounds, form.ExtraReps, form.Outcome, form.TimeMin, form.TimeSec, form.RepsAtCap, form.Result, form.IntervalsCompleted, form.TotalReps) =
-            (blank.Rounds, blank.ExtraReps, blank.Outcome, blank.TimeMin, blank.TimeSec, blank.RepsAtCap, blank.Result, blank.IntervalsCompleted, blank.TotalReps);
+        (form.Rounds, form.ExtraReps, form.Outcome, form.TimeMin, form.TimeSec, form.RepsAtCap, form.TotalReps) =
+            (blank.Rounds, blank.ExtraReps, blank.Outcome, blank.TimeMin, blank.TimeSec, blank.RepsAtCap, blank.TotalReps);
         // A copy is entered by the athlete, not read from a photo.
         (form.SourceText, form.SourceType) = (null, null);
         return form;
@@ -476,8 +478,6 @@ public sealed class PartForm
                 form.Type = "emom";
                 form.IntervalSeconds = Text(emom.IntervalSeconds);
                 form.IntervalCount = Text(emom.IntervalCount);
-                form.Result = emom.HeldAll ? "all" : "failed";
-                form.IntervalsCompleted = emom.HeldAll ? null : Text(emom.IntervalsCompleted);
                 form.TotalReps = emom.TotalReps is { } total ? Text(total) : null;
                 break;
             case StrengthPart strength:
@@ -675,6 +675,9 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
     /// <summary>A random draw has something to put on line <paramref name="line"/> (#261).</summary>
     public bool CanDraw(int line) => Drawable?.Invoke(line) == true;
 
+    /// <summary>The sum of the sets of the part's movement lines as typed (#520): what an EMOM's result starts with.</summary>
+    public int Sum => SessionInput.SumOfSets(Part.ToFields(Choices));
+
     /// <summary>The prefix of the part's element ids: <c>p1</c> for the first part.</summary>
     public string Id => $"p{Index + 1}";
 
@@ -716,9 +719,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
         SessionError.RepsAtCapRequired or SessionError.RepsAtCapInvalid => "capreps",
         SessionError.IntervalLengthRequired or SessionError.IntervalLengthInvalid => "len",
         SessionError.IntervalCountRequired or SessionError.IntervalCountInvalid => "count",
-        SessionError.ResultRequired => "res-all",
-        SessionError.IntervalsCompletedRequired or SessionError.IntervalsCompletedInvalid => "done",
-        SessionError.TotalRepsInvalid => "totalreps",
+        SessionError.ResultRequired or SessionError.TotalRepsInvalid => "totalreps",
         SessionError.TypeRequired => "t-amrap",
         SessionError.PlanScoredType => "t-strength",
         SessionError.TimesInvalid => "times",

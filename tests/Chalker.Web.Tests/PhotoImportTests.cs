@@ -158,6 +158,8 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
 
     private static readonly int[] Triple = [21, 15, 9];
     private static readonly int[] Seven = [7];
+    private static readonly int[] Ten = [10];
+    private static readonly int[] EightSeven = [8, 7];
     private static readonly int[] Five = [5];
 
     private static string Board(params object[] movements) => JsonSerializer.Serialize(new
@@ -286,7 +288,7 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["Box pull-up"], page.QuerySelectorAll("li.mv-item").Select(l => l.GetAttribute("data-name")));
     }
 
-    private static string EmomBoard(object? athlete) => JsonSerializer.Serialize(new
+    private static string EmomBoard(object? athlete, object[]? movements = null) => JsonSerializer.Serialize(new
     {
         choices = new[]
         {
@@ -304,7 +306,7 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
                                 text = "EMOM 15 min\nMin 1) Max double unders\nMin 2) Max thrusters\nMin 3) Max bar muscle-ups",
                                 intervalSeconds = 60,
                                 intervalCount = 15,
-                                movements = new object[] { new { name = "double unders", max = true }, new { name = "thrusters", max = true }, new { name = "bar muscle-ups", max = true } },
+                                movements = movements ?? new object[] { new { name = "double unders", max = true }, new { name = "thrusters", max = true }, new { name = "bar muscle-ups", max = true } },
                                 athlete,
                             },
                         },
@@ -314,38 +316,39 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
         },
     });
 
-    // #490: an EMOM in max reps, scored by the total written next to my first name.
+    // #490, #520: an EMOM in max reps, scored by the total written next to my first name.
     [Fact]
-    public async Task The_total_of_reps_next_to_my_name_fills_an_emom_and_is_said_under_its_result()
+    public async Task The_total_of_reps_next_to_my_name_fills_the_emom_result_and_is_said_under_it()
     {
-        _reader.Completion = EmomBoard(new { label = "Zoé", count = 1, score = new { totalReps = 399, loads = new[] { new { movement = "thrusters", loadKg = 6 } }, adaptations = new[] { new { movement = "bar muscle-ups", replacement = "pull-ups" } } } });
+        _reader.Completion = EmomBoard(new { label = "Zoé", count = 1, score = new { totalReps = 399, allIntervals = false, intervalsCompleted = 12, loads = new[] { new { movement = "thrusters", loadKg = 6 } }, adaptations = new[] { new { movement = "bar muscle-ups", replacement = "pull-ups" } } } });
         var browser = await Configured().SignedInBrowser(StubUser.Member() with { GivenName = "Zoé" });
 
         var page = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
 
         Assert.Equal("399", page.QuerySelector("#p1-totalreps")!.GetAttribute("value"));
-        // A total alone is a max-reps EMOM: every interval was done, to check.
-        Assert.NotNull(page.QuerySelector("#p1-res-all[checked]"));
         Assert.Equal("Lu à côté de « Zoé » : 399 reps, 6 kg, pull-ups.", page.QuerySelector("#p1-res-hint")!.TextContent);
-        Assert.Contains("p1-res-hint", page.QuerySelector("#p1-res-all")!.Closest("fieldset")!.GetAttribute("aria-describedby"), StringComparison.Ordinal);
+        Assert.Contains("p1-res-hint", page.QuerySelector("#p1-totalreps")!.GetAttribute("aria-describedby"), StringComparison.Ordinal);
+        // The intervals held the reading may still give are not read any more (#520).
+        Assert.Empty(page.QuerySelectorAll("input[name='Parts[0].Result'], input[name='Parts[0].IntervalsCompleted']"));
         Assert.Contains("\"totalReps\":null", JsonElement.Parse(_reader.Requests.Single().Body).GetProperty("messages")[0].GetProperty("content").GetString(), StringComparison.Ordinal);
 
         var saved = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"), [.. Fields(page)]);
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines .part-tiles"));
-        Assert.Equal("Tenu · 399 reps", line.Closest("li.card")!.QuerySelector(".score-hero .num")!.TextContent);
+        Assert.Equal("399 reps", line.Closest("li.card")!.QuerySelector(".score-hero .num")!.TextContent);
     }
 
+    // #520: without a total read, the result starts as the sum of the sets read.
     [Fact]
-    public async Task A_failed_emom_keeps_its_intervals_with_the_total()
+    public async Task Without_a_total_next_to_my_name_the_emom_result_is_the_sum_of_the_sets()
     {
-        _reader.Completion = EmomBoard(new { label = "Zoé", count = 1, score = new { allIntervals = false, intervalsCompleted = 12, totalReps = 250 } });
+        _reader.Completion = EmomBoard(new { label = "Zoé", count = 1, score = new { allIntervals = true } }, [new { name = "thrusters", reps = Ten }, new { name = "burpees", reps = EightSeven }]);
         var browser = await Configured().SignedInBrowser(StubUser.Member() with { GivenName = "Zoé" });
 
         var page = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
 
-        Assert.NotNull(page.QuerySelector("#p1-res-failed[checked]"));
-        Assert.Equal(("12", "250"), (page.QuerySelector("#p1-done")!.GetAttribute("value"), page.QuerySelector("#p1-totalreps")!.GetAttribute("value")));
+        Assert.Equal("25", page.QuerySelector("#p1-totalreps")!.GetAttribute("value"));
+        Assert.NotNull(page.QuerySelector("#p1-totalreps-info[hidden]"));
     }
 
     [Theory]
@@ -359,7 +362,6 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
         var outOfRange = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
         Assert.Null(outOfRange.QuerySelector("#p1-totalreps")!.GetAttribute("value"));
         Assert.Null(outOfRange.QuerySelector("#p1-res-hint"));
-        Assert.Empty(outOfRange.QuerySelectorAll("input[name='Parts[0].Result'][checked]"));
 
         _reader.Completion = EmomBoard(new { label = "Lucas", count = 1, score = new { totalReps = 399 } });
         var notMine = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();

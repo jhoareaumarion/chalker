@@ -119,6 +119,65 @@ const lineSummary = (line, text) => {
   return [counted, quantities].filter(Boolean).join(' · ');
 };
 
+// An EMOM's result (#520) starts as the sum of the sets of its movement lines, times the part's count, and follows it
+// while the lines change, as long as it is blank or still that sum; a result typed otherwise stays. A result that
+// differs from the sum shows the note under it, which does not stop saving. The server computes the same sum
+// (PartMovement.Count): a set counts its calories, metres or seconds, minutes as seconds, rounded down, else its reps.
+const COUNTED = { cal: 1, m: 1, s: 1, min: 60 };
+
+const setCount = (line, set) => {
+  const unit = (set.querySelector('[data-unit]') ?? line.querySelector('.mv-unit [data-unit]'))?.value ?? '';
+  const value = set.querySelector('.set-value input, .set-values input:checked')?.value.trim() ?? '';
+  if (unit in COUNTED && /^\d{1,6}([.,]\d{1,2})?$/.test(value)) {
+    // In hundredths, so that 1,15 min is 69 s and not 68.
+    const hundredths = Math.round(Number(value.replace(',', '.')) * 100);
+    if (hundredths > 0 && hundredths <= 9999999) return Math.floor((hundredths * COUNTED[unit]) / 100);
+  }
+  const reps = set.querySelector('.line-reps input')?.value.trim() ?? '';
+  return /^\d+$/.test(reps) && Number(reps) >= 1 && Number(reps) <= 999 ? Number(reps) : 0;
+};
+
+const sumOfSets = (part) => {
+  let sum = 0;
+  for (const line of part.querySelectorAll('.mv-item')) {
+    if (line.querySelector('[data-rest]')) continue;
+    for (const set of line.querySelectorAll('.line-sets > li')) sum += setCount(line, set);
+  }
+  const times = part.querySelector('[data-times]');
+  return sum * ((times && timesOf(times)) ?? 1);
+};
+
+// `typing` is true while the result itself is typed: it is then only compared, never replaced.
+const followSum = (part, typing) => {
+  const input = part.querySelector('input[data-sum]');
+  const note = part.querySelector('[data-note-one]');
+  if (!input || !note) return;
+  const sum = sumOfSets(part);
+  const value = input.value.trim();
+  if (!typing && (value === '' || value === input.dataset.sum)) input.value = sum > 0 && sum <= 99999 ? String(sum) : '';
+  input.dataset.sum = String(sum);
+  const typed = /^\d+$/.test(input.value.trim()) ? Number(input.value.trim()) : null;
+  const differs = sum > 0 && typed !== null && typed !== sum;
+  note.hidden = !differs;
+  note.querySelector('span').textContent = differs ? format(sum === 1 ? note.dataset.noteOne : note.dataset.noteOther, sum) : '';
+  const described = (input.getAttribute('aria-describedby') ?? '').split(' ').filter((id) => id && id !== note.id);
+  if (differs) described.push(note.id);
+  if (described.length) input.setAttribute('aria-describedby', described.join(' '));
+  else input.removeAttribute('aria-describedby');
+};
+
+const followSums = (root) => {
+  for (const part of root.matches?.('section.part') ? [root] : root.querySelectorAll('section.part')) followSum(part, false);
+};
+
+for (const type of ['input', 'change']) {
+  document.addEventListener(type, (event) => {
+    const part = event.target.closest?.('section.part');
+    if (part) followSum(part, event.target.matches('input[data-sum]'));
+  });
+}
+document.addEventListener('chalker:changed', () => followSums(document));
+
 // The menu of a movement line closes on a tap elsewhere and on Escape.
 const closeMenus = (except) => {
   for (const menu of document.querySelectorAll('.line-menu[open]')) {
