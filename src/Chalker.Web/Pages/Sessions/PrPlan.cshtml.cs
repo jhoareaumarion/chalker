@@ -13,12 +13,12 @@ namespace Chalker.Web.Pages.Sessions;
 /// <summary>
 /// The plan of a PR session (#546, ADR 0045): the session form filled with one Force part per lift chosen on
 /// <c>/prs/session</c>, in the order of the address (<c>?lift=&lt;movement id&gt;:&lt;reps&gt;</c>), each with its cap and a
-/// first set at the load to aim at. The athlete changes what they like, then saves it as a plan, run and validated like any
-/// plan (ADR 0029, 0032). Nothing is saved before. Which of the chosen lifts interfere is said on the page. The ramp,
-/// the warm-up sets and the chart are #547's.
+/// ramp, attempts and target of <see cref="PrAttempts"/> (#547), drawn as a chart and folded as tiles. The athlete changes
+/// what they like, then saves it as a plan, run and validated like any plan (ADR 0029, 0032). Nothing is saved before.
+/// Which of the chosen lifts interfere is said on the page. The first-PR search is #571's from the second set on.
 /// </summary>
 internal sealed class PrPlanModel(
-    ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests,
+    ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, ChalkerSettings settings,
     IStringLocalizer<Resources.Prs> prs, IStringLocalizer<Resources.Common> common) : SessionFormModel(db, clock, catalogue, time, dataRequests)
 {
     private const string ChoicesUrl = "/prs/session";
@@ -28,8 +28,8 @@ internal sealed class PrPlanModel(
 
     public const int RepsCapMinutes = 15;
 
-    /// <summary>A chosen lift: what to beat at the rep count, the cap and the figure.</summary>
-    public sealed record Pick(Movement Lift, SeedMovement Seed, int Reps, Beat Beat, int CapMinutes, string? Slug);
+    /// <summary>A chosen lift: what to beat at the rep count, its sets, the cap and the figure.</summary>
+    public sealed record Pick(Movement Lift, SeedMovement Seed, int Reps, Beat Beat, PrAttempt Attempt, int CapMinutes, string? Slug);
 
     /// <summary>Two chosen lifts that interfere.</summary>
     public sealed record Pair(Pick First, Pick Second, Interference Interference);
@@ -42,6 +42,47 @@ internal sealed class PrPlanModel(
     public string BackUrl => ChoicesUrl + "?" + string.Join('&', Picks.SelectMany(p => new[] { $"lift={p.Lift.Id}", $"reps-{p.Lift.Id}={p.Reps}" }));
 
     public string Beat(Pick pick) => BeatText.Line(prs, common, pick.Beat, pick.Reps);
+
+    /// <summary>A tile of the sets of a lift, as the session view draws them: a set, or the rest before the next.</summary>
+    public sealed record SetTile(bool Rest, string Name, string Scheme, SetEffortView? Effort, string? Tag, bool Target);
+
+    /// <summary>The sets of the plan as tiles, the rests between them as tiles too.</summary>
+    public IReadOnlyList<SetTile> Tiles(Pick pick)
+    {
+        var sets = pick.Attempt.PlanSets.ToList();
+        var tiles = new List<SetTile>();
+        for (var i = 0; i < sets.Count; i++)
+        {
+            var set = sets[i];
+            var tag = set.Kind switch
+            {
+                PrSetKind.Warmup => prs["Plan.Tag.Warmup"].Value,
+                PrSetKind.Target => prs["Plan.Tag.Target"].Value,
+                PrSetKind.Extra => prs["Plan.Tag.Extra"].Value,
+                _ => null,
+            };
+            tiles.Add(new(false, pick.Lift.Name, $"{set.Reps} × {Kg(set.LoadKg)} kg", pick.Attempt.Max is { } max ? SetEffortView.Of(set.Reps, set.LoadKg, max) : null, tag, set.Kind == PrSetKind.Target));
+            if (i < sets.Count - 1)
+            {
+                tiles.Add(new(true, prs["Plan.Rest"].Value, Rest(set.RestSeconds), null, null, false));
+            }
+        }
+
+        return tiles;
+    }
+
+    public string Legend(Pick pick) => PrChart.Legend(pick.Attempt, prs).ToString()!;
+
+    /// <summary>Where an estimate comes from: another lift, or the athlete's own record at another rep count.</summary>
+    public string EstimateFrom(Pick pick) => pick.Attempt.Estimate is { FromAnotherLift: true } other
+        ? prs["Plan.Estimate.Lift", pick.Reps, other.From.Name].Value
+        : prs["Plan.Estimate.Own", pick.Reps, pick.Attempt.Estimate!.FromReps].Value;
+
+    public static string Kg(decimal kg) => kg.ToString("0.##", CultureInfo.CurrentCulture);
+
+    private string Rest(int seconds) => seconds % 60 == 0 ? prs["Plan.Rest.Min", seconds / 60].Value : seconds < 60 ? prs["Plan.Rest.Sec", seconds].Value : prs["Plan.Rest.MinSec", seconds / 60, seconds % 60].Value;
+
+    public string Chart(Pick pick) => PrChart.Render(pick.Attempt, pick.Lift.Name, prs).ToString()!;
 
     public string Reason(Pair pair) => InterferenceText.Reason(prs, pair.Interference);
 
@@ -113,7 +154,7 @@ internal sealed class PrPlanModel(
             }
 
             var cap = reps == 1 || seed.Drop ? OneRepMaxCapMinutes : RepsCapMinutes;
-            picks.Add(new Pick(lift, seed, reps, Prs.Beat.Of(lift, reps, lifts, records, Catalogue, Today), cap, BodyMapMarkup.Slug(seed.Name)));
+            picks.Add(new Pick(lift, seed, reps, Prs.Beat.Of(lift, reps, lifts, records, Catalogue, Today), PrAttempts.For(lift, seed, reps, lifts, records, Catalogue, Today), cap, BodyMapMarkup.Slug(seed.Name)));
         }
 
         Picks = picks;
@@ -122,12 +163,21 @@ internal sealed class PrPlanModel(
         return true;
     }
 
-    /// <summary>One Force part per lift, with its cap and one set of the chosen reps at the load to aim at (#547 gives the ramp).</summary>
+    /// <summary>
+    /// One Force part per lift, with its cap and the sets of its attempt, the warm-up ones flagged when the feature is on
+    /// (ADR 0045). The rests and the examples of a first-PR search are not sets.
+    /// </summary>
     private void Propose() => Parts = [.. Picks.Select(pick => new PartForm
     {
         Type = "strength",
         Lifts = [pick.Lift.Id.ToString()],
         ForceCapMin = pick.CapMinutes.ToString(CultureInfo.InvariantCulture),
-        Sets = [new SetForm { Lift = 0, Reps = pick.Reps.ToString(CultureInfo.InvariantCulture), Load = PartForm.Number(pick.Beat.Target) }],
+        Sets = [.. pick.Attempt.PlanSets.Select(set => new SetForm
+        {
+            Lift = 0,
+            Reps = set.Reps.ToString(CultureInfo.InvariantCulture),
+            Load = PartForm.Number(set.LoadKg),
+            Warmup = settings.WarmupEnabled && set.Kind == PrSetKind.Warmup,
+        })],
     })];
 }

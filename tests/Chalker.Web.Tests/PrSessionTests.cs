@@ -58,8 +58,10 @@ public class PrSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("PR 80 kg", Note(page, "Clean"));
         // Power clean is estimated from the clean by the ratios of ADR 0020, with no record of its own.
         Assert.Equal("Estimation 67,5 kg", Note(page, "Power clean"));
-        Assert.Equal("Pas encore de PR", Note(page, "Snatch"));
+        // The snatch from the clean (80 x 0.76 = 60.8, rounded down), by a link of lift-links.md.
+        Assert.Equal("Estimation 60 kg", Note(page, "Snatch"));
         Assert.Equal("Pas encore de PR", Note(page, "Bench press"));
+        Assert.Equal("Pas encore de PR", Note(page, "Sots press"));
         // Without the script there is no search and no card to choose the reps: the script shows them.
         Assert.True(page.QuerySelector("[data-lift-search]")!.HasAttribute("hidden"));
         Assert.True(page.QuerySelector("[data-chosen-list]")!.HasAttribute("hidden"));
@@ -93,9 +95,9 @@ public class PrSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.StartsWith("À battre : 105 kg, le ", Plain(squat["1"]), StringComparison.Ordinal);
         Assert.StartsWith("À battre : 95 kg, le ", Plain(squat["3"]), StringComparison.Ordinal);
         // No 5RM: estimated from the 1RM, 105 × 30 / 35 = 90 kg.
-        Assert.Equal("Pas de 5RM. Estimé d’après tes autres max : ≈ 90 kg", squat["5"].Replace('\u00a0', ' '));
+        Assert.Equal("Pas de 5RM. Estimation d’après ton 1RM : ≈ 90 kg", squat["5"].Replace('\u00a0', ' '));
         // No 1RM of the front squat: from its 5RM, 70 × 35 / 30 = 81.7 kg.
-        Assert.Equal("Pas de 1RM. Estimé d’après tes autres max : ≈ 80 kg", Card(page, "Front squat").QuerySelector("input[value='1']")!.GetAttribute("data-beat")!.Replace('\u00a0', ' '));
+        Assert.Equal("Pas de 1RM. Estimation d’après ton 5RM : ≈ 80 kg", Card(page, "Front squat").QuerySelector("input[value='1']")!.GetAttribute("data-beat")!.Replace('\u00a0', ' '));
         Assert.Equal("Pas encore de PR : la séance part de la barre à vide.", Plain(Card(page, "Snatch").QuerySelector("[data-beat-line]")!.TextContent));
     }
 
@@ -202,18 +204,110 @@ public class PrSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["strength", "strength", "strength"], page.PartTypes().ToList());
         Assert.Equal([squat.ToString(), deadlift.ToString(), snatch.ToString()], page.QuerySelectorAll("select[name$='.Lifts[0]'] option[selected]").Select(o => o.GetAttribute("value")));
         Assert.Equal(["20", "15", "20"], page.QuerySelectorAll("input[name$='.ForceCapMin'], input[id$='fcap-min'], input[id$='-fcap']").Select(i => i.GetAttribute("value")).Where(v => v is not null));
-        Assert.Equal(["1", "3", "1"], page.QuerySelectorAll("input[name$='.Sets[0].Reps']").Select(i => i.GetAttribute("value")));
-        // The load to beat plus 2.5 % rounded to 2.5 kg, at least 2.5 kg more; a lift with nothing to go on, the bar.
-        Assert.Equal(["107,5", "122,5", "20"], page.QuerySelectorAll("input[name$='.Sets[0].Load']").Select(i => i.GetAttribute("value")));
+        // The ramp, the attempts and the target of each lift (ADR 0045): a Force part of its own sets, the warm-up ones flagged.
+        Assert.Equal(["5", "3", "1", "1", "1", "1", "5", "3", "2", "3", "3", "3", "1"], page.QuerySelectorAll("input[name*='.Sets['][name$='].Reps']").Select(i => i.GetAttribute("value")));
+        Assert.Equal(["52,5", "72,5", "90", "100", "105", "107,5", "60", "85", "102,5", "117,5", "122,5", "20", "30"], page.QuerySelectorAll("input[name*='.Sets['][name$='].Load']").Select(i => i.GetAttribute("value")));
+        Assert.Equal([true, true, true, false, false, false, true, true, true, false, false, true, false], page.QuerySelectorAll("input[type=checkbox][name*='.Sets['][name$='].Warmup']").Select(i => i.HasAttribute("checked")));
         Assert.Equal(["Force · 20 min · 1RM", "Force · 15 min · 3RM", "Force · 20 min · 1RM"], page.QuerySelectorAll("main section.card .eyebrow").Select(e => e.TextContent));
         Assert.Equal("Cible : 107,5 kg", Plain(page.QuerySelector("main section.card strong")!.TextContent));
-        var cards = page.QuerySelectorAll("main section.card strong");
-        Assert.Equal("Départ : 20 kg, la barre à vide", Plain(cards[cards.Length - 1].TextContent));
+        Assert.Equal("≈ 55 min · 3 lifts", page.QuerySelector("main > div > p > strong")!.TextContent);
         var date = page.QuerySelector("input#date")!;
         Assert.Equal((Minute(LocalNow), DateOnly.FromDateTime(LocalNow).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "T00:00"), (date.GetAttribute("value"), date.GetAttribute("min")));
         Assert.Equal("Planifier", page.QuerySelector(".actionbar button")!.TextContent.Trim());
         Assert.Equal($"/prs/session?lift={squat}&reps-{squat}=1&lift={deadlift}&reps-{deadlift}=3&lift={snatch}&reps-{snatch}=1", page.QuerySelector("main .back-title a")!.GetAttribute("href"));
         Assert.Equal(0, await Sessions());
+    }
+
+    [Fact]
+    public async Task A_recorded_PR_shows_its_chart_with_the_dashed_PR_line_and_target_its_tiles_with_rests_and_the_gain()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "back squat", 1, "105");
+
+        var page = await Page(browser, $"/sessions/plan/pr?lift={await LiftId("back squat")}:1");
+        var card = page.QuerySelector("main section.card")!;
+
+        Assert.Equal("PR 105 kg", card.QuerySelector(".lift-max")!.TextContent);
+        Assert.Equal("+2,5 kg", Plain(card.QuerySelector(".delta-up")!.TextContent));
+        var chart = card.QuerySelector("svg.load-chart")!;
+        Assert.Equal(6, chart.QuerySelectorAll("circle.lc-pt").Length);
+        Assert.Equal(3, chart.QuerySelectorAll("circle.lc-pt-warmup").Length);
+        Assert.Single(chart.QuerySelectorAll("circle.lc-target"));
+        Assert.Equal(["PR actuel 105 kg"], chart.QuerySelectorAll("text.lc-label:not(.lc-label-target)").Select(t => t.TextContent));
+        Assert.Equal("Cible 107,5 kg", chart.QuerySelector("text.lc-label-target")!.TextContent);
+        Assert.NotNull(chart.QuerySelector("line.lc-pr"));
+        Assert.NotNull(chart.QuerySelector("rect.lc-effort-reserve"));
+        Assert.Equal("1 × 107,5 kg, cible, à 14,8 min", Plain(chart.QuerySelector("circle.lc-target title")!.TextContent));
+        Assert.Contains("1 × 107,5 kg. PR actuel 105 kg.", Plain(chart.GetAttribute("aria-label")!), StringComparison.Ordinal);
+        Assert.Equal(["Échauffement", "Travail", "Cible, ton PR potentiel", "PR actuel"], card.QuerySelectorAll("ul.lc-legend li").Select(li => li.TextContent));
+        // The sets as the tiles of the session view, the rests as tiles too, the target standing out.
+        var tiles = card.QuerySelectorAll("ul.tiles li.tile").ToList();
+        Assert.Equal(11, tiles.Count);
+        Assert.Equal(["5 × 52,5 kg", "1 min 30", "3 × 72,5 kg", "1 min 30", "1 × 90 kg", "3 min", "1 × 100 kg", "3 min", "1 × 105 kg", "3 min", "1 × 107,5 kg"], tiles.Select(t => Plain(t.QuerySelector(".tile-scheme")!.TextContent)));
+        Assert.Equal(["Repos"], tiles.Select(t => t.QuerySelector(".tile-name")!.TextContent).Where(n => n != "Back squat").Distinct());
+        Assert.Equal("50 %", Plain(tiles[0].QuerySelector(".effort-label")!.TextContent).Replace('\u202f', ' '));
+        Assert.Equal("Cible", tiles[^1].QuerySelector(".tag-pr")!.TextContent);
+        Assert.Equal("Éch.", tiles[0].QuerySelector(".tag")!.TextContent);
+    }
+
+    [Fact]
+    public async Task A_lift_without_a_record_shows_an_estimate_from_another_lift_labelled_with_its_source_and_an_open_ramp()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "back squat", 1, "105");
+
+        var page = await Page(browser, $"/sessions/plan/pr?lift={await LiftId("clean")}:1");
+        var card = page.QuerySelector("main section.card")!;
+
+        Assert.Equal("≈ 70 kg Estimation", Plain(card.QuerySelector(".lift-max")!.TextContent).Replace("  ", " "));
+        Assert.Equal("Pas encore de 1RM. Estimé d’après ton Back squat, arrondi en dessous.", card.QuerySelector("p.muted")!.TextContent);
+        Assert.Equal(["35", "50", "55", "62,5", "65", "70", "72,5", "72,5"], page.QuerySelectorAll("input[name*='.Sets['][name$='].Load']").Select(i => i.GetAttribute("value")));
+        var chart = card.QuerySelector("svg.load-chart")!;
+        Assert.Equal(["Estimation 70 kg"], chart.QuerySelectorAll("text.lc-label:not(.lc-label-target)").Select(t => t.TextContent));
+        Assert.Equal(2, chart.QuerySelectorAll("circle.lc-pt-open").Length);
+        Assert.NotNull(chart.QuerySelector("polyline.lc-line-open"));
+        Assert.Null(card.QuerySelector(".delta-up"));
+        Assert.Contains("Si facile", card.QuerySelectorAll("ul.tiles .tag").Select(t => t.TextContent));
+        Assert.Equal("Estimation", card.QuerySelectorAll("ul.lc-legend li")[^1].TextContent);
+        // The picker says the same.
+        var picker = await Page(browser, "/prs/session");
+        Assert.Equal("Estimation 70 kg", Note(picker, "Clean"));
+        Assert.Equal("Pas de 1RM. Estimation d’après ton Back squat : ≈ 70 kg", Plain(Card(picker, "Clean").QuerySelector("[data-beat-line]")!.TextContent));
+    }
+
+    [Fact]
+    public async Task A_lift_with_nothing_to_estimate_from_shows_the_first_PR_protocol_and_plans_the_bar_then_the_first_set()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await Page(browser, $"/sessions/plan/pr?lift={await LiftId("sots press")}:3&lift={await LiftId("hang power snatch")}:1");
+        var cards = page.QuerySelectorAll("main section.card").ToList();
+
+        Assert.Equal("Premier PR", cards[0].QuerySelector(".lift-max")!.TextContent);
+        Assert.StartsWith("Rien pour l’estimer", Plain(cards[0].QuerySelector("p.muted")!.TextContent), StringComparison.Ordinal);
+        Assert.Equal(["10 × 20 kg, barre à vide", "Séries de 3 : +5 kg s’il te reste 5 reps ou plus, +2,5 kg avec 2 à 4", "Repos 2 min, 3 min quand il te reste 3 reps ou moins", "Arrête quand il te reste 0 ou 1 rep, ou à un raté : c’est ton 3RM."], cards[0].QuerySelectorAll("ol li").Select(li => Plain(li.TextContent)));
+        Assert.Equal(6, cards[0].QuerySelectorAll("svg.load-chart circle.lc-pt").Length);
+        Assert.Null(cards[0].QuerySelector("svg.load-chart .lc-pr"));
+        Assert.Null(cards[0].QuerySelector("svg.load-chart .lc-effort-reserve"));
+        Assert.Equal(["10 × 20 kg", "2 min", "3 × 25 kg"], cards[0].QuerySelectorAll("ul.tiles .tile-scheme").Select(t => Plain(t.TextContent)));
+        Assert.Equal(["10", "3", "3", "1"], page.QuerySelectorAll("input[name*='.Sets['][name$='].Reps']").Select(i => i.GetAttribute("value")));
+        // A lift that is dropped: a single, from the empty bar.
+        Assert.Equal(["20", "25", "20", "30"], page.QuerySelectorAll("input[name*='.Sets['][name$='].Load']").Select(i => i.GetAttribute("value")));
+        Assert.Equal(["3 × 20 kg", "2 min", "1 × 30 kg"], cards[1].QuerySelectorAll("ul.tiles .tile-scheme").Select(t => Plain(t.TextContent)));
+    }
+
+    [Fact]
+    public async Task The_warm_up_sets_are_not_flagged_when_the_feature_is_off()
+    {
+        _app.Settings["Chalker:Features:Warmup"] = "false";
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "back squat", 1, "105");
+
+        var page = await Page(browser, $"/sessions/plan/pr?lift={await LiftId("back squat")}:1");
+
+        Assert.Equal(6, page.QuerySelectorAll("input[name*='.Sets['][name$='].Load']").Length);
+        Assert.Null(page.QuerySelector("input[type=hidden][name$='].Warmup']"));
+        Assert.Null(page.QuerySelector("input[type=checkbox][name$='].Warmup']"));
     }
 
     [Fact]
@@ -291,7 +385,13 @@ public class PrSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Empty(session.PlannedSkills);
         var parts = session.Parts.Cast<Chalker.Domain.StrengthPart>().OrderBy(p => p.Position).ToList();
         Assert.Equal([20 * 60, 15 * 60], parts.Select(p => p.CapSeconds));
-        Assert.Equal([(squat, 1, 107.5m), (deadlift, 5, 20m)], parts.Select(p => (p.Sets.Single().MovementId, p.Sets.Single().Reps, p.Sets.Single().LoadKg)));
+        // The squat: the ramp, the attempts and the target of its PR, warm-up sets flagged.
+        var squatSets = parts[0].Sets.OrderBy(x => x.Position).ToList();
+        Assert.Equal([(5, 52.5m, true), (3, 72.5m, true), (1, 90m, true), (1, 100m, false), (1, 105m, false), (1, 107.5m, false)], squatSets.Select(x => ((int)x.Reps, x.LoadKg, x.IsWarmup)));
+        // The deadlift has no 5RM: estimated from the squat (105 x 1.15 = 120.75 as a 1RM, 103.5 as a 5RM, rounded down to 102.5), with its open ramp.
+        var deadliftSets = parts[1].Sets.OrderBy(x => x.Position).ToList();
+        Assert.Equal([(3, 52.5m, true), (2, 72.5m, true), (1, 82.5m, true), (5, 90m, false), (5, 97.5m, false), (5, 102.5m, false), (5, 105m, false), (5, 107.5m, false)], deadliftSets.Select(x => ((int)x.Reps, x.LoadKg, x.IsWarmup)));
+        Assert.All(parts.SelectMany(x => x.Sets), x => Assert.Equal(x.MovementId == squat ? squat : deadlift, x.MovementId));
         // A plan makes no record before it is done (ADR 0045).
         Assert.Equal(1, await db.RepMaxRecords.IgnoreQueryFilters().CountAsync(TestContext.Current.CancellationToken));
         Assert.Equal(HttpStatusCode.OK, (await browser.Get($"/sessions/{Html.SessionId(saved.Headers.Location!.OriginalString)}/run")).StatusCode);
