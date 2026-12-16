@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216100723_DropPartLoadAndIntervalsCompleted";
+    public override string LastMigrationId => "20261216190803_AutomaticPrs";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -435,6 +435,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint")
                     .HasColumnName("reps");
 
+                b.Property<Guid?>("SessionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("session_id");
+
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("updated_at");
@@ -442,6 +446,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("MovementId");
+
+                b.HasIndex("SessionId");
 
                 b.HasIndex("AthleteId", "MovementId", "Reps", "PerformedOn", "CreatedAt");
 
@@ -694,6 +700,12 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.Property<short>("Position")
                     .HasColumnType("smallint")
                     .HasColumnName("position");
+
+                b.Property<bool>("PrDeclined")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("pr_declined");
 
                 b.Property<short>("Reps")
                     .HasColumnType("smallint")
@@ -1128,6 +1140,11 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("MovementId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+
+                b.HasOne("Chalker.Domain.Session", null)
+                    .WithMany()
+                    .HasForeignKey("SessionId")
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
         modelBuilder.Entity("Chalker.Domain.Session", b =>

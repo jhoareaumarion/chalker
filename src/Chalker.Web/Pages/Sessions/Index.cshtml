@@ -17,6 +17,20 @@
 }
 <div class="stack">
 <h1>@T["Nav.Sessions"]</h1>
+@if (Model.PrsRecorded.Count > 0)
+{
+<div class="alert alert-pr" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><div class="alert-body">
+<p class="alert-title">@S[Model.PrsRecorded.Count == 1 ? "Prs.Recorded.One" : "Prs.Recorded.Many", Model.PrsRecorded.Count]</p>
+<ul>
+@foreach (var pr in Model.PrsRecorded)
+{
+<li><strong>@S["Prs.Recorded.Lift", pr.Lift, pr.Reps]</strong> <span class="num">@S["Load", pr.LoadKg.ToString("0.##", culture)]</span>@if (pr.Gain is { } gain) {<text> <span class="delta-up num"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg>@S["Prs.Recorded.Gain", gain.ToString("0.##", culture)]</span></text>}</li>
+}
+</ul>
+<p>@S["Prs.Recorded.Hint"]</p>
+<p><a class="text-link" href="/prs">@S["Prs.Recorded.Board"]</a></p>
+</div></div>
+}
 @* Runs validated without a network, not sent yet (#269). *@
 <ul class="stack-sm" data-outbox-pending="run" hidden></ul>
 <ul class="stack-sm" data-outbox-pending="session" hidden></ul>
@@ -67,7 +81,7 @@ else
 @foreach (var (title, part, score) in row.Parts.Zip(titled, (p, t) => (t.Title, p, t.Score)))
 {
 <section class="stack-sm" aria-label="@title"><h3 class="session-fold-part@(titled.Count == 1 && title == heading ? " visually-hidden" : "")">@title</h3>
-<partial name="_CardPart" model="new CardPart(part, row.Maxes)" />
+<partial name="_CardPart" model="new CardPart(part, row.Maxes, row.PrSets)" />
 @if (score is not null)
 {
 <p class="score session-fold-score">@score</p>

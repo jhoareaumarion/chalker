@@ -17,6 +17,16 @@ public class AmrapLastRoundTests(PostgresServer postgres) : IAsyncLifetime
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
     [Fact]
+    public async Task The_page_carries_the_figure_of_a_movement_no_line_uses_yet_for_a_line_added_in_the_browser()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await (await Post(browser, [("Parts[0].Description", "Fran"), ("Action", "show")])).ReadHtml();
+
+        Assert.NotNull(page.QuerySelector("#session-form [data-figure-defs] symbol#fig-wall-ball"));
+    }
+
+    [Fact]
     public async Task Every_line_that_counts_gets_a_tile_out_of_its_count_in_its_unit_and_a_rest_gets_none()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());

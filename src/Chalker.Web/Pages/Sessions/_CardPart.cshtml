@@ -23,16 +23,22 @@
 }
 </div>
 <ol class="sets-view">
+@{
+    var orderedSets = strength.SetsOf(liftId);
+    var first = 0;
+}
 @foreach (var (set, group) in Text.Sets(strength, liftId).Zip(Text.Groups(strength, liftId)))
 {
+    var isPr = Model.PrSets is { } prSets && orderedSets.Skip(first).Take(group.Count).Any(s => prSets.Contains(s.Id));
+    first += group.Count;
     var effort = max is null ? null : SetEffortView.Of(group.Reps, group.LoadKg, max.Max);
     if (effort is null)
 {
-<li>@set</li>
+<li>@set@if (isPr) {<text> <span class="tag tag-pr">@T["Set.Pr"]</span></text>}</li>
 }
 else
 {
-<li class="set-row"><span>@set</span><partial name="_EffortPill" model="effort" /></li>
+<li class="set-row"><span>@set@if (isPr) {<text> <span class="tag tag-pr">@T["Set.Pr"]</span></text>}</span><partial name="_EffortPill" model="effort" /></li>
 }
 }
 </ol>

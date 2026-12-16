@@ -35,7 +35,7 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_saved_part_shows_the_lift_and_grouped_sets_and_creates_no_record()
+    public async Task The_saved_part_shows_the_lift_and_grouped_sets()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var squat = await LiftId("back squat");
@@ -53,13 +53,14 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         var part = detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
         Assert.Equal("Force 10′", part.QuerySelector("h3.session-fold-part")!.TextContent);
         Assert.Equal("Back squat", part.QuerySelector("h4.lift-name")!.TextContent);
-        Assert.Equal(["3 × 5 @ 100 kg", "1 × 3 @ 110 kg"], part.QuerySelectorAll("ol.sets-view li").Select(l => l.TextContent));
+        Assert.Equal(["3 × 5 @ 100 kg", "1 × 3 @ 110 kg"], part.QuerySelectorAll("ol.sets-view li").Select(SetText));
         Assert.Equal("Note : Tempo contrôlé", part.QuerySelector("p.muted")!.TextContent);
         Assert.Null(part.QuerySelector(".movement-lines"));
         var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines .part-tiles"));
         Assert.Equal("Force 10′", line.Closest("li.card")!.QuerySelector("summary h2")!.FirstChild!.TextContent);
         Assert.Null(line.QuerySelector(".parts-summary-score"));
-        Assert.Equal(0, await Count("rep_max_records"));
+        // #545: the heaviest set of each rep count is a first record.
+        Assert.Equal(2, await Count("rep_max_records"));
         Assert.Equal(4, await Count("strength_sets"));
     }
 
@@ -72,7 +73,7 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         var response = await Save(browser, [("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", snatch.ToString()), ("Parts[0].Sets[0].Reps", "1"), ("Parts[0].Sets[0].Load", "62.5")]);
 
         var detail = await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml();
-        Assert.Equal(["1 × 1 @ 62,5 kg"], detail.QuerySelectorAll("main ol.sets-view li").Select(l => l.TextContent));
+        Assert.Equal(["1 × 1 @ 62,5 kg"], detail.QuerySelectorAll("main ol.sets-view li").Select(SetText));
     }
 
     [Fact]
@@ -98,7 +99,7 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
             var saved = (await Save(athleteA, [("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80")])).Headers.Location!.OriginalString;
             return new IsolationCase(
                 [(HttpMethod.Get, Html.EditPath(saved))],
-                async owner => Assert.Equal(["1 × 5 @ 80 kg"], (await (await owner.Get(saved)).ReadHtml()).QuerySelectorAll("main ol.sets-view li").Select(l => l.TextContent)));
+                async owner => Assert.Equal(["1 × 5 @ 80 kg"], (await (await owner.Get(saved)).ReadHtml()).QuerySelectorAll("main ol.sets-view li").Select(SetText)));
         });
 
     // #103: several lifts with their own sets, a required cap, the heaviest load of each lift as the score.
@@ -204,7 +205,7 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
             ("Date", "2026-12-03"), ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "20"), ("Parts[0].Lifts[0]", squat.ToString()), ("Parts[0].Lifts[1]", front.ToString()),
             ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "100"), ("Parts[0].Sets[0].Lift", "0"),
             ("Parts[0].Sets[1].Reps", "3"), ("Parts[0].Sets[1].Load", "120"), ("Parts[0].Sets[1].Lift", "0"),
-            ("Parts[0].Sets[2].Reps", "3"), ("Parts[0].Sets[2].Load", "80"), ("Parts[0].Sets[2].Lift", "1"));
+            ("Parts[0].Sets[2].Reps", "2"), ("Parts[0].Sets[2].Load", "80"), ("Parts[0].Sets[2].Lift", "1"));
         await browser.Post("/sessions/new", token,
             ("Date", "2026-12-02"), ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "20"), ("Parts[0].Lifts[0]", squat.ToString()),
             ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "90"), ("Parts[0].Sets[0].Lift", "0"));
@@ -246,6 +247,18 @@ public class StrengthPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal([("Pull-up", "10"), ("Back squat", "3")], tiles.Select(t => (t.QuerySelector(".tile-name")!.TextContent, t.QuerySelector(".tile-scheme")!.TextContent)));
         Assert.Null(tiles[0].QuerySelector(".effort"));
         Assert.Equal("100 % du 1RM, au-delà du max", tiles[1].QuerySelector(".effort")!.GetAttribute("aria-label"));
+    }
+
+    /// <summary>A set as written, without its PR mark and effort pill (#545: a first set is now a PR).</summary>
+    private static string SetText(AngleSharp.Dom.IElement item)
+    {
+        var copy = (AngleSharp.Dom.IElement)item.Clone(true);
+        foreach (var extra in copy.QuerySelectorAll(".tag-pr, .effort").ToList())
+        {
+            extra.Remove();
+        }
+
+        return copy.TextContent.Trim();
     }
 
     private static async Task Record(HttpClient browser, Guid lift, int reps, string load, string date)

@@ -19,8 +19,12 @@ internal sealed class IndexModel(ChalkerDbContext db, MovementCatalogue catalogu
 
     public IReadOnlyList<Group> Groups { get; private set; } = [];
 
+    /// <summary>The PRs found in sessions saved before the automatic PRs, still to add or ignore (#545).</summary>
+    public int Offers { get; private set; }
+
     public async Task OnGetAsync()
     {
+        Offers = await OffersModel.Count(db);
         var records = await db.RepMaxRecords.AsNoTracking().ToListAsync();
         var liftIds = records.Select(r => r.MovementId).Distinct().ToList();
         var lifts = await db.Movements.AsNoTracking().Where(m => liftIds.Contains(m.Id)).ToListAsync();

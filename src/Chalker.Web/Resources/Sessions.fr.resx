@@ -1584,4 +1584,31 @@
   <data name="Error.LastRoundOverCount" xml:space="preserve">
     <value>Le dernier tour ne dépasse pas ce que compte chaque mouvement en un tour.</value>
   </data>
+  <data name="Set.Pr" xml:space="preserve">
+    <value>PR</value>
+  </data>
+  <data name="Prs.Recorded.One" xml:space="preserve">
+    <value>1 nouveau PR enregistré !</value>
+  </data>
+  <data name="Prs.Recorded.Many" xml:space="preserve">
+    <value>{0} nouveaux PR enregistrés !</value>
+  </data>
+  <data name="Prs.Recorded.Lift" xml:space="preserve">
+    <value>{0} · {1}RM</value>
+  </data>
+  <data name="Prs.Recorded.Gain" xml:space="preserve">
+    <value>+{0} kg</value>
+  </data>
+  <data name="Prs.Recorded.Hint" xml:space="preserve">
+    <value>Ils sont dans tes PRs. Une série comptée par erreur ? Supprime le record depuis la page du lift.</value>
+  </data>
+  <data name="Prs.Recorded.Board" xml:space="preserve">
+    <value>Voir mes PRs</value>
+  </data>
+  <data name="Run.PrsOffline" xml:space="preserve">
+    <value>Tes nouveaux PR seront enregistrés à l’envoi de la séance.</value>
+  </data>
+  <data name="Run.Synced.BodyPrs" xml:space="preserve">
+    <value>Ta séance est bien enregistrée. Nouveaux PR : {0}.</value>
+  </data>
 </root>

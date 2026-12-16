@@ -402,4 +402,46 @@
   <data name="Start.Lifts.Done" xml:space="preserve">
     <value>Valider</value>
   </data>
+  <data name="Board.Offers.One" xml:space="preserve">
+    <value>1 PR trouvé dans tes anciennes séances</value>
+  </data>
+  <data name="Board.Offers.Many" xml:space="preserve">
+    <value>{0} PR trouvés dans tes anciennes séances</value>
+  </data>
+  <data name="Board.Offers.Text" xml:space="preserve">
+    <value>Des séries plus lourdes que ton PR, d’avant l’enregistrement automatique.</value>
+  </data>
+  <data name="Offers.Title" xml:space="preserve">
+    <value>PR trouvés</value>
+  </data>
+  <data name="Offers.Intro" xml:space="preserve">
+    <value>Dans tes séances d’avant l’enregistrement automatique, des séries plus lourdes que ton PR à leur date. Ajoute celles qui comptent.</value>
+  </data>
+  <data name="Offers.Empty" xml:space="preserve">
+    <value>Plus aucun PR à ajouter.</value>
+  </data>
+  <data name="Offers.ToBoard" xml:space="preserve">
+    <value>Voir mes PRs</value>
+  </data>
+  <data name="Offers.AddAll" xml:space="preserve">
+    <value>Ajouter les {0}</value>
+  </data>
+  <data name="Offers.Lift" xml:space="preserve">
+    <value>{0} · {1}RM</value>
+  </data>
+  <data name="Offers.PrAtDate" xml:space="preserve">
+    <value>PR à cette date {0} kg</value>
+  </data>
+  <data name="Offers.Session" xml:space="preserve">
+    <value>Voir la séance</value>
+  </data>
+  <data name="Offers.Add" xml:space="preserve">
+    <value>Ajouter</value>
+  </data>
+  <data name="Offers.Decline" xml:space="preserve">
+    <value>Ignorer</value>
+  </data>
+  <data name="History.Session" xml:space="preserve">
+    <value>Voir la séance</value>
+  </data>
 </root>

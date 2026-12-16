@@ -1,0 +1,256 @@
+using System.Globalization;
+using System.Net;
+using Chalker.Web.Data;
+using Chalker.Web.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Chalker.Web.Tests;
+
+// #545, ADR 0045: a Force set heavier than the PR becomes a record by itself, and the session shows it.
+public class AutomaticPrTests(PostgresServer postgres) : IAsyncLifetime
+{
+    private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
+
+    private readonly ChalkerFactory _app = new(postgres);
+
+    public ValueTask InitializeAsync() => _app.InitializeAsync();
+
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    private DateTime LocalNow => TimeZoneInfo.ConvertTime(_app.Time.GetUtcNow(), Paris).DateTime;
+
+    [Fact]
+    public async Task A_heavier_set_saved_from_the_form_is_recorded_told_with_its_gain_and_marked_in_the_session()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        await Record(browser, squat, 1, "100", "2026-03-01");
+
+        var saved = await Force(browser, squat, [("1", "95"), ("1", "105")]);
+
+        Assert.Equal(["100 kg|2026-03-01", "105 kg|2026-12-03"], await Records(squat));
+        var listResponse = await browser.Get("/sessions");
+        var list = await listResponse.ReadHtml();
+        var banner = list.QuerySelector(".alert-pr")!;
+        Assert.Equal("1 nouveau PR enregistré\u202f!", banner.QuerySelector(".alert-title")!.TextContent);
+        Assert.Contains("Back squat · 1RM", banner.QuerySelector("li")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("+5 kg", banner.QuerySelector("li")!.TextContent, StringComparison.Ordinal);
+        var sets = list.QuerySelectorAll("main ol.sets-view li").ToList();
+        Assert.Equal([false, true], sets.Select(s => s.QuerySelector(".tag-pr") is not null));
+        Assert.Equal("PR", sets[1].QuerySelector(".tag-pr")!.TextContent);
+        // Told once.
+        Assert.Null((await (await browser.Get("/sessions")).ReadHtml()).QuerySelector(".alert-pr"));
+    }
+
+    [Fact]
+    public async Task Only_the_heaviest_set_of_a_lift_and_rep_count_is_recorded_and_not_a_warm_up_or_an_equal_load()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        var deadlift = await LiftId("deadlift");
+        await Record(browser, deadlift, 3, "120", "2026-03-01");
+
+        await Save(browser, ("Date", "2026-12-03"), ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "20"),
+            ("Parts[0].Lifts[0]", squat.ToString()), ("Parts[0].Lifts[1]", deadlift.ToString()),
+            ("Parts[0].Sets[0].Reps", "1"), ("Parts[0].Sets[0].Load", "90"), ("Parts[0].Sets[0].Lift", "0"),
+            ("Parts[0].Sets[1].Reps", "1"), ("Parts[0].Sets[1].Load", "100"), ("Parts[0].Sets[1].Lift", "0"),
+            ("Parts[0].Sets[2].Reps", "2"), ("Parts[0].Sets[2].Load", "200"), ("Parts[0].Sets[2].Lift", "0"),
+            ("Parts[0].Sets[3].Reps", "3"), ("Parts[0].Sets[3].Load", "120"), ("Parts[0].Sets[3].Lift", "1"));
+
+        Assert.Equal(["100 kg|2026-12-03"], await Records(squat));
+        Assert.Equal(["120 kg|2026-03-01"], await Records(deadlift));
+    }
+
+    [Fact]
+    public async Task The_mark_leaves_when_a_later_record_beats_the_set()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        var saved = await Force(browser, squat, [("1", "105")]);
+        Assert.NotNull((await (await browser.Get(saved)).ReadHtml()).QuerySelector("main ol.sets-view .tag-pr"));
+
+        await Record(browser, squat, 1, "110", "2026-12-10");
+
+        Assert.Null((await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main ol.sets-view .tag-pr"));
+    }
+
+    [Fact]
+    public async Task Editing_the_session_updates_its_records_and_deleting_it_deletes_them_and_the_record_shows_its_session()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        var saved = await Force(browser, squat, [("1", "105")]);
+        var link = (await (await browser.Get($"/lifts/{squat}?reps=1")).ReadHtml()).QuerySelector(".record .record-note a")!;
+        Assert.Equal("Voir la séance", link.TextContent);
+        Assert.Equal(saved, link.GetAttribute("href"));
+
+        var edit = Html.EditPath(saved);
+        var form = await (await browser.Get(edit)).ReadHtml();
+        var lowered = await browser.Post(edit, form.QuerySelector("input[name=__RequestVerificationToken]")!.GetAttribute("value"),
+            ("Version", form.QuerySelector("input[name=Version]")!.GetAttribute("value")!), ("Date", "2026-12-03T10:00"), ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "20"),
+            ("Parts[0].Lift", squat.ToString()), ("Parts[0].Sets[0].Reps", "1"), ("Parts[0].Sets[0].Load", "100"));
+        Assert.Equal(HttpStatusCode.Redirect, lowered.StatusCode);
+        Assert.Equal(["100 kg|2026-12-03"], await Records(squat));
+
+        var delete = Html.DeletePath(saved);
+        await browser.Post(delete, await browser.AntiforgeryToken(delete));
+        Assert.Empty(await Records(squat));
+    }
+
+    [Fact]
+    public async Task A_record_entered_by_hand_stays_when_the_session_is_deleted()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        await Record(browser, squat, 1, "100", "2026-03-01");
+        var saved = await Force(browser, squat, [("1", "105")]);
+
+        var delete = Html.DeletePath(saved);
+        await browser.Post(delete, await browser.AntiforgeryToken(delete));
+
+        Assert.Equal(["100 kg|2026-03-01"], await Records(squat));
+    }
+
+    [Fact]
+    public async Task The_end_of_a_run_records_the_heavier_set_and_the_end_screen_says_it_waits_for_the_send_when_offline()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        await Record(browser, squat, 1, "100", "2026-03-01");
+        var saved = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"),
+            ("Date", LocalNow.AddMinutes(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)),
+            ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "20"), ("Parts[0].Lift", squat.ToString()),
+            ("Parts[0].Sets[0].Reps", "1"), ("Parts[0].Sets[0].Load", "90"), ("Parts[0].Sets[1].Reps", "1"), ("Parts[0].Sets[1].Load", "107.5"));
+        var run = $"/sessions/{Html.SessionId(saved.Headers.Location!.OriginalString)}/run";
+        var page = await (await browser.Get(run)).ReadHtml();
+        Assert.Equal("Tes nouveaux PR seront enregistrés à l’envoi de la séance.", page.QuerySelector("#run-end p[data-outbox-offline]")!.TextContent);
+
+        var done = await browser.Post(run, await browser.AntiforgeryToken(run), ("version", page.QuerySelector("input[name=version]")!.GetAttribute("value")!),
+            ("results[0].Step", "0"), ("results[0].Reps", "1"), ("results[0].Load", "90"),
+            ("results[1].Step", "1"), ("results[1].Reps", "1"), ("results[1].Load", "107.5"));
+
+        Assert.Equal(HttpStatusCode.Redirect, done.StatusCode);
+        Assert.Equal(["100 kg|2026-03-01", $"107.5 kg|{LocalNow:yyyy-MM-dd}"], await Records(squat));
+        var list = await (await browser.Get("/sessions")).ReadHtml();
+        Assert.Contains("+7,5 kg", list.QuerySelector(".alert-pr li")!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Sets_of_sessions_saved_before_are_found_and_added_all_at_once_one_by_one_or_ignored()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        var deadlift = await LiftId("deadlift");
+        await Force(browser, squat, [("1", "105")], "2026-12-03");
+        await Force(browser, deadlift, [("3", "130")], "2026-12-04");
+        // Records made by the version before: none.
+        await Exec("DELETE FROM rep_max_records");
+
+        var board = await (await browser.Get("/prs")).ReadHtml();
+        Assert.Equal("2 PR trouvés dans tes anciennes séances", board.QuerySelector("a[href='/records/offers'] .row-title")!.TextContent);
+
+        var offers = await (await browser.Get("/records/offers")).ReadHtml();
+        Assert.Equal(["Deadlift · 3RM", "Back squat · 1RM"], offers.QuerySelectorAll("main li.card h3").Select(h => h.TextContent));
+        Assert.Equal("Ajouter les 2", offers.QuerySelector("main form button")!.TextContent.Trim());
+
+        // Ignore one, add the other.
+        var set = offers.QuerySelectorAll("main li.card form input[name=set]")[1].GetAttribute("value")!;
+        var token = await browser.AntiforgeryToken("/records/offers");
+        await browser.Post("/records/offers?handler=Decline", token, ("set", set));
+        Assert.Equal(["Deadlift · 3RM"], (await (await browser.Get("/records/offers")).ReadHtml()).QuerySelectorAll("main li.card h3").Select(h => h.TextContent));
+        await browser.Post("/records/offers?handler=AddAll", token);
+
+        Assert.Equal(["130 kg|2026-12-04"], await Records(deadlift));
+        Assert.Empty(await Records(squat));
+        Assert.Null((await (await browser.Get("/prs")).ReadHtml()).QuerySelector("a[href='/records/offers']"));
+        Assert.Equal(1, await Scalar("SELECT count(*)::int AS \"Value\" FROM rep_max_records WHERE session_id IS NOT NULL"));
+    }
+
+    [Fact]
+    public async Task Adding_one_found_PR_creates_it_linked_to_its_session()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        await Force(browser, squat, [("1", "105")], "2026-12-03");
+        await Exec("DELETE FROM rep_max_records");
+        var offers = await (await browser.Get("/records/offers")).ReadHtml();
+
+        await browser.Post("/records/offers?handler=Add", await browser.AntiforgeryToken("/records/offers"), ("set", offers.QuerySelector("main li.card input[name=set]")!.GetAttribute("value")!));
+
+        Assert.Equal(["105 kg|2026-12-03"], await Records(squat));
+        Assert.Equal(1, await Scalar("SELECT count(*)::int AS \"Value\" FROM rep_max_records WHERE session_id IS NOT NULL"));
+    }
+
+    [Fact]
+    public async Task Another_athletes_sessions_and_records_are_never_offered_nor_counted()
+    {
+        var squat = await LiftId("back squat");
+        var athleteA = await _app.SignedInBrowser(StubUser.Member("offers-athlete-a", "Athlete A"));
+        await Force(athleteA, squat, [("1", "105")], "2026-12-03");
+        await Exec("DELETE FROM rep_max_records");
+        var athleteB = await _app.SignedInBrowser(StubUser.Member("offers-athlete-b", "Athlete B"));
+
+        Assert.Empty((await (await athleteB.Get("/records/offers")).ReadHtml()).QuerySelectorAll("main li.card"));
+        Assert.Null((await (await athleteB.Get("/prs")).ReadHtml()).QuerySelector("a[href='/records/offers']"));
+        Assert.Single((await (await athleteA.Get("/records/offers")).ReadHtml()).QuerySelectorAll("main li.card"));
+
+        // B's heavier-than-nothing set is B's own first record, never A's.
+        await Force(athleteB, squat, [("1", "90")], "2026-12-04");
+        Assert.Equal(["90 kg|2026-12-04"], await Records(squat));
+    }
+
+    private static async Task Record(HttpClient browser, Guid lift, int reps, string load, string date)
+    {
+        var response = await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", lift.ToString()), ("Reps", reps.ToString(CultureInfo.InvariantCulture)), ("Load", load), ("Date", date), ("Note", ""));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+    }
+
+    /// <summary>A Force part of one lift, sets as (reps, load); the address of the card it lands on.</summary>
+    private static async Task<string> Force(HttpClient browser, Guid lift, (string Reps, string Load)[] sets, string date = "2026-12-03")
+    {
+        var fields = new List<(string, string)> { ("Date", date), ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "20"), ("Parts[0].Lift", lift.ToString()) };
+        for (var i = 0; i < sets.Length; i++)
+        {
+            fields.Add(($"Parts[0].Sets[{i}].Reps", sets[i].Reps));
+            fields.Add(($"Parts[0].Sets[{i}].Load", sets[i].Load));
+        }
+
+        return (await Save(browser, [.. fields])).Headers.Location!.OriginalString;
+    }
+
+    private static async Task<HttpResponseMessage> Save(HttpClient browser, params (string, string)[] fields)
+    {
+        var response = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"), fields);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        return response;
+    }
+
+    private async Task<Guid> LiftId(string nameKey)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Movements
+            .Where(m => m.NameKey == nameKey).Select(m => m.Id).SingleAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>The records of a lift as "load|date", heaviest first, whoever owns them.</summary>
+    private async Task<List<string>> Records(Guid lift)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+        return await db.Database.SqlQuery<string>(
+            $"SELECT concat(trim_scale(load_kg), ' kg|', performed_on) AS \"Value\" FROM rep_max_records WHERE movement_id = {lift} ORDER BY performed_on, load_kg").ToListAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task Exec(string sql)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database.ExecuteSqlRawAsync(sql, TestContext.Current.CancellationToken);
+    }
+
+    private async Task<int> Scalar(string sql)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database.SqlQueryRaw<int>(sql).SingleAsync(TestContext.Current.CancellationToken);
+    }
+}

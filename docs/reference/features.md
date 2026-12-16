@@ -152,10 +152,13 @@ Pasting a workout as text to get its parts proposed ([0008](../explanation/adr/0
 
 | Feature | Rules | Decision |
 | --- | --- | --- |
-| PR board | The current 1RM, 3RM and 5RM per lift, one card per family, then "Autres lifts". | [0007](../explanation/adr/0007-catalogues-and-derived-state.md) |
+| PR board | The current 1RM, 3RM and 5RM per lift, one card per family, then "Autres lifts". A line « N PR trouvés dans tes anciennes séances » opens « PR trouvés » while some remain (#545). | [0007](../explanation/adr/0007-catalogues-and-derived-state.md), [0045](../explanation/adr/0045-pr-session-and-pr-offers.md) |
+| PR trouvés (`/records/offers`) | The Force sets of sessions saved before the automatic PRs that would have been recorded (the heaviest of a lift and rep count, heavier than the PR on the session's date), newest session first: « Ajouter » records one, linked to its session; « Ignorer » hides it for good; « Ajouter les N » adds all, oldest session first (#545). | [0045](../explanation/adr/0045-pr-session-and-pr-offers.md) |
 | Record | Lift, reps (1, 3 or 5), load (up to 500 kg, 2 decimals, comma or point), date (not in the future), note. After saving, the athlete is told whether it is a new PR, equals the PR, or is not one; a backdated record says whether it was a PR at its date. | |
 | Correct, delete | Any of the athlete's records; delete asks for confirmation on its own page. | |
-| PR | The heaviest record for a lift and rep count, derived and never stored. A session set never creates a record. | |
+| PR | The heaviest record for a lift and rep count, derived and never stored. | |
+| Automatic PR | When a done session is saved (form, validated plan, end of a run, outbox), the heaviest Force set of 1, 3 or 5 reps per lift, not a warm-up, strictly heavier than the PR on the session's date, becomes a record linked to the session (`session_id`), without asking. Saving again keeps the linked records in step; deleting the session deletes them. The page after the save lists the PRs recorded with their gain; validated offline, the end of the run says they will be recorded when the session is sent. The record shows a link to its session; a wrong one is deleted from the lift page (#545). | [0045](../explanation/adr/0045-pr-session-and-pr-offers.md) |
+| PR mark in the session | A Force set is marked « PR » when a record linked to the session has its lift, reps and load and is the current PR; the first such set of the session. It leaves when a later record beats it (#545). | [0045](../explanation/adr/0045-pr-session-and-pr-offers.md) |
 
 ## Profile (`/profile`)
 

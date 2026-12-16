@@ -730,6 +730,11 @@ public sealed class StrengthSet
     public short Reps { get; private set; }
 
     public decimal LoadKg { get; private set; }
+
+    /// <summary>The athlete chose not to add this set as a record from « PR trouvés » (#545, ADR 0045).</summary>
+    public bool PrDeclined { get; private set; }
+
+    public void DeclinePr() => PrDeclined = true;
 }
 
 /// <summary>The type an athlete picks for a part, as the form sends it.</summary>
