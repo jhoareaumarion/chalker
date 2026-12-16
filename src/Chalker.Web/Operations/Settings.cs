@@ -132,8 +132,10 @@ internal sealed class SettingsReader(IConfiguration config)
     }
 
     /// <summary>The photo-reading group (ADR 0041): the address and the key together, or neither: the feature is off.</summary>
-    public PhotoReadingSettings? PhotoReading()
+    /// <param name="ignoreEnabled">The <c>read-photo</c> command sets it: the flag turns the feature off in the app, not the operator's tool.</param>
+    public PhotoReadingSettings? PhotoReading(bool ignoreEnabled = false)
     {
+        var enabled = Bool("Chalker:PhotoReading:Enabled", true);
         var url = Optional("Chalker:PhotoReading:BaseUrl", "");
         var key = Optional("Chalker:PhotoReading:ApiKey", "");
         var model = Optional("Chalker:PhotoReading:Model", "gemini-flash");
@@ -156,6 +158,11 @@ internal sealed class SettingsReader(IConfiguration config)
         if (!Uri.TryCreate(url, UriKind.Absolute, out var baseUrl) || baseUrl.Scheme is not ("http" or "https"))
         {
             Add("Chalker__PhotoReading__BaseUrl must be an absolute http or https URL.");
+            return null;
+        }
+
+        if (!enabled && !ignoreEnabled)
+        {
             return null;
         }
 

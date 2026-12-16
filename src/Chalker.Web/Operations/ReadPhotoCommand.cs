@@ -27,7 +27,7 @@ internal static class ReadPhotoCommand
         }
 
         var reader = new SettingsReader(config);
-        var options = reader.PhotoReading();
+        var options = reader.PhotoReading(ignoreEnabled: true);
         try
         {
             reader.ThrowIfInvalid();
