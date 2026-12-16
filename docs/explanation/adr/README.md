@@ -66,3 +66,4 @@ An ADR records one decision that is hard to reverse or that shapes the work that
 | [0043](0043-time-zone-per-athlete.md) | Each athlete may choose a time zone in their profile; the configured one is the default | accepted |
 | [0044](0044-skill-tree-declaration-mode.md) | The first arrival declares skills by tapping the tree: a node is a button in a `foreignObject`, the cascade is a domain rule, nothing is stored for the flow | accepted |
 | [0045](0045-pr-session-and-pr-offers.md) | A PR session is a plan of Force parts with a suggested ramp and attempts; interfering lifts are named; a heavier Force set is offered as a PR, confirmed by the athlete and linked to its session | proposed |
+| [0046](0046-renfo-for-a-lift-pr.md) | A Renfo for a lift PR: the lift as a Force part first, then its supports from the seed; one lift or two that do not interfere; `planned_lifts` names the plan | proposed |
