@@ -498,8 +498,11 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var first = Line(page);
 
         var drawn = await Act(browser, path, page, "mv-random-2-1");
-        // #351: the die first offers the other variants of the family of Bench press.
-        Assert.Contains(Line(drawn), new[] { await MovementId("db bench press"), await MovementId("incline bench press") });
+        // #351: the die first offers the other variants of the family of Bench press; those #527 added take a load from it since #529.
+        Assert.Contains(Line(drawn), new[]
+        {
+            await MovementId("db bench press"), await MovementId("incline bench press"), await MovementId("close-grip bench press"), await MovementId("pin press"),
+        });
         Assert.NotNull(drawn.QuerySelector("input[name='Parts[1].Drawn']"));
         Assert.Equal("p2-mv1-random", Assert.Single(drawn.QuerySelectorAll(".die-rolled")).Id);
 
