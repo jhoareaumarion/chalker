@@ -13,9 +13,10 @@ public sealed class RepMaxRecord
     {
     }
 
-    private RepMaxRecord(Guid id, Guid movementId, int reps, decimal loadKg, DateOnly performedOn, string? note, DateTimeOffset now)
+    private RepMaxRecord(Guid id, Guid movementId, int reps, decimal loadKg, DateOnly performedOn, string? note, DateTimeOffset now, Guid? sessionId)
     {
         Id = id;
+        SessionId = sessionId;
         MovementId = movementId;
         Reps = (short)reps;
         LoadKg = loadKg;
@@ -32,6 +33,9 @@ public sealed class RepMaxRecord
 
     /// <summary>A movement that is a lift; the caller checks the flag (ADR 0013).</summary>
     public Guid MovementId { get; private set; }
+
+    /// <summary>The session whose Force set made this record (#545, ADR 0045); null for a record entered by hand. Deleting the session deletes the record.</summary>
+    public Guid? SessionId { get; private set; }
 
     public short Reps { get; private set; }
 
@@ -60,8 +64,8 @@ public sealed class RepMaxRecord
     }
 
     /// <summary>A record from input already checked by <see cref="RepMaxInput.Validate"/>.</summary>
-    public static RepMaxRecord Create(Guid movementId, RepMaxInput.Valid input, DateTimeOffset now) =>
-        new(Guid.CreateVersion7(now), movementId, input.Reps, input.LoadKg, input.PerformedOn, input.Note, now);
+    public static RepMaxRecord Create(Guid movementId, RepMaxInput.Valid input, DateTimeOffset now, Guid? sessionId = null) =>
+        new(Guid.CreateVersion7(now), movementId, input.Reps, input.LoadKg, input.PerformedOn, input.Note, now, sessionId);
 }
 
 /// <summary>What can be wrong with the record form. Codes, not sentences: the page picks the French text.</summary>

@@ -123,22 +123,26 @@ internal sealed class RunModel(
 
         session.Rate(rpe, now);
 
+        var recorded = await PrRecorder.Apply(db, session, now);
         await db.SaveChangesAsync();
+        PrRecorder.Tell(TempData, recorded);
         var card = await IndexModel.CardUrl(db, session);
         // It waited on the phone, maybe for hours: the athlete is told it arrived.
         if (Request.Headers.ContainsKey(AppliedOnce.Queued))
         {
-            await TellWhenSaved(card);
+            await TellWhenSaved(card, recorded);
         }
 
         return Redirect(card);
     }
 
     // Once the answer says it is applied, and so committed: never for a change that was rolled back.
-    private async Task TellWhenSaved(string url)
+    private async Task TellWhenSaved(string url, IReadOnlyList<RepMaxRecord> recorded)
     {
         var devices = await db.PushSubscriptions.AsNoTracking().ToListAsync();
-        var notification = new Notification(text["Run.Synced.Title"], text["Run.Synced.Body"], url);
+        var names = await db.Movements.AsNoTracking().Where(m => recorded.Select(r => r.MovementId).Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.Name);
+        var prs = string.Join(", ", recorded.Select(r => $"{names.GetValueOrDefault(r.MovementId)} {r.LoadKg.ToString("0.##", CultureInfo.CurrentCulture)} kg ({r.Reps}RM)"));
+        var notification = new Notification(text["Run.Synced.Title"], recorded.Count > 0 ? text["Run.Synced.BodyPrs", prs] : text["Run.Synced.Body"], url);
         var response = Response;
         response.OnCompleted(async () =>
         {

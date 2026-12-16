@@ -89,6 +89,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             record.Property(r => r.Note).HasMaxLength(RepMaxRecord.NoteMaxLength);
             record.HasOne<Athlete>().WithMany().HasForeignKey(r => r.AthleteId).OnDelete(DeleteBehavior.Restrict);
             record.HasOne<Movement>().WithMany().HasForeignKey(r => r.MovementId).OnDelete(DeleteBehavior.Restrict);
+            record.HasOne<Session>().WithMany().HasForeignKey(r => r.SessionId).OnDelete(DeleteBehavior.Cascade);
+            record.HasIndex(r => r.SessionId);
             record.HasIndex(r => new { r.AthleteId, r.MovementId, r.Reps, r.PerformedOn, r.CreatedAt });
             record.HasQueryFilter(OwnershipFilter, r => r.AthleteId == CurrentAthleteId);
         });
@@ -213,6 +215,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             set.Property(s => s.Id).ValueGeneratedNever();
             set.Property(s => s.LoadKg).HasPrecision(5, 2);
             set.Property(s => s.IsWarmup).HasDefaultValue(false);
+            set.Property(s => s.PrDeclined).HasDefaultValue(false);
             set.HasOne<Athlete>().WithMany().HasForeignKey(s => s.AthleteId).OnDelete(DeleteBehavior.Restrict);
             set.HasIndex(s => new { s.PartId, s.Position }).IsUnique();
             set.HasOne(s => s.Lift).WithMany().HasForeignKey(s => s.MovementId).OnDelete(DeleteBehavior.Restrict);
