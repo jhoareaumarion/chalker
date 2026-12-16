@@ -78,10 +78,25 @@ public sealed class Session
 
     public const int AreaKeyMaxLength = 40;
 
+    /// <summary>
+    /// The movement ids of the lifts a proposed Renfo was made for (ADR 0046), which name its run and colour it. Empty
+    /// for any other session; <see cref="PlannedSkills"/> is empty for such a plan.
+    /// </summary>
+    public Guid[] PlannedLifts { get; private set; } = [];
+
     /// <summary>Keeps the skills a proposed Renfo was made for, and the area it was made for.</summary>
     public void PlanFor(IEnumerable<Skill> skills, string? areaKey = null)
     {
         PlannedSkills = [.. skills.Select(s => s.Key)];
+        PlannedLifts = [];
+        AreaKey = areaKey;
+    }
+
+    /// <summary>Keeps the lifts a proposed Renfo for their PR was made for (ADR 0046), and the area it was made for.</summary>
+    public void PlanForLifts(IEnumerable<Guid> liftIds, string? areaKey = null)
+    {
+        PlannedLifts = [.. liftIds];
+        PlannedSkills = [];
         AreaKey = areaKey;
     }
 
