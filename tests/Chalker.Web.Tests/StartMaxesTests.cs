@@ -39,6 +39,22 @@ public class StartMaxesTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("/start/done", page.QuerySelector(".actionbar a.btn-ghost")!.GetAttribute("href"));
     }
 
+    // #512: "Précédent" leads back to step 1, which shows the skills as they were left.
+    [Fact]
+    public async Task Step_2_has_a_previous_button_to_step_1_which_keeps_the_declared_skills_and_nothing_typed_is_saved()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await browser.Post("/start/skills/pulling", await browser.AntiforgeryToken("/start/skills/pulling"), ("skill", "bar-muscle-up"));
+
+        var step2 = await Get(browser, "/start/maxes");
+
+        var previous = step2.QuerySelector("main .title-row a.btn")!;
+        Assert.Equal("Précédent", previous.TextContent.Trim());
+        Assert.Equal("/start/skills", previous.GetAttribute("href"));
+        var step1 = await Get(browser, previous.GetAttribute("href")!);
+        Assert.Contains("bar-muscle-up", step1.QuerySelector("main form.tree-fit")!.InnerHtml, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_partial_form_records_one_1RM_per_filled_field_at_the_date_and_the_prs_follow()
     {
