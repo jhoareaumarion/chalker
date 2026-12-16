@@ -27,6 +27,24 @@
     form.querySelector('[data-count]').textContent = `${chosen.length} sur ${max}`;
   }
 
+  // The search field filters the tiles of every family by name or keyword, accents ignored; a family with no match hides.
+  const fold = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const search = form.querySelector('[data-lift-filter]');
+  const status = form.querySelector('#lift-q-status');
+  search.addEventListener('input', () => {
+    const words = fold(search.value).split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const family of root.querySelectorAll('[data-family]')) {
+      let any = false;
+      for (const item of family.querySelectorAll('[data-keywords]')) {
+        const hit = words.every((w) => fold(item.dataset.keywords).includes(w));
+        item.hidden = !hit; any ||= hit; shown += hit;
+      }
+      family.hidden = !any;
+    }
+    status.textContent = words.length ? `${shown} lift${shown > 1 ? 's' : ''} sur ${boxes.length}` : `${boxes.length} lifts`;
+  });
+
   form.addEventListener('change', (event) => {
     const input = event.target;
     if (input.dataset.beat) input.closest('[data-chosen]').querySelector('[data-beat-line]').textContent = input.dataset.beat;
