@@ -8,6 +8,8 @@ These blocks exist for sessions, PRs and skills only. They are compositions of t
 
 Specimen: [`../specimens/app-components.html`](../specimens/app-components.html#s-fold).
 
+**Session card that leads to its page (#557, proposed; replaces the fold below once built).** `li.card.card-link.session-fold` holding `div.session-head`: the title in `h2.item-title` with a stretched link (date visually hidden), an optional `.tag` ("Planifiée", "À noter") and a chevron pointing to the side (`.session-head-chev`). Under it the score band and the `part-tiles`. No menu, no button: the actions live on the session page.
+
 A `li.card.session-fold` in the list of sessions, holding a `details`. Its `summary` is the only one that opens the card: the types and durations of its parts in `h2.item-title` (the date follows, visually hidden) and a chevron (`.session-fold-chev`).
 
 - **Closed** (#402): `div.session-fold-lines` under the card head, one `section.part-tiles` per part. Its `p.part-label` holds the title of the part (`.part-kind`) and its score on the right (`.parts-summary-score`); the lines of its workout text come next (`ul.part-written`); then `ul.tiles`, one `li.tile` per movement, scrolling sideways when they do not fit. A tile is 5.75 rem wide: the [figure](figure-pictogram.md) at 52 px, the name (`.tile-name`, one line), the sets or reps (`.tile-scheme`: "5 × 5", "12", "400 m") and, for a lift with a 1RM, the [effort pill](#effort-against-the-1rm-142-adr-0021) of its heaviest set. A `li.day-sep.eyebrow` heads the cards of a day, `.is-today` on today's.
