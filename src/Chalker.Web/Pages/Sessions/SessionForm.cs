@@ -113,14 +113,6 @@ public sealed class PartForm
     public string? IntervalCount { get; set; }
 
     /// <summary>
-    /// "Tous tenus / Échec" and the intervals held of an EMOM before #520: accepted and ignored (ADR 0025: an old queued
-    /// post still carries them); removed with #523.
-    /// </summary>
-    public string? Result { get; set; }
-
-    public string? IntervalsCompleted { get; set; }
-
-    /// <summary>
     /// The result of an EMOM (#490, #520), a number of reps, as typed. Blank, the form shows the sum of the sets and
     /// saving takes it.
     /// </summary>
@@ -132,9 +124,6 @@ public sealed class PartForm
     /// </summary>
     [BindNever]
     public ReadEntry? ReadFromBoard { get; set; }
-
-    /// <summary>Accepted and ignored since #522 (ADR 0025: an old queued post still carries it); removed with #523.</summary>
-    public string? Load { get; set; }
 
     /// <summary>The lift of a one-lift Strength part, as a form before #103 sends it; read as the first lift.</summary>
     public string? Lift { get; set; }
@@ -624,9 +613,6 @@ public sealed class PartForm
         RepsAtCap,
         IntervalSeconds,
         IntervalCount,
-        Result switch { "all" => true, "failed" => false, _ => null },
-        IntervalsCompleted,
-        null,
         [.. LiftList().Select(id => choices.Find(id) is { IsLift: true } lift ? (Guid?)lift.Id : null)],
         [.. Sets.Select(s => new SetFields(s.Reps, s.Load, s.Lift, s.Warmup))],
         Note,

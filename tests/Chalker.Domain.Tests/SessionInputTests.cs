@@ -247,13 +247,13 @@ public class AccessoryInputTests
     private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
 
     [Fact]
-    public void A_renfo_part_keeps_its_text_and_count_and_ignores_a_load()
+    public void A_renfo_part_keeps_its_text_and_count()
     {
-        var (value, errors) = SessionInput.Validate(Today, null, [new PartFields(PartType.Accessory, "3 x 12 curls", Load: "12,5", Times: "3")], Today);
+        var (value, errors) = SessionInput.Validate(Today, null, [new PartFields(PartType.Accessory, "3 x 12 curls", Times: "3")], Today);
 
         Assert.Empty(errors);
         var part = Assert.IsType<AccessoryPart>(Assert.Single(value!.Parts));
-        Assert.Equal(("3 x 12 curls", (decimal?)null, (short)3), (part.Description, part.LoadKg, part.Times));
+        Assert.Equal(("3 x 12 curls", (short)3), (part.Description, part.Times));
     }
 
     [Fact]
@@ -293,36 +293,6 @@ public class PartTimesInputTests
 }
 
 // #94: the load of a whole AMRAP or For Time, as on the EMOM.
-public class WodLoadInputTests
-{
-    private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
-
-    private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Validate(PartFields part) => SessionInput.Validate(Today, null, [part], Today);
-
-    // #522: the part load is accepted and ignored, even when it is not a number (ADR 0025).
-    [Theory]
-    [InlineData("40")]
-    [InlineData("lourd")]
-    [InlineData("500,5")]
-    public void A_post_that_still_carries_a_part_load_is_accepted_and_the_load_ignored(string load)
-    {
-        var parts = new[]
-        {
-            Validate(new PartFields(PartType.Amrap, "x", DurationMinutes: "12", Rounds: "5", Load: load)),
-            Validate(new PartFields(PartType.ForTime, "x", CapMinutes: "15", Outcome: ForTimeOutcome.Capped, RepsAtCap: "143", Load: load)),
-            Validate(new PartFields(PartType.ForTime, "x", Outcome: ForTimeOutcome.Finished, TimeMinutes: "8", Load: load)),
-            Validate(new PartFields(PartType.Emom, "x", IntervalSeconds: "60", IntervalCount: "10", TotalReps: "100", Load: load)),
-            Validate(new PartFields(PartType.Accessory, "x", Load: load)),
-        };
-
-        Assert.All(parts, p =>
-        {
-            Assert.Empty(p.Errors);
-            Assert.Null(p.Value!.Parts[0].LoadKg);
-        });
-    }
-}
-
 // #91: a WOD written as movement lines with their reps.
 public class MovementLineInputTests
 {
@@ -485,19 +455,17 @@ public class EmomInputTests
         MoreSets: [.. more.Select(m => unit is null ? new LineSetFields(m) : new LineSetFields(null, [new QuantityFields(unit, m)]))]);
 
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) Emom(
-        string length = "60", string count = "10", string? total = "50", IReadOnlyList<LineFields>? lines = null, string description = "3 power cleans", string? times = null, bool? heldAll = null, string? completed = null, string? load = null) =>
-        SessionInput.Validate(Today, null, [new PartFields(PartType.Emom, description, IntervalSeconds: length, IntervalCount: count, HeldAll: heldAll, IntervalsCompleted: completed, Load: load, TotalReps: total, Movements: lines, Times: times)], Today);
+        string length = "60", string count = "10", string? total = "50", IReadOnlyList<LineFields>? lines = null, string description = "3 power cleans", string? times = null) =>
+        SessionInput.Validate(Today, null, [new PartFields(PartType.Emom, description, IntervalSeconds: length, IntervalCount: count, TotalReps: total, Movements: lines, Times: times)], Today);
 
     private static IReadOnlyList<SessionError> Codes(IReadOnlyList<FormError> errors) => [.. errors.Select(e => e.Code)];
 
     [Fact]
-    public void The_result_is_one_number_of_reps_and_every_interval_is_written_as_held_until_the_contract()
+    public void The_result_is_one_number_of_reps()
     {
         var part = Assert.IsType<EmomPart>(Emom("90", "8", total: "120").Value!.Parts[0]);
 
-        Assert.Equal((90, 8, 720, 120, (decimal?)null), (part.IntervalSeconds, part.IntervalCount, part.TotalSeconds, part.TotalReps, part.LoadKg));
-        // #520, ADR 0003: the previous release still reads a valid EMOM after a rollback.
-        Assert.Equal(8, part.IntervalsCompleted);
+        Assert.Equal((90, 8, 720, 120), (part.IntervalSeconds, part.IntervalCount, part.TotalSeconds, part.TotalReps));
     }
 
     [Theory]
@@ -575,22 +543,6 @@ public class EmomInputTests
 
         // 10 reps (kg counts nothing) + 200 m + 90 s + the reps of a set whose calories are not valid.
         Assert.Equal(10 + 200 + 90 + 7, SessionInput.SumOfSets(new PartFields(PartType.Emom, null, Movements: lines)));
-    }
-
-    // ADR 0025: a page from before #520 still posts "Tous tenus / Échec", the intervals held and the part load.
-    [Theory]
-    [InlineData(true, null)]
-    [InlineData(false, "6")]
-    [InlineData(false, "")]
-    [InlineData(false, "99")]
-    [InlineData(null, null)]
-    public void The_old_result_fields_are_accepted_and_ignored(bool? heldAll, string? completed)
-    {
-        var (value, errors) = Emom(total: "", lines: RowAndBurpees, heldAll: heldAll, completed: completed, load: "40");
-
-        Assert.Empty(errors);
-        var part = Assert.IsType<EmomPart>(value!.Parts[0]);
-        Assert.Equal((113, 10), (part.TotalReps, part.IntervalsCompleted));
     }
 }
 

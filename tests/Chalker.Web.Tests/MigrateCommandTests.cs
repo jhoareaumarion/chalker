@@ -107,7 +107,7 @@ public class MigrateCommandTests(PostgresServer postgres)
             values ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 1, 'accessory', 'y', 'manual', 12);
             """);
 
-        await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
+        await db.GetService<IMigrator>().MigrateAsync("NullPartLoads", TestContext.Current.CancellationToken);
 
         var loads = await db.Database
             .SqlQuery<string>($"select coalesce(load_kg::text, 'null') as \"Value\" from session_parts order by position")
@@ -157,13 +157,44 @@ public class MigrateCommandTests(PostgresServer postgres)
         // Past 99 999: 20 sets of 999 reps, done 10 times.
         await Execute(database, string.Concat(Enumerable.Range(0, 20).Select(s => Set(5, s + 1, 0, s, "999"))));
 
-        await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
+        await db.GetService<IMigrator>().MigrateAsync("EmomSumOfSets", TestContext.Current.CancellationToken);
 
         var results = await db.Database
             .SqlQuery<string>($"select coalesce(total_reps::text, 'null') || ' ' || intervals_completed as \"Value\" from session_parts order by position")
             .ToListAsync(TestContext.Current.CancellationToken);
         // 14 cal + 9 reps (kg counts nothing) + 200 m + 69 s (1,15 min) + a rest; 2 × 10; only kg; no lines; capped.
         Assert.Equal(["292 6", "20 10", "null 10", "null 10", "99999 10"], results);
+    }
+
+    // #523: contract step (ADR 0003); a load a rolled-back release wrote goes with the column, and so do the held intervals.
+    [Fact]
+    public async Task The_part_load_and_the_held_intervals_are_dropped_with_their_columns()
+    {
+        var database = await postgres.CreateDatabase();
+        var connection = new NpgsqlConnectionStringBuilder(postgres.Server.ConnectionString) { Database = database }.ConnectionString;
+        await using var db = new ChalkerDbContext(new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(connection).Options);
+        await db.GetService<IMigrator>().MigrateAsync("AmrapLastRound", TestContext.Current.CancellationToken);
+        await Execute(database, """
+            insert into athletes (id, issuer, subject, display_name, joined_at, last_sign_in_at)
+            values ('00000000-0000-0000-0000-000000000001', 'i', 's', 'A', now(), now());
+            insert into sessions (id, athlete_id, performed_on, planned_skills, created_at, updated_at)
+            values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000001', date '2026-12-01', '{}', now(), now());
+            insert into session_parts (id, athlete_id, session_id, position, type, description, source_kind, interval_seconds, interval_count, intervals_completed, total_reps, load_kg)
+            values ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 0, 'emom', 'x', 'manual', 60, 10, 10, 120, 40);
+            """);
+
+        await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
+
+        var columns = await db.Database
+            .SqlQuery<string>($"select column_name as \"Value\" from information_schema.columns where table_name = 'session_parts' and column_name in ('load_kg', 'intervals_completed')")
+            .ToListAsync(TestContext.Current.CancellationToken);
+        Assert.Empty(columns);
+        var emom = await db.Database
+            .SqlQuery<string>($"select interval_count || ' ' || total_reps as \"Value\" from session_parts")
+            .SingleAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("10 120", emom);
+        // The EMOM check still holds: an EMOM without its intervals is refused.
+        await Assert.ThrowsAnyAsync<Exception>(() => Execute(database, "update session_parts set interval_count = null"));
     }
 
     private IConfiguration Config(string database, string? port = null) => new ConfigurationBuilder()

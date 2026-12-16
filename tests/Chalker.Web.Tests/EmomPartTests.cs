@@ -70,7 +70,7 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("113 reps", line.Closest("li.card")!.QuerySelector(".score-hero .num")!.TextContent);
     }
 
-    // ADR 0025: a page or an outbox entry from before #520 still posts the old result and the part load.
+    // ADR 0025: a page or an outbox entry from before #520 still posts the old result and the part load, which nothing binds any more (#523).
     [Theory]
     [InlineData("all", "")]
     [InlineData("failed", "6")]
@@ -83,12 +83,6 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
 
         var detail = await Follow(browser, saved);
         Assert.Equal("399 reps", detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
-        // Until #523, every interval is written as held, so that the previous release reads it after a rollback.
-        await using var scope = _app.Services.CreateAsyncScope();
-        var stored = await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database
-            .SqlQuery<string>($"select intervals_completed || '/' || interval_count || ' ' || coalesce(load_kg::text, 'null') as \"Value\" from session_parts")
-            .SingleAsync(TestContext.Current.CancellationToken);
-        Assert.Equal("10/10 null", stored);
     }
 
     [Fact]

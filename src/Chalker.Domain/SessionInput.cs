@@ -120,9 +120,6 @@ public sealed record PartFields(
     string? RepsAtCap = null,
     string? IntervalSeconds = null,
     string? IntervalCount = null,
-    bool? HeldAll = null, // Accepted and ignored since #520 (ADR 0025), as IntervalsCompleted; removed with #523.
-    string? IntervalsCompleted = null,
-    string? Load = null, // Accepted and ignored since #522 (ADR 0025: a queued post stays readable); removed with #523.
     IReadOnlyList<Guid?>? Lifts = null,
     IReadOnlyList<SetFields>? Sets = null,
     string? Note = null,
