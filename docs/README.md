@@ -29,6 +29,7 @@ A section's directory is created with its first real page. There are no placehol
 - [Kettlebell movements as support of a skill](reference/kettlebell-support.md): what was added and on what research.
 - [Loads of a proposed Renfo](reference/renfo-loads.md): the shares of the 1RM behind the prefilled loads, their sources and what is decided.
 - [Review of the proposed Renfo against training research](reference/renfo-review.md): where the proposal falls short of what research says, what holds up, and the types of Renfo the owner decided (ADR 0035).
+- [Attempting a PR, and lifts that interfere](reference/pr-attempts.md): the warm-up ramp, attempts and target suggested for a PR, the lifts that interfere in one session, and on what research.
 - [Regressions of each skill for the transfer Renfo](reference/skill-regressions.md): the regressions proposed for each skill, the prescription of the skill practice, and on what research.
 - [Muscle fatigue over 7 days](reference/muscle-fatigue.md): what research says about modelling fatigue, the estimate of the home page and its values.
 - [Weekly volume per muscle](reference/muscle-volume.md): what research says about weekly sets, maintenance and detraining, and the limits of comparing it with Chalker's scores.
