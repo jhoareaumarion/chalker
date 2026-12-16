@@ -2175,6 +2175,197 @@
         "Fessiers",
         "Lombaires"
       ]
+    },
+    {
+      "movement": "Nordic hamstring curl",
+      "group": "weights",
+      "map": {
+        "hamstrings": 3,
+        "glutes": 2,
+        "calves": 2,
+        "erectors": 1,
+        "abs": 1
+      },
+      "principal": [
+        "Ischio-jambiers"
+      ],
+      "secondary": [
+        "Fessiers",
+        "Mollets"
+      ],
+      "support": [
+        "Lombaires",
+        "Abdominaux"
+      ]
+    },
+    {
+      "movement": "Close-grip bench press",
+      "group": "weights",
+      "map": {
+        "triceps": 3,
+        "pecs": 3,
+        "delts": 2,
+        "forearms": 1
+      },
+      "principal": [
+        "Triceps",
+        "Pectoraux"
+      ],
+      "secondary": [
+        "Épaules"
+      ],
+      "support": [
+        "Avant-bras"
+      ]
+    },
+    {
+      "movement": "Pin press",
+      "group": "weights",
+      "map": {
+        "pecs": 3,
+        "triceps": 3,
+        "delts": 2,
+        "lats": 1,
+        "forearms": 1
+      },
+      "principal": [
+        "Pectoraux",
+        "Triceps"
+      ],
+      "secondary": [
+        "Épaules"
+      ],
+      "support": [
+        "Grand dorsal",
+        "Avant-bras"
+      ]
+    },
+    {
+      "movement": "DB Overhead triceps extension",
+      "group": "weights",
+      "map": {
+        "triceps": 3,
+        "delts": 1,
+        "abs": 1
+      },
+      "principal": [
+        "Triceps"
+      ],
+      "secondary": [],
+      "support": [
+        "Épaules",
+        "Abdominaux"
+      ]
+    },
+    {
+      "movement": "Jerk dip squat",
+      "group": "weights",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "erectors": 2,
+        "abs": 2,
+        "calves": 1,
+        "delts": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers"
+      ],
+      "secondary": [
+        "Lombaires",
+        "Abdominaux"
+      ],
+      "support": [
+        "Mollets",
+        "Épaules"
+      ]
+    },
+    {
+      "movement": "Clean pull",
+      "group": "weights",
+      "map": {
+        "glutes": 3,
+        "hamstrings": 3,
+        "erectors": 3,
+        "quads": 2,
+        "traps": 2,
+        "calves": 1,
+        "forearms": 1,
+        "lats": 1
+      },
+      "principal": [
+        "Fessiers",
+        "Ischio-jambiers",
+        "Lombaires"
+      ],
+      "secondary": [
+        "Quadriceps",
+        "Trapèzes"
+      ],
+      "support": [
+        "Mollets",
+        "Avant-bras",
+        "Grand dorsal"
+      ]
+    },
+    {
+      "movement": "Snatch pull",
+      "group": "weights",
+      "map": {
+        "glutes": 3,
+        "hamstrings": 3,
+        "erectors": 3,
+        "quads": 2,
+        "traps": 2,
+        "delts": 2,
+        "calves": 1,
+        "forearms": 1,
+        "lats": 1
+      },
+      "principal": [
+        "Fessiers",
+        "Ischio-jambiers",
+        "Lombaires"
+      ],
+      "secondary": [
+        "Quadriceps",
+        "Trapèzes",
+        "Épaules"
+      ],
+      "support": [
+        "Mollets",
+        "Avant-bras",
+        "Grand dorsal"
+      ]
+    },
+    {
+      "movement": "Snatch balance",
+      "group": "weights",
+      "map": {
+        "quads": 3,
+        "glutes": 3,
+        "erectors": 2,
+        "abs": 2,
+        "traps": 2,
+        "delts": 2,
+        "hamstrings": 1,
+        "triceps": 1
+      },
+      "principal": [
+        "Quadriceps",
+        "Fessiers"
+      ],
+      "secondary": [
+        "Lombaires",
+        "Abdominaux",
+        "Trapèzes",
+        "Épaules"
+      ],
+      "support": [
+        "Ischio-jambiers",
+        "Triceps"
+      ]
     }
   ]
 }

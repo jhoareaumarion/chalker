@@ -11,8 +11,13 @@ public sealed record MuscleLevels(IReadOnlyList<string> Principal, IReadOnlyList
 /// <param name="VariantOf">The key of its family of variants (ADR 0035), such as <c>row</c>; null for a movement alone in its family.</param>
 /// <param name="Isolation">Works one joint: a proposed Renfo keeps it on the base prescription (ADR 0035).</param>
 /// <param name="Power">Moved fast: a proposed Renfo gives it the power prescription, whatever the type of its skill (ADR 0035).</param>
-public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false, decimal? MaxRatio = null, bool Drop = false, string? VariantOf = null, bool Isolation = false, bool Power = false)
+/// <param name="SupportedBy">For a lift, the movements that raise its 1RM, the most useful first (ADR 0046, ADR 0026). Empty for a lift without a Renfo, and for any other movement.</param>
+/// <param name="TechniqueLimited">A lift that technique limits more than strength: a Renfo of it says so (ADR 0046).</param>
+public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false, decimal? MaxRatio = null, bool Drop = false, string? VariantOf = null, bool Isolation = false, bool Power = false, IReadOnlyList<SkillSupport>? SupportedBy = null, bool TechniqueLimited = false)
 {
+    /// <summary>The movements that raise the 1RM of this lift, the most useful first. A lift is offered for a Renfo when this is not empty (ADR 0046).</summary>
+    public IReadOnlyList<SkillSupport> SupportedBy { get; init; } = SupportedBy ?? [];
+
     /// <summary>
     /// What two variants of one gesture share and no other movement has: <see cref="VariantOf"/>, else a key of its own.
     /// A proposed Renfo holds at most one movement a gesture.
@@ -52,6 +57,7 @@ public sealed partial class MovementCatalogue
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         ReadCommentHandling = JsonCommentHandling.Disallow,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
     };
 
     private readonly Dictionary<string, SeedMovement> _byKey;
@@ -187,6 +193,16 @@ public sealed partial class MovementCatalogue
                 errors.Add($"{label}: a movement is an isolation or a power one, not both.");
             }
 
+            if (entry.Lift != true && (entry.SupportedBy is not null || entry.TechniqueLimited is not null))
+            {
+                errors.Add($"{label}: only a lift has 'supportedBy' or 'techniqueLimited'.");
+            }
+
+            if (entry.TechniqueLimited == true && (entry.SupportedBy ?? []).Count == 0)
+            {
+                errors.Add($"{label}: 'techniqueLimited' needs a 'supportedBy', as only a lift offered for a Renfo can be limited by technique.");
+            }
+
             if (entry.Rest == true)
             {
                 // #95: the rest is a line of the WOD, not a movement: no muscles, no unit, no implement.
@@ -217,9 +233,10 @@ public sealed partial class MovementCatalogue
             errors.AddRange(listed.Where(m => !Muscles.Contains(m)).Distinct().Select(m => $"{label}: unknown muscle '{m}'."));
             errors.AddRange(listed.GroupBy(m => m).Where(g => g.Count() > 1).Select(g => $"{label}: the muscle '{g.Key}' is listed more than once."));
 
-            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit, implements, MaxRatio: entry.MaxRatio, Drop: entry.Drop ?? false, VariantOf: entry.VariantOf, Isolation: entry.Isolation ?? false, Power: entry.Power ?? false));
+            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit, implements, MaxRatio: entry.MaxRatio, Drop: entry.Drop ?? false, VariantOf: entry.VariantOf, Isolation: entry.Isolation ?? false, Power: entry.Power ?? false, SupportedBy: entry.SupportedBy, TechniqueLimited: entry.TechniqueLimited ?? false));
         }
 
+        errors.AddRange(SupportProblems(movements));
         errors.AddRange(movements.Where(m => m.VariantOf is not null).GroupBy(m => m.VariantOf).Where(g => g.Count() == 1)
             .Select(g => $"'{g.Single().Name}': it is the only movement of the family of variants '{g.Key}'."));
         if (movements.Count == 0 && errors.Count == 0)
@@ -230,12 +247,43 @@ public sealed partial class MovementCatalogue
         return errors.Count > 0 ? throw new InvalidCatalogueException("movement", errors) : new MovementCatalogue(movements);
     }
 
+    /// <summary>ADR 0046: a support is a movement of the file, not the lift itself, not a rest, listed once, and has no fallback mark.</summary>
+    private static IEnumerable<string> SupportProblems(List<SeedMovement> movements)
+    {
+        var byKey = movements.GroupBy(m => Movement.KeyOf(m.Name)).ToDictionary(g => g.Key, g => g.First());
+        foreach (var lift in movements.Where(m => m.SupportedBy.Count > 0))
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var support in lift.SupportedBy)
+            {
+                var key = Movement.KeyOf(support.Movement ?? "");
+                if (support.Fallback)
+                {
+                    yield return $"'{lift.Name}': '{support.Movement}' has a fallback mark, which only a skill's support has.";
+                }
+
+                if (!seen.Add(key))
+                {
+                    yield return $"'{lift.Name}': '{support.Movement}' is listed twice.";
+                }
+                else if (key == Movement.KeyOf(lift.Name))
+                {
+                    yield return $"'{lift.Name}': it is listed as its own support.";
+                }
+                else if (!byKey.TryGetValue(key, out var found) || found.IsRest)
+                {
+                    yield return $"'{lift.Name}': unknown movement '{support.Movement}'.";
+                }
+            }
+        }
+    }
+
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
     private static partial Regex Kebab();
 
     private sealed record SeedFile(List<SeedEntry>? Movements);
 
-    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null, bool? Rest = null, decimal? MaxRatio = null, bool? Drop = null, string? VariantOf = null, bool? Isolation = null, bool? Power = null);
+    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null, bool? Rest = null, decimal? MaxRatio = null, bool? Drop = null, string? VariantOf = null, bool? Isolation = null, bool? Power = null, List<SkillSupport>? SupportedBy = null, bool? TechniqueLimited = null);
 
     private sealed record SeedMuscles(List<string>? Principal, List<string>? Secondary, List<string>? Support);
 }

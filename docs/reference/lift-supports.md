@@ -1,6 +1,6 @@
 # Movements that support each lift
 
-Research on the movements a Renfo proposes to raise the PR of a lift, as `supportedBy` does for a skill ([ADR 0026](../explanation/adr/0026-movements-that-support-a-skill.md), #525, epic #524). Proposed on 2026-12-16, not yet signed off by the owner. Nothing here is in the seed yet: #527 puts it there, under the rules the ADR of #526 decides.
+Research on the movements a Renfo proposes to raise the PR of a lift, as `supportedBy` does for a skill ([ADR 0026](../explanation/adr/0026-movements-that-support-a-skill.md), #525, epic #524). Proposed on 2026-12-16, not yet signed off by the owner. It is in the seed since #527 ([ADR 0046](../explanation/adr/0046-renfo-for-a-lift-pr.md)), except for the four pause variants, which the owner left out on 2026-12-16 (no training study shows that they raise a 1RM more than the lift itself): they are not added, and the next support of each list moved up.
 
 Almost every link rests on coaching or on anatomy. Few training studies measure the 1RM of a lift after training another movement, and none was found for the Olympic lifts, the jerks or the strict press. The search was not systematic.
 

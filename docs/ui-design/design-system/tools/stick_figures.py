@@ -541,6 +541,87 @@ def _(f):
     f.arrow((35, 22), (35, 6))
 
 
+@figure("clean-pull")
+def _(f):
+    """The pull of the clean, the bar just above the knees, the hips coming forward."""
+    f.ground()
+    hip = (16, 30.5)
+    f.leg(hip, (22, FLOOR), toe=3.5)
+    s = f.trunk(hip, 42)
+    end = f.arm(s, (s[0] + 1.5, s[1] + 12.6), 1)
+    f.barbell(end)
+    f.arrow((37, 30), (37, 10))
+
+
+@figure("snatch-pull")
+def _(f):
+    """The same with the wide snatch grip: the hands out in front, the bar high on the thighs."""
+    f.ground()
+    hip = (16, 30.5)
+    f.leg(hip, (22, FLOOR), toe=3.5)
+    s = f.trunk(hip, 42)
+    end = f.arm(s, (s[0] + 4, s[1] + 11.6), 1)
+    f.barbell(end)
+    f.arrow((37, 30), (37, 10))
+
+
+@figure("snatch-balance")
+def _(f):
+    """Dropping under the bar into the overhead squat."""
+    deep(f, "over")
+    f.arrow((38, 8), (38, 26))
+
+
+@figure("jerk-dip-squat")
+def _(f):
+    """The dip of the jerk, the bar on the shoulders, the trunk upright."""
+    rack(f, dip_position(f, hip=(19, 34), angle=15, foot=(21, FLOOR)))
+    f.arrow((37, 12), (37, 30))
+
+
+@figure("close-grip-bench-press")
+def _(f):
+    s = lying(f)
+    end = f.arm(s, (s[0] + 1, s[1] - 7.5), -1)
+    f.barbell(end)
+    f.arrow((33, 8), (33, 22))
+
+
+@figure("pin-press")
+def _(f):
+    """The bar resting on the pins low in the press, then pushed up."""
+    s = lying(f)
+    end = f.arm(s, (s[0] + 1, s[1] - 7), 1)
+    f.path("lp-prop", f"M{fmt(end[0] - 5)} {fmt(end[1] + 4.5)}H{fmt(end[0] + 5)}M{fmt(end[0] - 5)} {fmt(end[1] + 4.5)}V{fmt(end[1] + 9)}M{fmt(end[0] + 5)} {fmt(end[1] + 4.5)}V{fmt(end[1] + 9)}", layer=f.back)
+    f.barbell(end)
+    f.arrow((33, 22), (33, 8))
+
+
+@figure("db-overhead-triceps-extension")
+def _(f):
+    """The elbows up, the dumbbell lowered behind the head."""
+    s, _ = stand(f, hands=())
+    f.tilt_head(s, 40)
+    elbow = (s[0] + 0.5, s[1] - UPPER_ARM + 0.1)
+    hand = (s[0] - 3.5, s[1] - 3)
+    f.limb("arm", s, elbow, hand)
+    f.dumbbell(hand, upright=True)
+    f.arrow((36, 22), (36, 8))
+
+
+@figure("nordic-hamstring-curl")
+def _(f):
+    """Kneeling, the feet held, the body falling forward in one line."""
+    f.ground()
+    knee, foot = (14, 44), (5.2, 44)
+    hip = polar(knee, 70, THIGH)
+    f.limb("leg", hip, knee, foot)
+    f.path("lp-prop", "M3 41.5V45M3 41.5H8", layer=f.back)
+    s = f.trunk(hip, 70, head=70)
+    f.arm(s, (s[0] + 5, FLOOR), 1)
+    f.arrow((22, 28), (36, 33))
+
+
 # ---------------------------------------------------------------- rows, curls and accessories
 
 def bent_row(kind, support=False):

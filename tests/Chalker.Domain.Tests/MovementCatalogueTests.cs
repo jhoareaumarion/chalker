@@ -75,17 +75,21 @@ public class MovementCatalogueTests
 
         // Data requests from athletes (chalker-feedbacks#8, #9).
         "Plate row", "Offset push-up",
+
+        // #527: the movements that support a lift.
+        "Nordic hamstring curl", "Close-grip bench press", "Pin press", "DB Overhead triceps extension", "Jerk dip squat", "Clean pull",
+        "Snatch pull", "Snatch balance",
     ];
 
     [Fact]
-    public void The_committed_seed_file_holds_exactly_the_153_signed_off_movements_in_their_groups()
+    public void The_committed_seed_file_holds_exactly_the_161_signed_off_movements_in_their_groups()
     {
         var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
 
         var movements = catalogue.All.Where(m => !m.IsLift).ToList();
 
         Assert.Equal(SignedOffMovements.Order(StringComparer.Ordinal), movements.Select(m => m.Name).Order(StringComparer.Ordinal));
-        Assert.Equal([("cardio", 11), ("gymnastics", 103), ("rest", 1), ("weights", 38)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
+        Assert.Equal([("cardio", 11), ("gymnastics", 103), ("rest", 1), ("weights", 46)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
         Assert.All(movements.Where(m => !m.IsRest), m => Assert.NotEmpty(m.Muscles.Principal));
         Assert.True(Assert.Single(movements, m => m.IsRest).Name == "Rest");
     }
@@ -176,6 +180,87 @@ public class MovementCatalogueTests
         Assert.Contains(error.Errors, e => e.Contains(expected, StringComparison.Ordinal));
     }
 
+    // #527, ADR 0046: the supports of each lift.
+    private const string Muscles = """ "muscles": { "principal": [], "secondary": [], "support": [] } """;
+
+    [Theory]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "supportedBy": [ { "movement": "Back squat", "level": "principal", "evidence": "emg" } ], MUSCLES }, { "name": "Plank", "lift": false, "group": "weights", MUSCLES }""", "its own support")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "supportedBy": [ { "movement": "Plank", "level": "principal", "evidence": "emg" }, { "movement": "PLANK", "level": "support", "evidence": "emg" } ], MUSCLES }, { "name": "Plank", "lift": false, "group": "weights", MUSCLES }""", "'PLANK' is listed twice")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "supportedBy": [ { "movement": "Plonk", "level": "principal", "evidence": "emg" } ], MUSCLES }""", "unknown movement 'Plonk'")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "supportedBy": [ { "movement": "Rest", "level": "principal", "evidence": "emg" } ], MUSCLES }, { "name": "Rest", "lift": false, "group": "rest", "rest": true }""", "unknown movement 'Rest'")]
+    [InlineData("""{ "name": "Plank", "lift": false, "group": "weights", "supportedBy": [ { "movement": "Plank", "level": "principal", "evidence": "emg" } ], MUSCLES }""", "only a lift has 'supportedBy'")]
+    [InlineData("""{ "name": "Plank", "lift": false, "group": "weights", "techniqueLimited": true, MUSCLES }""", "only a lift has 'supportedBy'")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "techniqueLimited": true, MUSCLES }""", "'techniqueLimited' needs a 'supportedBy'")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "supportedBy": [ { "movement": "Plank", "level": "huge", "evidence": "emg" } ], MUSCLES }, { "name": "Plank", "lift": false, "group": "weights", MUSCLES }""", "not valid")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "supportedBy": [ { "movement": "Plank", "level": "principal", "evidence": "emg", "fallback": true } ], MUSCLES }, { "name": "Plank", "lift": false, "group": "weights", MUSCLES }""", "fallback mark")]
+    public void A_support_of_a_lift_that_breaks_a_rule_is_refused(string movements, string expected)
+    {
+        var error = Assert.Throws<InvalidCatalogueException>(() => MovementCatalogue.Parse($$"""{ "movements": [{{movements.Replace("MUSCLES", Muscles.Trim())}}] }"""));
+
+        Assert.Contains(error.Errors, e => e.Contains(expected, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_lift_reads_its_supports_in_order_and_may_be_limited_by_technique()
+    {
+        var catalogue = MovementCatalogue.Parse($$"""
+            { "movements": [
+              { "name": "Clean", "lift": true, "family": "clean", "techniqueLimited": true, "supportedBy": [
+                { "movement": "Plank", "level": "secondary", "evidence": "coaching" }, { "movement": "Back squat", "level": "support", "evidence": "weakTraining" } ], {{Muscles}} },
+              { "name": "Back squat", "lift": true, "family": "squat", {{Muscles}} },
+              { "name": "Plank", "lift": false, "group": "weights", {{Muscles}} } ] }
+            """);
+
+        var clean = catalogue.Find("clean")!;
+        Assert.True(clean.TechniqueLimited);
+        Assert.Equal([new SkillSupport("Plank", SupportLevel.Secondary, SupportEvidence.Coaching), new SkillSupport("Back squat", SupportLevel.Support, SupportEvidence.WeakTraining)], clean.SupportedBy);
+        Assert.Empty(catalogue.Find("back squat")!.SupportedBy);
+    }
+
+    [Fact]
+    public void The_committed_seed_file_holds_the_signed_off_supports_of_the_lifts()
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+
+        // The pause variants are left out (owner, 2026-12-16): the next support moves up.
+        Assert.Equal(
+            ["Front squat", "DB Bulgarian split squat", "Romanian deadlift", "Hip extension", "Plank"],
+            catalogue.Find("back squat")!.SupportedBy.Select(s => s.Movement));
+        Assert.Equal(new SkillSupport("Front squat", SupportLevel.Principal, SupportEvidence.Emg), catalogue.Find("back squat")!.SupportedBy[0]);
+        Assert.Equal(["Clean pull", "Front squat", "Back squat", "Deadlift", "Front rack hold"], catalogue.Find("squat clean")!.SupportedBy.Select(s => s.Movement));
+        Assert.DoesNotContain(catalogue.All.SelectMany(m => m.SupportedBy), s => s.Movement.Contains("ause", StringComparison.Ordinal));
+
+        // A lift is offered for a Renfo when it has supports; the research leaves these out.
+        Assert.Equal(
+            ["Back squat", "Bench press", "Clean", "Clean and jerk", "Deadlift", "Front squat", "Power clean", "Power snatch", "Push jerk", "Push press", "Snatch", "Split jerk", "Squat clean", "Strict press", "Sumo deadlift"],
+            catalogue.All.Where(m => m.SupportedBy.Count > 0).Select(m => m.Name).Order(StringComparer.Ordinal));
+        Assert.All(catalogue.All.Where(m => m.SupportedBy.Count > 0), m => Assert.True(m.IsLift, m.Name));
+        Assert.Equal(
+            ["Clean", "Clean and jerk", "Push jerk", "Snatch", "Split jerk", "Squat clean"],
+            catalogue.All.Where(m => m.TechniqueLimited).Select(m => m.Name).Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("Nordic hamstring curl", null, null, "hamstrings")]
+    [InlineData("Close-grip bench press", "kg", "barbell", "triceps")]
+    [InlineData("Pin press", "kg", "barbell", "pecs")]
+    [InlineData("DB Overhead triceps extension", "kg", "dumbbell", "triceps")]
+    [InlineData("Jerk dip squat", "kg", "barbell", "quads")]
+    [InlineData("Clean pull", "kg", "barbell", "glutes")]
+    [InlineData("Snatch pull", "kg", "barbell", "glutes")]
+    [InlineData("Snatch balance", "kg", "barbell", "quads")]
+    public void The_movements_added_for_the_lifts_have_their_unit_implement_and_muscles(string name, string? unit, string? implement, string principal)
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+        var movement = catalogue.Find(name.ToLowerInvariant())!;
+
+        Assert.False(movement.IsLift);
+        Assert.Equal("weights", movement.Group);
+        Assert.Equal(unit, movement.Unit is { } u ? Quantity.Code(u) : null);
+        Assert.Equal(implement is null ? [] : [implement], movement.Implements ?? []);
+        Assert.Contains(principal, movement.Muscles.Principal);
+    }
+
     // #351, ADR 0035: the families of variants the owner signed off.
     [Fact]
     public void The_committed_seed_file_holds_the_signed_off_families_of_variants()
@@ -186,9 +271,15 @@ public class MovementCatalogueTests
             .GroupBy(m => m.VariantOf!)
             .ToDictionary(g => g.Key, g => g.Select(m => m.Name).Order(StringComparer.Ordinal).ToArray());
 
-        Assert.Equal(["horizontal-press", "overhead-press", "row", "single-leg-squat", "squat"], families.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(["clean", "hinge", "hip-thrust", "horizontal-press", "overhead-press", "overhead-squat", "row", "single-leg-squat", "snatch", "squat"], families.Keys.Order(StringComparer.Ordinal));
         Assert.Equal(["Barbell row", "DB Row", "KB Row", "Pendlay row", "Plate row"], families["row"]);
-        Assert.Equal(["Bench press", "DB Bench press", "Incline bench press"], families["horizontal-press"]);
+        Assert.Equal(["Bench press", "Close-grip bench press", "DB Bench press", "Incline bench press", "Pin press"], families["horizontal-press"]);
+        // #527, ADR 0046: a Renfo of a lift never holds two cleans, two snatches, or an overhead squat and a snatch balance.
+        Assert.Equal(["Clean", "Clean and jerk", "Hang clean", "Hang power clean", "Muscle clean", "Power clean", "Squat clean"], families["clean"]);
+        Assert.Equal(["Hang power snatch", "Power snatch", "Snatch"], families["snatch"]);
+        Assert.Equal(["Overhead squat", "Snatch balance"], families["overhead-squat"]);
+        Assert.Equal(["DB Single-leg Romanian deadlift", "Romanian deadlift"], families["hinge"]);
+        Assert.Equal(["Glute bridge", "Hip thrust"], families["hip-thrust"]);
         Assert.Equal(["DB Strict press", "KB Strict press", "Strict press"], families["overhead-press"]);
         Assert.Equal(["Back squat", "DB Cyclist goblet squat", "DB Goblet squat", "Front squat", "KB Goblet squat"], families["squat"]);
         Assert.Equal(["DB Bulgarian split squat", "DB Step-down", "Front rack lunge"], families["single-leg-squat"]);
@@ -202,7 +293,7 @@ public class MovementCatalogueTests
 
         Assert.Equal(["Hang power clean", "Hang power snatch", "Push jerk"], catalogue.All.Where(m => m.Power).Select(m => m.Name).Order(StringComparer.Ordinal));
         Assert.Equal(
-            ["Bicep curl", "DB Prone overhead raise", "DB Pullover", "KB Bottom-up press", "Overhead shrug", "Standing calf raise", "Wrist curl"],
+            ["Bicep curl", "DB Overhead triceps extension", "DB Prone overhead raise", "DB Pullover", "KB Bottom-up press", "Nordic hamstring curl", "Overhead shrug", "Standing calf raise", "Wrist curl"],
             catalogue.All.Where(m => m.Isolation).Select(m => m.Name).Order(StringComparer.Ordinal));
         Assert.DoesNotContain(catalogue.All, m => m.Power && m.Isolation);
         Assert.False(catalogue.Find("overhead squat")!.Power);
@@ -229,10 +320,10 @@ public class MovementCatalogueTests
     {
         var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
 
-        // Overhead squat is of the lift family squat, and not a variant of the squat (ADR 0035).
-        Assert.Null(catalogue.Find("overhead squat")!.VariantOf);
+        // Thruster is of the lift family squat, and not a variant of the squat (ADR 0035).
+        Assert.Null(catalogue.Find("thruster")!.VariantOf);
         Assert.Equal(catalogue.Find("back squat")!.Gesture, catalogue.Find("kb goblet squat")!.Gesture);
-        Assert.Equal(catalogue.All.Count(m => m.VariantOf is null) + 5, catalogue.All.Select(m => m.Gesture).Distinct().Count());
+        Assert.Equal(catalogue.All.Count(m => m.VariantOf is null) + 10, catalogue.All.Select(m => m.Gesture).Distinct().Count());
     }
 
     [Fact]
