@@ -104,11 +104,11 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 - A line holds 1 to 20 sets, each with its reps and its own value ([0019](../explanation/adr/0019-sets-on-movement-lines.md)). Units: kg, cal, cal/h, m, cm, s, min.
 - Dumbbell and kettlebell loads can be a pair ("×2").
 - Box, dumbbell and kettlebell values are offered as standard choices, starting from the athlete's defaults ([0016](../explanation/adr/0016-movement-implements-and-standard-values.md)).
-- A rest line holds a duration only.
+- A rest line holds a duration only on each of its sets, 0:05 to 30:00; it takes sets like any line, so a rest can change from one set to the next (1:00, then 1:30, then 2:00), shown "Rest – 1:00 · 1:30 · 2:00" or "Rest – 3 × 1:00". A run plays its sets in turn each round, like those of any line (#561).
 - An EMOM's result (#520) starts as the sum of the sets of its lines: each set counts its calories, metres or seconds when it is in one of those units (minutes as seconds, rounded down), else its reps, all added into one number (49 reps + 64 cal = 113), times the part's count when it was done several times. It follows the lines while it is still that sum and stays free to change; a result that differs shows "Ce score n'a pas l'air de correspondre à la somme des mouvements (113 reps). Tu peux l'enregistrer quand même." under it, which does not stop saving. Sent blank (without the script, or an old queued entry), it is the sum; required when the sum is 0. "Tous tenus / Échec", the intervals held and the separate total of #490 are gone; an old page that still sends them is accepted and they are ignored.
 - A movement missing from the catalogue can be added from the picker; it is shared with every athlete and usable at once, without muscles. When a bug report token is set, the operator is asked for its data through a `data-request` issue in the feedback repository, which names the movement and nobody else (#418, [0024](../explanation/adr/0024-bug-reports-as-github-issues.md)). The athlete is never blocked by it.
 - The same movement can be on several lines: ticked again in the picker, or with "Dupliquer" in the line menu, which copies the line just below it with its sets, reps, loads, rest and warm-up marks. The copy is a line of its own; changing one leaves the other as it was (#470).
-- The movement of a line can be replaced. Sets, reps, loads and warm-up marks stay; a rest has only its duration, and a line with no value typed takes the new movement's unit.
+- The movement of a line can be replaced. Sets, reps, loads and warm-up marks stay; a rest has only a duration on each set, and a line with no value typed takes the new movement's unit.
 
 ### Session card
 
