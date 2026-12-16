@@ -495,6 +495,36 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Disabled_by_the_flag_there_is_no_sheet_and_the_handler_is_gone()
+    {
+        var app = Configured();
+        app.Settings["Chalker:PhotoReading:Enabled"] = "false";
+        var browser = await app.SignedInBrowser(StubUser.Member());
+
+        Assert.Null((await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("[data-sheet]"));
+        Assert.Equal(HttpStatusCode.NotFound, (await Upload(browser, Jpeg(DateTime.MinValue))).StatusCode);
+    }
+
+    [Fact]
+    public void The_flag_keeps_the_other_settings_validated_and_the_command_ignores_it()
+    {
+        var values = new Dictionary<string, string?>
+        {
+            ["Chalker:PhotoReading:BaseUrl"] = "https://llm.test",
+            ["Chalker:PhotoReading:ApiKey"] = "k",
+            ["Chalker:PhotoReading:Enabled"] = "false",
+        };
+        var reader = new SettingsReader(new ConfigurationBuilder().AddInMemoryCollection(values).Build());
+        Assert.Null(reader.PhotoReading());
+        Assert.NotNull(reader.PhotoReading(ignoreEnabled: true));
+
+        values["Chalker:PhotoReading:BaseUrl"] = "ftp://nope";
+        var bad = new SettingsReader(new ConfigurationBuilder().AddInMemoryCollection(values).Build());
+        Assert.Null(bad.PhotoReading());
+        Assert.Throws<SettingsException>(bad.ThrowIfInvalid);
+    }
+
+    [Fact]
     public async Task With_the_settings_the_list_offers_the_sheet_and_keeps_the_link()
     {
         var browser = await Configured().SignedInBrowser(StubUser.Member());

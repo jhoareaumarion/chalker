@@ -23,7 +23,7 @@ The homelab already runs LiteLLM, which exposes models behind an OpenAI-compatib
 
 The first model was `gemini-flash` (`gemini-3.8-flash`, a preview model, on a free-tier key, accepted on 2026-12-15 on the same terms). Under load it answered `503 UNAVAILABLE`: on 2026-12-16 a reading failed after 28 s (three attempts, no fallback). The owner chose to move to Mistral rather than pay for Gemini (#507).
 
-**The feature exists only when configured.** The settings group `PhotoReading` is null unless its URL and key are set. Without it, "Nouvelle séance" stays a plain link to the form, the photo handler answers 404, and nothing else changes.
+**The feature exists only when configured.** The settings group `PhotoReading` is null unless its URL and key are set. Without it, "Nouvelle séance" stays a plain link to the form, the photo handler answers 404, and nothing else changes. `Chalker__PhotoReading__Enabled=false` has the same effect with the settings left in place (they are still validated); the `read-photo` command ignores it.
 
 **The page and the script.** "Nouvelle séance" is a link to the empty form; the first-party script opens an action sheet instead (design system D53) whose two photo rows are file choosers that reduce the photo, then send their form as soon as a file is chosen, the row saying that the photo is being read (the busy ring of design system actions). Choosing a photo therefore needs the script: it is a stated exception to architecture rule 3. The form is a plain multipart POST to a handler of the new-session page (not htmx), and the answer is the page itself, rendered pre-filled. Offline, the two rows are unavailable and say why, because reading needs the network and a photo cannot go through the outbox.
 
