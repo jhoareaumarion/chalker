@@ -73,7 +73,7 @@ The shared movement catalogue (#25, #27, ADR 0013). A lift is a movement with `i
 | `name` | varchar(60) | not null; 2 to 60 characters after trimming; displayed as entered |
 | `is_lift` | boolean | not null; true for the lifts of the seed and for a lift an athlete adds (#27); false for a movement an athlete adds during a session (#60) |
 | `name_key` | varchar(60) | not null, unique; `name` trimmed and case-folded |
-| `created_by_athlete_id` | uuid | null for a seeded movement; else references `athletes(id)`; recorded for the operator only |
+| `created_by_athlete_id` | uuid | null for a seeded movement, and for one whose author reset their account (#554), which from then on counts as seeded; else references `athletes(id)`; recorded for the operator only |
 | `created_at` | timestamptz | not null |
 | `completed_at` | timestamptz | null; set once by `migrate` when the seed holds the name of a movement an athlete added, with the same `is_lift` (#429, ADR 0040). From then on the movement takes the seed's data like a seeded one, and keeps its author |
 | `completion_notified_at` | timestamptz | null; set once, before sending, when the author's devices are told that the seed completed it (#430) |
@@ -98,6 +98,8 @@ Server-side sign-in sessions (#17, #20).
 ASP.NET Core data-protection key ring. The shape is defined by the framework's EF Core key store.
 
 ## Athlete-owned tables
+
+An athlete who resets their account from the profile (#554) deletes, in one transaction, their row of `athletes` and every row they own: their sessions (with their parts, sets, lines, quantities and planned sets), records, skill achievements, push subscriptions and applied operations, and their `auth_sessions` (cascade), so that every device is signed out. The movements they added stay in `movements` with `created_by_athlete_id` cleared. Shared tables are otherwise unchanged. Their next sign-in creates a new row of `athletes`, with a new `id`.
 
 ### `sessions`
 
@@ -163,6 +165,7 @@ Columns by type. A column is null for every other type; check constraints enforc
 | | `interval_count` | integer | required; 1 to 120 |
 | | `total_reps` | integer | the result of the EMOM since #520 (#490 before): the reps of all the intervals added up, 1 to 99 999 (`ck_session_parts_emom_total`); required on save, pre-filled with the sum of the sets (below) and taken as that sum when posted blank; null on other types, and on an EMOM saved before #520 whose sets add up to 0, which has no score. The migration `EmomSumOfSets` set every saved EMOM to the sum of its sets, #490 totals included |
 | `strength` | `cap_seconds` | integer | required; 1 to 7200 (0:01 to 120:00); null on other types (#103) |
+| | `first_pr_search` | boolean | not null, false by default; true on a Force part of a PR session whose lift has no record and nothing to estimate from: its run is the first-PR search (ADR 0045, #571) |
 
 A Strength (Force) part has 1 to 20 rows in `strength_sets`, each lift at least one; that count is an application rule. Its lifts are the distinct `movement_id` of its sets, in the order of their first set, and its score, the heaviest `load_kg` of each lift, is derived, never stored (ADR 0017).
 
@@ -178,9 +181,11 @@ A Strength (Force) part has 1 to 20 rows in `strength_sets`, each lift at least 
 | `reps` | smallint | not null; 1 to 100 |
 | `load_kg` | numeric(5,2) | not null; 0 to 500 |
 | `is_warmup` | boolean | not null, false by default; a warm-up set counts nothing in the muscle map (ADR 0020) |
-| `pr_declined` | boolean | not null, false by default; the athlete answered "Pas un PR" to the offer of this set (ADR 0045). Lost when the session is edited, since its sets are replaced |
+| `pr_declined` | boolean | not null, false by default; the athlete chose « Ignorer » for this set in « PR trouvés », the sets of sessions saved before automatic PRs (ADR 0045). Lost when the session is edited, since its sets are replaced |
+| `failed` | boolean | not null, false by default; the athlete marked the set « Échec » in a run (ADR 0045, #570): never a record, no effort pill |
+| `reps_in_reserve` | smallint | null; 0 to 5, 5 meaning 5 or more; the reps the athlete said they had left after a set of a first-PR search (ADR 0045, #571) |
 
-Strength sets never create rep-max records by themselves: a non-warm-up set of 1, 3 or 5 reps heavier than the PR on the session's date is offered, and the athlete confirms it (ADR 0045).
+A done session's heaviest Force set of 1, 3 or 5 reps per lift, neither a warm-up nor failed, heavier than the PR on the session's date, becomes a rep-max record linked to the session when the session is saved (ADR 0045).
 
 ### `part_movements`
 
@@ -244,7 +249,8 @@ Index on `(athlete_id, movement_id)`.
 | `load_kg` | numeric(5,2) | not null; greater than 0, at most 500 |
 | `performed_on` | date | not null |
 | `note` | varchar(300) | null |
-| `session_id` | uuid | null; references `sessions(id)`, cascade; the done session whose Force set the athlete confirmed as a PR (ADR 0045), of the same athlete. Deleted with the session, and when the session is saved again without a Force set of its lift and reps at least as heavy |
+| `session_id` | uuid | null; references `sessions(id)`, cascade; the done session whose Force set became this record (ADR 0045), of the same athlete. Deleted with the session, and when the session is saved again without a Force set of its lift and reps at least as heavy, done and not failed |
+| `notified_at` | timestamptz | null; when the notification of 19:00 named this record (ADR 0045, #567). Set at creation for a record typed by hand or added from « PR trouvés », which are not notified |
 | `created_at` | timestamptz | not null |
 | `updated_at` | timestamptz | not null |
 
@@ -356,7 +362,9 @@ The seeded movements, in no particular order (#25, #35, #36, ADR 0013). Lifts ca
 | `variantOf` | optional: the key of the family of variants of the movement, in kebab case, for movements that are variants of one gesture: `row` (Barbell row, Pendlay row, DB Row, KB Row, Plate row), `horizontal-press`, `overhead-press`, `squat` (with the three goblet squats), `single-leg-squat` (ADR 0035). At least two movements carry a key; a movement without one is alone in its family. A proposed Renfo holds at most one movement of a family (#351). Not the `family` of a lift: `Overhead squat` is of the lift family `squat` and has no `variantOf`. Never shown |
 | `isolation` | optional, true for a movement that works one joint: `Bicep curl`, `Wrist curl`, `DB Pullover`, `DB Prone overhead raise`, `Overhead shrug`, `Standing calf raise`, `KB Bottom-up press` (ADR 0035). Read into `SeedMovement.Isolation`: the movement keeps 4 sets of 12 to 15 reps when its skill is worked in strength (#355) |
 | `power` | optional, true for a movement moved fast: `Hang power clean`, `Hang power snatch`, `Push jerk` (ADR 0035, #354). A proposed Renfo gives it 5 sets of 3 reps at 65 % of the 1RM with 2 min of rest, alone in its part. Never with `isolation`: the catalogue refuses a movement with both, and a rest with either |
-| `interferesWith` | lifts only, optional: names of lifts that interfere with this one in a PR session although they share neither family nor principal muscle; read in both directions. Only `Clean and jerk` has it: `Push jerk`, `Split jerk`, `Push press` (ADR 0045). The catalogue refuses an unknown name, a movement that is not a lift, the lift itself and a name listed twice |
+| `pattern` | lifts only, required: the movement pattern, `squat`, `hinge`, `clean`, `snatch`, `overhead-press`, `jerk` or `horizontal-press`; two lifts of the same pattern interfere strongly in a PR session, related patterns moderately ([lift interference](lift-interference.md), ADR 0045) |
+| `contains` | lifts only, optional: the patterns the lift also holds, compared with the other lift's `pattern`: `Thruster` an overhead press; `Clean`, `Squat clean` and `Hang clean` a squat; `Clean and jerk` a squat and a jerk; `Snatch` a squat |
+| `interferesWith` | lifts only, optional: pairs the patterns do not give, as `{ "lift": name, "level": "strong" \| "moderate" }`, read in both directions: `Push press` with `Push jerk` and `Split jerk` (strong), `Sots press` with `Overhead squat` and `Snatch` (moderate). The catalogue refuses an unknown pattern or name, a movement that is not a lift, the lift itself and a name listed twice |
 | `muscles` | the three levels; each a list of muscle ids in display order; a level may be empty; a muscle appears at most once |
 
 Muscle ids are the groups of the muscle map: `quads`, `glutes`, `hamstrings`, `calves`, `erectors`, `abs`, `lats`, `traps`, `pecs`, `delts`, `biceps`, `triceps`, `forearms`. `biceps` is new for the session movements (Bicep curl, pulling movements); the muscle map must colour it. Their French names ("Quadriceps", "Fessiers"…) are resources looked up by id (ADR 0009). The levels come from the design system's `lifts.json` ([muscle map](../ui-design/design-system/components/muscle-map.md)); the seed file holds only the ids.

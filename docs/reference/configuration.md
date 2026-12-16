@@ -90,6 +90,7 @@ The interface language is not a setting. The culture is fixed to `fr-FR` for tex
 | `/sw.js` | the service worker that shows notifications; no user data |
 | `/manifest.webmanifest` | web app manifest, which lets a browser install Chalker |
 | `/error/...` | error pages: rendered pages with fixed French text and no user data |
+| `/profile/reset/done` | where Keycloak returns after an athlete resets their account (#554): fixed French text, no user data |
 
 Every other registered route answers a request without a session with a redirect to Keycloak, or with 401 when the request comes from htmx (header `HX-Request`).
 

@@ -131,3 +131,45 @@ const deviceSubscription = async () => {
     });
   }
 }
+
+// Resetting the account (#554). The profile's button opens the dialog instead of the page; « Tout effacer » turns on
+// once the word shown is typed, any case, spaces around ignored. The server checks the word again. « Annuler »,
+// Escape and the backdrop close it, and delete nothing.
+{
+  const dialog = document.querySelector('[data-reset-dialog]');
+  if (dialog && typeof dialog.showModal === 'function') {
+    const input = dialog.querySelector('[data-reset-word]');
+    const submit = dialog.querySelector('[data-reset-submit]');
+    const check = () => {
+      submit.disabled = input.value.trim().toUpperCase() !== input.dataset.resetWord;
+    };
+    input.addEventListener('input', check);
+    let opener = null;
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest?.('[data-reset-open]');
+      if (!link) return;
+      event.preventDefault();
+      opener = link;
+      input.value = '';
+      check();
+      dialog.showModal();
+      input.focus();
+    });
+    dialog.addEventListener('click', (event) => {
+      // A tap on the backdrop is a click on the dialog itself.
+      if (event.target === dialog || event.target.closest('[data-reset-cancel]')) {
+        dialog.close();
+      }
+    });
+    dialog.addEventListener('close', () => opener?.focus());
+  }
+
+  // Once the account is gone, what this device kept for it goes too: the server's Clear-Site-Data says the same,
+  // this covers a browser that ignores it. The notifications of this device stop.
+  if (document.querySelector('[data-reset-done]')) {
+    window.caches?.delete('chalker-pages');
+    window.indexedDB?.deleteDatabase('chalker');
+    forgetDrafts();
+    deviceSubscription().then((subscription) => subscription?.unsubscribe()).catch(() => {});
+  }
+}

@@ -1,0 +1,26 @@
+@* The question of the reset (#554), shared by the dialog of the profile and the page /profile/reset: what is deleted, with the athlete's counts, and the word to type. *@
+@model ResetQuestion
+@inject IStringLocalizer<Profile> T
+@{
+    // 0 and 1 take the singular in French; a line at 0 stays, so the list reads as complete.
+    string Unit(string key, int count) => T[key + (count <= 1 ? ".One" : ".Other")].Value;
+}
+<div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body stack-sm" id="reset-what">
+<p class="alert-title">@T["Reset.Warning"]</p>
+<ul class="stack-sm">
+<li><strong class="num">@Model.Counts.Sessions</strong> @Unit("Reset.Sessions", Model.Counts.Sessions)</li>
+<li><strong class="num">@Model.Counts.Records</strong> @Unit("Reset.Records", Model.Counts.Records)</li>
+<li><strong class="num">@Model.Counts.Skills</strong> @Unit("Reset.Skills", Model.Counts.Skills)</li>
+<li>@T["Reset.Settings"]</li>
+</ul>
+</div></div>
+<p>@T["Reset.After"]</p>
+<div class="field">
+<label for="reset-word">@T["Reset.Label", ResetModel.ConfirmationWord]</label>
+<input class="input" type="text" id="reset-word" name="Word" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" data-reset-word="@ResetModel.ConfirmationWord" aria-invalid="@(Model.Refused ? "true" : null)" aria-describedby="reset-word-hint@(Model.Refused ? " reset-word-err" : "")">
+<p class="hint" id="reset-word-hint">@T["Reset.Hint"]</p>
+@if (Model.Refused)
+{
+<p class="error-msg" id="reset-word-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["Reset.Refused", ResetModel.ConfirmationWord]</span></p>
+}
+</div>
