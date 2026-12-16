@@ -130,3 +130,26 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .mock-states { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .mock-states [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .mock-new { outline: 2px dashed var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+
+/* Session score (mockups score-card, session-amrap-score*, session-emom-score*): rules for the story that builds
+   them, which moves them into chalker.css with a specimen. Not product CSS until then. */
+/* The score of a session card, between its title and its first part, with the RPE chip on its line. The type names a
+   score only when the session has several. */
+.score-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); margin: var(--s2) 0 var(--s3); }
+.score-hero { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); }
+.score-hero-item { display: inline-flex; align-items: baseline; gap: var(--s2); }
+.score-hero .num { font-family: var(--font-display); font-weight: 700; font-size: var(--display-md); line-height: var(--lh-num); }
+.score-kind { font-family: var(--font-display); font-weight: 700; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); }
+/* The result of an AMRAP part in the form: rounds, then the reps of the last round, the sum of its tiles. */
+.score-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.score-extra { min-width: 2ch; font-family: var(--font-display); font-weight: 700; font-size: var(--text-xl); text-align: center; }
+.seg-round label { padding-inline: var(--s2); font-size: var(--text-sm); white-space: nowrap; }
+.tile-input { flex-basis: 6.5rem; }
+.tile-entry { display: flex; align-items: baseline; gap: var(--s1); margin-top: var(--s1); }
+.tile-entry .input { width: 3.25rem; padding-inline: var(--s1); text-align: center; }
+.tile-entry .unit { font-size: var(--text-xs); }
+/* "Tour complet": the tiles of the last round are greyed out and not counted (CSS alone, so it works without the script). */
+.last-round:has(input[value="full"]:checked) .tiles-nav { opacity: .4; pointer-events: none; }
+/* A typed result that does not match what the movement lines give: information, not an error. */
+.score-info { display: flex; align-items: flex-start; gap: var(--s2); }
+.score-info .icon { flex: none; color: var(--info); }
