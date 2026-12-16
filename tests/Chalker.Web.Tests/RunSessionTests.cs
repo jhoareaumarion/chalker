@@ -167,7 +167,7 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
 
         static IEnumerable<string> Lines(IParentNode page, string selector) => page.QuerySelectorAll(selector).Select(e => e.TextContent);
         static string? Loading(IParentNode page, string load, string bar = "20") =>
-            JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(page.QuerySelector("#run")!.GetAttribute("data-plates")!)![bar].GetValueOrDefault(load);
+            JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, JsonElement>>>(page.QuerySelector("#run")!.GetAttribute("data-plates")!)![bar].GetValueOrDefault(load).GetProperty("t").GetString();
     }
 
     // A rest may be written without its time: it is still a rest, not a set to validate.

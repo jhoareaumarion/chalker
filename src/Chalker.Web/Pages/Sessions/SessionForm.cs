@@ -531,7 +531,7 @@ public sealed class PartForm
                 form.Type = "strength";
                 var lifts = strength.LiftIds();
                 form.Lifts = [.. lifts.Select(id => (string?)id.ToString())];
-                form.Sets = [.. lifts.SelectMany((id, l) => strength.SetsOf(id).Select(s => new SetForm { Lift = l, Reps = Text(s.Reps), Load = Kg(s.LoadKg), Warmup = s.IsWarmup }))];
+                form.Sets = [.. lifts.SelectMany((id, l) => strength.SetsOf(id).Select(s => new SetForm { Lift = l, Reps = Text(s.Reps), Load = Kg(s.LoadKg), Warmup = s.IsWarmup, Failed = s.Failed }))];
                 if (strength.CapSeconds is { } forceCap)
                 {
                     form.ForceCapMin = WholeMinutes(forceCap);
@@ -622,7 +622,7 @@ public sealed class PartForm
         IntervalSeconds,
         IntervalCount,
         [.. LiftList().Select(id => choices.Find(id) is { IsLift: true } lift ? (Guid?)lift.Id : null)],
-        [.. Sets.Select(s => new SetFields(s.Reps, s.Load, s.Lift, s.Warmup))],
+        [.. Sets.Select(s => new SetFields(s.Reps, s.Load, s.Lift, s.Warmup, s.Failed))],
         Note,
         Times: Times,
         Warmup: Warmup,
@@ -730,6 +730,9 @@ public sealed class SetForm
     public string? Load { get; set; }
 
     public bool Warmup { get; set; }
+
+    /// <summary>Said in the run (#570): kept as it is when the session is corrected in the form.</summary>
+    public bool Failed { get; set; }
 }
 
 /// <summary>

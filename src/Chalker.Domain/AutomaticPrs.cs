@@ -93,7 +93,7 @@ public static class AutomaticPrs
         foreach (var linked in records.Where(r => r.SessionId == session.Id))
         {
             var current = PrRules.CurrentPr(records.Where(r => r.MovementId == linked.MovementId && r.Reps == linked.Reps));
-            if (current?.Id == linked.Id && sets.FirstOrDefault(s => !s.IsWarmup && s.MovementId == linked.MovementId && s.Reps == linked.Reps && s.LoadKg == linked.LoadKg) is { } set)
+            if (current?.Id == linked.Id && sets.FirstOrDefault(s => !s.IsWarmup && s.MovementId == linked.MovementId && s.Reps == linked.Reps && s.LoadKg == linked.LoadKg && !s.Failed) is { } set)
             {
                 marked.Add(set.Id);
             }
@@ -103,7 +103,7 @@ public static class AutomaticPrs
     }
 
     private static IEnumerable<StrengthSet> Sets(Session session) =>
-        session.Parts.OfType<StrengthPart>().SelectMany(p => p.Sets).Where(s => !s.IsWarmup);
+        session.Parts.OfType<StrengthPart>().SelectMany(p => p.Sets).Where(s => !s.IsWarmup && !s.Failed);
 
     private static IEnumerable<StrengthSet> Heaviest(IEnumerable<StrengthSet> sets) =>
         sets.Where(s => RepMaxRecord.RepChoices.Contains(s.Reps) && s.LoadKg > 0)

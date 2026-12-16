@@ -46,6 +46,9 @@
 <tr><th scope="row" class="set-no"><span data-set-number>@(j + 1)</span><input type="hidden" name="@(n).Sets[@i].Lift" value="@l" data-lift-index>@if (!Settings.WarmupEnabled && sets[i].Warmup)
 {
 <input type="hidden" name="@(n).Sets[@i].Warmup" value="true">
+}@if (sets[i].Failed)
+{
+<input type="hidden" name="@(n).Sets[@i].Failed" value="true">
 }</th><td><input class="input input-num input-w4" type="text" inputmode="numeric" autocomplete="off" maxlength="3" id="@p-s@(s)-reps" name="@(n).Sets[@i].Reps" value="@sets[i].Reps" aria-label="@T["Sets.Reps.Label", j + 1]" data-set-reps data-set-label="@T["Sets.Reps.Label", "{0}"]" aria-invalid="@(repsError is null ? null : "true")" aria-describedby="@(repsError is null ? null : $"{p}-s{s}-reps-err")"><partial name="_FieldError" model='($"{p}-s{s}-reps-err", repsError)' /></td><td><input class="input input-num input-w6" type="text" inputmode="decimal" autocomplete="off" maxlength="6" id="@p-s@(s)-load" name="@(n).Sets[@i].Load" value="@sets[i].Load" aria-label="@T["Sets.Load.Label", j + 1]" data-set-load data-set-label="@T["Sets.Load.Label", "{0}"]" aria-invalid="@(loadError is null ? null : "true")" aria-describedby="@(loadError is null ? null : $"{p}-s{s}-load-err")"><partial name="_FieldError" model='($"{p}-s{s}-load-err", loadError)' /></td>@if (Settings.WarmupEnabled)
 {
 <td><label class="check"><input type="checkbox" name="@(n).Sets[@i].Warmup" value="true" checked="@sets[i].Warmup"><span class="visually-hidden" data-set-text="@T["Sets.Warmup.Label", "{0}"]">@T["Sets.Warmup.Label", j + 1]</span></label></td>

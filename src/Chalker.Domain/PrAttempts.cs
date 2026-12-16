@@ -58,6 +58,28 @@ public static class PrAttempts
     private const decimal Step = 2.5m;
     private const int WarmupRest = 90;
 
+    /// <summary>The rest before the same load is tried again after a failed attempt (<c>pr-attempts.md</c>), in seconds.</summary>
+    public const int RetryRestSeconds = 180;
+
+    /// <summary>
+    /// Whether a Force part is a PR attempt (#570): nothing is stored to say it, so it is told by its shape, the one the PR
+    /// session page writes. One lift; warm-up sets, then at least two work sets of the same 1, 3 or 5 reps with rising loads.
+    /// A part of another shape, or planned without the warm-up flag, is an ordinary one: « Échec » only marks its set.
+    /// </summary>
+    public static bool IsAttempt(StrengthPart part)
+    {
+        var sets = part.Sets.OrderBy(s => s.Position).ToList();
+        var work = sets.Where(s => !s.IsWarmup).ToList();
+        var warmups = sets.Count - work.Count;
+        return part.LiftIds().Count == 1
+            && warmups > 0
+            && sets.Take(warmups).All(s => s.IsWarmup)
+            && work.Count >= 2
+            && RepMaxRecord.RepChoices.Contains(work[0].Reps)
+            && work.All(s => s.Reps == work[0].Reps)
+            && work.Zip(work.Skip(1)).All(pair => pair.First.LoadKg < pair.Second.LoadKg);
+    }
+
     public static PrAttempt For(Movement lift, SeedMovement seed, int reps, IReadOnlyList<Movement> lifts, IReadOnlyList<RepMaxRecord> records, MovementCatalogue catalogue, DateOnly asOf)
     {
         if (PrRules.CurrentPr(records.Where(r => r.MovementId == lift.Id && r.Reps == reps && r.PerformedOn <= asOf)) is { } pr)

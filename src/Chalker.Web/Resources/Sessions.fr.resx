@@ -1704,4 +1704,37 @@
   <data name="Plan.Pr.Gain" xml:space="preserve">
     <value>+{0} kg</value>
   </data>
+  <data name="Set.Failed" xml:space="preserve">
+    <value>Échec</value>
+  </data>
+  <data name="Run.Failed" xml:space="preserve">
+    <value>Échec</value>
+  </data>
+  <data name="Run.Failed.Title" xml:space="preserve">
+    <value>Séries en échec</value>
+  </data>
+  <data name="Run.Failed.Attempt" xml:space="preserve">
+    <value>Échec à {0} kg</value>
+  </data>
+  <data name="Run.Failed.Advice" xml:space="preserve">
+    <value>Ça arrive. Récupère 3 min, puis retente la même charge une fois, ou baisse-la de 2,5 à 5 %.</value>
+  </data>
+  <data name="Run.Failed.AdviceRetried" xml:space="preserve">
+    <value>Tu as déjà retenté cette charge. Baisse-la, ou arrête là pour aujourd’hui : la série est notée en échec.</value>
+  </data>
+  <data name="Run.Failed.Retry" xml:space="preserve">
+    <value>Retenter {0} kg</value>
+  </data>
+  <data name="Run.Failed.Lower" xml:space="preserve">
+    <value>Baisser à {0} kg (−{1} %)</value>
+  </data>
+  <data name="Run.Failed.Stop" xml:space="preserve">
+    <value>Arrêter ce lift</value>
+  </data>
+  <data name="Run.Failed.RetryHint" xml:space="preserve">
+    <value>Même charge, une seule fois de plus.</value>
+  </data>
+  <data name="Run.Failed.LowerHint" xml:space="preserve">
+    <value>Charge baissée après l’échec.</value>
+  </data>
 </root>

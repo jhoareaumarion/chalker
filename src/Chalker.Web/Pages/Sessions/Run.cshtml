@@ -55,9 +55,14 @@
             yield return line;
         }
     }
-    // For each bar, every load − and + can reach from a plan, so that the script has no rule of its own.
+    // For each bar, every load − and + can reach from a plan, so that the script has no rule of its own: what it says
+    // (t), and the plates of one side it draws (p), absent when nothing can be drawn (#570).
     string LoadingTables() => System.Text.Json.JsonSerializer.Serialize(RunModel.Bars.ToDictionary(bar => bar.ToString(iso), bar =>
-        Enumerable.Range(0, (int)((Kilograms.Max - bar) / 2.5m) + 1).Select(i => bar + (i * 2.5m)).ToDictionary(Number, load => Loading(load, bar))));
+        Enumerable.Range(0, (int)((Kilograms.Max - bar) / 2.5m) + 1).Select(i => bar + (i * 2.5m)).ToDictionary(Number, load => new
+        {
+            t = Loading(load, bar),
+            p = BarbellPlates.Side(load, bar, Model.Plates[bar]) is { Count: > 0 } side ? side : null,
+        })), new System.Text.Json.JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
     string Others(RunStep step) => string.Join(" · ", (step.Others ?? []).Select(q => $"{q.Value.ToString("0.##", french)} {Quantity.Code(q.Unit)}"));
 }
 @functions {
@@ -195,7 +200,7 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 @foreach (var step in block.Steps)
 {
 <li data-step data-kind="@step.Kind.ToString().ToLowerInvariant()" data-name="@(step.Kind switch { RunStepKind.Rest => T["Run.Rest"].Value, RunStepKind.Free => Name(block), _ => step.Movement })"
-    data-reps="@step.Reps" data-load="@(step.LoadKg is { } kg ? Number(kg) : null)" data-loadable="@(step.Loadable ? "true" : null)" data-pair="@(step.Pair ? "true" : null)" data-barbell="@(Model.UsesBar(step) ? "true" : null)" data-seconds="@step.Seconds" data-max="@step.MaxSeconds" data-cost="@step.Cost" data-between="@(step.BetweenParts ? "true" : null)"
+    data-reps="@step.Reps" data-load="@(step.LoadKg is { } kg ? Number(kg) : null)" data-loadable="@(step.Loadable ? "true" : null)" data-pair="@(step.Pair ? "true" : null)" data-barbell="@(Model.UsesBar(step) ? "true" : null)" data-force="@(step.Kind == RunStepKind.Set && step.Force is not null ? "true" : null)" data-warmup="@(step.Force is { IsWarmup: true } ? "true" : null)" data-attempt="@(block.Part is StrengthPart attempt && PrAttempts.IsAttempt(attempt) && step.Force is { IsWarmup: false } ? "true" : null)" data-seconds="@step.Seconds" data-max="@step.MaxSeconds" data-cost="@step.Cost" data-between="@(step.BetweenParts ? "true" : null)"
     data-round="@step.Round" data-rounds="@(block.Part.Times > 1 ? block.Part.Times : null)" data-skillset="@Skillset(step)" data-detail="@(step.Kind == RunStepKind.Free ? step.Part.Description : Others(step))">@Line(step)</li>
 }
 </ol>
@@ -223,6 +228,7 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
      data-l-started="@T["Run.State.Started"]" data-l-done="@T["Run.State.Done"]" data-l-todo="@T["Run.State.Todo"]" data-l-changed="@T["Run.State.Changed"]"
      data-l-go="@T["Run.Phase.Go"]" data-l-rest="@T["Run.Phase.Rest"]" data-l-paused="@T["Run.Phase.Paused"]"
      data-l-set-done="@T["Run.SetDone"]" data-l-start="@T["Run.Start"]" data-l-finished="@T["Run.Finished"]" data-l-continue="@T["Run.Continue"]"
+     data-l-failed="@T["Run.Failed"]" data-l-failed-title="@T["Run.Failed.Title"]" data-l-failed-attempt="@T["Run.Failed.Attempt"]" data-l-failed-advice="@T["Run.Failed.Advice"]" data-l-failed-advice-retried="@T["Run.Failed.AdviceRetried"]" data-l-retry="@T["Run.Failed.Retry"]" data-l-lower="@T["Run.Failed.Lower"]" data-l-stop-lift="@T["Run.Failed.Stop"]" data-l-retry-hint="@T["Run.Failed.RetryHint"]" data-l-lower-hint="@T["Run.Failed.LowerHint"]" data-l-rest-name="@T["Run.Rest"]" data-retry-rest="@PrAttempts.RetryRestSeconds"
      data-l-resume="@T["Run.Resume"]" data-l-pause="@T["Run.Pause"]"
      data-l-end="@T["Run.PartEnd"]" data-l-then="@T["Run.Then"]" data-l-equipment="@T["Run.Equipment"]" data-l-then-recap="@T["Run.ThenRecap"]" data-l-skipped="@T["Run.Skipped"]"
      data-l-done-one="@T["Run.DoneOne"]" data-l-missing="@T["Run.Missing"]" data-l-begin="@T["Run.Begin"]" data-l-again="@T["Run.Again"]" data-l-one-less="@T["Run.Less"]" data-l-one-more="@T["Run.Plus"]" data-l-problem="@(Model.Problem is { } key ? T["Run.Problem." + key].Value : null)">
@@ -253,6 +259,16 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 <p id="run-target" class="run-target"></p>
 <p id="run-timer" class="run-timer" role="timer" hidden></p>
 <div id="run-sets" class="stack-sm"></div>
+@* After a failed attempt of a PR session: retry once, lower the load, or stop the lift (#570). *@
+<div id="run-advice" class="alert alert-warn" role="status" hidden>
+<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg>
+<div class="alert-body stack-sm">
+<p class="alert-title" id="run-advice-title"></p>
+<p id="run-advice-text"></p>
+<div class="btn-row" id="run-advice-choices"></div>
+</div>
+</div>
+<p id="run-hint" class="muted" hidden></p>
 </div>
 <div id="run-next" class="card card-flat run-next">
 <p class="eyebrow">@T["Run.Next"]</p>
@@ -260,7 +276,10 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 <p id="run-next-detail"></p>
 </div>
 <div class="actionbar actionbar-run">
+<div id="run-outcome" class="run-outcome">
+<button type="button" class="btn btn-danger" id="run-fail" data-do="fail" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @T["Run.Failed"]</button>
 <button type="button" class="btn btn-primary btn-block run-main" id="run-main" data-do="main"></button>
+</div>
 <div class="run-row">
 <button type="button" class="btn btn-icon" id="run-undo" data-do="undo" aria-label="@T["Run.Undo"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></button>
 <button type="button" class="btn btn-timer" id="run-pause" data-do="pause" aria-label="@T["Run.Pause"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-pause"/></svg></button>
@@ -273,6 +292,10 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 <div class="back-title">
 @quit(null)
 <h1>@T["Run.Recap"]</h1>
+</div>
+<div id="run-failed" class="alert alert-warn" role="status" hidden>
+<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg>
+<div class="alert-body"><p class="alert-title">@T["Run.Failed.Title"]</p><ul id="run-failed-list"></ul></div>
 </div>
 <ol class="run-list stack" id="run-summary"></ol>
 @if (Model.Blocks.Any(b => b.Part is Chalker.Domain.StrengthPart))

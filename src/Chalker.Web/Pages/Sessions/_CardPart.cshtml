@@ -31,10 +31,11 @@
 {
     var isPr = Model.PrSets is { } prSets && orderedSets.Skip(first).Take(group.Count).Any(s => prSets.Contains(s.Id));
     first += group.Count;
-    var effort = max is null ? null : SetEffortView.Of(group.Reps, group.LoadKg, max.Max);
+    // A failed set has no effort: nothing was lifted (#570).
+    var effort = max is null || group.Failed ? null : SetEffortView.Of(group.Reps, group.LoadKg, max.Max);
     if (effort is null)
 {
-<li>@set@if (isPr) {<text> <span class="tag tag-pr">@T["Set.Pr"]</span></text>}</li>
+<li>@set@if (isPr) {<text> <span class="tag tag-pr">@T["Set.Pr"]</span></text>}@if (group.Failed) {<text> <span class="tag tag-error">@T["Set.Failed"]</span></text>}</li>
 }
 else
 {
