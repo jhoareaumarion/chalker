@@ -1686,7 +1686,7 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 /* The result of the card, between its title and its first part, with the effort chip on its line (M15): the score of
    each WOD part, in large type. Its type names it only when the card has several scores. */
 .score-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); margin: var(--s2) 0 var(--s3); }
-.score-band .rpe-chip { margin-left: auto; }
+.score-band :is(.rpe-chip, .rpe-ask-chip) { margin-left: auto; }
 .score-hero { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); }
 .score-hero-item { display: inline-flex; align-items: baseline; gap: var(--s2); }
 .score-hero .num { font-family: var(--font-display); font-weight: 700; font-size: var(--display-md); line-height: var(--lh-num); }
@@ -1878,6 +1878,8 @@ html:has(.cal) { overflow-anchor: none; }
   .rpe:has(input[value="10"]:checked) .rpe-say-10 { display: block; }
   .rpe:has(.rpe-item input:checked) .rpe-hint { display: none; }
 }
+.rpe-ask-chip { display: inline-flex; align-items: center; justify-content: center; gap: var(--s1); min-width: 2rem; min-height: var(--tap); padding: var(--s1) var(--s3); font-weight: 700; text-decoration: none; background: var(--rpe-ask); color: var(--on-rpe-ask); border: var(--border) solid var(--rpe-ask); border-radius: 999px; position: relative; z-index: 1; }
+.rpe-ask-chip:active { background: var(--rpe-ask-pressed); }
 .rpe-chip { display: inline-block; min-width: 2rem; padding: var(--s1) var(--s3); text-align: center; font-weight: 700; background: var(--level); color: var(--on-level); border-radius: 999px; }
 .rpe-scale summary { min-height: var(--tap); display: flex; align-items: center; text-decoration: underline; cursor: pointer; }
 .rpe-scale ul { list-style: none; margin: 0; padding: 0; }
@@ -1888,7 +1890,6 @@ html:has(.cal) { overflow-anchor: none; }
 .rpe-ask[open] > summary { margin-bottom: var(--s3); }
 .btn-rpe { width: 100%; background: var(--rpe-ask); color: var(--on-rpe-ask); border-color: var(--rpe-ask); }
 .btn-rpe:active { background: var(--rpe-ask-pressed); }
-.btn-rpe.btn-icon { width: var(--tap); }
 
 /* Evidence page (#209) */
 .ev-grades dt { font-weight: 600; }
