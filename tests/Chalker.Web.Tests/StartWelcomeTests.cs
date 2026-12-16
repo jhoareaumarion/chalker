@@ -27,6 +27,19 @@ public class StartWelcomeTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Null(page.QuerySelector("main .eyebrow"));
     }
 
+    // #576: the Chalker mark replaces the star, and the block is centred on the screen.
+    [Fact]
+    public async Task The_welcome_page_shows_the_chalker_mark_and_not_the_star()
+    {
+        var response = await (await _app.SignedInBrowser(StubUser.Member())).Get("/start");
+
+        var page = await response.ReadHtml();
+        var section = page.QuerySelector("main section.empty.empty-screen")!;
+        var mark = section.QuerySelector("svg.brand-mark")!;
+        Assert.Equal("true", mark.GetAttribute("aria-hidden"));
+        Assert.Null(section.QuerySelector("use[href$='#i-star']"));
+    }
+
     [Fact]
     public async Task The_welcome_page_needs_a_signed_in_athlete()
     {
