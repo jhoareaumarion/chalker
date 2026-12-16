@@ -1,101 +1,131 @@
-# 0045. A PR session is a plan of Force parts; a heavier Force set is offered as a PR
+# 0045. A PR session is a plan of Force parts; a heavier Force set becomes a PR by itself
 
 - Status: proposed
 - Date: 2026-12-16
-- Issues: #543, for #545, #546 and #547 (epic #541); research #542, mockup #544
-- Amends: [0017](0017-force-part-several-lifts-and-a-cap.md) and [0029](0029-planned-sessions-and-proposed-renfo.md); supersedes, for Force parts, "a session set is not a record" ([0021](0021-effort-zones-of-a-set.md), #43)
+- Issues: #543, for #545, #546, #547, #567, #570 and #571 (epic #541); research #542 and #566, mockups #544 and #569
+- Amends: [0017](0017-force-part-several-lifts-and-a-cap.md), [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md) (the hang clean ratio), [0029](0029-planned-sessions-and-proposed-renfo.md) and [0032](0032-run-a-planned-session.md); supersedes, for Force parts, "a session set is not a record" ([0021](0021-effort-zones-of-a-set.md), #43)
 
 ## Context
 
-An athlete wants to plan a Force session to attempt their PRs on lifts they choose, see which of them interfere, and get a warm-up ramp and attempts for each (#541). The protocol, the target and the interfering lifts are in [Attempting a PR, and lifts that interfere](../../reference/pr-attempts.md), which the owner signed off on 2026-12-16 (#549).
+An athlete wants to plan a Force session to attempt their PRs on lifts they choose, see which of them interfere, and get a warm-up ramp and attempts for each (#541). The research is in three reference pages the owner signed off on 2026-12-16:
 
-Separately, a PR is entered by hand only today (#28): a Force set heavier than the PR changes nothing (#43, ADR 0021), and the automatic PR of #44 was closed in December. The owner decided on 2026-12-16 (#541):
+- [Attempting a PR](../../reference/pr-attempts.md) (#549): the protocol and the target;
+- [Estimating a lift from other lifts, and the first PR](../../reference/lift-links.md) (#568): ratios between lifts, and how to find a first record;
+- [Lifts that interfere](../../reference/lift-interference.md) (#568): a rule by movement pattern.
 
-- any Force part, planned or not, can raise a PR when it holds a heavier load, and the athlete confirms each one;
+A PR is entered by hand only today (#28): a Force set heavier than the PR changes nothing (#43, ADR 0021). The owner decided on 2026-12-16 (#541, review of the mockup #544):
+
+- **any Force set heavier than the PR becomes a record by itself**, PR session or not; the end of the session says so, and a push notification celebrates it at 19:00;
+- Force sets of sessions saved before this change are offered once, to add or ignore;
 - the session view marks the set that is the athlete's current PR;
-- Force parts saved before the change are offered too;
-- chosen lifts that interfere are only warned about, naming them; nothing reorders or removes a lift.
+- chosen lifts that interfere are warned about as soon as they are chosen, naming them; nothing reorders or removes a lift;
+- a lift with no record gets an estimate from the athlete's other lifts, labelled as such; with nothing to estimate from, the session searches for a first record;
+- in a run, a Force set can be marked failed.
 
-What Chalker has: a plan is a session with `is_planned` (ADR 0029), and only AMRAP, For Time and EMOM are refused in a plan, so **a plan can already hold a Force part**: its score is derived, never stored, and its cap is required (ADR 0017). A run already steps through Force sets and their warm-up flags (`SessionRun`). The 1RM, recorded or estimated, is `OneRepMaxes.Of` (ADR 0020); the PR is `PrRules.CurrentPr`.
+What Chalker has: a plan is a session with `is_planned` (ADR 0029), and **a plan can already hold a Force part**: its score is derived and its cap is required (ADR 0017). A run steps through Force sets and their warm-up flags (ADR 0032). The 1RM, recorded or estimated, is `OneRepMaxes.Of` (ADR 0020); the PR is `PrRules.CurrentPr`. Reminders are sent by a hosted service (ADR 0031).
 
 ## Decision
 
 ### The PR session
 
-**A PR session is an ordinary plan with one Force part per chosen lift.** No new table, no new column on `sessions`, no flag: once saved it is a plan like any other, edited, moved, run, validated and reminded as ADR 0029, 0031 and 0032 say. Nothing remembers that it came from the PR page. `planned_skills` stays empty.
+**A PR session is an ordinary plan with one Force part per chosen lift.** It is edited, moved, run, validated and reminded as ADR 0029, 0031 and 0032 say. `planned_skills` stays empty.
 
-- From the PR board, "Prévoir une séance PR" opens a picker of the athlete's lifts, each with its current 1RM, 3RM and 5RM PRs. The athlete chooses **1 to 3 lifts** (three lifts fill an hour at the research's rest times) and, for each, the rep count to attempt: 1, 3 or 5. A lift with `drop` in the seed (the Olympic lifts and the jerks) is offered at 1 only.
-- The chosen lifts travel in the address of the plan page, in the order chosen: `?lift=<movement id>:<reps>`, repeated. The proposal fills the ordinary session form, which the athlete changes freely before saving, as the Renfo proposal does.
-- The parts are in the order the athlete chose. **Each Force part has its warm-up sets flagged `is_warmup`** (ADR 0028) and its attempts unflagged. The ramp is part of the protocol: it is proposed even when `Chalker__Features__Warmup` is off, without the flag then.
-- **The cap** of a part is 20 minutes for a 1RM or a `drop` lift, 15 for a 3RM or 5RM (the research's estimate). The athlete can change it.
+- From the PR board, « Prévoir une séance PR » opens a picker of the seeded lifts: tiles with their pictogram, one group per family, wrapping in rows, each showing the PR, an estimate or « Aucun PR ». A search field filters every group by name or keyword, accents ignored; it is written by the first-party script, so without script there is none.
+- The athlete chooses **1 to 3 lifts**, and for each the rep count to attempt: 1, 3 or 5, with the load to beat under it. A lift with `drop` in the seed (the Olympic lifts and the jerks) is attempted at 1 only. At three, the other tiles cannot be ticked (`data-max-picks`, as the Renfo picker).
+- The chosen lifts travel in the address of the plan page, in the order chosen: `?lift=<movement id>:<reps>`, repeated. The proposal fills the ordinary session form, which the athlete changes freely before saving.
+- **Each Force part has its warm-up sets flagged `is_warmup`** (ADR 0028), even when `Chalker__Features__Warmup` is off (then without the flag).
+- **The cap** of a part is 20 minutes for a 1RM or a `drop` lift, 15 for a 3RM or 5RM. The athlete can change it.
+
+**The plan page draws each lift as a chart**, rendered by the server as SVG (no script, no library): its pictogram, then the loads over time, a point per set (hollow for a warm-up, yellow for the target), spaced by the rests; the current PR or the estimate as a dashed line in the PR colour; the effort zones of ADR 0021 for the reps attempted as faint bands behind. The legend sits under the chart. The sets are folded under it as the tiles of the session view, with their effort pills, the rests as tiles too. The gain on the PR is a green chip with an upward triangle.
 
 ### The suggestion
 
-**`PrAttempts` in the domain computes the sets of one lift and is never stored**, from the athlete's records on the plan's date, under the research:
+**`PrAttempts` in the domain computes the sets of one lift and is never stored**, from the athlete's records on the plan's date. Loads are **rounded to 2.5 kg** (the smallest plate is 1.25 kg, `BarbellPlates`), never under the 20 kg bar.
 
-- **Reference load R**: the PR at the rep count; else, at 1 rep, `OneRepMaxes.Of` (estimated or converted); at 3 reps, that 1RM ÷ 1.1; at 5 reps, × 6/7.
-- **Target T**: R × 1.025 when R is a record of the lift at that rep count, at least R + 2.5 kg; R itself when it is estimated or converted.
-- **Ramp and attempts** as in the research's tables: for a 1RM 5 @ 50 %, 3 @ 70 %, 1 @ 85 % of R, then 92 %, 97 % and 100 % of T; for a 3RM or 5RM 5 @ 50 %, 3 @ 70 %, 2 @ 85 % of R, then 95 % and 100 % of T; for a `drop` lift 3 @ 50 %, 2 @ 70 %, 1 @ 80 %, 1 @ 88 % of R, then 94 %, 97 % and 100 % of T.
-- **Loads are rounded to the nearest 2.5 kg and are never under the 20 kg bar.** The research said the nearest kilogram; the smallest plate Chalker knows is 1.25 kg (`BarbellPlates`), so a barbell is loaded in steps of 2.5 kg. Two attempts that round to the same load are kept: the athlete sees what to repeat.
-- **The rests** of the research are not stored: a Force set has none. The plan page shows them once, beside each part ("3 min entre les essais").
-- **A lift with no R**: no record at any rep count and none to convert from. It can be chosen; its part has no sets proposed and the page says which PR to record. The form then needs a set, as for any Force part.
+1. **A record at that rep count**, R: target T = R × 1.025, at least R + 2.5 kg. The ramp and attempts of `pr-attempts.md`: for a 1RM 5 @ 50 %, 3 @ 70 %, 1 @ 85 % of R, then 92 %, 97 % and 100 % of T; for a 3RM or 5RM 5 @ 50 %, 3 @ 70 %, 2 @ 85 % of R, then 95 % and 100 % of T; for a `drop` lift 3 @ 50 %, 2 @ 70 %, 1 @ 80 %, 1 @ 88 % of R, then 94 %, 97 % and 100 % of T. Rests: 3 minutes between attempts at 1 rep, 4 at 3 or 5, 2 for a `drop` lift, 1 min 30 in the warm-up.
+2. **An estimate E** (below): an open ramp with no fixed target: 3 @ 50 %, 2 @ 70 %, 1 @ 80 % of E, then sets of the chosen reps at 88 %, 94 % and 100 % of E, then two more at 102.5 % and 105 %, to do only while the bar moves easily. Rests 2 minutes.
+3. **Nothing to estimate from**: the first-PR search (below).
+
+**The estimate E** follows `lift-links.md`:
+
+- the athlete's own record of the lift at another rep count, converted as ADR 0020 does (3RM × 1.1, 5RM × 7/6, then back to the rep count chosen);
+- else **one link** from another lift: the family ratios of the seed (ADR 0020 rule 3, with **Hang clean 0.90** in place of 0.95), and the links across families of `lift-links.md`, at the low end of their range: Clean from Front squat × 0.80 or Back squat × 0.68; Snatch from Clean and jerk × 0.78 or Clean × 0.76; Overhead squat from Snatch × 1.05; Thruster from Clean and jerk × 0.90; Deadlift from Back squat × 1.15; Back squat from Deadlift ÷ 1.15; Strict press from Push press ÷ 1.30 or Bench press × 0.65.
+- Links run only in the direction listed: a technique-limited lift (clean, snatch, jerk) never estimates a strength lift, and the Hip thrust estimates nothing.
+- **Never two links in a row** ("a converted value is never converted again", ADR 0020).
+- Among several sources: the smallest error class of `lift-links.md`, then the most recent record, then the lower estimate.
+- **No estimate at all** for Sots press, Muscle clean, Hang power snatch and Hip thrust, whose links have no evidence: they go to the first-PR search.
+- E is rounded **down** to 2.5 kg, and always shown as « Estimation », with the lift it comes from.
+
+**The first-PR search** (`lift-links.md`):
+
+- **A strength lift** is attempted as a 3RM: the empty bar for 10 reps, then sets of 3. After each set the athlete says how many reps they had left (0, 1, 2, 3, 4, 5 or more). The next load adds, for 5 or more, 3 to 4, and 2 left: 10, 5 and 2.5 kg on a lower-body lift; 5, 2.5 and 2.5 kg on an upper-body lift. Rest 2 minutes, 3 once 3 or fewer were left. It stops at 0 or 1 left, at a failed set, or when the athlete stops; the heaviest completed set of 3 becomes a record, as any automatic PR.
+- **A `drop` lift** is attempted as a 1RM by singles from the empty bar, adding 10, then 5, then 2.5 kg, and stops at the first miss or technique fault. Reps in reserve mean nothing on these lifts.
+- The plan holds only the first set; the run computes each next load (#571). The part says what it is by **`session_parts.first_pr_search`**, set by the plan page. The answer of each set is kept in **`strength_sets.reps_in_reserve`**.
 
 ### Interference
 
-**`LiftInterference` in the domain names the pairs of chosen lifts that interfere**, for the picker and the plan page. Two lifts interfere when:
+**`LiftInterference` in the domain gives, for two lifts, a level and a reason**, from `lift-interference.md`. Each seeded lift has a **movement pattern** (new seed field `pattern`: `squat`, `hinge`, `clean`, `snatch`, `overhead-press`, `jerk`, `horizontal-press`) and may **contain** others (new seed field `contains`: Thruster an overhead press; Clean, Squat clean and Hang clean a squat; Clean and jerk a squat and a jerk; Snatch a squat).
 
-1. they have the same `family`; or
-2. they share a `principal` muscle; or
-3. one lists the other in a new optional seed field, `interferesWith` (names of lifts, read in both directions). Only `Clean and jerk` uses it: `Push jerk`, `Split jerk`, `Push press`.
+- **Strong**: the same pattern, or one lift contains the other's pattern (two contained patterns are never compared). Shown « Gêne … ».
+- **Moderate**: squat with hinge, clean or snatch; hinge with clean or snatch; clean with snatch; overhead press with jerk or horizontal press. Shown « Peut gêner … ».
+- **Explicit pairs**, in the seed field `interferesWith` with a level: Push press with Push jerk and Split jerk (strong), Sots press with Overhead squat and Snatch (moderate).
+- Everything else interferes with nothing. A lift an athlete added has no pattern until the seed completes it (ADR 0040).
 
-The catalogue refuses an `interferesWith` that names an unknown movement, a movement that is not a lift, the lift itself or a name twice; such a seed stops the application and `migrate`. A lift an athlete added has no family and no muscles until the seed completes it (ADR 0040), so it interferes with nothing.
+The catalogue refuses an unknown pattern, an unknown name in `interferesWith`, a movement that is not a lift, the lift itself and a name twice; such a seed stops the application and `migrate`.
 
-The warning only names the lifts ("Back squat et Deadlift peuvent se gêner : tu les tentes dans la même séance."), says "peuvent", and links to nothing. It is shown on the picker as soon as two interfering lifts are chosen, and again on the plan page; it never blocks the choice and never changes the order.
+**The warning is shown as soon as a lift is chosen**: the server writes, on each tile, the lifts it interferes with by level, and the first-party script writes « Gêne Back squat » or « Peut gêner Deadlift » under the tiles that would interfere, and the reasons under the chosen lifts. The plan page repeats it for the chosen pairs, with advice: a strong pair is better on different days; with a moderate one, start with the more technical lift. Without script, the plan page alone warns. The reasons are full sentences from the resource file (« les deux font travailler les hanches et le bas du dos »). Nothing blocks the choice or changes the order.
 
-### PR offers
+### Automatic PRs
 
-**A PR offer is derived, never stored**: a Force set of a done session (`is_planned` false) that is not a warm-up, of 1, 3 or 5 reps, strictly heavier than the athlete's PR for that lift and rep count among the records performed on or before the session's date, and the heaviest such set of the session for that lift and rep count (the first in position order on a tie). A set already declined (below) is not offered. Movement lines of a WOD or a Renfo are not offered: only Force parts.
+**When a done session is saved** (the form, a validated plan, the end of a run, the outbox of ADR 0025), for each lift and rep count of 1, 3 or 5, the heaviest Force set that is not a warm-up and not failed, strictly heavier than the athlete's PR for that lift and rep count among the records performed on or before the session's date, **becomes a rep-max record**, in the same transaction:
 
-**`PrOffers.Of` in the domain** gives them from a session and the athlete's records, so a recorded offer disappears by itself: once its record exists, the set is no longer heavier than the PR on its date.
+- performed on the session's date, with no note, through `RepMaxInput`;
+- **linked to the session** by `rep_max_records.session_id`;
+- movement lines of a WOD or a Renfo never count: only Force parts.
 
-**Where they are offered, two pages, one form:**
+**Saving a session again keeps its records in step**: a linked record is deleted when no Force set of the session, done and not failed, has its lift and reps with at least its load any more; the records are then computed again. Deleting the session deletes its linked records (`on delete cascade`). A wrong record is deleted from the lift page, as any record.
 
-- **After saving a done session** (the form, a validated plan, the end of a run), when it has offers, the save goes to `/sessions/{id}/prs`, which lists them: lift, reps, load and the PR it beats ("Back squat 3RM : 102,5 kg, ton PR était 100 kg"). Each offer has "Enregistrer" and "Pas un PR". Leaving the page decides nothing. Then the page sends the athlete where the save would have gone. A session saved offline (ADR 0025) skips the page; its offers wait on the PR board.
-- **On the PR board**, a line "N PR possibles dans tes séances" when any done session of the athlete has offers, opening `/records/offers`: the same list across sessions, newest session first, each with a link to its session. This is how Force parts saved before the change are offered: no batch job, no migration step.
+**The athlete is told**: the page after the save (the end of the run, or the session after the form) lists the PRs recorded, with the gain chip. Saved offline, it says they will be recorded when the session is sent; the outbox's notice of ADR 0032 then names them.
 
-**"Enregistrer" creates a rep-max record** for the lift, reps and load, performed on the session's date, with no note, and **linked to the session** by a new column `rep_max_records.session_id`. It goes through `RepMaxInput` like a record typed in, and the athlete is told the outcome as today (`PrRules.OnEntry`). The record is an ordinary record afterwards: it can be corrected or deleted from the record screens; correcting it keeps its link.
+**Sessions saved before this change** are never recorded by themselves. **`PrOffers.Of` in the domain** derives, from a done session and the records, its Force sets that would have been recorded, have no record yet and are not declined. On the PR board, a line « N PR trouvés dans tes anciennes séances » opens `/records/offers`: newest session first, each with « Ajouter » and « Ignorer », and « Ajouter les N » at the top. « Ajouter » creates the record as above, linked; « Ignorer » sets **`strength_sets.pr_declined`**. Since a session saved after this change records its sets itself, the list only ever holds sessions not saved since; the line goes once it is empty.
 
-**"Pas un PR" sets `strength_sets.pr_declined`** on the set. Since a session's sets are replaced when it is edited (ADR 0006), an edit forgets the refusals: the session's offers come back once after an edit, which is rare enough to accept.
+### The notification of 19:00
 
-**A record linked to a session follows it:**
+**The reminders' hosted service (ADR 0031) sends one notification per athlete and per day of new automatic PRs**, due from 19:00 in the athlete's time zone (ADR 0043) until midnight; a PR recorded later that evening is sent at the next tick, none the next day. A fixed title, « Nouveau PR ! », then the day's PRs (lift, load, rep count), then one sentence drawn at random among twelve in the resource file (`PR.Notice.Body.1` to `12`), as the reminders do. A tap opens the PR board.
 
-- Deleting the session deletes its linked records (`on delete cascade`).
-- Saving the session again deletes a linked record when no Force set of the session, warm-up or not, has its lift and reps with at least its load any more. Then the offers are computed again.
-- The athlete is not asked before either: the set the record came from no longer exists.
+Each record is marked **`rep_max_records.notified_at`** by one conditional update before sending, so two pods never send it twice. A record typed by hand or added from « PR trouvés » is created already marked: only automatic PRs are celebrated. Nothing is sent without push keys or subscriptions.
+
+### Failed sets
+
+**In the run of any Force part, each set offers « Échec » beside « Fait »** (#570). A failed set is saved with its load and planned reps, flagged **`strength_sets.failed`**, and shown « Échec » in the session. It never becomes a record and has no effort pill; it counts in the muscle load as a set done, since the effort was made. After a failed attempt in a PR session, the run says what to do: retry the load once, or lower it by 2.5 to 5 %.
 
 ### The PR mark in the session view
 
-**A Force set is marked "PR" when it is the athlete's current PR**: a record linked to the session has the set's lift, reps and load, and that record is `PrRules.CurrentPr` of its lift and rep count today. One set per lift and rep count is marked, the first in position order. The mark is derived on each view, so it moves when a later record beats it, and it disappears when the record is deleted. A record typed by hand on the same date, not linked, marks nothing. The mark is a resource text with its own style ("PR"), next to the effort zone of ADR 0021, as in the mockup of #544.
+**A Force set is marked « PR » when it is the athlete's current PR**: a record linked to the session has the set's lift, reps and load, and that record is `PrRules.CurrentPr` of its lift and rep count today. One set per lift and rep count is marked, the first in position order. The mark is derived on each view: it leaves when a later record beats it, and when the record is deleted.
 
 ### What changes in the data
 
-- `rep_max_records.session_id` uuid null, references `sessions(id)`, on delete cascade; same athlete (application rule, ADR 0005). Index on (`session_id`).
+- `rep_max_records.session_id` uuid null, references `sessions(id)`, on delete cascade; same athlete (ADR 0005). Index on (`session_id`).
+- `rep_max_records.notified_at` timestamptz null.
 - `strength_sets.pr_declined` boolean not null, false by default.
-- `seed/movements.json`: optional `interferesWith` on lifts.
+- `strength_sets.failed` boolean not null, false by default.
+- `strength_sets.reps_in_reserve` smallint null, 0 to 5 (5 meaning 5 or more).
+- `session_parts.first_pr_search` boolean not null, false by default; only on a Force part.
+- `seed/movements.json`: `pattern` and optional `contains` on lifts; optional `interferesWith` as `{ "lift": name, "level": "strong" | "moderate" }`; Hang clean `maxRatio` 0.90.
 
-One migration adds both columns with their defaults; no data is moved. Rolling back drops them: the records keep everything but their link.
+Each issue adds the columns it uses in its own migration, with their defaults; no data is moved.
 
 ## Alternatives considered
 
-- **Records created without confirmation** (#44): rejected by the owner; a heavy set done for a laugh, or entered by mistake, would become a PR.
-- **Storing the offers**, or a table of declined offers keyed by lift, reps and load: it would survive an edit, but it is a table for a rare case. The flag on the set is forgotten on edit, and the offer then comes back once.
-- **A flag or a type for the PR session**, to name it or colour its run: nothing asks for it; its Force parts already say what it is.
-- **An interference list for every pair, in the seed**: 276 pairs to keep by hand. Family and principal muscles already say it for all but one lift.
-- **Loads to the nearest kilogram**, as the research wrote: they cannot be put on a bar with the plates Chalker knows.
+- **The athlete confirms each new PR**: the first version of this ADR. The owner preferred the record to be made at once; a wrong one is deleted like any record.
+- **Interference by a shared principal muscle**: the glutes are principal in nearly every lower-body lift and every clean, so almost every pair was flagged. The research found no definition of interference between two lifts; the order studies point to the movement.
+- **Chaining two links** for an estimate: errors add, and the overestimate for recreational athletes compounds (`lift-links.md`). An estimate rests on one link or none.
+- **Storing the target and the rests**: the plan stores sets; the chart computes the rest of the picture.
+- **A chart library or script for the chart**: the CSP and ADR 0002 rule them out; an SVG written by the server is enough for a dozen points.
 
 ## Consequences
 
-- #545 builds the offers, the link, the decline flag and the PR mark, and its migration; #546 the picker, `LiftInterference` and `interferesWith`; #547 `PrAttempts` and the proposal of the plan page.
-- `features.md` loses "A session set never creates a record" and describes the offers; `data-model.md` gains the two columns and the seed field.
-- The warning may flag pairs whose interference was never measured at one heavy single each; it says "peuvent" for that reason.
-- A PR session's warm-up sets are flagged even if the athlete never used warm-up flags before: they count nothing in the muscle map, which is right for a ramp.
+- #545 builds the automatic record, the link, `PrOffers`, « PR trouvés », the PR mark and their columns; #567 the notification and `notified_at`; #546 the picker, its search, `LiftInterference` and the seed fields; #547 `PrAttempts`, the estimates and the chart; #570 the failed sets; #571 the first-PR search, `first_pr_search` and `reps_in_reserve`.
+- `features.md` loses "A session set never creates a record"; `data-model.md` gains the columns and the seed fields; `pr-attempts.md` keeps its interference section as history, pointing to `lift-interference.md`.
+- A set entered by mistake becomes a record. Deleting it from the lift page does not stop a later save of the same session from recording it again if the set is left unchanged: the athlete corrects the set.
+- The interference levels are an ordering by similarity of movement, not a measured loss; the warning keeps saying « peut ».
