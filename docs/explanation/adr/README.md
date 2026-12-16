@@ -65,3 +65,4 @@ An ADR records one decision that is hard to reverse or that shapes the work that
 | [0042](0042-sign-in-lasts-30-days.md) | A sign-in lasts 30 days as deployed (24 hours by default); removal from the group takes effect at the next sign-in | accepted |
 | [0043](0043-time-zone-per-athlete.md) | Each athlete may choose a time zone in their profile; the configured one is the default | accepted |
 | [0044](0044-skill-tree-declaration-mode.md) | The first arrival declares skills by tapping the tree: a node is a button in a `foreignObject`, the cascade is a domain rule, nothing is stored for the flow | accepted |
+| [0045](0045-pr-session-and-pr-offers.md) | A PR session is a plan of Force parts with a suggested ramp and attempts; interfering lifts are named; a heavier Force set is offered as a PR, confirmed by the athlete and linked to its session | proposed |
