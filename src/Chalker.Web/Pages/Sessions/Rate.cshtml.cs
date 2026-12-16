@@ -14,7 +14,7 @@ internal sealed class RateModel(ChalkerDbContext db, TimeProvider time, Microsof
 {
     public Session Session { get; private set; } = null!;
 
-    /// <summary>The list at the session's card.</summary>
+    /// <summary>The session's page.</summary>
     public string BackUrl { get; private set; } = "/sessions";
 
     [BindProperty]
@@ -53,7 +53,7 @@ internal sealed class RateModel(ChalkerDbContext db, TimeProvider time, Microsof
 
         Session.Rate(Rpe, time.GetUtcNow());
         await db.SaveChangesAsync();
-        return Redirect(await IndexModel.CardUrl(db, Session));
+        return Redirect(IndexModel.PageUrl(Session.Id));
     }
 
     private async Task<bool> Find(Guid id)
@@ -70,7 +70,7 @@ internal sealed class RateModel(ChalkerDbContext db, TimeProvider time, Microsof
         }
 
         Session = session;
-        BackUrl = await IndexModel.CardUrl(db, session);
+        BackUrl = IndexModel.PageUrl(session.Id);
         return true;
     }
 }
