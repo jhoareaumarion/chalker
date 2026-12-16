@@ -157,7 +157,8 @@ internal sealed class SessionReminders(
     {
         var ids = records.Select(r => r.MovementId).Distinct().ToList();
         var names = await db.Movements.AsNoTracking().Where(m => ids.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.Name, cancellation);
-        var prs = string.Join(", ", records.Select(r => text["PR.Notice.Prs", names.GetValueOrDefault(r.MovementId, ""), text["Load", r.LoadKg.ToString("0.##", CultureInfo.CurrentCulture)], r.Reps].Value));
+        // By lift then reps: the records of one save share their instant.
+        var prs = string.Join(", ", records.OrderBy(r => names.GetValueOrDefault(r.MovementId, ""), StringComparer.CurrentCulture).ThenBy(r => r.Reps).Select(r => text["PR.Notice.Prs", names.GetValueOrDefault(r.MovementId, ""), text["Load", r.LoadKg.ToString("0.##", CultureInfo.CurrentCulture)], r.Reps].Value));
         return new Notification(text["PR.Notice.Title"], $"{prs}. {text[$"PR.Notice.Body.{Random.Shared.Next(1, Lines + 1)}"]}", "/prs");
     }
 
