@@ -73,7 +73,7 @@ The shared movement catalogue (#25, #27, ADR 0013). A lift is a movement with `i
 | `name` | varchar(60) | not null; 2 to 60 characters after trimming; displayed as entered |
 | `is_lift` | boolean | not null; true for the lifts of the seed and for a lift an athlete adds (#27); false for a movement an athlete adds during a session (#60) |
 | `name_key` | varchar(60) | not null, unique; `name` trimmed and case-folded |
-| `created_by_athlete_id` | uuid | null for a seeded movement; else references `athletes(id)`; recorded for the operator only |
+| `created_by_athlete_id` | uuid | null for a seeded movement, and for one whose author reset their account (#554), which from then on counts as seeded; else references `athletes(id)`; recorded for the operator only |
 | `created_at` | timestamptz | not null |
 | `completed_at` | timestamptz | null; set once by `migrate` when the seed holds the name of a movement an athlete added, with the same `is_lift` (#429, ADR 0040). From then on the movement takes the seed's data like a seeded one, and keeps its author |
 | `completion_notified_at` | timestamptz | null; set once, before sending, when the author's devices are told that the seed completed it (#430) |
@@ -98,6 +98,8 @@ Server-side sign-in sessions (#17, #20).
 ASP.NET Core data-protection key ring. The shape is defined by the framework's EF Core key store.
 
 ## Athlete-owned tables
+
+An athlete who resets their account from the profile (#554) deletes, in one transaction, their row of `athletes` and every row they own: their sessions (with their parts, sets, lines, quantities and planned sets), records, skill achievements, push subscriptions and applied operations, and their `auth_sessions` (cascade), so that every device is signed out. The movements they added stay in `movements` with `created_by_athlete_id` cleared. Shared tables are otherwise unchanged. Their next sign-in creates a new row of `athletes`, with a new `id`.
 
 ### `sessions`
 

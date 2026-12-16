@@ -30,7 +30,7 @@ public sealed class Movement
     public bool IsLift { get; private set; }
 
     /// <summary>
-    /// Null for a seeded movement. Never displayed (#27); kept for the operator, and kept when the seed completes
+    /// Null for a seeded movement, and once its author has reset their account (#554). Never displayed (#27); kept for the operator, and kept when the seed completes
     /// the movement (<see cref="CompletedAt"/>).
     /// </summary>
     public Guid? CreatedByAthleteId { get; private set; }

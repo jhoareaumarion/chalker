@@ -1,0 +1,89 @@
+using Chalker.Domain;
+using Chalker.Web.Auth;
+using Chalker.Web.Data;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+
+namespace Chalker.Web.Pages.Profile;
+
+/// <summary>What the reset deletes, counted for the athlete signed in (#554).</summary>
+internal sealed record ResetCounts(int Sessions, int Records, int Skills)
+{
+    public static async Task<ResetCounts> Of(ChalkerDbContext db, SkillCatalogue skills) =>
+        new(await db.Sessions.CountAsync(), await db.RepMaxRecords.CountAsync(), (await db.SkillProgress(skills)).Achieved.Count);
+}
+
+/// <summary>The question of the reset, as the dialog of the profile or as this page: the counts, and the word refused.</summary>
+internal sealed record ResetQuestion(ResetCounts Counts, bool Refused);
+
+/// <summary>
+/// Resets the athlete's account (#554): deletes the athlete and everything they own, then signs them out of Chalker and
+/// Keycloak, so that the next sign-in creates the athlete again and opens the first arrival. The dialog of the profile
+/// posts here; without the script this page asks the same question. The athlete is the one of the session, never one
+/// named by the request, and the server checks the typed word.
+/// </summary>
+internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, ILogger<ResetModel> logger) : PageModel
+{
+    /// <summary>The word to type, any case, surrounding spaces ignored.</summary>
+    public const string ConfirmationWord = "EFFACER";
+
+    /// <summary>Where Keycloak's sign-out returns: a public page that says the reset is done.</summary>
+    public const string DonePath = "/profile/reset/done";
+
+    [BindProperty]
+    public string? Word { get; set; }
+
+    public ResetQuestion Question { get; private set; } = null!;
+
+    public static bool Confirms(string? word) => string.Equals(word?.Trim(), ConfirmationWord, StringComparison.OrdinalIgnoreCase);
+
+    public async Task<IActionResult> OnGetAsync()
+    {
+        Question = new(await ResetCounts.Of(db, skills), Refused: false);
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostAsync()
+    {
+        if (User.AthleteId() is not { } athleteId)
+        {
+            return NotFound();
+        }
+
+        if (!Confirms(Word))
+        {
+            Question = new(await ResetCounts.Of(db, skills), Refused: true);
+            return Page();
+        }
+
+        await using (var transaction = await db.Database.BeginTransactionAsync())
+        {
+            // The ownership filter already limits each delete to the athlete; the condition says it again.
+            // A session takes its parts, sets, lines, quantities, planned sets and the records it confirmed.
+            await db.RepMaxRecords.Where(r => r.AthleteId == athleteId).ExecuteDeleteAsync();
+            await db.Sessions.Where(s => s.AthleteId == athleteId).ExecuteDeleteAsync();
+            await db.SkillAchievements.Where(a => a.AthleteId == athleteId).ExecuteDeleteAsync();
+            await db.PushSubscriptions.Where(s => s.AthleteId == athleteId).ExecuteDeleteAsync();
+            await db.AppliedOperations.Where(o => o.AthleteId == athleteId).ExecuteDeleteAsync();
+            // The movements they added stay in the shared catalogue, without an author.
+            await db.Movements.Where(m => m.CreatedByAthleteId == athleteId)
+                .ExecuteUpdateAsync(set => set.SetProperty(m => m.CreatedByAthleteId, (Guid?)null));
+            // Their sign-in sessions on every device go with them (cascade).
+            await db.Athletes.Where(a => a.Id == athleteId).ExecuteDeleteAsync();
+            await transaction.CommitAsync();
+        }
+
+        logger.LogInformation("Athlete {AthleteId} reset their account", athleteId);
+
+        // As at sign-out (#192): the browser erases the copies of pages, the outbox and the service worker.
+        Response.Headers["Clear-Site-Data"] = "\"storage\"";
+        return SignOut(
+            new AuthenticationProperties { RedirectUri = DonePath },
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            OpenIdConnectDefaults.AuthenticationScheme);
+    }
+}

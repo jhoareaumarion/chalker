@@ -68,4 +68,22 @@
 @* Shown by the script when the browser does not promise to keep what is stored for reading offline (#192). *@
 <p class="muted small" data-not-persisted hidden>@T["Offline.NotPersisted"]</p>
 </div>
+@* The reset (#554): last, in its own section, a button rather than a settings row. The script opens the dialog; without it the link opens the same question as a page. *@
+<section class="stack-sm" aria-labelledby="h-reset">
+<h2 id="h-reset">@T["Reset.Title"]</h2>
+<div class="card stack">
+<p>@T["Reset.Intro"]</p>
+<a class="btn btn-danger btn-block" href="/profile/reset" data-reset-open><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Reset.Open"]</a>
 </div>
+</section>
+</div>
+<dialog class="dialog stack" id="reset-dialog" aria-labelledby="reset-h" aria-describedby="reset-what" data-reset-dialog>
+<h2 id="reset-h">@T["Reset.Question"]</h2>
+<form action="/profile/reset" method="post" asp-antiforgery="true" class="stack" novalidate>
+<partial name="_ResetQuestion" model="Model.Reset" />
+<div class="btn-row">
+<button type="button" class="btn btn-ghost" data-reset-cancel>@T["Reset.Cancel"]</button>
+<button type="submit" class="btn btn-danger-solid" disabled data-reset-submit><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Reset.Submit"]</button>
+</div>
+</form>
+</dialog>

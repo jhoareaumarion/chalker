@@ -1,3 +1,4 @@
+using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,7 @@ namespace Chalker.Web.Pages.Profile;
 internal sealed record SettingsRow(string Url, string Title, string Values);
 
 /// <summary>The profile: the menu of the settings pages, with the current value of each (#363).</summary>
-internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettings settings) : SettingsPageModel(db)
+internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettings settings, SkillCatalogue skills) : SettingsPageModel(db)
 {
     public string Version { get; } = AppVersion.Current;
 
@@ -20,6 +21,9 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
 
     /// <summary>The addresses of the athlete's subscribed devices: the script looks for this one among them.</summary>
     public IReadOnlyList<string> PushEndpoints { get; private set; } = [];
+
+    /// <summary>The question of the reset dialog, with the athlete's counts (#554).</summary>
+    public ResetQuestion Reset { get; private set; } = null!;
 
     public string DisplayName { get; private set; } = "";
 
@@ -62,6 +66,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
             PushEndpoints = await Db.PushSubscriptions.Select(s => s.Endpoint).ToListAsync();
         }
 
+        Reset = new(await ResetCounts.Of(Db, skills), Refused: false);
         DisplayName = athlete.DisplayName;
         JoinedAt = await clock.ToLocal(athlete.JoinedAt);
         Zone = (await clock.Zone()).Id;
