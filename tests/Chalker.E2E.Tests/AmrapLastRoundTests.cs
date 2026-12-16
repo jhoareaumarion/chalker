@@ -76,4 +76,18 @@ public sealed class AmrapLastRoundTests(PostgresServer postgres)
         await Assertions.Expect(bare.Locator(".score-hero .num").First).ToHaveTextAsync("5t + 10");
         await bare.Context.CloseAsync();
     }
+
+    // #559: a line added in the form has its movement's figure on its tile at once, not the neutral one.
+    [Fact]
+    public async Task A_line_added_in_the_browser_shows_its_figure_on_its_tile()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await Script.OpenPicker(page);
+        await Script.Tick(page, "Wall ball");
+        await page.Locator("#p1-pick [data-add]").ClickAsync();
+
+        await Assertions.Expect(page.Locator("#partie-1 [data-tiles] > li .tile-name")).ToHaveTextAsync(["Wall ball"]);
+        await Assertions.Expect(page.Locator("#partie-1 [data-tiles] > li use")).ToHaveAttributeAsync("href", "#fig-wall-ball");
+    }
 }
