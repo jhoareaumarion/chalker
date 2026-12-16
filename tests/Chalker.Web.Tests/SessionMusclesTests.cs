@@ -154,7 +154,8 @@ public class SessionMusclesTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get(flagged)).ReadHtml();
         Assert.DoesNotContain("éch", page.QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!.TextContent, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(["5 × 5 @ 80 kg"], page.QuerySelectorAll("main ol.sets-view li").Select(l => l.TextContent));
+        // The first set is a record (#545): its mark and pill are not the set.
+        Assert.Equal(["5 × 5 @ 80 kg"], page.QuerySelectorAll("main ol.sets-view li").Select(l => l.QuerySelector("span")!.FirstChild!.TextContent.Trim()));
         Assert.Equal(await Levels(browser, plain), await Levels(browser, flagged));
         var edit = await (await browser.Get(Html.EditPath(flagged))).ReadHtml();
         Assert.Equal(2, edit.QuerySelectorAll("input[type='hidden'][name$='.Warmup'][value='true']").Length);

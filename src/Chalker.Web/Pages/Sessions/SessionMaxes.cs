@@ -19,6 +19,9 @@ internal sealed class SessionMaxes(IReadOnlyList<RepMaxRecord> records, IReadOnl
         return new(records, lifts, catalogue);
     }
 
+    /// <summary>The sets of the session marked « PR » (#545).</summary>
+    public IReadOnlySet<Guid> PrSets(Session session) => AutomaticPrs.Marked(session, records);
+
     /// <summary>By lift id; a lift without a 1RM on that date is missing.</summary>
     public IReadOnlyDictionary<Guid, LiftMaxView> Of(IReadOnlyList<SessionPart> parts, DateOnly asOf)
     {

@@ -18,7 +18,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
 {
     public const int PageSize = 20;
 
-    public sealed record Row(Guid Id, DateOnly PerformedOn, TimeOnly PerformedAt, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes, bool Planned, IReadOnlyList<string> PlannedSkills, short? Rpe, string Version, string? AreaKey = null)
+    public sealed record Row(Guid Id, DateOnly PerformedOn, TimeOnly PerformedAt, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes, bool Planned, IReadOnlyList<string> PlannedSkills, short? Rpe, string Version, string? AreaKey = null, IReadOnlySet<Guid>? PrSets = null)
     {
         /// <summary>A session just done and not rated yet asks for its rating (#391).</summary>
         public bool AsksRating(DateOnly today) => !Planned && Rpe is null && PerformedOn <= today && PerformedOn >= today.AddDays(-1);
@@ -28,6 +28,12 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     }
 
     public IReadOnlyList<Row> Rows { get; private set; } = [];
+
+    /// <summary>One PR a save has just recorded (#545): the gain is null for the first record of a lift and rep count.</summary>
+    public sealed record Recorded(string Lift, int Reps, decimal LoadKg, decimal? Gain);
+
+    /// <summary>The PRs the last save recorded, told once on the page it lands on.</summary>
+    public IReadOnlyList<Recorded> PrsRecorded { get; private set; } = [];
 
     public DateOnly Today { get; private set; }
 
@@ -44,6 +50,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     public async Task OnGetAsync(int shown = PageSize, string? cal = null, DateOnly? at = null)
     {
         Today = await clock.Today();
+        await LoadRecorded();
         var all = await db.Sessions.AsNoTracking()
             .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .Select(s => new CalendarSession(
@@ -61,6 +68,22 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
         var later = all.Count(s => s.PerformedOn > Today);
         Shown = Math.Max(Math.Clamp(shown / PageSize, 1, 1000) * PageSize, Pages(later + 1));
         await List();
+    }
+
+    private async Task LoadRecorded()
+    {
+        var ids = PrRecorder.Told(TempData);
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        var recorded = await db.RepMaxRecords.AsNoTracking().Where(r => ids.Contains(r.Id)).ToListAsync();
+        var liftIds = recorded.Select(r => r.MovementId).Distinct().ToList();
+        var names = await db.Movements.AsNoTracking().Where(m => liftIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.Name);
+        var all = await db.RepMaxRecords.AsNoTracking().Where(r => liftIds.Contains(r.MovementId)).ToListAsync();
+        PrsRecorded = [.. recorded.OrderBy(r => names[r.MovementId], StringComparer.CurrentCulture).ThenBy(r => r.Reps).Select(r =>
+            new Recorded(names[r.MovementId], r.Reps, r.LoadKg, PrRules.PrsAtTheirDate(all.Where(x => x.MovementId == r.MovementId && x.Reps == r.Reps)).GetValueOrDefault(r.Id)))];
     }
 
     /// <summary>The list at a session's card, long enough to hold it.</summary>
@@ -100,7 +123,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
         {
             var parts = s.Parts.OrderBy(p => p.Position).ToList();
             // A plan has worked no muscle yet.
-            return new Row(s.Id, s.PerformedOn, s.PerformedAt, s.Notes, parts, s.IsPlanned ? null : map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn), s.IsPlanned, s.PlannedSkills, s.Rpe, EntryVersion.Of(s.UpdatedAt), s.AreaKey);
+            return new Row(s.Id, s.PerformedOn, s.PerformedAt, s.Notes, parts, s.IsPlanned ? null : map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn), s.IsPlanned, s.PlannedSkills, s.Rpe, EntryVersion.Of(s.UpdatedAt), s.AreaKey, s.IsPlanned ? null : maxes.PrSets(s));
         })];
     }
 }

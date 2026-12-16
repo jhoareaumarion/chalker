@@ -15,7 +15,7 @@ namespace Chalker.Web.Pages.Lifts;
 internal sealed class LiftModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue) : PageModel
 {
     /// <summary>A record of the history: <see cref="Gain"/> only for a PR at its date that is not the first.</summary>
-    public sealed record HistoryRow(RepMaxRecord Record, bool IsCurrentPr, bool IsPastPr, decimal? Gain);
+    public sealed record HistoryRow(RepMaxRecord Record, bool IsCurrentPr, bool IsPastPr, decimal? Gain, string? SessionUrl = null);
 
     public string Name { get; private set; } = "";
 
@@ -70,8 +70,15 @@ internal sealed class LiftModel(ChalkerDbContext db, Clock clock, MovementCatalo
         }
 
         var prs = PrRules.PrsAtTheirDate(records);
-        History = [.. PrRules.DisplayOrder(records).Select((x, i) => new HistoryRow(
-            x, IsCurrentPr: i == 0, IsPastPr: i > 0 && prs.ContainsKey(x.Id), Gain: prs.GetValueOrDefault(x.Id)))];
+        var history = new List<HistoryRow>();
+        foreach (var (x, i) in PrRules.DisplayOrder(records).Select((x, i) => (x, i)))
+        {
+            // The session an automatic PR comes from (#545).
+            var from = x.SessionId is { } sessionId ? await db.Sessions.AsNoTracking().SingleOrDefaultAsync(s => s.Id == sessionId) : null;
+            history.Add(new(x, IsCurrentPr: i == 0, IsPastPr: i > 0 && prs.ContainsKey(x.Id), Gain: prs.GetValueOrDefault(x.Id), SessionUrl: from is null ? null : await Sessions.IndexModel.CardUrl(db, from)));
+        }
+
+        History = history;
         return Page();
     }
 }
