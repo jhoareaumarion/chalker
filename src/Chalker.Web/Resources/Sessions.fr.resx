@@ -2091,4 +2091,37 @@
   <data name="Cmp.OtherVersion" xml:space="preserve">
     <value>Ton résultat en {0} ne compte pas : on compare dans la même version.</value>
   </data>
+  <data name="Mark.Button" xml:space="preserve">
+    <value>C’est un benchmark</value>
+  </data>
+  <data name="Mark.Remove" xml:space="preserve">
+    <value>Ce n’est pas un benchmark</value>
+  </data>
+  <data name="Mark.Title" xml:space="preserve">
+    <value>Quel benchmark ?</value>
+  </data>
+  <data name="Mark.For" xml:space="preserve">
+    <value>Pour la partie {0} du {1}</value>
+  </data>
+  <data name="Mark.Date" xml:space="preserve">
+    <value>ddd d MMM</value>
+  </data>
+  <data name="Mark.Hint" xml:space="preserve">
+    <value>Si ta séance s’écarte de la version, elle sera marquée « modifié ».</value>
+  </data>
+  <data name="Mark.Legend" xml:space="preserve">
+    <value>Benchmark {0}</value>
+  </data>
+  <data name="Mark.Submit" xml:space="preserve">
+    <value>Marquer</value>
+  </data>
+  <data name="Mark.Missing" xml:space="preserve">
+    <value>Choisis un benchmark.</value>
+  </data>
+  <data name="Mark.Done" xml:space="preserve">
+    <value>Partie marquée {0}</value>
+  </data>
+  <data name="Mark.Again" xml:space="preserve">
+    <value>Confirme à nouveau pour retirer la marque.</value>
+  </data>
 </root>

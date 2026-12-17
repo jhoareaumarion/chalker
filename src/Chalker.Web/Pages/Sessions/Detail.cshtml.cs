@@ -29,6 +29,9 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
     /// <summary>The comparison of each attempt of a benchmark of the session with the athlete's previous ones (#9), in the order of its parts.</summary>
     public IReadOnlyList<ComparisonView> Comparisons { get; private set; } = [];
 
+    /// <summary>"Jackie · Rx", told once after a part was marked (#602).</summary>
+    public string? Marked { get; private set; }
+
     public async Task<IActionResult> OnGetAsync(Guid id)
     {
         var session = await IndexModel.WithParts(db.Sessions.AsNoTracking().Where(s => s.Id == id)).SingleOrDefaultAsync();
@@ -37,6 +40,7 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
             return NotFound();
         }
 
+        Marked = TempData["BenchmarkMarked"] as string;
         Today = await clock.Today();
         PrsRecorded = await IndexModel.LoadRecorded(db, TempData);
         Row = (await IndexModel.Of(db, catalogue, benchmarks, settings, User.AthleteId()!.Value, [session]))[0];

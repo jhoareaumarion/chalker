@@ -1,0 +1,52 @@
+@page "/sessions/{id:guid}/parts/{position:int}/benchmark"
+@using Chalker.Domain
+@model MarkBenchmarkModel
+@inject IStringLocalizer<Sessions> T
+@inject IStringLocalizer<Common> Common
+@{
+    ViewData["Title"] = T["Mark.Title"].Value;
+    ViewData["Nav"] = "sessions";
+    var levels = BenchmarkCatalogue.Levels;
+}
+@* #602, ADR 0047: which benchmark, and which version, a part of a done session was an attempt of. *@
+@if (Model.Unmarking)
+{
+<form method="post" asp-antiforgery="true" asp-page-handler="Unmark" class="stack">
+<div class="back-title"><partial name="_Back" model="Model.BackUrl" /><h1>@T["Mark.Remove"]</h1></div>
+<input type="hidden" name="Version" value="@Model.Version">
+<partial name="_Conflict" model='(Model.Conflict!, T["Mark.Again"].Value)' />
+<div class="actionbar"><button type="submit" class="btn btn-primary">@T["Mark.Remove"]</button></div>
+</form>
+}
+else
+{
+<form method="post" asp-antiforgery="true" novalidate class="stack">
+<div class="back-title"><partial name="_Back" model="Model.BackUrl" /><h1>@T["Mark.Title"]</h1></div>
+<input type="hidden" name="Version" value="@Model.Version">
+@if (Model.Conflict is { } said)
+{
+<partial name="_Conflict" model='(said, Common["Conflict.Again.Save"].Value)' />
+}
+<p class="muted">@Model.Heading</p>
+<fieldset class="field" aria-describedby="ver-hint"><legend class="label">@T["Bench.Version"]</legend>
+<div class="seg">
+@foreach (var (level, code) in levels)
+{
+<div class="seg-item"><input type="radio" id="ver-@code" name="level" value="@code" checked="@((BenchmarkCatalogue.LevelFromCode(Model.Level) ?? BenchmarkLevel.Rx) == level)" /><label for="ver-@code">@T["Benchmark.Level." + code]</label></div>
+}
+</div>
+<p class="hint" id="ver-hint">@T["Mark.Hint"]</p></fieldset>
+<fieldset class="field stack-sm"><legend class="label">@T["Mark.Legend", T["Type." + Model.Choices[0].Benchmark.Type]]</legend>
+@if (Model.Missing)
+{
+<p class="error-msg" role="alert"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["Mark.Missing"]</span></p>
+}
+<ul class="list">
+@foreach (var (benchmark, summary) in Model.Choices)
+{
+<li><label class="check" for="b-@benchmark.Key"><input type="radio" id="b-@benchmark.Key" name="benchmark" value="@benchmark.Key" checked="@(Model.Key == benchmark.Key)" /><span><strong>@benchmark.Name</strong><br /><span class="muted small">@summary</span></span></label></li>
+}
+</ul></fieldset>
+<div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Mark.Submit"]</button></div>
+</form>
+}

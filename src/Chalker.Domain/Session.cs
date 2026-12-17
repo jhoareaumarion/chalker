@@ -52,6 +52,32 @@ public sealed class Session
         }
     }
 
+    /// <summary>
+    /// Marks the part at <paramref name="position"/> of a done session as an attempt of a version of a benchmark of its
+    /// type (#602, ADR 0047), or clears the mark when <paramref name="benchmark"/> is null. False, and nothing changes,
+    /// for a plan, a position without a part, or a part of another type than the benchmark's.
+    /// </summary>
+    public bool MarkPart(int position, Benchmark? benchmark, BenchmarkLevel version, DateTimeOffset now)
+    {
+        var part = IsPlanned ? null : Parts.FirstOrDefault(p => p.Position == position);
+        if (part is null || (benchmark is not null && !benchmark.Fits(part)))
+        {
+            return false;
+        }
+
+        if (benchmark is null)
+        {
+            part.Unmark();
+        }
+        else
+        {
+            part.MarkAttempt(benchmark, version);
+        }
+
+        UpdatedAt = now;
+        return true;
+    }
+
     private static short? Rating(int? rpe) => rpe is >= MinRpe and <= MaxRpe ? (short)rpe.Value : null;
 
     public DateTimeOffset CreatedAt { get; private set; }
