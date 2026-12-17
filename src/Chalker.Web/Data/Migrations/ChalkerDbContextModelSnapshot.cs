@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217114736_WeeklyTarget";
+    public override string LastMigrationId => "20261217132737_PlannedWodScores";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -619,7 +619,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("session_parts", t =>
                     {
-                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null) and (type = 'amrap' or (rounds is null and extra_reps is null)) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and ((rounds is null and extra_reps is null and last_round_reps is null) or (rounds is not null and extra_reps is not null and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))))");
 
                         t.HasCheckConstraint("ck_session_parts_benchmark", "(benchmark_key is null) = (benchmark_version is null) and (benchmark_key is null or (type in ('amrap', 'for_time', 'emom') and benchmark_version in ('rx', 'scaled', 'beginner')))");
 
@@ -629,7 +629,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
 
-                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap is not null and reps_at_cap >= 0))))");
 
                         t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
 
@@ -833,7 +833,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable(t =>
                     {
-                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null) and (type = 'amrap' or (rounds is null and extra_reps is null)) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and ((rounds is null and extra_reps is null and last_round_reps is null) or (rounds is not null and extra_reps is not null and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))))");
 
                         t.HasCheckConstraint("ck_session_parts_benchmark", "(benchmark_key is null) = (benchmark_version is null) and (benchmark_key is null or (type in ('amrap', 'for_time', 'emom') and benchmark_version in ('rx', 'scaled', 'beginner')))");
 
@@ -843,7 +843,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
 
-                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap is not null and reps_at_cap >= 0))))");
 
                         t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
 
@@ -871,7 +871,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("duration_seconds");
 
-                b.Property<int>("ExtraReps")
+                b.Property<int?>("ExtraReps")
                     .HasColumnType("integer")
                     .HasColumnName("extra_reps");
 
@@ -879,13 +879,13 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer[]")
                     .HasColumnName("last_round_reps");
 
-                b.Property<int>("Rounds")
+                b.Property<int?>("Rounds")
                     .HasColumnType("integer")
                     .HasColumnName("rounds");
 
                 b.ToTable(t =>
                     {
-                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null) and (type = 'amrap' or (rounds is null and extra_reps is null)) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and ((rounds is null and extra_reps is null and last_round_reps is null) or (rounds is not null and extra_reps is not null and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))))");
 
                         t.HasCheckConstraint("ck_session_parts_benchmark", "(benchmark_key is null) = (benchmark_version is null) and (benchmark_key is null or (type in ('amrap', 'for_time', 'emom') and benchmark_version in ('rx', 'scaled', 'beginner')))");
 
@@ -895,7 +895,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
 
-                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap is not null and reps_at_cap >= 0))))");
 
                         t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
 
@@ -933,7 +933,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable(t =>
                     {
-                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null) and (type = 'amrap' or (rounds is null and extra_reps is null)) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and ((rounds is null and extra_reps is null and last_round_reps is null) or (rounds is not null and extra_reps is not null and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))))");
 
                         t.HasCheckConstraint("ck_session_parts_benchmark", "(benchmark_key is null) = (benchmark_version is null) and (benchmark_key is null or (type in ('amrap', 'for_time', 'emom') and benchmark_version in ('rx', 'scaled', 'beginner')))");
 
@@ -943,7 +943,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
 
-                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap is not null and reps_at_cap >= 0))))");
 
                         t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
 
@@ -968,7 +968,6 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.HasBaseType("Chalker.Domain.SessionPart");
 
                 b.Property<string>("Outcome")
-                    .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("outcome");
 
@@ -986,7 +985,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable(t =>
                     {
-                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null) and (type = 'amrap' or (rounds is null and extra_reps is null)) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and ((rounds is null and extra_reps is null and last_round_reps is null) or (rounds is not null and extra_reps is not null and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))))");
 
                         t.HasCheckConstraint("ck_session_parts_benchmark", "(benchmark_key is null) = (benchmark_version is null) and (benchmark_key is null or (type in ('amrap', 'for_time', 'emom') and benchmark_version in ('rx', 'scaled', 'beginner')))");
 
@@ -996,7 +995,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
 
-                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap is not null and reps_at_cap >= 0))))");
 
                         t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
 
@@ -1022,7 +1021,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable(t =>
                     {
-                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null) and (type = 'amrap' or (rounds is null and extra_reps is null)) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and ((rounds is null and extra_reps is null and last_round_reps is null) or (rounds is not null and extra_reps is not null and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))))");
 
                         t.HasCheckConstraint("ck_session_parts_benchmark", "(benchmark_key is null) = (benchmark_version is null) and (benchmark_key is null or (type in ('amrap', 'for_time', 'emom') and benchmark_version in ('rx', 'scaled', 'beginner')))");
 
@@ -1032,7 +1031,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
 
-                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap is not null and reps_at_cap >= 0))))");
 
                         t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
 
@@ -1073,7 +1072,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable(t =>
                     {
-                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+                        t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null) and (type = 'amrap' or (rounds is null and extra_reps is null)) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and ((rounds is null and extra_reps is null and last_round_reps is null) or (rounds is not null and extra_reps is not null and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))))");
 
                         t.HasCheckConstraint("ck_session_parts_benchmark", "(benchmark_key is null) = (benchmark_version is null) and (benchmark_key is null or (type in ('amrap', 'for_time', 'emom') and benchmark_version in ('rx', 'scaled', 'beginner')))");
 
@@ -1083,7 +1082,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
 
-                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time') = (outcome is not null) and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap is not null and reps_at_cap >= 0))))");
 
                         t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
 

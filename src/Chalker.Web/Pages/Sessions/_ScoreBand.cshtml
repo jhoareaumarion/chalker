@@ -13,7 +13,7 @@
         .Where(x => x.Lines.Any(l => l.Length > 0))
         .ToList();
     var asks = row.AsksRating(Model.Today) && Model.AskChip;
-    var due = row.IsDue(Model.Today);
+    var due = row.Runs(Model.Today);
     var name = string.Join(" + ", Text.Names(row.PlannedSkills, row.PlannedLifts, row.Parts, Text.Title));
     var day = SessionDate.Heading(row.PerformedOn, S["List.Date"]);
 }

@@ -25,7 +25,7 @@
     <value>Date et heure</value>
   </data>
   <data name="Field.Date.Hint" xml:space="preserve">
-    <value>Une date ou une heure à venir planifie la séance. Impossible avec un AMRAP, un For Time ou un EMOM.</value>
+    <value>Une date ou une heure à venir planifie la séance ; son score se saisit une fois la séance passée.</value>
   </data>
   <data name="Field.Notes" xml:space="preserve">
     <value>Notes</value>
@@ -806,9 +806,6 @@
   </data>
   <data name="Error.DateInPast" xml:space="preserve">
     <value>Une séance planifiée est datée d'aujourd'hui ou plus tard. Aujourd'hui : {0}.</value>
-  </data>
-  <data name="Error.PlanScoredType" xml:space="preserve">
-    <value>Une séance planifiée n'a pas de score : choisis Force, Renfo ou Libre.</value>
   </data>
   <data name="List.Planned" xml:space="preserve">
     <value>Planifiée</value>
@@ -2126,5 +2123,32 @@
   </data>
   <data name="Rpe.Button" xml:space="preserve">
     <value>Noter l’effort</value>
+  </data>
+  <data name="Error.PlanNotAhead" xml:space="preserve">
+    <value>Une séance planifiée est à venir. Maintenant : {0}.</value>
+  </data>
+  <data name="Error.ScoreTooEarly" xml:space="preserve">
+    <value>Le score se saisit une fois la séance passée.</value>
+  </data>
+  <data name="Error.OutcomeTooEarly" xml:space="preserve">
+    <value>Le score se saisit une fois la séance passée.</value>
+  </data>
+  <data name="Error.ResultTooEarly" xml:space="preserve">
+    <value>Le score se saisit une fois la séance passée.</value>
+  </data>
+  <data name="PlanWod.Eyebrow" xml:space="preserve">
+    <value>Planifier · WOD libre</value>
+  </data>
+  <data name="PlanWod.Title" xml:space="preserve">
+    <value>Planifier une séance</value>
+  </data>
+  <data name="PlanWod.Now" xml:space="preserve">
+    <value>ddd d MMM yyyy, HH:mm</value>
+  </data>
+  <data name="Field.PlannedDate.Hint" xml:space="preserve">
+    <value>À venir. Pour une séance déjà faite, « Faire une séance ».</value>
+  </data>
+  <data name="Field.ScoreLater" xml:space="preserve">
+    <value>Le score se saisit une fois la séance passée, en la validant.</value>
   </data>
 </root>

@@ -66,8 +66,14 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     /// <summary>Where "Annuler" leads, when the form shows one, under a heading of the page's own (#204).</summary>
     public virtual string? CancelUrl => null;
 
-    /// <summary>The form holds a plan (#204): dated today or later, without the scored types.</summary>
+    /// <summary>The form holds a plan (#204): dated today or later, every type offered but no score (ADR 0049).</summary>
     public virtual bool Planning => false;
+
+    /// <summary>A plan of « Libre » (ADR 0049): dated after now, not only today or later.</summary>
+    public virtual bool Ahead => false;
+
+    /// <summary>The resource key of the line above the heading, if any.</summary>
+    public virtual string? Eyebrow => null;
 
     /// <summary>A date and time to come make the session a plan (#257), instead of being refused.</summary>
     public virtual bool CanPlan => false;
@@ -99,7 +105,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     public static string FieldOf(FormError error) => error switch
     {
         { Part: { } part } => $"p{part + 1}-{PartFormView.FieldOf(error)}",
-        { Code: SessionError.DateRequired or SessionError.DateInFuture or SessionError.DateInPast } => "date",
+        { Code: SessionError.DateRequired or SessionError.DateInFuture or SessionError.DateInPast or SessionError.PlanNotAhead } => "date",
         { Code: SessionError.PartCountInvalid } => "add-h",
         _ => "notes",
     };
@@ -219,7 +225,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         FillLines();
 
         // A date the browser mangled does not bind and arrives as null: it is reported as missing.
-        var (input, errors) = SessionInput.Validate(Date, Notes, [.. Parts.Select(p => p.ToFields(Choices))], LocalNow, Planning, CanPlan, Benchmarks);
+        var (input, errors) = SessionInput.Validate(Date, Notes, [.. Parts.Select(p => p.ToFields(Choices))], LocalNow, Planning, CanPlan, Benchmarks, Ahead);
         // A movement read from a photo that is still unknown stops the save, whatever else is right (#427).
         var unresolved = Parts.Select((p, i) => (p, i)).Where(x => x.p.Unresolved.Count > 0).Select(x => new FormError(x.i, SessionError.MovementUnresolved)).ToList();
         Errors = [.. errors, .. unresolved];

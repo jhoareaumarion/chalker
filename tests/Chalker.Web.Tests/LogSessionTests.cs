@@ -65,9 +65,9 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.NotNull(await PlannedCard(browser, tomorrow));
     }
 
-    // #257: a time later than now plans the session, on the same day too; a scored part refuses it (#122).
+    // #257: a time later than now plans the session, on the same day too; a score typed for it is refused (ADR 0049).
     [Fact]
-    public async Task A_time_later_than_now_plans_the_session_unless_it_has_a_score()
+    public async Task A_time_later_than_now_plans_the_session_but_refuses_a_score()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var token = await browser.AntiforgeryToken("/sessions/new");
@@ -75,7 +75,7 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
 
         var refused = await (await browser.Post("/sessions/new", token, Amrap(LocalNow.AddMinutes(1)))).ReadHtml();
 
-        Assert.Contains("#date", refused.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+        Assert.Equal(["#p1-rounds"], refused.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
         Assert.Null(await PlannedCard(browser, await At(LocalNow)));
         Assert.NotNull(await PlannedCard(browser, await At(LocalNow.AddMinutes(1))));
     }
@@ -125,7 +125,7 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_past_date_is_accepted_and_a_future_date_with_a_score_is_refused_on_the_date_field()
+    public async Task A_past_date_is_accepted_and_a_future_date_with_a_score_is_refused_on_the_score_field()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
@@ -135,9 +135,10 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
         Assert.Equal("La séance n'a pas été enregistrée : 1 point à corriger", page.QuerySelector(".error-summary .alert-title")!.TextContent);
-        Assert.Equal(["#date"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
-        Assert.Equal("true", page.QuerySelector("input#date")!.GetAttribute("aria-invalid"));
-        Assert.Contains("ne peuvent pas être dans le futur", page.QuerySelector("#date-err")!.TextContent, StringComparison.Ordinal);
+        // ADR 0049: a date to come makes a plan, whose score is typed once it is past.
+        Assert.Equal(["#p1-rounds"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+        Assert.Equal("true", page.QuerySelector("input#p1-rounds")!.GetAttribute("aria-invalid"));
+        Assert.Equal("Le score se saisit une fois la séance passée.", page.QuerySelector("#p1-rounds-err")!.TextContent);
         Assert.Equal("Demain", page.QuerySelector("textarea#notes")!.TextContent);
         Assert.Equal(1, await Count());
     }

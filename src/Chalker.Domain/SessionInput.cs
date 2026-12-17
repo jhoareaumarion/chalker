@@ -62,13 +62,24 @@ public enum SessionError
     ForceCapOutOfRange,
     MovementSetCountInvalid,
     DateInPast,
-    PlanScoredType,
 
     /// <summary>A tile of an AMRAP's last round is not a whole number (#521).</summary>
     LastRoundInvalid,
 
     /// <summary>A tile of an AMRAP's last round is above the count of its line (#521).</summary>
     LastRoundOverCount,
+
+    /// <summary>A plan opened as such (« Libre », ADR 0049) is dated after now, not only today or later.</summary>
+    PlanNotAhead,
+
+    /// <summary>An AMRAP's score typed for a session dated later (ADR 0049): it is entered once the session is past.</summary>
+    ScoreTooEarly,
+
+    /// <summary>A For Time's time or reps at the cap typed for a session dated later (ADR 0049).</summary>
+    OutcomeTooEarly,
+
+    /// <summary>An EMOM's result typed for a session dated later (ADR 0049), other than the sum of its sets it starts with.</summary>
+    ResultTooEarly,
 }
 
 /// <summary>
@@ -153,21 +164,20 @@ public static class SessionInput
 
     public sealed record Valid(DateOnly PerformedOn, TimeOnly PerformedAt, string? Notes, IReadOnlyList<SessionPart> Parts, bool Planned = false, int? Rpe = null);
 
-    /// <summary>The types that have a score, which a plan cannot have.</summary>
-    private static bool Scored(PartType? type) => type is PartType.Amrap or PartType.ForTime or PartType.Emom;
-
     /// <summary>
     /// Checks the date and time (not after <paramref name="now"/>, ADR 0018), the notes (up to 2000 characters)
     /// and every part under the rules of its type. Line breaks arrive as CRLF from a browser and are kept as LF, so
     /// one line break counts as one character. Blank optional fields become null.
-    /// A plan (#204, ADR 0029) is dated the day of <paramref name="now"/> or later instead, at any time, and has no
-    /// part with a score: no AMRAP, For Time or EMOM. With <paramref name="canPlan"/>, a date and time after
-    /// <paramref name="now"/> make a plan instead of being refused, unless a part has a score (#257).
+    /// A plan (#204, ADR 0029) is dated the day of <paramref name="now"/> or later instead, at any time; with
+    /// <paramref name="ahead"/> (« Libre », ADR 0049) after <paramref name="now"/>. With <paramref name="canPlan"/>, a
+    /// date and time after <paramref name="now"/> make a plan instead of being refused (#257).
+    /// A plan has no score yet (ADR 0049): its AMRAP, For Time and EMOM parts are saved without one, and a score typed
+    /// for it is refused rather than dropped. A done session has the score of every such part.
     /// </summary>
-    public static (Valid? Value, IReadOnlyList<FormError> Errors) Validate(DateTime? performed, string? notes, IReadOnlyList<PartFields> parts, DateTime now, bool planned = false, bool canPlan = false, BenchmarkCatalogue? benchmarks = null)
+    public static (Valid? Value, IReadOnlyList<FormError> Errors) Validate(DateTime? performed, string? notes, IReadOnlyList<PartFields> parts, DateTime now, bool planned = false, bool canPlan = false, BenchmarkCatalogue? benchmarks = null, bool ahead = false)
     {
         var errors = new List<FormError>();
-        planned |= canPlan && performed > now && !parts.Any(p => Scored(p.Type));
+        planned |= canPlan && performed > now;
 
         if (performed is null)
         {
@@ -176,6 +186,10 @@ public static class SessionInput
         else if (!planned && performed > now)
         {
             errors.Add(new(null, SessionError.DateInFuture));
+        }
+        else if (planned && ahead && performed <= now)
+        {
+            errors.Add(new(null, SessionError.PlanNotAhead));
         }
         else if (planned && performed.Value.Date < now.Date)
         {
@@ -196,13 +210,6 @@ public static class SessionInput
                 continue;
             }
 
-            // A score is a result, which a plan has not yet.
-            if (planned && Scored(parts[i].Type))
-            {
-                errors.Add(new(i, SessionError.PlanScoredType));
-                continue;
-            }
-
             var wod = parts[i].Type is PartType.Amrap or PartType.ForTime or PartType.Emom or PartType.Accessory;
             var lines = wod ? parts[i].Movements ?? [] : [];
             // Rest lines alone do not describe a WOD (#95).
@@ -210,9 +217,17 @@ public static class SessionInput
             var (part, partErrors) = parts[i].Type switch
             {
                 PartType.Strength => Strength(parts[i]),
-                PartType.Amrap => Amrap(parts[i], hasLines),
-                _ => Wrap(ValidatePart(parts[i], hasLines)),
+                PartType.Amrap => Amrap(parts[i], hasLines, planned),
+                _ => Wrap(ValidatePart(parts[i], hasLines, planned)),
             };
+
+            // ADR 0049: a score is a result, which a plan has not yet; refused rather than dropped.
+            if (planned && TypedTooEarly(parts[i]) is { } early)
+            {
+                partErrors.Add(new(null, early));
+                part = null;
+            }
+
             if (wod)
             {
                 // #60, #91: up to 15 lines, the same movement allowed on several; the caller passes only ids it
@@ -505,19 +520,39 @@ public static class SessionInput
     }
 
     /// <summary>
-    /// Checks one part; the errors come in the order of the fields on the form. A WOD part with movement lines
-    /// (<paramref name="hasLines"/>) does not need its text (#91).
+    /// The error of a score typed in a part of a plan (ADR 0049), or null. The "Tour incomplet / Tour complet" bar and
+    /// the For Time outcome are choices the form always posts, not a score; nor are the 0 an AMRAP's fields start with,
+    /// and an EMOM's result equal to the sum of its sets, which the form pre-fills it with.
     /// </summary>
-    private static (SessionPart? Part, List<SessionError> Errors) ValidatePart(PartFields fields, bool hasLines)
+    private static SessionError? TypedTooEarly(PartFields fields)
+    {
+        static bool Typed(string? text) => !string.IsNullOrWhiteSpace(text);
+        static bool Counted(string? text) => Typed(text) && text!.Trim().TrimStart('0').Length > 0;
+        return fields.Type switch
+        {
+            PartType.Amrap when Counted(fields.Rounds) || Counted(fields.ExtraReps) || (fields.Movements ?? []).Any(l => Counted(l.LastRound)) => SessionError.ScoreTooEarly,
+            PartType.ForTime when Typed(fields.TimeMinutes) || Typed(fields.TimeSeconds) || Typed(fields.RepsAtCap) => SessionError.OutcomeTooEarly,
+            PartType.Emom when Typed(fields.TotalReps)
+                && (!string.IsNullOrWhiteSpace(fields.BenchmarkKey) || fields.TotalReps!.Trim() != SumOfSets(fields).ToString(CultureInfo.InvariantCulture)) => SessionError.ResultTooEarly,
+            _ => null,
+        };
+    }
+
+    /// <summary>
+    /// Checks one part; the errors come in the order of the fields on the form. A WOD part with movement lines
+    /// (<paramref name="hasLines"/>) does not need its text (#91). The part of a plan (<paramref name="unscored"/>) has
+    /// no score to read.
+    /// </summary>
+    private static (SessionPart? Part, List<SessionError> Errors) ValidatePart(PartFields fields, bool hasLines, bool unscored)
     {
         var errors = new List<SessionError>();
         switch (fields.Type)
         {
             case PartType.ForTime:
-                return ForTime(fields, hasLines, errors);
+                return ForTime(fields, hasLines, unscored, errors);
 
             case PartType.Emom:
-                return Emom(fields, hasLines, errors);
+                return Emom(fields, hasLines, unscored, errors);
 
             case PartType.Accessory:
                 // #96: no score; the text or the movement lines.
@@ -535,13 +570,21 @@ public static class SessionInput
     /// line counts something (<see cref="LineCount"/>), the last round is entered movement by movement (#521): each
     /// tile from 0 to its line's count, blank as 0, and the extra reps are their sum; "Tour complet" ignores the tiles,
     /// stores no last round and makes the extra reps 0. A part without such a line, or a post from a page before the
-    /// tiles (no <see cref="PartFields.FullRound"/>, ADR 0025), keeps the extra reps typed.
+    /// tiles (no <see cref="PartFields.FullRound"/>, ADR 0025), keeps the extra reps typed. The part of a plan
+    /// (<paramref name="unscored"/>) has no score (ADR 0049).
     /// </summary>
-    private static (SessionPart? Part, List<FormError> Errors) Amrap(PartFields fields, bool hasLines)
+    private static (SessionPart? Part, List<FormError> Errors) Amrap(PartFields fields, bool hasLines, bool unscored)
     {
         var errors = new List<SessionError>();
         var duration = Duration(fields.DurationMinutes, fields.DurationSeconds, required: true, SessionError.DurationRequired, SessionError.DurationInvalid, SessionError.DurationOutOfRange, MaxDurationSeconds, errors);
         var description = WodText(fields.Description, hasLines, errors);
+        if (unscored)
+        {
+            return errors.Count > 0
+                ? (null, [.. errors.Select(e => new FormError(null, e))])
+                : (new AmrapPart(description, duration!.Value, null, null), []);
+        }
+
         var rounds = Count(fields.Rounds, SessionError.RoundsInvalid, errors);
         var formErrors = errors.Select(e => new FormError(null, e)).ToList();
         errors.Clear();
@@ -597,7 +640,7 @@ public static class SessionInput
         formErrors.AddRange(errors.Select(e => new FormError(null, e)));
         return formErrors.Count > 0
             ? (null, formErrors)
-            : (new AmrapPart(description, duration!.Value, rounds!.Value, extraReps!.Value, lastRound), formErrors);
+            : (new AmrapPart(description, duration!.Value, rounds, extraReps, lastRound), formErrors);
     }
 
     /// <summary>
@@ -661,13 +704,19 @@ public static class SessionInput
 
     /// <summary>
     /// For Time (#32): an optional cap, the workout, then the outcome. Only the fields of the chosen outcome are
-    /// read: a time typed and then "capped" chosen is ignored.
+    /// read: a time typed and then "capped" chosen is ignored. The part of a plan (<paramref name="unscored"/>) has no
+    /// outcome yet (ADR 0049).
     /// </summary>
-    private static (SessionPart? Part, List<SessionError> Errors) ForTime(PartFields fields, bool hasLines, List<SessionError> errors)
+    private static (SessionPart? Part, List<SessionError> Errors) ForTime(PartFields fields, bool hasLines, bool unscored, List<SessionError> errors)
     {
         var cap = Duration(fields.CapMinutes, fields.CapSeconds, required: false, SessionError.CapInvalid, SessionError.CapInvalid, SessionError.CapOutOfRange, MaxDurationSeconds, errors);
         var capValid = !errors.Contains(SessionError.CapInvalid) && !errors.Contains(SessionError.CapOutOfRange);
         var description = WodText(fields.Description, hasLines, errors);
+        if (unscored)
+        {
+            return errors.Count > 0 ? (null, errors) : (ForTimePart.Unscored(description, cap), errors);
+        }
+
         switch (fields.Outcome)
         {
             case ForTimeOutcome.Finished:
@@ -707,13 +756,18 @@ public static class SessionInput
     /// EMOM (#33): the interval length (10 to 600 s) and count (1 to 120), the workout, then the result (#520), a
     /// number of reps from 1 to 99 999. Blank, it is the sum of the sets (a post without the script, an old outbox
     /// entry, ADR 0025), required when that is 0. "Tous tenus / Échec" and the intervals held, still posted by an old
-    /// page, are ignored.
+    /// page, are ignored. The part of a plan (<paramref name="unscored"/>) has no result yet (ADR 0049).
     /// </summary>
-    private static (SessionPart? Part, List<SessionError> Errors) Emom(PartFields fields, bool hasLines, List<SessionError> errors)
+    private static (SessionPart? Part, List<SessionError> Errors) Emom(PartFields fields, bool hasLines, bool unscored, List<SessionError> errors)
     {
         var length = Bounded(fields.IntervalSeconds, 10, 600, SessionError.IntervalLengthRequired, SessionError.IntervalLengthInvalid, errors);
         var count = Bounded(fields.IntervalCount, 1, 120, SessionError.IntervalCountRequired, SessionError.IntervalCountInvalid, errors);
         var description = WodText(fields.Description, hasLines, errors);
+        if (unscored)
+        {
+            return errors.Count > 0 ? (null, errors) : (new EmomPart(description, length!.Value, count!.Value, null), errors);
+        }
+
 
         int? total;
         if (string.IsNullOrWhiteSpace(fields.TotalReps))

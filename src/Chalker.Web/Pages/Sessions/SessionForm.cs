@@ -573,9 +573,18 @@ public sealed class PartForm
             case AmrapPart amrap:
                 form.Type = "amrap";
                 form.DurationMin = WholeMinutes(amrap.DurationSeconds);
-                form.Rounds = Text(amrap.Rounds);
-                form.ExtraReps = Text(amrap.ExtraReps);
-                LastRoundOf(form, amrap, lines);
+                // ADR 0049: a part of a plan has no score to show; validating it starts empty.
+                if (amrap.Rounds is { } rounds)
+                {
+                    form.Rounds = Text(rounds);
+                    form.ExtraReps = Text(amrap.ExtraReps ?? 0);
+                    LastRoundOf(form, amrap, amrap.ExtraReps ?? 0, lines);
+                }
+                else
+                {
+                    (form.Rounds, form.ExtraReps) = (null, null);
+                }
+
                 break;
             case ForTimePart forTime:
                 form.Type = "for_time";
@@ -584,7 +593,7 @@ public sealed class PartForm
                     form.CapMin = WholeMinutes(cap);
                 }
 
-                form.Outcome = forTime.Outcome == ForTimeOutcome.Finished ? "finished" : "capped";
+                form.Outcome = forTime.Outcome switch { ForTimeOutcome.Finished => "finished", ForTimeOutcome.Capped => "capped", _ => null };
                 if (forTime.TimeSeconds is { } time)
                 {
                     (form.TimeMin, form.TimeSec) = MinutesSeconds(time);
@@ -624,7 +633,7 @@ public sealed class PartForm
     /// The last round of a saved AMRAP as its tiles show it (#521): as saved; else "Tour complet" when its extra reps are
     /// 0; else, for a part saved before the tiles, its extra reps spread over them as a photo's are.
     /// </summary>
-    private static void LastRoundOf(PartForm form, AmrapPart amrap, IReadOnlyList<IReadOnlyList<PartMovement>> lines)
+    private static void LastRoundOf(PartForm form, AmrapPart amrap, int extraReps, IReadOnlyList<IReadOnlyList<PartMovement>> lines)
     {
         var counts = lines.Select(sets => sets.Sum(set => PartMovement.Count(set.Reps, set.Quantities.Select(q => (q.Unit, q.Value))))).ToList();
         if (amrap.LastRoundReps is { } saved)
@@ -633,9 +642,9 @@ public sealed class PartForm
         }
         else if (counts.Any(c => c > 0))
         {
-            var spread = amrap.ExtraReps == 0 ? null : SessionInput.Spread(amrap.ExtraReps, counts);
+            var spread = extraReps == 0 ? null : SessionInput.Spread(extraReps, counts);
             form.LastRound = [.. lines.Select((_, i) => spread is null ? null : Text(spread[i]))];
-            form.LastRoundState = amrap.ExtraReps == 0 ? "full" : "partial";
+            form.LastRoundState = extraReps == 0 ? "full" : "partial";
         }
     }
 
@@ -857,18 +866,17 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
     private static string FieldOf(SessionError error) => error switch
     {
         SessionError.DurationRequired or SessionError.DurationInvalid or SessionError.DurationOutOfRange => "dur-min",
-        SessionError.RoundsInvalid or SessionError.ScoreRequired => "rounds",
+        SessionError.RoundsInvalid or SessionError.ScoreRequired or SessionError.ScoreTooEarly => "rounds",
         SessionError.ExtraRepsInvalid => "reps",
         SessionError.CapInvalid or SessionError.CapOutOfRange or SessionError.CappedWithoutCap => "cap-min",
         SessionError.CapRequired or SessionError.ForceCapInvalid or SessionError.ForceCapOutOfRange => "fcap-min",
-        SessionError.OutcomeRequired => "out-finished",
+        SessionError.OutcomeRequired or SessionError.OutcomeTooEarly => "out-finished",
         SessionError.TimeRequired or SessionError.TimeInvalid or SessionError.TimeOutOfRange or SessionError.TimeOverCap => "time-min",
         SessionError.RepsAtCapRequired or SessionError.RepsAtCapInvalid => "capreps",
         SessionError.IntervalLengthRequired or SessionError.IntervalLengthInvalid => "len",
         SessionError.IntervalCountRequired or SessionError.IntervalCountInvalid => "count",
-        SessionError.ResultRequired or SessionError.TotalRepsInvalid => "totalreps",
+        SessionError.ResultRequired or SessionError.TotalRepsInvalid or SessionError.ResultTooEarly => "totalreps",
         SessionError.TypeRequired => "t-amrap",
-        SessionError.PlanScoredType => "t-strength",
         SessionError.TimesInvalid => "times",
         SessionError.LiftRequired => "lift",
         SessionError.SetCountInvalid => "addset",

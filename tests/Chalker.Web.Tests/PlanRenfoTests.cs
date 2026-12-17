@@ -177,7 +177,8 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var date = page.QuerySelector("input#date")!;
         Assert.Equal((Minute(LocalNow), Iso(Today) + "T00:00", null), (date.GetAttribute("value"), date.GetAttribute("min"), date.GetAttribute("max")));
         Assert.Empty(page.QuerySelectorAll("input[name$='.Rounds'], input[name$='.Outcome'], input[name$='.Result']"));
-        Assert.Equal(["strength", "accessory", "free_form"], page.QuerySelectorAll("#partie-1 .seg-types input").Select(i => i.GetAttribute("value")));
+        // ADR 0049: a plan offers every type, without a score.
+        Assert.Equal(["amrap", "for_time", "emom", "strength", "accessory", "free_form"], page.QuerySelectorAll("#partie-1 .seg-types input").Select(i => i.GetAttribute("value")));
         Assert.Equal("Planifier", page.QuerySelector(".actionbar button")!.TextContent.Trim());
         Assert.Equal(0, await Sessions());
     }
@@ -639,7 +640,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var past = await (await browser.Post(Html.EditPath(card), token, [("Date", Iso(Today.AddDays(-1))), .. renfo])).ReadHtml();
         Assert.Equal("#date", past.QuerySelector(".error-summary a")!.GetAttribute("href"));
         var scored = await (await browser.Post(Html.EditPath(card), token, ("Date", tomorrow), ("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "10"), ("Parts[0].Description", "x"), ("Parts[0].Rounds", "1"))).ReadHtml();
-        Assert.Equal("#p1-t-strength", scored.QuerySelector(".error-summary a")!.GetAttribute("href"));
+        Assert.Equal("#p1-rounds", scored.QuerySelector(".error-summary a")!.GetAttribute("href"));
 
         Assert.Equal(HttpStatusCode.Redirect, (await browser.Post(Html.EditPath(card), token, [("Date", tomorrow), .. renfo])).StatusCode);
         Assert.NotNull((await Page(browser, card)).QuerySelector("main .stack-sm .tag"));

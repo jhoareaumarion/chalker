@@ -649,7 +649,7 @@ public class RenfoPlannerTests
         Assert.Equal(load, RenfoPlanner.BarbellLoad(max, RenfoPlanner.BarbellReferences[name].Share, Prescription.Base));
 
     [Fact]
-    public void A_plan_is_dated_today_or_later_and_has_no_scored_part()
+    public void A_plan_is_dated_today_or_later_and_has_no_score()
     {
         var today = new DateTime(2026, 12, 13);
         var renfo = new PartFields(PartType.Accessory, "Renfo");
@@ -658,7 +658,8 @@ public class RenfoPlannerTests
         Assert.True(SessionInput.Validate(today.AddDays(3), null, [renfo], today, planned: true).Value!.Planned);
         Assert.False(SessionInput.Validate(today, null, [renfo], today).Value!.Planned);
         Assert.Equal([SessionError.DateInPast], SessionInput.Validate(today.AddDays(-1), null, [renfo], today, planned: true).Errors.Select(e => e.Code));
-        Assert.Equal([SessionError.PlanScoredType], SessionInput.Validate(today, null, [amrap], today, planned: true).Errors.Select(e => e.Code));
+        // ADR 0049: a plan may hold a WOD, but not its score.
+        Assert.Equal([SessionError.ScoreTooEarly], SessionInput.Validate(today, null, [amrap], today, planned: true).Errors.Select(e => e.Code));
     }
 
     private static bool Power(string name) => Movements.Find(Movement.KeyOf(name))!.Power;

@@ -126,17 +126,23 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                 t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
                 t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
                 t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind in ('text', 'image') and source_text is not null)");
+                // ADR 0049: the shape of a score, not its presence. A plan's AMRAP and For Time have none yet; that a done
+                // session has one is a rule of the form, since it depends on the clock. Each branch says "is not null" of
+                // what it compares, since a comparison with null is unknown, which a check lets through.
                 t.HasCheckConstraint(
                     "ck_session_parts_amrap",
-                    "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null)"
-                    + " and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+                    "(type = 'amrap') = (duration_seconds is not null)"
+                    + " and (type = 'amrap' or (rounds is null and extra_reps is null))"
+                    + " and (type <> 'amrap' or (duration_seconds between 1 and 7200"
+                    + " and ((rounds is null and extra_reps is null and last_round_reps is null)"
+                    + " or (rounds is not null and extra_reps is not null and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))))");
                 t.HasCheckConstraint(
                     "ck_session_parts_for_time",
-                    "(type = 'for_time') = (outcome is not null)"
-                    + " and (type = 'for_time' or (time_cap_seconds is null and time_seconds is null and reps_at_cap is null))"
+                    "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null))"
                     + " and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200)"
-                    + " and ((outcome = 'finished' and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds))"
-                    + " or (outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap >= 0))))");
+                    + " and ((outcome is null and time_seconds is null and reps_at_cap is null)"
+                    + " or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds))"
+                    + " or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap is not null and reps_at_cap >= 0))))");
                 t.HasCheckConstraint(
                     "ck_session_parts_emom",
                     "(type = 'emom') = (interval_seconds is not null and interval_count is not null)"
@@ -175,8 +181,9 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                 strength.Property(p => p.FirstPrSearch).HasDefaultValue(false);
                 strength.HasMany(p => p.Sets).WithOne().HasForeignKey(s => s.PartId).OnDelete(DeleteBehavior.Cascade);
             });
+            // Null, for a part of a plan (ADR 0049), is stored as null without the conversion.
             modelBuilder.Entity<ForTimePart>().Property(p => p.Outcome).HasColumnType("text")
-                .HasConversion(o => o == ForTimeOutcome.Finished ? "finished" : "capped", s => s == "finished" ? ForTimeOutcome.Finished : ForTimeOutcome.Capped);
+                .HasConversion(new ValueConverter<ForTimeOutcome, string>(o => o == ForTimeOutcome.Finished ? "finished" : "capped", s => s == "finished" ? ForTimeOutcome.Finished : ForTimeOutcome.Capped));
             part.HasQueryFilter(OwnershipFilter, p => p.AthleteId == CurrentAthleteId);
         });
 

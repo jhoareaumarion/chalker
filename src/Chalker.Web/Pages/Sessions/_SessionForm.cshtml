@@ -6,7 +6,13 @@
     var iso = System.Globalization.CultureInfo.InvariantCulture;
     const string minute = "yyyy-MM-ddTHH:mm";
     var today = Model.Today.ToString(Common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture);
-    string Message(SessionError error) => error is SessionError.DateInFuture or SessionError.DateInPast ? T["Error." + error, today] : T["Error." + error];
+    string Message(SessionError error) => error switch
+    {
+        SessionError.DateInFuture or SessionError.DateInPast => T["Error." + error, today],
+        // ADR 0049: a plan of « Libre » is to come, said with the time it is now.
+        SessionError.PlanNotAhead => T["Error." + error, Model.LocalNow.ToString(T["PlanWod.Now"], System.Globalization.CultureInfo.CurrentCulture)],
+        _ => T["Error." + error],
+    };
     // An error that says it differently in the summary, after "Partie 1 : " (#490).
     string Summary(SessionError error) => error is SessionError.TotalRepsInvalid ? T[$"Error.{error}.Summary"] : Message(error);
     var dateError = Model.ErrorFor("date");
@@ -14,9 +20,11 @@
     // A new session: kept on the phone while typed, and queued without a network (#199).
     var edited = Model.SessionId;
     var entry = edited is null && Model.CanPlan && !Model.Proposing;
+    // The date hint: what a date to come does on the form of a done session, that a plan is to come on « Libre ».
+    var dateHint = Model.Ahead ? "Field.PlannedDate.Hint" : Model.CanPlan && !Model.Planning ? "Field.Date.Hint" : null;
 }
 @* With htmx (ADR 0002), a round trip replaces only this form, so the page keeps its scroll position. Without it, a plain post. *@
-<form method="post" novalidate class="stack-lg" id="session-form" hx-post="" hx-select="#session-form" hx-target="this" hx-swap="outerHTML" data-outbox="@(Model.Proposing ? null : "session")" data-renfo-name="@Model.RenfoName" data-outbox-title="@(entry ? T["Outbox.Session"].Value : Common["Outbox.SessionEdit"].Value)" data-draft="@(entry ? "session" : null)" data-outbox-entry="@(edited is null ? null : "yes")" data-outbox-replace="@(edited is null ? null : "yes")" data-outbox-back="@(Model.Proposing ? null : edited is { } id ? IndexModel.PageUrl(id) : "/sessions")" data-outbox-recreate="@(edited is null ? null : "/sessions/new")">
+<form method="post" novalidate class="stack-lg" id="session-form" hx-post="" hx-select="#session-form" hx-target="this" hx-swap="outerHTML" data-outbox="@(Model.Proposing ? null : "session")" data-renfo-name="@Model.RenfoName" data-outbox-title="@(entry ? T["Outbox.Session"].Value : Common["Outbox.SessionEdit"].Value)" data-draft="@(entry && !Model.Planning ? "session" : null)" data-outbox-entry="@(edited is null ? null : "yes")" data-outbox-replace="@(edited is null ? null : "yes")" data-outbox-back="@(Model.Proposing ? null : edited is { } id ? IndexModel.PageUrl(id) : "/sessions")" data-outbox-recreate="@(edited is null ? null : "/sessions/new")">
 @if (edited is not null)
 {
 <input type="hidden" name="Version" value="@Model.Version">
@@ -25,7 +33,15 @@
 {
 <partial name="_Conflict" model='(said, Common["Conflict.Again.Save"].Value)' />
 }
-@if (Model.CancelUrl is null)
+@if (Model.CancelUrl is null && Model.Eyebrow is { } eyebrow)
+{
+<div class="stack-sm"><p class="eyebrow">@T[eyebrow]</p>
+<div class="back-title">
+<partial name="_Back" model='"/sessions"' />
+<h1>@T[Model.Texts.Heading]</h1>
+</div></div>
+}
+else if (Model.CancelUrl is null)
 {
 <div class="back-title">
 <partial name="_Back" model='"/sessions"' />
@@ -57,10 +73,10 @@ else
 }
 @* #79: the date, the parts, then the notes; a session has no title. *@
 <div class="field"><label for="date">@T[Model.Planning ? "Field.PlannedDate" : "Field.Date"]</label>
-<input class="input" type="datetime-local" id="date" name="Date" data-zone="@(entry ? Model.Zone : null)" value="@Model.Date?.ToString(minute, iso)" min="@(Model.Planning ? Model.Today.ToDateTime(TimeOnly.MinValue).ToString(minute, iso) : null)" max="@(Model.Planning || Model.CanPlan ? null : Model.LocalNow.ToString(minute, iso))" aria-invalid="@(dateError is null ? null : "true")" aria-describedby="@(string.Join(' ', new[] { Model.CanPlan ? "date-hint" : null, dateError is null ? null : "date-err" }.OfType<string>()) is { Length: > 0 } described ? described : null)">
-@if (Model.CanPlan)
+<input class="input" type="datetime-local" id="date" name="Date" data-zone="@(entry ? Model.Zone : null)" value="@Model.Date?.ToString(minute, iso)" min="@(Model.Ahead ? Model.LocalNow.ToString(minute, iso) : Model.Planning ? Model.Today.ToDateTime(TimeOnly.MinValue).ToString(minute, iso) : null)" max="@(Model.Planning || Model.CanPlan ? null : Model.LocalNow.ToString(minute, iso))" aria-invalid="@(dateError is null ? null : "true")" aria-describedby="@(string.Join(' ', new[] { dateHint is null ? null : "date-hint", dateError is null ? null : "date-err" }.OfType<string>()) is { Length: > 0 } described ? described : null)">
+@if (dateHint is not null)
 {
-<p class="hint" id="date-hint">@T["Field.Date.Hint"]</p>
+<p class="hint" id="date-hint">@T[dateHint]</p>
 }
 @if (dateError is { } e1)
 {
@@ -96,5 +112,9 @@ else
 <div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T[Model.Texts.Submit]</button>@if (Model.CancelUrl is { } cancel)
 {
 <a class="btn" href="@cancel">@T["Edit.Cancel"]</a>
+}@if (dateError is SessionError.PlanNotAhead)
+{
+@* ADR 0049: a WOD already done is logged with « Faire une séance ». *@
+<a class="btn" href="/sessions/choose">@Common["Home.Today.Start"]</a>
 }</div>
 </form>
