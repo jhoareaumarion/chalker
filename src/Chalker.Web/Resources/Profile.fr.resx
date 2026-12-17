@@ -87,6 +87,33 @@
   <data name="Changelog.Versions.Many" xml:space="preserve">
     <value>{0} versions</value>
   </data>
+  <data name="Changelog.Since" xml:space="preserve">
+    <value>Depuis la version {0}</value>
+  </data>
+  <data name="Changelog.Deliveries" xml:space="preserve">
+    <value>Mises à jour</value>
+  </data>
+  <data name="Changelog.Previous" xml:space="preserve">
+    <value>Versions précédentes</value>
+  </data>
+  <data name="Changelog.Delivery.Titled" xml:space="preserve">
+    <value>Version {0} · {1} · {2}</value>
+  </data>
+  <data name="Changelog.Delivery.Version" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="Changelog.Delivery.Untitled" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Changelog.Entries.One" xml:space="preserve">
+    <value>{0} nouveauté</value>
+  </data>
+  <data name="Changelog.Entries.Many" xml:space="preserve">
+    <value>{0} nouveautés</value>
+  </data>
+  <data name="Changelog.Also" xml:space="preserve">
+    <value>(aussi {0})</value>
+  </data>
   <data name="Push.Test" xml:space="preserve">
     <value>Tester les notifications</value>
   </data>

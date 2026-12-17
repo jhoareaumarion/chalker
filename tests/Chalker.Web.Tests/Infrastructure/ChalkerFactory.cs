@@ -29,6 +29,9 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
     /// <summary>Stands for api.github.com (#180).</summary>
     public HttpMessageHandler? GitHub { get; set; }
 
+    /// <summary>Replaces what the changelog page shows (ADR 0050).</summary>
+    internal Operations.ChangelogView? Changelog { get; set; }
+
     /// <summary>Stands in for the vision service that reads the whiteboard (ADR 0041).</summary>
     public HttpMessageHandler? PhotoService { get; set; }
 
@@ -89,6 +92,11 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
             services.RemoveAll<ILoggerProvider>();
             services.AddSingleton<ILoggerProvider>(Logs);
             services.AddSingleton<TimeProvider>(Time);
+            if (Changelog is { } changelog)
+            {
+                services.AddSingleton(changelog);
+            }
+
             if (GitHub is { } github)
             {
                 services.AddHttpClient(nameof(Operations.GitHubIssues)).ConfigurePrimaryHttpMessageHandler(() => github);

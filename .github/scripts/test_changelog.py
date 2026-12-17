@@ -1,6 +1,6 @@
 import unittest
 
-from changelog import parse
+from changelog import minors, parse
 
 
 class ParseTests(unittest.TestCase):
@@ -20,6 +20,42 @@ class ParseTests(unittest.TestCase):
 
     def test_accepts_no_description(self):
         self.assertEqual(([], []), parse(None))
+
+
+def tag(version, message="", date="2026-12-20"):
+    return version, date, message
+
+
+class MinorsTests(unittest.TestCase):
+    def test_a_released_minor_has_its_version_date_and_title(self):
+        tags = [tag("0.129.4"), tag("0.130.0", "Milestones: #27 | Plus de benchmarks", "2026-12-21")]
+        self.assertEqual([{"version": "0.130.0", "date": "2026-12-21", "title": "Plus de benchmarks"}], minors(tags))
+
+    def test_versions_since_the_last_minor_are_no_minor(self):
+        tags = [tag("0.130.0", "Milestones: #27 | A"), tag("0.130.1"), tag("0.130.2")]
+        self.assertEqual(["0.130.0"], [m["version"] for m in minors(tags)])
+
+    def test_a_minor_without_a_title_has_none(self):
+        self.assertEqual([None, None], [m["title"] for m in minors([tag("0.130.0", "Milestones: #27"),
+                                                                    tag("0.131.0", "Milestones: #28")])])
+
+    def test_two_milestones_in_one_minor_join_their_titles(self):
+        message = "Milestones: #27 | Plus de benchmarks\nMilestones: #28\nMilestones: #29 | Renfo"
+        self.assertEqual([{"version": "0.130.0", "date": "2026-12-20", "title": "Plus de benchmarks \u00b7 Renfo"}],
+                         minors([tag("0.130.0", message)]))
+
+    def test_the_versions_up_to_v0_128_make_no_minor(self):
+        tags = [tag(f"0.{n}.0") for n in range(1, 129)] + [tag("0.128.1"), tag("0.129.0")]
+        self.assertEqual([], minors(tags))
+
+    def test_the_version_being_built_is_a_minor_before_its_tag_exists(self):
+        current = tag("0.131.0", "Milestones: #28 | Renfo", "2026-12-22")
+        self.assertEqual(["0.130.0", "0.131.0"],
+                         [m["version"] for m in minors([tag("0.130.0", "Milestones: #27")], current)])
+
+    def test_sorts_numerically(self):
+        tags = [tag("0.100.0", "Milestones: #1"), tag("0.9.0", "Milestones: #2")]
+        self.assertEqual(["0.9.0", "0.100.0"], [m["version"] for m in minors(tags)])
 
 
 if __name__ == "__main__":

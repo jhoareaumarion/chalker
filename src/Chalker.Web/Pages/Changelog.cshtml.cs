@@ -3,12 +3,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Chalker.Web.Pages;
 
-/// <summary>What each version changed (ADR 0033).</summary>
-internal sealed class ChangelogModel : PageModel
+/// <summary>What each version changed, grouped by minor version and by page (ADR 0033, ADR 0050).</summary>
+internal sealed class ChangelogModel(ChangelogView view) : PageModel
 {
     public string Installed { get; } = AppVersion.Current;
 
-    /// <summary>The entries by day, newest first.</summary>
-    public IReadOnlyList<IGrouping<DateOnly, ChangelogEntry>> Days { get; } =
-        [.. Changelog.Entries.GroupBy(e => e.Date).OrderByDescending(d => d.Key)];
+    public ChangelogView View { get; } = view;
 }

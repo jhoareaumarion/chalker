@@ -1,4 +1,4 @@
-"""Completes the changelog from the pull request descriptions (ADR 0033)."""
+"""Completes the changelog from the pull request descriptions (ADR 0033) and the minor versions (ADR 0050)."""
 import argparse
 import json
 import pathlib
@@ -49,8 +49,43 @@ def versions_after(through, current):
         yield current, f"v{previous}..HEAD", "HEAD"
 
 
-def build(repo, current):
+MILESTONE = re.compile(r"^Milestones: #\d+(?: \| (.+))?$", flags=re.MULTILINE)
+
+
+def minor_title(message):
+    """The French titles of the milestones a tag message names, joined, or None when none has a title."""
+    titles = [title.strip() for title in MILESTONE.findall(message) if title.strip()]
+    return " \u00b7 ".join(titles) or None
+
+
+def minors(tags, current=None):
+    """The minor versions, oldest first: those with an annotated tag naming milestones.
+
+    tags: (version, date, message) of every version tag, the message empty for a lightweight tag.
+    current: the (version, date, message) being built, whose tag does not exist yet.
+    """
+    found = [t for t in [*tags, current] if t and MILESTONE.search(t[2])]
+    found = {version: (date, message) for version, date, message in found}
+    return [{"version": version, "date": found[version][0], "title": minor_title(found[version][1])}
+            for version in sorted(found, key=key)]
+
+
+def version_tags():
+    """(version, date, message) of every version tag; the date is the one of the tagged commit."""
+    out = run("git", "for-each-ref", "refs/tags/v*",
+              "--format=%(refname:short)%00%(objecttype)%00%(*committerdate:short)%00%(contents)%00%01").split("\x01")
+    tags = []
+    for record in out:
+        fields = record.strip("\n").split("\0")
+        if len(fields) >= 4 and re.fullmatch(r"v\d+\.\d+\.\d+", fields[0]) and fields[1] == "tag":
+            tags.append((fields[0][1:], fields[2], fields[3]))
+    return tags
+
+
+def build(repo, current, message=""):
     changelog = json.loads(FILE.read_text(encoding="utf-8"))
+    head = (current, run("git", "log", "-1", "--format=%cs", "HEAD").strip(), message) if message else None
+    changelog["minors"] = minors(version_tags(), head)
     written = {entry["version"] for entry in changelog["entries"]}
     for version, commits, commit in versions_after(changelog["through"], current):
         if version in written:
@@ -81,11 +116,12 @@ def main():
     parser.add_argument("mode", choices=["build", "check"])
     parser.add_argument("--repo", required=True)
     parser.add_argument("--version")
+    parser.add_argument("--message", default="", help="the tag message of the version being built (a minor)")
     parser.add_argument("--pr")
     args = parser.parse_args()
     if args.mode == "check":
         return check(args.repo, args.pr)
-    build(args.repo, args.version)
+    build(args.repo, args.version, args.message)
     return 0
 
 

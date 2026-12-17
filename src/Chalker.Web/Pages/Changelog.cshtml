@@ -1,26 +1,60 @@
 @page "/changelog"
 @model ChangelogModel
+@using Chalker.Web.Operations
 @inject IStringLocalizer<Chalker.Web.Resources.Profile> T
 @inject IStringLocalizer<Common> Common
 @{
     ViewData["Title"] = T["Changelog.Title"].Value;
     ViewData["Nav"] = "profile";
+    var view = Model.View;
+    var dateFormat = Common["Date.Long"].Value;
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    string Count(int count) => T[count == 1 ? "Changelog.Entries.One" : "Changelog.Entries.Many", count].Value;
 }
 <div class="stack">
 <a class="text-link" href="/profile"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg> @T["Title"]</a>
 <h1>@T["Changelog.Title"]</h1>
 <p class="muted small">@T["Changelog.Installed", Model.Installed]</p>
-@foreach (var day in Model.Days)
+@if (view.Since is { } since)
 {
-    var versions = day.Select(e => e.Version).Distinct().Count();
-<details class="stack-sm" open="@(day == Model.Days[0])">
-<summary class="btn btn-block">@day.Key.ToString(Common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture) · @T[versions == 1 ? "Changelog.Versions.One" : "Changelog.Versions.Many", versions]</summary>
-<ul class="list">
-@foreach (var entry in day)
-{
-<li class="row"><div class="row-main"><p class="eyebrow">@entry.Area · @entry.Version</p><p>@entry.Text</p></div></li>
+<section class="stack-sm" aria-labelledby="h-since">
+<h2 id="h-since">@T["Changelog.Since", since.After]</h2>
+<partial name="_ChangelogPages" model="@((since.Pages, true))" />
+</section>
 }
-</ul>
+@if (view.Deliveries.Count > 0)
+{
+<section class="stack-sm" aria-labelledby="h-deliveries">
+<h2 id="h-deliveries">@T["Changelog.Deliveries"]</h2>
+@foreach (var delivery in view.Deliveries)
+{
+<details class="stack-sm" open="@(delivery == view.Deliveries[0])">
+<summary class="btn btn-block"><span>
+@if (delivery.Minor.Title is { } title)
+{
+<strong>@title</strong><br /><span class="small">@T["Changelog.Delivery.Titled", delivery.Name, delivery.Minor.Date.ToString(dateFormat, culture), Count(delivery.Count)]</span>
+}
+else
+{
+<strong>@T["Changelog.Delivery.Version", delivery.Name]</strong><br /><span class="small">@T["Changelog.Delivery.Untitled", delivery.Minor.Date.ToString(dateFormat, culture), Count(delivery.Count)]</span>
+}
+</span></summary>
+<partial name="_ChangelogPages" model="@((delivery.Pages, false))" />
 </details>
+}
+</section>
+}
+@if (view.Days.Count > 0)
+{
+<section class="stack-sm" aria-labelledby="h-old">
+<h2 id="h-old">@T["Changelog.Previous"]</h2>
+@foreach (var day in view.Days)
+{
+<details class="stack-sm">
+<summary class="btn btn-block">@day.Date.ToString(dateFormat, culture) · @T[day.Versions == 1 ? "Changelog.Versions.One" : "Changelog.Versions.Many", day.Versions]</summary>
+<partial name="_ChangelogPages" model="@((day.Pages, true))" />
+</details>
+}
+</section>
 }
 </div>
