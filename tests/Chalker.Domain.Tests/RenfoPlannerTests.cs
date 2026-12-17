@@ -593,9 +593,9 @@ public class RenfoPlannerTests
         Assert.Equal((decimal?)load, RenfoPlanner.BellLoad((decimal)liftMax, new BellReference("Bench press", 0.40m), kind, Prescription.Base));
 
     [Fact]
-    public void Every_bell_movement_a_skill_depends_on_has_a_reference_lift_or_none_on_purpose()
+    public void Every_bell_movement_a_skill_or_a_lift_depends_on_has_a_reference_lift_or_none_on_purpose()
     {
-        var proposable = Skills.All.SelectMany(s => s.SupportedBy)
+        var proposable = Skills.All.SelectMany(s => s.SupportedBy).Concat(Movements.All.SelectMany(l => l.SupportedBy))
             .Select(s => Movements.Find(Movement.KeyOf(s.Movement))!)
             .Where(m => m.Implements is { } i && (i.Contains("dumbbell") || i.Contains("kettlebell")))
             .Select(m => m.Name)
@@ -625,16 +625,18 @@ public class RenfoPlannerTests
     }
 
     [Fact]
-    public void Every_barbell_movement_a_skill_depends_on_has_a_reference_lift()
+    public void Every_barbell_movement_a_skill_or_a_lift_depends_on_has_a_reference_lift_or_none_on_purpose()
     {
-        var proposable = Skills.All.SelectMany(s => s.SupportedBy)
+        var proposable = Skills.All.SelectMany(s => s.SupportedBy).Concat(Movements.All.SelectMany(l => l.SupportedBy))
             .Select(s => Movements.Find(Movement.KeyOf(s.Movement))!)
             .Where(m => !m.IsLift && m.Implements is { } i && i.Contains("barbell"))
             .Select(m => m.Name)
             .Distinct()
             .Order(StringComparer.Ordinal);
+        // #529: the research of #525 gives no load for it.
+        string[] withoutLoad = ["Overhead lunge"];
 
-        Assert.Equal(proposable, RenfoPlanner.BarbellReferences.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(proposable, RenfoPlanner.BarbellReferences.Keys.Concat(withoutLoad).Order(StringComparer.Ordinal));
         Assert.All(RenfoPlanner.BarbellReferences.Values, r => Assert.True(Movements.Find(Movement.KeyOf(r.Lift))!.IsLift));
     }
 

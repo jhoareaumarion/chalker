@@ -112,7 +112,8 @@ An athlete who resets their account from the profile (#554) deletes, in one tran
 | `notes` | varchar(2000) | null |
 | `rpe` | smallint | null until rated; 1 to 10, and null for a plan (`ck_sessions_rpe`); the athlete's rating of the effort of the whole session (#391, ADR [0037](../explanation/adr/0037-session-rpe.md)) |
 | `is_planned` | boolean | not null, false by default; a plan not yet validated (#204, ADR 0029): dated today or later when saved, at any time, without `amrap`, `for_time` or `emom` parts (application rules), with no muscle map or score |
-| `planned_skills` | text[] | not null, empty by default; the keys of the skills a proposed Renfo was made for, which colour its run (#298) and name it (#306) |
+| `planned_skills` | text[] | not null, empty by default; the keys of the skills a proposed Renfo was made for, which colour its run (#298) and name it (#306); empty for a Renfo for lift PRs |
+| `planned_lifts` | uuid[] | not null, empty by default; the movement ids of the lifts a proposed Renfo for their PR was made for, which name its run and colour it (#529, ADR [0046](../explanation/adr/0046-renfo-for-a-lift-pr.md)); empty for any other session; an array, so not a foreign key |
 | `area_key` | varchar(40) | null; the key of the training area of `seed/places.json` a proposed Renfo was made for (#313, ADR [0034](../explanation/adr/0034-training-places.md)); null for any other session and for one saved before, which nothing filters; a key is never renamed or removed, and an unknown one counts as none |
 | `reminded_before_at` | timestamptz | null until the reminder of an hour before a plan is sent; cleared when the date or time changes (#249, ADR [0031](../explanation/adr/0031-planned-session-reminders.md)) |
 | `reminded_after_at` | timestamptz | the same for the reminder to complete the plan, an hour after its time |
