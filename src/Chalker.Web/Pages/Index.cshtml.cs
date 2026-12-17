@@ -57,6 +57,12 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
     /// <summary>The most recent PRs in the last <see cref="PrDays"/> days, newest first (ADR 0048); derived from the records, never stored.</summary>
     public IReadOnlyList<RecentPr> RecentPrs { get; private set; } = [];
 
+    /// <summary>A lift to retest (#614, ADR 0048): its PR and the age of it in months.</summary>
+    public sealed record Retest(Guid LiftId, string Lift, int Reps, decimal LoadKg, int Months);
+
+    /// <summary>The question at the top of Mes PR; null when there is no candidate, a plan today or PR offers waiting.</summary>
+    public Retest? RetestQuestion { get; private set; }
+
     private const int PrDays = 90;
 
     private const int PrCount = 3;
@@ -98,6 +104,7 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         PastPlans = [.. rows.Skip(today.Count + toRate.Count)];
         Offers = await Prs.OffersModel.Count(db);
         RecentPrs = await LoadRecentPrs();
+        RetestQuestion = PlansAreToday || Offers > 0 ? null : await LoadRetest();
         Regularity = await LoadRegularity(me);
         Review = await Muscles.MuscleReview.Load(db, movements, settings, DateOnly.FromDateTime(Today.DateTime));
 
@@ -163,6 +170,40 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
             var seeded = lift.IsSeeded ? movements.Find(lift.NameKey) : null;
             return new RecentPr(lift.Id, lift.Name, seeded is null ? null : BodyMap.BodyMapMarkup.Slug(seeded.Name), x.Record.Reps, x.Record.LoadKg, x.Record.PerformedOn, x.Gain);
         })];
+    }
+
+    /// <summary>
+    /// The first lift to retest (#614, ADR 0048): only the lifts the PR session picker shows, and a drop lift at 1 only. The
+    /// trainings are the done sessions since the oldest PR: a Force set that is not a warm-up, or a Renfo planned for the lift.
+    /// </summary>
+    private async Task<Retest?> LoadRetest()
+    {
+        var lifts = (await db.Movements.AsNoTracking().Where(m => m.IsLift).ToListAsync()).Where(m => m.IsSeeded)
+            .Select(m => (Lift: m, Seed: movements.Find(m.NameKey)))
+            .Where(l => l.Seed is { IsLift: true })
+            .ToDictionary(l => l.Lift.Id, l => l);
+        var records = (await db.RepMaxRecords.AsNoTracking().ToListAsync()).Where(r => lifts.TryGetValue(r.MovementId, out var l) && (!l.Seed!.Drop || r.Reps == 1)).ToList();
+        var since = records.Select(r => r.PerformedOn).DefaultIfEmpty(Day).Min();
+        if (since > Day.AddDays(-PrRetests.MinAgeDays))
+        {
+            return null;
+        }
+
+        var done = await db.Sessions.AsNoTracking().Where(s => !s.IsPlanned && s.PerformedOn > since && s.PerformedOn <= Day)
+            .Select(s => new { s.Id, s.PerformedOn, s.PlannedLifts, Force = s.Parts.OfType<StrengthPart>().SelectMany(p => p.Sets).Where(x => !x.IsWarmup).Select(x => x.MovementId).Distinct().ToList() })
+            .ToListAsync();
+        var trained = done.SelectMany(s => s.Force.Select(l => new PrRetests.Training(s.Id, s.PerformedOn, l, false))
+            .Concat(s.PlannedLifts.Select(l => new PrRetests.Training(s.Id, s.PerformedOn, l, true))));
+        var candidates = PrRetests.Of(records, trained, Day);
+        if (candidates.Count == 0)
+        {
+            return null;
+        }
+
+        var candidate = candidates[0];
+
+        var months = (int)Math.Round((Day.DayNumber - candidate.Pr.PerformedOn.DayNumber) / 30.44);
+        return new Retest(candidate.LiftId, lifts[candidate.LiftId].Lift.Name, candidate.Reps, candidate.Pr.LoadKg, months);
     }
 
     /// <summary>Dismisses the message for the movements shown: only mine, only completed ones.</summary>

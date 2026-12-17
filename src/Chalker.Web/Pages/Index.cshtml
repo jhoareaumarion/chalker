@@ -91,17 +91,24 @@ var card = new Chalker.Web.Pages.Sessions.SessionCard(session, null, Model.Day, 
 </div>
 </section>
 }
-@* #612, ADR 0048: the latest PRs, each opening its lift; left out when there is none. *@
-@if (Model.RecentPrs.Count > 0)
+@* #612, ADR 0048: the latest PRs, each opening its lift; left out when there is none, unless a lift is to retest (#614). *@
+@if (Model.RecentPrs.Count > 0 || Model.RetestQuestion is not null)
 {
 <section aria-labelledby="h-prs" class="stack-sm">
 <div class="title-row"><h2 id="h-prs">@T["Home.Prs.Title"]</h2><div class="title-actions"><a class="btn btn-sm" href="/prs">@T["Home.Prs.All"]</a></div></div>
+@if (Model.RetestQuestion is { } retest)
+{
+<div class="card card-link row"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg><p class="row-main"><a class="stretched" href="/prs/session?lift=@retest.LiftId&amp;reps-@retest.LiftId=@retest.Reps">@T["Home.Prs.Retest", retest.Lift, retest.Reps, retest.LoadKg.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture), retest.Months]</a></p><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></div>
+}
+@if (Model.RecentPrs.Count > 0)
+{
 <ul class="list">
 @foreach (var pr in Model.RecentPrs)
 {
 <li><a class="row" href="/lifts/@pr.LiftId">@if (pr.PictogramSlug is { } slug) { @Chalker.Web.LiftPictograms.LiftPictogram.Render(slug) }<span class="row-main"><span class="row-title">@pr.Lift</span><br /><strong class="num">@T["Home.Prs.Load", pr.Reps, pr.LoadKg.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)]</strong><br /><span class="muted small num">@pr.PerformedOn.ToString(T["Home.Prs.Date"], System.Globalization.CultureInfo.CurrentCulture)</span>@if (pr.Gain is { } gain) {<text> </text><span class="delta-up num"><svg class="delta-mark" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M5 1L9.5 9H0.5Z"/></svg>@SessionsT["Prs.Recorded.Gain", gain.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)]</span>} else {<text> </text><span class="tag">@PrsT["Plan.Tag.First"]</span>}</span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
 }
 </ul>
+}
 </section>
 }
 <section aria-labelledby="h-skills" class="stack-sm">

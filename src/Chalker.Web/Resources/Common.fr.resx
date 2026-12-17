@@ -264,6 +264,9 @@
   <data name="Home.Prs.Date" xml:space="preserve">
     <value>d MMM</value>
   </data>
+  <data name="Home.Prs.Retest" xml:space="preserve">
+    <value>Ton PR de {0} ({1}RM, {2}&#160;kg) date de {3}&#160;mois. Prévoir une séance PR&#8239;?</value>
+  </data>
   <data name="Home.Regularity.Title" xml:space="preserve">
     <value>Régularité</value>
   </data>

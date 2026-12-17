@@ -76,7 +76,7 @@ The 8 weeks and Monday are conventions. The research gives no window; 8 weeks is
 One domain function, `PrRetests`, gives the candidates. It reads the athlete's records and their done sessions, and stores nothing.
 
 - **A candidate** is a lift and a rep count of 1, 3 or 5 for which the athlete has a record, whose **current PR is at least 12 weeks old**, and that the athlete **trained since the PR's date**: at least **3 done sessions** after it with a Force part of that lift (warm-up sets aside), or **one done Renfo** planned for it (`planned_lifts`, ADR 0046).
-- **On the home page**, at the top of Mes PR, one candidate at most, as a question with no counter and no reward: « Ton PR de Back squat (5RM, 100 kg) date de 4 mois. Prévoir une séance PR ? ». It opens « Prévoir une séance PR » with the lift and rep count chosen (`/prs/session?lift=<id>:<reps>`, ADR 0045).
+- **On the home page**, at the top of Mes PR, one candidate at most, as a question with no counter and no reward: « Ton PR de Back squat (5RM, 100 kg) date de 4 mois. Prévoir une séance PR ? ». It opens « Prévoir une séance PR » with the lift and rep count chosen (`/prs/session?lift=<id>&reps-<id>=<reps>`, the address the picker reads, ADR 0045).
   - **None** when Aujourd'hui shows a plan for today or En attente holds PR offers: the athlete already has something to do.
   - Otherwise **the candidate trained most recently** wins; then the oldest PR; then the lowest rep count.
   - Mes PR is shown when it has a candidate, even with no recent PR.
