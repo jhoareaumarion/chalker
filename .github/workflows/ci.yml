@@ -4,32 +4,73 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch: # dispatched on main by milestones.yml when a milestone closes: releases it (ADR 0050)
 
 permissions:
   contents: read
 
-# Runs on main queue one after the other, so each one sees the tag of the previous one.
+# Runs on main, pushed or dispatched, queue one after the other, so each one sees the tag of the previous one. A
+# pending run replaced by a newer one loses nothing: every run on main releases all that is not released yet.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
-    # Whether the change needs the app (#483). A change to documentation only (docs/, the mockups and the design
-    # system included, and Markdown at the root) runs the design-system check alone. test and image stay the required
-    # checks: their skipped steps, and a skipped job, count as passed.
+    # Whether the change needs the app (#483), and on main the version this run releases (ADR 0050). A change to
+    # documentation only (docs/, the mockups and the design system included, and Markdown at the root) runs the
+    # design-system check alone. test and image stay the required checks: their skipped steps, and a skipped job,
+    # count as passed. A pull request compares with its base; a run on main with the newest version tag.
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read # the milestones
     outputs:
-      app: ${{ steps.paths.outputs.app }}
+      app: ${{ steps.app.outputs.app }}
+      version: ${{ steps.version.outputs.version }}
+      message: ${{ steps.version.outputs.message }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # the base of the comparison
+          fetch-depth: 0 # the base of the comparison; GitVersion reads the history and the tags
       - name: Changed paths
         id: paths
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
         run: python3 .github/scripts/changes.py "$BASE" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@v6
+        # The GitVersion install runs `dotnet tool install` here, so global.json applies.
+        if: github.ref == 'refs/heads/main'
+        with:
+          global-json-file: global.json
+      - name: Install GitVersion
+        if: github.ref == 'refs/heads/main'
+        uses: gittools/actions/gitversion/setup@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
+        with:
+          versionSpec: "7.0.x"
+      - name: Compute the patch
+        id: gitversion
+        if: github.ref == 'refs/heads/main'
+        uses: gittools/actions/gitversion/execute@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
+        env:
+          DO_NOT_TRACK: "1"
+      # A patch for a merge that needs the app, the next minor for completed milestones, or nothing (release.py).
+      - name: Version to release
+        id: version
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITVERSION: ${{ steps.gitversion.outputs.semVer }}
+          APP: ${{ steps.paths.outputs.app }}
+        run: python3 .github/scripts/release.py version --repo "$GITHUB_REPOSITORY" --gitversion "$GITVERSION" --app "$APP" >> "$GITHUB_OUTPUT"
+      # A version to release builds, tests and deploys, a minor included when nothing changed since the last patch.
+      - name: Needs the app
+        id: app
+        env:
+          APP: ${{ steps.paths.outputs.app }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ "$APP" = true ] || [ -n "$VERSION" ]; then echo app=true; else echo app=false; fi >> "$GITHUB_OUTPUT"
 
   test:
     needs: changes
@@ -97,8 +138,6 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    outputs:
-      version: ${{ steps.version.outputs.semVer }}
     services:
       postgres:
         image: mirror.gcr.io/library/postgres:18
@@ -111,28 +150,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # GitVersion reads the history and the tags
-      - uses: actions/setup-dotnet@v6
-        # The GitVersion install runs `dotnet tool install` here, so global.json applies.
-        if: github.event_name == 'push'
-        with:
-          global-json-file: global.json
-      - name: Install GitVersion
-        if: github.event_name == 'push'
-        uses: gittools/actions/gitversion/setup@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
-        with:
-          versionSpec: "7.0.x"
-      - name: Compute the version
-        id: version
-        if: github.event_name == 'push'
-        uses: gittools/actions/gitversion/execute@389fe43e6b0189b98c40c43553070ac029304635 # v5.0.0
-        env:
-          DO_NOT_TRACK: "1"
+          fetch-depth: 0 # the changelog reads the history and the tags
       - name: Add the new versions to the changelog
-        if: github.event_name == 'push'
+        if: needs.changes.outputs.version != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.semVer }}
+          VERSION: ${{ needs.changes.outputs.version }}
         run: python3 .github/scripts/changelog.py build --repo "$GITHUB_REPOSITORY" --version "$VERSION"
       # BuildKit comes from Google's Docker Hub mirror too (#587).
       - uses: docker/setup-buildx-action@v4
@@ -143,7 +166,7 @@ jobs:
         with:
           context: .
           platforms: linux/amd64
-          build-args: APP_VERSION=${{ steps.version.outputs.semVer || '0.0.0-dev' }}
+          build-args: APP_VERSION=${{ needs.changes.outputs.version || '0.0.0-dev' }}
           load: true
           tags: chalker:ci
           cache-from: type=gha
@@ -192,8 +215,8 @@ jobs:
 
   publish:
     # Pushes the image that was checked, rebuilt from the build cache, once the tests have passed too.
-    needs: [test, image]
-    if: github.event_name == 'push'
+    needs: [changes, test, image]
+    if: needs.changes.outputs.version != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -204,10 +227,9 @@ jobs:
         with:
           fetch-depth: 0 # the changelog reads the history and the tags
       - name: Add the new versions to the changelog
-        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.image.outputs.version }}
+          VERSION: ${{ needs.changes.outputs.version }}
         run: python3 .github/scripts/changelog.py build --repo "$GITHUB_REPOSITORY" --version "$VERSION"
       # BuildKit comes from Google's Docker Hub mirror too (#587).
       - uses: docker/setup-buildx-action@v4
@@ -219,7 +241,7 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=sha,format=long,prefix=,enable={{is_default_branch}}
-            type=raw,value=${{ needs.image.outputs.version }}
+            type=raw,value=${{ needs.changes.outputs.version }}
       - name: Log in to ghcr.io
         uses: docker/login-action@v4
         with:
@@ -231,16 +253,17 @@ jobs:
         with:
           context: .
           platforms: linux/amd64
-          build-args: APP_VERSION=${{ needs.image.outputs.version || '0.0.0-dev' }}
+          build-args: APP_VERSION=${{ needs.changes.outputs.version }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
 
   tag:
-    # Records the version of the image just pushed, so the next run counts from it.
-    needs: [image, publish]
-    if: github.event_name == 'push'
+    # Records the version of the image just pushed, so the next run counts from it. A minor's tag is annotated with
+    # its milestones, which marks them released (ADR 0050); a patch's is lightweight.
+    needs: [changes, publish]
+    if: needs.changes.outputs.version != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -248,17 +271,23 @@ jobs:
       - uses: actions/checkout@v7
       - name: Tag the commit
         env:
-          VERSION: ${{ needs.image.outputs.version }}
+          VERSION: ${{ needs.changes.outputs.version }}
+          MESSAGE: ${{ needs.changes.outputs.message }}
         run: |
           set -euo pipefail
           test -n "$VERSION"
-          git tag "v$VERSION" "$GITHUB_SHA"
+          if [ -n "$MESSAGE" ]; then
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              tag --annotate --message "$MESSAGE" "v$VERSION" "$GITHUB_SHA"
+          else
+            git tag "v$VERSION" "$GITHUB_SHA"
+          fi
           git push origin "v$VERSION"
 
   deploy:
     # Asks homelab-kubernetes-apps to deploy the version just published (its bump-chalker.yml).
-    needs: [image, tag]
-    if: github.event_name == 'push'
+    needs: [changes, tag]
+    if: needs.changes.outputs.version != ''
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -266,5 +295,5 @@ jobs:
         env:
           # Fine-grained token: homelab-kubernetes-apps only, "Actions: read and write".
           GH_TOKEN: ${{ secrets.APPS_DISPATCH_TOKEN }}
-          VERSION: ${{ needs.image.outputs.version }}
+          VERSION: ${{ needs.changes.outputs.version }}
         run: gh workflow run bump-chalker.yml --repo jhoareaumarion/homelab-kubernetes-apps --ref main -f version="$VERSION"

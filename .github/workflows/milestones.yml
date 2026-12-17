@@ -1,0 +1,30 @@
+name: milestones
+
+# Closes a milestone whose last issue closes, the epic included, and dispatches CI on main, which releases it as the
+# next minor version (ADR 0050). A milestone closed by hand dispatches CI too. GITHUB_TOKEN is enough: closing the
+# milestone with it starts no workflow, hence the dispatch, which is the documented exception.
+on:
+  issues:
+    types: [closed, demilestoned]
+  milestone:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  close:
+    # demilestoned and milestone events carry the milestone in event.milestone; a closed issue in issue.milestone.
+    if: github.event.milestone.number || github.event.issue.milestone.number
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Close the milestone and dispatch CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MILESTONE: ${{ github.event.milestone.number || github.event.issue.milestone.number }}
+        run: python3 .github/scripts/release.py close --repo "$GITHUB_REPOSITORY" --milestone "$MILESTONE"
