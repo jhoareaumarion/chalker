@@ -11,8 +11,8 @@
     var day = row.PerformedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 }
 <li class="card card-link session-fold@(row.Planned ? " planned" : "")" id="session-@row.Id" data-date="@day">
-<div class="session-head"><h2 class="item-title"><a class="stretched" id="s-@Model.Number" href="@IndexModel.PageUrl(row.Id)">@heading<span class="visually-hidden">, @SessionDate.Heading(row.PerformedOn, S["List.Date"])@if (row.IsModified) {<text>, @S["Modified.Tag"]</text>}</span></a></h2>@if (row.IsModified) {<partial name="_ModifiedTag" />}@if (Model.Best) {<span class="tag tag-pr">@S["Cmp.Best.Tag"]</span>}@if (row.Planned) {<span class="tag">@S["List.Planned"]</span>}<svg class="icon session-head-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></div>
-<partial name="_ScoreBand" model="new ScoreBand(row, Model.Today)" />
+<div class="session-head">@Html.Raw($"<{Model.HeadingTag} class=\"item-title\">")<a class="stretched"@(Model.Number is { } n ? Html.Raw($" id=\"s-{n}\"") : null) href="@IndexModel.PageUrl(row.Id)">@heading<span class="visually-hidden">, @SessionDate.Heading(row.PerformedOn, S["List.Date"])@if (row.IsModified) {<text>, @S["Modified.Tag"]</text>}</span></a>@Html.Raw($"</{Model.HeadingTag}>")@if (row.IsModified) {<partial name="Sessions/_ModifiedTag" />}@if (Model.Best) {<span class="tag tag-pr">@S["Cmp.Best.Tag"]</span>}@if (row.Planned) {<span class="tag">@S["List.Planned"]</span>}<svg class="icon session-head-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></div>
+<partial name="Sessions/_ScoreBand" model="new ScoreBand(row, Model.Today)" />
 @* The closed card (#402): per part, its title, then a tile for each movement. *@
 <div class="session-fold-lines">
 @foreach (var (part, title) in row.Parts.Zip(titled))
@@ -33,7 +33,7 @@
 <ul class="tiles">
 @foreach (var tile in tiles)
 {
-<li class="tile">@Chalker.Web.FigurePictograms.FigurePictogram.Use(tile.Name)<span class="tile-name">@PartText.Changed(tile.Name, tile.NameChanged)</span><span class="tile-scheme num">@PartText.Changed(tile.Scheme, tile.SchemeChanged)@if (tile.Extra is { } extra) {<text> · </text>@PartText.Changed(extra, tile.ExtraChanged)}</span>@if (tile.Effort is { } effort) {<partial name="_EffortPill" model="effort" />}</li>
+<li class="tile">@Chalker.Web.FigurePictograms.FigurePictogram.Use(tile.Name)<span class="tile-name">@PartText.Changed(tile.Name, tile.NameChanged)</span><span class="tile-scheme num">@PartText.Changed(tile.Scheme, tile.SchemeChanged)@if (tile.Extra is { } extra) {<text> · </text>@PartText.Changed(extra, tile.ExtraChanged)}</span>@if (tile.Effort is { } effort) {<partial name="Sessions/_EffortPill" model="effort" />}</li>
 }
 </ul>
 <button type="button" class="picker-arrow" data-step="1" aria-label="@S["Tiles.Next"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></button>
