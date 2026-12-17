@@ -105,6 +105,8 @@ public sealed record SetFields(string? Reps, string? Load, int Lift = 0, bool Wa
 /// with no type is refused (#78). <see cref="SourceText"/> is the text of the whiteboard block the part was read from
 /// (#462), for a part still of the type it was read as; null for any other part. <see cref="FullRound"/> is the
 /// "Tour incomplet / Tour complet" bar of an AMRAP (#521); null in a post from a page before it.
+/// <see cref="BenchmarkKey"/> and <see cref="BenchmarkVersion"/> are the mark of a part started from a benchmark (#601,
+/// ADR 0047), carried by the form: kept only when the catalogue knows them and the part is of the benchmark's type.
 /// </summary>
 public sealed record PartFields(
     PartType? Type,
@@ -130,7 +132,9 @@ public sealed record PartFields(
     string? SourceText = null,
     string? TotalReps = null,
     bool? FullRound = null,
-    bool FirstPrSearch = false);
+    bool FirstPrSearch = false,
+    string? BenchmarkKey = null,
+    string? BenchmarkVersion = null);
 
 /// <summary>The rules of the session form (#26, #31, #32, #33, #38, #43), on the values as typed.</summary>
 public static class SessionInput
@@ -160,7 +164,7 @@ public static class SessionInput
     /// part with a score: no AMRAP, For Time or EMOM. With <paramref name="canPlan"/>, a date and time after
     /// <paramref name="now"/> make a plan instead of being refused, unless a part has a score (#257).
     /// </summary>
-    public static (Valid? Value, IReadOnlyList<FormError> Errors) Validate(DateTime? performed, string? notes, IReadOnlyList<PartFields> parts, DateTime now, bool planned = false, bool canPlan = false)
+    public static (Valid? Value, IReadOnlyList<FormError> Errors) Validate(DateTime? performed, string? notes, IReadOnlyList<PartFields> parts, DateTime now, bool planned = false, bool canPlan = false, BenchmarkCatalogue? benchmarks = null)
     {
         var errors = new List<FormError>();
         planned |= canPlan && performed > now && !parts.Any(p => Scored(p.Type));
@@ -269,6 +273,13 @@ public static class SessionInput
             if (SourceText(parts[i].SourceText) is { } read)
             {
                 part?.ReadFromImage(read);
+            }
+
+            // #601, ADR 0047: the mark travels with the part; a type changed since, or a key the catalogue lost, drops it.
+            if (part is not null && benchmarks?.Find(parts[i].BenchmarkKey) is { } benchmark
+                && BenchmarkCatalogue.LevelFromCode(parts[i].BenchmarkVersion) is { } level && benchmark.Fits(part))
+            {
+                part.MarkAttempt(benchmark, level);
             }
 
             errors.AddRange(partErrors.Select(e => e with { Part = i }));
@@ -707,7 +718,8 @@ public static class SessionInput
         int? total;
         if (string.IsNullOrWhiteSpace(fields.TotalReps))
         {
-            total = SumOfSets(fields);
+            // #601: the lines of a benchmark describe one interval, so their sum is not the result.
+            total = string.IsNullOrWhiteSpace(fields.BenchmarkKey) ? SumOfSets(fields) : 0;
             if (total is 0)
             {
                 errors.Add(SessionError.ResultRequired);
