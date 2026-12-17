@@ -978,6 +978,14 @@ def _(f):
     chin_over(f, (26, 8), over_box(True))
 
 
+@figure("jumping-pull-up")
+def _(f):
+    """A low bar, chin over it, feet still on the floor and knees bent from the jump."""
+    f.ground()
+    chin_over(f, (27, 23), lambda f, hip: f.leg(hip, (hip[0] - 1, FLOOR), -1))
+    f.arrow((40, 40), (40, 27))
+
+
 @figure("box-chest-to-bar-pull-up")
 def _(f):
     chin_over(f, (30, 13), over_box(False), chest=True)
@@ -1844,6 +1852,17 @@ def _(f):
     s = f.trunk(hip, -72)
     f.arm(s, polar(s, -82, 12.9), 1)
     f.arrow((12, 42), (12, 30))
+
+
+@figure("sit-up")
+def _(f):
+    """On the floor, knees bent and feet flat, the trunk rising towards the knees."""
+    f.ground()
+    hip = (18, 43)
+    f.leg(hip, (31, FLOOR), -1)
+    s = f.trunk(hip, -35)
+    f.arm(s, polar(s, 80, 12.6), -1)
+    f.path("lp-arrow", "M5 22Q8 13 16 11M11.6 9.6L16 11L13.4 14.8", layer=f.front)
 
 
 @figure("v-up")

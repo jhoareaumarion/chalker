@@ -2382,7 +2382,7 @@
       "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["lats", "biceps"],
-        "secondary": ["traps", "forearms", "quads"],
+        "secondary": ["quads", "traps", "forearms"],
         "support": ["glutes", "calves", "abs"]
       }
     }
