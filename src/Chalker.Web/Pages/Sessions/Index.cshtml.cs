@@ -1,4 +1,5 @@
 using Chalker.Domain;
+using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -14,12 +15,18 @@ namespace Chalker.Web.Pages.Sessions;
 /// <c>?at=date</c>, today by default, or its month with <c>?cal=month</c>. Only the athlete's own sessions are read
 /// (ADR 0005).
 /// </summary>
-internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, ChalkerSettings settings) : PageModel
+internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, BenchmarkCatalogue benchmarks, ChalkerSettings settings) : PageModel
 {
     public const int PageSize = 20;
 
-    public sealed record Row(Guid Id, DateOnly PerformedOn, TimeOnly PerformedAt, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes, bool Planned, IReadOnlyList<string> PlannedSkills, IReadOnlyList<string> PlannedLifts, short? Rpe, string Version, string? AreaKey = null, IReadOnlySet<Guid>? PrSets = null)
+    public sealed record Row(Guid Id, DateOnly PerformedOn, TimeOnly PerformedAt, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes, bool Planned, IReadOnlyList<string> PlannedSkills, IReadOnlyList<string> PlannedLifts, short? Rpe, string Version, string? AreaKey = null, IReadOnlySet<Guid>? PrSets = null, IReadOnlyDictionary<Guid, IReadOnlyList<PrescriptionDifference>>? Differences = null)
     {
+        /// <summary>What a part changes against its benchmark version, null for a part that is not an attempt of a known benchmark (#616).</summary>
+        public IReadOnlyList<PrescriptionDifference>? DifferencesOf(SessionPart part) => Differences?.GetValueOrDefault(part.Id);
+
+        /// <summary>Whether an attempt of a benchmark in this session is modified: the card and the page carry the mark (#616).</summary>
+        public bool IsModified => Differences?.Values.Any(d => d.Count > 0) == true;
+
         /// <summary>A session just done and not rated yet asks for its rating (#391).</summary>
         public bool AsksRating(DateOnly today) => !Planned && Rpe is null && PerformedOn <= today && PerformedOn >= today.AddDays(-1);
 
@@ -116,7 +123,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
             .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .Take(Shown + 1)).ToListAsync();
         HasMore = sessions.Count > Shown;
-        Rows = await Of(db, catalogue, settings, sessions.Take(Shown).ToList());
+        Rows = await Of(db, catalogue, benchmarks, settings, User.AthleteId()!.Value, sessions.Take(Shown).ToList());
     }
 
     /// <summary>The sessions with what a card or a page shows of them.</summary>
@@ -127,8 +134,12 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
         .AsSplitQuery();
 
     /// <summary>The rows of sessions loaded with <see cref="WithParts"/>: the list shows them as cards, the session's page as a whole.</summary>
-    internal static async Task<IReadOnlyList<Row>> Of(ChalkerDbContext db, MovementCatalogue catalogue, ChalkerSettings settings, IReadOnlyList<Session> sessions)
+    internal static async Task<IReadOnlyList<Row>> Of(ChalkerDbContext db, MovementCatalogue catalogue, BenchmarkCatalogue benchmarks, ChalkerSettings settings, Guid athleteId, IReadOnlyList<Session> sessions)
     {
+        // The athlete's current « Homme » / « Femme » choice: loads are compared with it on each view (#616, #624).
+        var loads = sessions.Any(s => s.Parts.Any(p => p.BenchmarkKey is not null))
+            ? await db.Athletes.AsNoTracking().Where(a => a.Id == athleteId).Select(a => a.BenchmarkLoads).SingleOrDefaultAsync()
+            : null;
         var map = await SessionMap.Load(db, catalogue, settings.WarmupEnabled);
         var maxes = await SessionMaxes.Load(db, catalogue);
         // The names of the lifts a Renfo was planned for (ADR 0046), read once for the page.
@@ -139,7 +150,12 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
         {
             var parts = s.Parts.OrderBy(p => p.Position).ToList();
             // A plan has worked no muscle yet.
-            return new Row(s.Id, s.PerformedOn, s.PerformedAt, s.Notes, parts, s.IsPlanned ? null : map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn), s.IsPlanned, s.PlannedSkills, [.. s.PlannedLifts.Where(lifts.ContainsKey).Select(id => lifts[id])], s.Rpe, EntryVersion.Of(s.UpdatedAt), s.AreaKey, s.IsPlanned ? null : maxes.PrSets(s));
+            return new Row(s.Id, s.PerformedOn, s.PerformedAt, s.Notes, parts, s.IsPlanned ? null : map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn), s.IsPlanned, s.PlannedSkills, [.. s.PlannedLifts.Where(lifts.ContainsKey).Select(id => lifts[id])], s.Rpe, EntryVersion.Of(s.UpdatedAt), s.AreaKey, s.IsPlanned ? null : maxes.PrSets(s), Modifications(benchmarks, parts, loads));
         })];
     }
+
+    /// <summary>The differences of each part that is an attempt of a benchmark of the catalogue, empty for one done as prescribed.</summary>
+    private static Dictionary<Guid, IReadOnlyList<PrescriptionDifference>> Modifications(BenchmarkCatalogue benchmarks, IEnumerable<SessionPart> parts, BenchmarkLoads? loads) =>
+        parts.Where(p => benchmarks.Find(p.BenchmarkKey) is { } b && p.BenchmarkVersion is not null && b.Fits(p))
+            .ToDictionary(p => p.Id, p => BenchmarkPrescription.Differences(p, benchmarks.Find(p.BenchmarkKey)!.Version(p.BenchmarkVersion!.Value), loads));
 }

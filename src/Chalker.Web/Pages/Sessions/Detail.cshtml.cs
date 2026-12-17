@@ -1,4 +1,5 @@
 using Chalker.Domain;
+using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +13,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// list leads here; going back returns to the list at the session's card. Another athlete's session is not found
 /// (ADR 0005).
 /// </summary>
-internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, ChalkerSettings settings) : PageModel
+internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, BenchmarkCatalogue benchmarks, ChalkerSettings settings) : PageModel
 {
     public IndexModel.Row Row { get; private set; } = null!;
 
@@ -34,7 +35,7 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
 
         Today = await clock.Today();
         PrsRecorded = await IndexModel.LoadRecorded(db, TempData);
-        Row = (await IndexModel.Of(db, catalogue, settings, [session]))[0];
+        Row = (await IndexModel.Of(db, catalogue, benchmarks, settings, User.AthleteId()!.Value, [session]))[0];
         BackUrl = await IndexModel.CardUrl(db, session);
         return Page();
     }

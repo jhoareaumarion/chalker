@@ -1923,4 +1923,58 @@
   <data name="Bench.Fill" xml:space="preserve">
     <value>Remplir la séance</value>
   </data>
+  <data name="Benchmark.Name" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Modified.Tag" xml:space="preserve">
+    <value>modifié</value>
+  </data>
+  <data name="Modified.Title" xml:space="preserve">
+    <value>Modifié par rapport à {0}</value>
+  </data>
+  <data name="Diff.Duration" xml:space="preserve">
+    <value>La durée.</value>
+  </data>
+  <data name="Diff.TimeCap" xml:space="preserve">
+    <value>Le time cap.</value>
+  </data>
+  <data name="Diff.IntervalSeconds" xml:space="preserve">
+    <value>La durée de l’intervalle.</value>
+  </data>
+  <data name="Diff.IntervalCount" xml:space="preserve">
+    <value>Le nombre d’intervalles.</value>
+  </data>
+  <data name="Diff.Times" xml:space="preserve">
+    <value>Le nombre de passages.</value>
+  </data>
+  <data name="Diff.Movement" xml:space="preserve">
+    <value>Le mouvement {0}, remplacé.</value>
+  </data>
+  <data name="Diff.Sets" xml:space="preserve">
+    <value>Le nombre de séries du {0}.</value>
+  </data>
+  <data name="Diff.Reps" xml:space="preserve">
+    <value>Les répétitions du {0}.</value>
+  </data>
+  <data name="Diff.Load" xml:space="preserve">
+    <value>La charge du {0}.</value>
+  </data>
+  <data name="Diff.Quantity" xml:space="preserve">
+    <value>La quantité du {0}.</value>
+  </data>
+  <data name="Diff.Added" xml:space="preserve">
+    <value>Un mouvement ajouté : {0}.</value>
+  </data>
+  <data name="Diff.Removed" xml:space="preserve">
+    <value>Un mouvement retiré : {0}.</value>
+  </data>
+  <data name="Was.Value" xml:space="preserve">
+    <value>{0} prescrits</value>
+  </data>
+  <data name="Was.Sets" xml:space="preserve">
+    <value>{0} séries prescrites</value>
+  </data>
+  <data name="Was.One" xml:space="preserve">
+    <value>{0} prescrit</value>
+  </data>
 </root>

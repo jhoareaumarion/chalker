@@ -5,9 +5,10 @@ namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>
 /// One movement of a part as its closed card shows it (#402): the figure of the movement, its name, its sets or reps,
-/// and, for a lift with a 1RM, how heavy its heaviest set is against it.
+/// and, for a lift with a 1RM, how heavy its heaviest set is against it. A part of a benchmark adds the quantity of the line
+/// (<c>Extra</c>) and marks what it changes against its version (#616).
 /// </summary>
-internal sealed record MovementTile(string Name, string Scheme, SetEffortView? Effort);
+internal sealed record MovementTile(string Name, string Scheme, SetEffortView? Effort, string? Extra = null, bool NameChanged = false, bool SchemeChanged = false, bool ExtraChanged = false);
 
 /// <summary>The tiles of a part, in the order of its movements.</summary>
 internal static class MovementTiles
@@ -17,7 +18,7 @@ internal static class MovementTiles
         ? strength.LiftIds().Select(id => PartText.LiftName(strength, id))
         : part.Movements.Where(m => m.Movement is not null).Select(m => m.Movement!.Name));
 
-    public static IReadOnlyList<MovementTile> Of(SessionPart part, IReadOnlyDictionary<Guid, LiftMaxView> maxes, PartText text)
+    public static IReadOnlyList<MovementTile> Of(SessionPart part, IReadOnlyDictionary<Guid, LiftMaxView> maxes, PartText text, IReadOnlyList<PrescriptionDifference>? differences = null)
     {
         if (part is StrengthPart strength)
         {
@@ -31,11 +32,29 @@ internal static class MovementTiles
             })];
         }
 
-        return [.. part.Lines().Where(sets => sets[0].Movement is not null).Select(sets =>
+        return [.. part.Lines().Where(sets => sets[0].Movement is not null).Select((sets, index) =>
         {
             var heaviest = PartText.Loaded(sets).OrderByDescending(g => g.LoadKg).ThenByDescending(g => g.Reps).Cast<(string Text, int Reps, decimal LoadKg)?>().FirstOrDefault();
             var effort = heaviest is { } set && maxes.TryGetValue(sets[0].MovementId, out var max) ? SetEffortView.Of(set.Reps, set.LoadKg, max.Max) : null;
-            return new MovementTile(sets[0].Movement!.Name, Scheme(sets), effort);
+            var scheme = Scheme(sets);
+            if (differences is null)
+            {
+                return new MovementTile(sets[0].Movement!.Name, scheme, effort);
+            }
+
+            // A line with reps shows its quantity after them; one without already has it in its scheme.
+            var quantity = sets[0].Reps is not null ? sets[0].OrderedQuantities().FirstOrDefault() : null;
+            var own = differences.Where(d => d.Line == index).ToList();
+            var added = own.Any(d => d.Change == PrescriptionChange.LineAdded);
+            var quantityChanged = own.Any(d => d.Change == PrescriptionChange.Quantity);
+            return new MovementTile(
+                sets[0].Movement!.Name,
+                scheme,
+                effort,
+                quantity is null ? null : PartText.QuantityText(quantity.Value, quantity.Unit),
+                added || own.Any(d => d.Change == PrescriptionChange.Movement),
+                added || own.Any(d => d.Change is PrescriptionChange.Sets or PrescriptionChange.Reps) || (quantity is null && quantityChanged),
+                added || (quantity is not null && quantityChanged));
         })];
     }
 
