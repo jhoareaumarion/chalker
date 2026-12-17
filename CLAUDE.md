@@ -35,7 +35,15 @@ dotnet ef migrations add <Name> --project src/Chalker.Web --output-dir Data/Migr
 ## Backlog and project
 
 - **Milestones.** A milestone is one version: the issues delivered together. Every issue belongs to one as soon as it is defined enough to be built. Its description gives the goal, then ends with the build order, a numbered list of every issue in it.
-- **GitHub Project.** [Project #3 "Chalker"](https://github.com/users/jhoareaumarion/projects/3) is where the owner follows the work: every issue is on it. Fields: Status (Backlog, Ready, In progress, In review, Done), Kind (Epic, Story, Task, Bug), Area and Priority (High, Medium, Low), set from the labels by the `project-fields` workflow (secret `PROJECT_TOKEN`, a classic token with the `project` scope): set the labels, not the fields. The workflow also sets Status to Backlog or Ready; move it to In progress and In review with `gh project item-edit`; Done follows the merge.
+- **GitHub Project.** [Project #3 "Chalker"](https://github.com/users/jhoareaumarion/projects/3) is where the owner follows the work: every issue is on it. Fields: Status (Backlog, Ready, In progress, In review, Done), Kind (Epic, Story, Task, Bug), Area and Priority (High, Medium, Low), set from the labels by the `project-fields` workflow (secret `PROJECT_TOKEN`, a classic token with the `project` scope): set the labels, not the fields. The workflow also sets Status to Backlog or Ready; move it to In progress and In review with `gh project item-edit`; Done follows the merge. Find the card through the issue and use these fixed IDs. Never run `gh project item-list` or `field-list`: they read all ~400 cards, about 420 GraphQL points each call, out of the 5,000 an hour that every session shares.
+
+  ```sh
+  item=$(gh api graphql -f query='{repository(owner:"jhoareaumarion",name:"chalker"){issue(number:<n>){projectItems(first:5){nodes{id project{number}}}}}}' \
+    --jq '.data.repository.issue.projectItems.nodes[] | select(.project.number==3) | .id')
+  gh project item-edit --project-id PVT_kwHOAJrQ784Bv-C5 --id "$item" \
+    --field-id PVTSSF_lAHOAJrQ784Bv-C5zht8M4Y --single-select-option-id e085bce1
+  # Status options: Backlog 190f909e, Ready eab333a0, In progress e085bce1, In review 77f86d0a, Done d1234441
+  ```
 - **Labels.** One kind (`epic`, `story`, `bug`, `task`); `ready` and one `model:haiku|sonnet|opus` on an issue ready to build; one area; `priority:high|medium|low` when needed; `hotfix` on a bug fixed at once.
 - **Areas.** `platform`, `auth`, `app`, `sessions`, `import`, `movements`, `rep-max`, `skills`, `renfo`, `insights`, `profile`, `offline`, `notifications`, `onboarding`. Exactly one per issue; a sub-issue takes its epic's. A new area is the owner's decision: a label `area:<name>` and the same option in the project's Area field, which can only be added in the project's settings.
 - **Milestone runs.** Asked for a whole milestone, work through its build order alone: one pull request per issue against `main`, wait for its merge, then start the next issue from the new `main`. Stop only for a gate or a decision only the owner can make.
