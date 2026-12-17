@@ -47,6 +47,14 @@ In the session form, one `section.part` per part.
 
 Every tool and every add button is a submit button of the one session form: it makes a round trip that returns the form (architecture rule 10).
 
+## Benchmark attempt (#616, #9)
+
+A session part marked with a benchmark version is titled « Fran · Rx » (the benchmark's name and the version, from the catalogue), in the card heading, the score band and the part label.
+
+- `.tag.tag-modified`: « modifié », with the pencil icon, in the warning colours: the attempt's prescription differs from its version. Beside the heading of its card, of its page, and of its line in a comparison. Told apart by the icon and the word, not by colour alone.
+- `.changed`: a value done that differs from the version, filled and underlined in the warning colours; `.was` after it: the prescribed value, struck through in secondary ink ("43 kg prescrits"). On the part's page and on its tiles.
+- The comparison card (`section.card` with a `.dl`): one sentence in bold first, then the result, the previous and the best, each with its date and its difference. `.delta-up` (the gain chip) when this result is better, `.delta-down` (neutral, a downward triangle, never the danger colour) when it is worse: the triangle says better or worse, not the sign of the figure. A plain `.tag` « Variation normale » under 6 %; `.tag.tag-pr` « Nouveau meilleur ».
+
 ## PR board: family card
 
 One `section.card.lift-group` per family of lifts that has a record (Squat, Deadlift, Press, Clean, Snatch, then "Autres lifts"): the family name in `h2.lift-group-title`, then one `li.card-link.lift-row` per lift: an `h3.item-title.item-title-split.item-title-picto` with the [lift pictogram](lift-pictogram.md) (none for a lift the athletes added), the lift name as stretched link and a chevron, then `dl.pr-grid` with three `.pr-cell` (1RM, 3RM, 5RM).
