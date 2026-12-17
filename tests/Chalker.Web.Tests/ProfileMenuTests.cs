@@ -26,6 +26,7 @@ public class ProfileMenuTests(PostgresServer postgres) : IAsyncLifetime
             [
                 ("/profile/run", "Séance", "Compte à rebours 3 s · barre 20 kg · repos 2 min"),
                 ("/profile/standards", "Standards par défaut", "Box 60 cm · haltère 12,5 kg · kettlebell 12 kg"),
+                ("/profile/target", "Objectif de la semaine", "Aucun"),
                 ("/profile/time-zone", "Fuseau horaire", "Europe/Paris"),
             ],
             page.QuerySelectorAll("section[aria-labelledby=h-settings] a.row").Select(a =>
@@ -35,6 +36,7 @@ public class ProfileMenuTests(PostgresServer postgres) : IAsyncLifetime
     [Theory]
     [InlineData("/profile/run", "Séance")]
     [InlineData("/profile/standards", "Standards par défaut")]
+    [InlineData("/profile/target", "Objectif de la semaine")]
     [InlineData("/profile/time-zone", "Fuseau horaire")]
     public async Task A_settings_page_has_the_way_back_and_one_save_button(string path, string title)
     {

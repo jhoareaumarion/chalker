@@ -10,7 +10,7 @@
 }
 <div class="stack-lg">
 <h1>@T["Title"]</h1>
-@foreach (var (saved, key) in new[] { (Model.CountdownSaved, "Run.Saved"), (Model.Saved, "Defaults.Saved"), (Model.ZoneSaved, "TimeZone.Saved"), (Model.BenchmarkLoadsSaved, "BenchmarkLoads.Saved") })
+@foreach (var (saved, key) in new[] { (Model.CountdownSaved, "Run.Saved"), (Model.Saved, "Defaults.Saved"), (Model.ZoneSaved, "TimeZone.Saved"), (Model.TargetSaved, "Target.Saved"), (Model.BenchmarkLoadsSaved, "BenchmarkLoads.Saved") })
 {
     if (saved)
     {
@@ -29,6 +29,7 @@
 <ul class="list">
 <li><partial name="_SettingsRow" model='new SettingsRow("/profile/run", T["Run.Title"].Value, T["Run.Summary", Model.Countdown, Model.Bar, Model.PartRest / 60].Value)' /></li>
 <li><partial name="_SettingsRow" model='new SettingsRow("/profile/standards", T["Defaults.Title"].Value, T["Defaults.Summary", Model.BoxCm.ToString("0.##", culture), Model.DumbbellKg.ToString("0.##", culture), Model.KettlebellKg.ToString("0.##", culture)].Value)' /></li>
+<li><partial name="_SettingsRow" model='new SettingsRow("/profile/target", T["Target.Title"].Value, Model.WeeklyTarget is { } target ? T["Target.Summary", target].Value : T["Target.None"].Value)' /></li>
 <li><partial name="_SettingsRow" model='new SettingsRow("/profile/time-zone", T["TimeZone.Title"].Value, Model.Zone)' /></li>
 </ul>
 </section>
