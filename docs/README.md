@@ -31,6 +31,7 @@ A section's directory is created with its first real page. There are no placehol
 - [Review of the proposed Renfo against training research](reference/renfo-review.md): where the proposal falls short of what research says, what holds up, and the types of Renfo the owner decided (ADR 0035).
 - [Attempting a PR, and lifts that interfere](reference/pr-attempts.md): the warm-up ramp, attempts and target suggested for a PR, the lifts that interfere in one session, and on what research.
 - [Estimating a lift from other lifts, and the first PR](reference/lift-links.md): the ratios between lifts and their evidence, the links Chalker may estimate a 1RM along, and the ramp that finds a first record.
+- [Suggesting one next goal on the home page](reference/next-goal.md): how fast strength progresses and how noisy a retest is, what is known of goal setting and app suggestions, a rule to pick one goal, and a recommendation for B7.
 - [Lifts that interfere: a rule by movement pattern](reference/lift-interference.md): what the science says about doing two heavy lifts in one session, a movement pattern per lift, and which pairs interfere, strongly or moderately.
 - [Regressions of each skill for the transfer Renfo](reference/skill-regressions.md): the regressions proposed for each skill, the prescription of the skill practice, and on what research.
 - [Movements that support each lift](reference/lift-supports.md): the movements proposed to raise the PR of each lift, the lifts that gain little from a Renfo, the prescription, and on what research.
