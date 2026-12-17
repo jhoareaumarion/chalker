@@ -26,10 +26,10 @@ An ADR records one decision that is hard to reverse or that shapes the work that
 | [0003](0003-postgresql-ef-core-and-migrations.md) | PostgreSQL 18 with EF Core; migrations and seeding run in an init container | accepted |
 | [0004](0004-oidc-server-side-session-and-group-gate.md) | OIDC against Keycloak, server-side sessions in the database, group gate, CSRF | accepted; lifetime superseded by 0042; scopes amended by 0024; completed by 0025 |
 | [0005](0005-per-athlete-isolation.md) | Per-athlete isolation by an ownership query filter, checked by tests | accepted; amended by 0031 |
-| [0006](0006-session-parts-in-one-table.md) | Session parts in one table with typed columns | accepted; "last save wins" superseded by 0025 |
+| [0006](0006-session-parts-in-one-table.md) | Session parts in one table with typed columns | accepted; "last save wins" superseded by 0025; Rx and Scaled back for benchmarks by 0047 |
 | [0007](0007-catalogues-and-derived-state.md) | Lifts seeded into the database, skill tree loaded from a file, PR status and skill states derived | accepted; "never updates" amended by 0040 |
 | [0008](0008-workout-text-parsing.md) | Rule-based workout text parser behind a part-proposal seam (not built in v1) | deferred |
-| [0009](0009-french-only-ui-and-fixed-locale.md) | French-only UI through `IStringLocalizer` and resource files (the owner's choice of mechanism); fixed culture and time zone | accepted; session date rule superseded by 0018, one zone for everyone by 0043 |
+| [0009](0009-french-only-ui-and-fixed-locale.md) | French-only UI through `IStringLocalizer` and resource files (the owner's choice of mechanism); fixed culture and time zone | accepted; session date rule superseded by 0018, one zone for everyone by 0043; Rx and Scaled back for benchmarks by 0047 |
 | [0010](0010-testing-strategy.md) | Three test layers; real PostgreSQL and a stub identity provider in tests | accepted |
 | [0011](0011-runtime-shape.md) | Container image, configuration, management port, logs | accepted |
 | [0012](0012-daily-database-dump.md) | Daily database dump to a separate volume on the same NFS server, 14 days kept | accepted |
@@ -67,5 +67,5 @@ An ADR records one decision that is hard to reverse or that shapes the work that
 | [0044](0044-skill-tree-declaration-mode.md) | The first arrival declares skills by tapping the tree: a node is a button in a `foreignObject`, the cascade is a domain rule, nothing is stored for the flow | accepted |
 | [0045](0045-pr-session-and-pr-offers.md) | A PR session is a plan of Force parts with a suggested ramp, estimates from other lifts or a first-PR search; interference by movement, shown on selection; a heavier Force set becomes a record by itself, celebrated at 19:00; a Force set can fail in a run | accepted |
 | [0046](0046-renfo-for-a-lift-pr.md) | A Renfo for a lift PR: the lift as a Force part first, then its supports from the seed; one or two lifts, warned when they interfere; `planned_lifts` names the plan | accepted |
-| [0047](0047-benchmarks.md) | A benchmark is a seeded WOD in Rx, Scaled and Beginner versions (Rx/Scaled back for benchmarks only); an attempt is a part marked with a version; « modifié » and the comparison within a version are derived; normal variation under 6 % | proposed |
+| [0047](0047-benchmarks.md) | A benchmark is a seeded WOD in Rx, Scaled and Beginner versions (Rx/Scaled back for benchmarks only); an attempt is a part marked with a version; « modifié » and the comparison within a version are derived; normal variation under 6 % | accepted |
 | [0048](0048-home-page-of-the-day.md) | The home page starts with today's plans, what waits, a regularity over 8 weeks and the latest PRs; a lift whose PR is 12 weeks old and trained since is offered for a retest, there and in the PR session picker | accepted |
