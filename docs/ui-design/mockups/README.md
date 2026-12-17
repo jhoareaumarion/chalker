@@ -105,7 +105,8 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `benchmark-accueil-choix.html` | Home: the choice opened. The same sheet as « Nouvelle séance ». | #604, #601 |
 | `benchmark-choix.html` | « Nouvelle séance »: Benchmark or Personnalisée. The action sheet: Benchmark, Personnalisée, then the photo rows (ADR 0041). | #601 |
 | `benchmark-choix-page.html` | The choice as a page. Without the script or without photo reading. | #601 |
-| `benchmark-1-catalogue.html` | Benchmark picker. The seeded catalogue by type, with the athlete’s latest result. | #601 |
+| `benchmark-1-catalogue.html` | Benchmark picker. The seeded catalogue by type, with a search field and the athlete’s latest result. | #601 |
+| `benchmark-1-catalogue-filtre.html` | Benchmark picker, filtered. By name or movement. | #601 |
 | `benchmark-2-version.html` | Version Rx, Scaled or Beginner. Each version’s prescription with the loads of the athlete’s choice and their best. | #601 |
 | `benchmark-2-version-charges.html` | Version step, « Homme / Femme » not chosen. The bar asked first, nothing selected; loads hidden until chosen. | #601, #624 |
 | `benchmark-3-formulaire.html` | The form filled with Fran Rx. The ordinary form, everything editable, the mark in hidden fields. | #601 |
