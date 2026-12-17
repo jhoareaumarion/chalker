@@ -34,6 +34,10 @@
 }
 </div>
 <partial name="_ScoreBand" model="new ScoreBand(row, Model.Today)" />
+@if (Model.Marked is { } marked)
+{
+<div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><div class="alert-body"><p class="alert-title">@S["Mark.Done", marked]</p></div></div>
+}
 @foreach (var comparison in Model.Comparisons)
 {
 <partial name="_Comparison" model="comparison" view-data='new ViewDataDictionary(ViewData) { ["Several"] = Model.Comparisons.Count > 1 }' />
@@ -42,6 +46,17 @@
 {
 <section class="card stack-sm" aria-label="@title"><h2 class="part-label"><span class="part-kind">@title</span></h2>
 <partial name="_CardPart" model="new CardPart(part, row.Maxes, row.PrSets, row.DifferencesOf(part))" />
+@if (!row.Planned && part is Chalker.Domain.AmrapPart or Chalker.Domain.ForTimePart or Chalker.Domain.EmomPart)
+{
+if (Text.BenchmarkOf(part) is null)
+{
+<div><a class="btn btn-sm" href="/sessions/@row.Id/parts/@part.Position/benchmark"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg> @S["Mark.Button"]</a></div>
+}
+else
+{
+<form method="post" asp-page="/Sessions/MarkBenchmark" asp-page-handler="Unmark" asp-route-id="@row.Id" asp-route-position="@part.Position" asp-antiforgery="true"><input type="hidden" name="Version" value="@row.Version" /><button type="submit" class="btn btn-sm btn-ghost"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @S["Mark.Remove"]</button></form>
+}
+}
 @if (part is Chalker.Domain.StrengthPart { Note: { } note })
 {
 <p class="muted prewrap">@S["Detail.PartNote", note]</p>
