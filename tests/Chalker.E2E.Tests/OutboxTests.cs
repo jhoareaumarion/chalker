@@ -50,6 +50,31 @@ public sealed class OutboxTests(PostgresServer postgres)
     }
 
     [Fact]
+    public async Task The_home_page_shows_what_the_outbox_holds_with_its_count_and_nothing_when_it_is_empty()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit("/prs/new");
+        var line = page.Locator("[data-pending-outbox]");
+        await page.Visit("/");
+        await Assertions.Expect(page.Locator("[data-pending]")).ToBeHiddenAsync();
+        await page.Visit("/prs/new");
+
+        phone.App.LosingAnswers = true;
+        phone.ExpectErrors = true;
+        await Record(page, "100");
+        await Until(page, ["waiting 100"]);
+        await page.Visit("/");
+
+        // The block is shown by the script, alone, with the line and its count (#611).
+        await Assertions.Expect(line).ToBeVisibleAsync();
+        await Assertions.Expect(line.Locator("a")).ToHaveTextAsync("1 saisie à envoyer");
+        await Assertions.Expect(page.Locator("[data-pending]")).ToBeVisibleAsync();
+        phone.App.LosingAnswers = false;
+        phone.ExpectErrors = false;
+    }
+
+    [Fact]
     public async Task A_record_whose_answer_was_lost_is_not_created_twice()
     {
         await using var phone = await Phone.Open(postgres);

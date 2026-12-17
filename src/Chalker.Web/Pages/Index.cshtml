@@ -4,6 +4,8 @@
 @inject IStringLocalizer<Chalker.Web.Resources.Skills> Skills
 @inject IStringLocalizer<Chalker.Web.Resources.Prs> Muscles
 @inject IStringLocalizer<Chalker.Web.Resources.Sessions> SessionsT
+@inject IStringLocalizer<Chalker.Web.Resources.Prs> PrsT
+@inject Chalker.Web.Pages.Sessions.PartText Text
 @{
     ViewData["Title"] = T["Home.Title"].Value;
     ViewData["Nav"] = "home";
@@ -19,6 +21,11 @@ var names = string.Join(", ", Model.Completed.Select(m => $"« {m.Name} »"));
 <div class="alert" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><div class="alert-body"><p>@T[Model.Completed.Count == 1 ? "Home.Completed.One" : "Home.Completed.Many", names]</p><form method="post" asp-page-handler="Seen">@foreach (var movement in Model.Completed)
 {<input type="hidden" name="ids" value="@movement.Id" />}<button type="submit" class="btn btn-sm">@T["Home.Completed.Seen"]</button></form></div></div>
 }
+@if (Model.Plans.Count + Model.ToRate.Count > 0)
+{
+@* The figures of both blocks' cards, drawn once (#610, #611). *@
+@Chalker.Web.FigurePictograms.FigurePictogram.Defs(Chalker.Web.Pages.Sessions.MovementTiles.Names(Model.Plans.Concat(Model.ToRate).SelectMany(r => r.Parts)))
+}
 @* #604, #610, ADR 0048: the plans of today as the cards of the sessions list, else the next plan; « Faire une séance » in every case. *@
 <section aria-labelledby="h-today" class="stack-sm">
 <div class="title-row"><h2 id="h-today">@T["Home.Today.Title"]</h2></div>
@@ -28,7 +35,6 @@ var names = string.Join(", ", Model.Completed.Select(m => $"« {m.Name} »"));
 }
 @if (Model.Plans.Count > 0)
 {
-@Chalker.Web.FigurePictograms.FigurePictogram.Defs(Chalker.Web.Pages.Sessions.MovementTiles.Names(Model.Plans.SelectMany(r => r.Parts)))
 <ul class="stack-sm">
 @foreach (var plan in Model.Plans)
 {
@@ -42,6 +48,30 @@ var card = new Chalker.Web.Pages.Sessions.SessionCard(plan, null, Model.Day, fal
 </ul>
 }
 <div class="btn-row"><a class="@(Model.PlansAreToday ? "btn" : "btn btn-primary")" href="/sessions/choose" data-new-session><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Home.Today.Start"]</a></div>
+</section>
+@* #611, ADR 0048: what waits, one line each; left out when nothing does. The outbox is the phone's: its line and, when it is alone, the block are shown by the script. *@
+<section aria-labelledby="h-wait" class="stack-sm" data-pending hidden="@(!Model.HasPending)">
+<div class="title-row"><h2 id="h-wait">@T["Home.Pending.Title"]</h2></div>
+<ul class="stack-sm">
+@foreach (var (session, index) in Model.ToRate.Select((s, i) => (s, i)))
+{
+@if (index == 0 || Model.ToRate[index - 1].PerformedOn != session.PerformedOn)
+{
+<li class="day-sep eyebrow">@Chalker.Web.Pages.Sessions.SessionDate.Heading(session.PerformedOn, SessionsT["List.Day"])</li>
+}
+var card = new Chalker.Web.Pages.Sessions.SessionCard(session, null, Model.Day, false, "h3", true);
+<partial name="Sessions/_SessionCard" model="card" />
+}
+@if (Model.Offers > 0)
+{
+<li class="card card-link row"><span class="row-main"><a class="stretched row-title" href="/records/offers">@PrsT[Model.Offers == 1 ? "Board.Offers.One" : "Board.Offers.Many", Model.Offers]</a><br /><span class="muted small">@PrsT["Board.Offers.Text"]</span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></li>
+}
+<li class="card card-link row" data-pending-outbox hidden><span class="row-main"><a class="stretched row-title" href="/outbox" data-one="@T["Outbox.Count.One"]" data-many="@T["Outbox.Count.Many"]"></a><br /><span class="muted small">@T["Home.Pending.Outbox.Text"]</span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></li>
+@foreach (var plan in Model.PastPlans)
+{
+<li class="card card-link row"><span class="row-main"><a class="stretched row-title" href="/sessions/@plan.Id/edit">@string.Join(" + ", Text.Names(plan.PlannedSkills, plan.PlannedLifts, plan.Parts, Text.Title))</a><br /><span class="muted small">@T["Home.Pending.Plan", plan.PerformedOn.ToString(T["Home.Pending.PlanDate"], System.Globalization.CultureInfo.CurrentCulture)]</span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></li>
+}
+</ul>
 </section>
 <section aria-labelledby="h-skills" class="stack-sm">
 <div class="title-row"><h2 id="h-skills">@Skills["Home.Title"] <span class="muted small">@Model.Achieved/@Model.Total<span class="visually-hidden"> @Skills["Tree.Achieved"]</span></span></h2><div class="title-actions"><a class="btn btn-sm" href="/skills/renfo">@Skills["Renfo.Button"]</a><a class="btn btn-icon" href="/skills/order" aria-label="@Skills["Order.Button"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sort"/></svg></a></div></div>

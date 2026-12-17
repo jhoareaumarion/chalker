@@ -2124,4 +2124,7 @@
   <data name="Mark.Again" xml:space="preserve">
     <value>Confirme à nouveau pour retirer la marque.</value>
   </data>
+  <data name="Rpe.Button" xml:space="preserve">
+    <value>Noter l’effort</value>
+  </data>
 </root>

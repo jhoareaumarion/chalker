@@ -12,7 +12,7 @@
 }
 <li class="card card-link session-fold@(row.Planned ? " planned" : "")" id="session-@row.Id" data-date="@day">
 <div class="session-head">@Html.Raw($"<{Model.HeadingTag} class=\"item-title\">")<a class="stretched"@(Model.Number is { } n ? Html.Raw($" id=\"s-{n}\"") : null) href="@IndexModel.PageUrl(row.Id)">@heading<span class="visually-hidden">, @SessionDate.Heading(row.PerformedOn, S["List.Date"])@if (row.IsModified) {<text>, @S["Modified.Tag"]</text>}</span></a>@Html.Raw($"</{Model.HeadingTag}>")@if (row.IsModified) {<partial name="Sessions/_ModifiedTag" />}@if (Model.Best) {<span class="tag tag-pr">@S["Cmp.Best.Tag"]</span>}@if (row.Planned) {<span class="tag">@S["List.Planned"]</span>}<svg class="icon session-head-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></div>
-<partial name="Sessions/_ScoreBand" model="new ScoreBand(row, Model.Today)" />
+<partial name="Sessions/_ScoreBand" model="new ScoreBand(row, Model.Today, !Model.RateButton)" />
 @* The closed card (#402): per part, its title, then a tile for each movement. *@
 <div class="session-fold-lines">
 @foreach (var (part, title) in row.Parts.Zip(titled))
@@ -42,4 +42,9 @@
 </section>
 }
 </div>
+@if (Model.RateButton)
+{
+@* The home page's En attente block (#611): the chip's ask as a button across the card. *@
+<a class="btn btn-rpe" href="/sessions/@row.Id/rpe" aria-label="@S["Rpe.Chip.Ask.Label", heading, SessionDate.Heading(row.PerformedOn, S["List.Date"])]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-flame"/></svg> @S["Rpe.Button"]</a>
+}
 </li>
