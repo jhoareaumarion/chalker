@@ -1,0 +1,33 @@
+@page "/sessions/benchmarks"
+@using Chalker.Domain
+@model BenchmarksModel
+@inject IStringLocalizer<Sessions> T
+@{
+    ViewData["Title"] = T["Bench.Title"].Value;
+    ViewData["Nav"] = "sessions";
+    var shown = Model.Groups.Sum(g => g.Rows.Count(r => r.Matches));
+    var filtered = Model.Filter is not null;
+    string Count(int n) => n switch { 0 => T["Bench.Filtered.Zero", n, Model.Total, Model.Filter ?? ""], 1 => T["Bench.Filtered.One", n, Model.Total, Model.Filter ?? ""], _ => T["Bench.Filtered.Other", n, Model.Total, Model.Filter ?? ""] };
+}
+@* #601, ADR 0047: step 1, the catalogue by type. The filter is live with the script (sessions.js) and a GET form without it. *@
+<div class="stack" data-benchmarks>
+<p class="eyebrow">@T["Bench.Step1"]</p>
+<div class="back-title">
+<partial name="_Back" model='"/sessions/choose"' />
+<h1>@T["Bench.Title"]</h1>
+</div>
+<p class="muted">@T["Bench.Intro"]</p>
+<form method="get" class="filter" role="search" data-benchmark-filter><div class="field"><label for="q">@T["Bench.Filter.Label"]</label><input class="input" type="search" id="q" name="q" value="@Model.Filter" maxlength="60" autocomplete="off"></div></form>
+<p class="muted small num" role="status" data-filter-status data-one="@T["Bench.Filtered.One", "{0}", "{1}", "{2}"]" data-other="@T["Bench.Filtered.Other", "{0}", "{1}", "{2}"]" data-zero="@T["Bench.Filtered.Zero", "{0}", "{1}", "{2}"]" data-total="@Model.Total" hidden="@(!filtered)"><span data-status-text>@(filtered ? Count(shown) : null)</span> <a class="text-link" href="/sessions/benchmarks">@T["Bench.Clear"]</a></p>
+<div class="empty" data-filter-empty hidden="@(shown > 0)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg><h2>@T["Bench.NoMatch.Title"]</h2><p data-text="@T["Bench.NoMatch.Text", "{0}"]">@T["Bench.NoMatch.Text", Model.Filter ?? ""]</p><a class="btn" href="/sessions/benchmarks">@T["Bench.Clear"]</a></div>
+@foreach (var (type, rows) in Model.Groups)
+{
+<section class="stack-sm" aria-labelledby="h-@type" data-filter-group hidden="@(!rows.Any(r => r.Matches))"><h2 id="h-@type">@T["Type." + type]</h2>
+<ul class="list">
+@foreach (var row in rows)
+{
+<li data-search="@row.Search" hidden="@(!row.Matches)"><a class="row" href="/sessions/benchmarks/@row.Key"><span class="row-main"><span class="row-title">@row.Name</span><br /><span class="muted small">@row.Summary</span></span><span class="row-end">@if (row.Latest is not null) { <span class="muted small num">@row.Latest</span> }<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+}
+</ul></section>
+}
+</div>

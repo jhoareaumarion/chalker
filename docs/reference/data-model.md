@@ -153,7 +153,7 @@ Common columns:
 
 Both columns are part of the first migration, so every part saved before #462 is correctly marked `manual`.
 
-An **attempt** of a benchmark version is a part with `benchmark_key` and `benchmark_version` set (ADR 0047). Its result is the part's score, on the session's date; a part with a score is never planned, so every attempt is done. There is no table of attempts: deleting the session deletes its parts, and with them the attempt. The name shown ("Fran · Rx") is drawn from the catalogue, never stored.
+An **attempt** of a benchmark version is a part with `benchmark_key` and `benchmark_version` set (ADR 0047). Its result is the part's score, on the session's date; a part with a score is never planned, so every attempt is done. There is no table of attempts: deleting the session deletes its parts, and with them the attempt. The name shown ("Fran · Rx") is drawn from the catalogue, never stored. A session is started from the catalogue at `/sessions/choose` (« Benchmark » or « Personnalisée »), `/sessions/benchmarks` and `/sessions/benchmarks/{key}`, then `/sessions/new?benchmark=<key>&version=<rx|scaled|beginner>`, which fills the ordinary form (#601); nothing is stored before the session is saved. The session form carries the two columns of each part as hidden fields `Parts[i].BenchmarkKey` and `Parts[i].BenchmarkVersion`, and saving keeps the mark of a part that is still of the benchmark's type, so changing the type drops it. The lines of a marked EMOM are one interval, so its result is never pre-filled with their sum.
 
 Columns by type. A column is null for every other type; check constraints enforce both directions.
 

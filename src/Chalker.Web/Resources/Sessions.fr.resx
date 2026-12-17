@@ -1567,7 +1567,7 @@
     <value>Dans ta galerie.</value>
   </data>
   <data name="Sheet.Manual" xml:space="preserve">
-    <value>Saisir à la main</value>
+    <value>Personnalisée</value>
   </data>
   <data name="Sheet.Manual.Hint" xml:space="preserve">
     <value>Un formulaire vide.</value>
@@ -1829,5 +1829,98 @@
   </data>
   <data name="Plan.Lifts.Technique" xml:space="preserve">
     <value>Ce renfo construit la force. La technique se travaille avec la barre, en séance.</value>
+  </data>
+  <data name="Sheet.Benchmark" xml:space="preserve">
+    <value>Benchmark</value>
+  </data>
+  <data name="Sheet.Benchmark.Hint" xml:space="preserve">
+    <value>Un WOD connu, Fran, Grace… pour comparer ton résultat.</value>
+  </data>
+  <data name="Benchmark.Eyebrow" xml:space="preserve">
+    <value>Benchmark</value>
+  </data>
+  <data name="Benchmark.Level.rx" xml:space="preserve">
+    <value>Rx</value>
+  </data>
+  <data name="Benchmark.Level.scaled" xml:space="preserve">
+    <value>Scaled</value>
+  </data>
+  <data name="Benchmark.Level.beginner" xml:space="preserve">
+    <value>Beginner</value>
+  </data>
+  <data name="Benchmark.Dropped" xml:space="preserve">
+    <value>Cette partie n’est plus {0} · {1} : son type a changé.</value>
+  </data>
+  <data name="Bench.Step1" xml:space="preserve">
+    <value>Étape 1 sur 2</value>
+  </data>
+  <data name="Bench.Step2" xml:space="preserve">
+    <value>Étape 2 sur 2</value>
+  </data>
+  <data name="Bench.Title" xml:space="preserve">
+    <value>Quel benchmark ?</value>
+  </data>
+  <data name="Bench.Intro" xml:space="preserve">
+    <value>Refais le même WOD, dans la même version, pour comparer ton résultat.</value>
+  </data>
+  <data name="Bench.Filter.Label" xml:space="preserve">
+    <value>Filtrer par nom ou mouvement</value>
+  </data>
+  <data name="Bench.Filtered.Zero" xml:space="preserve">
+    <value>Aucun benchmark sur {1} ne contient « {2} ».</value>
+  </data>
+  <data name="Bench.Filtered.One" xml:space="preserve">
+    <value>{0} benchmark sur {1} contient « {2} ».</value>
+  </data>
+  <data name="Bench.Filtered.Other" xml:space="preserve">
+    <value>{0} benchmarks sur {1} contiennent « {2} ».</value>
+  </data>
+  <data name="Bench.Clear" xml:space="preserve">
+    <value>Effacer le filtre</value>
+  </data>
+  <data name="Bench.NoMatch.Title" xml:space="preserve">
+    <value>Aucun benchmark trouvé</value>
+  </data>
+  <data name="Bench.NoMatch.Text" xml:space="preserve">
+    <value>Rien ne correspond à « {0} ». Essaie un autre nom ou un autre mouvement.</value>
+  </data>
+  <data name="Bench.Min" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Bench.Sec" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Bench.Cap" xml:space="preserve">
+    <value>cap {0}</value>
+  </data>
+  <data name="Bench.Amrap" xml:space="preserve">
+    <value>{0} : </value>
+  </data>
+  <data name="Bench.Emom" xml:space="preserve">
+    <value>{0} × {1} : </value>
+  </data>
+  <data name="Bench.Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Bench.Best" xml:space="preserve">
+    <value>Ton meilleur : {0} · {1}</value>
+  </data>
+  <data name="Bench.NotYet" xml:space="preserve">
+    <value>Pas encore fait</value>
+  </data>
+  <data name="Bench.Loads.men" xml:space="preserve">
+    <value>Charges des hommes, ton choix dans</value>
+  </data>
+  <data name="Bench.Loads.women" xml:space="preserve">
+    <value>Charges des femmes, ton choix dans</value>
+  </data>
+  <data name="Bench.Profile" xml:space="preserve">
+    <value>Profil</value>
+  </data>
+  <data name="Bench.Loads.Required" xml:space="preserve">
+    <value>Choisis Homme ou Femme pour remplir les charges.</value>
+  </data>
+  <data name="Bench.Fill" xml:space="preserve">
+    <value>Remplir la séance</value>
   </data>
 </root>

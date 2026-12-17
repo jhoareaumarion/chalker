@@ -25,7 +25,7 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get("/sessions")).ReadHtml();
 
         Assert.Equal("Aucune séance pour l'instant", page.QuerySelector("main .empty h2")!.TextContent);
-        Assert.Equal("/sessions/new", page.QuerySelector("main .empty a.btn-primary")!.GetAttribute("href"));
+        Assert.Equal("/sessions/choose", page.QuerySelector("main .empty a.btn-primary")!.GetAttribute("href"));
         Assert.Empty(page.QuerySelectorAll("main .session-fold"));
     }
 

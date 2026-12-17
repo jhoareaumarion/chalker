@@ -1,0 +1,41 @@
+@page "/sessions/benchmarks/{key}"
+@using Chalker.Domain
+@model BenchmarkVersionsModel
+@inject IStringLocalizer<Sessions> T
+@{
+    ViewData["Title"] = Model.Benchmark.Name;
+    ViewData["Nav"] = "sessions";
+    var asked = Model.Loads is null;
+    // The text of each card as the script refills it when a choice is made, and as it is shown now.
+    string Shown(BenchmarkVersionsModel.Card card) => Model.Loads switch { BenchmarkLoads.Men => card.Men, BenchmarkLoads.Women => card.Women, _ => card.Plain };
+}
+@* #601, #624, ADR 0047: step 2, the version. A form that posts, so that a choice of loads asked here is kept as the athlete's. *@
+<form method="post" asp-antiforgery="true" novalidate class="stack" data-benchmark-versions>
+<p class="eyebrow">@T["Bench.Step2"]</p>
+<div class="back-title">
+<partial name="_Back" model='"/sessions/benchmarks"' />
+<h1>@Model.Benchmark.Name</h1>
+</div>
+<p class="muted">@Model.Heading</p>
+@if (asked)
+{
+<partial name="_BenchmarkLoads" model="(BenchmarkLoads?)null" />
+@if (Model.LoadsRefused)
+{
+<p class="error-msg" id="benchmark-loads-err" role="alert"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["Bench.Loads.Required"]</span></p>
+}
+}
+<fieldset class="field stack-sm"><legend class="label">@T["Bench.Version"]</legend>
+<ul class="stack-sm">
+@foreach (var card in Model.Cards)
+{
+<li class="card"><label class="check" for="v-@card.Code"><input type="radio" id="v-@card.Code" name="version" value="@card.Code" checked="@(card.Level == Model.Selected)" /><span><strong>@T["Benchmark.Level." + card.Code]</strong><br /><span class="muted small" data-version-text data-men="@card.Men" data-women="@card.Women">@Shown(card)</span><br />@if (card.Best is not null) { <span class="small num">@card.Best</span> } else { <span class="small muted">@T["Bench.NotYet"]</span> }</span></label></li>
+}
+</ul>
+</fieldset>
+@if (!asked)
+{
+<p class="muted small">@T["Bench.Loads." + BenchmarkLoadsKey.Of(Model.Loads!.Value)] <a class="text-link" href="/profile">@T["Bench.Profile"]</a>.</p>
+}
+<div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Bench.Fill"]</button></div>
+</form>
