@@ -33,6 +33,7 @@ internal sealed class MaxesLiftsModel(ChalkerDbContext db) : PageModel
         Carried =
         [
             new("Date", Request.Form["Date"].ToString()),
+            new("BenchmarkLoads", Request.Form["BenchmarkLoads"].ToString()),
             .. fields.Select(f => new KeyValuePair<string, string>(f, Request.Form[f].ToString())),
             .. Rows.Where(r => r.IsAdded).Select(r => new KeyValuePair<string, string>(ExtraLifts.AddedField, r.Slug)),
         ];

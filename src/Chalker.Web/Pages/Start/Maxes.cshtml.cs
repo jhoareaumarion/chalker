@@ -1,4 +1,5 @@
 using Chalker.Domain;
+using Chalker.Web.Auth;
 using Chalker.Web.BodyMap;
 using Chalker.Web.Data;
 using Chalker.Web.Pages.Prs;
@@ -12,7 +13,8 @@ namespace Chalker.Web.Pages.Start;
 /// Step 2 of the first arrival (#447, ADR 0044): the 1RMs the athlete already knows on the six main lifts, one optional
 /// load each and one shared date. Every filled field becomes a 1RM record with the rules of "Enregistrer un max" (#40);
 /// one invalid value saves nothing. The athlete can add other lifts of the catalogue (#513): each one becomes a tile
-/// below the six, carried by the form from one page to the next since nothing is stored before "Terminer".
+/// below the six, carried by the form from one page to the next since nothing is stored before "Terminer". The step also
+/// asks « Homme » or « Femme » for the benchmark loads (#624): saved with "Terminer", blank is no choice.
 /// </summary>
 internal sealed class MaxesModel(ChalkerDbContext db, Clock clock, TimeProvider time) : PageModel
 {
@@ -31,6 +33,9 @@ internal sealed class MaxesModel(ChalkerDbContext db, Clock clock, TimeProvider 
 
     [BindProperty]
     public DateOnly? Date { get; set; }
+
+    /// <summary>The choice of « Homme » or « Femme » as the form sent it; null when blank.</summary>
+    public BenchmarkLoads? BenchmarkLoads { get; private set; }
 
     public IReadOnlyList<Tile> Tiles { get; private set; } = [];
 
@@ -56,6 +61,7 @@ internal sealed class MaxesModel(ChalkerDbContext db, Clock clock, TimeProvider 
     public async Task<IActionResult> OnPostBackAsync()
     {
         Today = await clock.Today();
+        BenchmarkLoads = ChosenLoads(out _);
         Tiles = [.. Typed(await ExtraLifts.Added(db, Request.Form)).Select(t => new Tile(t.Slug, t.Name, t.Load, null, t.Added))];
         return Page();
     }
@@ -63,11 +69,18 @@ internal sealed class MaxesModel(ChalkerDbContext db, Clock clock, TimeProvider 
     public async Task<IActionResult> OnPostAsync()
     {
         Today = await clock.Today();
+        BenchmarkLoads = ChosenLoads(out var valid);
+        if (!valid)
+        {
+            return BadRequest();
+        }
+
         var lifts = await db.Movements.AsNoTracking().Where(m => m.IsLift).ToListAsync();
         var typed = Typed(await ExtraLifts.Added(db, Request.Form));
         var filled = typed.Where(t => !string.IsNullOrWhiteSpace(t.Load)).ToList();
         if (filled.Count == 0)
         {
+            await SaveLoads();
             return Redirect("/start/done");
         }
 
@@ -88,8 +101,26 @@ internal sealed class MaxesModel(ChalkerDbContext db, Clock clock, TimeProvider 
             db.RepMaxRecords.Add(RepMaxRecord.Create(lift.Id, result.Value!, now));
         }
 
+        await SaveLoads();
         await db.SaveChangesAsync();
         return Redirect($"/start/done?on={Date!.Value:yyyy-MM-dd}");
+    }
+
+    private BenchmarkLoads? ChosenLoads(out bool valid)
+    {
+        var key = Request.Form["BenchmarkLoads"].ToString();
+        valid = key.Length == 0 || BenchmarkLoadsKey.TryParse(key, out _);
+        return key.Length > 0 && BenchmarkLoadsKey.TryParse(key, out var loads) ? loads : null;
+    }
+
+    /// <summary>Saves the choice of loads, if there is one; blank leaves the athlete's setting as it is.</summary>
+    private async Task SaveLoads()
+    {
+        if (BenchmarkLoads is { } loads && User.AthleteId() is { } id)
+        {
+            (await db.Athletes.SingleAsync(a => a.Id == id)).ChooseBenchmarkLoads(loads);
+            await db.SaveChangesAsync();
+        }
     }
 
     /// <summary>The loads typed for the six lifts then for the lifts added, as the form sent them.</summary>

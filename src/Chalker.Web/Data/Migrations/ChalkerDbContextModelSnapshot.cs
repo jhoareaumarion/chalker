@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217071451_BenchmarkAttempts";
+    public override string LastMigrationId => "20261217074521_BenchmarkLoads";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -57,6 +57,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint")
                     .HasDefaultValue((short)20)
                     .HasColumnName("bar_kg");
+
+                b.Property<string>("BenchmarkLoads")
+                    .HasColumnType("text")
+                    .HasColumnName("benchmark_loads");
 
                 b.Property<short>("CountdownSeconds")
                     .ValueGeneratedOnAdd()
@@ -131,6 +135,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("athletes", t =>
                     {
+                        t.HasCheckConstraint("ck_athletes_benchmark_loads", "benchmark_loads in ('women', 'men')");
+
                         t.HasCheckConstraint("ck_athletes_default_box", "default_box_cm in (50, 60, 75)");
 
                         t.HasCheckConstraint("ck_athletes_default_dumbbell", "default_dumbbell_kg in (10, 12.5, 15, 17.5, 20, 22.5)");

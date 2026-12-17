@@ -43,6 +43,8 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
 
     public short PartRest { get; private set; }
 
+    public BenchmarkLoads? BenchmarkLoads { get; private set; }
+
     /// <summary>Which settings page has just saved, if one has.</summary>
     [BindProperty(SupportsGet = true)]
     public bool Saved { get; set; }
@@ -52,6 +54,9 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
 
     [BindProperty(SupportsGet = true)]
     public bool ZoneSaved { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public bool BenchmarkLoadsSaved { get; set; }
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -72,6 +77,26 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
         Zone = (await clock.Zone()).Id;
         (BoxCm, DumbbellKg, KettlebellKg) = (athlete.DefaultBoxCm, athlete.DefaultDumbbellKg, athlete.DefaultKettlebellKg);
         (Countdown, Bar, PartRest) = (athlete.CountdownSeconds, athlete.BarKg, athlete.PartRestSeconds);
+        BenchmarkLoads = athlete.BenchmarkLoads;
         return Page();
+    }
+
+    /// <summary>« Homme » or « Femme » for the benchmark loads (#624): <c>men</c> or <c>women</c>, nothing else.</summary>
+    public async Task<IActionResult> OnPostBenchmarkLoadsAsync([FromForm(Name = "BenchmarkLoads")] string? loads)
+    {
+        var athlete = await Load(tracked: true);
+        if (athlete is null)
+        {
+            return NotFound();
+        }
+
+        if (!BenchmarkLoadsKey.TryParse(loads, out var chosen))
+        {
+            return BadRequest();
+        }
+
+        athlete.ChooseBenchmarkLoads(chosen);
+        await Db.SaveChangesAsync();
+        return RedirectToPage("Index", new { benchmarkLoadsSaved = true });
     }
 }

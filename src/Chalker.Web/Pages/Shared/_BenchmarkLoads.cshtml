@@ -1,0 +1,11 @@
+@using Chalker.Domain
+@model BenchmarkLoads?
+@inject IStringLocalizer<Profile> T
+@* The « Homme / Femme » choice (#624), in Profil and in the onboarding; nothing is checked until the athlete chooses. *@
+<fieldset class="field" aria-describedby="benchmark-loads-hint"><legend class="label">@T["BenchmarkLoads.Label"]</legend><div class="seg">
+@foreach (var loads in new[] { BenchmarkLoads.Men, BenchmarkLoads.Women })
+{
+var key = BenchmarkLoadsKey.Of(loads);
+<div class="seg-item"><input type="radio" id="benchmark-loads-@key" name="BenchmarkLoads" value="@key" checked="@(Model == loads)"><label for="benchmark-loads-@key">@T["BenchmarkLoads." + key]</label></div>
+}
+</div><p class="hint" id="benchmark-loads-hint">@T["BenchmarkLoads.Hint"]</p></fieldset>
