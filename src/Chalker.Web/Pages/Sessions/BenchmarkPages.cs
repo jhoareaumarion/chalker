@@ -20,30 +20,22 @@ internal static class BenchmarkPages
         $"/sessions/new?benchmark={key}&version={BenchmarkCatalogue.Code(version)}";
 }
 
-/// <summary>One saved attempt of a benchmark version: a scored part marked with it, on its session's date.</summary>
-internal sealed record BenchmarkAttempt(string Key, BenchmarkLevel Level, DateOnly On, TimeOnly At, short Position, SessionPart Part)
+/// <summary>The saved attempts of benchmarks, as <see cref="BenchmarkComparison.Attempt"/>s, which order and compare them (#9).</summary>
+internal static class BenchmarkAttempt
 {
     /// <summary>
-    /// A number that is higher for a better result of the same version, to pick the best one to show: a finished For Time
-    /// beats any capped one and is better when shorter; more rounds, then more extra reps, for an AMRAP; more reps for an
-    /// EMOM. The comparison proper, with its differences, is #9's.
+    /// The attempts of the signed-in athlete, every benchmark and version, oldest first, with their movements and quantities
+    /// loaded: a scored part marked with a benchmark version, on its session's date. A plan is not an attempt.
     /// </summary>
-    public long Rank => Part switch
+    public static async Task<List<BenchmarkComparison.Attempt>> Of(ChalkerDbContext db)
     {
-        ForTimePart { TimeSeconds: { } time } => 1_000_000 - time,
-        ForTimePart forTime => forTime.RepsAtCap ?? 0,
-        AmrapPart amrap => amrap.Rounds * 100_000L + amrap.ExtraReps,
-        EmomPart emom => emom.TotalReps ?? 0,
-        _ => 0,
-    };
-
-    /// <summary>The attempts of the signed-in athlete, every benchmark and version, oldest first.</summary>
-    public static async Task<List<BenchmarkAttempt>> Of(ChalkerDbContext db)
-    {
-        var sessions = await db.Sessions.AsNoTracking().Where(s => !s.IsPlanned && s.Parts.Any(p => p.BenchmarkKey != null)).Include(s => s.Parts).ToListAsync();
+        var sessions = await db.Sessions.AsNoTracking().Where(s => !s.IsPlanned && s.Parts.Any(p => p.BenchmarkKey != null))
+            .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Movement)
+            .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
+            .AsSplitQuery().ToListAsync();
         return [.. sessions
             .SelectMany(s => s.Parts.Where(p => p.BenchmarkKey != null && p.BenchmarkVersion != null)
-                .Select(p => new BenchmarkAttempt(p.BenchmarkKey!, p.BenchmarkVersion!.Value, s.PerformedOn, s.PerformedAt, p.Position, p)))
+                .Select(p => new BenchmarkComparison.Attempt(s.PerformedOn, s.PerformedAt, p)))
             .OrderBy(a => a.On).ThenBy(a => a.At).ThenBy(a => a.Position)];
     }
 }

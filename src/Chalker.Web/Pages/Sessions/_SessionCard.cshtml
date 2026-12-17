@@ -1,0 +1,45 @@
+@* A session's card on a list (#402, #558): the day it is on is the list's to separate. On « Précédents résultats » (#9) it holds
+   only the benchmark's parts and, on the best attempt of a version, the tag « Meilleur ». *@
+@using Chalker.Domain
+@model SessionCard
+@inject IStringLocalizer<Sessions> S
+@inject PartText Text
+@{
+    var row = Model.Row;
+    var titled = row.Parts.Select(p => Text.Title(p)).ToList();
+    var heading = string.Join(" + ", Text.Names(row.PlannedSkills, row.PlannedLifts, row.Parts, Text.Title));
+    var day = row.PerformedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+}
+<li class="card card-link session-fold@(row.Planned ? " planned" : "")" id="session-@row.Id" data-date="@day">
+<div class="session-head"><h2 class="item-title"><a class="stretched" id="s-@Model.Number" href="@IndexModel.PageUrl(row.Id)">@heading<span class="visually-hidden">, @SessionDate.Heading(row.PerformedOn, S["List.Date"])@if (row.IsModified) {<text>, @S["Modified.Tag"]</text>}</span></a></h2>@if (row.IsModified) {<partial name="_ModifiedTag" />}@if (Model.Best) {<span class="tag tag-pr">@S["Cmp.Best.Tag"]</span>}@if (row.Planned) {<span class="tag">@S["List.Planned"]</span>}<svg class="icon session-head-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></div>
+<partial name="_ScoreBand" model="new ScoreBand(row, Model.Today)" />
+@* The closed card (#402): per part, its title, then a tile for each movement. *@
+<div class="session-fold-lines">
+@foreach (var (part, title) in row.Parts.Zip(titled))
+{
+    var tiles = MovementTiles.Of(part, row.Maxes, Text, row.DifferencesOf(part));
+    var written = (part.Description ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+<section class="part-tiles" aria-label="@title">
+<p class="part-label"><span class="part-kind">@title</span></p>
+@if (written.Length > 0)
+{
+<ul class="part-written">@foreach (var line in written) {<li>@line</li>}</ul>
+}
+@if (tiles.Count > 0)
+{
+@* The arrows of the home page's skillset tiles (#450): the script shows them only when the row does not fit. *@
+<div class="tiles-nav" data-tile-nav="fit">
+<button type="button" class="picker-arrow" data-step="-1" aria-label="@S["Tiles.Previous"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></button>
+<ul class="tiles">
+@foreach (var tile in tiles)
+{
+<li class="tile">@Chalker.Web.FigurePictograms.FigurePictogram.Use(tile.Name)<span class="tile-name">@PartText.Changed(tile.Name, tile.NameChanged)</span><span class="tile-scheme num">@PartText.Changed(tile.Scheme, tile.SchemeChanged)@if (tile.Extra is { } extra) {<text> · </text>@PartText.Changed(extra, tile.ExtraChanged)}</span>@if (tile.Effort is { } effort) {<partial name="_EffortPill" model="effort" />}</li>
+}
+</ul>
+<button type="button" class="picker-arrow" data-step="1" aria-label="@S["Tiles.Next"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></button>
+</div>
+}
+</section>
+}
+</div>
+</li>

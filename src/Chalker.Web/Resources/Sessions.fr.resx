@@ -1977,4 +1977,118 @@
   <data name="Was.One" xml:space="preserve">
     <value>{0} prescrit</value>
   </data>
+  <data name="Cmp.Title" xml:space="preserve">
+    <value>Comparaison</value>
+  </data>
+  <data name="Cmp.Title.Of" xml:space="preserve">
+    <value>Comparaison · {0}</value>
+  </data>
+  <data name="Cmp.This" xml:space="preserve">
+    <value>Ce résultat</value>
+  </data>
+  <data name="Cmp.Previous" xml:space="preserve">
+    <value>Précédent</value>
+  </data>
+  <data name="Cmp.Best" xml:space="preserve">
+    <value>Meilleur</value>
+  </data>
+  <data name="Cmp.BestBefore" xml:space="preserve">
+    <value>Meilleur avant</value>
+  </data>
+  <data name="Cmp.Best.Tag" xml:space="preserve">
+    <value>Meilleur</value>
+  </data>
+  <data name="Cmp.NewBest" xml:space="preserve">
+    <value>Nouveau meilleur</value>
+  </data>
+  <data name="Cmp.Better" xml:space="preserve">
+    <value>(mieux)</value>
+  </data>
+  <data name="Cmp.Worse" xml:space="preserve">
+    <value>(moins bien)</value>
+  </data>
+  <data name="Cmp.Normal.Tag" xml:space="preserve">
+    <value>Variation normale</value>
+  </data>
+  <data name="Cmp.History" xml:space="preserve">
+    <value>Précédents résultats</value>
+  </data>
+  <data name="Cmp.History.Back" xml:space="preserve">
+    <value>Retour à la séance</value>
+  </data>
+  <data name="Cmp.History.Lead" xml:space="preserve">
+    <value>Précédents résultats, toutes versions.</value>
+  </data>
+  <data name="Cmp.History.Empty" xml:space="preserve">
+    <value>Aucun résultat pour l’instant.</value>
+  </data>
+  <data name="Cmp.Unit.Seconds" xml:space="preserve">
+    <value>s</value>
+  </data>
+  <data name="Cmp.Unit.Rep" xml:space="preserve">
+    <value>rep</value>
+  </data>
+  <data name="Cmp.Unit.Reps" xml:space="preserve">
+    <value>reps</value>
+  </data>
+  <data name="Cmp.Capped" xml:space="preserve">
+    <value>Cap {0} · {1}</value>
+  </data>
+  <data name="Cmp.Finished" xml:space="preserve">
+    <value>terminé</value>
+  </data>
+  <data name="Cmp.Verdict.First" xml:space="preserve">
+    <value>Ton premier {0}. Rien à comparer pour l’instant.</value>
+  </data>
+  <data name="Cmp.Verdict.Better" xml:space="preserve">
+    <value>Mieux que la dernière fois</value>
+  </data>
+  <data name="Cmp.Verdict.Equal" xml:space="preserve">
+    <value>Pareil que la dernière fois</value>
+  </data>
+  <data name="Cmp.Verdict.Worse" xml:space="preserve">
+    <value>Moins bien que la dernière fois</value>
+  </data>
+  <data name="Cmp.Verdict.NewBest" xml:space="preserve">
+    <value>, et ton meilleur {0}</value>
+  </data>
+  <data name="Cmp.Verdict.Finished" xml:space="preserve">
+    <value> : terminé sous le cap</value>
+  </data>
+  <data name="Cmp.Verdict.Capped" xml:space="preserve">
+    <value> : cap atteint</value>
+  </data>
+  <data name="Cmp.Verdict.Normal" xml:space="preserve">
+    <value>, dans la variation normale</value>
+  </data>
+  <data name="Cmp.Verdict.BestModified" xml:space="preserve">
+    <value>Ton meilleur reste un essai modifié.</value>
+  </data>
+  <data name="Cmp.Gap.Previous.Capped" xml:space="preserve">
+    <value>Le précédent a atteint le cap : pas d’écart chiffré.</value>
+  </data>
+  <data name="Cmp.Gap.Previous.Finished" xml:space="preserve">
+    <value>Le précédent est terminé sous le cap : pas d’écart chiffré.</value>
+  </data>
+  <data name="Cmp.Gap.Best.Capped" xml:space="preserve">
+    <value>Ton meilleur a atteint le cap : pas d’écart chiffré.</value>
+  </data>
+  <data name="Cmp.Gap.Best.Finished" xml:space="preserve">
+    <value>Ton meilleur est terminé sous le cap : pas d’écart chiffré.</value>
+  </data>
+  <data name="Cmp.Normal" xml:space="preserve">
+    <value>Moins de {0} % d’écart : une différence normale d’un jour à l’autre.</value>
+  </data>
+  <data name="Cmp.Normal.Best" xml:space="preserve">
+    <value>Contre ton meilleur, le progrès est encore dans cette marge.</value>
+  </data>
+  <data name="Cmp.Amrap" xml:space="preserve">
+    <value>Un tour de {0} compte {1} reps : tours × {1} + reps en plus.</value>
+  </data>
+  <data name="Cmp.ThisModified" xml:space="preserve">
+    <value>Ce résultat a été fait avec une prescription modifiée.</value>
+  </data>
+  <data name="Cmp.OtherVersion" xml:space="preserve">
+    <value>Ton résultat en {0} ne compte pas : on compare dans la même version.</value>
+  </data>
 </root>

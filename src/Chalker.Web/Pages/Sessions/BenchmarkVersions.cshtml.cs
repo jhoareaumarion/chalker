@@ -83,8 +83,7 @@ internal sealed class BenchmarkVersionsModel(ChalkerDbContext db, BenchmarkCatal
         Cards = [.. BenchmarkCatalogue.Levels.Select(l =>
         {
             var v = benchmark.Version(l.Level);
-            var best = attempts.Where(a => a.Level == l.Level && partText.Score(a.Part) is not null)
-                .OrderByDescending(a => a.Rank).ThenBy(a => a.On).ThenBy(a => a.At).FirstOrDefault();
+            var best = BenchmarkComparison.Best(attempts.Where(a => a.Level == l.Level && partText.Score(a.Part) is not null));
             return new Card(l.Level, l.Code, BenchmarkText.Lines(v, null), BenchmarkText.Lines(v, BenchmarkLoads.Men), BenchmarkText.Lines(v, BenchmarkLoads.Women),
                 best is null ? null : text["Bench.Best", partText.Score(best.Part)!, best.On.ToString("d MMM", date)].Value);
         })];

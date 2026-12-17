@@ -1,0 +1,34 @@
+@page "/sessions/benchmarks/{key}/history"
+@model BenchmarkHistoryModel
+@inject IStringLocalizer<Sessions> S
+@{
+    ViewData["Title"] = Model.Benchmark.Name;
+    ViewData["Nav"] = "sessions";
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    string Day(DateOnly date) => date == Model.Today
+        ? S["List.Today", date.ToString(S["List.TodayDate"], culture)]
+        : SessionDate.Heading(date, S[date.Year == Model.Today.Year ? "List.Day" : "List.DayOtherYear"]);
+}
+<div class="stack">
+<div class="back-title"><a class="btn btn-ghost btn-icon" href="@Model.BackUrl" aria-label="@S["Cmp.History.Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a><h1>@Model.Benchmark.Name</h1></div>
+<p class="muted">@S["Cmp.History.Lead"]</p>
+@if (Model.Rows.Count == 0)
+{
+<p>@S["Cmp.History.Empty"]</p>
+}
+else
+{
+@Chalker.Web.FigurePictograms.FigurePictogram.Defs(MovementTiles.Names(Model.Rows.SelectMany(r => r.Parts)))
+<ul class="stack-sm" data-session-list>
+@for (var i = 0; i < Model.Rows.Count; i++)
+{
+    var row = Model.Rows[i];
+@if (i == 0 || Model.Rows[i - 1].PerformedOn != row.PerformedOn)
+{
+<li class="day-sep eyebrow@(row.PerformedOn == Model.Today ? " is-today" : "")">@Day(row.PerformedOn)</li>
+}
+<partial name="_SessionCard" model="new SessionCard(row, i + 1, Model.Today, row.Parts.Any(p => Model.Best.Contains(p.Id)))" />
+}
+</ul>
+}
+</div>
