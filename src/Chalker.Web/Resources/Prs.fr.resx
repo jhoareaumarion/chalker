@@ -498,6 +498,21 @@
   <data name="Session.Submit" xml:space="preserve">
     <value>Voir la séance</value>
   </data>
+  <data name="Session.Retest.Mark" xml:space="preserve">
+    <value>{0} · {1} mois</value>
+  </data>
+  <data name="Session.Retest.Name" xml:space="preserve">
+    <value>À retester&#160;: {0}, PR de {1} mois.</value>
+  </data>
+  <data name="Session.Retest.Rep" xml:space="preserve">
+    <value>{0}RM ({1} mois)</value>
+  </data>
+  <data name="Session.Retest.HintOne" xml:space="preserve">
+    <value>À retester&#160;: ton PR de {0}RM date de {1} mois et tu as travaillé ce lift depuis.</value>
+  </data>
+  <data name="Session.Retest.HintMany" xml:space="preserve">
+    <value>À retester&#160;: {0}. Le plus petit nombre de reps est choisi par défaut.</value>
+  </data>
   <data name="Session.Tile.Pr" xml:space="preserve">
     <value>PR {0} kg</value>
   </data>

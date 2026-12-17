@@ -5,6 +5,7 @@
 @{
     ViewData["Title"] = T["Session.Title"].Value;
     ViewData["Nav"] = "prs";
+    string RepsText(SessionModel.Tile tile) => string.Join(", ", tile.Retest.Select(r => $"{r.Reps}RM"));
     string Picto(string? slug) => slug is null ? "" : LiftPictogram.Render(slug)?.ToString() ?? "";
 }
 <div class="stack">
@@ -28,7 +29,9 @@
 <section class="stack-sm" aria-labelledby="f-@family.Key" data-family><h2 class="lift-group-title" id="f-@family.Key">@(char.ToUpperInvariant(family.Key[0]) + family.Key[1..])</h2><ul class="picks picks-3 lift-picks">
 @foreach (var tile in family.Tiles)
 {
-<li data-keywords="@tile.Keywords"><label class="pick"><input type="checkbox" name="lift" value="@tile.Id" data-name="@tile.Name" data-gene="@string.Join(' ', tile.Strong)" data-gene-mod="@string.Join(' ', tile.Moderate)" checked="@tile.Checked"><span class="pick-mark" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@Html.Raw(Picto(tile.Slug))<span class="pick-name">@tile.Name</span><span class="pick-note num">@tile.Note</span><span class="pick-warn" data-warn hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span></span></span></label></li>
+<li data-keywords="@tile.Keywords"><label class="pick"><input type="checkbox" name="lift" value="@tile.Id" data-name="@tile.Name" data-gene="@string.Join(' ', tile.Strong)" data-gene-mod="@string.Join(' ', tile.Moderate)" checked="@tile.Checked"><span class="pick-mark" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@Html.Raw(Picto(tile.Slug))<span class="pick-name">@tile.Name</span><span class="pick-note num">@tile.Note</span>@if (tile.IsRetest)
+{<span data-retest><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-target"/></svg><span><span class="visually-hidden">@T["Session.Retest.Name", RepsText(tile), tile.Retest[0].Months] </span><span aria-hidden="true">@T["Session.Retest.Mark", RepsText(tile), tile.Retest[0].Months]</span></span></span>}
+<span class="pick-warn" data-warn hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span></span></span></label></li>
 }
 </ul></section>
 }
@@ -49,6 +52,10 @@ var current = tile.Reps.First(r => r.Checked);
 <p class="hint">@T["Session.Reps.DropOnly"]</p>
 }
 <p class="lift-max" data-beat-line>@current.Beat</p>
+@if (tile.IsRetest)
+{
+<p class="hint">@(tile.Retest.Count == 1 ? T["Session.Retest.HintOne", tile.Retest[0].Reps, tile.Retest[0].Months] : T["Session.Retest.HintMany", string.Join(", ", tile.Retest.Select(r => T["Session.Retest.Rep", r.Reps, r.Months].Value))])</p>
+}
 <p><span class="pick-warn" data-warn-chosen hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span></span></span></p></li>
 }
 </ul></section>
