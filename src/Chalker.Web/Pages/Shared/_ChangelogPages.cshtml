@@ -1,0 +1,17 @@
+@* One card per page (ADR 0050): the entries as a list. Model: the pages, and whether each entry shows its version. *@
+@model (IReadOnlyList<Chalker.Web.Operations.ChangelogPage> Pages, bool WithVersion)
+@inject IStringLocalizer<Chalker.Web.Resources.Profile> T
+<div class="stack-sm">
+@foreach (var group in Model.Pages)
+{
+<div class="card stack-sm">
+<h3 class="eyebrow">@group.Page</h3>
+<ul class="bullets">
+@foreach (var item in group.Items)
+{
+<li>@item.Text@if (item.AlsoPage is { } also) { <text> </text><span class="muted small nowrap">@T["Changelog.Also", also]</span> }@if (Model.WithVersion) { <text> </text><span class="muted small nowrap">· @item.Version</span> }</li>
+}
+</ul>
+</div>
+}
+</div>

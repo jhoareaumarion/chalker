@@ -73,6 +73,7 @@ CultureInfo.DefaultThreadCurrentUICulture = french;
 // A session form posts a few fields per set (#138): 10 parts of 15 lines of 20 sets pass the default of 1 024 values.
 builder.Services.Configure<FormOptions>(o => o.ValueCountLimit = 32 * 1024);
 
+builder.Services.AddSingleton(Changelog.Current);
 builder.Services.AddSingleton(settings);
 builder.Services.AddSingleton(movements);
 builder.Services.AddSingleton(MovementAliases.Load());

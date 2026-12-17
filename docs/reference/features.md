@@ -179,7 +179,13 @@ The standards are default values for a box height, a dumbbell and a kettlebell, 
 
 ## Changelog (`/changelog`)
 
-"Nouveautés", opened from the "Application" rows of the profile: the installed version, then what each version changed, newest first, grouped by day; the latest day is open. Each entry names one or two pages, or "Application". Versions that change nothing an athlete can see are not listed ([0033](../explanation/adr/0033-changelog-from-pull-requests.md)).
+"Nouveautés", opened from the "Application" rows of the profile: the installed version, then what changed, newest first, in three blocks ([0050](../explanation/adr/0050-milestone-versions.md) section 5):
+
+- "Depuis la version X.Y": the versions since the latest minor, each entry followed by its patch number; not drawn when empty. Before the first minor, X.Y is 0.128, the last version of the history.
+- "Mises à jour": one fold per minor version (a completed milestone), newest first, the latest open. Its summary is the French title (the `Changelog:` line of the milestone description) in bold, then "Version X.Y · date · n nouveautés"; without a title, "Version X.Y" in bold. It holds the entries of every version after the previous minor, with no version number.
+- "Versions précédentes": the versions up to 0.128, one fold per day, folded, each entry with its version.
+
+Inside every block there is one card per page, in the order of the navigation (Accueil, Séances, PRs, Skills, Profil, Application), listing its entries. An entry that names two pages is listed once, under the first in that order, with "(aussi <page>)". Versions that change nothing an athlete can see are not listed ([0033](../explanation/adr/0033-changelog-from-pull-requests.md)). `changelog.json` holds the entries and the list of minor versions (version, date, title), which `changelog.py build` reads from the annotated tags.
 
 ## First arrival (`/start`)
 
