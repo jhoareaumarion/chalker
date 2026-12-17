@@ -29,6 +29,7 @@ The drawings are not edited by hand: pose the figure in the generator, then run 
 - One drawing of each thing: ground, wall, box, bar seen from its end, ring on its strap, rope, barbell (plate and hub), plate alone (with its hole), dumbbell, kettlebell, ball, ergs and bikes, band, PVC pipe.
 - Contacts are real: hands on the bar, rings, rope or floor; feet on the box, wall or floor when they support the athlete. The generator stops when a limb cannot reach.
 - A pull assisted by a box is drawn at the top: legs straight, feet clear of the box. Single leg: the other leg is held out.
+- A jumping pull-up is drawn at the top of a low bar, knees bent and feet still on the floor, with an arrow up.
 - The key position is recognisable: chin over the bar, chest to the bar, support above the bar, head to the floor.
 - Variants differ only by what differs in the movement: single leg is the same figure with one leg extended, DB and KB the same figure with another load.
 

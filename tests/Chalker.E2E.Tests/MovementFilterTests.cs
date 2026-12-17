@@ -23,8 +23,8 @@ public sealed class MovementFilterTests(PostgresServer postgres)
         foreach (var query in new[] { "pull up", "PULL-UP", "Pùll-ùp" })
         {
             await search.FillAsync(query);
-            await Assertions.Expect(count).ToHaveTextAsync($"13 mouvements sur 185 contiennent « {query} ».");
-            await Assertions.Expect(shown).ToHaveCountAsync(13);
+            await Assertions.Expect(count).ToHaveTextAsync($"14 mouvements sur 187 contiennent « {query} ».");
+            await Assertions.Expect(shown).ToHaveCountAsync(14);
         }
 
         await page.Locator("input[data-name='Pull-up']").CheckAsync();
@@ -41,7 +41,7 @@ public sealed class MovementFilterTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("#p1-new-name")).ToHaveValueAsync("Zzzz");
 
         await page.Locator("#p1-pick [data-clear]").ClickAsync();
-        await Assertions.Expect(count).ToHaveTextAsync("185 mouvements en 4 groupes.");
+        await Assertions.Expect(count).ToHaveTextAsync("187 mouvements en 4 groupes.");
         await Assertions.Expect(page.Locator("#p1-new")).ToBeHiddenAsync();
         await Assertions.Expect(search).ToBeFocusedAsync();
         Assert.Equal(0, requests);

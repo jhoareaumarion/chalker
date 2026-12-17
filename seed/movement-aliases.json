@@ -1,6 +1,22 @@
 {
   "aliases": [
     {
+      "alias": "abdos",
+      "movement": "Sit-up"
+    },
+    {
+      "alias": "sit-up",
+      "movement": "Sit-up"
+    },
+    {
+      "alias": "traction sautée",
+      "movement": "Jumping pull-up"
+    },
+    {
+      "alias": "tractions sautées",
+      "movement": "Jumping pull-up"
+    },
+    {
       "alias": "tractions",
       "movement": "Pull-up"
     },

@@ -96,7 +96,7 @@ public class AddMovementTests(PostgresServer postgres) : IAsyncLifetime
         var group = Assert.Single(page.QuerySelectorAll("#p1-pick details.choice-group:not([hidden])"));
         Assert.Equal("Autres mouvements 1", string.Join(' ', group.QuerySelector("summary")!.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
         Assert.Equal("Sandbag carry", group.QuerySelector("label.check")!.TextContent.Trim());
-        Assert.Equal("186 mouvements en 5 groupes.", (await Post(other, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), ("Action", "show")])).QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim());
+        Assert.Equal("188 mouvements en 5 groupes.", (await Post(other, [("Parts[0].Type", "amrap"), ("Parts[0].Picking", "true"), ("Action", "show")])).QuerySelector("#p1-pick [role=status] [data-count]")!.TextContent.Trim());
     }
 
     [Theory]
@@ -113,7 +113,7 @@ public class AddMovementTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("true", page.QuerySelector("input#p1-new-name")!.GetAttribute("aria-invalid"));
         var shown = Assert.Single(page.QuerySelectorAll("#p1-pick details.choice-group[open]"));
         Assert.Equal(group, string.Join(' ', shown.QuerySelector("summary")!.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
-        Assert.Equal(185, await Count());
+        Assert.Equal(187, await Count());
     }
 
     [Theory]
@@ -126,7 +126,7 @@ public class AddMovementTests(PostgresServer postgres) : IAsyncLifetime
         var page = await Post(browser, [("Parts[0].Type", "emom"), ("Parts[0].Picking", "true"), ("Parts[0].Query", "zz"), ("Parts[0].NewName", name), ("Action", "mv-new-1")]);
 
         Assert.Equal("Le nom fait de 2 à 60 caractères.", page.QuerySelector("#p1-new-err")!.TextContent);
-        Assert.Equal(185, await Count());
+        Assert.Equal(187, await Count());
     }
 
     [Fact]

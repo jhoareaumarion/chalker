@@ -28,6 +28,7 @@
     <EmbeddedResource Include="..\..\seed\board-name-rules.json" LogicalName="seed/board-name-rules.json" />
     <EmbeddedResource Include="..\..\seed\skills.json" LogicalName="seed/skills.json" />
     <EmbeddedResource Include="..\..\seed\places.json" LogicalName="seed/places.json" />
+    <EmbeddedResource Include="..\..\seed\benchmarks.json" LogicalName="seed/benchmarks.json" />
     <!-- The history of the versions (ADR 0033); CI appends the new ones before it builds the image. -->
     <EmbeddedResource Include="Changelog\changelog.json" LogicalName="changelog.json" />
     <!-- A copy of docs/ui-design/design-system/assets/body-map.svg (a test keeps them identical). -->

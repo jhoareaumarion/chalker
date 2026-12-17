@@ -2364,6 +2364,27 @@
         "secondary": ["erectors", "abs", "traps", "delts"],
         "support": ["hamstrings", "triceps"]
       }
+    },
+    {
+      "name": "Sit-up",
+      "lift": false,
+      "group": "gymnastics",
+      "muscles": {
+        "principal": ["abs"],
+        "secondary": [],
+        "support": []
+      }
+    },
+    {
+      "name": "Jumping pull-up",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["pull-up-bar"],
+      "muscles": {
+        "principal": ["lats", "biceps"],
+        "secondary": ["quads", "traps", "forearms"],
+        "support": ["glutes", "calves", "abs"]
+      }
     }
   ]
 }

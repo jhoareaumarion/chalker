@@ -291,6 +291,15 @@ Movements athletes added, completed by the seed. No study read: each level is ta
 | Plate row | Grand dorsal, trapèzes | Biceps, avant-bras, lombaires | Épaules, ischio-jambiers, abdominaux | the barbell row, by analogy; the grip on the rim of the plate raises the forearms |
 | Offset push-up | Pectoraux, triceps | Abdominaux, épaules | Quadriceps, fessiers, lombaires | [36]: the push-up, one hand raised; no direct study |
 
+### Movements of the benchmarks (#615)
+
+Movements a benchmark needs that the seed did not have (ADR 0047). No study read: each level is taken from the closest movement above, to correct on real use.
+
+| Movement | Principaux | Secondaires | En soutien | Basis |
+| --- | --- | --- | --- | --- |
+| Sit-up | Abdominaux |  |  | the GHD sit-up, by analogy (Annie) |
+| Jumping pull-up | Grand dorsal, biceps | Quadriceps, trapèzes, avant-bras | Fessiers, mollets, abdominaux | the pull-up, the jump of the legs doing part of the pull (Helen Scaled and Beginner) |
+
 ## Drawing
 
 - Front view on the left, back view on the right, in one 168 by 210 viewBox. No labels: front and back read from the body (pectorals and abdominals, or trapezius and glutes).
