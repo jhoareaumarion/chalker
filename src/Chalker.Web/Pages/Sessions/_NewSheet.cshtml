@@ -1,0 +1,11 @@
+@inject IStringLocalizer<Sessions> S
+@inject Chalker.Web.Operations.ChalkerSettings Settings
+@* The sheet of « Nouvelle séance » and of « Faire une séance » (#425, #604): only with photo reading; sessions.js opens it from [data-new-session]. *@
+@if (Settings.PhotoReading is not null)
+{
+<dialog class="dialog dialog-sheet stack" id="new-sheet" aria-labelledby="sheet-h" data-sheet>
+<h2 id="sheet-h">@S["New.Button"]</h2>
+<partial name="~/Pages/Sessions/_NewRows.cshtml" />
+<div class="btn-row"><button type="button" class="btn btn-ghost" data-sheet-close>@S["Sheet.Cancel"]</button></div>
+</dialog>
+}

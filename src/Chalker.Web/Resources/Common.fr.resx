@@ -54,6 +54,15 @@
   <data name="Home.Title" xml:space="preserve">
     <value>Accueil</value>
   </data>
+  <data name="Home.Today.Title" xml:space="preserve">
+    <value>Aujourd’hui</value>
+  </data>
+  <data name="Home.Today.Nothing" xml:space="preserve">
+    <value>Rien de prévu aujourd’hui.</value>
+  </data>
+  <data name="Home.Today.Start" xml:space="preserve">
+    <value>Faire une séance</value>
+  </data>
   <data name="Home.Welcome" xml:space="preserve">
     <value>Bienvenue, {0}</value>
   </data>
