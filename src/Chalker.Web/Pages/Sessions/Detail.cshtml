@@ -13,7 +13,7 @@
     ViewData["Nav"] = "sessions";
 }
 <div class="stack">
-<div class="back-title"><a class="btn btn-ghost btn-icon" href="@Model.BackUrl" aria-label="@S["Detail.Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a><h1>@heading</h1></div>
+<div class="back-title"><a class="btn btn-ghost btn-icon" href="@Model.BackUrl" aria-label="@S["Detail.Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a><h1>@heading</h1>@if (row.IsModified) {<partial name="_ModifiedTag" />}</div>
 <partial name="_PrsRecorded" model="Model.PrsRecorded" />
 @* What was changed on this session without a network and not sent yet (#269, #558). *@
 <ul class="stack-sm" data-outbox-pending="run" data-outbox-path="/sessions/@row.Id/run" hidden></ul>
@@ -37,7 +37,7 @@
 @foreach (var (title, part) in titles.Zip(row.Parts))
 {
 <section class="card stack-sm" aria-label="@title"><h2 class="part-label"><span class="part-kind">@title</span></h2>
-<partial name="_CardPart" model="new CardPart(part, row.Maxes, row.PrSets)" />
+<partial name="_CardPart" model="new CardPart(part, row.Maxes, row.PrSets, row.DifferencesOf(part))" />
 @if (part is Chalker.Domain.StrengthPart { Note: { } note })
 {
 <p class="muted prewrap">@S["Detail.PartNote", note]</p>

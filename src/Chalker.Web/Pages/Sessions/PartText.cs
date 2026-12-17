@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Chalker.Domain;
+using Microsoft.AspNetCore.Html;
 using Chalker.Web.Resources;
 using Microsoft.Extensions.Localization;
 
@@ -10,8 +12,113 @@ namespace Chalker.Web.Pages.Sessions;
 /// </summary>
 internal sealed class PartText(
     IStringLocalizer<Resources.Sessions> text, Chalker.Web.Operations.ChalkerSettings settings,
-    SkillCatalogue skills, IStringLocalizer<Resources.Skills> skillText)
+    SkillCatalogue skills, IStringLocalizer<Resources.Skills> skillText, BenchmarkCatalogue benchmarks)
 {
+    /// <summary>
+    /// The benchmark and version a part is an attempt of; null for any other part, and for one whose key the catalogue no
+    /// longer knows or whose type no longer fits, which is then shown as an ordinary part (ADR 0047).
+    /// </summary>
+    public (Benchmark Benchmark, BenchmarkVersion Version)? BenchmarkOf(SessionPart part) =>
+        benchmarks.Find(part.BenchmarkKey) is { } benchmark && part.BenchmarkVersion is { } level && benchmark.Fits(part)
+            ? (benchmark, benchmark.Version(level))
+            : null;
+
+    /// <summary>"Fran · Rx": the name of the benchmark and the label of the version.</summary>
+    public string BenchmarkName(Benchmark benchmark, BenchmarkVersion version) =>
+        text["Benchmark.Name", benchmark.Name, text["Benchmark.Level." + BenchmarkCatalogue.Code(version.Level)].Value].Value;
+
+    /// <summary>What a modified part changes, in words, one sentence per difference: "La charge du Thruster."</summary>
+    public string Words(PrescriptionDifference difference) => difference.Change switch
+    {
+        PrescriptionChange.Duration => text["Diff.Duration"].Value,
+        PrescriptionChange.TimeCap => text["Diff.TimeCap"].Value,
+        PrescriptionChange.IntervalSeconds => text["Diff.IntervalSeconds"].Value,
+        PrescriptionChange.IntervalCount => text["Diff.IntervalCount"].Value,
+        PrescriptionChange.Times => text["Diff.Times"].Value,
+        PrescriptionChange.Movement => text["Diff.Movement", difference.Movement ?? ""].Value,
+        PrescriptionChange.Sets => text["Diff.Sets", difference.Movement ?? ""].Value,
+        PrescriptionChange.Reps => text["Diff.Reps", difference.Movement ?? ""].Value,
+        PrescriptionChange.Quantity => text[difference.Unit == QuantityUnit.Kg ? "Diff.Load" : "Diff.Quantity", difference.Movement ?? ""].Value,
+        PrescriptionChange.LineAdded => text["Diff.Added", difference.Movement ?? ""].Value,
+        _ => text["Diff.Removed", difference.Movement ?? ""].Value,
+    };
+
+    /// <summary>The line of a part with what it changes marked (#616): see <see cref="MarkedLine"/>.</summary>
+    public IHtmlContent MarkedLine(string line, IReadOnlyList<PartMovement> sets, IEnumerable<PrescriptionDifference> differences, BenchmarkLine? prescribed)
+    {
+        var whole = false;
+        var marks = new List<string>();
+        var was = new List<string>();
+        foreach (var difference in differences)
+        {
+            switch (difference.Change)
+            {
+                case PrescriptionChange.LineAdded:
+                    whole = true;
+                    break;
+                case PrescriptionChange.Sets or PrescriptionChange.Reps:
+                    whole = true;
+                    was.Add(prescribed is { } scheme && scheme.Reps.All(r => r is not null)
+                        ? text["Was.Value", string.Join('-', scheme.Reps)].Value
+                        : text["Was.Sets", prescribed?.Sets ?? 0].Value);
+                    break;
+                case PrescriptionChange.Movement:
+                    marks.Add(sets[0].Movement?.Name ?? "");
+                    was.Add(text["Was.One", difference.Movement ?? ""].Value);
+                    break;
+                case PrescriptionChange.Quantity:
+                    if (sets[0].Quantities.FirstOrDefault(q => q.Unit == difference.Unit) is { } own)
+                    {
+                        marks.Add(QuantityText(own.Value, own.Unit));
+                    }
+                    else
+                    {
+                        whole = true;
+                    }
+
+                    was.Add(text["Was.Value", QuantityText(difference.Prescribed ?? 0, difference.Unit ?? QuantityUnit.Kg)].Value);
+                    break;
+            }
+        }
+
+        var html = new HtmlContentBuilder();
+        marks = [.. marks.Where(m => m.Length > 0).Distinct().OrderByDescending(m => m.Length)];
+        if (whole || (marks.Count > 0 && marks.Any(m => !line.Contains(m, StringComparison.Ordinal))))
+        {
+            html.AppendHtml("<span class=\"changed\">").Append(line).AppendHtml("</span>");
+        }
+        else if (marks.Count == 0)
+        {
+            html.Append(line);
+        }
+        else
+        {
+            var pieces = Regex.Split(line, "(" + string.Join('|', marks.Select(Regex.Escape)) + ")");
+            for (var i = 0; i < pieces.Length; i++)
+            {
+                if (i % 2 == 1)
+                {
+                    html.AppendHtml("<span class=\"changed\">").Append(pieces[i]).AppendHtml("</span>");
+                }
+                else
+                {
+                    html.Append(pieces[i]);
+                }
+            }
+        }
+
+        foreach (var one in was.Distinct())
+        {
+            html.AppendHtml(" <span class=\"was\">").Append(one).AppendHtml("</span>");
+        }
+
+        return html;
+    }
+
+    /// <summary>The text, marked as changed when it is (#616).</summary>
+    public static IHtmlContent Changed(string value, bool changed) =>
+        changed ? new HtmlContentBuilder().AppendHtml("<span class=\"changed\">").Append(value).AppendHtml("</span>") : new HtmlString(System.Net.WebUtility.HtmlEncode(value));
+
     /// <summary>
     /// "Renfo Tirage", the name of a Renfo planned for these skills (#306), its skillsets in tree order; "Renfo Back
     /// squat, Deadlift" for one planned for these lifts (ADR 0046), by their names in the order chosen; null when there
@@ -53,7 +160,7 @@ internal sealed class PartText(
     /// The generated title of a part on the sessions list (#102): "2× AMRAP 12′", "EMOM 10′", "For Time · cap 15′",
     /// "For Time", "2× Force 10′", "Libre".
     /// </summary>
-    public string Title(SessionPart part) => Marked(part, Times(part) + part switch
+    public string Title(SessionPart part) => BenchmarkOf(part) is { } attempt ? Times(part) + BenchmarkName(attempt.Benchmark, attempt.Version) : Marked(part, Times(part) + part switch
     {
         AmrapPart amrap => $"{text["Type.Amrap"]} {Minutes(amrap.DurationSeconds)}",
         ForTimePart { TimeCapSeconds: { } cap } => text["Tag.ForTimeCap", Minutes(cap)],
