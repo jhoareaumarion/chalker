@@ -109,7 +109,8 @@ public static class BenchmarkComparison
             case (ForTimePart forTime, ForTimePart otherForTime):
                 return Figure((forTime.RepsAtCap ?? 0).CompareTo(otherForTime.RepsAtCap ?? 0), forTime.RepsAtCap ?? 0, otherForTime.RepsAtCap ?? 0, DifferenceUnit.Reps);
             case (AmrapPart amrap, AmrapPart otherAmrap):
-                var order = amrap.Rounds != otherAmrap.Rounds ? amrap.Rounds.CompareTo(otherAmrap.Rounds) : amrap.ExtraReps.CompareTo(otherAmrap.ExtraReps);
+                // A part without a score (a plan, ADR 0049) counts as 0 rounds and 0 reps.
+                var order = amrap.Rounds != otherAmrap.Rounds ? (amrap.Rounds ?? 0).CompareTo(otherAmrap.Rounds ?? 0) : (amrap.ExtraReps ?? 0).CompareTo(otherAmrap.ExtraReps ?? 0);
                 var (total, otherTotal) = (TotalReps(amrap), TotalReps(otherAmrap));
                 // Without a round of counted reps there are no total reps to tell the difference in.
                 var figure = Figure(order, total, otherTotal, DifferenceUnit.Reps);
@@ -136,6 +137,6 @@ public static class BenchmarkComparison
     /// </summary>
     public static int RoundReps(AmrapPart amrap) => amrap.Movements.Sum(m => PartMovement.Count(m.Reps, m.Quantities.Select(q => (q.Unit, q.Value))));
 
-    /// <summary>The reps of an AMRAP: rounds × the reps of one round + the extra reps.</summary>
-    public static int TotalReps(AmrapPart amrap) => amrap.Rounds * RoundReps(amrap) + amrap.ExtraReps;
+    /// <summary>The reps of an AMRAP: rounds × the reps of one round + the extra reps; 0 without a score.</summary>
+    public static int TotalReps(AmrapPart amrap) => ((amrap.Rounds ?? 0) * RoundReps(amrap)) + (amrap.ExtraReps ?? 0);
 }

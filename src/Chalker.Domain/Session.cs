@@ -588,7 +588,8 @@ public sealed class AccessoryPart : SessionPart
 
 /// <summary>
 /// As many rounds as possible in a duration (#31). The score is rounds plus extra reps, at least one above 0; the extra
-/// reps are those of the last round, entered movement by movement (#521) when the part has lines that count.
+/// reps are those of the last round, entered movement by movement (#521) when the part has lines that count. A part of a
+/// plan has no score yet: both are null (ADR 0049).
 /// </summary>
 public sealed class AmrapPart : SessionPart
 {
@@ -598,22 +599,24 @@ public sealed class AmrapPart : SessionPart
 
     /// <summary>
     /// With <paramref name="lastRoundReps"/>, the extra reps are their sum and <paramref name="extraReps"/> is not read.
+    /// Without <paramref name="rounds"/> the part has no score: the extra reps and the last round are not read either.
     /// </summary>
-    public AmrapPart(string? description, int durationSeconds, int rounds, int extraReps, IReadOnlyList<int>? lastRoundReps = null)
+    public AmrapPart(string? description, int durationSeconds, int? rounds, int? extraReps, IReadOnlyList<int>? lastRoundReps = null)
         : base(description)
     {
         DurationSeconds = durationSeconds;
         Rounds = rounds;
-        LastRoundReps = lastRoundReps is null ? null : [.. lastRoundReps];
-        ExtraReps = lastRoundReps?.Sum() ?? extraReps;
+        LastRoundReps = rounds is null || lastRoundReps is null ? null : [.. lastRoundReps];
+        ExtraReps = rounds is null ? null : lastRoundReps?.Sum() ?? extraReps ?? 0;
     }
 
     public int DurationSeconds { get; private set; }
 
-    public int Rounds { get; private set; }
+    /// <summary>The complete rounds; null, with <see cref="ExtraReps"/>, for a part not done yet (ADR 0049).</summary>
+    public int? Rounds { get; private set; }
 
     /// <summary>The reps of the last round; the sum of <see cref="LastRoundReps"/> when there is one.</summary>
-    public int ExtraReps { get; private set; }
+    public int? ExtraReps { get; private set; }
 
     /// <summary>
     /// What was done of each movement line in the last, unfinished round (#521), one entry per line in line order, 0 for
@@ -632,7 +635,7 @@ public enum ForTimeOutcome
 
 /// <summary>
 /// A workout done for time (#32), with an optional cap: either finished in a time (not over the cap), or
-/// stopped by the cap with the reps completed.
+/// stopped by the cap with the reps completed. A part of a plan has no outcome yet (ADR 0049).
 /// </summary>
 public sealed class ForTimePart : SessionPart
 {
@@ -640,7 +643,7 @@ public sealed class ForTimePart : SessionPart
     {
     }
 
-    private ForTimePart(string? description, int? timeCapSeconds, ForTimeOutcome outcome, int? timeSeconds, int? repsAtCap)
+    private ForTimePart(string? description, int? timeCapSeconds, ForTimeOutcome? outcome, int? timeSeconds, int? repsAtCap)
         : base(description)
     {
         TimeCapSeconds = timeCapSeconds;
@@ -651,7 +654,8 @@ public sealed class ForTimePart : SessionPart
 
     public int? TimeCapSeconds { get; private set; }
 
-    public ForTimeOutcome Outcome { get; private set; }
+    /// <summary>Null for a part not done yet, which has no time and no reps at the cap either (ADR 0049).</summary>
+    public ForTimeOutcome? Outcome { get; private set; }
 
     /// <summary>Only when <see cref="ForTimeOutcome.Finished"/>.</summary>
     public int? TimeSeconds { get; private set; }
@@ -664,6 +668,10 @@ public sealed class ForTimePart : SessionPart
 
     public static ForTimePart Capped(string? description, int timeCapSeconds, int repsAtCap) =>
         new(description, timeCapSeconds, ForTimeOutcome.Capped, null, repsAtCap);
+
+    /// <summary>A part of a plan, whose outcome comes once it is done (ADR 0049).</summary>
+    public static ForTimePart Unscored(string? description, int? timeCapSeconds) =>
+        new(description, timeCapSeconds, null, null, null);
 }
 
 /// <summary>
@@ -676,7 +684,7 @@ public sealed class EmomPart : SessionPart
     {
     }
 
-    public EmomPart(string? description, int intervalSeconds, int intervalCount, int totalReps)
+    public EmomPart(string? description, int intervalSeconds, int intervalCount, int? totalReps)
         : base(description)
     {
         IntervalSeconds = intervalSeconds;
@@ -689,8 +697,8 @@ public sealed class EmomPart : SessionPart
     public int IntervalCount { get; private set; }
 
     /// <summary>
-    /// The result, the reps of all the intervals added up, 1 to 99 999 (#490, #520). Null only on an EMOM saved before
-    /// #520 whose sets add up to 0: it has no score.
+    /// The result, the reps of all the intervals added up, 1 to 99 999 (#490, #520). Null on a part of a plan (ADR 0049),
+    /// and on an EMOM saved before #520 whose sets add up to 0: it has no score.
     /// </summary>
     public int? TotalReps { get; private set; }
 
