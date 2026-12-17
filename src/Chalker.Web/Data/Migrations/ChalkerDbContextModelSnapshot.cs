@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217053233_AddPlannedLifts";
+    public override string LastMigrationId => "20261217071451_BenchmarkAttempts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -549,6 +549,14 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("athlete_id");
 
+                b.Property<string>("BenchmarkKey")
+                    .HasColumnType("text")
+                    .HasColumnName("benchmark_key");
+
+                b.Property<string>("BenchmarkVersion")
+                    .HasColumnType("text")
+                    .HasColumnName("benchmark_version");
+
                 b.Property<string>("Description")
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)")
@@ -592,7 +600,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("AthleteId");
+                b.HasIndex("AthleteId", "BenchmarkKey");
 
                 b.HasIndex("SessionId", "Position")
                     .IsUnique();
@@ -600,6 +608,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("session_parts", t =>
                     {
                         t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+
+                        t.HasCheckConstraint("ck_session_parts_benchmark", "(benchmark_key is null) = (benchmark_version is null) and (benchmark_key is null or (type in ('amrap', 'for_time', 'emom') and benchmark_version in ('rx', 'scaled', 'beginner')))");
 
                         t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
 
@@ -813,6 +823,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
 
+                        t.HasCheckConstraint("ck_session_parts_benchmark", "(benchmark_key is null) = (benchmark_version is null) and (benchmark_key is null or (type in ('amrap', 'for_time', 'emom') and benchmark_version in ('rx', 'scaled', 'beginner')))");
+
                         t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
 
                         t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120))");
@@ -863,6 +875,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
 
+                        t.HasCheckConstraint("ck_session_parts_benchmark", "(benchmark_key is null) = (benchmark_version is null) and (benchmark_key is null or (type in ('amrap', 'for_time', 'emom') and benchmark_version in ('rx', 'scaled', 'beginner')))");
+
                         t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
 
                         t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120))");
@@ -908,6 +922,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.ToTable(t =>
                     {
                         t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+
+                        t.HasCheckConstraint("ck_session_parts_benchmark", "(benchmark_key is null) = (benchmark_version is null) and (benchmark_key is null or (type in ('amrap', 'for_time', 'emom') and benchmark_version in ('rx', 'scaled', 'beginner')))");
 
                         t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
 
@@ -960,6 +976,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
 
+                        t.HasCheckConstraint("ck_session_parts_benchmark", "(benchmark_key is null) = (benchmark_version is null) and (benchmark_key is null or (type in ('amrap', 'for_time', 'emom') and benchmark_version in ('rx', 'scaled', 'beginner')))");
+
                         t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
 
                         t.HasCheckConstraint("ck_session_parts_emom", "(type = 'emom') = (interval_seconds is not null and interval_count is not null) and (type <> 'emom' or (interval_seconds between 10 and 600 and interval_count between 1 and 120))");
@@ -993,6 +1011,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.ToTable(t =>
                     {
                         t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+
+                        t.HasCheckConstraint("ck_session_parts_benchmark", "(benchmark_key is null) = (benchmark_version is null) and (benchmark_key is null or (type in ('amrap', 'for_time', 'emom') and benchmark_version in ('rx', 'scaled', 'beginner')))");
 
                         t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
 
@@ -1042,6 +1062,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.ToTable(t =>
                     {
                         t.HasCheckConstraint("ck_session_parts_amrap", "(type = 'amrap') = (duration_seconds is not null and rounds is not null and extra_reps is not null) and (type <> 'amrap' or (duration_seconds between 1 and 7200 and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))");
+
+                        t.HasCheckConstraint("ck_session_parts_benchmark", "(benchmark_key is null) = (benchmark_version is null) and (benchmark_key is null or (type in ('amrap', 'for_time', 'emom') and benchmark_version in ('rx', 'scaled', 'beginner')))");
 
                         t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
 

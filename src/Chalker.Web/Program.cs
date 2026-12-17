@@ -51,11 +51,13 @@ catch (SettingsException e)
 MovementCatalogue movements;
 SkillCatalogue skills;
 PlaceCatalogue places;
+BenchmarkCatalogue benchmarks;
 try
 {
     movements = MovementSeed.LoadCatalogue();
     skills = SkillSeed.LoadCatalogue();
     places = PlaceSeed.LoadCatalogue();
+    benchmarks = BenchmarkSeed.LoadCatalogue(movements);
 }
 catch (InvalidCatalogueException e)
 {
@@ -77,6 +79,7 @@ builder.Services.AddSingleton(MovementAliases.Load());
 builder.Services.AddSingleton(BoardNameRules.Load());
 builder.Services.AddSingleton(skills);
 builder.Services.AddSingleton(places);
+builder.Services.AddSingleton(benchmarks);
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddScoped<Clock>();
 builder.Services.AddScoped<Chalker.Web.Pages.Sessions.PartText>();

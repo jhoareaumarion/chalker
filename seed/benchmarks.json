@@ -1,0 +1,417 @@
+{
+  "benchmarks": [
+    {
+      "key": "fran",
+      "name": "Fran",
+      "type": "for_time",
+      "versions": {
+        "rx": {
+          "timeCapSeconds": 720,
+          "lines": [
+            { "movement": "Thruster", "reps": [21, 15, 9], "load": { "men": 43, "women": 29 } },
+            { "movement": "Pull-up", "reps": [21, 15, 9] }
+          ]
+        },
+        "scaled": {
+          "timeCapSeconds": 720,
+          "lines": [
+            { "movement": "Thruster", "reps": [21, 15, 9], "load": { "men": 34, "women": 25 } },
+            { "movement": "Pull-up", "reps": [12, 9, 6] }
+          ]
+        },
+        "beginner": {
+          "timeCapSeconds": 720,
+          "lines": [
+            { "movement": "Thruster", "reps": [21, 15, 9], "load": { "men": 20, "women": 15 } },
+            { "movement": "Ring row", "reps": [21, 15, 9] }
+          ]
+        }
+      }
+    },
+    {
+      "key": "grace",
+      "name": "Grace",
+      "type": "for_time",
+      "versions": {
+        "rx": {
+          "timeCapSeconds": 480,
+          "lines": [
+            { "movement": "Clean and jerk", "reps": [30], "load": { "men": 61, "women": 43 } }
+          ]
+        },
+        "scaled": {
+          "timeCapSeconds": 480,
+          "lines": [
+            { "movement": "Clean and jerk", "reps": [30], "load": { "men": 52, "women": 34 } }
+          ]
+        },
+        "beginner": {
+          "timeCapSeconds": 480,
+          "lines": [
+            { "movement": "Clean and jerk", "reps": [30], "load": { "men": 34, "women": 25 } }
+          ]
+        }
+      }
+    },
+    {
+      "key": "isabel",
+      "name": "Isabel",
+      "type": "for_time",
+      "versions": {
+        "rx": {
+          "timeCapSeconds": 600,
+          "lines": [
+            { "movement": "Snatch", "reps": [30], "load": { "men": 61, "women": 43 } }
+          ]
+        },
+        "scaled": {
+          "timeCapSeconds": 600,
+          "lines": [
+            { "movement": "Snatch", "reps": [30], "load": { "men": 43, "women": 29 } }
+          ]
+        },
+        "beginner": {
+          "timeCapSeconds": 600,
+          "lines": [
+            { "movement": "Snatch", "reps": [30], "load": { "men": 29, "women": 20 } }
+          ]
+        }
+      }
+    },
+    {
+      "key": "diane",
+      "name": "Diane",
+      "type": "for_time",
+      "versions": {
+        "rx": {
+          "timeCapSeconds": 900,
+          "lines": [
+            { "movement": "Deadlift", "reps": [21, 15, 9], "load": { "men": 102, "women": 70 } },
+            { "movement": "Handstand push-up", "reps": [21, 15, 9] }
+          ]
+        },
+        "scaled": {
+          "timeCapSeconds": 900,
+          "lines": [
+            { "movement": "Deadlift", "reps": [21, 15, 9], "load": { "men": 84, "women": 57 } },
+            { "movement": "Box pike push-up", "reps": [21, 15, 9] }
+          ]
+        },
+        "beginner": {
+          "timeCapSeconds": 900,
+          "lines": [
+            { "movement": "Deadlift", "reps": [15, 12, 9], "load": { "men": 52, "women": 34 } },
+            { "movement": "Pike push-up", "reps": [15, 12, 9] }
+          ]
+        }
+      }
+    },
+    {
+      "key": "elizabeth",
+      "name": "Elizabeth",
+      "type": "for_time",
+      "versions": {
+        "rx": {
+          "timeCapSeconds": 900,
+          "lines": [
+            { "movement": "Clean", "reps": [21, 15, 9], "load": { "men": 61, "women": 43 } },
+            { "movement": "Ring dip", "reps": [21, 15, 9] }
+          ]
+        },
+        "scaled": {
+          "timeCapSeconds": 900,
+          "lines": [
+            { "movement": "Clean", "reps": [21, 15, 9], "load": { "men": 52, "women": 34 } },
+            { "movement": "Bar dip", "reps": [21, 15, 9] }
+          ]
+        },
+        "beginner": {
+          "timeCapSeconds": 900,
+          "lines": [
+            { "movement": "Clean", "reps": [15, 12, 9], "load": { "men": 34, "women": 25 } },
+            { "movement": "Box dip", "reps": [15, 12, 9] }
+          ]
+        }
+      }
+    },
+    {
+      "key": "jackie",
+      "name": "Jackie",
+      "type": "for_time",
+      "versions": {
+        "rx": {
+          "timeCapSeconds": 1320,
+          "lines": [
+            { "movement": "Row erg", "sets": 1, "quantities": [{ "unit": "m", "value": 1000 }] },
+            { "movement": "Thruster", "reps": [50], "load": { "men": 20, "women": 15 } },
+            { "movement": "Pull-up", "reps": [30] }
+          ]
+        },
+        "scaled": {
+          "timeCapSeconds": 1320,
+          "lines": [
+            { "movement": "Row erg", "sets": 1, "quantities": [{ "unit": "m", "value": 1000 }] },
+            { "movement": "Thruster", "reps": [50], "load": { "men": 15, "women": 11 } },
+            { "movement": "Pull-up", "reps": [30] }
+          ]
+        },
+        "beginner": {
+          "timeCapSeconds": 1320,
+          "lines": [
+            { "movement": "Row erg", "sets": 1, "quantities": [{ "unit": "m", "value": 800 }] },
+            { "movement": "Thruster", "reps": [30], "load": { "men": 11, "women": 7 } },
+            { "movement": "Ring row", "reps": [20] }
+          ]
+        }
+      }
+    },
+    {
+      "key": "karen",
+      "name": "Karen",
+      "type": "for_time",
+      "versions": {
+        "rx": {
+          "description": "Cible à 3 m pour les hommes, 2,7 m pour les femmes.",
+          "timeCapSeconds": 900,
+          "lines": [
+            { "movement": "Wall ball", "reps": [150], "load": { "men": 9, "women": 6 } }
+          ]
+        },
+        "scaled": {
+          "description": "Cible à 3 m pour les hommes, 2,7 m pour les femmes.",
+          "timeCapSeconds": 900,
+          "lines": [
+            { "movement": "Wall ball", "reps": [150], "load": { "men": 6, "women": 5 } }
+          ]
+        },
+        "beginner": {
+          "timeCapSeconds": 900,
+          "lines": [
+            { "movement": "Wall ball", "reps": [75], "load": { "men": 5, "women": 3 } }
+          ]
+        }
+      }
+    },
+    {
+      "key": "helen",
+      "name": "Helen",
+      "type": "for_time",
+      "versions": {
+        "rx": {
+          "timeCapSeconds": 900,
+          "lines": [
+            { "movement": "Run", "sets": 3, "quantities": [{ "unit": "m", "value": 400 }] },
+            { "movement": "American kettlebell swing", "reps": [21, 21, 21], "load": { "men": 24, "women": 16 } },
+            { "movement": "Pull-up", "reps": [12, 12, 12] }
+          ]
+        },
+        "scaled": {
+          "timeCapSeconds": 900,
+          "lines": [
+            { "movement": "Run", "sets": 3, "quantities": [{ "unit": "m", "value": 400 }] },
+            { "movement": "American kettlebell swing", "reps": [21, 21, 21], "load": { "men": 16, "women": 12 } },
+            { "movement": "Jumping pull-up", "reps": [12, 12, 12] }
+          ]
+        },
+        "beginner": {
+          "timeCapSeconds": 900,
+          "lines": [
+            { "movement": "Run", "sets": 3, "quantities": [{ "unit": "m", "value": 200 }] },
+            { "movement": "American kettlebell swing", "reps": [15, 15, 15], "load": { "men": 12, "women": 8 } },
+            { "movement": "Jumping pull-up", "reps": [9, 9, 9] }
+          ]
+        }
+      }
+    },
+    {
+      "key": "nancy",
+      "name": "Nancy",
+      "type": "for_time",
+      "versions": {
+        "rx": {
+          "timeCapSeconds": 1200,
+          "lines": [
+            { "movement": "Run", "sets": 5, "quantities": [{ "unit": "m", "value": 400 }] },
+            { "movement": "Overhead squat", "reps": [15, 15, 15, 15, 15], "load": { "men": 43, "women": 29 } }
+          ]
+        },
+        "scaled": {
+          "timeCapSeconds": 1200,
+          "lines": [
+            { "movement": "Run", "sets": 5, "quantities": [{ "unit": "m", "value": 400 }] },
+            { "movement": "Overhead squat", "reps": [15, 15, 15, 15, 15], "load": { "men": 29, "women": 20 } }
+          ]
+        },
+        "beginner": {
+          "timeCapSeconds": 1200,
+          "lines": [
+            { "movement": "Run", "sets": 5, "quantities": [{ "unit": "m", "value": 200 }] },
+            { "movement": "Overhead squat", "reps": [10, 10, 10, 10, 10], "load": { "men": 20, "women": 15 } }
+          ]
+        }
+      }
+    },
+    {
+      "key": "annie",
+      "name": "Annie",
+      "type": "for_time",
+      "versions": {
+        "rx": {
+          "timeCapSeconds": 720,
+          "lines": [
+            { "movement": "Double under", "reps": [50, 40, 30, 20, 10] },
+            { "movement": "Sit-up", "reps": [50, 40, 30, 20, 10] }
+          ]
+        },
+        "scaled": {
+          "timeCapSeconds": 720,
+          "lines": [
+            { "movement": "Double under", "reps": [30, 25, 20, 15, 10] },
+            { "movement": "Sit-up", "reps": [30, 25, 20, 15, 10] }
+          ]
+        },
+        "beginner": {
+          "timeCapSeconds": 720,
+          "lines": [
+            { "movement": "Single under", "reps": [35, 25, 15, 10, 5] },
+            { "movement": "Sit-up", "reps": [35, 25, 15, 10, 5] }
+          ]
+        }
+      }
+    },
+    {
+      "key": "cindy",
+      "name": "Cindy",
+      "type": "amrap",
+      "versions": {
+        "rx": {
+          "durationSeconds": 1200,
+          "lines": [
+            { "movement": "Pull-up", "reps": [5] },
+            { "movement": "Push-up", "reps": [10] },
+            { "movement": "Air squat", "reps": [15] }
+          ]
+        },
+        "scaled": {
+          "durationSeconds": 1200,
+          "lines": [
+            { "movement": "Ring row", "reps": [5] },
+            { "movement": "Knee push-up", "reps": [10] },
+            { "movement": "Air squat", "reps": [15] }
+          ]
+        },
+        "beginner": {
+          "durationSeconds": 720,
+          "lines": [
+            { "movement": "Ring row", "reps": [3] },
+            { "movement": "Knee push-up", "reps": [6] },
+            { "movement": "Air squat", "reps": [9] }
+          ]
+        }
+      }
+    },
+    {
+      "key": "chelsea",
+      "name": "Chelsea",
+      "type": "emom",
+      "versions": {
+        "rx": {
+          "intervalSeconds": 60,
+          "intervalCount": 30,
+          "lines": [
+            { "movement": "Pull-up", "reps": [5] },
+            { "movement": "Push-up", "reps": [10] },
+            { "movement": "Air squat", "reps": [15] }
+          ]
+        },
+        "scaled": {
+          "intervalSeconds": 60,
+          "intervalCount": 30,
+          "lines": [
+            { "movement": "Pull-up", "reps": [3] },
+            { "movement": "Push-up", "reps": [6] },
+            { "movement": "Air squat", "reps": [9] }
+          ]
+        },
+        "beginner": {
+          "intervalSeconds": 60,
+          "intervalCount": 20,
+          "lines": [
+            { "movement": "Ring row", "reps": [3] },
+            { "movement": "Knee push-up", "reps": [6] },
+            { "movement": "Air squat", "reps": [9] }
+          ]
+        }
+      }
+    },
+    {
+      "key": "dt",
+      "name": "DT",
+      "type": "for_time",
+      "versions": {
+        "rx": {
+          "timeCapSeconds": 1200,
+          "lines": [
+            { "movement": "Deadlift", "reps": [12, 12, 12, 12, 12], "load": { "men": 70, "women": 48 } },
+            { "movement": "Hang power clean", "reps": [9, 9, 9, 9, 9], "load": { "men": 70, "women": 48 } },
+            { "movement": "Push jerk", "reps": [6, 6, 6, 6, 6], "load": { "men": 70, "women": 48 } }
+          ]
+        },
+        "scaled": {
+          "timeCapSeconds": 1200,
+          "lines": [
+            { "movement": "Deadlift", "reps": [12, 12, 12, 12, 12], "load": { "men": 52, "women": 34 } },
+            { "movement": "Hang power clean", "reps": [9, 9, 9, 9, 9], "load": { "men": 52, "women": 34 } },
+            { "movement": "Push jerk", "reps": [6, 6, 6, 6, 6], "load": { "men": 52, "women": 34 } }
+          ]
+        },
+        "beginner": {
+          "timeCapSeconds": 1200,
+          "lines": [
+            { "movement": "Deadlift", "reps": [12, 12, 12, 12, 12], "load": { "men": 34, "women": 25 } },
+            { "movement": "Hang power clean", "reps": [9, 9, 9, 9, 9], "load": { "men": 34, "women": 25 } },
+            { "movement": "Push jerk", "reps": [6, 6, 6, 6, 6], "load": { "men": 34, "women": 25 } }
+          ]
+        }
+      }
+    },
+    {
+      "key": "murph",
+      "name": "Murph",
+      "type": "for_time",
+      "versions": {
+        "rx": {
+          "description": "Avec un gilet de 9 kg pour les hommes, 6 kg pour les femmes, si possible.",
+          "timeCapSeconds": 3600,
+          "lines": [
+            { "movement": "Run", "sets": 1, "quantities": [{ "unit": "m", "value": 1600 }] },
+            { "movement": "Pull-up", "reps": [100] },
+            { "movement": "Push-up", "reps": [200] },
+            { "movement": "Air squat", "reps": [300] },
+            { "movement": "Run", "sets": 1, "quantities": [{ "unit": "m", "value": 1600 }] }
+          ]
+        },
+        "scaled": {
+          "timeCapSeconds": 3600,
+          "lines": [
+            { "movement": "Run", "sets": 1, "quantities": [{ "unit": "m", "value": 1600 }] },
+            { "movement": "Pull-up", "reps": [50] },
+            { "movement": "Push-up", "reps": [100] },
+            { "movement": "Air squat", "reps": [150] },
+            { "movement": "Run", "sets": 1, "quantities": [{ "unit": "m", "value": 1600 }] }
+          ]
+        },
+        "beginner": {
+          "timeCapSeconds": 3600,
+          "lines": [
+            { "movement": "Run", "sets": 1, "quantities": [{ "unit": "m", "value": 800 }] },
+            { "movement": "Ring row", "reps": [5, 5, 5, 5, 5, 5, 5, 5, 5, 5] },
+            { "movement": "Knee push-up", "reps": [10, 10, 10, 10, 10, 10, 10, 10, 10, 10] },
+            { "movement": "Air squat", "reps": [15, 15, 15, 15, 15, 15, 15, 15, 15, 15] },
+            { "movement": "Run", "sets": 1, "quantities": [{ "unit": "m", "value": 800 }] }
+          ]
+        }
+      }
+    }
+  ]
+}

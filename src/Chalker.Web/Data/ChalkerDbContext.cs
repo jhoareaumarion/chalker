@@ -2,6 +2,7 @@ using System.Text;
 using Chalker.Domain;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Chalker.Web.Data;
 
@@ -140,6 +141,11 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                 // #521: what was done of each line in an AMRAP's last round, one entry per line; a tile is at most its line's
                 // count, which the form checks: metres and seconds count too, so an entry can pass 999.
                 t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
+                // ADR 0047: an attempt of a benchmark version is an AMRAP, For Time or EMOM part with both columns set.
+                t.HasCheckConstraint(
+                    "ck_session_parts_benchmark",
+                    "(benchmark_key is null) = (benchmark_version is null)"
+                    + " and (benchmark_key is null or (type in ('amrap', 'for_time', 'emom') and benchmark_version in ('rx', 'scaled', 'beginner')))");
                 t.HasCheckConstraint(
                     "ck_session_parts_strength",
                     "(type = 'strength') = (cap_seconds is not null) and (cap_seconds is null or cap_seconds between 1 and 7200) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
@@ -154,6 +160,10 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             part.HasIndex(p => new { p.SessionId, p.Position }).IsUnique();
             part.Property(p => p.Times).HasDefaultValue((short)1);
             part.Property(p => p.IsWarmup).HasDefaultValue(false);
+            part.Property(p => p.BenchmarkKey).HasColumnType("text");
+            part.Property(p => p.BenchmarkVersion).HasColumnType("text")
+                .HasConversion(new ValueConverter<BenchmarkLevel, string>(v => BenchmarkCatalogue.Code(v), s => BenchmarkCatalogue.LevelFromCode(s)!.Value));
+            part.HasIndex(p => new { p.AthleteId, p.BenchmarkKey });
             modelBuilder.Entity<StrengthPart>(strength =>
             {
                 strength.Property(p => p.Note).HasMaxLength(StrengthPart.NoteMaxLength);

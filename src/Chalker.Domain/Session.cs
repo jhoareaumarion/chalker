@@ -343,6 +343,38 @@ public abstract class SessionPart
     }
 
     /// <summary>
+    /// The key of the benchmark this part is an attempt of (ADR 0047), with <see cref="BenchmarkVersion"/>; null for a
+    /// part that is not one. Only an AMRAP, For Time or EMOM part of the benchmark's type is marked. A key the catalogue
+    /// no longer has leaves the part an ordinary one.
+    /// </summary>
+    public string? BenchmarkKey { get; private set; }
+
+    /// <summary>The version of the benchmark this part is an attempt of; set exactly when <see cref="BenchmarkKey"/> is.</summary>
+    public BenchmarkLevel? BenchmarkVersion { get; private set; }
+
+    /// <summary>
+    /// Records the part as an attempt of one version of a benchmark (ADR 0047): its result is the part's score, on the
+    /// session's date. Throws when the part is not of the benchmark's type.
+    /// </summary>
+    public void MarkAttempt(Benchmark benchmark, BenchmarkLevel version)
+    {
+        if (!benchmark.Fits(this))
+        {
+            throw new InvalidOperationException($"A {GetType().Name} cannot be an attempt of '{benchmark.Key}', a {benchmark.Type} benchmark.");
+        }
+
+        BenchmarkKey = benchmark.Key;
+        BenchmarkVersion = version;
+    }
+
+    /// <summary>Makes the part an ordinary one again.</summary>
+    public void Unmark()
+    {
+        BenchmarkKey = null;
+        BenchmarkVersion = null;
+    }
+
+    /// <summary>
     /// The catalogue movements listed on an AMRAP, For Time or EMOM part (#60, ADR 0013), at most 15, in no
     /// particular order: one row per set of a line (#138), see <see cref="Lines"/>.
     /// </summary>

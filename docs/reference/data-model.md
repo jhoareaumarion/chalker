@@ -141,6 +141,8 @@ Common columns:
 | `note` | varchar(300) | `strength` only; optional |
 | `source_kind` | text | not null; `manual`, `image` or `text` (`ck_session_parts_source`) |
 | `source_text` | varchar(2000) | required when `source_kind` is `image` or `text`, null for `manual`; the text the part was read from; never changed by an edit |
+| `benchmark_key` | text | null; the key of the benchmark of `seed/benchmarks.json` the part is an attempt of (ADR [0047](../explanation/adr/0047-benchmarks.md), #615). Set with `benchmark_version` or not at all, only on `amrap`, `for_time` and `emom` (`ck_session_parts_benchmark`); the part's type is the benchmark's, an application rule. Indexed with `athlete_id`. A key removed from the file leaves the part an ordinary one |
+| `benchmark_version` | text | null; `rx`, `scaled` or `beginner`, the version attempted; set exactly when `benchmark_key` is |
 
 `source_kind` says where a part came from:
 
@@ -149,6 +151,8 @@ Common columns:
 - `text`: reserved for creating a part from pasted text, which is deferred (#45 to #47, ADR 0008); `source_text` would be the pasted text exactly as received.
 
 Both columns are part of the first migration, so every part saved before #462 is correctly marked `manual`.
+
+An **attempt** of a benchmark version is a part with `benchmark_key` and `benchmark_version` set (ADR 0047). Its result is the part's score, on the session's date; a part with a score is never planned, so every attempt is done. There is no table of attempts: deleting the session deletes its parts, and with them the attempt. The name shown ("Fran · Rx") is drawn from the catalogue, never stored.
 
 Columns by type. A column is null for every other type; check constraints enforce both directions.
 
@@ -320,7 +324,7 @@ None of these is stored.
 
 ## Seed files
 
-The three files are at the root of the repository, in `seed/`, and are embedded in the build. All are loaded into memory at startup as catalogues; only movement names and the lift flag are copied to the database.
+The files are at the root of the repository, in `seed/`, and are embedded in the build. All are loaded into memory at startup as catalogues; only movement names and the lift flag are copied to the database.
 
 ### `seed/movements.json`
 
@@ -375,7 +379,7 @@ Muscle ids are the groups of the muscle map: `quads`, `glutes`, `hamstrings`, `c
 
 At each deployment the `migrate` step inserts every name whose `name_key` is absent. It never updates or deletes. Removing a name from the file does not remove the movement.
 
-**Movement catalogue.** Like the skill catalogue, the application loads the file into memory at startup. Families, groups and muscle levels are not copied to the database. A movement's family and muscles are found by its `name_key`, and only for a seeded movement (`created_by_athlete_id` null). A movement an athlete added has no family and no map: a lift added this way goes to "Autres lifts", even if its name later appears in the file. Changing a level is a pull request on the file, live at the next deployment, with no migration. A unit test asserts that the file holds the 24 signed-off lifts (#25, ADR 0020) and the 106 signed-off other movements (#60, #202, #220, #244, #314, #352), and that every family and muscle id is known. A file that breaks these rules stops the application and the `migrate` command from starting.
+**Movement catalogue.** Like the skill catalogue, the application loads the file into memory at startup. Families, groups and muscle levels are not copied to the database. A movement's family and muscles are found by its `name_key`, and only for a seeded movement (`created_by_athlete_id` null). A movement an athlete added has no family and no map: a lift added this way goes to "Autres lifts", even if its name later appears in the file. Changing a level is a pull request on the file, live at the next deployment, with no migration. A unit test asserts that the file holds the 24 signed-off lifts (#25, ADR 0020) and the signed-off other movements (#60, #202, #220, #244, #314, #352, #615), and that every family and muscle id is known. A file that breaks these rules stops the application and the `migrate` command from starting.
 
 ### `seed/skills.json`
 
@@ -436,6 +440,52 @@ Where athletes train, in display order (ADR 0034). Never copied to the database.
 | `noDrop` | optional, true where a bar cannot be dropped |
 
 A movement can be done in an area when all its implements are there (a lift needs `barbell`), it is not a `drop` movement where `noDrop` is set, and its barbell load is at most `maxBarbellKg`; a movement with no load passes. A file that breaks a rule above stops the application and the `migrate` command from starting.
+
+### `seed/benchmarks.json`
+
+The benchmarks, the well-known WODs every athlete shares, in display order (ADR [0047](../explanation/adr/0047-benchmarks.md), #615). Never copied to the database: a part names its benchmark by key and version.
+
+```json
+{
+  "benchmarks": [
+    {
+      "key": "fran",
+      "name": "Fran",
+      "type": "for_time",
+      "versions": {
+        "rx": {
+          "timeCapSeconds": 720,
+          "lines": [
+            { "movement": "Thruster", "reps": [21, 15, 9], "load": { "men": 43, "women": 29 } },
+            { "movement": "Pull-up", "reps": [21, 15, 9] }
+          ]
+        },
+        "scaled": { "...": "..." },
+        "beginner": { "...": "..." }
+      }
+    }
+  ]
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `key` | lower-case slug, unique; permanent: a part refers to it. A removed benchmark leaves its attempts as ordinary parts; a different workout is a new key |
+| `name` | required, unique (case ignored), displayed as written and not translated ("Fran") |
+| `type` | `amrap`, `for_time` or `emom`: the type of the part of every version |
+| `versions` | exactly `rx`, `scaled` and `beginner`, each written out in full even where it repeats another. A version is not changed once shipped, except to correct an error |
+| version `durationSeconds` | AMRAP only, required: 1 to 7200 |
+| version `timeCapSeconds` | For Time only, required: 1 to 7200 |
+| version `intervalSeconds`, `intervalCount` | EMOM only, required: 10 to 600, and 1 to 120 |
+| version `description` | optional, French, 1 to 2000 characters: what the fields cannot hold (a wall-ball target, Murph's vest); fills the part's text |
+| version `lines` | 1 to 15 movement lines, in order. The part is done once (`times` = 1). An EMOM's lines are what is done in each interval |
+| line `movement` | a name of `movements.json`, written as there, not the rest entry |
+| line `reps` | one entry per set, 1 to 999 each: a rep scheme such as 21-15-9 is one set per round, and "5 rounds of" one set per round on each line. 1 to 20 sets |
+| line `sets` | for a line without reps only (a run): the number of sets, 1 to 20; such a line has a quantity |
+| line `load` | optional, `{ "men": kg, "women": kg }`, each above 0 and at most 500, the same on every set; only on a movement whose unit is `kg` (a lift, Wall ball, a kettlebell swing). Which column applies is the athlete's « Homme » / « Femme » choice (#624) |
+| line `quantities` | optional, `[{ "unit": u, "value": v }]`: a unit of a quantity other than `kg` (a load is `load`), at most once each, above 0, up to 2 decimals and within the unit's maximum; not on a lift. Same on every set |
+
+The application and `migrate` load the file into `BenchmarkCatalogue` at startup, after the movement catalogue, and do not start when it breaks a rule above. A unit test checks the committed file: the 14 benchmarks of ADR 0047, their three versions, and that every movement is known.
 
 ### Skill catalogue
 

@@ -17,6 +17,7 @@ internal static class MigrateCommand
         {
             var catalogue = MovementSeed.LoadCatalogue();
             var skills = SkillSeed.LoadCatalogue();
+            BenchmarkSeed.LoadCatalogue(catalogue); // ADR 0047: a bad file stops the release here too.
             var database = DatabaseSettings.Load(config);
             var options = new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(database.ConnectionString).Options;
             await using var db = new ChalkerDbContext(options);
