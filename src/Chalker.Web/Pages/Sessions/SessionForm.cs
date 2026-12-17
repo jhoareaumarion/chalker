@@ -51,6 +51,19 @@ public sealed class PartForm
     /// <summary>The type the part was read as: a part whose type the athlete changed is no longer the one read (#462).</summary>
     public string? SourceType { get; set; }
 
+    /// <summary>
+    /// The benchmark and version the part is an attempt of (#601, ADR 0047), as the two hidden fields carry them through
+    /// every round trip of the form. They are checked when saved: a type changed since drops them.
+    /// </summary>
+    public string? BenchmarkKey { get; set; }
+
+    public string? BenchmarkVersion { get; set; }
+
+    /// <summary>The benchmark the part is an attempt of, while it is still of the type that benchmark has.</summary>
+    public Benchmark? MarkedBenchmark(BenchmarkCatalogue catalogue) =>
+        catalogue.Find(BenchmarkKey) is { } benchmark && BenchmarkCatalogue.LevelFromCode(BenchmarkVersion) is not null
+            && ChosenType is { } type && type == benchmark.Type ? benchmark : null;
+
     /// <summary>The count typed, when it is a whole number from 1 to 10.</summary>
     public int? TimesValue => int.TryParse(Times, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var t) && t is >= 1 and <= SessionPart.MaxTimes ? t : null;
 
@@ -463,8 +476,60 @@ public sealed class PartForm
             (blank.Rounds, blank.ExtraReps, blank.Outcome, blank.TimeMin, blank.TimeSec, blank.RepsAtCap, blank.TotalReps);
         // #521: nor the last round.
         (form.LastRound, form.LastRoundState) = ([], null);
-        // A copy is entered by the athlete, not read from a photo.
+        // A copy is entered by the athlete, not read from a photo, and is no attempt of a benchmark until marked (#602).
         (form.SourceText, form.SourceType) = (null, null);
+        (form.BenchmarkKey, form.BenchmarkVersion) = (null, null);
+        return form;
+    }
+
+    /// <summary>
+    /// A part as a benchmark version prescribes it (#601, ADR 0047): the type's parameters, the version's text in the
+    /// description, and one movement line per catalogue line with its sets, reps and quantities, the load being the one of
+    /// <paramref name="loads"/>. The part is marked as an attempt of that version; the result is left to enter. A line
+    /// whose movement the catalogue of the athlete lacks is left out.
+    /// </summary>
+    public static PartForm ForBenchmark(Benchmark benchmark, BenchmarkVersion version, BenchmarkLoads loads, MovementChoices choices)
+    {
+        var form = new PartForm
+        {
+            Type = Types.First(t => t.Type == benchmark.Type).Value,
+            Description = version.Description,
+            BenchmarkKey = benchmark.Key,
+            BenchmarkVersion = BenchmarkCatalogue.Code(version.Level),
+            DurationMin = version.DurationSeconds is { } duration ? WholeMinutes(duration) : null,
+            CapMin = version.TimeCapSeconds is { } cap ? WholeMinutes(cap) : null,
+        };
+        if (benchmark.Type == PartType.Emom)
+        {
+            (form.IntervalSeconds, form.IntervalCount) = (Text(version.IntervalSeconds!.Value), Text(version.IntervalCount!.Value));
+        }
+
+        foreach (var line in version.Lines)
+        {
+            if (choices.All.FirstOrDefault(m => m.Name == line.Movement) is not { } movement)
+            {
+                continue;
+            }
+
+            form.AlignReps();
+            var index = form.Movements.Count;
+            (QuantityUnit Unit, decimal Value)? quantity = line.Load is { } load ? (QuantityUnit.Kg, load.For(loads)) : line.Quantities.Count > 0 ? line.Quantities[0] : null;
+            string? Reps(int? reps) => reps is { } r ? Text(r) : null;
+            form.Movements.Add(movement.Id.ToString());
+            form.Reps.Add(Reps(line.Reps[0]));
+            form.Open.Add(false);
+            form.LastRound.Add(null);
+            if (quantity is { } q)
+            {
+                form.Qty.Add(new QuantityForm { Line = index, Unit = Quantity.Code(q.Unit), Value = Number(q.Value), Original = Number(q.Value) });
+            }
+
+            foreach (var more in line.Reps.Skip(1))
+            {
+                form.MoreSets.Add(new LineSetForm { Line = index, Reps = Reps(more), Unit = quantity is { } m ? Quantity.Code(m.Unit) : null, Value = quantity is { } n ? Number(n.Value) : null, Original = quantity is { } o ? Number(o.Value) : null });
+            }
+        }
+
         return form;
     }
 
@@ -480,6 +545,8 @@ public sealed class PartForm
             Times = Text(part.Times),
             Warmup = part.IsWarmup,
             FirstPrSearch = part is StrengthPart { FirstPrSearch: true },
+            BenchmarkKey = part.BenchmarkKey,
+            BenchmarkVersion = part.BenchmarkVersion is { } level ? BenchmarkCatalogue.Code(level) : null,
             Movements = [.. lines.Select(sets => sets[0].MovementId.ToString())],
             Reps = [.. lines.Select(sets => RepsText(sets[0]))],
             Qty = [.. lines.SelectMany((sets, line) => units[line] is not { } unit
@@ -633,6 +700,8 @@ public sealed class PartForm
         SourceText: SourceType is not null && SourceType == Type ? SourceText : null,
         TotalReps: TotalReps,
         FirstPrSearch: FirstPrSearch,
+        BenchmarkKey: BenchmarkKey,
+        BenchmarkVersion: BenchmarkVersion,
         FullRound: LastRoundState switch { "full" => true, "partial" => false, _ => null },
         Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Index: i)).Where(l => l.Choice is not null)
             .Select(l => Line(l.Choice!, l.Index))]);

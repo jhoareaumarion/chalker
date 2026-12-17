@@ -24,7 +24,7 @@ public sealed class ReadOfflineTests(PostgresServer postgres)
         var bar = page.Locator("[data-net='off']");
         await Assertions.Expect(bar).ToBeVisibleAsync();
         await Assertions.Expect(bar).ToContainTextAsync("Données du");
-        await Assertions.Expect(page.Locator("main a[href='/sessions/new']").First).Not.ToHaveAttributeAsync("aria-disabled", "true");
+        await Assertions.Expect(page.Locator("main a[href='/sessions/choose']").First).Not.ToHaveAttributeAsync("aria-disabled", "true");
         await phone.AssertNoHorizontalScroll();
 
         foreach (var (path, heading) in new[] { ("/", "Enzo"), ("/prs", "PR"), ("/skills/box-pull-up", "Box pull-up"), ("/skills/tree/core", "Skills") })

@@ -265,6 +265,17 @@ for (const type of ['input', 'change']) {
 }
 document.addEventListener('chalker:changed', () => followSums(document));
 
+// #601: a part started from a benchmark stops being it when its type changes (the server drops the mark on saving); the
+// part says so at once and shows the mark again if the type is put back.
+document.addEventListener('change', (event) => {
+  const box = event.target.closest?.('section.part')?.querySelector('[data-benchmark]');
+  if (box && event.target.matches('.seg-types input[type="radio"]')) {
+    const same = event.target.value === box.dataset.benchmark;
+    box.querySelector('[data-benchmark-mark]').hidden = !same;
+    box.querySelector('[data-benchmark-dropped]').hidden = same;
+  }
+});
+
 // The menu of a movement line closes on a tap elsewhere and on Escape.
 const closeMenus = (except) => {
   for (const menu of document.querySelectorAll('.line-menu[open]')) {

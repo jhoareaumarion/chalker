@@ -21,10 +21,32 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
     /// scored part (AMRAP, For Time, EMOM) it is for the next day at the time of the source, which makes it a plan;
     /// with one, which a plan cannot hold, it starts now. Another athlete's session starts an empty form.
     /// </summary>
-    public async Task OnGetAsync(Guid? from = null)
+    /// <summary>
+    /// <c>?benchmark=fran&amp;version=rx</c> fills the form with a benchmark's version (#601, ADR 0047), the loads being
+    /// the athlete's choice of « Homme » or « Femme »: without one, or for a benchmark or version unknown, the pages that
+    /// choose lead there. Nothing is saved until the session is.
+    /// </summary>
+    public async Task<IActionResult> OnGetAsync(Guid? from = null, string? benchmark = null, string? version = null)
     {
         await Prepare();
         Date = LocalNow;
+        if (benchmark is not null || version is not null)
+        {
+            if (Benchmarks.Find(benchmark) is not { } found || BenchmarkCatalogue.LevelFromCode(version) is not { } level)
+            {
+                return Redirect(BenchmarkPages.Catalogue);
+            }
+
+            if (Athlete?.BenchmarkLoads is not { } loads)
+            {
+                return Redirect(BenchmarkPages.Versions(found.Key, level));
+            }
+
+            Parts = [PartForm.ForBenchmark(found, found.Version(level), loads, Choices)];
+            FillLines();
+            return Page();
+        }
+
         if (from is { } id && await FindWithParts(id) is { } source)
         {
             Parts = [.. source.Parts.OrderBy(p => p.Position).Select(PartForm.CopyOf)];
@@ -34,6 +56,8 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
                 Date = LocalNow.Date.AddDays(1).Add(source.PerformedAt.ToTimeSpan());
             }
         }
+
+        return Page();
     }
 
     public async Task<IActionResult> OnPostAsync()

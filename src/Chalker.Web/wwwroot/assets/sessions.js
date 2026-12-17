@@ -363,3 +363,70 @@ const wireNewSheet = () => {
   document.addEventListener('chalker:online', () => offline(false));
 };
 wireNewSheet();
+
+// The catalogue of benchmarks (#601, ADR 0047): the search field keeps the benchmarks whose name or movements contain what is
+// typed, as soon as a character is typed, with no button. The text is folded as the server folds it (MovementChoices.SearchKey):
+// lower case, no accents, hyphens or spaces. Without the script the field is a GET form sent with Enter.
+const wireBenchmarks = () => {
+  const page = document.querySelector('[data-benchmarks]');
+  if (!page) {
+    return;
+  }
+
+  const fold = (text) => text.normalize('NFD').replace(/[̀-ͯ\s-]/g, '').toLowerCase();
+  const form = page.querySelector('[data-benchmark-filter]');
+  const input = form.querySelector('input');
+  const status = page.querySelector('[data-filter-status]');
+  const empty = page.querySelector('[data-filter-empty]');
+  const fill = (template, values) => template.replace(/\{(\d)\}/g, (_, i) => values[Number(i)]);
+  const apply = () => {
+    const typed = input.value.trim();
+    const key = fold(typed);
+    let shown = 0;
+    for (const group of page.querySelectorAll('[data-filter-group]')) {
+      let any = false;
+      for (const row of group.querySelectorAll('[data-search]')) {
+        const match = row.dataset.search.includes(key);
+        row.hidden = !match;
+        any ||= match;
+        shown += match ? 1 : 0;
+      }
+      group.hidden = !any;
+    }
+    const total = Number(status.dataset.total);
+    status.hidden = typed === '';
+    const template = shown === 0 ? status.dataset.zero : shown === 1 ? status.dataset.one : status.dataset.other;
+    status.querySelector('[data-status-text]').textContent = fill(template, [shown, total, typed]);
+    empty.hidden = shown > 0;
+    const text = empty.querySelector('[data-text]');
+    text.textContent = fill(text.dataset.text, [typed]);
+  };
+  input.addEventListener('input', apply);
+  // The filter is live: Enter has nothing more to send.
+  form.addEventListener('submit', (event) => event.preventDefault());
+  apply();
+
+  document.addEventListener('click', (event) => {
+    if (event.target.closest?.('[data-filter-status] a, [data-filter-empty] a')) {
+      event.preventDefault();
+      input.value = '';
+      apply();
+      input.focus();
+    }
+  });
+};
+wireBenchmarks();
+
+// The version step, when the athlete has not chosen « Homme » or « Femme » yet (#624, #601): the cards show the loads of the
+// choice as soon as it is made. Without the script they appear in the form.
+const wireBenchmarkVersions = () => {
+  const form = document.querySelector('[data-benchmark-versions]');
+  form?.addEventListener('change', (event) => {
+    if (event.target.matches('input[name="BenchmarkLoads"]')) {
+      for (const text of form.querySelectorAll('[data-version-text]')) {
+        text.textContent = event.target.value === 'men' ? text.dataset.men : text.dataset.women;
+      }
+    }
+  });
+};
+wireBenchmarkVersions();

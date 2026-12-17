@@ -1,0 +1,15 @@
+@page "/sessions/choose"
+@model ChooseModel
+@inject IStringLocalizer<Sessions> T
+@{
+    ViewData["Title"] = T["New.Button"].Value;
+    ViewData["Nav"] = "sessions";
+}
+@* #601, ADR 0047: what « Nouvelle séance » asks, as a page, without the script or without photo reading (the sheet otherwise). *@
+<div class="stack">
+<div class="back-title">
+<partial name="_Back" model='"/sessions"' />
+<h1>@T["New.Button"]</h1>
+</div>
+<partial name="_NewRows" />
+</div>
