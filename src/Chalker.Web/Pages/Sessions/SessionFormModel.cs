@@ -88,6 +88,9 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     protected ChalkerDbContext Db => db;
 
+    /// <summary>The seeded benchmarks (ADR 0047), which a part's mark is checked against.</summary>
+    public BenchmarkCatalogue Benchmarks => HttpContext.RequestServices.GetRequiredService<BenchmarkCatalogue>();
+
     protected MovementCatalogue Catalogue => catalogue;
 
     protected DateTimeOffset Now => time.GetUtcNow();
@@ -216,7 +219,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         FillLines();
 
         // A date the browser mangled does not bind and arrives as null: it is reported as missing.
-        var (input, errors) = SessionInput.Validate(Date, Notes, [.. Parts.Select(p => p.ToFields(Choices))], LocalNow, Planning, CanPlan);
+        var (input, errors) = SessionInput.Validate(Date, Notes, [.. Parts.Select(p => p.ToFields(Choices))], LocalNow, Planning, CanPlan, Benchmarks);
         // A movement read from a photo that is still unknown stops the save, whatever else is right (#427).
         var unresolved = Parts.Select((p, i) => (p, i)).Where(x => x.p.Unresolved.Count > 0).Select(x => new FormError(x.i, SessionError.MovementUnresolved)).ToList();
         Errors = [.. errors, .. unresolved];

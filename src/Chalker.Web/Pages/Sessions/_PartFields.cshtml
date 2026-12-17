@@ -2,6 +2,7 @@
 @model Chalker.Web.Pages.Sessions.PartFormView
 @inject IStringLocalizer<Sessions> T
 @inject Chalker.Web.Operations.ChalkerSettings Settings
+@inject BenchmarkCatalogue Benchmarks
 @{
     var p = Model.Id;
     var number = Model.Index + 1;
@@ -17,7 +18,9 @@
     var countError = Model.ErrorFor("count");
     var totalRepsError = Model.ErrorFor("totalreps");
     // #520: the EMOM result starts as the sum of the sets; a note says when the result typed differs from it.
-    var sum = Model.Sum;
+    // #601: a benchmark's lines describe one interval, so their sum is not its result: no pre-filled result, no sum note.
+    var marked = Model.Part.MarkedBenchmark(Benchmarks);
+    var sum = marked is null ? Model.Sum : 0;
     var typedTotal = int.TryParse(Model.Part.TotalReps?.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var typed) ? typed : (int?)null;
     var totalShown = string.IsNullOrWhiteSpace(Model.Part.TotalReps) && sum is > 0 and <= SessionInput.MaxCount ? sum.ToString(System.Globalization.CultureInfo.InvariantCulture) : Model.Part.TotalReps;
     var differs = sum > 0 && typedTotal is { } t && t != sum;
@@ -41,6 +44,16 @@
 <input type="hidden" name="@(n).SourceType" value="@Model.Part.SourceType">
 }
 <div class="stack">
+@if (marked is not null)
+{
+    // #601, ADR 0047: the mark of a part started from a benchmark travels with it in two hidden fields; changing the type drops it.
+<div class="stack-sm" data-benchmark="@PartForm.Types.First(t => t.Type == marked.Type).Value">
+<p data-benchmark-mark><span class="eyebrow">@T["Benchmark.Eyebrow"]</span><br><strong>@marked.Name · @T["Benchmark.Level." + Model.Part.BenchmarkVersion]</strong></p>
+<p class="hint" data-benchmark-dropped hidden>@T["Benchmark.Dropped", marked.Name, T["Benchmark.Level." + Model.Part.BenchmarkVersion]]</p>
+<input type="hidden" name="@(n).BenchmarkKey" value="@Model.Part.BenchmarkKey">
+<input type="hidden" name="@(n).BenchmarkVersion" value="@Model.Part.BenchmarkVersion">
+</div>
+}
 <fieldset class="field" aria-describedby="@p-type-hint@(typeError is null ? "" : $" {p}-type-err")"><legend class="label">@T["Field.Type"]</legend>
 <div class="seg seg-types">
 @* A plan has no part with a score (#204). *@
@@ -165,7 +178,7 @@ else if (Model.Part.Warmup)
 </div>
 @* #520: one number of reps, pre-filled with the sum of the sets and free to change. *@
 <div class="if-emom">
-<div class="field"><label for="@p-totalreps">@T["Field.Result"]</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@p-totalreps" name="@(n).TotalReps" value="@totalShown" data-sum="@sum" aria-describedby="@(totalDescribed.Length == 0 ? null : totalDescribed)" aria-invalid="@(totalRepsError is null ? null : "true")" inputmode="numeric" maxlength="5" autocomplete="off"><span class="unit">@T["Unit.Reps"]</span></div>
+<div class="field"><label for="@p-totalreps">@T["Field.Result"]</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@p-totalreps" name="@(n).TotalReps" value="@totalShown" @(marked is null ? Html.Raw($"data-sum=\"{sum}\"") : null) aria-describedby="@(totalDescribed.Length == 0 ? null : totalDescribed)" aria-invalid="@(totalRepsError is null ? null : "true")" inputmode="numeric" maxlength="5" autocomplete="off"><span class="unit">@T["Unit.Reps"]</span></div>
 @if (!string.IsNullOrEmpty(readSaid))
 {
 <p class="hint" id="@p-res-hint">@T["Field.Result.Read", read!.Label, readSaid]</p>
