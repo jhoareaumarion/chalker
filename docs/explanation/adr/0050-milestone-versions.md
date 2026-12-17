@@ -1,6 +1,6 @@
 # 0050. Every merge to main is a patch; a completed milestone is the next minor version, tagged, built and deployed by CI
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-17, with these answers: a minor's French title is the `Changelog:` line of the milestone description; a milestone completes when its epic, last, is closed; the five complete milestones (M12, M14, M15, M19, M21) were closed before #656 ships and stay history
 - Date: 2026-12-17
 - Issues: #655, for #656, #657 and #658 (epic #654)
 - Amends: [0033](0033-changelog-from-pull-requests.md) (the changelog is grouped by minor version) and the versioning convention of `CLAUDE.md`
@@ -87,6 +87,6 @@ Rejected: grouping each entry under the milestone of its pull request's issue. I
 - The version says what shipped: the minor counts milestones, the patch counts merges since.
 - Every merge still reaches the pod within minutes. A minor adds one build and deploy of code already running.
 - The changelog page of #658 needs the mockup of #657; until it ships, the page lists the minor's entries by day as today.
-- Five milestones are complete and still open. Closed before #656 ships, they stay history; closed after, they are released together as one minor.
+- The five complete milestones (M12, M14, M15, M19, M21) were closed on 2026-12-17, before #656 ships: they stay history, with no minor of their own.
 - Tested in the unit tests of the workflow scripts: the milestones to release, the version, the cases of section 4, and the changelog grouping. The workflow wiring is verified on a real milestone close (#656).
 - Rollback: as today, by deploying an older image. Undoing this ADR is restoring `GitVersion.yml` and removing the release step; the tags stay valid versions.
