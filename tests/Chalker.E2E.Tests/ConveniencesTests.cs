@@ -64,7 +64,7 @@ public sealed class ConveniencesTests(PostgresServer postgres)
         await page.Visit("/");
         var previous = page.GetByRole(AriaRole.Button, new() { Name = "Skillset précédent" });
         var next = page.GetByRole(AriaRole.Button, new() { Name = "Skillset suivant" });
-        var tiles = page.Locator(".family-tile");
+        var tiles = page.Locator(".family-tiles .family-tile");
 
         await Assertions.Expect(previous).ToHaveAttributeAsync("aria-disabled", "true");
 

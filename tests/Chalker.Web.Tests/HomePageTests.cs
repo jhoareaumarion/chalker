@@ -20,6 +20,44 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
     [Fact]
+    public async Task Today_comes_right_after_the_greeting_with_the_button_that_starts_a_session()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await (await browser.Get("/")).ReadHtml();
+
+        var today = page.QuerySelector("main section[aria-labelledby=h-today]")!;
+        Assert.Equal("Aujourd’hui", today.QuerySelector("h2#h-today")!.TextContent);
+        Assert.Equal("Rien de prévu aujourd’hui.", today.QuerySelector("p.muted")!.TextContent);
+        var button = today.QuerySelector("a.btn.btn-primary.btn-block")!;
+        Assert.Equal("Faire une séance", button.TextContent.Trim());
+        Assert.Equal("/sessions/choose", button.GetAttribute("href"));
+        Assert.True(button.HasAttribute("data-new-session"));
+        Assert.Contains("#i-plus", button.QuerySelector("use")!.GetAttribute("href"));
+        Assert.Same(today, page.QuerySelector("main h1")!.ParentElement!.NextElementSibling);
+        // Without photo reading there is no sheet: the link leads to the choice page.
+        Assert.Null(page.QuerySelector("[data-sheet]"));
+        var choice = await (await browser.Get("/sessions/choose")).ReadHtml();
+        Assert.Equal("Nouvelle séance", choice.QuerySelector("main h1")!.TextContent);
+    }
+
+    [Fact]
+    public async Task With_photo_reading_the_home_page_has_the_same_sheet_as_the_sessions_list()
+    {
+        _app.Settings["Chalker:PhotoReading:BaseUrl"] = "https://llm.test";
+        _app.Settings["Chalker:PhotoReading:ApiKey"] = "test-key";
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var home = await (await browser.Get("/")).ReadHtml();
+        var list = await (await browser.Get("/sessions")).ReadHtml();
+
+        string[] Rows(IDocument page) => [.. page.QuerySelectorAll("[data-sheet] .row-title").Select(t => t.TextContent)];
+        Assert.Equal(["Benchmark", "Personnalisée", "Prendre le tableau en photo", "Choisir une photo"], Rows(home));
+        Assert.Equal(Rows(list), Rows(home));
+        Assert.Equal("/sessions/choose", home.QuerySelector("[data-new-session]")!.GetAttribute("href"));
+    }
+
+    [Fact]
     public async Task The_home_page_shows_today_in_French_and_greets_me_by_name()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member(name: "Enzo Muzart"));
@@ -37,7 +75,7 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     {
         var page = await Home(await _app.SignedInBrowser(StubUser.Member()));
 
-        Assert.Equal("Skills 0/65 acquis", page.QuerySelector("main h2")!.TextContent);
+        Assert.Equal("Skills 0/65 acquis", page.QuerySelector("#h-skills")!.TextContent);
         Assert.Equal(
             ["/skills/tree/pulling", "/skills/tree/pushing", "/skills/tree/inversion", "/skills/tree/core", "/skills/tree/legs", "/skills/tree/rope", "/skills/tree/cardio"],
             page.QuerySelectorAll("[aria-labelledby=h-skills] a.family-tile").Select(a => a.GetAttribute("href")));
@@ -64,7 +102,7 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
         var mine = await Home(browser);
         var theirs = await Home(await _app.SignedInBrowser(StubUser.Member("athlete-b", "B")));
 
-        Assert.Equal("Skills 3/65 acquis", mine.QuerySelector("main h2")!.TextContent);
+        Assert.Equal("Skills 3/65 acquis", mine.QuerySelector("#h-skills")!.TextContent);
         Assert.Equal(["Box pull-up"], Names(mine, "pulling", "is-achieved"));
         Assert.Equal(["Single-leg box pull-up", "Box chest-to-bar pull-up"], Names(mine, "pulling", "is-available"));
         Assert.Equal("2/13 acquis", Tile(mine, "pulling").QuerySelector(".ring-count")!.TextContent);
@@ -101,7 +139,7 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Home(browser);
 
-        Assert.Equal("Skills 0/65 acquis", page.QuerySelector("main h2")!.TextContent);
+        Assert.Equal("Skills 0/65 acquis", page.QuerySelector("#h-skills")!.TextContent);
         Assert.Empty(page.QuerySelectorAll(".tile-names.is-achieved"));
     }
 
