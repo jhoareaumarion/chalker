@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Chalker.Web.Data.Migrations;
 
 [DbContext(typeof(ChalkerDbContext))]
-[Migration("20261216200226_AddPlannedLifts")]
-partial class _20261216200226_AddPlannedLifts
+[Migration("20261216231250_FailedSets")]
+partial class _20261216231250_FailedSets
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -425,6 +425,10 @@ partial class _20261216200226_AddPlannedLifts
                     .HasColumnType("character varying(300)")
                     .HasColumnName("note");
 
+                b.Property<DateTimeOffset?>("NotifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("notified_at");
+
                 b.Property<DateOnly>("PerformedOn")
                     .HasColumnType("date")
                     .HasColumnName("performed_on");
@@ -495,11 +499,6 @@ partial class _20261216200226_AddPlannedLifts
                 b.Property<DateOnly>("PerformedOn")
                     .HasColumnType("date")
                     .HasColumnName("performed_on");
-
-                b.PrimitiveCollection<Guid[]>("PlannedLifts")
-                    .IsRequired()
-                    .HasColumnType("uuid[]")
-                    .HasColumnName("planned_lifts");
 
                 b.PrimitiveCollection<string[]>("PlannedSkills")
                     .IsRequired()
@@ -680,6 +679,12 @@ partial class _20261216200226_AddPlannedLifts
                 b.Property<Guid>("AthleteId")
                     .HasColumnType("uuid")
                     .HasColumnName("athlete_id");
+
+                b.Property<bool>("Failed")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("failed");
 
                 b.Property<bool>("IsWarmup")
                     .ValueGeneratedOnAdd()

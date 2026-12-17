@@ -55,6 +55,10 @@ internal sealed class PartText(
         _ => TypeName(part),
     });
 
+    /// <summary>The heaviest load of each lift of a Force part, "Back squat 90 kg" (#103), one entry per lift.</summary>
+    public IEnumerable<string> HeaviestLifts(StrengthPart strength) =>
+        strength.Heaviest().Select(h => text["Score.Strength", LiftName(strength, h.LiftId), Kilograms(h.LoadKg)].Value);
+
     /// <summary>
     /// What a part is made of, one entry per line (#102): a Force part's lifts with their sets, else the lines of
     /// its workout text, then its movement lines.
@@ -103,7 +107,7 @@ internal sealed class PartText(
     {
         AccessoryPart => null,
         // #103: the heaviest load of each lift, "Back squat 90 kg · Front squat 70 kg".
-        StrengthPart strength => string.Join(" · ", strength.Heaviest().Select(h => text["Score.Strength", LiftName(strength, h.LiftId), Kilograms(h.LoadKg)].Value)),
+        StrengthPart strength => string.Join(" · ", HeaviestLifts(strength)),
         ForTimePart { TimeSeconds: { } time } => Duration(time),
         ForTimePart forTime => forTime.RepsAtCap == 1 ? text["Score.Capped.One", 1] : text["Score.Capped.Other", forTime.RepsAtCap ?? 0],
         // #520: one number of reps; none for an EMOM saved before it whose sets add up to 0.
@@ -241,7 +245,7 @@ internal sealed class PartText(
         Groups(strength, liftId).Select(g => text["Set.Group", g.Count, g.Reps, Kilograms(g.LoadKg)].Value + (g.Warmup ? $" {text["Set.Warmup"].Value}" : ""));
 
     /// <summary>The set groups behind <see cref="Sets"/>: warm-up sets group apart only when the feature is on (ADR 0022).</summary>
-    public IReadOnlyList<(int Count, int Reps, decimal LoadKg, bool Warmup)> Groups(StrengthPart strength, Guid liftId) =>
+    public IReadOnlyList<(int Count, int Reps, decimal LoadKg, bool Warmup, bool Failed)> Groups(StrengthPart strength, Guid liftId) =>
         strength.GroupedSets(liftId, settings.WarmupEnabled);
 
     /// <summary>The name of a lift of the part, from its sets as loaded.</summary>

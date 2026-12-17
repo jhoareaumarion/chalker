@@ -157,6 +157,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             modelBuilder.Entity<StrengthPart>(strength =>
             {
                 strength.Property(p => p.Note).HasMaxLength(StrengthPart.NoteMaxLength);
+                strength.Property(p => p.FirstPrSearch).HasDefaultValue(false);
                 strength.HasMany(p => p.Sets).WithOne().HasForeignKey(s => s.PartId).OnDelete(DeleteBehavior.Cascade);
             });
             modelBuilder.Entity<ForTimePart>().Property(p => p.Outcome).HasColumnType("text")
@@ -211,11 +212,13 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                 t.HasCheckConstraint("ck_strength_sets_position", "position between 0 and 19");
                 t.HasCheckConstraint("ck_strength_sets_reps", "reps between 1 and 100");
                 t.HasCheckConstraint("ck_strength_sets_load", "load_kg >= 0 and load_kg <= 500");
+                t.HasCheckConstraint("ck_strength_sets_reps_in_reserve", "reps_in_reserve is null or reps_in_reserve between 0 and 5");
             });
             set.Property(s => s.Id).ValueGeneratedNever();
             set.Property(s => s.LoadKg).HasPrecision(5, 2);
             set.Property(s => s.IsWarmup).HasDefaultValue(false);
             set.Property(s => s.PrDeclined).HasDefaultValue(false);
+            set.Property(s => s.Failed).HasDefaultValue(false);
             set.HasOne<Athlete>().WithMany().HasForeignKey(s => s.AthleteId).OnDelete(DeleteBehavior.Restrict);
             set.HasIndex(s => new { s.PartId, s.Position }).IsUnique();
             set.HasOne(s => s.Lift).WithMany().HasForeignKey(s => s.MovementId).OnDelete(DeleteBehavior.Restrict);

@@ -78,6 +78,6 @@ public class PartTypeTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var detail = await (await browser.Get(response.Headers.Location!.OriginalString)).ReadHtml();
-        Assert.Equal(["Libre"], detail.QuerySelectorAll("main .session-fold-body > section:not(.lift-anatomy) h3.session-fold-part").Select(t => t.TextContent));
+        Assert.Equal(["Libre"], detail.QuerySelectorAll("main section.card h2.part-label").Select(t => t.TextContent));
     }
 }

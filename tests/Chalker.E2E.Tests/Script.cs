@@ -6,6 +6,9 @@ namespace Chalker.E2E.Tests;
 // refuses an evaluated string.
 internal static class Script
 {
+    /// <summary>The address of the page of a session, where saving one leads (#558).</summary>
+    public static readonly System.Text.RegularExpressions.Regex SessionPage = new("/sessions/[0-9a-f-]{36}$");
+
     /// <summary>Opens a new session with one AMRAP part and the movement picker open.</summary>
     public static async Task OpenPicker(IPage page)
     {

@@ -23,7 +23,9 @@ internal static class MovementTiles
         {
             return [.. strength.LiftIds().Select(id =>
             {
-                var heaviest = text.Groups(strength, id).MaxBy(g => (g.LoadKg, g.Reps));
+                // A failed set was not lifted (#570), unless nothing else was done.
+                var groups = text.Groups(strength, id);
+                var heaviest = (groups.Any(g => !g.Failed) ? groups.Where(g => !g.Failed) : groups).MaxBy(g => (g.LoadKg, g.Reps));
                 var effort = maxes.TryGetValue(id, out var max) ? SetEffortView.Of(heaviest.Reps, heaviest.LoadKg, max.Max) : null;
                 return new MovementTile(PartText.LiftName(strength, id), string.Create(CultureInfo.InvariantCulture, $"{heaviest.Count} × {heaviest.Reps}"), effort);
             })];

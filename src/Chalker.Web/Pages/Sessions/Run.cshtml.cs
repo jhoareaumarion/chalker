@@ -37,6 +37,15 @@ internal sealed class RunModel(
 
         /// <summary>The seconds a loaded hold was held, when the page timed it (#358).</summary>
         public string? Seconds { get; set; }
+
+        /// <summary>A Force set the athlete said failed (#570).</summary>
+        public bool Failed { get; set; }
+
+        /// <summary>A set added after a failed attempt: <see cref="Step"/> is the step it follows (#570).</summary>
+        public bool Extra { get; set; }
+
+        /// <summary>The reps the athlete said they had left after a set of the first-PR search, 0 to 5 (#571).</summary>
+        public string? Reserve { get; set; }
     }
 
     public Session Session { get; private set; } = null!;
@@ -60,6 +69,25 @@ internal sealed class RunModel(
     /// <summary>For each bar, the fewest plates a side that make every barbell load of the session (#333, #340).</summary>
     public IReadOnlyDictionary<short, IReadOnlyList<decimal>> Plates { get; private set; } = new Dictionary<short, IReadOnlyList<decimal>>();
 
+    /// <summary>
+    /// For a work set of 3 of a first-PR search (#571), the kg to add after it for 0 to 5 reps in reserve, comma separated,
+    /// 0 where the search stops; null for any other step. The script holds no rule of its own.
+    /// </summary>
+    public string? SearchAdds(RunStep step)
+    {
+        if (step.Part is not StrengthPart { FirstPrSearch: true } || step.Force is not { IsWarmup: false, Reps: FirstPrSearch.Reps, Lift: { } lift }
+            || catalogue.Find(lift.NameKey) is not { } seed)
+        {
+            return null;
+        }
+
+        var lower = FirstPrSearch.LowerBody(seed);
+        return string.Join(',', Enumerable.Range(0, FirstPrSearch.MaxReserve + 1).Select(r => FirstPrSearch.Add(lower, r).ToString("0.##", CultureInfo.InvariantCulture)));
+    }
+
+    /// <summary>The rest in seconds after a set of the search, for 0 to 5 reps in reserve, comma separated.</summary>
+    public static string SearchRests { get; } = string.Join(',', Enumerable.Range(0, FirstPrSearch.MaxReserve + 1).Select(FirstPrSearch.RestSeconds));
+
     public bool UsesBar(RunStep step) => SessionEquipment.UsesBar(step, catalogue);
 
     /// <summary>The loads these steps put on a barbell (#333).</summary>
@@ -81,7 +109,7 @@ internal sealed class RunModel(
 
         if (!await Runnable(session))
         {
-            return Redirect(await IndexModel.CardUrl(db, session));
+            return Redirect(IndexModel.PageUrl(session.Id));
         }
 
         return await Render(session);
@@ -100,7 +128,7 @@ internal sealed class RunModel(
 
         if (!await Runnable(session))
         {
-            return Request.Headers.ContainsKey(AppliedOnce.Header) ? await Render(session, "done") : Redirect(await IndexModel.CardUrl(db, session));
+            return Request.Headers.ContainsKey(AppliedOnce.Header) ? await Render(session, "done") : Redirect(IndexModel.PageUrl(session.Id));
         }
 
         // The steps posted are those of the plan as it was when the run began.
@@ -109,14 +137,18 @@ internal sealed class RunModel(
             return await Render(session, "changed");
         }
 
-        var done = results.DistinctBy(r => r.Step).ToDictionary(r => r.Step, r => new RunResult(
+        static RunResult Read(StepResult r) => new(
             int.TryParse(r.Reps, NumberStyles.None, CultureInfo.InvariantCulture, out var reps) ? reps : null,
             decimal.TryParse(r.Load, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var load) ? load : null,
-            int.TryParse(r.Seconds, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ? Math.Min(seconds, RenfoPlanner.MaxHoldSeconds) : null));
+            int.TryParse(r.Seconds, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ? Math.Min(seconds, RenfoPlanner.MaxHoldSeconds) : null,
+            r.Failed,
+            int.TryParse(r.Reserve, NumberStyles.None, CultureInfo.InvariantCulture, out var reserve) && reserve <= FirstPrSearch.MaxReserve ? reserve : null);
+        var done = results.Where(r => !r.Extra).DistinctBy(r => r.Step).ToDictionary(r => r.Step, Read);
+        var extras = results.Where(r => r.Extra).Select(r => new RunExtra(r.Step, Read(r))).ToList();
         // Dated when the run started, in the athlete's zone, never in the future.
         var now = time.GetUtcNow();
         var started = startedAt is { } ms && ms > 0 && ms <= now.ToUnixTimeMilliseconds() ? DateTimeOffset.FromUnixTimeMilliseconds(ms) : now;
-        if (!SessionRun.Finish(session, done, (await clock.ToLocal(started)).DateTime, now))
+        if (!SessionRun.Finish(session, done, (await clock.ToLocal(started)).DateTime, now, extras))
         {
             return await Render(session, "empty");
         }
@@ -126,7 +158,7 @@ internal sealed class RunModel(
         var recorded = await PrRecorder.Apply(db, session, now);
         await db.SaveChangesAsync();
         PrRecorder.Tell(TempData, recorded);
-        var card = await IndexModel.CardUrl(db, session);
+        var card = IndexModel.PageUrl(session.Id);
         // It waited on the phone, maybe for hours: the athlete is told it arrived.
         if (Request.Headers.ContainsKey(AppliedOnce.Queued))
         {
@@ -156,7 +188,7 @@ internal sealed class RunModel(
     private async Task<IActionResult> Render(Session session, string? problem = null)
     {
         Problem = problem;
-        BackUrl = await IndexModel.CardUrl(db, session);
+        BackUrl = IndexModel.PageUrl(session.Id);
         var settings = await db.Athletes.Where(a => a.Id == athlete.Id).Select(a => new { a.CountdownSeconds, a.PartRestSeconds, a.BarKg }).SingleAsync();
         (Countdown, BarKg) = (settings.CountdownSeconds, settings.BarKg);
         Show(session, settings.PartRestSeconds);

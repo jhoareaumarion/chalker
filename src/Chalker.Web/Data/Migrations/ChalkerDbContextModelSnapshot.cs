@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216200226_AddPlannedLifts";
+    public override string LastMigrationId => "20261217053233_AddPlannedLifts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -427,6 +427,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(300)")
                     .HasColumnName("note");
 
+                b.Property<DateTimeOffset?>("NotifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("notified_at");
+
                 b.Property<DateOnly>("PerformedOn")
                     .HasColumnType("date")
                     .HasColumnName("performed_on");
@@ -683,6 +687,12 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("athlete_id");
 
+                b.Property<bool>("Failed")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("failed");
+
                 b.Property<bool>("IsWarmup")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("boolean")
@@ -716,6 +726,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint")
                     .HasColumnName("reps");
 
+                b.Property<short?>("RepsInReserve")
+                    .HasColumnType("smallint")
+                    .HasColumnName("reps_in_reserve");
+
                 b.HasKey("Id");
 
                 b.HasIndex("AthleteId");
@@ -732,6 +746,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_strength_sets_position", "position between 0 and 19");
 
                         t.HasCheckConstraint("ck_strength_sets_reps", "reps between 1 and 100");
+
+                        t.HasCheckConstraint("ck_strength_sets_reps_in_reserve", "reps_in_reserve is null or reps_in_reserve between 0 and 5");
                     });
             });
 
@@ -1011,6 +1027,12 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("CapSeconds")
                     .HasColumnType("integer")
                     .HasColumnName("cap_seconds");
+
+                b.Property<bool>("FirstPrSearch")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("first_pr_search");
 
                 b.Property<string>("Note")
                     .HasMaxLength(300)

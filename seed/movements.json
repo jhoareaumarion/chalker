@@ -4,6 +4,7 @@
       "name": "Back squat",
       "lift": true,
       "family": "squat",
+      "pattern": "squat",
       "variantOf": "squat",
       "supportedBy": [
         { "movement": "Front squat", "level": "principal", "evidence": "emg" },
@@ -22,6 +23,7 @@
       "name": "Front squat",
       "lift": true,
       "family": "squat",
+      "pattern": "squat",
       "variantOf": "squat",
       "supportedBy": [
         { "movement": "Back squat", "level": "principal", "evidence": "emg" },
@@ -39,6 +41,7 @@
       "name": "Overhead squat",
       "lift": true,
       "family": "squat",
+      "pattern": "squat",
       "variantOf": "overhead-squat",
       "muscles": {
         "principal": ["quads", "glutes"],
@@ -50,6 +53,8 @@
       "name": "Thruster",
       "lift": true,
       "family": "squat",
+      "pattern": "squat",
+      "contains": ["overhead-press"],
       "muscles": {
         "principal": ["quads", "glutes", "delts"],
         "secondary": ["erectors", "abs", "triceps"],
@@ -60,6 +65,7 @@
       "name": "Deadlift",
       "lift": true,
       "family": "deadlift",
+      "pattern": "hinge",
       "supportedBy": [
         { "movement": "Romanian deadlift", "level": "principal", "evidence": "emg" },
         { "movement": "Back squat", "level": "secondary", "evidence": "weakTraining" },
@@ -78,6 +84,7 @@
       "name": "Sumo deadlift",
       "lift": true,
       "family": "deadlift",
+      "pattern": "hinge",
       "supportedBy": [
         { "movement": "Deadlift", "level": "principal", "evidence": "emg" },
         { "movement": "Back squat", "level": "principal", "evidence": "emg" },
@@ -96,6 +103,7 @@
       "name": "Romanian deadlift",
       "lift": true,
       "family": "deadlift",
+      "pattern": "hinge",
       "variantOf": "hinge",
       "muscles": {
         "principal": ["glutes", "hamstrings", "erectors"],
@@ -107,6 +115,7 @@
       "name": "Hip thrust",
       "lift": true,
       "family": "deadlift",
+      "pattern": "hinge",
       "variantOf": "hip-thrust",
       "muscles": {
         "principal": ["glutes"],
@@ -118,6 +127,7 @@
       "name": "Bench press",
       "lift": true,
       "family": "press",
+      "pattern": "horizontal-press",
       "variantOf": "horizontal-press",
       "supportedBy": [
         { "movement": "Close-grip bench press", "level": "principal", "evidence": "emg" },
@@ -138,6 +148,7 @@
       "name": "Strict press",
       "lift": true,
       "family": "press",
+      "pattern": "overhead-press",
       "variantOf": "overhead-press",
       "supportedBy": [
         { "movement": "DB Strict press", "level": "principal", "evidence": "emg" },
@@ -158,6 +169,11 @@
       "name": "Push press",
       "lift": true,
       "family": "press",
+      "pattern": "overhead-press",
+      "interferesWith": [
+        { "lift": "Push jerk", "level": "strong", "reason": "leg-drive" },
+        { "lift": "Split jerk", "level": "strong", "reason": "leg-drive" }
+      ],
       "supportedBy": [
         { "movement": "Strict press", "level": "principal", "evidence": "inference" },
         { "movement": "Jerk dip squat", "level": "principal", "evidence": "coaching" },
@@ -176,6 +192,7 @@
       "name": "Push jerk",
       "lift": true,
       "family": "press",
+      "pattern": "jerk",
       "techniqueLimited": true,
       "drop": true,
       "power": true,
@@ -197,6 +214,7 @@
       "name": "Split jerk",
       "lift": true,
       "family": "press",
+      "pattern": "jerk",
       "techniqueLimited": true,
       "drop": true,
       "supportedBy": [
@@ -217,6 +235,8 @@
       "name": "Clean",
       "lift": true,
       "family": "clean",
+      "pattern": "clean",
+      "contains": ["squat"],
       "techniqueLimited": true,
       "variantOf": "clean",
       "maxRatio": 1.00,
@@ -238,6 +258,8 @@
       "name": "Squat clean",
       "lift": true,
       "family": "clean",
+      "pattern": "clean",
+      "contains": ["squat"],
       "techniqueLimited": true,
       "variantOf": "clean",
       "maxRatio": 1.00,
@@ -259,6 +281,7 @@
       "name": "Power clean",
       "lift": true,
       "family": "clean",
+      "pattern": "clean",
       "variantOf": "clean",
       "maxRatio": 0.85,
       "drop": true,
@@ -279,6 +302,7 @@
       "name": "Hang power clean",
       "lift": true,
       "family": "clean",
+      "pattern": "clean",
       "variantOf": "clean",
       "maxRatio": 0.80,
       "drop": true,
@@ -293,8 +317,10 @@
       "name": "Hang clean",
       "lift": true,
       "family": "clean",
+      "pattern": "clean",
+      "contains": ["squat"],
       "variantOf": "clean",
-      "maxRatio": 0.95,
+      "maxRatio": 0.90,
       "drop": true,
       "muscles": {
         "principal": ["glutes"],
@@ -306,6 +332,7 @@
       "name": "Muscle clean",
       "lift": true,
       "family": "clean",
+      "pattern": "clean",
       "variantOf": "clean",
       "maxRatio": 0.60,
       "drop": true,
@@ -319,6 +346,8 @@
       "name": "Clean and jerk",
       "lift": true,
       "family": "clean",
+      "pattern": "clean",
+      "contains": ["squat", "jerk"],
       "techniqueLimited": true,
       "variantOf": "clean",
       "drop": true,
@@ -340,6 +369,8 @@
       "name": "Snatch",
       "lift": true,
       "family": "snatch",
+      "pattern": "snatch",
+      "contains": ["squat"],
       "techniqueLimited": true,
       "variantOf": "snatch",
       "drop": true,
@@ -361,6 +392,7 @@
       "name": "Power snatch",
       "lift": true,
       "family": "snatch",
+      "pattern": "snatch",
       "variantOf": "snatch",
       "drop": true,
       "supportedBy": [
@@ -380,6 +412,7 @@
       "name": "Hang power snatch",
       "lift": true,
       "family": "snatch",
+      "pattern": "snatch",
       "variantOf": "snatch",
       "drop": true,
       "power": true,
@@ -393,6 +426,11 @@
       "name": "Sots press",
       "lift": true,
       "family": "snatch",
+      "pattern": "overhead-press",
+      "interferesWith": [
+        { "lift": "Overhead squat", "level": "moderate", "reason": "overhead-squat-position" },
+        { "lift": "Snatch", "level": "moderate", "reason": "overhead-squat-position" }
+      ],
       "muscles": {
         "principal": ["delts", "triceps"],
         "secondary": ["quads", "glutes", "erectors", "abs", "traps"],

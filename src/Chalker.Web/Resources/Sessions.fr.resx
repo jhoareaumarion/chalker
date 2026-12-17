@@ -411,8 +411,20 @@
   <data name="Detail.Edit" xml:space="preserve">
     <value>Modifier</value>
   </data>
-  <data name="Menu.Label" xml:space="preserve">
-    <value>Autres actions, {0}</value>
+  <data name="Detail.Back" xml:space="preserve">
+    <value>Retour aux séances</value>
+  </data>
+  <data name="Rpe.Chip.Ask" xml:space="preserve">
+    <value>RPE</value>
+  </data>
+  <data name="Rpe.Chip.Ask.Label" xml:space="preserve">
+    <value>Noter l’effort de {0}, {1}</value>
+  </data>
+  <data name="Run.Chip" xml:space="preserve">
+    <value>Lancer</value>
+  </data>
+  <data name="Run.Chip.Label" xml:space="preserve">
+    <value>Faire la séance {0}, {1}</value>
   </data>
   <data name="Menu.Copy" xml:space="preserve">
     <value>Refaire un autre jour</value>
@@ -930,6 +942,48 @@
   <data name="List.Today" xml:space="preserve">
     <value>Aujourd'hui · {0}</value>
   </data>
+  <data name="PR.Notice.Title" xml:space="preserve">
+    <value>Nouveau PR&#8239;!</value>
+  </data>
+  <data name="PR.Notice.Prs" xml:space="preserve">
+    <value>{0} {1} en {2}RM</value>
+  </data>
+  <data name="PR.Notice.Body.1" xml:space="preserve">
+    <value>La barre a plié avant toi.</value>
+  </data>
+  <data name="PR.Notice.Body.2" xml:space="preserve">
+    <value>Ta prochaine séance part de plus haut.</value>
+  </data>
+  <data name="PR.Notice.Body.3" xml:space="preserve">
+    <value>Récupère bien, tu l'as gagné.</value>
+  </data>
+  <data name="PR.Notice.Body.4" xml:space="preserve">
+    <value>Le chiffre a bougé, et c'est toi.</value>
+  </data>
+  <data name="PR.Notice.Body.5" xml:space="preserve">
+    <value>Ce PR n'est pas tombé du ciel.</value>
+  </data>
+  <data name="PR.Notice.Body.6" xml:space="preserve">
+    <value>Bravo, la barre s'en souviendra.</value>
+  </data>
+  <data name="PR.Notice.Body.7" xml:space="preserve">
+    <value>Beau travail, la marge s'agrandit.</value>
+  </data>
+  <data name="PR.Notice.Body.8" xml:space="preserve">
+    <value>Les efforts de la semaine payent.</value>
+  </data>
+  <data name="PR.Notice.Body.9" xml:space="preserve">
+    <value>Garde ce sourire jusqu'au dîner.</value>
+  </data>
+  <data name="PR.Notice.Body.10" xml:space="preserve">
+    <value>Tu peux être fier de celui-là.</value>
+  </data>
+  <data name="PR.Notice.Body.11" xml:space="preserve">
+    <value>Un de plus au tableau, un !</value>
+  </data>
+  <data name="PR.Notice.Body.12" xml:space="preserve">
+    <value>Ce soir, tu as le droit de te vanter.</value>
+  </data>
   <data name="Reminder.Before.Title" xml:space="preserve">
     <value>Séance prévue à {0}</value>
   </data>
@@ -1007,9 +1061,6 @@
   </data>
   <data name="Reminder.After.Body.12" xml:space="preserve">
     <value>Si la séance a sauté, ça arrive : change la date.</value>
-  </data>
-  <data name="Run.Offer" xml:space="preserve">
-    <value>Faire la séance</value>
   </data>
   <data name="Run.Title" xml:space="preserve">
     <value>Ta séance</value>
@@ -1278,14 +1329,8 @@
   <data name="Rpe.Clear" xml:space="preserve">
     <value>Effacer la note</value>
   </data>
-  <data name="Rpe.Ask" xml:space="preserve">
-    <value>Noter l’effort</value>
-  </data>
   <data name="Rpe.Save" xml:space="preserve">
     <value>Enregistrer</value>
-  </data>
-  <data name="Rpe.Cancel" xml:space="preserve">
-    <value>Annuler</value>
   </data>
   <data name="Rpe.Title" xml:space="preserve">
     <value>Noter l’effort</value>
@@ -1613,5 +1658,122 @@
   </data>
   <data name="Run.Synced.BodyPrs" xml:space="preserve">
     <value>Ta séance est bien enregistrée. Nouveaux PR : {0}.</value>
+  </data>
+  <data name="Plan.Pr.Step" xml:space="preserve">
+    <value>Séance PR · étape 2 sur 2 · suggestion</value>
+  </data>
+  <data name="Plan.Pr.Title" xml:space="preserve">
+    <value>Ta séance PR</value>
+  </data>
+  <data name="Plan.Pr.Summary" xml:space="preserve">
+    <value>≈ {1} min · {0} lifts</value>
+  </data>
+  <data name="Plan.Pr.Summary.One" xml:space="preserve">
+    <value>≈ {0} min · 1 lift</value>
+  </data>
+  <data name="Plan.Pr.Warn.Title" xml:space="preserve">
+    <value>Lifts qui se gênent</value>
+  </data>
+  <data name="Plan.Pr.Warn.Pair" xml:space="preserve">
+    <value>{0} et {1}</value>
+  </data>
+  <data name="Plan.Pr.Warn.Advice.Strong" xml:space="preserve">
+    <value>Mieux vaut les faire un autre jour.</value>
+  </data>
+  <data name="Plan.Pr.Warn.Advice.Moderate" xml:space="preserve">
+    <value>Le lift fait en second peut en pâtir : commence par le plus technique, ou celui qui compte le plus.</value>
+  </data>
+  <data name="Plan.Pr.Lift.Eyebrow" xml:space="preserve">
+    <value>Force · {0} min · {1}RM</value>
+  </data>
+  <data name="Plan.Pr.Target" xml:space="preserve">
+    <value>Cible : {0} kg</value>
+  </data>
+  <data name="Plan.Pr.Start" xml:space="preserve">
+    <value>Départ : {0} kg, la barre à vide</value>
+  </data>
+  <data name="Plan.Pr.Estimate" xml:space="preserve">
+    <value>Estimation {0} kg</value>
+  </data>
+  <data name="Plan.Pr.Pr" xml:space="preserve">
+    <value>PR {0} kg</value>
+  </data>
+  <data name="Plan.Pr.Hint" xml:space="preserve">
+    <value>C’est une suggestion : change les séries, les charges et le temps de chaque lift avant de planifier.</value>
+  </data>
+  <data name="Plan.Pr.Gain" xml:space="preserve">
+    <value>+{0} kg</value>
+  </data>
+  <data name="Set.Failed" xml:space="preserve">
+    <value>Échec</value>
+  </data>
+  <data name="Run.Failed" xml:space="preserve">
+    <value>Échec</value>
+  </data>
+  <data name="Run.Failed.Title" xml:space="preserve">
+    <value>Séries en échec</value>
+  </data>
+  <data name="Run.Failed.Attempt" xml:space="preserve">
+    <value>Échec à {0} kg</value>
+  </data>
+  <data name="Run.Failed.Advice" xml:space="preserve">
+    <value>Ça arrive. Récupère 3 min, puis retente la même charge une fois, ou baisse-la de 2,5 à 5 %.</value>
+  </data>
+  <data name="Run.Failed.AdviceRetried" xml:space="preserve">
+    <value>Tu as déjà retenté cette charge. Baisse-la, ou arrête là pour aujourd’hui : la série est notée en échec.</value>
+  </data>
+  <data name="Run.Failed.Retry" xml:space="preserve">
+    <value>Retenter {0} kg</value>
+  </data>
+  <data name="Run.Failed.Lower" xml:space="preserve">
+    <value>Baisser à {0} kg (−{1} %)</value>
+  </data>
+  <data name="Run.Failed.Stop" xml:space="preserve">
+    <value>Arrêter ce lift</value>
+  </data>
+  <data name="Run.Failed.RetryHint" xml:space="preserve">
+    <value>Même charge, une seule fois de plus.</value>
+  </data>
+  <data name="Run.Failed.LowerHint" xml:space="preserve">
+    <value>Charge baissée après l’échec.</value>
+  </data>
+  <data name="Run.Search.Question" xml:space="preserve">
+    <value>Combien de reps aurais-tu encore pu faire ?</value>
+  </data>
+  <data name="Run.Search.Rule" xml:space="preserve">
+    <value>0 ou 1 : tu as trouvé ton 3RM.</value>
+  </data>
+  <data name="Run.Search.Reserve" xml:space="preserve">
+    <value>{0} en réserve</value>
+  </data>
+  <data name="Run.Search.Aria" xml:space="preserve">
+    <value>{0} rep en réserve</value>
+  </data>
+  <data name="Run.Search.AriaMany" xml:space="preserve">
+    <value>{0} reps en réserve</value>
+  </data>
+  <data name="Run.Search.AriaMax" xml:space="preserve">
+    <value>5 reps ou plus en réserve</value>
+  </data>
+  <data name="Run.Search.Warmup" xml:space="preserve">
+    <value>Barre à vide, pour chauffer le mouvement.</value>
+  </data>
+  <data name="Run.Search.First" xml:space="preserve">
+    <value>Une charge légère pour commencer. Après la série, dis combien de reps il te restait.</value>
+  </data>
+  <data name="Run.Search.Added" xml:space="preserve">
+    <value>+{0} kg d’après tes reps en réserve.</value>
+  </data>
+  <data name="Run.Search.Stop" xml:space="preserve">
+    <value>J’arrête ce lift</value>
+  </data>
+  <data name="Run.Search.Found" xml:space="preserve">
+    <value>Ton premier 3RM : {0} kg</value>
+  </data>
+  <data name="Run.Search.FoundText" xml:space="preserve">
+    <value>Il devient ton PR quand la séance est validée.</value>
+  </data>
+  <data name="Run.Search.FoundNone" xml:space="preserve">
+    <value>Aucune série de 3 complète : pas encore de PR.</value>
   </data>
 </root>

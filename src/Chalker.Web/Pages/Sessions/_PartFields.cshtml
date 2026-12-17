@@ -76,6 +76,11 @@ else if (Model.Part.Warmup)
     // ADR 0022: the feature is off, but a flag saved while it was on is kept for when it comes back.
 <input type="hidden" name="@(n).Warmup" value="true">
 }
+@if (Model.Part.FirstPrSearch)
+{
+@* #571: set by the PR session page, kept by later edits. *@
+<input type="hidden" name="@(n).FirstPrSearch" value="true">
+}
 </div>
 <div class="if-amrap">
 <partial name="_DurationField" model='new DurationField(p, n, "dur", Model.Part.DurationMin, null, false, durError)' />

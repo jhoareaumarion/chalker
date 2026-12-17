@@ -36,6 +36,9 @@ public sealed class PartForm
     /// <summary>How many times the part was done (#101), as typed; 1 for a new part.</summary>
     public string? Times { get; set; } = "1";
 
+    /// <summary>The part is the search for a first max of a strength lift (#571): set by the PR session page, kept by later edits.</summary>
+    public bool FirstPrSearch { get; set; }
+
     /// <summary>The part is a warm-up (ADR 0020).</summary>
     public bool Warmup { get; set; }
 
@@ -476,6 +479,7 @@ public sealed class PartForm
             Description = part.Description,
             Times = Text(part.Times),
             Warmup = part.IsWarmup,
+            FirstPrSearch = part is StrengthPart { FirstPrSearch: true },
             Movements = [.. lines.Select(sets => sets[0].MovementId.ToString())],
             Reps = [.. lines.Select(sets => RepsText(sets[0]))],
             Qty = [.. lines.SelectMany((sets, line) => units[line] is not { } unit
@@ -531,7 +535,7 @@ public sealed class PartForm
                 form.Type = "strength";
                 var lifts = strength.LiftIds();
                 form.Lifts = [.. lifts.Select(id => (string?)id.ToString())];
-                form.Sets = [.. lifts.SelectMany((id, l) => strength.SetsOf(id).Select(s => new SetForm { Lift = l, Reps = Text(s.Reps), Load = Kg(s.LoadKg), Warmup = s.IsWarmup }))];
+                form.Sets = [.. lifts.SelectMany((id, l) => strength.SetsOf(id).Select(s => new SetForm { Lift = l, Reps = Text(s.Reps), Load = Kg(s.LoadKg), Warmup = s.IsWarmup, Failed = s.Failed, Reserve = s.RepsInReserve?.ToString(System.Globalization.CultureInfo.InvariantCulture) }))];
                 if (strength.CapSeconds is { } forceCap)
                 {
                     form.ForceCapMin = WholeMinutes(forceCap);
@@ -622,12 +626,13 @@ public sealed class PartForm
         IntervalSeconds,
         IntervalCount,
         [.. LiftList().Select(id => choices.Find(id) is { IsLift: true } lift ? (Guid?)lift.Id : null)],
-        [.. Sets.Select(s => new SetFields(s.Reps, s.Load, s.Lift, s.Warmup))],
+        [.. Sets.Select(s => new SetFields(s.Reps, s.Load, s.Lift, s.Warmup, s.Failed, int.TryParse(s.Reserve, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var reserve) ? reserve : null))],
         Note,
         Times: Times,
         Warmup: Warmup,
         SourceText: SourceType is not null && SourceType == Type ? SourceText : null,
         TotalReps: TotalReps,
+        FirstPrSearch: FirstPrSearch,
         FullRound: LastRoundState switch { "full" => true, "partial" => false, _ => null },
         Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Index: i)).Where(l => l.Choice is not null)
             .Select(l => Line(l.Choice!, l.Index))]);
@@ -730,6 +735,12 @@ public sealed class SetForm
     public string? Load { get; set; }
 
     public bool Warmup { get; set; }
+
+    /// <summary>Said in the run (#570): kept as it is when the session is corrected in the form.</summary>
+    public bool Failed { get; set; }
+
+    /// <summary>Said in the run after a set of the first-PR search (#571): kept as it is.</summary>
+    public string? Reserve { get; set; }
 }
 
 /// <summary>

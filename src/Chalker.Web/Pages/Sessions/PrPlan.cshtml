@@ -1,0 +1,88 @@
+@page "/sessions/plan/pr"
+@using Chalker.Domain
+@using Chalker.Web.Pages.Prs
+@using Chalker.Web.LiftPictograms
+@model Chalker.Web.Pages.Sessions.PrPlanModel
+@inject IStringLocalizer<Sessions> T
+@inject IStringLocalizer<Prs> P
+@{
+    ViewData["Title"] = T["Plan.Pr.Title"].Value;
+    ViewData["Nav"] = "prs";
+    string Picto(string? slug) => slug is null ? "" : LiftPictogram.Render(slug)?.ToString() ?? "";
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    string Kg(decimal kg) => kg.ToString("0.##", culture);
+}
+<div class="stack">
+<p class="eyebrow">@T["Plan.Pr.Step"]</p>
+<div class="back-title">
+<partial name="_Back" model="Model.BackUrl" />
+<h1>@T["Plan.Pr.Title"]</h1>
+</div>
+<p class="muted">@string.Join(", ", Model.Picks.Select(p => $"{p.Lift.Name} {p.Reps}RM"))</p>
+<p><strong>@(Model.Picks.Count == 1 ? T["Plan.Pr.Summary.One", Model.Picks.Sum(p => p.CapMinutes)] : T["Plan.Pr.Summary", Model.Picks.Count, Model.Picks.Sum(p => p.CapMinutes)])</strong></p>
+@if (Model.Pairs.Count > 0)
+{
+<div class="alert alert-warn" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p class="alert-title">@T["Plan.Pr.Warn.Title"]</p>
+@foreach (var pair in Model.Pairs)
+{
+<p><strong>@T["Plan.Pr.Warn.Pair", pair.First.Lift.Name, pair.Second.Lift.Name]</strong> : @Model.Reason(pair). @T[pair.Interference.Level == InterferenceLevel.Strong ? "Plan.Pr.Warn.Advice.Strong" : "Plan.Pr.Warn.Advice.Moderate"]</p>
+}
+</div></div>
+}
+@foreach (var (pick, index) in Model.Picks.Select((pick, index) => (pick, index)))
+{
+var attempt = pick.Attempt;
+<section class="card stack-sm" aria-label="@pick.Lift.Name"><p class="eyebrow">@T["Plan.Pr.Lift.Eyebrow", pick.CapMinutes, pick.Reps]</p>
+<div class="lift-head">@Html.Raw(Picto(pick.Slug))<h2 class="item-title">@pick.Lift.Name</h2>
+@switch (attempt.Basis)
+{
+case PrBasis.Record:
+<p class="lift-max">@P["Session.Tile.Pr", Kg(attempt.ReferenceKg!.Value)]</p>
+break;
+case PrBasis.Estimate:
+<p class="lift-max">≈ @Kg(attempt.ReferenceKg!.Value) kg <span class="tag">@P["Plan.Tag.Estimation"]</span></p>
+break;
+default:
+<p class="lift-max"><span class="tag">@P["Plan.Tag.First"]</span></p>
+break;
+}
+</div>
+@if (attempt.Basis == PrBasis.Record)
+{
+<p><strong>@T["Plan.Pr.Target", Kg(attempt.TargetKg!.Value)]</strong> <span class="delta-up num"><svg class="delta-mark" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M5 1L9.5 9H0.5Z"/></svg>@T["Plan.Pr.Gain", Kg(attempt.Gain!.Value)]</span></p>
+}
+else if (attempt.Basis == PrBasis.Estimate)
+{
+<p class="muted">@Model.EstimateFrom(pick)</p>
+}
+else
+{
+<p class="muted">@P[attempt.Drop ? "Plan.First.Intro.Drop" : "Plan.First.Intro", pick.Reps]</p>
+}
+@Html.Raw(Model.Chart(pick))
+@Html.Raw(Model.Legend(pick))
+<p class="muted small">@P[attempt.Basis switch { PrBasis.Record => "Plan.Note.Record", PrBasis.Estimate => "Plan.Note.Estimate", _ => "Plan.Note.First" }, pick.Reps]</p>
+@if (attempt.Basis == PrBasis.FirstPr)
+{
+<ol class="stack-sm">
+<li>@P[attempt.Drop ? "Plan.First.Step.Bar.Drop" : "Plan.First.Step.Bar", Kg(Chalker.Domain.LiftEstimates.Bar)]</li>
+<li>@P[attempt.Drop ? "Plan.First.Step.Singles" : pick.Seed.Family is "squat" or "deadlift" ? "Plan.First.Step.Lower" : "Plan.First.Step.Upper"]</li>
+<li>@P[attempt.Drop ? "Plan.First.Step.Rest.Drop" : "Plan.First.Step.Rest"]</li>
+<li><strong>@P[attempt.Drop ? "Plan.First.Step.Stop.Drop" : "Plan.First.Step.Stop"]</strong></li>
+</ol>
+}
+<details open="@(index == 0)"><summary>@P["Plan.Sets", attempt.PlanSets.Count()]</summary><ul class="tiles">
+@foreach (var tile in Model.Tiles(pick))
+{
+<li class="tile">@(tile.Rest ? Chalker.Web.FigurePictograms.FigurePictogram.Seeded("Rest") : Html.Raw(Picto(pick.Slug)))<span class="tile-name">@tile.Name</span><span class="tile-scheme num">@tile.Scheme</span>@if (tile.Effort is { } effort) {<partial name="_EffortPill" model="effort" />}@if (tile.Tag is { } tag) {<span class="tag@(tile.Target ? " tag-pr" : "")">@tag</span>}</li>
+}
+</ul></details>
+@if (attempt.Basis != PrBasis.FirstPr)
+{
+<p class="muted small">@P["Plan.Failed"]</p>
+}
+</section>
+}
+<p class="hint">@T["Plan.Pr.Hint"]</p>
+<partial name="_SessionForm" model="Model" />
+</div>

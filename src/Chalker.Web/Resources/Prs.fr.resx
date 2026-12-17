@@ -444,4 +444,316 @@
   <data name="History.Session" xml:space="preserve">
     <value>Voir la séance</value>
   </data>
+  <data name="Board.Session" xml:space="preserve">
+    <value>Prévoir une séance PR</value>
+  </data>
+  <data name="Session.Title" xml:space="preserve">
+    <value>Séance PR</value>
+  </data>
+  <data name="Session.Step" xml:space="preserve">
+    <value>Séance PR · étape 1 sur 2</value>
+  </data>
+  <data name="Session.Lifts.Title" xml:space="preserve">
+    <value>Quels lifts ?</value>
+  </data>
+  <data name="Session.Lifts.Hint" xml:space="preserve">
+    <value>Touche 1 à {0} lifts. Un lift qui peut gêner ceux que tu as choisis le dit sur sa tuile.</value>
+  </data>
+  <data name="Session.Error" xml:space="preserve">
+    <value>Choisis 1 à {0} lifts, chacun avec un nombre de reps qu’il permet.</value>
+  </data>
+  <data name="Session.Search" xml:space="preserve">
+    <value>Chercher un lift</value>
+  </data>
+  <data name="Session.Search.Placeholder" xml:space="preserve">
+    <value>squat, clean, épaulé, jerk…</value>
+  </data>
+  <data name="Session.Search.All" xml:space="preserve">
+    <value>{0} lifts</value>
+  </data>
+  <data name="Session.Search.One" xml:space="preserve">
+    <value>{0} lift sur {1}</value>
+  </data>
+  <data name="Session.Search.Other" xml:space="preserve">
+    <value>{0} lifts sur {1}</value>
+  </data>
+  <data name="Session.Search.None" xml:space="preserve">
+    <value>Aucun lift</value>
+  </data>
+  <data name="Session.Warn.Many" xml:space="preserve">
+    <value>tes {0} lifts</value>
+  </data>
+  <data name="Session.Count" xml:space="preserve">
+    <value>{0} sur {1}</value>
+  </data>
+  <data name="Session.Chosen" xml:space="preserve">
+    <value>Ta séance</value>
+  </data>
+  <data name="Session.Reps.Legend" xml:space="preserve">
+    <value>Max à battre en {0}</value>
+  </data>
+  <data name="Session.Reps.DropOnly" xml:space="preserve">
+    <value>Haltérophilie : 1RM seulement.</value>
+  </data>
+  <data name="Session.Submit" xml:space="preserve">
+    <value>Voir la séance</value>
+  </data>
+  <data name="Session.Tile.Pr" xml:space="preserve">
+    <value>PR {0} kg</value>
+  </data>
+  <data name="Session.Tile.PrReps" xml:space="preserve">
+    <value>{1}RM {0} kg</value>
+  </data>
+  <data name="Session.Tile.Estimate" xml:space="preserve">
+    <value>Estimation {0} kg</value>
+  </data>
+  <data name="Session.Tile.None" xml:space="preserve">
+    <value>Pas encore de PR</value>
+  </data>
+  <data name="Session.Beat.Pr" xml:space="preserve">
+    <value>À battre : {0} kg, le {1}</value>
+  </data>
+  <data name="Session.Beat.Estimate" xml:space="preserve">
+    <value>Pas de {0}RM. Estimation d’après ton {2} : ≈ {1} kg</value>
+  </data>
+  <data name="Session.Beat.Estimate.Own" xml:space="preserve">
+    <value>Pas de {0}RM. Estimation d’après ton {2}RM : ≈ {1} kg</value>
+  </data>
+  <data name="Session.Beat.None" xml:space="preserve">
+    <value>Pas encore de PR : la séance part de la barre à vide.</value>
+  </data>
+  <data name="Interference.Strong" xml:space="preserve">
+    <value>Gêne {0}</value>
+  </data>
+  <data name="Interference.Moderate" xml:space="preserve">
+    <value>Peut gêner {0}</value>
+  </data>
+  <data name="Interference.Why" xml:space="preserve">
+    <value>{0} : {1}</value>
+  </data>
+  <data name="Session.Keywords.squat" xml:space="preserve">
+    <value>flexion jambes</value>
+  </data>
+  <data name="Session.Keywords.hinge" xml:space="preserve">
+    <value>soulevé de terre hanches dos extension</value>
+  </data>
+  <data name="Session.Keywords.clean" xml:space="preserve">
+    <value>épaulé haltérophilie olympique</value>
+  </data>
+  <data name="Session.Keywords.snatch" xml:space="preserve">
+    <value>arraché haltérophilie olympique</value>
+  </data>
+  <data name="Session.Keywords.overhead-press" xml:space="preserve">
+    <value>développé épaules overhead</value>
+  </data>
+  <data name="Session.Keywords.jerk" xml:space="preserve">
+    <value>jeté épaulé-jeté haltérophilie</value>
+  </data>
+  <data name="Session.Keywords.horizontal-press" xml:space="preserve">
+    <value>développé couché pecs</value>
+  </data>
+  <data name="Interference.Reason.same-squat" xml:space="preserve">
+    <value>c’est le même mouvement, un squat</value>
+  </data>
+  <data name="Interference.Reason.same-hinge" xml:space="preserve">
+    <value>c’est le même mouvement, une extension de hanche</value>
+  </data>
+  <data name="Interference.Reason.same-clean" xml:space="preserve">
+    <value>c’est le même mouvement, un clean</value>
+  </data>
+  <data name="Interference.Reason.same-snatch" xml:space="preserve">
+    <value>c’est le même mouvement, un snatch</value>
+  </data>
+  <data name="Interference.Reason.same-overhead-press" xml:space="preserve">
+    <value>c’est le même mouvement, un développé au-dessus de la tête</value>
+  </data>
+  <data name="Interference.Reason.same-jerk" xml:space="preserve">
+    <value>c’est le même mouvement, un jerk</value>
+  </data>
+  <data name="Interference.Reason.same-horizontal-press" xml:space="preserve">
+    <value>c’est le même mouvement, un développé couché</value>
+  </data>
+  <data name="Interference.Reason.contains-squat" xml:space="preserve">
+    <value>le {0} contient un squat</value>
+  </data>
+  <data name="Interference.Reason.contains-hinge" xml:space="preserve">
+    <value>le {0} contient une extension de hanche</value>
+  </data>
+  <data name="Interference.Reason.contains-clean" xml:space="preserve">
+    <value>le {0} contient un clean</value>
+  </data>
+  <data name="Interference.Reason.contains-snatch" xml:space="preserve">
+    <value>le {0} contient un snatch</value>
+  </data>
+  <data name="Interference.Reason.contains-overhead-press" xml:space="preserve">
+    <value>le {0} contient un développé</value>
+  </data>
+  <data name="Interference.Reason.contains-jerk" xml:space="preserve">
+    <value>le {0} contient un jerk</value>
+  </data>
+  <data name="Interference.Reason.contains-horizontal-press" xml:space="preserve">
+    <value>le {0} contient un développé couché</value>
+  </data>
+  <data name="Interference.Reason.related-squat-hinge" xml:space="preserve">
+    <value>les deux font travailler les hanches et le bas du dos</value>
+  </data>
+  <data name="Interference.Reason.related-squat-pull" xml:space="preserve">
+    <value>les deux demandent beaucoup aux jambes</value>
+  </data>
+  <data name="Interference.Reason.related-hinge-pull" xml:space="preserve">
+    <value>les deux tirent la barre depuis le sol</value>
+  </data>
+  <data name="Interference.Reason.related-clean-snatch" xml:space="preserve">
+    <value>les deux reposent sur le même tirage explosif</value>
+  </data>
+  <data name="Interference.Reason.related-press-jerk" xml:space="preserve">
+    <value>les deux poussent la barre au-dessus de la tête</value>
+  </data>
+  <data name="Interference.Reason.related-press-bench" xml:space="preserve">
+    <value>les deux font travailler les épaules et les triceps</value>
+  </data>
+  <data name="Interference.Reason.leg-drive" xml:space="preserve">
+    <value>les deux partent de la même impulsion des jambes</value>
+  </data>
+  <data name="Interference.Reason.overhead-squat-position" xml:space="preserve">
+    <value>les deux tiennent la barre en position d’overhead squat</value>
+  </data>
+  <data name="Chart.Minutes" xml:space="preserve">
+    <value>min</value>
+  </data>
+  <data name="Chart.Kg" xml:space="preserve">
+    <value>kg</value>
+  </data>
+  <data name="Chart.Pr" xml:space="preserve">
+    <value>PR actuel {0} kg</value>
+  </data>
+  <data name="Chart.Estimate" xml:space="preserve">
+    <value>Estimation {0} kg</value>
+  </data>
+  <data name="Chart.Target" xml:space="preserve">
+    <value>Cible {0} kg</value>
+  </data>
+  <data name="Chart.Description" xml:space="preserve">
+    <value>Charges de {0} dans le temps : {1}.</value>
+  </data>
+  <data name="Chart.Point" xml:space="preserve">
+    <value>{0} × {1} kg, {2}, à {3} min</value>
+  </data>
+  <data name="Chart.Kind.Warmup" xml:space="preserve">
+    <value>échauffement</value>
+  </data>
+  <data name="Chart.Kind.Attempt" xml:space="preserve">
+    <value>essai</value>
+  </data>
+  <data name="Chart.Kind.Target" xml:space="preserve">
+    <value>cible</value>
+  </data>
+  <data name="Chart.Kind.Extra" xml:space="preserve">
+    <value>en plus si c’est facile</value>
+  </data>
+  <data name="Chart.Kind.Example" xml:space="preserve">
+    <value>exemple</value>
+  </data>
+  <data name="Chart.Legend.Warmup" xml:space="preserve">
+    <value>Échauffement</value>
+  </data>
+  <data name="Chart.Legend.Work" xml:space="preserve">
+    <value>Travail</value>
+  </data>
+  <data name="Chart.Legend.Target" xml:space="preserve">
+    <value>Cible, ton PR potentiel</value>
+  </data>
+  <data name="Chart.Legend.Extra" xml:space="preserve">
+    <value>En plus, si c’est facile</value>
+  </data>
+  <data name="Chart.Legend.Pr" xml:space="preserve">
+    <value>PR actuel</value>
+  </data>
+  <data name="Chart.Legend.Estimate" xml:space="preserve">
+    <value>Estimation</value>
+  </data>
+  <data name="Chart.Legend.Example" xml:space="preserve">
+    <value>Exemple de montée</value>
+  </data>
+  <data name="Plan.Tag.Warmup" xml:space="preserve">
+    <value>Éch.</value>
+  </data>
+  <data name="Plan.Tag.Target" xml:space="preserve">
+    <value>Cible</value>
+  </data>
+  <data name="Plan.Tag.Extra" xml:space="preserve">
+    <value>Si facile</value>
+  </data>
+  <data name="Plan.Tag.Estimation" xml:space="preserve">
+    <value>Estimation</value>
+  </data>
+  <data name="Plan.Tag.First" xml:space="preserve">
+    <value>Premier PR</value>
+  </data>
+  <data name="Plan.Rest" xml:space="preserve">
+    <value>Repos</value>
+  </data>
+  <data name="Plan.Rest.Min" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Plan.Rest.MinSec" xml:space="preserve">
+    <value>{0} min {1}</value>
+  </data>
+  <data name="Plan.Rest.Sec" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Plan.Estimate.Lift" xml:space="preserve">
+    <value>Pas encore de {0}RM. Estimé d’après ton {1}, arrondi en dessous.</value>
+  </data>
+  <data name="Plan.Estimate.Own" xml:space="preserve">
+    <value>Pas encore de {0}RM. Estimé d’après ton {1}RM, arrondi en dessous.</value>
+  </data>
+  <data name="Plan.Note.Record" xml:space="preserve">
+    <value>L’écart entre deux points est le repos. Les zones d’effort sont celles des pastilles de tes séances, pour des séries de {0}.</value>
+  </data>
+  <data name="Plan.Note.Estimate" xml:space="preserve">
+    <value>L’écart entre deux points est le repos. Monte de 2,5 % tant que la barre part facilement : ta meilleure barre devient ton PR.</value>
+  </data>
+  <data name="Plan.Note.First" xml:space="preserve">
+    <value>Les charges en pointillés sont un exemple : ton ressenti décide.</value>
+  </data>
+  <data name="Plan.Sets" xml:space="preserve">
+    <value>Les {0} séries</value>
+  </data>
+  <data name="Plan.Failed" xml:space="preserve">
+    <value>Raté ? Refais la charge une fois, ou baisse de 2,5 à 5 %.</value>
+  </data>
+  <data name="Plan.First.Intro" xml:space="preserve">
+    <value>Rien pour l’estimer : la séance cherche ton premier {0}RM. Après chaque série, compte les reps que tu aurais encore pu faire.</value>
+  </data>
+  <data name="Plan.First.Intro.Drop" xml:space="preserve">
+    <value>Rien pour l’estimer : la séance cherche ton premier {0}RM, par des singles depuis la barre à vide.</value>
+  </data>
+  <data name="Plan.First.Step.Bar" xml:space="preserve">
+    <value>10 × {0} kg, barre à vide</value>
+  </data>
+  <data name="Plan.First.Step.Bar.Drop" xml:space="preserve">
+    <value>3 × {0} kg, barre à vide</value>
+  </data>
+  <data name="Plan.First.Step.Lower" xml:space="preserve">
+    <value>Séries de 3 : +10 kg s’il te reste 5 reps ou plus, +5 kg avec 3 ou 4, +2,5 kg avec 2</value>
+  </data>
+  <data name="Plan.First.Step.Upper" xml:space="preserve">
+    <value>Séries de 3 : +5 kg s’il te reste 5 reps ou plus, +2,5 kg avec 2 à 4</value>
+  </data>
+  <data name="Plan.First.Step.Singles" xml:space="preserve">
+    <value>Des singles : +10 kg, puis +5 kg, puis +2,5 kg</value>
+  </data>
+  <data name="Plan.First.Step.Rest" xml:space="preserve">
+    <value>Repos 2 min, 3 min quand il te reste 3 reps ou moins</value>
+  </data>
+  <data name="Plan.First.Step.Rest.Drop" xml:space="preserve">
+    <value>Repos 2 min</value>
+  </data>
+  <data name="Plan.First.Step.Stop" xml:space="preserve">
+    <value>Arrête quand il te reste 0 ou 1 rep, ou à un raté : c’est ton 3RM.</value>
+  </data>
+  <data name="Plan.First.Step.Stop.Drop" xml:space="preserve">
+    <value>Arrête au premier raté ou à la première faute de technique : ton dernier single réussi est ton 1RM.</value>
+  </data>
 </root>

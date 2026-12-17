@@ -15,26 +15,26 @@ public sealed class SessionRpeTests(PostgresServer postgres)
         await Script.Log(page, today, "Run");
         await Script.Log(page, today, "Row");
 
-        // At a card's own address, where saving leads back to the same page.
+        // The chip of the card opens the rating on its own page; saving leads to the page of the session (#558).
         await page.Visit("/sessions");
-        var first = page.Locator("li.session-fold").First;
-        await page.Visit($"/sessions#{await first.GetAttributeAsync("id")}");
-        await first.Locator(".rpe-ask > summary").ClickAsync();
-        await first.GetByRole(AriaRole.Radio, new() { Name = "8", Exact = true }).CheckAsync();
-        await Assertions.Expect(first.Locator(".rpe-say-8")).ToBeVisibleAsync();
+        await page.Locator("li.session-fold").First.Locator("a.rpe-ask-chip").ClickAsync();
+        await page.GetByRole(AriaRole.Radio, new() { Name = "8", Exact = true }).CheckAsync();
+        await Assertions.Expect(page.Locator(".rpe-say-8")).ToBeVisibleAsync();
         await phone.AssertNoHorizontalScroll();
-        await first.GetByRole(AriaRole.Button, new() { Name = "Enregistrer" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer" }).ClickAsync();
 
-        await Assertions.Expect(first.Locator(".score-band .rpe-chip")).ToHaveTextAsync("RPE 8 · Difficile");
+        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions/[0-9a-f-]{36}$"));
+        await Assertions.Expect(page.Locator("main .score-band .rpe-chip")).ToHaveTextAsync("RPE 8 · Difficile");
 
         await phone.WaitForTheWorker();
         await phone.WaitForTheCopies();
         await phone.CutNetwork();
         await page.Visit("/sessions");
-        var second = page.Locator("li.session-fold").Nth(1);
-        await second.Locator(".rpe-ask > summary").ClickAsync();
-        await second.GetByRole(AriaRole.Radio, new() { Name = "3", Exact = true }).CheckAsync();
-        await second.GetByRole(AriaRole.Button, new() { Name = "Enregistrer" }).ClickAsync();
+        await page.Locator("li.session-fold").Nth(1).Locator("a.rpe-ask-chip").ClickAsync();
+        await page.GetByRole(AriaRole.Radio, new() { Name = "3", Exact = true }).CheckAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer" }).ClickAsync();
+        // Back on the page of the session, which shows the rating as not sent.
+        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions/[0-9a-f-]{36}$"));
         await Assertions.Expect(page.Locator("[data-outbox-pending=session] li")).ToContainTextAsync("3/10");
 
         // The waiting rating opens on its own page, kept on the phone, as it was given.

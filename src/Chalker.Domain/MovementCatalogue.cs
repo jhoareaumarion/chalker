@@ -13,8 +13,17 @@ public sealed record MuscleLevels(IReadOnlyList<string> Principal, IReadOnlyList
 /// <param name="Power">Moved fast: a proposed Renfo gives it the power prescription, whatever the type of its skill (ADR 0035).</param>
 /// <param name="SupportedBy">For a lift, the movements that raise its 1RM, the most useful first (ADR 0046, ADR 0026). Empty for a lift without a Renfo, and for any other movement.</param>
 /// <param name="TechniqueLimited">A lift that technique limits more than strength: a Renfo of it says so (ADR 0046).</param>
-public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false, decimal? MaxRatio = null, bool Drop = false, string? VariantOf = null, bool Isolation = false, bool Power = false, IReadOnlyList<SkillSupport>? SupportedBy = null, bool TechniqueLimited = false)
+/// <param name="Pattern">For a lift, its movement pattern, one of <see cref="MovementCatalogue.Patterns"/> (ADR 0045); null for a lift without one, which interferes with nothing.</param>
+/// <param name="Contains">For a lift, the patterns it contains besides its own (a clean ends in a squat).</param>
+/// <param name="InterferesWith">For a lift, the lifts it interferes with whatever the patterns say.</param>
+public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false, decimal? MaxRatio = null, bool Drop = false, string? VariantOf = null, bool Isolation = false, bool Power = false, IReadOnlyList<SkillSupport>? SupportedBy = null, bool TechniqueLimited = false, string? Pattern = null, IReadOnlyList<string>? Contains = null, IReadOnlyList<ExplicitInterference>? InterferesWith = null)
 {
+    /// <summary>The patterns this lift contains besides its own.</summary>
+    public IReadOnlyList<string> Contains { get; init; } = Contains ?? [];
+
+    /// <summary>The lifts this one interferes with by name, whatever the patterns say.</summary>
+    public IReadOnlyList<ExplicitInterference> InterferesWith { get; init; } = InterferesWith ?? [];
+
     /// <summary>The movements that raise the 1RM of this lift, the most useful first. A lift is offered for a Renfo when this is not empty (ADR 0046).</summary>
     public IReadOnlyList<SkillSupport> SupportedBy { get; init; } = SupportedBy ?? [];
 
@@ -27,6 +36,9 @@ public sealed record SeedMovement(string Name, bool IsLift, string? Family, stri
     /// <summary>The unit a new quantity of this movement starts with (#92): its own, else kg for a lift.</summary>
     public QuantityUnit? DefaultUnit => Unit ?? (IsLift ? QuantityUnit.Kg : null);
 }
+
+/// <summary>A pair of lifts that interfere by name (ADR 0045): <see cref="Lift"/> is the other one, <see cref="Level"/> is "strong" or "moderate", <see cref="Reason"/> one of <see cref="LiftInterference.ExplicitReasons"/>.</summary>
+public sealed record ExplicitInterference(string? Lift, string? Level, string? Reason);
 
 /// <summary>
 /// The seeded movements, loaded from <c>seed/movements.json</c> at startup and held in memory (ADR 0007, ADR 0013).
@@ -44,6 +56,9 @@ public sealed partial class MovementCatalogue
     public static readonly IReadOnlyList<string> ImplementNames =
         ["barbell", "dumbbell", "kettlebell", "box", "rings", "pull-up-bar", "light-band", "medium-band", "heavy-band", "wall",
             "wall-ball-target", "rower", "ski-erg", "bike-erg", "echo-bike", "jump-rope", "pvc-pipe"];
+
+    /// <summary>The movement patterns of the lifts (ADR 0045, <c>lift-interference.md</c>).</summary>
+    public static readonly IReadOnlyList<string> Patterns = ["squat", "hinge", "clean", "snatch", "overhead-press", "jerk", "horizontal-press"];
 
     /// <summary>Groups of the other movements, in the order the movement picker shows them.</summary>
     public static readonly IReadOnlyList<string> Groups = ["cardio", "gymnastics", "weights", "rest"];
@@ -203,6 +218,22 @@ public sealed partial class MovementCatalogue
                 errors.Add($"{label}: 'techniqueLimited' needs a 'supportedBy', as only a lift offered for a Renfo can be limited by technique.");
             }
 
+            if (entry.Lift != true && (entry.Pattern is not null || entry.Contains is not null || entry.InterferesWith is not null))
+            {
+                errors.Add($"{label}: only a lift has a 'pattern', 'contains' or 'interferesWith'.");
+            }
+
+            if (entry.Pattern is { } pattern && !Patterns.Contains(pattern))
+            {
+                errors.Add($"{label}: unknown pattern '{pattern}'.");
+            }
+
+            errors.AddRange((entry.Contains ?? []).Where(c => !Patterns.Contains(c)).Select(c => $"{label}: unknown pattern '{c}' in 'contains'."));
+            if (entry.Contains?.Count > 0 && entry.Pattern is null)
+            {
+                errors.Add($"{label}: 'contains' needs a 'pattern'.");
+            }
+
             if (entry.Rest == true)
             {
                 // #95: the rest is a line of the WOD, not a movement: no muscles, no unit, no implement.
@@ -233,10 +264,11 @@ public sealed partial class MovementCatalogue
             errors.AddRange(listed.Where(m => !Muscles.Contains(m)).Distinct().Select(m => $"{label}: unknown muscle '{m}'."));
             errors.AddRange(listed.GroupBy(m => m).Where(g => g.Count() > 1).Select(g => $"{label}: the muscle '{g.Key}' is listed more than once."));
 
-            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit, implements, MaxRatio: entry.MaxRatio, Drop: entry.Drop ?? false, VariantOf: entry.VariantOf, Isolation: entry.Isolation ?? false, Power: entry.Power ?? false, SupportedBy: entry.SupportedBy, TechniqueLimited: entry.TechniqueLimited ?? false));
+            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit, implements, MaxRatio: entry.MaxRatio, Drop: entry.Drop ?? false, VariantOf: entry.VariantOf, Isolation: entry.Isolation ?? false, Power: entry.Power ?? false, SupportedBy: entry.SupportedBy, TechniqueLimited: entry.TechniqueLimited ?? false, Pattern: entry.Pattern, Contains: entry.Contains, InterferesWith: entry.InterferesWith));
         }
 
         errors.AddRange(SupportProblems(movements));
+        errors.AddRange(InterferenceProblems(movements));
         errors.AddRange(movements.Where(m => m.VariantOf is not null).GroupBy(m => m.VariantOf).Where(g => g.Count() == 1)
             .Select(g => $"'{g.Single().Name}': it is the only movement of the family of variants '{g.Key}'."));
         if (movements.Count == 0 && errors.Count == 0)
@@ -278,12 +310,52 @@ public sealed partial class MovementCatalogue
         }
     }
 
+    /// <summary>ADR 0045: an explicit pair names another lift of the file, not the lift itself, once, with a known level and reason.</summary>
+    private static IEnumerable<string> InterferenceProblems(List<SeedMovement> movements)
+    {
+        var byKey = movements.GroupBy(m => Movement.KeyOf(m.Name)).ToDictionary(g => g.Key, g => g.First());
+        foreach (var movement in movements.Where(m => m.InterferesWith.Count > 0))
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var pair in movement.InterferesWith)
+            {
+                var key = Movement.KeyOf(pair.Lift ?? "");
+                if (!seen.Add(key))
+                {
+                    yield return $"'{movement.Name}': '{pair.Lift}' is listed twice in 'interferesWith'.";
+                }
+                else if (key == Movement.KeyOf(movement.Name))
+                {
+                    yield return $"'{movement.Name}': it is listed as interfering with itself.";
+                }
+                else if (!byKey.TryGetValue(key, out var found))
+                {
+                    yield return $"'{movement.Name}': unknown movement '{pair.Lift}' in 'interferesWith'.";
+                }
+                else if (!found.IsLift)
+                {
+                    yield return $"'{movement.Name}': '{pair.Lift}' in 'interferesWith' is not a lift.";
+                }
+
+                if (pair.Level is not ("strong" or "moderate"))
+                {
+                    yield return $"'{movement.Name}': the level of '{pair.Lift}' in 'interferesWith' is 'strong' or 'moderate'.";
+                }
+
+                if (pair.Reason is null || !LiftInterference.ExplicitReasons.Contains(pair.Reason))
+                {
+                    yield return $"'{movement.Name}': the reason of '{pair.Lift}' in 'interferesWith' is one of {string.Join(", ", LiftInterference.ExplicitReasons)}.";
+                }
+            }
+        }
+    }
+
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
     private static partial Regex Kebab();
 
     private sealed record SeedFile(List<SeedEntry>? Movements);
 
-    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null, bool? Rest = null, decimal? MaxRatio = null, bool? Drop = null, string? VariantOf = null, bool? Isolation = null, bool? Power = null, List<SkillSupport>? SupportedBy = null, bool? TechniqueLimited = null);
+    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null, bool? Rest = null, decimal? MaxRatio = null, bool? Drop = null, string? VariantOf = null, bool? Isolation = null, bool? Power = null, List<SkillSupport>? SupportedBy = null, bool? TechniqueLimited = null, string? Pattern = null, List<string>? Contains = null, List<ExplicitInterference>? InterferesWith = null);
 
     private sealed record SeedMuscles(List<string>? Principal, List<string>? Secondary, List<string>? Support);
 }

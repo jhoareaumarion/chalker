@@ -205,7 +205,7 @@ const wireSessions = () => {
       return;
     }
     goTo(card);
-    card.querySelector('summary')?.focus({ preventScroll: true });
+    card.querySelector('a.stretched')?.focus({ preventScroll: true });
   };
 
   document.addEventListener('click', (event) => {
@@ -276,28 +276,6 @@ const wireSessions = () => {
   }
 };
 wireSessions();
-
-// « Annuler » closes the rating of a card (#391); the reset button has already cleared it.
-document.addEventListener('click', (event) => {
-  event.target.closest?.('[data-rpe-cancel]')?.closest('details').removeAttribute('open');
-});
-
-// The menu of a card closes on a tap elsewhere and on Escape (#402), as that of a movement line does.
-document.addEventListener('click', (event) => {
-  const own = event.target.closest?.('.line-menu');
-  for (const menu of document.querySelectorAll('.session-fold .line-menu[open]')) {
-    if (menu !== own) {
-      menu.open = false;
-    }
-  }
-});
-document.addEventListener('keydown', (event) => {
-  const menu = event.key === 'Escape' ? event.target.closest?.('.session-fold .line-menu[open]') : null;
-  if (menu) {
-    menu.open = false;
-    menu.querySelector('summary').focus();
-  }
-});
 
 // « Nouvelle séance » opens a sheet of ways to start (#425, ADR 0041, design system D53). Without the script, or when
 // the photo import is off (no sheet in the page), the link goes to the empty form.

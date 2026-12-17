@@ -29,11 +29,20 @@ public class SessionRpeTests(PostgresServer postgres) : IAsyncLifetime
 
         var card = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main li.session-fold")!;
 
-        Assert.Equal(asks, card.QuerySelector("details.rpe-ask") is not null);
+        // #558: the chip of the band, with its flame, opens the rating on its own page; the session's page has the same.
+        var chip = card.QuerySelector(".score-band a.rpe-ask-chip");
+        Assert.Equal(asks, chip is not null);
         Assert.Null(card.QuerySelector(".score-band .rpe-chip"));
-        Assert.Null(card.QuerySelector("details.rpe-ask input[checked]"));
-        // The form of the card posts with its own token.
-        Assert.Equal(asks, card.QuerySelector("details.rpe-ask input[name='__RequestVerificationToken']") is not null);
+        Assert.Null(card.QuerySelector("details"));
+        var id = card.Id!["session-".Length..];
+        if (asks)
+        {
+            Assert.Equal($"/sessions/{id}/rpe", chip!.GetAttribute("href"));
+            Assert.Equal("RPE", chip.TextContent);
+        }
+
+        var page = await (await browser.Get($"/sessions/{id}")).ReadHtml();
+        Assert.Equal(asks, page.QuerySelector("main .score-band a.rpe-ask-chip") is not null);
     }
 
     [Fact]
@@ -44,10 +53,11 @@ public class SessionRpeTests(PostgresServer postgres) : IAsyncLifetime
 
         var rated = await Rate(browser, id, "6");
 
-        Assert.Equal($"/sessions#session-{id}", rated.Headers.Location!.OriginalString);
+        Assert.Equal($"/sessions/{id}", rated.Headers.Location!.OriginalString);
         var card = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector($"#session-{id}")!;
         Assert.Equal("RPE 6 · Assez difficile", card.QuerySelector(".score-band .rpe-chip.rpe-6")!.TextContent);
-        Assert.Null(card.QuerySelector("details.rpe-ask"));
+        Assert.Null(card.QuerySelector(".score-band .rpe-ask-chip"));
+        Assert.Equal("RPE 6 · Assez difficile", (await (await browser.Get($"/sessions/{id}")).ReadHtml()).QuerySelector("main .score-band .rpe-chip.rpe-6")!.TextContent);
         var editing = await (await browser.Get($"/sessions/{id}/edit")).ReadHtml();
         Assert.Equal("6", editing.QuerySelector("form#session-form input[name='Rpe'][checked]")!.GetAttribute("value"));
 
@@ -76,7 +86,7 @@ public class SessionRpeTests(PostgresServer postgres) : IAsyncLifetime
         var id = Html.SessionId(await Log(browser, Today.AddDays(1), ("Rpe", "5")));
 
         Assert.Equal(HttpStatusCode.NotFound, (await browser.Get($"/sessions/{id}/rpe")).StatusCode);
-        Assert.Empty((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .score-band .rpe-chip, main details.rpe-ask"));
+        Assert.Empty((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .score-band"));
     }
 
     [Fact]

@@ -35,6 +35,80 @@ const limitPicks = (root) => {
   }
 };
 
+// The lift picker of a PR session (#546, ADR 0045). The server writes, on each tile, the ids of the lifts it interferes with
+// (data-gene for the same movement or one it contains, data-gene-mod for a related movement) and, on each chosen card, the
+// sentence for every other lift (data-why); this says it under the tiles and on the cards as lifts are ticked, shows the
+// card of a ticked lift with its rep count and the load to beat, and filters the tiles by name or keyword, accents ignored.
+// Nothing is reordered or removed. The limit of three is limitPicks'. Without the script the plan page warns instead.
+const wirePrPicker = (root) => {
+  for (const picker of root.querySelectorAll('[data-pr-picker]:not([data-wired])')) {
+    picker.dataset.wired = '';
+    const form = picker.closest('form');
+    const text = picker.dataset;
+    const boxes = [...picker.querySelectorAll('input[name="lift"]')];
+    const list = form.querySelector('[data-chosen-list]');
+    const search = form.querySelector('[data-lift-search]');
+    const field = form.querySelector('[data-lift-filter]');
+    const status = form.querySelector('[data-lift-status]');
+    list.hidden = false;
+    search.hidden = false;
+    status.hidden = false;
+
+    const update = () => {
+      const chosen = boxes.filter((box) => box.checked);
+      const say = (pattern, names) => format(pattern, names.length === 1 ? names[0] : format(text.textMany, names.length));
+      const names = (box, ids) => chosen.filter((c) => c !== box && ids.split(' ').includes(c.value)).map((c) => c.dataset.name);
+      for (const box of boxes) {
+        const strong = names(box, box.dataset.gene);
+        const moderate = names(box, box.dataset.geneMod);
+        const warn = box.closest('label').querySelector('[data-warn]');
+        warn.hidden = strong.length + moderate.length === 0;
+        warn.lastElementChild.textContent = strong.length ? say(text.textStrong, strong) : moderate.length ? say(text.textModerate, moderate) : '';
+        const card = form.querySelector(`[data-chosen="${box.value}"]`);
+        card.hidden = !box.checked;
+        const why = JSON.parse(card.dataset.why);
+        const reasons = chosen.filter((c) => c !== box && why[c.value]).map((c) => why[c.value]);
+        const line = card.querySelector('[data-warn-chosen]');
+        line.hidden = reasons.length === 0;
+        line.lastElementChild.textContent = reasons.join('. ');
+      }
+      list.querySelector('[data-count]').textContent = format(text.textCount, chosen.length);
+    };
+
+    const fold = (value) => value.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase();
+    field.addEventListener('input', () => {
+      const words = fold(field.value).split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const family of picker.querySelectorAll('[data-family]')) {
+        let any = false;
+        for (const item of family.querySelectorAll('[data-keywords]')) {
+          const hit = words.every((word) => fold(item.dataset.keywords).includes(word));
+          item.hidden = !hit;
+          any ||= hit;
+          shown += hit ? 1 : 0;
+        }
+        family.hidden = !any;
+      }
+      status.textContent = words.length === 0 ? format(text.textAll, boxes.length)
+        : shown === 0 ? text.textNone
+          : format(shown === 1 ? text.textOne : text.textOther, shown);
+    });
+    field.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+      }
+    });
+
+    form.addEventListener('change', (event) => {
+      if (event.target.dataset.beat) {
+        event.target.closest('[data-chosen]').querySelector('[data-beat-line]').textContent = event.target.dataset.beat;
+      }
+      update();
+    });
+    update();
+  }
+};
+
 // The skillset picker of the tree shows three skillsets at a time and is swiped sideways, one skillset per step. This
 // adds the arrows (a group per press) and the dots (lit for the skillsets in sight), keeps the row where the athlete
 // left it from one skillset to the next (else opens it on the group of the skillset drawn), and moves it once on a

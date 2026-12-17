@@ -63,9 +63,9 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
 
         var detail = await Follow(browser, await Post(browser, [.. Emom("60", "10"), .. await RowAndBurpees()]));
 
-        var part = detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
-        Assert.Equal("EMOM 10′", part.QuerySelector("h3.session-fold-part")!.TextContent);
-        Assert.Equal("113 reps", part.QuerySelector(".score")!.TextContent);
+        var part = detail.QuerySelector("main section.card")!;
+        Assert.Equal("EMOM 10′", part.QuerySelector("h2.part-label")!.TextContent);
+        Assert.Equal("113 reps", detail.QuerySelector("main .score-hero .num")!.TextContent);
         var line = Assert.Single((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("main .session-fold-lines .part-tiles"));
         Assert.Equal("113 reps", line.Closest("li.card")!.QuerySelector(".score-hero .num")!.TextContent);
     }
@@ -82,7 +82,7 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
         var saved = await Post(browser, [.. Emom("60", "10"), ("Parts[0].Result", result), ("Parts[0].IntervalsCompleted", done), ("Parts[0].Load", "40"), ("Parts[0].TotalReps", "399")]);
 
         var detail = await Follow(browser, saved);
-        Assert.Equal("399 reps", detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
+        Assert.Equal("399 reps", detail.QuerySelector("main .score-hero .num")!.TextContent);
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
 
         var detail = await Follow(browser, await Post(browser, [.. Emom("60", "1"), ("Parts[0].TotalReps", "1")]));
 
-        Assert.Equal("1 rep", detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
+        Assert.Equal("1 rep", detail.QuerySelector("main .score-hero .num")!.TextContent);
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
         var saved = await Post(browser, [.. Emom("60", "10"), .. await RowAndBurpees(), ("Parts[0].TotalReps", "120")]);
 
         var detail = await Follow(browser, saved);
-        Assert.Equal("120 reps", detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy) .score")!.TextContent);
+        Assert.Equal("120 reps", detail.QuerySelector("main .score-hero .num")!.TextContent);
         var edit = await (await browser.Get(Html.EditPath(saved.Headers.Location!.OriginalString))).ReadHtml();
         var input = edit.QuerySelector("#p1-totalreps")!;
         Assert.Equal(("120", "113", "p1-totalreps-info"), (input.GetAttribute("value"), input.GetAttribute("data-sum"), input.GetAttribute("aria-describedby")));
@@ -121,8 +121,8 @@ public class EmomPartTests(PostgresServer postgres) : IAsyncLifetime
 
         var detail = await Follow(browser, await Post(browser, [.. Emom("90", "8"), ("Parts[0].TotalReps", "80")]));
 
-        var part = detail.QuerySelector("main .session-fold-body > section:not(.lift-anatomy)")!;
-        Assert.Equal("EMOM 12′", part.QuerySelector("h3.session-fold-part")!.TextContent);
+        var part = detail.QuerySelector("main section.card")!;
+        Assert.Equal("EMOM 12′", part.QuerySelector("h2.part-label")!.TextContent);
         Assert.Equal("8 × 90 s", part.QuerySelector("p.muted")!.TextContent);
     }
 

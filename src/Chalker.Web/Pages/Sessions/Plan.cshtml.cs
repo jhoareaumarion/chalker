@@ -114,7 +114,7 @@ internal sealed class PlanModel(
         session.PlanFor(Skills, Area?.Key);
         Db.Sessions.Add(session);
         await Db.SaveChangesAsync();
-        return await ShowSession(session);
+        return ShowSession(session);
     }
 
     /// <summary>The area of this key; an unknown one counts as none (ADR 0034).</summary>

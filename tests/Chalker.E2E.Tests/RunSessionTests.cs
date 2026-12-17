@@ -42,11 +42,11 @@ public sealed class RunSessionTests(PostgresServer postgres)
 
         // #266: validating saves a done session holding what was done.
         await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
-        await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(1);
-        await Assertions.Expect(page.Locator("li.session-fold.planned")).ToHaveCountAsync(0);
-        await page.Locator("li.session-fold > details > summary").ClickAsync();
-        await Assertions.Expect(page.Locator("li.session-fold")).ToContainTextAsync("Retour au calme");
-        await Assertions.Expect(page.Locator("li.session-fold")).Not.ToContainTextAsync("Mobilité");
+        // #558: it lands on the page of the session, which is no longer planned.
+        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions/[0-9a-f-]{36}$"));
+        await Assertions.Expect(page.Locator("main .run-chip")).ToHaveCountAsync(0);
+        await Assertions.Expect(page.Locator("main")).ToContainTextAsync("Retour au calme");
+        await Assertions.Expect(page.Locator("main")).Not.ToContainTextAsync("Mobilité");
     }
 
     // #298: pause, passing a rest, going back, the bubbles of the rounds and a bar that does not move.
@@ -107,14 +107,13 @@ public sealed class RunSessionTests(PostgresServer postgres)
 
         await quit.ClickAsync();
         await dialog.GetByRole(AriaRole.Button, new() { Name = "Quitter sans enregistrer" }).ClickAsync();
-        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions[^/]*$"));
+        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions/[0-9a-f-]{36}$"));
 
         // Still planned, and begun from nothing: there is nothing to confirm any more.
-        await page.Locator("li.session-fold.planned > details > summary").ClickAsync();
         await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Commencer" })).ToBeVisibleAsync();
         await quit.ClickAsync();
-        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions[^/]*$"));
+        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions/[0-9a-f-]{36}$"));
     }
 
     // #267: a get-ready countdown before an effort, a beep a second and a higher one at the start.
@@ -176,10 +175,10 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await Assertions.Expect(equipment.Locator(".gears .gear:visible")).ToHaveTextAsync(["2 × 25 kg 1 par côté"]);
         await phone.AssertNoHorizontalScroll();
         await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
-        var plates = page.Locator(".run-plates");
-        await Assertions.Expect(plates).ToHaveTextAsync("25 par côté");
+        // #570: the loaded bar is drawn, and its words are its name.
+        await Assertions.Expect(page.GetByRole(AriaRole.Img, new() { Name = "25 par côté" })).ToBeVisibleAsync();
         await page.Locator("[data-do=heavier]").ClickAsync();
-        await Assertions.Expect(plates).ToHaveTextAsync("25 + 1,25 par côté");
+        await Assertions.Expect(page.GetByRole(AriaRole.Img, new() { Name = "25 + 1,25 par côté" })).ToBeVisibleAsync();
         await phone.AssertNoHorizontalScroll();
     }
 
@@ -220,7 +219,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await page.ReloadAsync();
         await Assertions.Expect(equipment.Locator(".gear-bar .gear-name:visible")).ToHaveTextAsync("1 × Barre 15 kg");
         await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
-        await Assertions.Expect(page.Locator(".run-plates")).ToHaveTextAsync("25 + 2,5 par côté");
+        await Assertions.Expect(page.GetByRole(AriaRole.Img, new() { Name = "25 + 2,5 par côté" })).ToBeVisibleAsync();
 
         // The profile keeps the usual bar.
         await page.GotoAsync("/profile/run");
@@ -250,15 +249,15 @@ public sealed class RunSessionTests(PostgresServer postgres)
         phone.ExpectErrors = true;
         await phone.RestoreNetwork();
 
-        // Sent, the page reloads by itself: the session is no longer planned, so it goes to its card.
-        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions[^/]*$"), new() { Timeout = 45_000 });
-        await Assertions.Expect(page.Locator("li.session-fold.planned")).ToHaveCountAsync(0, new() { Timeout = 30_000 });
-        await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(1);
+        // Sent, the page reloads by itself: the session is no longer planned, so it goes to its page.
+        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions/[0-9a-f-]{36}$"), new() { Timeout = 45_000 });
+        await Assertions.Expect(page.Locator("main .run-chip")).ToHaveCountAsync(0, new() { Timeout = 30_000 });
+        await Assertions.Expect(page.Locator("main h1")).ToBeVisibleAsync();
     }
 
     // The plan is posted as soon as its form is loaded, so a copy of the list read before it may still be on its way:
     // the copies are made again until they hold the page.
-    private static Task WaitForTheCopyOf(IPage page, string path) =>
+    internal static Task WaitForTheCopyOf(IPage page, string path) =>
         page.EvaluateAsync(
             """
             async (path) => {
@@ -288,7 +287,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
     }
 
     /// <summary>Saves a plan by posting the ordinary form, then opens its card.</summary>
-    private static async Task Post(Phone phone, string[][] fields)
+    internal static async Task Post(Phone phone, string[][] fields)
     {
         var page = phone.Page;
         await page.Visit("/sessions/new");
@@ -304,10 +303,10 @@ public sealed class RunSessionTests(PostgresServer postgres)
             """,
             fields);
         await page.Visit("/sessions");
-        await page.Locator("li.session-fold.planned > details > summary").ClickAsync();
+        await page.Locator("li.session-fold.planned h2 a").ClickAsync();
     }
 
-    private static string Soon() => TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris"))
+    internal static string Soon() => TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris"))
         .AddMinutes(2).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
 
     /// <summary>A plan of a Renfo part done twice: a set of 12 at 20 kg, then a rest of a minute.</summary>
@@ -336,7 +335,7 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await page.Locator("#partie-2").GetByRole(AriaRole.Radio, new() { Name = "Libre" }).CheckAsync();
         await page.Locator("#p2-desc").FillAsync("Retour au calme");
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
-        await Assertions.Expect(page.Locator("li.session-fold.planned")).ToHaveCountAsync(1);
-        await page.Locator("li.session-fold.planned > details > summary").ClickAsync();
+        // Saving leads to the page of the plan (#558).
+        await Assertions.Expect(page.Locator("main .stack-sm .tag")).ToHaveTextAsync("Planifiée");
     }
 }
