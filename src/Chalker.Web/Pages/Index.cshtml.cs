@@ -13,7 +13,7 @@ namespace Chalker.Web.Pages;
 /// tile of the muscle review (#386): the muscles to strengthen first (#388). Above them, the movements I added that the
 /// seed has completed since I last looked (#430).
 /// </summary>
-internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogue catalogue, MovementCatalogue movements, ChalkerSettings settings, TimeProvider time) : PageModel
+internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogue catalogue, MovementCatalogue movements, ChalkerSettings settings, TimeProvider time, BenchmarkCatalogue benchmarks) : PageModel
 {
     /// <summary>A movement I added that the seed completed and I have not dismissed yet.</summary>
     public sealed record CompletedMovement(Guid Id, string Name);
@@ -32,6 +32,13 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
 
     public int Total => catalogue.All.Count;
 
+    /// <summary>My plans dated today in time order, else the next plan to come (#610); the cards are those of the sessions list.</summary>
+    public IReadOnlyList<Sessions.IndexModel.Row> Plans { get; private set; } = [];
+
+    public DateOnly Day { get; private set; }
+
+    public bool PlansAreToday { get; private set; }
+
     public IReadOnlyList<SkillsetTile> Skillsets { get; private set; } = [];
 
     /// <summary>The review the tile is drawn from; no priority without a done session.</summary>
@@ -47,6 +54,16 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
             .OrderBy(m => m.NameKey)
             .Select(m => new CompletedMovement(m.Id, m.Name))
             .ToListAsync();
+        Day = await clock.Today();
+        var plans = db.Sessions.AsNoTracking().Where(s => s.IsPlanned);
+        var today = await Sessions.IndexModel.WithParts(plans.Where(s => s.PerformedOn == Day)).OrderBy(s => s.PerformedAt).ThenBy(s => s.CreatedAt).ThenBy(s => s.Id).ToListAsync();
+        PlansAreToday = today.Count > 0;
+        if (!PlansAreToday)
+        {
+            today = await Sessions.IndexModel.WithParts(plans.Where(s => s.PerformedOn > Day)).OrderBy(s => s.PerformedOn).ThenBy(s => s.PerformedAt).ThenBy(s => s.CreatedAt).ThenBy(s => s.Id).Take(1).ToListAsync();
+        }
+
+        Plans = await Sessions.IndexModel.Of(db, movements, benchmarks, settings, me!.Value, today);
         Review = await Muscles.MuscleReview.Load(db, movements, settings, DateOnly.FromDateTime(Today.DateTime));
 
         var progress = await db.SkillProgress(catalogue);

@@ -3,6 +3,7 @@
 @inject IStringLocalizer<Common> T
 @inject IStringLocalizer<Chalker.Web.Resources.Skills> Skills
 @inject IStringLocalizer<Chalker.Web.Resources.Prs> Muscles
+@inject IStringLocalizer<Chalker.Web.Resources.Sessions> SessionsT
 @{
     ViewData["Title"] = T["Home.Title"].Value;
     ViewData["Nav"] = "home";
@@ -18,11 +19,29 @@ var names = string.Join(", ", Model.Completed.Select(m => $"« {m.Name} »"));
 <div class="alert" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><div class="alert-body"><p>@T[Model.Completed.Count == 1 ? "Home.Completed.One" : "Home.Completed.Many", names]</p><form method="post" asp-page-handler="Seen">@foreach (var movement in Model.Completed)
 {<input type="hidden" name="ids" value="@movement.Id" />}<button type="submit" class="btn btn-sm">@T["Home.Completed.Seen"]</button></form></div></div>
 }
-@* #604, ADR 0048: « Faire une séance » stands in this block in every case; #610 builds the rest of « Aujourd’hui » here. *@
+@* #604, #610, ADR 0048: the plans of today as the cards of the sessions list, else the next plan; « Faire une séance » in every case. *@
 <section aria-labelledby="h-today" class="stack-sm">
 <div class="title-row"><h2 id="h-today">@T["Home.Today.Title"]</h2></div>
-<p class="muted">@T["Home.Today.Nothing"]</p>
-<a class="btn btn-primary btn-block" href="/sessions/choose" data-new-session><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Home.Today.Start"]</a>
+@if (!Model.PlansAreToday)
+{
+<p class="muted">@T[Model.Plans.Count > 0 ? "Home.Today.Nothing" : "Home.Today.NothingAtAll"]</p>
+}
+@if (Model.Plans.Count > 0)
+{
+@Chalker.Web.FigurePictograms.FigurePictogram.Defs(Chalker.Web.Pages.Sessions.MovementTiles.Names(Model.Plans.SelectMany(r => r.Parts)))
+<ul class="stack-sm">
+@foreach (var plan in Model.Plans)
+{
+@if (!Model.PlansAreToday)
+{
+<li class="day-sep eyebrow">@Chalker.Web.Pages.Sessions.SessionDate.Heading(plan.PerformedOn, SessionsT["List.Day"])</li>
+}
+var card = new Chalker.Web.Pages.Sessions.SessionCard(plan, null, Model.Day, false, "h3");
+<partial name="Sessions/_SessionCard" model="card" />
+}
+</ul>
+}
+<div class="btn-row"><a class="@(Model.PlansAreToday ? "btn" : "btn btn-primary")" href="/sessions/choose" data-new-session><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Home.Today.Start"]</a></div>
 </section>
 <section aria-labelledby="h-skills" class="stack-sm">
 <div class="title-row"><h2 id="h-skills">@Skills["Home.Title"] <span class="muted small">@Model.Achieved/@Model.Total<span class="visually-hidden"> @Skills["Tree.Achieved"]</span></span></h2><div class="title-actions"><a class="btn btn-sm" href="/skills/renfo">@Skills["Renfo.Button"]</a><a class="btn btn-icon" href="/skills/order" aria-label="@Skills["Order.Button"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sort"/></svg></a></div></div>
