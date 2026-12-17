@@ -61,6 +61,9 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
 
     private const int PrCount = 3;
 
+    /// <summary>Régularité (#613, ADR 0048); null before the first done session.</summary>
+    public Regularity? Regularity { get; private set; }
+
     public IReadOnlyList<SkillsetTile> Skillsets { get; private set; } = [];
 
     /// <summary>The review the tile is drawn from; no priority without a done session.</summary>
@@ -95,6 +98,7 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         PastPlans = [.. rows.Skip(today.Count + toRate.Count)];
         Offers = await Prs.OffersModel.Count(db);
         RecentPrs = await LoadRecentPrs();
+        Regularity = await LoadRegularity(me);
         Review = await Muscles.MuscleReview.Load(db, movements, settings, DateOnly.FromDateTime(Today.DateTime));
 
         var progress = await db.SkillProgress(catalogue);
@@ -116,6 +120,25 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
                 [.. f.Skills.Where(s => progress.Started.Contains(s.Key)).Concat(f.Skills.Where(s => progress.StateOf(s) == SkillState.Available))
                     .Select(s => new ToDoSkill(s, progress.LevelOf(s)))])),
         ];
+    }
+
+    /// <summary>
+    /// Done sessions by their own date, which is a local date and is not converted: only the dates of the window are read,
+    /// and the first done session's date, which starts the window (#613).
+    /// </summary>
+    private async Task<Regularity?> LoadRegularity(Guid? me)
+    {
+        var done = db.Sessions.AsNoTracking().Where(s => !s.IsPlanned && s.PerformedOn <= Day);
+        var first = await done.MinAsync(s => (DateOnly?)s.PerformedOn);
+        if (first is null)
+        {
+            return null;
+        }
+
+        var from = Domain.Regularity.MondayOf(Day).AddDays(-7 * Domain.Regularity.WindowWeeks);
+        var dates = await done.Where(s => s.PerformedOn >= from).Select(s => s.PerformedOn).ToListAsync();
+        var target = await db.Athletes.AsNoTracking().Where(a => a.Id == me).Select(a => a.WeeklyTarget).SingleOrDefaultAsync();
+        return Domain.Regularity.Of(dates, Day, target, first);
     }
 
     /// <summary>

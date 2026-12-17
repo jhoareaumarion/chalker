@@ -17,4 +17,30 @@ public class AthleteTests
 
         Assert.Equal(Athlete.DisplayNameMaxLength, athlete.DisplayName.Length);
     }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    [InlineData(7)]
+    [InlineData(null)]
+    public void A_weekly_target_is_none_or_from_1_to_7(int? target)
+    {
+        var athlete = Athlete.FirstSignIn("iss", "sub", "A", DateTimeOffset.UnixEpoch);
+
+        Assert.True(athlete.ChooseWeeklyTarget(target));
+        Assert.Equal((short?)target, athlete.WeeklyTarget);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(8)]
+    [InlineData(-1)]
+    public void A_weekly_target_outside_1_to_7_is_refused_and_changes_nothing(int target)
+    {
+        var athlete = Athlete.FirstSignIn("iss", "sub", "A", DateTimeOffset.UnixEpoch);
+        athlete.ChooseWeeklyTarget(3);
+
+        Assert.False(athlete.ChooseWeeklyTarget(target));
+        Assert.Equal((short?)3, athlete.WeeklyTarget);
+    }
 }

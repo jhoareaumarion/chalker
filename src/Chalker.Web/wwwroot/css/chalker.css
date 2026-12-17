@@ -1999,3 +1999,11 @@ html:has(.cal) { overflow-anchor: none; }
 .ev-links { list-style: none; padding: 0; margin: var(--s2) 0 0; }
 .ev-links li { padding: var(--s2) 0; border-top: 1px solid var(--line-soft); }
 .ev-links .meta { display: block; font-size: var(--text-sm); color: var(--ink-2); }
+
+/* Home, Régularité (#613): this week's count, then the last complete weeks in words and as the cells of the gauge, in ink, oldest first. */
+[data-home="regularity"] { --family: var(--ink); }
+[data-home="week"] { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s2); }
+[data-home="week"] .tag { align-self: center; }
+[data-home="weeks-line"] { padding-top: var(--s2); border-top: var(--border) solid var(--line-soft); }
+[data-home="weeks"] { height: 0.75rem; }
+[data-home="weeks"] i { flex: 0 0 1rem; }

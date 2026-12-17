@@ -264,6 +264,39 @@
   <data name="Home.Prs.Date" xml:space="preserve">
     <value>d MMM</value>
   </data>
+  <data name="Home.Regularity.Title" xml:space="preserve">
+    <value>Régularité</value>
+  </data>
+  <data name="Home.Regularity.Set" xml:space="preserve">
+    <value>Fixer un objectif</value>
+  </data>
+  <data name="Home.Regularity.Change" xml:space="preserve">
+    <value>Modifier l'objectif</value>
+  </data>
+  <data name="Home.Regularity.Week.One" xml:space="preserve">
+    <value>séance cette semaine</value>
+  </data>
+  <data name="Home.Regularity.Week.Many" xml:space="preserve">
+    <value>séances cette semaine</value>
+  </data>
+  <data name="Home.Regularity.Week.Target" xml:space="preserve">
+    <value>sur {0} cette semaine</value>
+  </data>
+  <data name="Home.Regularity.Reached" xml:space="preserve">
+    <value>Objectif atteint</value>
+  </data>
+  <data name="Home.Regularity.Held" xml:space="preserve">
+    <value>Objectif tenu {0}</value>
+  </data>
+  <data name="Home.Regularity.AtLeastOne" xml:space="preserve">
+    <value>Au moins une séance {0}</value>
+  </data>
+  <data name="Home.Regularity.Weeks.One" xml:space="preserve">
+    <value>{0}&#160;semaine sur&#160;{1}</value>
+  </data>
+  <data name="Home.Regularity.Weeks.Many" xml:space="preserve">
+    <value>{0}&#160;semaines sur&#160;{1}</value>
+  </data>
   <data name="Home.Pending.Title" xml:space="preserve">
     <value>En attente</value>
   </data>

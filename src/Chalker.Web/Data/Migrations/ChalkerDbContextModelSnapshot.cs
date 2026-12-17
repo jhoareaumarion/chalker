@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217074521_BenchmarkLoads";
+    public override string LastMigrationId => "20261217114736_WeeklyTarget";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -128,6 +128,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(64)")
                     .HasColumnName("time_zone");
 
+                b.Property<short?>("WeeklyTarget")
+                    .HasColumnType("smallint")
+                    .HasColumnName("weekly_target");
+
                 b.HasKey("Id");
 
                 b.HasIndex("Issuer", "Subject")
@@ -142,6 +146,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_athletes_default_dumbbell", "default_dumbbell_kg in (10, 12.5, 15, 17.5, 20, 22.5)");
 
                         t.HasCheckConstraint("ck_athletes_default_kettlebell", "default_kettlebell_kg in (4, 8, 12, 16, 24, 32)");
+
+                        t.HasCheckConstraint("ck_athletes_weekly_target", "weekly_target between 1 and 7");
                     });
             });
 

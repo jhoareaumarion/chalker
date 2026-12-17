@@ -1,0 +1,18 @@
+@page "/profile/target"
+@model TargetModel
+@inject IStringLocalizer<Profile> T
+@{
+    ViewData["Title"] = T["Target.Title"].Value;
+    ViewData["Nav"] = "profile";
+}
+<form method="post" class="stack-lg">
+<partial name="_SettingsTitle" model='T["Target.Title"].Value' />
+<fieldset class="field"><legend class="label">@T["Target.Label"]</legend><div class="seg">
+<div class="seg-item"><input type="radio" id="t-none" name="Target" value="none" checked="@(Model.Target is null)"><label for="t-none">@T["Target.None"]</label></div>
+@for (var n = Chalker.Domain.Regularity.MinTarget; n <= Chalker.Domain.Regularity.MaxTarget; n++)
+{
+<div class="seg-item"><input type="radio" id="t-@n" name="Target" value="@n" checked="@(n == Model.Target)"><label for="t-@n">@n</label></div>
+}
+</div><p class="hint">@T["Target.Hint"]</p></fieldset>
+<div class="actionbar actionbar-above-tabs"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Save"]</button></div>
+</form>

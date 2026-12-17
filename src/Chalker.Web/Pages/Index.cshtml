@@ -73,6 +73,24 @@ var card = new Chalker.Web.Pages.Sessions.SessionCard(session, null, Model.Day, 
 }
 </ul>
 </section>
+@* #613, ADR 0048: this week's done sessions and the weeks that held; left out before the first done session. *@
+@if (Model.Regularity is { } regularity)
+{
+<section aria-labelledby="h-regularity" class="stack-sm">
+<div class="title-row"><h2 id="h-regularity">@T["Home.Regularity.Title"]</h2><div class="title-actions"><a class="btn btn-sm" href="/profile/target">@T[regularity.Target is null ? "Home.Regularity.Set" : "Home.Regularity.Change"]</a></div></div>
+<div class="card stack-sm" data-home="regularity">
+<p data-home="week"><span class="count num">@regularity.ThisWeek</span> @(regularity.Target is { } target ? T["Home.Regularity.Week.Target", target] : T[regularity.ThisWeek <= 1 ? "Home.Regularity.Week.One" : "Home.Regularity.Week.Many"])@if (regularity.TargetReached) {<text> </text><span class="tag"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Home.Regularity.Reached"]</span>}</p>
+@if (regularity.Target is { } max)
+{
+<progress class="progress-bar" max="@max" value="@Math.Min(regularity.ThisWeek, max)" aria-hidden="true"></progress>
+}
+@if (regularity.Weeks.Count > 0)
+{
+<div class="stack-sm" data-home="weeks-line"><p class="small num">@T[regularity.Target is null ? "Home.Regularity.AtLeastOne" : "Home.Regularity.Held", T[regularity.Met <= 1 ? "Home.Regularity.Weeks.One" : "Home.Regularity.Weeks.Many", regularity.Met, regularity.Weeks.Count].Value]</p><span class="gauge" data-home="weeks" aria-hidden="true">@foreach (var met in regularity.Weeks) {<i class="@(met ? "is-done" : null)"></i>}</span></div>
+}
+</div>
+</section>
+}
 @* #612, ADR 0048: the latest PRs, each opening its lift; left out when there is none. *@
 @if (Model.RecentPrs.Count > 0)
 {

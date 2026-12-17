@@ -135,6 +135,24 @@
   <data name="Offline.NotPersisted" xml:space="preserve">
     <value>Ton navigateur peut effacer de lui-même ce qui est gardé sur ce téléphone pour la consultation hors ligne.</value>
   </data>
+  <data name="Target.Title" xml:space="preserve">
+    <value>Objectif de la semaine</value>
+  </data>
+  <data name="Target.Label" xml:space="preserve">
+    <value>Séances par semaine</value>
+  </data>
+  <data name="Target.None" xml:space="preserve">
+    <value>Aucun</value>
+  </data>
+  <data name="Target.Summary" xml:space="preserve">
+    <value>{0} / semaine</value>
+  </data>
+  <data name="Target.Hint" xml:space="preserve">
+    <value>Une séance faite compte une fois, du lundi au dimanche. Sans objectif, l'accueil compte les semaines avec au moins une séance.</value>
+  </data>
+  <data name="Target.Saved" xml:space="preserve">
+    <value>Objectif enregistré.</value>
+  </data>
   <data name="TimeZone.Title" xml:space="preserve">
     <value>Fuseau horaire</value>
   </data>

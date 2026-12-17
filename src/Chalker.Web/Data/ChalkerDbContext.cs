@@ -51,6 +51,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             athlete.ToTable(t =>
             {
                 t.HasCheckConstraint("ck_athletes_benchmark_loads", "benchmark_loads in ('women', 'men')");
+                t.HasCheckConstraint("ck_athletes_weekly_target", "weekly_target between 1 and 7");
                 t.HasCheckConstraint("ck_athletes_default_box", "default_box_cm in (50, 60, 75)");
                 t.HasCheckConstraint("ck_athletes_default_dumbbell", "default_dumbbell_kg in (10, 12.5, 15, 17.5, 20, 22.5)");
                 t.HasCheckConstraint("ck_athletes_default_kettlebell", "default_kettlebell_kg in (4, 8, 12, 16, 24, 32)");
@@ -63,6 +64,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             athlete.Property(a => a.BarKg).HasDefaultValue(Athlete.Bars[0]);
             athlete.Property(a => a.BenchmarkLoads).HasColumnName("benchmark_loads")
                 .HasConversion(l => l == null ? null : BenchmarkLoadsKey.Of(l.Value), k => k == null ? null : (BenchmarkLoads?)(k == "men" ? BenchmarkLoads.Men : BenchmarkLoads.Women));
+            athlete.Property(a => a.WeeklyTarget).HasColumnName("weekly_target");
             athlete.Property(a => a.PartRestSeconds).HasDefaultValue(Athlete.PartRests[1]);
             athlete.ToTable("athletes");
             athlete.Property(a => a.Id).ValueGeneratedNever();

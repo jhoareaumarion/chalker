@@ -121,6 +121,21 @@ public sealed class Athlete
         return true;
     }
 
+    /// <summary>The number of sessions the athlete aims at each week (#613), 1 to 7. Null: no target.</summary>
+    public short? WeeklyTarget { get; private set; }
+
+    /// <summary>Sets the weekly target, or clears it with null. Returns false and changes nothing outside 1 to 7.</summary>
+    public bool ChooseWeeklyTarget(int? target)
+    {
+        if (target is < Regularity.MinTarget or > Regularity.MaxTarget)
+        {
+            return false;
+        }
+
+        WeeklyTarget = (short?)target;
+        return true;
+    }
+
     /// <summary>The weight of the bar the athlete loads (#333), in kg.</summary>
     public short BarKg { get; private set; } = Bars[0];
 
