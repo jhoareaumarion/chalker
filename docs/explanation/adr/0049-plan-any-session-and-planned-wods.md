@@ -1,8 +1,8 @@
 # 0049. « Planifier une séance » chooses the kind of session; a plan may hold a WOD, whose score is asked once its time has come
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-17, with #646 split in two: #646 (plan and validate through the form) and #650 (« Lancer »)
 - Date: 2026-12-17
-- Issues: #643, for #644, #645, #646 and #647 (epic #607)
+- Issues: #643, for #644, #645, #646, #647 and #650 (epic #607)
 - Amends: [0029](0029-planned-sessions-and-proposed-renfo.md) (a plan may hold a WOD), [0032](0032-run-a-planned-session.md) (a WOD step and its score at the end of the run), [0047](0047-benchmarks.md) (an attempt is a part of a done session) and [0048](0048-home-page-of-the-day.md) (the address of the retest suggestion)
 
 ## Context
@@ -79,7 +79,7 @@ ADR 0048 wrote that the retest suggestion opens « Prévoir une séance PR » at
 
 - A migration relaxes `ck_session_parts_amrap` and `ck_session_parts_for_time`. **A rollback past this release** cannot read a WOD part without a score: before rolling back, the operator deletes the plans that hold one (`delete from sessions where is_planned and id in (select session_id from session_parts where type in ('amrap','for_time') and …)`), which the how-to of the release names. No data of a done session is lost.
 - `data-model.md` changes the two checks, the rule of `is_planned`, and the score summary of a part without a score.
-- #646 holds the migration, the nullable scores, the rules of `SessionInput`, the plan mode of the form and its address, then the run: a WOD step, the scores at the end, `Finish`. It may be split in two pull requests at the line the architect drew: (1) plan and validate through the form; (2) « Lancer ».
-- #647 carries `plan=1` through the catalogue of #601 and makes the comparison read done sessions only. It needs #646.
-- #645 builds the two choice pages and the button; it comes after #646 and #647, so that every row leads somewhere that works.
+- #646 holds the migration, the nullable scores, the rules of `SessionInput`, the plan mode of the form and its address; #650 the run: a WOD step, the scores at the end, `Finish` (split by the owner on 2026-12-17).
+- #647 carries `plan=1` through the catalogue of #601 and makes the comparison read done sessions only. It needs #646 and #650.
+- #645 builds the two choice pages and the button; it comes after #646, #650 and #647, so that every row leads somewhere that works.
 - #644 draws the two choice pages, a WOD planned with « Libre » (form and card), a planned benchmark, validating a planned WOD, the WOD step of a run and its score at the end.
