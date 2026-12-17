@@ -96,6 +96,28 @@ ADR 0048, mockup #609. The new blocks' few styles are in `assets/accueil.css`, h
 | `profile-objectif.html` | The weekly target in the profile (its row is in `profile.html`) | #613 |
 | `seance-pr-1-lifts-a-retester.html` | The PR session picker with the lifts worth retesting marked | #623 |
 
+### Plan any kind of session
+
+ADR 0049, mockup #644. « Planifier une séance » of the home page opens these pages; Renfo PR, PR and Renfo Skill lead to their existing first steps (`renfo-pr-1-lifts.html`, `seance-pr-1-lifts.html`, `renfo-2-families.html`). The choice pages are the picks of the preparation pages as link tiles (`a.pick`), in ink; their two rules are in `assets/planifier.css`, hooked by `data-plan-picks`, until #645 moves them into the design system.
+
+| File | Shows | Issues |
+| --- | --- | --- |
+| `planifier-1-type.html` | « Quel type de séance ? »: From « Planifier une séance » of the home page: WOD, Renfo PR, PR, Renfo Skill as link tiles, laid out as the first prep steps. | #645 |
+| `planifier-2-wod.html` | « Quel WOD ? »: Benchmark or Libre, the same tiles. | #645 |
+| `planifier-libre-formulaire.html` | Libre: the form in plan mode: Dated tomorrow 00:00, AMRAP, For Time and EMOM offered, no score field, « Planifier ». | #646 |
+| `planifier-libre-refus.html` | Libre: the refusals: A score typed for a later date; a past date in plan mode. | #646 |
+| `planifier-benchmark-1-catalogue.html` | Benchmark: the catalogue in plan mode: The picker of #601 with plan=1. | #647 |
+| `planifier-benchmark-2-version.html` | Benchmark: the version in plan mode: The version step of #601, « Préparer la séance ». | #647 |
+| `planifier-benchmark-3-formulaire.html` | Benchmark: the filled form as a plan: Fran Rx in plan mode, the mark kept, no result. | #647 |
+| `planifier-cartes.html` | Planned WODs: their cards: The planned list card in the sessions list and in Aujourd’hui, with « Lancer » on its day; Fran · Rx without comparison. | #646, #647 |
+| `planifier-seance-page.html` | Page of a planned WOD: On its day: « Lancer », « Valider », Modifier, Refaire, Supprimer. | #646 |
+| `planifier-valider.html` | Validate a planned WOD: On its day the score is required: the AMRAP result, empty. | #646 |
+| `planifier-valider-erreur.html` | Validate: score missing: Summary and field message. | #646 |
+| `planifier-run-wod.html` | Run: the WOD step: One step: type, duration, what it asks, its lines; « Terminé ». | #650 |
+| `planifier-run-score.html` | Run: « Ton score »: Before the summary, the AMRAP score with the last-round tiles. | #650 |
+| `planifier-run-score-etats.html` | Run: the score states: For Time finished or « Cap », EMOM pre-filled, scores required. | #650 |
+| `planifier-run-recap.html` | Run: the summary: The usual summary with the score; « Valider la séance ». | #650 |
+
 ### Sessions
 
 | File | Shows | Issues |
