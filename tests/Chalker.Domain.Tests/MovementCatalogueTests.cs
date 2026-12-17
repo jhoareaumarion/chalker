@@ -285,6 +285,52 @@ public class MovementCatalogueTests
         Assert.Equal(["DB Bulgarian split squat", "DB Step-down", "Front rack lunge"], families["single-leg-squat"]);
     }
 
+    private static readonly QuantityUnit?[] NotReps = [QuantityUnit.Second, QuantityUnit.Minute, QuantityUnit.Cal, QuantityUnit.CalPerHour];
+
+    // #305: the ladders of scaling the owner signed off, easiest first, are an ordered field of their own.
+    [Fact]
+    public void The_committed_seed_file_holds_the_signed_off_ladders_in_order()
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+        string[] Ladder(string name) => [.. catalogue.LadderOf(name)!.Select(m => m.Name)];
+
+        Assert.Equal(["Knee push-up", "Push-up", "Pike push-up", "Box pike push-up", "Kipping handstand push-up", "Strict handstand push-up", "Deficit handstand push-up"], Ladder("push-up"));
+        Assert.Equal(["Ring row", "Box pull-up", "Single-leg box pull-up", "Pull-up", "Strict pull-up"], Ladder("strict pull-up"));
+        Assert.Equal(["Box chest-to-bar pull-up", "Single-leg box chest-to-bar pull-up", "Chest-to-bar pull-up", "Strict chest-to-bar pull-up"], Ladder("chest-to-bar pull-up"));
+        Assert.Equal(["Box knee raise", "Hanging knee raise", "Knees-to-elbows", "Toes-to-bar"], Ladder("toes-to-bar"));
+        Assert.Equal(["Box muscle-up", "Single-leg box muscle-up", "Bar muscle-up"], Ladder("box muscle-up"));
+        Assert.Equal(["Toe-assisted ring muscle-up", "Ring muscle-up", "Strict ring muscle-up"], Ladder("ring muscle-up"));
+        Assert.Equal(["Box dip", "Negative bar dip", "Bar dip", "Negative ring dip", "Ring dip"], Ladder("bar dip"));
+        Assert.Equal(["Air squat", "Box pistol squat", "Assisted pistol squat", "Pistol squat"], Ladder("air squat"));
+        Assert.Equal(["Box step-up", "Box jump", "Box jump over"], Ladder("box jump"));
+        Assert.Equal(["Single under", "Double under", "Triple-under"], Ladder("double under"));
+        Assert.Equal(["Lying-to-standing rope climb", "Rope climb", "Legless rope climb"], Ladder("rope climb"));
+        Assert.Equal(11, catalogue.All.Where(m => m.Ladder is not null).Select(m => m.Ladder).Distinct().Count());
+        // The generic movements of a skill, and Kipping pull-up, are in none.
+        Assert.Null(catalogue.LadderOf("handstand push-up"));
+        Assert.Null(catalogue.LadderOf("muscle-up"));
+        Assert.Null(catalogue.LadderOf("kipping pull-up"));
+        // Every rung counts reps, so that a variant keeps the reps of the set.
+        Assert.All(catalogue.All.Where(m => m.Ladder is not null), m => Assert.DoesNotContain(m.Unit, NotReps));
+    }
+
+    [Theory]
+    [InlineData("""{ "name": "A move", "lift": false, "group": "gymnastics", "ladder": "Push up", "rung": 1, MUSCLES }""", "'ladder' is a key in kebab case")]
+    [InlineData("""{ "name": "A move", "lift": false, "group": "gymnastics", "ladder": "up", "rung": 0, MUSCLES }""", "'rung' counts from 1")]
+    [InlineData("""{ "name": "A move", "lift": false, "group": "gymnastics", "ladder": "up", MUSCLES }""", "'ladder' and 'rung' go together")]
+    [InlineData("""{ "name": "A move", "lift": false, "group": "gymnastics", "rung": 1, MUSCLES }""", "'ladder' and 'rung' go together")]
+    [InlineData("""{ "name": "A move", "lift": false, "group": "gymnastics", "ladder": "up", "rung": 1, MUSCLES }""", "the only rung of the ladder 'up'")]
+    [InlineData("""{ "name": "A move", "lift": false, "group": "gymnastics", "ladder": "up", "rung": 1, MUSCLES }, { "name": "B move", "lift": false, "group": "gymnastics", "ladder": "up", "rung": 3, MUSCLES }""", "numbers its rungs 1, 3")]
+    [InlineData("""{ "name": "A move", "lift": false, "group": "gymnastics", "ladder": "up", "rung": 1, MUSCLES }, { "name": "B move", "lift": false, "group": "gymnastics", "ladder": "up", "rung": 1, MUSCLES }""", "numbers its rungs 1, 1")]
+    [InlineData("""{ "name": "A move", "lift": false, "group": "gymnastics", "unit": "s", "ladder": "up", "rung": 1, MUSCLES }, { "name": "B move", "lift": false, "group": "gymnastics", "ladder": "up", "rung": 2, MUSCLES }""", "neither a lift, a rest nor a movement timed")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "ladder": "up", "rung": 1, MUSCLES }, { "name": "B move", "lift": false, "group": "gymnastics", "ladder": "up", "rung": 2, MUSCLES }""", "neither a lift, a rest nor a movement timed")]
+    public void A_ladder_that_breaks_a_rule_is_refused(string movements, string expected)
+    {
+        var error = Assert.Throws<InvalidCatalogueException>(() => MovementCatalogue.Parse($$"""{ "movements": [{{movements.Replace("MUSCLES", Muscles.Trim())}}] }"""));
+
+        Assert.Contains(error.Errors, e => e.Contains(expected, StringComparison.Ordinal));
+    }
+
     // #354, ADR 0035: the two marks the owner signed off. Overhead squat has none.
     [Fact]
     public void The_committed_seed_file_holds_the_signed_off_power_and_isolation_marks()

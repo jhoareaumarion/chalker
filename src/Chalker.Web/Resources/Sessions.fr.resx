@@ -1281,6 +1281,21 @@
   <data name="Run.Plus" xml:space="preserve">
     <value>Plus de</value>
   </data>
+  <data name="Run.Scale.Easier" xml:space="preserve">
+    <value>Plus facile</value>
+  </data>
+  <data name="Run.Scale.Harder" xml:space="preserve">
+    <value>Plus dur</value>
+  </data>
+  <data name="Run.Scale.Position" xml:space="preserve">
+    <value>Variante {0} sur {1}</value>
+  </data>
+  <data name="Run.Scale.Back" xml:space="preserve">
+    <value>Revenir à {0}</value>
+  </data>
+  <data name="Run.Scale.Instead" xml:space="preserve">
+    <value>au lieu de {0}</value>
+  </data>
   <data name="Run.Problem.changed" xml:space="preserve">
     <value>La séance a été modifiée depuis le début : reprends-la.</value>
   </data>
