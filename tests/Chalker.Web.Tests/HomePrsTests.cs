@@ -78,4 +78,21 @@ public class HomePrsTests(PostgresServer postgres) : IAsyncLifetime
         var previous = page.QuerySelector("main section[aria-labelledby=h-today]")!;
         Assert.True(block.CompareDocumentPosition(previous).HasFlag(AngleSharp.Dom.DocumentPositions.Preceding));
     }
+
+    [Fact]
+    public async Task A_first_record_from_a_session_is_shown_as_Premier_PR_with_no_gain()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        var saved = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"),
+            ("Date", Iso(Today)), ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "20"), ("Parts[0].Lift", squat.ToString()),
+            ("Parts[0].Sets[0].Reps", "1"), ("Parts[0].Sets[0].Load", "100"));
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+
+        var row = Assert.Single(Block(await (await browser.Get("/")).ReadHtml())!.QuerySelectorAll("ul.list > li > a.row"));
+
+        Assert.Equal("Back squat", row.QuerySelector(".row-title")!.TextContent);
+        Assert.Equal("Premier PR", row.QuerySelector(".tag")!.TextContent);
+        Assert.Null(row.QuerySelector(".delta-up"));
+    }
 }
