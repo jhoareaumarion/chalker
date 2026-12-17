@@ -3,7 +3,6 @@
 @inject IStringLocalizer<Common> T
 @inject IStringLocalizer<Sessions> S
 @inject PartText Text
-@inject Chalker.Web.Operations.ChalkerSettings Settings
 @{
     ViewData["Title"] = T["Nav.Sessions"].Value;
     ViewData["Nav"] = "sessions";
@@ -58,12 +57,5 @@ else
 <a class="btn btn-primary" href="/sessions/choose" data-new-session><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["New.Button"]</a>
 </div>
 }
-@if (Settings.PhotoReading is not null)
-{
-<dialog class="dialog dialog-sheet stack" id="new-sheet" aria-labelledby="sheet-h" data-sheet>
-<h2 id="sheet-h">@S["New.Button"]</h2>
-<partial name="_NewRows" />
-<div class="btn-row"><button type="button" class="btn btn-ghost" data-sheet-close>@S["Sheet.Cancel"]</button></div>
-</dialog>
-}
+<partial name="_NewSheet" />
 </div>
