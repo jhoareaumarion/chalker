@@ -223,13 +223,16 @@ internal sealed class PartText(
         // #103: the heaviest load of each lift, "Back squat 90 kg · Front squat 70 kg".
         StrengthPart strength => string.Join(" · ", HeaviestLifts(strength)),
         ForTimePart { TimeSeconds: { } time } => Duration(time),
+        // ADR 0049: a part of a plan has no score yet.
+        ForTimePart { Outcome: null } => null,
         ForTimePart forTime => forTime.RepsAtCap == 1 ? text["Score.Capped.One", 1] : text["Score.Capped.Other", forTime.RepsAtCap ?? 0],
         // #520: one number of reps; none for an EMOM saved before it whose sets add up to 0.
         EmomPart { TotalReps: { } total } => Reps(total),
         EmomPart => null,
-        AmrapPart { Rounds: 0 } amrap => Reps(amrap.ExtraReps),
+        AmrapPart { Rounds: null } => null,
+        AmrapPart { Rounds: 0 } amrap => Reps(amrap.ExtraReps ?? 0),
         // "5t + 12" (t for tours), "5t" without extra reps.
-        AmrapPart amrap => amrap.ExtraReps == 0 ? text["Score.Amrap.Rounds", amrap.Rounds] : text["Score.Amrap.Extra", amrap.Rounds, amrap.ExtraReps],
+        AmrapPart amrap => amrap.ExtraReps is null or 0 ? text["Score.Amrap.Rounds", amrap.Rounds!.Value] : text["Score.Amrap.Extra", amrap.Rounds!.Value, amrap.ExtraReps.Value],
         _ => null,
     };
 

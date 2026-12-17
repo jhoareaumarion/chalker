@@ -231,7 +231,11 @@ internal sealed class RunModel(
         return Page();
     }
 
-    private async Task<bool> Runnable(Session session) => session.IsPlanned && session.PerformedOn <= await clock.Today();
+    /// <summary>
+    /// A plan whose day has come. Not yet one holding a WOD (ADR 0049): the run would lose its type and could not ask its
+    /// score until #650; it is validated through the form meanwhile.
+    /// </summary>
+    private async Task<bool> Runnable(Session session) => session.IsPlanned && session.PerformedOn <= await clock.Today() && !IndexModel.HoldsWod(session.Parts);
 
     private Task<Session?> Find(Guid id, bool tracked)
     {

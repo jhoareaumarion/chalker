@@ -56,8 +56,8 @@
 }
 <fieldset class="field" aria-describedby="@p-type-hint@(typeError is null ? "" : $" {p}-type-err")"><legend class="label">@T["Field.Type"]</legend>
 <div class="seg seg-types">
-@* A plan has no part with a score (#204). *@
-@foreach (var (option, value) in PartForm.Types.Where(t => !Model.Planning || t.Type is PartType.Strength or PartType.Accessory or PartType.FreeForm))
+@* ADR 0049: a plan offers every type; its WOD parts have no score yet. *@
+@foreach (var (option, value) in PartForm.Types)
 {
     var key = PartForm.ClassOf(option);
 <div class="seg-item"><input type="radio" id="@p-t-@key" name="@(n).Type" value="@value" class="t-@key" checked="@(option == type)" aria-invalid="@(typeError is null ? null : "true")"><label for="@p-t-@key">@T["Type." + option]</label></div>
@@ -119,7 +119,15 @@ else if (Model.Part.Warmup)
 <div class="if-scored">
 <partial name="_PartMovements" model="Model" />
 </div>
-@if (!Model.Planning)
+@if (Model.Planning)
+{
+    // ADR 0049: the score of a planned WOD is asked once the session is past; one line says so, for the WOD types only.
+    foreach (var wod in new[] { "amrap", "fortime", "emom" })
+    {
+<p class="hint if-@wod" id="@p-later-@wod">@T["Field.ScoreLater"]</p>
+    }
+}
+else
 {
 <div class="if-amrap">
 @{

@@ -12,14 +12,24 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
     /// <summary>Photo import is on (ADR 0041): the script offers it, and the handler answers.</summary>
     public bool PhotoImport => settings.PhotoReading is not null;
 
-    public override (string Heading, string Submit) Texts => ("New.Title", "New.Submit");
+    public override (string Heading, string Submit) Texts => Planning ? ("PlanWod.Title", "Plan.Submit") : ("New.Title", "New.Submit");
 
     public override bool CanPlan => true;
 
     /// <summary>
+    /// <c>?plan=1</c>, « Libre » of « Planifier une séance » (ADR 0049): the same form as a plan, dated tomorrow at 00:00
+    /// and never in the past, every type offered and no score asked. The form posts to the same address, so it stays one.
+    /// </summary>
+    public override bool Planning => Request.Query["plan"] == "1";
+
+    public override bool Ahead => Planning;
+
+    public override string? Eyebrow => Planning ? "PlanWod.Eyebrow" : null;
+
+    /// <summary>
     /// <c>?from=id</c> starts from the parts of one of my sessions (#402), nothing saved until I confirm. Without a
     /// scored part (AMRAP, For Time, EMOM) it is for the next day at the time of the source, which makes it a plan;
-    /// with one, which a plan cannot hold, it starts now. Another athlete's session starts an empty form.
+    /// with one it starts now, to log a WOD done again (« Libre » plans one, ADR 0049). Another athlete's session starts an empty form.
     /// </summary>
     /// <summary>
     /// <c>?benchmark=fran&amp;version=rx</c> fills the form with a benchmark's version (#601, ADR 0047), the loads being
@@ -29,7 +39,7 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
     public async Task<IActionResult> OnGetAsync(Guid? from = null, string? benchmark = null, string? version = null)
     {
         await Prepare();
-        Date = LocalNow;
+        Date = Planning ? LocalNow.Date.AddDays(1) : LocalNow;
         if (benchmark is not null || version is not null)
         {
             if (Benchmarks.Find(benchmark) is not { } found || BenchmarkCatalogue.LevelFromCode(version) is not { } level)
