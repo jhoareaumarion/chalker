@@ -252,6 +252,18 @@
   <data name="Back" xml:space="preserve">
     <value>Retour</value>
   </data>
+  <data name="Home.Prs.Title" xml:space="preserve">
+    <value>Mes PR</value>
+  </data>
+  <data name="Home.Prs.All" xml:space="preserve">
+    <value>Tous mes PR</value>
+  </data>
+  <data name="Home.Prs.Load" xml:space="preserve">
+    <value>{0}RM · {1}&#160;kg</value>
+  </data>
+  <data name="Home.Prs.Date" xml:space="preserve">
+    <value>d MMM</value>
+  </data>
   <data name="Home.Pending.Title" xml:space="preserve">
     <value>En attente</value>
   </data>

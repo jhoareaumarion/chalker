@@ -51,6 +51,16 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
 
     public bool PlansAreToday { get; private set; }
 
+    /// <summary>A recent PR of the Mes PR block (#612): <see cref="Gain"/> is null for a first PR.</summary>
+    public sealed record RecentPr(Guid LiftId, string Lift, string? PictogramSlug, int Reps, decimal LoadKg, DateOnly PerformedOn, decimal? Gain);
+
+    /// <summary>The most recent PRs in the last <see cref="PrDays"/> days, newest first (ADR 0048); derived from the records, never stored.</summary>
+    public IReadOnlyList<RecentPr> RecentPrs { get; private set; } = [];
+
+    private const int PrDays = 90;
+
+    private const int PrCount = 3;
+
     public IReadOnlyList<SkillsetTile> Skillsets { get; private set; } = [];
 
     /// <summary>The review the tile is drawn from; no priority without a done session.</summary>
@@ -84,6 +94,7 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         ToRate = [.. rows.Skip(today.Count).Take(toRate.Count)];
         PastPlans = [.. rows.Skip(today.Count + toRate.Count)];
         Offers = await Prs.OffersModel.Count(db);
+        RecentPrs = await LoadRecentPrs();
         Review = await Muscles.MuscleReview.Load(db, movements, settings, DateOnly.FromDateTime(Today.DateTime));
 
         var progress = await db.SkillProgress(catalogue);
@@ -105,6 +116,30 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
                 [.. f.Skills.Where(s => progress.Started.Contains(s.Key)).Concat(f.Skills.Where(s => progress.StateOf(s) == SkillState.Available))
                     .Select(s => new ToDoSkill(s, progress.LevelOf(s)))])),
         ];
+    }
+
+    /// <summary>
+    /// The records that were a PR at their date and are at most 90 days old (ADR 0048). A first record of a lift and rep
+    /// count counts only when it comes from a session: typed maxes would fill the block with "first PRs".
+    /// </summary>
+    private async Task<IReadOnlyList<RecentPr>> LoadRecentPrs()
+    {
+        var since = Day.AddDays(-PrDays);
+        var records = await db.RepMaxRecords.AsNoTracking().ToListAsync();
+        var recent = records.GroupBy(r => (r.MovementId, r.Reps))
+            .SelectMany(g => PrRules.PrsAtTheirDate(g).Select(pr => (Record: g.Single(r => r.Id == pr.Key), Gain: pr.Value)))
+            .Where(x => x.Record.PerformedOn >= since && (x.Gain is not null || x.Record.SessionId is not null))
+            .OrderByDescending(x => x.Record.PerformedOn).ThenByDescending(x => x.Record.CreatedAt)
+            .Take(PrCount)
+            .ToList();
+        var ids = recent.Select(x => x.Record.MovementId).Distinct().ToList();
+        var lifts = await db.Movements.AsNoTracking().Where(m => ids.Contains(m.Id)).ToDictionaryAsync(m => m.Id);
+        return [.. recent.Select(x =>
+        {
+            var lift = lifts[x.Record.MovementId];
+            var seeded = lift.IsSeeded ? movements.Find(lift.NameKey) : null;
+            return new RecentPr(lift.Id, lift.Name, seeded is null ? null : BodyMap.BodyMapMarkup.Slug(seeded.Name), x.Record.Reps, x.Record.LoadKg, x.Record.PerformedOn, x.Gain);
+        })];
     }
 
     /// <summary>Dismisses the message for the movements shown: only mine, only completed ones.</summary>

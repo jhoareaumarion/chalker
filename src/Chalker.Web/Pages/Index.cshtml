@@ -73,6 +73,19 @@ var card = new Chalker.Web.Pages.Sessions.SessionCard(session, null, Model.Day, 
 }
 </ul>
 </section>
+@* #612, ADR 0048: the latest PRs, each opening its lift; left out when there is none. *@
+@if (Model.RecentPrs.Count > 0)
+{
+<section aria-labelledby="h-prs" class="stack-sm">
+<div class="title-row"><h2 id="h-prs">@T["Home.Prs.Title"]</h2><div class="title-actions"><a class="btn btn-sm" href="/prs">@T["Home.Prs.All"]</a></div></div>
+<ul class="list">
+@foreach (var pr in Model.RecentPrs)
+{
+<li><a class="row" href="/lifts/@pr.LiftId">@if (pr.PictogramSlug is { } slug) { @Chalker.Web.LiftPictograms.LiftPictogram.Render(slug) }<span class="row-main"><span class="row-title">@pr.Lift</span><br /><strong class="num">@T["Home.Prs.Load", pr.Reps, pr.LoadKg.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)]</strong><br /><span class="muted small num">@pr.PerformedOn.ToString(T["Home.Prs.Date"], System.Globalization.CultureInfo.CurrentCulture)</span>@if (pr.Gain is { } gain) {<text> </text><span class="delta-up num"><svg class="delta-mark" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M5 1L9.5 9H0.5Z"/></svg>@SessionsT["Prs.Recorded.Gain", gain.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)]</span>} else {<text> </text><span class="tag">@PrsT["Plan.Tag.First"]</span>}</span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+}
+</ul>
+</section>
+}
 <section aria-labelledby="h-skills" class="stack-sm">
 <div class="title-row"><h2 id="h-skills">@Skills["Home.Title"] <span class="muted small">@Model.Achieved/@Model.Total<span class="visually-hidden"> @Skills["Tree.Achieved"]</span></span></h2><div class="title-actions"><a class="btn btn-sm" href="/skills/renfo">@Skills["Renfo.Button"]</a><a class="btn btn-icon" href="/skills/order" aria-label="@Skills["Order.Button"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sort"/></svg></a></div></div>
 <div class="tile-nav" data-tile-nav>
