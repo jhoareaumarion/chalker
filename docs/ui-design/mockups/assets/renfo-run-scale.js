@@ -1,14 +1,20 @@
 // Mockup of scaling a movement up or down while running a planned Renfo (#305), on the run screen of the app.
 // Script only switches states; nothing here is the application.
 (() => {
-  const KEY = 'mock-renfo-run-scale-1';
+  const KEY = 'mock-renfo-run-scale-2';
   // The ladders of #305, easier first. In the product they come from seed/movements.json.
   const LADDERS = [
-    ['Knee push-up', 'Push-up', 'Box pike push-up', 'Handstand push-up'],
-    ['Ring row', 'Box pull-up', 'Pull-up', 'Chest-to-bar pull-up'],
-    ['Box knee raise', 'Toes-to-bar'],
-    ['Single-leg box muscle-up', 'Box muscle-up', 'Muscle-up'],
-    ['Air squat', 'Box pistol squat'],
+    ['Knee push-up', 'Push-up', 'Pike push-up', 'Box pike push-up', 'Kipping handstand push-up', 'Strict handstand push-up', 'Deficit handstand push-up'],
+    ['Ring row', 'Box pull-up', 'Single-leg box pull-up', 'Pull-up', 'Strict pull-up'],
+    ['Box chest-to-bar pull-up', 'Single-leg box chest-to-bar pull-up', 'Chest-to-bar pull-up', 'Strict chest-to-bar pull-up'],
+    ['Box knee raise', 'Hanging knee raise', 'Knees-to-elbows', 'Toes-to-bar'],
+    ['Box muscle-up', 'Single-leg box muscle-up', 'Bar muscle-up'],
+    ['Toe-assisted ring muscle-up', 'Ring muscle-up', 'Strict ring muscle-up'],
+    ['Box dip', 'Negative bar dip', 'Bar dip', 'Negative ring dip', 'Ring dip'],
+    ['Air squat', 'Box pistol squat', 'Assisted pistol squat', 'Pistol squat'],
+    ['Box step-up', 'Box jump', 'Box jump over'],
+    ['Single under', 'Double under', 'Triple-under'],
+    ['Lying-to-standing rope climb', 'Rope climb', 'Legless rope climb'],
   ];
   // The athlete's default box height (Profil, Standards par défaut, #98).
   const BOX_CM = 60;
