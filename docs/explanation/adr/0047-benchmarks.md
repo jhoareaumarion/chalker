@@ -1,6 +1,6 @@
 # 0047. A benchmark is a seeded WOD in three versions; an attempt is a part marked with one, compared within its version
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-17
 - Date: 2026-12-17
 - Issues: #599, for #600, #601, #602, #9 and #604 (epic #598)
 - Amends: [0006](0006-session-parts-in-one-table.md) and [0009](0009-french-only-ui-and-fixed-locale.md), where they withdraw Rx and Scaled (#39): for benchmarks only; in 0006, "nothing may refer to a part by its identifier" stays true, and a part is marked by its position in a session
@@ -33,7 +33,7 @@ Decided by the owner on 2026-12-17.
 - `athletes` gains **`benchmark_loads`** (text, null; `women` or `men`), a profile setting like `bar_kg`. It is set with a segmented button bar « Homme / Femme », in the onboarding (ADR 0044) and in Profil, under a line saying it is used for the benchmark prescriptions. It is used for nothing else.
 - **Filling the form.** When a version is opened in the form, each load of a line takes the column of the setting. The athlete can still change it, as any field.
 - **« Modifié ».** A load is compared with the version's load in the column of the athlete's setting at the time of the view; the other column counts as a difference. It is derived like the rest (below), so changing the setting re-evaluates past attempts.
-- What happens while the setting is null (the athlete skipped it) is the product owner's decision, in the story; see the open questions.
+- What happens while the setting is null (the athlete skipped it) is the product owner's decision, in the story of the setting (#624): which load fills the form and which one « modifié » compares with, or whether starting a benchmark asks for it first. The design above holds for any of these.
 - The **catalogue is a seed file**, `seed/benchmarks.json`, loaded at startup into an immutable `BenchmarkCatalogue` in `Chalker.Domain`, as the skill tree is (ADR 0007). No table. Movements are named as in `seed/movements.json`. A rep scheme such as 21-15-9 is one line per movement with one set per round, the convention of the photo reading (#427): Fran is a Thruster line of sets 21, 15, 9 and a Pull-up line of sets 21, 15, 9. "5 rounds of" is one set per round on each line.
 - A validator in the domain checks the file: unique keys and names, the three versions, a scored type, known movements, units a movement accepts, at most 15 lines (ADR 0019). A unit test runs it on the committed file; the application and `migrate` refuse to start on a bad file.
 - **Keys are permanent.** A benchmark removed from the file leaves its attempts stored, shown as ordinary parts. A version's prescription is not changed once shipped, except to correct an error (which may change which past attempts are « modifié », see below); a different workout is a new benchmark.
@@ -80,7 +80,7 @@ Conventions of the table:
 
 - **Loads are men/women.** The pages give pounds only. Chalker converts: pounds × 0.4536 rounded to the nearest kilogram (95/65 lb is 43/29 kg, 135/95 lb is 61/43 kg, 225/155 lb is 102/70 kg, the usual metric equivalents), except 45 and 35 lb, the bars, which are 20 and 15 kg. Kettlebells land on their usual sizes (53/35 lb is 24/16 kg).
 - **Distances**: 1 mile is 1600 m.
-- **Caps are Chalker's.** No page sets a cap. Where a page says the workout "should not exceed" a time to keep its stimulus, the cap is that time; otherwise it is Chalker's estimate (marked *). One cap per benchmark, for its three versions.
+- **Caps are Chalker's.** No page sets a cap. Where a page says the workout "should not exceed" a time to keep its stimulus, the cap is that time; otherwise it is Chalker's estimate (marked *). One cap per benchmark, for its three versions. The owner confirmed the caps of the table on 2026-12-17.
 - Every version is written out in full, even where it repeats Rx.
 
 | Benchmark | Type | Rx | Scaled | Beginner |
@@ -137,13 +137,3 @@ Everything else in the table is in the seed. #601 adds the two with their muscle
 - **Later milestones** (owner, 2026-12-17, no design here): a load on the movements concerned, for Murph's vest; the benchmarks left out above, with the scoring methods they need (rounds scored separately, loads relative to bodyweight, max reps, max load).
 - The comparison is only as good as what the athlete enters: a For Time saved without its cap, or a load not changed in the form, is compared as entered.
 - The catalogue is tested by the validator and a test on the committed file (counts, keys, every movement known). The comparison and the differences are domain tests per type and per edge case: first attempt, equal results, finished against capped, modified as previous and as best.
-
-## Open questions
-
-For the owner:
-
-1. **The caps**: Chalker's own (none on the pages), in the table above. Confirm or change them.
-
-For the product owner, in the story of the « Homme / Femme » setting:
-
-2. **The setting unset.** Which load fills the form, and which one « modifié » compares with, while `benchmark_loads` is null; or whether starting a benchmark asks for it first. The design above holds for any of these.
