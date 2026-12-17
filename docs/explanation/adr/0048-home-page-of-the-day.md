@@ -42,7 +42,7 @@ Every new block that has nothing to say is left out, not shown empty: the page s
 
 - **The plans of today** are the athlete's sessions with `is_planned` dated today, in the order of their time. Each is **the card of the sessions list, as it is there** (owner, on the mockup): one markup for both pages, with its name, « Planifiée », the « Lancer » chip of its score band, which opens `/sessions/{id}/run` (ADR 0032; offered from the day of the plan, so always here), and its parts with their movement tiles. It opens the session's page as in the list. Nothing is added to it: no time, place or estimated length that the list card does not show.
 - **With no plan today**, the block shows the next plan as its list card, under the day separator of the list and without « Lancer », which the list offers only from the plan's day; with no plan to come, it says so in one sentence.
-- **« Faire une séance »** (#604, ADR 0047) stands in this block in every case: it is what to do today when nothing is planned, and a plan does not forbid logging another session. With no plan at all, « Prévoir un renfo » (`/skills/renfo`) and « Prévoir une séance PR » (`/prs/session`) stand beside it. The mockup places them.
+- **« Faire une séance »** (#604, ADR 0047) stands in this block in every case: it is what to do today when nothing is planned, and a plan does not forbid logging another session. « Planifier une séance » stands beside it in every case (owner, 2026-12-17), and opens the choice of the kind of session to plan (#643, #645); no other shortcut stands there. The mockup places them.
 - A plan of a past day is not shown here but in En attente.
 
 ### En attente (A2, #611)
