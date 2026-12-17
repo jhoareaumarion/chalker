@@ -5,6 +5,7 @@ using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 
 namespace Chalker.Web.Pages.Sessions;
 
@@ -13,7 +14,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// list leads here; going back returns to the list at the session's card. Another athlete's session is not found
 /// (ADR 0005).
 /// </summary>
-internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, BenchmarkCatalogue benchmarks, ChalkerSettings settings) : PageModel
+internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, BenchmarkCatalogue benchmarks, ChalkerSettings settings, PartText partText, IStringLocalizer<Resources.Sessions> text) : PageModel
 {
     public IndexModel.Row Row { get; private set; } = null!;
 
@@ -24,6 +25,9 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
 
     /// <summary>The PRs the save that landed here has recorded, told once (#545).</summary>
     public IReadOnlyList<IndexModel.Recorded> PrsRecorded { get; private set; } = [];
+
+    /// <summary>The comparison of each attempt of a benchmark of the session with the athlete's previous ones (#9), in the order of its parts.</summary>
+    public IReadOnlyList<ComparisonView> Comparisons { get; private set; } = [];
 
     public async Task<IActionResult> OnGetAsync(Guid id)
     {
@@ -36,7 +40,28 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
         Today = await clock.Today();
         PrsRecorded = await IndexModel.LoadRecorded(db, TempData);
         Row = (await IndexModel.Of(db, catalogue, benchmarks, settings, User.AthleteId()!.Value, [session]))[0];
+        if (!session.IsPlanned && Row.Parts.Any(p => p.BenchmarkKey is not null))
+        {
+            Comparisons = await Compare(session);
+        }
+
         BackUrl = await IndexModel.CardUrl(db, session);
         return Page();
+    }
+
+    private async Task<IReadOnlyList<ComparisonView>> Compare(Session session)
+    {
+        var attempts = await BenchmarkAttempt.Of(db);
+        var loads = (await db.Athletes.AsNoTracking().SingleAsync(a => a.Id == User.AthleteId()!.Value)).BenchmarkLoads;
+        var views = new List<ComparisonView>();
+        foreach (var part in Row.Parts)
+        {
+            if (partText.BenchmarkOf(part) is { } of && attempts.FirstOrDefault(a => a.Part.Id == part.Id) is { } attempt)
+            {
+                views.Add(ComparisonView.Of(BenchmarkComparison.Of(attempt, attempts), attempts, of.Benchmark, loads, partText, text, session.Id));
+            }
+        }
+
+        return views;
     }
 }

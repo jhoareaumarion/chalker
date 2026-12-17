@@ -34,6 +34,10 @@
 }
 </div>
 <partial name="_ScoreBand" model="new ScoreBand(row, Model.Today)" />
+@foreach (var comparison in Model.Comparisons)
+{
+<partial name="_Comparison" model="comparison" view-data='new ViewDataDictionary(ViewData) { ["Several"] = Model.Comparisons.Count > 1 }' />
+}
 @foreach (var (title, part) in titles.Zip(row.Parts))
 {
 <section class="card stack-sm" aria-label="@title"><h2 class="part-label"><span class="part-kind">@title</span></h2>

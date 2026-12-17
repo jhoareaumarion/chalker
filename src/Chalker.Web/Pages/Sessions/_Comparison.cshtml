@@ -1,0 +1,38 @@
+@* The comparison of an attempt with the athlete's previous ones of the same version (#9, ADR 0047): the verdict, the result,
+   the previous attempt and the best, each with its difference. The triangle says better or worse; the hidden words say it too. *@
+@model ComparisonView
+@inject IStringLocalizer<Sessions> S
+@{
+    var id = "cmp-" + Model.PartId.ToString("N");
+    var title = ViewData["Several"] is true ? S["Cmp.Title.Of", Model.Name].Value : S["Cmp.Title"].Value;
+}
+<section class="card stack-sm" aria-labelledby="@id" data-comparison><h2 id="@id">@title</h2>
+<p><strong>@Model.Verdict</strong></p>
+@if (Model.IsNewBest)
+{
+<p><span class="tag tag-pr">@S["Cmp.NewBest"]</span></p>
+}
+@foreach (var row in Model.Rows)
+{
+<div class="stack-sm"><p class="eyebrow">@row.Label</p>
+<p><span class="num">@row.Value</span> <span class="muted small">@row.Date@if (row.Extra is { } extra) {<text> · @extra</text>}</span>@if (row.Modified) {<text> </text><partial name="_ModifiedTag" />}</p>
+@foreach (var change in row.Changes)
+{
+<p><span class="small">@change</span></p>
+}
+@if (row.Chip is { } chip)
+{
+<p><span class="@(chip.Better ? "delta-up" : "delta-down") num"><svg class="delta-mark" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="@(chip.Better ? "M5 1L9.5 9H0.5Z" : "M5 9L9.5 1H0.5Z")"/></svg>@chip.Text<span class="visually-hidden"> @S[chip.Better ? "Cmp.Better" : "Cmp.Worse"]</span></span>@if (chip.Normal) {<text> </text><span class="tag">@S["Cmp.Normal.Tag"]</span>}</p>
+}
+@if (row.Gap is { } gap)
+{
+<p><span class="small">@gap</span></p>
+}
+</div>
+}
+@foreach (var note in Model.Notes)
+{
+<p class="muted small">@note</p>
+}
+<a class="btn" href="@Model.HistoryUrl"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-list"/></svg> @S["Cmp.History"]</a>
+</section>
