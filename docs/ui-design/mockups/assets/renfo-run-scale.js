@@ -1,7 +1,7 @@
 // Mockup of scaling a movement up or down while running a planned Renfo (#305), on the run screen of the app.
 // Script only switches states; nothing here is the application.
 (() => {
-  const KEY = 'mock-renfo-run-scale-2';
+  const KEY = 'mock-renfo-run-scale-3';
   // The ladders of #305, easier first. In the product they come from seed/movements.json.
   const LADDERS = [
     ['Knee push-up', 'Push-up', 'Pike push-up', 'Box pike push-up', 'Kipping handstand push-up', 'Strict handstand push-up', 'Deficit handstand push-up'],
@@ -76,6 +76,7 @@
     plus(_, i) { const s = part().steps[i]; s.reps += 1; s.adjusted = true; },
     easier() { const s = step(); if (neighbour(s, -1)) s.shift = (s.shift ?? 0) - 1; },
     harder() { const s = step(); if (neighbour(s, 1)) s.shift = (s.shift ?? 0) + 1; },
+    back() { step().shift = 0; },
     main() {
       const p = part();
       if (finished(p)) { const n = nextPart(); if (n >= 0) go(n); else { pause(); state.screen = 'end'; } return; }
@@ -87,7 +88,7 @@
     validate() { state.sync = $('offline').checked ? 'waiting' : 'done'; },
     reset() { state = fresh(); },
   };
-  const KEPT = ['main', 'skip', 'easier', 'harder'];
+  const KEPT = ['main', 'skip', 'easier', 'harder', 'back'];
 
   function list(node, details) {
     node.replaceChildren(...state.parts.map((p, i) => {
@@ -152,9 +153,12 @@
     const isSet = s?.kind === 'set';
     $('name').textContent = over ? `Fin : ${p.title}` : isSet ? done(s) : 'Repos';
     $('name').hidden = !!s && s.kind === 'rest';
-    // A variant says what was planned, in the colour of an adjusted value.
-    $('planned').hidden = !isSet || !s.shift;
-    $('planned').textContent = isSet && s.shift ? `Prévu : ${s.name}` : '';
+    // Its place on the ladder, and the way back to the planned movement in one tap.
+    const ladder = isSet ? ladderOf(s.name) : null;
+    $('variant').hidden = !isSet || !s.shift;
+    $('position').textContent = isSet && s.shift ? `Variante ${ladder.indexOf(done(s)) + 1} sur ${ladder.length}` : '';
+    $('back-text').textContent = isSet && s.shift ? `Revenir à ${s.name}` : '';
+    if (isSet && s.shift) $('back').setAttribute('aria-label', `Revenir à ${s.name}`);
     // Under the name, what the steppers do not show: the box height, the hold time before the timer starts.
     $('target').textContent = !isSet ? '' : [s.hold && !p.timing ? clock(s.hold) : null, usesBox(done(s)) ? `Box ${BOX_CM} cm` : null].filter(Boolean).join(' · ');
     $('sets').replaceChildren(...(isSet && !s.hold ? [el('div', { className: 'run-set' }, stepper(p.at, String(s.reps), 'reps', !!s.adjusted))] : []));

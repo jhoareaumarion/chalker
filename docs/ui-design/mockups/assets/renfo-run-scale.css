@@ -4,10 +4,15 @@
 #scale[hidden] { display: none; }
 #scale .btn { min-height: var(--tap-lg); padding: var(--s2); gap: var(--s2); justify-content: flex-start; text-align: left; }
 #scale .btn[hidden] { display: none; }
-#harder { grid-column: 2; flex-direction: row-reverse; }
+#harder { grid-column: 2; justify-content: flex-end; }
 #scale #harder { text-align: right; }
-#scale .btn > span { display: grid; min-width: 0; }
+#scale .btn > span { display: grid; min-width: 0; width: 100%; }
+#scale strong { display: inline-flex; align-items: center; gap: var(--s1); white-space: nowrap; }
+#scale #harder strong { justify-self: end; }
 #scale .btn > span > span { font-size: var(--text-xs); font-weight: 400; overflow-wrap: anywhere; }
-/* A variant in place of the planned movement: written as an adjusted value is. */
-#planned { justify-self: center; width: fit-content; margin-inline: auto; padding: 0 var(--s2); border-radius: var(--radius-sm); background: var(--warn-bg); color: var(--warn); font-weight: 700; }
+/* A variant in place of the planned movement: its place on the ladder, then the way back, as an adjusted value is written. */
+#variant { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s2) var(--s3); }
+#variant[hidden] { display: none; }
+#position { margin: 0; color: var(--ink-2); font-size: var(--text-sm); }
+#back { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); font-weight: 700; }
 #summary .tag-variant { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
