@@ -1,6 +1,6 @@
 # 0048. The home page starts with what to do today, what waits, my regularity and my PRs; a lift trained since an old PR is offered for a retest
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-17
 - Date: 2026-12-17
 - Issues: #608, for #609, #610, #611, #612, #613, #614 and #623 (epic #607); research #605 and #606
 - Extends: [0029](0029-planned-sessions-and-proposed-renfo.md), [0032](0032-run-a-planned-session.md), [0037](0037-session-rpe.md), [0039](0039-muscle-review.md) and [0045](0045-pr-session-and-pr-offers.md); sits with « Faire une séance » of [0047](0047-benchmarks.md)
