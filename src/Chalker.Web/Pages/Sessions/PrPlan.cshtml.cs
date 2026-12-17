@@ -15,7 +15,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// <c>/prs/session</c>, in the order of the address (<c>?lift=&lt;movement id&gt;:&lt;reps&gt;</c>), each with its cap and a
 /// ramp, attempts and target of <see cref="PrAttempts"/> (#547), drawn as a chart and folded as tiles. The athlete changes
 /// what they like, then saves it as a plan, run and validated like any plan (ADR 0029, 0032). Nothing is saved before.
-/// Which of the chosen lifts interfere is said on the page. The first-PR search is #571's from the second set on.
+/// Which of the chosen lifts interfere is said on the page. A strength lift with nothing to estimate from is flagged as a first-PR search (#571): the run chooses its sets after the first.
 /// </summary>
 internal sealed class PrPlanModel(
     ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, ChalkerSettings settings,
@@ -170,6 +170,7 @@ internal sealed class PrPlanModel(
     private void Propose() => Parts = [.. Picks.Select(pick => new PartForm
     {
         Type = "strength",
+        FirstPrSearch = pick.Attempt.Basis == PrBasis.FirstPr && !pick.Attempt.Drop,
         Lifts = [pick.Lift.Id.ToString()],
         ForceCapMin = pick.CapMinutes.ToString(CultureInfo.InvariantCulture),
         Sets = [.. pick.Attempt.PlanSets.Select(set => new SetForm

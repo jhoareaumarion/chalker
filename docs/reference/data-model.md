@@ -165,7 +165,7 @@ Columns by type. A column is null for every other type; check constraints enforc
 | | `interval_count` | integer | required; 1 to 120 |
 | | `total_reps` | integer | the result of the EMOM since #520 (#490 before): the reps of all the intervals added up, 1 to 99 999 (`ck_session_parts_emom_total`); required on save, pre-filled with the sum of the sets (below) and taken as that sum when posted blank; null on other types, and on an EMOM saved before #520 whose sets add up to 0, which has no score. The migration `EmomSumOfSets` set every saved EMOM to the sum of its sets, #490 totals included |
 | `strength` | `cap_seconds` | integer | required; 1 to 7200 (0:01 to 120:00); null on other types (#103) |
-| | `first_pr_search` | boolean | not null, false by default; true on a Force part of a PR session whose lift has no record and nothing to estimate from: its run is the first-PR search (ADR 0045, #571) |
+| | `first_pr_search` | boolean | false by default (null on a part that is not a Force one, the table being shared); true on a Force part of a PR session whose strength lift has no record and nothing to estimate from, written by the plan page: its run is the first-PR search (ADR 0045, #571). The session form keeps it as a hidden field when the session is corrected |
 
 A Strength (Force) part has 1 to 20 rows in `strength_sets`, each lift at least one; that count is an application rule. Its lifts are the distinct `movement_id` of its sets, in the order of their first set, and its score, the heaviest `load_kg` of each lift, is derived, never stored (ADR 0017).
 
@@ -183,7 +183,7 @@ A Strength (Force) part has 1 to 20 rows in `strength_sets`, each lift at least 
 | `is_warmup` | boolean | not null, false by default; a warm-up set counts nothing in the muscle map (ADR 0020) |
 | `pr_declined` | boolean | not null, false by default; the athlete chose « Ignorer » for this set in « PR trouvés », the sets of sessions saved before automatic PRs (ADR 0045). Lost when the session is edited, since its sets are replaced |
 | `failed` | boolean | not null, false by default; the athlete marked the set « Échec » in a run (ADR 0045, #570): never a record, no effort pill, not part of the score; counts in the muscle load. The session form keeps it as a hidden field when the session is corrected |
-| `reps_in_reserve` | smallint | null; 0 to 5, 5 meaning 5 or more; the reps the athlete said they had left after a set of a first-PR search (ADR 0045, #571) |
+| `reps_in_reserve` | smallint | null; 0 to 5, 5 meaning 5 or more; the reps the athlete said they had left after a set of a first-PR search (ADR 0045, #571); the session form keeps it as a hidden field |
 
 A done session's heaviest Force set of 1, 3 or 5 reps per lift, neither a warm-up nor failed, heavier than the PR on the session's date, becomes a rep-max record linked to the session when the session is saved (ADR 0045).
 

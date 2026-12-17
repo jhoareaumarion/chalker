@@ -641,13 +641,20 @@ public sealed class StrengthPart : SessionPart
     /// A Force part (#43, #103, ADR 0017): its sets in order, each naming its lift (the caller checks the lift flag,
     /// ADR 0013), a required cap and an optional note.
     /// </summary>
-    public StrengthPart(IEnumerable<(Guid LiftId, int Reps, decimal LoadKg)> sets, int capSeconds, string? note, IReadOnlySet<int>? warmupSets = null, IReadOnlySet<int>? failedSets = null)
+    public StrengthPart(IEnumerable<(Guid LiftId, int Reps, decimal LoadKg)> sets, int capSeconds, string? note, IReadOnlySet<int>? warmupSets = null, IReadOnlySet<int>? failedSets = null, bool firstPrSearch = false, IReadOnlyDictionary<int, int>? repsInReserve = null)
         : base(null)
     {
+        FirstPrSearch = firstPrSearch;
         CapSeconds = capSeconds;
         Note = note;
-        Sets = [.. sets.Select((set, i) => new StrengthSet(i, set.LiftId, set.Reps, set.LoadKg, warmupSets?.Contains(i) == true, failedSets?.Contains(i) == true))];
+        Sets = [.. sets.Select((set, i) => new StrengthSet(i, set.LiftId, set.Reps, set.LoadKg, warmupSets?.Contains(i) == true, failedSets?.Contains(i) == true, repsInReserve?.GetValueOrDefault(i, -1) is >= 0 and var reserve ? (short)Math.Min(reserve, Chalker.Domain.FirstPrSearch.MaxReserve) : null))];
     }
+
+    /// <summary>
+    /// The part is the search for a first max of a strength lift, set by the PR session page (#571, ADR 0045): the run asks
+    /// the reps in reserve after each set of 3 and adds the next one. Only a Force part has it.
+    /// </summary>
+    public bool FirstPrSearch { get; private set; }
 
     /// <summary>The time cap of the block, 0:01 to 120:00 (#103).</summary>
     public int? CapSeconds { get; private set; }
@@ -699,8 +706,9 @@ public sealed class StrengthSet
     {
     }
 
-    internal StrengthSet(int position, Guid movementId, int reps, decimal loadKg, bool isWarmup = false, bool failed = false)
+    internal StrengthSet(int position, Guid movementId, int reps, decimal loadKg, bool isWarmup = false, bool failed = false, short? repsInReserve = null)
     {
+        RepsInReserve = repsInReserve;
         IsWarmup = isWarmup;
         Failed = failed;
         Id = Guid.CreateVersion7();
@@ -743,6 +751,12 @@ public sealed class StrengthSet
     /// never becomes a record and has no effort pill; it counts in the muscle load, the effort having been made.
     /// </summary>
     public bool Failed { get; private set; }
+
+    /// <summary>
+    /// The reps the athlete said they could still have done after a set of the first-PR search (#571), 0 to 5, 5 meaning
+    /// 5 or more; null for any other set.
+    /// </summary>
+    public short? RepsInReserve { get; private set; }
 }
 
 /// <summary>The type an athlete picks for a part, as the form sends it.</summary>

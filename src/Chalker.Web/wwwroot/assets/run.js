@@ -60,12 +60,14 @@
     title: part.dataset.title,
     // What a line says of a bar holds for that bar alone (#340).
     equipment: [...part.querySelectorAll('[data-part-equipment] li')].map((item) => ({ text: item.textContent, bar: number(item.dataset.bar) })),
+    // A part that searches for a first max (#571): the run asks the reps left after each set of 3.
+    search: part.querySelector('[data-search]:not([data-search=""])') !== null,
     steps: [...part.querySelectorAll('[data-step]')].map((step) => {
       const d = step.dataset;
       return { kind: d.kind, name: d.name, detail: d.detail, reps: number(d.reps), load: number(d.load), loadable: d.loadable === 'true', pair: d.pair === 'true', barbell: d.barbell === 'true', between: d.between === 'true',
         // A set of a Force part can fail; one of a PR attempt gets the advice of what to do next (#570).
         force: d.force === 'true', warmup: d.warmup === 'true', attempt: d.attempt === 'true',
-        seconds: number(d.seconds), max: number(d.max), cost: Number(d.cost), round: Number(d.round), rounds: number(d.rounds), skillset: d.skillset };
+        search: d.search ? d.search.split(',').map(Number) : null, seconds: number(d.seconds), max: number(d.max), cost: Number(d.cost), round: Number(d.round), rounds: number(d.rounds), skillset: d.skillset };
     }),
   }));
 
@@ -81,8 +83,8 @@
 
   const KEY = `chalker-run:${L.key}`;
   // failed: the steps said failed; advice: a failed attempt waits for what to do next; added: the sets added after a failed
-// attempt (#570); cut: the step the part ends at when its lift was ended early.
-const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map(() => ({ step: 0, left: null, endsAt: null, paused: false, skipped: {}, reps: {}, loads: {}, held: {}, failed: {}, advice: false, added: [], cut: null })) });
+// attempt (#570); asking: a set of the first-PR search is done and its reps in reserve are asked, rir: the answers (#571); cut: the step the part ends at when its lift was ended early.
+const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map(() => ({ step: 0, left: null, endsAt: null, paused: false, skipped: {}, reps: {}, loads: {}, held: {}, failed: {}, advice: false, asking: false, rir: {}, added: [], cut: null })) });
   let state = fresh();
   try {
     const kept = JSON.parse(localStorage.getItem(KEY));
@@ -90,7 +92,7 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
   } catch { /* nothing kept, or unreadable: start again */ }
   // The sets added during the run come back before anything reads the steps.
   state.parts.forEach((part, i) => {
-    Object.assign(part, { failed: part.failed ?? {}, advice: part.advice ?? false, added: part.added ?? [], cut: part.cut ?? null });
+    Object.assign(part, { failed: part.failed ?? {}, advice: part.advice ?? false, asking: part.asking ?? false, rir: part.rir ?? {}, added: part.added ?? [], cut: part.cut ?? null });
     part.added.forEach(({ index, steps }) => PARTS[i].steps.splice(index + 1, 0, ...steps));
   });
   // A refused validation says why on the first screen. A done part has no screen of its own.
@@ -118,7 +120,7 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     }
     return steps[index].load;
   }
-  const changed = (i) => skips(i) > 0 || at(i).added.length > 0 || Object.keys(at(i).failed).length > 0 || PARTS[i].steps.some((step, index) => step.kind !== 'rest'
+  const changed = (i) => skips(i) > 0 || at(i).added.length > 0 || Object.keys(at(i).failed).length > 0 || Object.keys(at(i).rir).length > 0 || PARTS[i].steps.some((step, index) => step.kind !== 'rest'
     && (repsOf(index, i) !== step.reps || (step.load !== null && loadOf(index, i) !== step.load)));
   const target = (step, reps = step.reps, load = step.load) => [reps && `${reps} ${L.lReps}`, load !== null && `${step.pair ? '2 × ' : ''}${decimal(load)} kg`,
     step.seconds && clock(step.seconds), step.kind !== 'free' && step.detail].filter(Boolean).join(' · ');
@@ -162,6 +164,12 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
   };
   const nextPart = () => PARTS.findIndex((_, i) => i > state.part && !done(i));
   // The last set of a part leads to the next one, and the last part to the recap.
+  const leaveWhenDone = () => {
+    if (!done(state.part)) return;
+    const next = nextPart();
+    if (next < 0) state.screen = 'end';
+    else go(next);
+  };
   const advance = (skipped = false) => {
     const step = stepOf();
     if (skipped) at().skipped[at().step] = true;
@@ -170,15 +178,12 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     at().step += 1;
     at().reopened = false;
     enter();
-    if (!done(state.part)) return;
-    const next = nextPart();
-    if (next < 0) state.screen = 'end';
-    else go(next);
+    leaveWhenDone();
   };
 
   // Sets added after a failed attempt (#570), after the step at `index`: what was kept by step number moves with the
   // steps after them, and taking them back (undo) moves it again.
-  const KEPT = ['skipped', 'reps', 'loads', 'held', 'failed'];
+  const KEPT = ['skipped', 'reps', 'loads', 'held', 'failed', 'rir'];
   const moved = (map, index, count) => Object.fromEntries(Object.entries(map).map(([key, value]) => [Number(key) > index ? Number(key) + count : key, value]));
   function insert(index, steps, ends) {
     PARTS[state.part].steps.splice(index + 1, 0, ...steps);
@@ -197,6 +202,8 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
   }
   // The rest before a retry or a lower load, and the set itself, as the steps of the part.
   const rest = (seconds) => ({ kind: 'rest', name: L.lRestName, reps: null, load: null, loadable: false, between: false, seconds, cost: seconds, round: 1, extra: true });
+  // The next set of the first-PR search: a set of 3 with the load the reps in reserve gave (#571).
+  const searched = (from, load, more) => ({ ...from, load, extra: true, more });
   const attempt = (from, load, how) => ({ ...from, kind: 'set', load, reps: repsOf(at().step), seconds: null, max: null, extra: true, [how]: true, retry: how === 'retry', lowered: how === 'lowered' });
   // The loads to lower a failed attempt to: 2,5 % then 5 % less, to 2,5 kg, never under the bar.
   const lowerings = (load) => [[0.975, '2,5'], [0.95, '5']]
@@ -229,11 +236,14 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     undo() {
       // A failed attempt waiting for its advice is taken back to the set.
       if (at().advice) { delete at().failed[at().step]; at().advice = false; return; }
+      // A search set done and waiting for its reps in reserve is taken back to the set.
+      if (at().asking) { at().asking = false; return; }
       const previous = workBefore(state.part, at().step);
       if (previous === null) return;
       clear();
       delete at().skipped[previous];
       delete at().failed[previous];
+      delete at().rir[previous];
       at().added.filter((added) => added.index === previous).forEach(takeBack);
       Object.assign(at(), { step: previous, reopened: false });
     },
@@ -242,7 +252,9 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     fail() {
       at().failed[at().step] = true;
       at().paused = false;
-      if (stepOf().attempt) at().advice = true; else advance();
+      // A failed set ends the first-PR search (#571).
+      if (stepOf().search) { insert(at().step, [], true); advance(); }
+      else if (stepOf().attempt) at().advice = true; else advance();
     },
     // The same load once more after a rest; the attempts planned after it are kept.
     retry() {
@@ -265,6 +277,27 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
       at().advice = false;
       advance();
     },
+    // The reps left after a set of the search (#571): 0 or 1 ends it, else the next set of 3 comes after its rest, with the
+    // load the page gave for that answer. The search stops too when the bar could not hold more.
+    reserve(part, answer) {
+      const index = at().step, more = stepOf().search[answer], load = loadOf(index) + more;
+      at().added.filter((added) => added.index === index).forEach(takeBack);
+      at().rir[index] = answer;
+      at().asking = false;
+      if (more === 0 || load > Number(L.maxLoad)) insert(index, [], true);
+      else insert(index, [rest(Number(L.searchRests.split(',')[answer])), searched(stepOf(), load, more)], false);
+      advance();
+    },
+    // The athlete stops the search where it is: the set not done yet is left, and what was found is kept (#571).
+    stop() {
+      const index = at().step;
+      at().added.push({ index: workBefore(state.part, index) ?? -1, steps: [], ends: true });
+      at().cut = index;
+      at().paused = false;
+      clear();
+      at().reopened = false;
+      leaveWhenDone();
+    },
     less(part, index) { (at().reps ??= {})[index] = Math.max(0, repsOf(index) - 1); },
     plus(part, index) { (at().reps ??= {})[index] = repsOf(index) + 1; },
     // The first press on a load the plan did not give proposes 12,5 kg.
@@ -278,6 +311,7 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
         else finish();
       } else if (at().prep) { beeps.go(); effort(); }
       else if (step.kind === 'timed' && at().left === null) prepare();
+      else if (step.search) { at().paused = false; at().asking = true; }
       else { at().paused = false; advance(); }
     },
   };
@@ -306,9 +340,12 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     let missing = 0;
     PARTS[i].steps.forEach((step, index) => {
       if (step.kind === 'rest') return;
+      // The sets a lift ended early left are neither done nor missing.
+      if (index >= end(i)) return;
       if (index >= at(i).step) { missing += 1; return; }
       const what = at(i).skipped[index] ? L.lSkipped : at(i).failed[index] ? `${planned(index, i)} · ${L.lFailed}` : planned(index, i) || L.lDoneOne;
-      (lines[step.name] ??= []).push(what);
+      const reserve = at(i).rir[index];
+      (lines[step.name] ??= []).push(reserve === undefined ? what : `${what} · ${L.lReserve.replace('{0}', reserve === 5 ? '5+' : reserve)}`);
     });
     const shown = Object.entries(lines).map(([name, sets]) => `${name} : ${sets.join(', ')}`);
     return missing ? [...shown, `${L.lMissing} ${missing}`] : shown;
@@ -320,6 +357,21 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
       .filter(({ index, i }) => at(i).failed[index] && index < at(i).step));
     $('run-failed').hidden = failed.length === 0;
     $('run-failed-list').replaceChildren(...failed.map(({ part, step, index, i }) => element('li', { textContent: `${part.title} · ${step.name} : ${planned(index, i)}` })));
+  }
+
+  // What each first-PR search found: its heaviest completed set of 3, which becomes a record when the session is saved (#571).
+  function renderFound() {
+    const lines = PARTS.flatMap((part, i) => {
+      if (!part.search) return [];
+      const loads = part.steps.map((step, index) => ({ step, index })).filter(({ step, index }) => step.search && index < at(i).step && !at(i).skipped[index]
+        && !at(i).failed[index] && repsOf(index, i) === 3).map(({ index }) => loadOf(index, i));
+      const name = part.steps.find((step) => step.search).name;
+      return [{ text: `${name} · ${loads.length ? L.lFound.replace('{0}', decimal(Math.max(...loads))) : L.lFoundNone}`, found: loads.length > 0 }];
+    });
+    $('run-found').hidden = lines.length === 0;
+    $('run-found-list').replaceChildren(...lines.map(({ text }) => element('li', { textContent: text })));
+    $('run-found-text').textContent = L.lFoundText;
+    $('run-found-text').hidden = !lines.some(({ found }) => found);
   }
 
   function renderParts() {
@@ -477,14 +529,17 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     $('run-name').textContent = step.name;
     $('run-name').hidden = step.kind === 'rest' && step.seconds !== null;
     $('run-target').textContent = step.kind === 'rest' ? '' : step.detail;
-    const correctable = step.kind !== 'rest' && (step.reps !== null || step.loadable) && !advising;
+    const asking = at().asking;
+    if (asking) $('run-phase').textContent = L.lSetDone;
+    const correctable = step.kind !== 'rest' && (step.reps !== null || step.loadable) && !advising && !asking;
     $('run-sets').replaceChildren(...(correctable ? [setRow(at().step)] : step.between ? setUp() : []));
     renderAdvice(step);
+    renderReserve(step);
     $('run-target').classList.toggle('prewrap', step.kind === 'free');
 
     // The step that really comes next, rests included, shown as a ghost of the card. The rest between two parts
     // already says what follows it.
-    $('run-next').hidden = step.between || advising;
+    $('run-next').hidden = step.between || advising || asking;
     const after = part.steps[at().step + 1], following = nextPart();
     $('run-next-name').textContent = after ? after.name : `${L.lEnd} ${part.title}`;
     $('run-next-detail').textContent = after
@@ -494,8 +549,8 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     // Yellow moves forward; blue starts a timer.
     const starts = step.kind !== 'rest' && (at().prep || (step.kind === 'timed' && at().left === null));
     const main = $('run-main');
-    main.hidden = advising;
-    $('run-fail').hidden = !step.force || advising;
+    main.hidden = advising || asking;
+    $('run-fail').hidden = !step.force || advising || asking;
     main.textContent = at().prep ? L.lNow
       : step.kind === 'rest' ? L.lContinue
       : step.kind === 'timed' ? (at().left === null ? L.lStart : L.lFinished)
@@ -507,14 +562,16 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     // The same versioned sprite, another symbol.
     icon.setAttribute('href', icon.getAttribute('href').replace(/#.*/, paused ? '#i-play' : '#i-pause'));
     $('run-more').disabled = step.kind !== 'rest' || !step.seconds;
-    $('run-skip').disabled = step.kind === 'rest' || advising;
+    $('run-skip').disabled = step.kind === 'rest' || advising || asking;
     $('run-undo').disabled = workBefore(state.part, at().step) === null;
   }
 
   // What to do after a failed attempt of a PR session (#570): retry the same load once, lower it, or stop the lift. A
   // retry that fails again, or a lower load that does, offers no retry.
   function renderAdvice(step) {
-    const hint = at().advice ? '' : step.retry ? L.lRetryHint : step.lowered ? L.lLowerHint : '';
+    const searching = PARTS[state.part].search && step.kind === 'set';
+    const hint = at().advice || at().asking ? '' : step.retry ? L.lRetryHint : step.lowered ? L.lLowerHint
+      : !searching ? '' : step.more !== undefined ? L.lSearchAdded.replace('{0}', decimal(step.more)) : step.search ? L.lSearchFirst : L.lSearchWarmup;
     $('run-hint').textContent = hint;
     $('run-hint').hidden = !hint;
     $('run-advice').hidden = !at().advice;
@@ -534,6 +591,21 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
       choice(L.lStopLift, 'end', ''));
   }
 
+  // The reps left after a set of the search, and the way to stop it (#571).
+  function renderReserve(step) {
+    const asking = at().asking;
+    $('run-reserve').hidden = !asking;
+    if (asking) {
+      $('run-reserve-values').replaceChildren(...[0, 1, 2, 3, 4, 5].map((n) => {
+        const button = element('button', { type: 'button', className: 'btn', textContent: n === 5 ? '5+' : String(n) });
+        Object.assign(button.dataset, { do: 'reserve', index: n });
+        button.setAttribute('aria-label', (n === 5 ? L.lReserveAriaMax : n > 1 ? L.lReserveAriaMany : L.lReserveAria).replace('{0}', n));
+        return button;
+      }));
+    }
+    $('run-stop').hidden = !PARTS[state.part].search || !(step.search || (step.kind === 'rest' && step.extra)) || asking || at().advice;
+  }
+
   function render() {
     for (const screen of ['start', 'step', 'end']) $(`run-${screen}`).hidden = state.screen !== screen;
     if (state.screen === 'start') {
@@ -548,6 +620,7 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     if (state.screen === 'end') {
       list($('run-summary'), recap);
       renderFailed();
+      renderFound();
     }
     if (state.screen === 'step') renderStep();
     tick();
@@ -589,8 +662,12 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
       const remaining = endsAt ? Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)) : stored;
       return sum + plannedTime(part.steps.slice(0, step)) + (now?.seconds && !prep && remaining !== null ? Math.min(now.seconds, Math.max(0, (now.max ?? now.seconds) - remaining)) : 0);
     }, 0);
+    // While a first-PR search runs, its length is not known: the time spent is told, with no total.
+    const searching = PARTS.some((part, i) => part.search && !done(i));
+    $('run-progress').hidden = searching;
+    $('run-expected').hidden = searching;
     $('run-progress').value = TOTAL ? spent / TOTAL : 0;
-    $('run-elapsed').textContent = `${clock(spent)}/${clock(TOTAL)}`;
+    $('run-elapsed').textContent = searching ? clock(spent) : `${clock(spent)}/${clock(TOTAL)}`;
     // Now plus what is left: running late pushes it back, a skipped set brings it forward.
     const finish = new Date(Date.now() + (TOTAL - spent) * 1000);
     $('run-expected').textContent = L.lFinish.replace('{0}', finish.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
@@ -633,6 +710,7 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
           formData.append(`results[${n}].Reps`, repsOf(index, i) ?? '');
           formData.append(`results[${n}].Load`, loadOf(index, i) ?? '');
           if (at(i).failed[index]) formData.append(`results[${n}].Failed`, 'true');
+          if (at(i).rir[index] !== undefined) formData.append(`results[${n}].Reserve`, at(i).rir[index]);
           n += 1;
         }
         return;
@@ -640,6 +718,7 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
       if (s.kind !== 'rest' && index < at(i).step && !at(i).skipped[index]) {
         formData.append(`results[${n}].Step`, step);
         if (at(i).failed[index]) formData.append(`results[${n}].Failed`, 'true');
+        if (at(i).rir[index] !== undefined) formData.append(`results[${n}].Reserve`, at(i).rir[index]);
         formData.append(`results[${n}].Reps`, repsOf(index, i) ?? '');
         formData.append(`results[${n}].Load`, loadOf(index, i) ?? '');
         formData.append(`results[${n}].Seconds`, at(i).held?.[index] ?? '');
