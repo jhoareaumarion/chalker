@@ -1,0 +1,25 @@
+/* Mockup of the home page of the day (#609, ADR 0048) and of the marked lifts of the PR session picker (#623).
+   Everything else on these pages is chalker.css: the session cards of the sessions list, the rows, the RPE ask button,
+   the gain chip, the progress bar, the gauge and the pick tiles. The few new pieces are hooked here by data-home
+   attributes; with #610 to #623 they become classes of chalker.css, with their specimens. */
+
+/* A2: the RPE ask of a session's card, across the whole card: .btn-rpe (the violet of the RPE chip, with its flame) above the
+   card's stretched link, like the chip it replaces. */
+[data-home="rate"] { position: relative; z-index: 1; }
+[data-home="rate"]:active { background: var(--rpe-ask-pressed); }
+
+/* B5: this week's count, then the last complete weeks in words and as the cells of the tiles' gauge, in ink, oldest first. */
+[data-home="regularity"] { --family: var(--ink); }
+[data-home="week"] { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s2); }
+[data-home="week"] .tag { align-self: center; }
+[data-home="weeks-line"] { padding-top: var(--s2); border-top: var(--border) solid var(--line-soft); }
+[data-home="weeks"] { height: 0.75rem; }
+[data-home="weeks"] i { flex: 0 0 1rem; }
+
+/* A3: the pictogram of a recent PR's lift, a little smaller in a row than on the PR board. */
+.list .row .lift-picto { width: 2.5rem; height: 2.5rem; }
+
+/* #623: the mark of a lift worth retesting on its pick tile, beside the interference warning, in the info colour; the tile itself is unchanged. */
+[data-retest] { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--text-xs); font-weight: 600; line-height: 1.2; color: var(--info); }
+[data-retest] .icon { flex: none; width: 0.875rem; height: 0.875rem; }
+

@@ -1,6 +1,6 @@
 # 0048. The home page starts with what to do today, what waits, my regularity and my PRs; a lift trained since an old PR is offered for a retest
 
-- Status: accepted by the owner on 2026-12-17
+- Status: accepted by the owner on 2026-12-17; amended the same day after the owner reviewed the mockup (#609): the cards of Aujourd'hui and of the session to rate are those of the sessions list, and « Planifier une séance » stands beside « Faire une séance »; the amendment accepted by the owner on 2026-12-17
 - Date: 2026-12-17
 - Issues: #608, for #609, #610, #611, #612, #613, #614 and #623 (epic #607); research #605 and #606
 - Extends: [0029](0029-planned-sessions-and-proposed-renfo.md), [0032](0032-run-a-planned-session.md), [0037](0037-session-rpe.md), [0039](0039-muscle-review.md) and [0045](0045-pr-session-and-pr-offers.md); sits with « Faire une séance » of [0047](0047-benchmarks.md)
@@ -40,21 +40,16 @@ Every new block that has nothing to say is left out, not shown empty: the page s
 
 ### Aujourd'hui (A1, #610)
 
-- **The plans of today** are the athlete's sessions with `is_planned` dated today, in the order of their time. Each is a card with:
-  - its name, as the sessions list and the run name it: the skills of `planned_skills`, the lifts of `planned_lifts`, else the name the list gives a plan;
-  - its time when it is not `00:00`, and its place and area (ADR 0034) when it has one;
-  - its estimated length: the sum of the planned seconds of the steps of `SessionRun.Paced`, with the athlete's rest between parts, rounded to 5 minutes and shown as « ≈ 45 min ». A step with no planned time counts nothing; a plan whose steps have none shows no length;
-  - « Lancer », which opens `/sessions/{id}/run`. The run is offered from the day of the plan (ADR 0032), so always here;
-  - a link to the session's page.
-- **With no plan today**, the block names the next plan, with its date and name and a link to its page; with no plan to come, it says so in one sentence.
-- **« Faire une séance »** (#604, ADR 0047) stands in this block in every case: it is what to do today when nothing is planned, and a plan does not forbid logging another session. With no plan at all, « Prévoir un renfo » (`/skills/renfo`) and « Prévoir une séance PR » (`/prs/session`) stand beside it. The mockup places them.
+- **The plans of today** are the athlete's sessions with `is_planned` dated today, in the order of their time. Each is **the card of the sessions list, as it is there** (owner, on the mockup): one markup for both pages, with its name, « Planifiée », the « Lancer » chip of its score band, which opens `/sessions/{id}/run` (ADR 0032; offered from the day of the plan, so always here), and its parts with their movement tiles. It opens the session's page as in the list. Nothing is added to it: no time, place or estimated length that the list card does not show.
+- **With no plan today**, the block shows the next plan as its list card, under the day separator of the list and without « Lancer », which the list offers only from the plan's day; with no plan to come, it says so in one sentence.
+- **« Faire une séance »** (#604, ADR 0047) stands in this block in every case: it is what to do today when nothing is planned, and a plan does not forbid logging another session. « Planifier une séance » stands beside it in every case (owner, 2026-12-17), and opens the choice of the kind of session to plan (#643, #645); no other shortcut stands there. The mockup places them.
 - A plan of a past day is not shown here but in En attente.
 
 ### En attente (A2, #611)
 
 One line per thing that waits, in this order. With none, the block is left out.
 
-- **A session to rate.** A done session of today or yesterday with no rating: the rule of the sessions list (`AsksRating`, ADR 0037). Its line names it and holds the ten buttons of ADR 0037, posted to the existing rating handler. Once rated, the line goes. Nothing is preselected and nothing is required: an athlete who never rates sees the line only for two days.
+- **A session to rate.** A done session of today or yesterday with no rating: the rule of the sessions list (`AsksRating`, ADR 0037). It is **the card of the sessions list**, under its day separator, one markup for both pages (owner, on the mockup), except that the chip asking to rate becomes a button the full width of the card, like « Nouvelle séance », with the colours and flame pictogram of the chip (`.btn-rpe`). It opens the existing rating page `/sessions/{id}/rpe`, where the rating is saved; once rated, the card leaves the block. Nothing is preselected and nothing is required: an athlete who never rates sees the card only for two days.
 - **PR offers.** When « PR trouvés » holds Force sets (`OffersModel.Count`, ADR 0045), one line with their count opens `/records/offers`.
 - **Sessions not sent.** The outbox is in the phone's IndexedDB, unknown to the server. The page holds the line hidden; the first-party script counts the outbox (`chalkerOutbox.count`) and shows it with that count when it is not empty. It opens `/outbox`. Without the script there is no outbox either, so nothing is lost.
 - **A plan of a past day.** A session still `is_planned` dated before today: one line per plan, the most recent first, naming it and its date, which opens its edit page, where « Modifier » reads « Valider » (ADR 0029). Deleting it is done there as for any session.
@@ -107,8 +102,8 @@ The 12 weeks, the 3 sessions and the order are conventions ([next-goal](../../re
 ## Consequences
 
 - #609 draws the blocks in the states listed here, and the marked tiles of the picker.
-- #610 builds Aujourd'hui with the estimate of length from `SessionRun.Paced`, and sits with #604, whichever ships first.
-- #611 reuses the rating handler, `OffersModel.Count` and `chalkerOutbox.count`; the home page becomes a page whose content the script changes after load.
+- #610 builds Aujourd'hui from the card of the sessions list, moved into a partial both pages render, and sits with #604, whichever ships first.
+- #611 reuses the same card with its full-width rating button linking to the rating page, `OffersModel.Count` and `chalkerOutbox.count`; the home page becomes a page whose content the script changes after load.
 - #612 and #614 add `PrRetests` in the domain and the Mes PR block; #623 reuses `PrRetests` in the PR session picker.
 - #613 adds `athletes.weekly_target` (a migration, nullable, no default) and its field in the profile; `data-model.md` gains the column. A reset of the account (#554) clears it with the rest.
 - The home page makes more queries. Each reads the athlete's own rows over at most 90 days, or their records and Force parts since their oldest PR; no cache is added unless it shows slow.
