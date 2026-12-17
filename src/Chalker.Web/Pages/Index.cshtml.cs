@@ -173,37 +173,19 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
     }
 
     /// <summary>
-    /// The first lift to retest (#614, ADR 0048): only the lifts the PR session picker shows, and a drop lift at 1 only. The
-    /// trainings are the done sessions since the oldest PR: a Force set that is not a warm-up, or a Renfo planned for the lift.
+    /// The first lift to retest (#614, ADR 0048), among the candidates the PR session picker marks too (#623).
     /// </summary>
     private async Task<Retest?> LoadRetest()
     {
-        var lifts = (await db.Movements.AsNoTracking().Where(m => m.IsLift).ToListAsync()).Where(m => m.IsSeeded)
-            .Select(m => (Lift: m, Seed: movements.Find(m.NameKey)))
-            .Where(l => l.Seed is { IsLift: true })
-            .ToDictionary(l => l.Lift.Id, l => l);
-        var records = (await db.RepMaxRecords.AsNoTracking().ToListAsync()).Where(r => lifts.TryGetValue(r.MovementId, out var l) && (!l.Seed!.Drop || r.Reps == 1)).ToList();
-        var since = records.Select(r => r.PerformedOn).DefaultIfEmpty(Day).Min();
-        if (since > Day.AddDays(-PrRetests.MinAgeDays))
-        {
-            return null;
-        }
-
-        var done = await db.Sessions.AsNoTracking().Where(s => !s.IsPlanned && s.PerformedOn > since && s.PerformedOn <= Day)
-            .Select(s => new { s.Id, s.PerformedOn, s.PlannedLifts, Force = s.Parts.OfType<StrengthPart>().SelectMany(p => p.Sets).Where(x => !x.IsWarmup).Select(x => x.MovementId).Distinct().ToList() })
-            .ToListAsync();
-        var trained = done.SelectMany(s => s.Force.Select(l => new PrRetests.Training(s.Id, s.PerformedOn, l, false))
-            .Concat(s.PlannedLifts.Select(l => new PrRetests.Training(s.Id, s.PerformedOn, l, true))));
-        var candidates = PrRetests.Of(records, trained, Day);
+        var candidates = await Prs.RetestCandidates.Load(db, movements, Day);
         if (candidates.Count == 0)
         {
             return null;
         }
 
         var candidate = candidates[0];
-
-        var months = (int)Math.Round((Day.DayNumber - candidate.Pr.PerformedOn.DayNumber) / 30.44);
-        return new Retest(candidate.LiftId, lifts[candidate.LiftId].Lift.Name, candidate.Reps, candidate.Pr.LoadKg, months);
+        var lift = await db.Movements.AsNoTracking().SingleAsync(m => m.Id == candidate.LiftId);
+        return new Retest(candidate.LiftId, lift.Name, candidate.Reps, candidate.Pr.LoadKg, Prs.RetestCandidates.Months(candidate, Day));
     }
 
     /// <summary>Dismisses the message for the movements shown: only mine, only completed ones.</summary>

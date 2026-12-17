@@ -13,7 +13,7 @@ namespace Chalker.Web.Pages.Prs;
 /// <summary>
 /// The first step of a PR session (#546, ADR 0045): the seeded lifts as tiles, one group per family, of which the
 /// athlete takes 1 to 3 with the rep count to attempt for each. Each tile says which other lifts it interferes with,
-/// by level; the first-party script shows that for the lifts chosen as they are chosen. A GET form: a complete choice
+/// by level, and a mark when it is worth retesting (#623); the first-party script shows that for the lifts chosen as they are chosen. A GET form: a complete choice
 /// leads to the plan page, with the lifts in the address.
 /// </summary>
 internal sealed class SessionModel(ChalkerDbContext db, MovementCatalogue catalogue, Clock clock, IStringLocalizer<Resources.Prs> t, IStringLocalizer<Resources.Common> common) : PageModel
@@ -29,7 +29,11 @@ internal sealed class SessionModel(ChalkerDbContext db, MovementCatalogue catalo
     public sealed record RepOption(int Reps, string Beat, bool Checked);
 
     /// <summary>A lift of the picker. <see cref="Strong"/> and <see cref="Moderate"/> are the ids of the lifts it interferes with, <see cref="Why"/> the sentence for each.</summary>
-    public sealed record Tile(Guid Id, string Name, string? Slug, string Keywords, string Note, bool Checked, IReadOnlyList<Guid> Strong, IReadOnlyList<Guid> Moderate, IReadOnlyDictionary<Guid, string> Why, IReadOnlyList<RepOption> Reps);
+    public sealed record Tile(Guid Id, string Name, string? Slug, string Keywords, string Note, bool Checked, IReadOnlyList<Guid> Strong, IReadOnlyList<Guid> Moderate, IReadOnlyDictionary<Guid, string> Why, IReadOnlyList<RepOption> Reps, IReadOnlyList<(int Reps, int Months)> Retest)
+    {
+        /// <summary>The tile is marked: the lift has a PR to retest (#623).</summary>
+        public bool IsRetest => Retest.Count > 0;
+    }
 
     /// <summary>A family of lifts, by its key (the title is that key, capitalised).</summary>
     public sealed record Family(string Key, IReadOnlyList<Tile> Tiles);
@@ -57,6 +61,8 @@ internal sealed class SessionModel(ChalkerDbContext db, MovementCatalogue catalo
             .Select(s => (Seed: s, Movement: movements.FirstOrDefault(m => m.IsSeeded && m.NameKey == Movement.KeyOf(s.Name))))
             .Where(l => l.Movement is not null)
             .ToList();
+        var retests = (await RetestCandidates.Load(db, catalogue, today)).GroupBy(c => c.LiftId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<(int Reps, int Months)>)[.. g.OrderBy(c => c.Reps).Select(c => (c.Reps, RetestCandidates.Months(c, today)))]);
         var chosen = seeded.Where(l => lift.Contains(l.Movement!.Id.ToString())).ToList();
         var repsOf = chosen.ToDictionary(l => l.Movement!.Id, l => Request.Query.TryGetValue($"reps-{l.Movement!.Id}", out var r) && int.TryParse(r, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 1);
 
@@ -64,13 +70,16 @@ internal sealed class SessionModel(ChalkerDbContext db, MovementCatalogue catalo
         {
             var (seed, movement) = (l.Seed, l.Movement!);
             var others = seeded.Where(o => o.Movement!.Id != movement.Id).Select(o => (o.Movement, Interference: LiftInterference.Between(seed, o.Seed))).Where(o => o.Interference is not null).ToList();
+            var retest = retests.GetValueOrDefault(movement.Id) ?? [];
+            // Without a rep count in the address, the lowest to retest, else 1 (#623).
+            var fallback = retest.Count > 0 ? retest[0].Reps : 1;
             var allowed = seed.Drop ? DropReps : RepMaxRecord.RepChoices.ToArray();
             return new Tile(movement.Id, movement.Name, BodyMapMarkup.Slug(seed.Name), Keywords(t, seed),
                 Note(movement, movements, records, today), repsOf.ContainsKey(movement.Id),
                 [.. others.Where(o => o.Interference!.Level == InterferenceLevel.Strong).Select(o => o.Movement!.Id)],
                 [.. others.Where(o => o.Interference!.Level == InterferenceLevel.Moderate).Select(o => o.Movement!.Id)],
                 others.ToDictionary(o => o.Movement!.Id, o => InterferenceText.Why(t, o.Interference!, o.Movement!.Name)),
-                [.. allowed.Select(reps => new RepOption(reps, BeatText.Line(t, common, Beat.Of(movement, reps, movements, records, catalogue, today), reps), reps == (repsOf.TryGetValue(movement.Id, out var asked) && allowed.Contains(asked) ? asked : 1)))]);
+                [.. allowed.Select(reps => new RepOption(reps, BeatText.Line(t, common, Beat.Of(movement, reps, movements, records, catalogue, today), reps), reps == (repsOf.TryGetValue(movement.Id, out var asked) && allowed.Contains(asked) ? asked : fallback)))], retest);
         })])).Where(f => f.Tiles.Count > 0)];
 
         if (step != PlanStep)
