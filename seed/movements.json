@@ -500,6 +500,8 @@
       "name": "Pull-up",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "pull-up",
+      "rung": 4,
       "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["lats", "biceps"],
@@ -511,6 +513,8 @@
       "name": "Chest-to-bar pull-up",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "chest-to-bar-pull-up",
+      "rung": 3,
       "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["lats", "biceps"],
@@ -535,6 +539,8 @@
       "unit": "cm",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "bar-muscle-up",
+      "rung": 1,
       "muscles": {
         "principal": ["lats", "triceps"],
         "secondary": ["traps", "pecs", "delts", "biceps", "forearms"],
@@ -556,6 +562,8 @@
       "name": "Ring muscle-up",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "ring-muscle-up",
+      "rung": 2,
       "implements": ["rings"],
       "muscles": {
         "principal": ["lats", "biceps", "triceps"],
@@ -567,6 +575,8 @@
       "name": "Ring row",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "pull-up",
+      "rung": 1,
       "implements": ["rings"],
       "muscles": {
         "principal": ["lats", "traps", "biceps"],
@@ -631,6 +641,8 @@
       "name": "Air squat",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "pistol-squat",
+      "rung": 1,
       "muscles": {
         "principal": ["quads"],
         "secondary": ["glutes"],
@@ -641,6 +653,8 @@
       "name": "Push-up",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "push-up",
+      "rung": 2,
       "muscles": {
         "principal": ["pecs", "triceps"],
         "secondary": ["abs", "delts"],
@@ -651,6 +665,8 @@
       "name": "Knee push-up",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "push-up",
+      "rung": 1,
       "muscles": {
         "principal": ["pecs", "triceps"],
         "secondary": ["delts"],
@@ -673,6 +689,8 @@
       "name": "Single under",
       "lift": false,
       "group": "cardio",
+      "ladder": "jump-rope",
+      "rung": 1,
       "implements": ["jump-rope"],
       "muscles": {
         "principal": ["calves"],
@@ -684,6 +702,8 @@
       "name": "Double under",
       "lift": false,
       "group": "cardio",
+      "ladder": "jump-rope",
+      "rung": 2,
       "implements": ["jump-rope"],
       "muscles": {
         "principal": ["calves"],
@@ -837,6 +857,8 @@
       "unit": "cm",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "box-jump",
+      "rung": 1,
       "muscles": {
         "principal": ["quads", "glutes"],
         "secondary": ["hamstrings"],
@@ -849,6 +871,8 @@
       "unit": "cm",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "box-jump",
+      "rung": 3,
       "muscles": {
         "principal": ["quads", "glutes", "calves"],
         "secondary": ["hamstrings"],
@@ -1029,6 +1053,8 @@
       "implements": ["box", "pull-up-bar"],
       "lift": false,
       "group": "gymnastics",
+      "ladder": "pull-up",
+      "rung": 2,
       "muscles": {
         "principal": ["lats", "biceps"],
         "secondary": ["traps", "pecs", "forearms"],
@@ -1041,6 +1067,8 @@
       "implements": ["box"],
       "lift": false,
       "group": "gymnastics",
+      "ladder": "push-up",
+      "rung": 4,
       "muscles": {
         "principal": ["delts", "triceps"],
         "secondary": ["traps"],
@@ -1051,6 +1079,8 @@
       "name": "Pike push-up",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "push-up",
+      "rung": 3,
       "muscles": {
         "principal": ["delts", "triceps"],
         "secondary": ["traps"],
@@ -1063,6 +1093,8 @@
       "implements": ["box"],
       "lift": false,
       "group": "gymnastics",
+      "ladder": "pistol-squat",
+      "rung": 2,
       "muscles": {
         "principal": ["quads"],
         "secondary": ["glutes"],
@@ -1075,6 +1107,8 @@
       "implements": ["box"],
       "lift": false,
       "group": "gymnastics",
+      "ladder": "dip",
+      "rung": 1,
       "muscles": {
         "principal": ["pecs", "triceps"],
         "secondary": ["abs", "delts"],
@@ -1085,6 +1119,8 @@
       "name": "Toes-to-bar",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "knee-raise",
+      "rung": 4,
       "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["abs"],
@@ -1098,6 +1134,8 @@
       "implements": ["box"],
       "lift": false,
       "group": "gymnastics",
+      "ladder": "box-jump",
+      "rung": 2,
       "muscles": {
         "principal": ["quads", "glutes", "calves"],
         "secondary": ["hamstrings"],
@@ -1110,6 +1148,8 @@
       "implements": ["box", "pull-up-bar"],
       "lift": false,
       "group": "gymnastics",
+      "ladder": "chest-to-bar-pull-up",
+      "rung": 1,
       "muscles": {
         "principal": ["lats", "biceps"],
         "secondary": ["abs", "traps", "pecs", "delts", "forearms"],
@@ -1122,6 +1162,8 @@
       "implements": ["box", "pull-up-bar"],
       "lift": false,
       "group": "gymnastics",
+      "ladder": "pull-up",
+      "rung": 3,
       "muscles": {
         "principal": ["lats", "biceps"],
         "secondary": ["traps", "pecs", "forearms"],
@@ -1134,6 +1176,8 @@
       "implements": ["box", "pull-up-bar"],
       "lift": false,
       "group": "gymnastics",
+      "ladder": "chest-to-bar-pull-up",
+      "rung": 2,
       "muscles": {
         "principal": ["lats", "biceps"],
         "secondary": ["abs", "traps", "pecs", "delts", "forearms"],
@@ -1146,6 +1190,8 @@
       "implements": ["box", "pull-up-bar"],
       "lift": false,
       "group": "gymnastics",
+      "ladder": "bar-muscle-up",
+      "rung": 2,
       "muscles": {
         "principal": ["lats", "triceps"],
         "secondary": ["traps", "pecs", "delts", "biceps", "forearms"],
@@ -1158,6 +1204,8 @@
       "implements": ["box"],
       "lift": false,
       "group": "gymnastics",
+      "ladder": "knee-raise",
+      "rung": 1,
       "muscles": {
         "principal": ["abs"],
         "secondary": ["forearms"],
@@ -1689,6 +1737,8 @@
       "name": "Strict pull-up",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "pull-up",
+      "rung": 5,
       "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["lats", "biceps"],
@@ -1711,6 +1761,8 @@
       "name": "Strict chest-to-bar pull-up",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "chest-to-bar-pull-up",
+      "rung": 4,
       "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["lats", "biceps"],
@@ -1744,6 +1796,8 @@
       "name": "Bar muscle-up",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "bar-muscle-up",
+      "rung": 3,
       "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["lats", "triceps"],
@@ -1755,6 +1809,8 @@
       "name": "Strict ring muscle-up",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "ring-muscle-up",
+      "rung": 3,
       "implements": ["rings"],
       "muscles": {
         "principal": ["lats", "biceps", "triceps"],
@@ -1766,6 +1822,8 @@
       "name": "Toe-assisted ring muscle-up",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "ring-muscle-up",
+      "rung": 1,
       "implements": ["rings"],
       "muscles": {
         "principal": ["lats", "biceps", "triceps"],
@@ -1777,6 +1835,8 @@
       "name": "Bar dip",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "dip",
+      "rung": 3,
       "muscles": {
         "principal": ["pecs", "triceps"],
         "secondary": ["abs", "delts"],
@@ -1787,6 +1847,8 @@
       "name": "Negative bar dip",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "dip",
+      "rung": 2,
       "muscles": {
         "principal": ["pecs", "triceps"],
         "secondary": ["abs", "delts"],
@@ -1797,6 +1859,8 @@
       "name": "Ring dip",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "dip",
+      "rung": 5,
       "implements": ["rings"],
       "muscles": {
         "principal": ["triceps"],
@@ -1808,6 +1872,8 @@
       "name": "Negative ring dip",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "dip",
+      "rung": 4,
       "implements": ["rings"],
       "muscles": {
         "principal": ["triceps"],
@@ -1854,6 +1920,8 @@
       "name": "Kipping handstand push-up",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "push-up",
+      "rung": 5,
       "implements": ["wall"],
       "muscles": {
         "principal": ["delts", "triceps"],
@@ -1865,6 +1933,8 @@
       "name": "Strict handstand push-up",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "push-up",
+      "rung": 6,
       "implements": ["wall"],
       "muscles": {
         "principal": ["delts", "triceps"],
@@ -1876,6 +1946,8 @@
       "name": "Deficit handstand push-up",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "push-up",
+      "rung": 7,
       "implements": ["wall"],
       "muscles": {
         "principal": ["delts", "triceps"],
@@ -1962,6 +2034,8 @@
       "name": "Hanging knee raise",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "knee-raise",
+      "rung": 2,
       "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["abs"],
@@ -1984,6 +2058,8 @@
       "name": "Knees-to-elbows",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "knee-raise",
+      "rung": 3,
       "implements": ["pull-up-bar"],
       "muscles": {
         "principal": ["abs"],
@@ -2026,6 +2102,8 @@
       "name": "Pistol squat",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "pistol-squat",
+      "rung": 4,
       "muscles": {
         "principal": ["quads"],
         "secondary": ["glutes"],
@@ -2036,6 +2114,8 @@
       "name": "Assisted pistol squat",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "pistol-squat",
+      "rung": 3,
       "muscles": {
         "principal": ["quads"],
         "secondary": ["glutes"],
@@ -2046,6 +2126,8 @@
       "name": "Triple-under",
       "lift": false,
       "group": "cardio",
+      "ladder": "jump-rope",
+      "rung": 3,
       "implements": ["jump-rope"],
       "muscles": {
         "principal": ["calves"],
@@ -2089,6 +2171,8 @@
       "name": "Rope climb",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "rope-climb",
+      "rung": 2,
       "muscles": {
         "principal": ["lats", "biceps"],
         "secondary": ["traps", "pecs", "forearms"],
@@ -2099,6 +2183,8 @@
       "name": "Legless rope climb",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "rope-climb",
+      "rung": 3,
       "muscles": {
         "principal": ["lats", "biceps"],
         "secondary": ["traps", "pecs", "forearms"],
@@ -2109,6 +2195,8 @@
       "name": "Lying-to-standing rope climb",
       "lift": false,
       "group": "gymnastics",
+      "ladder": "rope-climb",
+      "rung": 1,
       "muscles": {
         "principal": ["lats", "biceps"],
         "secondary": ["traps", "pecs", "forearms"],

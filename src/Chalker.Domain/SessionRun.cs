@@ -41,7 +41,13 @@ public sealed record RunStep(
 /// What was done at a step: its reps and load, when it has them, the seconds held by a loaded hold (#358), and whether
 /// a Force set failed (#570), and the reps the athlete had left after a set of the first-PR search (#571).
 /// </summary>
-public sealed record RunResult(int? Reps, decimal? LoadKg, int? Seconds = null, bool Failed = false, int? RepsInReserve = null);
+public sealed record RunResult(int? Reps, decimal? LoadKg, int? Seconds = null, bool Failed = false, int? RepsInReserve = null, RunVariant? Variant = null);
+
+/// <summary>
+/// The movement of a ladder a set was done with in place of the planned one (#305): the set keeps its reps, has no load,
+/// and a box movement takes the athlete's default box height.
+/// </summary>
+public sealed record RunVariant(Guid MovementId, decimal? BoxCm);
 
 /// <summary>
 /// A Force set the run added after a failed attempt of a PR session (#570): <see cref="After"/> is the index, among
@@ -54,6 +60,9 @@ public static class SessionRun
 {
     /// <summary>The most sets a run adds after failed attempts (#570).</summary>
     public const int MaxExtras = 10;
+
+    /// <summary>A set of reps of a Renfo can be scaled up or down along a ladder of the catalogue (#305).</summary>
+    public static bool CanScale(RunStep step) => step is { Kind: RunStepKind.Set, Reps: not null, Movement: not null, Part: AccessoryPart { IsWarmup: false } };
 
     public static IReadOnlyList<RunStep> Steps(Session session) =>
         [.. session.Parts.OrderBy(p => p.Position).SelectMany(Of)];
@@ -84,7 +93,7 @@ public static class SessionRun
         var held = results.Where(r => r.Value.Seconds is not null).ToDictionary(r => r.Key, r => r.Value.Seconds!.Value);
         // Only a work set of a Force part can be followed by another attempt.
         extras = [.. (extras ?? []).Where(e => e.After >= 0 && e.After < steps.Count && steps[e.After] is { Kind: RunStepKind.Set, Force: { IsWarmup: false } }).Take(MaxExtras)];
-        if (extras.Count == 0 && work.All(i => results.TryGetValue(i, out var r) && r.Reps == steps[i].Reps && r.LoadKg == steps[i].LoadKg && !r.Failed && r.RepsInReserve is null))
+        if (extras.Count == 0 && work.All(i => results.TryGetValue(i, out var r) && r.Reps == steps[i].Reps && r.LoadKg == steps[i].LoadKg && !r.Failed && r.RepsInReserve is null && r.Variant is null))
         {
             session.Complete(on, at, now, held);
             return true;
@@ -152,8 +161,22 @@ public static class SessionRun
                 continue;
             }
 
-            var sets = done.Where(d => line.Contains(d.Step.Line!)).Select(d => Set(d.Step.Line!, d.Result)).ToList();
-            lines.AddRange(sets.Chunk(PartMovement.MaxSets).Select(chunk => (line[0].MovementId, (IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool, int?)>)chunk)));
+            var sets = done.Where(d => line.Contains(d.Step.Line!)).Select(d => (Id: d.Result.Variant?.MovementId ?? line[0].MovementId, Set: Set(d.Step.Line!, d.Result))).ToList();
+            // A variant is a line of its own, between those of the planned movement (#305).
+            var runs = new List<(Guid Id, List<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool, int?)> Sets)>();
+            foreach (var (id, set) in sets)
+            {
+                if (runs.Count > 0 && runs[^1].Id == id)
+                {
+                    runs[^1].Sets.Add(set);
+                }
+                else
+                {
+                    runs.Add((id, [set]));
+                }
+            }
+
+            lines.AddRange(runs.SelectMany(r => r.Sets.Chunk(PartMovement.MaxSets).Select(chunk => (r.Id, (IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool, int?)>)chunk))));
             endsWithRest &= sets.Count == 0;
         }
 
@@ -181,6 +204,12 @@ public static class SessionRun
     /// <summary>A set as done: the planned one with the reps and the load of the result.</summary>
     private static (int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool, int?) Set(PartMovement planned, RunResult result)
     {
+        if (result.Variant is { } variant)
+        {
+            int? scaled = planned.Reps is null ? null : Math.Clamp(result.Reps ?? planned.Reps.Value, 1, PartMovement.MaxReps);
+            return (scaled, variant.BoxCm is { } cm ? [(QuantityUnit.Cm, cm, false)] : [], planned.IsWarmup, null);
+        }
+
         var quantities = planned.OrderedQuantities().Where(q => q.Unit != QuantityUnit.Kg).Select(q => (q.Unit, q.Value, q.Pair)).ToList();
         if (result.LoadKg is { } load && load > 0)
         {

@@ -46,6 +46,9 @@ internal sealed class RunModel(
 
         /// <summary>The reps the athlete said they had left after a set of the first-PR search, 0 to 5 (#571).</summary>
         public string? Reserve { get; set; }
+
+        /// <summary>The movement of its ladder the set was done with instead of the planned one (#305).</summary>
+        public string? Movement { get; set; }
     }
 
     public Session Session { get; private set; } = null!;
@@ -137,12 +140,14 @@ internal sealed class RunModel(
             return await Render(session, "changed");
         }
 
-        static RunResult Read(StepResult r) => new(
+        var variants = await Variants(results, SessionRun.Steps(session));
+        RunResult Read(StepResult r) => new(
             int.TryParse(r.Reps, NumberStyles.None, CultureInfo.InvariantCulture, out var reps) ? reps : null,
             decimal.TryParse(r.Load, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var load) ? load : null,
             int.TryParse(r.Seconds, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ? Math.Min(seconds, RenfoPlanner.MaxHoldSeconds) : null,
             r.Failed,
-            int.TryParse(r.Reserve, NumberStyles.None, CultureInfo.InvariantCulture, out var reserve) && reserve <= FirstPrSearch.MaxReserve ? reserve : null);
+            int.TryParse(r.Reserve, NumberStyles.None, CultureInfo.InvariantCulture, out var reserve) && reserve <= FirstPrSearch.MaxReserve ? reserve : null,
+            r.Extra ? null : variants.GetValueOrDefault(r.Step));
         var done = results.Where(r => !r.Extra).DistinctBy(r => r.Step).ToDictionary(r => r.Step, Read);
         var extras = results.Where(r => r.Extra).Select(r => new RunExtra(r.Step, Read(r))).ToList();
         // Dated when the run started, in the athlete's zone, never in the future.
@@ -168,6 +173,33 @@ internal sealed class RunModel(
         return Redirect(card);
     }
 
+    // The variants the run says it used (#305): only a movement of the ladder of the planned one counts, on a set that can be scaled.
+    private async Task<Dictionary<int, RunVariant>> Variants(List<StepResult> results, IReadOnlyList<RunStep> steps)
+    {
+        var asked = results.Where(r => !r.Extra && !string.IsNullOrWhiteSpace(r.Movement) && r.Step >= 0 && r.Step < steps.Count && SessionRun.CanScale(steps[r.Step]))
+            .DistinctBy(r => r.Step)
+            .Select(r => (r.Step, Seed: catalogue.LadderOf(Movement.KeyOf(steps[r.Step].Movement!))?.FirstOrDefault(m => Movement.KeyOf(m.Name) == Movement.KeyOf(r.Movement!)),
+                Planned: Movement.KeyOf(steps[r.Step].Movement!)))
+            .Where(a => a.Seed is not null && Movement.KeyOf(a.Seed.Name) != a.Planned)
+            .ToList();
+        if (asked.Count == 0)
+        {
+            return [];
+        }
+
+        var keys = asked.Select(a => Movement.KeyOf(a.Seed!.Name)).Distinct().ToList();
+        var ids = await db.Movements.AsNoTracking().Where(m => keys.Contains(m.NameKey)).ToDictionaryAsync(m => m.NameKey, m => m.Id);
+        var box = await db.Athletes.Where(a => a.Id == athlete.Id).Select(a => a.DefaultBoxCm).SingleAsync();
+        return asked.Where(a => ids.ContainsKey(Movement.KeyOf(a.Seed!.Name)))
+            .ToDictionary(a => a.Step, a => new RunVariant(ids[Movement.KeyOf(a.Seed!.Name)], a.Seed.Unit == QuantityUnit.Cm ? box : null));
+    }
+
+    /// <summary>The ladder of scaling of a set, easiest first, when it can be scaled (#305).</summary>
+    public IReadOnlyList<SeedMovement>? Ladder(RunStep step) => SessionRun.CanScale(step) ? catalogue.LadderOf(Movement.KeyOf(step.Movement!)) : null;
+
+    /// <summary>The athlete's default box height, which a box variant takes (#98, #305).</summary>
+    public decimal BoxCm { get; private set; }
+
     // Once the answer says it is applied, and so committed: never for a change that was rolled back.
     private async Task TellWhenSaved(string url, IReadOnlyList<RepMaxRecord> recorded)
     {
@@ -189,8 +221,8 @@ internal sealed class RunModel(
     {
         Problem = problem;
         BackUrl = IndexModel.PageUrl(session.Id);
-        var settings = await db.Athletes.Where(a => a.Id == athlete.Id).Select(a => new { a.CountdownSeconds, a.PartRestSeconds, a.BarKg }).SingleAsync();
-        (Countdown, BarKg) = (settings.CountdownSeconds, settings.BarKg);
+        var settings = await db.Athletes.Where(a => a.Id == athlete.Id).Select(a => new { a.CountdownSeconds, a.PartRestSeconds, a.BarKg, a.DefaultBoxCm }).SingleAsync();
+        (Countdown, BarKg, BoxCm) = (settings.CountdownSeconds, settings.BarKg, settings.DefaultBoxCm);
         Show(session, settings.PartRestSeconds);
         return Page();
     }

@@ -67,7 +67,9 @@
       return { kind: d.kind, name: d.name, detail: d.detail, reps: number(d.reps), load: number(d.load), loadable: d.loadable === 'true', pair: d.pair === 'true', barbell: d.barbell === 'true', between: d.between === 'true',
         // A set of a Force part can fail; one of a PR attempt gets the advice of what to do next (#570).
         force: d.force === 'true', warmup: d.warmup === 'true', attempt: d.attempt === 'true',
-        search: d.search ? d.search.split(',').map(Number) : null, seconds: number(d.seconds), max: number(d.max), cost: Number(d.cost), round: Number(d.round), rounds: number(d.rounds), skillset: d.skillset };
+        search: d.search ? d.search.split(',').map(Number) : null, seconds: number(d.seconds), max: number(d.max), cost: Number(d.cost), round: Number(d.round), rounds: number(d.rounds), skillset: d.skillset,
+        // The ladder of scaling of a set of a Renfo, easiest first, the place of the planned movement on it and the rungs done on a box (#305).
+        ladder: d.ladder ? d.ladder.split('|') : null, rung: number(d.rung), boxes: d.ladderBox ? d.ladderBox.split(',').map(Number) : [] };
     }),
   }));
 
@@ -84,7 +86,7 @@
   const KEY = `chalker-run:${L.key}`;
   // failed: the steps said failed; advice: a failed attempt waits for what to do next; added: the sets added after a failed
 // attempt (#570); asking: a set of the first-PR search is done and its reps in reserve are asked, rir: the answers (#571); cut: the step the part ends at when its lift was ended early.
-const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map(() => ({ step: 0, left: null, endsAt: null, paused: false, skipped: {}, reps: {}, loads: {}, held: {}, failed: {}, advice: false, asking: false, rir: {}, added: [], cut: null })) });
+const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map(() => ({ step: 0, left: null, endsAt: null, paused: false, skipped: {}, reps: {}, loads: {}, held: {}, failed: {}, advice: false, asking: false, rir: {}, added: [], cut: null, variants: {} })) });
   let state = fresh();
   try {
     const kept = JSON.parse(localStorage.getItem(KEY));
@@ -92,7 +94,7 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
   } catch { /* nothing kept, or unreadable: start again */ }
   // The sets added during the run come back before anything reads the steps.
   state.parts.forEach((part, i) => {
-    Object.assign(part, { failed: part.failed ?? {}, advice: part.advice ?? false, asking: part.asking ?? false, rir: part.rir ?? {}, added: part.added ?? [], cut: part.cut ?? null });
+    Object.assign(part, { failed: part.failed ?? {}, advice: part.advice ?? false, asking: part.asking ?? false, rir: part.rir ?? {}, added: part.added ?? [], cut: part.cut ?? null, variants: part.variants ?? {} });
     part.added.forEach(({ index, steps }) => PARTS[i].steps.splice(index + 1, 0, ...steps));
   });
   // A refused validation says why on the first screen. A done part has no screen of its own.
@@ -120,11 +122,20 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     }
     return steps[index].load;
   }
-  const changed = (i) => skips(i) > 0 || at(i).added.length > 0 || Object.keys(at(i).failed).length > 0 || Object.keys(at(i).rir).length > 0 || PARTS[i].steps.some((step, index) => step.kind !== 'rest'
+  // The rung of the ladder a set is done at, when the athlete moved off the planned movement (#305).
+  const scaled = (index, i = state.part) => at(i).variants[index] !== undefined;
+  const rungOf = (index, i = state.part) => at(i).variants[index] ?? PARTS[i].steps[index].rung;
+  const nameOf = (index, i = state.part) => (scaled(index, i) ? PARTS[i].steps[index].ladder[rungOf(index, i)] : PARTS[i].steps[index].name);
+  // A variant keeps the reps, has no load, and a box one takes the default box height.
+  const boxOf = (index, i = state.part) => (scaled(index, i) && PARTS[i].steps[index].boxes.includes(rungOf(index, i)) ? Number(L.boxCm) : null);
+  const changed = (i) => skips(i) > 0 || Object.keys(at(i).variants).length > 0 || at(i).added.length > 0 || Object.keys(at(i).failed).length > 0 || Object.keys(at(i).rir).length > 0 || PARTS[i].steps.some((step, index) => step.kind !== 'rest'
     && (repsOf(index, i) !== step.reps || (step.load !== null && loadOf(index, i) !== step.load)));
   const target = (step, reps = step.reps, load = step.load) => [reps && `${reps} ${L.lReps}`, load !== null && `${step.pair ? '2 × ' : ''}${decimal(load)} kg`,
     step.seconds && clock(step.seconds), step.kind !== 'free' && step.detail].filter(Boolean).join(' · ');
   const planned = (index, i = state.part) => target(PARTS[i].steps[index], repsOf(index, i), loadOf(index, i));
+  // What a set was done with: the planned movement as planned, a variant by its reps and its box.
+  const result = (index, i = state.part) => (scaled(index, i)
+    ? [`${repsOf(index, i)} ${L.lReps}`, boxOf(index, i) !== null && `${decimal(boxOf(index, i))} cm`].filter(Boolean).join(' · ') : planned(index, i));
 
   // Time is read from the clock, not counted, so a locked screen loses nothing.
   const left = () => (at().paused || !at().endsAt ? at().left : Math.max(0, Math.ceil((at().endsAt - Date.now()) / 1000)));
@@ -209,6 +220,12 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
   const lowerings = (load) => [[0.975, '2,5'], [0.95, '5']]
     .map(([factor, percent]) => ({ load: Math.max(bar(), Math.round((load * factor) / 2.5) * 2.5), percent }))
     .filter((option, n, all) => option.load < load && all.findIndex((other) => other.load === option.load) === n);
+
+  function scale(by) {
+    const step = stepOf(), rung = rungOf(at().step) + by;
+    if (!step.ladder?.[rung]) return;
+    if (rung === step.rung) delete at().variants[at().step]; else at().variants[at().step] = rung;
+  }
 
   const actions = {
     // Opens the choice of the bar in its tile, or closes it.
@@ -298,6 +315,10 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
       at().reopened = false;
       leaveWhenDone();
     },
+    // One rung along the ladder, back on the planned one when it is reached again (#305).
+    easier() { scale(-1); },
+    harder() { scale(1); },
+    back() { delete at().variants[at().step]; },
     less(part, index) { (at().reps ??= {})[index] = Math.max(0, repsOf(index) - 1); },
     plus(part, index) { (at().reps ??= {})[index] = repsOf(index) + 1; },
     // The first press on a load the plan did not give proposes 12,5 kg.
@@ -336,18 +357,20 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
 
   // What was done in a part, a line a movement.
   function recap(i) {
-    const lines = {};
+    const lines = {}, instead = {};
     let missing = 0;
     PARTS[i].steps.forEach((step, index) => {
       if (step.kind === 'rest') return;
       // The sets a lift ended early left are neither done nor missing.
       if (index >= end(i)) return;
       if (index >= at(i).step) { missing += 1; return; }
-      const what = at(i).skipped[index] ? L.lSkipped : at(i).failed[index] ? `${planned(index, i)} · ${L.lFailed}` : planned(index, i) || L.lDoneOne;
+      const what = at(i).skipped[index] ? L.lSkipped : at(i).failed[index] ? `${planned(index, i)} · ${L.lFailed}` : result(index, i) || L.lDoneOne;
       const reserve = at(i).rir[index];
-      (lines[step.name] ??= []).push(reserve === undefined ? what : `${what} · ${L.lReserve.replace('{0}', reserve === 5 ? '5+' : reserve)}`);
+      const name = at(i).skipped[index] ? step.name : nameOf(index, i);
+      if (name !== step.name) instead[name] = step.name;
+      (lines[name] ??= []).push(reserve === undefined ? what : `${what} · ${L.lReserve.replace('{0}', reserve === 5 ? '5+' : reserve)}`);
     });
-    const shown = Object.entries(lines).map(([name, sets]) => `${name} : ${sets.join(', ')}`);
+    const shown = Object.entries(lines).map(([name, sets]) => `${name} : ${sets.join(', ')}${instead[name] ? ` (${L.lInstead.replace('{0}', instead[name])})` : ''}`);
     return missing ? [...shown, `${L.lMissing} ${missing}`] : shown;
   }
 
@@ -402,7 +425,7 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     const button = (action, text, label) => {
       const b = element('button', { type: 'button', className: 'btn', textContent: text });
       Object.assign(b.dataset, { do: action, index });
-      b.setAttribute('aria-label', `${label} ${unit}, ${PARTS[state.part].steps[index].name}`);
+      b.setAttribute('aria-label', `${label} ${unit}, ${nameOf(index)}`);
       return b;
     };
     const shown = element('p', {});
@@ -415,7 +438,7 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     const step = PARTS[state.part].steps[index];
     const row = element('div', { className: 'run-set' });
     if (step.reps !== null) row.append(stepper(index, repsOf(index), L.lReps, repsOf(index) !== step.reps, 'less', 'plus'));
-    if (step.loadable) {
+    if (step.loadable && !scaled(index)) {
       const load = loadOf(index);
       row.append(stepper(index, load === null ? '–' : decimal(load), step.pair ? 'kg × 2' : 'kg', load !== step.load, 'lighter', 'heavier'));
       if (step.barbell && load > 0) row.append(barbell(load));
@@ -526,15 +549,33 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     // A rest shows its countdown alone.
     const advising = at().advice;
     if (advising) $('run-phase').textContent = L.lFailed;
-    $('run-name').textContent = step.name;
+    $('run-name').textContent = nameOf(at().step);
     $('run-name').hidden = step.kind === 'rest' && step.seconds !== null;
-    $('run-target').textContent = step.kind === 'rest' ? '' : step.detail;
+    const variant = scaled(at().step), box = boxOf(at().step);
+    $('run-target').textContent = step.kind === 'rest' ? '' : variant ? (box === null ? '' : `${decimal(box)} cm`) : step.detail;
+    // A variant says its place on the ladder and offers the way back to the planned movement (#305).
+    $('run-variant').hidden = !variant;
+    if (variant) {
+      $('run-position').textContent = L.lPosition.replace('{0}', rungOf(at().step) + 1).replace('{1}', step.ladder.length);
+      $('run-back-text').textContent = L.lBackTo.replace('{0}', step.name);
+      $('run-back').setAttribute('aria-label', L.lBackTo.replace('{0}', step.name));
+    }
     const asking = at().asking;
     if (asking) $('run-phase').textContent = L.lSetDone;
     const correctable = step.kind !== 'rest' && (step.reps !== null || step.loadable) && !advising && !asking;
     $('run-sets').replaceChildren(...(correctable ? [setRow(at().step)] : step.between ? setUp() : []));
     renderAdvice(step);
     renderReserve(step);
+    // Easier and harder, each only where the ladder goes that way (#305).
+    const rung = step.ladder && !advising && !asking ? rungOf(at().step) : null;
+    const down = rung === null ? null : step.ladder[rung - 1] ?? null, up = rung === null ? null : step.ladder[rung + 1] ?? null;
+    $('run-scale').hidden = !down && !up;
+    $('run-easier').hidden = !down;
+    $('run-harder').hidden = !up;
+    $('run-easier-name').textContent = down ?? '';
+    $('run-harder-name').textContent = up ?? '';
+    $('run-easier').setAttribute('aria-label', down ? `${L.lEasier} : ${down}` : L.lEasier);
+    $('run-harder').setAttribute('aria-label', up ? `${L.lHarder} : ${up}` : L.lHarder);
     $('run-target').classList.toggle('prewrap', step.kind === 'free');
 
     // The step that really comes next, rests included, shown as a ghost of the card. The rest between two parts
@@ -721,6 +762,7 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
         if (at(i).rir[index] !== undefined) formData.append(`results[${n}].Reserve`, at(i).rir[index]);
         formData.append(`results[${n}].Reps`, repsOf(index, i) ?? '');
         formData.append(`results[${n}].Load`, loadOf(index, i) ?? '');
+        if (scaled(index, i)) formData.append(`results[${n}].Movement`, nameOf(index, i));
         formData.append(`results[${n}].Seconds`, at(i).held?.[index] ?? '');
         n += 1;
       }
