@@ -19,6 +19,19 @@ public enum BenchmarkLoads
     Men,
 }
 
+/// <summary>The form and column value of a <see cref="BenchmarkLoads"/>: <c>women</c> or <c>men</c>.</summary>
+public static class BenchmarkLoadsKey
+{
+    public static string Of(BenchmarkLoads loads) => loads == BenchmarkLoads.Men ? "men" : "women";
+
+    /// <summary>The loads a key names; false for anything else.</summary>
+    public static bool TryParse(string? key, out BenchmarkLoads loads)
+    {
+        loads = key == "men" ? BenchmarkLoads.Men : BenchmarkLoads.Women;
+        return key is "men" or "women";
+    }
+}
+
 /// <summary>A load prescribed for women and for men, in kg (ADR 0047).</summary>
 public sealed record BenchmarkLoad(decimal MenKg, decimal WomenKg)
 {

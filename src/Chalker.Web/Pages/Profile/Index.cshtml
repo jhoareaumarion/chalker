@@ -10,7 +10,7 @@
 }
 <div class="stack-lg">
 <h1>@T["Title"]</h1>
-@foreach (var (saved, key) in new[] { (Model.CountdownSaved, "Run.Saved"), (Model.Saved, "Defaults.Saved"), (Model.ZoneSaved, "TimeZone.Saved") })
+@foreach (var (saved, key) in new[] { (Model.CountdownSaved, "Run.Saved"), (Model.Saved, "Defaults.Saved"), (Model.ZoneSaved, "TimeZone.Saved"), (Model.BenchmarkLoadsSaved, "BenchmarkLoads.Saved") })
 {
     if (saved)
     {
@@ -31,6 +31,13 @@
 <li><partial name="_SettingsRow" model='new SettingsRow("/profile/standards", T["Defaults.Title"].Value, T["Defaults.Summary", Model.BoxCm.ToString("0.##", culture), Model.DumbbellKg.ToString("0.##", culture), Model.KettlebellKg.ToString("0.##", culture)].Value)' /></li>
 <li><partial name="_SettingsRow" model='new SettingsRow("/profile/time-zone", T["TimeZone.Title"].Value, Model.Zone)' /></li>
 </ul>
+</section>
+<section class="stack-sm" aria-labelledby="h-benchmarks">
+<h2 id="h-benchmarks">@T["BenchmarkLoads.Title"]</h2>
+<form method="post" action="/profile?handler=BenchmarkLoads" asp-antiforgery="true" class="card stack-sm">
+<partial name="_BenchmarkLoads" model="Model.BenchmarkLoads" />
+<button type="submit" class="btn btn-sm"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Save"]</button>
+</form>
 </section>
 @if (Model.PushPublicKey is not null)
 {

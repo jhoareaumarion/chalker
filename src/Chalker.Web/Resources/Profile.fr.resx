@@ -162,6 +162,24 @@
   <data name="Settings.Title" xml:space="preserve">
     <value>Réglages</value>
   </data>
+  <data name="BenchmarkLoads.Title" xml:space="preserve">
+    <value>Benchmarks</value>
+  </data>
+  <data name="BenchmarkLoads.Label" xml:space="preserve">
+    <value>Charges des benchmarks</value>
+  </data>
+  <data name="BenchmarkLoads.Hint" xml:space="preserve">
+    <value>Sert seulement aux charges prescrites des benchmarks : celles des hommes ou celles des femmes.</value>
+  </data>
+  <data name="BenchmarkLoads.men" xml:space="preserve">
+    <value>Homme</value>
+  </data>
+  <data name="BenchmarkLoads.women" xml:space="preserve">
+    <value>Femme</value>
+  </data>
+  <data name="BenchmarkLoads.Saved" xml:space="preserve">
+    <value>Choix enregistré.</value>
+  </data>
   <data name="Device.Title" xml:space="preserve">
     <value>Cet appareil</value>
   </data>

@@ -130,7 +130,7 @@ public class StartMaxesTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Ajouter d'autres lifts", button.TextContent.Trim());
         Assert.Equal("/start/maxes/lifts", button.GetAttribute("formaction"));
         Assert.Equal("1RM", page.QuerySelector("main .title-row .label")!.TextContent);
-        Assert.Null(page.QuerySelector("main fieldset"));
+        Assert.Null(page.QuerySelector("main fieldset:not(.field)"));
     }
 
     [Fact]

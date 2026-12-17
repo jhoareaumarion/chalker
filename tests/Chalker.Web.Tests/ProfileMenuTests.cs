@@ -18,8 +18,9 @@ public class ProfileMenuTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get("/profile")).ReadHtml();
 
-        // The reset's dialog (#554) holds the one form of the profile besides sign-out, outside the menu.
-        Assert.Empty(page.QuerySelectorAll("main > .stack-lg form:not([data-signout]), main input[type=radio], main select"));
+        // The reset's dialog (#554) and the « Homme / Femme » choice of its own section (#624) are the forms of the
+        // profile besides sign-out, outside the menu.
+        Assert.Empty(page.QuerySelectorAll("main > .stack-lg form:not([data-signout], [action$='handler=BenchmarkLoads']), main input[type=radio]:not([name=BenchmarkLoads]), main select"));
         Assert.Single(page.QuerySelectorAll("main > dialog form"));
         Assert.Equal(
             [
