@@ -1,30 +1,12 @@
 /* Mockup of the home page of the day (#609, ADR 0048) and of the marked lifts of the PR session picker (#623).
-   Everything else on these pages is chalker.css: the planned card and its « Lancer » chip, the rows, the RPE colours,
+   Everything else on these pages is chalker.css: the session cards of the sessions list, the rows, the RPE ask button,
    the gain chip, the progress bar, the gauge and the pick tiles. The few new pieces are hooked here by data-home
    attributes; with #610 to #623 they become classes of chalker.css, with their specimens. */
 
-/* A1: the kind, time, place and length of a plan, left of the « Lancer » chip in the score band. */
-[data-home="plan-meta"] { flex: 1 1 9rem; min-width: 0; margin: 0; font-size: var(--text-sm); color: var(--ink-2); }
-[data-home="plan-meta"] .part-kind { color: var(--ink); }
-
-/* A2: the ten RPE buttons of ADR 0037 as submit buttons, one tap saves; same look as the radio labels of .rpe-item. */
-[data-home="rpe-tap"] > button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--tap);
-  padding: 0;
-  font: inherit;
-  font-size: var(--text-lg);
-  font-weight: 700;
-  background: var(--level);
-  color: var(--on-level);
-  border: var(--border) solid var(--line);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-[data-home="rpe-tap"] > button:active { box-shadow: inset 0 0 0 3px var(--surface); outline: 3px solid var(--ink); }
-[data-home="rpe-tap"] > button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+/* A2: the RPE ask of a session's card, across the whole card: .btn-rpe (the violet of the RPE chip, with its flame) above the
+   card's stretched link, like the chip it replaces. */
+[data-home="rate"] { position: relative; z-index: 1; }
+[data-home="rate"]:active { background: var(--rpe-ask-pressed); }
 
 /* B5: this week's count, then the last complete weeks in words and as the cells of the tiles' gauge, in ink, oldest first. */
 [data-home="regularity"] { --family: var(--ink); }
