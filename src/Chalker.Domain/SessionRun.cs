@@ -39,9 +39,9 @@ public sealed record RunStep(
 
 /// <summary>
 /// What was done at a step: its reps and load, when it has them, the seconds held by a loaded hold (#358), and whether
-/// a Force set failed (#570).
+/// a Force set failed (#570), and the reps the athlete had left after a set of the first-PR search (#571).
 /// </summary>
-public sealed record RunResult(int? Reps, decimal? LoadKg, int? Seconds = null, bool Failed = false);
+public sealed record RunResult(int? Reps, decimal? LoadKg, int? Seconds = null, bool Failed = false, int? RepsInReserve = null);
 
 /// <summary>
 /// A Force set the run added after a failed attempt of a PR session (#570): <see cref="After"/> is the index, among
@@ -84,7 +84,7 @@ public static class SessionRun
         var held = results.Where(r => r.Value.Seconds is not null).ToDictionary(r => r.Key, r => r.Value.Seconds!.Value);
         // Only a work set of a Force part can be followed by another attempt.
         extras = [.. (extras ?? []).Where(e => e.After >= 0 && e.After < steps.Count && steps[e.After] is { Kind: RunStepKind.Set, Force: { IsWarmup: false } }).Take(MaxExtras)];
-        if (extras.Count == 0 && work.All(i => results.TryGetValue(i, out var r) && r.Reps == steps[i].Reps && r.LoadKg == steps[i].LoadKg && !r.Failed))
+        if (extras.Count == 0 && work.All(i => results.TryGetValue(i, out var r) && r.Reps == steps[i].Reps && r.LoadKg == steps[i].LoadKg && !r.Failed && r.RepsInReserve is null))
         {
             session.Complete(on, at, now, held);
             return true;
@@ -120,9 +120,10 @@ public static class SessionRun
             {
                 var warmups = sets.Select((s, i) => (s.Step.Force!.IsWarmup, i)).Where(s => s.IsWarmup).Select(s => s.i).ToHashSet();
                 var failed = sets.Select((s, i) => (s.Result.Failed, i)).Where(s => s.Failed).Select(s => s.i).ToHashSet();
+                var reserves = sets.Select((s, i) => (s.Result.RepsInReserve, i)).Where(s => s.RepsInReserve is not null).ToDictionary(s => s.i, s => s.RepsInReserve!.Value);
                 var force = new StrengthPart(
                     sets.Select(s => (s.Step.MovementId!.Value, Math.Clamp(s.Result.Reps ?? s.Step.Reps!.Value, 1, StrengthSet.MaxReps), Math.Clamp(s.Result.LoadKg ?? 0, 0, Kilograms.Max))),
-                    strength.CapSeconds ?? 0, strength.Note, warmups, failed);
+                    strength.CapSeconds ?? 0, strength.Note, warmups, failed, strength.FirstPrSearch, reserves);
                 yield return Mark(force, part);
             }
 

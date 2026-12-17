@@ -169,7 +169,7 @@ public static class PrAttempts
         {
             sets.Add((10, bar, PrSetKind.Warmup));
             var load = bar;
-            foreach (var step in LowerBody(seed) ? new[] { 10m, 10m, 10m, 5m, 2.5m } : [5m, 5m, 5m, 2.5m, 2.5m])
+            foreach (var step in FirstPrSearch.LowerBody(seed) ? new[] { 10m, 10m, 10m, 5m, 2.5m } : [5m, 5m, 5m, 2.5m, 2.5m])
             {
                 load += step;
                 sets.Add((3, load, sets.Count == 1 ? PrSetKind.Attempt : PrSetKind.Example));
@@ -178,9 +178,6 @@ public static class PrAttempts
 
         return new PrAttempt(PrBasis.FirstPr, seed.Drop ? 1 : 3, seed.Drop, WithRests(sets, 120, warmupRest: 120), null, null, null, null, null);
     }
-
-    /// <summary>Squats, deadlifts and the hip thrust step up faster than the presses (<c>lift-links.md</c>).</summary>
-    private static bool LowerBody(SeedMovement seed) => seed.Pattern is "squat" or "hinge" || seed.Family is "squat" or "deadlift";
 
     private static int AttemptRest(SeedMovement seed, int reps) => seed.Drop ? 120 : reps == 1 ? 180 : 240;
 

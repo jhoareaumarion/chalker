@@ -98,7 +98,7 @@ public sealed record LineSetFields(string? Reps = null, IReadOnlyList<QuantityFi
 public sealed record QuantityFields(string? Unit, string? Value, bool Pair = false, IReadOnlyList<decimal>? Allowed = null);
 
 /// <summary>One Strength set as typed (#43), with the 0-based index of its lift among the part's lifts (#103).</summary>
-public sealed record SetFields(string? Reps, string? Load, int Lift = 0, bool Warmup = false, bool Failed = false);
+public sealed record SetFields(string? Reps, string? Load, int Lift = 0, bool Warmup = false, bool Failed = false, int? RepsInReserve = null);
 
 /// <summary>
 /// One part of the session form, with every value as typed. Only the fields of <see cref="Type"/> are read; a part
@@ -129,7 +129,8 @@ public sealed record PartFields(
     bool Warmup = false,
     string? SourceText = null,
     string? TotalReps = null,
-    bool? FullRound = null);
+    bool? FullRound = null,
+    bool FirstPrSearch = false);
 
 /// <summary>The rules of the session form (#26, #31, #32, #33, #38, #43), on the values as typed.</summary>
 public static class SessionInput
@@ -437,6 +438,7 @@ public static class SessionInput
         var valid = new List<(Guid, int Reps, decimal LoadKg)>();
         var warmups = new HashSet<int>();
         var failed = new HashSet<int>();
+        var reserves = new Dictionary<int, int>();
         for (var i = 0; i < sets.Count; i++)
         {
             var repsText = sets[i].Reps?.Trim() ?? "";
@@ -473,6 +475,11 @@ public static class SessionInput
                     failed.Add(valid.Count);
                 }
 
+                if (sets[i].RepsInReserve is >= 0 and <= FirstPrSearch.MaxReserve and var reserve)
+                {
+                    reserves[valid.Count] = reserve;
+                }
+
                 valid.Add((id, int.Parse(repsText, CultureInfo.InvariantCulture), load));
             }
         }
@@ -483,7 +490,7 @@ public static class SessionInput
             errors.Add(new(null, SessionError.NoteTooLong));
         }
 
-        return errors.Count > 0 ? (null, errors) : (new StrengthPart(valid, cap!.Value, note, warmups, failed), errors);
+        return errors.Count > 0 ? (null, errors) : (new StrengthPart(valid, cap!.Value, note, warmups, failed, fields.FirstPrSearch, reserves), errors);
     }
 
     /// <summary>

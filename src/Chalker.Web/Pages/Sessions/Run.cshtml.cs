@@ -43,6 +43,9 @@ internal sealed class RunModel(
 
         /// <summary>A set added after a failed attempt: <see cref="Step"/> is the step it follows (#570).</summary>
         public bool Extra { get; set; }
+
+        /// <summary>The reps the athlete said they had left after a set of the first-PR search, 0 to 5 (#571).</summary>
+        public string? Reserve { get; set; }
     }
 
     public Session Session { get; private set; } = null!;
@@ -65,6 +68,25 @@ internal sealed class RunModel(
 
     /// <summary>For each bar, the fewest plates a side that make every barbell load of the session (#333, #340).</summary>
     public IReadOnlyDictionary<short, IReadOnlyList<decimal>> Plates { get; private set; } = new Dictionary<short, IReadOnlyList<decimal>>();
+
+    /// <summary>
+    /// For a work set of 3 of a first-PR search (#571), the kg to add after it for 0 to 5 reps in reserve, comma separated,
+    /// 0 where the search stops; null for any other step. The script holds no rule of its own.
+    /// </summary>
+    public string? SearchAdds(RunStep step)
+    {
+        if (step.Part is not StrengthPart { FirstPrSearch: true } || step.Force is not { IsWarmup: false, Reps: FirstPrSearch.Reps, Lift: { } lift }
+            || catalogue.Find(lift.NameKey) is not { } seed)
+        {
+            return null;
+        }
+
+        var lower = FirstPrSearch.LowerBody(seed);
+        return string.Join(',', Enumerable.Range(0, FirstPrSearch.MaxReserve + 1).Select(r => FirstPrSearch.Add(lower, r).ToString("0.##", CultureInfo.InvariantCulture)));
+    }
+
+    /// <summary>The rest in seconds after a set of the search, for 0 to 5 reps in reserve, comma separated.</summary>
+    public static string SearchRests { get; } = string.Join(',', Enumerable.Range(0, FirstPrSearch.MaxReserve + 1).Select(FirstPrSearch.RestSeconds));
 
     public bool UsesBar(RunStep step) => SessionEquipment.UsesBar(step, catalogue);
 
@@ -119,7 +141,8 @@ internal sealed class RunModel(
             int.TryParse(r.Reps, NumberStyles.None, CultureInfo.InvariantCulture, out var reps) ? reps : null,
             decimal.TryParse(r.Load, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var load) ? load : null,
             int.TryParse(r.Seconds, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ? Math.Min(seconds, RenfoPlanner.MaxHoldSeconds) : null,
-            r.Failed);
+            r.Failed,
+            int.TryParse(r.Reserve, NumberStyles.None, CultureInfo.InvariantCulture, out var reserve) && reserve <= FirstPrSearch.MaxReserve ? reserve : null);
         var done = results.Where(r => !r.Extra).DistinctBy(r => r.Step).ToDictionary(r => r.Step, Read);
         var extras = results.Where(r => r.Extra).Select(r => new RunExtra(r.Step, Read(r))).ToList();
         // Dated when the run started, in the athlete's zone, never in the future.

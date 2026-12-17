@@ -1737,4 +1737,43 @@
   <data name="Run.Failed.LowerHint" xml:space="preserve">
     <value>Charge baissée après l’échec.</value>
   </data>
+  <data name="Run.Search.Question" xml:space="preserve">
+    <value>Combien de reps aurais-tu encore pu faire ?</value>
+  </data>
+  <data name="Run.Search.Rule" xml:space="preserve">
+    <value>0 ou 1 : tu as trouvé ton 3RM.</value>
+  </data>
+  <data name="Run.Search.Reserve" xml:space="preserve">
+    <value>{0} en réserve</value>
+  </data>
+  <data name="Run.Search.Aria" xml:space="preserve">
+    <value>{0} rep en réserve</value>
+  </data>
+  <data name="Run.Search.AriaMany" xml:space="preserve">
+    <value>{0} reps en réserve</value>
+  </data>
+  <data name="Run.Search.AriaMax" xml:space="preserve">
+    <value>5 reps ou plus en réserve</value>
+  </data>
+  <data name="Run.Search.Warmup" xml:space="preserve">
+    <value>Barre à vide, pour chauffer le mouvement.</value>
+  </data>
+  <data name="Run.Search.First" xml:space="preserve">
+    <value>Une charge légère pour commencer. Après la série, dis combien de reps il te restait.</value>
+  </data>
+  <data name="Run.Search.Added" xml:space="preserve">
+    <value>+{0} kg d’après tes reps en réserve.</value>
+  </data>
+  <data name="Run.Search.Stop" xml:space="preserve">
+    <value>J’arrête ce lift</value>
+  </data>
+  <data name="Run.Search.Found" xml:space="preserve">
+    <value>Ton premier 3RM : {0} kg</value>
+  </data>
+  <data name="Run.Search.FoundText" xml:space="preserve">
+    <value>Il devient ton PR quand la séance est validée.</value>
+  </data>
+  <data name="Run.Search.FoundNone" xml:space="preserve">
+    <value>Aucune série de 3 complète : pas encore de PR.</value>
+  </data>
 </root>
