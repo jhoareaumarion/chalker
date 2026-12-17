@@ -36,6 +36,7 @@ A section's directory is created with its first real page. There are no placehol
 - [Movements that support each lift](reference/lift-supports.md): the movements proposed to raise the PR of each lift, the lifts that gain little from a Renfo, the prescription, and on what research.
 - [Muscle fatigue over 7 days](reference/muscle-fatigue.md): what research says about modelling fatigue, the estimate of the home page and its values.
 - [Weekly volume per muscle](reference/muscle-volume.md): what research says about weekly sets, maintenance and detraining, and the limits of comparing it with Chalker's scores.
+- [Weekly regularity and training load](reference/training-load.md): what research says about session-RPE load, monotony, comparing a week with the previous ones, weekly targets and streaks, and a recommendation for the home page.
 
 ### Tutorials
 
