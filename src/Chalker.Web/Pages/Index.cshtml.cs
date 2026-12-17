@@ -37,6 +37,18 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
 
     public DateOnly Day { get; private set; }
 
+    /// <summary>En attente (#611): my done sessions of today or yesterday with no rating, newest first, as list cards.</summary>
+    public IReadOnlyList<Sessions.IndexModel.Row> ToRate { get; private set; } = [];
+
+    /// <summary>The PR offers waiting (ADR 0045); #614 reads the same count.</summary>
+    public int Offers { get; private set; }
+
+    /// <summary>My plans of a past day, still to validate, newest first.</summary>
+    public IReadOnlyList<Sessions.IndexModel.Row> PastPlans { get; private set; } = [];
+
+    /// <summary>Whether the server has something waiting; the outbox line is the script's (it is on the phone).</summary>
+    public bool HasPending => ToRate.Count > 0 || Offers > 0 || PastPlans.Count > 0;
+
     public bool PlansAreToday { get; private set; }
 
     public IReadOnlyList<SkillsetTile> Skillsets { get; private set; } = [];
@@ -63,7 +75,15 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
             today = await Sessions.IndexModel.WithParts(plans.Where(s => s.PerformedOn > Day)).OrderBy(s => s.PerformedOn).ThenBy(s => s.PerformedAt).ThenBy(s => s.CreatedAt).ThenBy(s => s.Id).Take(1).ToListAsync();
         }
 
-        Plans = await Sessions.IndexModel.Of(db, movements, benchmarks, settings, me!.Value, today);
+        var toRate = await Sessions.IndexModel.WithParts(db.Sessions.AsNoTracking().Where(s => !s.IsPlanned && s.Rpe == null && s.PerformedOn <= Day && s.PerformedOn >= Day.AddDays(-1)))
+            .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).ToListAsync();
+        var past = await Sessions.IndexModel.WithParts(plans.Where(s => s.PerformedOn < Day))
+            .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).ToListAsync();
+        var rows = await Sessions.IndexModel.Of(db, movements, benchmarks, settings, me!.Value, [.. today, .. toRate, .. past]);
+        Plans = [.. rows.Take(today.Count)];
+        ToRate = [.. rows.Skip(today.Count).Take(toRate.Count)];
+        PastPlans = [.. rows.Skip(today.Count + toRate.Count)];
+        Offers = await Prs.OffersModel.Count(db);
         Review = await Muscles.MuscleReview.Load(db, movements, settings, DateOnly.FromDateTime(Today.DateTime));
 
         var progress = await db.SkillProgress(catalogue);

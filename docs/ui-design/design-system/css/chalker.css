@@ -1988,6 +1988,7 @@ html:has(.cal) { overflow-anchor: none; }
 .rpe-ask > summary::-webkit-details-marker { display: none; }
 .rpe-ask[open] > summary { margin-bottom: var(--s3); }
 .btn-rpe { width: 100%; background: var(--rpe-ask); color: var(--on-rpe-ask); border-color: var(--rpe-ask); }
+.card-link .btn-rpe { position: relative; z-index: 1; }
 .btn-rpe:active { background: var(--rpe-ask-pressed); }
 
 /* Evidence page (#209) */

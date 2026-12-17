@@ -252,4 +252,16 @@
   <data name="Back" xml:space="preserve">
     <value>Retour</value>
   </data>
+  <data name="Home.Pending.Title" xml:space="preserve">
+    <value>En attente</value>
+  </data>
+  <data name="Home.Pending.Outbox.Text" xml:space="preserve">
+    <value>Sur ton téléphone. Elles partiront avec du réseau.</value>
+  </data>
+  <data name="Home.Pending.Plan" xml:space="preserve">
+    <value>Prévue {0}, à valider</value>
+  </data>
+  <data name="Home.Pending.PlanDate" xml:space="preserve">
+    <value>ddd d MMM</value>
+  </data>
 </root>

@@ -106,3 +106,16 @@ if (!window.htmx) {
     sessionStorage.setItem('lastPage', location.pathname + location.search);
   }
 }
+
+// En attente on the home page (#611, ADR 0048): the outbox is in the phone's IndexedDB, so its line is shown here, with
+// its count, when it is not empty; with nothing else waiting the block comes with it.
+{
+  const line = document.querySelector('[data-pending-outbox]');
+  window.chalkerOutbox?.count().then((count) => {
+    if (!line || !count) return;
+    const link = line.querySelector('[data-one]');
+    link.textContent = count === 1 ? link.dataset.one : link.dataset.many.replace('{0}', count);
+    line.hidden = false;
+    line.closest('[data-pending]').hidden = false;
+  }).catch(() => {});
+}

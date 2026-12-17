@@ -168,6 +168,21 @@ public class AutomaticPrTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_home_page_lists_the_offers_waiting_with_their_count_and_a_link_to_them()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        await Force(browser, squat, [("1", "105")], "2026-12-03");
+        await Exec("DELETE FROM rep_max_records");
+
+        var block = (await (await browser.Get("/")).ReadHtml()).QuerySelector("section[aria-labelledby=h-wait]")!;
+
+        Assert.False(block.HasAttribute("hidden"));
+        var link = block.QuerySelector("a[href='/records/offers']")!;
+        Assert.Equal("1 PR trouvé dans tes anciennes séances", link.TextContent);
+    }
+
+    [Fact]
     public async Task Adding_one_found_PR_creates_it_linked_to_its_session()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
