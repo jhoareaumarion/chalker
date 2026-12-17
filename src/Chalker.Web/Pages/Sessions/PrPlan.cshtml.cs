@@ -47,9 +47,12 @@ internal sealed class PrPlanModel(
     public sealed record SetTile(bool Rest, string Name, string Scheme, SetEffortView? Effort, string? Tag, bool Target);
 
     /// <summary>The sets of the plan as tiles, the rests between them as tiles too.</summary>
-    public IReadOnlyList<SetTile> Tiles(Pick pick)
+    public IReadOnlyList<SetTile> Tiles(Pick pick) => Tiles(pick.Attempt, pick.Lift.Name, pick.Attempt.Max, prs);
+
+    /// <summary>The sets of an attempt as tiles, the rests between them as tiles too, with the share of <paramref name="max"/> of each set when there is one; also the Force part of a Renfo for a lift PR (ADR 0046).</summary>
+    public static IReadOnlyList<SetTile> Tiles(PrAttempt attempt, string lift, OneRepMax? max, IStringLocalizer<Resources.Prs> prs)
     {
-        var sets = pick.Attempt.PlanSets.ToList();
+        var sets = attempt.PlanSets.ToList();
         var tiles = new List<SetTile>();
         for (var i = 0; i < sets.Count; i++)
         {
@@ -61,10 +64,10 @@ internal sealed class PrPlanModel(
                 PrSetKind.Extra => prs["Plan.Tag.Extra"].Value,
                 _ => null,
             };
-            tiles.Add(new(false, pick.Lift.Name, $"{set.Reps} × {Kg(set.LoadKg)} kg", pick.Attempt.Max is { } max ? SetEffortView.Of(set.Reps, set.LoadKg, max) : null, tag, set.Kind == PrSetKind.Target));
+            tiles.Add(new(false, lift, $"{set.Reps} × {Kg(set.LoadKg)} kg", max is not null ? SetEffortView.Of(set.Reps, set.LoadKg, max) : null, tag, set.Kind == PrSetKind.Target));
             if (i < sets.Count - 1)
             {
-                tiles.Add(new(true, prs["Plan.Rest"].Value, Rest(set.RestSeconds), null, null, false));
+                tiles.Add(new(true, prs["Plan.Rest"].Value, Rest(set.RestSeconds, prs), null, null, false));
             }
         }
 
@@ -80,7 +83,7 @@ internal sealed class PrPlanModel(
 
     public static string Kg(decimal kg) => kg.ToString("0.##", CultureInfo.CurrentCulture);
 
-    private string Rest(int seconds) => seconds % 60 == 0 ? prs["Plan.Rest.Min", seconds / 60].Value : seconds < 60 ? prs["Plan.Rest.Sec", seconds].Value : prs["Plan.Rest.MinSec", seconds / 60, seconds % 60].Value;
+    private static string Rest(int seconds, IStringLocalizer<Resources.Prs> prs) => seconds % 60 == 0 ? prs["Plan.Rest.Min", seconds / 60].Value : seconds < 60 ? prs["Plan.Rest.Sec", seconds].Value : prs["Plan.Rest.MinSec", seconds / 60, seconds % 60].Value;
 
     public string Chart(Pick pick) => PrChart.Render(pick.Attempt, pick.Lift.Name, prs).ToString()!;
 

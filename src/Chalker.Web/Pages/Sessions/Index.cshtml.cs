@@ -18,7 +18,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
 {
     public const int PageSize = 20;
 
-    public sealed record Row(Guid Id, DateOnly PerformedOn, TimeOnly PerformedAt, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes, bool Planned, IReadOnlyList<string> PlannedSkills, short? Rpe, string Version, string? AreaKey = null, IReadOnlySet<Guid>? PrSets = null)
+    public sealed record Row(Guid Id, DateOnly PerformedOn, TimeOnly PerformedAt, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes, bool Planned, IReadOnlyList<string> PlannedSkills, IReadOnlyList<string> PlannedLifts, short? Rpe, string Version, string? AreaKey = null, IReadOnlySet<Guid>? PrSets = null)
     {
         /// <summary>A session just done and not rated yet asks for its rating (#391).</summary>
         public bool AsksRating(DateOnly today) => !Planned && Rpe is null && PerformedOn <= today && PerformedOn >= today.AddDays(-1);
@@ -131,11 +131,15 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     {
         var map = await SessionMap.Load(db, catalogue, settings.WarmupEnabled);
         var maxes = await SessionMaxes.Load(db, catalogue);
+        // The names of the lifts a Renfo was planned for (ADR 0046), read once for the page.
+        var lifts = sessions.Any(s => s.PlannedLifts.Length > 0)
+            ? await db.Movements.AsNoTracking().Where(m => m.IsLift).ToDictionaryAsync(m => m.Id, m => m.Name)
+            : [];
         return [.. sessions.Select(s =>
         {
             var parts = s.Parts.OrderBy(p => p.Position).ToList();
             // A plan has worked no muscle yet.
-            return new Row(s.Id, s.PerformedOn, s.PerformedAt, s.Notes, parts, s.IsPlanned ? null : map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn), s.IsPlanned, s.PlannedSkills, s.Rpe, EntryVersion.Of(s.UpdatedAt), s.AreaKey, s.IsPlanned ? null : maxes.PrSets(s));
+            return new Row(s.Id, s.PerformedOn, s.PerformedAt, s.Notes, parts, s.IsPlanned ? null : map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn), s.IsPlanned, s.PlannedSkills, [.. s.PlannedLifts.Where(lifts.ContainsKey).Select(id => lifts[id])], s.Rpe, EntryVersion.Of(s.UpdatedAt), s.AreaKey, s.IsPlanned ? null : maxes.PrSets(s));
         })];
     }
 }

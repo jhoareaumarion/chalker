@@ -13,23 +13,30 @@ internal sealed class PartText(
     SkillCatalogue skills, IStringLocalizer<Resources.Skills> skillText)
 {
     /// <summary>
-    /// "Renfo Tirage", the name of a Renfo planned for these skills (#306), its skillsets in tree order; null when no
-    /// skill was kept.
+    /// "Renfo Tirage", the name of a Renfo planned for these skills (#306), its skillsets in tree order; "Renfo Back
+    /// squat, Deadlift" for one planned for these lifts (ADR 0046), by their names in the order chosen; null when there
+    /// is neither.
     /// </summary>
-    public string? RenfoName(IReadOnlyList<string> plannedSkills)
+    public string? RenfoName(IReadOnlyList<string> plannedSkills, IReadOnlyList<string> plannedLifts)
     {
+        if (plannedLifts.Count > 0)
+        {
+            return text["Name.Renfo", string.Join(", ", plannedLifts)].Value;
+        }
+
         var skillsets = skills.Skillsets.Where(f => f.Skills.Any(s => plannedSkills.Contains(s.Key))).Select(f => skillText[$"Skillset.{f.Key}"].Value).ToList();
         return skillsets.Count == 0 ? null : text["Name.Renfo", string.Join(" + ", skillsets)].Value;
     }
 
     /// <summary>
     /// What a session is named by, to be joined with " + ": each part as <paramref name="title"/> says it, and the
-    /// name of a planned Renfo in place of all its Renfo parts.
+    /// name of a planned Renfo in place of all its Renfo parts. The Force parts of the lifts of a Renfo for their PR keep
+    /// their own title: once saved, they are Force parts like any other (ADR 0046).
     /// </summary>
-    public IReadOnlyList<string> Names(IReadOnlyList<string> plannedSkills, IEnumerable<SessionPart> parts, Func<SessionPart, string> title)
+    public IReadOnlyList<string> Names(IReadOnlyList<string> plannedSkills, IReadOnlyList<string> plannedLifts, IEnumerable<SessionPart> parts, Func<SessionPart, string> title)
     {
         var all = parts.ToList();
-        return all.Any(p => p is AccessoryPart) && RenfoName(plannedSkills) is { } name
+        return all.Any(p => p is AccessoryPart) && RenfoName(plannedSkills, plannedLifts) is { } name
             ? [name, .. all.Where(p => p is not AccessoryPart).Select(title)]
             : [.. all.Select(title)];
     }

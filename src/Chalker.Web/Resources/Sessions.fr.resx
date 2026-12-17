@@ -1791,4 +1791,43 @@
   <data name="Run.Search.FoundNone" xml:space="preserve">
     <value>Aucune série de 3 complète : pas encore de PR.</value>
   </data>
+  <data name="Plan.Lifts.Step" xml:space="preserve">
+    <value>Renfo PR · étape 2 sur 2 · suggestion</value>
+  </data>
+  <data name="Plan.Lifts.Eyebrow" xml:space="preserve">
+    <value>Force · {0} min · le lift</value>
+  </data>
+  <data name="Plan.Lifts.Sets" xml:space="preserve">
+    <value>{0} × {1} à {2} kg</value>
+  </data>
+  <data name="Plan.Lifts.Dose" xml:space="preserve">
+    <value>· {0} % de ton 1RM · cible {1} à {2} reps · repos {3}</value>
+  </data>
+  <data name="Plan.Lifts.Dose.Estimate" xml:space="preserve">
+    <value>· {0} % de ton 1RM estimé · cible {1} à {2} reps · repos {3}</value>
+  </data>
+  <data name="Plan.Lifts.Chart" xml:space="preserve">
+    <value>L’écart entre deux points est le repos.</value>
+  </data>
+  <data name="Plan.Lifts.Next" xml:space="preserve">
+    <value>Toutes tes reps au-dessus de la cible ? Ton prochain PR remontera la charge.</value>
+  </data>
+  <data name="Plan.Lifts.Warn.Advice" xml:space="preserve">
+    <value>Le {0}, fait en second, sera fait fatigué : garde-le pour un autre renfo.</value>
+  </data>
+  <data name="Plan.Lifts.Warn.Advice.Upper" xml:space="preserve">
+    <value>Le {0}, fait en second, sera fait fatigué : garde-le pour un autre renfo, ou choisis un lift du haut du corps.</value>
+  </data>
+  <data name="Plan.Lifts.Warn.Advice.Lower" xml:space="preserve">
+    <value>Le {0}, fait en second, sera fait fatigué : garde-le pour un autre renfo, ou choisis un lift du bas du corps.</value>
+  </data>
+  <data name="Plan.Lifts.Warn.KeepFirst" xml:space="preserve">
+    <value>Garder seulement {0}</value>
+  </data>
+  <data name="Plan.Lifts.Technique.Title" xml:space="preserve">
+    <value>Le {0} dépend surtout de la technique</value>
+  </data>
+  <data name="Plan.Lifts.Technique" xml:space="preserve">
+    <value>Ce renfo construit la force. La technique se travaille avec la barre, en séance.</value>
+  </data>
 </root>

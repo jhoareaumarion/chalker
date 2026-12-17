@@ -7,7 +7,7 @@
     ViewData["Title"] = T["Delete.Title"].Value;
     ViewData["Nav"] = "sessions";
     var count = Model.Parts.Count;
-    var names = Text.Names(Model.Session.PlannedSkills, Model.Parts, Text.Type);
+    var names = Text.Names(Model.Session.PlannedSkills, Model.PlannedLifts, Model.Parts, Text.Type);
 }
 <form method="post" class="stack-lg" data-outbox="session" data-outbox-entry="yes" data-outbox-replace="yes" data-outbox-title="@Common["Outbox.SessionDelete"]" data-outbox-back="/sessions" data-outbox-drops="/sessions/@Model.Session.Id/edit">
 <div class="back-title">

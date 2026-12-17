@@ -43,7 +43,10 @@ internal sealed class SessionModel(ChalkerDbContext db, MovementCatalogue catalo
     /// <summary>The choice just submitted breaks a rule.</summary>
     public bool Refused { get; private set; }
 
-    public static string WhyJson(Tile tile) => JsonSerializer.Serialize(tile.Why.ToDictionary(w => w.Key.ToString(), w => w.Value));
+    public static string WhyJson(Tile tile) => WhyJson(tile.Why);
+
+    /// <summary>The sentence of each lift a tile interferes with, by lift id, for the script (also of the Renfo picker, #530).</summary>
+    public static string WhyJson(IReadOnlyDictionary<Guid, string> why) => JsonSerializer.Serialize(why.ToDictionary(w => w.Key.ToString(), w => w.Value));
 
     public async Task<IActionResult> OnGetAsync([FromQuery(Name = "lift")] List<string> lift, string? step)
     {
@@ -62,7 +65,7 @@ internal sealed class SessionModel(ChalkerDbContext db, MovementCatalogue catalo
             var (seed, movement) = (l.Seed, l.Movement!);
             var others = seeded.Where(o => o.Movement!.Id != movement.Id).Select(o => (o.Movement, Interference: LiftInterference.Between(seed, o.Seed))).Where(o => o.Interference is not null).ToList();
             var allowed = seed.Drop ? DropReps : RepMaxRecord.RepChoices.ToArray();
-            return new Tile(movement.Id, movement.Name, BodyMapMarkup.Slug(seed.Name), Keywords(seed),
+            return new Tile(movement.Id, movement.Name, BodyMapMarkup.Slug(seed.Name), Keywords(t, seed),
                 Note(movement, movements, records, today), repsOf.ContainsKey(movement.Id),
                 [.. others.Where(o => o.Interference!.Level == InterferenceLevel.Strong).Select(o => o.Movement!.Id)],
                 [.. others.Where(o => o.Interference!.Level == InterferenceLevel.Moderate).Select(o => o.Movement!.Id)],
@@ -105,5 +108,5 @@ internal sealed class SessionModel(ChalkerDbContext db, MovementCatalogue catalo
     }
 
     /// <summary>The words the search finds a lift by, besides its name: those of its pattern.</summary>
-    private string Keywords(SeedMovement seed) => $"{seed.Name} {seed.Family} {(seed.Pattern is { } p ? t[$"Session.Keywords.{p}"].Value : "")}";
+    public static string Keywords(IStringLocalizer<Resources.Prs> t, SeedMovement seed) => $"{seed.Name} {seed.Family} {(seed.Pattern is { } p ? t[$"Session.Keywords.{p}"].Value : "")}";
 }

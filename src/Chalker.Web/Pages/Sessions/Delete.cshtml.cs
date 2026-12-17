@@ -13,6 +13,9 @@ internal sealed class DeleteModel(ChalkerDbContext db, Microsoft.Extensions.Loca
 
     public IReadOnlyList<SessionPart> Parts { get; private set; } = [];
 
+    /// <summary>The names of the lifts the session was planned for (ADR 0046), which name it.</summary>
+    public IReadOnlyList<string> PlannedLifts { get; private set; } = [];
+
     /// <summary>The session's page.</summary>
     public string CancelUrl { get; private set; } = "/sessions";
 
@@ -70,6 +73,7 @@ internal sealed class DeleteModel(ChalkerDbContext db, Microsoft.Extensions.Loca
 
         Session = session;
         Parts = [.. session.Parts.OrderBy(p => p.Position)];
+        PlannedLifts = await db.PlannedLiftNames(session.PlannedLifts);
         return true;
     }
 }

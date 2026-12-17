@@ -41,7 +41,7 @@ else
 {
     var row = Model.Rows[i];
     var titled = row.Parts.Select(p => Text.Title(p)).ToList();
-    var heading = string.Join(" + ", Text.Names(row.PlannedSkills, row.Parts, Text.Title));
+    var heading = string.Join(" + ", Text.Names(row.PlannedSkills, row.PlannedLifts, row.Parts, Text.Title));
     var day = row.PerformedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 @if (i == 0 || Model.Rows[i - 1].PerformedOn != row.PerformedOn)
 {

@@ -1,7 +1,9 @@
 using System.Globalization;
 using Chalker.Domain;
+using Chalker.Web.BodyMap;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Pages.Prs;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
@@ -9,14 +11,15 @@ using Microsoft.Extensions.Localization;
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>
-/// The proposed Renfo for chosen skills (#204, ADR 0029): the session form filled with the proposal of
-/// <see cref="RenfoPlanner"/>, the warm-up (#220) first. The athlete changes what they like, then saves it as a plan.
-/// Nothing is saved before. A choice that breaks a rule leads back to the choices.
+/// The proposed Renfo for chosen skills (#204, ADR 0029), or for one or two lifts whose PR the athlete wants to raise
+/// (#530, ADR 0046): the session form filled with the proposal of <see cref="RenfoPlanner"/>, the warm-up (#220) first,
+/// then for lifts the Force part of each. The athlete changes what they like, then saves it as a plan. Nothing is
+/// saved before. A choice that breaks a rule leads back to the choices; an address with both skills and lifts too.
 /// </summary>
 internal sealed class PlanModel(
     ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, SkillCatalogue skills,
     ChalkerSettings settings, IStringLocalizer<Resources.Sessions> text, PlaceCatalogue places,
-    CurrentAthlete athlete) : SessionFormModel(db, clock, catalogue, time, dataRequests)
+    CurrentAthlete athlete, IStringLocalizer<Resources.Prs> prs) : SessionFormModel(db, clock, catalogue, time, dataRequests)
 {
     private const int WarmupGeneralMinutes = 4;
 
@@ -27,9 +30,34 @@ internal sealed class PlanModel(
 
     private const string ChoicesUrl = "/skills/renfo";
 
+    private const string LiftChoicesUrl = "/prs/renfo";
+
     public sealed record Summary(int Minutes, int WarmupMinutes, int Movements);
 
     public IReadOnlyList<Skill> Skills { get; private set; } = [];
+
+    /// <summary>
+    /// A chosen lift of a Renfo for its PR (ADR 0046): its 1RM, recorded or estimated, and its Force part, drawn as the
+    /// PR session draws a lift (<see cref="Attempt"/>).
+    /// </summary>
+    public sealed record LiftPick(Movement Lift, SeedMovement Seed, OneRepMax Max, string ConvertedFrom, LiftPart Part, PrAttempt Attempt, string? Slug);
+
+    /// <summary>The chosen lifts, in the order of the address; empty for a Renfo for skills.</summary>
+    public IReadOnlyList<LiftPick> Lifts { get; private set; } = [];
+
+    /// <summary>The second chosen lift interferes with the first (<see cref="LiftInterference"/>): the page warns, nothing is refused.</summary>
+    public Interference? Interference { get; private set; }
+
+    public bool ForLifts => Lifts.Count > 0;
+
+    /// <summary>The picker, with the same lifts ticked.</summary>
+    public string LiftsBackUrl => LiftChoicesUrl + "?" + string.Join('&', Lifts.Select(l => $"lift={l.Lift.Id}"));
+
+    /// <summary>The proposal again, with the first lift only.</summary>
+    public string FirstLiftUrl => $"/sessions/plan?lift={Lifts[0].Lift.Id}";
+
+    /// <summary>"Renfo Back squat, Deadlift".</summary>
+    public string LiftsName => text["Name.Renfo", string.Join(", ", Lifts.Select(l => l.Lift.Name))].Value;
 
     /// <summary>
     /// The type of each chosen skill, by skill key (ADR 0035): the one the address asks for with
@@ -74,47 +102,79 @@ internal sealed class PlanModel(
 
     public override bool Planning => true;
 
-    public override string? CancelUrl => "/skills";
+    public override string? CancelUrl => ForLifts ? "/prs" : "/skills";
 
     public override bool Proposing => true;
 
-    public async Task<IActionResult> OnGetAsync([FromQuery(Name = "skill")] List<string> skill, [FromQuery(Name = "type")] Dictionary<string, string>? type, string? area)
+    public async Task<IActionResult> OnGetAsync(
+        [FromQuery(Name = "skill")] List<string> skill, [FromQuery(Name = "type")] Dictionary<string, string>? type, string? area, [FromQuery(Name = "lift")] List<string> lift)
     {
-        _asked = type ?? [];
-        ChooseArea(area);
-        if (!await Choose(skill))
+        if (await Open(skill, type, area, lift) is { } back)
         {
-            return Redirect(ChoicesUrl);
+            return Redirect(back);
         }
 
-        await Prepare();
-        await ChooseTypes();
         Date = LocalNow;
         await Propose();
         return Page();
     }
 
-    public async Task<IActionResult> OnPostAsync([FromQuery(Name = "skill")] List<string> skill, [FromQuery(Name = "type")] Dictionary<string, string>? type, [FromQuery] string? area)
+    public async Task<IActionResult> OnPostAsync(
+        [FromQuery(Name = "skill")] List<string> skill, [FromQuery(Name = "type")] Dictionary<string, string>? type, [FromQuery] string? area, [FromQuery(Name = "lift")] List<string> lift)
     {
-        _asked = type ?? [];
-        ChooseArea(area);
-        if (!await Choose(skill))
+        if (await Open(skill, type, area, lift) is { } back)
         {
-            return GoTo(ChoicesUrl);
+            return GoTo(back);
         }
 
-        await Prepare();
-        await ChooseTypes();
         if (await Submit() is not { } input)
         {
             return Page();
         }
 
         var session = Session.Create(input, Now);
-        session.PlanFor(Skills, Area?.Key);
+        if (ForLifts)
+        {
+            session.PlanForLifts(Lifts.Select(l => l.Lift.Id), Area?.Key);
+        }
+        else
+        {
+            session.PlanFor(Skills, Area?.Key);
+        }
+
         Db.Sessions.Add(session);
         await Db.SaveChangesAsync();
         return ShowSession(session);
+    }
+
+    /// <summary>
+    /// Reads the choice of the address, skills or lifts (ADR 0046), and what the proposal needs. Returns the page of the
+    /// choices to go back to when the address is not a choice; an address with both skills and lifts is not.
+    /// </summary>
+    private async Task<string?> Open(List<string> skill, Dictionary<string, string>? type, string? area, List<string> lift)
+    {
+        _asked = type ?? [];
+        ChooseArea(area);
+        if (lift.Count > 0)
+        {
+            await Prepare();
+            if (skill.Count > 0 || !await ChooseLifts(lift))
+            {
+                return LiftChoicesUrl;
+            }
+        }
+        else
+        {
+            if (!await Choose(skill))
+            {
+                return ChoicesUrl;
+            }
+
+            await Prepare();
+        }
+
+        await ChooseTypes();
+        return null;
     }
 
     /// <summary>The area of this key; an unknown one counts as none (ADR 0034).</summary>
@@ -129,6 +189,58 @@ internal sealed class PlanModel(
         Skills = RenfoPlanner.Choose(keys, skills, await Db.SkillProgress(skills)) ?? [];
         return Skills.Count > 0;
     }
+
+    /// <summary>
+    /// The lifts of the address, by movement id (ADR 0046): one or two different seeded lifts offered for a Renfo, each
+    /// with a 1RM, and that the area, when there is one, can hold. False for anything else, which leads back to the picker.
+    /// </summary>
+    private async Task<bool> ChooseLifts(IReadOnlyList<string> asked)
+    {
+        var maxes = await Maxes(Db, Catalogue, Today);
+        var lifts = await Db.Movements.AsNoTracking().Where(m => m.IsLift).ToListAsync();
+        var chosen = asked.Select(a => Guid.TryParse(a, out var id) ? lifts.FirstOrDefault(m => m.Id == id && m.IsSeeded) : null).ToList();
+        if (chosen.Any(m => m is null) || RenfoPlanner.ChooseLifts([.. chosen.Select(m => m!.Name)], Catalogue, maxes) is not { } seeds
+            || Area is { } area && seeds.Any(s => !area.Allows(s)))
+        {
+            return false;
+        }
+
+        var records = await Db.RepMaxRecords.AsNoTracking().ToListAsync();
+        Lifts = [.. chosen.Zip(seeds, (lift, seed) =>
+        {
+            var max = OneRepMaxes.Of(lift!.Id, records, Catalogue.RatiosFor(lift, lifts), Today)!;
+            var part = RenfoPlanner.LiftPartOf(seed, max.LoadKg, Bar);
+            var from = max.Converted ? lifts.FirstOrDefault(m => m.Id == max.Record.MovementId)?.Name ?? "" : "";
+            return new LiftPick(lift, seed, max, from, part, Attempt(part, max), BodyMapMarkup.Slug(seed.Name));
+        })];
+        Interference = Lifts.Count == 2 ? LiftInterference.Between(Lifts[0].Seed, Lifts[1].Seed) : null;
+        return true;
+    }
+
+    /// <summary>The athlete's bar: no load of a lift is under it.</summary>
+    private decimal Bar => Athlete?.BarKg ?? Chalker.Domain.Athlete.Bars[0];
+
+    /// <summary>
+    /// The Force part of a lift as the chart and the tiles of the PR session read it (ADR 0045): the warm-up sets, then
+    /// the working sets, each followed by its rest, and the 1RM as the line. No target: a Renfo does not attempt the PR.
+    /// </summary>
+    private static PrAttempt Attempt(LiftPart part, OneRepMax max)
+    {
+        var sets = part.Sets.Select((set, i) => new PrSet(set.Reps, set.LoadKg, set.IsWarmup ? PrSetKind.Warmup : PrSetKind.Attempt,
+            i == part.Sets.Count - 1 ? 0 : set.IsWarmup ? RenfoPlanner.LiftWarmupRestSeconds : part.Prescription.RestSeconds)).ToList();
+        var basis = max.Source == OneRepMaxSource.Recorded && !max.Converted ? PrBasis.Record : PrBasis.Estimate;
+        return new PrAttempt(basis, part.Prescription.Reps, part.Prescription == Prescription.DropLift, sets, max.LoadKg, null, null, null, null);
+    }
+
+    /// <summary>The rest after the working sets of a lift, as the page says it: « 3 min ».</summary>
+    public string Rest(LiftPick pick) => prs["Plan.Rest.Min", pick.Part.Prescription.RestSeconds / 60].Value;
+
+    /// <summary>The sets of a lift as tiles, the rests between them as tiles too, with the share of the 1RM of each.</summary>
+    public IReadOnlyList<PrPlanModel.SetTile> Tiles(LiftPick pick) => PrPlanModel.Tiles(pick.Attempt, pick.Lift.Name, pick.Max, prs);
+
+    public string Chart(LiftPick pick) => PrChart.Render(pick.Attempt, pick.Lift.Name, prs).ToString()!;
+
+    public string Legend(LiftPick pick) => PrChart.Legend(pick.Attempt, prs).ToString()!;
 
     /// <summary>Works out the athlete's 1RM of today and, from them and the progress, the type of each chosen skill.</summary>
     private async Task ChooseTypes()
@@ -157,11 +269,13 @@ internal sealed class PlanModel(
         // With the warm-up feature off (ADR 0022) a flag counts for nothing, so no warm-up is proposed.
         var warmupSeconds = settings.WarmupEnabled ? RenfoPlanner.WarmupSeconds : 0;
         var partRest = await Db.Athletes.Where(a => a.Id == athlete.Id).Select(a => a.PartRestSeconds).SingleAsync();
-        var proposal = RenfoPlanner.For(Skills, Catalogue, warmupSeconds, partRest, Types, _maxes, _progress, At);
+        var proposal = ForLifts
+            ? RenfoPlanner.ForLifts([.. Lifts.Select(l => l.Seed)], Catalogue, _maxes, Bar, warmupSeconds, partRest, At)
+            : RenfoPlanner.For(Skills, Catalogue, warmupSeconds, partRest, Types, _maxes, _progress, At);
         var (movements, records, history) = (_movements, _records, _history);
 
         Parts = [];
-        NothingHere = Area is not null && proposal.Blocks.Count == 0;
+        NothingHere = !ForLifts && Area is not null && proposal.Blocks.Count == 0;
         if (NothingHere)
         {
             return;
@@ -170,6 +284,25 @@ internal sealed class PlanModel(
         if (settings.WarmupEnabled)
         {
             Parts.Add(Warmup(proposal));
+        }
+
+        // ADR 0046: the Force part of each lift, before its supports; its warm-up sets flagged when the feature is on.
+        foreach (var lift in proposal.Lifts)
+        {
+            var pick = Lifts.Single(l => l.Seed.Name == lift.Lift);
+            Parts.Add(new PartForm
+            {
+                Type = "strength",
+                Lifts = [pick.Lift.Id.ToString()],
+                ForceCapMin = Number(RenfoPlanner.LiftCapMinutes),
+                Sets = [.. lift.Sets.Select(set => new SetForm
+                {
+                    Lift = 0,
+                    Reps = Number(set.Reps),
+                    Load = PartForm.Number(set.LoadKg),
+                    Warmup = settings.WarmupEnabled && set.IsWarmup,
+                })],
+            });
         }
 
         var supersets = 0;
@@ -371,6 +504,11 @@ internal sealed class PlanModel(
     private (IReadOnlyList<string> Names, bool Restarted) Alternatives(PartForm part, string current)
     {
         var inSession = Parts.SelectMany(p => p.Movements).Select(id => Choices.Find(id)?.Name).OfType<string>();
+        if (ForLifts)
+        {
+            return RenfoPlanner.AlternativesForLifts(current, [.. Lifts.Select(l => l.Seed)], Catalogue, inSession, part.Drawn, _maxes, superset: Names(part).Count > 1, At);
+        }
+
         return RenfoPlanner.Alternatives(current, Skills, skills, Catalogue, inSession, part.Drawn, superset: Names(part).Count > 1, Types, _maxes, _progress, At);
     }
 
@@ -502,11 +640,12 @@ internal sealed class PlanModel(
 
     /// <summary>
     /// The prescription of a movement (ADR 0035), from the type it works for among the chosen skills; one that no
-    /// chosen skill lists works for the type of the movement it replaces. Base for one the catalogue does not hold.
+    /// chosen skill lists works for the type of the movement it replaces. For lifts, every movement works for strength
+    /// (ADR 0046). Base for one the catalogue does not hold.
     /// </summary>
     private Prescription PrescriptionOf(string name, string? replaced = null) =>
         Catalogue.Find(Movement.KeyOf(name)) is { } seed
-            ? RenfoPlanner.PrescriptionOf(seed, RenfoPlanner.TypeOf(name, Skills, Types, replaced), _maxes)
+            ? RenfoPlanner.PrescriptionOf(seed, ForLifts ? RenfoType.Strength : RenfoPlanner.TypeOf(name, Skills, Types, replaced), _maxes)
             : Prescription.Base;
 
     private SeedMovement Seed(string name) => Catalogue.Find(Movement.KeyOf(name))!;
