@@ -24,7 +24,16 @@ Chalker withdrew Rx and Scaled on 2026-12-06 (#39). On 2026-12-17 the owner part
 ### A benchmark is a seeded, shared WOD in three versions
 
 - A benchmark has a **key** (a permanent slug, `fran`), a **name** ("Fran", not translated), a **part type** (`amrap`, `for_time` or `emom`) and **three versions**, `rx`, `scaled` and `beginner`. Each version is a fixed prescription in the fields of the session form: the type's parameters (AMRAP duration; For Time cap; EMOM interval and count), `times` = 1, and the movement lines with their sets, reps and quantities (ADR 0015, 0019). What those fields cannot hold (a wall-ball target height, a movement standard) is the version's text, which fills the part's description.
-- A load is prescribed for women and for men, as on a board. See the open question on how Chalker knows which one applies.
+- A load is prescribed for women and for men, as on a board. The athlete's choice says which one applies (below).
+
+### The athlete chooses « Homme » or « Femme » for the prescribed loads
+
+Decided by the owner on 2026-12-17.
+
+- `athletes` gains **`benchmark_loads`** (text, null; `women` or `men`), a profile setting like `bar_kg`. It is set with a segmented button bar « Homme / Femme », in the onboarding (ADR 0044) and in Profil, under a line saying it is used for the benchmark prescriptions. It is used for nothing else.
+- **Filling the form.** When a version is opened in the form, each load of a line takes the column of the setting. The athlete can still change it, as any field.
+- **« Modifié ».** A load is compared with the version's load in the column of the athlete's setting at the time of the view; the other column counts as a difference. It is derived like the rest (below), so changing the setting re-evaluates past attempts.
+- What happens while the setting is null (the athlete skipped it) is the product owner's decision, in the story; see the open questions.
 - The **catalogue is a seed file**, `seed/benchmarks.json`, loaded at startup into an immutable `BenchmarkCatalogue` in `Chalker.Domain`, as the skill tree is (ADR 0007). No table. Movements are named as in `seed/movements.json`. A rep scheme such as 21-15-9 is one line per movement with one set per round, the convention of the photo reading (#427): Fran is a Thruster line of sets 21, 15, 9 and a Pull-up line of sets 21, 15, 9. "5 rounds of" is one set per round on each line.
 - A validator in the domain checks the file: unique keys and names, the three versions, a scored type, known movements, units a movement accepts, at most 15 lines (ADR 0019). A unit test runs it on the committed file; the application and `migrate` refuse to start on a bad file.
 - **Keys are permanent.** A benchmark removed from the file leaves its attempts stored, shown as ordinary parts. A version's prescription is not changed once shipped, except to correct an error (which may change which past attempts are « modifié », see below); a different workout is a new benchmark.
@@ -89,16 +98,17 @@ Conventions of the table:
 | **Cindy** | AMRAP 20 min | 5 Pull-up, 10 Push-up, 15 Air squat | Chalker: 5 Ring row, 10 Knee push-up, 15 Air squat (AMRAP 20) | AMRAP 12: 3 Ring row, 6 Knee push-up, 9 Air squat |
 | **Chelsea** | EMOM 30 × 1 min | 5 Pull-up, 10 Push-up, 15 Air squat | Chalker: EMOM 30: 3 Pull-up, 6 Push-up, 9 Air squat | Chalker: EMOM 20: 3 Ring row, 6 Knee push-up, 9 Air squat |
 | **DT** (Hero) | For Time, cap 20* | 5 rounds: 12 Deadlift, 9 Hang power clean, 6 Push jerk, 70/48 kg | Chalker: the same at 52/34 kg | Chalker: the same at 34/25 kg |
-| **Murph** (Hero) | For Time, cap 60* | Run 1600 m, 100 Pull-up, 200 Push-up, 300 Air squat, Run 1600 m; vest 9/6 kg if available (open question) | Run 1600 m, 50 Pull-up, 100 Push-up, 150 Air squat, Run 1600 m | Run 800 m; 10 rounds: 5 Ring row, 10 Knee push-up, 15 Air squat; Run 800 m |
+| **Murph** (Hero) | For Time, cap 60* | Run 1600 m, 100 Pull-up, 200 Push-up, 300 Air squat, Run 1600 m; vest 9/6 kg if available, in the text only (see below) | Run 1600 m, 50 Pull-up, 100 Push-up, 150 Air squat, Run 1600 m | Run 800 m; 10 rounds: 5 Ring row, 10 Knee push-up, 15 Air squat; Run 800 m |
 
 Notes on the sources:
 
 - Fran's cap: "should not exceed 10-12 minutes"; Grace "7-8 minutes"; Helen "within 15 minutes"; Diane "12-15 minutes"; Jackie "roughly 22 minutes"; Annie "should not exceed 12 minutes". Nancy's page gives an average of 15 to 18 minutes; Murph's 36 to 46 minutes for Rx.
 - Cindy's and Helen's Intermediate on the page is "same as Rx'd" (Cindy: reduce reps if the range of motion suffers), so Chalker writes its own Scaled; their Beginner is the page's. Cindy's Beginner "assisted push-ups" is Knee push-up, Murph's "push-ups from the knees or with hands on a box" too.
 - Elizabeth, Isabel, Chelsea and DT pages give Rx only. Chelsea is scored by rounds completed; in Chalker an EMOM's result is its total reps (#520), which orders the attempts the same way.
+- **Murph's vest** (owner, 2026-12-17). The page says to wear a 20/14 lb (9/6 kg) vest "if you have one". In this milestone Rx has no vest in its fields; the vest is in Rx's text, and a vest worn or not never makes an attempt « modifié ».
 - Rx movements use the generic catalogue entry the page names (Clean, Snatch, Handstand push-up, Pull-up), so a squat or power variant, kipping or strict, is the athlete's; a different catalogue movement makes the attempt « modifié ».
 
-Considered and left out: Barbara (rests between rounds, each round scored), Linda (loads in fractions of bodyweight), Lynne and Nicole (scored by max reps of one movement), Gwen (scored by load). Mary, Angie, Kelly, JT, Nate and Randy fit the formats but have only an Rx version on their pages; each is a seed change later if the owner wants them.
+Left out of this milestone: Barbara (rests between rounds, each round scored), Linda (loads in fractions of bodyweight), Lynne and Nicole (scored by max reps of one movement), Gwen (scored by load), and Mary, Angie, Kelly, JT, Nate and Randy (they fit the formats but have only an Rx version on their pages). The owner accepted on 2026-12-17 Chalker's own Scaled and Beginner versions above (Isabel, Elizabeth, Chelsea, DT; Scaled for Cindy and Helen) and these exclusions for now: a later milestone adds the excluded benchmarks and the scoring methods they need.
 
 ### Movements missing from `seed/movements.json`
 
@@ -114,20 +124,26 @@ Everything else in the table is in the seed. #601 adds the two with their muscle
 - **A separate table of attempts pointing at a part.** Parts are replaced on every save (ADR 0006); a foreign key to a part would be broken by each edit. Two columns on the part travel with it.
 - **Storing the « modifié » flag or the comparison.** Each edit, deletion or backdated attempt would need repair; deriving costs nothing at tens of attempts.
 - **Leaving modified attempts out of the comparison.** Rejected by the owner on 2026-12-17: they stay, told apart at a glance.
+- **Choosing the women's or men's load at each attempt**, stored as a third column on the part. One choice in the profile is simpler, and the owner chose it.
 - **A level on every part (#39 in full).** The owner reversed it for benchmarks only.
 
 ## Consequences
 
 - Migration: two nullable columns, a check constraint and an index on `session_parts`; existing parts are unmarked. A rollback to the previous release ignores the columns (no data lost).
-- `docs/reference/data-model.md` gains the columns and the seed file's format with #601.
+- `docs/reference/data-model.md` gains the columns (and `athletes.benchmark_loads` with its story) and the seed file's format with #601.
 - At acceptance, the status lines of 0006 and 0009 point here for Rx, Scaled and Beginner on benchmarks.
 - Correcting a version in the seed can change which past attempts show « modifié ». A different workout is a new key.
+- Migration: one nullable column, `athletes.benchmark_loads`; existing athletes have no choice until they make one in Profil.
+- **Later milestones** (owner, 2026-12-17, no design here): a load on the movements concerned, for Murph's vest; the benchmarks left out above, with the scoring methods they need (rounds scored separately, loads relative to bodyweight, max reps, max load).
 - The comparison is only as good as what the athlete enters: a For Time saved without its cap, or a load not changed in the form, is compared as entered.
 - The catalogue is tested by the validator and a test on the committed file (counts, keys, every movement known). The comparison and the differences are domain tests per type and per edge case: first attempt, equal results, finished against capped, modified as previous and as best.
 
-## Open questions for the owner
+## Open questions
 
-1. **Women's or men's load.** Chalker does not know an athlete's sex, and a version prescribes two loads. Proposal: a profile setting « Charges des benchmarks : femmes / hommes », asked once the first time the athlete starts a benchmark with a load, and changeable in Profil; it sets the load that fills the form and the one « modifié » compares with (an attempt then counts as modified against the other column). Alternative: the version picker shows both loads and the athlete picks one each time, and the attempt stores which one (a third column). Either is a change to #601's criteria, for the product owner.
-2. **Murph's vest.** The page says to wear a 20/14 lb (9/6 kg) vest "if you have one". Chalker has no vest. Proposal: Rx is without a vest in the fields, the vest is in Rx's text, and a vest worn or not does not make an attempt « modifié ». Or Murph Rx is only with a vest, which Chalker cannot check.
-3. **The caps**: Chalker's own (none on the pages), in the table above. Confirm or change them.
-4. **Chalker's own Scaled and Beginner** for Isabel, Elizabeth, Chelsea, DT, and Scaled for Cindy and Helen: confirm, change, or drop those benchmarks from the first catalogue.
+For the owner:
+
+1. **The caps**: Chalker's own (none on the pages), in the table above. Confirm or change them.
+
+For the product owner, in the story of the « Homme / Femme » setting:
+
+2. **The setting unset.** Which load fills the form, and which one « modifié » compares with, while `benchmark_loads` is null; or whether starting a benchmark asks for it first. The design above holds for any of these.
