@@ -97,6 +97,29 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `session-movements.html`, `session-movements-search.html` | Movement picker under a part: groups closed with counts; search across groups | #60 |
 | `session-movements-no-match.html`, `session-movement-duplicate.html`, `session-movement-added.html` | No match and adding a missing movement: form, refused duplicate, success | #60, #62 |
 
+### Benchmarks (M22)
+
+| File | Shows | Issues |
+| --- | --- | --- |
+| `benchmark-accueil.html` | Home: « Faire une séance ». In the « Aujourd’hui » block, primary when nothing is planned, as ADR 0048 and #609 place it. | #604 |
+| `benchmark-accueil-choix.html` | Home: the choice opened. The same sheet as « Nouvelle séance ». | #604, #601 |
+| `benchmark-choix.html` | « Nouvelle séance »: Benchmark or Personnalisée. The action sheet: Benchmark, Personnalisée, then the photo rows (ADR 0041). | #601 |
+| `benchmark-choix-page.html` | The choice as a page. Without the script or without photo reading. | #601 |
+| `benchmark-1-catalogue.html` | Benchmark picker. The seeded catalogue by type, with the athlete’s latest result. | #601 |
+| `benchmark-2-version.html` | Version Rx, Scaled or Beginner. Each version’s prescription with the loads of the athlete’s choice and their best. | #601 |
+| `benchmark-2-version-charges.html` | Version step, « Homme / Femme » not chosen. The bar asked first, nothing selected; loads hidden until chosen. | #601, #624 |
+| `benchmark-3-formulaire.html` | The form filled with Fran Rx. The ordinary form, everything editable, the mark in hidden fields. | #601 |
+| `benchmark-seances.html` | Sessions list with attempts. « Fran · Rx » cards; a modified one with its tag and highlighted load. | #601, #616 |
+| `benchmark-seance-page.html` | Page of an attempt with its comparison. New best within normal variation; previous modified; « Précédents résultats ». | #9 |
+| `benchmark-seance-modifiee.html` | Page of a modified attempt. What changed, in words and highlighted against the prescription. | #616, #9 |
+| `benchmark-comparaison-etats.html` | Comparison: every case. First, new best, worse, normal variation, AMRAP, finished vs capped, capped twice, modified best. | #9 |
+| `benchmark-precedents.html` | « Précédents résultats ». Fran’s sessions, every version, like the sessions list. | #9 |
+| `benchmark-marquer.html` | Mark a logged part. « C’est un benchmark » under a scored part of a done session. | #602 |
+| `benchmark-marquer-choix.html` | Mark: choose benchmark and version. Benchmarks of the part’s type, version bar. | #602 |
+| `benchmark-marquee.html` | Marked: first attempt. Success, the part titled Jackie · Rx, « Ce n’est pas un benchmark ». | #602, #9 |
+| `benchmark-profil.html` | Profil: « Homme / Femme ». The bar and its line, nothing selected. | #624 |
+| `benchmark-depart-maxes.html` | Onboarding: « Homme / Femme ». On the maxes step, skippable with it. | #624 |
+
 ### Rep-max PRs
 
 | File | Shows | Issues |
