@@ -81,7 +81,7 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
     private async Task Open(Session session)
     {
         _id = session.Id;
-        RenfoName = text.RenfoName(session.PlannedSkills);
+        RenfoName = text.RenfoName(session.PlannedSkills, await Db.PlannedLiftNames(session.PlannedLifts));
         await Prepare();
         _validating = session.IsPlanned && session.PerformedOn <= Today;
         _planning = session.IsPlanned && !_validating;

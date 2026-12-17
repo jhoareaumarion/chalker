@@ -124,8 +124,13 @@ internal static class PrChart
         else
         {
             items.Add((Key("""<circle class="lc-pt" cx="8" cy="8" r="4.5"/>"""), t["Chart.Legend.Work"].Value));
-            items.Add((Key("""<circle class="lc-pt lc-target" cx="8" cy="8" r="5.5"/>"""), t["Chart.Legend.Target"].Value));
-            if (attempt.Basis == PrBasis.Estimate)
+            // The Force part of a Renfo for a lift PR has no target and nothing extra (ADR 0046).
+            if (attempt.TargetKg is not null)
+            {
+                items.Add((Key("""<circle class="lc-pt lc-target" cx="8" cy="8" r="5.5"/>"""), t["Chart.Legend.Target"].Value));
+            }
+
+            if (attempt.Basis == PrBasis.Estimate && attempt.Sets.Any(s => s.Kind == PrSetKind.Extra))
             {
                 items.Add((Key("""<circle class="lc-pt lc-pt-warmup lc-pt-open" cx="8" cy="8" r="4.5"/>"""), t["Chart.Legend.Extra"].Value));
             }

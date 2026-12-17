@@ -1,17 +1,68 @@
 @page "/sessions/plan"
 @using Chalker.Domain
+@using Chalker.Web.LiftPictograms
 @model Chalker.Web.Pages.Sessions.PlanModel
 @inject IStringLocalizer<Sessions> T
+@inject IStringLocalizer<Prs> P
 @{
     ViewData["Title"] = T["Plan.Title"].Value;
-    ViewData["Nav"] = "skills";
+    ViewData["Nav"] = Model.ForLifts ? "prs" : "skills";
+    string Picto(string? slug) => slug is null ? "" : LiftPictogram.Render(slug)?.ToString() ?? "";
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    string Kg(decimal kg) => kg.ToString("0.##", culture);
 }
 <div class="stack">
-<p class="eyebrow">@T["Plan.Step"]</p>
+<p class="eyebrow">@(Model.ForLifts ? T["Plan.Lifts.Step"] : T["Plan.Step"])</p>
 <div class="back-title">
-<partial name="_Back" model='"/skills"' />
+<partial name="_Back" model='Model.ForLifts ? Model.LiftsBackUrl : "/skills"' />
 <h1>@T["Plan.Title"]</h1>
 </div>
+@if (Model.ForLifts)
+{
+<p class="muted">@Model.LiftsName</p>
+@if (Model.Interference is { } interference)
+{
+    var (first, second) = (Model.Lifts[0], Model.Lifts[1]);
+    var lower = new[] { "squat", "deadlift" };
+    var advice = lower.Contains(first.Seed.Family) && lower.Contains(second.Seed.Family) ? "Plan.Lifts.Warn.Advice.Upper"
+        : first.Seed.Family == "press" && second.Seed.Family == "press" ? "Plan.Lifts.Warn.Advice.Lower" : "Plan.Lifts.Warn.Advice";
+<div class="alert alert-warn" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p class="alert-title">@T["Plan.Pr.Warn.Title"]</p>
+<p><strong>@T["Plan.Pr.Warn.Pair", first.Lift.Name, second.Lift.Name]</strong>&#160;: @Chalker.Web.Pages.Prs.InterferenceText.Reason(P, interference). @T[advice, second.Lift.Name]</p>
+<p><a class="text-link" href="@Model.FirstLiftUrl">@T["Plan.Lifts.Warn.KeepFirst", first.Lift.Name]</a></p></div></div>
+}
+@foreach (var pick in Model.Lifts.Where(l => l.Seed.TechniqueLimited))
+{
+<div class="alert" role="note"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><div class="alert-body"><p class="alert-title">@T["Plan.Lifts.Technique.Title", pick.Lift.Name]</p><p>@T["Plan.Lifts.Technique"]</p></div></div>
+}
+@if (Model.Estimate is { } liftsEstimate)
+{
+<p class="plan-summary"><strong>@(liftsEstimate.WarmupMinutes > 0 ? T["Plan.Summary", liftsEstimate.Minutes, liftsEstimate.WarmupMinutes, liftsEstimate.Movements] : T["Plan.Summary.NoWarmup", liftsEstimate.Minutes, liftsEstimate.Movements])</strong></p>
+}
+@foreach (var (pick, index) in Model.Lifts.Select((pick, index) => (pick, index)))
+{
+    var prescription = pick.Part.Prescription;
+    var working = pick.Part.Sets.First(s => !s.IsWarmup);
+    var estimated = pick.Attempt.Basis != PrBasis.Record;
+<section class="card stack-sm" aria-label="@pick.Lift.Name"><p class="eyebrow">@T["Plan.Lifts.Eyebrow", Chalker.Domain.RenfoPlanner.LiftCapMinutes]</p>
+<div class="lift-head">@Html.Raw(Picto(pick.Slug))<h2 class="item-title">@pick.Lift.Name</h2><partial name="_LiftMax" model="new LiftMaxView(pick.Max, pick.ConvertedFrom)" /></div>
+<p><strong>@T["Plan.Lifts.Sets", prescription.Sets, prescription.Reps, Kg(working.LoadKg)]</strong> <span class="muted">@T[estimated ? "Plan.Lifts.Dose.Estimate" : "Plan.Lifts.Dose", (int)Math.Round(prescription.LoadShare * 100), prescription.MinReps, prescription.MaxReps, Model.Rest(pick)]</span></p>
+@Html.Raw(Model.Chart(pick))
+@Html.Raw(Model.Legend(pick))
+<p class="muted small">@T["Plan.Lifts.Chart"]</p>
+<details open="@(index == 0)"><summary>@P["Plan.Sets", pick.Part.Sets.Count]</summary><ul class="tiles">
+@foreach (var tile in Model.Tiles(pick))
+{
+<li class="tile">@(tile.Rest ? Chalker.Web.FigurePictograms.FigurePictogram.Seeded("Rest") : Html.Raw(Picto(pick.Slug)))<span class="tile-name">@tile.Name</span><span class="tile-scheme num">@tile.Scheme</span>@if (tile.Effort is { } effort) {<partial name="_EffortPill" model="effort" />}@if (tile.Tag is { } tag) {<span class="tag">@tag</span>}</li>
+}
+</ul></details>
+<p class="muted small">@T["Plan.Lifts.Next"]</p>
+</section>
+}
+<p class="hint">@T["Plan.Hint"]</p>
+<partial name="_SessionForm" model="Model" />
+}
+else
+{
 @if (Model.Area is { } area)
 {
 <p class="plan-area"><strong>@T["Plan.Area", Model.Place is { Areas.Count: > 1 } place ? $"{place.Name} · {area.Name}" : area.Name]</strong> · <a class="text-link" href="/skills/renfo">@T["Plan.Area.Change"]</a></p>
@@ -44,5 +95,6 @@ else
 <p class="hint">@T["Plan.Hint"]</p>
 }
 <partial name="_SessionForm" model="Model" />
+}
 }
 </div>

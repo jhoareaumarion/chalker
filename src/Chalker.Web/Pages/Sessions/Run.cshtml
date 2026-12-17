@@ -318,7 +318,7 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 @* Without a network the outbox keeps it, and sends it when the app is open again (#269). *@
 <ul class="stack-sm" data-outbox-pending="run" data-outbox-path="/sessions/@Model.Session.Id/run" hidden></ul>
 <form method="post" asp-antiforgery="true" id="run-finish" action="/sessions/@Model.Session.Id/run" data-outbox="run" data-outbox-title="@T["Run.Outbox"]" data-outbox-replace="yes">
-<input type="hidden" data-outbox-detail value="@SessionDate.Heading(Model.Session.PerformedOn, Common["Date.WithWeekday"]) · @string.Join(" + ", Text.Names(Model.Session.PlannedSkills, Model.Blocks.Select(b => b.Part), part => Name(Model.Blocks.First(b => b.Part == part))))">
+<input type="hidden" data-outbox-detail value="@SessionDate.Heading(Model.Session.PerformedOn, Common["Date.WithWeekday"]) · @string.Join(" + ", Text.Names(Model.Session.PlannedSkills, Model.PlannedLifts, Model.Blocks.Select(b => b.Part), part => Name(Model.Blocks.First(b => b.Part == part))))">
 <input type="hidden" name="version" value="@Model.Session.UpdatedAt.UtcTicks">
 <partial name="_RpeFields" model='new RpeFields("rpe", "rpe", null, Optional: true)' />
 <div class="actionbar actionbar-run">

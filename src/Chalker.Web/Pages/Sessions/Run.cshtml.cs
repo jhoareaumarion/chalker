@@ -50,6 +50,9 @@ internal sealed class RunModel(
 
     public Session Session { get; private set; } = null!;
 
+    /// <summary>The names of the lifts the session was planned for (ADR 0046), which name it.</summary>
+    public IReadOnlyList<string> PlannedLifts { get; private set; } = [];
+
     /// <summary>Why the last validation saved nothing: the key of a resource.</summary>
     public string? Problem { get; private set; }
 
@@ -192,6 +195,7 @@ internal sealed class RunModel(
         var settings = await db.Athletes.Where(a => a.Id == athlete.Id).Select(a => new { a.CountdownSeconds, a.PartRestSeconds, a.BarKg }).SingleAsync();
         (Countdown, BarKg) = (settings.CountdownSeconds, settings.BarKg);
         Show(session, settings.PartRestSeconds);
+        PlannedLifts = await db.PlannedLiftNames(session.PlannedLifts);
         return Page();
     }
 

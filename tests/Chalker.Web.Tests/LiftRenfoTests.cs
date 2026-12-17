@@ -1,0 +1,359 @@
+using System.Globalization;
+using System.Net;
+using AngleSharp.Dom;
+using AngleSharp.Html.Dom;
+using Chalker.Domain;
+using Chalker.Web.Data;
+using Chalker.Web.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Chalker.Web.Tests;
+
+// #530, ADR 0046: plan a Renfo to raise the PR of one or two lifts, from the PR board.
+public class LiftRenfoTests(PostgresServer postgres) : IAsyncLifetime
+{
+    private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
+
+    private readonly ChalkerFactory _app = new(postgres);
+
+    public ValueTask InitializeAsync() => _app.InitializeAsync();
+
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    private DateTime LocalNow => TimeZoneInfo.ConvertTime(_app.Time.GetUtcNow(), Paris).DateTime;
+
+    private static string Minute(DateTime at) => at.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+
+    [Fact]
+    public async Task The_PR_board_offers_to_plan_a_Renfo_beside_the_PR_session()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "back squat", 1, "105");
+
+        var page = await Page(browser, "/prs");
+
+        var renfo = page.QuerySelector("main .actionbar a[href='/prs/renfo']")!;
+        Assert.Equal("Prévoir un renfo", renfo.TextContent.Trim());
+        Assert.EndsWith("#i-dumbbell", renfo.QuerySelector("use")!.GetAttribute("href"), StringComparison.Ordinal);
+        Assert.EndsWith("#i-trophy", page.QuerySelector("main .actionbar a[href='/prs/session'] use")!.GetAttribute("href"), StringComparison.Ordinal);
+        Assert.Contains("id=\"i-dumbbell\"", await (await browser.Get("/assets/icons.svg")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_picker_offers_only_the_lifts_with_supports_and_locks_those_without_a_1RM()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "back squat", 1, "105");
+        await Record(browser, "front squat", 3, "82.5");
+        await Record(browser, "power clean", 1, "67.5");
+
+        var page = await Page(browser, "/prs/renfo");
+
+        Assert.Equal("Renfo PR · étape 1 sur 2", page.QuerySelector("main .eyebrow")!.TextContent);
+        Assert.Equal("Quel PR faire monter ?", Plain(page.QuerySelector("main h1")!.TextContent));
+        var offered = MovementSeed.LoadCatalogue().All.Where(m => m.IsLift && m.SupportedBy.Count > 0).Select(m => m.Name).Order().ToList();
+        Assert.Equal(offered, Boxes(page).Select(b => b.GetAttribute("data-name")!).Order());
+        Assert.DoesNotContain("Thruster", offered);
+        Assert.DoesNotContain("Overhead squat", offered);
+        Assert.Equal("2", page.QuerySelector("main [data-max-picks]")!.GetAttribute("data-max-picks"));
+
+        Assert.Equal("PR 105 kg", Note(page, "Back squat"));
+        Assert.Equal("3RM 82,5 kg", Note(page, "Front squat"));
+        Assert.StartsWith("≈ ", Plain(Note(page, "Clean")), StringComparison.Ordinal);
+        Assert.False(Box(page, "Clean").HasAttribute("disabled"));
+        // Nothing to estimate the bench press from: it cannot be chosen, and says it has no PR to start from.
+        Assert.Equal("Aucun PR", Note(page, "Bench press"));
+        Assert.True(Box(page, "Bench press").HasAttribute("disabled"));
+        Assert.Equal("true", Box(page, "Bench press").GetAttribute("data-locked"));
+        Assert.Equal("false", Box(page, "Back squat").GetAttribute("data-locked"));
+        Assert.False(Box(page, "Back squat").HasAttribute("disabled"));
+
+        Assert.StartsWith("1RM : 105 kg, le ", Plain(Card(page, "Back squat").QuerySelector(".lift-max")!.TextContent), StringComparison.Ordinal);
+        Assert.EndsWith("Le renfo part de 85 %.", Plain(Card(page, "Back squat").QuerySelector(".lift-max")!.TextContent), StringComparison.Ordinal);
+        Assert.StartsWith("1RM estimé d’après ton 3RM : ≈ ", Plain(Card(page, "Front squat").QuerySelector(".lift-max")!.TextContent), StringComparison.Ordinal);
+        Assert.StartsWith("1RM estimé d’après ton Power clean : ≈ ", Plain(Card(page, "Clean").QuerySelector(".lift-max")!.TextContent), StringComparison.Ordinal);
+        Assert.EndsWith("Le renfo part de 80 %.", Plain(Card(page, "Clean").QuerySelector(".lift-max")!.TextContent), StringComparison.Ordinal);
+        Assert.Equal("Ce lift dépend surtout de la technique : le renfo construit la force, la technique se travaille avec la barre.", Plain(Card(page, "Clean").QuerySelector(".hint")!.TextContent));
+        Assert.Null(Card(page, "Back squat").QuerySelector(".hint"));
+    }
+
+    [Fact]
+    public async Task One_or_two_lifts_with_a_1RM_lead_to_the_plan_page_and_anything_else_is_refused()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "back squat", 1, "105");
+        await Record(browser, "deadlift", 1, "130");
+        await Record(browser, "strict press", 1, "45");
+        var squat = await LiftId("back squat");
+        var deadlift = await LiftId("deadlift");
+        var press = await LiftId("strict press");
+        var bench = await LiftId("bench press");
+        var thruster = await LiftId("thruster");
+
+        Assert.Equal($"/sessions/plan?lift={deadlift}&lift={squat}", (await browser.Get($"/prs/renfo?lift={deadlift}&lift={squat}&step=plan")).Headers.Location!.OriginalString);
+        Assert.Equal($"/sessions/plan?lift={squat}", (await browser.Get($"/prs/renfo?lift={squat}&step=plan")).Headers.Location!.OriginalString);
+
+        foreach (var refused in new[]
+        {
+            "step=plan",
+            $"lift={squat}&lift={deadlift}&lift={press}&step=plan",
+            $"lift={squat}&lift={squat}&step=plan",
+            $"lift={bench}&step=plan",
+            $"lift={thruster}&step=plan",
+            $"lift={Guid.NewGuid()}&step=plan",
+        })
+        {
+            var response = await browser.Get("/prs/renfo?" + refused);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.NotNull((await response.ReadHtml()).QuerySelector("main .alert-error"));
+        }
+
+        // The plan page reads its address again: anything that is not such a choice leads back to the picker.
+        foreach (var address in new[]
+        {
+            $"lift={bench}",
+            $"lift={thruster}",
+            $"lift={squat}&lift={deadlift}&lift={press}",
+            $"lift={squat}&skill=ring-row",
+            "lift=x",
+        })
+        {
+            Assert.Equal("/prs/renfo", (await browser.Get("/sessions/plan?" + address)).Headers.Location!.OriginalString);
+        }
+    }
+
+    [Fact]
+    public async Task The_plan_opens_with_the_lift_as_a_Force_part_then_its_supports_with_no_type_to_choose()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "back squat", 1, "105");
+        var squat = await LiftId("back squat");
+
+        var page = await Page(browser, $"/sessions/plan?lift={squat}");
+
+        Assert.Equal("Renfo PR · étape 2 sur 2 · suggestion", page.QuerySelector("main .eyebrow")!.TextContent);
+        Assert.Equal("Ton renfo", page.QuerySelector("main h1")!.TextContent);
+        Assert.Contains(page.QuerySelectorAll("main p.muted"), p => p.TextContent == "Renfo Back squat");
+        Assert.Equal($"/prs/renfo?lift={squat}", page.QuerySelector("main .back-title a")!.GetAttribute("href"));
+        Assert.Null(page.QuerySelector("main a[href^='/sessions/plan/types']"));
+        Assert.Contains("dont 10 min d'échauffement", page.QuerySelector("main .plan-summary")!.TextContent, StringComparison.Ordinal);
+
+        var card = page.QuerySelector("main section.card[aria-label='Back squat']")!;
+        Assert.Equal("Force · 20 min · le lift", card.QuerySelector(".eyebrow")!.TextContent);
+        Assert.Equal("1RM 105 kg", Plain(card.QuerySelector(".lift-max")!.TextContent).Trim());
+        Assert.Equal("4 × 3 à 90 kg · 85 % de ton 1RM · cible 3 à 5 reps · repos 3 min", Plain(card.QuerySelector("p:has(strong)")!.TextContent));
+        Assert.NotNull(card.QuerySelector("svg.load-chart"));
+        Assert.Equal(["Échauffement", "Travail", "PR actuel"], card.QuerySelectorAll(".lc-legend li").Select(li => li.TextContent));
+        Assert.Equal(["5 × 52,5 kg", "1 min 30", "3 × 72,5 kg", "1 min 30", "3 × 90 kg", "3 min", "3 × 90 kg", "3 min", "3 × 90 kg", "3 min", "3 × 90 kg"],
+            card.QuerySelectorAll(".tile-scheme").Select(s => Plain(s.TextContent)));
+        // The effort pills of the app (ADR 0021): the share of the 1RM of each load once rounded to 2.5 kg.
+        Assert.Equal(["50 %", "69 %", "86 %", "86 %", "86 %", "86 %"], card.QuerySelectorAll(".effort").Select(e => Plain(e.QuerySelector(".effort-label")!.TextContent).Trim()));
+
+        // The form: the warm-up, the Force part of the lift with its cap, then Renfo parts of its supports, never a squat variant.
+        var types = page.PartTypes().ToList();
+        Assert.Equal(["accessory", "strength"], types.Take(2));
+        Assert.InRange(types.Count, 3, 4);
+        Assert.All(types.Skip(2), t => Assert.Equal("accessory", t));
+        Assert.Equal("20", page.QuerySelector("#partie-2 input[name='Parts[1].ForceCapMin']")!.GetAttribute("value"));
+        var catalogue = MovementSeed.LoadCatalogue();
+        var family = catalogue.Find("back squat")!.VariantOf;
+        foreach (var part in page.QuerySelectorAll("section.part").Skip(2))
+        {
+            foreach (var line in part.QuerySelectorAll("input[name*='].Movements[']"))
+            {
+                var name = await MovementName(line.GetAttribute("value")!);
+                Assert.NotEqual("Back squat", name);
+                Assert.True(catalogue.Find(Movement.KeyOf(name)) is not { IsRest: false } seed || seed.VariantOf is null || seed.VariantOf != family, name);
+            }
+        }
+
+        Assert.Equal(0, await Sessions());
+    }
+
+    [Fact]
+    public async Task Two_lifts_that_interfere_are_warned_about_with_a_link_to_keep_the_first()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "back squat", 1, "105");
+        await Record(browser, "deadlift", 1, "130");
+        var squat = await LiftId("back squat");
+        var deadlift = await LiftId("deadlift");
+
+        var page = await Page(browser, $"/sessions/plan?lift={squat}&lift={deadlift}");
+
+        Assert.Contains(page.QuerySelectorAll("main p.muted"), p => p.TextContent == "Renfo Back squat, Deadlift");
+        var warn = page.QuerySelector("main .alert-warn")!;
+        Assert.Equal("Lifts qui se gênent", warn.QuerySelector(".alert-title")!.TextContent);
+        Assert.Equal("Back squat et Deadlift : les deux font travailler les hanches et le bas du dos. Le Deadlift, fait en second, sera fait fatigué : garde-le pour un autre renfo, ou choisis un lift du haut du corps.",
+            Plain(warn.QuerySelectorAll("p")[1].TextContent));
+        var keep = warn.QuerySelector("a")!;
+        Assert.Equal("Garder seulement Back squat", keep.TextContent);
+        Assert.Equal($"/sessions/plan?lift={squat}", keep.GetAttribute("href"));
+        // Nothing is reordered: the squat first, then the deadlift, each a Force part.
+        Assert.Equal(["Back squat", "Deadlift"], page.QuerySelectorAll("main section.card[aria-label]").Select(s => s.GetAttribute("aria-label")));
+        Assert.Equal(["accessory", "strength", "strength", "accessory"], page.PartTypes());
+    }
+
+    [Fact]
+    public async Task A_lift_that_technique_limits_says_so_and_is_worked_in_doubles_from_its_estimate()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "power clean", 1, "67.5");
+        var clean = await LiftId("clean");
+
+        var page = await Page(browser, $"/sessions/plan?lift={clean}");
+
+        var info = page.QuerySelector("main .alert:not(.alert-warn):not(.alert-error)")!;
+        Assert.Equal("Le Clean dépend surtout de la technique", info.QuerySelector(".alert-title")!.TextContent);
+        var card = page.QuerySelector("main section.card[aria-label='Clean']")!;
+        Assert.Contains("(1RM Power clean)", card.QuerySelector(".lift-max")!.TextContent, StringComparison.Ordinal);
+        Assert.Matches(@"^5 × 2 à [\d,]+ kg · 80 % de ton 1RM estimé · cible 2 à 4 reps · repos 2 min$", Plain(card.QuerySelector("p:has(strong)")!.TextContent));
+        Assert.Equal(["Échauffement", "Travail", "Estimation"], card.QuerySelectorAll(".lc-legend li").Select(li => li.TextContent));
+    }
+
+    [Fact]
+    public async Task A_support_changes_at_random_or_by_hand_as_for_skills_and_never_to_the_lift()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "back squat", 1, "105");
+        await Record(browser, "deadlift", 1, "130");
+        var squat = await LiftId("back squat");
+        var path = $"/sessions/plan?lift={squat}";
+        var page = await Page(browser, path);
+        Assert.NotNull(page.QuerySelector("#partie-3 .has-die > #p3-mv1-random"));
+        Assert.Empty(page.QuerySelectorAll("#partie-2 .die"));
+        var first = Line(page);
+
+        var drawn = await Act(browser, path, page, "mv-random-3-1");
+        Assert.NotEqual(first, Line(drawn));
+        Assert.NotEqual(squat.ToString(), Line(drawn));
+        Assert.NotNull(drawn.QuerySelector("input[name='Parts[2].Drawn']"));
+        Assert.Equal("p3-mv1-random", Assert.Single(drawn.QuerySelectorAll(".die-rolled")).Id);
+
+        var row = await LiftId("deadlift");
+        var picked = await Act(browser, path, await Act(browser, path, drawn, "mv-edit-3-1"), $"mv-swap-3-{row}");
+        Assert.Equal(row.ToString(), Line(picked));
+        // Every movement of a Renfo for a lift works for strength (ADR 0046): 5 sets of 5 for one that can take it.
+        Assert.Equal("5", picked.QuerySelector("input#p3-mv1-reps")!.GetAttribute("value"));
+        Assert.Equal(0, await Sessions());
+
+        static string Line(IHtmlDocument document) => document.QuerySelector("input[name='Parts[2].Movements[0]']")!.GetAttribute("value")!;
+    }
+
+    [Fact]
+    public async Task The_saved_plan_keeps_its_lifts_and_is_named_after_them_on_the_list_the_run_and_the_form()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "back squat", 1, "105");
+        var squat = await LiftId("back squat");
+        var path = $"/sessions/plan?lift={squat}";
+
+        var saved = await Submit(browser, path, await Page(browser, path), ("Date", Minute(LocalNow.AddMinutes(1))));
+
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        await using (var scope = _app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+            var session = await db.Sessions.IgnoreQueryFilters().Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets).SingleAsync(TestContext.Current.CancellationToken);
+            Assert.True(session.IsPlanned);
+            Assert.Equal([squat], session.PlannedLifts);
+            Assert.Empty(session.PlannedSkills);
+            var force = session.Parts.OfType<StrengthPart>().Single();
+            Assert.Equal(20 * 60, force.CapSeconds);
+            Assert.Equal([(5, 52.5m, true), (3, 72.5m, true), (3, 90m, false), (3, 90m, false), (3, 90m, false), (3, 90m, false)],
+                force.Sets.OrderBy(s => s.Position).Select(s => ((int)s.Reps, s.LoadKg, s.IsWarmup)));
+            Assert.Equal(1, await db.RepMaxRecords.IgnoreQueryFilters().CountAsync(TestContext.Current.CancellationToken));
+        }
+
+        var card = saved.Headers.Location!.OriginalString;
+        var id = Html.SessionId(card);
+        const string name = "Renfo Back squat + Force 20′";
+        Assert.Equal(name, (await Page(browser, card)).QuerySelector("main h1")!.TextContent);
+        var list = await Page(browser, "/sessions");
+        Assert.StartsWith(name + ", ", list.QuerySelector($"main a.stretched[href$='{id}']")!.TextContent, StringComparison.Ordinal);
+        var run = await Page(browser, $"/sessions/{id}/run");
+        // The run and the deletion name the Force part their own way, after the name of the Renfo.
+        Assert.Contains(" · Renfo Back squat + ", run.QuerySelector("#run-finish input[data-outbox-detail]")!.GetAttribute("value"), StringComparison.Ordinal);
+        Assert.Contains(" · Renfo Back squat + ", (await Page(browser, $"/sessions/{id}/delete")).QuerySelector("main input[data-outbox-detail]")!.GetAttribute("value"), StringComparison.Ordinal);
+        Assert.Equal("Renfo Back squat", (await Page(browser, Html.EditPath(card))).QuerySelector("form#session-form")!.GetAttribute("data-renfo-name"));
+    }
+
+    private static string Plain(string text) => text.Replace('\u00a0', ' ').Replace('\u202f', ' ');
+
+    private static IEnumerable<IElement> Boxes(IHtmlDocument page) => page.QuerySelectorAll("main input[name=lift]");
+
+    private static IElement Box(IHtmlDocument page, string lift) => Boxes(page).Single(i => i.GetAttribute("data-name") == lift);
+
+    private static IElement Card(IHtmlDocument page, string lift) => page.QuerySelector($"main [data-chosen='{Box(page, lift).GetAttribute("value")}']")!;
+
+    private static string Note(IHtmlDocument page, string lift) => Box(page, lift).ParentElement!.QuerySelector(".pick-note")!.TextContent;
+
+    private static async Task<IHtmlDocument> Page(HttpClient browser, string path) => await (await browser.Get(path)).ReadHtml();
+
+    /// <summary>Presses a button of the form as shown, and reads the page that comes back.</summary>
+    private static async Task<IHtmlDocument> Act(HttpClient browser, string path, IHtmlDocument page, string action) =>
+        await (await Submit(browser, path, page, ("Action", action))).ReadHtml();
+
+    /// <summary>Posts the form of a page back with every value it shows, as a browser would; a pressed value replaces the one shown.</summary>
+    private static async Task<HttpResponseMessage> Submit(HttpClient browser, string path, IHtmlDocument page, params (string Name, string Value)[] pressed)
+    {
+        var fields = new List<(string, string)>();
+        foreach (var element in page.QuerySelectorAll("form#session-form input[name], form#session-form textarea[name], form#session-form select[name]"))
+        {
+            var name = element.GetAttribute("name")!;
+            if (pressed.Any(p => p.Name == name))
+            {
+                continue;
+            }
+
+            switch (element)
+            {
+                case IHtmlInputElement { Type: "radio" } radio when !radio.IsChecked:
+                case IHtmlInputElement { Type: "checkbox" } box when !box.IsChecked:
+                case IHtmlInputElement { Type: "hidden" } when name == "__RequestVerificationToken":
+                    break;
+                case IHtmlInputElement input:
+                    fields.Add((name, input.Value));
+                    break;
+                case IHtmlTextAreaElement area:
+                    fields.Add((name, area.Value));
+                    break;
+                case IHtmlSelectElement select:
+                    fields.Add((name, select.Value!));
+                    break;
+            }
+        }
+
+        return await browser.Post(path, await browser.AntiforgeryToken("/sessions/new"), [.. fields, .. pressed.Select(p => (p.Name, p.Value))]);
+    }
+
+    private async Task Record(HttpClient browser, string liftKey, int reps, string load)
+    {
+        var token = await browser.AntiforgeryToken("/prs/new");
+        var date = DateOnly.FromDateTime(LocalNow).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var response = await browser.Post("/prs/new", token, ("Lift", (await LiftId(liftKey)).ToString()), ("Reps", reps.ToString(CultureInfo.InvariantCulture)), ("Load", load), ("Date", date), ("Note", ""));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+    }
+
+    private async Task<Guid> LiftId(string nameKey)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Movements
+            .Where(m => m.NameKey == nameKey).Select(m => m.Id).SingleAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task<string> MovementName(string id)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Movements
+            .Where(m => m.Id == Guid.Parse(id)).Select(m => m.Name).SingleAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task<int> Sessions()
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+        return await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM sessions").SingleAsync(TestContext.Current.CancellationToken);
+    }
+}

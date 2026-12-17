@@ -756,4 +756,46 @@
   <data name="Plan.First.Step.Stop.Drop" xml:space="preserve">
     <value>Arrête au premier raté ou à la première faute de technique : ton dernier single réussi est ton 1RM.</value>
   </data>
+  <data name="Board.Renfo" xml:space="preserve">
+    <value>Prévoir un renfo</value>
+  </data>
+  <data name="Renfo.Title" xml:space="preserve">
+    <value>Renfo PR</value>
+  </data>
+  <data name="Renfo.Step" xml:space="preserve">
+    <value>Renfo PR · étape 1 sur 2</value>
+  </data>
+  <data name="Renfo.Lifts.Title" xml:space="preserve">
+    <value>Quel PR faire monter ?</value>
+  </data>
+  <data name="Renfo.Lifts.Hint" xml:space="preserve">
+    <value>Touche 1 ou {0} lifts. Le renfo commence par le lift, lourd, puis des mouvements qui le font progresser. Un lift qui peut gêner celui que tu as choisi le dit sur sa tuile.</value>
+  </data>
+  <data name="Renfo.Error" xml:space="preserve">
+    <value>Choisis 1 ou {0} lifts, chacun avec un PR.</value>
+  </data>
+  <data name="Renfo.Tile.Estimate" xml:space="preserve">
+    <value>≈ {0} kg</value>
+  </data>
+  <data name="Renfo.Tile.None" xml:space="preserve">
+    <value>Aucun PR</value>
+  </data>
+  <data name="Renfo.Chosen" xml:space="preserve">
+    <value>Ton renfo</value>
+  </data>
+  <data name="Renfo.Submit" xml:space="preserve">
+    <value>Voir le renfo</value>
+  </data>
+  <data name="Renfo.Max" xml:space="preserve">
+    <value>1RM : {0} kg, le {1}. Le renfo part de {2} %.</value>
+  </data>
+  <data name="Renfo.Max.Own" xml:space="preserve">
+    <value>1RM estimé d’après ton {1}RM : ≈ {0} kg. Le renfo part de {2} %.</value>
+  </data>
+  <data name="Renfo.Max.Lift" xml:space="preserve">
+    <value>1RM estimé d’après ton {1} : ≈ {0} kg. Le renfo part de {2} %.</value>
+  </data>
+  <data name="Renfo.Technique" xml:space="preserve">
+    <value>Ce lift dépend surtout de la technique : le renfo construit la force, la technique se travaille avec la barre.</value>
+  </data>
 </root>

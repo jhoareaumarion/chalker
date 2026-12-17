@@ -6,7 +6,7 @@
 @inject Chalker.Domain.PlaceCatalogue Places
 @{
     var row = Model.Row;
-    var heading = string.Join(" + ", Text.Names(row.PlannedSkills, row.Parts, Text.Title));
+    var heading = string.Join(" + ", Text.Names(row.PlannedSkills, row.PlannedLifts, row.Parts, Text.Title));
     var due = row.IsDue(Model.Today);
     var titles = row.Parts.Select(p => Text.Title(p)).ToList();
     ViewData["Title"] = heading;

@@ -25,7 +25,8 @@ const limitPicks = (root) => {
     const sync = () => {
       const full = boxes.filter((box) => box.checked).length >= Number(list.dataset.maxPicks);
       for (const box of boxes) {
-        box.disabled = full && !box.checked;
+        // A tile the server locks (a lift with no 1RM, #530) stays locked.
+        box.disabled = (full && !box.checked) || box.dataset.locked === 'true';
       }
     };
     list.addEventListener('change', sync);

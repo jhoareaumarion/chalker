@@ -14,7 +14,7 @@
         .ToList();
     var asks = row.AsksRating(Model.Today);
     var due = row.IsDue(Model.Today);
-    var name = string.Join(" + ", Text.Names(row.PlannedSkills, row.Parts, Text.Title));
+    var name = string.Join(" + ", Text.Names(row.PlannedSkills, row.PlannedLifts, row.Parts, Text.Title));
     var day = SessionDate.Heading(row.PerformedOn, S["List.Date"]);
 }
 @if (scores.Count > 0 || row.Rpe is not null || asks || due)
