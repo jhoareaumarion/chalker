@@ -575,6 +575,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .alert-error > .icon { color: var(--danger); }
 .alert ul { list-style: disc; padding-left: var(--s5); margin-top: var(--s2); }
 .alert li + li { margin-top: var(--s1); }
+/* A plain bulleted list, without separators: the entries of a changelog block. */
+.bullets { list-style: disc; padding-left: var(--s5); }
+.bullets > li + li { margin-top: var(--s1); }
 .alert-pr {
   --ink-2: var(--on-accent);
   background: var(--accent);
