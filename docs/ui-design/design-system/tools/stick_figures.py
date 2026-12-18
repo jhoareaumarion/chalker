@@ -660,6 +660,16 @@ def _(f):
     f.arrow((8, 40), (8, 28))
 
 
+@figure("snatch-grip-bent-over-row")
+def _(f):
+    """The barbell row with the wide snatch grip: the elbows out to the sides, the arm seen shorter, the bar to the chest."""
+    s = hinge(f, hip=(15, 29), angle=78, foot=(15, FLOOR))
+    end = (s[0] + 1.5, s[1] + 6.5)
+    f.limb("arm", s, (s[0] - 3, s[1] + 2.8), end)
+    f.barbell(end)
+    f.arrow((8, 40), (8, 28))
+
+
 @figure("bicep-curl")
 def _(f):
     s, _ = stand(f, hands=())
