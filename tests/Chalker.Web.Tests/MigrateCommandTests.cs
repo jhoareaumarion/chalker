@@ -113,24 +113,35 @@ public class MigrateCommandTests(PostgresServer postgres)
         await Execute(database, "update athletes set benchmark_loads = 'women' where subject = 'none'");
     }
 
-    // #710: the model no longer maps "benchmark_loads" (ADR 0003): the column stays, and the app works once the next release drops it.
+    // #710: contract step of #707 (ADR 0003): a choice only in the old column is kept, then the column and its check go.
     [Fact]
-    public async Task The_old_column_stays_and_athletes_are_still_read_and_written_once_it_is_dropped()
+    public async Task The_old_column_and_its_check_are_dropped_and_a_choice_only_there_is_copied_to_sex()
     {
         var database = await postgres.CreateDatabase();
         var connection = new NpgsqlConnectionStringBuilder(postgres.Server.ConnectionString) { Database = database }.ConnectionString;
         await using var db = new ChalkerDbContext(new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(connection).Options);
-        await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
-        var columns = await db.Database
-            .SqlQuery<string>($"select column_name as \"Value\" from information_schema.columns where table_name = 'athletes' and column_name = 'benchmark_loads'")
+        await db.GetService<IMigrator>().MigrateAsync("UnmapBenchmarkLoads", TestContext.Current.CancellationToken);
+        await Execute(database, """
+            insert into athletes (id, issuer, subject, display_name, joined_at, last_sign_in_at, sex, benchmark_loads)
+            values ('00000000-0000-0000-0000-000000000001', 'i', 'old-only', 'A', now(), now(), null, 'men'),
+                   ('00000000-0000-0000-0000-000000000002', 'i', 'both', 'B', now(), now(), 'women', 'men'),
+                   ('00000000-0000-0000-0000-000000000003', 'i', 'none', 'C', now(), now(), null, null)
+            """);
+
+        await db.GetService<IMigrator>().MigrateAsync("DropBenchmarkLoads", TestContext.Current.CancellationToken);
+
+        var rows = await db.Database
+            .SqlQuery<string>($"select subject || '=' || coalesce(sex, 'null') as \"Value\" from athletes order by subject")
             .ToListAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(["benchmark_loads"], columns);
-
-        await Execute(database, "alter table athletes drop column benchmark_loads");
-        db.Athletes.Add(Chalker.Domain.Athlete.FirstSignIn("i", "s", "A", DateTimeOffset.UtcNow));
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        Assert.Equal("A", (await db.Athletes.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken)).DisplayName);
+        Assert.Equal(["both=women", "none=null", "old-only=men"], rows);
+        var left = await db.Database
+            .SqlQuery<string>($"""
+                select column_name as "Value" from information_schema.columns where table_name = 'athletes' and column_name = 'benchmark_loads'
+                union all
+                select conname as "Value" from pg_constraint where conname = 'ck_athletes_benchmark_loads'
+                """)
+            .ToListAsync(TestContext.Current.CancellationToken);
+        Assert.Empty(left);
     }
 
     // #522: the load of a whole part is nulled (expand step); the column stays for the previous release.
