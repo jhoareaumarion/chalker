@@ -89,26 +89,35 @@ ADR 0048, mockup #609. The new blocks' few styles are in `assets/accueil.css`, h
 | File | Shows | Issues |
 | --- | --- | --- |
 | `accueil-matin.html`, `accueil-calme.html`, `accueil-nouveau.html` | The whole page: a busy morning, a quiet day, a new athlete | #610, #611, #612, #613, #614 |
-| `accueil-aujourdhui-etats.html` | Aujourd'hui: at most one card of the sessions list (the plan of today, the session done today with or without its RPE), nothing today; « Faire une séance » of M22 | #610, #604, #693 |
+| `accueil-aujourdhui-etats.html` | Aujourd'hui: at most one card of the sessions list (the plan of today, the session done today with or without its RPE), nothing today; « Nouvelle séance » (ADR 0052) | #610, #604, #693 |
 | `accueil-en-attente-etats.html` | En attente: the session to rate as its list card with a full-width RPE button, each line alone, several | #611 |
 | `accueil-regularite-etats.html` | Régularité: without and with a target, reached or not, over 8 weeks or fewer | #613 |
 | `accueil-mes-pr-etats.html` | Mes PR: recent PRs, « Premier PR », the retest question and when it is held back | #612, #614 |
 | `profile-objectif.html` | The weekly target in the profile (its row is in `profile.html`) | #613 |
 | `seance-pr-1-lifts-a-retester.html` | The PR session picker with the lifts worth retesting marked | #623 |
 
-### Plan any kind of session
+### One « Nouvelle séance » button
 
-ADR 0049, mockup #644. « Planifier une séance » of the home page opens these pages; Renfo haltéro, PR and Renfo Skill lead to their existing first steps (`renfo-pr-1-lifts.html`, `seance-pr-1-lifts.html`, `renfo-2-families.html`). The choice pages are the picks of the preparation pages as link tiles (`a.pick`), in ink; their two rules are in `assets/planifier.css`, hooked by `data-plan-picks`, until #645 moves them into the design system.
+ADR 0052, mockup #703. « Nouvelle séance », on the home page and in the sessions list, asks the kind of session first; Renfo haltéro, PR and Renfo Skill lead to their existing first steps (`renfo-pr-1-lifts.html`, `seance-pr-1-lifts.html`, `renfo-2-families.html`). The choice pages are link tiles (`a.pick`), in ink. The four form pages follow their date with `assets/nouvelle-seance.js`, mockup only, where "now" is 18 December 2026, 18:30.
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `planifier-1-type.html` | « Quel type de séance ? »: From « Planifier une séance » of the home page: WOD, Renfo haltéro, PR, Renfo Skill as link tiles, laid out as the first prep steps. | #645 |
-| `planifier-2-wod.html` | « Quel WOD ? »: Benchmark or Libre, the same tiles. | #645 |
-| `planifier-libre-formulaire.html` | Libre: the form in plan mode: Dated tomorrow 00:00, AMRAP, For Time and EMOM offered, no score field, « Planifier ». | #646 |
-| `planifier-libre-refus.html` | Libre: the refusals: A score typed for a later date; a past date in plan mode. | #646 |
-| `planifier-benchmark-1-catalogue.html` | Benchmark: the catalogue in plan mode: The picker of #601 with plan=1. | #647 |
-| `planifier-benchmark-2-version.html` | Benchmark: the version in plan mode: The version step of #601, « Préparer la séance ». | #647 |
-| `planifier-benchmark-3-formulaire.html` | Benchmark: the filled form as a plan: Fran Rx in plan mode, the mark kept, no result. | #647 |
+| `nouvelle-seance-1-type.html` | « Quel type de séance ? »: Opened by « Nouvelle séance » of the home page and of the sessions list: WOD, Renfo haltéro, PR, Renfo Skill. | #704 |
+| `nouvelle-seance-2-wod.html` | « Quel WOD ? »: Benchmark, Libre, and the photo of the whiteboard. | #704 |
+| `nouvelle-seance-2-wod-sans-photo.html` | « Quel WOD ? » without the photo: Photo reading off, or no script. | #704 |
+| `nouvelle-seance-2-wod-hors-ligne.html` | « Quel WOD ? » offline: The photo rows unavailable, with the reason. | #704 |
+| `nouvelle-seance-libre.html` | Libre: the form, dated now: Score and RPE asked. Interactive: change the date and the form follows. | #704 |
+| `nouvelle-seance-libre-a-venir.html` | Libre: a date to come, a score already typed: Score and RPE hidden, the message that says so, « Planifier ». | #704 |
+| `nouvelle-seance-benchmark.html` | Benchmark: the form, dated now: Fran Rx, its result and the RPE asked. | #704 |
+| `nouvelle-seance-benchmark-a-venir.html` | Benchmark: a date to come: Fran Rx as a plan, nothing typed, so no message. | #704 |
+| `nouvelle-seance-refus.html` | A score refused for a session to come: Without the script: the server's answer. | #704 |
+
+### Planned WODs
+
+ADR 0049, mockup #644: their cards, their validation and their run.
+
+| File | Shows | Issues |
+| --- | --- | --- |
 | `planifier-cartes.html` | Planned WODs: their cards: The planned list card in the sessions list and in Aujourd’hui, with « Lancer » on its day; Fran · Rx without comparison. | #646, #647 |
 | `planifier-seance-page.html` | Page of a planned WOD: On its day: « Lancer », « Valider », Modifier, Refaire, Supprimer. | #646 |
 | `planifier-valider.html` | Validate a planned WOD: On its day the score is required: the AMRAP result, empty. | #646 |
@@ -137,10 +146,6 @@ ADR 0049, mockup #644. « Planifier une séance » of the home page opens these 
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `benchmark-accueil.html` | Home: « Faire une séance ». In the « Aujourd’hui » block, primary when nothing is planned, as ADR 0048 and #609 place it. | #604 |
-| `benchmark-accueil-choix.html` | Home: the choice opened. The same sheet as « Nouvelle séance ». | #604, #601 |
-| `benchmark-choix.html` | « Nouvelle séance »: Benchmark or Personnalisée. The action sheet: Benchmark, Personnalisée, then the photo rows (ADR 0041). | #601 |
-| `benchmark-choix-page.html` | The choice as a page. Without the script or without photo reading. | #601 |
 | `benchmark-1-catalogue.html` | Benchmark picker. The seeded catalogue by type, with a search field and the athlete’s latest result. | #601 |
 | `benchmark-1-catalogue-filtre.html` | Benchmark picker, filtered. By name or movement. | #601 |
 | `benchmark-2-version.html` | Version Rx, Scaled or Beginner. Each version’s prescription with the loads of the athlete’s choice and their best. | #601 |

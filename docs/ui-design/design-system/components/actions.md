@@ -112,6 +112,8 @@ Pressed: the pressed fill behind the text. A link inside a sentence needs no cla
 
 ## Action sheet
 
+**No longer used** (ADR 0052): « Nouvelle séance », its only use, now links to a page of choices. Kept here until #704 removes it from the product.
+
 `dialog.dialog.dialog-sheet` (D53). **An enhancement of a link** (architecture rules 3 and 9): the primary action is a link to the page of the usual choice (for "Nouvelle séance", the form to fill by hand), which is what a click does when the script has not run. The first-party script opens the sheet in a native modal dialog instead of following the link. A row that cannot work without script (a file chooser that sends on choice) exists only in the sheet, so the feature behind it must be one of the exceptions listed in architecture rule 3.
 
 Use it when **one primary action leads to several ways of doing the same thing**: today, "Nouvelle séance" on the list of sessions (a photo of the whiteboard, a photo from the gallery, by hand). Not for a list of unrelated actions, not for a destructive choice (that is a confirmation) and not for a form.
