@@ -8,7 +8,7 @@ Status: as built on 2026-12-13. Keep this page in step with the code: a pull req
 
 | Feature | Rules | Decision |
 | --- | --- | --- |
-| Sign-in | Through Keycloak (OIDC). Only members of the required group get in; anyone else sees "accès refusé". A sign-in lasts `Chalker__Auth__SessionLifetime`. | [0004](../explanation/adr/0004-oidc-server-side-session-and-group-gate.md) |
+| Sign-in | Through Keycloak (OIDC). Only members of the Keycloak organization get in ([invite an athlete](../how-to/invite-an-athlete.md)); anyone else sees "accès refusé". A sign-in lasts `Chalker__Auth__SessionLifetime`. | [0004](../explanation/adr/0004-oidc-server-side-session-and-group-gate.md), [0051](../explanation/adr/0051-access-by-keycloak-organization.md) |
 | Isolation | An athlete sees only their own sessions, records and profile. Another athlete's page answers 404. The movement catalogue is shared. | [0005](../explanation/adr/0005-per-athlete-isolation.md) |
 | Language | French only, fixed culture `fr-FR`, one time zone for everyone (`Chalker__TimeZone`). | [0009](../explanation/adr/0009-french-only-ui-and-fixed-locale.md) |
 
