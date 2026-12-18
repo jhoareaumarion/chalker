@@ -432,9 +432,9 @@ const wireBenchmarkVersions = () => {
 wireBenchmarkVersions();
 
 // Profil (#677, #707): « Homme » or « Femme » is saved as soon as it is chosen; there is no button. The page comes back from
-// the save, so the focus is put back on the choice for the next arrow key. A choice touched before this script ran, or
-// restored by the browser on a back or a reload, differs from defaultChecked: it is saved at start. The save redirects with
-// ?sexSaved, which is not saved again, so there is no loop.
+// the save, so the focus is put back on the choice for the next arrow key. A choice touched before this script ran
+// differs from defaultChecked: it is saved at start. The form has autocomplete="off", so that no browser restores an
+// old choice on a back or a reload: it would be saved as if touched. The save redirects with ?sexSaved, which is not saved again.
 const wireSexSave = () => {
   const form = document.querySelector('[data-sex-save]');
   if (!form) return;

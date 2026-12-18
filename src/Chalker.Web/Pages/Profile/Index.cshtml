@@ -36,7 +36,7 @@
 <section class="stack-sm" aria-labelledby="h-sex">
 <h2 id="h-sex">@T["Sex.Title"]</h2>
 @* Saved when a choice is made (sessions.js); there is no button, so saving needs the script (#707). *@
-<form method="post" action="/profile?handler=Sex" asp-antiforgery="true" class="card stack-sm" data-sex-save>
+<form method="post" action="/profile?handler=Sex" asp-antiforgery="true" class="card stack-sm" autocomplete="off" data-sex-save>
 <partial name="_Sex" model='new SexChoice(Model.Sex, T["Sex.Hint"].Value, null, true)' />
 </form>
 </section>
