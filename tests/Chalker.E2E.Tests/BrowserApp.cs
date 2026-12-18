@@ -35,6 +35,9 @@ public sealed class BrowserApp : ChalkerFactory
     /// <summary>When true, every connection is cut before an answer, as when the server cannot be reached.</summary>
     public bool Unreachable { get; set; }
 
+    /// <summary>Every request waits for it before it is handled.</summary>
+    public Task Answering { get; set; } = Task.CompletedTask;
+
     /// <summary>When true, a post is handled and its answer lost on the way back.</summary>
     public bool LosingAnswers { get; set; }
 
@@ -85,6 +88,7 @@ public sealed class BrowserApp : ChalkerFactory
                     return;
                 }
 
+                await app.Answering;
                 await nextMiddleware(context);
                 if (app.LosingAnswers && HttpMethods.IsPost(context.Request.Method))
                 {
