@@ -270,6 +270,81 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("#bar-20")).ToBeCheckedAsync();
     }
 
+    // #715: the rest between two parts shows the equipment of the next one as the tiles of the page before the run.
+    [Fact]
+    public async Task The_rest_between_two_parts_shows_the_equipment_of_the_next_part_as_tiles_on_the_narrowest_phone()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await using (var scope = phone.App.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+            var carry = (await db.Movements.SingleAsync(m => m.NameKey == "farmer carry", TestContext.Current.CancellationToken)).Id.ToString();
+            var row = (await db.Movements.SingleAsync(m => m.NameKey == "barbell row", TestContext.Current.CancellationToken)).Id.ToString();
+            await Post(phone,
+            [
+                ["Date", Soon()],
+                ["Parts[0].Type", "accessory"], ["Parts[0].Movements[0]", carry], ["Parts[0].Qty[0].Line", "0"], ["Parts[0].Qty[0].Unit", "s"], ["Parts[0].Qty[0].Value", "30"],
+                ["Parts[1].Type", "accessory"], ["Parts[1].Movements[0]", row], ["Parts[1].Reps[0]", "12"],
+                ["Parts[1].Qty[0].Line", "0"], ["Parts[1].Qty[0].Unit", "kg"], ["Parts[1].Qty[0].Value", "70"],
+                ["Parts[2].Type", "accessory"], ["Parts[2].Movements[0]", carry], ["Parts[2].Qty[0].Line", "0"], ["Parts[2].Qty[0].Unit", "s"], ["Parts[2].Qty[0].Value", "30"],
+                ["Parts[2].Qty[1].Line", "0"], ["Parts[2].Qty[1].Unit", "kg"], ["Parts[2].Qty[1].Value", "16"],
+            ]);
+        }
+
+        await page.SetViewportSizeAsync(320, 640);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
+        var rest = page.Locator("#run-sets");
+        await FinishCarry(page);
+
+        // A next part with a bar and plates: the tile of the bar without its button, the plates under their heading.
+        await Assertions.Expect(rest.GetByRole(AriaRole.Heading, new() { Name = "Puis" })).ToContainTextAsync("Renfo B");
+        await Assertions.Expect(rest.Locator(".gear-bar .gear-name:visible")).ToHaveTextAsync("1 × Barre 20 kg");
+        await Assertions.Expect(rest.GetByText("Disques pour la barre de 20 kg")).ToBeVisibleAsync();
+        await Assertions.Expect(rest.Locator(".gears .gear:visible")).ToHaveTextAsync(["2 × 25 kg 1 par côté"]);
+        await Assertions.Expect(rest.GetByRole(AriaRole.Button, new() { Name = "Changer de barre" })).ToHaveCountAsync(0);
+        await Assertions.Expect(rest.Locator("[id]")).ToHaveCountAsync(0);
+        await Assertions.Expect(page.Locator("#run-more")).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Passer le repos" })).ToBeVisibleAsync();
+        await phone.AssertNoHorizontalScroll();
+        await AssertWithinThePhone(rest.Locator(".gear:visible"));
+
+        // The next part with other equipment only: its tiles, under no heading of plates.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Passer le repos" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" }).ClickAsync();
+        await Assertions.Expect(rest.GetByRole(AriaRole.Heading, new() { Name = "Puis" })).ToContainTextAsync("Renfo C");
+        await Assertions.Expect(rest.Locator(".gear-bar")).ToHaveCountAsync(0);
+        await Assertions.Expect(rest.Locator(".gears .gear")).ToHaveCountAsync(1);
+        await Assertions.Expect(rest.GetByText("Disques pour la barre")).ToHaveCountAsync(0);
+        await phone.AssertNoHorizontalScroll();
+        await AssertWithinThePhone(rest.Locator(".gear"));
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Passer le repos" })).ToBeVisibleAsync();
+    }
+
+    private static async Task FinishCarry(IPage page)
+    {
+        await page.GetByRole(AriaRole.Button, new() { Name = "Lancer le chrono" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Partir maintenant" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "J’ai fini" }).ClickAsync();
+    }
+
+    private static async Task AssertWithinThePhone(ILocator tiles)
+    {
+        var page = tiles.First.Page;
+        var width = await page.EvaluateAsync<int>("document.documentElement.clientWidth");
+        // At the end of the page, the last tile is above the bar of the rest, not under it.
+        await page.EvaluateAsync("window.scrollTo(0, document.documentElement.scrollHeight)");
+        var bar = (await page.Locator(".actionbar-run:visible").BoundingBoxAsync())!;
+        var last = (await tiles.Last.BoundingBoxAsync())!;
+        Assert.True(last.Y + last.Height <= bar.Y, $"The last tile ends at {last.Y + last.Height}, under the bar that starts at {bar.Y}.");
+        foreach (var tile in await tiles.AllAsync())
+        {
+            var box = (await tile.BoundingBoxAsync())!;
+            Assert.True(box.X >= 0 && box.X + box.Width <= width, $"A tile is cut: {box.X} + {box.Width} > {width}.");
+        }
+    }
+
     // #269: a run finished without a network waits, then is sent when there is one again.
     [Fact]
     public async Task An_athlete_runs_and_validates_a_plan_without_network()

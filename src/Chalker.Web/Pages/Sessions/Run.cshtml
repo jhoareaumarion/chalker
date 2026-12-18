@@ -61,32 +61,6 @@
     string? Skillset(RunStep step) => !step.Part.IsWarmup && step.Movement is { } movement
         ? Model.Skillsets.GetValueOrDefault(Movement.KeyOf(movement))
         : null;
-    // "2 × DB 12,5 kg": the number and the weight of what is weighted, the name alone of the rest (#295).
-    string Gear(Equipment e) => string.Join(" ", new[]
-    {
-        e.LoadKg is not null ? $"{e.Count} ×" : null,
-        T["Run.Equipment." + e.Implement].Value,
-        e.LoadKg is { } kg ? $"{Weight(kg)} kg" : null,
-    }.OfType<string>());
-    // What a part needs, said for one bar (#340): the bar, then its plates.
-    IEnumerable<string> PartLines(RunModel.Block block, short bar) =>
-        (block.Equipment.Any(IsBar) ? new[] { T["Run.Bar", bar].Value } : [])
-        .Concat(PlateLines(block.Steps, bar));
-    // The plates these steps use, both sides counted, and the loads no plates give.
-    IEnumerable<string> PlateLines(IEnumerable<RunStep> steps, short bar)
-    {
-        var loads = Model.BarbellLoads(steps).ToList();
-        var used = BarbellPlates.Used(loads, bar, Model.Plates[bar]);
-        if (used.Count > 0)
-        {
-            yield return T["Run.Plates", string.Join(", ", used.GroupBy(p => p).Select(g => $"{2 * g.Count()} × {Weight(g.Key)} kg"))].Value;
-        }
-
-        foreach (var line in Unmade(loads, bar))
-        {
-            yield return line;
-        }
-    }
     // For each bar, every load − and + can reach from a plan, so that the script has no rule of its own: what it says
     // (t), and the plates of one side it draws (p), absent when nothing can be drawn (#570).
     string LoadingTables() => System.Text.Json.JsonSerializer.Serialize(RunModel.Bars.ToDictionary(bar => bar.ToString(iso), bar =>
@@ -121,19 +95,28 @@
             return;
         }
 
-        var bar = Model.Equipment.Any(IsBar);
-        var others = Model.Equipment.Where(e => !IsBar(e)).ToList();
-        var loads = Model.BarbellLoads(Model.Blocks.SelectMany(b => b.Steps)).ToList();
-        var bars = RunModel.Bars.Where(kg => choice || kg == Model.BarKg).ToList();
 <div class="card stack-sm" data-equipment>
 <h2>@T["Run.Equipment"]</h2>
+@{ await EquipmentTiles(Model.Equipment, Model.Blocks.SelectMany(b => b.Steps), choice, choice); }
+</div>
+    }
+
+    // The tiles of what these steps need, for the whole session (the card above) or for one part, shown in the rest
+    // before it (#715). Every bar is written (perBar), the script showing the one chosen for this run; the way to change
+    // it (choice) is only before the run.
+    private async Task EquipmentTiles(IReadOnlyList<Equipment> equipment, IEnumerable<RunStep> steps, bool choice, bool perBar)
+    {
+        var bar = equipment.Any(IsBar);
+        var others = equipment.Where(e => !IsBar(e)).ToList();
+        var loads = Model.BarbellLoads(steps).ToList();
+        var bars = RunModel.Bars.Where(kg => perBar || kg == Model.BarKg).ToList();
 @if (bar)
 {
 <div class="gear gear-bar">
 @EquipmentPictogram.Of("barbell")
 @foreach (var kg in bars)
 {
-<span class="gear-name num" data-bar="@(choice ? kg : null)" hidden="@(kg != Model.BarKg)">@T["Run.Bar", kg]</span>
+<span class="gear-name num" data-bar="@(perBar ? kg : null)" hidden="@(kg != Model.BarKg)">@T["Run.Bar", kg]</span>
 }
 @if (choice)
 {
@@ -152,7 +135,7 @@
 @foreach (var kg in bars)
 {
     var used = BarbellPlates.Used(loads, kg, Model.Plates[kg]);
-<div class="stack-sm" data-plates-of="@kg" data-bar="@(choice ? kg : null)" hidden="@(kg != Model.BarKg)">
+<div class="stack-sm" data-plates-of="@kg" data-bar="@(perBar ? kg : null)" hidden="@(kg != Model.BarKg)">
 <p class="eyebrow">@T["Run.Plates.For", kg]</p>
 @if (used.Count > 0)
 {
@@ -190,7 +173,6 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 }
 </ul>
 }
-</div>
     }
 }
 <!DOCTYPE html>
@@ -269,20 +251,13 @@ else if (block.Part.Description is { } description && block.Steps[0].Kind != Run
     data-round="@step.Round" data-rounds="@(block.Part.Times > 1 ? block.Part.Times : null)" data-skillset="@Skillset(step)" data-ladder="@(Model.Ladder(step) is { } ladder ? string.Join('|', ladder.Select(m => m.Name)) : null)" data-rung="@(Model.Ladder(step) is { } rungs ? rungs.ToList().FindIndex(m => Movement.KeyOf(m.Name) == Movement.KeyOf(step.Movement!)) : null)" data-ladder-box="@(Model.Ladder(step) is { } boxes ? string.Join(',', boxes.Select((m, n) => m.Unit == QuantityUnit.Cm ? n : -1).Where(n => n >= 0)) : null)" data-detail="@(step.Kind switch { RunStepKind.Free => step.Part.Description, RunStepKind.Wod => WodTarget(step.Part), _ => Others(step) })">@Line(step)</li>
 }
 </ol>
-<ul data-part-equipment hidden>
-@foreach (var bar in RunModel.Bars)
+@* What the rest before this part shows of its equipment: the same tiles, which the script moves there (#715). *@
+@if (block.Equipment.Count > 0)
 {
-@foreach (var item in PartLines(block, bar))
-{
-<li data-bar="@bar">@item</li>
-}
-}
-@foreach (var item in block.Equipment.Where(e => !IsBar(e)).Select(Gear))
-{
-<li>@item</li>
-}
-</ul>
-</li>
+<div class="stack-sm" data-part-tiles hidden>
+@{ await EquipmentTiles(block.Equipment, block.Steps, choice: false, perBar: true); }
+</div>
+}</li>
 }
 </ol>
 <div class="actionbar"><a class="btn btn-primary btn-block" href="/sessions/@Model.Session.Id/edit">@T["Detail.Validate"]</a></div>

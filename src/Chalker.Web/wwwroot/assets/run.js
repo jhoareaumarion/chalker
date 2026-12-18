@@ -58,8 +58,8 @@
   const PARTS = [...document.querySelectorAll('[data-part][data-title]')].map((part) => ({
     short: part.dataset.short,
     title: part.dataset.title,
-    // What a line says of a bar holds for that bar alone (#340).
-    equipment: [...part.querySelectorAll('[data-part-equipment] li')].map((item) => ({ text: item.textContent, bar: number(item.dataset.bar) })),
+    // The tiles of what the part needs, written by the page for every bar (#715).
+    gear: part.querySelector('[data-part-tiles]'),
     // A part that searches for a first max (#571): the run asks the reps left after each set of 3.
     search: part.querySelector('[data-search]:not([data-search=""])') !== null,
     // A WOD (ADR 0049): one step, its lines shown on it, its score asked at the end; the tiles of its round for the recap.
@@ -580,9 +580,14 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
       return node;
     };
     const movements = [...new Set(part.steps.filter((s) => s.kind !== 'rest').map((s) => s.name))];
-    const equipment = part.equipment.filter((item) => item.bar === null || item.bar === bar()).map((item) => item.text);
+    // The page's own tiles, copied, showing the bar of this run (#715).
+    const gear = part.gear?.cloneNode(true);
+    if (gear) {
+      gear.hidden = false;
+      for (const node of gear.querySelectorAll('[data-bar]')) node.hidden = Number(node.dataset.bar) !== bar();
+    }
     return [element('h2', { textContent: `${L.lThen} ${part.title}` }), list(movements),
-      ...(equipment.length ? [element('p', { className: 'eyebrow', textContent: L.lEquipment }), list(equipment)] : [])];
+      ...(gear ? [element('p', { className: 'eyebrow', textContent: L.lEquipment }), gear] : [])];
   }
 
   const shape = (tag, attributes) => {
