@@ -144,7 +144,7 @@ ADR 0049, mockup #644. « Planifier une séance » of the home page opens these 
 | `benchmark-1-catalogue.html` | Benchmark picker. The seeded catalogue by type, with a search field and the athlete’s latest result. | #601 |
 | `benchmark-1-catalogue-filtre.html` | Benchmark picker, filtered. By name or movement. | #601 |
 | `benchmark-2-version.html` | Version Rx, Scaled or Beginner. Each version’s prescription with the loads of the athlete’s choice and their best. | #601 |
-| `benchmark-2-version-charges.html` | Version step, « Homme / Femme » not chosen. The bar asked first, nothing selected; loads hidden until chosen. | #601, #624 |
+| `benchmark-2-version-charges.html` | Version step, « Sexe » not chosen. The bar asked first, nothing selected; loads hidden until chosen. | #601, #624 |
 | `benchmark-3-formulaire.html` | The form filled with Fran Rx. The ordinary form, everything editable, the mark in hidden fields. | #601 |
 | `benchmark-seances.html` | Sessions list with attempts. « Fran · Rx » cards; a modified one with its tag and highlighted load. | #601, #616 |
 | `benchmark-seance-page.html` | Page of an attempt with its comparison. New best within normal variation; previous modified; « Précédents résultats ». | #9 |
@@ -154,8 +154,9 @@ ADR 0049, mockup #644. « Planifier une séance » of the home page opens these 
 | `benchmark-marquer.html` | Mark a logged part. « C’est un benchmark » under a scored part of a done session. | #602 |
 | `benchmark-marquer-choix.html` | Mark: choose benchmark and version. Benchmarks of the part’s type, version bar. | #602 |
 | `benchmark-marquee.html` | Marked: first attempt. Success, the part titled Jackie · Rx, « Ce n’est pas un benchmark ». | #602, #9 |
-| `benchmark-profil.html` | Profil: « Homme / Femme ». The bar and its line, nothing selected. | #624 |
-| `benchmark-depart-maxes.html` | Onboarding: « Homme / Femme ». On the maxes step, skippable with it. | #624 |
+| `benchmark-profil.html` | Profil: « Sexe ». The bar and its line, nothing selected. | #624 |
+| `depart-0-profil.html` | Onboarding, step 1 of 3: « Ton profil ». « Sexe », required, nothing preselected. | #706, #707 |
+| `depart-0-profil-erreur.html` | Onboarding, step 1: refused, nothing chosen. | #706, #707 |
 
 ### Rep-max PRs
 
