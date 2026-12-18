@@ -90,6 +90,8 @@ A held movement is proposed for 4 sets of 30 to 45 s with 90 s of rest. Its shar
 
 A barbell load is to the nearest 5 kg and never under the empty 20 kg bar. For a strict press of 50 kg the Overhead hold starts at 35 kg; for a front squat of 80 kg the Front rack hold starts at 50 kg; for a deadlift of 100 kg the Farmer carry aims at 29 kg a hand, so two kettlebells of 32 kg.
 
+Without a record of the Front squat, its 1RM is estimated for the Front rack hold from the Back squat × 0.82 ([lift-links.md](lift-links.md), class B, 0.79 to 0.96; owner, 2026-12-18, #714), in `RenfoPlanner.HoldEstimates`: a Back squat of 90 kg gives 74 kg, so 50 kg to start with. It is never saved as a record, and the other supports loaded from the Front squat keep no load without one.
+
 ### What was found
 
 - **Time against intensity.** A meta-analysis of 194 studies of static efforts held to failure gives, by joint, the time a share of the maximal isometric force is held [10]. Computed here from its power models, a hold of 30 s and of 45 s is reached at about 68 % and 55 % of the maximum at the shoulder, 88 % and 74 % at the trunk, 85 % and 70 % for all joints together; the grip holds its maximum about 34 s and 83 % for 45 s. The shoulder tires fastest of the six joints. A study of 12 women finds that the older curve of Rohmert underestimates the time held at the shoulder above 45 % of the maximum [11] (abstract only).

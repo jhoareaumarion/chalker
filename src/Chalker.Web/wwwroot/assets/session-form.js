@@ -65,7 +65,26 @@ document.addEventListener('toggle', (event) => {
 
 const summarise = (line) => {
   const list = line.closest('[data-line-texts]');
-  line.querySelector('[data-summary]').textContent = lineSummary(line, list.dataset);
+  const summary = line.querySelector('[data-summary]');
+  const written = lineSummary(line, list.dataset);
+  const { hold, holdChoose, holdProposed, holdEstimated } = line.dataset;
+  if (!hold) {
+    summary.textContent = written;
+    return;
+  }
+
+  // A loaded hold (#714): its load, then the time to hold; « ≈ » while the load is the one estimated from another lift.
+  const values = [...line.querySelectorAll('.line-sets > li')].map((set) => set.querySelector('.set-value input, .set-values input:checked')?.value.trim() ?? '');
+  const asProposed = holdProposed !== undefined && values.every((value) => value === holdProposed);
+  const hint = line.querySelector('[data-hold-hint]');
+  if (hint) hint.hidden = !asProposed;
+  if (values.some((value) => value === '')) {
+    const choose = document.createElement('strong');
+    choose.textContent = holdChoose;
+    summary.replaceChildren(choose, ` · ${hold}`);
+  } else {
+    summary.textContent = `${asProposed && holdEstimated ? '≈ ' : ''}${written} · ${hold}`;
+  }
 };
 
 // Writes the summary of every movement line of a page, or of a region htmx has just put in it (#283): the server

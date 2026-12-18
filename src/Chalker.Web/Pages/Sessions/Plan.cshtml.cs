@@ -325,6 +325,8 @@ internal sealed class PlanModel(
                 part.Movements.Add(movement.Id.ToString());
                 var held = RenfoPlanner.IsHeld(Seed(name));
                 part.Reps.Add(held ? null : Number(prescription.Reps));
+                // #714: a hold whose load is to be chosen is shown unfolded, with its empty field.
+                part.Open.Add(held && Hold(movement, movements, records, history) is { Value: "" });
                 if ((held ? Hold(movement, movements, records, history) : Load(movement, movements, records, history, prescription)) is var (unit, value, pair))
                 {
                     part.Qty.Add(new QuantityForm { Line = line, Unit = unit, Value = value, Pair = pair });
@@ -334,6 +336,7 @@ internal sealed class PlanModel(
             var rest = Choices.All.First(m => m.IsRest);
             part.Movements.Add(rest.Id.ToString());
             part.Reps.Add(PartText.Duration(prescription.RestSeconds));
+            part.Open.Add(false);
             Parts.Add(part);
         }
 
@@ -420,11 +423,50 @@ internal sealed class PlanModel(
         .ToListAsync();
 
     /// <summary>
-    /// The quantity of a held movement, one per line: the load of one that has a load, its time then being only in the
-    /// text of its part; else the time.
+    /// The quantity of a held movement, one per line: the load of one that has a load, empty when there is nothing to
+    /// work it out from (#714), its time then being told beside it; else the time.
     /// </summary>
     private (string Unit, string Value, bool Pair)? Hold(Movement movement, List<Movement> movements, List<RepMaxRecord> records, List<Session> history) =>
-        Load(movement, movements, records, history, Prescription.Base) ?? (Quantity.Code(QuantityUnit.Second), Number(RenfoPlanner.HoldSeconds), false);
+        Load(movement, movements, records, history, Prescription.Base)
+        ?? (RenfoPlanner.IsLoadedHold(movement.Name)
+            ? (Quantity.Code(QuantityUnit.Kg), "", RenfoPlanner.IsHeldInEachHand(movement.Name))
+            : (Quantity.Code(QuantityUnit.Second), Number(RenfoPlanner.HoldSeconds), false));
+
+    /// <summary>The load proposed for the loaded hold of a line, with where it comes from (#714).</summary>
+    protected override HoldLoad? HoldOf(PartForm part, int line)
+    {
+        if (_movements.SingleOrDefault(m => m.Id.ToString() == part.Movements[line]) is not { } movement || !RenfoPlanner.IsLoadedHold(movement.Name))
+        {
+            return null;
+        }
+
+        if (Lifted(movement, _history, Prescription.Base) is { } lifted)
+        {
+            return new HoldLoad(lifted.Value, false, text["Plan.Hold.Lifted"]);
+        }
+
+        var eachHand = RenfoPlanner.IsHeldInEachHand(movement.Name);
+        if (FromMax(movement, _movements, _records, Prescription.Base) is not { } load)
+        {
+            return new HoldLoad("", false, eachHand
+                ? text["Plan.Hold.None", RenfoPlanner.HoldSeconds]
+                : text["Plan.Hold.None.Bar", RenfoPlanner.HoldSeconds, PartForm.Number(Bar)]);
+        }
+
+        var reference = eachHand ? RenfoPlanner.BellReferences[movement.Name].Lift : RenfoPlanner.BarbellReferences[movement.Name].Lift;
+        if (MaxOf(reference, _movements, _records) is not { } max)
+        {
+            var (from, _) = RenfoPlanner.HoldEstimates[movement.Name];
+            return new HoldLoad(load.Value, true, text["Plan.Hold.Estimated", from, Half(MaxOf(from, _movements, _records)!.LoadKg), reference]);
+        }
+
+        var kind = text[max.Source == OneRepMaxSource.Recorded && !max.Converted ? "Plan.Hold.Max" : "Plan.Hold.Max.Estimated"].Value;
+        return new HoldLoad(load.Value, false, eachHand ? text["Plan.Hold.EachHand", kind, reference, Half(max.LoadKg)]
+            : text["Plan.Hold.Share", Number((int)(100 * Prescription.Base.LoadShare)), kind, reference, Half(max.LoadKg)]);
+    }
+
+    /// <summary>A 1RM as the pages say it, to 0.5 kg.</summary>
+    private static string Half(decimal kg) => PartForm.Number(Math.Round(kg * 2, MidpointRounding.AwayFromZero) / 2);
 
     /// <summary>
     /// The load a movement is proposed with for its prescription. One done from a plan before with the same
@@ -435,16 +477,28 @@ internal sealed class PlanModel(
     /// </summary>
     private (string Unit, string Value, bool Pair)? Load(Movement movement, List<Movement> movements, List<RepMaxRecord> records, List<Session> history, Prescription prescription)
     {
-        var kg = Quantity.Code(QuantityUnit.Kg);
-        var implements = Catalogue.Find(movement.NameKey)?.Implements;
-        var barbellMovement = movement.IsLift || implements?.Contains("barbell") == true;
-        (string Unit, string Value, bool Pair)? lifted =
-            LoadProgression.Next(history, movement.Id, Standards.For(implements, QuantityUnit.Kg), barbellMovement, prescription) is var (load, pair)
-                ? (kg, PartForm.Number(load), pair)
-                : null;
+        var lifted = Lifted(movement, history, prescription);
         return prescription == Prescription.Power
             ? FromMax(movement, movements, records, prescription) ?? lifted
             : lifted ?? FromMax(movement, movements, records, prescription);
+    }
+
+    /// <summary>The load that follows what was lifted from a plan before; null without one.</summary>
+    private (string Unit, string Value, bool Pair)? Lifted(Movement movement, List<Session> history, Prescription prescription)
+    {
+        var implements = Catalogue.Find(movement.NameKey)?.Implements;
+        var barbellMovement = movement.IsLift || implements?.Contains("barbell") == true;
+        return LoadProgression.Next(history, movement.Id, Standards.For(implements, QuantityUnit.Kg), barbellMovement, prescription) is var (load, pair)
+            ? (Quantity.Code(QuantityUnit.Kg), PartForm.Number(load), pair)
+            : null;
+    }
+
+    /// <summary>The athlete's 1RM of a seeded lift, recorded or estimated as everywhere (ADR 0020); null without one.</summary>
+    private OneRepMax? MaxOf(string lift, List<Movement> movements, List<RepMaxRecord> records)
+    {
+        var lifts = movements.Where(m => m.IsLift).ToList();
+        var asked = lifts.Single(m => m.NameKey == Movement.KeyOf(lift));
+        return OneRepMaxes.Of(asked.Id, records, Catalogue.RatiosFor(asked, lifts), Today);
     }
 
     /// <summary>The load of a movement from a 1RM, its own or that of its reference lift; null without one.</summary>
@@ -462,6 +516,12 @@ internal sealed class PlanModel(
             && Max(lifts.Single(m => m.NameKey == Movement.KeyOf(barbell.Lift))) is { } referenceMax)
         {
             return (kg, PartForm.Number(RenfoPlanner.BarbellLoad(referenceMax.LoadKg, barbell.Share, prescription)), false);
+        }
+
+        // #714: without one, a hold may estimate the 1RM of its reference lift from another lift.
+        if (RenfoPlanner.HoldEstimates.TryGetValue(movement.Name, out var estimate) && MaxOf(estimate.From, movements, records) is { } from)
+        {
+            return (kg, PartForm.Number(RenfoPlanner.BarbellLoad(from.LoadKg * estimate.Ratio, barbell.Share, prescription)), false);
         }
 
         return RenfoPlanner.BellReferences.TryGetValue(movement.Name, out var reference)
@@ -575,6 +635,7 @@ internal sealed class PlanModel(
             : Load(movement, movements, records, await History(), prescription);
         var reps = held || !choice.TakesReps ? null : Number(prescription.Reps);
         part.Reset(line, choice, reps, load, PartView(Parts.IndexOf(part)).DefaultFor);
+        part.Open[line] |= held && load is { Value: "" };
 
         // The target written on the part follows, unless the athlete rewrote it.
         var after = Target([.. others, (choice.Name, prescription)]);

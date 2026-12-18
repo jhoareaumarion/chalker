@@ -882,6 +882,39 @@
   <data name="Plan.Part.Power" xml:space="preserve">
     <value>{0} reps rapides, loin de l'échec.</value>
   </data>
+  <data name="Plan.Hold.Time" xml:space="preserve">
+    <value>{0} à {1} s</value>
+  </data>
+  <data name="Plan.Hold.Label" xml:space="preserve">
+    <value>À tenir, par série</value>
+  </data>
+  <data name="Plan.Hold.Choose" xml:space="preserve">
+    <value>Charge à choisir</value>
+  </data>
+  <data name="Plan.Hold.Max" xml:space="preserve">
+    <value>1RM</value>
+  </data>
+  <data name="Plan.Hold.Max.Estimated" xml:space="preserve">
+    <value>1RM estimé</value>
+  </data>
+  <data name="Plan.Hold.Share" xml:space="preserve">
+    <value>{0} % de ton {1} en {2}, {3} kg.</value>
+  </data>
+  <data name="Plan.Hold.EachHand" xml:space="preserve">
+    <value>Dans chaque main. D’après ton {0} en {1}, {2} kg.</value>
+  </data>
+  <data name="Plan.Hold.Lifted" xml:space="preserve">
+    <value>D’après ce que tu as tenu la dernière fois.</value>
+  </data>
+  <data name="Plan.Hold.Estimated" xml:space="preserve">
+    <value>Estimée d’après ton {0} ({1} kg), faute de PR en {2}. Enregistre-le pour une charge plus juste.</value>
+  </data>
+  <data name="Plan.Hold.None" xml:space="preserve">
+    <value>Aucun PR pour la calculer. Prends une charge que tu tiens {0} s sans relâcher le dos.</value>
+  </data>
+  <data name="Plan.Hold.None.Bar" xml:space="preserve">
+    <value>Aucun PR pour la calculer. Prends une charge que tu tiens {0} s sans relâcher le dos ; la barre à vide, {1} kg, convient pour commencer.</value>
+  </data>
   <data name="Plan.Part.Hold" xml:space="preserve">
     <value>Tenues : {0} à {1} s.</value>
   </data>

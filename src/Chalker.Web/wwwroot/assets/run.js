@@ -128,6 +128,8 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
     }
     return steps[index].load;
   }
+  // The load − and + start from when none is planned: the empty bar for a hold of the barbell (#714).
+  const firstLoad = (index) => (stepOf().max && PARTS[state.part].steps[index].barbell ? bar() : 12.5);
   // The rung of the ladder a set is done at, when the athlete moved off the planned movement (#305).
   const scaled = (index, i = state.part) => at(i).variants[index] !== undefined;
   const rungOf = (index, i = state.part) => at(i).variants[index] ?? PARTS[i].steps[index].rung;
@@ -337,8 +339,8 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
     less(part, index) { (at().reps ??= {})[index] = Math.max(0, repsOf(index) - 1); },
     plus(part, index) { (at().reps ??= {})[index] = repsOf(index) + 1; },
     // The first press on a load the plan did not give proposes 12,5 kg.
-    lighter(part, index) { (at().loads ??= {})[index] = loadOf(index) === null ? 12.5 : Math.max(0, loadOf(index) - 2.5); },
-    heavier(part, index) { (at().loads ??= {})[index] = loadOf(index) === null ? 12.5 : loadOf(index) + 2.5; },
+    lighter(part, index) { (at().loads ??= {})[index] = loadOf(index) === null ? firstLoad(index) : Math.max(0, loadOf(index) - 2.5); },
+    heavier(part, index) { (at().loads ??= {})[index] = loadOf(index) === null ? firstLoad(index) : loadOf(index) + 2.5; },
     main() {
       const step = stepOf();
       if (step.kind === 'rest') {

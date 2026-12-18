@@ -275,7 +275,7 @@ public static class SessionRun
         var quantities = planned.OrderedQuantities().Where(q => q.Unit != QuantityUnit.Kg).Select(q => (q.Unit, q.Value, q.Pair)).ToList();
         if (result.LoadKg is { } load && load > 0)
         {
-            var pair = planned.Quantities.Any(q => q.Unit == QuantityUnit.Kg && q.Pair);
+            var pair = planned.Quantities.FirstOrDefault(q => q.Unit == QuantityUnit.Kg)?.Pair ?? RenfoPlanner.IsHeldInEachHand(planned.Movement?.Name);
             quantities.Insert(0, (QuantityUnit.Kg, Math.Min(load, Kilograms.Max), pair));
         }
 
@@ -354,6 +354,7 @@ public static class SessionRun
         var seconds = quantities.Where(q => q.Unit is QuantityUnit.Second or QuantityUnit.Minute)
             .Select(q => (int?)(int)(q.Value * (q.Unit == QuantityUnit.Minute ? 60 : 1))).FirstOrDefault();
         int? most = null;
+        var loadedHold = false;
         // A carry or a loaded hold of a Renfo has its load on its line, which takes one quantity: it is timed all the same.
         if (seconds is null && set.Reps is null && RenfoPlanner.LoadedHolds.Contains(set.Movement?.Name) && part is AccessoryPart
             && quantities.All(q => q.Unit == QuantityUnit.Kg))
@@ -361,6 +362,7 @@ public static class SessionRun
             // Planned for 30 s, held for up to 45: the run records how long, to judge the load (#358).
             seconds = RenfoPlanner.HoldSeconds;
             most = RenfoPlanner.MaxHoldSeconds;
+            loadedHold = true;
         }
 
         var load = quantities.FirstOrDefault(q => q.Unit == QuantityUnit.Kg);
@@ -373,11 +375,12 @@ public static class SessionRun
             set.Movement?.Name,
             set.Reps,
             load?.Value,
-            load is not null || set.Movement?.IsLift == true,
+            // A hold planned without its load is given one in the run (#714).
+            load is not null || loadedHold || set.Movement?.IsLift == true,
             seconds,
             [.. quantities.Where(q => q.Unit is not (QuantityUnit.Kg or QuantityUnit.Second or QuantityUnit.Minute)).Select(q => (q.Unit, q.Value))],
             set,
-            Pair: load?.Pair ?? false,
+            Pair: load?.Pair ?? (loadedHold && RenfoPlanner.IsHeldInEachHand(set.Movement?.Name)),
             MaxSeconds: most);
     }
 }
