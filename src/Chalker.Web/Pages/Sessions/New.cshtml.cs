@@ -24,7 +24,7 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
 
     public override bool Ahead => Planning;
 
-    public override string? Eyebrow => Planning ? "PlanWod.Eyebrow" : null;
+    public override string? Eyebrow => Planning ? (Request.Query.ContainsKey("benchmark") ? "PlanBenchmark.Eyebrow" : "PlanWod.Eyebrow") : null;
 
     /// <summary>
     /// <c>?from=id</c> starts from the parts of one of my sessions (#402), nothing saved until I confirm. Without a
@@ -44,12 +44,12 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
         {
             if (Benchmarks.Find(benchmark) is not { } found || BenchmarkCatalogue.LevelFromCode(version) is not { } level)
             {
-                return Redirect(BenchmarkPages.Catalogue);
+                return Redirect(BenchmarkPages.CatalogueFor(Planning));
             }
 
             if (Athlete?.BenchmarkLoads is not { } loads)
             {
-                return Redirect(BenchmarkPages.Versions(found.Key, level));
+                return Redirect(BenchmarkPages.Versions(found.Key, level, Planning));
             }
 
             Parts = [PartForm.ForBenchmark(found, found.Version(level), loads, Choices)];

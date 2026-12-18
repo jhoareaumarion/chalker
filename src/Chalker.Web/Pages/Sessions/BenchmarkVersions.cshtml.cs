@@ -20,6 +20,9 @@ internal sealed class BenchmarkVersionsModel(ChalkerDbContext db, BenchmarkCatal
     /// <summary>One version: its text without loads and with each column's, and the athlete's best result of it.</summary>
     public sealed record Card(BenchmarkLevel Level, string Code, string Plain, string Men, string Women, string? Best);
 
+    /// <summary>Plan mode (#647, ADR 0049): <c>plan=1</c> in the address or in the form, carried to the form of the session.</summary>
+    public bool Plan => Request.Query["plan"] == "1" || Request.HasFormContentType && Request.Form["plan"] == "1";
+
     public Benchmark Benchmark { get; private set; } = null!;
 
     public IReadOnlyList<Card> Cards { get; private set; } = [];
@@ -69,7 +72,7 @@ internal sealed class BenchmarkVersionsModel(ChalkerDbContext db, BenchmarkCatal
         }
 
         var level = BenchmarkCatalogue.LevelFromCode(version) ?? BenchmarkLevel.Rx;
-        return Redirect(BenchmarkPages.Form(benchmark.Key, level));
+        return Redirect(BenchmarkPages.Form(benchmark.Key, level, Plan));
     }
 
     private async Task Prepare(Benchmark benchmark, string? version)

@@ -70,8 +70,7 @@ public sealed class OutboxTests(PostgresServer postgres)
         await Assertions.Expect(line).ToBeVisibleAsync();
         await Assertions.Expect(line.Locator("a")).ToHaveTextAsync("1 saisie à envoyer");
         await Assertions.Expect(page.Locator("[data-pending]")).ToBeVisibleAsync();
-        phone.App.LosingAnswers = false;
-        phone.ExpectErrors = false;
+        // Errors stay expected to the end: the page may still be sending the record again, and lose that answer too.
     }
 
     [Fact]
