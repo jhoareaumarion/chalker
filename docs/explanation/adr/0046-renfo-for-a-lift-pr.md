@@ -1,6 +1,6 @@
 # 0046. A Renfo for a lift PR holds the lift as a Force part, then the movements that support it
 
-- Status: accepted by the owner on 2026-12-16
+- Status: accepted by the owner on 2026-12-16; the rule « a lift needs a 1RM » is amended by the owner on 2026-12-18 (#681): a lift without one starts from an estimate or a beginner's base
 - Date: 2026-12-16
 - Issues: #526, for #527, #528, #529 and #530 (epic #524); research #525
 - Extends: [0029](0029-planned-sessions-and-proposed-renfo.md) and [0035](0035-types-of-renfo.md); reuses `LiftInterference` and the Force parts of a plan from [0045](0045-pr-session-and-pr-offers.md)
@@ -33,8 +33,30 @@ ADR 0045 already makes a plan of Force parts from a picker of lifts on the PR bo
 
 - From the PR board, "Prévoir un renfo" opens a picker of the athlete's lifts that are offered. The athlete chooses **one or two lifts**. Two lifts are best an upper-body one and a lower-body one.
 - **Two lifts that interfere** by `LiftInterference` (ADR 0045) are warned about on the plan page, naming both, and the athlete is **advised to remove the second**: the measures of interference are of rep work to failure, which a Renfo is, so the second lift is done tired. Nothing is refused or reordered, as in ADR 0045 (owner, 2026-12-16). The plan page offers a link that opens the proposal again with the first lift only.
-- **A lift needs a 1RM**, recorded or estimated (`OneRepMaxes.Of`), for its loads. One without cannot be chosen; the picker says which PR to record, as ADR 0035 does for strength.
+- **A lift needs a 1RM** for its loads, and every lift offered has one (amended on 2026-12-18, below). Until then, a lift with none recorded or estimated by `OneRepMaxes.Of` could not be chosen.
 - **Skills and lifts are not chosen together**, in this milestone. "Prévoir un renfo" of the skills does not change. A skill Renfo does **not** train the PR of the lifts it lists: Strict press, a support of the handstand push-ups, gets 4 × 12 at 65 % for a skill in base, which is no dose for a 1RM; 5 × 5 at 85 % for a skill in strength or transfer, which is heavy but comes after the skill practice, may be supersetted, and may be replaced by DB Strict press, of its family. Mixing is useful when a skill and a lift share supports (Strict press and the handstand push-ups, Bench press and the dips, Back squat and the pistol): one session would hold the lift with its own dose and the skill's practice. It needs one picker and a share of the six movements and the hour between the two; it is left for a later issue.
+
+### The 1RM of a lift without a record (amended on 2026-12-18, #681)
+
+The 1RM of a chosen lift is the first of:
+
+1. the athlete's own record, at 1, 3 or 5 reps;
+2. the estimate from another lift that the PR session uses (`LiftEstimates`, ADR 0045, [lift-links](../../reference/lift-links.md)), which also links families;
+3. a **starting base**, easy for a beginner:
+
+| Lift | Base, Homme | Base, Femme |
+| --- | --- | --- |
+| Deadlift, Sumo deadlift | 50 kg | 35 kg |
+| Back squat | 40 kg | 25 kg |
+| Front squat, Bench press | 35 kg | 20 kg |
+| Push press, Push jerk, Split jerk, Clean, Squat clean, Power clean, Clean and jerk | 30 kg | 20 kg |
+| Strict press, Snatch, Power snatch | 25 kg | 17.5 kg |
+
+- The bases are a convention approved by the owner, not research. The deadlift and Clean and jerk were only compared with the Beginner loads of Diane and Grace (ADR 0047).
+- The column follows the « Homme » / « Femme » choice of the profile (#624); without a choice, the lighter one.
+- The share of the 1RM is the same for all three. An estimate from another lift can be about 12 % off; its ratios are cautious and it is rounded down.
+- **Only the chosen lift** uses 2 and 3. The supports keep their rule, which the skill Renfo shares: without a 1RM of their reference lift, they have no load.
+- A base is never stored, shown as a PR or used elsewhere. The first record of the lift replaces it. Three reps at the planned load may convert to a 1RM under the base, so the plan invites the athlete to add weight when the sets are easy.
 
 ### The proposal
 
