@@ -90,6 +90,8 @@ public sealed class BackButtonTests(PostgresServer postgres)
     // The page that answered the form is left for another one, then the back button is pressed.
     private static async Task Leave(IPage page)
     {
+        // Its script replaces the entry that answered the form: left before that, going back fails (ERR_CACHE_MISS).
+        await page.WaitForLoadStateAsync();
         await page.Visit("/prs");
         await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/prs$"));
     }

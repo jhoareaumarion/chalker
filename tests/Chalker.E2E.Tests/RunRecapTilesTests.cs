@@ -113,9 +113,10 @@ public sealed class RunRecapTilesTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("#run-summary .tile")).ToHaveCountAsync(4);
         var next = nav.GetByRole(AriaRole.Button, new() { Name = "Mouvement suivant" });
         await Assertions.Expect(next).ToBeVisibleAsync();
-        await Assertions.Expect(nav.GetByRole(AriaRole.Button, new() { Name = "Mouvement précédent" })).ToHaveAttributeAsync("aria-disabled", "true");
+        var previous = nav.GetByRole(AriaRole.Button, new() { Name = "Mouvement précédent" });
+        await Assertions.Expect(previous).ToHaveAttributeAsync("aria-disabled", "true");
         await next.ClickAsync();
-        await page.WaitForFunctionAsync("document.querySelector('#run-summary .tiles').scrollLeft > 0");
+        await Assertions.Expect(previous).ToHaveAttributeAsync("aria-disabled", "false");
         await phone.AssertNoHorizontalScroll();
     }
 
