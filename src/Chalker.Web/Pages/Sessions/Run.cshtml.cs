@@ -21,6 +21,7 @@ internal sealed class RunModel(
     PushSender sender,
     MovementCatalogue catalogue,
     SkillCatalogue skills,
+    PartText partText,
     IStringLocalizer<Resources.Sessions> text) : PageModel
 {
     /// <summary>A part with its steps and the letter it goes by in the row of parts; null for a warm-up.</summary>
@@ -51,7 +52,63 @@ internal sealed class RunModel(
         public string? Movement { get; set; }
     }
 
+    /// <summary>
+    /// The score of a WOD part as the end of the run posts it (ADR 0049), keyed by the part's position, in the words of
+    /// the session form: checked by <see cref="SessionInput.Score"/>.
+    /// </summary>
+    public sealed class ScoreInput
+    {
+        public string? Rounds { get; set; }
+
+        public string? ExtraReps { get; set; }
+
+        /// <summary>"partial" or "full", the bar of an AMRAP's last round (#521).</summary>
+        public string? LastRoundState { get; set; }
+
+        /// <summary>What was done of each line in an AMRAP's last round, in line order.</summary>
+        public List<string?> LastRound { get; set; } = [];
+
+        /// <summary>"finished" or "capped".</summary>
+        public string? Outcome { get; set; }
+
+        public string? TimeMin { get; set; }
+
+        public string? TimeSec { get; set; }
+
+        public string? RepsAtCap { get; set; }
+
+        public string? TotalReps { get; set; }
+
+        internal PartFields Fields() => new(
+            null,
+            null,
+            Rounds: Rounds,
+            ExtraReps: ExtraReps,
+            Outcome: Outcome switch { "finished" => ForTimeOutcome.Finished, "capped" => ForTimeOutcome.Capped, _ => null },
+            TimeMinutes: TimeMin,
+            TimeSeconds: TimeSec,
+            RepsAtCap: RepsAtCap,
+            TotalReps: TotalReps,
+            FullRound: LastRoundState switch { "full" => true, "partial" => false, _ => null },
+            Movements: [.. LastRound.Select(done => new LineFields(Guid.Empty, LastRound: done))]);
+    }
+
+    /// <summary>A tile of an AMRAP's last round (#521): the line's movement and what it counts in one round.</summary>
+    public sealed record Tile(string Name, int Count, QuantityUnit? Unit);
+
+    /// <summary>
+    /// A WOD part of the run (ADR 0049), at <see cref="Index"/> among <see cref="Blocks"/>, with what its score asks: the
+    /// tiles of an AMRAP's last round, and the sum of its sets an EMOM's result starts with (0 for a benchmark, #601).
+    /// </summary>
+    public sealed record Wod(Block Block, int Index, IReadOnlyList<Tile> Tiles, int Sum);
+
     public Session Session { get; private set; } = null!;
+
+    /// <summary>The WOD parts, whose score the end of the run asks.</summary>
+    public IReadOnlyList<Wod> Wods { get; private set; } = [];
+
+    /// <summary>What the server refused in the scores posted, one sentence each: "AMRAP A : Indique ton temps."</summary>
+    public IReadOnlyList<string> ScoreProblems { get; private set; } = [];
 
     /// <summary>The names of the lifts the session was planned for (ADR 0046), which name it.</summary>
     public IReadOnlyList<string> PlannedLifts { get; private set; } = [];
@@ -125,7 +182,7 @@ internal sealed class RunModel(
     /// Saves what was done (#266). A run finished without a network comes later from the outbox (#269, ADR 0025): a
     /// refusal is then answered with the page, never with a redirect, which would count as applied and drop it.
     /// </summary>
-    public async Task<IActionResult> OnPostAsync(Guid id, long version, long? startedAt, List<StepResult> results, int? rpe = null)
+    public async Task<IActionResult> OnPostAsync(Guid id, long version, long? startedAt, List<StepResult> results, int? rpe = null, Dictionary<int, ScoreInput>? scores = null)
     {
         if (await Find(id, tracked: true) is not { } session)
         {
@@ -153,10 +210,17 @@ internal sealed class RunModel(
             r.Extra ? null : variants.GetValueOrDefault(r.Step));
         var done = results.Where(r => !r.Extra).DistinctBy(r => r.Step).ToDictionary(r => r.Step, Read);
         var extras = results.Where(r => r.Extra).Select(r => new RunExtra(r.Step, Read(r))).ToList();
+        // ADR 0049: each WOD done has its score, under the rules of the form.
+        var (scored, refused) = Scores(session, done.Keys, scores ?? []);
+        if (refused.Count > 0)
+        {
+            return await Render(session, "score", refused);
+        }
+
         // Dated when the run started, in the athlete's zone, never in the future.
         var now = time.GetUtcNow();
         var started = startedAt is { } ms && ms > 0 && ms <= now.ToUnixTimeMilliseconds() ? DateTimeOffset.FromUnixTimeMilliseconds(ms) : now;
-        if (!SessionRun.Finish(session, done, (await clock.ToLocal(started)).DateTime, now, extras))
+        if (!SessionRun.Finish(session, done, (await clock.ToLocal(started)).DateTime, now, extras, scored))
         {
             return await Render(session, "empty");
         }
@@ -174,6 +238,47 @@ internal sealed class RunModel(
         }
 
         return Redirect(card);
+    }
+
+    // The score of every WOD part done, or why one is refused, said with the part's name as the run calls it.
+    private (Dictionary<int, SessionPart> Scored, List<string> Refused) Scores(Session session, IEnumerable<int> done, Dictionary<int, ScoreInput> posted)
+    {
+        var steps = SessionRun.Steps(session);
+        var names = Lettered(session);
+        var scored = new Dictionary<int, SessionPart>();
+        var refused = new List<string>();
+        foreach (var part in done.Where(i => i >= 0 && i < steps.Count && steps[i].Kind == RunStepKind.Wod).Select(i => steps[i].Part).Distinct())
+        {
+            var (score, errors) = SessionInput.Score(part, (posted.GetValueOrDefault(part.Position) ?? new ScoreInput()).Fields());
+            if (score is not null)
+            {
+                scored[part.Position] = score;
+                continue;
+            }
+
+            var tiles = TilesOf(part);
+            refused.AddRange(errors.Select(e => $"{partText.Type(part)} {names[part]} : " + (e.Line is { } line && line < tiles.Count
+                ? text["LastRound.Error", tiles[line].Name, CountOf(tiles[line])].Value
+                : text["Error." + e.Code].Value)));
+        }
+
+        return (scored, refused);
+    }
+
+    /// <summary>"15", or "15 cal": what a tile counts in one round.</summary>
+    public static string CountOf(Tile tile) => tile.Unit is { } unit ? $"{tile.Count} {Quantity.Code(unit)}" : tile.Count.ToString(CultureInfo.InvariantCulture);
+
+    private static List<Tile> TilesOf(SessionPart part)
+    {
+        var lines = part.Lines();
+        return [.. SessionInput.PlannedFields(part).Movements!.Select((line, i) => new Tile(lines[i][0].Movement?.Name ?? "", SessionInput.LineCount(line), SessionInput.LineUnit(line)))];
+    }
+
+    // The letter of each part but the warm-up, as the run names them.
+    private static Dictionary<SessionPart, char?> Lettered(Session session)
+    {
+        var letter = 'A';
+        return SessionRun.Paced(session).Select(s => s.Part).Distinct().ToDictionary(p => p, p => p.IsWarmup ? null : (char?)letter++);
     }
 
     // The variants the run says it used (#305): only a movement of the ladder of the planned one counts, on a set that can be scaled.
@@ -220,9 +325,10 @@ internal sealed class RunModel(
         });
     }
 
-    private async Task<IActionResult> Render(Session session, string? problem = null)
+    private async Task<IActionResult> Render(Session session, string? problem = null, IReadOnlyList<string>? scoreProblems = null)
     {
         Problem = problem;
+        ScoreProblems = scoreProblems ?? [];
         BackUrl = IndexModel.PageUrl(session.Id);
         var settings = await db.Athletes.Where(a => a.Id == athlete.Id).Select(a => new { a.CountdownSeconds, a.PartRestSeconds, a.BarKg, a.DefaultBoxCm }).SingleAsync();
         (Countdown, BarKg, BoxCm) = (settings.CountdownSeconds, settings.BarKg, settings.DefaultBoxCm);
@@ -231,11 +337,8 @@ internal sealed class RunModel(
         return Page();
     }
 
-    /// <summary>
-    /// A plan whose day has come. Not yet one holding a WOD (ADR 0049): the run would lose its type and could not ask its
-    /// score until #650; it is validated through the form meanwhile.
-    /// </summary>
-    private async Task<bool> Runnable(Session session) => session.IsPlanned && session.PerformedOn <= await clock.Today() && !IndexModel.HoldsWod(session.Parts);
+    /// <summary>A plan whose day has come, a WOD included (ADR 0049).</summary>
+    private async Task<bool> Runnable(Session session) => session.IsPlanned && session.PerformedOn <= await clock.Today();
 
     private Task<Session?> Find(Guid id, bool tracked)
     {
@@ -255,6 +358,8 @@ internal sealed class RunModel(
         var letter = 'A';
         Blocks = [.. SessionRun.Paced(session, restSeconds).GroupBy(s => s.Part)
             .Select(g => new Block(g.Key, g.Key.IsWarmup ? null : letter++, [.. g], SessionEquipment.Of(g.Key, catalogue)))];
+        Wods = [.. Blocks.Select((block, i) => (block, i)).Where(b => SessionRun.IsWod(b.block.Part))
+            .Select(b => new Wod(b.block, b.i, TilesOf(b.block.Part), b.block.Part.BenchmarkKey is null ? SessionInput.SumOfSets(SessionInput.PlannedFields(b.block.Part)) : 0))];
         var loads = BarbellLoads(Blocks.SelectMany(b => b.Steps)).ToList();
         Plates = Bars.ToDictionary(bar => bar, bar => BarbellPlates.Fewest(loads, bar));
     }

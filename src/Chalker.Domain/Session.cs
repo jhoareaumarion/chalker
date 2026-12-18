@@ -400,6 +400,26 @@ public abstract class SessionPart
         BenchmarkVersion = null;
     }
 
+    /// <summary>Takes the marks of <paramref name="plan"/>: its source, its benchmark version and its warm-up flag.</summary>
+    internal void KeepMarks(SessionPart plan)
+    {
+        SourceKind = plan.SourceKind;
+        SourceText = plan.SourceText;
+        BenchmarkKey = plan.BenchmarkKey;
+        BenchmarkVersion = plan.BenchmarkVersion;
+        IsWarmup |= plan.IsWarmup;
+    }
+
+    /// <summary>Whether an AMRAP, a For Time or an EMOM has its score; a part of a plan has none yet (ADR 0049).</summary>
+    public virtual bool HasScore => false;
+
+    /// <summary>
+    /// Takes the score of <paramref name="scored"/>, a part of the same type, keeping everything else: a planned WOD
+    /// done in a run (ADR 0049).
+    /// </summary>
+    internal virtual void TakeScore(SessionPart scored) =>
+        throw new InvalidOperationException($"A {GetType().Name} has no score to take.");
+
     /// <summary>
     /// The catalogue movements listed on an AMRAP, For Time or EMOM part (#60, ADR 0013), at most 15, in no
     /// particular order: one row per set of a line (#138), see <see cref="Lines"/>.
@@ -624,6 +644,14 @@ public sealed class AmrapPart : SessionPart
     /// part has no line that counts, and for a part saved before #521.
     /// </summary>
     public int[]? LastRoundReps { get; private set; }
+
+    public override bool HasScore => Rounds is not null;
+
+    internal override void TakeScore(SessionPart scored)
+    {
+        var score = (AmrapPart)scored;
+        (Rounds, ExtraReps, LastRoundReps) = (score.Rounds, score.ExtraReps, score.LastRoundReps is null ? null : [.. score.LastRoundReps]);
+    }
 }
 
 /// <summary>How a For Time part ended. Stored as text: <c>finished</c> or <c>capped</c>.</summary>
@@ -672,6 +700,14 @@ public sealed class ForTimePart : SessionPart
     /// <summary>A part of a plan, whose outcome comes once it is done (ADR 0049).</summary>
     public static ForTimePart Unscored(string? description, int? timeCapSeconds) =>
         new(description, timeCapSeconds, null, null, null);
+
+    public override bool HasScore => Outcome is not null;
+
+    internal override void TakeScore(SessionPart scored)
+    {
+        var score = (ForTimePart)scored;
+        (Outcome, TimeSeconds, RepsAtCap) = (score.Outcome, score.TimeSeconds, score.RepsAtCap);
+    }
 }
 
 /// <summary>
@@ -703,6 +739,10 @@ public sealed class EmomPart : SessionPart
     public int? TotalReps { get; private set; }
 
     public int TotalSeconds => IntervalSeconds * IntervalCount;
+
+    public override bool HasScore => TotalReps is not null;
+
+    internal override void TakeScore(SessionPart scored) => TotalReps = ((EmomPart)scored).TotalReps;
 }
 
 /// <summary>

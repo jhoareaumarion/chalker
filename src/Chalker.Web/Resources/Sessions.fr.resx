@@ -2149,6 +2149,75 @@
     <value>À venir. Pour une séance déjà faite, « Faire une séance ».</value>
   </data>
   <data name="Field.ScoreLater" xml:space="preserve">
-    <value>Le score se saisit une fois la séance passée, en la validant.</value>
+    <value>Le score se saisit une fois la séance passée : en la validant, ou à la fin de « Lancer ».</value>
+  </data>
+  <data name="Run.WodDone" xml:space="preserve">
+    <value>Terminé</value>
+  </data>
+  <data name="Run.Wod.Note" xml:space="preserve">
+    <value>Lance le chrono de la box. Touche « Terminé » quand le WOD est fini : ton score se saisit juste après.</value>
+  </data>
+  <data name="Run.Wod.Amrap" xml:space="preserve">
+    <value>Le plus de tours possible</value>
+  </data>
+  <data name="Run.Wod.ForTime" xml:space="preserve">
+    <value>Le plus vite possible</value>
+  </data>
+  <data name="Run.Wod.Emom" xml:space="preserve">
+    <value>Chaque minute</value>
+  </data>
+  <data name="Run.Wod.EmomEvery" xml:space="preserve">
+    <value>Toutes les {0}</value>
+  </data>
+  <data name="Run.Wod.Lines.AmrapPart" xml:space="preserve">
+    <value>Un tour</value>
+  </data>
+  <data name="Run.Wod.Lines.ForTimePart" xml:space="preserve">
+    <value>Le WOD</value>
+  </data>
+  <data name="Run.Wod.Lines.EmomPart" xml:space="preserve">
+    <value>Chaque intervalle</value>
+  </data>
+  <data name="Run.Wod.Min" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Run.Wod.MinSec" xml:space="preserve">
+    <value>{0} min {1} s</value>
+  </data>
+  <data name="Run.Wod.Sec" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Run.Wod.CapOf" xml:space="preserve">
+    <value>cap {0}</value>
+  </data>
+  <data name="Run.Wod.Intervals" xml:space="preserve">
+    <value>{0} × {1}</value>
+  </data>
+  <data name="Run.Wod.AsPlanned" xml:space="preserve">
+    <value>{0} : comme prévu</value>
+  </data>
+  <data name="Run.Score.Title" xml:space="preserve">
+    <value>Ton score</value>
+  </data>
+  <data name="Run.Score.Intro" xml:space="preserve">
+    <value>Ce que tu as fait au WOD. Il est enregistré avec la séance.</value>
+  </data>
+  <data name="Run.Score.Continue" xml:space="preserve">
+    <value>Continuer</value>
+  </data>
+  <data name="Run.Score.Back" xml:space="preserve">
+    <value>Revenir au score</value>
+  </data>
+  <data name="Run.Score.Missing.One" xml:space="preserve">
+    <value>Il manque 1 score.</value>
+  </data>
+  <data name="Run.Score.Missing.Other" xml:space="preserve">
+    <value>Il manque {0} scores.</value>
+  </data>
+  <data name="Run.Score.SumHint" xml:space="preserve">
+    <value>La somme des séries prévues : corrige-la si tu en as fait plus ou moins.</value>
+  </data>
+  <data name="Run.Problem.score" xml:space="preserve">
+    <value>Un score de WOD est à corriger : reprends la fin de la séance.</value>
   </data>
 </root>

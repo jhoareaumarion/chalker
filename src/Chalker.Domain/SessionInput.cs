@@ -317,6 +317,68 @@ public static class SessionInput
     }
 
     /// <summary>
+    /// The fields of a planned AMRAP, For Time or EMOM part as the form would post them, with no score (ADR 0049): what
+    /// its score is checked against, and what pre-fills it.
+    /// </summary>
+    public static PartFields PlannedFields(SessionPart planned)
+    {
+        static string? Text(int? value) => value?.ToString(CultureInfo.InvariantCulture);
+        static IReadOnlyList<QuantityFields> Quantities(PartMovement set) =>
+            [.. set.OrderedQuantities().Select(q => new QuantityFields(Quantity.Code(q.Unit), q.Value.ToString("0.##", CultureInfo.InvariantCulture), q.Pair))];
+        var (type, duration, cap) = planned switch
+        {
+            AmrapPart amrap => (PartType.Amrap, (int?)amrap.DurationSeconds, (int?)null),
+            ForTimePart forTime => (PartType.ForTime, null, forTime.TimeCapSeconds),
+            EmomPart => (PartType.Emom, null, null),
+            _ => throw new ArgumentException($"A {planned.GetType().Name} has no score.", nameof(planned)),
+        };
+        var emom = planned as EmomPart;
+        return new PartFields(
+            type,
+            planned.Description,
+            DurationMinutes: Text(duration / 60),
+            DurationSeconds: Text(duration % 60),
+            CapMinutes: Text(cap / 60),
+            CapSeconds: Text(cap % 60),
+            IntervalSeconds: Text(emom?.IntervalSeconds),
+            IntervalCount: Text(emom?.IntervalCount),
+            Movements: [.. planned.Lines().Select(line => new LineFields(
+                line[0].MovementId,
+                Text(line[0].Reps),
+                Quantities(line[0]),
+                IsRest: line[0].RestSeconds is not null,
+                MoreSets: [.. line.Skip(1).Select(set => new LineSetFields(Text(set.Reps), Quantities(set)))]))],
+            Times: Text(planned.Times),
+            BenchmarkKey: planned.BenchmarkKey);
+    }
+
+    /// <summary>
+    /// Checks the score of a planned AMRAP, For Time or EMOM part done in a run (ADR 0049) under the rules of the form:
+    /// <paramref name="score"/> gives only the score fields, and the last round of each line in its
+    /// <see cref="PartFields.Movements"/>; everything else is the part as planned. Returns a part of the same type
+    /// holding the score, or the errors.
+    /// </summary>
+    public static (SessionPart? Scored, IReadOnlyList<FormError> Errors) Score(SessionPart planned, PartFields score)
+    {
+        var plan = PlannedFields(planned);
+        var fields = plan with
+        {
+            Rounds = score.Rounds,
+            ExtraReps = score.ExtraReps,
+            FullRound = score.FullRound,
+            Outcome = score.Outcome,
+            TimeMinutes = score.TimeMinutes,
+            TimeSeconds = score.TimeSeconds,
+            RepsAtCap = score.RepsAtCap,
+            TotalReps = score.TotalReps,
+            Movements = [.. plan.Movements!.Select((line, l) => line with { LastRound = score.Movements?.ElementAtOrDefault(l)?.LastRound })],
+        };
+        var hasLines = fields.Movements.Any(l => !l.IsRest);
+        var (part, errors) = fields.Type == PartType.Amrap ? Amrap(fields, hasLines, unscored: false) : Wrap(ValidatePart(fields, hasLines, unscored: false));
+        return errors.Count > 0 ? (null, errors) : (part, errors);
+    }
+
+    /// <summary>
     /// The length of a rest line (#95), typed "m:ss" or as whole minutes: null when blank, 0 when invalid or outside
     /// 0:05 to 30:00, else the seconds.
     /// </summary>

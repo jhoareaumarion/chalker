@@ -55,13 +55,17 @@
   const L = root.dataset;
   const $ = (id) => document.getElementById(id);
   const number = (value) => (value === undefined || value === '' ? null : Number(value));
-  const PARTS = [...document.querySelectorAll('[data-part]')].map((part) => ({
+  const PARTS = [...document.querySelectorAll('[data-part][data-title]')].map((part) => ({
     short: part.dataset.short,
     title: part.dataset.title,
     // What a line says of a bar holds for that bar alone (#340).
     equipment: [...part.querySelectorAll('[data-part-equipment] li')].map((item) => ({ text: item.textContent, bar: number(item.dataset.bar) })),
     // A part that searches for a first max (#571): the run asks the reps left after each set of 3.
     search: part.querySelector('[data-search]:not([data-search=""])') !== null,
+    // A WOD (ADR 0049): one step, its lines shown on it, its score asked at the end; its movements for the recap.
+    wod: part.dataset.wod || null,
+    lines: part.querySelector('[data-wod-lines]'),
+    movements: part.dataset.movements || '',
     steps: [...part.querySelectorAll('[data-step]')].map((step) => {
       const d = step.dataset;
       return { kind: d.kind, name: d.name, detail: d.detail, reps: number(d.reps), load: number(d.load), loadable: d.loadable === 'true', pair: d.pair === 'true', barbell: d.barbell === 'true', between: d.between === 'true',
@@ -86,12 +90,14 @@
   const KEY = `chalker-run:${L.key}`;
   // failed: the steps said failed; advice: a failed attempt waits for what to do next; added: the sets added after a failed
 // attempt (#570); asking: a set of the first-PR search is done and its reps in reserve are asked, rir: the answers (#571); cut: the step the part ends at when its lift was ended early.
-const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map(() => ({ step: 0, left: null, endsAt: null, paused: false, skipped: {}, reps: {}, loads: {}, held: {}, failed: {}, advice: false, asking: false, rir: {}, added: [], cut: null, variants: {} })) });
+// scores: what the score screen holds, by the name of each field (ADR 0049).
+const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, parts: PARTS.map(() => ({ step: 0, left: null, endsAt: null, paused: false, skipped: {}, reps: {}, loads: {}, held: {}, failed: {}, advice: false, asking: false, rir: {}, added: [], cut: null, variants: {} })) });
   let state = fresh();
   try {
     const kept = JSON.parse(localStorage.getItem(KEY));
     if (kept?.parts.length === PARTS.length) state = kept;
   } catch { /* nothing kept, or unreadable: start again */ }
+  state.scores ??= {};
   // The sets added during the run come back before anything reads the steps.
   state.parts.forEach((part, i) => {
     Object.assign(part, { failed: part.failed ?? {}, advice: part.advice ?? false, asking: part.asking ?? false, rir: part.rir ?? {}, added: part.added ?? [], cut: part.cut ?? null, variants: part.variants ?? {} });
@@ -174,11 +180,14 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     if (done(i)) { clear(); Object.assign(at(), { step: workBefore(i, at().step), reopened: true }); }
   };
   const nextPart = () => PARTS.findIndex((_, i) => i > state.part && !done(i));
-  // The last set of a part leads to the next one, and the last part to the recap.
+  // The WODs done, whose score is asked before the recap (ADR 0049).
+  const scoring = () => PARTS.map((_, i) => i).filter((i) => PARTS[i].wod && done(i) && !at(i).skipped[0]);
+  const ending = () => { state.screen = scoring().length ? 'score' : 'end'; };
+  // The last set of a part leads to the next one, and the last part to the scores, then the recap.
   const leaveWhenDone = () => {
     if (!done(state.part)) return;
     const next = nextPart();
-    if (next < 0) state.screen = 'end';
+    if (next < 0) ending();
     else go(next);
   };
   const advance = (skipped = false) => {
@@ -238,8 +247,14 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     begin() {
       state.started ??= Date.now();
       const i = PARTS.findIndex((_, n) => !done(n));
-      if (i < 0) state.screen = 'end'; else go(i);
+      if (i < 0) ending(); else go(i);
     },
+    // Every score is there and valid, or the athlete is kept on the screen with what to correct (ADR 0049).
+    scored() {
+      scoreErrors = checkScores();
+      if (scoreErrors.length === 0) state.screen = 'end';
+    },
+    score() { state.screen = 'score'; },
     open(i) { state.started ??= Date.now(); go(i); },
     home() { close(); pause(); state.screen = 'start'; },
     // With no timer running, during a set, pausing only marks the athlete as away.
@@ -350,13 +365,22 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
       const item = element('li', {});
       const button = partButton(i, 'btn run-part-row');
       button.append(element('strong', { textContent: part.title }), element('span', { textContent: status(i) }));
-      item.append(button, ...details(i).map((text) => element('p', { className: 'muted', textContent: text })));
+      item.append(button, ...details(i).map((text) => {
+        if (typeof text === 'string') return element('p', { className: 'muted', textContent: text });
+        const line = element('p', {});
+        line.append(element('strong', { className: 'num', textContent: text.strong }));
+        return line;
+      }));
       return item;
     }));
   }
 
-  // What was done in a part, a line a movement.
+  // What was done in a part, a line a movement; a WOD's score and its lines (ADR 0049).
   function recap(i) {
+    if (PARTS[i].wod) {
+      const shown = scoreText(i);
+      return [...(shown ? [{ strong: shown }] : []), ...(PARTS[i].movements ? [L.lAsPlanned.replace('{0}', PARTS[i].movements)] : [])];
+    }
     const lines = {}, instead = {};
     let missing = 0;
     PARTS[i].steps.forEach((step, index) => {
@@ -577,12 +601,18 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     $('run-easier').setAttribute('aria-label', down ? `${L.lEasier} : ${down}` : L.lEasier);
     $('run-harder').setAttribute('aria-label', up ? `${L.lHarder} : ${up}` : L.lHarder);
     $('run-target').classList.toggle('prewrap', step.kind === 'free');
+    // A WOD (ADR 0049): what it asks, its lines, and only « Terminé »: the box's clock times it.
+    const wod = step.kind === 'wod';
+    $('run-wod-note').hidden = !wod;
+    $('run-wod').hidden = !wod;
+    $('run-wod').replaceChildren(...(wod && part.lines ? [...part.lines.cloneNode(true).children] : []));
+    $('run-row').hidden = wod;
 
     // The step that really comes next, rests included, shown as a ghost of the card. The rest between two parts
     // already says what follows it.
     $('run-next').hidden = step.between || advising || asking;
     const after = part.steps[at().step + 1], following = nextPart();
-    $('run-next-name').textContent = after ? after.name : `${L.lEnd} ${part.title}`;
+    $('run-next-name').textContent = after ? after.name : wod && following < 0 ? L.lScore : `${L.lEnd} ${part.title}`;
     $('run-next-detail').textContent = after
       ? (after.kind === 'rest' ? (after.seconds ? clock(after.seconds) : '') : planned(at().step + 1))
       : following < 0 ? L.lThenRecap : `${L.lThen} ${PARTS[following].title}`;
@@ -595,6 +625,7 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     main.textContent = at().prep ? L.lNow
       : step.kind === 'rest' ? L.lContinue
       : step.kind === 'timed' ? (at().left === null ? L.lStart : L.lFinished)
+      : wod ? L.lWodDone
       : L.lSetDone;
     main.classList.toggle('btn-primary', !starts);
     main.classList.toggle('btn-timer-solid', starts);
@@ -648,7 +679,8 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
   }
 
   function render() {
-    for (const screen of ['start', 'step', 'end']) $(`run-${screen}`).hidden = state.screen !== screen;
+    for (const screen of ['start', 'step', 'score', 'end']) $(`run-${screen}`).hidden = state.screen !== screen;
+    renderScores();
     if (state.screen === 'start') {
       list($('run-overview'));
       $('run-problem').hidden = !L.lProblem;
@@ -659,6 +691,8 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
       for (const radio of $('run-start').querySelectorAll('input[name=bar]')) radio.checked = Number(radio.value) === bar();
     }
     if (state.screen === 'end') {
+      $('run-end-score').hidden = scoring().length === 0;
+      $('run-end-parts').hidden = scoring().length > 0;
       list($('run-summary'), recap);
       renderFailed();
       renderFound();
@@ -666,6 +700,135 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     if (state.screen === 'step') renderStep();
     tick();
   }
+
+  // The scores of the WODs done (ADR 0049): a card each, with the fields of the form for its type. A WOD not done has its
+  // card hidden and disabled, so that nothing of it is posted. What is typed is kept with the progress.
+  const CARDS = [...document.querySelectorAll('[data-score]')];
+  const cardOf = (i) => CARDS.find((card) => Number(card.dataset.score) === i);
+  const fields = () => $('run-score').querySelectorAll('input[name]');
+  for (const input of fields()) {
+    const kept = state.scores[input.name];
+    if (kept === undefined) continue;
+    if (input.type === 'radio') input.checked = input.value === kept;
+    else input.value = kept;
+  }
+  let scoreErrors = [];
+  const digits = (text) => /^\d{1,5}$/.test(text);
+  const count = (text) => (text === '' ? 0 : digits(text) ? Number(text) : null);
+
+  // An AMRAP's extra reps: the sum of its tiles, 0 on « Tour complet » (#521); typed when it has no tile.
+  function extraOf(card) {
+    const typed = card.querySelector('[data-extra-reps]');
+    if (typed) return count(typed.value.trim());
+    if (card.querySelector('input[value="full"]').checked) return 0;
+    return [...card.querySelectorAll('[data-count]')].filter((tile) => Number(tile.dataset.count) > 0)
+      .reduce((sum, tile) => (sum === null || count(tile.value.trim()) === null ? null : sum + count(tile.value.trim())), 0);
+  }
+
+  function renderScores() {
+    const asked = scoring();
+    for (const card of CARDS) {
+      const shown = asked.includes(Number(card.dataset.score));
+      card.hidden = !shown;
+      card.querySelector('fieldset').disabled = !shown;
+      const extra = card.querySelector('[data-extra]');
+      if (extra) extra.value = String(extraOf(card) ?? 0);
+    }
+    const errors = scoreErrors;
+    $('run-score-errors').hidden = errors.length === 0;
+    $('run-score-count').textContent = errors.length === 1 ? L.lMissingOne : L.lMissingOther.replace('{0}', errors.length);
+    $('run-score-list').replaceChildren(...errors.map(({ card, field, text }) => {
+      const link = element('a', { href: `#${field.id}`, textContent: `${card.dataset.title} : ${text}` });
+      const item = element('li', {});
+      item.append(link);
+      return item;
+    }));
+    for (const card of CARDS) {
+      const error = errors.find((e) => e.card === card);
+      const message = card.querySelector('[data-error]');
+      message.hidden = !error;
+      message.querySelector('span').textContent = error?.text ?? '';
+      for (const input of card.querySelectorAll('input:not([type=hidden])')) {
+        if (error && error.fields.includes(input)) input.setAttribute('aria-invalid', 'true');
+        else input.removeAttribute('aria-invalid');
+      }
+    }
+  }
+
+  // The rules of the session form (SessionInput), for the message of each card: the server checks them again.
+  function problemOf(card) {
+    const box = card.querySelector('[data-type]');
+    const value = (selector) => box.querySelector(selector)?.value.trim() ?? '';
+    if (box.dataset.type === 'amrap') {
+      const rounds = box.querySelector('[data-rounds]');
+      if (count(rounds.value.trim()) === null) return { text: L.lERounds, fields: [rounds] };
+      const typed = box.querySelector('[data-extra-reps]');
+      if (typed && count(typed.value.trim()) === null) return { text: L.lEExtra, fields: [typed] };
+      if (!typed && !box.querySelector('input[value="full"]').checked) {
+        const wrong = [...box.querySelectorAll('[data-count]')].find((tile) => Number(tile.dataset.count) > 0
+          && (count(tile.value.trim()) === null || count(tile.value.trim()) > Number(tile.dataset.count)));
+        if (wrong) return { text: L.lELast.replace('{0}', wrong.dataset.name).replace('{1}', wrong.dataset.of), fields: [wrong] };
+      }
+      return count(rounds.value.trim()) === 0 && extraOf(box) === 0 ? { text: L.lEScore, fields: [rounds] } : null;
+    }
+    if (box.dataset.type === 'fortime') {
+      const capped = box.querySelector('input[value="capped"]')?.checked;
+      if (capped) {
+        const reps = box.querySelector('[data-capreps]');
+        if (reps.value.trim() === '') return { text: L.lECapreps, fields: [reps] };
+        return count(reps.value.trim()) === null ? { text: L.lECaprepsInvalid, fields: [reps] } : null;
+      }
+      const time = [box.querySelector('[data-min]'), box.querySelector('[data-sec]')];
+      const [minutes, seconds] = [value('[data-min]'), value('[data-sec]')];
+      if (minutes === '' && seconds === '') return { text: L.lETime, fields: time };
+      if (count(minutes) === null || count(seconds) === null || count(seconds) > 59) return { text: L.lETimeInvalid, fields: time };
+      const total = count(minutes) * 60 + count(seconds);
+      if (total < 1 || total > 35999) return { text: L.lETimeRange, fields: time };
+      return box.dataset.cap && total > Number(box.dataset.cap) ? { text: L.lETimeCap, fields: time } : null;
+    }
+    const total = box.querySelector('[data-total]');
+    if (total.value.trim() === '') return Number(box.dataset.sum) > 0 ? null : { text: L.lEResult, fields: [total] };
+    return digits(total.value.trim()) && Number(total.value.trim()) >= 1 ? null : { text: L.lETotal, fields: [total] };
+  }
+
+  const checkScores = () => scoring().map((i) => cardOf(i)).filter(Boolean)
+    .map((card) => ({ card, problem: problemOf(card) })).filter(({ problem }) => problem)
+    .map(({ card, problem }) => ({ card, ...problem, field: problem.fields[0] }));
+
+  // A WOD's score as its card will show it: "6t + 12", "4:48", "Cap + 38 reps", "113 reps".
+  function scoreText(i) {
+    const card = cardOf(i);
+    if (!card) return '';
+    const box = card.querySelector('[data-type]');
+    const reps = (n) => (n === 1 ? L.lScoreRep : L.lScoreReps).replace('{0}', n);
+    if (box.dataset.type === 'amrap') {
+      const rounds = count(box.querySelector('[data-rounds]').value.trim()) ?? 0, extra = extraOf(box) ?? 0;
+      return rounds === 0 ? reps(extra) : extra === 0 ? L.lScoreRounds.replace('{0}', rounds) : L.lScoreExtra.replace('{0}', rounds).replace('{1}', extra);
+    }
+    if (box.dataset.type === 'fortime') {
+      if (box.querySelector('input[value="capped"]')?.checked) {
+        const atCap = count(box.querySelector('[data-capreps]').value.trim()) ?? 0;
+        return (atCap === 1 ? L.lScoreCapOne : L.lScoreCapOther).replace('{0}', atCap);
+      }
+      const total = (count(box.querySelector('[data-min]').value.trim()) ?? 0) * 60 + (count(box.querySelector('[data-sec]').value.trim()) ?? 0);
+      return clock(total);
+    }
+    const total = box.querySelector('[data-total]').value.trim();
+    return reps(total === '' ? Number(box.dataset.sum) : Number(total));
+  }
+
+  // What is typed is kept with the progress, and the extra reps follow the tiles.
+  const remember = (event) => {
+    const input = event.target;
+    if (!input.closest?.('#run-score') || !input.name) return;
+    if (input.type !== 'radio' || input.checked) state.scores[input.name] = input.value;
+    const card = input.closest('[data-score]');
+    const extra = card?.querySelector('[data-extra]');
+    if (extra) extra.value = String(extraOf(card) ?? 0);
+    save();
+  };
+  root.addEventListener('input', remember);
+  root.addEventListener('change', remember);
 
   // One beep for each second: a double one at ten seconds, then the countdown.
   let heard = '';
@@ -792,6 +955,8 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, parts: PARTS.map
     actions[button.dataset.do](Number(button.dataset.part), Number(button.dataset.index));
     save();
     render();
+    if (button.dataset.do === 'scored' && scoreErrors.length) $('run-score-errors').focus();
+    if (button.dataset.do !== 'scored') scoreErrors = [];
   });
   // Quitting a begun run drops its progress, so it is asked first. A validation waiting in the outbox is not lost.
   const leave = $('run-leave');
