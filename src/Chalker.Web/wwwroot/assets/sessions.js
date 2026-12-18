@@ -430,3 +430,18 @@ const wireBenchmarkVersions = () => {
   });
 };
 wireBenchmarkVersions();
+
+// Profil (#677): « Homme » or « Femme » is saved as soon as it is chosen and « Enregistrer » is hidden; without the script the
+// button saves. The page comes back from the save, so the focus is put back on the choice for the next arrow key.
+const wireBenchmarkLoadsSave = () => {
+  const form = document.querySelector('[data-benchmark-loads-save]');
+  if (!form) return;
+  form.querySelector('[data-save-button]').hidden = true;
+  form.addEventListener('change', (event) => {
+    if (event.target.matches('input[name="BenchmarkLoads"]')) form.requestSubmit();
+  });
+  if (new URLSearchParams(location.search).has('benchmarkLoadsSaved')) {
+    form.querySelector('input[name="BenchmarkLoads"]:checked')?.focus();
+  }
+};
+wireBenchmarkLoadsSave();
