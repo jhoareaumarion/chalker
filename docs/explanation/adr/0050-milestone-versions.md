@@ -3,6 +3,7 @@
 - Status: accepted by the owner on 2026-12-17, with these answers: a minor's French title is the `Changelog:` line of the milestone description; a milestone completes when its epic, last, is closed; the five complete milestones (M12, M14, M15, M19, M21) were closed before #656 ships and stay history
 - Date: 2026-12-17
 - Issues: #655, for #656, #657 and #658 (epic #654)
+- Amended: 2026-12-18 by the owner, a major may also be their choice (section 7, #727)
 - Amends: [0033](0033-changelog-from-pull-requests.md) (the changelog is grouped by minor version) and the versioning convention of `CLAUDE.md`
 
 ## Context
@@ -81,6 +82,16 @@ Rejected: grouping each entry under the milestone of its pull request's issue. I
 - `CLAUDE.md`, Backlog and project: a milestone is one minor version; it closes by itself when its last issue, the epic included, closes; its description has a `Changelog:` line; a released milestone is not reopened for new work. Milestones still run in parallel: nothing forces one at a time.
 - ADR 0033: amended for the grouping (section 5); its status line points here at acceptance.
 - `docs/reference/configuration.md` (the Tags row) and the comment of `GitVersion.yml`, which still speaks of squash merges.
+
+### 7. A major the owner chooses (2026-12-18, #727)
+
+Version 1.0.0 marks the app as complete for the owner; nothing breaks. A major with no breaking change is made so:
+
+1. The milestone to release keeps one last issue open, the release itself: closing the last one would make a minor.
+2. A documentation-only pull request holds a `docs!:` commit. GitVersion then gives the next major; the merge alone releases nothing, as the app is unchanged and no milestone is closed.
+3. The release issue is closed right after. The milestone closes, and CI releases the major with it.
+
+No other pull request merges between 2 and 3: one that needs the app would take the major without the milestone, which would then make a minor of its own.
 
 ## Consequences
 
