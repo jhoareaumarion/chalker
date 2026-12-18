@@ -1,6 +1,6 @@
 # 0049. « Planifier une séance » chooses the kind of session; a plan may hold a WOD, whose score is asked once its time has come
 
-- Status: accepted by the owner on 2026-12-17, with #646 split in two: #646 (plan and validate through the form) and #650 (« Lancer »)
+- Status: accepted by the owner on 2026-12-17, with #646 split in two: #646 (plan and validate through the form) and #650 (« Lancer »). The kind was renamed from « Renfo PR » to « Renfo haltéro » on 2026-12-18 (#680).
 - Date: 2026-12-17
 - Issues: #643, for #644, #645, #646, #647 and #650 (epic #607)
 - Amends: [0029](0029-planned-sessions-and-proposed-renfo.md) (a plan may hold a WOD), [0032](0032-run-a-planned-session.md) (a WOD step and its score at the end of the run), [0047](0047-benchmarks.md) (an attempt is a part of a done session) and [0048](0048-home-page-of-the-day.md) (the address of the retest suggestion)
@@ -11,7 +11,7 @@ An athlete plans a session from three places today: « Prévoir un renfo » of t
 
 The owner decided on 2026-12-17 (#607, #643):
 
-- « Planifier une séance » stands beside « Faire une séance » in the Aujourd'hui block of the home page (ADR 0048, amended). It opens a page to choose **WOD**, **Renfo PR**, **PR** or **Renfo Skill**; WOD then asks **Benchmark** or **Libre**. Both pages are laid out as the current preparation pages.
+- « Planifier une séance » stands beside « Faire une séance » in the Aujourd'hui block of the home page (ADR 0048, amended). It opens a page to choose **WOD**, **Renfo haltéro**, **PR** or **Renfo Skill**; WOD then asks **Benchmark** or **Libre**. Both pages are laid out as the current preparation pages.
 - **A WOD's score is required only for a session whose date and time have passed.** A WOD planned for later is saved without one.
 - **« Lancer » on a plan holding a WOD runs it, and the end of the run asks the WOD's score.** No WOD timer in this milestone.
 - It is built in M23, after M22 (benchmarks, ADR 0047).
@@ -22,7 +22,7 @@ The architect's review of #643 listed what the code makes this touch: the score 
 
 ### The two choice pages
 
-- **`/sessions/plan/kind`**: « Quel type de séance ? », four rows in this order: WOD, Renfo PR, PR, Renfo Skill, each with its pictogram and one line saying what it plans. Renfo PR opens `/prs/renfo` (ADR 0046), PR opens `/prs/session` (ADR 0045), Renfo Skill opens `/skills/renfo` (ADR 0029). WOD opens the next page.
+- **`/sessions/plan/kind`**: « Quel type de séance ? », four rows in this order: WOD, Renfo haltéro, PR, Renfo Skill, each with its pictogram and one line saying what it plans. Renfo haltéro opens `/prs/renfo` (ADR 0046), PR opens `/prs/session` (ADR 0045), Renfo Skill opens `/skills/renfo` (ADR 0029). WOD opens the next page.
 - **`/sessions/plan/wod`**: « Quel WOD ? », two rows: Benchmark and Libre.
 - Both are pages of links, laid out as the first step of « Prévoir un renfo » (a title, an intro sentence, one tappable row per choice, a back link): they work without script and store nothing.
 - « Planifier une séance » is the only way to them; the existing entries of the skills and of the PR board stay as they are.
