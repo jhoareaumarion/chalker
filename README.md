@@ -1,6 +1,6 @@
 # Chalker
 
-Chalker is a private training log for a small group of friends who do CrossFit and open gym. An athlete logs sessions, keeps rep-max records per lift with their PR history, and marks gymnastics skills as achieved on a skill tree. It is a phone-first web application in French, self-hosted on a homelab, where nothing is visible without a Keycloak account in the Chalker group.
+Chalker is a private training log for a small group of friends who do CrossFit and open gym. An athlete logs sessions, keeps rep-max records per lift with their PR history, and marks gymnastics skills as achieved on a skill tree. It is a phone-first web application in French, self-hosted on a homelab, where nothing is visible without a Keycloak account in the Chalker organization.
 
 It is built with .NET 11 (ASP.NET Core Razor Pages, EF Core) and PostgreSQL 18, and ships as one container image: `ghcr.io/jhoareaumarion/chalker`.
 

@@ -20,7 +20,7 @@ docker run -d --name chalker-kc -p 8180:8080 \
   quay.io/keycloak/keycloak:26.4 start-dev
 ```
 
-Open <http://localhost:8180>, sign in as `admin` / `admin`, and in the `master` realm follow [Set up the Keycloak client](../how-to/set-up-keycloak-client.md) with `http://localhost:8080` as the public URL. Then create a user (**Users → Add user**), give it a password (**Credentials**, temporary off) and add it to the `chalker` group.
+Open <http://localhost:8180>, sign in as `admin` / `admin`, and in the `master` realm follow [Set up the Keycloak client](../how-to/set-up-keycloak-client.md) with `http://localhost:8080` as the public URL. Then create a user (**Users → Add user**), give it a password (**Credentials**, temporary off) and add it to the organization (**Organizations → chalker → Members → Add member**); no mail server is needed for that.
 
 ## 3. Set the configuration
 
@@ -29,6 +29,8 @@ export Chalker__PublicUrl=http://localhost:8080
 export Chalker__Auth__Authority=http://localhost:8180/realms/master
 export Chalker__Auth__ClientId=chalker
 export Chalker__Auth__ClientSecret=<the client secret from Keycloak>
+export Chalker__Auth__GroupClaim=organization
+export Chalker__Auth__RequiredGroup=chalker
 export Chalker__Database__Host=localhost
 export Chalker__Database__Name=chalker
 export Chalker__Database__Username=chalker

@@ -90,7 +90,7 @@ Server-side sign-in sessions (#17, #20).
 | Column | Type | Rule |
 | --- | --- | --- |
 | `id` | bytea | primary key; SHA-256 of the identifier held in the cookie |
-| `athlete_id` | uuid | null for a signed-in user outside the group; else references `athletes(id)` |
+| `athlete_id` | uuid | null for a signed-in user who is not a member; else references `athletes(id)` |
 | `ticket` | bytea | not null; the serialised authentication ticket, protected with the data-protection keys; contains the ID token |
 | `created_at` | timestamptz | not null |
 | `expires_at` | timestamptz | not null; `created_at` plus the session lifetime; indexed |

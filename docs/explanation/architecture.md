@@ -44,7 +44,7 @@ There is one deployable, the `Chalker.Web` image. It contains the whole applicat
 | `Chalker.Domain` | Entities and value types (load, duration), validation rules (which return codes, not sentences), score formatting, PR derivation, skill catalogue with states and layout. No database, no HTTP. (The workout text parser would live here; it is deferred, see [0008](adr/0008-workout-text-parsing.md).) | [0001](adr/0001-dotnet-11-and-solution-layout.md), [0007](adr/0007-catalogues-and-derived-state.md) |
 | `Chalker.Web` / Pages | Razor Pages by feature area: Sessions, PRs, Lifts, Skills, Profile. Server-rendered HTML; htmx swaps fragments. | [0002](adr/0002-server-rendered-razor-pages-with-htmx.md) |
 | `Chalker.Web` / Resources | The French interface text, in resource files by feature area, read through `IStringLocalizer`. Pages and code contain no sentences. | [0009](adr/0009-french-only-ui-and-fixed-locale.md) |
-| `Chalker.Web` / Auth | OIDC sign-in, server-side session store, group gate, athlete provisioning, sign-out. | [0004](adr/0004-oidc-server-side-session-and-group-gate.md) |
+| `Chalker.Web` / Auth | OIDC sign-in, server-side session store, membership check, athlete provisioning, sign-out. | [0004](adr/0004-oidc-server-side-session-and-group-gate.md) |
 | `Chalker.Web` / Data | One EF Core `DbContext`, the ownership filter and write interceptor, migrations, movement seeding. | [0003](adr/0003-postgresql-ef-core-and-migrations.md), [0005](adr/0005-per-athlete-isolation.md) |
 | `Chalker.Web` / Security | Response headers and CSP, antiforgery, rate limiting, public-endpoint list. | [0002](adr/0002-server-rendered-razor-pages-with-htmx.md), [0004](adr/0004-oidc-server-side-session-and-group-gate.md), [0011](adr/0011-runtime-shape.md) |
 | `Chalker.Web` / Operations | Health endpoints on the management port, `migrate` command, logging, configuration validation. | [0011](adr/0011-runtime-shape.md) |
@@ -58,7 +58,7 @@ The tables are described in the [data model reference](../reference/data-model.m
 1. The gateway terminates TLS and forwards to port 8080.
 2. Rate limiting, then security headers, apply to everything.
 3. The session cookie is resolved to a session row. No session: a page request is redirected to Keycloak, an htmx request gets 401.
-4. Authorisation: unless the endpoint is on the public list, the session must belong to an athlete (a member of the Keycloak group). Otherwise: the 403 page.
+4. Authorisation: unless the endpoint is on the public list, the session must belong to an athlete (a member of the Keycloak organization, [0051](adr/0051-access-by-keycloak-organization.md)). Otherwise: the 403 page.
 5. A POST must carry a valid antiforgery token, or gets 403.
 6. The page handler works through the `DbContext`, whose ownership filter limits every query to the current athlete. Another athlete's resource is simply not found: 404.
 7. The page renders HTML, taking every piece of text from the French resources. One JSON log line is written.
@@ -69,7 +69,7 @@ On port 8080: the OIDC callback paths (`/signin-oidc`, `/signout-callback-oidc`)
 
 ## The main flows
 
-**Sign-in.** Any page without a session redirects to Keycloak (authorisation code with PKCE). On return, the ID token is validated, the group claim is checked, the athlete is created or refreshed by issuer and `sub`, and a 24-hour session row is written. The browser holds only an opaque cookie. Sign-out deletes the row and ends the Keycloak session.
+**Sign-in.** Any page without a session redirects to Keycloak (authorisation code with PKCE). On return, the ID token is validated, the membership claim is checked, the athlete is created or refreshed by issuer and `sub`, and a 24-hour session row is written. The browser holds only an opaque cookie. Sign-out deletes the row and ends the Keycloak session.
 
 **Logging a session.** The session form is one HTML form holding the session and all its parts. Structural actions (add, remove or move a part, change its type, add a set) post the form and get it back re-rendered; nothing is stored. "Save" validates every part with the domain rules and writes the session, its parts and sets in one transaction, or nothing.
 

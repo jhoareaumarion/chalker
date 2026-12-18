@@ -38,8 +38,8 @@ A missing or malformed required setting stops the process at startup with a mess
 | `Chalker__Auth__Authority` | yes | | The OIDC issuer URL: the Keycloak realm, for example `https://auth.hoareau-marion.eu/realms/<realm>`. Must be reachable from the pod. |
 | `Chalker__Auth__ClientId` | yes | | The Keycloak client identifier. |
 | `Chalker__Auth__ClientSecret` | yes, secret | | The client secret. |
-| `Chalker__Auth__GroupClaim` | no | `groups` | The ID-token claim that lists the user's groups. |
-| `Chalker__Auth__RequiredGroup` | no | `chalker` | The value that must be present in that claim, compared exactly. |
+| `Chalker__Auth__GroupClaim` | no | `groups` | The ID-token claim that lists what the user belongs to: `groups`, or `organization` for Keycloak organizations, as deployed (ADR [0051](../explanation/adr/0051-access-by-keycloak-organization.md)). |
+| `Chalker__Auth__RequiredGroup` | no | `chalker` | The value that must be present in that claim, compared exactly: a group name, or an organization's alias. |
 | `Chalker__Auth__SessionLifetime` | no | `24:00:00` | Absolute lifetime of a Chalker session. |
 | `Chalker__Database__Host` | yes | | PostgreSQL host name. |
 | `Chalker__Database__Port` | no | `5432` | |
@@ -99,7 +99,7 @@ Every other registered route answers a request without a session with a redirect
 | Need | Detail |
 | --- | --- |
 | PostgreSQL 18 | Reachable with the settings above. The user must be able to create tables in the database. Its volume is on the homelab's NFS storage (owner's decision; risk and mitigations in ADR 0003). |
-| Keycloak client | Confidential; standard flow; PKCE S256; redirect URI `<PublicUrl>/signin-oidc`; post-logout redirect URI `<PublicUrl>/signout-callback-oidc`; a group-membership mapper adding the group claim to the ID token, without the full group path. |
+| Keycloak client | Confidential; standard flow; PKCE S256; redirect URI `<PublicUrl>/signin-oidc`; post-logout redirect URI `<PublicUrl>/signout-callback-oidc`; the client scope `organization` as a default scope, which adds the claim to the ID token ([how-to](../how-to/set-up-keycloak-client.md)). |
 | Outbound HTTPS to `api.github.com` | Only for bug reports and data requests (a movement an athlete added), when a token is set. |
 | Outbound HTTP to the photo-reading service | Only when `Chalker__PhotoReading__*` is set: the LiteLLM address, from the Chalker namespace. |
 | Outbound HTTPS to the push services | Only for notifications, when the keys are set: `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com`, `*.notify.windows.com`. |
