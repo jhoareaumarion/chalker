@@ -451,7 +451,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 /* Busy: the request this button sent has not come back yet. htmx puts
    .htmx-request on the element that sent the request; .is-busy is the
-   same look for the first-party script, on a button or on a sheet row
+   same look for the first-party script, on a button or on a photo row
    (#491: the photo being read). A half ring turns after the
    label; with reduced motion it stays still. */
 .btn.is-busy,
@@ -986,33 +986,13 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 }
 .dialog::backdrop { background: rgb(21 24 26 / 0.7); }
 
-/* Action sheet: the choice of a way to start, rising from the bottom of the
-   screen (D53). Same enhancement rule as the dialog: the page it enhances
-   always exists. It appears at once, with no slide. Its rows are the rows of
-   a list; a row that opens a file chooser is a label around a visually hidden
-   file input, so it is a target like any other. */
-.dialog-sheet {
-  position: fixed;
-  inset: auto 0 0 0;
-  z-index: calc(var(--z-nav) + 1);
-  width: 100%;
-  max-width: none;
-  max-height: 90dvh;
-  margin: 0;
-  overflow-y: auto;
-  padding: var(--s4) max(var(--s4), env(safe-area-inset-right, 0px)) calc(var(--s4) + env(safe-area-inset-bottom, 0px)) max(var(--s4), env(safe-area-inset-left, 0px));
-  border-width: var(--border) 0 0;
-  border-radius: var(--radius) var(--radius) 0 0;
-}
+/* A row that opens a file chooser is a label around a visually hidden file
+   input, so it is a target like any other. Unavailable, it stays in place. */
 .list label.row { cursor: pointer; }
 .list label.row:active { background: var(--pressed); }
 .list label.row:has(:focus-visible) { outline: var(--focus-width) solid var(--focus); outline-offset: -3px; }
 .list .row[aria-disabled="true"] { cursor: default; }
 .list .row[aria-disabled="true"] .row-title { color: var(--ink-2); }
-/* From 800 px: a window centred on the screen, like the confirmation dialog. */
-@media (min-width: 800px) {
-  .dialog-sheet { inset: 0; width: 28rem; max-width: calc(100% - 2 * var(--s4)); height: fit-content; margin: auto; border-width: var(--border); border-radius: var(--radius); }
-}
 
 /* ------------------------------------------------------------------ */
 /* 4. Domain blocks                                                    */

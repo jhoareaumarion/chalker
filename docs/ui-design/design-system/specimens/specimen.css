@@ -99,7 +99,3 @@
 /* An open dialog is positioned by the browser over the page; in a specimen
    it stays in the flow. */
 .spec-demo .dialog { position: static; margin: 0 auto; }
-
-/* The darkened backdrop of the action sheet frame: in the product it is the ::backdrop
-   of the modal dialog, which a non-modal dialog drawn in a frame does not have. */
-.spec-backdrop { position: fixed; inset: 0; z-index: calc(var(--z-nav) + 1); background: rgb(21 24 26 / 0.7); }
