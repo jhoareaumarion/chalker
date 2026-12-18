@@ -140,11 +140,24 @@ const setCounted = (line, set) => {
 
 const setCount = (line, set) => setCounted(line, set).count;
 
-// What a movement line counts in one round, and its unit, that of its first set: 0 for a rest line.
-const lineCount = (line) => {
-  if (line.querySelector('[data-rest]')) return { count: 0, unit: '' };
-  const sets = [...line.querySelectorAll('.line-sets > li')];
-  return { count: sets.reduce((sum, set) => sum + setCount(line, set), 0), unit: sets.length ? setCounted(line, sets[0]).unit : '' };
+// What each set of a line counts, leaving out those that count nothing: none for a rest line (#684).
+const setCounts = (line) => (line.querySelector('[data-rest]') ? [] : [...line.querySelectorAll('.line-sets > li')].map((set) => setCount(line, set)).filter((c) => c > 0));
+
+// The rounds an AMRAP's lines make and what each line counts in a round (#684, as SessionInput.RoundCounts): when every
+// line that counts has at least two sets, the rounds are the fewest sets and a line counts its last set; else the rounds
+// are typed (null) and a line counts the sum of its sets (#521). Its unit is that of its first set.
+const roundCounts = (lines) => {
+  const sets = lines.map(setCounts);
+  const counting = sets.filter((s) => s.length > 0);
+  const bySet = counting.length > 0 && counting.every((s) => s.length >= 2);
+  return {
+    rounds: bySet ? Math.min(...counting.map((s) => s.length)) : null,
+    counts: sets.map((s) => (bySet ? (s.at(-1) ?? 0) : s.reduce((sum, c) => sum + c, 0))),
+    units: lines.map((line) => {
+      const first = line.querySelector('.line-sets > li');
+      return first && !line.querySelector('[data-rest]') ? setCounted(line, first).unit : '';
+    }),
+  };
 };
 
 const sumOfSets = (part) => {
@@ -218,6 +231,7 @@ const followRound = (part) => {
   const p = rounds.id.replace(/-rounds$/, '');
   let sum = 0;
   let tiled = false;
+  const { rounds: setRounds, counts, units } = roundCounts(lines);
   tiles.forEach((tile, i) => {
     const input = tile.querySelector('input');
     const of = tile.querySelector('.tile-entry .unit');
@@ -229,7 +243,8 @@ const followRound = (part) => {
     // A figure missing from the page, as in a draft taken up, is the neutral one.
     const use = tile.querySelector('use');
     if (!document.getElementById(use.getAttribute('href').slice(1))) use.setAttribute('href', '#fig-neutral');
-    const { count, unit } = lineCount(lines[i]);
+    const count = counts[i];
+    const unit = units[i];
     tile.hidden = count === 0;
     of.textContent = format(list.dataset.of, unit ? `${count} ${unit}` : count);
     const value = input.value.trim();
@@ -245,6 +260,11 @@ const followRound = (part) => {
   extra.hidden = !tiled;
   extra.value = String(full ? 0 : sum);
   part.querySelector('[data-typed-extra]').hidden = tiled;
+  // #684: the rounds are computed from the sets, or typed.
+  const roundsOut = part.querySelector('[data-rounds]');
+  roundsOut.hidden = setRounds === null;
+  roundsOut.value = String(setRounds ?? 0);
+  part.querySelector('[data-typed-rounds]').hidden = setRounds !== null;
 };
 
 const followSums = (root) => {

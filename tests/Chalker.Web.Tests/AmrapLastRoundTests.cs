@@ -149,6 +149,33 @@ public class AmrapLastRoundTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(("0", "0"), (copy.QuerySelector("#p1-rounds")!.GetAttribute("value"), copy.QuerySelector("#p1-extra")!.TextContent));
     }
 
+    // #684: one set of each movement is one round; the rounds are computed, a tile takes one set.
+    [Fact]
+    public async Task The_rounds_are_the_sets_of_the_lines_and_a_tile_counts_one_set()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        (string, string)[] lines =
+        [
+            ("Parts[0].Rounds", "9"), ("Parts[0].ExtraReps", "0"),
+            ("Parts[0].Movements[0]", await Id("pull-up")), ("Parts[0].Reps[0]", "10"),
+            ("Parts[0].MoreSets[0].Line", "0"), ("Parts[0].MoreSets[0].Reps", "10"),
+            ("Parts[0].MoreSets[1].Line", "0"), ("Parts[0].MoreSets[1].Reps", "10"),
+            ("Parts[0].Movements[1]", await Id("burpee")), ("Parts[0].Reps[1]", "8"),
+            ("Parts[0].MoreSets[2].Line", "1"), ("Parts[0].MoreSets[2].Reps", "8"),
+        ];
+
+        var page = await (await Post(browser, [.. lines, ("Action", "show")])).ReadHtml();
+
+        Assert.Equal("2", page.QuerySelector("#partie-1 output[data-rounds]:not([hidden])")!.TextContent);
+        Assert.NotNull(page.QuerySelector("#partie-1 [data-typed-rounds][hidden] input#p1-rounds"));
+        Assert.Equal(["/ 10", "/ 8"], page.QuerySelectorAll("#partie-1 [data-tiles] .tile-entry .unit").Select(u => u.TextContent));
+
+        var saved = await Post(browser, [.. lines, ("Parts[0].LastRoundState", "partial"), ("Parts[0].LastRound[0]", "10"), ("Parts[0].LastRound[1]", "3")]);
+
+        Assert.Equal("2t + 13", (await Follow(browser, saved)).QuerySelector("main .score-hero .num")!.TextContent);
+        Assert.Equal("13 {10,3}", await Stored());
+    }
+
     // The mockup's round: Run 400 m, Pull-up 10, a rest, Burpee 8; the tiles as typed, none when null.
     private async Task<(string, string)[]> Round(string? run, string? pullUps, string? burpees) =>
     [

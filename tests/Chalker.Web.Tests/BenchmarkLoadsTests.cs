@@ -27,6 +27,8 @@ public class BenchmarkLoadsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["Homme", "Femme"], section.QuerySelectorAll(".seg label").Select(l => l.TextContent));
         Assert.Equal("Sert seulement aux charges prescrites des benchmarks : celles des hommes ou celles des femmes.", section.QuerySelector(".hint")!.TextContent);
         Assert.Empty(section.QuerySelectorAll("input:checked"));
+        // #677: the page keeps « Enregistrer », which saves without the script; the script hides it.
+        Assert.Equal("Enregistrer", section.QuerySelector("form[data-benchmark-loads-save] button[type=submit]")!.TextContent.Trim());
         Assert.True(page.QuerySelector("#h-settings")!.CompareDocumentPosition(section).HasFlag(AngleSharp.Dom.DocumentPositions.Following));
     }
 
