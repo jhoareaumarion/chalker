@@ -89,7 +89,7 @@ ADR 0048, mockup #609. The new blocks' few styles are in `assets/accueil.css`, h
 | File | Shows | Issues |
 | --- | --- | --- |
 | `accueil-matin.html`, `accueil-calme.html`, `accueil-nouveau.html` | The whole page: a busy morning, a quiet day, a new athlete | #610, #611, #612, #613, #614 |
-| `accueil-aujourdhui-etats.html` | Aujourd'hui: the planned cards of the sessions list (one, two, the next plan), nothing planned; « Faire une séance » of M22 | #610, #604 |
+| `accueil-aujourdhui-etats.html` | Aujourd'hui: at most one card of the sessions list (the plan of today, the session done today with or without its RPE), nothing today; « Faire une séance » of M22 | #610, #604, #693 |
 | `accueil-en-attente-etats.html` | En attente: the session to rate as its list card with a full-width RPE button, each line alone, several | #611 |
 | `accueil-regularite-etats.html` | Régularité: without and with a target, reached or not, over 8 weeks or fewer | #613 |
 | `accueil-mes-pr-etats.html` | Mes PR: recent PRs, « Premier PR », the retest question and when it is held back | #612, #614 |
