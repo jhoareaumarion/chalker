@@ -1,6 +1,6 @@
 # 0051. Access is membership of a Keycloak organization
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-18
 - Date: 2026-12-18
 - Issues: #19
 - Supersedes: in [0004](0004-oidc-server-side-session-and-group-gate.md), the Keycloak group as the condition of access; and in [0042](0042-sign-in-lasts-30-days.md), how the operator removes an athlete

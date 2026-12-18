@@ -1,6 +1,6 @@
 # 0042. A sign-in lasts 30 days as deployed
 
-- Status: accepted by the owner on 2026-12-15
+- Status: accepted by the owner on 2026-12-15; how the operator removes an athlete is superseded by [0051](0051-access-by-keycloak-organization.md) (an organization instead of a group)
 - Date: 2026-12-15
 - Issues: #17, #19
 - Supersedes: in [0004](0004-oidc-server-side-session-and-group-gate.md), the 24-hour lifetime and "removal from the group takes effect within 24 hours"
