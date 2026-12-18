@@ -290,6 +290,7 @@ Movements athletes added, completed by the seed. No study read: each level is ta
 | --- | --- | --- | --- | --- |
 | Plate row | Grand dorsal, trapèzes | Biceps, avant-bras, lombaires | Épaules, ischio-jambiers, abdominaux | the barbell row, by analogy; the grip on the rim of the plate raises the forearms |
 | Offset push-up | Pectoraux, triceps | Abdominaux, épaules | Quadriceps, fessiers, lombaires | [36]: the push-up, one hand raised; no direct study |
+| Snatch Grip Bent over Row | Grand dorsal, trapèzes | Biceps, lombaires, avant-bras, épaules | Ischio-jambiers, abdominaux | the barbell row, by analogy; the wide grip takes the elbows out to the sides, which raises the shoulders (rear deltoid) |
 
 ### Movements of the benchmarks (#615)
 

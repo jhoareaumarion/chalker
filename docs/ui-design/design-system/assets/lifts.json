@@ -2215,6 +2215,34 @@
         "Mollets",
         "Abdominaux"
       ]
+    },
+    {
+      "movement": "Snatch Grip Bent over Row",
+      "group": "weights",
+      "map": {
+        "lats": 3,
+        "traps": 3,
+        "biceps": 2,
+        "erectors": 2,
+        "forearms": 2,
+        "delts": 2,
+        "hamstrings": 1,
+        "abs": 1
+      },
+      "principal": [
+        "Grand dorsal",
+        "Trapèzes"
+      ],
+      "secondary": [
+        "Lombaires",
+        "Épaules",
+        "Biceps",
+        "Avant-bras"
+      ],
+      "support": [
+        "Ischio-jambiers",
+        "Abdominaux"
+      ]
     }
   ]
 }

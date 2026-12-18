@@ -2385,6 +2385,19 @@
         "secondary": ["quads", "traps", "forearms"],
         "support": ["glutes", "calves", "abs"]
       }
+    },
+    {
+      "name": "Snatch Grip Bent over Row",
+      "unit": "kg",
+      "lift": false,
+      "group": "weights",
+      "variantOf": "row",
+      "implements": ["barbell"],
+      "muscles": {
+        "principal": ["lats", "traps"],
+        "secondary": ["biceps", "erectors", "forearms", "delts"],
+        "support": ["hamstrings", "abs"]
+      }
     }
   ]
 }
