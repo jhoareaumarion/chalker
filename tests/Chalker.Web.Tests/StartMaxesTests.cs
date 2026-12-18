@@ -55,6 +55,16 @@ public class StartMaxesTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains("bar-muscle-up", step1.QuerySelector("main form.tree-fit")!.InnerHtml, StringComparison.Ordinal);
     }
 
+    // #686: going back to the list of the other lifts asks for its address again, which has no form to show.
+    [Fact]
+    public async Task The_list_of_other_lifts_opened_with_a_get_leads_to_step_2()
+    {
+        var response = await (await _app.SignedInBrowser(StubUser.Member())).Get("/start/maxes/lifts");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/start/maxes", response.Headers.Location!.OriginalString);
+    }
+
     [Fact]
     public async Task A_partial_form_records_one_1RM_per_filled_field_at_the_date_and_the_prs_follow()
     {

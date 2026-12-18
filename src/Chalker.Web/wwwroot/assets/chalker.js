@@ -5,6 +5,11 @@
 // skills.js, sessions.js, offline.js, account.js, run.js, the outbox, outbox.js, and the service worker, /sw.js. They are
 // classic scripts that share one global scope: a name declared at the top of one is taken in all.
 
+// A page that answered a form is `no-store` (ADR 0004): the browser keeps no copy and, going back, would ask to send
+// the form again ("Confirm form resubmission"). Replacing the entry by itself makes it a plain GET of the address.
+// It changes nothing on a page opened with GET.
+history.replaceState(history.state, '', location.href);
+
 // Wires up the conveniences below in a page, or in the region htmx has just put in it.
 const enhance = (root) => {
   requireFilled(root);
