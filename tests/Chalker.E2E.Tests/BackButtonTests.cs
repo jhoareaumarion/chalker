@@ -39,7 +39,7 @@ public sealed class BackButtonTests(PostgresServer postgres)
         });
         var page = phone.Page;
         var posts = CountPosts(page);
-        await page.Visit("/");
+        await page.Visit("/sessions/choose/wod");
 
         // Not an image: the answer is the form with a message, as for any reading that fails.
         await page.Locator("#photo-gallery").SetInputFilesAsync(new FilePayload { Name = "board.txt", MimeType = "text/plain", Buffer = "no"u8.ToArray() });

@@ -72,8 +72,11 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     /// <summary>The form holds a plan (#204): dated today or later, every type offered but no score (ADR 0049).</summary>
     public virtual bool Planning => false;
 
-    /// <summary>A plan of « Libre » (ADR 0049): dated after now, not only today or later.</summary>
-    public virtual bool Ahead => false;
+    /// <summary>
+    /// The form of a new session (ADR 0052): its score, its RPE and its button follow its date, by the script; without it
+    /// every field shows.
+    /// </summary>
+    public virtual bool FollowsDate => false;
 
     /// <summary>The resource key of the line above the heading, if any.</summary>
     public virtual string? Eyebrow => null;
@@ -102,23 +105,23 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     protected MovementCatalogue Catalogue => catalogue;
 
-    protected DateTimeOffset Now => time.GetUtcNow();
+    public DateTimeOffset Now => time.GetUtcNow();
 
     /// <summary>The id of the field an error belongs to, for the summary links and the messages under the fields.</summary>
     public static string FieldOf(FormError error) => error switch
     {
         { Part: { } part } => $"p{part + 1}-{PartFormView.FieldOf(error)}",
-        { Code: SessionError.DateRequired or SessionError.DateInFuture or SessionError.DateInPast or SessionError.PlanNotAhead } => "date",
+        { Code: SessionError.DateRequired or SessionError.DateInFuture or SessionError.DateInPast } => "date",
         { Code: SessionError.PartCountInvalid } => "add-h",
         _ => "notes",
     };
 
     public SessionError? ErrorFor(string field) => Errors.Where(e => e.Part is null && FieldOf(e) == field).Select(e => (SessionError?)e.Code).FirstOrDefault();
 
-    public PartFormView PartView(int index) => new(Parts[index], index, Parts.Count, [.. Errors.Where(e => e.Part == index)], Choices, Athlete is { } a ? a.DefaultFor : null, Planning, Proposing, line => CanDraw(Parts[index], line));
+    public PartFormView PartView(int index) => new(Parts[index], index, Parts.Count, [.. Errors.Where(e => e.Part == index)], Choices, Athlete is { } a ? a.DefaultFor : null, Planning, Proposing, line => CanDraw(Parts[index], line), FollowsDate);
 
     /// <summary>An empty part, for the template the script copies to add one.</summary>
-    public PartFormView NewPartView() => new(new PartForm(), 0, 1, [], Choices, Athlete is { } a ? a.DefaultFor : null, Planning, Proposing);
+    public PartFormView NewPartView() => new(new PartForm(), 0, 1, [], Choices, Athlete is { } a ? a.DefaultFor : null, Planning, Proposing, FollowsDate: FollowsDate);
 
     /// <summary>
     /// The lines and the picker the script copies into a part: one line per kind of movement, with its defaults, and
@@ -228,7 +231,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         FillLines();
 
         // A date the browser mangled does not bind and arrives as null: it is reported as missing.
-        var (input, errors) = SessionInput.Validate(Date, Notes, [.. Parts.Select(p => p.ToFields(Choices))], LocalNow, Planning, CanPlan, Benchmarks, Ahead);
+        var (input, errors) = SessionInput.Validate(Date, Notes, [.. Parts.Select(p => p.ToFields(Choices))], LocalNow, Planning, CanPlan, Benchmarks);
         // A movement read from a photo that is still unknown stops the save, whatever else is right (#427).
         var unresolved = Parts.Select((p, i) => (p, i)).Where(x => x.p.Unresolved.Count > 0).Select(x => new FormError(x.i, SessionError.MovementUnresolved)).ToList();
         Errors = [.. errors, .. unresolved];

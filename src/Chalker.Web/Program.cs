@@ -215,6 +215,9 @@ app.Use((context, next) =>
     return next(context);
 });
 app.MapRazorPages();
+// The pages of « Planifier une séance », replaced by those of « Nouvelle séance » (ADR 0052).
+app.MapGet("/sessions/plan/kind", () => Results.Redirect("/sessions/choose"));
+app.MapGet("/sessions/plan/wod", () => Results.Redirect("/sessions/choose/wod"));
 
 await app.RunAsync();
 return 0;

@@ -11,10 +11,9 @@
 }
 @* #601, #624, ADR 0047: step 2, the version. A form that posts, so that a choice of loads asked here is kept as the athlete's. *@
 <form method="post" asp-antiforgery="true" novalidate class="stack" data-benchmark-versions>
-@if (Model.Plan) { <input type="hidden" name="plan" value="1" /> }
-<p class="eyebrow">@T[Model.Plan ? "BenchPlan.Step2" : "Bench.Step2"]</p>
+<p class="eyebrow">@T["Bench.Step2"]</p>
 <div class="back-title">
-<partial name="_Back" model='BenchmarkPages.CatalogueFor(Model.Plan)' />
+<partial name="_Back" model="Request.Carry(BenchmarkPages.Catalogue)" />
 <h1>@Model.Benchmark.Name</h1>
 </div>
 <p class="muted">@Model.Heading</p>
@@ -38,5 +37,5 @@
 {
 <p class="muted small">@T["Bench.Loads." + BenchmarkLoadsKey.Of(Model.Loads!.Value)] <a class="text-link" href="/profile">@T["Bench.Profile"]</a>.</p>
 }
-<div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T[Model.Plan ? "BenchPlan.Fill" : "Bench.Fill"]</button></div>
+<div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Bench.Fill"]</button></div>
 </form>

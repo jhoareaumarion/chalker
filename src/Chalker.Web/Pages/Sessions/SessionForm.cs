@@ -845,7 +845,7 @@ public sealed class SetForm
 /// What the session form needs to show one part: its values, its 0-based index, the number of parts, its errors
 /// (with <see cref="FormError.Part"/> already matched) and the movement catalogue.
 /// </summary>
-public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnlyList<FormError> Errors, MovementChoices Choices, Func<StandardKind, decimal>? Defaults = null, bool Planning = false, bool Proposed = false, Func<int, bool>? Drawable = null)
+public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnlyList<FormError> Errors, MovementChoices Choices, Func<StandardKind, decimal>? Defaults = null, bool Planning = false, bool Proposed = false, Func<int, bool>? Drawable = null, bool FollowsDate = false)
 {
     /// <summary>A random draw has something to put on line <paramref name="line"/> (#261).</summary>
     public bool CanDraw(int line) => Drawable?.Invoke(line) == true;

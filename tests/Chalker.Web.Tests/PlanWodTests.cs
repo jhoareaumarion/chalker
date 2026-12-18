@@ -8,10 +8,10 @@ using Npgsql;
 
 namespace Chalker.Web.Tests;
 
-// #646, ADR 0049: plan a WOD of my own for a later day with « Libre », then validate it with its score.
+// #646, #704, ADR 0049, ADR 0052: the form of a new session is done or to come by its date; a planned WOD is validated with its score.
 public class PlanWodTests(PostgresServer postgres) : IAsyncLifetime
 {
-    private const string Libre = "/sessions/new?plan=1";
+    private const string Libre = "/sessions/new";
 
     private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
 
@@ -29,7 +29,7 @@ public class PlanWodTests(PostgresServer postgres) : IAsyncLifetime
 
     private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    /// <summary>An AMRAP with a movement line, a For Time and an EMOM, as the plan form posts them: no score field.</summary>
+    /// <summary>An AMRAP with a movement line, a For Time and an EMOM, as the form posts them for a date to come: no score field.</summary>
     private async Task<(string, string)[]> Wods(string date) =>
     [
         ("Date", date),
@@ -39,28 +39,112 @@ public class PlanWodTests(PostgresServer postgres) : IAsyncLifetime
     ];
 
     [Fact]
-    public async Task Libre_opens_the_session_form_as_a_plan_for_tomorrow_with_every_type_and_no_score()
+    public async Task Libre_opens_the_form_dated_now_with_what_shows_for_a_past_date_and_what_waits_for_one_to_come()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var page = await (await browser.Get(Libre)).ReadHtml();
 
-        Assert.Equal("Planifier une séance", page.QuerySelector("main h1")!.TextContent.Trim());
-        Assert.Equal("Planifier · WOD libre", page.QuerySelector("main .eyebrow")!.TextContent.Trim());
-        // #645, ADR 0049: the back arrow goes to « Quel WOD ? », not to the sessions list.
-        Assert.Equal("/sessions/plan/wod", page.QuerySelector("main .back-title a")!.GetAttribute("href"));
-        var date = page.QuerySelector("input#date")!;
-        Assert.Equal((Iso(Today.AddDays(1)) + "T00:00", Minute(LocalNow)), (date.GetAttribute("value"), date.GetAttribute("min")));
-        Assert.Equal("Date et heure prévues", page.QuerySelector("label[for=date]")!.TextContent);
-        Assert.Equal("À venir. Pour une séance déjà faite, « Faire une séance ».", page.QuerySelector("#date-hint")!.TextContent);
+        Assert.Equal("Nouvelle séance", page.QuerySelector("main h1")!.TextContent.Trim());
+        Assert.Equal("Nouvelle séance · WOD libre", page.QuerySelector("main .eyebrow")!.TextContent.Trim());
+        Assert.Equal("/sessions/choose/wod", page.QuerySelector("main .back-title a")!.GetAttribute("href"));
+        Assert.Equal(Minute(LocalNow), page.QuerySelector("input#date")!.GetAttribute("value"));
+        Assert.Equal("Date et heure", page.QuerySelector("label[for=date]")!.TextContent);
         Assert.Equal(["amrap", "for_time", "emom", "strength", "accessory", "free_form"], page.QuerySelectorAll("#partie-1 .seg-types input").Select(i => i.GetAttribute("value")));
-        Assert.Empty(page.QuerySelectorAll("input[name$='.Rounds'], input[name$='.ExtraReps'], input[name$='.Outcome'], input[name$='.TimeMin'], input[name$='.RepsAtCap'], input[name$='.TotalReps'], input[name=Rpe]"));
-        Assert.Equal("Le score se saisit une fois la séance passée : en la validant, ou à la fin de « Lancer ».", page.QuerySelector("#partie-1 p.if-amrap#p1-later-amrap")!.TextContent);
-        Assert.NotNull(page.QuerySelector("#partie-1 p.if-fortime#p1-later-fortime"));
-        Assert.NotNull(page.QuerySelector("#partie-1 p.if-emom#p1-later-emom"));
-        Assert.Equal("Planifier", page.QuerySelector(".actionbar button")!.TextContent.Trim());
-        // The draft of « Faire une séance » is not taken up into a plan.
-        Assert.Equal("", page.QuerySelector("form#session-form")!.GetAttribute("data-draft") ?? "");
+        // Without the script everything shows; the script follows the date from these marks.
+        foreach (var field in new[] { "#p1-rounds", "#p1-time-min", "#p1-totalreps", "#rpe-5" })
+        {
+            Assert.False(page.QuerySelector(field)!.Closest("[data-when=past]")!.HasAttribute("hidden"));
+        }
+
+        var later = page.QuerySelectorAll("#partie-1 [data-when=ahead]");
+        Assert.Equal(["p1-later-amrap", "p1-later-fortime", "p1-later-emom"], later.Select(p => p.Id));
+        Assert.All(later, p => Assert.True(p.HasAttribute("hidden")));
+        Assert.Equal("Le score se saisit une fois la séance passée : en la validant, ou à la fin de « Lancer ».", later[0].TextContent);
+        Assert.Equal(["Enregistrer la séance"], page.QuerySelectorAll(".actionbar button span:not([hidden])").Select(s => s.TextContent));
+        Assert.Equal(["Planifier"], page.QuerySelectorAll(".actionbar button span[hidden]").Select(s => s.TextContent));
+        Assert.True(page.QuerySelector("[data-unsaved-result]")!.HasAttribute("hidden"));
+    }
+
+    [Fact]
+    public async Task Renfo_libre_opens_the_empty_form_with_a_Renfo_and_an_unknown_type_is_ignored()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await (await browser.Get("/sessions/new?type=accessory")).ReadHtml();
+
+        Assert.Equal("Nouvelle séance · Renfo libre", page.QuerySelector("main .eyebrow")!.TextContent.Trim());
+        Assert.Equal("/sessions/choose", page.QuerySelector("main .back-title a")!.GetAttribute("href"));
+        Assert.Equal(Minute(LocalNow), page.QuerySelector("input#date")!.GetAttribute("value"));
+        Assert.Equal("accessory", Assert.Single(page.QuerySelectorAll("section.part .seg-types input[checked]")).GetAttribute("value"));
+        Assert.Empty(page.QuerySelectorAll("#p1-mv .mv-item"));
+        var unknown = await (await browser.Get("/sessions/new?type=yoga")).ReadHtml();
+        Assert.Empty(unknown.QuerySelectorAll("section.part .seg-types input[checked]"));
+        Assert.Equal("Nouvelle séance · WOD libre", unknown.QuerySelector("main .eyebrow")!.TextContent.Trim());
+    }
+
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(1, true)]
+    public async Task A_Renfo_libre_is_done_or_planned_by_its_date_and_a_plan_takes_no_effort(int days, bool planned)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var saved = await browser.Post("/sessions/new?type=accessory", await browser.AntiforgeryToken(Libre),
+            ("Date", Minute(LocalNow.AddDays(days))), ("Rpe", "7"), ("Parts[0].Type", "accessory"), ("Parts[0].Movements[0]", await MovementId("burpee")), ("Parts[0].Reps[0]", "10"));
+
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        var id = Html.SessionId(saved.Headers.Location!.OriginalString);
+        Assert.Equal(planned, await Planned(id));
+        await using var scope = _app.Services.CreateAsyncScope();
+        var rpe = await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database
+            .SqlQueryRaw<short?>("select rpe as \"Value\" from sessions where id = {0}", Guid.Parse(id)).SingleAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(planned ? null : (short?)7, rpe);
+    }
+
+    // ADR 0043: to come is judged in the athlete's zone; 14 hours ahead of UTC, the time of Paris is already past.
+    [Fact]
+    public async Task To_come_is_judged_in_the_athletes_zone()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken(Libre);
+        var inParis = Minute(LocalNow.AddHours(1));
+        Assert.True(await Planned(Html.SessionId((await browser.Post(Libre, token, await Wods(inParis))).Headers.Location!.OriginalString)));
+
+        await using (var scope = _app.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database.ExecuteSqlRawAsync("update athletes set time_zone = 'Pacific/Kiritimati'", TestContext.Current.CancellationToken);
+        }
+
+        var form = await (await browser.Get(Libre)).ReadHtml();
+        Assert.Equal("Pacific/Kiritimati", form.QuerySelector("input#date")!.GetAttribute("data-zone"));
+        var refused = await browser.Post(Libre, token, await Wods(inParis));
+        Assert.Equal(["#p1-rounds", "#p2-time-min", "#p3-totalreps"], (await refused.ReadHtml()).QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+    }
+
+    // A plan put in the outbox of a phone before #704, sent since: its address still carries plan=1.
+    [Fact]
+    public async Task A_plan_queued_with_the_old_address_is_saved_and_the_old_address_opens_the_form_dated_now()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/sessions/new?plan=1")
+        {
+            Content = new FormUrlEncodedContent([
+                .. (await Wods(Iso(Today.AddDays(1)) + "T00:00")).Select(f => KeyValuePair.Create(f.Item1, f.Item2)),
+                KeyValuePair.Create("Operation", Guid.NewGuid().ToString()),
+                KeyValuePair.Create("__RequestVerificationToken", await browser.AntiforgeryToken(Libre))]),
+        };
+        request.Headers.Add("Chalker-Replay", "1");
+        request.Headers.Add("Chalker-Queued", "1");
+
+        var sent = await browser.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NoContent, sent.StatusCode);
+        Assert.Equal(1, await Sessions());
+        Assert.True(await Planned(Html.SessionId(sent.Headers.GetValues("Chalker-Location").Single())));
+        var old = await (await browser.Get("/sessions/new?plan=1")).ReadHtml();
+        Assert.Equal(Minute(LocalNow), old.QuerySelector("input#date")!.GetAttribute("value"));
+        Assert.Equal("Nouvelle séance", old.QuerySelector("main h1")!.TextContent.Trim());
     }
 
     [Fact]
@@ -112,23 +196,6 @@ public class PlanWodTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Libre_refuses_a_time_already_past_and_offers_to_log_the_session_instead()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-        // Now, to the minute, is already past: the earliest time of the same day, whatever the hour of the run.
-        var refused = await browser.Post(Libre, await browser.AntiforgeryToken(Libre), await Wods(Minute(LocalNow)));
-
-        Assert.Equal(HttpStatusCode.OK, refused.StatusCode);
-        var page = await refused.ReadHtml();
-        Assert.Equal(["#date"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
-        Assert.StartsWith("Une séance planifiée est à venir. Maintenant : ", page.QuerySelector("#date-err")!.TextContent, StringComparison.Ordinal);
-        Assert.EndsWith(LocalNow.ToString("HH:mm", CultureInfo.InvariantCulture) + ".", page.QuerySelector("#date-err")!.TextContent, StringComparison.Ordinal);
-        Assert.Equal("Faire une séance", page.QuerySelector(".actionbar a[href='/sessions/choose']")!.TextContent.Trim());
-        Assert.Equal("Planifier une séance", page.QuerySelector("main h1")!.TextContent.Trim());
-        Assert.Equal(0, await Sessions());
-    }
-
-    [Fact]
     public async Task Logging_a_session_dated_later_refuses_a_score_typed_and_plans_it_without()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
@@ -136,7 +203,7 @@ public class PlanWodTests(PostgresServer postgres) : IAsyncLifetime
         var tomorrow = Iso(Today.AddDays(1)) + "T00:00";
 
         var form = await (await browser.Get("/sessions/new")).ReadHtml();
-        Assert.Equal("Une date ou une heure à venir planifie la séance ; son score se saisit une fois la séance passée.", form.QuerySelector("#date-hint")!.TextContent);
+        Assert.Equal("Une date ou une heure à venir planifie la séance\u00a0; son score se saisit une fois la séance passée.", form.QuerySelector("#date-hint")!.TextContent);
 
         var refused = await (await browser.Post("/sessions/new", token,
             [.. await Wods(tomorrow), ("Parts[0].Rounds", "6"), ("Parts[1].Outcome", "finished"), ("Parts[1].TimeMin", "9"), ("Parts[2].TotalReps", "50")])).ReadHtml();

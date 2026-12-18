@@ -12,33 +12,35 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
     /// <summary>Photo import is on (ADR 0041): the script offers it, and the handler answers.</summary>
     public bool PhotoImport => settings.PhotoReading is not null;
 
-    public override (string Heading, string Submit) Texts => Planning ? ("PlanWod.Title", "Plan.Submit") : ("New.Title", "New.Submit");
+    public override (string Heading, string Submit) Texts => ("New.Title", "New.Submit");
 
     public override bool CanPlan => true;
 
-    /// <summary>
-    /// <c>?plan=1</c>, « Libre » of « Planifier une séance » (ADR 0049): the same form as a plan, dated tomorrow at 00:00
-    /// and never in the past, every type offered and no score asked. The form posts to the same address, so it stays one.
-    /// </summary>
-    public override bool Planning => Request.Query["plan"] == "1";
+    public override bool FollowsDate => true;
 
-    public override bool Ahead => Planning;
+    /// <summary>« Renfo libre » (ADR 0052): the empty form, its first part a Renfo. Any other type is ignored.</summary>
+    private bool Renfo => Request.Query["type"] == "accessory";
 
-    public override string? Eyebrow => Planning ? (Request.Query.ContainsKey("benchmark") ? "PlanBenchmark.Eyebrow" : "PlanWod.Eyebrow") : null;
+    /// <summary>Filled from one of my sessions or from a photo, not reached through the two pages of choice.</summary>
+    private bool Filled => Guid.TryParse(Request.Query["from"], out _) || Request.Query.ContainsKey("handler");
 
-    /// <summary>
-    /// The back arrow of a plan (#645, ADR 0049): « Quel WOD ? » for « Libre », the version step of the benchmark
-    /// otherwise, as the mockups show it. Outside plan mode it stays the sessions list.
-    /// </summary>
-    public override string FormBackUrl => !Planning ? base.FormBackUrl
-        : Benchmarks.Find(Request.Query["benchmark"].ToString()) is { } found && BenchmarkCatalogue.LevelFromCode(Request.Query["version"].ToString()) is { } level
-            ? BenchmarkPages.Versions(found.Key, level, plan: true)
-            : BenchmarkPages.PlanWod;
+    public override string? Eyebrow => Request.Query.ContainsKey("benchmark") ? "New.Eyebrow.Benchmark"
+        : Renfo ? "New.Eyebrow.Renfo"
+        : Filled ? null
+        : "New.Eyebrow.Free";
+
+    /// <summary>The back arrow leads to the step before (ADR 0052): the version of the benchmark, or the page of choice.</summary>
+    public override string FormBackUrl =>
+        Benchmarks.Find(Request.Query["benchmark"].ToString()) is { } found && BenchmarkCatalogue.LevelFromCode(Request.Query["version"].ToString()) is { } level
+            ? Request.Carry(BenchmarkPages.Versions(found.Key, level))
+        : Renfo ? Request.Carry(ChoicePages.Kind)
+        : Filled ? base.FormBackUrl
+        : Request.Carry(ChoicePages.Wod);
 
     /// <summary>
     /// <c>?from=id</c> starts from the parts of one of my sessions (#402), nothing saved until I confirm. Without a
     /// scored part (AMRAP, For Time, EMOM) it is for the next day at the time of the source, which makes it a plan;
-    /// with one it starts now, to log a WOD done again (« Libre » plans one, ADR 0049). Another athlete's session starts an empty form.
+    /// with one it starts now, to log a WOD done again. Another athlete's session starts an empty form.
     /// </summary>
     /// <summary>
     /// <c>?benchmark=fran&amp;version=rx</c> fills the form with a benchmark's version (#601, ADR 0047), the loads being
@@ -48,17 +50,22 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
     public async Task<IActionResult> OnGetAsync(Guid? from = null, string? benchmark = null, string? version = null)
     {
         await Prepare();
-        Date = Planning ? LocalNow.Date.AddDays(1) : LocalNow;
+        Date = LocalNow;
+        if (Renfo)
+        {
+            Parts = [new PartForm { Type = "accessory" }];
+        }
+
         if (benchmark is not null || version is not null)
         {
             if (Benchmarks.Find(benchmark) is not { } found || BenchmarkCatalogue.LevelFromCode(version) is not { } level)
             {
-                return Redirect(BenchmarkPages.CatalogueFor(Planning));
+                return Redirect(Request.Carry(BenchmarkPages.Catalogue));
             }
 
             if (Athlete?.BenchmarkLoads is not { } loads)
             {
-                return Redirect(BenchmarkPages.Versions(found.Key, level, Planning));
+                return Redirect(Request.Carry(BenchmarkPages.Versions(found.Key, level)));
             }
 
             Parts = [PartForm.ForBenchmark(found, found.Version(level), loads, Choices)];

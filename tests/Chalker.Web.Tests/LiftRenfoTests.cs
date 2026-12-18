@@ -50,7 +50,7 @@ public class LiftRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Page(browser, "/prs/renfo");
 
-        Assert.Equal("Renfo haltéro · étape 1 sur 2", page.QuerySelector("main .eyebrow")!.TextContent);
+        Assert.Equal("Renfo Haltéro · étape 1 sur 2", page.QuerySelector("main .eyebrow")!.TextContent);
         Assert.Equal("Quel PR faire monter ?", Plain(page.QuerySelector("main h1")!.TextContent));
         var offered = MovementSeed.LoadCatalogue().All.Where(m => m.IsLift && m.SupportedBy.Count > 0).Select(m => m.Name).Order().ToList();
         Assert.Equal(offered, Boxes(page).Select(b => b.GetAttribute("data-name")!).Order());
@@ -132,7 +132,7 @@ public class LiftRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Page(browser, $"/sessions/plan?lift={squat}");
 
-        Assert.Equal("Renfo haltéro · étape 2 sur 2 · suggestion", page.QuerySelector("main .eyebrow")!.TextContent);
+        Assert.Equal("Renfo Haltéro · étape 2 sur 2 · suggestion", page.QuerySelector("main .eyebrow")!.TextContent);
         Assert.Equal("Ton renfo", page.QuerySelector("main h1")!.TextContent);
         Assert.Contains(page.QuerySelectorAll("main p.muted"), p => p.TextContent == "Renfo Back squat");
         Assert.Equal($"/prs/renfo?lift={squat}", page.QuerySelector("main .back-title a")!.GetAttribute("href"));
