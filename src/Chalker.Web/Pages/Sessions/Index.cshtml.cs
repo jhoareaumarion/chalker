@@ -141,7 +141,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     {
         // The athlete's current « Homme » / « Femme » choice: loads are compared with it on each view (#616, #624).
         var loads = sessions.Any(s => s.Parts.Any(p => p.BenchmarkKey is not null))
-            ? await db.Athletes.AsNoTracking().Where(a => a.Id == athleteId).Select(a => a.BenchmarkLoads).SingleOrDefaultAsync()
+            ? await db.Athletes.AsNoTracking().Where(a => a.Id == athleteId).Select(a => a.Sex).SingleOrDefaultAsync()
             : null;
         var map = await SessionMap.Load(db, catalogue, settings.WarmupEnabled);
         var maxes = await SessionMaxes.Load(db, catalogue);
@@ -158,7 +158,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     }
 
     /// <summary>The differences of each part that is an attempt of a benchmark of the catalogue, empty for one done as prescribed.</summary>
-    private static Dictionary<Guid, IReadOnlyList<PrescriptionDifference>> Modifications(BenchmarkCatalogue benchmarks, IEnumerable<SessionPart> parts, BenchmarkLoads? loads) =>
+    private static Dictionary<Guid, IReadOnlyList<PrescriptionDifference>> Modifications(BenchmarkCatalogue benchmarks, IEnumerable<SessionPart> parts, Sex? loads) =>
         parts.Where(p => benchmarks.Find(p.BenchmarkKey) is { } b && p.BenchmarkVersion is not null && b.Fits(p))
             .ToDictionary(p => p.Id, p => BenchmarkPrescription.Differences(p, benchmarks.Find(p.BenchmarkKey)!.Version(p.BenchmarkVersion!.Value), loads));
 }

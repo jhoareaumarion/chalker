@@ -28,7 +28,7 @@ internal sealed class BenchmarkVersionsModel(ChalkerDbContext db, BenchmarkCatal
     public IReadOnlyList<Card> Cards { get; private set; } = [];
 
     /// <summary>The athlete's choice, or null while they have not made one.</summary>
-    public BenchmarkLoads? Loads { get; private set; }
+    public Sex? Loads { get; private set; }
 
     /// <summary>The version checked.</summary>
     public BenchmarkLevel Selected { get; private set; }
@@ -50,7 +50,7 @@ internal sealed class BenchmarkVersionsModel(ChalkerDbContext db, BenchmarkCatal
         return Page();
     }
 
-    public async Task<IActionResult> OnPostAsync(string key, string? version, [FromForm(Name = "BenchmarkLoads")] string? loads)
+    public async Task<IActionResult> OnPostAsync(string key, string? version, [FromForm(Name = "Sex")] string? sex)
     {
         if (catalogue.Find(key) is not { } benchmark)
         {
@@ -58,16 +58,16 @@ internal sealed class BenchmarkVersionsModel(ChalkerDbContext db, BenchmarkCatal
         }
 
         var athlete = await db.Athletes.SingleAsync(a => a.Id == User.AthleteId()!.Value);
-        if (athlete.BenchmarkLoads is null)
+        if (athlete.Sex is null)
         {
-            if (!BenchmarkLoadsKey.TryParse(loads, out var chosen))
+            if (!SexKey.TryParse(sex, out var chosen))
             {
                 LoadsRefused = true;
                 await Prepare(benchmark, version);
                 return Page();
             }
 
-            athlete.ChooseBenchmarkLoads(chosen);
+            athlete.ChooseSex(chosen);
             await db.SaveChangesAsync();
         }
 
@@ -78,7 +78,7 @@ internal sealed class BenchmarkVersionsModel(ChalkerDbContext db, BenchmarkCatal
     private async Task Prepare(Benchmark benchmark, string? version)
     {
         Benchmark = benchmark;
-        Loads = (await db.Athletes.AsNoTracking().SingleAsync(a => a.Id == User.AthleteId()!.Value)).BenchmarkLoads;
+        Loads = (await db.Athletes.AsNoTracking().SingleAsync(a => a.Id == User.AthleteId()!.Value)).Sex;
         var attempts = (await BenchmarkAttempt.Of(db)).Where(a => a.Key == benchmark.Key).ToList();
         // The version checked: the one asked for, else the last one done, else Rx.
         Selected = BenchmarkCatalogue.LevelFromCode(version) ?? attempts.LastOrDefault()?.Level ?? BenchmarkLevel.Rx;
@@ -87,7 +87,7 @@ internal sealed class BenchmarkVersionsModel(ChalkerDbContext db, BenchmarkCatal
         {
             var v = benchmark.Version(l.Level);
             var best = BenchmarkComparison.Best(attempts.Where(a => a.Level == l.Level && partText.Score(a.Part) is not null));
-            return new Card(l.Level, l.Code, BenchmarkText.Lines(v, null), BenchmarkText.Lines(v, BenchmarkLoads.Men), BenchmarkText.Lines(v, BenchmarkLoads.Women),
+            return new Card(l.Level, l.Code, BenchmarkText.Lines(v, null), BenchmarkText.Lines(v, Sex.Men), BenchmarkText.Lines(v, Sex.Women),
                 best is null ? null : text["Bench.Best", partText.Score(best.Part)!, best.On.ToString("d MMM", date)].Value);
         })];
         var rx = benchmark.Version(BenchmarkLevel.Rx);

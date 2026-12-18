@@ -43,7 +43,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
 
     public short PartRest { get; private set; }
 
-    public BenchmarkLoads? BenchmarkLoads { get; private set; }
+    public Sex? Sex { get; private set; }
 
     public short? WeeklyTarget { get; private set; }
 
@@ -61,7 +61,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
     public bool TargetSaved { get; set; }
 
     [BindProperty(SupportsGet = true)]
-    public bool BenchmarkLoadsSaved { get; set; }
+    public bool SexSaved { get; set; }
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -82,13 +82,13 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
         Zone = (await clock.Zone()).Id;
         (BoxCm, DumbbellKg, KettlebellKg) = (athlete.DefaultBoxCm, athlete.DefaultDumbbellKg, athlete.DefaultKettlebellKg);
         (Countdown, Bar, PartRest) = (athlete.CountdownSeconds, athlete.BarKg, athlete.PartRestSeconds);
-        BenchmarkLoads = athlete.BenchmarkLoads;
+        Sex = athlete.Sex;
         WeeklyTarget = athlete.WeeklyTarget;
         return Page();
     }
 
-    /// <summary>« Homme » or « Femme » for the benchmark loads (#624): <c>men</c> or <c>women</c>, nothing else.</summary>
-    public async Task<IActionResult> OnPostBenchmarkLoadsAsync([FromForm(Name = "BenchmarkLoads")] string? loads)
+    /// <summary>« Sexe » (#707): <c>men</c> or <c>women</c>, nothing else. Saved on change by the script; there is no button.</summary>
+    public async Task<IActionResult> OnPostSexAsync([FromForm(Name = "Sex")] string? sex)
     {
         var athlete = await Load(tracked: true);
         if (athlete is null)
@@ -96,13 +96,13 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
             return NotFound();
         }
 
-        if (!BenchmarkLoadsKey.TryParse(loads, out var chosen))
+        if (!SexKey.TryParse(sex, out var chosen))
         {
             return BadRequest();
         }
 
-        athlete.ChooseBenchmarkLoads(chosen);
+        athlete.ChooseSex(chosen);
         await Db.SaveChangesAsync();
-        return RedirectToPage("Index", new { benchmarkLoadsSaved = true });
+        return RedirectToPage("Index", new { sexSaved = true });
     }
 }

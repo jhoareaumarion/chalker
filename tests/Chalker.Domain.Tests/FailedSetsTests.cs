@@ -117,10 +117,13 @@ public class FailedSetsTests
     {
         Assert.True(PrAttempts.IsAttempt(Saved(Plan(Attempt))));
         Assert.True(PrAttempts.IsAttempt(Saved(Plan(("5", "50", true), ("5", "100", false), ("5", "105", false)))));
+        // The last sets of a light estimate round to the same load (#711).
+        Assert.True(PrAttempts.IsAttempt(Saved(Plan(("3", "35", true), ("1", "70", false), ("1", "72.5", false), ("1", "72.5", false)))));
     }
 
     [Theory]
     [InlineData("5x5 at one load", "5,50,true;5,100,false;5,100,false;5,100,false")]
+    [InlineData("a load that goes down", "5,50,true;3,100,false;3,95,false;3,105,false")]
     [InlineData("no warm-up flag", "3,100,false;3,105,false")]
     [InlineData("a single work set", "5,50,true;1,100,false")]
     [InlineData("a rep count that is not 1, 3 or 5", "5,50,true;2,100,false;2,105,false")]

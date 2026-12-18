@@ -21,7 +21,7 @@ public class StartMaxesTests(PostgresServer postgres) : IAsyncLifetime
     {
         var page = await Get(await _app.SignedInBrowser(StubUser.Member()), "/start/maxes");
 
-        Assert.Equal("Étape 2 sur 2", page.QuerySelector("main .eyebrow")!.TextContent);
+        Assert.Equal("Étape 3 sur 3", page.QuerySelector("main .eyebrow")!.TextContent);
         Assert.Equal("Tes maxes", page.QuerySelector("main h1")!.TextContent);
         var tiles = page.QuerySelectorAll("ul.picks .level-tile").ToList();
         Assert.Equal(["Back squat", "Front squat", "Deadlift", "Strict press", "Clean", "Snatch"], tiles.Select(t => t.QuerySelector("label")!.TextContent));

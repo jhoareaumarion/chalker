@@ -11,7 +11,7 @@ public sealed class BenchmarkPrescriptionTests
     private static readonly Dictionary<string, Movement> Loaded = [];
 
     /// <summary>The form of a part as <c>PartForm.ForBenchmark</c> fills it, to change before saving.</summary>
-    private sealed class Draft(Benchmark benchmark, BenchmarkVersion version, BenchmarkLoads loads)
+    private sealed class Draft(Benchmark benchmark, BenchmarkVersion version, Sex loads)
     {
         public string? Description = version.Description;
         public string? Duration = version.DurationSeconds is { } d ? (d / 60).ToString(CultureInfo.InvariantCulture) : null;
@@ -68,7 +68,7 @@ public sealed class BenchmarkPrescriptionTests
         public List<(string Unit, decimal Value)> Quantities { get; } = quantities;
     }
 
-    private static IReadOnlyList<PrescriptionDifference> Differences(string key, BenchmarkLevel level, Action<Draft>? change = null, BenchmarkLoads? loads = BenchmarkLoads.Men, BenchmarkLoads form = BenchmarkLoads.Men)
+    private static IReadOnlyList<PrescriptionDifference> Differences(string key, BenchmarkLevel level, Action<Draft>? change = null, Sex? loads = Sex.Men, Sex form = Sex.Men)
     {
         var benchmark = Catalogue.Find(key)!;
         var version = benchmark.Version(level);
@@ -84,7 +84,7 @@ public sealed class BenchmarkPrescriptionTests
         {
             foreach (var version in benchmark.Versions)
             {
-                foreach (var loads in new[] { BenchmarkLoads.Men, BenchmarkLoads.Women })
+                foreach (var loads in new[] { Sex.Men, Sex.Women })
                 {
                     Assert.True(Differences(benchmark.Key, version.Level, null, loads, loads).Count == 0, $"{benchmark.Key} {version.Level} {loads}");
                 }
@@ -149,8 +149,8 @@ public sealed class BenchmarkPrescriptionTests
     {
         // Saved with the load of women (29 kg); the athlete follows men (43 kg) now: modified. Back to women: it is not.
         var change = new PrescriptionDifference(PrescriptionChange.Quantity, 0, "Thruster", 43, QuantityUnit.Kg);
-        Assert.Equal([change], Differences("fran", BenchmarkLevel.Rx, null, BenchmarkLoads.Men, BenchmarkLoads.Women));
-        Assert.Empty(Differences("fran", BenchmarkLevel.Rx, null, BenchmarkLoads.Women, BenchmarkLoads.Women));
+        Assert.Equal([change], Differences("fran", BenchmarkLevel.Rx, null, Sex.Men, Sex.Women));
+        Assert.Empty(Differences("fran", BenchmarkLevel.Rx, null, Sex.Women, Sex.Women));
         Assert.Equal([change], Differences("fran", BenchmarkLevel.Rx, d => d.Lines[0].Quantities[0] = ("kg", 35m)));
     }
 

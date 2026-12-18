@@ -1,0 +1,16 @@
+@page "/start/profile"
+@model Chalker.Web.Pages.Start.SexModel
+@inject IStringLocalizer<Chalker.Web.Resources.Skills> T
+@{
+    ViewData["Title"] = T["Start.Sex.Title"].Value;
+}
+<form method="post" action="/start/profile" asp-antiforgery="true" novalidate class="stack-lg">
+<div class="stack-sm">
+<p class="eyebrow">@T["Start.Step", 1]</p>
+<h1>@T["Start.Sex.Title"]</h1>
+</div>
+<partial name="_Sex" model='new SexChoice(Model.Sex, T["Start.Sex.Hint"].Value, Model.Refused ? T["Start.Sex.Required"].Value : null)' />
+<div class="actionbar">
+<button type="submit" class="btn btn-primary">@T["Start.Continue"] <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></button>
+</div>
+</form>

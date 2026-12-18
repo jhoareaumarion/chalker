@@ -13,7 +13,7 @@ public class StartWelcomeTests(PostgresServer postgres) : IAsyncLifetime
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
     [Fact]
-    public async Task The_welcome_page_has_one_central_button_to_step_1_and_no_step_number()
+    public async Task The_welcome_page_has_one_central_button_to_the_first_step_and_no_step_number()
     {
         var response = await (await _app.SignedInBrowser(StubUser.Member())).Get("/start");
 
@@ -23,7 +23,7 @@ public class StartWelcomeTests(PostgresServer postgres) : IAsyncLifetime
         var buttons = page.QuerySelectorAll("main a.btn").ToList();
         var button = Assert.Single(buttons);
         Assert.Equal("Commencer", button.TextContent.Trim());
-        Assert.Equal("/start/skills", button.GetAttribute("href"));
+        Assert.Equal("/start/profile", button.GetAttribute("href"));
         Assert.Null(page.QuerySelector("main .eyebrow"));
     }
 

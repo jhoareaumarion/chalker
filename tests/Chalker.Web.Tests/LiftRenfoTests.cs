@@ -273,6 +273,8 @@ public class LiftRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var list = await Page(browser, "/sessions");
         Assert.StartsWith(name + ", ", list.QuerySelector($"main a.stretched[href$='{id}']")!.TextContent, StringComparison.Ordinal);
         var run = await Page(browser, $"/sessions/{id}/run");
+        // The run plays the rests the plan shows between the sets of the lift (#711), and those alone.
+        Assert.Equal(["90", "90", "180", "180", "180"], run.QuerySelectorAll("[data-between-sets=true]").Select(s => s.GetAttribute("data-seconds")));
         // The run and the deletion name the Force part their own way, after the name of the Renfo.
         Assert.Contains(" · Renfo Back squat + ", run.QuerySelector("#run-finish input[data-outbox-detail]")!.GetAttribute("value"), StringComparison.Ordinal);
         Assert.Contains(" · Renfo Back squat + ", (await Page(browser, $"/sessions/{id}/delete")).QuerySelector("main input[data-outbox-detail]")!.GetAttribute("value"), StringComparison.Ordinal);

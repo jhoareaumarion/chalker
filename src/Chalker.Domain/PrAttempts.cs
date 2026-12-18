@@ -56,14 +56,23 @@ public sealed record PrAttempt(PrBasis Basis, int Reps, bool Drop, IReadOnlyList
 public static class PrAttempts
 {
     private const decimal Step = 2.5m;
-    private const int WarmupRest = 90;
+
+    /// <summary>The rest before a warm-up set, in seconds.</summary>
+    public const int WarmupRestSeconds = 90;
+
+    /// <summary>The rest before any other set of an estimate's open ramp or of a first PR, in seconds.</summary>
+    public const int OpenRestSeconds = 120;
+
+    /// <summary>The reps of the first warm-up set of an estimate's ramp, which tell it from a record's.</summary>
+    public const int EstimateFirstReps = 3;
 
     /// <summary>The rest before the same load is tried again after a failed attempt (<c>pr-attempts.md</c>), in seconds.</summary>
     public const int RetryRestSeconds = 180;
 
     /// <summary>
     /// Whether a Force part is a PR attempt (#570): nothing is stored to say it, so it is told by its shape, the one the PR
-    /// session page writes. One lift; warm-up sets, then at least two work sets of the same 1, 3 or 5 reps with rising loads.
+    /// session page writes. One lift; warm-up sets, then at least two work sets of the same 1, 3 or 5 reps with rising loads;
+    /// two sets in a row can have the same load, as the rounded ones of a light estimate do, but not all of them.
     /// A part of another shape, or planned without the warm-up flag, is an ordinary one: « Échec » only marks its set.
     /// </summary>
     public static bool IsAttempt(StrengthPart part)
@@ -77,7 +86,8 @@ public static class PrAttempts
             && work.Count >= 2
             && RepMaxRecord.RepChoices.Contains(work[0].Reps)
             && work.All(s => s.Reps == work[0].Reps)
-            && work.Zip(work.Skip(1)).All(pair => pair.First.LoadKg < pair.Second.LoadKg);
+            && work[0].LoadKg < work[^1].LoadKg
+            && work.Zip(work.Skip(1)).All(pair => pair.First.LoadKg <= pair.Second.LoadKg);
     }
 
     public static PrAttempt For(Movement lift, SeedMovement seed, int reps, IReadOnlyList<Movement> lifts, IReadOnlyList<RepMaxRecord> records, MovementCatalogue catalogue, DateOnly asOf)
@@ -130,7 +140,7 @@ public static class PrAttempts
         var e = estimate.LoadKg;
         var sets = new List<(int Reps, decimal LoadKg, PrSetKind Kind)>
         {
-            (3, LiftEstimates.Round(e * 0.50m), PrSetKind.Warmup),
+            (EstimateFirstReps, LiftEstimates.Round(e * 0.50m), PrSetKind.Warmup),
             (2, LiftEstimates.Round(e * 0.70m), PrSetKind.Warmup),
             (1, LiftEstimates.Round(e * 0.80m), PrSetKind.Warmup),
             (reps, LiftEstimates.Round(e * 0.88m), PrSetKind.Attempt),
@@ -142,7 +152,7 @@ public static class PrAttempts
 
         // The estimate has no record behind it: a stand-in carries its 1RM, which only its load is read from.
         var stand = RepMaxRecord.Create(lift.Id, new RepMaxInput.Valid(reps, e, asOf, null), DateTimeOffset.UnixEpoch);
-        return new PrAttempt(PrBasis.Estimate, reps, seed.Drop, WithRests(sets, 120), e, e, null, estimate,
+        return new PrAttempt(PrBasis.Estimate, reps, seed.Drop, WithRests(sets, OpenRestSeconds), e, e, null, estimate,
             new OneRepMax(OneRepKg(e, reps), OneRepMaxSource.Recorded, stand, Converted: true));
     }
 
@@ -176,14 +186,15 @@ public static class PrAttempts
             }
         }
 
-        return new PrAttempt(PrBasis.FirstPr, seed.Drop ? 1 : 3, seed.Drop, WithRests(sets, 120, warmupRest: 120), null, null, null, null, null);
+        return new PrAttempt(PrBasis.FirstPr, seed.Drop ? 1 : 3, seed.Drop, WithRests(sets, OpenRestSeconds, warmupRest: OpenRestSeconds), null, null, null, null, null);
     }
 
-    private static int AttemptRest(SeedMovement seed, int reps) => seed.Drop ? 120 : reps == 1 ? 180 : 240;
+    /// <summary>The rest before an attempt at a PR with a record behind it, in seconds.</summary>
+    public static int AttemptRest(SeedMovement seed, int reps) => seed.Drop ? 120 : reps == 1 ? 180 : 240;
 
     private static decimal OneRepKg(decimal load, int reps) => reps == 1 ? load : load * (30 + reps) / 30;
 
     /// <summary>1 min 30 before a warm-up set, the attempts' rest before any other; none after the last set.</summary>
-    private static IReadOnlyList<PrSet> WithRests(List<(int Reps, decimal LoadKg, PrSetKind Kind)> sets, int rest, int warmupRest = WarmupRest) =>
+    private static IReadOnlyList<PrSet> WithRests(List<(int Reps, decimal LoadKg, PrSetKind Kind)> sets, int rest, int warmupRest = WarmupRestSeconds) =>
         [.. sets.Select((s, i) => new PrSet(s.Reps, s.LoadKg, s.Kind, i == sets.Count - 1 ? 0 : sets[i + 1].Kind == PrSetKind.Warmup ? warmupRest : rest))];
 }

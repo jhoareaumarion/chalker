@@ -34,9 +34,9 @@ public sealed class FailedSetTests(PostgresServer postgres) : IAsyncLifetime
         var attempt = await (await browser.Get(pr)).ReadHtml();
         var plain = await (await browser.Get(ordinary)).ReadHtml();
 
-        Assert.Equal(["true", "true", "true", "true", "true"], attempt.QuerySelectorAll("[data-step]").Select(s => s.GetAttribute("data-force")));
-        Assert.Equal([true, true, false, false, false], attempt.QuerySelectorAll("[data-step]").Select(s => s.GetAttribute("data-warmup") == "true"));
-        Assert.Equal([false, false, true, true, true], attempt.QuerySelectorAll("[data-step]").Select(s => s.GetAttribute("data-attempt") == "true"));
+        Assert.Equal(["true", "true", "true", "true", "true"], attempt.QuerySelectorAll("[data-step]:not([data-kind=rest])").Select(s => s.GetAttribute("data-force")));
+        Assert.Equal([true, true, false, false, false], attempt.QuerySelectorAll("[data-step]:not([data-kind=rest])").Select(s => s.GetAttribute("data-warmup") == "true"));
+        Assert.Equal([false, false, true, true, true], attempt.QuerySelectorAll("[data-step]:not([data-kind=rest])").Select(s => s.GetAttribute("data-attempt") == "true"));
         Assert.All(plain.QuerySelectorAll("[data-step]"), s => Assert.Equal("true", s.GetAttribute("data-force")));
         Assert.All(plain.QuerySelectorAll("[data-step]"), s => Assert.False(s.GetAttribute("data-attempt") == "true"));
         Assert.Equal("Échec", attempt.QuerySelector("#run-fail")!.TextContent.Trim());

@@ -153,13 +153,10 @@ public sealed class Athlete
         return true;
     }
 
-    /// <summary>
-    /// Which column of the benchmarks' prescribed loads applies (#624, ADR 0047): « Homme » or « Femme ». Null until the
-    /// athlete chooses; nothing else uses it.
-    /// </summary>
-    public BenchmarkLoads? BenchmarkLoads { get; private set; }
+    /// <summary>« Homme » or « Femme » (#707, ADR 0047), asked in the onboarding and shown in Profil. Null until the athlete chooses.</summary>
+    public Sex? Sex { get; private set; }
 
-    public void ChooseBenchmarkLoads(BenchmarkLoads loads) => BenchmarkLoads = loads;
+    public void ChooseSex(Sex sex) => Sex = sex;
 
     /// <summary>
     /// Sets the three defaults (#98). Returns false and changes nothing when one is not a standard value. Logged
