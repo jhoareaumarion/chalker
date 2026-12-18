@@ -178,14 +178,17 @@ else
     var noUnit = listed[i].NoUnit && !sets.Any(x => !string.IsNullOrWhiteSpace(x.Quantity?.Value));
     shared = shared && !noUnit;
     // A barbell or bell load has no unit to choose. A set saved in another unit keeps the selector, to be fixed by hand.
-    var kgOnly = listed[i].LoadInKg && sets.All(x => x.Quantity?.Unit == "kg");
+    // A loaded hold of a plan asks for its load alone (#714).
+    var hold = Model.IsLoadedHold(i);
+    var holdLoad = hold ? Model.HoldOf(i) : null;
+    var kgOnly = (listed[i].LoadInKg || hold) && sets.All(x => x.Quantity?.Unit == "kg");
     // A value off the fixed list is typed; a standard one is picked, the athlete's default on a new quantity (#97).
     var choices = sets.Select(x => x.Quantity is { } q && Standards.For(listed[i].Implements, Quantity.FromCode(q.Unit)) is not null
         ? PartForm.Allowed(listed[i], new QuantityForm { Unit = q.Unit, Original = q.Original }) : null).ToList();
     var chosen = sets.Select((x, s) => choices[s] is null ? null
-        : x.Quantity!.Value is null ? (decimal?)Model.DefaultFor(Standards.For(listed[i].Implements, Quantity.FromCode(x.Quantity.Unit))!.Value) : PartForm.ParseNumber(x.Quantity.Value)).ToList();
+        : x.Quantity!.Value is null && !hold ? (decimal?)Model.DefaultFor(Standards.For(listed[i].Implements, Quantity.FromCode(x.Quantity.Unit))!.Value) : PartForm.ParseNumber(x.Quantity.Value)).ToList();
     var open = part.OpenAt(i) || replaced == i || Model.Errors.Any(e => PartFormView.FieldOf(e).StartsWith($"mv{m}-", StringComparison.Ordinal));
-<li class="mv-item@(Model.Proposed && !part.Warmup && !rest ? " has-die" : "")" data-name="@name" data-kind="@listed[i].Kind" data-figure="@Chalker.Web.FigurePictograms.FigurePictogram.SymbolOf(name)"><details class="mv-fold" open="@open"><summary class="mv-head" id="@p-mv@(m)-line"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span class="mv-title"><span class="row-title">@name</span> <span class="mv-sum num" data-summary></span></span></summary>
+<li class="mv-item@(Model.Proposed && !part.Warmup && !rest ? " has-die" : "")" data-name="@name" data-kind="@listed[i].Kind" data-figure="@Chalker.Web.FigurePictograms.FigurePictogram.SymbolOf(name)" data-hold="@(hold ? T["Plan.Hold.Time", RenfoPlanner.HoldSeconds, RenfoPlanner.MaxHoldSeconds].Value : null)" data-hold-choose="@(hold ? T["Plan.Hold.Choose"].Value : null)" data-hold-proposed="@holdLoad?.Value" data-hold-estimated="@(holdLoad is { Estimated: true } ? "true" : null)"><details class="mv-fold" open="@open"><summary class="mv-head" id="@p-mv@(m)-line"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span class="mv-title"><span class="row-title">@name</span> <span class="mv-sum num" data-summary></span></span></summary>
 <div class="mv-body stack-sm">
 @if (replaced == i)
 {
@@ -358,6 +361,15 @@ else if (warmup)
 </li>
 }
 </ol>
+if (holdLoad is not null)
+{
+    // Where the proposed load comes from: it goes once the athlete typed another one.
+<p class="hint" data-hold-hint hidden="@sets.Any(x => (x.Quantity?.Value ?? "").Trim() != holdLoad.Value)">@holdLoad.Hint</p>
+}
+if (hold)
+{
+<p class="computed"><span>@T["Plan.Hold.Label"]</span> <strong class="num">@T["Plan.Hold.Time", RenfoPlanner.HoldSeconds, RenfoPlanner.MaxHoldSeconds]</strong></p>
+}
 <button type="button" class="btn btn-block" id="@p-mv@(m)-addset" data-act="mv-addset" data-return="@p-mv@(m)-addset" aria-label="@T["Movements.Set.Add", name]" disabled="@(sets.Count >= PartMovement.MaxSets)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Sets.Add"]</button>
 <partial name="_FieldError" model='($"{p}-mv{m}-addset-err", setsError)' />
 }

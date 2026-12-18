@@ -143,6 +143,7 @@ The "paste a workout as text and review it" step (stories #45 to #47) is deferre
 ## Movement line of the session form (#173)
 
 - **Folded line**: `details.mv-fold` with the name and a summary of the sets (`4 × 12 · 25 kg`, or `10-8-6 · 40 à 60 kg` when they differ). A new line and a line with an error are unfolded.
+- **Loaded hold of a plan** (Front rack hold, Overhead hold, Farmer carry; #714): the summary gives the load, then the time, `50 kg · 30 à 45 s`; « ≈ » before a load estimated from another lift; **Charge à choisir** in bold without a load. Unfolded, the load is its only field, with no unit to choose; a `.hint` says where it comes from, until it is changed, and a `.computed` row tells the time to hold.
 - **Folded head** (`.mv-head`): chevron (`.mv-chev`), then the name over its summary (`.mv-title`, `.mv-sum`). The unfolded content is `.mv-body`.
 - **Menu**: `details.line-menu` at the top right of the line, with "Monter", "Descendre" and "Retirer".
 - **Unit**: a barbell, dumbbell or kettlebell load is in kg, with no selector (the column reads "Charge (kg)"). Other movements choose it once above the sets; each set has its own only when the saved sets differ.
