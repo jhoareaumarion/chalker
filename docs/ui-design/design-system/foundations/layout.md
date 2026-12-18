@@ -63,7 +63,7 @@ From the bottom edge up, on a browse page with a primary action:
 
 1. the safe area (home indicator), inside the tab bar;
 2. the tab bar, 64 px;
-3. the action bar, 12 + 56 + 12 = 80 px, sticky just above the tab bar;
+3. the action bar, 12 + 56 + 12 = 80 px with one button, in the flow of the page and stuck just above the tab bar: at the end of the page it rests against the tab bar, with no gap, and the page keeps room for its real height whatever the number of buttons;
 4. the content, which scrolls under both.
 
 On a focused task there is no tab bar: the action bar sits at the bottom edge and adds the safe area itself. On a confirmation it holds two stacked buttons: 12 + 48 + 8 + 48 + 12 = 128 px, on a page that is short by nature.
@@ -140,7 +140,7 @@ Stacking order, lowest first: `--z-actionbar` (10), `--z-nav` (20), `--z-skip` (
 
 | Width | What happens |
 | --- | --- |
-| 320 to 359 px | The base. Page gutter 12 px, form-part padding 8 px, load field 96 px, PR-cell padding 8 by 4 px, definition-list labels 7 rem. One column, bottom tab bar, sticky action bar. |
+| 320 to 359 px | The base. Page gutter 12 px, form-part padding 8 px, load field 96 px, PR-cell padding 8 by 4 px, definition-list labels 7 rem. One column, bottom tab bar, action bar against the tab bar. |
 | From 360 px | A little more room: gutter 16 px, form-part padding 12 px, load field 104 px, PR-cell padding 8 px, labels 9 rem. Nothing else changes. |
 | From 560 px | The part types of the session form line up on one row. |
 | From 800 px | The tab bar moves into the top bar as a row of links; the athlete's name and the sign-out button appear in the top bar; the page gutter grows to 24 px; the action bar becomes a bordered bar, 24 px below the content, with its buttons on one line at the end; button rows lay their buttons side by side. The content stays one column, 704 px at most, centred. |
