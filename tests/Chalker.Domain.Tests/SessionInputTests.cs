@@ -788,15 +788,16 @@ public class LastRoundInputTests
     public void The_maximum_of_a_tile_is_its_line_counted_over_its_sets_minutes_as_seconds_not_times_the_part()
     {
         LineFields plank = new(Burpee, null, [new("min", "1,5")], MoreSets: [new(null, [new("s", "30")])], LastRound: "120");
+        LineFields single = new(Run, "1", LastRound: "0"); // one set: the line is summed, the rounds are typed
 
         Assert.Equal(120, SessionInput.LineCount(plank));
         Assert.Equal(QuantityUnit.Second, SessionInput.LineUnit(plank));
         Assert.Null(SessionInput.LineUnit(new LineFields(Burpee, "10")));
         Assert.Equal(15, SessionInput.LineCount(new LineFields(Run, "10", [new("cal", "15")])));
-        var (value, errors) = SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, null, DurationMinutes: "20", Rounds: "5", Movements: [plank], Times: "3", FullRound: false)], Today);
+        var (value, errors) = SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, null, DurationMinutes: "20", Rounds: "5", Movements: [plank, single], Times: "3", FullRound: false)], Today);
         Assert.Empty(errors);
         Assert.Equal(120, Assert.IsType<AmrapPart>(Assert.Single(value!.Parts)).ExtraReps);
-        Assert.Equal([new FormError(0, SessionError.LastRoundOverCount, Line: 0)], LastRound(false, null, plank with { LastRound = "121" }).Errors);
+        Assert.Equal([new FormError(0, SessionError.LastRoundOverCount, Line: 0)], LastRound(false, null, plank with { LastRound = "121" }, single).Errors);
     }
 
     [Fact]
@@ -829,6 +830,49 @@ public class LastRoundInputTests
         var errors = SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, null, DurationMinutes: "20", Rounds: "0", Movements: RoundOf("0", "", "0"), FullRound: false)], Today).Errors;
 
         Assert.Equal([new FormError(0, SessionError.ScoreRequired)], errors);
+    }
+
+    // #684: one set of each movement is one round.
+    private static LineFields Sets(Guid movement, params string[] reps) =>
+        new(movement, reps[0], MoreSets: [.. reps.Skip(1).Select(r => new LineSetFields(r))]);
+
+    [Fact]
+    public void The_rounds_are_the_fewest_sets_of_the_lines_that_count_and_a_tile_takes_the_last_set()
+    {
+        var lines = new[] { Sets(Burpee, "10", "10", "10", "10", "10"), Sets(Run, "10", "10", "9"), new LineFields(Rest, "1:00", IsRest: true), Sets(Burpee, "", "") };
+
+        var (setRounds, counts) = SessionInput.RoundCounts(lines);
+        Assert.Equal(3, setRounds);
+        Assert.Equal([10, 9, 0, 0], counts);
+        var (value, errors) = LastRound(false, null, [.. lines.Select(l => l with { LastRound = "0" })]);
+        Assert.Empty(errors);
+        var part = Assert.IsType<AmrapPart>(Assert.Single(value!.Parts));
+        Assert.Equal((3, 0), (part.Rounds, part.ExtraReps));
+    }
+
+    [Fact]
+    public void The_typed_rounds_are_ignored_when_the_sets_make_them_and_the_last_round_is_checked_against_one_set()
+    {
+        LineFields[] lines = [Sets(Burpee, "10", "10", "10"), Sets(Run, "5", "5")];
+        var (value, errors) = SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, null, DurationMinutes: "20", Rounds: "99", Movements: [lines[0] with { LastRound = "10" }, lines[1] with { LastRound = "4" }], FullRound: false)], Today);
+
+        Assert.Empty(errors);
+        var part = Assert.IsType<AmrapPart>(Assert.Single(value!.Parts));
+        Assert.Equal((2, 14), (part.Rounds, part.ExtraReps));
+        Assert.Equal([10, 4], part.LastRoundReps!);
+        Assert.Equal([new FormError(0, SessionError.LastRoundOverCount, Line: 1)], SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, null, DurationMinutes: "20", Movements: [lines[0] with { LastRound = "10" }, lines[1] with { LastRound = "6" }], FullRound: false)], Today).Errors);
+    }
+
+    [Fact]
+    public void A_line_with_one_set_keeps_the_rounds_typed_and_the_sum_of_its_sets()
+    {
+        LineFields[] lines = [Sets(Burpee, "10", "10", "10"), Sets(Run, "5")];
+
+        Assert.Null(SessionInput.RoundCounts(lines).Rounds);
+        Assert.Equal([30, 5], SessionInput.RoundCounts(lines).Counts);
+        Assert.Null(SessionInput.RoundCounts([new LineFields(Rest, "1:00", IsRest: true)]).Rounds);
+        var part = Assert.IsType<AmrapPart>(Assert.Single(LastRound(true, null, lines).Value!.Parts));
+        Assert.Equal(5, part.Rounds);
     }
 
     [Theory]
