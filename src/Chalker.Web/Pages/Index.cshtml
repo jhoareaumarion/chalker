@@ -26,7 +26,7 @@ var names = string.Join(", ", Model.Completed.Select(m => $"« {m.Name} »"));
 @* The figures of both blocks' cards, drawn once (#610, #611). *@
 @Chalker.Web.FigurePictograms.FigurePictogram.Defs(Chalker.Web.Pages.Sessions.MovementTiles.Names(Model.Plans.Concat(Model.ToRate).SelectMany(r => r.Parts)))
 }
-@* #604, #610, ADR 0048: the plans of today as the cards of the sessions list, else the next plan; « Faire une séance » in every case. *@
+@* #604, #610, ADR 0048: the plans of today as the cards of the sessions list, else the next plan; « Faire une séance » and « Planifier une séance » (#645, ADR 0049) in every case. *@
 <section aria-labelledby="h-today" class="stack-sm">
 <div class="title-row"><h2 id="h-today">@T["Home.Today.Title"]</h2></div>
 @if (!Model.PlansAreToday)
@@ -47,7 +47,7 @@ var card = new Chalker.Web.Pages.Sessions.SessionCard(plan, null, Model.Day, fal
 }
 </ul>
 }
-<div class="btn-row"><a class="@(Model.PlansAreToday ? "btn" : "btn btn-primary")" href="/sessions/choose" data-new-session><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Home.Today.Start"]</a></div>
+<div class="btn-row"><a class="@(Model.PlansAreToday ? "btn" : "btn btn-primary")" href="/sessions/choose" data-new-session><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Home.Today.Start"]</a><a class="btn" href="/sessions/plan/kind"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sessions"/></svg> @T["Home.Today.Plan"]</a></div>
 </section>
 @* #611, ADR 0048: what waits, one line each; left out when nothing does. The outbox is the phone's: its line and, when it is alone, the block are shown by the script. *@
 <section aria-labelledby="h-wait" class="stack-sm" data-pending hidden="@(!Model.HasPending)">

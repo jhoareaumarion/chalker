@@ -1,6 +1,0 @@
-/* Mockup #644 (ADR 0049): the two choice pages of « Planifier une séance ». Their tiles are the picks of the
-   preparation pages (chalker.css, "Picks"), as links instead of checkboxes: in ink, since no skillset colour fits a
-   kind of session, and without the link underline. Hooked by data-plan-picks until #645 moves it into the design
-   system. */
-[data-plan-picks] { --family: var(--ink); }
-[data-plan-picks] a.pick { color: inherit; text-decoration: none; }

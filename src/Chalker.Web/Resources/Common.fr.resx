@@ -66,6 +66,9 @@
   <data name="Home.Today.Start" xml:space="preserve">
     <value>Faire une séance</value>
   </data>
+  <data name="Home.Today.Plan" xml:space="preserve">
+    <value>Planifier une séance</value>
+  </data>
   <data name="Home.Welcome" xml:space="preserve">
     <value>Bienvenue, {0}</value>
   </data>

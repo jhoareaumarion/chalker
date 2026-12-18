@@ -1,0 +1,21 @@
+@page "/sessions/plan/wod"
+@using Chalker.Web.FigurePictograms
+@model PlanWodModel
+@inject IStringLocalizer<Sessions> T
+@{
+    ViewData["Title"] = T["PlanWod.Choice.Title"].Value;
+    ViewData["Nav"] = "home";
+}
+@* #645, ADR 0049, mockup planifier-2-wod: « WOD » of « Planifier une séance »: a benchmark, or a WOD of my own, both carrying plan=1. The figures are the sprite's own (thruster, burpee). *@
+<div class="stack">
+<p class="eyebrow">@T["PlanWod.Choice.Eyebrow"]</p>
+<div class="back-title">
+<partial name="_Back" model='"/sessions/plan/kind"' />
+<h1>@T["PlanWod.Choice.Title"]</h1>
+</div>
+<p class="muted">@T["PlanWod.Choice.Intro"]</p>
+<ul class="picks">
+<li><a class="pick" href="@BenchmarkPages.CatalogueFor(true)">@FigurePictogram.Seeded("Thruster")<span class="pick-name">@T["PlanWod.Choice.Benchmark"]</span><span class="pick-note">@T["PlanWod.Choice.Benchmark.Hint"]</span></a></li>
+<li><a class="pick" href="/sessions/new?plan=1">@FigurePictogram.Seeded("Burpee")<span class="pick-name">@T["PlanWod.Choice.Free"]</span><span class="pick-note">@T["PlanWod.Choice.Free.Hint"]</span></a></li>
+</ul>
+</div>

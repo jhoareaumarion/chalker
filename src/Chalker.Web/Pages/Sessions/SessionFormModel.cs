@@ -66,6 +66,9 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     /// <summary>Where "Annuler" leads, when the form shows one, under a heading of the page's own (#204).</summary>
     public virtual string? CancelUrl => null;
 
+    /// <summary>Where the back arrow of the form leads, when the form has no <see cref="CancelUrl"/>.</summary>
+    public virtual string FormBackUrl => "/sessions";
+
     /// <summary>The form holds a plan (#204): dated today or later, every type offered but no score (ADR 0049).</summary>
     public virtual bool Planning => false;
 

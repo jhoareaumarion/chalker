@@ -37,14 +37,14 @@
 {
 <div class="stack-sm"><p class="eyebrow">@T[eyebrow]</p>
 <div class="back-title">
-<partial name="_Back" model='"/sessions"' />
+<partial name="_Back" model="Model.FormBackUrl" />
 <h1>@T[Model.Texts.Heading]</h1>
 </div></div>
 }
 else if (Model.CancelUrl is null)
 {
 <div class="back-title">
-<partial name="_Back" model='"/sessions"' />
+<partial name="_Back" model="Model.FormBackUrl" />
 <h1>@T[Model.Texts.Heading]</h1>
 </div>
 }

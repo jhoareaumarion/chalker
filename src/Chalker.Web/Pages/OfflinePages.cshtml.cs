@@ -51,6 +51,8 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
             Same("/outbox"),
             Same("/sessions/new"),
             Same("/sessions/choose"),
+            Same("/sessions/plan/kind"),
+            Same("/sessions/plan/wod"),
             new($"/sessions?shown={shown}", "/sessions"),
             Same("/prs"),
             Same("/prs/new"),
