@@ -775,10 +775,10 @@
     <value>Prévoir un renfo</value>
   </data>
   <data name="Renfo.Title" xml:space="preserve">
-    <value>Renfo PR</value>
+    <value>Renfo haltéro</value>
   </data>
   <data name="Renfo.Step" xml:space="preserve">
-    <value>Renfo PR · étape 1 sur 2</value>
+    <value>Renfo haltéro · étape 1 sur 2</value>
   </data>
   <data name="Renfo.Lifts.Title" xml:space="preserve">
     <value>Quel PR faire monter ?</value>

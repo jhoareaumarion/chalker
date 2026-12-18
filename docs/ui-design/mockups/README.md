@@ -98,11 +98,11 @@ ADR 0048, mockup #609. The new blocks' few styles are in `assets/accueil.css`, h
 
 ### Plan any kind of session
 
-ADR 0049, mockup #644. « Planifier une séance » of the home page opens these pages; Renfo PR, PR and Renfo Skill lead to their existing first steps (`renfo-pr-1-lifts.html`, `seance-pr-1-lifts.html`, `renfo-2-families.html`). The choice pages are the picks of the preparation pages as link tiles (`a.pick`), in ink; their two rules are in `assets/planifier.css`, hooked by `data-plan-picks`, until #645 moves them into the design system.
+ADR 0049, mockup #644. « Planifier une séance » of the home page opens these pages; Renfo haltéro, PR and Renfo Skill lead to their existing first steps (`renfo-pr-1-lifts.html`, `seance-pr-1-lifts.html`, `renfo-2-families.html`). The choice pages are the picks of the preparation pages as link tiles (`a.pick`), in ink; their two rules are in `assets/planifier.css`, hooked by `data-plan-picks`, until #645 moves them into the design system.
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `planifier-1-type.html` | « Quel type de séance ? »: From « Planifier une séance » of the home page: WOD, Renfo PR, PR, Renfo Skill as link tiles, laid out as the first prep steps. | #645 |
+| `planifier-1-type.html` | « Quel type de séance ? »: From « Planifier une séance » of the home page: WOD, Renfo haltéro, PR, Renfo Skill as link tiles, laid out as the first prep steps. | #645 |
 | `planifier-2-wod.html` | « Quel WOD ? »: Benchmark or Libre, the same tiles. | #645 |
 | `planifier-libre-formulaire.html` | Libre: the form in plan mode: Dated tomorrow 00:00, AMRAP, For Time and EMOM offered, no score field, « Planifier ». | #646 |
 | `planifier-libre-refus.html` | Libre: the refusals: A score typed for a later date; a past date in plan mode. | #646 |
