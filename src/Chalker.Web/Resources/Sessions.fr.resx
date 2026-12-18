@@ -1125,9 +1125,6 @@
   <data name="Run.Equipment" xml:space="preserve">
     <value>Matériel</value>
   </data>
-  <data name="Run.Plates" xml:space="preserve">
-    <value>Disques : {0}</value>
-  </data>
   <data name="Run.Bar" xml:space="preserve">
     <value>1 × Barre {0} kg</value>
   </data>

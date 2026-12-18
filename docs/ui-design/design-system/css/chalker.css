@@ -1926,10 +1926,11 @@ html:has(.cal) { overflow-anchor: none; }
 .run-gauge progress { display: block; width: 100%; }
 .run-gauge p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s3); margin-top: var(--s2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 /* On a phone the bar of the run stays at the bottom edge, so that its buttons never move. The page reserves the
-   height of the tallest one, two rows. */
+   height of the tallest one, two rows; it is not the one the list of the plan (without the script) asks for, which
+   a rule above gives to any page whose bar is not the run's (#715). */
 @media (max-width: 49.99rem) {
   .actionbar-run { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; }
-  .page:has(.actionbar-run) { padding-bottom: calc(var(--tap-lg) + var(--tap) + var(--tap-gap) + 2 * var(--s3) + var(--s6) + env(safe-area-inset-bottom, 0px)); }
+  .page:has(#run:not([hidden]) .actionbar-run) { padding-bottom: calc(var(--tap-lg) + var(--tap) + var(--tap-gap) + 2 * var(--s3) + var(--s6) + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* Effort of a session (#391): ten large radios in two rows, the sentence of the chosen one, and the chip of a card.
