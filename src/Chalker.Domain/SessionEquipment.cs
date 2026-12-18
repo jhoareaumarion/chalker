@@ -6,17 +6,17 @@ namespace Chalker.Domain;
 /// </summary>
 public sealed record Equipment(string Implement, int Count = 1, decimal? LoadKg = null);
 
-/// <summary>The equipment of a planned Renfo, derived from its movements and never stored.</summary>
+/// <summary>The equipment of a planned Renfo or WOD, derived from its movements and never stored.</summary>
 public static class SessionEquipment
 {
     /// <summary>
     /// Everything the parts need, warm-up included, each item once, in the order of
     /// <see cref="MovementCatalogue.ImplementNames"/>: a dumbbell or a kettlebell per weight, one barbell with its
-    /// heaviest load. A lift is done with the barbell. Empty for a session that is not a Renfo.
+    /// heaviest load. A lift is done with the barbell. Empty for a session that is neither a Renfo nor a WOD (ADR 0049).
     /// </summary>
     public static IReadOnlyList<Equipment> For(Session session, MovementCatalogue catalogue)
     {
-        if (!session.Parts.Any(p => p is AccessoryPart && !p.IsWarmup))
+        if (!session.Parts.Any(p => (p is AccessoryPart && !p.IsWarmup) || SessionRun.IsWod(p)))
         {
             return [];
         }

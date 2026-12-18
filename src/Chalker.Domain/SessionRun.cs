@@ -13,6 +13,12 @@ public enum RunStepKind
 
     /// <summary>A part with a text only: done or not.</summary>
     Free,
+
+    /// <summary>
+    /// An AMRAP, a For Time or an EMOM, done with the box's clock (ADR 0049): done or not, its score asked at the end of
+    /// the run.
+    /// </summary>
+    Wod,
 }
 
 /// <summary>
@@ -61,6 +67,9 @@ public static class SessionRun
     /// <summary>The most sets a run adds after failed attempts (#570).</summary>
     public const int MaxExtras = 10;
 
+    /// <summary>An AMRAP, a For Time or an EMOM: one step of a run, whose score is asked at its end (ADR 0049).</summary>
+    public static bool IsWod(SessionPart part) => part is AmrapPart or ForTimePart or EmomPart;
+
     /// <summary>A set of reps of a Renfo can be scaled up or down along a ladder of the catalogue (#305).</summary>
     public static bool CanScale(RunStep step) => step is { Kind: RunStepKind.Set, Reps: not null, Movement: not null, Part: AccessoryPart { IsWarmup: false } };
 
@@ -83,10 +92,19 @@ public static class SessionRun
     /// Turns a plan into a done session holding what was done (#266, ADR 0032). <paramref name="results"/> is keyed by
     /// the index of a step in <see cref="Steps"/>; a step without one was not done. A plan done as written keeps its
     /// structure. Otherwise each line holds its done sets and each part is done once. False when nothing was done.
+    /// A WOD part done keeps its type, prescription and lines with the score of <paramref name="scores"/>, keyed by its
+    /// position, a part of its type checked by <see cref="SessionInput.Score"/> (ADR 0049); false when one has none.
     /// </summary>
-    public static bool Finish(Session session, IReadOnlyDictionary<int, RunResult> results, DateTime startedAt, DateTimeOffset now, IReadOnlyList<RunExtra>? extras = null)
+    public static bool Finish(Session session, IReadOnlyDictionary<int, RunResult> results, DateTime startedAt, DateTimeOffset now, IReadOnlyList<RunExtra>? extras = null, IReadOnlyDictionary<int, SessionPart>? scores = null)
     {
         var steps = Steps(session);
+        scores ??= new Dictionary<int, SessionPart>();
+        var wods = Enumerable.Range(0, steps.Count).Where(i => steps[i].Kind == RunStepKind.Wod && results.ContainsKey(i)).Select(i => steps[i].Part).ToList();
+        if (wods.Any(part => !scores.TryGetValue(part.Position, out var score) || score.GetType() != part.GetType() || !score.HasScore))
+        {
+            return false;
+        }
+
         var on = DateOnly.FromDateTime(startedAt);
         var at = new TimeOnly(startedAt.Hour, startedAt.Minute);
         var work = Enumerable.Range(0, steps.Count).Where(i => steps[i].Kind != RunStepKind.Rest).ToList();
@@ -95,6 +113,11 @@ public static class SessionRun
         extras = [.. (extras ?? []).Where(e => e.After >= 0 && e.After < steps.Count && steps[e.After] is { Kind: RunStepKind.Set, Force: { IsWarmup: false } }).Take(MaxExtras)];
         if (extras.Count == 0 && work.All(i => results.TryGetValue(i, out var r) && r.Reps == steps[i].Reps && r.LoadKg == steps[i].LoadKg && !r.Failed && r.RepsInReserve is null && r.Variant is null))
         {
+            foreach (var wod in wods)
+            {
+                wod.TakeScore(scores[wod.Position]);
+            }
+
             session.Complete(on, at, now, held);
             return true;
         }
@@ -105,7 +128,7 @@ public static class SessionRun
             .Where(d => d.Step.Reps is null || d.Result.Reps is null or > 0)
             .ToList();
         var parts = session.Parts.OrderBy(p => p.Position)
-            .SelectMany(part => Done(part, [.. done.Where(d => d.Step.Part == part)]))
+            .SelectMany(part => Done(part, [.. done.Where(d => d.Step.Part == part)], scores))
             .ToList();
         if (parts.Count is 0 or > SessionInput.MaxParts)
         {
@@ -116,10 +139,17 @@ public static class SessionRun
         return true;
     }
 
-    private static IEnumerable<SessionPart> Done(SessionPart part, List<(RunStep Step, RunResult Result)> done)
+    private static IEnumerable<SessionPart> Done(SessionPart part, List<(RunStep Step, RunResult Result)> done, IReadOnlyDictionary<int, SessionPart> scores)
     {
         if (done.Count == 0)
         {
+            yield break;
+        }
+
+        // ADR 0049: a WOD stays as it was planned, with its score.
+        if (IsWod(part))
+        {
+            yield return Scored(part, scores[part.Position]);
             yield break;
         }
 
@@ -190,6 +220,25 @@ public static class SessionRun
         yield return Mark(renfo, part);
     }
 
+    /// <summary>A new part holding a planned WOD as it was, its type, prescription, lines and marks, with its score.</summary>
+    private static SessionPart Scored(SessionPart plan, SessionPart score)
+    {
+        SessionPart done = plan switch
+        {
+            AmrapPart amrap => new AmrapPart(amrap.Description, amrap.DurationSeconds, null, null),
+            ForTimePart forTime => ForTimePart.Unscored(forTime.Description, forTime.TimeCapSeconds),
+            EmomPart emom => new EmomPart(emom.Description, emom.IntervalSeconds, emom.IntervalCount, null),
+            _ => throw new ArgumentException($"A {plan.GetType().Name} is not a WOD.", nameof(plan)),
+        };
+        done.ListMovements(plan.Lines().Select(line => (line[0].MovementId,
+            (IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool, int?)>)[.. line.Select(set => ((int?)set.Reps,
+                (IReadOnlyList<(QuantityUnit, decimal, bool)>)[.. set.OrderedQuantities().Select(q => (q.Unit, q.Value, q.Pair))], set.IsWarmup, (int?)set.RestSeconds))])));
+        done.Repeat(plan.Times);
+        done.KeepMarks(plan);
+        done.TakeScore(score);
+        return done;
+    }
+
     private static SessionPart Mark(SessionPart done, SessionPart plan)
     {
         done.Repeat(plan.Lines().Count == 0 && plan is AccessoryPart ? plan.Times : 1);
@@ -227,6 +276,18 @@ public static class SessionRun
 
     private static IEnumerable<RunStep> Of(SessionPart part)
     {
+        // ADR 0049: a WOD is done in one go with the box's clock, planned for its duration, cap or intervals.
+        if (IsWod(part))
+        {
+            var planned = part switch
+            {
+                AmrapPart amrap => amrap.DurationSeconds,
+                ForTimePart forTime => forTime.TimeCapSeconds ?? 0,
+                _ => ((EmomPart)part).TotalSeconds,
+            };
+            return [new RunStep(part, RunStepKind.Wod, 1, planned * part.Times)];
+        }
+
         if (part is StrengthPart strength)
         {
             var sets = strength.Sets.OrderBy(s => s.Position).ToList();

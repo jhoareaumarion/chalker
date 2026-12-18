@@ -33,8 +33,8 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
         /// <summary>A plan whose day has come is to be validated (#204).</summary>
         public bool IsDue(DateOnly today) => Planned && PerformedOn <= today;
 
-        /// <summary>A plan whose day has come can be run, unless it holds a WOD, which is not run until #650 (ADR 0049).</summary>
-        public bool Runs(DateOnly today) => IsDue(today) && !HoldsWod(Parts);
+        /// <summary>A plan whose day has come can be run, a WOD included (ADR 0049).</summary>
+        public bool Runs(DateOnly today) => IsDue(today);
     }
 
     public IReadOnlyList<Row> Rows { get; private set; } = [];
@@ -130,9 +130,6 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     }
 
     /// <summary>The sessions with what a card or a page shows of them.</summary>
-    /// <summary>Whether some of <paramref name="parts"/> are an AMRAP, a For Time or an EMOM.</summary>
-    internal static bool HoldsWod(IEnumerable<SessionPart> parts) => parts.Any(p => p is AmrapPart or ForTimePart or EmomPart);
-
     internal static IQueryable<Session> WithParts(IQueryable<Session> sessions) => sessions
         .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets).ThenInclude(s => s.Lift)
         .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Movement)

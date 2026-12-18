@@ -13,10 +13,42 @@
     var french = System.Globalization.CultureInfo.CurrentCulture;
     string Number(decimal value) => value.ToString("0.##", iso);
     string Name(RunModel.Block block) => block.Letter is { } letter ? $"{Text.Type(block.Part)} {letter}" : T["Run.Warmup"];
+    // A WOD's length as the run says it (ADR 0049): "14 min", "1 min 30 s", "30 s".
+    string Length(int seconds) => (seconds / 60, seconds % 60) switch
+    {
+        (0, var sec) => T["Run.Wod.Sec", sec].Value,
+        (var min, 0) => T["Run.Wod.Min", min].Value,
+        (var min, var sec) => T["Run.Wod.MinSec", min, sec].Value,
+    };
+    // "AMRAP 14 min", "For Time · cap 12 min", "EMOM 10 × 1 min"; a benchmark by its name and version.
+    string WodName(SessionPart part) => Text.BenchmarkOf(part) is not null ? Text.Title(part) : PartText.Times(part) + part switch
+    {
+        AmrapPart amrap => $"{T["Type.Amrap"]} {Length(amrap.DurationSeconds)}",
+        ForTimePart { TimeCapSeconds: { } cap } => T["Tag.ForTimeCap", Length(cap)].Value,
+        EmomPart emom => $"{T["Type.Emom"]} {T["Run.Wod.Intervals", emom.IntervalCount, Length(emom.IntervalSeconds)]}",
+        _ => T["Type.ForTime"].Value,
+    };
+    string WodTarget(SessionPart part) => part switch
+    {
+        AmrapPart => T["Run.Wod.Amrap"].Value,
+        EmomPart { IntervalSeconds: 60 } => T["Run.Wod.Emom"].Value,
+        EmomPart emom => T["Run.Wod.EmomEvery", Length(emom.IntervalSeconds)].Value,
+        _ => T["Run.Wod.ForTime"].Value,
+    };
+    // The heading of a score card: "AMRAP A · 14 min", or the benchmark's "Fran · Rx".
+    string ScoreTitle(RunModel.Block block) => Text.BenchmarkOf(block.Part) is not null ? Text.Title(block.Part)
+        : $"{Name(block)} · " + block.Part switch
+        {
+            AmrapPart amrap => Length(amrap.DurationSeconds),
+            ForTimePart { TimeCapSeconds: { } cap } => T["Run.Wod.CapOf", Length(cap)].Value,
+            EmomPart emom => T["Run.Wod.Intervals", emom.IntervalCount, Length(emom.IntervalSeconds)].Value,
+            _ => "",
+        };
     string Line(RunStep step) => step.Kind switch
     {
         RunStepKind.Rest => step.Seconds is { } rest ? $"{T["Run.Rest"]} {PartText.Duration(rest)}" : T["Run.Rest"].Value,
         RunStepKind.Free => step.Part.Description ?? "",
+        RunStepKind.Wod => WodName(step.Part),
         _ => string.Join(" · ", new[]
         {
             step.Movement,
@@ -171,6 +203,11 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 <partial name="_NetBar" />
 <partial name="_Outbox" />
 <main id="contenu" class="page page-plain page-bare">
+@if (Model.Wods.Count > 0)
+{
+@* The figures of the WOD lines (ADR 0049), written once for the page. *@
+@Chalker.Web.FigurePictograms.FigurePictogram.Defs(MovementTiles.Names(Model.Wods.Select(w => w.Block.Part)))
+}
 @{
     // The way out, beside the title of each screen of the run: there is no bar above (run.js asks before a begun run is left).
     Func<object?, Microsoft.AspNetCore.Html.IHtmlContent> quit = @<a class="btn btn-ghost btn-icon" data-quit href="@Model.BackUrl" aria-label="@T["Run.Quit"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a>;
@@ -186,22 +223,34 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 {
 <p class="error-msg" role="alert"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T["Run.Problem." + problem]</span></p>
 }
+@foreach (var refused in Model.ScoreProblems)
+{
+<p class="error-msg"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@refused</span></p>
+}
 @{ await EquipmentCard(choice: false); }
 <ol class="run-list stack">
 @foreach (var block in Model.Blocks)
 {
-<li class="card stack-sm" data-part data-short="@(block.Letter?.ToString() ?? T["Run.Warmup.Short"])" data-title="@Name(block)">
+<li class="card stack-sm" data-part data-short="@(block.Letter?.ToString() ?? T["Run.Warmup.Short"])" data-title="@Name(block)" data-wod="@(block.Part switch { AmrapPart => "amrap", ForTimePart => "fortime", EmomPart => "emom", _ => null })" data-movements="@(SessionRun.IsWod(block.Part) ? string.Join(", ", block.Part.Lines().Where(l => l[0].Movement is { Name: not "Rest" } && l[0].RestSeconds is null).Select(l => l[0].Movement!.Name).Distinct()) : null)">
 <h2>@Name(block)</h2>
-@if (block.Part.Description is { } description && block.Steps[0].Kind != RunStepKind.Free)
+@if (SessionRun.IsWod(block.Part))
+{
+@* ADR 0049: a WOD is one step, its lines as the session's page shows them; the script shows them on that step. *@
+<div class="stack-sm" data-wod-lines>
+<h3 class="part-label"><span class="part-kind">@T["Run.Wod.Lines." + block.Part.GetType().Name]</span></h3>
+<partial name="_CardPart" model="new CardPart(block.Part, new Dictionary<Guid, LiftMaxView>())" />
+</div>
+}
+else if (block.Part.Description is { } description && block.Steps[0].Kind != RunStepKind.Free)
 {
 <p class="muted prewrap">@description</p>
 }
 <ol class="run-steps-list">
 @foreach (var step in block.Steps)
 {
-<li data-step data-kind="@step.Kind.ToString().ToLowerInvariant()" data-name="@(step.Kind switch { RunStepKind.Rest => T["Run.Rest"].Value, RunStepKind.Free => Name(block), _ => step.Movement })"
+<li data-step data-kind="@step.Kind.ToString().ToLowerInvariant()" data-name="@(step.Kind switch { RunStepKind.Rest => T["Run.Rest"].Value, RunStepKind.Free => Name(block), RunStepKind.Wod => WodName(step.Part), _ => step.Movement })"
     data-reps="@step.Reps" data-load="@(step.LoadKg is { } kg ? Number(kg) : null)" data-loadable="@(step.Loadable ? "true" : null)" data-pair="@(step.Pair ? "true" : null)" data-barbell="@(Model.UsesBar(step) ? "true" : null)" data-force="@(step.Kind == RunStepKind.Set && step.Force is not null ? "true" : null)" data-warmup="@(step.Force is { IsWarmup: true } ? "true" : null)" data-attempt="@(block.Part is StrengthPart attempt && PrAttempts.IsAttempt(attempt) && step.Force is { IsWarmup: false } ? "true" : null)" data-search="@Model.SearchAdds(step)" data-seconds="@step.Seconds" data-max="@step.MaxSeconds" data-cost="@step.Cost" data-between="@(step.BetweenParts ? "true" : null)"
-    data-round="@step.Round" data-rounds="@(block.Part.Times > 1 ? block.Part.Times : null)" data-skillset="@Skillset(step)" data-ladder="@(Model.Ladder(step) is { } ladder ? string.Join('|', ladder.Select(m => m.Name)) : null)" data-rung="@(Model.Ladder(step) is { } rungs ? rungs.ToList().FindIndex(m => Movement.KeyOf(m.Name) == Movement.KeyOf(step.Movement!)) : null)" data-ladder-box="@(Model.Ladder(step) is { } boxes ? string.Join(',', boxes.Select((m, n) => m.Unit == QuantityUnit.Cm ? n : -1).Where(n => n >= 0)) : null)" data-detail="@(step.Kind == RunStepKind.Free ? step.Part.Description : Others(step))">@Line(step)</li>
+    data-round="@step.Round" data-rounds="@(block.Part.Times > 1 ? block.Part.Times : null)" data-skillset="@Skillset(step)" data-ladder="@(Model.Ladder(step) is { } ladder ? string.Join('|', ladder.Select(m => m.Name)) : null)" data-rung="@(Model.Ladder(step) is { } rungs ? rungs.ToList().FindIndex(m => Movement.KeyOf(m.Name) == Movement.KeyOf(step.Movement!)) : null)" data-ladder-box="@(Model.Ladder(step) is { } boxes ? string.Join(',', boxes.Select((m, n) => m.Unit == QuantityUnit.Cm ? n : -1).Where(n => n >= 0)) : null)" data-detail="@(step.Kind switch { RunStepKind.Free => step.Part.Description, RunStepKind.Wod => WodTarget(step.Part), _ => Others(step) })">@Line(step)</li>
 }
 </ol>
 <ul data-part-equipment hidden>
@@ -232,7 +281,10 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
      data-l-reserve="@T["Run.Search.Reserve"]" data-l-search-warmup="@T["Run.Search.Warmup"]" data-l-search-first="@T["Run.Search.First"]" data-l-search-added="@T["Run.Search.Added"]" data-l-found="@T["Run.Search.Found"]" data-l-found-none="@T["Run.Search.FoundNone"]" data-l-found-text="@T["Run.Search.FoundText"]" data-l-reserve-aria="@T["Run.Search.Aria"]" data-l-reserve-aria-many="@T["Run.Search.AriaMany"]" data-l-reserve-aria-max="@T["Run.Search.AriaMax"]"
      data-l-resume="@T["Run.Resume"]" data-l-pause="@T["Run.Pause"]"
      data-l-end="@T["Run.PartEnd"]" data-l-then="@T["Run.Then"]" data-l-equipment="@T["Run.Equipment"]" data-l-then-recap="@T["Run.ThenRecap"]" data-l-skipped="@T["Run.Skipped"]"
-     data-l-done-one="@T["Run.DoneOne"]" data-l-missing="@T["Run.Missing"]" data-l-begin="@T["Run.Begin"]" data-l-again="@T["Run.Again"]" data-l-one-less="@T["Run.Less"]" data-l-one-more="@T["Run.Plus"]" data-l-easier="@T["Run.Scale.Easier"]" data-l-harder="@T["Run.Scale.Harder"]" data-l-position="@T["Run.Scale.Position"]" data-l-back-to="@T["Run.Scale.Back"]" data-l-instead="@T["Run.Scale.Instead"]" data-l-problem="@(Model.Problem is { } key ? T["Run.Problem." + key].Value : null)">
+     data-l-done-one="@T["Run.DoneOne"]" data-l-missing="@T["Run.Missing"]" data-l-begin="@T["Run.Begin"]" data-l-again="@T["Run.Again"]" data-l-one-less="@T["Run.Less"]" data-l-one-more="@T["Run.Plus"]" data-l-easier="@T["Run.Scale.Easier"]" data-l-harder="@T["Run.Scale.Harder"]" data-l-position="@T["Run.Scale.Position"]" data-l-back-to="@T["Run.Scale.Back"]" data-l-instead="@T["Run.Scale.Instead"]" data-l-problem="@(Model.Problem is { } key ? string.Join(" ", Model.ScoreProblems.Prepend(T["Run.Problem." + key].Value)) : null)"
+     data-l-wod-done="@T["Run.WodDone"]" data-l-score="@T["Run.Score.Title"]" data-l-missing-one="@T["Run.Score.Missing.One"]" data-l-missing-other="@T["Run.Score.Missing.Other", "{0}"]" data-l-as-planned="@T["Run.Wod.AsPlanned", "{0}"]"
+     data-l-score-rounds="@T["Score.Amrap.Rounds", "{0}"]" data-l-score-extra="@T["Score.Amrap.Extra", "{0}", "{1}"]" data-l-score-rep="@T["Score.Reps.One", "{0}"]" data-l-score-reps="@T["Score.Reps.Other", "{0}"]" data-l-score-cap-one="@T["Score.Capped.One", "{0}"]" data-l-score-cap-other="@T["Score.Capped.Other", "{0}"]"
+     data-l-e-score="@T["Error.ScoreRequired"]" data-l-e-rounds="@T["Error.RoundsInvalid"]" data-l-e-extra="@T["Error.ExtraRepsInvalid"]" data-l-e-last="@T["LastRound.Error", "{0}", "{1}"]" data-l-e-time="@T["Error.TimeRequired"]" data-l-e-time-invalid="@T["Error.TimeInvalid"]" data-l-e-time-range="@T["Error.TimeOutOfRange"]" data-l-e-time-cap="@T["Error.TimeOverCap"]" data-l-e-capreps="@T["Error.RepsAtCapRequired"]" data-l-e-capreps-invalid="@T["Error.RepsAtCapInvalid"]" data-l-e-result="@T["Error.ResultRequired"]" data-l-e-total="@T["Error.TotalRepsInvalid"]">
 <section id="run-start" class="stack" hidden>
 <div class="back-title">
 @quit(null)
@@ -263,6 +315,7 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 <button type="button" class="btn btn-sm run-back" id="run-back" data-do="back"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg><span id="run-back-text"></span></button>
 </div>
 <p id="run-target" class="run-target"></p>
+<p id="run-wod-note" class="muted" hidden>@T["Run.Wod.Note"]</p>
 <p id="run-timer" class="run-timer" role="timer" hidden></p>
 <div id="run-sets" class="stack-sm"></div>
 <div id="run-scale" class="run-scale" hidden>
@@ -287,6 +340,8 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 <p id="run-hint" class="muted" hidden></p>
 <button type="button" class="btn btn-sm" id="run-stop" data-do="stop" hidden>@T["Run.Search.Stop"]</button>
 </div>
+@* The lines of a WOD (ADR 0049), copied by the script from the part's on its step. *@
+<section id="run-wod" class="card stack-sm" hidden></section>
 <div id="run-next" class="card card-flat run-next">
 <p class="eyebrow">@T["Run.Next"]</p>
 <p id="run-next-name" class="run-next-name"></p>
@@ -297,12 +352,100 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 <button type="button" class="btn btn-danger" id="run-fail" data-do="fail" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @T["Run.Failed"]</button>
 <button type="button" class="btn btn-primary btn-block run-main" id="run-main" data-do="main"></button>
 </div>
-<div class="run-row">
+<div class="run-row" id="run-row">
 <button type="button" class="btn btn-icon" id="run-undo" data-do="undo" aria-label="@T["Run.Undo"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></button>
 <button type="button" class="btn btn-timer" id="run-pause" data-do="pause" aria-label="@T["Run.Pause"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-pause"/></svg></button>
 <button type="button" class="btn btn-timer" id="run-more" data-do="more">@T["Run.More"]</button>
 <button type="button" class="btn btn-icon btn-skip" id="run-skip" data-do="skip" aria-label="@T["Run.Skip"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></button>
 </div>
+</div>
+</section>
+@* ADR 0049: the score of each WOD done, with the fields of the form for its type, before the summary. Its fields
+   belong to the form of the end; a WOD not done has its card hidden and disabled, so nothing of it is posted. *@
+<section id="run-score" class="stack" hidden>
+<div class="back-title">
+@quit(null)
+<h1>@T["Run.Score.Title"]</h1>
+</div>
+<p class="muted">@T["Run.Score.Intro"]</p>
+<div class="alert alert-error" id="run-score-errors" role="alert" tabindex="-1" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p class="alert-title" id="run-score-count"></p><ul id="run-score-list"></ul></div></div>
+@foreach (var wod in Model.Wods)
+{
+    var p = $"sc{wod.Index}";
+    var n = $"scores[{wod.Block.Part.Position}]";
+    var title = ScoreTitle(wod.Block);
+    var tiled = wod.Tiles.Any(t => t.Count > 0);
+<section class="card stack-sm" aria-labelledby="@p-h" data-score="@wod.Index" data-title="@title" hidden>
+<h2 id="@p-h" class="part-label"><span class="part-kind">@title</span></h2>
+<fieldset class="stack-sm" disabled>
+@switch (wod.Block.Part)
+{
+case AmrapPart:
+<fieldset class="field stack-sm" data-type="amrap"><legend class="label">@T["Field.Result"]</legend>
+<div class="score-line"><input class="input input-num input-w4" type="text" id="@p-rounds" name="@(n).Rounds" form="run-finish" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="@T["Field.Rounds"]" data-rounds><span class="unit" aria-hidden="true">@T["Unit.Rounds"]</span><span class="duration-sep" aria-hidden="true">+</span>@if (tiled)
+{<output class="score-extra num" id="@p-extra" aria-label="@T["Field.ExtraReps"]" data-extra>0</output>}
+else
+{<input class="input input-num input-w4" type="text" id="@p-reps" name="@(n).ExtraReps" form="run-finish" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="@T["Field.ExtraReps"]" data-extra-reps>}<span class="unit">@T["Unit.Reps"]</span></div>
+@if (tiled)
+{
+<div class="last-round stack-sm">
+<div class="seg seg-round" role="radiogroup" aria-label="@T["LastRound.Label"]"><div class="seg-item"><input type="radio" id="@p-lr-partial" name="@(n).LastRoundState" form="run-finish" value="partial" checked><label for="@p-lr-partial">@T["LastRound.Partial"]</label></div><div class="seg-item"><input type="radio" id="@p-lr-full" name="@(n).LastRoundState" form="run-finish" value="full"><label for="@p-lr-full">@T["LastRound.Full"]</label></div></div>
+<div class="tiles-nav" data-tile-nav="fit">
+<button type="button" class="picker-arrow" data-step="-1" aria-label="@T["Tiles.Previous"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></button>
+<ul class="tiles">
+@for (var i = 0; i < wod.Tiles.Count; i++)
+{
+    var tile = wod.Tiles[i];
+    var id = $"{p}-lr{i + 1}";
+<li class="tile tile-input" hidden="@(tile.Count == 0)">@Chalker.Web.FigurePictograms.FigurePictogram.Use(tile.Name)<label class="tile-name" for="@id">@tile.Name</label><span class="tile-entry"><input class="input input-num" type="text" id="@id" name="@(n).LastRound[@i]" form="run-finish" placeholder="0" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="@id-of" data-count="@tile.Count" data-name="@tile.Name" data-of="@RunModel.CountOf(tile)"><span class="unit" id="@id-of">@T["LastRound.Of", RunModel.CountOf(tile)]</span></span></li>
+}
+</ul>
+<button type="button" class="picker-arrow" data-step="1" aria-label="@T["Tiles.Next"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></button>
+</div>
+</div>
+}
+<p class="error-msg" id="@p-err" data-error hidden><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span></span></p>
+</fieldset>
+break;
+case ForTimePart forTime:
+<div class="@(forTime.TimeCapSeconds is null ? "stack" : "cond stack")" data-type="fortime" data-cap="@forTime.TimeCapSeconds">
+@if (forTime.TimeCapSeconds is not null)
+{
+<fieldset class="field"><legend class="label">@T["Field.Outcome"]</legend>
+<div class="seg"><div class="seg-item"><input type="radio" id="@p-out-finished" name="@(n).Outcome" form="run-finish" value="finished" class="opt-a" checked><label for="@p-out-finished">@T["Outcome.Finished"]</label></div><div class="seg-item"><input type="radio" id="@p-out-capped" name="@(n).Outcome" form="run-finish" value="capped" class="opt-b"><label for="@p-out-capped">@T["Outcome.Capped"]</label></div></div>
+</fieldset>
+}
+else
+{
+<input type="hidden" name="@(n).Outcome" form="run-finish" value="finished">
+}
+<div class="if-a"><fieldset class="field"><legend class="label">@T["Field.Time"]</legend>
+<div class="duration"><input class="input input-num input-w4" type="text" id="@p-time-min" name="@(n).TimeMin" form="run-finish" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="@T["Field.Time.Minutes"]" data-min><span class="unit">@T["Unit.Min"]</span><span class="duration-sep" aria-hidden="true">:</span><input class="input input-num input-w4" type="text" id="@p-time-sec" name="@(n).TimeSec" form="run-finish" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="@T["Field.Time.Seconds"]" data-sec><span class="unit">@T["Unit.Sec"]</span></div>
+</fieldset></div>
+@if (forTime.TimeCapSeconds is not null)
+{
+<div class="if-b"><div class="field"><label for="@p-capreps">@T["Field.RepsAtCap"]</label><input class="input input-num input-w6" type="text" id="@p-capreps" name="@(n).RepsAtCap" form="run-finish" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="@p-capreps-hint" data-capreps>
+<p class="hint" id="@p-capreps-hint">@T["Field.RepsAtCap.Hint"]</p></div></div>
+}
+<p class="error-msg" id="@p-err" data-error hidden><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span></span></p>
+</div>
+break;
+default:
+<div class="field" data-type="emom" data-sum="@wod.Sum"><label for="@p-totalreps">@T["Field.Result"]</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@p-totalreps" name="@(n).TotalReps" form="run-finish" value="@(wod.Sum is > 0 and <= SessionInput.MaxCount ? wod.Sum.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="@(wod.Sum > 0 ? $"{p}-hint" : null)" data-total><span class="unit">@T["Unit.Reps"]</span></div>
+@if (wod.Sum > 0)
+{
+<p class="hint" id="@p-hint">@T["Run.Score.SumHint"]</p>
+}
+<p class="error-msg" id="@p-err" data-error hidden><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span></span></p>
+</div>
+break;
+}
+</fieldset>
+</section>
+}
+<div class="actionbar actionbar-run">
+<button type="button" class="btn btn-primary btn-block" data-do="scored">@T["Run.Score.Continue"]</button>
+<button type="button" class="btn btn-ghost" data-do="home">@T["Run.BackToParts"]</button>
 </div>
 </section>
 <section id="run-end" class="stack" hidden>
@@ -332,7 +475,8 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 <partial name="_RpeFields" model='new RpeFields("rpe", "rpe", null, Optional: true)' />
 <div class="actionbar actionbar-run">
 <button type="submit" class="btn btn-primary btn-block">@T["Detail.Validate"]</button>
-<button type="button" class="btn btn-ghost" data-do="home">@T["Run.BackToParts"]</button>
+<button type="button" class="btn btn-ghost" data-do="home" id="run-end-parts">@T["Run.BackToParts"]</button>
+<button type="button" class="btn btn-ghost" data-do="score" id="run-end-score" hidden>@T["Run.Score.Back"]</button>
 </div>
 </form>
 </section>

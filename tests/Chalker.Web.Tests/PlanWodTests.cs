@@ -53,7 +53,7 @@ public class PlanWodTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("À venir. Pour une séance déjà faite, « Faire une séance ».", page.QuerySelector("#date-hint")!.TextContent);
         Assert.Equal(["amrap", "for_time", "emom", "strength", "accessory", "free_form"], page.QuerySelectorAll("#partie-1 .seg-types input").Select(i => i.GetAttribute("value")));
         Assert.Empty(page.QuerySelectorAll("input[name$='.Rounds'], input[name$='.ExtraReps'], input[name$='.Outcome'], input[name$='.TimeMin'], input[name$='.RepsAtCap'], input[name$='.TotalReps'], input[name=Rpe]"));
-        Assert.Equal("Le score se saisit une fois la séance passée, en la validant.", page.QuerySelector("#partie-1 p.if-amrap#p1-later-amrap")!.TextContent);
+        Assert.Equal("Le score se saisit une fois la séance passée : en la validant, ou à la fin de « Lancer ».", page.QuerySelector("#partie-1 p.if-amrap#p1-later-amrap")!.TextContent);
         Assert.NotNull(page.QuerySelector("#partie-1 p.if-fortime#p1-later-fortime"));
         Assert.NotNull(page.QuerySelector("#partie-1 p.if-emom#p1-later-emom"));
         Assert.Equal("Planifier", page.QuerySelector(".actionbar button")!.TextContent.Trim());
@@ -79,14 +79,13 @@ public class PlanWodTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get($"/sessions/{id}")).ReadHtml();
         Assert.Equal("Planifiée", page.QuerySelector("main .stack-sm .tag")!.TextContent);
         Assert.Null(page.QuerySelector("main .score-hero"));
-        Assert.Null(page.QuerySelector("main .run-chip"));
         Assert.Null(page.QuerySelector("main .lift-anatomy"));
 
-        // Its day has come: no « Lancer » until #650, « Valider » asks every score, under the rules of the form.
+        // Its day has come: « Lancer » runs it (#650), « Valider » asks every score, under the rules of the form.
         _app.Time.Advance(TimeSpan.FromMinutes(2));
         var due = await (await browser.Get($"/sessions/{id}")).ReadHtml();
-        Assert.Null(due.QuerySelector("main .run-chip"));
-        Assert.Equal($"/sessions/{id}", (await browser.Get($"/sessions/{id}/run")).Headers.Location!.OriginalString);
+        Assert.Equal($"/sessions/{id}/run", due.QuerySelector("main .run-chip")!.GetAttribute("href"));
+        Assert.Equal(HttpStatusCode.OK, (await browser.Get($"/sessions/{id}/run")).StatusCode);
         var form = await (await browser.Get(Html.EditPath(card))).ReadHtml();
         Assert.Equal("Valider la séance", form.QuerySelector("main h1")!.TextContent.Trim());
         Assert.Equal("", form.QuerySelector("input#p1-rounds")!.GetAttribute("value") ?? "");
