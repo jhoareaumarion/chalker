@@ -113,6 +113,26 @@ public class MigrateCommandTests(PostgresServer postgres)
         await Execute(database, "update athletes set benchmark_loads = 'women' where subject = 'none'");
     }
 
+    // #710: the model no longer maps "benchmark_loads" (ADR 0003): the column stays, and the app works once the next release drops it.
+    [Fact]
+    public async Task The_old_column_stays_and_athletes_are_still_read_and_written_once_it_is_dropped()
+    {
+        var database = await postgres.CreateDatabase();
+        var connection = new NpgsqlConnectionStringBuilder(postgres.Server.ConnectionString) { Database = database }.ConnectionString;
+        await using var db = new ChalkerDbContext(new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(connection).Options);
+        await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
+        var columns = await db.Database
+            .SqlQuery<string>($"select column_name as \"Value\" from information_schema.columns where table_name = 'athletes' and column_name = 'benchmark_loads'")
+            .ToListAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(["benchmark_loads"], columns);
+
+        await Execute(database, "alter table athletes drop column benchmark_loads");
+        db.Athletes.Add(Chalker.Domain.Athlete.FirstSignIn("i", "s", "A", DateTimeOffset.UtcNow));
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("A", (await db.Athletes.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken)).DisplayName);
+    }
+
     // #522: the load of a whole part is nulled (expand step); the column stays for the previous release.
     [Fact]
     public async Task Every_part_load_is_nulled_and_the_column_stays()
