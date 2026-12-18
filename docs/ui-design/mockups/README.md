@@ -127,6 +127,7 @@ ADR 0049, mockup #644: their cards, their validation and their run.
 | `planifier-run-score.html` | Run: « Ton score »: Before the summary, the AMRAP score with the last-round tiles. | #650 |
 | `planifier-run-score-etats.html` | Run: the score states: For Time finished or « Cap », EMOM pre-filled, scores required. | #650 |
 | `planifier-run-recap.html` | Run: the summary: The usual summary with the score; « Valider la séance ». | #650 |
+| `run-recap-tuiles.html` | Run: the recap as movement tiles (5 states): The tiles of a session with what was done: adjusted, skipped, failed, replaced and missing sets, a first-PR search, a WOD. | #716, #717 |
 
 ### Sessions
 
