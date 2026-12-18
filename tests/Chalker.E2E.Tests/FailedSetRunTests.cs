@@ -190,7 +190,7 @@ public sealed class FailedSetRunTests(PostgresServer postgres)
     }
 
     /// <summary>A plan of one Force part of back squat, saved by posting the ordinary form; its card is open.</summary>
-    private static async Task PlanForce(Phone phone, (string Reps, string Load, bool Warmup)[] sets)
+    internal static async Task PlanForce(Phone phone, (string Reps, string Load, bool Warmup)[] sets)
     {
         await using var scope = phone.App.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();

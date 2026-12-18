@@ -33,7 +33,7 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.NotNull(list.QuerySelector($"a[href='{run}']"));
 
         var page = await (await browser.Get(run)).ReadHtml();
-        Assert.Equal(["Libre A"], page.QuerySelectorAll("[data-part]").Select(p => p.GetAttribute("data-title")));
+        Assert.Equal(["Libre A"], page.QuerySelectorAll("li[data-part]").Select(p => p.GetAttribute("data-title")));
         var step = Assert.Single(page.QuerySelectorAll("[data-step]"));
         Assert.Equal(("free", "Mobilité"), (step.GetAttribute("data-kind"), step.GetAttribute("data-detail")));
         Assert.Equal($"/sessions/{Html.SessionId(card)}/edit", page.QuerySelector("#run-plan .actionbar a")!.GetAttribute("href"));

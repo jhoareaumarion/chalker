@@ -64,8 +64,12 @@ public sealed class ScaleMovementRunTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" }).ClickAsync();
 
         // The recap names the variant where it was used, and the planned movement for the other set.
-        await Assertions.Expect(page.Locator("#run-summary")).ToContainTextAsync("Box pike push-up : 12 reps · 60 cm (au lieu de Push-up)");
-        await Assertions.Expect(page.Locator("#run-summary")).ToContainTextAsync("Push-up : 12 reps");
+        var tiles = page.Locator("#run-summary .tile");
+        await Assertions.Expect(tiles.Locator(".tile-name")).ToHaveTextAsync(["Box pike push-up", "Push-up"]);
+        await Assertions.Expect(tiles.Locator(".tile-scheme")).ToHaveTextAsync(["12 · 60 cm", "12"]);
+        await Assertions.Expect(tiles.First).ToContainTextAsync("au lieu de Push-up");
+        await Assertions.Expect(tiles.Nth(1)).Not.ToContainTextAsync("au lieu de");
+        await Assertions.Expect(tiles.First.Locator("svg.lift-picto use")).ToHaveAttributeAsync("href", "#fig-box-pike-push-up");
         await phone.AssertNoHorizontalScroll();
         await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
 

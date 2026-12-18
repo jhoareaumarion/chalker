@@ -1278,14 +1278,26 @@
   <data name="Run.Skip" xml:space="preserve">
     <value>Passer la série</value>
   </data>
-  <data name="Run.Skipped" xml:space="preserve">
-    <value>passée</value>
-  </data>
   <data name="Run.DoneOne" xml:space="preserve">
     <value>faite</value>
   </data>
-  <data name="Run.Missing" xml:space="preserve">
-    <value>Séries non faites :</value>
+  <data name="Run.Recap.Adjusted" xml:space="preserve">
+    <value>Ajusté</value>
+  </data>
+  <data name="Run.Recap.Skipped.One" xml:space="preserve">
+    <value>1 passée</value>
+  </data>
+  <data name="Run.Recap.Skipped.Other" xml:space="preserve">
+    <value>{0} passées</value>
+  </data>
+  <data name="Run.Recap.Missing.One" xml:space="preserve">
+    <value>1 non faite</value>
+  </data>
+  <data name="Run.Recap.Missing.Other" xml:space="preserve">
+    <value>{0} non faites</value>
+  </data>
+  <data name="Run.Recap.Range" xml:space="preserve">
+    <value>{0} à {1}</value>
   </data>
   <data name="Run.Recap" xml:space="preserve">
     <value>Récapitulatif</value>
@@ -2192,9 +2204,6 @@
   </data>
   <data name="Run.Wod.Intervals" xml:space="preserve">
     <value>{0} × {1}</value>
-  </data>
-  <data name="Run.Wod.AsPlanned" xml:space="preserve">
-    <value>{0} : comme prévu</value>
   </data>
   <data name="Run.Score.Title" xml:space="preserve">
     <value>Ton score</value>

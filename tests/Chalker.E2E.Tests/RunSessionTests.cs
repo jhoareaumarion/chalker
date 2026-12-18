@@ -37,7 +37,11 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("#run-title")).ToHaveTextAsync("Libre B");
         await Assertions.Expect(page.Locator("#run-parts button").First).ToHaveClassAsync("run-part done changed");
         await page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" }).ClickAsync();
-        await Assertions.Expect(page.Locator("#run-summary")).ToContainTextAsync("Libre A : passée");
+        // #717: the part skipped is a tile that says so.
+        var libre = page.Locator("#run-summary .tile").First;
+        await Assertions.Expect(libre.Locator(".tile-name")).ToHaveTextAsync("Libre A");
+        await Assertions.Expect(libre.Locator(".tile-scheme")).ToHaveTextAsync("–");
+        await Assertions.Expect(libre.Locator(".tag")).ToHaveTextAsync("1 passée");
         await phone.AssertNoHorizontalScroll();
 
         // #266: validating saves a done session holding what was done.
