@@ -19,9 +19,6 @@ internal sealed class BenchmarksModel(ChalkerDbContext db, BenchmarkCatalogue ca
 
     public string? Filter { get; private set; }
 
-    /// <summary><c>?plan=1</c> (#647, ADR 0049): the catalogue of a benchmark to plan, carried along the steps.</summary>
-    public bool Plan => Request.Query["plan"] == "1";
-
     public int Total => catalogue.All.Count;
 
     public async Task OnGetAsync(string? q = null)

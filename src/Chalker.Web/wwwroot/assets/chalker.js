@@ -16,6 +16,7 @@ const enhance = (root) => {
   showTotals(root);
   summariseLines(root);
   followSums(root);
+  followDate();
   filterAsYouType(root);
   wireSkillsetPicker(root);
   wireTileArrows(root);

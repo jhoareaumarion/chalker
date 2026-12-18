@@ -119,17 +119,21 @@ else if (Model.Part.Warmup)
 <div class="if-scored">
 <partial name="_PartMovements" model="Model" />
 </div>
-@if (Model.Planning)
+@{
+    // ADR 0052: the form of a new session has both, its results and the line in their place; the script follows the date.
+    var past = Model.FollowsDate ? "past" : null;
+}
+@if (Model.Planning || Model.FollowsDate)
 {
     // ADR 0049: the score of a planned WOD is asked once the session is past; one line says so, for the WOD types only.
     foreach (var wod in new[] { "amrap", "fortime", "emom" })
     {
-<p class="hint if-@wod" id="@p-later-@wod">@T["Field.ScoreLater"]</p>
+<p class="hint if-@wod" id="@p-later-@wod" data-when="@(Model.FollowsDate ? "ahead" : null)" hidden="@Model.FollowsDate">@T["Field.ScoreLater"]</p>
     }
 }
-else
+@if (!Model.Planning)
 {
-<div class="if-amrap">
+<div class="if-amrap" data-when="@past">
 @{
     // #521: one tile per movement line, in the order of the lines (a rest, or a line that counts nothing, has its tile
     // hidden), out of what the line counts in one round. The extra reps are their sum; "Tour complet" hides the tiles
@@ -174,7 +178,7 @@ else
 <partial name="_FieldError" model='(p + "-reps-err", repsError)' />
 </fieldset>
 </div>
-<div class="if-fortime">
+<div class="if-fortime" data-when="@past">
 <div class="cond stack"><fieldset class="field" aria-describedby="@p-out-hint@(outError is null ? "" : $" {p}-out-err")"><legend class="label">@T["Field.Outcome"]</legend>
 <div class="seg"><div class="seg-item"><input type="radio" id="@p-out-finished" name="@(n).Outcome" value="finished" class="opt-a" checked="@(!capped)"><label for="@p-out-finished">@T["Outcome.Finished"]</label></div><div class="seg-item"><input type="radio" id="@p-out-capped" name="@(n).Outcome" value="capped" class="opt-b" checked="@capped" data-requires="@p-cap-min" data-fallback="@p-out-finished"><label for="@p-out-capped">@T["Outcome.Capped"]</label></div></div>
 <p class="hint" id="@p-out-hint">@T["Field.Outcome.Hint"]</p>
@@ -188,7 +192,7 @@ else
 </div>
 </div>
 @* #520: one number of reps, pre-filled with the sum of the sets and free to change. *@
-<div class="if-emom">
+<div class="if-emom" data-when="@past">
 <div class="field"><label for="@p-totalreps">@T["Field.Result"]</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@p-totalreps" name="@(n).TotalReps" value="@totalShown" @(marked is null ? Html.Raw($"data-sum=\"{sum}\"") : null) aria-describedby="@(totalDescribed.Length == 0 ? null : totalDescribed)" aria-invalid="@(totalRepsError is null ? null : "true")" inputmode="numeric" maxlength="5" autocomplete="off"><span class="unit">@T["Unit.Reps"]</span></div>
 @if (!string.IsNullOrEmpty(readSaid))
 {

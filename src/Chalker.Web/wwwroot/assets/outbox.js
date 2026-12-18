@@ -192,6 +192,10 @@ const paint = async () => {
   show('[data-outbox-empty]', kept.length === 0);
 };
 
+// A moment as a date and time field holds it, in the athlete's zone: "2026-12-18T18:30".
+const localMinute = (zone, moment) => new Intl.DateTimeFormat('sv-SE', { timeZone: zone, dateStyle: 'short', timeStyle: 'short' })
+  .format(moment).replace(' ', 'T');
+
 // A copy was made on an earlier day, maybe: its date fields start at today, and the address chooses as it would
 // on the server, such as /prs/new?lift=....
 const refresh = (form) => {
@@ -207,8 +211,7 @@ const refresh = (form) => {
   }
   // The date and time of a new session: now, in the athlete's zone.
   for (const field of form.querySelectorAll('input[type="datetime-local"][data-zone]')) {
-    const now = new Intl.DateTimeFormat('sv-SE', { timeZone: field.dataset.zone, dateStyle: 'short', timeStyle: 'short' })
-      .format(new Date()).replace(' ', 'T');
+    const now = localMinute(field.dataset.zone, new Date());
     if (field.max) field.max = now;
     field.value = field.defaultValue = now;
   }

@@ -9,10 +9,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Chalker.Web.Tests;
 
-// #647, ADR 0049: plan a benchmark for a later day through the pages of #601 carried with plan=1; it is an attempt once done.
+// #647, #704, ADR 0052: a benchmark dated later through the pages of #601 is a plan; it is an attempt once done.
 public class PlanBenchmarkTests(PostgresServer postgres) : IAsyncLifetime
 {
-    private const string Form = "/sessions/new?plan=1&benchmark=fran&version=rx";
+    private const string Form = "/sessions/new?benchmark=fran&version=rx";
 
     private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
 
@@ -27,88 +27,46 @@ public class PlanBenchmarkTests(PostgresServer postgres) : IAsyncLifetime
     private static string Minute(DateTime at) => at.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
 
     [Fact]
-    public async Task The_catalogue_in_plan_mode_says_it_plans_leads_back_to_Quel_WOD_and_carries_plan_along()
+    public async Task The_steps_lead_back_one_by_one_and_carry_where_the_athlete_came_from()
     {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var browser = await ChosenBrowser();
+        foreach (var from in new[] { "", "from=sessions" })
+        {
+            string Carried(string url) => from.Length == 0 ? url : url + (url.Contains('?') ? "&" : "?") + from;
+            async Task<IHtmlDocument> Open(string url) => await (await browser.Get(Carried(url))).ReadHtml();
+            static string? Back(IHtmlDocument page) => page.QuerySelector("main .back-title a")!.GetAttribute("href");
 
-        var page = await (await browser.Get("/sessions/benchmarks?plan=1&q=thruster")).ReadHtml();
+            var catalogue = await Open("/sessions/benchmarks");
+            Assert.Equal(Carried("/sessions/choose/wod"), Back(catalogue));
+            Assert.Equal(Carried("/sessions/benchmarks/fran"), catalogue.QuerySelector("li[data-search] a")!.GetAttribute("href"));
+            Assert.Equal(from.Length == 0 ? null : "sessions", catalogue.QuerySelector("form[data-benchmark-filter] input[name=from]")?.GetAttribute("value"));
+            Assert.Equal(Carried("/sessions/benchmarks"), catalogue.QuerySelector("[data-filter-status] a")!.GetAttribute("href"));
+            Assert.Equal(Carried("/sessions/benchmarks"), catalogue.QuerySelector("[data-filter-empty] a")!.GetAttribute("href"));
 
-        Assert.Equal("Planifier · benchmark · étape 1 sur 2", page.QuerySelector(".eyebrow")!.TextContent);
-        Assert.Equal("Quel benchmark ?", page.QuerySelector("main h1")!.TextContent);
-        Assert.Equal("Choisis le benchmark à planifier. Tu compareras ton résultat une fois la séance faite.", page.QuerySelector("main p.muted")!.TextContent);
-        Assert.Equal("/sessions/plan/wod", page.QuerySelector(".back-title a")!.GetAttribute("href"));
-        Assert.Equal("1", page.QuerySelector("form[data-benchmark-filter] input[name=plan]")!.GetAttribute("value"));
-        Assert.All(page.QuerySelectorAll("li[data-search] a"), a => Assert.EndsWith("?plan=1", a.GetAttribute("href"), StringComparison.Ordinal));
-        Assert.Equal(14, page.QuerySelectorAll("li[data-search]").Length);
-        Assert.Equal("/sessions/benchmarks?plan=1", page.QuerySelector("[data-filter-status] a")!.GetAttribute("href"));
-        Assert.Equal("/sessions/benchmarks?plan=1", page.QuerySelector("[data-filter-empty] a")!.GetAttribute("href"));
+            Assert.Equal(Carried("/sessions/benchmarks"), Back(await Open("/sessions/benchmarks/fran")));
+            var filled = await browser.Post(Carried("/sessions/benchmarks/fran"), await browser.AntiforgeryToken("/sessions/new"), ("version", "rx"));
+            Assert.Equal(Carried(Form), filled.Headers.Location!.OriginalString);
+            Assert.Equal(Carried("/sessions/benchmarks/fran?version=rx"), Back(await Open(Form)));
+            Assert.Equal(Carried("/sessions/benchmarks"), (await browser.Get(Carried("/sessions/new?benchmark=nope&version=rx"))).Headers.Location!.OriginalString);
+        }
     }
 
     [Fact]
-    public async Task The_catalogue_without_plan_is_unchanged()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-
-        var page = await (await browser.Get("/sessions/benchmarks")).ReadHtml();
-
-        Assert.Equal("Étape 1 sur 2", page.QuerySelector(".eyebrow")!.TextContent);
-        Assert.Null(page.QuerySelector("input[name=plan]"));
-        Assert.Equal("/sessions/benchmarks/fran", page.QuerySelector("li[data-search] a")!.GetAttribute("href"));
-    }
-
-    [Fact]
-    public async Task The_version_step_in_plan_mode_prepares_the_session_and_keeps_plan_through_a_refusal_and_to_the_form()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-        var page = await (await browser.Get("/sessions/benchmarks/fran?plan=1")).ReadHtml();
-
-        Assert.Equal("Planifier · benchmark · étape 2 sur 2", page.QuerySelector(".eyebrow")!.TextContent);
-        Assert.Equal("Préparer la séance", page.QuerySelector(".actionbar button")!.TextContent.Trim());
-        Assert.Equal("1", page.QuerySelector("form input[name=plan]")!.GetAttribute("value"));
-        Assert.Equal("/sessions/benchmarks?plan=1", page.QuerySelector(".back-title a")!.GetAttribute("href"));
-
-        var token = await browser.AntiforgeryToken("/sessions/benchmarks/fran?plan=1");
-        var refused = await (await browser.Post("/sessions/benchmarks/fran?plan=1", token, ("plan", "1"), ("version", "scaled"))).ReadHtml();
-        Assert.Equal("Préparer la séance", refused.QuerySelector(".actionbar button")!.TextContent.Trim());
-        Assert.Equal("1", refused.QuerySelector("form input[name=plan]")!.GetAttribute("value"));
-
-        var filled = await browser.Post("/sessions/benchmarks/fran?plan=1", token, ("plan", "1"), ("version", "scaled"), ("Sex", "men"));
-        Assert.Equal("/sessions/new?plan=1&benchmark=fran&version=scaled", filled.Headers.Location!.OriginalString);
-
-        var done = await (await browser.Get("/sessions/benchmarks/fran")).ReadHtml();
-        Assert.Equal("Remplir la séance", done.QuerySelector(".actionbar button")!.TextContent.Trim());
-        Assert.Null(done.QuerySelector("input[name=plan]"));
-    }
-
-    [Fact]
-    public async Task The_form_is_filled_with_the_version_in_plan_mode_dated_tomorrow_with_no_score()
+    public async Task The_form_is_filled_with_the_version_dated_now_whatever_the_old_plan_address_says()
     {
         var browser = await ChosenBrowser();
 
-        var page = await (await browser.Get(Form)).ReadHtml();
+        foreach (var address in new[] { Form, "/sessions/new?plan=1&benchmark=fran&version=rx" })
+        {
+            var page = await (await browser.Get(address)).ReadHtml();
 
-        Assert.Equal("Planifier · benchmark", page.QuerySelector("main .eyebrow")!.TextContent.Trim());
-        Assert.Equal("Planifier une séance", page.QuerySelector("main h1")!.TextContent.Trim());
-        // #645: the back arrow goes to the version step of the benchmark, in plan mode, as the mockup shows.
-        Assert.Equal("/sessions/benchmarks/fran?version=rx&plan=1", page.QuerySelector("main .back-title a")!.GetAttribute("href"));
-        Assert.Equal(LocalNow.Date.AddDays(1).ToString("yyyy-MM-ddT00:00", CultureInfo.InvariantCulture), page.QuerySelector("input#date")!.GetAttribute("value"));
-        Assert.Equal("Fran · Rx", page.QuerySelector("#partie-1 [data-benchmark-mark] strong")!.TextContent);
-        Assert.Equal(("fran", "rx"), (page.QuerySelector("input[name='Parts[0].BenchmarkKey']")!.GetAttribute("value"), page.QuerySelector("input[name='Parts[0].BenchmarkVersion']")!.GetAttribute("value")));
-        Assert.Equal("12", page.QuerySelector("input#p1-cap-min")!.GetAttribute("value"));
-        Assert.Empty(page.QuerySelectorAll("input[name$='.Rounds'], input[name$='.Outcome'], input[name$='.TimeMin'], input[name$='.TotalReps']"));
-        Assert.Equal("Planifier", page.QuerySelector(".actionbar button")!.TextContent.Trim());
-    }
-
-    [Fact]
-    public async Task Without_a_choice_or_for_an_unknown_benchmark_the_plan_address_leads_back_to_the_plan_steps()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-
-        var unchosen = await browser.Get("/sessions/new?plan=1&benchmark=fran&version=scaled");
-        var unknown = await browser.Get("/sessions/new?plan=1&benchmark=nope&version=rx");
-
-        Assert.Equal("/sessions/benchmarks/fran?version=scaled&plan=1", unchosen.Headers.Location!.OriginalString);
-        Assert.Equal("/sessions/benchmarks?plan=1", unknown.Headers.Location!.OriginalString);
+            Assert.Equal("Nouvelle séance · benchmark", page.QuerySelector("main .eyebrow")!.TextContent.Trim());
+            Assert.Equal("Nouvelle séance", page.QuerySelector("main h1")!.TextContent.Trim());
+            Assert.Equal(Minute(LocalNow), page.QuerySelector("input#date")!.GetAttribute("value"));
+            Assert.Equal("Fran · Rx", page.QuerySelector("#partie-1 [data-benchmark-mark] strong")!.TextContent);
+            Assert.Equal("12", page.QuerySelector("input#p1-cap-min")!.GetAttribute("value"));
+            Assert.NotNull(page.QuerySelector("[data-when=past] input#p1-time-min"));
+        }
     }
 
     [Fact]
@@ -137,24 +95,10 @@ public class PlanBenchmarkTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Null(card.QuerySelector(".tag-modified"));
         Assert.Null(card.QuerySelector(".score-band .score"));
         // No attempt: the catalogue shows no result for Fran and the version step no best.
-        var catalogue = await (await browser.Get("/sessions/benchmarks?plan=1")).ReadHtml();
+        var catalogue = await (await browser.Get("/sessions/benchmarks")).ReadHtml();
         Assert.Empty(catalogue.QuerySelectorAll("a[href^='/sessions/benchmarks/fran'] .row-end .num"));
         var versions = await (await browser.Get("/sessions/benchmarks/fran")).ReadHtml();
         Assert.Equal(["Pas encore fait", "Pas encore fait", "Pas encore fait"], versions.QuerySelectorAll("fieldset .card .small:last-child").Select(s => s.TextContent));
-    }
-
-    [Fact]
-    public async Task A_date_already_past_is_refused_in_plan_mode_and_the_mark_is_kept()
-    {
-        var browser = await ChosenBrowser();
-
-        var refused = await Submit(browser, Form, new() { ["Date"] = Minute(LocalNow) });
-
-        Assert.Equal(HttpStatusCode.OK, refused.StatusCode);
-        var page = await refused.ReadHtml();
-        Assert.Equal(["#date"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
-        Assert.Equal("fran", page.QuerySelector("input[name='Parts[0].BenchmarkKey']")!.GetAttribute("value"));
-        Assert.Equal("Planifier · benchmark", page.QuerySelector("main .eyebrow")!.TextContent.Trim());
     }
 
     [Fact]

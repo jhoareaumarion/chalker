@@ -71,12 +71,10 @@ public class HomeTodayTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal($"/sessions/{early}", card.QuerySelector("a.stretched")!.GetAttribute("href"));
         Assert.Null(block.QuerySelector("p.muted"));
         Assert.Null(block.QuerySelector(".day-sep"));
-        var start = block.QuerySelector(".btn-row a[data-new-session]")!;
-        Assert.Equal("Faire une séance", start.TextContent.Trim());
+        var start = block.QuerySelector(".btn-row a[href='/sessions/choose']")!;
+        Assert.Equal("Nouvelle séance", start.TextContent.Trim());
         Assert.Equal("btn", start.ClassName);
-        Assert.Equal(["/sessions/choose", "/sessions/plan/kind"], block.QuerySelectorAll(".btn-row a").Select(a => a.GetAttribute("href")));
-        Assert.Equal(["Faire une séance", "Planifier une séance"], block.QuerySelectorAll(".btn-row a").Select(a => a.TextContent.Trim()));
-        Assert.Equal("btn", block.QuerySelector(".btn-row a[href='/sessions/plan/kind']")!.ClassName);
+        Assert.Single(block.QuerySelectorAll(".btn-row a"));
     }
 
     [Fact]
@@ -122,7 +120,7 @@ public class HomeTodayTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal($"/sessions/{id}/rpe", card.QuerySelector("a.rpe-ask-chip")!.GetAttribute("href"));
         Assert.Null(page.QuerySelector(".btn-rpe"));
         Assert.Null(Block(page).QuerySelector("p.muted"));
-        Assert.Equal("btn", Block(page).QuerySelector(".btn-row a[data-new-session]")!.ClassName);
+        Assert.Equal("btn", Block(page).QuerySelector(".btn-row a[href='/sessions/choose']")!.ClassName);
         Assert.True(Waiting(page)!.HasAttribute("hidden"));
         Assert.Empty(Waiting(page)!.QuerySelectorAll("li.card.session-fold"));
 
@@ -133,7 +131,7 @@ public class HomeTodayTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal($"session-{id}", card.Id);
         Assert.Null(card.QuerySelector(".rpe-ask-chip"));
         Assert.Contains("RPE 6", card.QuerySelector(".rpe-chip")!.TextContent, StringComparison.Ordinal);
-        Assert.Equal("btn", Block(page).QuerySelector(".btn-row a[data-new-session]")!.ClassName);
+        Assert.Equal("btn", Block(page).QuerySelector(".btn-row a[href='/sessions/choose']")!.ClassName);
     }
 
     [Fact]
@@ -195,9 +193,8 @@ public class HomeTodayTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal("Rien de prévu aujourd’hui.", block.QuerySelector("p.muted")!.TextContent);
         Assert.Empty(block.QuerySelectorAll("li.card.session-fold"));
-        Assert.Equal("btn btn-primary", block.QuerySelector(".btn-row a[data-new-session]")!.ClassName);
-        Assert.Equal(["Faire une séance", "Planifier une séance"], block.QuerySelectorAll(".btn-row a").Select(a => a.TextContent.Trim()));
-        Assert.Equal("btn", block.QuerySelector(".btn-row a[href='/sessions/plan/kind']")!.ClassName);
+        Assert.Equal("btn btn-primary", block.QuerySelector(".btn-row a[href='/sessions/choose']")!.ClassName);
+        Assert.Equal(["Nouvelle séance"], block.QuerySelectorAll(".btn-row a").Select(a => a.TextContent.Trim()));
         Assert.Equal([$"session-{yesterday}"], Ids(Waiting(page)!));
     }
 

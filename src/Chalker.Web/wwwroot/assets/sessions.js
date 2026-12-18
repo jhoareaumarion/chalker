@@ -277,32 +277,13 @@ const wireSessions = () => {
 };
 wireSessions();
 
-// « Nouvelle séance » opens a sheet of ways to start (#425, ADR 0041, design system D53). Without the script, or when
-// the photo import is off (no sheet in the page), the link goes to the empty form.
-const wireNewSheet = () => {
-  const sheet = document.querySelector('[data-sheet]');
-  if (!sheet || typeof sheet.showModal !== 'function') {
+// « Quel WOD ? » (#704, ADR 0052): the photo rows need the script, which shows them (ADR 0041).
+const wirePhotoRows = () => {
+  const rows = document.querySelector('[data-photo-rows]');
+  if (!rows) {
     return;
   }
-
-  let opener = null;
-  document.addEventListener('click', (event) => {
-    const link = event.target.closest?.('[data-new-session]');
-    if (!link) {
-      return;
-    }
-    event.preventDefault();
-    opener = link;
-    sheet.showModal();
-    sheet.querySelector('label.row, a.row')?.focus();
-  });
-  sheet.addEventListener('click', (event) => {
-    // A tap on the backdrop is a click on the dialog itself.
-    if (event.target === sheet || event.target.closest('[data-sheet-close]')) {
-      sheet.close();
-    }
-  });
-  sheet.addEventListener('close', () => opener?.focus());
+  rows.hidden = false;
 
   // The photo rows send their form as soon as a file is chosen (#425), after reducing the photo (#491): the longest
   // side is at most the size set by the server and the photo is a JPEG, so that far fewer bytes are sent and read. The
@@ -323,7 +304,7 @@ const wireNewSheet = () => {
     }
   };
 
-  for (const input of sheet.querySelectorAll('[data-photo-form] input[type="file"]')) {
+  for (const input of rows.querySelectorAll('input[type="file"]')) {
     input.addEventListener('change', async () => {
       if (input.files.length === 0) {
         return;
@@ -332,7 +313,7 @@ const wireNewSheet = () => {
       const row = input.closest('label.row');
       row.classList.add('is-busy');
       row.querySelector('[data-hint]').textContent = form.dataset.reading;
-      sheet.setAttribute('aria-busy', 'true');
+      rows.setAttribute('aria-busy', 'true');
       const file = await reduce(input.files[0], Number(form.dataset.maxSide) || 1600);
       if (file !== input.files[0]) {
         const files = new DataTransfer();
@@ -341,7 +322,7 @@ const wireNewSheet = () => {
       }
       form.submit();
       // Only now are the inputs disabled: a disabled file input is not sent.
-      for (const other of sheet.querySelectorAll('input[type="file"]')) {
+      for (const other of rows.querySelectorAll('input[type="file"]')) {
         if (other !== input) {
           other.disabled = true;
         }
@@ -351,10 +332,10 @@ const wireNewSheet = () => {
 
   // Reading needs the network: offline, the photo rows say so and do nothing.
   const offline = (off) => {
-    for (const row of sheet.querySelectorAll('[data-needs-network]')) {
-      const label = row.querySelector('label.row');
+    for (const row of rows.querySelectorAll('label.row')) {
       const hint = row.querySelector('[data-hint]');
-      label.toggleAttribute('aria-disabled', off);
+      if (off) row.setAttribute('aria-disabled', 'true');
+      else row.removeAttribute('aria-disabled');
       row.querySelector('input').disabled = off;
       hint.textContent = off ? hint.dataset.offline : hint.dataset.hint;
     }
@@ -362,7 +343,7 @@ const wireNewSheet = () => {
   document.addEventListener('chalker:offline', () => offline(true));
   document.addEventListener('chalker:online', () => offline(false));
 };
-wireNewSheet();
+wirePhotoRows();
 
 // The catalogue of benchmarks (#601, ADR 0047): the search field keeps the benchmarks whose name or movements contain what is
 // typed, as soon as a character is typed, with no button. The text is folded as the server folds it (MovementChoices.SearchKey):

@@ -30,31 +30,11 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Aujourd’hui", today.QuerySelector("h2#h-today")!.TextContent);
         Assert.Equal("Rien de prévu aujourd’hui.", today.QuerySelector("p.muted")!.TextContent);
         var button = today.QuerySelector(".btn-row a.btn.btn-primary")!;
-        Assert.Equal("Faire une séance", button.TextContent.Trim());
+        Assert.Equal("Nouvelle séance", button.TextContent.Trim());
         Assert.Equal("/sessions/choose", button.GetAttribute("href"));
-        Assert.True(button.HasAttribute("data-new-session"));
         Assert.Contains("#i-plus", button.QuerySelector("use")!.GetAttribute("href"));
         Assert.Same(today, page.QuerySelector("main h1")!.ParentElement!.NextElementSibling);
-        // Without photo reading there is no sheet: the link leads to the choice page.
-        Assert.Null(page.QuerySelector("[data-sheet]"));
-        var choice = await (await browser.Get("/sessions/choose")).ReadHtml();
-        Assert.Equal("Nouvelle séance", choice.QuerySelector("main h1")!.TextContent);
-    }
-
-    [Fact]
-    public async Task With_photo_reading_the_home_page_has_the_same_sheet_as_the_sessions_list()
-    {
-        _app.Settings["Chalker:PhotoReading:BaseUrl"] = "https://llm.test";
-        _app.Settings["Chalker:PhotoReading:ApiKey"] = "test-key";
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-
-        var home = await (await browser.Get("/")).ReadHtml();
-        var list = await (await browser.Get("/sessions")).ReadHtml();
-
-        string[] Rows(IDocument page) => [.. page.QuerySelectorAll("[data-sheet] .row-title").Select(t => t.TextContent)];
-        Assert.Equal(["Benchmark", "Personnalisée", "Prendre le tableau en photo", "Choisir une photo"], Rows(home));
-        Assert.Equal(Rows(list), Rows(home));
-        Assert.Equal("/sessions/choose", home.QuerySelector("[data-new-session]")!.GetAttribute("href"));
+        Assert.Single(today.QuerySelectorAll(".btn-row a"));
     }
 
     [Fact]

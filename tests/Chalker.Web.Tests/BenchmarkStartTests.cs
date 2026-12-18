@@ -19,22 +19,6 @@ public class BenchmarkStartTests(PostgresServer postgres) : IAsyncLifetime
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
     [Fact]
-    public async Task Nouvelle_seance_leads_to_a_choice_page_with_Benchmark_before_Personnalisee()
-    {
-        var browser = await _app.SignedInBrowser(StubUser.Member());
-        await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"), ("Date", "2020-01-02T10:00"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "x"));
-
-        var list = await (await browser.Get("/sessions")).ReadHtml();
-        var choice = await (await browser.Get("/sessions/choose")).ReadHtml();
-
-        Assert.All(list.QuerySelectorAll("[data-new-session]"), l => Assert.Equal("/sessions/choose", l.GetAttribute("href")));
-        Assert.Equal("Nouvelle séance", choice.QuerySelector("main h1")!.TextContent);
-        Assert.Equal(["Benchmark", "Personnalisée"], choice.QuerySelectorAll("ul.list .row-title").Select(t => t.TextContent));
-        Assert.Equal(["/sessions/benchmarks", "/sessions/new"], choice.QuerySelectorAll("ul.list a.row").Select(a => a.GetAttribute("href")));
-        Assert.Empty(choice.QuerySelectorAll("input[type=file]"));
-    }
-
-    [Fact]
     public async Task The_catalogue_is_grouped_by_type_and_each_row_says_what_the_benchmark_is()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
