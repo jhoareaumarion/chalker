@@ -60,6 +60,21 @@ public sealed class Phone : IAsyncDisposable
     }
 
     /// <summary>A page of the same phone, signed in as it is, with the script turned off.</summary>
+    /// <summary>A page whose requests the test can hold (<c>page.RouteAsync</c>): a service worker would answer them out of its reach.</summary>
+    public async Task<IPage> PageWithoutServiceWorker()
+    {
+        var context = await _browser.NewContextAsync(new()
+        {
+            BaseURL = App.Url.ToString(),
+            ViewportSize = new() { Width = 360, Height = 740 },
+            Locale = "fr-FR",
+            IgnoreHTTPSErrors = true,
+            ServiceWorkers = ServiceWorkerPolicy.Block,
+            StorageState = await Context.StorageStateAsync(),
+        });
+        return await context.NewPageAsync();
+    }
+
     public async Task<IPage> PageWithoutScript()
     {
         var context = await _browser.NewContextAsync(new()

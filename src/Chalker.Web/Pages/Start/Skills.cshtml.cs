@@ -10,7 +10,7 @@ using Microsoft.Extensions.Localization;
 namespace Chalker.Web.Pages.Start;
 
 /// <summary>
-/// Step 1 of the first arrival (#446, ADR 0044): the skillset trees in declaration mode. A tap on a skill not achieved
+/// Step 2 of the first arrival (#446, ADR 0044): the skillset trees in declaration mode. A tap on a skill not achieved
 /// marks it with every prerequisite it is missing, a tap on an achieved one removes it with every achieved skill that
 /// depends on it; each tap is saved at once and the page comes back at the node.
 /// </summary>

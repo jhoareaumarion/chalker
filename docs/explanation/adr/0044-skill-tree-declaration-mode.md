@@ -1,6 +1,6 @@
 # 0044. The skill tree declares skills on the first arrival
 
-- Status: accepted by the owner on 2026-12-16
+- Status: accepted by the owner on 2026-12-16; amended on 2026-12-18 by [0047](0047-benchmarks.md) (#707): a first step, « Ton profil », asks « Sexe » before the skills, so the flow has three steps and the skills are step 2
 - Date: 2026-12-15
 - Issues: #445, for #446, #447 and #448 (epic #444); mockups #451 and #478
 - Amends: [architecture rules](../architecture.md) 9 and 12, for this mode only
@@ -15,7 +15,7 @@ The owner decided on 2026-12-15 that the flow is not reachable again later (#448
 
 **The first arrival is known at sign-in, and nothing is stored for it.** When `AthleteProvisioning` creates the athlete (the sign-in of #23), the sign-in sets its return URL to step 1 instead of the page asked for. Every later sign-in, and every athlete who already exists, keeps the usual return URL. The athlete can leave through the navigation at any step and is not sent back. No column records that the flow was done or skipped.
 
-**The pages.** `/start/skills/{skillset?}` (step 1, the first skillset when none is given), `/start/maxes` (step 2) and `/start/done` (the recap), under the athlete's own data only (ADR 0005).
+**The pages.** `/start/profile` (step 1 since #707, « Sexe », required), `/start/skills/{skillset?}` (step 2, the first skillset when none is given), `/start/maxes` (step 3) and `/start/done` (the recap), under the athlete's own data only (ADR 0005). Before #707 there were two steps, the skills then the maxes; the text below says "step 1" for the skills and "step 2" for the maxes as it was decided, and they are now steps 2 and 3. The welcome page opens `/start/profile`; « Précédent » on the skills goes back to it.
 
 **A node declares through a form, without script.** In this mode the tree is drawn by the same `SkillTreeMarkup` with the same layout, states and skillset picker, inside one `<form method="post">` that carries the antiforgery token. The drawing of a node (rectangle, glyph, text) is `aria-hidden`. Over it, a `foreignObject` of the node's size (98 by 108) holds an HTML `<button name="skill" value="<key>">`. The button carries the role, the label ("Ring dip : acquis", with the goal as on the Skills tree), the visible focus and the target. A reference node (a skill of another skillset) stays a link to that skillset's step-1 tree and declares nothing.
 

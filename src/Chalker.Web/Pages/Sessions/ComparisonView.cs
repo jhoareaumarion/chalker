@@ -26,7 +26,7 @@ internal sealed record ComparisonView(string Verdict, bool IsNewBest, IReadOnlyL
     /// <paramref name="all"/>, to tell which other versions they have done). Whether an attempt is modified is derived from the
     /// athlete's current <paramref name="loads"/>, as everywhere (#616).
     /// </summary>
-    public static ComparisonView Of(BenchmarkComparison.Result result, IReadOnlyList<BenchmarkComparison.Attempt> all, Benchmark benchmark, BenchmarkLoads? loads, PartText text, IStringLocalizer<Resources.Sessions> s, Guid sessionId)
+    public static ComparisonView Of(BenchmarkComparison.Result result, IReadOnlyList<BenchmarkComparison.Attempt> all, Benchmark benchmark, Sex? loads, PartText text, IStringLocalizer<Resources.Sessions> s, Guid sessionId)
     {
         var version = benchmark.Version(result.Attempt.Level);
         var name = text.BenchmarkName(benchmark, version);

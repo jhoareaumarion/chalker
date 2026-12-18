@@ -4,6 +4,6 @@ namespace Chalker.Web.Pages.Start;
 
 /// <summary>
 /// The welcome page of the first arrival (#511): shown once, right after the sign-in that creates the athlete, before
-/// step 1. It is not a step and stores nothing.
+/// step 1 (« Ton profil »). It is not a step and stores nothing.
 /// </summary>
 internal sealed class WelcomeModel : PageModel;

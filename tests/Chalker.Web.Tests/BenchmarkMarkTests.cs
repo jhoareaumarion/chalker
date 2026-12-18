@@ -130,7 +130,7 @@ public class BenchmarkMarkTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get($"/sessions/{id}")).ReadHtml();
 
         Assert.Equal(HttpStatusCode.OK, choice.StatusCode);
-        Assert.DoesNotContain("BenchmarkLoads", await choice.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.DoesNotContain("name=\"Sex\"", await choice.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Equal("Fran · Rx", page.QuerySelector("main h1")!.TextContent);
         Assert.Null(page.QuerySelector(".tag-modified"));
     }
@@ -248,7 +248,7 @@ public class BenchmarkMarkTests(PostgresServer postgres) : IAsyncLifetime
     private async Task<(HttpClient Browser, Guid Athlete)> Athlete(string subject)
     {
         var browser = await _app.SignedInBrowser(StubUser.Member(subject, subject));
-        await browser.Post("/profile?handler=BenchmarkLoads", await browser.AntiforgeryToken("/profile"), ("BenchmarkLoads", "men"));
+        await browser.Post("/profile?handler=Sex", await browser.AntiforgeryToken("/profile"), ("Sex", "men"));
         return (browser, Guid.Parse(Assert.Single((await browser.Get("/profile")).Headers.GetValues("Chalker-Athlete"))));
     }
 

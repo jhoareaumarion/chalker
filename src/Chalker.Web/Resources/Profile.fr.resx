@@ -207,22 +207,22 @@
   <data name="Settings.Title" xml:space="preserve">
     <value>Réglages</value>
   </data>
-  <data name="BenchmarkLoads.Title" xml:space="preserve">
-    <value>Benchmarks</value>
+  <data name="Sex.Title" xml:space="preserve">
+    <value>Sexe</value>
   </data>
-  <data name="BenchmarkLoads.Label" xml:space="preserve">
-    <value>Charges des benchmarks</value>
+  <data name="Sex.Label" xml:space="preserve">
+    <value>Sexe</value>
   </data>
-  <data name="BenchmarkLoads.Hint" xml:space="preserve">
-    <value>Sert seulement aux charges prescrites des benchmarks : celles des hommes ou celles des femmes.</value>
+  <data name="Sex.Hint" xml:space="preserve">
+    <value>Sert à choisir les charges prescrites des benchmarks.</value>
   </data>
-  <data name="BenchmarkLoads.men" xml:space="preserve">
+  <data name="Sex.men" xml:space="preserve">
     <value>Homme</value>
   </data>
-  <data name="BenchmarkLoads.women" xml:space="preserve">
+  <data name="Sex.women" xml:space="preserve">
     <value>Femme</value>
   </data>
-  <data name="BenchmarkLoads.Saved" xml:space="preserve">
+  <data name="Sex.Saved" xml:space="preserve">
     <value>Choix enregistré.</value>
   </data>
   <data name="Device.Title" xml:space="preserve">
@@ -316,7 +316,7 @@
     <value>Tes séances, tes records, tes skills et tes réglages ont été effacés, et ta session Chalker est fermée.</value>
   </data>
   <data name="Reset.Done.Next" xml:space="preserve">
-    <value>À ta prochaine connexion, Chalker t'accueille comme à la première : deux étapes rapides pour partir à ton niveau.</value>
+    <value>À ta prochaine connexion, Chalker t'accueille comme à la première : trois étapes rapides pour partir à ton niveau.</value>
   </data>
   <data name="Reset.Done.SignIn" xml:space="preserve">
     <value>Se reconnecter</value>
