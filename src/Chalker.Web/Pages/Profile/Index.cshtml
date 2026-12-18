@@ -35,9 +35,10 @@
 </section>
 <section class="stack-sm" aria-labelledby="h-benchmarks">
 <h2 id="h-benchmarks">@T["BenchmarkLoads.Title"]</h2>
-<form method="post" action="/profile?handler=BenchmarkLoads" asp-antiforgery="true" class="card stack-sm">
+@* The script saves on change and hides the button (#677); without it « Enregistrer » saves. *@
+<form method="post" action="/profile?handler=BenchmarkLoads" asp-antiforgery="true" class="card stack-sm" data-benchmark-loads-save>
 <partial name="_BenchmarkLoads" model="Model.BenchmarkLoads" />
-<button type="submit" class="btn btn-sm"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Save"]</button>
+<button type="submit" class="btn btn-sm" data-save-button><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Save"]</button>
 </form>
 </section>
 @if (Model.PushPublicKey is not null)
