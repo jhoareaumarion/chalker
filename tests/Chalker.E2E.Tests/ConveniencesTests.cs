@@ -157,6 +157,56 @@ public sealed class ConveniencesTests(PostgresServer postgres)
         await phone.AssertNoHorizontalScroll();
     }
 
+    // #679: the tiles lie above the card's stretched link, so that a swipe on them scrolls the row, by touch.
+    [Fact]
+    public async Task The_movement_tiles_of_a_session_card_are_swiped_by_touch_and_a_tap_still_opens_the_session()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        string[] ids;
+        await using (var scope = phone.App.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+            ids = [.. (await db.Movements.OrderBy(m => m.NameKey).Take(4).ToListAsync(TestContext.Current.CancellationToken)).Select(m => m.Id.ToString())];
+        }
+
+        var today = DateOnly.FromDateTime(phone.App.Time.GetUtcNow().UtcDateTime);
+        await page.Visit("/sessions/new");
+        await PostSession(page, today.AddDays(-1), ids);
+        // Older sessions, so that the page is long enough to scroll.
+        for (var days = 2; days <= 7; days++)
+        {
+            await PostSession(page, today.AddDays(-days), ids[..1]);
+        }
+
+        await page.Visit("/sessions");
+
+        var touch = await Touch.Start(page);
+        var row = page.Locator("li.session-fold .tiles").First;
+        await Assertions.Expect(row.Locator(".tile")).ToHaveCountAsync(4);
+        await Touch.Center(row);
+        var box = (await row.BoundingBoxAsync())!;
+        var (x, y) = (box.X + (box.Width * 0.8), box.Y + (box.Height / 2));
+
+        // A horizontal swipe started on a tile scrolls the row.
+        Assert.Equal(0, await row.EvaluateAsync<double>("e => e.scrollLeft"));
+        await Touch.Swipe(touch, x, y, x - 150, y);
+        await Assertions.Expect(page.Locator("li.session-fold .tile").Nth(0)).Not.ToBeInViewportAsync(new() { Ratio = 1 });
+        Assert.True(await row.EvaluateAsync<double>("e => e.scrollLeft") > 50);
+        Assert.EndsWith("/sessions", new Uri(page.Url).AbsolutePath);
+
+        // A vertical swipe on a tile scrolls the page.
+        var before = await page.EvaluateAsync<double>("() => window.scrollY");
+        await Touch.Swipe(touch, x, y, x, y - 200);
+        Assert.True(await page.EvaluateAsync<double>("() => window.scrollY") > before);
+
+        // A tap on a tile opens the session.
+        await Touch.Center(row);
+        box = (await row.BoundingBoxAsync())!;
+        await Touch.Tap(touch, box.X + (box.Width / 2), box.Y + (box.Height / 2));
+        await page.WaitForURLAsync(new Regex("/sessions/[0-9a-f-]{36}$"));
+    }
+
     private static async Task PostSession(IPage page, DateOnly date, string[] movements)
     {
         string[][] fields =
