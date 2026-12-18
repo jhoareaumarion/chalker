@@ -647,12 +647,12 @@ public static class SessionInput
                 : (new AmrapPart(description, duration!.Value, null, null), []);
         }
 
-        var rounds = Count(fields.Rounds, SessionError.RoundsInvalid, errors);
+        var lines = fields.Movements ?? [];
+        var (setRounds, counts) = RoundCounts(lines);
+        var rounds = setRounds ?? Count(fields.Rounds, SessionError.RoundsInvalid, errors);
         var formErrors = errors.Select(e => new FormError(null, e)).ToList();
         errors.Clear();
 
-        var lines = fields.Movements ?? [];
-        var counts = lines.Select(LineCount).ToList();
         int? extraReps;
         int[]? lastRound = null;
         if (fields.FullRound is null || counts.All(c => c == 0))
@@ -712,18 +712,30 @@ public static class SessionInput
     /// </summary>
     public static int LineCount(LineFields line)
     {
-        if (line.IsRest)
-        {
-            return 0;
-        }
+        return (int)Math.Min(SetCounts(line).Sum(c => (long)c), int.MaxValue);
+    }
 
-        var sum = 0L;
-        foreach (var set in (LineSetFields[])[new(line.Reps, line.Quantities), .. line.MoreSets ?? []])
-        {
-            sum += PartMovement.Count(SetReps(set), SetQuantities(set));
-        }
+    /// <summary>What each set of a line counts (#684), in order, leaving out the sets that count nothing; none for a rest line.</summary>
+    public static IReadOnlyList<int> SetCounts(LineFields line) => line.IsRest
+        ? []
+        : [.. ((LineSetFields[])[new(line.Reps, line.Quantities), .. line.MoreSets ?? []])
+            .Select(set => PartMovement.Count(SetReps(set), SetQuantities(set))).Where(c => c > 0)];
 
-        return (int)Math.Min(sum, int.MaxValue);
+    /// <summary><see cref="RoundCounts(IReadOnlyList{IReadOnlyList{int}})"/> for the lines of a form.</summary>
+    public static (int? Rounds, int[] Counts) RoundCounts(IReadOnlyList<LineFields> lines) => RoundCounts([.. lines.Select(SetCounts)]);
+
+    /// <summary>
+    /// The rounds an AMRAP's lines make and what each line counts in a round (#684). One set of each movement is one
+    /// round: when every line that counts something has at least two sets, the rounds are the fewest sets among them
+    /// and a line counts its last set in a round; otherwise the rounds are typed (null here) and a line counts the sum
+    /// of its sets (#521). <paramref name="sets"/> holds, per line, what each of its sets counts (see <see cref="SetCounts"/>).
+    /// </summary>
+    public static (int? Rounds, int[] Counts) RoundCounts(IReadOnlyList<IReadOnlyList<int>> sets)
+    {
+        var counting = sets.Where(s => s.Count > 0).ToList();
+        return counting.Count > 0 && counting.All(s => s.Count >= 2)
+            ? (counting.Min(s => s.Count), [.. sets.Select(s => s.Count > 0 ? s[^1] : 0)])
+            : (null, [.. sets.Select(s => (int)Math.Min(s.Sum(c => (long)c), int.MaxValue))]);
     }
 
     /// <summary>The unit a line is counted in (#521), that of its first set; null when it counts reps.</summary>
