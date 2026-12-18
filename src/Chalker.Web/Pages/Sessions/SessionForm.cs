@@ -98,8 +98,28 @@ public sealed class PartForm
     /// </summary>
     public (int Count, QuantityUnit? Unit) TileOf(int index, MovementChoices choices) =>
         index < Movements.Count && choices.Find(Movements[index]) is { } movement && Line(movement, index) is var line
-            ? (SessionInput.LineCount(line), SessionInput.LineUnit(line))
+            ? (RoundCountsOf(choices).Counts[index], SessionInput.LineUnit(line))
             : (0, null);
+
+    /// <summary>
+    /// The rounds the lines make from their sets (#684), or null when the rounds are typed: the rule is
+    /// <see cref="SessionInput.RoundCounts(IReadOnlyList{IReadOnlyList{int}})"/>.
+    /// </summary>
+    public int? SetRounds(MovementChoices choices) => RoundCountsOf(choices).Rounds;
+
+    /// <summary>The rounds and the counts of the tiles, one per line of <see cref="Movements"/>; 0 for a line not in the catalogue.</summary>
+    private (int? Rounds, int[] Counts) RoundCountsOf(MovementChoices choices)
+    {
+        var found = Movements.Select((id, i) => (Choice: choices.Find(id), Index: i)).Where(l => l.Choice is not null).ToList();
+        var (rounds, counts) = SessionInput.RoundCounts([.. found.Select(l => Line(l.Choice!, l.Index))]);
+        var all = new int[Movements.Count];
+        for (var k = 0; k < found.Count; k++)
+        {
+            all[found[k].Index] = counts[k];
+        }
+
+        return (rounds, all);
+    }
 
     /// <summary>
     /// Spreads <paramref name="extraReps"/> over the tiles of the last round in line order, each up to its line's count
@@ -635,7 +655,7 @@ public sealed class PartForm
     /// </summary>
     private static void LastRoundOf(PartForm form, AmrapPart amrap, int extraReps, IReadOnlyList<IReadOnlyList<PartMovement>> lines)
     {
-        var counts = lines.Select(sets => sets.Sum(set => PartMovement.Count(set.Reps, set.Quantities.Select(q => (q.Unit, q.Value))))).ToList();
+        var (_, counts) = SessionInput.RoundCounts([.. lines.Select(sets => (IReadOnlyList<int>)[.. sets.Where(set => set.RestSeconds is null).Select(set => PartMovement.Count(set.Reps, set.Quantities.Select(q => (q.Unit, q.Value)))).Where(c => c > 0)])]);
         if (amrap.LastRoundReps is { } saved)
         {
             (form.LastRound, form.LastRoundState) = ([.. lines.Select((_, i) => i < saved.Length ? Text(saved[i]) : null)], "partial");
