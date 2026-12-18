@@ -12,12 +12,18 @@ internal static class BenchmarkPages
     public const string Catalogue = "/sessions/benchmarks";
 
     /// <summary>Step 2: the versions of a benchmark, with <paramref name="version"/> checked.</summary>
-    public static string Versions(string key, BenchmarkLevel? version = null) =>
-        $"{Catalogue}/{key}" + (version is { } level ? $"?version={BenchmarkCatalogue.Code(level)}" : "");
+    public static string Versions(string key, BenchmarkLevel? version = null, bool plan = false) =>
+        $"{Catalogue}/{key}" + (version is { } level ? $"?version={BenchmarkCatalogue.Code(level)}" + (plan ? "&plan=1" : "") : plan ? "?plan=1" : "");
 
-    /// <summary>The ordinary session form, filled with one version of a benchmark.</summary>
-    public static string Form(string key, BenchmarkLevel version) =>
-        $"/sessions/new?benchmark={key}&version={BenchmarkCatalogue.Code(version)}";
+    /// <summary>The ordinary session form, filled with one version of a benchmark; in plan mode when <paramref name="plan"/> (#647, ADR 0049).</summary>
+    public static string Form(string key, BenchmarkLevel version, bool plan = false) =>
+        $"/sessions/new?{(plan ? "plan=1&" : "")}benchmark={key}&version={BenchmarkCatalogue.Code(version)}";
+
+    /// <summary>The catalogue, in plan mode when <paramref name="plan"/>.</summary>
+    public static string CatalogueFor(bool plan) => plan ? Catalogue + "?plan=1" : Catalogue;
+
+    /// <summary>The page before the catalogue in plan mode (« Quel WOD ? », ADR 0049).</summary>
+    public const string PlanWod = "/sessions/plan/wod";
 }
 
 /// <summary>The saved attempts of benchmarks, as <see cref="BenchmarkComparison.Attempt"/>s, which order and compare them (#9).</summary>

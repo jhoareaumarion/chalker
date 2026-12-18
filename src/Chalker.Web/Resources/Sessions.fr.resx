@@ -1848,6 +1848,21 @@
   <data name="Benchmark.Dropped" xml:space="preserve">
     <value>Cette partie n’est plus {0} · {1} : son type a changé.</value>
   </data>
+  <data name="BenchPlan.Step1" xml:space="preserve">
+    <value>Planifier · benchmark · étape 1 sur 2</value>
+  </data>
+  <data name="BenchPlan.Step2" xml:space="preserve">
+    <value>Planifier · benchmark · étape 2 sur 2</value>
+  </data>
+  <data name="BenchPlan.Intro" xml:space="preserve">
+    <value>Choisis le benchmark à planifier. Tu compareras ton résultat une fois la séance faite.</value>
+  </data>
+  <data name="BenchPlan.Fill" xml:space="preserve">
+    <value>Préparer la séance</value>
+  </data>
+  <data name="PlanBenchmark.Eyebrow" xml:space="preserve">
+    <value>Planifier · benchmark</value>
+  </data>
   <data name="Bench.Step1" xml:space="preserve">
     <value>Étape 1 sur 2</value>
   </data>
