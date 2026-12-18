@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Chalker.Web.Data;
 
@@ -18,6 +19,9 @@ internal sealed class MaxesLiftsModel(ChalkerDbContext db) : PageModel
     public IReadOnlyList<KeyValuePair<string, string>> Carried { get; private set; } = [];
 
     public int AddedCount => Rows.Count(r => r.IsAdded);
+
+    /// <summary>Only a form shows this page; going back to it lands here, as the browser asks for the address again.</summary>
+    public IActionResult OnGet() => Redirect("/start/maxes");
 
     public async Task OnPostAsync(string? toggle)
     {
