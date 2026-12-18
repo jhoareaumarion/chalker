@@ -62,10 +62,10 @@
     equipment: [...part.querySelectorAll('[data-part-equipment] li')].map((item) => ({ text: item.textContent, bar: number(item.dataset.bar) })),
     // A part that searches for a first max (#571): the run asks the reps left after each set of 3.
     search: part.querySelector('[data-search]:not([data-search=""])') !== null,
-    // A WOD (ADR 0049): one step, its lines shown on it, its score asked at the end; its movements for the recap.
+    // A WOD (ADR 0049): one step, its lines shown on it, its score asked at the end; the tiles of its round for the recap.
     wod: part.dataset.wod || null,
     lines: part.querySelector('[data-wod-lines]'),
-    movements: part.dataset.movements || '',
+    tiles: [...part.querySelectorAll('[data-wod-tiles] li')].map((item) => ({ name: item.dataset.name, scheme: item.textContent })),
     steps: [...part.querySelectorAll('[data-step]')].map((step) => {
       const d = step.dataset;
       return { kind: d.kind, name: d.name, detail: d.detail, reps: number(d.reps), load: number(d.load), loadable: d.loadable === 'true', pair: d.pair === 'true', barbell: d.barbell === 'true', between: d.between === 'true', betweenSets: d.betweenSets === 'true',
@@ -78,6 +78,9 @@
   }));
 
   // The steps as the page wrote them: the run adds some after a failed attempt (#570).
+  // The figure of each movement a run can show, its ladders included: the symbols are in the page, so that the recap
+  // draws them offline.
+  const FIGURES = JSON.parse(L.figures || '{}');
   const BASE = PARTS.map((part) => part.steps.slice());
 
   // What to put on each bar for each load it can take (#333), written by the page: what it says (t) and the plates of
@@ -128,6 +131,8 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
     }
     return steps[index].load;
   }
+  // The load − and + start from when none is planned: the empty bar for a hold of the barbell (#714).
+  const firstLoad = (index) => (stepOf().max && PARTS[state.part].steps[index].barbell ? bar() : 12.5);
   // The rung of the ladder a set is done at, when the athlete moved off the planned movement (#305).
   const scaled = (index, i = state.part) => at(i).variants[index] !== undefined;
   const rungOf = (index, i = state.part) => at(i).variants[index] ?? PARTS[i].steps[index].rung;
@@ -337,8 +342,8 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
     less(part, index) { (at().reps ??= {})[index] = Math.max(0, repsOf(index) - 1); },
     plus(part, index) { (at().reps ??= {})[index] = repsOf(index) + 1; },
     // The first press on a load the plan did not give proposes 12,5 kg.
-    lighter(part, index) { (at().loads ??= {})[index] = loadOf(index) === null ? 12.5 : Math.max(0, loadOf(index) - 2.5); },
-    heavier(part, index) { (at().loads ??= {})[index] = loadOf(index) === null ? 12.5 : loadOf(index) + 2.5; },
+    lighter(part, index) { (at().loads ??= {})[index] = loadOf(index) === null ? firstLoad(index) : Math.max(0, loadOf(index) - 2.5); },
+    heavier(part, index) { (at().loads ??= {})[index] = loadOf(index) === null ? firstLoad(index) : loadOf(index) + 2.5; },
     main() {
       const step = stepOf();
       if (step.kind === 'rest') {
@@ -360,12 +365,13 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
     return button;
   };
 
-  function list(node, details = () => []) {
+  function list(node, details = () => [], className = '') {
     node.replaceChildren(...PARTS.map((part, i) => {
-      const item = element('li', {});
+      const item = element('li', { className });
       const button = partButton(i, 'btn run-part-row');
       button.append(element('strong', { textContent: part.title }), element('span', { textContent: status(i) }));
       item.append(button, ...details(i).map((text) => {
+        if (text instanceof Node) return text;
         if (typeof text === 'string') return element('p', { className: 'muted', textContent: text });
         const line = element('p', {});
         line.append(element('strong', { className: 'num', textContent: text.strong }));
@@ -375,27 +381,121 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
     }));
   }
 
-  // What was done in a part, a line a movement; a WOD's score and its lines (ADR 0049).
-  function recap(i) {
-    if (PARTS[i].wod) {
-      const shown = scoreText(i);
-      return [...(shown ? [{ strong: shown }] : []), ...(PARTS[i].movements ? [L.lAsPlanned.replace('{0}', PARTS[i].movements)] : [])];
+  // The recap as the tiles of a session (#717). A weight, a length, and « 75 à 80 » for what differs.
+  const kg = (value) => `${decimal(value)}\u00a0kg`;
+  const length = (seconds) => {
+    const minutes = Math.floor(seconds / 60), rest = seconds % 60;
+    return (minutes ? (rest ? L.lMinSec.replace('{0}', minutes).replace('{1}', rest) : L.lMin.replace('{0}', minutes)) : L.lSec.replace('{0}', rest)).replaceAll(' ', '\u00a0');
+  };
+  const spread = (values, show = decimal) => {
+    const low = Math.min(...values), high = Math.max(...values);
+    return low === high ? show(low) : L.lRange.replace('{0}', show(low)).replace('{1}', show(high));
+  };
+
+  // What a set was done with, as the recap needs it.
+  function doneSet(i, index) {
+    const step = PARTS[i].steps[index], variant = scaled(index, i);
+    const reps = repsOf(index, i), load = variant ? null : loadOf(index, i);
+    return { name: nameOf(index, i), reps, load, box: boxOf(index, i), failed: Boolean(at(i).failed[index]), reserve: at(i).rir[index],
+      // A loaded hold is told by the seconds held (#358).
+      seconds: step.max ? Math.round(at(i).held?.[index] ?? step.seconds) : step.seconds,
+      adjusted: reps !== step.reps || (!variant && step.load !== null && load !== step.load) };
+  }
+
+  // « 4 × 12 · 45 kg », « 3-3-3-2 · 85 kg », « 5 × 50 kg » for one set of 5, « 3 × 45 s · 40 kg » for a hold.
+  function scheme(sets, step) {
+    const [first] = sets, count = sets.length, same = (key) => new Set(sets.map((set) => set[key])).size === 1;
+    const loads = sets.map((set) => set.load).filter((load) => load !== null);
+    const load = loads.length ? `${step.pair ? '2 × ' : ''}${spread(loads)}\u00a0kg` : null;
+    if (first.reps !== null) {
+      const reps = sets.map((set) => set.reps);
+      const many = same('reps') ? `${count} × ${first.reps}` : count <= 6 ? reps.join('-') : `${count} × ${spread(reps)}`;
+      const seconds = first.seconds ? length(first.seconds) : null;
+      return count === 1 && load && !seconds ? `${first.reps} × ${load}` : [count === 1 ? String(first.reps) : many, seconds, first.box !== null && `${decimal(first.box)} cm`, load].filter(Boolean).join(' · ');
     }
-    const lines = {}, instead = {};
-    let missing = 0;
+    // A hold or a distance has no reps: its length or its quantity, once a set.
+    const each = first.seconds ? spread(sets.map((set) => set.seconds), length) : step.kind === 'free' ? '' : step.detail;
+    return [each && (count === 1 ? each : `${count} × ${each}`), load].filter(Boolean).join(' · ') || L.lDoneOne;
+  }
+
+  // The movements of a part as tiles: the sets of a movement together (the warm-up apart), each attempt of a PR session
+  // alone; what was skipped or not reached counted per movement, on its last tile.
+  function movementTiles(i) {
+    const records = [], byKey = new Map();
     PARTS[i].steps.forEach((step, index) => {
-      if (step.kind === 'rest') return;
-      // The sets a lift ended early left are neither done nor missing.
-      if (index >= end(i)) return;
-      if (index >= at(i).step) { missing += 1; return; }
-      const what = at(i).skipped[index] ? L.lSkipped : at(i).failed[index] ? `${planned(index, i)} · ${L.lFailed}` : result(index, i) || L.lDoneOne;
-      const reserve = at(i).rir[index];
-      const name = at(i).skipped[index] ? step.name : nameOf(index, i);
-      if (name !== step.name) instead[name] = step.name;
-      (lines[name] ??= []).push(reserve === undefined ? what : `${what} · ${L.lReserve.replace('{0}', reserve === 5 ? '5+' : reserve)}`);
+      // The sets after a lift ended early are neither done nor missing.
+      if (step.kind === 'rest' || index >= end(i)) return;
+      const own = Boolean(step.attempt || (PARTS[i].search && !step.warmup)), key = `${step.name}|${step.warmup}`;
+      let record = own ? null : byKey.get(key);
+      if (!record) {
+        record = { step, own, sets: [], skipped: 0, missing: 0 };
+        records.push(record);
+        if (!own) byKey.set(key, record);
+      }
+      if (index >= at(i).step) record.missing += 1;
+      else if (at(i).skipped[index]) record.skipped += 1;
+      else record.sets.push(doneSet(i, index));
     });
-    const shown = Object.entries(lines).map(([name, sets]) => `${name} : ${sets.join(', ')}${instead[name] ? ` (${L.lInstead.replace('{0}', instead[name])})` : ''}`);
-    return missing ? [...shown, `${L.lMissing} ${missing}`] : shown;
+    const count = (n, one, other) => (n === 1 ? L[one] : L[other].replace('{0}', n));
+    return records.flatMap(({ step, own, sets, skipped, missing }) => {
+      const groups = [];
+      for (const set of sets) {
+        const last = groups.at(-1);
+        if (last && !own && last[0].name === set.name && !last[0].failed && !set.failed) last.push(set);
+        else groups.push([set]);
+      }
+      const tiles = groups.map((group) => {
+        const [first] = group;
+        // A failed set says what was tried, as the alert above does.
+        const tags = [step.warmup && { text: L.lWarmupTag }, group.some((set) => set.adjusted) && { text: L.lAdjusted, className: 'tag tag-modified' },
+          first.failed && { text: L.lFailed, className: 'tag tag-error' }, first.reserve !== undefined && { text: L.lReserve.replace('{0}', first.reserve === 5 ? '5+' : first.reserve) }];
+        return { name: first.name, scheme: scheme(group, step), instead: first.name !== step.name ? step.name : null, tags };
+      });
+      // A movement with no set done has its name and « – ».
+      if (!tiles.length) tiles.push({ name: step.name, scheme: '–', instead: null, tags: [step.warmup && { text: L.lWarmupTag }] });
+      tiles.at(-1).tags.push(skipped && { text: count(skipped, 'lSkippedOne', 'lSkippedOther') }, missing && { text: count(missing, 'lMissingSetsOne', 'lMissingSetsOther') });
+      return tiles.map((tile) => ({ ...tile, tags: tile.tags.filter(Boolean) }));
+    });
+  }
+
+  function movementTile({ name, scheme: written, instead, tags }) {
+    const item = element('li', { className: 'tile' });
+    const figure = shape('svg', { class: 'lift-picto', viewBox: '0 0 48 48', 'aria-hidden': 'true', focusable: 'false' });
+    figure.append(shape('use', { href: `#fig-${FIGURES[name] ?? 'neutral'}` }));
+    item.append(figure, element('span', { className: 'tile-name', textContent: name }), element('span', { className: 'tile-scheme num', textContent: written }),
+      ...(instead ? [element('span', { className: 'small muted', textContent: L.lInstead.replace('{0}', instead) })] : []),
+      ...tags.map(({ text, className = 'tag' }) => element('span', { className, textContent: text })));
+    return item;
+  }
+
+  // The row of a session card, with its arrows when it does not fit (#450); wired once the recap is on the page.
+  function tilesRow(title, tiles) {
+    const nav = element('div', { className: 'tiles-nav' });
+    nav.dataset.tileNav = 'fit';
+    const sprite = $('run-pause').querySelector('use').getAttribute('href');
+    const arrow = (step, symbol, label) => {
+      const button = element('button', { type: 'button', className: 'picker-arrow', hidden: true });
+      button.dataset.step = step;
+      button.setAttribute('aria-label', `${label}, ${title}`);
+      const icon = shape('svg', { class: 'icon', 'aria-hidden': 'true', focusable: 'false' });
+      icon.append(shape('use', { href: sprite.replace(/#.*/, `#${symbol}`) }));
+      button.append(icon);
+      return button;
+    };
+    const row = element('ul', { className: 'tiles' });
+    row.append(...tiles.map(movementTile));
+    nav.append(arrow(-1, 'i-back', L.lPrevious), row, arrow(1, 'i-chevron', L.lNextTile));
+    return nav;
+  }
+
+  // What was done in a part: a WOD's score, then the tiles of its round; else the tiles of its movements.
+  function recap(i) {
+    const part = PARTS[i];
+    const score = part.wod ? scoreText(i) : null;
+    // A WOD passed or not reached is said on each tile, as for a movement.
+    const wod = part.tiles.map((tile) => ({ ...tile, instead: null, tags: at(i).skipped[0] ? [{ text: L.lSkippedOne }] : done(i) ? [] : [{ text: L.lMissingSetsOne }] }));
+    const tiles = part.wod ? wod : movementTiles(i);
+    return [...(score ? [{ strong: score }] : []), ...(tiles.length ? [tilesRow(part.title, tiles)] : [])];
   }
 
   // The sets said failed, all parts together, above the recap (#570).
@@ -693,7 +793,8 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
     if (state.screen === 'end') {
       $('run-end-score').hidden = scoring().length === 0;
       $('run-end-parts').hidden = scoring().length > 0;
-      list($('run-summary'), recap);
+      list($('run-summary'), recap, 'card stack-sm');
+      wireTileArrows($('run-summary'));
       renderFailed();
       renderFound();
     }

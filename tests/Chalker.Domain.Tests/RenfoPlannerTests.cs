@@ -648,6 +648,14 @@ public class RenfoPlannerTests
     public void A_loaded_hold_starts_from_the_1RM_of_its_lift(string name, int max, int load) =>
         Assert.Equal(load, RenfoPlanner.BarbellLoad(max, RenfoPlanner.BarbellReferences[name].Share, Prescription.Base));
 
+    // #714: for the holds alone, from a lift to one of the catalogue.
+    [Fact]
+    public void Only_a_loaded_hold_is_loaded_from_an_estimated_lift()
+    {
+        Assert.Equal(("Back squat", 0.82m), RenfoPlanner.HoldEstimates["Front rack hold"]);
+        Assert.All(RenfoPlanner.HoldEstimates, e => Assert.True(RenfoPlanner.IsLoadedHold(e.Key) && RenfoPlanner.BarbellReferences.ContainsKey(e.Key) && Movements.Find(Movement.KeyOf(e.Value.From))!.IsLift));
+    }
+
     [Fact]
     public void A_plan_is_dated_today_or_later_and_has_no_score()
     {

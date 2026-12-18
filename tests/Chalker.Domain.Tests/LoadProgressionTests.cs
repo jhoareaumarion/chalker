@@ -98,6 +98,21 @@ public sealed class LoadProgressionTests
     public void A_loaded_hold_the_run_did_not_time_keeps_its_load() =>
         Assert.Equal((40m, false), LoadProgression.Next([Held("40", null, null, null)], Carry.Id, null, barbell: true, Prescription.Base));
 
+    // #714: planned without its load, a carry is held in each hand at the load chosen in the run, which the next plan follows.
+    [Fact]
+    public void A_hold_planned_without_a_load_takes_the_one_chosen_in_the_run()
+    {
+        var now = new DateTime(2026, 12, 14, 18, 0, 0);
+        var part = new PartFields(PartType.Accessory, null, Times: "2", Movements: [new LineFields(Carry.Id, null, [])]);
+        var plan = Session.Create(SessionInput.Validate(now.AddDays(1), null, [part], now, planned: true).Value!, DateTimeOffset.UnixEpoch);
+        typeof(PartMovement).GetProperty(nameof(PartMovement.Movement))!.SetValue(plan.Parts.Single().Lines().Single().Single(), Carry);
+
+        Assert.All(SessionRun.Steps(plan), step => Assert.Equal((RunStepKind.Timed, 30, 45, null, true, true), (step.Kind, step.Seconds!.Value, step.MaxSeconds!.Value, step.LoadKg, step.Loadable, step.Pair)));
+        Assert.True(SessionRun.Finish(plan, new Dictionary<int, RunResult> { [0] = new(null, 24m, 40), [1] = new(null, 24m, 40) }, now, DateTimeOffset.UnixEpoch));
+
+        Assert.Equal((24m, true), LoadProgression.Next([plan], Carry.Id, StandardKind.Kettlebell, barbell: false, Prescription.Base));
+    }
+
     // #529, ADR 0046: a support of a Renfo for a lift PR steps as in a Renfo for a skill; the Force part of the lift does not.
     [Fact]
     public void A_movement_done_from_a_plan_for_a_lift_is_followed_as_from_a_plan_for_a_skill()

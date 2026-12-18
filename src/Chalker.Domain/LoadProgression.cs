@@ -31,8 +31,8 @@ public static class LoadProgression
         {
             var reps = session.PlannedSets.Where(p => p.MovementId == movementId && !p.IsWarmup && p.Reps is not null).Select(p => (int)p.Reps!.Value).ToList();
             var planned = reps.Count;
-            // A loaded hold has no reps: its sets are timed (#358).
-            var held = session.PlannedSets.Where(p => p.MovementId == movementId && !p.IsWarmup && p.Reps is null && p.LoadKg is not null && p.Seconds is not null).ToList();
+            // A loaded hold has no reps: its sets are timed (#358). One planned without its load tells the load chosen in the run (#714).
+            var held = session.PlannedSets.Where(p => p.MovementId == movementId && !p.IsWarmup && p.Reps is null && p.Seconds is not null).ToList();
             if (planned == 0 && held.Count == 0)
             {
                 continue;

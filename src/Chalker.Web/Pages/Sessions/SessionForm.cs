@@ -589,6 +589,14 @@ public sealed class PartForm
                 break;
             case AccessoryPart:
                 form.Type = "accessory";
+                // #714: a hold planned without its load still asks for one, in kg.
+                foreach (var line in Enumerable.Range(0, lines.Count).Where(line => !part.IsWarmup && units[line] is null && RenfoPlanner.IsLoadedHold(lines[line][0].Movement?.Name)))
+                {
+                    var (kg, pair) = (Quantity.Code(QuantityUnit.Kg), RenfoPlanner.IsHeldInEachHand(lines[line][0].Movement?.Name));
+                    form.Qty.Add(new QuantityForm { Line = line, Unit = kg, Pair = pair });
+                    form.MoreSets.Where(s => s.Line == line).ToList().ForEach(s => (s.Unit, s.Pair) = (kg, pair));
+                }
+
                 break;
             case AmrapPart amrap:
                 form.Type = "amrap";
@@ -842,11 +850,28 @@ public sealed class SetForm
 }
 
 /// <summary>
+/// The load proposed for a loaded hold (#714): its value, empty when there is nothing to work it out from, whether it
+/// comes from a 1RM estimated from another lift, and where it comes from, in words.
+/// </summary>
+public sealed record HoldLoad(string Value, bool Estimated, string Hint);
+
+/// <summary>
 /// What the session form needs to show one part: its values, its 0-based index, the number of parts, its errors
 /// (with <see cref="FormError.Part"/> already matched) and the movement catalogue.
 /// </summary>
-public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnlyList<FormError> Errors, MovementChoices Choices, Func<StandardKind, decimal>? Defaults = null, bool Planning = false, bool Proposed = false, Func<int, bool>? Drawable = null, bool FollowsDate = false)
+public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnlyList<FormError> Errors, MovementChoices Choices, Func<StandardKind, decimal>? Defaults = null, bool Planning = false, bool Proposed = false, Func<int, bool>? Drawable = null, bool FollowsDate = false, Func<int, HoldLoad?>? Holds = null)
 {
+    /// <summary>
+    /// Line <paramref name="line"/> is a loaded hold of a planned Renfo (#714): it asks for its load alone, in kg, and
+    /// tells the time to hold. One planned in seconds, without a load, stays an ordinary line.
+    /// </summary>
+    public bool IsLoadedHold(int line) => Planning && !Part.Warmup && Part.ChosenType == PartType.Accessory
+        && RenfoPlanner.IsLoadedHold(Choices.Find(Part.Movements[line])?.Name)
+        && Part.LineSetsOf(line).All(s => s.Quantity?.Unit == Quantity.Code(QuantityUnit.Kg));
+
+    /// <summary>What a proposal gives this hold, and why; null in a form that proposes nothing.</summary>
+    public HoldLoad? HoldOf(int line) => Holds?.Invoke(line);
+
     /// <summary>A random draw has something to put on line <paramref name="line"/> (#261).</summary>
     public bool CanDraw(int line) => Drawable?.Invoke(line) == true;
 

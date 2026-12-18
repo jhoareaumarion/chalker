@@ -450,6 +450,61 @@ public class LiftRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Renfo Back squat", (await Page(browser, Html.EditPath(card))).QuerySelector("form#session-form")!.GetAttribute("data-renfo-name"));
     }
 
+    // #714: the line of a hold asks for its load, says where it comes from, and tells the time to hold.
+    [Theory]
+    [InlineData("front squat", "80", "50", "", "65 % de ton 1RM en Front squat, 80 kg.")]
+    [InlineData("back squat", "90", "50", "true", "Estimée d’après ton Back squat (90 kg), faute de PR en Front squat. Enregistre-le pour une charge plus juste.")]
+    [InlineData(null, null, "", "", "Aucun PR pour la calculer. Prends une charge que tu tiens 30 s sans relâcher le dos ; la barre à vide, 20 kg, convient pour commencer.")]
+    public async Task A_Front_rack_hold_is_proposed_with_its_load_or_asks_for_it(string? lift, string? max, string load, string estimated, string hint)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "clean", 1, "70");
+        if (lift is not null)
+        {
+            await Record(browser, lift, 1, max!);
+        }
+
+        var path = $"/sessions/plan?lift={await LiftId("clean")}";
+        var page = await WithHold(browser, path);
+
+        var line = page.QuerySelector("main .mv-item[data-name='Front rack hold']")!;
+        Assert.Equal(("30 à 45 s", load, estimated), (line.GetAttribute("data-hold"), line.GetAttribute("data-hold-proposed"), line.GetAttribute("data-hold-estimated")));
+        Assert.Equal(load, line.QuerySelector(".set-value input")!.GetAttribute("value") ?? "");
+        Assert.Equal("kg", line.QuerySelector("[data-unit]")!.GetAttribute("value"));
+        Assert.Empty(line.QuerySelectorAll("select"));
+        Assert.Equal(hint, Plain(line.QuerySelector("[data-hold-hint]")!.TextContent));
+        Assert.Contains("30 à 45 s", line.QuerySelector(".computed")!.TextContent, StringComparison.Ordinal);
+        // The field left empty is in sight.
+        Assert.True(load.Length > 0 || line.QuerySelector(".mv-fold")!.HasAttribute("open"));
+
+        var saved = await Submit(browser, path, page);
+        var id = Html.SessionId(saved.Headers.Location!.OriginalString);
+        var step = (await Page(browser, $"/sessions/{id}/run")).QuerySelectorAll("#run-plan [data-step]").First(s => s.GetAttribute("data-name") == "Front rack hold");
+        Assert.Equal(("30", "45", load, "true"), (step.GetAttribute("data-seconds"), step.GetAttribute("data-max"), step.GetAttribute("data-load") ?? "", step.GetAttribute("data-loadable")));
+
+        // Changing a plan of a later day still asks for the load of the hold, with no word on where it comes from.
+        saved = await Submit(browser, path, page, ("Date", Minute(LocalNow.AddDays(1))));
+        id = Html.SessionId(saved.Headers.Location!.OriginalString);
+        var edited = (await Page(browser, $"/sessions/{id}/edit")).QuerySelector("main .mv-item[data-name='Front rack hold']")!;
+        Assert.Equal(("30 à 45 s", load), (edited.GetAttribute("data-hold"), edited.QuerySelector(".set-value input")!.GetAttribute("value") ?? ""));
+        Assert.Null(edited.QuerySelector("[data-hold-hint]"));
+    }
+
+    /// <summary>The proposal of this address, its last support replaced by a Front rack hold when it holds none.</summary>
+    private static async Task<IHtmlDocument> WithHold(HttpClient browser, string path)
+    {
+        var page = await Page(browser, path);
+        if (page.QuerySelector("main .mv-item[data-name='Front rack hold']") is not null)
+        {
+            return page;
+        }
+
+        var edit = page.QuerySelectorAll("main button[value^='mv-edit-']")[^1].GetAttribute("value")!;
+        page = await Act(browser, path, page, edit);
+        var pick = page.QuerySelectorAll("main button[value^='mv-swap-']").First(b => b.TextContent.Contains("Front rack hold", StringComparison.Ordinal));
+        return await Act(browser, path, page, pick.GetAttribute("value")!);
+    }
+
     private static string Plain(string text) => text.Replace('\u00a0', ' ').Replace('\u202f', ' ');
 
     private static IEnumerable<IElement> Boxes(IHtmlDocument page) => page.QuerySelectorAll("main input[name=lift]");

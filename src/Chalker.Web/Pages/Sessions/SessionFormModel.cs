@@ -118,7 +118,10 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     public SessionError? ErrorFor(string field) => Errors.Where(e => e.Part is null && FieldOf(e) == field).Select(e => (SessionError?)e.Code).FirstOrDefault();
 
-    public PartFormView PartView(int index) => new(Parts[index], index, Parts.Count, [.. Errors.Where(e => e.Part == index)], Choices, Athlete is { } a ? a.DefaultFor : null, Planning, Proposing, line => CanDraw(Parts[index], line), FollowsDate);
+    public PartFormView PartView(int index) => new(Parts[index], index, Parts.Count, [.. Errors.Where(e => e.Part == index)], Choices, Athlete is { } a ? a.DefaultFor : null, Planning, Proposing, line => CanDraw(Parts[index], line), FollowsDate, line => HoldOf(Parts[index], line));
+
+    /// <summary>The load proposed for the loaded hold on this line (#714); null for another movement, or a form that proposes none.</summary>
+    protected virtual HoldLoad? HoldOf(PartForm part, int line) => null;
 
     /// <summary>An empty part, for the template the script copies to add one.</summary>
     public PartFormView NewPartView() => new(new PartForm(), 0, 1, [], Choices, Athlete is { } a ? a.DefaultFor : null, Planning, Proposing, FollowsDate: FollowsDate);

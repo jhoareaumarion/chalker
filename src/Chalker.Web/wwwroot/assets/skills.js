@@ -136,6 +136,15 @@ const wireSkillsetPicker = (root) => {
       lights.forEach((dot, i) => dot.classList.toggle('is-shown', i >= first && i < first + 3));
     };
     const still = matchMedia('(prefers-reduced-motion: reduce)');
+    // The athlete moving the row takes over from the hint, which would bring it back to its start.
+    let hint = null;
+    const stopHint = () => {
+      clearTimeout(hint);
+      row.classList.remove('is-hinting');
+    };
+    for (const event of ['pointerdown', 'wheel', 'focusin']) {
+      row.addEventListener(event, stopHint, { passive: true });
+    }
 
     // Wide screens show every skillset at once: no arrows and no dots there.
     const fit = () => {
@@ -181,7 +190,16 @@ const wireSkillsetPicker = (root) => {
     );
     for (const arrow of arrows) {
       arrow.addEventListener('click', () => {
-        row.scrollBy({ left: Number(arrow.dataset.step) * row.clientWidth, behavior: still.matches ? 'auto' : 'smooth' });
+        const step = Number(arrow.dataset.step);
+        const behavior = still.matches ? 'auto' : 'smooth';
+        const hinting = row.classList.contains('is-hinting');
+        stopHint();
+        if (hinting) {
+          // The hint starts from the first skillset: a press during it counts from there, not from where the row is.
+          row.scrollTo({ left: step > 0 ? items[3].offsetLeft - items[0].offsetLeft : 0, behavior });
+        } else {
+          row.scrollBy({ left: step * row.clientWidth, behavior });
+        }
       });
     }
 
@@ -189,12 +207,12 @@ const wireSkillsetPicker = (root) => {
     try {
       if (!still.matches && reach() > 1 && row.scrollLeft < 1 && !localStorage.getItem('chalker.family-hint')) {
         localStorage.setItem('chalker.family-hint', '1');
-        setTimeout(() => {
+        hint = setTimeout(() => {
           row.classList.add('is-hinting');
           row.scrollTo({ left: 48, behavior: 'smooth' });
-          setTimeout(() => {
+          hint = setTimeout(() => {
             row.scrollTo({ left: 0, behavior: 'smooth' });
-            setTimeout(() => row.classList.remove('is-hinting'), 400);
+            hint = setTimeout(() => row.classList.remove('is-hinting'), 400);
           }, 450);
         }, 600);
       }

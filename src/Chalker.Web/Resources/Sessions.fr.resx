@@ -888,6 +888,39 @@
   <data name="Plan.Part.Power" xml:space="preserve">
     <value>{0} reps rapides, loin de l'échec.</value>
   </data>
+  <data name="Plan.Hold.Time" xml:space="preserve">
+    <value>{0} à {1} s</value>
+  </data>
+  <data name="Plan.Hold.Label" xml:space="preserve">
+    <value>À tenir, par série</value>
+  </data>
+  <data name="Plan.Hold.Choose" xml:space="preserve">
+    <value>Charge à choisir</value>
+  </data>
+  <data name="Plan.Hold.Max" xml:space="preserve">
+    <value>1RM</value>
+  </data>
+  <data name="Plan.Hold.Max.Estimated" xml:space="preserve">
+    <value>1RM estimé</value>
+  </data>
+  <data name="Plan.Hold.Share" xml:space="preserve">
+    <value>{0} % de ton {1} en {2}, {3} kg.</value>
+  </data>
+  <data name="Plan.Hold.EachHand" xml:space="preserve">
+    <value>Dans chaque main. D’après ton {0} en {1}, {2} kg.</value>
+  </data>
+  <data name="Plan.Hold.Lifted" xml:space="preserve">
+    <value>D’après ce que tu as tenu la dernière fois.</value>
+  </data>
+  <data name="Plan.Hold.Estimated" xml:space="preserve">
+    <value>Estimée d’après ton {0} ({1} kg), faute de PR en {2}. Enregistre-le pour une charge plus juste.</value>
+  </data>
+  <data name="Plan.Hold.None" xml:space="preserve">
+    <value>Aucun PR pour la calculer. Prends une charge que tu tiens {0} s sans relâcher le dos.</value>
+  </data>
+  <data name="Plan.Hold.None.Bar" xml:space="preserve">
+    <value>Aucun PR pour la calculer. Prends une charge que tu tiens {0} s sans relâcher le dos ; la barre à vide, {1} kg, convient pour commencer.</value>
+  </data>
   <data name="Plan.Part.Hold" xml:space="preserve">
     <value>Tenues : {0} à {1} s.</value>
   </data>
@@ -1251,14 +1284,26 @@
   <data name="Run.Skip" xml:space="preserve">
     <value>Passer la série</value>
   </data>
-  <data name="Run.Skipped" xml:space="preserve">
-    <value>passée</value>
-  </data>
   <data name="Run.DoneOne" xml:space="preserve">
     <value>faite</value>
   </data>
-  <data name="Run.Missing" xml:space="preserve">
-    <value>Séries non faites :</value>
+  <data name="Run.Recap.Adjusted" xml:space="preserve">
+    <value>Ajusté</value>
+  </data>
+  <data name="Run.Recap.Skipped.One" xml:space="preserve">
+    <value>1 passée</value>
+  </data>
+  <data name="Run.Recap.Skipped.Other" xml:space="preserve">
+    <value>{0} passées</value>
+  </data>
+  <data name="Run.Recap.Missing.One" xml:space="preserve">
+    <value>1 non faite</value>
+  </data>
+  <data name="Run.Recap.Missing.Other" xml:space="preserve">
+    <value>{0} non faites</value>
+  </data>
+  <data name="Run.Recap.Range" xml:space="preserve">
+    <value>{0} à {1}</value>
   </data>
   <data name="Run.Recap" xml:space="preserve">
     <value>Récapitulatif</value>
@@ -2183,9 +2228,6 @@
   </data>
   <data name="Run.Wod.Intervals" xml:space="preserve">
     <value>{0} × {1}</value>
-  </data>
-  <data name="Run.Wod.AsPlanned" xml:space="preserve">
-    <value>{0} : comme prévu</value>
   </data>
   <data name="Run.Score.Title" xml:space="preserve">
     <value>Ton score</value>

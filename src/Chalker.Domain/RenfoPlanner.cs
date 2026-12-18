@@ -243,6 +243,21 @@ public static class RenfoPlanner
     /// </summary>
     internal static readonly string[] LoadedHolds = [Carry, "Front rack hold", "Overhead hold"];
 
+    /// <summary>A held movement proposed with a load, its line showing the load and the time to hold (#358, #714).</summary>
+    public static bool IsLoadedHold(string? name) => LoadedHolds.Contains(name);
+
+    /// <summary>The load of this hold is for each hand.</summary>
+    public static bool IsHeldInEachHand(string? name) => name == Carry;
+
+    /// <summary>
+    /// By loaded hold whose reference lift has no 1RM, the lift that one is estimated from and the ratio
+    /// (docs/reference/lift-links.md; owner, 2026-12-18, #714). For the hold alone: the other supports keep no load.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, (string From, decimal Ratio)> HoldEstimates = new Dictionary<string, (string, decimal)>
+    {
+        ["Front rack hold"] = ("Back squat", 0.82m),
+    };
+
     public static bool IsHeld(SeedMovement movement) => movement.Unit == QuantityUnit.Second || movement.Name == Carry;
 
     /// <summary>
