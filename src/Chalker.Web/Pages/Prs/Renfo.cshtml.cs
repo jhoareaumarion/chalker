@@ -13,8 +13,8 @@ namespace Chalker.Web.Pages.Prs;
 /// <summary>
 /// The first step of a Renfo for a lift PR (#530, ADR 0046): the lifts offered for a Renfo (those with supports) as
 /// tiles, one group per family, of which the athlete takes 1 or 2. Every lift can be taken: one without a record starts from
-/// an estimate from another lift or from a base for a beginner (#681, <see cref="LiftStart"/>), and its tile says which. Each tile says which other lifts it interferes with, as on the picker of a PR
-/// session (<see cref="SessionModel"/>), whose script this page shares; nothing is refused for it. A GET form: a
+/// an estimate from another lift or from a base for a beginner (#681, <see cref="LiftStart"/>), and its tile says which.
+/// Each tile says which other lifts it interferes with, as on the picker of a PR session (<see cref="SessionModel"/>), whose script this page shares; nothing is refused for it. A GET form: a
 /// complete choice leads to the plan page, with the lifts in the address.
 /// </summary>
 internal sealed class RenfoModel(ChalkerDbContext db, MovementCatalogue catalogue, Clock clock, CurrentAthlete athlete, IStringLocalizer<Resources.Prs> t, IStringLocalizer<Resources.Common> common) : PageModel
@@ -23,10 +23,10 @@ internal sealed class RenfoModel(ChalkerDbContext db, MovementCatalogue catalogu
 
     /// <summary>
     /// A lift of the picker. <see cref="Strong"/> and <see cref="Moderate"/> are the ids of the lifts it interferes with,
-    /// <see cref="Why"/> the sentence for each; <see cref="Note"/> the sign of its tile, <see cref="CardTag"/> that of its card
-    /// and <see cref="Max"/> what the card says of the 1RM the renfo starts from.
+    /// <see cref="Why"/> the sentence for each; <see cref="Note"/> its sign, on its tile and on its
+    /// card, and <see cref="Max"/> what the card says of the 1RM the renfo starts from.
     /// </summary>
-    public sealed record Tile(Guid Id, string Name, string? Slug, string Keywords, LiftTagView Note, bool Checked, LiftTagView CardTag, string Max, bool TechniqueLimited, IReadOnlyList<Guid> Strong, IReadOnlyList<Guid> Moderate, IReadOnlyDictionary<Guid, string> Why);
+    public sealed record Tile(Guid Id, string Name, string? Slug, string Keywords, LiftTagView Note, bool Checked, string Max, bool TechniqueLimited, IReadOnlyList<Guid> Strong, IReadOnlyList<Guid> Moderate, IReadOnlyDictionary<Guid, string> Why);
 
     /// <summary>A family of lifts, by its key (the title is that key, capitalised).</summary>
     public sealed record Family(string Key, IReadOnlyList<Tile> Tiles);
@@ -60,7 +60,7 @@ internal sealed class RenfoModel(ChalkerDbContext db, MovementCatalogue catalogu
             var others = offered.Where(o => o.Movement!.Id != movement.Id).Select(o => (o.Movement, Interference: LiftInterference.Between(seed, o.Seed))).Where(o => o.Interference is not null).ToList();
             var max = LiftStart.Of(movement, movements, records, catalogue, today, sex)!;
             return new Tile(movement.Id, movement.Name, BodyMapMarkup.Slug(seed.Name), SessionModel.Keywords(t, seed),
-                Note(movement, movements, records, max, today), chosen.Any(c => c.Movement!.Id == movement.Id), CardTag(max), MaxLine(seed, max),
+                Note(movement, movements, records, max, today), chosen.Any(c => c.Movement!.Id == movement.Id), MaxLine(seed, max),
                 seed.TechniqueLimited,
                 [.. others.Where(o => o.Interference!.Level == InterferenceLevel.Strong).Select(o => o.Movement!.Id)],
                 [.. others.Where(o => o.Interference!.Level == InterferenceLevel.Moderate).Select(o => o.Movement!.Id)],
@@ -97,11 +97,11 @@ internal sealed class RenfoModel(ChalkerDbContext db, MovementCatalogue catalogu
             }
         }
 
-        return CardTag(max);
+        return Sign(max);
     }
 
     /// <summary>The sign of the 1RM the renfo starts from: a PR, an estimate or a base, with its load.</summary>
-    private LiftTagView CardTag(LiftStartMax max) =>
+    private LiftTagView Sign(LiftStartMax max) =>
         new(max.Kind == LiftStartKind.Base ? LiftSign.Start : max.IsRecord ? LiftSign.Pr : LiftSign.Estimate, Kg(max.Kind == LiftStartKind.Base ? max.LoadKg : SetEffortView.Rounded(max.LoadKg)));
 
     private string Kg(decimal kg) => t["Renfo.Tag.Kg", BeatText.Kg(kg)].Value;

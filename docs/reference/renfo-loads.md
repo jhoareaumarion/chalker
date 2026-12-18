@@ -140,8 +140,8 @@ The shares marked — come from the research of #525 ([lift supports](lift-suppo
 
 A Renfo for a lift PR opens with the lift as a Force part ([ADR 0046](../explanation/adr/0046-renfo-for-a-lift-pr.md), `RenfoPlanner.LiftPartOf`). Its load follows a 1RM on the plan's date (`LiftStart.Of`), never what was lifted: `LoadProgression` reads Renfo parts only. The 1RM is the first of:
 
-1. the athlete's own record, at 1, 3 or 5 reps, or converted from a related lift of its family (`OneRepMaxes.Of`);
-2. the estimate from another lift that the PR session uses (`LiftEstimates`, [lift links](lift-links.md)), rounded down to 2.5 kg;
+1. the athlete's own record of the lift, at 1, 3 or 5 reps (`OneRepMaxes.Of`, with no ratios: no record of another lift is converted there);
+2. the estimate from another lift that the PR session uses (`LiftEstimates`, [lift links](lift-links.md)), which also links the lifts of a family, rounded down to 2.5 kg (a Clean from a Power clean of 67.5 kg is 77.5 kg);
 3. a starting base, easy for a beginner (below).
 
 The share below is the same for all three. Only the chosen lift uses 2 and 3: the loads of its supports come from the athlete's records, as on the rest of this page, so a support loaded from a lift with no record has no load. Nothing is stored: the estimate and the base are never a record, a PR or a 1RM on the PR board, in the PR session, in the muscle load or in the effort pills outside this plan.

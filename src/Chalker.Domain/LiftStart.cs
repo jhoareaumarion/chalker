@@ -3,10 +3,10 @@ namespace Chalker.Domain;
 /// <summary>Where the 1RM a Renfo for a lift is loaded from comes from (ADR 0046): the order of the members is the order of preference.</summary>
 public enum LiftStartKind
 {
-    /// <summary>The athlete's own record (or one of a related lift, converted as ADR 0020 says): a PR, or an estimate when converted.</summary>
+    /// <summary>The athlete's own record of the lift, at 1, 3 or 5 reps (ADR 0020 rule 2).</summary>
     Own,
 
-    /// <summary>An estimate from another lift of the PR session (<see cref="LiftEstimates"/>).</summary>
+    /// <summary>An estimate from another lift of the PR session (<see cref="LiftEstimates"/>), which also links the lifts of a family.</summary>
     Estimate,
 
     /// <summary>A starting base, easy for a beginner (<see cref="LiftStart.Base"/>): never a 1RM, never stored.</summary>
@@ -14,16 +14,13 @@ public enum LiftStartKind
 }
 
 /// <summary>
-/// The 1RM a chosen lift of a Renfo is loaded from, and what it is. <see cref="Own"/> is set when the athlete has a record,
-/// <see cref="From"/> names the lift an estimate comes from.
+/// The 1RM a chosen lift of a Renfo is loaded from, and what it is. <see cref="Own"/> is the athlete's own record of the lift
+/// (1, 3 or 5 reps), set for <see cref="LiftStartKind.Own"/> only; <see cref="From"/> names the lift an estimate comes from.
 /// </summary>
 public sealed record LiftStartMax(decimal LoadKg, LiftStartKind Kind, OneRepMax? Own, string? From)
 {
-    /// <summary>The athlete's PR at 1 rep, not converted: what the app calls a 1RM elsewhere.</summary>
-    public bool IsRecord => Own is { Source: OneRepMaxSource.Recorded, Converted: false };
-
-    /// <summary>The sign shown with it: a PR for any own record, an estimate for a converted one or from another lift, a base.</summary>
-    public bool IsEstimate => Kind == LiftStartKind.Estimate || Own is { Converted: true };
+    /// <summary>The athlete's PR at 1 rep: what the app calls a 1RM elsewhere. A 3RM or a 5RM is converted to an estimate.</summary>
+    public bool IsRecord => Own is { Source: OneRepMaxSource.Recorded };
 }
 
 /// <summary>
@@ -65,9 +62,10 @@ public static class LiftStart
     public static LiftStartMax? Of(
         Movement lift, IReadOnlyList<Movement> lifts, IReadOnlyList<RepMaxRecord> records, MovementCatalogue catalogue, DateOnly today, Sex? sex)
     {
-        if (OneRepMaxes.Of(lift.Id, records, catalogue.RatiosFor(lift, lifts), today) is { } own)
+        // No ratios: a record of another lift, in the family or not, is an estimate of the PR session, never converted here.
+        if (OneRepMaxes.Of(lift.Id, records, new Dictionary<Guid, decimal>(), today) is { } own)
         {
-            return new LiftStartMax(own.LoadKg, LiftStartKind.Own, own, own.Converted ? lifts.FirstOrDefault(m => m.Id == own.Record.MovementId)?.Name : null);
+            return new LiftStartMax(own.LoadKg, LiftStartKind.Own, own, From: null);
         }
 
         if (LiftEstimates.Of(lift, 1, lifts, records, catalogue, today) is { FromAnotherLift: true } estimate)

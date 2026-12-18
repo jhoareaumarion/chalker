@@ -71,8 +71,48 @@ public class LiftStartTests
         Assert.Equal(LiftStartKind.Estimate, start.Kind);
         Assert.Equal(120m, start.LoadKg);
         Assert.Equal("Back squat", start.From);
-        Assert.True(start.IsEstimate);
         Assert.False(start.IsRecord);
+    }
+
+    [Fact]
+    public void A_lift_of_the_same_family_is_an_estimate_of_the_PR_session_never_a_converted_record()
+    {
+        // 67.5 kg × the ratio of Clean to Power clean is 79.4 kg, rounded down to 2.5 kg: not the 79.5 kg of ADR 0020.
+        var start = Start("Clean", Sex.Men, Record("Power clean", 1, 67.5m));
+
+        Assert.Equal((LiftStartKind.Estimate, 77.5m, "Power clean"), (start.Kind, start.LoadKg, start.From));
+        Assert.Null(start.Own);
+    }
+
+    [Fact]
+    public void Every_offered_lift_without_a_record_starts_from_what_the_PR_session_estimates_else_from_its_base()
+    {
+        RepMaxRecord[] records = [Record("Back squat", 1, 105), Record("Power clean", 1, 67.5m), Record("Push press", 3, 60), Record("Snatch", 1, 60)];
+        var owned = records.Select(r => r.MovementId).ToHashSet();
+        var withEstimate = 0;
+
+        foreach (var seed in Catalogue.All.Where(m => m.IsLift && m.SupportedBy.Count > 0))
+        {
+            var lift = Lift(seed.Name);
+            var start = LiftStart.Of(lift, Lifts, records, Catalogue, Today, Sex.Women)!;
+            if (owned.Contains(lift.Id))
+            {
+                Assert.Equal(LiftStartKind.Own, start.Kind);
+                continue;
+            }
+
+            if (LiftEstimates.Of(lift, 1, Lifts, records, Catalogue, Today) is { } estimate)
+            {
+                withEstimate++;
+                Assert.Equal((LiftStartKind.Estimate, estimate.LoadKg, estimate.From.Name), (start.Kind, start.LoadKg, start.From));
+            }
+            else
+            {
+                Assert.Equal((LiftStartKind.Base, LiftStart.Base(Movement.KeyOf(seed.Name), Sex.Women)!.Value), (start.Kind, start.LoadKg));
+            }
+        }
+
+        Assert.True(withEstimate >= 3);
     }
 
     [Fact]

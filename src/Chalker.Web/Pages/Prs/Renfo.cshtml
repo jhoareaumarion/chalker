@@ -38,7 +38,7 @@
 <section class="stack-sm" aria-labelledby="chosen-title" data-chosen-list hidden><h2 id="chosen-title">@T["Renfo.Chosen"] <span class="muted small num" data-count>@T["Session.Count", Model.Chosen, RenfoPlanner.MaxLifts]</span></h2><ul class="stack-sm">
 @foreach (var tile in Model.Families.SelectMany(f => f.Tiles))
 {
-<li class="card stack-sm" data-chosen="@tile.Id" data-why="@RenfoModel.WhyJson(tile)" hidden="@(!tile.Checked)"><div class="lift-head">@Html.Raw(Picto(tile.Slug))<h3 class="item-title">@tile.Name</h3><p class="lift-max"><partial name="_LiftTag" model="tile.CardTag" /></p></div>
+<li class="card stack-sm" data-chosen="@tile.Id" data-why="@RenfoModel.WhyJson(tile)" hidden="@(!tile.Checked)"><div class="lift-head">@Html.Raw(Picto(tile.Slug))<h3 class="item-title">@tile.Name</h3><p class="lift-max"><partial name="_LiftTag" model="tile.Note" /></p></div>
 <p class="muted small">@tile.Max</p>
 @if (tile.TechniqueLimited)
 {

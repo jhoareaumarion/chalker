@@ -65,7 +65,7 @@ public class LiftRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.NotNull(Tile(page, "Back squat").QuerySelector(".tag.tag-pr .icon use[href$='#i-star']"));
         Assert.Equal("PR 3RM 82,5 kg", Plain(Note(page, "Front squat")));
         // An estimate from another lift: the outlined « ≈ », named for a screen reader.
-        Assert.Equal("≈Estimé 79,5 kg", Plain(Note(page, "Clean")));
+        Assert.Equal("≈Estimé 77,5 kg", Plain(Note(page, "Clean")));
         Assert.Equal("true", Tile(page, "Clean").QuerySelector(".tag > [aria-hidden]")!.GetAttribute("aria-hidden"));
         Assert.Equal("Estimé ", Tile(page, "Clean").QuerySelector(".tag .visually-hidden")!.TextContent);
         // Nothing to estimate the bench press from: the sprout of its starting base, the Femme column with no choice in the profile.
@@ -82,7 +82,11 @@ public class LiftRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("PR 105 kg", Plain(Card(page, "Back squat").QuerySelector(".lift-max")!.TextContent));
         Assert.StartsWith("1RM : 105 kg, le ", Plain(Card(page, "Back squat").QuerySelector(".muted.small")!.TextContent), StringComparison.Ordinal);
         Assert.EndsWith("Le renfo part de 85 %.", Plain(Card(page, "Back squat").QuerySelector(".muted.small")!.TextContent), StringComparison.Ordinal);
-        Assert.StartsWith("1RM estimé d’après ton 3RM : ≈ ", Plain(Card(page, "Front squat").QuerySelector(".muted.small")!.TextContent), StringComparison.Ordinal);
+        // The card carries the tag of its tile: the star and « 3RM 82,5 kg », then the sentence with the 1RM it gives.
+        Assert.Equal("PR 3RM 82,5 kg", Plain(Card(page, "Front squat").QuerySelector(".lift-max")!.TextContent));
+        Assert.Equal(Plain(Note(page, "Front squat")), Plain(Card(page, "Front squat").QuerySelector(".lift-max")!.TextContent));
+        Assert.Equal("≈Estimé 77,5 kg", Plain(Card(page, "Clean").QuerySelector(".lift-max")!.TextContent));
+        Assert.StartsWith("1RM estimé d’après ton 3RM : ≈ 91 kg", Plain(Card(page, "Front squat").QuerySelector(".muted.small")!.TextContent), StringComparison.Ordinal);
         Assert.StartsWith("1RM estimé d’après ton Power clean : ≈ ", Plain(Card(page, "Clean").QuerySelector(".muted.small")!.TextContent), StringComparison.Ordinal);
         Assert.EndsWith("Le renfo part de 80 %.", Plain(Card(page, "Clean").QuerySelector(".muted.small")!.TextContent), StringComparison.Ordinal);
         Assert.Equal("Pas encore de PR : base de départ de 20 kg, facile pour débuter. Le renfo part de 85 %.", Plain(Card(page, "Bench press").QuerySelector(".muted.small")!.TextContent));
@@ -162,6 +166,38 @@ public class LiftRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Ton premier PR de Bench press remplacera cette base.", card.QuerySelector("p.muted.small:last-of-type")!.TextContent);
         Assert.DoesNotContain("1RM", Plain(card.TextContent), StringComparison.Ordinal);
         Assert.DoesNotContain("PR actuel", card.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_base_of_a_saved_plan_is_never_a_record_nor_a_PR_nor_a_1RM_anywhere_else()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var bench = await LiftId("bench press");
+        var path = $"/sessions/plan?lift={bench}";
+        var boardBefore = (await Page(browser, "/prs")).QuerySelector("main")!.TextContent;
+
+        var saved = await Submit(browser, path, await Page(browser, path), ("Date", Minute(LocalNow.AddMinutes(1))));
+
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        await using (var scope = _app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+            Assert.Equal(0, await db.RepMaxRecords.IgnoreQueryFilters().CountAsync(TestContext.Current.CancellationToken));
+            var force = (await db.Sessions.IgnoreQueryFilters().Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets).SingleAsync(TestContext.Current.CancellationToken))
+                .Parts.OfType<StrengthPart>().Single();
+            // The plan holds loads, never the base itself, and none under the bar.
+            Assert.All(force.Sets, set => Assert.True(set.LoadKg >= 20));
+        }
+
+        // The PR board is as before, and the PR session picker still says the lift has no PR.
+        Assert.Equal(boardBefore, (await Page(browser, "/prs")).QuerySelector("main")!.TextContent);
+        Assert.Equal("Pas encore de PR", Plain(Plain(Box(await Page(browser, "/prs/session"), "Bench press").ParentElement!.QuerySelector(".pick-note")!.TextContent)));
+        // The page of the planned session shows no PR, no 1RM and no effort pill against one.
+        var session = await Page(browser, saved.Headers.Location!.OriginalString);
+        Assert.Null(session.QuerySelector("main .tag-pr"));
+        Assert.Null(session.QuerySelector("main .effort"));
+        Assert.DoesNotContain("1RM", session.QuerySelector("main")!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("PR", session.QuerySelector("main")!.TextContent.Replace("PRs", "", StringComparison.Ordinal), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -339,7 +375,7 @@ public class LiftRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var info = page.QuerySelector("main .alert:not(.alert-warn):not(.alert-error)")!;
         Assert.Equal("Le Clean dépend surtout de la technique", info.QuerySelector(".alert-title")!.TextContent);
         var card = page.QuerySelector("main section.card[aria-label='Clean']")!;
-        Assert.Equal("≈Estimé 79,5 kg", Plain(card.QuerySelector(".lift-max")!.TextContent));
+        Assert.Equal("≈Estimé 77,5 kg", Plain(card.QuerySelector(".lift-max")!.TextContent));
         Assert.Equal("1RM estimé d’après ton Power clean.", Plain(card.QuerySelector(".lift-head + p.muted.small")!.TextContent));
         Assert.Matches(@"^5 × 2 à [\d,]+ kg · 80 % de ton 1RM estimé · cible 2 à 4 reps · repos 2 min$", Plain(card.QuerySelector("p:has(strong)")!.TextContent));
         Assert.Equal(["Échauffement", "Travail", "Estimation"], card.QuerySelectorAll(".lc-legend li").Select(li => li.TextContent));
