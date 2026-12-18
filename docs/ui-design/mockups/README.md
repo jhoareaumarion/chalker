@@ -102,7 +102,7 @@ ADR 0052, mockup #703. « Nouvelle séance », on the home page and in the sessi
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `nouvelle-seance-1-type.html` | « Quel type de séance ? »: Opened by « Nouvelle séance » of the home page and of the sessions list: WOD, Renfo haltéro, PR, Renfo Skill, Renfo libre. | #704 |
+| `nouvelle-seance-1-type.html` | « Quel type de séance ? »: Opened by « Nouvelle séance » of the home page and of the sessions list: « Ta séance » (WOD, Renfo libre), then « Séance proposée » (Renfo haltéro, Renfo Skill, PR). | #704 |
 | `nouvelle-seance-2-wod.html` | « Quel WOD ? »: Benchmark, Libre, and the photo of the whiteboard. | #704 |
 | `nouvelle-seance-2-wod-sans-photo.html` | « Quel WOD ? » without the photo: Photo reading off, or no script. | #704 |
 | `nouvelle-seance-2-wod-hors-ligne.html` | « Quel WOD ? » offline: The photo rows unavailable, with the reason. | #704 |

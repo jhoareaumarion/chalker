@@ -1,6 +1,6 @@
 # 0052. One button, « Nouvelle séance », asks the kind of session first; for a WOD, the date says whether it is done or to come
 
-- Status: accepted by the owner on 2026-12-18; amended the same day by the owner, on the mockup (#703): a fifth kind, « Renfo libre », opens an empty form
+- Status: accepted by the owner on 2026-12-18; amended the same day by the owner, on the mockup (#703): a fifth kind, « Renfo libre », opens an empty form, and the kinds stand in two sections
 - Date: 2026-12-18
 - Issues: #702, for #703 and #704 (epic #607)
 - Amends: [0041](0041-whiteboard-photo-reading.md) (where the photo is chosen), [0047](0047-benchmarks.md) (the choice « Benchmark » or « Personnalisée »), [0048](0048-home-page-of-the-day.md) (the buttons of Aujourd'hui) and [0049](0049-plan-any-session-and-planned-wods.md) (« Planifier une séance » and the plan mode of the form)
@@ -25,7 +25,7 @@ The owner decided on 2026-12-18:
 ### One button, two pages of choice
 
 - The button is **« Nouvelle séance »**, the name it has in the sessions list. In Aujourd'hui it stands alone, in every case, primary when no session is shown and plain otherwise (#693). Home page and sessions list open the same page.
-- **`/sessions/choose`**, « Quel type de séance ? »: the four tiles of `/sessions/plan/kind`, in the same order: WOD, Renfo haltéro, PR, Renfo Skill. The last three open their existing pages (`/prs/renfo`, `/prs/session`, `/skills/renfo`), unchanged: the application prepares the session, so it is a plan. A fifth tile, **« Renfo libre »**, comes last (below).
+- **`/sessions/choose`**, « Quel type de séance ? »: the four tiles of `/sessions/plan/kind`: WOD, Renfo haltéro, PR, Renfo Skill. Renfo haltéro, PR and Renfo Skill open their existing pages (`/prs/renfo`, `/prs/session`, `/skills/renfo`), unchanged: the application prepares the session, so it is a plan. A fifth tile, **« Renfo libre »**, is described below. **The tiles stand in two sections**: « Ta séance » (WOD, Renfo libre), which the athlete enters, done or to come; then « Séance proposée » (Renfo haltéro, Renfo Skill, PR), which the application prepares.
 - **`/sessions/choose/wod`**, « Quel WOD ? »: Benchmark, Libre, and, when photo reading is on, the two ways to give a photo (camera, gallery).
 - Their texts no longer speak of planning only. **The back arrow leads where the athlete came from** (owner, 2026-12-18): the home page by default; the sessions list when its own button opened the page, with `?from=sessions`, which « Quel WOD ? » carries along and back. The tab shown as current follows. Any other value counts as the home page. The phone keeps one copy of a page whatever its query string (ADR 0025), so offline the arrow may lead to the other of the two.
 - **The action sheet of « Nouvelle séance » goes**: the button is a plain link, with or without script. The photo rows move to « Quel WOD ? » with their behaviour (reduced on the phone, sent as soon as chosen, unavailable offline with the reason, ADR 0041). They need the script, so without it they are not shown.
