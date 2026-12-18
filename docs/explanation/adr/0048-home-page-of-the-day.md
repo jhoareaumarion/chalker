@@ -1,8 +1,8 @@
 # 0048. The home page starts with what to do today, what waits, my regularity and my PRs; a lift trained since an old PR is offered for a retest
 
-- Status: accepted by the owner on 2026-12-17; amended the same day after the owner reviewed the mockup (#609): the cards of Aujourd'hui and of the session to rate are those of the sessions list, and « Planifier une séance » stands beside « Faire une séance »; the amendment accepted by the owner on 2026-12-17
+- Status: accepted by the owner on 2026-12-17; amended the same day after the owner reviewed the mockup (#609): the cards of Aujourd'hui and of the session to rate are those of the sessions list, and « Planifier une séance » stands beside « Faire une séance »; the amendment accepted by the owner on 2026-12-17; amended on 2026-12-18 by the owner (#693): Aujourd'hui shows at most one session, a session done today included, and En attente keeps the rest, with the chip
 - Date: 2026-12-17
-- Issues: #608, for #609, #610, #611, #612, #613, #614 and #623 (epic #607); research #605 and #606
+- Issues: #608, for #609, #610, #611, #612, #613, #614, #623 and #693 (epic #607); research #605 and #606
 - Extends: [0029](0029-planned-sessions-and-proposed-renfo.md), [0032](0032-run-a-planned-session.md), [0037](0037-session-rpe.md), [0039](0039-muscle-review.md) and [0045](0045-pr-session-and-pr-offers.md); sits with « Faire une séance » of [0047](0047-benchmarks.md)
 
 ## Context
@@ -40,16 +40,17 @@ Every new block that has nothing to say is left out, not shown empty: the page s
 
 ### Aujourd'hui (A1, #610)
 
-- **The plans of today** are the athlete's sessions with `is_planned` dated today, in the order of their time. Each is **the card of the sessions list, as it is there** (owner, on the mockup): one markup for both pages, with its name, « Planifiée », the « Lancer » chip of its score band, which opens `/sessions/{id}/run` (ADR 0032; offered from the day of the plan, so always here), and its parts with their movement tiles. It opens the session's page as in the list. Nothing is added to it: no time, place or estimated length that the list card does not show.
-- **With no plan today**, the block shows the next plan as its list card, under the day separator of the list and without « Lancer », which the list offers only from the plan's day; with no plan to come, it says so in one sentence.
-- **« Faire une séance »** (#604, ADR 0047) stands in this block in every case: it is what to do today when nothing is planned, and a plan does not forbid logging another session. « Planifier une séance » stands beside it in every case (owner, 2026-12-17), and opens the choice of the kind of session to plan (#643, #645); no other shortcut stands there. The mockup places them.
+- **At most one session** (owner, 2026-12-18, #693), the first that exists of: the **earliest plan dated today** (the athlete's zone), by its time, then its creation; it stays while its time has passed, and once it is done the next one of the day takes its place; else the **latest session done today without a rating**; else the **latest session done today**, with its RPE. Rating the session shown does not empty the block.
+- **It is the card of the sessions list, as it is there** (owner, on the mockup): one markup for both pages, with its name, « Planifiée » and the « Lancer » chip of its score band for a plan, which opens `/sessions/{id}/run` (ADR 0032), or the chip « RPE » asking for the rating, or the RPE given (ADR 0037); and its parts with their movement tiles. It opens the session's page as in the list. Nothing is added to it: no time, place or estimated length that the list card does not show.
+- **With none of these**, no session is shown and the block says « Rien de prévu aujourd'hui. », whatever is planned on later days: the sessions list holds them. The next-plan card is gone.
+- **« Faire une séance »** (#604, ADR 0047) stands in this block in every case: it is what to do today when nothing is planned, a plan does not forbid logging another session, and it is a plain button when a session of today is shown, the primary button otherwise (#693). « Planifier une séance » stands beside it in every case (owner, 2026-12-17), and opens the choice of the kind of session to plan (#643, #645); no other shortcut stands there. The mockup places them.
 - A plan of a past day is not shown here but in En attente.
 
 ### En attente (A2, #611)
 
 One line per thing that waits, in this order. With none, the block is left out.
 
-- **A session to rate.** A done session of today or yesterday with no rating: the rule of the sessions list (`AsksRating`, ADR 0037). It is **the card of the sessions list**, under its day separator, one markup for both pages (owner, on the mockup), except that the chip asking to rate becomes a button the full width of the card, like « Nouvelle séance », with the colours and flame pictogram of the chip (`.btn-rpe`). It opens the existing rating page `/sessions/{id}/rpe`, where the rating is saved; once rated, the card leaves the block. Nothing is preselected and nothing is required: an athlete who never rates sees the card only for two days.
+- **A session to rate.** A done session of today or yesterday with no rating (`AsksRating`, ADR 0037), except the one Aujourd'hui shows (#693). It is **the card of the sessions list**, under its day separator, one markup for both pages (owner, on the mockup), with the chip « RPE » of its score band, which opens the rating page `/sessions/{id}/rpe`; the full-width button of the first version (`.btn-rpe`) is gone (#693). Once rated, the card leaves the block. Nothing is preselected and nothing is required: an athlete who never rates sees the card only for two days.
 - **PR offers.** When « PR trouvés » holds Force sets (`OffersModel.Count`, ADR 0045), one line with their count opens `/records/offers`.
 - **Sessions not sent.** The outbox is in the phone's IndexedDB, unknown to the server. The page holds the line hidden; the first-party script counts the outbox (`chalkerOutbox.count`) and shows it with that count when it is not empty. It opens `/outbox`. Without the script there is no outbox either, so nothing is lost.
 - **A plan of a past day.** A session still `is_planned` dated before today: one line per plan, the most recent first, naming it and its date, which opens its edit page, where « Modifier » reads « Valider » (ADR 0029). Deleting it is done there as for any session.
@@ -77,7 +78,7 @@ One domain function, `PrRetests`, gives the candidates. It reads the athlete's r
 
 - **A candidate** is a lift and a rep count of 1, 3 or 5 for which the athlete has a record, whose **current PR is at least 12 weeks old**, and that the athlete **trained since the PR's date**: at least **3 done sessions** after it with a Force part of that lift (warm-up sets aside), or **one done Renfo** planned for it (`planned_lifts`, ADR 0046).
 - **On the home page**, at the top of Mes PR, one candidate at most, as a question with no counter and no reward: « Ton PR de Back squat (5RM, 100 kg) date de 4 mois. Prévoir une séance PR ? ». It opens « Prévoir une séance PR » with the lift and rep count chosen (`/prs/session?lift=<id>&reps-<id>=<reps>`, the address the picker reads, ADR 0045).
-  - **None** when Aujourd'hui shows a plan for today or En attente holds PR offers: the athlete already has something to do.
+  - **None** when the athlete has a plan dated today (a session done today changes nothing, #693) or En attente holds PR offers: the athlete already has something to do.
   - Otherwise **the candidate trained most recently** wins; then the oldest PR; then the lowest rep count.
   - Mes PR is shown when it has a candidate, even with no recent PR.
 - **In the lift picker of « Prévoir une séance PR »**, every lift with a candidate is marked on its tile, with the rep count or counts and the age of the PR (« 5RM · 4 mois »). The mark has words for screen readers, not a colour alone. A plan for today or offers waiting change nothing there. Ticking a marked lift chooses the candidate's rep count, the lowest when several, which the athlete can change. Whether marked lifts also come first in their family is left to the mockup.
