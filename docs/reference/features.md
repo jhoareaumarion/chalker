@@ -109,6 +109,12 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 - An AMRAP with no line that counts keeps a typed extra-reps field, and a post from a page before the tiles keeps its typed extra reps (ADR 0025). An AMRAP saved before the tiles shows its extra reps spread over them when edited.
 - From a photo, the extra reps read are spread over the tiles in line order, each up to its line's count; when they do not fit in one round, the tiles stay empty. "Refaire un autre jour" does not copy the last round.
 
+### The rounds of an AMRAP from the sets of its lines (#684)
+
+- One set of each movement line is one round. When every line that counts something (a rest line, and a line whose sets count nothing, are left aside) has at least two sets that count, the rounds are the fewest sets among those lines: « Toes to bar 10·10·10·10·10 » and « Ski 10·10·10·10·10 » make 5 rounds. The rounds are then shown computed, in place of the typed field, like the extra reps, and follow the sets as they are added or removed. The server computes the same on saving and ignores a typed number then, so it works without the script; the typed field stays in the form, hidden, and comes back when a line has one set again.
+- In that case each last-round tile counts one set of its line, its last: « x sur 10 », not « x sur 50 ». The end-of-run score card (« Ton score ») follows the same rule for a planned AMRAP, from its planned lines. The rule is `SessionInput.RoundCounts`, mirrored by `roundCounts` in `session-form.js` (the run page gets the figures from the server).
+- With a single set on any counting line the rounds stay typed and a tile counts the sum of its line's sets, as in #521. The extra reps are never deduced from a partial last set: the tiles stay for that.
+
 ### Movement lines (AMRAP, For Time, EMOM, Renfo)
 
 - Up to 15 lines per part, each a catalogue movement ([0015](../explanation/adr/0015-structured-movement-lines.md)).

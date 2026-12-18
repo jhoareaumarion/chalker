@@ -100,7 +100,7 @@ internal sealed class RunModel(
     /// A WOD part of the run (ADR 0049), at <see cref="Index"/> among <see cref="Blocks"/>, with what its score asks: the
     /// tiles of an AMRAP's last round, and the sum of its sets an EMOM's result starts with (0 for a benchmark, #601).
     /// </summary>
-    public sealed record Wod(Block Block, int Index, IReadOnlyList<Tile> Tiles, int Sum);
+    public sealed record Wod(Block Block, int Index, IReadOnlyList<Tile> Tiles, int Sum, int? SetRounds);
 
     public Session Session { get; private set; } = null!;
 
@@ -268,10 +268,16 @@ internal sealed class RunModel(
     /// <summary>"15", or "15 cal": what a tile counts in one round.</summary>
     public static string CountOf(Tile tile) => tile.Unit is { } unit ? $"{tile.Count} {Quantity.Code(unit)}" : tile.Count.ToString(CultureInfo.InvariantCulture);
 
-    private static List<Tile> TilesOf(SessionPart part)
+    private static List<Tile> TilesOf(SessionPart part) => TilesOf(part, out _);
+
+    /// <summary>The tiles of a part's last round, and the rounds its lines make from their sets (#684), null when they are typed.</summary>
+    private static List<Tile> TilesOf(SessionPart part, out int? setRounds)
     {
         var lines = part.Lines();
-        return [.. SessionInput.PlannedFields(part).Movements!.Select((line, i) => new Tile(lines[i][0].Movement?.Name ?? "", SessionInput.LineCount(line), SessionInput.LineUnit(line)))];
+        var fields = SessionInput.PlannedFields(part).Movements!;
+        var (rounds, counts) = SessionInput.RoundCounts(fields);
+        setRounds = rounds;
+        return [.. fields.Select((line, i) => new Tile(lines[i][0].Movement?.Name ?? "", counts[i], SessionInput.LineUnit(line)))];
     }
 
     // The letter of each part but the warm-up, as the run names them.
@@ -359,7 +365,8 @@ internal sealed class RunModel(
         Blocks = [.. SessionRun.Paced(session, restSeconds).GroupBy(s => s.Part)
             .Select(g => new Block(g.Key, g.Key.IsWarmup ? null : letter++, [.. g], SessionEquipment.Of(g.Key, catalogue)))];
         Wods = [.. Blocks.Select((block, i) => (block, i)).Where(b => SessionRun.IsWod(b.block.Part))
-            .Select(b => new Wod(b.block, b.i, TilesOf(b.block.Part), b.block.Part.BenchmarkKey is null ? SessionInput.SumOfSets(SessionInput.PlannedFields(b.block.Part)) : 0))];
+            .Select(b => (b.block, b.i, Tiles: TilesOf(b.block.Part, out var setRounds), SetRounds: setRounds))
+            .Select(b => new Wod(b.block, b.i, b.Tiles, b.block.Part.BenchmarkKey is null ? SessionInput.SumOfSets(SessionInput.PlannedFields(b.block.Part)) : 0, b.SetRounds))];
         var loads = BarbellLoads(Blocks.SelectMany(b => b.Steps)).ToList();
         Plates = Bars.ToDictionary(bar => bar, bar => BarbellPlates.Fewest(loads, bar));
     }

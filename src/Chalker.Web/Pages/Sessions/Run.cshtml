@@ -382,7 +382,8 @@ else if (block.Part.Description is { } description && block.Steps[0].Kind != Run
 {
 case AmrapPart:
 <fieldset class="field stack-sm" data-type="amrap"><legend class="label">@T["Field.Result"]</legend>
-<div class="score-line"><input class="input input-num input-w4" type="text" id="@p-rounds" name="@(n).Rounds" form="run-finish" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="@T["Field.Rounds"]" data-rounds><span class="unit" aria-hidden="true">@T["Unit.Rounds"]</span><span class="duration-sep" aria-hidden="true">+</span>@if (tiled)
+<div class="score-line"><input class="input input-num input-w4" type="text" id="@p-rounds" name="@(n).Rounds" form="run-finish" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="@T["Field.Rounds"]" value="@wod.SetRounds" data-rounds hidden="@(wod.SetRounds is not null)">@if (wod.SetRounds is { } setRounds)
+{<output class="score-extra num" id="@p-sets-rounds" aria-label="@T["Field.Rounds"]">@setRounds</output>}<span class="unit" aria-hidden="true">@T["Unit.Rounds"]</span><span class="duration-sep" aria-hidden="true">+</span>@if (tiled)
 {<output class="score-extra num" id="@p-extra" aria-label="@T["Field.ExtraReps"]" data-extra>0</output>}
 else
 {<input class="input input-num input-w4" type="text" id="@p-reps" name="@(n).ExtraReps" form="run-finish" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="@T["Field.ExtraReps"]" data-extra-reps>}<span class="unit">@T["Unit.Reps"]</span></div>
