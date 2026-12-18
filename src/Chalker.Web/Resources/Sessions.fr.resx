@@ -2236,13 +2236,13 @@
     <value>Un score de WOD est à corriger : reprends la fin de la séance.</value>
   </data>
   <data name="PlanKind.Title" xml:space="preserve">
-    <value>Quel type de séance ?</value>
+    <value>Quel type de séance ?</value>
   </data>
   <data name="PlanKind.Eyebrow" xml:space="preserve">
     <value>Planifier une séance</value>
   </data>
   <data name="PlanKind.Intro" xml:space="preserve">
-    <value>Choisis ce que tu veux faire : la suite te propose la séance, que tu changes avant de la planifier.</value>
+    <value>Choisis ce que tu veux faire : la suite te propose la séance, que tu changes avant de la planifier.</value>
   </data>
   <data name="PlanKind.Wod" xml:space="preserve">
     <value>WOD</value>
@@ -2269,7 +2269,7 @@
     <value>Progresser sur tes skills</value>
   </data>
   <data name="PlanWod.Choice.Title" xml:space="preserve">
-    <value>Quel WOD ?</value>
+    <value>Quel WOD ?</value>
   </data>
   <data name="PlanWod.Choice.Eyebrow" xml:space="preserve">
     <value>Planifier · WOD</value>

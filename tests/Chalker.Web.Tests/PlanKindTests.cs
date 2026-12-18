@@ -22,11 +22,14 @@ public class PlanKindTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
         Assert.Equal("Planifier une séance", page.QuerySelector("main .eyebrow")!.TextContent.Trim());
-        Assert.Equal("Quel type de séance ?", page.QuerySelector("main h1")!.TextContent.Trim());
-        var rows = page.QuerySelectorAll("main ul.list a.row");
-        Assert.Equal(["WOD", "Renfo haltéro", "PR", "Renfo Skill"], rows.Select(r => r.QuerySelector(".row-title")!.TextContent));
-        Assert.Equal(["/sessions/plan/wod", "/prs/renfo", "/prs/session", "/skills/renfo"], rows.Select(r => r.GetAttribute("href")));
-        Assert.Empty(page.QuerySelectorAll("main form, main button, main input"));
+        Assert.Equal("Quel type de séance ?", page.QuerySelector("main h1")!.TextContent.Trim());
+        Assert.Equal("/", page.QuerySelector("nav.mainnav a[aria-current=page]")!.GetAttribute("href"));
+        var picks = page.QuerySelectorAll("main ul.picks > li > a.pick");
+        Assert.Equal(["WOD", "Renfo haltéro", "PR", "Renfo Skill"], picks.Select(r => r.QuerySelector(".pick-name")!.TextContent));
+        Assert.Equal(["AMRAP, For Time ou EMOM", "Faire monter 1 ou 2 PR", "Tenter un PR sur 1 à 3 lifts", "Progresser sur tes skills"], picks.Select(r => r.QuerySelector(".pick-note")!.TextContent));
+        Assert.Equal(["/sessions/plan/wod", "/prs/renfo", "/prs/session", "/skills/renfo"], picks.Select(r => r.GetAttribute("href")));
+        Assert.All(picks, r => AssertFigure(r));
+        Assert.Empty(page.QuerySelectorAll("main form, main button, main input, main .row"));
         Assert.Equal("/", page.QuerySelector("main .back-title a")!.GetAttribute("href"));
     }
 
@@ -40,12 +43,23 @@ public class PlanKindTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
         Assert.Equal("Planifier · WOD", page.QuerySelector("main .eyebrow")!.TextContent.Trim());
-        Assert.Equal("Quel WOD ?", page.QuerySelector("main h1")!.TextContent.Trim());
-        var rows = page.QuerySelectorAll("main ul.list a.row");
-        Assert.Equal(["Benchmark", "Libre"], rows.Select(r => r.QuerySelector(".row-title")!.TextContent));
-        Assert.Equal(["/sessions/benchmarks?plan=1", "/sessions/new?plan=1"], rows.Select(r => r.GetAttribute("href")));
-        Assert.Empty(page.QuerySelectorAll("main form, main button, main input"));
+        Assert.Equal("/", page.QuerySelector("nav.mainnav a[aria-current=page]")!.GetAttribute("href"));
+        Assert.Equal("Quel WOD ?", page.QuerySelector("main h1")!.TextContent.Trim());
+        var picks = page.QuerySelectorAll("main ul.picks > li > a.pick");
+        Assert.Equal(["Benchmark", "Libre"], picks.Select(r => r.QuerySelector(".pick-name")!.TextContent));
+        Assert.Equal(["Fran, Cindy… dans ta version", "Ton WOD, comme au tableau"], picks.Select(r => r.QuerySelector(".pick-note")!.TextContent));
+        Assert.Equal(["/sessions/benchmarks?plan=1", "/sessions/new?plan=1"], picks.Select(r => r.GetAttribute("href")));
+        Assert.All(picks, r => AssertFigure(r));
+        Assert.Empty(page.QuerySelectorAll("main form, main button, main input, main .row"));
         Assert.Equal("/sessions/plan/kind", page.QuerySelector("main .back-title a")!.GetAttribute("href"));
+    }
+
+    /// <summary>Each tile has its figure of the sprite, decorative (aria-hidden), drawn as the mockup draws it.</summary>
+    private static void AssertFigure(AngleSharp.Dom.IElement pick)
+    {
+        var figure = pick.QuerySelector("svg.lift-picto")!;
+        Assert.Equal("true", figure.GetAttribute("aria-hidden"));
+        Assert.NotEmpty(figure.QuerySelectorAll("path, circle"));
     }
 
     [Fact]

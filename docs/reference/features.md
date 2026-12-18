@@ -84,8 +84,8 @@ When `Chalker__PhotoReading__*` is set (ADR [0041](../explanation/adr/0041-white
 
 ### Plan a session (#645)
 
-- « Planifier une séance », beside « Faire une séance » in the Aujourd'hui block of the home page, in every case, opens `/sessions/plan/kind` ([0049](../explanation/adr/0049-plan-any-session-and-planned-wods.md)): four plain links, in order, « WOD » (`/sessions/plan/wod`), « Renfo haltéro » (`/prs/renfo`), « PR » (`/prs/session`) and « Renfo Skill » (`/skills/renfo`). Its back arrow leads home.
-- `/sessions/plan/wod` ("Quel WOD ?") has two plain links: « Benchmark », the catalogue in plan mode (`/sessions/benchmarks?plan=1`), and « Libre », the session form in plan mode (`/sessions/new?plan=1`). Its back arrow leads to `/sessions/plan/kind`.
+- « Planifier une séance », beside « Faire une séance » in the Aujourd'hui block of the home page, in every case, opens `/sessions/plan/kind` ([0049](../explanation/adr/0049-plan-any-session-and-planned-wods.md)): four tiles, plain links with their figure, in order, « WOD » (`/sessions/plan/wod`), « Renfo haltéro » (`/prs/renfo`), « PR » (`/prs/session`) and « Renfo Skill » (`/skills/renfo`). The page is in the Accueil tab; its back arrow leads home. It is listed for offline use.
+- `/sessions/plan/wod` ("Quel WOD ?") has two tiles, plain links: « Benchmark », the catalogue in plan mode (`/sessions/benchmarks?plan=1`), and « Libre », the session form in plan mode (`/sessions/new?plan=1`). Its back arrow leads to `/sessions/plan/kind`; it is listed for offline use too.
 - The back arrow of the plan form « Libre » leads to `/sessions/plan/wod`; that of a benchmark filled in plan mode leads to the version step of the benchmark (`/sessions/benchmarks/<key>?version=<version>&plan=1`). Outside plan mode the form's back arrow still leads to the sessions list.
 
 ### A session

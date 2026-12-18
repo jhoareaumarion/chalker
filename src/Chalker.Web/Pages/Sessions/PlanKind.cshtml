@@ -1,24 +1,23 @@
 @page "/sessions/plan/kind"
+@using Chalker.Web.FigurePictograms
 @model PlanKindModel
 @inject IStringLocalizer<Sessions> T
 @{
     ViewData["Title"] = T["PlanKind.Title"].Value;
-    ViewData["Nav"] = "sessions";
+    ViewData["Nav"] = "home";
 }
-@* #645, ADR 0049: « Planifier une séance » asks which kind of session to plan; the rows are plain links, nothing is stored. *@
+@* #645, ADR 0049, mockup planifier-1-type: « Planifier une séance » asks the kind of session, as tiles that are plain links. The figures are the sprite's own (wall ball, deadlift, snatch, the pulling skillset). *@
 <div class="stack">
-<div class="stack-sm">
 <p class="eyebrow">@T["PlanKind.Eyebrow"]</p>
 <div class="back-title">
 <partial name="_Back" model='"/"' />
 <h1>@T["PlanKind.Title"]</h1>
 </div>
-</div>
 <p class="muted">@T["PlanKind.Intro"]</p>
-<ul class="list">
-<li><a class="row" href="@BenchmarkPages.PlanWod"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sessions"/></svg><span class="row-main"><span class="row-title">@T["PlanKind.Wod"]</span><br /><span class="muted small">@T["PlanKind.Wod.Hint"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
-<li><a class="row" href="/prs/renfo"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-dumbbell"/></svg><span class="row-main"><span class="row-title">@T["PlanKind.Renfo"]</span><br /><span class="muted small">@T["PlanKind.Renfo.Hint"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
-<li><a class="row" href="/prs/session"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg><span class="row-main"><span class="row-title">@T["PlanKind.Pr"]</span><br /><span class="muted small">@T["PlanKind.Pr.Hint"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
-<li><a class="row" href="/skills/renfo"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-skills"/></svg><span class="row-main"><span class="row-title">@T["PlanKind.Skill"]</span><br /><span class="muted small">@T["PlanKind.Skill.Hint"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+<ul class="picks">
+<li><a class="pick" href="@BenchmarkPages.PlanWod">@FigurePictogram.Seeded("Wall ball")<span class="pick-name">@T["PlanKind.Wod"]</span><span class="pick-note">@T["PlanKind.Wod.Hint"]</span></a></li>
+<li><a class="pick" href="/prs/renfo">@FigurePictogram.Seeded("Deadlift")<span class="pick-name">@T["PlanKind.Renfo"]</span><span class="pick-note">@T["PlanKind.Renfo.Hint"]</span></a></li>
+<li><a class="pick" href="/prs/session">@FigurePictogram.Seeded("Snatch")<span class="pick-name">@T["PlanKind.Pr"]</span><span class="pick-note">@T["PlanKind.Pr.Hint"]</span></a></li>
+<li><a class="pick" href="/skills/renfo">@FigurePictogram.Skillset("pulling")<span class="pick-name">@T["PlanKind.Skill"]</span><span class="pick-note">@T["PlanKind.Skill.Hint"]</span></a></li>
 </ul>
 </div>
