@@ -182,6 +182,46 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await phone.AssertNoHorizontalScroll();
     }
 
+    // #712: a loaded hold has no reps stepper; its load stepper spans the row, so its value is centred above the bar.
+    [Fact]
+    public async Task The_load_of_a_loaded_hold_is_centred_and_a_set_with_reps_keeps_two_steppers_on_one_row()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await using (var scope = phone.App.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+            var row = (await db.Movements.SingleAsync(m => m.NameKey == "barbell row", TestContext.Current.CancellationToken)).Id.ToString();
+            await Post(phone,
+            [
+                ["Date", Soon()], ["Parts[0].Type", "accessory"], ["Parts[0].Movements[0]", row], ["Parts[0].Reps[0]", "12"],
+                ["Parts[0].Qty[0].Line", "0"], ["Parts[0].Qty[0].Unit", "kg"], ["Parts[0].Qty[0].Value", "70"],
+                ["Parts[0].Movements[1]", row], ["Parts[0].Reps[1]", ""],
+                ["Parts[0].Qty[1].Line", "1"], ["Parts[0].Qty[1].Unit", "kg"], ["Parts[0].Qty[1].Value", "70"],
+            ]);
+        }
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
+        // A phone wide enough for two columns (9 rem each): on 360 px the steppers stack and nothing is off centre.
+        await page.SetViewportSizeAsync(412, 800);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
+
+        // Reps and load: two steppers side by side, the bar below.
+        var steppers = page.Locator("#run-sets .run-stepper");
+        await Assertions.Expect(steppers).ToHaveCountAsync(2);
+        var first = (await steppers.Nth(0).BoundingBoxAsync())!;
+        var second = (await steppers.Nth(1).BoundingBoxAsync())!;
+        Assert.InRange(Math.Abs(first.Y - second.Y), 0, 2);
+        Assert.True(second.X > first.X + first.Width - 2);
+
+        // Skip to the hold: the load stepper alone, centred on the page like the bar under it.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" }).ClickAsync();
+        await Assertions.Expect(steppers).ToHaveCountAsync(1);
+        var sets = (await page.Locator("#run-sets").BoundingBoxAsync())!;
+        var value = (await steppers.Locator("strong").BoundingBoxAsync())!;
+        Assert.InRange(Math.Abs(value.X + value.Width / 2 - (sets.X + sets.Width / 2)), 0, 2);
+    }
+
     // #340: another bar for this run, chosen in its tile; the plates follow it, the profile does not.
     [Fact]
     public async Task The_bar_of_a_run_is_changed_in_its_tile_and_the_plates_follow()
