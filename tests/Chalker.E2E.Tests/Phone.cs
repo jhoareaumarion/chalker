@@ -99,8 +99,13 @@ public sealed class Phone : IAsyncDisposable
 
     public async Task RestoreNetwork()
     {
+        // Playwright gives the network back to the page, then to the service worker. A page answered in between would
+        // reload through a worker still offline, and get its copy again: the answers wait for both.
+        var both = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        App.Answering = both.Task;
         App.Unreachable = false;
         await Context.SetOfflineAsync(false);
+        both.SetResult();
         _cut = false;
     }
 
