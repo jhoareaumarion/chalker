@@ -1,0 +1,24 @@
+@page "/sessions/plan/kind"
+@model PlanKindModel
+@inject IStringLocalizer<Sessions> T
+@{
+    ViewData["Title"] = T["PlanKind.Title"].Value;
+    ViewData["Nav"] = "sessions";
+}
+@* #645, ADR 0049: « Planifier une séance » asks which kind of session to plan; the rows are plain links, nothing is stored. *@
+<div class="stack">
+<div class="stack-sm">
+<p class="eyebrow">@T["PlanKind.Eyebrow"]</p>
+<div class="back-title">
+<partial name="_Back" model='"/"' />
+<h1>@T["PlanKind.Title"]</h1>
+</div>
+</div>
+<p class="muted">@T["PlanKind.Intro"]</p>
+<ul class="list">
+<li><a class="row" href="@BenchmarkPages.PlanWod"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sessions"/></svg><span class="row-main"><span class="row-title">@T["PlanKind.Wod"]</span><br /><span class="muted small">@T["PlanKind.Wod.Hint"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+<li><a class="row" href="/prs/renfo"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-dumbbell"/></svg><span class="row-main"><span class="row-title">@T["PlanKind.Renfo"]</span><br /><span class="muted small">@T["PlanKind.Renfo.Hint"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+<li><a class="row" href="/prs/session"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg><span class="row-main"><span class="row-title">@T["PlanKind.Pr"]</span><br /><span class="muted small">@T["PlanKind.Pr.Hint"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+<li><a class="row" href="/skills/renfo"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-skills"/></svg><span class="row-main"><span class="row-title">@T["PlanKind.Skill"]</span><br /><span class="muted small">@T["PlanKind.Skill.Hint"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+</ul>
+</div>

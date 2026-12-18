@@ -48,6 +48,10 @@ public class HomeTodayTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Faire une séance", start.TextContent.Trim());
         Assert.Equal("btn", start.ClassName);
         Assert.Equal("/sessions/choose", start.GetAttribute("href"));
+        var plan = block.QuerySelector(".btn-row a[href='/sessions/plan/kind']")!;
+        Assert.Equal("Planifier une séance", plan.TextContent.Trim());
+        Assert.Equal("btn", plan.ClassName);
+        Assert.Equal(["/sessions/choose", "/sessions/plan/kind"], block.QuerySelectorAll(".btn-row a").Select(a => a.GetAttribute("href")));
     }
 
     [Fact]
@@ -66,6 +70,9 @@ public class HomeTodayTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal([$"session-{next}"], block.QuerySelectorAll("li.card").Select(c => c.Id));
         Assert.Null(block.QuerySelector("a.run-chip"));
         Assert.Equal("btn btn-primary", block.QuerySelector(".btn-row a[data-new-session]")!.ClassName);
+        Assert.Equal(["/sessions/choose", "/sessions/plan/kind"], block.QuerySelectorAll(".btn-row a").Select(a => a.GetAttribute("href")));
+        Assert.Equal(["Faire une séance", "Planifier une séance"], block.QuerySelectorAll(".btn-row a").Select(a => a.TextContent.Trim()));
+        Assert.Equal("btn", block.QuerySelector(".btn-row a[href='/sessions/plan/kind']")!.ClassName);
     }
 
     [Fact]
@@ -83,5 +90,7 @@ public class HomeTodayTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Rien de prévu.", block.QuerySelector("p.muted")!.TextContent);
         Assert.Empty(block.QuerySelectorAll("li.card"));
         Assert.Equal("btn btn-primary", block.QuerySelector(".btn-row a[data-new-session]")!.ClassName);
+        Assert.Equal(["Faire une séance", "Planifier une séance"], block.QuerySelectorAll(".btn-row a").Select(a => a.TextContent.Trim()));
+        Assert.Equal("btn", block.QuerySelector(".btn-row a[href='/sessions/plan/kind']")!.ClassName);
     }
 }

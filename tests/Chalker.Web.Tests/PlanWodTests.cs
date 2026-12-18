@@ -47,6 +47,8 @@ public class PlanWodTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal("Planifier une séance", page.QuerySelector("main h1")!.TextContent.Trim());
         Assert.Equal("Planifier · WOD libre", page.QuerySelector("main .eyebrow")!.TextContent.Trim());
+        // #645, ADR 0049: the back arrow goes to « Quel WOD ? », not to the sessions list.
+        Assert.Equal("/sessions/plan/wod", page.QuerySelector("main .back-title a")!.GetAttribute("href"));
         var date = page.QuerySelector("input#date")!;
         Assert.Equal((Iso(Today.AddDays(1)) + "T00:00", Minute(LocalNow)), (date.GetAttribute("value"), date.GetAttribute("min")));
         Assert.Equal("Date et heure prévues", page.QuerySelector("label[for=date]")!.TextContent);

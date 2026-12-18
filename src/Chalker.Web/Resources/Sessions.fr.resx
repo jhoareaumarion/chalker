@@ -2235,4 +2235,58 @@
   <data name="Run.Problem.score" xml:space="preserve">
     <value>Un score de WOD est à corriger : reprends la fin de la séance.</value>
   </data>
+  <data name="PlanKind.Title" xml:space="preserve">
+    <value>Quel type de séance ?</value>
+  </data>
+  <data name="PlanKind.Eyebrow" xml:space="preserve">
+    <value>Planifier une séance</value>
+  </data>
+  <data name="PlanKind.Intro" xml:space="preserve">
+    <value>Choisis ce que tu veux faire : la suite te propose la séance, que tu changes avant de la planifier.</value>
+  </data>
+  <data name="PlanKind.Wod" xml:space="preserve">
+    <value>WOD</value>
+  </data>
+  <data name="PlanKind.Wod.Hint" xml:space="preserve">
+    <value>AMRAP, For Time ou EMOM</value>
+  </data>
+  <data name="PlanKind.Renfo" xml:space="preserve">
+    <value>Renfo haltéro</value>
+  </data>
+  <data name="PlanKind.Renfo.Hint" xml:space="preserve">
+    <value>Faire monter 1 ou 2 PR</value>
+  </data>
+  <data name="PlanKind.Pr" xml:space="preserve">
+    <value>PR</value>
+  </data>
+  <data name="PlanKind.Pr.Hint" xml:space="preserve">
+    <value>Tenter un PR sur 1 à 3 lifts</value>
+  </data>
+  <data name="PlanKind.Skill" xml:space="preserve">
+    <value>Renfo Skill</value>
+  </data>
+  <data name="PlanKind.Skill.Hint" xml:space="preserve">
+    <value>Progresser sur tes skills</value>
+  </data>
+  <data name="PlanWod.Choice.Title" xml:space="preserve">
+    <value>Quel WOD ?</value>
+  </data>
+  <data name="PlanWod.Choice.Eyebrow" xml:space="preserve">
+    <value>Planifier · WOD</value>
+  </data>
+  <data name="PlanWod.Choice.Intro" xml:space="preserve">
+    <value>Un benchmark pour comparer ton résultat, ou ton propre WOD.</value>
+  </data>
+  <data name="PlanWod.Choice.Benchmark" xml:space="preserve">
+    <value>Benchmark</value>
+  </data>
+  <data name="PlanWod.Choice.Benchmark.Hint" xml:space="preserve">
+    <value>Fran, Cindy… dans ta version</value>
+  </data>
+  <data name="PlanWod.Choice.Free" xml:space="preserve">
+    <value>Libre</value>
+  </data>
+  <data name="PlanWod.Choice.Free.Hint" xml:space="preserve">
+    <value>Ton WOD, comme au tableau</value>
+  </data>
 </root>

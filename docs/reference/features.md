@@ -82,6 +82,12 @@ When `Chalker__PhotoReading__*` is set (ADR [0041](../explanation/adr/0041-white
 - Without a network, a new session is written from the page kept on the phone, dated with the current time in the athlete's zone, with a movement the catalogue lacks if need be; it waits in the sessions list, marked as not sent, and is sent once the server answers. What is typed there is kept on the phone until saved, network or not ([0025](../explanation/adr/0025-offline-mode.md)).
 - Without a network, sessions of the last 3 months, records and skill achievements are also corrected and deleted. A change made from an older state of an entry overwrites nothing, online or offline: both are shown and the athlete chooses ([0025](../explanation/adr/0025-offline-mode.md)).
 
+### Plan a session (#645)
+
+- « Planifier une séance », beside « Faire une séance » in the Aujourd'hui block of the home page, in every case, opens `/sessions/plan/kind` ([0049](../explanation/adr/0049-plan-any-session-and-planned-wods.md)): four plain links, in order, « WOD » (`/sessions/plan/wod`), « Renfo haltéro » (`/prs/renfo`), « PR » (`/prs/session`) and « Renfo Skill » (`/skills/renfo`). Its back arrow leads home.
+- `/sessions/plan/wod` ("Quel WOD ?") has two plain links: « Benchmark », the catalogue in plan mode (`/sessions/benchmarks?plan=1`), and « Libre », the session form in plan mode (`/sessions/new?plan=1`). Its back arrow leads to `/sessions/plan/kind`.
+- The back arrow of the plan form « Libre » leads to `/sessions/plan/wod`; that of a benchmark filled in plan mode leads to the version step of the benchmark (`/sessions/benchmarks/<key>?version=<version>&plan=1`). Outside plan mode the form's back arrow still leads to the sessions list.
+
 ### A session
 
 - A date and a time of day ([0018](../explanation/adr/0018-session-time-of-day.md)), optional notes, and 1 to 10 parts in the athlete's order. Parts can be added, moved up or down, removed and changed in type. Everything is one form.

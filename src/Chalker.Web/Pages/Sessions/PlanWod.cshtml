@@ -1,0 +1,22 @@
+@page "/sessions/plan/wod"
+@model PlanWodModel
+@inject IStringLocalizer<Sessions> T
+@{
+    ViewData["Title"] = T["PlanWod.Choice.Title"].Value;
+    ViewData["Nav"] = "sessions";
+}
+@* #645, ADR 0049: « WOD » of « Planifier une séance »: a benchmark, or a WOD of my own. Both carry plan=1. *@
+<div class="stack">
+<div class="stack-sm">
+<p class="eyebrow">@T["PlanWod.Choice.Eyebrow"]</p>
+<div class="back-title">
+<partial name="_Back" model='"/sessions/plan/kind"' />
+<h1>@T["PlanWod.Choice.Title"]</h1>
+</div>
+</div>
+<p class="muted">@T["PlanWod.Choice.Intro"]</p>
+<ul class="list">
+<li><a class="row" href="@BenchmarkPages.CatalogueFor(true)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg><span class="row-main"><span class="row-title">@T["PlanWod.Choice.Benchmark"]</span><br /><span class="muted small">@T["PlanWod.Choice.Benchmark.Hint"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+<li><a class="row" href="/sessions/new?plan=1"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-notepad"/></svg><span class="row-main"><span class="row-title">@T["PlanWod.Choice.Free"]</span><br /><span class="muted small">@T["PlanWod.Choice.Free.Hint"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+</ul>
+</div>
