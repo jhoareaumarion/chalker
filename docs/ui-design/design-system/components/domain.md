@@ -80,7 +80,7 @@ Skills in a list are `.row` items with a leading `.state-badge`; the state word 
 
 The Skills section of the home page (#176): `ul.family-tiles`, one line swiped sideways on a phone (a tile of 20rem, wide enough for the longest skill name on one line, and part of the next) and three columns from 50rem, one `li.family-<key>` per skillset holding an `a.family-tile` to the skillset's tree.
 
-- The athlete chooses their order: the `.btn-icon` with `i-sort` beside "Prévoir un renfo" opens `/skills/order`, a `.list` with up and down buttons per skillset.
+- The athlete chooses their order: the `.btn-icon` with `i-sort` beside the section title opens `/skills/order`, a `.list` with up and down buttons per skillset.
 - A 4 px top edge in the skillset colour; the head (`.family-tile-head`) holds the skillset name and its [ring](navigation.md), smaller than in the picker.
 - Two `.tile-block`s, split by a hairline: "Ton niveau", marked by a filled disc with `i-check` (`.tile-mark.is-achieved`), then "À travailler", marked by an outlined disc with `i-target` (`.tile-mark.is-available`): the same looks as the skill states.
 - Each skill on its own line (`ul.tile-names`) behind a bullet in the skillset colour, filled for the level, hollow for what to work on, with a hanging indent so a name on two lines still starts at its bullet. No "+n": every skill is listed.
