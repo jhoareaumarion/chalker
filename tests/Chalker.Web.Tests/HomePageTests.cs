@@ -28,7 +28,7 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
 
         var today = page.QuerySelector("main section[aria-labelledby=h-today]")!;
         Assert.Equal("Aujourd’hui", today.QuerySelector("h2#h-today")!.TextContent);
-        Assert.Equal("Rien de prévu.", today.QuerySelector("p.muted")!.TextContent);
+        Assert.Equal("Rien de prévu aujourd’hui.", today.QuerySelector("p.muted")!.TextContent);
         var button = today.QuerySelector(".btn-row a.btn.btn-primary")!;
         Assert.Equal("Faire une séance", button.TextContent.Trim());
         Assert.Equal("/sessions/choose", button.GetAttribute("href"));

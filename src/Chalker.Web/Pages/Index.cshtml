@@ -21,33 +21,26 @@ var names = string.Join(", ", Model.Completed.Select(m => $"« {m.Name} »"));
 <div class="alert" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><div class="alert-body"><p>@T[Model.Completed.Count == 1 ? "Home.Completed.One" : "Home.Completed.Many", names]</p><form method="post" asp-page-handler="Seen">@foreach (var movement in Model.Completed)
 {<input type="hidden" name="ids" value="@movement.Id" />}<button type="submit" class="btn btn-sm">@T["Home.Completed.Seen"]</button></form></div></div>
 }
-@if (Model.Plans.Count + Model.ToRate.Count > 0)
+@if (Model.Shown is not null || Model.ToRate.Count > 0)
 {
 @* The figures of both blocks' cards, drawn once (#610, #611). *@
-@Chalker.Web.FigurePictograms.FigurePictogram.Defs(Chalker.Web.Pages.Sessions.MovementTiles.Names(Model.Plans.Concat(Model.ToRate).SelectMany(r => r.Parts)))
+@Chalker.Web.FigurePictograms.FigurePictogram.Defs(Chalker.Web.Pages.Sessions.MovementTiles.Names((Model.Shown is { } top ? [top, .. Model.ToRate] : Model.ToRate).SelectMany(r => r.Parts)))
 }
-@* #604, #610, ADR 0048: the plans of today as the cards of the sessions list, else the next plan; « Faire une séance » and « Planifier une séance » (#645, ADR 0049) in every case. *@
+@* #604, #610, #693, ADR 0048: at most one session, as the card of the sessions list; « Faire une séance » and « Planifier une séance » (#645, ADR 0049) in every case. *@
 <section aria-labelledby="h-today" class="stack-sm">
 <div class="title-row"><h2 id="h-today">@T["Home.Today.Title"]</h2></div>
-@if (!Model.PlansAreToday)
-{
-<p class="muted">@T[Model.Plans.Count > 0 ? "Home.Today.Nothing" : "Home.Today.NothingAtAll"]</p>
-}
-@if (Model.Plans.Count > 0)
+@if (Model.Shown is { } shown)
 {
 <ul class="stack-sm">
-@foreach (var plan in Model.Plans)
-{
-@if (!Model.PlansAreToday)
-{
-<li class="day-sep eyebrow">@Chalker.Web.Pages.Sessions.SessionDate.Heading(plan.PerformedOn, SessionsT["List.Day"])</li>
-}
-var card = new Chalker.Web.Pages.Sessions.SessionCard(plan, null, Model.Day, false, "h3");
+@{ var card = new Chalker.Web.Pages.Sessions.SessionCard(shown, null, Model.Day, false, "h3"); }
 <partial name="Sessions/_SessionCard" model="card" />
-}
 </ul>
 }
-<div class="btn-row"><a class="@(Model.PlansAreToday ? "btn" : "btn btn-primary")" href="/sessions/choose" data-new-session><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Home.Today.Start"]</a><a class="btn" href="/sessions/plan/kind"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sessions"/></svg> @T["Home.Today.Plan"]</a></div>
+else
+{
+<p class="muted">@T["Home.Today.Nothing"]</p>
+}
+<div class="btn-row"><a class="@(Model.Shown is null ? "btn btn-primary" : "btn")" href="/sessions/choose" data-new-session><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Home.Today.Start"]</a><a class="btn" href="/sessions/plan/kind"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sessions"/></svg> @T["Home.Today.Plan"]</a></div>
 </section>
 @* #611, ADR 0048: what waits, one line each; left out when nothing does. The outbox is the phone's: its line and, when it is alone, the block are shown by the script. *@
 <section aria-labelledby="h-wait" class="stack-sm" data-pending hidden="@(!Model.HasPending)">
@@ -59,7 +52,7 @@ var card = new Chalker.Web.Pages.Sessions.SessionCard(plan, null, Model.Day, fal
 {
 <li class="day-sep eyebrow">@Chalker.Web.Pages.Sessions.SessionDate.Heading(session.PerformedOn, SessionsT["List.Day"])</li>
 }
-var card = new Chalker.Web.Pages.Sessions.SessionCard(session, null, Model.Day, false, "h3", true);
+var card = new Chalker.Web.Pages.Sessions.SessionCard(session, null, Model.Day, false, "h3");
 <partial name="Sessions/_SessionCard" model="card" />
 }
 @if (Model.Offers > 0)

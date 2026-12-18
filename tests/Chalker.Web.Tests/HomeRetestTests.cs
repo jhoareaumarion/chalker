@@ -194,6 +194,21 @@ public class HomeRetestTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_session_done_today_does_not_hide_the_line()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var squat = await LiftId("back squat");
+        await Record(browser, squat, 5, "100", Today.AddDays(-120));
+        await Renfo(await AthleteOf(browser), squat, Today.AddDays(-10));
+        await Force(browser, await LiftId("deadlift"), Today);
+
+        var page = await (await browser.Get("/")).ReadHtml();
+
+        Assert.NotNull(Question(page));
+        Assert.NotNull(page.QuerySelector("main section[aria-labelledby=h-today] li.card"));
+    }
+
+    [Fact]
     public async Task A_PR_offer_waiting_hides_the_line()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());

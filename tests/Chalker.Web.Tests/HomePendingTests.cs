@@ -49,7 +49,7 @@ public class HomePendingTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_session_to_rate_is_its_list_card_with_a_full_width_button_to_the_rating_page_until_rated()
+    public async Task A_session_to_rate_is_its_list_card_with_the_RPE_chip_to_the_rating_page_until_rated()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var id = await Log(browser, Today.AddDays(-1));
@@ -62,16 +62,8 @@ public class HomePendingTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal($"session-{id}", card.Id);
         Assert.Equal("h3", card.QuerySelector(".session-head > .item-title")!.TagName.ToLowerInvariant());
         Assert.Single(block.QuerySelectorAll("li.day-sep"));
-        Assert.Null(card.QuerySelector(".rpe-ask-chip"));
-        var button = card.QuerySelector("a.btn.btn-rpe")!;
-        Assert.Equal($"/sessions/{id}/rpe", button.GetAttribute("href"));
-        Assert.Equal("Noter l’effort", button.TextContent.Trim());
-        Assert.Contains("#i-flame", button.QuerySelector("use")!.GetAttribute("href"));
-
-        // The sessions list keeps its chip and has no button.
-        var list = (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector($"#session-{id}")!;
-        Assert.NotNull(list.QuerySelector(".rpe-ask-chip"));
-        Assert.Null(list.QuerySelector(".btn-rpe"));
+        Assert.Equal($"/sessions/{id}/rpe", card.QuerySelector("a.rpe-ask-chip")!.GetAttribute("href"));
+        Assert.Null(card.QuerySelector(".btn-rpe"));
 
         var token = await browser.AntiforgeryToken($"/sessions/{id}/rpe");
         Assert.Equal(HttpStatusCode.Redirect, (await browser.Post($"/sessions/{id}/rpe", token, ("Rpe", "6"))).StatusCode);

@@ -60,9 +60,6 @@
   <data name="Home.Today.Nothing" xml:space="preserve">
     <value>Rien de prévu aujourd’hui.</value>
   </data>
-  <data name="Home.Today.NothingAtAll" xml:space="preserve">
-    <value>Rien de prévu.</value>
-  </data>
   <data name="Home.Today.Start" xml:space="preserve">
     <value>Faire une séance</value>
   </data>
