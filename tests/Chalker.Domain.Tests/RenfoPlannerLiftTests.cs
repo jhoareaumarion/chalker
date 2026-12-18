@@ -16,9 +16,9 @@ public class RenfoPlannerLiftTests
     public void A_lift_with_a_recorded_1RM_opens_with_its_Force_part_then_its_supports()
     {
         var maxes = new Dictionary<string, decimal> { ["back squat"] = 105, ["front squat"] = 90 };
-        var lifts = RenfoPlanner.ChooseLifts(["Back squat"], Movements, maxes)!;
+        var lifts = RenfoPlanner.ChooseLifts(["Back squat"], Movements)!;
 
-        var proposal = RenfoPlanner.ForLifts(lifts, Movements, maxes, barKg: 20);
+        var proposal = RenfoPlanner.ForLifts(lifts, Movements, maxes, maxes, barKg: 20);
 
         // The mockup of #528: two flagged warm-up sets, then 4 × 3 at 85 % of 105 kg, to the nearest 2.5 kg.
         var lift = Assert.Single(proposal.Lifts);
@@ -45,8 +45,8 @@ public class RenfoPlannerLiftTests
         Assert.True(estimate.Converted);
         var maxes = new Dictionary<string, decimal> { ["clean"] = estimate.LoadKg, ["power clean"] = 68m };
 
-        var lifts = RenfoPlanner.ChooseLifts(["Clean"], Movements, maxes)!;
-        var proposal = RenfoPlanner.ForLifts(lifts, Movements, maxes, barKg: 20);
+        var lifts = RenfoPlanner.ChooseLifts(["Clean"], Movements)!;
+        var proposal = RenfoPlanner.ForLifts(lifts, Movements, maxes, maxes, barKg: 20);
 
         // The mockup of #528: Clean ≈ 80 kg from a Power clean of 68 kg.
         var lift = Assert.Single(proposal.Lifts);
@@ -62,14 +62,28 @@ public class RenfoPlannerLiftTests
     }
 
     [Fact]
-    public void A_lift_without_a_1RM_is_refused()
+    public void Every_offered_lift_can_be_chosen_with_no_record_but_it_is_loaded_only_from_a_1RM_it_is_given()
     {
-        var maxes = new Dictionary<string, decimal> { ["deadlift"] = 130 };
+        // #681: nothing needs a record any more; the plan page gives the lift an estimate or a base.
+        Assert.All(Offered.Where(m => m.IsLift), lift => Assert.NotNull(RenfoPlanner.ChooseLifts([lift.Name], Movements)));
+        Assert.Throws<ArgumentException>(() => RenfoPlanner.ForLifts([Movements.Find("back squat")!], Movements, new Dictionary<string, decimal>(), new Dictionary<string, decimal>(), barKg: 20));
+    }
 
-        Assert.Null(RenfoPlanner.ChooseLifts(["Back squat"], Movements, maxes));
-        Assert.Null(RenfoPlanner.ChooseLifts(["Deadlift", "Back squat"], Movements, maxes));
-        Assert.Throws<ArgumentException>(() => RenfoPlanner.ForLifts([Movements.Find("back squat")!], Movements, maxes, barKg: 20));
-        Assert.NotNull(RenfoPlanner.ChooseLifts(["Deadlift"], Movements, maxes));
+    [Fact]
+    public void The_supports_are_loaded_from_the_athletes_records_whatever_1RM_the_lift_starts_from()
+    {
+        // #681: a lift starting from an estimate or a base lends nothing to its supports. Barbell row is loaded from the Bench press.
+        var records = new Dictionary<string, decimal> { ["deadlift"] = 130 };
+        var lifts = RenfoPlanner.ChooseLifts(["Bench press", "Deadlift"], Movements)!;
+
+        var estimated = RenfoPlanner.ForLifts(lifts, Movements, records, new Dictionary<string, decimal> { ["bench press"] = 35, ["deadlift"] = 130 }, barKg: 20);
+        var other = RenfoPlanner.ForLifts(lifts, Movements, records, new Dictionary<string, decimal> { ["bench press"] = 100, ["deadlift"] = 130 }, barKg: 20);
+
+        Assert.Equal(estimated.Blocks.Select(b => (string.Join(" + ", b.Movements), b.Prescription)), other.Blocks.Select(b => (string.Join(" + ", b.Movements), b.Prescription)));
+        Assert.NotEqual(estimated.Lifts[0].Sets, other.Lifts[0].Sets);
+        // Barbell row is loaded from the Bench press: with no record of it, no load, whatever the lift starts from.
+        Assert.False(RenfoPlanner.CanTakeStrength(Movements.Find("barbell row")!, records));
+        Assert.True(RenfoPlanner.CanTakeStrength(Movements.Find("barbell row")!, new Dictionary<string, decimal> { ["bench press"] = 35 }));
     }
 
     [Theory]
@@ -80,15 +94,15 @@ public class RenfoPlannerLiftTests
     [InlineData("Wall ball")] // not a lift
     [InlineData("Nothing such")]
     public void One_or_two_offered_lifts_can_be_chosen(string names) =>
-        Assert.Null(RenfoPlanner.ChooseLifts(names.Split(',', StringSplitOptions.RemoveEmptyEntries), Movements, Maxes));
+        Assert.Null(RenfoPlanner.ChooseLifts(names.Split(',', StringSplitOptions.RemoveEmptyEntries), Movements));
 
     [Fact]
     public void Two_lifts_that_interfere_are_proposed_in_the_order_chosen()
     {
         var maxes = new Dictionary<string, decimal> { ["back squat"] = 105, ["deadlift"] = 130, ["bench press"] = 80 };
-        var lifts = RenfoPlanner.ChooseLifts(["Back squat", "Deadlift"], Movements, maxes)!;
+        var lifts = RenfoPlanner.ChooseLifts(["Back squat", "Deadlift"], Movements)!;
 
-        var proposal = RenfoPlanner.ForLifts(lifts, Movements, maxes, barKg: 20);
+        var proposal = RenfoPlanner.ForLifts(lifts, Movements, maxes, maxes, barKg: 20);
 
         // The mockup of #528: two Force parts, then a superset of one support of each lift.
         Assert.Equal(["Back squat", "Deadlift"], proposal.Lifts.Select(l => l.Lift));
@@ -101,9 +115,9 @@ public class RenfoPlannerLiftTests
     [Fact]
     public void A_movement_that_supports_two_chosen_lifts_is_proposed_once_and_counts_for_both()
     {
-        var lifts = RenfoPlanner.ChooseLifts(["Bench press", "Strict press"], Movements, Maxes)!;
+        var lifts = RenfoPlanner.ChooseLifts(["Bench press", "Strict press"], Movements)!;
 
-        var proposal = RenfoPlanner.ForLifts(lifts, Movements, Maxes, barKg: 20);
+        var proposal = RenfoPlanner.ForLifts(lifts, Movements, Maxes, Maxes, barKg: 20);
 
         // Bar dip supports both; the bench family (Incline bench press) is left out for both, and DB Strict press for the press.
         var supports = proposal.Blocks.SelectMany(b => b.Movements).ToList();
@@ -119,7 +133,7 @@ public class RenfoPlannerLiftTests
         foreach (var lifts in choices)
         {
             var label = string.Join(", ", lifts.Select(l => l.Name));
-            var proposal = RenfoPlanner.ForLifts(lifts, Movements, Maxes, barKg: 20);
+            var proposal = RenfoPlanner.ForLifts(lifts, Movements, Maxes, Maxes, barKg: 20);
             var supports = proposal.Blocks.SelectMany(b => b.Movements).ToList();
 
             Assert.Equal(lifts.Select(l => l.Name), proposal.Lifts.Select(l => l.Lift));
@@ -158,9 +172,9 @@ public class RenfoPlannerLiftTests
     {
         // A place without dumbbells: no DB Bulgarian split squat.
         var area = new TrainingArea("garage", "Garage", ["barbell", "box", "pull-up-bar"]);
-        var lifts = RenfoPlanner.ChooseLifts(["Back squat"], Movements, Maxes)!;
+        var lifts = RenfoPlanner.ChooseLifts(["Back squat"], Movements)!;
 
-        var proposal = RenfoPlanner.ForLifts(lifts, Movements, Maxes, barKg: 20, at: new AreaFilter(area, (_, _) => null));
+        var proposal = RenfoPlanner.ForLifts(lifts, Movements, Maxes, Maxes, barKg: 20, at: new AreaFilter(area, (_, _) => null));
 
         Assert.NotEmpty(proposal.Blocks);
         Assert.All(proposal.Blocks.SelectMany(b => b.Movements), m => Assert.True(area.Allows(Movements.Find(Movement.KeyOf(m))!), m));
@@ -169,7 +183,7 @@ public class RenfoPlannerLiftTests
     [Fact]
     public void The_die_draws_from_the_supports_of_the_chosen_lifts_first()
     {
-        var lifts = RenfoPlanner.ChooseLifts(["Back squat"], Movements, Maxes)!;
+        var lifts = RenfoPlanner.ChooseLifts(["Back squat"], Movements)!;
 
         var (names, restarted) = RenfoPlanner.AlternativesForLifts(
             "DB Bulgarian split squat", lifts, Movements, inSession: ["Back squat", "DB Bulgarian split squat", "Romanian deadlift"], drawn: [], Maxes);
@@ -181,7 +195,7 @@ public class RenfoPlannerLiftTests
     [Fact]
     public void Once_the_supports_of_the_chosen_lifts_are_drawn_the_die_goes_on_but_never_to_a_chosen_lift_or_its_family()
     {
-        var lifts = RenfoPlanner.ChooseLifts(["Back squat", "Deadlift"], Movements, Maxes)!;
+        var lifts = RenfoPlanner.ChooseLifts(["Back squat", "Deadlift"], Movements)!;
         string[] own = ["Romanian deadlift", "Hip extension", "Plank", "Hip thrust", "Farmer carry"];
 
         var first = RenfoPlanner.AlternativesForLifts("DB Bulgarian split squat", lifts, Movements, ["Barbell row"], [], Maxes);

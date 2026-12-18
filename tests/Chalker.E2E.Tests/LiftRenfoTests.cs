@@ -28,11 +28,11 @@ public sealed class LiftRenfoTests(PostgresServer postgres)
         await page.Visit("/prs");
         await page.GetByRole(AriaRole.Link, new() { Name = "Prévoir un renfo" }).ClickAsync();
         await page.WaitForURLAsync("**/prs/renfo");
-        // A lift with no 1RM to start from cannot be chosen, whatever is ticked.
-        await Assertions.Expect(page.Locator("input[data-name='Bench press']")).ToBeDisabledAsync();
+        // Every lift can be chosen, one without a PR from its base (#681): only the limit of 2 disables a tile.
+        await Assertions.Expect(page.Locator("input[data-name='Bench press']")).ToBeEnabledAsync();
         await page.Locator("input[data-name='Back squat']").CheckAsync();
         await Assertions.Expect(page.Locator("[data-count]")).ToHaveTextAsync("1 sur 2");
-        await Assertions.Expect(page.Locator("input[data-name='Bench press']")).ToBeDisabledAsync();
+        await Assertions.Expect(page.Locator("input[data-name='Bench press']")).ToBeEnabledAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Voir le renfo" }).ClickAsync();
 
         await page.WaitForURLAsync("**/sessions/plan?lift=*");
@@ -49,6 +49,28 @@ public sealed class LiftRenfoTests(PostgresServer postgres)
         var session = await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Sessions.IgnoreQueryFilters().SingleAsync(TestContext.Current.CancellationToken);
         Assert.True(session.IsPlanned);
         Assert.Single(session.PlannedLifts);
+    }
+
+    // #681: the picker, with its legend, its three signs and the cards of the chosen lifts, fits a 320 px screen.
+    [Fact]
+    public async Task The_picker_has_no_sideways_scroll_on_a_small_phone_with_the_three_signs_and_two_cards()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.SetViewportSizeAsync(320, 640);
+        await page.Visit("/prs/renfo");
+        await Assertions.Expect(page.Locator("main .lc-legend")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("main .tag-start").First).ToBeVisibleAsync();
+        await phone.AssertNoHorizontalScroll();
+
+        await page.Locator("input[data-name='Clean and jerk']").CheckAsync();
+        await page.Locator("input[data-name='Bench press']").CheckAsync();
+        await Assertions.Expect(page.Locator("[data-count]")).ToHaveTextAsync("2 sur 2");
+        // The sentence of a card wraps, it does not overflow the card.
+        var sentence = page.Locator("[data-chosen]:visible p.muted.small").First;
+        await Assertions.Expect(sentence).ToContainTextAsync("base de départ");
+        Assert.True(await sentence.EvaluateAsync<bool>("e => e.scrollWidth <= e.clientWidth"));
+        await phone.AssertNoHorizontalScroll();
     }
 
     // #714: the line of a hold tells its load and its time, and the run gives a load to one planned without.

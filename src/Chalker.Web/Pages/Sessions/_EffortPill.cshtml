@@ -2,6 +2,6 @@
 @inject IStringLocalizer<Sessions> T
 @{
     var label = T["Effort.Percent", Model.Percent];
-    var ariaName = T["Effort.Label", Model.Percent, T["Effort.Zone." + Model.Zone]];
+    var ariaName = T["Effort.Label" + (Model.Basis == EffortOf.Max ? "" : "." + Model.Basis), Model.Percent, T["Effort.Zone." + Model.Zone]];
 }
 <span class="effort @Model.ZoneClass" data-fill="@Model.Fill" role="img" aria-label="@ariaName"><span class="effort-label"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@Model.Icon"/></svg>@label</span><span class="effort-label effort-over" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@Model.Icon"/></svg>@label</span></span>

@@ -33,6 +33,9 @@ public enum PrBasis
 
     /// <summary>Nothing to go on: the search for a first record.</summary>
     FirstPr,
+
+    /// <summary>The starting base of a Renfo for a lift without a record or an estimate (#681): never a PR, and not of the PR session.</summary>
+    Start,
 }
 
 /// <summary>

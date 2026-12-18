@@ -100,7 +100,10 @@ public static class SetEffort
     };
 
     /// <returns>100 × load / 1RM, not rounded; null without a load.</returns>
-    public static decimal? PercentOfMax(decimal loadKg, OneRepMax max) => loadKg > 0 ? 100 * loadKg / max.LoadKg : null;
+    public static decimal? PercentOfMax(decimal loadKg, OneRepMax max) => PercentOfMax(loadKg, max.LoadKg);
+
+    /// <returns>100 × load / max, not rounded; null without a load. For a max that is not a record: an estimate or a base.</returns>
+    public static decimal? PercentOfMax(decimal loadKg, decimal maxKg) => loadKg > 0 ? 100 * loadKg / maxKg : null;
 
     /// <summary>
     /// The reps that were left: those possible at this load, 30 × (max / load − 1) (Epley, inverted), rounded, at
@@ -115,20 +118,25 @@ public static class SetEffort
     /// reps done, not floored. Green at 2 or more, red at −2 or less or above the max, yellow between.
     /// </summary>
     /// <returns>Null without a load.</returns>
-    public static EffortZone? Zone(int reps, decimal loadKg, OneRepMax max)
+    public static EffortZone? Zone(int reps, decimal loadKg, OneRepMax max) => Zone(reps, loadKg, max.LoadKg);
+
+    /// <summary>The zone against a max in kg that is not a record: an estimate or a base.</summary>
+    public static EffortZone? Zone(int reps, decimal loadKg, decimal maxKg)
     {
         if (loadKg <= 0)
         {
             return null;
         }
 
-        var margin = (long)PossibleReps(loadKg, max) - reps;
-        return loadKg > max.LoadKg || margin <= -2 ? EffortZone.BeyondMax
+        var margin = (long)PossibleReps(loadKg, maxKg) - reps;
+        return loadKg > maxKg || margin <= -2 ? EffortZone.BeyondMax
             : margin >= 2 ? EffortZone.InReserve
             : EffortZone.NearMax;
     }
 
-    private static int PossibleReps(decimal loadKg, OneRepMax max) => loadKg > max.LoadKg
+    private static int PossibleReps(decimal loadKg, OneRepMax max) => PossibleReps(loadKg, max.LoadKg);
+
+    private static int PossibleReps(decimal loadKg, decimal maxKg) => loadKg > maxKg
         ? 0
-        : Math.Max(1, (int)Math.Min(int.MaxValue, Math.Round(30 * (max.LoadKg - loadKg) / loadKg, MidpointRounding.AwayFromZero)));
+        : Math.Max(1, (int)Math.Min(int.MaxValue, Math.Round(30 * (maxKg - loadKg) / loadKg, MidpointRounding.AwayFromZero)));
 }

@@ -1,5 +1,6 @@
 @page "/sessions/plan"
 @using Chalker.Domain
+@using Chalker.Web.Pages.Prs
 @using Chalker.Web.LiftPictograms
 @model Chalker.Web.Pages.Sessions.PlanModel
 @inject IStringLocalizer<Sessions> T
@@ -42,10 +43,20 @@
 {
     var prescription = pick.Part.Prescription;
     var working = pick.Part.Sets.First(s => !s.IsWarmup);
-    var estimated = pick.Attempt.Basis != PrBasis.Record;
+    var basis = pick.Attempt.Basis;
+    var sign = basis == PrBasis.Start ? LiftSign.Start : basis == PrBasis.Record ? LiftSign.Pr : LiftSign.Estimate;
+    var maxTag = new LiftTagView(sign, P["Renfo.Tag.Kg", Kg(Chalker.Web.Pages.Sessions.SetEffortView.Rounded(pick.Max.LoadKg))].Value);
 <section class="card stack-sm" aria-label="@pick.Lift.Name"><p class="eyebrow">@T["Plan.Lifts.Eyebrow", Chalker.Domain.RenfoPlanner.LiftCapMinutes]</p>
-<div class="lift-head">@Html.Raw(Picto(pick.Slug))<h2 class="item-title">@pick.Lift.Name</h2><partial name="_LiftMax" model="new LiftMaxView(pick.Max, pick.ConvertedFrom)" /></div>
-<p><strong>@T["Plan.Lifts.Sets", prescription.Sets, prescription.Reps, Kg(working.LoadKg)]</strong> <span class="muted">@T[estimated ? "Plan.Lifts.Dose.Estimate" : "Plan.Lifts.Dose", (int)Math.Round(prescription.LoadShare * 100), prescription.MinReps, prescription.MaxReps, Model.Rest(pick)]</span></p>
+<div class="lift-head">@Html.Raw(Picto(pick.Slug))<h2 class="item-title">@pick.Lift.Name</h2><p class="lift-max"><partial name="_LiftTag" model="maxTag" /></p></div>
+@if (pick.Max.Kind != LiftStartKind.Base && !pick.Max.IsRecord)
+{
+<p class="muted small">@(pick.Max.From is { } from ? T["Plan.Lifts.From.Lift", from] : T["Plan.Lifts.From.Reps", pick.Max.Own!.Source == OneRepMaxSource.FromThreeRepMax ? 3 : 5])</p>
+}
+<p><strong>@T["Plan.Lifts.Sets", prescription.Sets, prescription.Reps, Kg(working.LoadKg)]</strong> <span class="muted">@T[basis switch { PrBasis.Record => "Plan.Lifts.Dose", PrBasis.Start => "Plan.Lifts.Dose.Start", _ => "Plan.Lifts.Dose.Estimate" }, (int)Math.Round(prescription.LoadShare * 100), prescription.MinReps, prescription.MaxReps, Model.Rest(pick)]</span></p>
+@if (basis == PrBasis.Start)
+{
+<div class="alert" role="note"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><div class="alert-body"><p class="alert-title">@T["Plan.Lifts.Easy.Title"]</p><p>@T["Plan.Lifts.Easy"]</p></div></div>
+}
 @Html.Raw(Model.Chart(pick))
 @Html.Raw(Model.Legend(pick))
 <p class="muted small">@T["Plan.Lifts.Chart"]</p>
@@ -55,7 +66,7 @@
 <li class="tile">@(tile.Rest ? Chalker.Web.FigurePictograms.FigurePictogram.Seeded("Rest") : Html.Raw(Picto(pick.Slug)))<span class="tile-name">@tile.Name</span><span class="tile-scheme num">@tile.Scheme</span>@if (tile.Effort is { } effort) {<partial name="_EffortPill" model="effort" />}@if (tile.Tag is { } tag) {<span class="tag">@tag</span>}</li>
 }
 </ul></details>
-<p class="muted small">@T["Plan.Lifts.Next"]</p>
+<p class="muted small">@(basis == PrBasis.Start ? T["Plan.Lifts.Next.Start", pick.Lift.Name] : T["Plan.Lifts.Next"])</p>
 </section>
 }
 <p class="hint">@T["Plan.Hint"]</p>

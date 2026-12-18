@@ -140,7 +140,13 @@ The shares marked — come from the research of #525 ([lift supports](lift-suppo
 
 ## The lift of a Renfo for its PR
 
-A Renfo for a lift PR opens with the lift as a Force part ([ADR 0046](../explanation/adr/0046-renfo-for-a-lift-pr.md), `RenfoPlanner.LiftPartOf`). Its load follows the 1RM on the plan's date, recorded or estimated (`OneRepMaxes.Of`), never what was lifted: `LoadProgression` reads Renfo parts only.
+A Renfo for a lift PR opens with the lift as a Force part ([ADR 0046](../explanation/adr/0046-renfo-for-a-lift-pr.md), `RenfoPlanner.LiftPartOf`). Its load follows a 1RM on the plan's date (`LiftStart.Of`), never what was lifted: `LoadProgression` reads Renfo parts only. The 1RM is the first of:
+
+1. the athlete's own record of the lift, at 1, 3 or 5 reps (`OneRepMaxes.Of`, with no ratios: no record of another lift is converted there);
+2. the estimate from another lift that the PR session uses (`LiftEstimates`, [lift links](lift-links.md)), which also links the lifts of a family, rounded down to 2.5 kg (a Clean from a Power clean of 67.5 kg is 77.5 kg);
+3. a starting base, easy for a beginner (below).
+
+The share below is the same for all three. Only the chosen lift uses 2 and 3: the loads of its supports come from the athlete's records, as on the rest of this page, so a support loaded from a lift with no record has no load. Nothing is stored: the estimate and the base are never a record, a PR or a 1RM on the PR board, in the PR session, in the muscle load or in the effort pills outside this plan.
 
 | Sets | Reps | Share of the 1RM | Rest |
 | --- | --- | --- | --- |
@@ -149,6 +155,20 @@ A Renfo for a lift PR opens with the lift as a Force part ([ADR 0046](../explana
 | Working, `Prescription.DropLift`, for a lift marked `drop` | 5 × 2, target 2 to 4 | 80 % | 2 min |
 
 Each load is to the nearest 2.5 kg and never under the athlete's bar. The supports that follow take their loads as on the rest of this page, each worked for strength.
+
+### Starting base
+
+A lift with neither a record nor an estimate starts from a base 1RM (`LiftStart.Base`), in the column of the « Homme » / « Femme » choice of the profile; with no choice, the Femme column. The values are a convention approved by the owner on 2026-12-18, not research: the only check was against the Beginner loads of the benchmarks Diane (52 / 34 kg for 36 deadlifts) and Grace (34 / 25 kg for 30 clean and jerks), which the bases stay near or under for far fewer reps.
+
+| Lift | Base, Homme | Base, Femme |
+| --- | --- | --- |
+| Deadlift, Sumo deadlift | 50 kg | 35 kg |
+| Back squat | 40 kg | 25 kg |
+| Front squat, Bench press | 35 kg | 20 kg |
+| Push press, Push jerk, Split jerk, Clean, Squat clean, Power clean, Clean and jerk | 30 kg | 20 kg |
+| Strict press, Snatch, Power snatch | 25 kg | 17.5 kg |
+
+Every lift offered for a Renfo has a base; a test fails when one has none. For example, a Bench press at 35 kg gives 4 × 3 at 30 kg (85 % is 29.75 kg), and its first warm-up set, 17.5 kg, is the bar. The plan page calls it « base de départ », never « 1RM » or « PR », and invites the athlete to add weight when the sets are easy. The first record of the lift replaces the base.
 
 ## Limits
 

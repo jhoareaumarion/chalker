@@ -645,6 +645,12 @@
   <data name="Chart.Estimate" xml:space="preserve">
     <value>Estimation {0} kg</value>
   </data>
+  <data name="Chart.Start" xml:space="preserve">
+    <value>Départ {0} kg</value>
+  </data>
+  <data name="Chart.Start.Description" xml:space="preserve">
+    <value>Base de départ {0} kg</value>
+  </data>
   <data name="Chart.Target" xml:space="preserve">
     <value>Cible {0} kg</value>
   </data>
@@ -686,6 +692,9 @@
   </data>
   <data name="Chart.Legend.Estimate" xml:space="preserve">
     <value>Estimation</value>
+  </data>
+  <data name="Chart.Legend.Start" xml:space="preserve">
+    <value>Ta base de départ</value>
   </data>
   <data name="Chart.Legend.Example" xml:space="preserve">
     <value>Exemple de montée</value>
@@ -786,14 +795,29 @@
   <data name="Renfo.Lifts.Hint" xml:space="preserve">
     <value>Touche 1 ou {0} lifts. Le renfo commence par le lift, lourd, puis des mouvements qui le font progresser. Un lift qui peut gêner celui que tu as choisi le dit sur sa tuile.</value>
   </data>
+  <data name="Renfo.Legend.Pr" xml:space="preserve">
+    <value>Ton PR</value>
+  </data>
+  <data name="Renfo.Legend.Estimate" xml:space="preserve">
+    <value>Estimé d’après un autre lift</value>
+  </data>
+  <data name="Renfo.Legend.Start" xml:space="preserve">
+    <value>Départ, facile pour débuter</value>
+  </data>
+  <data name="Renfo.Tag.Pr" xml:space="preserve">
+    <value>PR</value>
+  </data>
+  <data name="Renfo.Tag.Estimate" xml:space="preserve">
+    <value>Estimé</value>
+  </data>
+  <data name="Renfo.Tag.Start" xml:space="preserve">
+    <value>Départ</value>
+  </data>
+  <data name="Renfo.Tag.Kg" xml:space="preserve">
+    <value>{0} kg</value>
+  </data>
   <data name="Renfo.Error" xml:space="preserve">
-    <value>Choisis 1 ou {0} lifts, chacun avec un PR.</value>
-  </data>
-  <data name="Renfo.Tile.Estimate" xml:space="preserve">
-    <value>≈ {0} kg</value>
-  </data>
-  <data name="Renfo.Tile.None" xml:space="preserve">
-    <value>Aucun PR</value>
+    <value>Choisis 1 ou {0} lifts.</value>
   </data>
   <data name="Renfo.Chosen" xml:space="preserve">
     <value>Ton renfo</value>
@@ -809,6 +833,9 @@
   </data>
   <data name="Renfo.Max.Lift" xml:space="preserve">
     <value>1RM estimé d’après ton {1} : ≈ {0} kg. Le renfo part de {2} %.</value>
+  </data>
+  <data name="Renfo.Max.Start" xml:space="preserve">
+    <value>Pas encore de PR : base de départ de {0} kg, facile pour débuter. Le renfo part de {1} %.</value>
   </data>
   <data name="Renfo.Technique" xml:space="preserve">
     <value>Ce lift dépend surtout de la technique : le renfo construit la force, la technique se travaille avec la barre.</value>

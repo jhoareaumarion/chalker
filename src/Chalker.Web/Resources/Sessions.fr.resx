@@ -747,6 +747,12 @@
   <data name="Effort.Label" xml:space="preserve">
     <value>{0} % du 1RM, {1}</value>
   </data>
+  <data name="Effort.Label.Estimate" xml:space="preserve">
+    <value>{0} % du 1RM estimé, {1}</value>
+  </data>
+  <data name="Effort.Label.Start" xml:space="preserve">
+    <value>{0} % de la base de départ, {1}</value>
+  </data>
   <data name="Effort.Zone.InReserve" xml:space="preserve">
     <value>de la marge</value>
   </data>
@@ -1839,11 +1845,29 @@
   <data name="Plan.Lifts.Dose.Estimate" xml:space="preserve">
     <value>· {0} % de ton 1RM estimé · cible {1} à {2} reps · repos {3}</value>
   </data>
+  <data name="Plan.Lifts.Dose.Start" xml:space="preserve">
+    <value>· {0} % de ta base de départ · cible {1} à {2} reps · repos {3}</value>
+  </data>
+  <data name="Plan.Lifts.From.Lift" xml:space="preserve">
+    <value>1RM estimé d’après ton {0}.</value>
+  </data>
+  <data name="Plan.Lifts.From.Reps" xml:space="preserve">
+    <value>1RM estimé d’après ton {0}RM.</value>
+  </data>
+  <data name="Plan.Lifts.Easy.Title" xml:space="preserve">
+    <value>Séries faciles ? Ajoute du poids</value>
+  </data>
+  <data name="Plan.Lifts.Easy" xml:space="preserve">
+    <value>Tu n’as pas encore de PR : ces charges sont une base pour débuter, pas ton niveau. S’il te reste de la marge après une série, ajoute 2,5 à 5 kg à la suivante.</value>
+  </data>
   <data name="Plan.Lifts.Chart" xml:space="preserve">
     <value>L’écart entre deux points est le repos.</value>
   </data>
   <data name="Plan.Lifts.Next" xml:space="preserve">
     <value>Toutes tes reps au-dessus de la cible ? Ton prochain PR remontera la charge.</value>
+  </data>
+  <data name="Plan.Lifts.Next.Start" xml:space="preserve">
+    <value>Ton premier PR de {0} remplacera cette base.</value>
   </data>
   <data name="Plan.Lifts.Warn.Advice" xml:space="preserve">
     <value>Le {0}, fait en second, sera fait fatigué : garde-le pour un autre renfo.</value>
