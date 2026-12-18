@@ -57,7 +57,7 @@ Use these words with exactly this meaning; do not paraphrase them.
 
 | Term | Meaning |
 | --- | --- |
-| athlete | A member of the Chalker Keycloak group who has signed in. The only role in the app. |
+| athlete | A member of the Chalker Keycloak organization who has signed in. The only role in the app. |
 | operator | The owner acting outside the app: deploys, manages Keycloak access, owns backups. |
 | session | One training session on a date, made of one or more parts. |
 | part | One block of a session: AMRAP, EMOM, For Time, Strength or Free-form, with its own fields and score. |

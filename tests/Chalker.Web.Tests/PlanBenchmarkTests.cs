@@ -89,6 +89,8 @@ public class PlanBenchmarkTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal("Planifier · benchmark", page.QuerySelector("main .eyebrow")!.TextContent.Trim());
         Assert.Equal("Planifier une séance", page.QuerySelector("main h1")!.TextContent.Trim());
+        // #645: the back arrow goes to the version step of the benchmark, in plan mode, as the mockup shows.
+        Assert.Equal("/sessions/benchmarks/fran?version=rx&plan=1", page.QuerySelector("main .back-title a")!.GetAttribute("href"));
         Assert.Equal(LocalNow.Date.AddDays(1).ToString("yyyy-MM-ddT00:00", CultureInfo.InvariantCulture), page.QuerySelector("input#date")!.GetAttribute("value"));
         Assert.Equal("Fran · Rx", page.QuerySelector("#partie-1 [data-benchmark-mark] strong")!.TextContent);
         Assert.Equal(("fran", "rx"), (page.QuerySelector("input[name='Parts[0].BenchmarkKey']")!.GetAttribute("value"), page.QuerySelector("input[name='Parts[0].BenchmarkVersion']")!.GetAttribute("value")));

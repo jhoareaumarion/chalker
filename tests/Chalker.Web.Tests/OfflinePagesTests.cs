@@ -24,6 +24,9 @@ public class OfflinePagesTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(Assert.Single(response.Headers.GetValues("Chalker-Athlete")), list.RootElement.GetProperty("athlete").GetString());
         var pages = list.RootElement.GetProperty("pages").EnumerateArray().Select(p => (Url: p.GetProperty("url").GetString()!, As: p.GetProperty("as").GetString()!)).ToList();
         Assert.Contains(("/sessions?shown=20", "/sessions"), pages);
+        // #645: the two choice pages of « Planifier une séance », as « Nouvelle séance » is listed.
+        Assert.Contains(("/sessions/plan/kind", "/sessions/plan/kind"), pages);
+        Assert.Contains(("/sessions/plan/wod", "/sessions/plan/wod"), pages);
         Assert.Contains(pages, p => p.As.StartsWith("/skills/", StringComparison.Ordinal));
         foreach (var (url, _) in pages)
         {

@@ -27,6 +27,15 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
     public override string? Eyebrow => Planning ? (Request.Query.ContainsKey("benchmark") ? "PlanBenchmark.Eyebrow" : "PlanWod.Eyebrow") : null;
 
     /// <summary>
+    /// The back arrow of a plan (#645, ADR 0049): « Quel WOD ? » for « Libre », the version step of the benchmark
+    /// otherwise, as the mockups show it. Outside plan mode it stays the sessions list.
+    /// </summary>
+    public override string FormBackUrl => !Planning ? base.FormBackUrl
+        : Benchmarks.Find(Request.Query["benchmark"].ToString()) is { } found && BenchmarkCatalogue.LevelFromCode(Request.Query["version"].ToString()) is { } level
+            ? BenchmarkPages.Versions(found.Key, level, plan: true)
+            : BenchmarkPages.PlanWod;
+
+    /// <summary>
     /// <c>?from=id</c> starts from the parts of one of my sessions (#402), nothing saved until I confirm. Without a
     /// scored part (AMRAP, For Time, EMOM) it is for the next day at the time of the source, which makes it a plan;
     /// with one it starts now, to log a WOD done again (« Libre » plans one, ADR 0049). Another athlete's session starts an empty form.
