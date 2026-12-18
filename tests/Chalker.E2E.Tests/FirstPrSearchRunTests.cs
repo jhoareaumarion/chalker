@@ -27,11 +27,15 @@ public sealed class FirstPrSearchRunTests(PostgresServer postgres)
         var hint = page.Locator("#run-hint");
         var timer = page.Locator("#run-timer");
 
-        // The empty bar for 10 comes first, with no question and no way to stop the search yet; the plan has no rest.
+        // The empty bar for 10 comes first, with no question and no way to stop the search yet.
         await Assertions.Expect(hint).ToHaveTextAsync("Barre à vide, pour chauffer le mouvement.");
         await Assertions.Expect(page.Locator("#run-stop")).ToBeHiddenAsync();
         await done.ClickAsync();
         await Assertions.Expect(question).ToBeHiddenAsync();
+        // 2 minutes before the first set of 3, as the plan shows (#711).
+        await Assertions.Expect(timer).ToHaveTextAsync(new Regex("^(2:00|1:5\\d)$"));
+        await pass.ClickAsync();
+        await pass.ClickAsync();
 
         // The first set of 3: a light load, and the way to stop.
         await Assertions.Expect(load).ToHaveTextAsync("25");
@@ -107,6 +111,8 @@ public sealed class FirstPrSearchRunTests(PostgresServer postgres)
         var done = page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" });
         var pass = page.GetByRole(AriaRole.Button, new() { Name = "Passer le repos" });
         await done.ClickAsync();
+        await pass.ClickAsync();
+        await pass.ClickAsync();
         await done.ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "4 reps en réserve" }).ClickAsync();
         await pass.ClickAsync();
@@ -149,6 +155,8 @@ public sealed class FirstPrSearchRunTests(PostgresServer postgres)
         var done = page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" });
         var pass = page.GetByRole(AriaRole.Button, new() { Name = "Passer le repos" });
         await done.ClickAsync();
+        await pass.ClickAsync();
+        await pass.ClickAsync();
         await done.ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "2 reps en réserve" }).ClickAsync();
         await pass.ClickAsync();

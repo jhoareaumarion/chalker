@@ -41,7 +41,8 @@ public sealed record RunStep(
     StrengthSet? Force = null,
     bool Pair = false,
     bool BetweenParts = false,
-    int? MaxSeconds = null);
+    int? MaxSeconds = null,
+    bool BetweenSets = false);
 
 /// <summary>
 /// What was done at a step: its reps and load, when it has them, the seconds held by a loaded hold (#358), and whether
@@ -78,14 +79,26 @@ public static class SessionRun
 
     /// <summary>
     /// The steps as the run shows them (#320): <see cref="Steps"/> with a rest after every part but the last, in which
-    /// the next one is set up. These rests are the page's only: a step is reported by its index in <see cref="Steps"/>.
+    /// the next one is set up, and those of <paramref name="forceRests"/> between the sets of a Force part (#711). These
+    /// rests are the page's only: a step is reported by its index in <see cref="Steps"/>.
     /// </summary>
-    public static IReadOnlyList<RunStep> Paced(Session session, int restSeconds = RenfoPlanner.SetupSeconds)
+    public static IReadOnlyList<RunStep> Paced(Session session, int restSeconds = RenfoPlanner.SetupSeconds, Func<StrengthPart, IReadOnlyList<int>?>? forceRests = null)
     {
-        var parts = Steps(session).GroupBy(s => s.Part).ToList();
+        var parts = Steps(session).GroupBy(s => s.Part)
+            .Select(g => (g.Key, Steps: g.Key is StrengthPart force && forceRests?.Invoke(force) is { } rests ? Rested(force, [.. g], rests) : [.. g]))
+            .ToList();
         return [.. parts.SelectMany((steps, i) => i == parts.Count - 1
-            ? steps
-            : steps.Append(new RunStep(steps.Key, RunStepKind.Rest, steps.Key.Times, restSeconds, Seconds: restSeconds, BetweenParts: true)))];
+            ? steps.Steps
+            : steps.Steps.Append(new RunStep(steps.Key, RunStepKind.Rest, steps.Key.Times, restSeconds, Seconds: restSeconds, BetweenParts: true)))];
+    }
+
+    // The cap of the part holds its rests too: the sets share what the rests leave, each of them at least a set's time.
+    private static List<RunStep> Rested(StrengthPart part, List<RunStep> sets, IReadOnlyList<int> rests)
+    {
+        var each = part.CapSeconds is { } cap ? Math.Max(RenfoPlanner.SetSeconds, (cap - rests.Sum()) / sets.Count) : RenfoPlanner.SetSeconds;
+        return [.. sets.SelectMany((set, i) => i < rests.Count
+            ? [set with { Cost = each }, new RunStep(part, RunStepKind.Rest, set.Round, rests[i], Seconds: rests[i], BetweenSets: true)]
+            : new[] { set with { Cost = each } })];
     }
 
     /// <summary>
@@ -291,7 +304,7 @@ public static class SessionRun
         if (part is StrengthPart strength)
         {
             var sets = strength.Sets.OrderBy(s => s.Position).ToList();
-            // A Force part has a cap and no rest: its sets share the cap.
+            // A Force part stores a cap and no rest: its sets share the cap. The rests of a proposed one are the page's (Paced).
             var each = sets.Count > 0 && strength.CapSeconds is { } cap ? cap / sets.Count : RenfoPlanner.SetSeconds;
             return Enumerable.Range(1, part.Times).SelectMany(round =>
                 sets.Select(s => new RunStep(part, RunStepKind.Set, round, each, s.MovementId, s.Lift?.Name, s.Reps, s.LoadKg, true, Force: s)));
