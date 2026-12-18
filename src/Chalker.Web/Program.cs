@@ -114,7 +114,11 @@ builder.Services.AddAuthorization(o =>
     o.FallbackPolicy = Authentication.AthletePolicy;
     o.AddPolicy(Authentication.SignedInPolicy, p => p.RequireAuthenticatedUser());
 });
-builder.Services.AddRazorPages(o => o.Conventions.AddPageRoute("/Skills/Tree", "skills")).AddMvcOptions(o =>
+builder.Services.AddRazorPages(o =>
+{
+    o.Conventions.AddPageRoute("/Skills/Tree", "skills");
+    o.Conventions.AddPageRoute("/Sessions/PlanMoved", "sessions/plan/wod");
+}).AddMvcOptions(o =>
 {
     o.Filters.Add<AntiforgeryFailureIsForbidden>();
     o.Filters.Add<AppliedOnce>();
@@ -215,9 +219,6 @@ app.Use((context, next) =>
     return next(context);
 });
 app.MapRazorPages();
-// The pages of « Planifier une séance », replaced by those of « Nouvelle séance » (ADR 0052).
-app.MapGet("/sessions/plan/kind", () => Results.Redirect("/sessions/choose"));
-app.MapGet("/sessions/plan/wod", () => Results.Redirect("/sessions/choose/wod"));
 
 await app.RunAsync();
 return 0;
