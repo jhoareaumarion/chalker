@@ -130,10 +130,14 @@ public sealed class Phone : IAsyncDisposable
             }
             """).WaitAsync(TimeSpan.FromMinutes(3));
 
-    public async Task AssertNoHorizontalScroll() =>
+    public async Task AssertNoHorizontalScroll()
+    {
+        // Without its style sheet yet, the page a form has just opened is wider than the phone.
+        await Page.WaitForLoadStateAsync();
         Assert.True(
             await Page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= document.documentElement.clientWidth"),
             $"{Page.Url} scrolls horizontally.");
+    }
 
     public async ValueTask DisposeAsync()
     {

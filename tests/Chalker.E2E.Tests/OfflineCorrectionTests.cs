@@ -202,7 +202,7 @@ public sealed class OfflineCorrectionTests(PostgresServer postgres)
               }
             }
             """,
-            path).WaitAsync(TimeSpan.FromMinutes(1));
+            path).WaitAsync(TimeSpan.FromMinutes(3)); // Near the end of about 90 pages copied one after the other.
 
     private static async Task Correct(IPage page, Guid id, string description)
     {

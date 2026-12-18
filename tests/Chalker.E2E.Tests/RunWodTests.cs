@@ -62,7 +62,10 @@ public sealed class RunWodTests(PostgresServer postgres)
 
         var summaryList = page.Locator("#run-summary");
         await Assertions.Expect(summaryList).ToContainTextAsync("6t + 12");
-        await Assertions.Expect(summaryList).ToContainTextAsync("Wall ball, Burpee : comme prévu");
+        // #717: the tiles of a round, as the session's card shows them.
+        await Assertions.Expect(summaryList.Locator(".tile .tile-name")).ToHaveTextAsync(["Wall ball", "Burpee"]);
+        await Assertions.Expect(summaryList.Locator(".tile .tile-scheme")).ToHaveTextAsync(["15 · 9\u00a0kg", "10"]);
+        await Assertions.Expect(summaryList.Locator(".tile svg.lift-picto use").First).ToHaveAttributeAsync("href", "#fig-wall-ball");
         await Assertions.Expect(summaryList).ToContainTextAsync("4:48");
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Revenir au score" })).ToBeVisibleAsync();
         await phone.AssertNoHorizontalScroll();

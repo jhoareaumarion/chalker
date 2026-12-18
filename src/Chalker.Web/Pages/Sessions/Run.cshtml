@@ -203,10 +203,19 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 <partial name="_NetBar" />
 <partial name="_Outbox" />
 <main id="contenu" class="page page-plain page-bare">
-@if (Model.Wods.Count > 0)
+@{
+    // The figures of the WOD lines (ADR 0049) and of the tiles of the recap, the ladder of each set included, written
+    // once for the page so that the recap draws them offline.
+    var figureNames = MovementTiles.Names(Model.Blocks.Select(b => b.Part))
+        .Concat(Model.Blocks.SelectMany(b => b.Steps).Where(s => s.Kind is RunStepKind.Set or RunStepKind.Timed && s.Movement is not null)
+            .SelectMany(s => new[] { s.Movement! }.Concat(Model.Ladder(s)?.Select(m => m.Name) ?? [])))
+        // A part with a text only has the neutral figure.
+        .Concat(Model.Blocks.Where(b => b.Steps.Any(s => s.Kind == RunStepKind.Free)).Select(Name))
+        .Distinct(StringComparer.Ordinal).ToList();
+}
+@if (figureNames.Count > 0)
 {
-@* The figures of the WOD lines (ADR 0049), written once for the page. *@
-@Chalker.Web.FigurePictograms.FigurePictogram.Defs(MovementTiles.Names(Model.Wods.Select(w => w.Block.Part)))
+@Chalker.Web.FigurePictograms.FigurePictogram.Defs(figureNames)
 }
 @{
     // The way out, beside the title of each screen of the run: there is no bar above (run.js asks before a begun run is left).
@@ -231,7 +240,7 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 <ol class="run-list stack">
 @foreach (var block in Model.Blocks)
 {
-<li class="card stack-sm" data-part data-short="@(block.Letter?.ToString() ?? T["Run.Warmup.Short"])" data-title="@Name(block)" data-wod="@(block.Part switch { AmrapPart => "amrap", ForTimePart => "fortime", EmomPart => "emom", _ => null })" data-movements="@(SessionRun.IsWod(block.Part) ? string.Join(", ", block.Part.Lines().Where(l => l[0].Movement is { Name: not "Rest" } && l[0].RestSeconds is null).Select(l => l[0].Movement!.Name).Distinct()) : null)">
+<li class="card stack-sm" data-part data-short="@(block.Letter?.ToString() ?? T["Run.Warmup.Short"])" data-title="@Name(block)" data-wod="@(block.Part switch { AmrapPart => "amrap", ForTimePart => "fortime", EmomPart => "emom", _ => null })">
 <h2>@Name(block)</h2>
 @if (SessionRun.IsWod(block.Part))
 {
@@ -240,6 +249,13 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 <h3 class="part-label"><span class="part-kind">@T["Run.Wod.Lines." + block.Part.GetType().Name]</span></h3>
 <partial name="_CardPart" model="new CardPart(block.Part, new Dictionary<Guid, LiftMaxView>())" />
 </div>
+@* What the recap shows of it: the tiles of a round, as the session's card writes them (#717). *@
+<ul data-wod-tiles hidden>
+@foreach (var tile in MovementTiles.Of(block.Part, new Dictionary<Guid, LiftMaxView>(), Text, []).Where(t => t.Name != "Rest"))
+{
+<li data-name="@tile.Name">@tile.Scheme@(tile.Extra is { } extra ? $" · {extra}" : "")</li>
+}
+</ul>
 }
 else if (block.Part.Description is { } description && block.Steps[0].Kind != RunStepKind.Free)
 {
@@ -280,9 +296,11 @@ else if (block.Part.Description is { } description && block.Steps[0].Kind != Run
      data-l-failed="@T["Run.Failed"]" data-l-failed-title="@T["Run.Failed.Title"]" data-l-failed-attempt="@T["Run.Failed.Attempt"]" data-l-failed-advice="@T["Run.Failed.Advice"]" data-l-failed-advice-retried="@T["Run.Failed.AdviceRetried"]" data-l-retry="@T["Run.Failed.Retry"]" data-l-lower="@T["Run.Failed.Lower"]" data-l-stop-lift="@T["Run.Failed.Stop"]" data-l-retry-hint="@T["Run.Failed.RetryHint"]" data-l-lower-hint="@T["Run.Failed.LowerHint"]" data-l-rest-name="@T["Run.Rest"]" data-retry-rest="@PrAttempts.RetryRestSeconds" data-search-rests="@RunModel.SearchRests" data-max-load="@Kilograms.Max"
      data-l-reserve="@T["Run.Search.Reserve"]" data-l-search-warmup="@T["Run.Search.Warmup"]" data-l-search-first="@T["Run.Search.First"]" data-l-search-added="@T["Run.Search.Added"]" data-l-found="@T["Run.Search.Found"]" data-l-found-none="@T["Run.Search.FoundNone"]" data-l-found-text="@T["Run.Search.FoundText"]" data-l-reserve-aria="@T["Run.Search.Aria"]" data-l-reserve-aria-many="@T["Run.Search.AriaMany"]" data-l-reserve-aria-max="@T["Run.Search.AriaMax"]"
      data-l-resume="@T["Run.Resume"]" data-l-pause="@T["Run.Pause"]"
-     data-l-end="@T["Run.PartEnd"]" data-l-then="@T["Run.Then"]" data-l-equipment="@T["Run.Equipment"]" data-l-then-recap="@T["Run.ThenRecap"]" data-l-skipped="@T["Run.Skipped"]"
-     data-l-done-one="@T["Run.DoneOne"]" data-l-missing="@T["Run.Missing"]" data-l-begin="@T["Run.Begin"]" data-l-again="@T["Run.Again"]" data-l-one-less="@T["Run.Less"]" data-l-one-more="@T["Run.Plus"]" data-l-easier="@T["Run.Scale.Easier"]" data-l-harder="@T["Run.Scale.Harder"]" data-l-position="@T["Run.Scale.Position"]" data-l-back-to="@T["Run.Scale.Back"]" data-l-instead="@T["Run.Scale.Instead"]" data-l-problem="@(Model.Problem is { } key ? string.Join(" ", Model.ScoreProblems.Prepend(T["Run.Problem." + key].Value)) : null)"
-     data-l-wod-done="@T["Run.WodDone"]" data-l-score="@T["Run.Score.Title"]" data-l-missing-one="@T["Run.Score.Missing.One"]" data-l-missing-other="@T["Run.Score.Missing.Other", "{0}"]" data-l-as-planned="@T["Run.Wod.AsPlanned", "{0}"]"
+     data-l-end="@T["Run.PartEnd"]" data-l-then="@T["Run.Then"]" data-l-equipment="@T["Run.Equipment"]" data-l-then-recap="@T["Run.ThenRecap"]"
+     data-l-done-one="@T["Run.DoneOne"]" data-l-begin="@T["Run.Begin"]" data-l-again="@T["Run.Again"]" data-l-one-less="@T["Run.Less"]" data-l-one-more="@T["Run.Plus"]" data-l-easier="@T["Run.Scale.Easier"]" data-l-harder="@T["Run.Scale.Harder"]" data-l-position="@T["Run.Scale.Position"]" data-l-back-to="@T["Run.Scale.Back"]" data-l-instead="@T["Run.Scale.Instead"]" data-l-problem="@(Model.Problem is { } key ? string.Join(" ", Model.ScoreProblems.Prepend(T["Run.Problem." + key].Value)) : null)"
+     data-figures="@System.Text.Json.JsonSerializer.Serialize(figureNames.ToDictionary(n => n, Chalker.Web.FigurePictograms.FigurePictogram.SymbolOf))" data-l-previous="@T["Tiles.Previous"]" data-l-next-tile="@T["Tiles.Next"]"
+     data-l-adjusted="@T["Run.Recap.Adjusted"]" data-l-skipped-one="@T["Run.Recap.Skipped.One"]" data-l-skipped-other="@T["Run.Recap.Skipped.Other", "{0}"]" data-l-missing-sets-one="@T["Run.Recap.Missing.One"]" data-l-missing-sets-other="@T["Run.Recap.Missing.Other", "{0}"]" data-l-warmup-tag="@T["Sets.Warmup"]" data-l-range="@T["Run.Recap.Range", "{0}", "{1}"]" data-l-min="@T["Run.Wod.Min", "{0}"]" data-l-sec="@T["Run.Wod.Sec", "{0}"]" data-l-min-sec="@T["Run.Wod.MinSec", "{0}", "{1}"]"
+     data-l-wod-done="@T["Run.WodDone"]" data-l-score="@T["Run.Score.Title"]" data-l-missing-one="@T["Run.Score.Missing.One"]" data-l-missing-other="@T["Run.Score.Missing.Other", "{0}"]"
      data-l-score-rounds="@T["Score.Amrap.Rounds", "{0}"]" data-l-score-extra="@T["Score.Amrap.Extra", "{0}", "{1}"]" data-l-score-rep="@T["Score.Reps.One", "{0}"]" data-l-score-reps="@T["Score.Reps.Other", "{0}"]" data-l-score-cap-one="@T["Score.Capped.One", "{0}"]" data-l-score-cap-other="@T["Score.Capped.Other", "{0}"]"
      data-l-e-score="@T["Error.ScoreRequired"]" data-l-e-rounds="@T["Error.RoundsInvalid"]" data-l-e-extra="@T["Error.ExtraRepsInvalid"]" data-l-e-last="@T["LastRound.Error", "{0}", "{1}"]" data-l-e-time="@T["Error.TimeRequired"]" data-l-e-time-invalid="@T["Error.TimeInvalid"]" data-l-e-time-range="@T["Error.TimeOutOfRange"]" data-l-e-time-cap="@T["Error.TimeOverCap"]" data-l-e-capreps="@T["Error.RepsAtCapRequired"]" data-l-e-capreps-invalid="@T["Error.RepsAtCapInvalid"]" data-l-e-result="@T["Error.ResultRequired"]" data-l-e-total="@T["Error.TotalRepsInvalid"]">
 <section id="run-start" class="stack" hidden>

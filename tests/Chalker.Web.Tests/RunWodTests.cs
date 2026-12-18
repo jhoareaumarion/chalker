@@ -41,7 +41,10 @@ public sealed class RunWodTests(PostgresServer postgres) : IAsyncLifetime
         var lines = page.QuerySelector("li[data-part] [data-wod-lines]")!;
         Assert.Equal("Un tour", lines.QuerySelector(".part-kind")!.TextContent);
         Assert.Equal(["15 Wall ball – 9 kg", "10 Burpee", "Row erg – 15 cal"], lines.QuerySelectorAll(".movement-lines li").Select(l => l.TextContent.Trim()));
-        Assert.Equal("Wall ball, Burpee, Row erg", page.QuerySelector("li[data-part]")!.GetAttribute("data-movements"));
+        // #717: the tiles of a round the recap shows, and the figures it draws.
+        Assert.Equal(["Wall ball", "Burpee", "Row erg"], page.QuerySelector("li[data-part]")!.QuerySelectorAll("[data-wod-tiles] li").Select(l => l.GetAttribute("data-name")));
+        Assert.StartsWith("15 · 9", page.QuerySelector("li[data-part] [data-wod-tiles] li")!.TextContent);
+        Assert.NotNull(page.QuerySelector("svg[data-figure-defs] symbol#fig-wall-ball"));
         // The rower of the WOD is in what to gather.
         Assert.NotNull(page.QuerySelector("#run-start [data-equipment]"));
 
