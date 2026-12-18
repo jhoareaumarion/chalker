@@ -2136,9 +2136,6 @@
   <data name="Mark.Again" xml:space="preserve">
     <value>Confirme à nouveau pour retirer la marque.</value>
   </data>
-  <data name="Rpe.Button" xml:space="preserve">
-    <value>Noter l’effort</value>
-  </data>
   <data name="Error.PlanNotAhead" xml:space="preserve">
     <value>Une séance planifiée est à venir. Maintenant : {0}.</value>
   </data>

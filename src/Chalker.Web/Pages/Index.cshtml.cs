@@ -32,12 +32,15 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
 
     public int Total => catalogue.All.Count;
 
-    /// <summary>My plans dated today in time order, else the next plan to come (#610); the cards are those of the sessions list.</summary>
-    public IReadOnlyList<Sessions.IndexModel.Row> Plans { get; private set; } = [];
+    /// <summary>
+    /// The one session of Aujourd'hui (#610, #693), as the card of the sessions list: the earliest plan of today, else the
+    /// latest session done today without a rating, else the latest done today; null when there is none.
+    /// </summary>
+    public Sessions.IndexModel.Row? Shown { get; private set; }
 
     public DateOnly Day { get; private set; }
 
-    /// <summary>En attente (#611): my done sessions of today or yesterday with no rating, newest first, as list cards.</summary>
+    /// <summary>En attente (#611): my done sessions of today or yesterday with no rating, newest first, as list cards; not the one shown in Aujourd'hui.</summary>
     public IReadOnlyList<Sessions.IndexModel.Row> ToRate { get; private set; } = [];
 
     /// <summary>The PR offers waiting (ADR 0045); #614 reads the same count.</summary>
@@ -49,6 +52,7 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
     /// <summary>Whether the server has something waiting; the outbox line is the script's (it is on the phone).</summary>
     public bool HasPending => ToRate.Count > 0 || Offers > 0 || PastPlans.Count > 0;
 
+    /// <summary>Whether I have a plan today, shown or not: a lift is not offered for a retest then (#614).</summary>
     public bool PlansAreToday { get; private set; }
 
     /// <summary>A recent PR of the Mes PR block (#612): <see cref="Gain"/> is null for a first PR.</summary>
@@ -87,21 +91,23 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
             .ToListAsync();
         Day = await clock.Today();
         var plans = db.Sessions.AsNoTracking().Where(s => s.IsPlanned);
-        var today = await Sessions.IndexModel.WithParts(plans.Where(s => s.PerformedOn == Day)).OrderBy(s => s.PerformedAt).ThenBy(s => s.CreatedAt).ThenBy(s => s.Id).ToListAsync();
-        PlansAreToday = today.Count > 0;
-        if (!PlansAreToday)
-        {
-            today = await Sessions.IndexModel.WithParts(plans.Where(s => s.PerformedOn > Day)).OrderBy(s => s.PerformedOn).ThenBy(s => s.PerformedAt).ThenBy(s => s.CreatedAt).ThenBy(s => s.Id).Take(1).ToListAsync();
-        }
+        var plan = await Sessions.IndexModel.WithParts(plans.Where(s => s.PerformedOn == Day)).OrderBy(s => s.PerformedAt).ThenBy(s => s.CreatedAt).ThenBy(s => s.Id).FirstOrDefaultAsync();
+        PlansAreToday = plan is not null;
 
         var toRate = await Sessions.IndexModel.WithParts(db.Sessions.AsNoTracking().Where(s => !s.IsPlanned && s.Rpe == null && s.PerformedOn <= Day && s.PerformedOn >= Day.AddDays(-1)))
             .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).ToListAsync();
+        // The latest done today without a rating comes first in toRate; failing that, the latest done today, rated.
+        var shown = plan ?? toRate.FirstOrDefault(s => s.PerformedOn == Day)
+            ?? await Sessions.IndexModel.WithParts(db.Sessions.AsNoTracking().Where(s => !s.IsPlanned && s.PerformedOn == Day))
+                .OrderByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).FirstOrDefaultAsync();
+        toRate = [.. toRate.Where(s => s.Id != shown?.Id)];
         var past = await Sessions.IndexModel.WithParts(plans.Where(s => s.PerformedOn < Day))
             .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).ToListAsync();
-        var rows = await Sessions.IndexModel.Of(db, movements, benchmarks, settings, me!.Value, [.. today, .. toRate, .. past]);
-        Plans = [.. rows.Take(today.Count)];
-        ToRate = [.. rows.Skip(today.Count).Take(toRate.Count)];
-        PastPlans = [.. rows.Skip(today.Count + toRate.Count)];
+        var first = shown is null ? 0 : 1;
+        var rows = await Sessions.IndexModel.Of(db, movements, benchmarks, settings, me!.Value, [.. shown is null ? [] : new[] { shown }, .. toRate, .. past]);
+        Shown = rows.Take(first).SingleOrDefault();
+        ToRate = [.. rows.Skip(first).Take(toRate.Count)];
+        PastPlans = [.. rows.Skip(first + toRate.Count)];
         Offers = await Prs.OffersModel.Count(db);
         RecentPrs = await LoadRecentPrs();
         RetestQuestion = PlansAreToday || Offers > 0 ? null : await LoadRetest();
