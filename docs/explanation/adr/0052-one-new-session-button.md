@@ -1,9 +1,9 @@
 # 0052. One button, « Nouvelle séance », asks the kind of session first; for a WOD, the date says whether it is done or to come
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-18
 - Date: 2026-12-18
 - Issues: #702, for #703 and #704 (epic #607)
-- Amends, once accepted: [0041](0041-whiteboard-photo-reading.md) (where the photo is chosen), [0047](0047-benchmarks.md) (the choice « Benchmark » or « Personnalisée »), [0048](0048-home-page-of-the-day.md) (the buttons of Aujourd'hui) and [0049](0049-plan-any-session-and-planned-wods.md) (« Planifier une séance » and the plan mode of the form)
+- Amends: [0041](0041-whiteboard-photo-reading.md) (where the photo is chosen), [0047](0047-benchmarks.md) (the choice « Benchmark » or « Personnalisée »), [0048](0048-home-page-of-the-day.md) (the buttons of Aujourd'hui) and [0049](0049-plan-any-session-and-planned-wods.md) (« Planifier une séance » and the plan mode of the form)
 
 ## Context
 

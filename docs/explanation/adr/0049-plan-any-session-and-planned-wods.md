@@ -1,6 +1,6 @@
 # 0049. « Planifier une séance » chooses the kind of session; a plan may hold a WOD, whose score is asked once its time has come
 
-- Status: accepted by the owner on 2026-12-17, with #646 split in two: #646 (plan and validate through the form) and #650 (« Lancer »). The kind was renamed from « Renfo PR » to « Renfo haltéro » on 2026-12-18 (#680).
+- Status: accepted by the owner on 2026-12-17, with #646 split in two: #646 (plan and validate through the form) and #650 (« Lancer »). The kind was renamed from « Renfo PR » to « Renfo haltéro » on 2026-12-18 (#680); amended by [0052](0052-one-new-session-button.md) on 2026-12-18 (« Nouvelle séance » replaces « Planifier une séance »; the date replaces the plan mode of the form)
 - Date: 2026-12-17
 - Issues: #643, for #644, #645, #646, #647 and #650 (epic #607)
 - Amends: [0029](0029-planned-sessions-and-proposed-renfo.md) (a plan may hold a WOD), [0032](0032-run-a-planned-session.md) (a WOD step and its score at the end of the run), [0047](0047-benchmarks.md) (an attempt is a part of a done session) and [0048](0048-home-page-of-the-day.md) (the address of the retest suggestion)
