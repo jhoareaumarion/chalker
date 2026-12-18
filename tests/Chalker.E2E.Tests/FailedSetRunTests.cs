@@ -30,9 +30,20 @@ public sealed class FailedSetRunTests(PostgresServer postgres)
         await phone.AssertNoHorizontalScroll();
         await fail.ClickAsync();
         await Assertions.Expect(advice).ToBeHiddenAsync();
+        // The rests of the plan start by themselves (#711): 1:30 between warm-up sets, 3:00 before an attempt at 1 rep.
+        var timer = page.Locator("#run-timer");
+        await Assertions.Expect(timer).ToHaveTextAsync(new Regex("^1:(30|2\\d)$"));
+        await phone.AssertNoHorizontalScroll();
+        await pass.ClickAsync();
+        await pass.ClickAsync();
         await Assertions.Expect(page.Locator("#run-sets .run-stepper strong").First).ToHaveTextAsync("3");
         await done.ClickAsync();
+        await Assertions.Expect(timer).ToHaveTextAsync(new Regex("^(3:00|2:5\\d)$"));
+        await pass.ClickAsync();
+        await pass.ClickAsync();
         await done.ClickAsync();
+        await pass.ClickAsync();
+        await pass.ClickAsync();
 
         // The 105 kg attempt, drawn on its bar: 42,5 kg a side, the words are its name.
         var bar = page.Locator("#run-sets .run-plates svg");
@@ -88,6 +99,44 @@ public sealed class FailedSetRunTests(PostgresServer postgres)
         Assert.Equal(["102.50"], loads);
     }
 
+    // #711: the rests are the page's only, so each set is saved at its own place, a retry between two planned attempts included.
+    [Fact]
+    public async Task A_retry_then_the_next_attempt_are_saved_in_order_past_the_rests()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await PlanForce(phone, [("5", "50", true), ("1", "100", false), ("1", "105", false)]);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
+        var done = page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" });
+        var pass = page.GetByRole(AriaRole.Button, new() { Name = "Passer le repos" });
+        var load = page.Locator("#run-sets .run-stepper strong").Nth(1);
+        await done.ClickAsync();
+        await pass.ClickAsync();
+        await pass.ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Échec" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Retenter 100 kg" }).ClickAsync();
+        await pass.ClickAsync();
+        await pass.ClickAsync();
+        await Assertions.Expect(load).ToHaveTextAsync("100");
+        await done.ClickAsync();
+
+        // The rest before the next attempt, kept when the page is opened again.
+        await Assertions.Expect(page.Locator("#run-timer")).ToHaveTextAsync(new Regex("^(3:00|2:5\\d)$"));
+        await page.ReloadAsync();
+        await pass.ClickAsync();
+        await pass.ClickAsync();
+        await Assertions.Expect(load).ToHaveTextAsync("105");
+        await done.ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
+
+        await Assertions.Expect(page).ToHaveURLAsync(Session);
+        await using var scope = phone.App.Services.CreateAsyncScope();
+        var sets = await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database
+            .SqlQueryRaw<string>("SELECT concat(reps, ' ', load_kg, ' ', failed) AS \"Value\" FROM strength_sets ORDER BY position").ToListAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(["5 50.00 f", "1 100.00 t", "1 100.00 f", "1 105.00 f"], sets);
+    }
+
     [Fact]
     public async Task Outside_a_PR_session_Echec_only_marks_the_set()
     {
@@ -99,6 +148,7 @@ public sealed class FailedSetRunTests(PostgresServer postgres)
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Échec" }).ClickAsync();
 
+        // No rest either: the next set is there at once.
         await Assertions.Expect(page.Locator("#run-advice")).ToBeHiddenAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" }).ClickAsync();
         await Assertions.Expect(page.Locator("#run-failed-list li")).ToHaveCountAsync(1);
@@ -119,8 +169,13 @@ public sealed class FailedSetRunTests(PostgresServer postgres)
 
         await page.Visit(run!);
         await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
+        var pass = page.GetByRole(AriaRole.Button, new() { Name = "Passer le repos" });
         await page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" }).ClickAsync();
+        await pass.ClickAsync();
+        await pass.ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" }).ClickAsync();
+        await pass.ClickAsync();
+        await pass.ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Échec" }).ClickAsync();
         await page.Locator("#run-advice").GetByRole(AriaRole.Button, new() { Name = "Arrêter ce lift" }).ClickAsync();
         await Assertions.Expect(page.Locator("#run-failed-list li")).ToHaveCountAsync(1);

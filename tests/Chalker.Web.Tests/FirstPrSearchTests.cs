@@ -49,8 +49,8 @@ public sealed class FirstPrSearchTests(PostgresServer postgres) : IAsyncLifetime
         var ordinary = (await (await browser.Get(plain)).ReadHtml());
 
         // The warm-up has none; the sets of 3 do: upper body, then lower body (10, 5, 2,5 and 5, 2,5, 2,5).
-        Assert.Equal(["", "0,0,2.5,2.5,2.5,5"], bench.QuerySelectorAll("[data-step]").Select(s => s.GetAttribute("data-search")));
-        Assert.Equal(["", "0,0,2.5,5,5,10"], legs.QuerySelectorAll("[data-step]").Select(s => s.GetAttribute("data-search")));
+        Assert.Equal(["", "0,0,2.5,2.5,2.5,5"], bench.QuerySelectorAll("[data-step]:not([data-kind=rest])").Select(s => s.GetAttribute("data-search")));
+        Assert.Equal(["", "0,0,2.5,5,5,10"], legs.QuerySelectorAll("[data-step]:not([data-kind=rest])").Select(s => s.GetAttribute("data-search")));
         Assert.All(ordinary.QuerySelectorAll("[data-step]"), s => Assert.True(string.IsNullOrEmpty(s.GetAttribute("data-search"))));
         Assert.Equal("180,180,180,180,120,120", bench.QuerySelector("#run")!.GetAttribute("data-search-rests"));
         Assert.Equal("500", bench.QuerySelector("#run")!.GetAttribute("data-max-load"));

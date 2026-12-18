@@ -68,7 +68,7 @@
     movements: part.dataset.movements || '',
     steps: [...part.querySelectorAll('[data-step]')].map((step) => {
       const d = step.dataset;
-      return { kind: d.kind, name: d.name, detail: d.detail, reps: number(d.reps), load: number(d.load), loadable: d.loadable === 'true', pair: d.pair === 'true', barbell: d.barbell === 'true', between: d.between === 'true',
+      return { kind: d.kind, name: d.name, detail: d.detail, reps: number(d.reps), load: number(d.load), loadable: d.loadable === 'true', pair: d.pair === 'true', barbell: d.barbell === 'true', between: d.between === 'true', betweenSets: d.betweenSets === 'true',
         // A set of a Force part can fail; one of a PR attempt gets the advice of what to do next (#570).
         force: d.force === 'true', warmup: d.warmup === 'true', attempt: d.attempt === 'true',
         search: d.search ? d.search.split(',').map(Number) : null, seconds: number(d.seconds), max: number(d.max), cost: Number(d.cost), round: Number(d.round), rounds: number(d.rounds), skillset: d.skillset,
@@ -904,8 +904,8 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
     formData.append('startedAt', state.started ?? '');
     let step = 0, n = 0;
     PARTS.forEach((part, i) => part.steps.forEach((s, index) => {
-      // The rests between parts are the page's alone: the server does not count them.
-      if (s.between) return;
+      // The rests between parts and between Force sets are the page's alone: the server does not count them.
+      if (s.between || s.betweenSets) return;
       // A set added after a failed attempt follows the last step of the page, which it is reported by.
       if (s.extra) {
         if (s.kind !== 'rest' && index < at(i).step && !at(i).skipped[index]) {
