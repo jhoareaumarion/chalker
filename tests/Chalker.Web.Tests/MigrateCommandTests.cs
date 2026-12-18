@@ -88,6 +88,31 @@ public class MigrateCommandTests(PostgresServer postgres)
         Assert.Equal([$"bar-dip={int.MaxValue}", "legless-rope-climb=1", "ring-row=10", "wall-handstand-hold=30"], levels);
     }
 
+    // #707: expand step of the rename of "benchmark_loads" to "sex" (ADR 0003): existing choices are copied and the old column stays.
+    [Fact]
+    public async Task Existing_choices_of_loads_are_copied_to_sex_and_the_old_column_stays()
+    {
+        var database = await postgres.CreateDatabase();
+        var connection = new NpgsqlConnectionStringBuilder(postgres.Server.ConnectionString) { Database = database }.ConnectionString;
+        await using var db = new ChalkerDbContext(new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(connection).Options);
+        await db.GetService<IMigrator>().MigrateAsync("PlannedWodScores", TestContext.Current.CancellationToken);
+        await Execute(database, """
+            insert into athletes (id, issuer, subject, display_name, joined_at, last_sign_in_at, benchmark_loads)
+            values ('00000000-0000-0000-0000-000000000001', 'i', 'men', 'A', now(), now(), 'men'),
+                   ('00000000-0000-0000-0000-000000000002', 'i', 'women', 'B', now(), now(), 'women'),
+                   ('00000000-0000-0000-0000-000000000003', 'i', 'none', 'C', now(), now(), null)
+            """);
+
+        await db.GetService<IMigrator>().MigrateAsync("Sex", TestContext.Current.CancellationToken);
+
+        var rows = await db.Database
+            .SqlQuery<string>($"select subject || '=' || coalesce(sex, 'null') || '/' || coalesce(benchmark_loads, 'null') as \"Value\" from athletes order by subject")
+            .ToListAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(["men=men/men", "none=null/null", "women=women/women"], rows);
+        // The previous release keeps writing the old column: it is still accepted.
+        await Execute(database, "update athletes set benchmark_loads = 'women' where subject = 'none'");
+    }
+
     // #522: the load of a whole part is nulled (expand step); the column stays for the previous release.
     [Fact]
     public async Task Every_part_load_is_nulled_and_the_column_stays()

@@ -72,7 +72,7 @@ public class PlanBenchmarkTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Préparer la séance", refused.QuerySelector(".actionbar button")!.TextContent.Trim());
         Assert.Equal("1", refused.QuerySelector("form input[name=plan]")!.GetAttribute("value"));
 
-        var filled = await browser.Post("/sessions/benchmarks/fran?plan=1", token, ("plan", "1"), ("version", "scaled"), ("BenchmarkLoads", "men"));
+        var filled = await browser.Post("/sessions/benchmarks/fran?plan=1", token, ("plan", "1"), ("version", "scaled"), ("Sex", "men"));
         Assert.Equal("/sessions/new?plan=1&benchmark=fran&version=scaled", filled.Headers.Location!.OriginalString);
 
         var done = await (await browser.Get("/sessions/benchmarks/fran")).ReadHtml();
@@ -214,7 +214,7 @@ public class PlanBenchmarkTests(PostgresServer postgres) : IAsyncLifetime
     private async Task<HttpClient> ChosenBrowser()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        await browser.Post("/profile?handler=BenchmarkLoads", await browser.AntiforgeryToken("/profile"), ("BenchmarkLoads", "men"));
+        await browser.Post("/profile?handler=Sex", await browser.AntiforgeryToken("/profile"), ("Sex", "men"));
         return browser;
     }
 

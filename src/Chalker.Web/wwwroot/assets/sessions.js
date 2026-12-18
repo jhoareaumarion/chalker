@@ -422,7 +422,7 @@ wireBenchmarks();
 const wireBenchmarkVersions = () => {
   const form = document.querySelector('[data-benchmark-versions]');
   form?.addEventListener('change', (event) => {
-    if (event.target.matches('input[name="BenchmarkLoads"]')) {
+    if (event.target.matches('input[name="Sex"]')) {
       for (const text of form.querySelectorAll('[data-version-text]')) {
         text.textContent = event.target.value === 'men' ? text.dataset.men : text.dataset.women;
       }
@@ -431,17 +431,21 @@ const wireBenchmarkVersions = () => {
 };
 wireBenchmarkVersions();
 
-// Profil (#677): « Homme » or « Femme » is saved as soon as it is chosen and « Enregistrer » is hidden; without the script the
-// button saves. The page comes back from the save, so the focus is put back on the choice for the next arrow key.
-const wireBenchmarkLoadsSave = () => {
-  const form = document.querySelector('[data-benchmark-loads-save]');
+// Profil (#677, #707): « Homme » or « Femme » is saved as soon as it is chosen; there is no button. The page comes back from
+// the save, so the focus is put back on the choice for the next arrow key. A choice touched before this script ran
+// differs from defaultChecked: it is saved at start. The form has autocomplete="off", so that no browser restores an
+// old choice on a back or a reload: it would be saved as if touched. The save redirects with ?sexSaved, which is not saved again.
+const wireSexSave = () => {
+  const form = document.querySelector('[data-sex-save]');
   if (!form) return;
-  form.querySelector('[data-save-button]').hidden = true;
+  const choices = [...form.querySelectorAll('input[name="Sex"]')];
   form.addEventListener('change', (event) => {
-    if (event.target.matches('input[name="BenchmarkLoads"]')) form.requestSubmit();
+    if (event.target.matches('input[name="Sex"]')) form.requestSubmit();
   });
-  if (new URLSearchParams(location.search).has('benchmarkLoadsSaved')) {
-    form.querySelector('input[name="BenchmarkLoads"]:checked')?.focus();
+  if (new URLSearchParams(location.search).has('sexSaved')) {
+    form.querySelector('input[name="Sex"]:checked')?.focus();
+  } else if (choices.some((input) => input.checked && !input.defaultChecked)) {
+    form.requestSubmit();
   }
 };
-wireBenchmarkLoadsSave();
+wireSexSave();

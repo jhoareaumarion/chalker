@@ -1899,6 +1899,8 @@ html:has(.cal) { overflow-anchor: none; }
 .part-fold-actions .run-offer { flex-basis: 100%; }
 .run-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--s2) var(--s3); }
 .run-stepper { display: grid; grid-template-columns: var(--tap) 1fr var(--tap); align-items: center; border-radius: var(--radius-sm); }
+/* A load stepper alone in the row (a loaded hold has no reps) spans it, so its value is centred over the bar (#712). */
+.run-stepper:first-child:not(:has(+ .run-stepper)) { grid-column: 1 / -1; }
 .run-stepper .btn { min-width: var(--tap); padding: 0; font-size: var(--display-md); }
 .run-stepper strong { display: block; font-family: var(--font-display); font-size: var(--display-lg); line-height: var(--lh-num); }
 .run-stepper span { font-size: var(--text-xs); }
