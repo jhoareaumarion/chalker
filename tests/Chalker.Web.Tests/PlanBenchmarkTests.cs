@@ -159,12 +159,13 @@ public class PlanBenchmarkTests(PostgresServer postgres) : IAsyncLifetime
     public async Task Validated_with_its_score_on_its_day_it_becomes_an_attempt_of_that_version_modified_when_changed()
     {
         var browser = await ChosenBrowser();
-        var first = await Submit(browser, Form, new() { ["Date"] = Minute(LocalNow.AddMinutes(1)) });
+        // A minute apart: the catalogue shows the latest attempt, and two at the same minute have no order.
+        var first = await Submit(browser, Form, new() { ["Date"] = Minute(LocalNow.AddMinutes(2)) });
         var asIs = first.Headers.Location!.OriginalString;
         var second = await Submit(browser, Form, new() { ["Date"] = Minute(LocalNow.AddMinutes(1)), [await Thruster(browser)] = "35" });
         var changed = second.Headers.Location!.OriginalString;
         Assert.Equal(HttpStatusCode.Redirect, second.StatusCode);
-        _app.Time.Advance(TimeSpan.FromMinutes(2));
+        _app.Time.Advance(TimeSpan.FromMinutes(3));
 
         var path = Html.EditPath(asIs);
         var valid = await Submit(browser, path, new() { ["Parts[0].Outcome"] = "finished", ["Parts[0].TimeMin"] = "4", ["Parts[0].TimeSec"] = "31" });
@@ -175,7 +176,8 @@ public class PlanBenchmarkTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Redirect, validChanged.StatusCode);
         Assert.Equal((false, "fran", "rx", 271), await Stored(Html.SessionId(asIs)));
         var page = await (await browser.Get(asIs)).ReadHtml();
-        Assert.Null(page.QuerySelector(".tag-modified"));
+        // The comparison rightly marks the previous attempt, the changed one; nothing else is marked.
+        Assert.DoesNotContain(page.QuerySelectorAll(".tag-modified"), t => t.Closest("[data-comparison]") is null);
         Assert.NotNull(page.QuerySelector("main .score-hero"));
         var modified = await (await browser.Get(changed)).ReadHtml();
         Assert.Equal("modifié", modified.QuerySelector(".back-title .tag-modified")!.TextContent);
