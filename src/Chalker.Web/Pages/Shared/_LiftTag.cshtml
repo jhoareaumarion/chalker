@@ -1,0 +1,5 @@
+@model Chalker.Web.Pages.Prs.LiftTagView
+@inject IStringLocalizer<Prs> T
+@if (Model.Sign == Chalker.Web.Pages.Prs.LiftSign.Pr) {<span class="tag tag-pr"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-star"/></svg><span class="visually-hidden">@T["Renfo.Tag.Pr"] </span>@Model.Text</span>}
+else if (Model.Sign == Chalker.Web.Pages.Prs.LiftSign.Estimate) {<span class="tag"><span aria-hidden="true">≈</span><span class="visually-hidden">@T["Renfo.Tag.Estimate"] </span>@Model.Text</span>}
+else {<span class="tag tag-start"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sprout"/></svg><span class="visually-hidden">@T["Renfo.Tag.Start"] </span>@Model.Text</span>}

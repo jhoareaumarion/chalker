@@ -73,7 +73,7 @@ internal static class PrChart
 
         if (attempt.ReferenceKg is { } line)
         {
-            var key = attempt.Basis == PrBasis.Record ? "Chart.Pr" : "Chart.Estimate";
+            var key = ReferenceKey(attempt);
             svg.Append(CultureInfo.InvariantCulture, $"""<line class="lc-pr" x1="{Left}" x2="{Right}" y1="{N(Y((double)line))}" y2="{N(Y((double)line))}"/><text class="lc-label" x="38" y="{N(Math.Max(Y((double)line) - 6, 12))}">{Attr(t[key, Kg(line)].Value)}</text>""");
         }
 
@@ -135,7 +135,7 @@ internal static class PrChart
                 items.Add((Key("""<circle class="lc-pt lc-pt-warmup lc-pt-open" cx="8" cy="8" r="4.5"/>"""), t["Chart.Legend.Extra"].Value));
             }
 
-            items.Add((Key("""<line class="lc-pr" x1="0" x2="16" y1="8" y2="8"/>"""), t[attempt.Basis == PrBasis.Record ? "Chart.Legend.Pr" : "Chart.Legend.Estimate"].Value));
+            items.Add((Key("""<line class="lc-pr" x1="0" x2="16" y1="8" y2="8"/>"""), t[attempt.Basis switch { PrBasis.Record => "Chart.Legend.Pr", PrBasis.Start => "Chart.Legend.Start", _ => "Chart.Legend.Estimate" }].Value));
         }
 
         return new HtmlString("<ul class=\"lc-legend\">" + string.Concat(items.Select(i => $"<li>{i.Key}{WebUtility.HtmlEncode(i.Text)}</li>")) + "</ul>");
@@ -175,9 +175,12 @@ internal static class PrChart
     private static string Description(PrAttempt attempt, string lift, IStringLocalizer<Resources.Prs> t)
     {
         var sets = string.Join(", ", attempt.Sets.Select(s => $"{s.Reps} × {Kg(s.LoadKg)} kg"));
-        var reference = attempt.ReferenceKg is { } kg ? " " + t[attempt.Basis == PrBasis.Record ? "Chart.Pr" : "Chart.Estimate", Kg(kg)].Value + "." : "";
+        var reference = attempt.ReferenceKg is { } kg ? " " + t[attempt.Basis == PrBasis.Start ? "Chart.Start.Description" : ReferenceKey(attempt), Kg(kg)].Value + "." : "";
         return t["Chart.Description", lift, sets].Value + reference;
     }
+
+    /// <summary>What the line of the reference is called: the PR, an estimate, or the starting base of a Renfo for a lift without a record (#681).</summary>
+    private static string ReferenceKey(PrAttempt attempt) => attempt.Basis switch { PrBasis.Record => "Chart.Pr", PrBasis.Start => "Chart.Start", _ => "Chart.Estimate" };
 
     private static string Kg(decimal kg) => kg.ToString("0.##", CultureInfo.CurrentCulture);
 

@@ -95,7 +95,7 @@ public sealed record LiftSet(int Reps, decimal LoadKg, bool IsWarmup);
 /// page then leaves their flag out.
 /// </summary>
 /// <param name="Lift">The name of the lift.</param>
-/// <param name="OneRepMaxKg">The 1RM, recorded or estimated, the loads come from.</param>
+/// <param name="OneRepMaxKg">The 1RM the loads come from: recorded, estimated, or the starting base of a lift with neither (<see cref="LiftStart"/>).</param>
 /// <param name="Prescription"><see cref="Prescription.Lift"/>, or <see cref="Prescription.DropLift"/> for a lift marked <c>drop</c>.</param>
 /// <param name="Sets">The warm-up sets, then the working sets.</param>
 public sealed record LiftPart(string Lift, decimal OneRepMaxKg, Prescription Prescription, IReadOnlyList<LiftSet> Sets);
@@ -665,15 +665,16 @@ public static class RenfoPlanner
     /// Force parts count in the limits: with one lift up to two Renfo parts and four supports, with two lifts one Renfo
     /// part, and the hour with the general warm-up.
     /// </summary>
-    /// <param name="lifts">The chosen lifts (<see cref="ChooseLifts"/>), each with a 1RM in <paramref name="maxes"/>.</param>
-    /// <param name="maxes">The athlete's 1RM in kg, recorded or estimated, by name key of the lift.</param>
+    /// <param name="lifts">The chosen lifts (<see cref="ChooseLifts"/>), each with a 1RM in <paramref name="liftMaxes"/>.</param>
+    /// <param name="maxes">The athlete's 1RM in kg, recorded or estimated, by name key of the lift: what the supports are loaded from. A lift without one of its own is not in it.</param>
+    /// <param name="liftMaxes">The 1RM in kg the chosen lifts are loaded from, by name key (<see cref="LiftStart"/>): the athlete's own, an estimate or a starting base. Only the lifts use it.</param>
     /// <param name="barKg">The athlete's bar: no load of a lift is under it.</param>
     /// <param name="at">Where the Renfo is done (ADR 0034): only supports that can be done there are proposed.</param>
     public static RenfoProposal ForLifts(
-        IReadOnlyList<SeedMovement> lifts, MovementCatalogue movements, IReadOnlyDictionary<string, decimal> maxes, decimal barKg,
-        int warmupSeconds = WarmupSeconds, int setupSeconds = SetupSeconds, AreaFilter? at = null)
+        IReadOnlyList<SeedMovement> lifts, MovementCatalogue movements, IReadOnlyDictionary<string, decimal> maxes,
+        IReadOnlyDictionary<string, decimal> liftMaxes, decimal barKg, int warmupSeconds = WarmupSeconds, int setupSeconds = SetupSeconds, AreaFilter? at = null)
     {
-        var parts = lifts.Select(l => maxes.TryGetValue(Movement.KeyOf(l.Name), out var max)
+        var parts = lifts.Select(l => liftMaxes.TryGetValue(Movement.KeyOf(l.Name), out var max)
             ? LiftPartOf(l, max, barKg)
             : throw new ArgumentException($"'{l.Name}' has no 1RM to load it from.", nameof(lifts))).ToList();
         var supports = OneVariant([.. lifts.Select(l => (Supports(l, lifts, movements, maxes, at), true))], maxes);
@@ -792,15 +793,15 @@ public static class RenfoPlanner
 
     /// <summary>
     /// The lifts of these names, in the order given, for a Renfo for their PR (ADR 0046): one or two, each offered for
-    /// a Renfo (it has supports) and with a 1RM, recorded or estimated, in <paramref name="maxes"/>. Null when the choice
-    /// breaks one of these rules. Two lifts that interfere are not refused: the plan page warns.
+    /// a Renfo (it has supports). None needs a record: one without starts from an estimate or a base (<see cref="LiftStart"/>).
+    /// Null when the choice breaks one of these rules. Two lifts that interfere are not refused: the plan page warns.
     /// </summary>
-    public static IReadOnlyList<SeedMovement>? ChooseLifts(IReadOnlyList<string> names, MovementCatalogue movements, IReadOnlyDictionary<string, decimal> maxes)
+    public static IReadOnlyList<SeedMovement>? ChooseLifts(IReadOnlyList<string> names, MovementCatalogue movements)
     {
         var keys = names.Select(Movement.KeyOf).ToList();
         List<SeedMovement> lifts = [.. keys.Select(movements.Find).OfType<SeedMovement>()];
         return lifts.Count is >= 1 and <= MaxLifts && lifts.Count == keys.Count && keys.Distinct().Count() == keys.Count
-            && lifts.All(l => l.IsLift && l.SupportedBy.Count > 0 && maxes.ContainsKey(Movement.KeyOf(l.Name)))
+            && lifts.All(l => l.IsLift && l.SupportedBy.Count > 0)
                 ? lifts
                 : null;
     }

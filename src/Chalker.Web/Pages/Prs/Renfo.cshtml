@@ -19,6 +19,7 @@
 {
 <div class="alert alert-error" role="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p>@T["Renfo.Error", RenfoPlanner.MaxLifts]</p></div></div>
 }
+<div><ul class="lc-legend"><li><span class="tag tag-pr"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-star"/></svg></span>@T["Renfo.Legend.Pr"]</li><li><span class="tag" aria-hidden="true">≈</span>@T["Renfo.Legend.Estimate"]</li><li><span class="tag tag-start"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sprout"/></svg></span>@T["Renfo.Legend.Start"]</li></ul></div>
 <form method="get" novalidate class="stack">
 @* The picker of a PR session (#546) and its script: without it there is no search, and the plan page says which lifts interfere (ADR 0046). *@
 <div class="field" role="search" data-lift-search hidden><label for="lift-q">@T["Session.Search"]</label><input class="input" type="search" id="lift-q" placeholder="@T["Session.Search.Placeholder"]" aria-describedby="lift-q-status" autocomplete="off" data-lift-filter></div>
@@ -29,7 +30,7 @@
 <section class="stack-sm" aria-labelledby="f-@family.Key" data-family><h2 class="lift-group-title" id="f-@family.Key">@(char.ToUpperInvariant(family.Key[0]) + family.Key[1..])</h2><ul class="picks picks-3 lift-picks">
 @foreach (var tile in family.Tiles)
 {
-<li data-keywords="@tile.Keywords"><label class="pick"><input type="checkbox" name="lift" value="@tile.Id" data-name="@tile.Name" data-gene="@string.Join(' ', tile.Strong)" data-gene-mod="@string.Join(' ', tile.Moderate)" checked="@tile.Checked" disabled="@tile.Locked" data-locked="@(tile.Locked ? "true" : "false")"><span class="pick-mark" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@Html.Raw(Picto(tile.Slug))<span class="pick-name">@tile.Name</span><span class="pick-note num">@tile.Note</span><span class="pick-warn" data-warn hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span></span></span></label></li>
+<li data-keywords="@tile.Keywords"><label class="pick"><input type="checkbox" name="lift" value="@tile.Id" data-name="@tile.Name" data-gene="@string.Join(' ', tile.Strong)" data-gene-mod="@string.Join(' ', tile.Moderate)" checked="@tile.Checked"><span class="pick-mark" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg></span>@Html.Raw(Picto(tile.Slug))<span class="pick-name">@tile.Name</span><span class="pick-note num"><partial name="_LiftTag" model="tile.Note" /></span><span class="pick-warn" data-warn hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span></span></span></label></li>
 }
 </ul></section>
 }
@@ -37,8 +38,8 @@
 <section class="stack-sm" aria-labelledby="chosen-title" data-chosen-list hidden><h2 id="chosen-title">@T["Renfo.Chosen"] <span class="muted small num" data-count>@T["Session.Count", Model.Chosen, RenfoPlanner.MaxLifts]</span></h2><ul class="stack-sm">
 @foreach (var tile in Model.Families.SelectMany(f => f.Tiles))
 {
-<li class="card stack-sm" data-chosen="@tile.Id" data-why="@RenfoModel.WhyJson(tile)" hidden="@(!tile.Checked)"><div class="lift-head">@Html.Raw(Picto(tile.Slug))<h3 class="item-title">@tile.Name</h3></div>
-<p class="lift-max">@tile.Max</p>
+<li class="card stack-sm" data-chosen="@tile.Id" data-why="@RenfoModel.WhyJson(tile)" hidden="@(!tile.Checked)"><div class="lift-head">@Html.Raw(Picto(tile.Slug))<h3 class="item-title">@tile.Name</h3><p class="lift-max"><partial name="_LiftTag" model="tile.CardTag" /></p></div>
+<p class="muted small">@tile.Max</p>
 @if (tile.TechniqueLimited)
 {
 <p class="hint">@T["Renfo.Technique"]</p>

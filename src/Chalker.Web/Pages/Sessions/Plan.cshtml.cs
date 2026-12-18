@@ -37,10 +37,10 @@ internal sealed class PlanModel(
     public IReadOnlyList<Skill> Skills { get; private set; } = [];
 
     /// <summary>
-    /// A chosen lift of a Renfo for its PR (ADR 0046): its 1RM, recorded or estimated, and its Force part, drawn as the
-    /// PR session draws a lift (<see cref="Attempt"/>).
+    /// A chosen lift of a Renfo for its PR (ADR 0046): the 1RM it starts from, which is its own record, an estimate or a
+    /// starting base (#681), and its Force part, drawn as the PR session draws a lift (<see cref="Attempt"/>).
     /// </summary>
-    public sealed record LiftPick(Movement Lift, SeedMovement Seed, OneRepMax Max, string ConvertedFrom, LiftPart Part, PrAttempt Attempt, string? Slug);
+    public sealed record LiftPick(Movement Lift, SeedMovement Seed, LiftStartMax Max, LiftPart Part, PrAttempt Attempt, string? Slug);
 
     /// <summary>The chosen lifts, in the order of the address; empty for a Renfo for skills.</summary>
     public IReadOnlyList<LiftPick> Lifts { get; private set; } = [];
@@ -191,15 +191,14 @@ internal sealed class PlanModel(
     }
 
     /// <summary>
-    /// The lifts of the address, by movement id (ADR 0046): one or two different seeded lifts offered for a Renfo, each
-    /// with a 1RM, and that the area, when there is one, can hold. False for anything else, which leads back to the picker.
+    /// The lifts of the address, by movement id (ADR 0046): one or two different seeded lifts offered for a Renfo, that
+    /// the area, when there is one, can hold. False for anything else, which leads back to the picker.
     /// </summary>
     private async Task<bool> ChooseLifts(IReadOnlyList<string> asked)
     {
-        var maxes = await Maxes(Db, Catalogue, Today);
         var lifts = await Db.Movements.AsNoTracking().Where(m => m.IsLift).ToListAsync();
         var chosen = asked.Select(a => Guid.TryParse(a, out var id) ? lifts.FirstOrDefault(m => m.Id == id && m.IsSeeded) : null).ToList();
-        if (chosen.Any(m => m is null) || RenfoPlanner.ChooseLifts([.. chosen.Select(m => m!.Name)], Catalogue, maxes) is not { } seeds
+        if (chosen.Any(m => m is null) || RenfoPlanner.ChooseLifts([.. chosen.Select(m => m!.Name)], Catalogue) is not { } seeds
             || Area is { } area && seeds.Any(s => !area.Allows(s)))
         {
             return false;
@@ -208,10 +207,9 @@ internal sealed class PlanModel(
         var records = await Db.RepMaxRecords.AsNoTracking().ToListAsync();
         Lifts = [.. chosen.Zip(seeds, (lift, seed) =>
         {
-            var max = OneRepMaxes.Of(lift!.Id, records, Catalogue.RatiosFor(lift, lifts), Today)!;
+            var max = LiftStart.Of(lift!, lifts, records, Catalogue, Today, Athlete?.Sex)!;
             var part = RenfoPlanner.LiftPartOf(seed, max.LoadKg, Bar);
-            var from = max.Converted ? lifts.FirstOrDefault(m => m.Id == max.Record.MovementId)?.Name ?? "" : "";
-            return new LiftPick(lift, seed, max, from, part, Attempt(part, max), BodyMapMarkup.Slug(seed.Name));
+            return new LiftPick(lift!, seed, max, part, Attempt(part, max), BodyMapMarkup.Slug(seed.Name));
         })];
         Interference = Lifts.Count == 2 ? LiftInterference.Between(Lifts[0].Seed, Lifts[1].Seed) : null;
         return true;
@@ -224,11 +222,11 @@ internal sealed class PlanModel(
     /// The Force part of a lift as the chart and the tiles of the PR session read it (ADR 0045): the warm-up sets, then
     /// the working sets, each followed by its rest, and the 1RM as the line. No target: a Renfo does not attempt the PR.
     /// </summary>
-    private static PrAttempt Attempt(LiftPart part, OneRepMax max)
+    private static PrAttempt Attempt(LiftPart part, LiftStartMax max)
     {
         var sets = part.Sets.Select((set, i) => new PrSet(set.Reps, set.LoadKg, set.IsWarmup ? PrSetKind.Warmup : PrSetKind.Attempt,
             i == part.Sets.Count - 1 ? 0 : set.IsWarmup ? RenfoPlanner.LiftWarmupRestSeconds : part.Prescription.RestSeconds)).ToList();
-        var basis = max.Source == OneRepMaxSource.Recorded && !max.Converted ? PrBasis.Record : PrBasis.Estimate;
+        var basis = max.Kind == LiftStartKind.Base ? PrBasis.Start : max.IsRecord ? PrBasis.Record : PrBasis.Estimate;
         return new PrAttempt(basis, part.Prescription.Reps, part.Prescription == Prescription.DropLift, sets, max.LoadKg, null, null, null, null);
     }
 
@@ -236,7 +234,7 @@ internal sealed class PlanModel(
     public string Rest(LiftPick pick) => prs["Plan.Rest.Min", pick.Part.Prescription.RestSeconds / 60].Value;
 
     /// <summary>The sets of a lift as tiles, the rests between them as tiles too, with the share of the 1RM of each.</summary>
-    public IReadOnlyList<PrPlanModel.SetTile> Tiles(LiftPick pick) => PrPlanModel.Tiles(pick.Attempt, pick.Lift.Name, pick.Max, prs);
+    public IReadOnlyList<PrPlanModel.SetTile> Tiles(LiftPick pick) => PrPlanModel.Tiles(pick.Attempt, pick.Lift.Name, pick.Max.LoadKg, pick.Max.Kind == LiftStartKind.Base ? EffortOf.Start : pick.Max.IsRecord ? EffortOf.Max : EffortOf.Estimate, prs);
 
     public string Chart(LiftPick pick) => PrChart.Render(pick.Attempt, pick.Lift.Name, prs).ToString()!;
 
@@ -270,7 +268,7 @@ internal sealed class PlanModel(
         var warmupSeconds = settings.WarmupEnabled ? RenfoPlanner.WarmupSeconds : 0;
         var partRest = await Db.Athletes.Where(a => a.Id == athlete.Id).Select(a => a.PartRestSeconds).SingleAsync();
         var proposal = ForLifts
-            ? RenfoPlanner.ForLifts([.. Lifts.Select(l => l.Seed)], Catalogue, _maxes, Bar, warmupSeconds, partRest, At)
+            ? RenfoPlanner.ForLifts([.. Lifts.Select(l => l.Seed)], Catalogue, _maxes, Lifts.ToDictionary(l => l.Lift.NameKey, l => l.Max.LoadKg), Bar, warmupSeconds, partRest, At)
             : RenfoPlanner.For(Skills, Catalogue, warmupSeconds, partRest, Types, _maxes, _progress, At);
         var (movements, records, history) = (_movements, _records, _history);
 

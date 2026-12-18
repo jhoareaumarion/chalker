@@ -47,10 +47,10 @@ internal sealed class PrPlanModel(
     public sealed record SetTile(bool Rest, string Name, string Scheme, SetEffortView? Effort, string? Tag, bool Target);
 
     /// <summary>The sets of the plan as tiles, the rests between them as tiles too.</summary>
-    public IReadOnlyList<SetTile> Tiles(Pick pick) => Tiles(pick.Attempt, pick.Lift.Name, pick.Attempt.Max, prs);
+    public IReadOnlyList<SetTile> Tiles(Pick pick) => Tiles(pick.Attempt, pick.Lift.Name, pick.Attempt.Max?.LoadKg, EffortOf.Max, prs);
 
-    /// <summary>The sets of an attempt as tiles, the rests between them as tiles too, with the share of <paramref name="max"/> of each set when there is one; also the Force part of a Renfo for a lift PR (ADR 0046).</summary>
-    public static IReadOnlyList<SetTile> Tiles(PrAttempt attempt, string lift, OneRepMax? max, IStringLocalizer<Resources.Prs> prs)
+    /// <summary>The sets of an attempt as tiles, the rests between them as tiles too, with the share of <paramref name="maxKg"/> of each set when there is one; also the Force part of a Renfo for a lift PR (ADR 0046).</summary>
+    public static IReadOnlyList<SetTile> Tiles(PrAttempt attempt, string lift, decimal? maxKg, EffortOf basis, IStringLocalizer<Resources.Prs> prs)
     {
         var sets = attempt.PlanSets.ToList();
         var tiles = new List<SetTile>();
@@ -64,7 +64,7 @@ internal sealed class PrPlanModel(
                 PrSetKind.Extra => prs["Plan.Tag.Extra"].Value,
                 _ => null,
             };
-            tiles.Add(new(false, lift, $"{set.Reps} × {Kg(set.LoadKg)} kg", max is not null ? SetEffortView.Of(set.Reps, set.LoadKg, max) : null, tag, set.Kind == PrSetKind.Target));
+            tiles.Add(new(false, lift, $"{set.Reps} × {Kg(set.LoadKg)} kg", maxKg is { } max ? SetEffortView.Of(set.Reps, set.LoadKg, max, basis) : null, tag, set.Kind == PrSetKind.Target));
             if (i < sets.Count - 1)
             {
                 tiles.Add(new(true, prs["Plan.Rest"].Value, Rest(set.RestSeconds, prs), null, null, false));
