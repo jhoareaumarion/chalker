@@ -10,6 +10,7 @@ Specimen: [`../specimens/status.html`](../specimens/status.html). Styles: sectio
 | --- | --- | --- |
 | `.tag .tag-pr` | Accent fill, star icon | "PR actuel" |
 | `.tag .tag-pr-past` | Solid outline | "Ancien PR" |
+| `.tag .tag-start` | No box, sprout icon | The starting base of a lift with neither a PR nor an estimate, beside `.tag-pr` (the PR) and a plain `.tag` with « ≈ » (an estimate). The kind is named in `.visually-hidden` text, and a legend explains the three signs |
 | `.tag .tag-error` | Danger tint, warning icon | "À corriger", in the bar of a form part with a refused field |
 
 Rules: no tag for a default that needs no saying. No new colour for a new tag: a new tag is outlined unless it is one of the meanings above.

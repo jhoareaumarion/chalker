@@ -35,6 +35,7 @@ Source of truth: [`../assets/icons.svg`](../assets/icons.svg). Specimen: [`../sp
 | `i-notepad` | Notepad with a pencil | The row that fills a session by hand |
 | `i-dumbbell` | Dumbbell, slanted | "Prévoir un renfo" on the PR board (ADR 0046); not the barbell of `i-prs`, which names the PRs |
 | `i-trophy` | Cup | "Prévoir une séance PR": an attempt at a record (ADR 0045) |
+| `i-sprout` | Sprout with two leaves | The starting base of a lift without a PR (#698) |
 
 One icon has one meaning. `i-check` is the exception by design: "done" covers both the save button and the achieved state.
 

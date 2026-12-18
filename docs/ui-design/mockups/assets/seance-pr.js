@@ -53,5 +53,14 @@
     if (input.dataset.beat) input.closest('[data-chosen]').querySelector('[data-beat-line]').textContent = input.dataset.beat;
     update();
   });
+  // The states of a mockup page: a [data-pick] button chooses the lifts it lists.
+  const states = [...document.querySelectorAll('[data-pick]')];
+  for (const state of states) {
+    state.addEventListener('click', () => {
+      for (const other of states) other.setAttribute('aria-pressed', String(other === state));
+      for (const box of boxes) box.checked = state.dataset.pick.split(' ').includes(box.value);
+      update();
+    });
+  }
   update();
 })();
