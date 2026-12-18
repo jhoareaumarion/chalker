@@ -98,11 +98,11 @@ ADR 0048, mockup #609. The new blocks' few styles are in `assets/accueil.css`, h
 
 ### One « Nouvelle séance » button
 
-ADR 0052, mockup #703. « Nouvelle séance », on the home page and in the sessions list, asks the kind of session first; Renfo haltéro, PR and Renfo Skill lead to their existing first steps (`renfo-pr-1-lifts.html`, `seance-pr-1-lifts.html`, `renfo-2-families.html`). The choice pages are link tiles (`a.pick`), in ink. The five form pages follow their date with `assets/nouvelle-seance.js`, mockup only, where "now" is 18 December 2026, 18:30.
+ADR 0052, mockup #703. « Nouvelle séance », on the home page and in the sessions list, asks the kind of session first; Renfo Haltéro, PR and Renfo Skill lead to their existing first steps (`renfo-pr-1-lifts.html`, `seance-pr-1-lifts.html`, `renfo-2-families.html`). The choice pages are link tiles (`a.pick`), in ink. The five form pages follow their date with `assets/nouvelle-seance.js`, mockup only, where "now" is 18 December 2026, 18:30.
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `nouvelle-seance-1-type.html` | « Quel type de séance ? »: Opened by « Nouvelle séance » of the home page and of the sessions list: « Ta séance » (WOD, Renfo libre), then « Séance proposée » (Renfo haltéro, Renfo Skill, PR). | #704 |
+| `nouvelle-seance-1-type.html` | « Quel type de séance ? »: Opened by « Nouvelle séance » of the home page and of the sessions list: « Ta séance » (WOD, Renfo libre), then « Séance proposée » (Renfo Haltéro, Renfo Skill, PR). | #704 |
 | `nouvelle-seance-2-wod.html` | « Quel WOD ? »: Benchmark, Libre, and the photo of the whiteboard. | #704 |
 | `nouvelle-seance-2-wod-sans-photo.html` | « Quel WOD ? » without the photo: Photo reading off, or no script. | #704 |
 | `nouvelle-seance-2-wod-hors-ligne.html` | « Quel WOD ? » offline: The photo rows unavailable, with the reason. | #704 |
