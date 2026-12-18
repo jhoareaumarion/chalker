@@ -51,7 +51,6 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             athlete.ToTable(t =>
             {
                 t.HasCheckConstraint("ck_athletes_sex", "sex in ('women', 'men')");
-                t.HasCheckConstraint("ck_athletes_benchmark_loads", "benchmark_loads in ('women', 'men')");
                 t.HasCheckConstraint("ck_athletes_weekly_target", "weekly_target between 1 and 7");
                 t.HasCheckConstraint("ck_athletes_default_box", "default_box_cm in (50, 60, 75)");
                 t.HasCheckConstraint("ck_athletes_default_dumbbell", "default_dumbbell_kg in (10, 12.5, 15, 17.5, 20, 22.5)");
@@ -65,10 +64,6 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             athlete.Property(a => a.BarKg).HasDefaultValue(Athlete.Bars[0]);
             athlete.Property(a => a.Sex).HasColumnName("sex")
                 .HasConversion(s => s == null ? null : SexKey.Of(s.Value), k => k == null ? null : (Sex?)(k == "men" ? Sex.Men : Sex.Women));
-            // Expand, then contract (ADR 0003): #707 moved the choice to "sex" and copied "benchmark_loads" into it. The old
-            // column stays for the previous release, which still reads and writes it; it is kept in the model, unused, so
-            // that the snapshot does not drop it. #710 drops it, with this property and its check constraint.
-            athlete.Property<string>("BenchmarkLoads").HasColumnName("benchmark_loads");
             athlete.Property(a => a.WeeklyTarget).HasColumnName("weekly_target");
             athlete.Property(a => a.PartRestSeconds).HasDefaultValue(Athlete.PartRests[1]);
             athlete.ToTable("athletes");
