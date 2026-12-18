@@ -12,31 +12,11 @@ public enum BenchmarkLevel
     Beginner,
 }
 
-/// <summary>Which column of a prescribed load applies to an athlete (ADR 0047): their « Homme » / « Femme » choice (#624).</summary>
-public enum BenchmarkLoads
-{
-    Women,
-    Men,
-}
-
-/// <summary>The form and column value of a <see cref="BenchmarkLoads"/>: <c>women</c> or <c>men</c>.</summary>
-public static class BenchmarkLoadsKey
-{
-    public static string Of(BenchmarkLoads loads) => loads == BenchmarkLoads.Men ? "men" : "women";
-
-    /// <summary>The loads a key names; false for anything else.</summary>
-    public static bool TryParse(string? key, out BenchmarkLoads loads)
-    {
-        loads = key == "men" ? BenchmarkLoads.Men : BenchmarkLoads.Women;
-        return key is "men" or "women";
-    }
-}
-
 /// <summary>A load prescribed for women and for men, in kg (ADR 0047).</summary>
 public sealed record BenchmarkLoad(decimal MenKg, decimal WomenKg)
 {
-    /// <summary>The load of the column the athlete follows.</summary>
-    public decimal For(BenchmarkLoads loads) => loads == BenchmarkLoads.Men ? MenKg : WomenKg;
+    /// <summary>The load of the column that applies to the athlete's sex.</summary>
+    public decimal For(Sex sex) => sex == Sex.Men ? MenKg : WomenKg;
 }
 
 /// <summary>

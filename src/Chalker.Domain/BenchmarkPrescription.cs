@@ -57,7 +57,7 @@ public static class BenchmarkPrescription
     /// the column <paramref name="loads"/> names; while it is null, loads are not compared. The movements of the part's
     /// lines must be loaded.
     /// </summary>
-    public static IReadOnlyList<PrescriptionDifference> Differences(SessionPart part, BenchmarkVersion version, BenchmarkLoads? loads)
+    public static IReadOnlyList<PrescriptionDifference> Differences(SessionPart part, BenchmarkVersion version, Sex? loads)
     {
         var found = new List<PrescriptionDifference>();
         switch (part)
@@ -107,7 +107,7 @@ public static class BenchmarkPrescription
         return found;
     }
 
-    private static void Compare(int index, IReadOnlyList<PartMovement> sets, BenchmarkLine line, BenchmarkLoads? loads, List<PrescriptionDifference> found)
+    private static void Compare(int index, IReadOnlyList<PartMovement> sets, BenchmarkLine line, Sex? loads, List<PrescriptionDifference> found)
     {
         if (sets[0].Movement?.Name != line.Movement)
         {

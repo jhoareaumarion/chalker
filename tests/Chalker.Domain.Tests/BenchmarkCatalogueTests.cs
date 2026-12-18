@@ -40,7 +40,7 @@ public sealed class BenchmarkCatalogueTests
         Assert.Equal(["Thruster", "Pull-up"], rx.Lines.Select(l => l.Movement));
         Assert.Equal([21, 15, 9], rx.Lines[0].Reps);
         Assert.Equal(new BenchmarkLoad(43m, 29m), rx.Lines[0].Load);
-        Assert.Equal((43m, 29m), (rx.Lines[0].Load!.For(BenchmarkLoads.Men), rx.Lines[0].Load!.For(BenchmarkLoads.Women)));
+        Assert.Equal((43m, 29m), (rx.Lines[0].Load!.For(Sex.Men), rx.Lines[0].Load!.For(Sex.Women)));
         Assert.Null(rx.Lines[1].Load);
         Assert.Equal([12, 9, 6], fran.Version(BenchmarkLevel.Scaled).Lines[1].Reps);
         Assert.Equal("Ring row", fran.Version(BenchmarkLevel.Beginner).Lines[1].Movement);

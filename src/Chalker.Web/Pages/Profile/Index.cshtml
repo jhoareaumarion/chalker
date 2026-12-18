@@ -10,7 +10,7 @@
 }
 <div class="stack-lg">
 <h1>@T["Title"]</h1>
-@foreach (var (saved, key) in new[] { (Model.CountdownSaved, "Run.Saved"), (Model.Saved, "Defaults.Saved"), (Model.ZoneSaved, "TimeZone.Saved"), (Model.TargetSaved, "Target.Saved"), (Model.BenchmarkLoadsSaved, "BenchmarkLoads.Saved") })
+@foreach (var (saved, key) in new[] { (Model.CountdownSaved, "Run.Saved"), (Model.Saved, "Defaults.Saved"), (Model.ZoneSaved, "TimeZone.Saved"), (Model.TargetSaved, "Target.Saved"), (Model.SexSaved, "Sex.Saved") })
 {
     if (saved)
     {
@@ -33,12 +33,11 @@
 <li><partial name="_SettingsRow" model='new SettingsRow("/profile/time-zone", T["TimeZone.Title"].Value, Model.Zone)' /></li>
 </ul>
 </section>
-<section class="stack-sm" aria-labelledby="h-benchmarks">
-<h2 id="h-benchmarks">@T["BenchmarkLoads.Title"]</h2>
-@* The script saves on change and hides the button (#677); without it « Enregistrer » saves. *@
-<form method="post" action="/profile?handler=BenchmarkLoads" asp-antiforgery="true" class="card stack-sm" data-benchmark-loads-save>
-<partial name="_BenchmarkLoads" model="Model.BenchmarkLoads" />
-<button type="submit" class="btn btn-sm" data-save-button><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Save"]</button>
+<section class="stack-sm" aria-labelledby="h-sex">
+<h2 id="h-sex">@T["Sex.Title"]</h2>
+@* Saved when a choice is made (sessions.js); there is no button, so saving needs the script (#707). *@
+<form method="post" action="/profile?handler=Sex" asp-antiforgery="true" class="card stack-sm" autocomplete="off" data-sex-save>
+<partial name="_Sex" model='new SexChoice(Model.Sex, T["Sex.Hint"].Value, null, true)' />
 </form>
 </section>
 @if (Model.PushPublicKey is not null)

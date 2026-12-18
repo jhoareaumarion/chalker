@@ -56,7 +56,8 @@ One row per member who has signed in (#23).
 | `family_order` | text[] | null; the skillset keys in the order of the home page tiles. The column keeps the name it had when skillsets were called families (#350). Null: the order of the tree. A skillset not listed comes last |
 | `countdown_seconds` | smallint | not null, default 3; the get-ready countdown of a run, 3 or 5 (#267) |
 | `bar_kg` | smallint | not null, default 20; the bar the athlete loads, 20, 15 or 10 (#333, #340) |
-| `benchmark_loads` | text | null; `women` or `men`, the column of the benchmarks' prescribed loads that applies to the athlete: « Femme » or « Homme » (#624, ADR 0047). Null until chosen; nothing else uses it |
+| `sex` | text | null; check `women` or `men`: « Femme » or « Homme », the athlete's sex (#707, ADR 0047). Null until chosen. Asked in the first step of the onboarding and shown in Profil; the benchmarks use it to pick the column of a prescribed load that applies |
+| `benchmark_loads` | text | null; check `women` or `men`. Unused since #707: `sex` replaces it, copied from it by the migration, and the column stays until #710 drops it (ADR 0003: the previous release still reads it) |
 | `weekly_target` | smallint | null; check 1 to 7; the sessions a week the athlete aims at, set in the profile (#613, ADR 0048). Null: no target, and the home page counts the weeks with at least one done session. Cleared with the row by a reset (#554) |
 | `part_rest_seconds` | smallint | not null, default 120; the rest between two parts of a run, 60, 120, 180 or 300 (#332) |
 | `default_box_cm` | numeric(5,2) | not null, 60 by default; 50, 60 or 75 (#98) |

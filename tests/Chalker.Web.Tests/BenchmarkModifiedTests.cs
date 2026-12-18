@@ -125,7 +125,7 @@ public class BenchmarkModifiedTests(PostgresServer postgres) : IAsyncLifetime
         var reps = await Save(browser, new() { ["Parts[0].Reps[1]"] = "20" });
         await using (var scope = _app.Services.CreateAsyncScope())
         {
-            await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database.ExecuteSqlRawAsync("update athletes set benchmark_loads = null", TestContext.Current.CancellationToken);
+            await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database.ExecuteSqlRawAsync("update athletes set sex = null", TestContext.Current.CancellationToken);
         }
 
         Assert.Null((await (await browser.Get(loadOnly)).ReadHtml()).QuerySelector(".tag-modified"));
@@ -175,7 +175,7 @@ public class BenchmarkModifiedTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     private static async Task Choose(HttpClient browser, string loads) =>
-        await browser.Post("/profile?handler=BenchmarkLoads", await browser.AntiforgeryToken("/profile"), ("BenchmarkLoads", loads));
+        await browser.Post("/profile?handler=Sex", await browser.AntiforgeryToken("/profile"), ("Sex", loads));
 
     private async Task<Guid> IdOf(string movement)
     {
