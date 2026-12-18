@@ -98,11 +98,11 @@ ADR 0048, mockup #609. The new blocks' few styles are in `assets/accueil.css`, h
 
 ### One « Nouvelle séance » button
 
-ADR 0052, mockup #703. « Nouvelle séance », on the home page and in the sessions list, asks the kind of session first; Renfo haltéro, PR and Renfo Skill lead to their existing first steps (`renfo-pr-1-lifts.html`, `seance-pr-1-lifts.html`, `renfo-2-families.html`). The choice pages are link tiles (`a.pick`), in ink. The four form pages follow their date with `assets/nouvelle-seance.js`, mockup only, where "now" is 18 December 2026, 18:30.
+ADR 0052, mockup #703. « Nouvelle séance », on the home page and in the sessions list, asks the kind of session first; Renfo haltéro, PR and Renfo Skill lead to their existing first steps (`renfo-pr-1-lifts.html`, `seance-pr-1-lifts.html`, `renfo-2-families.html`). The choice pages are link tiles (`a.pick`), in ink. The five form pages follow their date with `assets/nouvelle-seance.js`, mockup only, where "now" is 18 December 2026, 18:30.
 
 | File | Shows | Issues |
 | --- | --- | --- |
-| `nouvelle-seance-1-type.html` | « Quel type de séance ? »: Opened by « Nouvelle séance » of the home page and of the sessions list: WOD, Renfo haltéro, PR, Renfo Skill. | #704 |
+| `nouvelle-seance-1-type.html` | « Quel type de séance ? »: Opened by « Nouvelle séance » of the home page and of the sessions list: WOD, Renfo haltéro, PR, Renfo Skill, Renfo libre. | #704 |
 | `nouvelle-seance-2-wod.html` | « Quel WOD ? »: Benchmark, Libre, and the photo of the whiteboard. | #704 |
 | `nouvelle-seance-2-wod-sans-photo.html` | « Quel WOD ? » without the photo: Photo reading off, or no script. | #704 |
 | `nouvelle-seance-2-wod-hors-ligne.html` | « Quel WOD ? » offline: The photo rows unavailable, with the reason. | #704 |
@@ -110,6 +110,7 @@ ADR 0052, mockup #703. « Nouvelle séance », on the home page and in the sessi
 | `nouvelle-seance-libre-a-venir.html` | Libre: a date to come, a score already typed: Score and RPE hidden, the message that says so, « Planifier ». | #704 |
 | `nouvelle-seance-benchmark.html` | Benchmark: the form, dated now: Fran Rx, its result and the RPE asked. | #704 |
 | `nouvelle-seance-benchmark-a-venir.html` | Benchmark: a date to come: Fran Rx as a plan, nothing typed, so no message. | #704 |
+| `nouvelle-seance-renfo-libre.html` | Renfo libre: the empty form: A new session with a Renfo part, nothing proposed. | #704 |
 | `nouvelle-seance-refus.html` | A score refused for a session to come: Without the script: the server's answer. | #704 |
 
 ### Planned WODs
