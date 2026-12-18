@@ -374,7 +374,8 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await page.Locator("button[data-act=add-part]").ClickAsync();
         await page.Locator("#partie-2").GetByRole(AriaRole.Radio, new() { Name = "Libre" }).CheckAsync();
         await page.Locator("#p2-desc").FillAsync("Retour au calme");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        // #704: the date to come makes the button of the form « Planifier ».
+        await page.GetByRole(AriaRole.Button, new() { Name = "Planifier", Exact = true }).ClickAsync();
         // Saving leads to the page of the plan (#558).
         await Assertions.Expect(page.Locator("main .stack-sm .tag")).ToHaveTextAsync("Planifiée");
     }

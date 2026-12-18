@@ -296,6 +296,76 @@ document.addEventListener('change', (event) => {
   }
 });
 
+// The form of a new session follows its date (ADR 0052): a date to come hides the score and the RPE, which a plan has
+// not, and the button reads « Planifier »; a past date shows them again as typed. The server judges the same on saving.
+// "Now" is the server's time, in the athlete's zone, so that both agree when the clock of the phone is wrong; a copy
+// kept on the phone has only that clock.
+const clockGaps = new WeakMap();
+const isAhead = (form) => {
+  const date = form.querySelector('input[data-now]');
+  if (!clockGaps.has(date)) clockGaps.set(date, document.body.dataset.kept ? 0 : Date.parse(date.dataset.now) - Date.now());
+  return date.value.slice(0, 16) > localMinute(date.dataset.zone, Date.now() + clockGaps.get(date));
+};
+
+const followedForm = () => document.querySelector('input[data-now]:not([data-now=""])')?.form ?? null;
+
+const typeOf = (part) => part.querySelector('.seg-types input:checked')?.value;
+
+// A score is typed under the rules of the server (SessionInput.TypedTooEarly): a 0 is none, nor is an EMOM's sum of sets.
+const hasScore = (part) => {
+  const given = (names) => names.flatMap((name) => [...part.querySelectorAll(`input[name*=".${name}"]`)].map((input) => input.value.trim()));
+  switch (typeOf(part)) {
+    case 'amrap': return given(['Rounds', 'ExtraReps', 'LastRound[']).some((value) => value.replace(/^0+/, '') !== '');
+    case 'for_time': return given(['TimeMin', 'TimeSec', 'RepsAtCap']).some((value) => value !== '');
+    case 'emom': {
+      const total = part.querySelector('input[name$=".TotalReps"]');
+      return total.value.trim() !== '' && total.value.trim() !== total.dataset.sum;
+    }
+    default: return false;
+  }
+};
+
+const followDate = () => {
+  const form = followedForm();
+  if (!form) return;
+  const ahead = isAhead(form);
+  for (const element of form.querySelectorAll('[data-when]')) element.hidden = (element.dataset.when === 'ahead') !== ahead;
+  const parts = [...form.querySelectorAll('section.part')];
+  const rated = Boolean(form.querySelector('input[name="Rpe"]:checked')?.value);
+  const notice = form.querySelector('[data-unsaved-result]');
+  notice.hidden = !(ahead && (rated || parts.some(hasScore)));
+  const scored = parts.some((part) => ['amrap', 'for_time', 'emom'].includes(typeOf(part)));
+  notice.querySelector('p').textContent = notice.hidden ? '' : scored ? notice.dataset.score : notice.dataset.rpe;
+};
+for (const type of ['input', 'change']) {
+  document.addEventListener(type, (event) => {
+    if (event.target.form && event.target.form === followedForm()) followDate();
+  });
+}
+document.addEventListener('chalker:changed', followDate);
+
+// What is hidden stays in the page and is left out of what is saved. A round trip that only redraws the form
+// (data-return buttons, named Action) carries it, so that it comes back.
+let saving = false;
+document.addEventListener('submit', (event) => {
+  saving = event.submitter?.name !== 'Action';
+  followDate();
+}, true);
+document.addEventListener('formdata', (event) => {
+  const form = event.target;
+  if (!saving || form !== followedForm() || !isAhead(form)) return;
+  for (const field of form.querySelectorAll('[data-when="past"] [name]')) event.formData.delete(field.name);
+});
+
+// « Renfo libre » without a network: the copy of the form is the same for every address, which says the type.
+if (document.body.dataset.kept && followedForm() && new URLSearchParams(location.search).get('type') === 'accessory') {
+  const form = followedForm();
+  const eyebrow = form.querySelector('[data-renfo-eyebrow]');
+  form.querySelector('#p1-t-accessory').checked = true;
+  eyebrow.textContent = eyebrow.dataset.renfoEyebrow;
+  form.querySelector('.back-title a').href = eyebrow.dataset.renfoBack;
+}
+
 // The menu of a movement line closes on a tap elsewhere and on Escape.
 const closeMenus = (except) => {
   for (const menu of document.querySelectorAll('.line-menu[open]')) {
@@ -773,10 +843,13 @@ const forgetDrafts = () => {
   }
 };
 
+// The date is kept once it was chosen: not the "now" a form opens on, but also a date the server drew back (#704).
 const snapshotOf = (form) => {
   const date = form.querySelector('input[name="Date"]');
+  const drawnBack = date.dataset.now && !document.body.dataset.kept
+    && date.defaultValue.slice(0, 16) !== localMinute(date.dataset.zone, Date.parse(date.dataset.now));
   return {
-    date: date.value === date.defaultValue ? null : date.value,
+    date: date.value === date.defaultValue && !drawnBack ? null : date.value,
     notes: form.querySelector('textarea[name="Notes"]').value,
     rpe: form.querySelector('input[name="Rpe"]:checked')?.value ?? null,
     parts: [...form.querySelectorAll('section.part')].map((part) => {
@@ -812,6 +885,22 @@ const restore = (form, snapshot) => {
   document.dispatchEvent(new Event('chalker:changed'));
 };
 
+// The server's answer to a plan it refused lacks the score and the RPE that were hidden, as they were not sent (ADR 0052):
+// they are taken back from the draft, whose parts are those of the form.
+const restoreResults = (form, kept) => {
+  const holder = document.createElement('template');
+  holder.innerHTML = kept.parts.join('');
+  if (kept.parts.length !== form.querySelectorAll('section.part').length) return;
+  for (const given of holder.content.querySelectorAll('[data-when="past"] input[name]')) {
+    const same = [...form.querySelectorAll(`input[name="${CSS.escape(given.name)}"]`)];
+    if (given.type !== 'radio') same.forEach((field) => { field.value = given.getAttribute('value') ?? ''; });
+    else if (given.hasAttribute('checked')) same.forEach((field) => { field.checked = field.value === given.value; });
+  }
+  const rated = kept.rpe && form.querySelector(`input[name="Rpe"][value="${kept.rpe}"]`);
+  if (rated) rated.checked = true;
+  document.dispatchEvent(new Event('chalker:changed'));
+};
+
 // Takes up the draft of a new session, then keeps it as it changes. `done` forgets it, once saved or queued.
 const keepDraft = (form, noticeOf, drawn) => {
   let timer = null;
@@ -843,6 +932,8 @@ const keepDraft = (form, noticeOf, drawn) => {
       location.reload();
     });
     form.prepend(notice);
+  } else if (kept?.parts?.length && !drawn && isAhead(form)) {
+    restoreResults(form, kept);
   }
 
   for (const type of ['input', 'change']) form.addEventListener(type, changed);

@@ -26,7 +26,7 @@ public class LogSessionTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var sessions = await (await browser.Get("/sessions")).ReadHtml();
-        Assert.Equal("Nouvelle séance", sessions.QuerySelector("main a[href='/sessions/choose']")!.TextContent.Trim());
+        Assert.Equal("Nouvelle séance", sessions.QuerySelector("main a[href='/sessions/choose?from=sessions']")!.TextContent.Trim());
 
         var page = await (await browser.Get("/sessions/new")).ReadHtml();
         Assert.Equal("datetime-local", page.QuerySelector("input#date")!.GetAttribute("type"));

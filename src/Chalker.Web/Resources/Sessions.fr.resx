@@ -25,7 +25,7 @@
     <value>Date et heure</value>
   </data>
   <data name="Field.Date.Hint" xml:space="preserve">
-    <value>Une date ou une heure à venir planifie la séance ; son score se saisit une fois la séance passée.</value>
+    <value>Une date ou une heure à venir planifie la séance ; son score se saisit une fois la séance passée.</value>
   </data>
   <data name="Field.Notes" xml:space="preserve">
     <value>Notes</value>
@@ -1551,31 +1551,22 @@
   <data name="Tiles.Next" xml:space="preserve">
     <value>Mouvement suivant</value>
   </data>
-  <data name="Sheet.Camera" xml:space="preserve">
+  <data name="Photo.Camera" xml:space="preserve">
     <value>Prendre le tableau en photo</value>
   </data>
-  <data name="Sheet.Camera.Hint" xml:space="preserve">
-    <value>Le tableau est lu, puis la photo est effacée.</value>
+  <data name="Photo.Camera.Hint" xml:space="preserve">
+    <value>La séance se remplit, tu vérifies.</value>
   </data>
-  <data name="Sheet.Gallery" xml:space="preserve">
+  <data name="Photo.Gallery" xml:space="preserve">
     <value>Choisir une photo</value>
   </data>
-  <data name="Sheet.Gallery.Hint" xml:space="preserve">
-    <value>Dans ta galerie.</value>
+  <data name="Photo.Gallery.Hint" xml:space="preserve">
+    <value>Depuis ta galerie.</value>
   </data>
-  <data name="Sheet.Manual" xml:space="preserve">
-    <value>Personnalisée</value>
-  </data>
-  <data name="Sheet.Manual.Hint" xml:space="preserve">
-    <value>Un formulaire vide.</value>
-  </data>
-  <data name="Sheet.Reading" xml:space="preserve">
+  <data name="Photo.Reading" xml:space="preserve">
     <value>Lecture du tableau…</value>
   </data>
-  <data name="Sheet.Cancel" xml:space="preserve">
-    <value>Annuler</value>
-  </data>
-  <data name="Sheet.Offline" xml:space="preserve">
+  <data name="Photo.Offline" xml:space="preserve">
     <value>Indisponible hors connexion</value>
   </data>
   <data name="Photo.Failed" xml:space="preserve">
@@ -1789,7 +1780,7 @@
     <value>Aucune série de 3 complète : pas encore de PR.</value>
   </data>
   <data name="Plan.Lifts.Step" xml:space="preserve">
-    <value>Renfo haltéro · étape 2 sur 2 · suggestion</value>
+    <value>Renfo Haltéro · étape 2 sur 2 · suggestion</value>
   </data>
   <data name="Plan.Lifts.Eyebrow" xml:space="preserve">
     <value>Force · {0} min · le lift</value>
@@ -1827,12 +1818,6 @@
   <data name="Plan.Lifts.Technique" xml:space="preserve">
     <value>Ce renfo construit la force. La technique se travaille avec la barre, en séance.</value>
   </data>
-  <data name="Sheet.Benchmark" xml:space="preserve">
-    <value>Benchmark</value>
-  </data>
-  <data name="Sheet.Benchmark.Hint" xml:space="preserve">
-    <value>Un WOD connu, Fran, Grace… pour comparer ton résultat.</value>
-  </data>
   <data name="Benchmark.Eyebrow" xml:space="preserve">
     <value>Benchmark</value>
   </data>
@@ -1847,21 +1832,6 @@
   </data>
   <data name="Benchmark.Dropped" xml:space="preserve">
     <value>Cette partie n’est plus {0} · {1} : son type a changé.</value>
-  </data>
-  <data name="BenchPlan.Step1" xml:space="preserve">
-    <value>Planifier · benchmark · étape 1 sur 2</value>
-  </data>
-  <data name="BenchPlan.Step2" xml:space="preserve">
-    <value>Planifier · benchmark · étape 2 sur 2</value>
-  </data>
-  <data name="BenchPlan.Intro" xml:space="preserve">
-    <value>Choisis le benchmark à planifier. Tu compareras ton résultat une fois la séance faite.</value>
-  </data>
-  <data name="BenchPlan.Fill" xml:space="preserve">
-    <value>Préparer la séance</value>
-  </data>
-  <data name="PlanBenchmark.Eyebrow" xml:space="preserve">
-    <value>Planifier · benchmark</value>
   </data>
   <data name="Bench.Step1" xml:space="preserve">
     <value>Étape 1 sur 2</value>
@@ -2136,9 +2106,6 @@
   <data name="Mark.Again" xml:space="preserve">
     <value>Confirme à nouveau pour retirer la marque.</value>
   </data>
-  <data name="Error.PlanNotAhead" xml:space="preserve">
-    <value>Une séance planifiée est à venir. Maintenant : {0}.</value>
-  </data>
   <data name="Error.ScoreTooEarly" xml:space="preserve">
     <value>Le score se saisit une fois la séance passée.</value>
   </data>
@@ -2147,18 +2114,6 @@
   </data>
   <data name="Error.ResultTooEarly" xml:space="preserve">
     <value>Le score se saisit une fois la séance passée.</value>
-  </data>
-  <data name="PlanWod.Eyebrow" xml:space="preserve">
-    <value>Planifier · WOD libre</value>
-  </data>
-  <data name="PlanWod.Title" xml:space="preserve">
-    <value>Planifier une séance</value>
-  </data>
-  <data name="PlanWod.Now" xml:space="preserve">
-    <value>ddd d MMM yyyy, HH:mm</value>
-  </data>
-  <data name="Field.PlannedDate.Hint" xml:space="preserve">
-    <value>À venir. Pour une séance déjà faite, « Faire une séance ».</value>
   </data>
   <data name="Field.ScoreLater" xml:space="preserve">
     <value>Le score se saisit une fois la séance passée : en la validant, ou à la fin de « Lancer ».</value>
@@ -2232,58 +2187,88 @@
   <data name="Run.Problem.score" xml:space="preserve">
     <value>Un score de WOD est à corriger : reprends la fin de la séance.</value>
   </data>
-  <data name="PlanKind.Title" xml:space="preserve">
+  <data name="Choose.Title" xml:space="preserve">
     <value>Quel type de séance ?</value>
   </data>
-  <data name="PlanKind.Eyebrow" xml:space="preserve">
-    <value>Planifier une séance</value>
-  </data>
-  <data name="PlanKind.Intro" xml:space="preserve">
-    <value>Choisis ce que tu veux faire : la suite te propose la séance, que tu changes avant de la planifier.</value>
-  </data>
-  <data name="PlanKind.Wod" xml:space="preserve">
+  <data name="Choose.Wod" xml:space="preserve">
     <value>WOD</value>
   </data>
-  <data name="PlanKind.Wod.Hint" xml:space="preserve">
+  <data name="Choose.Wod.Hint" xml:space="preserve">
     <value>AMRAP, For Time ou EMOM</value>
   </data>
-  <data name="PlanKind.Renfo" xml:space="preserve">
-    <value>Renfo haltéro</value>
+  <data name="Choose.Lifts" xml:space="preserve">
+    <value>Renfo Haltéro</value>
   </data>
-  <data name="PlanKind.Renfo.Hint" xml:space="preserve">
+  <data name="Choose.Lifts.Hint" xml:space="preserve">
     <value>Faire monter 1 ou 2 PR</value>
   </data>
-  <data name="PlanKind.Pr" xml:space="preserve">
+  <data name="Choose.Pr" xml:space="preserve">
     <value>PR</value>
   </data>
-  <data name="PlanKind.Pr.Hint" xml:space="preserve">
+  <data name="Choose.Pr.Hint" xml:space="preserve">
     <value>Tenter un PR sur 1 à 3 lifts</value>
   </data>
-  <data name="PlanKind.Skill" xml:space="preserve">
+  <data name="Choose.Skill" xml:space="preserve">
     <value>Renfo Skill</value>
   </data>
-  <data name="PlanKind.Skill.Hint" xml:space="preserve">
+  <data name="Choose.Skill.Hint" xml:space="preserve">
     <value>Progresser sur tes skills</value>
   </data>
-  <data name="PlanWod.Choice.Title" xml:space="preserve">
+  <data name="ChooseWod.Title" xml:space="preserve">
     <value>Quel WOD ?</value>
   </data>
-  <data name="PlanWod.Choice.Eyebrow" xml:space="preserve">
-    <value>Planifier · WOD</value>
+  <data name="ChooseWod.Eyebrow" xml:space="preserve">
+    <value>Nouvelle séance · WOD</value>
   </data>
-  <data name="PlanWod.Choice.Intro" xml:space="preserve">
+  <data name="ChooseWod.Intro" xml:space="preserve">
     <value>Un benchmark pour comparer ton résultat, ou ton propre WOD.</value>
   </data>
-  <data name="PlanWod.Choice.Benchmark" xml:space="preserve">
+  <data name="ChooseWod.Benchmark" xml:space="preserve">
     <value>Benchmark</value>
   </data>
-  <data name="PlanWod.Choice.Benchmark.Hint" xml:space="preserve">
+  <data name="ChooseWod.Benchmark.Hint" xml:space="preserve">
     <value>Fran, Cindy… dans ta version</value>
   </data>
-  <data name="PlanWod.Choice.Free" xml:space="preserve">
+  <data name="ChooseWod.Free" xml:space="preserve">
     <value>Libre</value>
   </data>
-  <data name="PlanWod.Choice.Free.Hint" xml:space="preserve">
+  <data name="ChooseWod.Free.Hint" xml:space="preserve">
     <value>Ton WOD, comme au tableau</value>
+  </data>
+  <data name="Choose.Own" xml:space="preserve">
+    <value>Ta séance</value>
+  </data>
+  <data name="Choose.Own.Text" xml:space="preserve">
+    <value>Faite ou à venir, tu la saisis.</value>
+  </data>
+  <data name="Choose.Free" xml:space="preserve">
+    <value>Renfo libre</value>
+  </data>
+  <data name="Choose.Free.Hint" xml:space="preserve">
+    <value>Saisir le renfo de ton choix</value>
+  </data>
+  <data name="Choose.Made" xml:space="preserve">
+    <value>Séance proposée</value>
+  </data>
+  <data name="Choose.Made.Text" xml:space="preserve">
+    <value>Chalker te la prépare, tu l’ajustes.</value>
+  </data>
+  <data name="Photo.Title" xml:space="preserve">
+    <value>Depuis le tableau</value>
+  </data>
+  <data name="New.Eyebrow.Free" xml:space="preserve">
+    <value>Nouvelle séance · WOD libre</value>
+  </data>
+  <data name="New.Eyebrow.Renfo" xml:space="preserve">
+    <value>Nouvelle séance · Renfo libre</value>
+  </data>
+  <data name="New.Eyebrow.Benchmark" xml:space="preserve">
+    <value>Nouvelle séance · benchmark</value>
+  </data>
+  <data name="New.Unsaved.Score" xml:space="preserve">
+    <value>Le score et le RPE déjà saisis ne seront pas enregistrés avec la séance planifiée. Remets une date passée pour les retrouver.</value>
+  </data>
+  <data name="New.Unsaved.Rpe" xml:space="preserve">
+    <value>Le RPE déjà saisi ne sera pas enregistré avec la séance planifiée. Remets une date passée pour le retrouver.</value>
   </data>
 </root>

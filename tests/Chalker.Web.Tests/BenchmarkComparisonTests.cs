@@ -159,7 +159,7 @@ public class BenchmarkComparisonTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["35 kg"], page.QuerySelectorAll(".tile-scheme .changed").Select(c => c.TextContent));
         Assert.Equal(5, page.QuerySelectorAll("li.day-sep").Length);
         Assert.Contains($"/sessions/{modified}", cards.Select(c => c.QuerySelector(".item-title a")!.GetAttribute("href")));
-        Assert.Null(page.QuerySelector(".cal, [data-new-session], a[href='/sessions/choose']"));
+        Assert.Null(page.QuerySelector(".cal, a[href^='/sessions/choose']"));
         Assert.DoesNotContain("1:40", page.QuerySelector("main")!.TextContent);
     }
 

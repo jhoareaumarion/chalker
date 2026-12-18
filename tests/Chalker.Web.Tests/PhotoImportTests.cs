@@ -503,24 +503,24 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Without_the_settings_there_is_no_sheet_and_the_handler_is_gone()
+    public async Task Without_the_settings_there_are_no_photo_rows_and_the_handler_is_gone()
     {
         await using var bare = new ChalkerFactory(postgres);
         await bare.InitializeAsync();
         var browser = await bare.SignedInBrowser(StubUser.Member());
 
-        Assert.Null((await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("[data-sheet]"));
+        Assert.Null((await (await browser.Get("/sessions/choose/wod")).ReadHtml()).QuerySelector("[data-photo-rows], input[type=file]"));
         Assert.Equal(HttpStatusCode.NotFound, (await Upload(browser, Jpeg(DateTime.MinValue))).StatusCode);
     }
 
     [Fact]
-    public async Task Disabled_by_the_flag_there_is_no_sheet_and_the_handler_is_gone()
+    public async Task Disabled_by_the_flag_there_are_no_photo_rows_and_the_handler_is_gone()
     {
         var app = Configured();
         app.Settings["Chalker:PhotoReading:Enabled"] = "false";
         var browser = await app.SignedInBrowser(StubUser.Member());
 
-        Assert.Null((await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("[data-sheet]"));
+        Assert.Null((await (await browser.Get("/sessions/choose/wod")).ReadHtml()).QuerySelector("[data-photo-rows], input[type=file]"));
         Assert.Equal(HttpStatusCode.NotFound, (await Upload(browser, Jpeg(DateTime.MinValue))).StatusCode);
     }
 
@@ -544,19 +544,22 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task With_the_settings_the_list_offers_the_sheet_and_keeps_the_link()
+    public async Task With_the_settings_Quel_WOD_has_the_two_photo_rows_hidden_until_the_script_shows_them()
     {
         var browser = await Configured().SignedInBrowser(StubUser.Member());
-        await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"), ("Date", "2020-01-02T10:00"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", "x"));
 
-        var page = await (await browser.Get("/sessions")).ReadHtml();
+        var page = await (await browser.Get("/sessions/choose/wod")).ReadHtml();
 
-        Assert.Equal(4, page.QuerySelectorAll("[data-sheet] ul.list > li").Length);
-        Assert.Equal(["Benchmark", "Personnalisée", "Prendre le tableau en photo", "Choisir une photo"], page.QuerySelectorAll("[data-sheet] .row-title").Select(t => t.TextContent));
-        Assert.Equal("/sessions/choose", page.QuerySelector("[data-new-session]")!.GetAttribute("href"));
-        Assert.Equal(2, page.QuerySelectorAll("[data-sheet] input[type=file]").Length);
+        var rows = page.QuerySelector("[data-photo-rows]")!;
+        Assert.True(rows.HasAttribute("hidden"));
+        Assert.Equal("Depuis le tableau", rows.QuerySelector("h2")!.TextContent);
+        Assert.Equal(["Prendre le tableau en photo", "Choisir une photo"], rows.QuerySelectorAll(".row-title").Select(t => t.TextContent));
+        Assert.Equal(2, rows.QuerySelectorAll("input[type=file]").Length);
         // A form with its own action gets no antiforgery token unless asked (the upload was refused with a 403 in production).
-        Assert.All(page.QuerySelectorAll("[data-sheet] form[data-photo-form]"), f => Assert.NotNull(f.QuerySelector("input[name=__RequestVerificationToken]")));
+        Assert.All(rows.QuerySelectorAll("form[data-photo-form]"), f => Assert.NotNull(f.QuerySelector("input[name=__RequestVerificationToken]")));
+        // The home page and the sessions list only link to the choice.
+        Assert.Null((await (await browser.Get("/")).ReadHtml()).QuerySelector("main input[type=file], main dialog"));
+        Assert.Null((await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main input[type=file], main dialog"));
     }
 
     [Fact]

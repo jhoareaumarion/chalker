@@ -26,7 +26,7 @@ var names = string.Join(", ", Model.Completed.Select(m => $"« {m.Name} »"));
 @* The figures of both blocks' cards, drawn once (#610, #611). *@
 @Chalker.Web.FigurePictograms.FigurePictogram.Defs(Chalker.Web.Pages.Sessions.MovementTiles.Names((Model.Shown is { } top ? [top, .. Model.ToRate] : Model.ToRate).SelectMany(r => r.Parts)))
 }
-@* #604, #610, #693, ADR 0048: at most one session, as the card of the sessions list; « Faire une séance » and « Planifier une séance » (#645, ADR 0049) in every case. *@
+@* #604, #610, #693, ADR 0048: at most one session, as the card of the sessions list; « Nouvelle séance » (#704, ADR 0052) in every case. *@
 <section aria-labelledby="h-today" class="stack-sm">
 <div class="title-row"><h2 id="h-today">@T["Home.Today.Title"]</h2></div>
 @if (Model.Shown is { } shown)
@@ -40,7 +40,7 @@ else
 {
 <p class="muted">@T["Home.Today.Nothing"]</p>
 }
-<div class="btn-row"><a class="@(Model.Shown is null ? "btn btn-primary" : "btn")" href="/sessions/choose" data-new-session><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Home.Today.Start"]</a><a class="btn" href="/sessions/plan/kind"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sessions"/></svg> @T["Home.Today.Plan"]</a></div>
+<div class="btn-row"><a class="@(Model.Shown is null ? "btn btn-primary" : "btn")" href="/sessions/choose"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @SessionsT["New.Button"]</a></div>
 </section>
 @* #611, ADR 0048: what waits, one line each; left out when nothing does. The outbox is the phone's: its line and, when it is alone, the block are shown by the script. *@
 <section aria-labelledby="h-wait" class="stack-sm" data-pending hidden="@(!Model.HasPending)">
@@ -152,5 +152,4 @@ else
 }
 <p class="muted small">@Muscles["Review.Suggestion"]@if (note is not null) {<text> </text>@Muscles["Review.ProvisionalDays", Model.Review.HistoryDays]}</p>
 </section>
-<partial name="Sessions/_NewSheet" />
 </div>

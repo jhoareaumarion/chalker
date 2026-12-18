@@ -102,11 +102,11 @@ public class PlannedWodInputTests
     }
 
     [Fact]
-    public void A_plan_of_libre_is_to_come_while_another_plan_may_be_dated_earlier_today()
+    public void The_date_and_time_alone_make_a_session_done_or_a_plan()
     {
-        Assert.Equal([new FormError(null, SessionError.PlanNotAhead)], SessionInput.Validate(Now.AddMinutes(-30), null, [Amrap()], Now, planned: true, ahead: true).Errors);
-        Assert.Equal([new FormError(null, SessionError.PlanNotAhead)], SessionInput.Validate(Now, null, [Amrap()], Now, planned: true, ahead: true).Errors);
-        Assert.Empty(SessionInput.Validate(Now.AddMinutes(1), null, [Amrap()], Now, planned: true, ahead: true).Errors);
-        Assert.Empty(SessionInput.Validate(Now.AddMinutes(-30), null, [Amrap()], Now, planned: true).Errors);
+        Assert.False(SessionInput.Validate(Now, null, [Amrap("5")], Now, canPlan: true).Value!.Planned);
+        Assert.True(SessionInput.Validate(Now.AddMinutes(1), null, [Amrap()], Now, canPlan: true).Value!.Planned);
+        // A proposed session is a plan at any time of its day.
+        Assert.True(SessionInput.Validate(Now.AddMinutes(-30), null, [Amrap()], Now, planned: true).Value!.Planned);
     }
 }

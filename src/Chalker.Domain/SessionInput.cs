@@ -69,9 +69,6 @@ public enum SessionError
     /// <summary>A tile of an AMRAP's last round is above the count of its line (#521).</summary>
     LastRoundOverCount,
 
-    /// <summary>A plan opened as such (« Libre », ADR 0049) is dated after now, not only today or later.</summary>
-    PlanNotAhead,
-
     /// <summary>An AMRAP's score typed for a session dated later (ADR 0049): it is entered once the session is past.</summary>
     ScoreTooEarly,
 
@@ -168,13 +165,12 @@ public static class SessionInput
     /// Checks the date and time (not after <paramref name="now"/>, ADR 0018), the notes (up to 2000 characters)
     /// and every part under the rules of its type. Line breaks arrive as CRLF from a browser and are kept as LF, so
     /// one line break counts as one character. Blank optional fields become null.
-    /// A plan (#204, ADR 0029) is dated the day of <paramref name="now"/> or later instead, at any time; with
-    /// <paramref name="ahead"/> (« Libre », ADR 0049) after <paramref name="now"/>. With <paramref name="canPlan"/>, a
+    /// A plan (#204, ADR 0029) is dated the day of <paramref name="now"/> or later instead, at any time. With <paramref name="canPlan"/>, a
     /// date and time after <paramref name="now"/> make a plan instead of being refused (#257).
     /// A plan has no score yet (ADR 0049): its AMRAP, For Time and EMOM parts are saved without one, and a score typed
     /// for it is refused rather than dropped. A done session has the score of every such part.
     /// </summary>
-    public static (Valid? Value, IReadOnlyList<FormError> Errors) Validate(DateTime? performed, string? notes, IReadOnlyList<PartFields> parts, DateTime now, bool planned = false, bool canPlan = false, BenchmarkCatalogue? benchmarks = null, bool ahead = false)
+    public static (Valid? Value, IReadOnlyList<FormError> Errors) Validate(DateTime? performed, string? notes, IReadOnlyList<PartFields> parts, DateTime now, bool planned = false, bool canPlan = false, BenchmarkCatalogue? benchmarks = null)
     {
         var errors = new List<FormError>();
         planned |= canPlan && performed > now;
@@ -186,10 +182,6 @@ public static class SessionInput
         else if (!planned && performed > now)
         {
             errors.Add(new(null, SessionError.DateInFuture));
-        }
-        else if (planned && ahead && performed <= now)
-        {
-            errors.Add(new(null, SessionError.PlanNotAhead));
         }
         else if (planned && performed.Value.Date < now.Date)
         {

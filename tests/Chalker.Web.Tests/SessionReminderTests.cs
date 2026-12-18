@@ -131,14 +131,14 @@ public sealed partial class NotificationTests
         return [.. Enumerable.Range(1, SessionReminders.Lines).Select(i => text[$"Reminder.{reminder}.Body.{i}"].Value)];
     }
 
-    // #646, ADR 0049: a WOD planned with « Libre » is reminded as any plan.
+    // #646, ADR 0049: a WOD planned is reminded as any plan.
     [Fact]
     public async Task A_planned_wod_is_reminded_as_any_plan()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await Subscribe(browser, Phone);
         var start = PlanTime;
-        var saved = await browser.Post("/sessions/new?plan=1", await browser.AntiforgeryToken("/sessions/new"),
+        var saved = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"),
             ("Date", start.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)), ("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "14"), ("Parts[0].Description", "Cindy"));
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
 

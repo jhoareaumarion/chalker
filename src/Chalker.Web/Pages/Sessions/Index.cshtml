@@ -25,7 +25,7 @@
 <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sessions"/></svg>
 <h2>@S["List.Empty.Title"]</h2>
 <p>@S["List.Empty.Text"]</p>
-<a class="btn btn-primary btn-block" href="/sessions/choose" data-new-session><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["New.Button"]</a>
+<a class="btn btn-primary btn-block" href="/sessions/choose?from=sessions"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["New.Button"]</a>
 </div>
 }
 else
@@ -54,8 +54,7 @@ else
 }
 <p class="cal-key hint"><span><i class="cal-dot is-done" aria-hidden="true"></i> @S["Cal.Done"]</span><span><i class="cal-dot" aria-hidden="true"></i> @S["Cal.Planned"]</span></p>
 <div class="actionbar actionbar-above-tabs">
-<a class="btn btn-primary" href="/sessions/choose" data-new-session><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["New.Button"]</a>
+<a class="btn btn-primary" href="/sessions/choose?from=sessions"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["New.Button"]</a>
 </div>
 }
-<partial name="_NewSheet" />
 </div>

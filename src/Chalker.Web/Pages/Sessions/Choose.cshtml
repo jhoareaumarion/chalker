@@ -1,15 +1,29 @@
 @page "/sessions/choose"
+@using Chalker.Web.FigurePictograms
 @model ChooseModel
 @inject IStringLocalizer<Sessions> T
 @{
-    ViewData["Title"] = T["New.Button"].Value;
-    ViewData["Nav"] = "sessions";
+    ViewData["Title"] = T["Choose.Title"].Value;
+    ViewData["Nav"] = Request.FromSessions() ? "sessions" : "home";
 }
-@* #601, ADR 0047: what « Nouvelle séance » asks, as a page, without the script or without photo reading (the sheet otherwise). *@
+@* #704, ADR 0052, mockup nouvelle-seance-1-type: « Nouvelle séance » asks the kind of session, as tiles that are plain links: what the athlete enters, then what the application prepares. The figures are the sprite's own. *@
 <div class="stack">
+<p class="eyebrow">@T["New.Button"]</p>
 <div class="back-title">
-<partial name="_Back" model='"/sessions"' />
-<h1>@T["New.Button"]</h1>
+<partial name="_Back" model='Request.FromSessions() ? "/sessions" : "/"' />
+<h1>@T["Choose.Title"]</h1>
 </div>
-<partial name="_NewRows" />
+<section class="stack-sm" aria-labelledby="own-h"><h2 id="own-h">@T["Choose.Own"]</h2>
+<p class="muted">@T["Choose.Own.Text"]</p>
+<ul class="picks">
+<li><a class="pick" href="@Request.Carry(ChoicePages.Wod)">@FigurePictogram.Seeded("Wall ball")<span class="pick-name">@T["Choose.Wod"]</span><span class="pick-note">@T["Choose.Wod.Hint"]</span></a></li>
+<li><a class="pick" href="@Request.Carry("/sessions/new?type=accessory")">@FigurePictogram.Seeded("DB row")<span class="pick-name">@T["Choose.Free"]</span><span class="pick-note">@T["Choose.Free.Hint"]</span></a></li>
+</ul></section>
+<section class="stack-sm" aria-labelledby="made-h"><h2 id="made-h">@T["Choose.Made"]</h2>
+<p class="muted">@T["Choose.Made.Text"]</p>
+<ul class="picks">
+<li><a class="pick" href="/prs/renfo">@FigurePictogram.Seeded("Deadlift")<span class="pick-name">@T["Choose.Lifts"]</span><span class="pick-note">@T["Choose.Lifts.Hint"]</span></a></li>
+<li><a class="pick" href="/skills/renfo">@FigurePictogram.Skillset("pulling")<span class="pick-name">@T["Choose.Skill"]</span><span class="pick-note">@T["Choose.Skill.Hint"]</span></a></li>
+<li><a class="pick" href="/prs/session">@FigurePictogram.Seeded("Snatch")<span class="pick-name">@T["Choose.Pr"]</span><span class="pick-note">@T["Choose.Pr.Hint"]</span></a></li>
+</ul></section>
 </div>

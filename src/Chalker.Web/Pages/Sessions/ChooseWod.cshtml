@@ -1,0 +1,31 @@
+@page "/sessions/choose/wod"
+@using Chalker.Web.FigurePictograms
+@model ChooseWodModel
+@inject IStringLocalizer<Sessions> T
+@inject Chalker.Web.Operations.ChalkerSettings Settings
+@{
+    ViewData["Title"] = T["ChooseWod.Title"].Value;
+    ViewData["Nav"] = Request.FromSessions() ? "sessions" : "home";
+}
+@* #704, ADR 0052, mockup nouvelle-seance-2-wod: a benchmark, a WOD of my own, or the photo of the whiteboard. *@
+<div class="stack">
+<p class="eyebrow">@T["ChooseWod.Eyebrow"]</p>
+<div class="back-title">
+<partial name="_Back" model="Request.Carry(ChoicePages.Kind)" />
+<h1>@T["ChooseWod.Title"]</h1>
+</div>
+<p class="muted">@T["ChooseWod.Intro"]</p>
+<ul class="picks">
+<li><a class="pick" href="@Request.Carry(BenchmarkPages.Catalogue)">@FigurePictogram.Seeded("Thruster")<span class="pick-name">@T["ChooseWod.Benchmark"]</span><span class="pick-note">@T["ChooseWod.Benchmark.Hint"]</span></a></li>
+<li><a class="pick" href="@Request.Carry("/sessions/new")">@FigurePictogram.Seeded("Burpee")<span class="pick-name">@T["ChooseWod.Free"]</span><span class="pick-note">@T["ChooseWod.Free.Hint"]</span></a></li>
+</ul>
+@if (Settings.PhotoReading is { } reading)
+{
+@* ADR 0041: choosing a photo sends it, which only the script does; sessions.js shows the rows. *@
+<section class="stack-sm" aria-labelledby="photo-h" data-photo-rows hidden><h2 id="photo-h">@T["Photo.Title"]</h2>
+<ul class="list">
+<li><form action="/sessions/new?handler=photo" asp-antiforgery="true" method="post" enctype="multipart/form-data" data-photo-form data-max-side="@reading.MaxImageSide" data-reading="@T["Photo.Reading"]"><label class="row" for="photo-camera"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-camera"/></svg><span class="row-main"><span class="row-title">@T["Photo.Camera"]</span><br /><span class="muted small" data-hint="@T["Photo.Camera.Hint"]" data-offline="@T["Photo.Offline"]">@T["Photo.Camera.Hint"]</span></span><input type="file" class="visually-hidden" id="photo-camera" name="photo" accept="image/*" capture="environment" /></label></form></li>
+<li><form action="/sessions/new?handler=photo" asp-antiforgery="true" method="post" enctype="multipart/form-data" data-photo-form data-max-side="@reading.MaxImageSide" data-reading="@T["Photo.Reading"]"><label class="row" for="photo-gallery"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-image"/></svg><span class="row-main"><span class="row-title">@T["Photo.Gallery"]</span><br /><span class="muted small" data-hint="@T["Photo.Gallery.Hint"]" data-offline="@T["Photo.Offline"]">@T["Photo.Gallery.Hint"]</span></span><input type="file" class="visually-hidden" id="photo-gallery" name="photo" accept="image/*" /></label></form></li>
+</ul></section>
+}
+</div>
