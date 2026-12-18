@@ -50,7 +50,7 @@ else
 }
 <section class="card stack" id="ajouter" aria-labelledby="add-lift-h">
 <h2 id="add-lift-h">@T["Add.Title"]</h2>
-<form method="post" action="/lifts#ajouter" novalidate class="stack"><div class="field"><label for="lift-name">@T["Add.Name"]</label><input class="input" type="text" id="lift-name" name="NewName" value="@addValue" aria-describedby="lift-name-hint@(addError is null ? "" : " lift-name-err")" aria-invalid="@(addError is null ? null : "true")" maxlength="60" autocomplete="off"><p class="hint" id="lift-name-hint">@T["Add.Hint"]</p>
+<form method="post" action="/lifts#ajouter" asp-antiforgery="true" novalidate class="stack"><div class="field"><label for="lift-name">@T["Add.Name"]</label><input class="input" type="text" id="lift-name" name="NewName" value="@addValue" aria-describedby="lift-name-hint@(addError is null ? "" : " lift-name-err")" aria-invalid="@(addError is null ? null : "true")" maxlength="60" autocomplete="off"><p class="hint" id="lift-name-hint">@T["Add.Hint"]</p>
 @if (addError is not null)
 {
 <p class="error-msg" id="lift-name-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@addError</span></p>
