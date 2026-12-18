@@ -394,7 +394,10 @@ public class PrSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.All(parts.SelectMany(x => x.Sets), x => Assert.Equal(x.MovementId == squat ? squat : deadlift, x.MovementId));
         // A plan makes no record before it is done (ADR 0045).
         Assert.Equal(1, await db.RepMaxRecords.IgnoreQueryFilters().CountAsync(TestContext.Current.CancellationToken));
-        Assert.Equal(HttpStatusCode.OK, (await browser.Get($"/sessions/{Html.SessionId(saved.Headers.Location!.OriginalString)}/run")).StatusCode);
+        // The run plays the rests the plan shows (#711): those of a record, then those of an estimate.
+        var run = await (await browser.Get($"/sessions/{Html.SessionId(saved.Headers.Location!.OriginalString)}/run")).ReadHtml();
+        Assert.Equal(["90", "90", "180", "180", "180", "90", "90", "120", "120", "120", "120", "120"],
+            run.QuerySelectorAll("[data-between-sets=true]").Select(s => s.GetAttribute("data-seconds")));
     }
 
     private static string Plain(string text) => text.Replace('\u00a0', ' ');

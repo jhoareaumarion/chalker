@@ -158,7 +158,7 @@ public class PlanBenchmarkTests(PostgresServer postgres) : IAsyncLifetime
     private async Task<HttpClient> ChosenBrowser()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        await browser.Post("/profile?handler=BenchmarkLoads", await browser.AntiforgeryToken("/profile"), ("BenchmarkLoads", "men"));
+        await browser.Post("/profile?handler=Sex", await browser.AntiforgeryToken("/profile"), ("Sex", "men"));
         return browser;
     }
 

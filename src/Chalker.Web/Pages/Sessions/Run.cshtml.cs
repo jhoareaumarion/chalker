@@ -356,13 +356,21 @@ internal sealed class RunModel(
         return (tracked ? sessions : sessions.AsNoTracking()).SingleOrDefaultAsync(s => s.Id == id);
     }
 
+    /// <summary>The rests between the sets of Force parts, which the kept progress of a run counts as steps (#711).</summary>
+    public int SetRests => Blocks.Sum(b => b.Steps.Count(s => s.BetweenSets));
+
+    private IReadOnlyList<int>? Rests(Session session, StrengthPart part) =>
+        part.Sets.FirstOrDefault()?.Lift is { } lift && catalogue.Find(lift.NameKey) is { } seed
+            ? ForceRests.Of(part, seed, session.PlannedLifts.Contains(lift.Id))
+            : null;
+
     private void Show(Session session, int restSeconds)
     {
         Session = session;
         Equipment = SessionEquipment.For(session, catalogue);
         Skillsets = RenfoPlanner.Skillsets(session.PlannedSkills, skills);
         var letter = 'A';
-        Blocks = [.. SessionRun.Paced(session, restSeconds).GroupBy(s => s.Part)
+        Blocks = [.. SessionRun.Paced(session, restSeconds, part => Rests(session, part)).GroupBy(s => s.Part)
             .Select(g => new Block(g.Key, g.Key.IsWarmup ? null : letter++, [.. g], SessionEquipment.Of(g.Key, catalogue)))];
         Wods = [.. Blocks.Select((block, i) => (block, i)).Where(b => SessionRun.IsWod(b.block.Part))
             .Select(b => (b.block, b.i, Tiles: TilesOf(b.block.Part, out var setRounds), SetRounds: setRounds))

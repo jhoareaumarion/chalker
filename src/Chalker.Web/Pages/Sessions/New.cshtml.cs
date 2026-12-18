@@ -63,7 +63,7 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
                 return Redirect(Request.Carry(BenchmarkPages.Catalogue));
             }
 
-            if (Athlete?.BenchmarkLoads is not { } loads)
+            if (Athlete?.Sex is not { } loads)
             {
                 return Redirect(Request.Carry(BenchmarkPages.Versions(found.Key, level)));
             }

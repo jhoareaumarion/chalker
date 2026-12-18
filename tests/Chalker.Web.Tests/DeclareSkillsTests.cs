@@ -21,7 +21,7 @@ public class DeclareSkillsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var page = await Get(await _app.SignedInBrowser(StubUser.Member()), "/start/skills");
 
-        Assert.Equal("Étape 1 sur 2", page.QuerySelector("main .eyebrow")!.TextContent);
+        Assert.Equal("Étape 2 sur 3", page.QuerySelector("main .eyebrow")!.TextContent);
         Assert.Equal("Tes skills", page.QuerySelector("main h1")!.TextContent);
         Assert.Equal(
             ["/start/skills/pulling", "/start/skills/pushing", "/start/skills/inversion", "/start/skills/core", "/start/skills/legs", "/start/skills/rope", "/start/skills/cardio"],

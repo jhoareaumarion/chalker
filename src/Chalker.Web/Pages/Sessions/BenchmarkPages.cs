@@ -48,7 +48,7 @@ internal static class BenchmarkText
     /// one set starts with its reps; a line without reps ends with its quantity. Groups with different schemes are
     /// told apart by a semicolon. <paramref name="loads"/> null leaves the loads out.
     /// </summary>
-    public static string Lines(BenchmarkVersion version, BenchmarkLoads? loads)
+    public static string Lines(BenchmarkVersion version, Sex? loads)
     {
         var groups = new List<(string Scheme, List<string> Names)>();
         foreach (var line in version.Lines)
@@ -69,7 +69,7 @@ internal static class BenchmarkText
         return string.Join(several ? "; " : ", ", groups.Select(g => (g.Scheme.Length == 0 ? "" : g.Scheme + " ") + string.Join(", ", g.Names)));
     }
 
-    private static string Quantity(BenchmarkLine line, BenchmarkLoads? loads) =>
+    private static string Quantity(BenchmarkLine line, Sex? loads) =>
         line.Load is { } load ? (loads is { } chosen ? " " + PartText.QuantityText(load.For(chosen), QuantityUnit.Kg) : "")
         : line.Quantities.Count > 0 ? " " + PartText.QuantityText(line.Quantities[0].Value, line.Quantities[0].Unit)
         : "";
@@ -78,7 +78,7 @@ internal static class BenchmarkText
     /// The benchmark in one line for the catalogue: "21-15-9 Thruster, Pull-up · cap 12 min", "20 min : 5 Pull-up, ...",
     /// "30 × 1 min : 5 Pull-up, ...".
     /// </summary>
-    public static string Summary(Benchmark benchmark, BenchmarkVersion version, BenchmarkLoads? loads, IStringLocalizer<Resources.Sessions> text)
+    public static string Summary(Benchmark benchmark, BenchmarkVersion version, Sex? loads, IStringLocalizer<Resources.Sessions> text)
     {
         string Seconds(int s) => s % 60 == 0 ? text["Bench.Min", s / 60].Value : text["Bench.Sec", s].Value;
         var lines = Lines(version, loads);

@@ -101,7 +101,7 @@ public class BenchmarkStartTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var page = await response.ReadHtml();
-        Assert.Equal("Choisis Homme ou Femme pour remplir les charges.", page.QuerySelector("#benchmark-loads-err")!.TextContent);
+        Assert.Equal("Choisis Homme ou Femme pour remplir les charges.", page.QuerySelector("#sex-err")!.TextContent);
         Assert.Equal("scaled", page.QuerySelector("input[name=version]:checked")!.GetAttribute("value"));
         Assert.Null(await StoredLoads("athlete-a"));
     }
@@ -111,13 +111,13 @@ public class BenchmarkStartTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var response = await browser.Post("/sessions/benchmarks/fran", await browser.AntiforgeryToken("/sessions/benchmarks/fran"), ("version", "scaled"), ("BenchmarkLoads", "women"));
+        var response = await browser.Post("/sessions/benchmarks/fran", await browser.AntiforgeryToken("/sessions/benchmarks/fran"), ("version", "scaled"), ("Sex", "women"));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/sessions/new?benchmark=fran&version=scaled", response.Headers.Location!.OriginalString);
-        Assert.Equal(BenchmarkLoads.Women, await StoredLoads("athlete-a"));
+        Assert.Equal(Sex.Women, await StoredLoads("athlete-a"));
         var profile = await (await browser.Get("/profile")).ReadHtml();
-        Assert.Equal("women", profile.QuerySelector("input[name=BenchmarkLoads]:checked")!.GetAttribute("value"));
+        Assert.Equal("women", profile.QuerySelector("input[name=Sex]:checked")!.GetAttribute("value"));
         var again = await (await browser.Get("/sessions/benchmarks/fran")).ReadHtml();
         Assert.Null(again.QuerySelector(".seg"));
     }
@@ -311,7 +311,7 @@ public class BenchmarkStartTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(subject == "athlete-a" ? StubUser.Member() : StubUser.Member(subject, subject));
         var token = await browser.AntiforgeryToken("/profile");
-        await browser.Post("/profile?handler=BenchmarkLoads", token, ("BenchmarkLoads", loads));
+        await browser.Post("/profile?handler=Sex", token, ("Sex", loads));
         return browser;
     }
 
@@ -345,10 +345,10 @@ public class BenchmarkStartTests(PostgresServer postgres) : IAsyncLifetime
         return await browser.Post(path.Split('?')[0], await browser.AntiforgeryToken("/sessions/new"), [.. fields]);
     }
 
-    private async Task<BenchmarkLoads?> StoredLoads(string subject)
+    private async Task<Sex?> StoredLoads(string subject)
     {
         await using var scope = _app.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Athletes.AsNoTracking().Where(a => a.Subject == subject).Select(a => a.BenchmarkLoads).SingleOrDefaultAsync(TestContext.Current.CancellationToken);
+        return await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Athletes.AsNoTracking().Where(a => a.Subject == subject).Select(a => a.Sex).SingleOrDefaultAsync(TestContext.Current.CancellationToken);
     }
 
     private sealed record MarkedPart(string BenchmarkKey, BenchmarkLevel BenchmarkVersion, DateOnly Date, int? Seconds);

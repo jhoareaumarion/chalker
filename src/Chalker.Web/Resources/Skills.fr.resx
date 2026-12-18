@@ -428,11 +428,14 @@
   <data name="Evidence.Muscles.Link" xml:space="preserve"><value>Voir le bilan musculaire</value></data>
   <data name="Evidence.Link" xml:space="preserve"><value>Sur quoi reposent les suggestions</value></data>
   <data name="Start.Welcome.Title" xml:space="preserve"><value>Bienvenue sur Chalker</value></data>
-  <data name="Start.Welcome.Text" xml:space="preserve"><value>Ton carnet d’entraînement. Deux étapes rapides pour partir à ton niveau&#160;: les skills que tu as déjà, puis tes maxes.</value></data>
+  <data name="Start.Welcome.Text" xml:space="preserve"><value>Ton carnet d’entraînement. Trois étapes rapides pour partir à ton niveau&#160;: ton profil, les skills que tu as déjà, puis tes maxes.</value></data>
   <data name="Start.Welcome.Begin" xml:space="preserve"><value>Commencer</value></data>
-  <data name="Start.Step" xml:space="preserve"><value>Étape {0} sur 2</value></data>
+  <data name="Start.Step" xml:space="preserve"><value>Étape {0} sur 3</value></data>
   <data name="Start.Previous" xml:space="preserve"><value>Précédent</value></data>
   <data name="Start.Continue" xml:space="preserve"><value>Continuer</value></data>
+  <data name="Start.Sex.Title" xml:space="preserve"><value>Ton profil</value></data>
+  <data name="Start.Sex.Hint" xml:space="preserve"><value>Les charges prescrites des benchmarks ne sont pas les mêmes pour les hommes et les femmes. Tu pourras changer ce choix dans Profil.</value></data>
+  <data name="Start.Sex.Required" xml:space="preserve"><value>Choisis Homme ou Femme pour continuer.</value></data>
   <data name="Start.Skills.Title" xml:space="preserve"><value>Tes skills</value></data>
   <data name="Start.Skills.Intro" xml:space="preserve"><value>Touche chaque skill que tu sais déjà faire, même verrouillé : ses prérequis sont acquis avec.</value></data>
   <data name="Start.Skills.Remove" xml:space="preserve"><value>Touche à nouveau un skill acquis pour le retirer, avec ceux qui en dépendent. Chaque skillset a son arbre.</value></data>

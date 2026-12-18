@@ -56,7 +56,7 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
     private async Task<IReadOnlyList<ComparisonView>> Compare(Session session)
     {
         var attempts = await BenchmarkAttempt.Of(db);
-        var loads = (await db.Athletes.AsNoTracking().SingleAsync(a => a.Id == User.AthleteId()!.Value)).BenchmarkLoads;
+        var loads = (await db.Athletes.AsNoTracking().SingleAsync(a => a.Id == User.AthleteId()!.Value)).Sex;
         var views = new List<ComparisonView>();
         foreach (var part in Row.Parts)
         {

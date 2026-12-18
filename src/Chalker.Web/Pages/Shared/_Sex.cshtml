@@ -1,0 +1,16 @@
+@using Chalker.Domain
+@model SexChoice
+@inject IStringLocalizer<Profile> T
+@* « Sexe » (#707): the « Homme / Femme » bar of the onboarding, Profil and the version step of a benchmark; nothing is checked until the athlete chooses. *@
+<fieldset class="field" aria-describedby="@(Model.Error is null ? "" : "sex-err ")sex-hint"><legend class="@(Model.HideLabel ? "visually-hidden" : "label")">@T["Sex.Label"]</legend><div class="seg">
+@foreach (var sex in new[] { Sex.Men, Sex.Women })
+{
+var key = SexKey.Of(sex);
+<div class="seg-item"><input type="radio" id="sex-@key" name="Sex" value="@key" checked="@(Model.Chosen == sex)" aria-invalid="@(Model.Error is null ? null : "true")"><label for="sex-@key">@T["Sex." + key]</label></div>
+}
+</div>
+@if (Model.Error is { } error)
+{
+<p class="error-msg" id="sex-err" role="alert"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@error</span></p>
+}
+<p class="hint" id="sex-hint">@Model.Hint</p></fieldset>

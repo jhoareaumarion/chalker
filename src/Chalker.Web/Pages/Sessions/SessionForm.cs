@@ -508,7 +508,7 @@ public sealed class PartForm
     /// <paramref name="loads"/>. The part is marked as an attempt of that version; the result is left to enter. A line
     /// whose movement the catalogue of the athlete lacks is left out.
     /// </summary>
-    public static PartForm ForBenchmark(Benchmark benchmark, BenchmarkVersion version, BenchmarkLoads loads, MovementChoices choices)
+    public static PartForm ForBenchmark(Benchmark benchmark, BenchmarkVersion version, Sex loads, MovementChoices choices)
     {
         var form = new PartForm
         {
