@@ -121,7 +121,10 @@ public class AddLiftTests(PostgresServer postgres) : IAsyncLifetime
 
     private static async Task<HttpResponseMessage> Add(HttpClient browser, string name)
     {
-        var token = await browser.AntiforgeryToken("/lifts");
+        // The token the add form itself holds, as a browser sends it: /lifts has other forms (sign-out) with their own.
+        var page = await Page(browser, "/lifts");
+        var token = page.QuerySelector("#ajouter form input[name=__RequestVerificationToken]")?.GetAttribute("value");
+        Assert.False(string.IsNullOrEmpty(token), "The add form has no antiforgery token.");
         return await browser.Post("/lifts", token, ("NewName", name));
     }
 
