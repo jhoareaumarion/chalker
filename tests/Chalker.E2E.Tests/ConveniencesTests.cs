@@ -56,6 +56,38 @@ public sealed class ConveniencesTests(PostgresServer postgres)
         await Assertions.Expect(picker.Locator(".picker-row")).ToHaveClassAsync(new Regex("\\bmore-before\\b"));
     }
 
+    // The row slides by itself once, on a first visit, to show that it can be swiped: a press then is not undone.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(200)]
+    [InlineData(600)]
+    public async Task An_arrow_pressed_while_the_skillsets_show_that_they_slide_moves_them(int after)
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit("/skills/tree/pulling");
+
+        // Pressed in the page, at this moment of the slide.
+        await page.EvaluateAsync(
+            """
+            async (after) => {
+              const picker = document.querySelector('[data-family-picker]');
+              while (!picker.querySelector('.is-hinting')) {
+                await new Promise((done) => setTimeout(done, 5));
+              }
+              await new Promise((done) => setTimeout(done, after));
+              picker.querySelector('[data-step="1"]').click();
+              // Past the end of the slide and of the glide.
+              await new Promise((done) => setTimeout(done, 2000));
+            }
+            """, after);
+
+        // One group on, as at any other time: the first skillsets are out of sight.
+        await Assertions.Expect(page.Locator("[data-family-picker] .picker-row")).ToHaveClassAsync(new Regex("\\bmore-before\\b"));
+        await Assertions.Expect(page.Locator("[data-family-picker] .picker-dots i").Nth(2)).Not.ToHaveClassAsync(new Regex("is-shown"));
+        await Assertions.Expect(page.Locator("[data-family-picker] .picker-dots i").Nth(3)).ToHaveClassAsync(new Regex("is-shown"));
+    }
+
     [Fact]
     public async Task The_skillset_tiles_of_the_home_page_are_stepped_through_on_a_phone()
     {
