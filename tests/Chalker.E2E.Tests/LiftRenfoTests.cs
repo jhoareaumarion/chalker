@@ -37,6 +37,10 @@ public sealed class LiftRenfoTests(PostgresServer postgres)
 
         await page.WaitForURLAsync("**/sessions/plan?lift=*");
         await Assertions.Expect(page.Locator("main section.card[aria-label='Back squat'] .eyebrow")).ToHaveTextAsync("Force · 20 min · le lift");
+        // #679: the sets of the lift are swiped sideways by touch.
+        var sets = page.Locator("main section.card[aria-label='Back squat'] .tiles");
+        Assert.True(await sets.EvaluateAsync<bool>("e => e.scrollWidth > e.clientWidth"));
+        Assert.True(await Touch.SwipeRowLeft(await Touch.Start(page), sets));
         await page.GetByRole(AriaRole.Button, new() { Name = "Planifier" }).ClickAsync();
         await page.WaitForURLAsync(Script.SessionPage);
         await Assertions.Expect(page.Locator("main h1")).ToHaveTextAsync("Renfo Back squat + Force 20′");

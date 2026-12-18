@@ -245,6 +245,12 @@ const wireTileArrows = (root) => {
         }
       });
     }
+    // On a session card the tiles lie above the card's stretched link, so that a swipe on them scrolls the row (#679):
+    // a tap on a tile opens the session by that link.
+    const link = nav.closest('.card-link')?.querySelector('a.stretched');
+    if (link) {
+      row.addEventListener('click', () => link.click());
+    }
     // A swipe, the wheel or the focus moving to a tile takes over from the arrows.
     for (const event of ['pointerdown', 'wheel', 'focusin']) {
       row.addEventListener(event, () => (aim = null), { passive: true });

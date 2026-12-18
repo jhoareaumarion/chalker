@@ -34,6 +34,10 @@ public sealed class AmrapLastRoundTests(PostgresServer postgres)
         await Assertions.Expect(typed).ToBeHiddenAsync();
         await Assertions.Expect(page.Locator("#p1-lr-partial")).ToBeCheckedAsync();
 
+        // #679: the tiles of the last round are swiped sideways by touch, as three of them do not fit.
+        Assert.True(await Touch.SwipeRowLeft(await Touch.Start(page), page.Locator("#partie-1 [data-tiles]")));
+        await page.Locator("#p1-lr1").ScrollIntoViewIfNeededAsync();
+
         await page.Locator("#p1-lr1").FillAsync("400");
         await page.Locator("#p1-lr2").FillAsync("10");
         await page.Locator("#p1-lr3").FillAsync("3");
