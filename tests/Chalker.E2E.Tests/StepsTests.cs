@@ -913,7 +913,7 @@ public sealed class StepsTests(PostgresServer postgres)
         var force = Assert.IsType<StrengthPart>(Assert.Single((await SavedSession(phone)).Parts));
         Assert.Equal(900, force.CapSeconds);
         Assert.Equal(
-            ["2 @ 115 / 95", "3 @ 100 / 90", "3 @ 100 / 90", "3 @ 100 / 90", "3 @ 100 / 90", "5 @ 40.5 / "],
+            ["2 @ 115 / 95", "3 @ 100 / 90", "3 @ 100 / 90", "3 @ 100 / 90", "3 @ 100 / 90", .. Enumerable.Repeat("5 @ 40.5 / ", 5)],
             force.Sets.OrderBy(s => s.Position).Select(s => string.Create(CultureInfo.InvariantCulture, $"{s.Reps} @ {s.LoadKg:0.##} / {s.PrescribedPercent}")));
     }
 
