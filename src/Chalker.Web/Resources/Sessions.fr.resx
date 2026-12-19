@@ -2580,4 +2580,16 @@
   <data name="Steps.Score.NoBuyIn" xml:space="preserve">
     <value>Sans compter le buy-in.</value>
   </data>
+  <data name="Steps.Parts.Title" xml:space="preserve">
+    <value>Une autre partie ?</value>
+  </data>
+  <data name="Steps.Parts.One" xml:space="preserve">
+    <value>1 partie</value>
+  </data>
+  <data name="Steps.Parts.Other" xml:space="preserve">
+    <value>{0} parties</value>
+  </data>
+  <data name="Steps.Type.Next" xml:space="preserve">
+    <value>Et ensuite ?</value>
+  </data>
 </root>

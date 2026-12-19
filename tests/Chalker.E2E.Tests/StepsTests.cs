@@ -99,7 +99,16 @@ public sealed class StepsTests(PostgresServer postgres)
         await AssertStep(page, "Que fait-on dans un tour ?");
         await Continue(page);
 
+        // The part is listed as in « Séances », its tiles as the summary shows them.
+        await AssertStep(page, "Une autre partie ?");
+        await Assertions.Expect(page.Locator("[data-step=parts] .eyebrow")).ToHaveTextAsync("WOD libre · 1 partie");
+        await Assertions.Expect(page.Locator("[data-listed] .part-kind")).ToHaveTextAsync(["2× AMRAP 12′"]);
+        await Assertions.Expect(page.Locator("[data-listed] .tile-scheme")).ToHaveTextAsync(["15 · 24 kg ×2", "10", "20 cal"]);
+        await phone.AssertNoHorizontalScroll();
+        await Continue(page);
+
         await AssertStep(page, "Date et score");
+        await Assertions.Expect(page.Locator("[data-step=end] .eyebrow")).ToHaveTextAsync("WOD libre · 2× AMRAP 12′");
         await Continue(page);
         await Assertions.Expect(page.Locator("#st-p1-rounds-err")).ToHaveTextAsync("Indique au moins un tour complet ou une rep.");
         await page.Locator("#st-p1-rounds").FillAsync("5");
@@ -234,6 +243,8 @@ public sealed class StepsTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("[data-chosen] .pick-name")).ToHaveTextAsync("Sandbag carry");
         await Continue(page);
         await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+        await Continue(page);
         await page.Locator("#st-p1-rounds").FillAsync("4");
         await Continue(page);
         await Continue(page);
@@ -283,6 +294,8 @@ public sealed class StepsTests(PostgresServer postgres)
         await Continue(page);
         await Assertions.Expect(page.Locator("[data-lines] .row-title")).ToHaveTextAsync("Burpee");
         await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+        await Continue(page);
         await Assertions.Expect(page.Locator("#st-p1-rounds")).ToHaveValueAsync("5");
         await Continue(page);
         await Continue(page);
@@ -308,6 +321,8 @@ public sealed class StepsTests(PostgresServer postgres)
         await AssertStep(page, "Que fait-on dans un tour ?");
         await Assertions.Expect(page.Locator("[data-step=round] .mv-sum")).ToHaveTextAsync(["Max reps"]);
         await Assertions.Expect(page.Locator("[data-max-hint]")).ToBeVisibleAsync();
+        await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
         await Continue(page);
 
         await AssertStep(page, "Date et score");
@@ -347,6 +362,8 @@ public sealed class StepsTests(PostgresServer postgres)
         await page.Locator("#st-n").FillAsync("12");
         await Continue(page, "Enregistrer");
         await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+        await Continue(page);
 
         // The tiles are those of a round.
         await AssertStep(page, "Date et score");
@@ -371,6 +388,165 @@ public sealed class StepsTests(PostgresServer postgres)
         (_, part) = await Saved(phone);
         Assert.Equal([true, true, false, false], part.Movements.OrderBy(m => m.Position).Select(m => m.IsBuyIn));
         Assert.Equal((5, 7), (part.Rounds, part.ExtraReps));
+    }
+
+    // #742: another part, asked its type again, listed with the others that can be corrected, moved and removed.
+    [Fact]
+    public async Task Another_part_is_added_corrected_moved_and_removed_and_each_part_has_its_score()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit(Address);
+        await AddAmrap(page, 12, "Burpee");
+        var titles = page.Locator("[data-listed] .part-kind");
+        await Assertions.Expect(titles).ToHaveTextAsync(["AMRAP 12′"]);
+
+        // The next part asks its type again; the back arrow of that step leads to the list.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter une partie" }).ClickAsync();
+        await AssertStep(page, "Et ensuite ?");
+        await Assertions.Expect(page.Locator("[data-step=type] .eyebrow")).ToHaveTextAsync("WOD libre · Partie 2");
+        await page.GoBackAsync();
+        await AssertStep(page, "Une autre partie ?");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter une partie" }).ClickAsync();
+        await AddAmrap(page, 20, "Row erg");
+        await Assertions.Expect(page.Locator("[data-step=parts] .eyebrow")).ToHaveTextAsync("WOD libre · 2 parties");
+        await Assertions.Expect(titles).ToHaveTextAsync(["AMRAP 12′", "AMRAP 20′"]);
+        await Assertions.Expect(page.Locator("[data-listed] > li").Nth(1).Locator(".tile-name")).ToHaveTextAsync(["Row erg"]);
+        await phone.AssertNoHorizontalScroll();
+
+        // The first part cannot go up, the last cannot go down; the second goes up.
+        var first = page.Locator("[data-listed] > li").Nth(0);
+        await first.Locator("summary").ClickAsync();
+        await Assertions.Expect(first.GetByRole(AriaRole.Button, new() { Name = "Monter" })).ToBeDisabledAsync();
+        await first.Locator("summary").ClickAsync();
+        await page.Locator("[data-listed] > li").Nth(1).Locator("summary").ClickAsync();
+        await Assertions.Expect(page.Locator("[data-listed] > li").Nth(1).GetByRole(AriaRole.Button, new() { Name = "Descendre" })).ToBeDisabledAsync();
+        await page.Locator("[data-listed] > li").Nth(1).GetByRole(AriaRole.Button, new() { Name = "Monter" }).ClickAsync();
+        await Assertions.Expect(titles).ToHaveTextAsync(["AMRAP 20′", "AMRAP 12′"]);
+
+        // A part corrected from the list comes back to it.
+        await titles.Nth(0).ClickAsync();
+        await AssertStep(page, "Quelle durée ?");
+        await page.Locator("#st-dur-15").CheckAsync();
+        await Continue(page);
+        await AssertStep(page, "Que fait-on dans un tour ?");
+        await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+        await Assertions.Expect(titles).ToHaveTextAsync(["AMRAP 15′", "AMRAP 12′"]);
+
+        // A part removed leaves the other one.
+        await RemovePart(page, 1);
+        await Assertions.Expect(titles).ToHaveTextAsync(["AMRAP 15′"]);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter une partie" }).ClickAsync();
+        await AddAmrap(page, 12, "Burpee");
+        await Assertions.Expect(titles).ToHaveTextAsync(["AMRAP 15′", "AMRAP 12′"]);
+        await Continue(page);
+
+        // One score for each part, which names it.
+        await AssertStep(page, "Date et score");
+        await Assertions.Expect(page.Locator("[data-step=end] .eyebrow")).ToHaveTextAsync("WOD libre · 2 parties");
+        await Assertions.Expect(page.Locator("[data-scores] > section > h2")).ToHaveTextAsync(["AMRAP 15′", "AMRAP 12′"]);
+        await page.Locator("#st-p1-rounds").FillAsync("3");
+        await Continue(page);
+        await Assertions.Expect(page.Locator("#st-p2-rounds-err")).ToHaveTextAsync("Indique au moins un tour complet ou une rep.");
+        await page.Locator("#st-p2-rounds").FillAsync("5");
+        await phone.AssertNoHorizontalScroll();
+        await Continue(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Passer" }).ClickAsync();
+        await AssertStep(page, "Ta séance");
+        await Assertions.Expect(page.Locator("[data-parts] a.stretched")).ToHaveTextAsync(["AMRAP 15′", "AMRAP 12′"]);
+        await Assertions.Expect(page.Locator("[data-parts] strong")).ToHaveTextAsync(["3t", "5t"]);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+
+        var parts = (await SavedSession(phone)).Parts.OrderBy(p => p.Position).Cast<AmrapPart>().ToList();
+        Assert.Equal([(900, 3, "Row erg"), (720, 5, "Burpee")], parts.Select(p => (p.DurationSeconds, p.Rounds ?? -1, p.Movements.Single().Movement!.Name)));
+    }
+
+    [Fact]
+    public async Task A_session_holds_ten_parts_and_with_none_left_the_type_is_asked_again()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit(Address);
+        var add = page.GetByRole(AriaRole.Button, new() { Name = "Ajouter une partie" });
+        for (var i = 0; i < SessionInput.MaxParts; i++)
+        {
+            if (i > 0)
+            {
+                await add.ClickAsync();
+            }
+
+            await AddAmrap(page, 12, "Burpee");
+        }
+
+        await Assertions.Expect(page.Locator("[data-listed] > li")).ToHaveCountAsync(SessionInput.MaxParts);
+        await Assertions.Expect(add).ToBeHiddenAsync();
+        await phone.AssertNoHorizontalScroll();
+        await RemovePart(page, 4);
+        await Assertions.Expect(add).ToBeVisibleAsync();
+
+        while (await page.Locator("[data-listed] > li").CountAsync() > 1)
+        {
+            await RemovePart(page, 0);
+        }
+
+        // The last one goes too: back to the choice of a type, as for a first part, and the steps behind are harmless.
+        await RemovePart(page, 0);
+        await AssertStep(page, "Par quoi ça commence ?");
+        await page.GoBackAsync();
+        await AssertStep(page, "Par quoi ça commence ?");
+        await Tile(page, "AMRAP").ClickAsync();
+        await AssertStep(page, "Quelle durée ?");
+    }
+
+    [Fact]
+    public async Task Left_on_the_list_every_part_comes_back_and_a_refused_post_says_the_part_that_is_wrong()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit(Address);
+        await AddAmrap(page, 12, "Burpee");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter une partie" }).ClickAsync();
+        await AddAmrap(page, 20, "Row erg");
+
+        await page.Visit(Address);
+        await Assertions.Expect(page.GetByText("Saisie reprise")).ToBeVisibleAsync();
+        await AssertStep(page, "Une autre partie ?");
+        await Assertions.Expect(page.Locator("[data-listed] .part-kind")).ToHaveTextAsync(["AMRAP 12′", "AMRAP 20′"]);
+        await Continue(page);
+        await page.Locator("#st-p1-rounds").FillAsync("5");
+        await page.Locator("#st-p2-rounds").FillAsync("4");
+        await Continue(page);
+        await Continue(page);
+        await AssertStep(page, "Ta séance");
+
+        // A value the wheel cannot give, in the second part.
+        await page.Locator("[data-parts] a.stretched").Nth(1).ClickAsync();
+        await page.Locator("#st-duration").EvaluateAsync("field => { field.value = '500'; field.form.dispatchEvent(new Event('input')); }");
+        await Continue(page);
+        await Continue(page);
+        await AssertStep(page, "Ta séance");
+        phone.ExpectErrors = true;
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+
+        await Assertions.Expect(page.Locator("#st-duration-err")).ToHaveTextAsync("La durée va de 1 à 120 min.");
+        phone.ExpectErrors = false;
+        await AssertStep(page, "Quelle durée ?");
+        await Assertions.Expect(page.Locator("[data-step=time] .eyebrow")).ToHaveTextAsync("WOD libre · Partie 2 · AMRAP");
+        await page.Locator("#st-dur-20").CheckAsync();
+        await Continue(page);
+        await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+        await Assertions.Expect(page.Locator("[data-listed] .part-kind")).ToHaveTextAsync(["AMRAP 12′", "AMRAP 20′"]);
+        await Continue(page);
+        await Assertions.Expect(page.Locator("#st-p2-rounds")).ToHaveValueAsync("4");
+        await Continue(page);
+        await Continue(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+        var parts = (await SavedSession(phone)).Parts.OrderBy(p => p.Position).Cast<AmrapPart>().ToList();
+        Assert.Equal([(720, 5), (1200, 4)], parts.Select(p => (p.DurationSeconds, p.Rounds ?? -1)));
     }
 
     // 12 minutes that start with 15 cal on the rower, up to the movements of the round.
@@ -405,7 +581,30 @@ public sealed class StepsTests(PostgresServer postgres)
         await Continue(page, "Ajouter");
         await Continue(page);
         await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+        await Continue(page);
         await AssertStep(page, "Date et score");
+    }
+
+    // From the choice of a type: an AMRAP of these minutes with one movement, up to the list of the parts.
+    private static async Task AddAmrap(IPage page, int minutes, string movement)
+    {
+        await Tile(page, "AMRAP").ClickAsync();
+        await AssertStep(page, "Quelle durée ?");
+        await page.Locator($"#st-dur-{minutes}").CheckAsync();
+        await Continue(page);
+        await Choose(page, movement);
+        await Continue(page, "Ajouter");
+        await Continue(page);
+        await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+    }
+
+    private static async Task RemovePart(IPage page, int index)
+    {
+        var card = page.Locator("[data-listed] > li").Nth(index);
+        await card.Locator("summary").ClickAsync();
+        await card.GetByRole(AriaRole.Button, new() { Name = "Retirer" }).ClickAsync();
     }
 
     private static async Task Choose(IPage page, string movement)
@@ -428,11 +627,16 @@ public sealed class StepsTests(PostgresServer postgres)
 
     private static async Task<(Session Session, AmrapPart Part)> Saved(Phone phone)
     {
+        var session = await SavedSession(phone);
+        return (session, Assert.IsType<AmrapPart>(Assert.Single(session.Parts)));
+    }
+
+    private static async Task<Session> SavedSession(Phone phone)
+    {
         using var scope = phone.App.Services.CreateScope();
-        var session = await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Sessions.IgnoreQueryFilters()
+        return await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Sessions.IgnoreQueryFilters()
             .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
             .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Movement)
             .SingleAsync(TestContext.Current.CancellationToken);
-        return (session, Assert.IsType<AmrapPart>(Assert.Single(session.Parts)));
     }
 }

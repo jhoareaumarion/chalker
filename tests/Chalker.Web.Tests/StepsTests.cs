@@ -77,6 +77,38 @@ public class StepsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains("Sandbag carry 10", saved[0], StringComparison.Ordinal);
     }
 
+    // #742: the step « Une autre partie ? » is in the page, with the limit of the domain and the card the script copies.
+    [Fact]
+    public async Task The_list_of_the_parts_is_in_the_page_with_the_limit_of_the_domain()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await (await browser.Get(Address)).ReadHtml();
+
+        Assert.Equal(SessionInput.MaxParts.ToString(System.Globalization.CultureInfo.InvariantCulture), page.QuerySelector("#steps-form")!.GetAttribute("data-max-parts"));
+        Assert.Equal("Une autre partie\u202f?", page.QuerySelector("[data-step=parts] h1")!.TextContent);
+        Assert.Equal("Ajouter une partie", page.QuerySelector("[data-step=parts] [data-add-part]")!.TextContent.Trim());
+        var card = ((AngleSharp.Html.Dom.IHtmlTemplateElement)page.QuerySelector("template[data-copy=listed]")!).Content.TextContent;
+        Assert.Contains("Monter", card, StringComparison.Ordinal);
+        Assert.Contains("Retirer", card, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Several_parts_are_saved_in_the_order_they_are_posted()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var fields = await Amrap("12");
+        var second = fields.Where(f => f.Item1.StartsWith("Parts[0].", StringComparison.Ordinal))
+            .Select(f => (f.Item1.Replace("Parts[0]", "Parts[1]", StringComparison.Ordinal), f.Item1 == "Parts[0].DurationMin" ? "20" : f.Item2 == "new:Sandbag carry" ? "new:Bear crawl" : f.Item2));
+
+        var saved = await browser.Post(Address, await browser.AntiforgeryToken(Address), [.. fields, .. second, ("Steps", "{}")]);
+
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        await using var scope = _app.Services.CreateAsyncScope();
+        var session = await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Sessions.IgnoreQueryFilters().Include(s => s.Parts).SingleAsync(TestContext.Current.CancellationToken);
+        Assert.Equal([720, 1200], session.Parts.OrderBy(p => p.Position).OfType<AmrapPart>().Select(p => p.DurationSeconds));
+    }
+
     [Fact]
     public async Task A_refused_session_comes_back_with_what_the_script_held_and_the_field_of_each_error()
     {

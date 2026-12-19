@@ -21,8 +21,8 @@
 <a class="btn btn-primary btn-block" href="/sessions/new">@T["Steps.NoScript.Form"]</a>
 </div>
 </noscript>
-<form method="post" novalidate class="stack" id="steps-form" data-steps="@Model.Steps" data-outbox="session" data-outbox-title="@T["Outbox.Session"]" data-outbox-back="/sessions" data-max-lines="@PartMovement.MaxPerPart"
- data-text-flow="@T["Steps.Title"]" data-text-part="@T["Part", "{0}"]" data-text-reps-one="@T["Score.Reps.One", "{0}"]" data-text-reps-other="@T["Score.Reps.Other", "{0}"]" data-text-rounds="@T["Score.Amrap.Rounds", "{0}"]" data-text-extra="@T["Score.Amrap.Extra", "{0}", "{1}"]"
+<form method="post" novalidate class="stack" id="steps-form" data-steps="@Model.Steps" data-outbox="session" data-outbox-title="@T["Outbox.Session"]" data-outbox-back="/sessions" data-max-lines="@PartMovement.MaxPerPart" data-max-parts="@SessionInput.MaxParts"
+ data-text-flow="@T["Steps.Title"]" data-text-part="@T["Part", "{0}"]" data-text-parts-one="@T["Steps.Parts.One"]" data-text-parts-other="@T["Steps.Parts.Other", "{0}"]" data-text-then="@T["Steps.Type.Next"]" data-text-reps-one="@T["Score.Reps.One", "{0}"]" data-text-reps-other="@T["Score.Reps.Other", "{0}"]" data-text-rounds="@T["Score.Amrap.Rounds", "{0}"]" data-text-extra="@T["Score.Amrap.Extra", "{0}", "{1}"]"
  data-text-times="@T["Error.TimesInvalid"]" data-text-empty="@T["Steps.Round.Empty"]" data-text-full="@T["Error.MovementCountInvalid"]" data-text-name="@T["Picker.New.Length", Movement.NameMinLength, Movement.NameMaxLength]" data-name-min="@Movement.NameMinLength" data-name-max="@Movement.NameMaxLength"
  data-text-bad-reps="@T["Steps.Figures.RepsInvalid"]" data-text-bad-volume="@T["Steps.Figures.VolumeInvalid"]" data-text-bad-load="@T["Steps.Figures.LoadInvalid"]"
  data-text-buy-in="@T["BuyIn.Of", "{0}"]" data-text-max="@T["MaxReps"]" data-text-max-alone="@T["Steps.Round.MaxAlone", "{0}"]" data-text-no-date="@T["Error.DateRequired"]" data-text-bad-rounds="@T["Error.RoundsInvalid"]" data-text-bad-extra="@T["Error.ExtraRepsInvalid"]" data-text-over-round="@T["Error.LastRoundOverRound"]" data-text-bad-tile="@T["LastRound.Error", "{0}", "{1}"]" data-text-no-score="@T["Error.ScoreRequired"]">
@@ -40,7 +40,7 @@
 
 <section class="stack" data-step="type" hidden>
 <partial name="_StepHead" model='new StepHead(back, T["Steps.Type.Title"])' />
-@* Each type joins with the story that builds its steps (#742 to #747). *@
+@* Each type joins with the story that builds its steps (#743 to #747). *@
 <ul class="picks picks-3 lift-picks"><li><a class="pick" href="#" data-type="amrap">@FigurePictogram.Seeded("Burpee")<span class="pick-name">@T["Type.Amrap"]</span><span class="pick-note">@T["Steps.Type.Amrap.Note"]</span></a></li></ul>
 </section>
 
@@ -145,6 +145,12 @@
 <div class="actionbar"><button type="button" class="btn btn-primary" data-next data-add="@T["Steps.Figures.Add"]" data-save="@T["Steps.Figures.Save"]"></button></div>
 </section>
 
+<section class="stack" data-step="parts" hidden>
+<partial name="_StepHead" model='new StepHead(back, T["Steps.Parts.Title"])' />
+<ol class="stack-sm" data-listed></ol>
+<div class="actionbar"><button type="button" class="btn" data-add-part><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Add.Title"]</button><button type="button" class="btn btn-primary" data-next>@next</button></div>
+</section>
+
 <section class="stack" data-step="end" hidden>
 <partial name="_StepHead" model='new StepHead(back, T["Steps.End.Title"], TitleAhead: T["Steps.End.Title.Ahead"])' />
 <div class="field"><label for="date">@T["Field.Date"]</label>
@@ -181,11 +187,12 @@
 </form>
 
 @* What the script copies: it writes the names and the figures, and numbers the ids. *@
-<template data-copy="line"><li class="mv-item"><a class="row mv-head" href="#" data-edit><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#fig-neutral"/></svg><span class="mv-title"><span class="row-title"></span> <span class="mv-sum num"></span></span></a><details class="line-menu"><summary class="btn btn-icon" data-label="@T["Movements.Actions", "{0}"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-more"/></svg></summary><div class="line-menu-pop"><button type="button" class="btn btn-ghost" data-move="-1"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg> @T["Part.Up.Short"]</button><button type="button" class="btn btn-ghost" data-move="1"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg> @T["Part.Down.Short"]</button><button type="button" class="btn btn-ghost btn-danger" data-remove><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Part.Remove.Short"]</button></div></details></li></template>
+<template data-copy="line"><li class="mv-item"><a class="row mv-head" href="#" data-edit><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#fig-neutral"/></svg><span class="mv-title"><span class="row-title"></span> <span class="mv-sum num"></span></span></a><partial name="_LineMenu" /></li></template>
 <template data-copy="pick"><li><a class="pick" href="#"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#fig-neutral"/></svg><span class="pick-name"></span><span class="pick-note num"></span></a></li></template>
 <template data-copy="tile"><li class="tile"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#fig-neutral"/></svg><span class="tile-name"></span><span class="tile-scheme num"></span></li></template>
 <template data-copy="entry"><li class="tile tile-input"><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#fig-neutral"/></svg><label class="tile-name"></label><span class="tile-entry"><input class="input input-num" type="text" placeholder="0" inputmode="numeric" maxlength="5" autocomplete="off"><span class="unit" data-text="@T["LastRound.Of", "{0}"]"></span></span></li></template>
 <template data-copy="part"><li class="card card-link stack-sm"><div class="session-head"><h2 class="part-label"><a class="stretched part-kind" href="#"></a></h2><span class="row-end session-head-chev num"><strong></strong><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></div><div class="part-tiles"><partial name="_StepTiles" /></div></li></template>
+<template data-copy="listed"><li class="card card-link stack-sm"><div class="session-head"><h2 class="part-label"><a class="stretched part-kind" href="#"></a></h2><partial name="_LineMenu" /></div><div class="part-tiles"><partial name="_StepTiles" /></div></li></template>
 <template data-copy="amrap"><section class="stack" aria-labelledby="st-{p}-h"><h2 id="st-{p}-h">@T["Steps.Score.Title"]</h2>
 <fieldset class="field" data-units><legend class="label">@T["Steps.Figures.CountIn"]</legend><div class="seg"><div class="seg-item"><input type="radio" id="st-{p}-in-rounds" name="st-{p}-in" value="rounds"><label for="st-{p}-in-rounds">@T["Steps.Score.Rounds"]</label></div><div class="seg-item"><input type="radio" id="st-{p}-in-reps" name="st-{p}-in" value="reps"><label for="st-{p}-in-reps">@T["Steps.Score.Reps"]</label></div></div></fieldset>
 <div class="stack" data-in="rounds">
