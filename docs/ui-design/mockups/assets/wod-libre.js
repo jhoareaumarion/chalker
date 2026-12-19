@@ -12,10 +12,10 @@
   document.querySelectorAll('input[data-fill]').forEach(function (r) {
     r.addEventListener('change', function () {
       var parts = r.dataset.value.split(':');
-      var one = document.getElementById(r.dataset.fill);
-      if (one) { one.value = parts[0]; return; }
-      document.getElementById(r.dataset.fill + '-min').value = parts[0];
-      document.getElementById(r.dataset.fill + '-sec').value = parts[1];
+      var put = function (id, value) { var i = document.getElementById(id); i.value = value; i.dispatchEvent(new Event('change', { bubbles: true })); };
+      if (document.getElementById(r.dataset.fill)) { put(r.dataset.fill, parts[0]); return; }
+      put(r.dataset.fill + '-min', parts[0]);
+      put(r.dataset.fill + '-sec', parts[1]);
     });
   });
   document.querySelectorAll('input[data-href]').forEach(function (r) {
@@ -56,6 +56,90 @@
   form.addEventListener('submit', function () {
     if (buyin) { form.action = buyin.checked ? next : buyin.dataset.nextOff; }
     if (date) { form.action = date.value > date.dataset.now ? 'wod-libre-resume-a-venir.html' : next; }
+  });
+})();
+// The wheels: the hidden field holds the value, the column shows it.
+(function () {
+  var tiles = function (id) {
+    var base = id.replace(/-(min|sec)$/, '');
+    var min = document.getElementById(base + '-min');
+    var now = min ? Number(min.value) + ':' + document.getElementById(base + '-sec').value : document.getElementById(id).value;
+    document.querySelectorAll('input[data-fill="' + base + '"]').forEach(function (r) { r.checked = r.dataset.value === now; });
+  };
+  document.querySelectorAll('[data-wheel]').forEach(function (col) {
+    var field = document.getElementById(col.dataset.wheel);
+    var from = Number(col.getAttribute('aria-valuemin'));
+    var to = Number(col.getAttribute('aria-valuemax'));
+    var step = Number(col.dataset.step);
+    var pad = Number(col.dataset.pad);
+    var unit = col.getAttribute('aria-valuetext').replace(/^\d+ /, '');
+    var list = document.createElement('ul');
+    list.setAttribute('role', 'presentation');
+    for (var v = from; v <= to; v += step) {
+      var li = document.createElement('li');
+      li.setAttribute('aria-hidden', 'true');
+      li.textContent = String(v).padStart(pad, '0');
+      list.append(li);
+    }
+    col.append(list);
+    var height = function () { return list.firstChild.offsetHeight; };
+    var index = function () { return Math.max(0, Math.min(list.children.length - 1, Math.round((Number(field.value) - from) / step))); };
+    var paint = function (at) { Array.prototype.forEach.call(list.children, function (l, i) { l.classList.toggle('is-on', i === at); }); };
+    var show = function () {
+      var at = index();
+      paint(at);
+      col.setAttribute('aria-valuenow', from + at * step);
+      col.setAttribute('aria-valuetext', (from + at * step) + ' ' + unit);
+      if (height()) { col.scrollTop = at * height(); }
+    };
+    var set = function (at) {
+      at = Math.max(0, Math.min(list.children.length - 1, at));
+      field.value = String(from + at * step).padStart(pad, '0');
+      var wheel = col.closest('.wheel');
+      if (wheel.dataset.least) {
+        var id = col.dataset.wheel.replace(/-(min|sec)$/, '');
+        var min = document.getElementById(id + '-min');
+        var sec = document.getElementById(id + '-sec');
+        var total = Number(min.value) * 60 + Number(sec.value);
+        var kept = Math.max(Number(wheel.dataset.least), Math.min(Number(wheel.dataset.most), total));
+        if (kept !== total) {
+          min.value = Math.floor(kept / 60);
+          sec.value = String(kept % 60).padStart(2, '0');
+          min.dispatchEvent(new Event('change', { bubbles: true }));
+          sec.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+      show();
+      tiles(col.dataset.wheel);
+    };
+    var settled;
+    col.addEventListener('scroll', function () {
+      if (!height()) { return; }
+      var at = Math.round(col.scrollTop / height());
+      paint(at);
+      clearTimeout(settled);
+      settled = setTimeout(function () { if (at !== index()) { set(at); } }, 120);
+    });
+    list.addEventListener('click', function (e) { var at = Array.prototype.indexOf.call(list.children, e.target); if (at >= 0) { set(at); } });
+    col.addEventListener('keydown', function (e) {
+      var by = { ArrowUp: 1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key];
+      if (e.key === 'Home' || e.key === 'End') { set(e.key === 'Home' ? 0 : list.children.length - 1); } else if (by) { set(index() + by); } else { return; }
+      e.preventDefault();
+    });
+    field.addEventListener('change', show);
+    new ResizeObserver(show).observe(col);
+  });
+  // A time typed as digits, from the right.
+  document.querySelectorAll('input[data-time]').forEach(function (i) {
+    var read = function () { return i.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 4); };
+    var write = function (digits) { i.value = digits ? (digits.slice(0, -2) || '0') + ':' + digits.slice(-2).padStart(2, '0') : ''; i.setSelectionRange(i.value.length, i.value.length); };
+    i.addEventListener('input', function () { write(read()); });
+    i.addEventListener('blur', function () {
+      var digits = read();
+      var seconds = Number(digits.slice(-2));
+      var minutes = Number(digits.slice(0, -2));
+      if (seconds > 59 && minutes < 99) { write(String(minutes + 1) + String(seconds - 60).padStart(2, '0')); }
+    });
   });
 })();
 // A tap on the tiles of a card opens the card, as in the app.
@@ -139,6 +223,11 @@ document.querySelectorAll('.card-link .tiles').forEach(function (row) {
     $('#mu-' + (movement.metres ? 1 : 0)).checked = true;
     $('#n').value = movement.n || (movement.count === 'm' ? 400 : 10);
     $('#bar').value = movement.bar || '';
+    var time = (movement.time || '1:00').split(':');
+    $('#t-min').value = time[0];
+    $('#t-sec').value = time[1];
+    ['#t-min', '#t-sec'].forEach(function (t) { $(t).dispatchEvent(new Event('change')); });
+    all('[data-fill="t"]').forEach(function (o) { o.checked = o.dataset.value === time.join(':'); });
     all('[data-fill="n"]').forEach(function (o) { o.checked = o.dataset.value === String($('#n').value); });
     fields();
     show('figures');
@@ -189,6 +278,7 @@ document.querySelectorAll('.card-link .tiles').forEach(function (row) {
     current.said = summary();
     current.n = $('#n').value;
     current.bar = $('#bar').value;
+    current.time = Number($('#t-min').value) + ':' + $('#t-sec').value;
     current.max = $('#max').checked;
     current.timed = $('#mk-1').checked;
     current.metres = $('#mu-1').checked;

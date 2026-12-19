@@ -115,7 +115,7 @@ ADR 0052, mockup #703. « Nouvelle séance », on the home page and in the sessi
 
 ### WOD Libre, step by step
 
-ADR 0053, mockup #740. One question per page, in the manner of the preparation of a Renfo; `wod-libre-1-type.html` is the first. In the product they are steps of one page. `assets/wod-libre.js`, mockup only, moves the counters, fills a one-tap value and opens the state of a choice.
+ADR 0053, mockup #740. One question per page, in the manner of the preparation of a Renfo; `wod-libre-1-type.html` is the first. In the product they are steps of one page. `assets/wod-libre.js`, mockup only, moves the counters and the wheels and applies the choices. The duration controls are new in the design system ([forms](../design-system/components/forms.md#duration-tiles-and-wheel)).
 
 | File | What it shows | Issues |
 | --- | --- | --- |
