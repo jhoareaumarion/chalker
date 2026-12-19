@@ -298,7 +298,7 @@ const sessionDetail = (form) => {
   return [date ? when(date) : '', types.join(' + ')].filter(Boolean).join(' · ');
 };
 
-const detailOf = (form) => (form.id === 'session-form' ? sessionDetail(form) : [...form.querySelectorAll('[data-outbox-detail]')]
+const detailOf = (form) => (form.id === 'steps-form' ? flow.detail() : form.id === 'session-form' ? sessionDetail(form) : [...form.querySelectorAll('[data-outbox-detail]')]
   .filter((field) => (field.type !== 'radio' && field.type !== 'checkbox') || field.checked)
   .map((field) => {
     const value = field instanceof HTMLSelectElement ? field.selectedOptions[0]?.textContent.trim()
@@ -367,6 +367,8 @@ const wire = (form, drawn) => {
   // The copy of a new entry starts at today; that of an existing one keeps its date.
   if (isCopy && !entry) refresh(form);
   const session = form.id === 'session-form';
+  // « WOD libre » in steps holds its own entry and draft (steps.js, ADR 0053).
+  const steps = form.id === 'steps-form';
   // The server's buttons of the session form stay with htmx; saving it goes through here instead.
   if (session) {
     form.addEventListener('htmx:beforeRequest', (event) => {
@@ -384,6 +386,8 @@ const wire = (form, drawn) => {
     else window.addEventListener('DOMContentLoaded', start);
   }
 
+  if (steps) window.addEventListener('DOMContentLoaded', () => { drafts = flow; });
+
   // The item of the outbox this form corrects, if it was opened from the list.
   let corrected = null;
   const load = async () => {
@@ -394,7 +398,8 @@ const wire = (form, drawn) => {
       history.replaceState(null, '', location.pathname + location.search);
       return;
     }
-    if (corrected.snapshot) restore(form, corrected.snapshot);
+    if (steps) flow.restore(corrected.snapshot);
+    else if (corrected.snapshot) restore(form, corrected.snapshot);
     else fill(form, corrected.fields);
     // The change keeps the state of the entry it was made from.
     for (const [name, value] of corrected.fields) {
@@ -412,6 +417,7 @@ const wire = (form, drawn) => {
   const keep = async (fields) => {
     const item = itemOf(form, fields);
     if (session) item.snapshot = snapshotOf(form);
+    if (steps) item.snapshot = flow.snapshot();
     // A later entry of the same thing takes the place of the one not sent, such as the level of a skill.
     const earlier = corrected
       ?? (form.dataset.outboxReplace ? (await own()).find((each) => each.action === item.action) : null);

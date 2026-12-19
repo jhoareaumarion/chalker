@@ -274,11 +274,13 @@ const followRound = (part) => {
   });
   const block = part.querySelector('[data-last-round]');
   const full = block.querySelector('input[value="full"]').checked;
+  // One total, typed (ADR 0053): offered only to a part saved with one.
+  const typed = !tiled || block.querySelector('input[value="total"]')?.checked === true;
   block.hidden = !tiled;
   const extra = part.querySelector('[data-extra]');
-  extra.hidden = !tiled;
+  extra.hidden = typed;
   extra.value = String(full ? 0 : sum);
-  part.querySelector('[data-typed-extra]').hidden = tiled;
+  part.querySelector('[data-typed-extra]').hidden = !typed;
   // #684: the rounds are computed from the sets, or typed.
   const roundsOut = part.querySelector('[data-rounds]');
   roundsOut.hidden = setRounds === null;
@@ -326,7 +328,7 @@ const isAhead = (form) => {
   return date.value.slice(0, 16) > localMinute(date.dataset.zone, Date.now() + clockGaps.get(date));
 };
 
-const followedForm = () => document.querySelector('input[data-now]:not([data-now=""])')?.form ?? null;
+const followedForm = () => document.querySelector('#session-form input[data-now]:not([data-now=""])')?.form ?? null;
 
 const typeOf = (part) => part.querySelector('.seg-types input:checked')?.value;
 

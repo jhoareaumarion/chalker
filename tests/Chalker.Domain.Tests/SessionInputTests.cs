@@ -742,6 +742,24 @@ public class LastRoundInputTests
     private static readonly Guid Burpee = Guid.NewGuid();
     private static readonly Guid Rest = Guid.NewGuid();
 
+    // ADR 0053: the unfinished round as one total is less than a round; without a complete round it is the score itself.
+    [Theory]
+    [InlineData("5", "17", null)]
+    [InlineData("5", "18", SessionError.LastRoundOverRound)]
+    [InlineData("0", "130", null)]
+    [InlineData("0", "0", SessionError.ScoreRequired)]
+    public void A_total_is_less_than_a_round_unless_it_is_the_whole_score(string rounds, string extra, SessionError? expected)
+    {
+        var (value, errors) = SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, null, DurationMinutes: "20", Rounds: rounds, ExtraReps: extra, TotalRound: true, Movements: [new(Burpee, "10", LastRound: "x"), new(Run, "8")])], Today);
+
+        Assert.Equal(expected is { } code ? [new FormError(0, code)] : [], errors);
+        if (expected is null)
+        {
+            var part = Assert.IsType<AmrapPart>(Assert.Single(value!.Parts));
+            Assert.Equal((int.Parse(rounds, System.Globalization.CultureInfo.InvariantCulture), int.Parse(extra, System.Globalization.CultureInfo.InvariantCulture), null), (part.Rounds, part.ExtraReps, part.LastRoundReps));
+        }
+    }
+
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) LastRound(bool? full, string? extraReps, params LineFields[] lines) =>
         SessionInput.Validate(Today, null, [new PartFields(PartType.Amrap, null, DurationMinutes: "20", Rounds: "5", ExtraReps: extraReps, Movements: lines, FullRound: full)], Today);
 

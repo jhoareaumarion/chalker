@@ -85,12 +85,16 @@ public sealed class PartForm
 
     /// <summary>
     /// The bar above the tiles (#521): <c>full</c> for "Tour complet", <c>partial</c> for "Tour incomplet", which a new
-    /// part starts on. Null in a post from a page before the tiles, which keeps the extra reps typed (ADR 0025).
+    /// part starts on; <c>total</c> for extra reps typed as one total (ADR 0053). Null in a post from a page before the
+    /// tiles, which keeps the extra reps typed (ADR 0025).
     /// </summary>
     public string? LastRoundState { get; set; }
 
     /// <summary>"Tour complet" is chosen.</summary>
     public bool FullRound => LastRoundState == "full";
+
+    /// <summary>The extra reps are one total, not told movement by movement.</summary>
+    public bool TotalRound => LastRoundState == "total";
 
     /// <summary>
     /// What line <paramref name="index"/> counts in one round and its unit (#521): the most its tile takes. 0 for a rest
@@ -659,7 +663,7 @@ public sealed class PartForm
 
     /// <summary>
     /// The last round of a saved AMRAP as its tiles show it (#521): as saved; else "Tour complet" when its extra reps are
-    /// 0; else, for a part saved before the tiles, its extra reps spread over them as a photo's are.
+    /// 0; else one total, which stays one (ADR 0053).
     /// </summary>
     private static void LastRoundOf(PartForm form, AmrapPart amrap, int extraReps, IReadOnlyList<IReadOnlyList<PartMovement>> lines)
     {
@@ -670,9 +674,7 @@ public sealed class PartForm
         }
         else if (counts.Any(c => c > 0))
         {
-            var spread = extraReps == 0 ? null : SessionInput.Spread(extraReps, counts);
-            form.LastRound = [.. lines.Select((_, i) => spread is null ? null : Text(spread[i]))];
-            form.LastRoundState = extraReps == 0 ? "full" : "partial";
+            form.LastRoundState = extraReps == 0 ? "full" : "total";
         }
     }
 
@@ -739,6 +741,7 @@ public sealed class PartForm
         FirstPrSearch: FirstPrSearch,
         BenchmarkKey: BenchmarkKey,
         BenchmarkVersion: BenchmarkVersion,
+        TotalRound: TotalRound,
         FullRound: LastRoundState switch { "full" => true, "partial" => false, _ => null },
         Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Index: i)).Where(l => l.Choice is not null)
             .Select(l => Line(l.Choice!, l.Index))]);
@@ -912,7 +915,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
     {
         SessionError.DurationRequired or SessionError.DurationInvalid or SessionError.DurationOutOfRange => "dur-min",
         SessionError.RoundsInvalid or SessionError.ScoreRequired or SessionError.ScoreTooEarly => "rounds",
-        SessionError.ExtraRepsInvalid => "reps",
+        SessionError.ExtraRepsInvalid or SessionError.LastRoundOverRound => "reps",
         SessionError.CapInvalid or SessionError.CapOutOfRange or SessionError.CappedWithoutCap => "cap-min",
         SessionError.CapRequired or SessionError.ForceCapInvalid or SessionError.ForceCapOutOfRange => "fcap-min",
         SessionError.OutcomeRequired or SessionError.OutcomeTooEarly => "out-finished",

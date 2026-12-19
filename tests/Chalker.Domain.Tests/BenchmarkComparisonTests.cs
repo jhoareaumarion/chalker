@@ -151,6 +151,9 @@ public sealed class BenchmarkComparisonTests
         Assert.Equal(1, Last(History(("2026-12-01", Amrap(17, 22, "5", "10", "15")), ("2026-12-17", Amrap(18, 0, "5", "10", "15")))).VsPrevious!.Sign);
         Assert.Equal(1, Last(History(("2026-12-01", Amrap(17, 3, "5", "10", "15")), ("2026-12-17", Amrap(17, 4, "5", "10", "15")))).VsPrevious!.Sign);
         Assert.Equal(0, Last(History(("2026-12-01", Amrap(17, 3, "5", "10", "15")), ("2026-12-17", Amrap(17, 3, "5", "10", "15")))).VsPrevious!.Sign);
+        // A score given as a number of reps (ADR 0053) is compared by the reps: 130 are more than 4 rounds of 30.
+        Assert.Equal(1, Last(History(("2026-12-01", Amrap(4, 0, "5", "10", "15")), ("2026-12-17", Amrap(0, 130, "5", "10", "15")))).VsPrevious!.Sign);
+        Assert.Equal(-1, Last(History(("2026-12-01", Amrap(4, 0, "5", "10", "15")), ("2026-12-17", Amrap(0, 110, "5", "10", "15")))).VsPrevious!.Sign);
     }
 
     [Fact]

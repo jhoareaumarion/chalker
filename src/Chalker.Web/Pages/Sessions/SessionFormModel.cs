@@ -397,6 +397,23 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
         part.Add.Clear();
     }
 
+    /// <summary>Saves the new session posted, or shows the form again with what is wrong.</summary>
+    protected async Task<IActionResult> SaveNew()
+    {
+        await Prepare();
+        if (await Submit() is not { } input)
+        {
+            return Page();
+        }
+
+        var session = Session.Create(input, Now);
+        db.Sessions.Add(session);
+        var recorded = await PrRecorder.Apply(db, session, Now);
+        await db.SaveChangesAsync();
+        PrRecorder.Tell(TempData, recorded);
+        return ShowSession(session);
+    }
+
     /// <summary>Goes to the saved session's page (#558).</summary>
     protected IActionResult ShowSession(Session session) => GoTo(IndexModel.PageUrl(session.Id));
 

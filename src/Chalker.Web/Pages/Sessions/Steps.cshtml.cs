@@ -1,0 +1,90 @@
+using Chalker.Domain;
+using Chalker.Web.Data;
+using Chalker.Web.Operations;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Chalker.Web.Pages.Sessions;
+
+/// <summary>
+/// « WOD libre », one question at a time (#741, ADR 0053): a new session entered in steps that the script shows one by
+/// one. Nothing is sent before the summary, which posts the fields of the session form, checked as that form's are.
+/// </summary>
+internal sealed class StepsModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, MovementAliases aliases) : SessionFormModel(db, clock, catalogue, time, dataRequests)
+{
+    /// <summary>The minutes offered in one tap: they divide by 2 to 5, the number of movements of most WODs.</summary>
+    public static readonly IReadOnlyList<int> UsualMinutes = [6, 8, 10, 12, 15, 16, 18, 20, 24, 30];
+
+    /// <summary>The reps or calories offered in one tap, and the metres.</summary>
+    public static readonly IReadOnlyList<(string Of, IReadOnlyList<int> Values)> UsualCounts = [("quick", [5, 10, 15, 20, 30]), ("quick-m", [200, 400, 500, 800, 1000])];
+
+    /// <summary>The durations of a movement offered in one tap, in seconds.</summary>
+    public static readonly IReadOnlyList<int> UsualSeconds = [30, 40, 60, 90, 120, 180, 240, 300];
+
+    /// <summary>The weights of a wall ball; today's form takes any.</summary>
+    public static readonly IReadOnlyList<decimal> BallKg = [6m, 9m];
+
+    public override (string Heading, string Submit) Texts => ("Steps.Title", "New.Submit");
+
+    public override bool CanPlan => true;
+
+    public override bool FollowsDate => true;
+
+    public override string FormBackUrl => Request.Carry(ChoicePages.Wod);
+
+    /// <summary>What the script holds of the session, which it posts beside the fields: given back as it came when the session is refused.</summary>
+    [BindProperty]
+    public string? Steps { get; set; }
+
+    public async Task OnGetAsync()
+    {
+        await Prepare();
+        Date = LocalNow;
+    }
+
+    public Task<IActionResult> OnPostAsync() => SaveNew();
+
+    /// <summary>The groups of the choice of movements, in order; a rest is not a movement of a round here.</summary>
+    public IReadOnlyList<(string Group, IReadOnlyList<MovementChoice> Movements)> Groups =>
+        [.. ((string[])["gymnastics", "weights", "cardio", MovementChoices.Other])
+            .Select(g => (g, (IReadOnlyList<MovementChoice>)[.. Choices.All.Where(m => m.Group == g && !m.IsRest)]))
+            .Where(g => g.Item2.Count > 0)];
+
+    /// <summary>What a search compares: the name and the other names of a movement, apart from one another.</summary>
+    public string SearchKeys(MovementChoice movement) => string.Join('|', [MovementChoices.SearchKey(movement.Name), .. aliases.KeysOf(movement.Name)]);
+
+    /// <summary>What a set of the movement is counted in: calories, metres, seconds, or reps.</summary>
+    public static string CountOf(MovementChoice movement) => movement.DefaultUnit switch
+    {
+        QuantityUnit.Cal => "cal",
+        QuantityUnit.M => "m",
+        QuantityUnit.Second or QuantityUnit.Minute => "s",
+        _ => "reps",
+    };
+
+    /// <summary>The load or the height the movement takes, which says how it is chosen; null for none.</summary>
+    public static string? LoadOf(MovementChoice movement) => Standards.For(movement.Implements, movement.DefaultUnit) switch
+    {
+        StandardKind.Box => "box",
+        StandardKind.Dumbbell => "dumbbell",
+        StandardKind.Kettlebell => "kettlebell",
+        _ when movement.DefaultUnit != QuantityUnit.Kg => null,
+        _ => movement.Implements?.Contains("wall-ball-target") == true ? "ball" : "barbell",
+    };
+
+    /// <summary>The values offered for a load, the one chosen at first, and its unit.</summary>
+    public IReadOnlyList<(string Load, string Unit, IReadOnlyList<decimal> Values, decimal Default, bool Pair)> Loads =>
+    [
+        ("dumbbell", "kg", Standards.DumbbellKg, DefaultFor(StandardKind.Dumbbell), true),
+        ("kettlebell", "kg", Standards.KettlebellKg, DefaultFor(StandardKind.Kettlebell), true),
+        ("ball", "kg", BallKg, Athlete?.Sex == Sex.Women ? BallKg[0] : BallKg[^1], false),
+        ("box", "cm", Standards.BoxCm, DefaultFor(StandardKind.Box), false),
+    ];
+
+    private decimal DefaultFor(StandardKind kind) => NewPartView().DefaultFor(kind);
+}
+
+/// <summary>The head of a step: the line above, which the script completes, and the question; another question for a date to come.</summary>
+public sealed record StepHead(string BackUrl, string Title, string? Eyebrow = null, string? TitleAhead = null);
+
+/// <summary>A count changed with − and + in a step, or typed.</summary>
+public sealed record StepperField(string Id, string Label, string Less, string More, int Min, int Max, string? Unit = null, string? Hint = null);

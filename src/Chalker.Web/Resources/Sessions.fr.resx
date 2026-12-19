@@ -2334,4 +2334,199 @@
   <data name="New.Unsaved.Rpe" xml:space="preserve">
     <value>Le RPE déjà saisi ne sera pas enregistré avec la séance planifiée. Remets une date passée pour le retrouver.</value>
   </data>
+  <data name="LastRound.Total" xml:space="preserve">
+    <value>Au total</value>
+  </data>
+  <data name="Error.LastRoundOverRound" xml:space="preserve">
+    <value>Les reps du tour incomplet restent en dessous d’un tour entier.</value>
+  </data>
+  <data name="Steps.Title" xml:space="preserve">
+    <value>WOD libre</value>
+  </data>
+  <data name="Steps.NoScript" xml:space="preserve">
+    <value>La saisie étape par étape a besoin de JavaScript. Le formulaire complet marche sans.</value>
+  </data>
+  <data name="Steps.NoScript.Form" xml:space="preserve">
+    <value>Ouvrir le formulaire</value>
+  </data>
+  <data name="Steps.Continue" xml:space="preserve">
+    <value>Continuer</value>
+  </data>
+  <data name="Steps.Type.Title" xml:space="preserve">
+    <value>Par quoi ça commence ?</value>
+  </data>
+  <data name="Steps.Type.Amrap.Note" xml:space="preserve">
+    <value>Max de tours</value>
+  </data>
+  <data name="Steps.Duration.Title" xml:space="preserve">
+    <value>Quelle durée ?</value>
+  </data>
+  <data name="Steps.Duration" xml:space="preserve">
+    <value>Durée</value>
+  </data>
+  <data name="Steps.Duration.Minutes" xml:space="preserve">
+    <value>Durée : minutes</value>
+  </data>
+  <data name="Steps.Duration.Seconds" xml:space="preserve">
+    <value>Durée : secondes</value>
+  </data>
+  <data name="Steps.Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Steps.Seconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Steps.Times.Unit" xml:space="preserve">
+    <value>fois</value>
+  </data>
+  <data name="Steps.Round.Title" xml:space="preserve">
+    <value>Que fait-on dans un tour ?</value>
+  </data>
+  <data name="Steps.Round.Add" xml:space="preserve">
+    <value>Ajouter un mouvement</value>
+  </data>
+  <data name="Steps.Round.Empty" xml:space="preserve">
+    <value>Ajoute au moins un mouvement.</value>
+  </data>
+  <data name="Steps.Moves.Title" xml:space="preserve">
+    <value>Quels mouvements ?</value>
+  </data>
+  <data name="Steps.Moves.Placeholder" xml:space="preserve">
+    <value>squat, traction, erg</value>
+  </data>
+  <data name="Steps.Moves.Groups" xml:space="preserve">
+    <value>Groupes de mouvements</value>
+  </data>
+  <data name="Steps.Moves.Chosen" xml:space="preserve">
+    <value>Dans le tour</value>
+  </data>
+  <data name="Steps.Moves.One" xml:space="preserve">
+    <value>1 mouvement</value>
+  </data>
+  <data name="Steps.Moves.Other" xml:space="preserve">
+    <value>{0} mouvements</value>
+  </data>
+  <data name="Steps.Moves.None" xml:space="preserve">
+    <value>Aucun mouvement ne contient « {0} ».</value>
+  </data>
+  <data name="Steps.Moves.Create" xml:space="preserve">
+    <value>Ajouter « {0} » au catalogue</value>
+  </data>
+  <data name="Steps.Moves.Create.Hint" xml:space="preserve">
+    <value>Il sera proposé à tout le groupe.</value>
+  </data>
+  <data name="Steps.Figures.Add" xml:space="preserve">
+    <value>Ajouter</value>
+  </data>
+  <data name="Steps.Figures.Save" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="Steps.Figures.CountIn" xml:space="preserve">
+    <value>Compter en</value>
+  </data>
+  <data name="Steps.Figures.Calories" xml:space="preserve">
+    <value>Calories</value>
+  </data>
+  <data name="Steps.Figures.Metres" xml:space="preserve">
+    <value>Mètres</value>
+  </data>
+  <data name="Steps.Figures.Distance" xml:space="preserve">
+    <value>Distance</value>
+  </data>
+  <data name="Steps.Figures.Usual" xml:space="preserve">
+    <value>Valeurs courantes</value>
+  </data>
+  <data name="Steps.Figures.Less" xml:space="preserve">
+    <value>Moins</value>
+  </data>
+  <data name="Steps.Figures.More" xml:space="preserve">
+    <value>Plus</value>
+  </data>
+  <data name="Steps.Figures.Load" xml:space="preserve">
+    <value>Charge (kg)</value>
+  </data>
+  <data name="Steps.Figures.Height" xml:space="preserve">
+    <value>Hauteur (cm)</value>
+  </data>
+  <data name="Steps.Figures.Barbell" xml:space="preserve">
+    <value>Charge</value>
+  </data>
+  <data name="Steps.Figures.Pair" xml:space="preserve">
+    <value>×2, une charge par main</value>
+  </data>
+  <data name="Steps.Figures.RepsInvalid" xml:space="preserve">
+    <value>Indique de 1 à 999 reps.</value>
+  </data>
+  <data name="Steps.Figures.VolumeInvalid" xml:space="preserve">
+    <value>Indique un nombre entier, de 1 à 9 999.</value>
+  </data>
+  <data name="Steps.Figures.LoadInvalid" xml:space="preserve">
+    <value>La charge est un nombre de 0,01 à 500 kg, avec 2 décimales au plus.</value>
+  </data>
+  <data name="Steps.End.Title" xml:space="preserve">
+    <value>Date et score</value>
+  </data>
+  <data name="Steps.End.Title.Ahead" xml:space="preserve">
+    <value>Quelle date ?</value>
+  </data>
+  <data name="Steps.End.Date.Hint" xml:space="preserve">
+    <value>Une date ou une heure à venir planifie la séance.</value>
+  </data>
+  <data name="Steps.Score.Title" xml:space="preserve">
+    <value>Ton score</value>
+  </data>
+  <data name="Steps.Score.Rounds" xml:space="preserve">
+    <value>Tours + reps</value>
+  </data>
+  <data name="Steps.Score.Reps" xml:space="preserve">
+    <value>Reps</value>
+  </data>
+  <data name="Steps.Score.Rounds.Less" xml:space="preserve">
+    <value>Un tour de moins</value>
+  </data>
+  <data name="Steps.Score.Rounds.More" xml:space="preserve">
+    <value>Un tour de plus</value>
+  </data>
+  <data name="Steps.Score.Detail" xml:space="preserve">
+    <value>Détaillé</value>
+  </data>
+  <data name="Steps.Score.Extra" xml:space="preserve">
+    <value>Reps du tour incomplet</value>
+  </data>
+  <data name="Steps.Score.Extra.Less" xml:space="preserve">
+    <value>Une rep de moins</value>
+  </data>
+  <data name="Steps.Score.Extra.More" xml:space="preserve">
+    <value>Une rep de plus</value>
+  </data>
+  <data name="Steps.Score.Extra.Hint" xml:space="preserve">
+    <value>Moins de {0}, un tour entier.</value>
+  </data>
+  <data name="Steps.Score.Total" xml:space="preserve">
+    <value>Reps en tout</value>
+  </data>
+  <data name="Steps.Score.Output" xml:space="preserve">
+    <value>Score</value>
+  </data>
+  <data name="Steps.Rpe.Eyebrow" xml:space="preserve">
+    <value>RPE · facultatif</value>
+  </data>
+  <data name="Steps.Rpe.Title" xml:space="preserve">
+    <value>Comment était ta séance, dans son ensemble ?</value>
+  </data>
+  <data name="Steps.Rpe.Skip" xml:space="preserve">
+    <value>Passer</value>
+  </data>
+  <data name="Steps.Rpe.None" xml:space="preserve">
+    <value>Non noté</value>
+  </data>
+  <data name="Steps.Summary.Title" xml:space="preserve">
+    <value>Ta séance</value>
+  </data>
+  <data name="Steps.Summary.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Steps.Summary.Rpe" xml:space="preserve">
+    <value>RPE</value>
+  </data>
 </root>

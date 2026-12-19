@@ -1,0 +1,12 @@
+@model StepperField
+<div class="field"><label for="@Model.Id">@Model.Label</label>
+<div class="stepper" data-stepper data-min="@Model.Min" data-max="@Model.Max" data-by="1"><button type="button" class="btn btn-icon" data-less aria-label="@Model.Less" title="@Model.Less"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-minus"/></svg></button><input class="input input-num input-w4" type="text" id="@Model.Id" inputmode="numeric" maxlength="4" autocomplete="off" aria-describedby="@(Model.Hint is null ? "" : $"{Model.Id}-hint ")@Model.Id-err"><button type="button" class="btn btn-icon" data-more aria-label="@Model.More" title="@Model.More"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg></button>@if (Model.Unit is { } unit)
+{
+<span class="unit" data-unit-of="@Model.Id">@unit</span>
+}</div>
+@if (Model.Hint is { } hint)
+{
+<p class="hint" id="@Model.Id-hint" data-text="@hint"></p>
+}
+<partial name="_StepError" model="Model.Id" />
+</div>

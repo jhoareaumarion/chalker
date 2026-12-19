@@ -8,4 +8,5 @@ namespace Chalker.Web.Pages.Sessions;
 /// <param name="Name">The name of the field posted.</param>
 /// <param name="Value">The rating chosen; null for none, so that a default is never saved as one.</param>
 /// <param name="Optional">Says that the form can be saved without it.</param>
-internal sealed record RpeFields(string Prefix, string Name, int? Value, bool Optional = false);
+/// <param name="Titled">The title of the page asks the question already: the legend is only heard.</param>
+internal sealed record RpeFields(string Prefix, string Name, int? Value, bool Optional = false, bool Titled = false);

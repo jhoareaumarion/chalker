@@ -86,21 +86,7 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
         return Page();
     }
 
-    public async Task<IActionResult> OnPostAsync()
-    {
-        await Prepare();
-        if (await Submit() is not { } input)
-        {
-            return Page();
-        }
-
-        var session = Session.Create(input, Now);
-        Db.Sessions.Add(session);
-        var recorded = await PrRecorder.Apply(Db, session, Now);
-        await Db.SaveChangesAsync();
-        PrRecorder.Tell(TempData, recorded);
-        return ShowSession(session);
-    }
+    public Task<IActionResult> OnPostAsync() => SaveNew();
 
     /// <summary>
     /// A photo of the whiteboard (ADR 0041, #425): read, then shown as the form to review; nothing is saved here and the

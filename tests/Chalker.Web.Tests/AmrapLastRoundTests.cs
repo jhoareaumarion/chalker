@@ -123,17 +123,21 @@ public class AmrapLastRoundTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("12 null", await Stored());
     }
 
-    // A part saved before the tiles shows its extra reps spread over them, in line order, each up to its line's count.
+    // ADR 0053: extra reps saved as one total, as before the tiles or in the steps of « WOD libre », stay one.
     [Fact]
-    public async Task A_part_saved_before_the_tiles_spreads_its_extra_reps_over_them()
+    public async Task Extra_reps_saved_as_a_total_are_edited_as_a_total_under_a_round()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        var saved = await Post(browser, [.. await Round(null, null, null), ("Parts[0].ExtraReps", "405")]);
+        var saved = await Post(browser, [.. await Round(null, null, null), ("Parts[0].ExtraReps", "405"), ("Parts[0].LastRoundState", "total")]);
 
         var edit = await (await browser.Get(Html.EditPath(saved.Headers.Location!.OriginalString))).ReadHtml();
 
-        Assert.Equal(["400", "5", "0", "0"], edit.QuerySelectorAll("[name^='Parts[0].LastRound[']").Select(t => t.GetAttribute("value")));
-        Assert.Equal("405", edit.QuerySelector("#p1-extra")!.TextContent);
+        Assert.All(edit.QuerySelectorAll("[name^='Parts[0].LastRound[']"), t => Assert.Null(t.GetAttribute("value")));
+        Assert.True(edit.QuerySelector("#p1-lr-total")!.HasAttribute("checked"));
+        Assert.Equal("405", edit.QuerySelector("[data-typed-extra]:not([hidden]) #p1-reps")!.GetAttribute("value"));
+
+        var refused = await (await Post(browser, [.. await Round(null, null, null), ("Parts[0].ExtraReps", "418"), ("Parts[0].LastRoundState", "total")])).ReadHtml();
+        Assert.Equal("Les reps du tour incomplet restent en dessous d’un tour entier.", refused.QuerySelector("#p1-reps-err")!.TextContent.Trim());
     }
 
     [Fact]

@@ -1,0 +1,731 @@
+// « WOD libre » one step at a time (#741, ADR 0053). The page holds every step; this script shows one, keeps what is
+// entered in one object (the draft, the outbox and a refused post give it back as it was) and writes the fields of the
+// session form when the summary is sent. Each step is an entry of the history: the back button goes back one step.
+// It uses format() and isAhead() from session-form.js, searchKey() from movement-picker.js, wireTileArrows() from
+// skills.js and copyOf() from outbox.js, which calls `flow` once every script has run.
+const flow = (() => {
+  const form = document.getElementById('steps-form');
+  if (!form) return null;
+  const text = form.dataset;
+  const $ = (selector, root = form) => root.querySelector(selector);
+  const $$ = (selector, root = form) => [...root.querySelectorAll(selector)];
+  const section = (step) => $(`section[data-step="${step}"]`);
+  const copy = (name) => document.querySelector(`template[data-copy="${name}"]`).content.firstElementChild.cloneNode(true);
+  const whole = (value, min, max) => {
+    const typed = String(value ?? '').trim();
+    return /^\d+$/.test(typed) && Number(typed) >= min && Number(typed) <= max ? Number(typed) : null;
+  };
+  const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+  // --- What is entered -------------------------------------------------------------------------------------------
+
+  const newPart = (type) => ({ type, duration: '12', times: '1', lines: [], score: { unit: 'rounds', rounds: '0', last: 'detail', extra: '', total: '' } });
+  const empty = () => ({ parts: [], date: null, rpe: null, notes: '', at: { step: 'type', part: 0 } });
+  let state = empty();
+
+  const ahead = () => isAhead(form);
+  const countOf = (line) => Number(line.count === 's' ? line.seconds : line.n);
+  const roundOf = (part) => part.lines.reduce((sum, line) => sum + countOf(line), 0);
+  const typeName = (type) => $(`[data-type="${type}"] .pick-name`).textContent;
+  const titleOf = (part) => `${Number(part.times) > 1 ? `${Number(part.times)}× ` : ''}${typeName(part.type)} ${part.duration}′`;
+  const reps = (count) => format(count === 1 ? text.textRepsOne : text.textRepsOther, count);
+
+  const loadUnit = (load) => $(`[data-of="${load}"]`).dataset.loadUnit;
+  // "15 reps · 9 kg" in a list, "15 · 9 kg" on a tile of the summary.
+  const said = (line, short = false) => [
+    line.count === 's' ? clock(Number(line.seconds)) : line.count === 'reps' ? (short ? line.n : reps(Number(line.n))) : `${line.n} ${line.count}`,
+    line.load && line.value ? `${line.value} ${loadUnit(line.load)}${line.pair ? ' ×2' : ''}` : '',
+  ].filter(Boolean).join(' · ');
+
+  const extraOf = (part) => (part.score.last === 'total' ? whole(part.score.extra || '0', 0, 99999) ?? 0
+    : part.lines.reduce((sum, line) => sum + (whole(line.done, 0, countOf(line)) ?? 0), 0));
+  const scoreOf = (part) => {
+    const extra = part.score.unit === 'reps' ? whole(part.score.total, 0, 99999) ?? 0 : extraOf(part);
+    const rounds = part.score.unit === 'reps' ? 0 : whole(part.score.rounds, 0, 999) ?? 0;
+    if (rounds === 0) return reps(extra);
+    return extra === 0 ? format(text.textRounds, rounds) : format(text.textExtra, rounds, extra);
+  };
+
+  // The fields of the session form (SessionForm.cs), one quantity per line.
+  const fieldsOf = () => {
+    const fields = [];
+    const scored = !ahead();
+    state.parts.forEach((part, p) => {
+      const add = (name, value) => fields.push([`Parts[${p}].${name}`, String(value ?? '')]);
+      add('Type', part.type);
+      add('DurationMin', part.duration);
+      add('Times', part.times);
+      part.lines.forEach((line, i) => {
+        add(`Movements[${i}]`, line.id);
+        add(`Reps[${i}]`, line.count === 'reps' ? line.n : '');
+        const counted = line.count !== 'reps';
+        add(`Qty[${i}].Line`, i);
+        add(`Qty[${i}].Unit`, counted ? line.count : line.value ? loadUnit(line.load) : '');
+        add(`Qty[${i}].Value`, counted ? countOf(line) : line.value);
+        if (!counted && line.value && line.pair) add(`Qty[${i}].Pair`, 'true');
+      });
+      if (!scored) return;
+      const { unit, rounds, last, extra, total } = part.score;
+      add('Rounds', unit === 'reps' ? '0' : rounds);
+      if (unit === 'reps' || last === 'total') {
+        add('LastRoundState', 'total');
+        add('ExtraReps', (unit === 'reps' ? total : extra) || '0');
+      } else {
+        add('LastRoundState', 'partial');
+        part.lines.forEach((line, i) => add(`LastRound[${i}]`, line.done));
+      }
+    });
+    return fields;
+  };
+
+  form.addEventListener('formdata', (event) => {
+    for (const [name, value] of fieldsOf()) event.formData.append(name, value);
+    if (ahead()) event.formData.delete('Rpe');
+    // The radios that only choose what a step shows.
+    for (const name of [...event.formData.keys()]) if (name.startsWith('st-')) event.formData.delete(name);
+    event.formData.append('Steps', JSON.stringify({ ...state, date: $('#date').value }));
+  });
+
+  // --- The draft -------------------------------------------------------------------------------------------------
+
+  // Its own key: it never opens in the long form, nor that form's here. forgetDrafts() takes both away.
+  const KEY = `${DRAFTS}steps:${document.body.dataset.athlete}`;
+  let timer = null;
+  // False while the page shows something else than the draft: a change of the outbox being corrected.
+  let drafting = true;
+  const write = () => {
+    if (timer === null) return;
+    clearTimeout(timer);
+    timer = null;
+    if (drafting && state.parts.length > 0) localStorage.setItem(KEY, JSON.stringify(state));
+  };
+  const changed = () => {
+    clearTimeout(timer);
+    timer = setTimeout(write, 300);
+  };
+  window.addEventListener('pagehide', write);
+  document.addEventListener('visibilitychange', write);
+
+  // --- Errors, each on its step -----------------------------------------------------------------------------------
+
+  const fail = (id, message) => {
+    const error = document.getElementById(`${id}-err`);
+    error.querySelector('span').textContent = message;
+    error.hidden = false;
+    const field = document.getElementById(id);
+    field?.setAttribute('aria-invalid', 'true');
+    if (field && field.type !== 'hidden') field.focus();
+    error.scrollIntoView({ block: 'nearest' });
+    return false;
+  };
+  const clear = (root) => {
+    for (const error of $$('.error-msg[id]', root)) error.hidden = true;
+    for (const field of $$('[aria-invalid]', root)) field.removeAttribute('aria-invalid');
+  };
+
+  // --- Durations: tiles of the usual ones and a wheel, always on the same value ------------------------------------
+
+  const put = (id, value) => {
+    const field = document.getElementById(id);
+    field.value = String(value);
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  for (const tile of $$('input[data-fill]')) tile.addEventListener('change', () => put(tile.dataset.fill, tile.value));
+  for (const column of $$('[data-wheel]')) {
+    const { wheel, part, by, text: words } = column.dataset;
+    const field = document.getElementById(wheel);
+    const { least, most } = column.closest('.wheel').dataset;
+    const from = Number(column.getAttribute('aria-valuemin'));
+    const last = (Number(column.getAttribute('aria-valuemax')) - from) / Number(by);
+    const list = document.createElement('ul');
+    list.setAttribute('role', 'presentation');
+    for (let i = 0; i <= last; i += 1) {
+      const item = document.createElement('li');
+      item.setAttribute('aria-hidden', 'true');
+      item.textContent = String(from + i * Number(by)).padStart(part === 'sec' ? 2 : 1, '0');
+      list.append(item);
+    }
+    column.append(list);
+    const height = () => list.firstChild.offsetHeight;
+    const bound = (i) => Math.max(0, Math.min(last, i));
+    const shown = () => {
+      const value = Number(field.value);
+      return part === 'min' ? Math.floor(value / 60) : part === 'sec' ? value % 60 : value;
+    };
+    const index = () => bound(Math.round((shown() - from) / Number(by)));
+    const paint = (at) => [...list.children].forEach((item, i) => item.classList.toggle('is-on', i === at));
+    const show = () => {
+      const at = index();
+      const value = from + at * Number(by);
+      paint(at);
+      column.setAttribute('aria-valuenow', String(value));
+      column.setAttribute('aria-valuetext', format(words, value));
+      if (height() > 0) column.scrollTop = at * height();
+    };
+    const set = (at) => {
+      const value = from + bound(at) * Number(by);
+      const now = Number(field.value);
+      const total = part === 'min' ? value * 60 + (now % 60) : part === 'sec' ? now - (now % 60) + value : value;
+      put(wheel, least ? Math.max(Number(least), Math.min(Number(most), total)) : total);
+    };
+    let settled;
+    column.addEventListener('scroll', () => {
+      if (height() === 0) return;
+      const at = bound(Math.round(column.scrollTop / height()));
+      paint(at);
+      clearTimeout(settled);
+      settled = setTimeout(() => { if (height() > 0 && at !== index()) set(at); }, 120);
+    }, { passive: true });
+    list.addEventListener('click', (event) => {
+      const at = [...list.children].indexOf(event.target);
+      if (at >= 0) set(at);
+    });
+    column.addEventListener('keydown', (event) => {
+      const move = { ArrowUp: 1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[event.key];
+      if (move) set(index() + move);
+      else if (event.key === 'Home' || event.key === 'End') set(event.key === 'Home' ? 0 : last);
+      else return;
+      event.preventDefault();
+    });
+    field.addEventListener('change', () => {
+      show();
+      for (const tile of $$(`input[data-fill="${wheel}"]`)) tile.checked = tile.value === field.value;
+    });
+    // Nothing is measured while the step is hidden.
+    new ResizeObserver(show).observe(column);
+  }
+
+  // − and + around a count.
+  form.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-less], [data-more]');
+    if (!button) return;
+    const stepper = button.closest('[data-stepper]');
+    const input = $('input', stepper);
+    const by = Number(stepper.dataset.by) * ('less' in button.dataset ? -1 : 1);
+    const now = whole(input.value, 0, 99999) ?? 0;
+    input.value = String(Math.max(Number(stepper.dataset.min), Math.min(Number(stepper.dataset.max), now + by)));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  // --- The steps --------------------------------------------------------------------------------------------------
+
+  let at = state.at;
+  const part = () => state.parts[at.part];
+  const draw = (root, line) => {
+    // A figure this page does not hold is the neutral one.
+    $('use', root).setAttribute('href', document.getElementById(`fig-${line.figure}`) ? `#fig-${line.figure}` : '#fig-neutral');
+  };
+  const fill = (kind, line, name, note, words) => {
+    const item = copy(kind);
+    draw(item, line);
+    $(name, item).textContent = line.name;
+    if (note) $(note, item).textContent = words;
+    return item;
+  };
+
+  // The choice of movements: tiles, a search, and at the top what is already in the round.
+  const search = $('#st-q');
+  const filter = () => {
+    const asked = search.value.trim();
+    const words = asked.split(/\s+/).map(searchKey).filter(Boolean);
+    let found = 0;
+    for (const group of $$('[data-group]')) {
+      let any = false;
+      for (const tile of $$('a.pick', group)) {
+        const fits = words.every((word) => tile.dataset.key.includes(word));
+        tile.parentElement.hidden = !fits;
+        any ||= fits;
+        found += fits ? 1 : 0;
+      }
+      group.hidden = !any;
+    }
+    const status = $('[data-found]');
+    status.hidden = asked === '';
+    status.textContent = found === 0 ? format(status.dataset.none, asked) : found === 1 ? status.dataset.one : format(status.dataset.other, found);
+    $('[data-groups]').hidden = asked !== '';
+    $('[data-missing]').hidden = !(asked !== '' && found === 0);
+    const create = $('[data-create] span');
+    create.textContent = format(create.dataset.text, asked);
+    $('[data-chosen]').hidden = asked !== '' || part().lines.length === 0;
+  };
+  search.addEventListener('input', () => {
+    clear(section('moves'));
+    filter();
+  });
+
+  // The figures of one movement: only the fields it takes. `figure` is the line as it will be, kept on « Ajouter ».
+  let figure = null;
+  const followCount = () => {
+    for (const tile of $$('input[data-fill="st-n"]')) tile.checked = tile.value === $('#st-n').value.trim();
+  };
+  for (const type of ['input', 'change']) $('#st-n').addEventListener(type, followCount);
+  const showFigures = () => {
+    const alone = { cal: 'cal', m: 'm' }[figure.count];
+    const on = (name, shown) => { $(`[data-of="${name}"]`).hidden = !shown; };
+    on('unit', figure.machine);
+    on('seconds', figure.count === 's');
+    on('n', figure.count !== 's');
+    on('quick', figure.count === 'reps' || figure.count === 'cal');
+    on('quick-m', figure.count === 'm');
+    followCount();
+    for (const load of ['dumbbell', 'kettlebell', 'ball', 'box', 'barbell']) on(load, figure.load === load);
+    const box = $('[data-of="n"]');
+    const stepper = $('[data-stepper]', box);
+    $('label', box).textContent = box.dataset[alone ?? 'reps'];
+    $('[data-unit-of]', box).textContent = alone ?? box.dataset.repsUnit;
+    [stepper.dataset.max, stepper.dataset.by] = alone ? ['9999', alone === 'm' ? '100' : '1'] : ['999', '1'];
+  };
+  const openFigures = () => {
+    const root = section('figures');
+    if (at.line !== undefined) {
+      figure = { ...part().lines[at.line] };
+    } else {
+      const tile = at.id ? $(`[data-group] a[data-id="${CSS.escape(at.id)}"]`) : null;
+      const { count = 'reps', load = '', figure: symbol = 'neutral', name = at.name } = tile?.dataset ?? {};
+      const start = load ? $(`[data-of="${load}"]`).dataset.start ?? '' : '';
+      figure = { id: at.id ?? `new:${at.name}`, name, figure: symbol, count, machine: count === 'cal', n: count === 'm' ? '400' : '10', seconds: '60', load, value: start, pair: false, done: '' };
+    }
+    $('[data-movement]', root).textContent = figure.name;
+    $('[data-movement-figure]', root).replaceChildren($('svg', fill('pick', figure, '.pick-name')));
+    $('#st-n').value = figure.n;
+    put('st-seconds', figure.seconds);
+    for (const radio of $$('input[name="st-unit"]', root)) radio.checked = radio.value === figure.count;
+    if (figure.load === 'barbell') $('#st-barbell').value = figure.value;
+    else if (figure.load) {
+      const box = $(`[data-of="${figure.load}"]`);
+      for (const radio of $$('input[type="radio"]', box)) radio.checked = radio.value === figure.value;
+      const pair = $('[data-pair]', box);
+      if (pair) pair.checked = figure.pair;
+    }
+    const next = $('[data-next]', root);
+    next.textContent = at.line === undefined ? next.dataset.add : next.dataset.save;
+    showFigures();
+  };
+  for (const radio of $$('input[name="st-unit"]')) {
+    radio.addEventListener('change', () => {
+      figure.count = radio.value;
+      $('#st-n').value = radio.value === 'm' ? '400' : '10';
+      clear(section('figures'));
+      showFigures();
+    });
+  }
+  const keepFigures = () => {
+    if (figure.count === 's') {
+      figure.seconds = $('#st-seconds').value;
+    } else {
+      const n = whole($('#st-n').value, 1, figure.count === 'reps' ? 999 : 9999);
+      if (n === null) return fail('st-n', figure.count === 'reps' ? text.textBadReps : text.textBadVolume);
+      figure.n = String(n);
+    }
+    if (figure.load === 'barbell') {
+      const typed = $('#st-barbell').value.trim().replace('.', ',');
+      const kg = Number(typed.replace(',', '.'));
+      if (typed !== '' && !(/^\d{1,3}(,\d{1,2})?$/.test(typed) && kg > 0 && kg <= 500)) return fail('st-barbell', text.textBadLoad);
+      figure.value = typed;
+    } else if (figure.load) {
+      const box = $(`[data-of="${figure.load}"]`);
+      figure.value = $('input[type="radio"]:checked', box).value;
+      figure.pair = $('[data-pair]', box)?.checked ?? false;
+    }
+    if (at.line === undefined) part().lines.push(figure);
+    else part().lines[at.line] = figure;
+    return true;
+  };
+
+  const drawLines = () => {
+    $('[data-lines]').replaceChildren(...part().lines.map((line, i) => {
+      const item = fill('line', line, '.row-title', '.mv-sum', said(line));
+      const menu = $('summary', item);
+      menu.setAttribute('aria-label', format(menu.dataset.label, line.name));
+      $('[data-edit]', item).addEventListener('click', (event) => {
+        event.preventDefault();
+        go({ step: 'figures', part: at.part, line: i });
+      });
+      for (const button of $$('[data-move]', item)) {
+        const to = i + Number(button.dataset.move);
+        button.disabled = to < 0 || to >= part().lines.length;
+        button.addEventListener('click', () => {
+          part().lines.splice(to, 0, ...part().lines.splice(i, 1));
+          relist(to);
+        });
+      }
+      $('[data-remove]', item).addEventListener('click', () => {
+        part().lines.splice(i, 1);
+        relist(Math.min(i, part().lines.length - 1));
+      });
+      return item;
+    }));
+    $('[data-lines]').hidden = part().lines.length === 0;
+    $('[data-add-move]').disabled = part().lines.length >= Number(text.maxLines);
+  };
+  const relist = (focus) => {
+    drawLines();
+    changed();
+    ($$('[data-lines] summary')[focus] ?? $('[data-add-move]')).focus();
+  };
+
+  // The score of each part done, under the date.
+  const drawScore = (given, p) => {
+    const box = copy('amrap');
+    for (const element of [box, ...box.querySelectorAll('*')]) {
+      for (const attribute of [...element.attributes]) {
+        if (attribute.value.includes('{p}')) attribute.value = attribute.value.replaceAll('{p}', `p${p + 1}`);
+      }
+    }
+    const { score } = given;
+    const field = (name) => $(`#st-p${p + 1}-${name}`, box);
+    const round = roundOf(given);
+    field('rounds').value = score.rounds;
+    field('extra').value = score.extra;
+    field('total').value = score.total;
+    field(`in-${score.unit}`).checked = true;
+    field(`last-${score.last}`).checked = true;
+    const hint = field('extra-hint');
+    hint.textContent = format(hint.dataset.text, round);
+    field('extra').closest('[data-stepper]').dataset.max = String(round - 1);
+    $('[data-last="detail"] .tiles', box).replaceChildren(...given.lines.map((line, i) => {
+      const tile = fill('entry', line, '.tile-name');
+      const input = $('input', tile);
+      const unit = $('.unit', tile);
+      input.id = `st-p${p + 1}-lr${i + 1}`;
+      unit.id = `${input.id}-of`;
+      $('label', tile).htmlFor = input.id;
+      input.setAttribute('aria-describedby', `${unit.id} st-p${p + 1}-tiles-err`);
+      input.value = line.done ?? '';
+      unit.textContent = format(unit.dataset.text, `${countOf(line)}${line.count === 'reps' ? '' : ` ${line.count}`}`);
+      input.addEventListener('input', () => { line.done = input.value.trim(); });
+      return tile;
+    }));
+    const follow = () => {
+      score.unit = field('in-reps').checked ? 'reps' : 'rounds';
+      score.last = field('last-total').checked ? 'total' : 'detail';
+      for (const name of ['rounds', 'extra', 'total']) score[name] = field(name).value.trim();
+      for (const element of $$('[data-in]', box)) element.hidden = element.dataset.in !== score.unit;
+      for (const element of $$('[data-last]', box)) element.hidden = element.dataset.last !== score.last;
+      $('[data-score]', box).value = scoreOf(given);
+    };
+    box.addEventListener('input', follow);
+    box.addEventListener('change', follow);
+    follow();
+    return box;
+  };
+  const checkScore = (given, p) => {
+    const id = (name) => `st-p${p + 1}-${name}`;
+    const { unit, rounds, last, extra, total } = given.score;
+    if (unit === 'reps') return whole(total, 1, 99999) !== null || fail(id('total'), total === '' ? text.textNoScore : text.textBadExtra);
+    if (whole(rounds, 0, 999) === null) return fail(id('rounds'), text.textBadRounds);
+    if (last === 'total') {
+      const round = roundOf(given);
+      const typed = whole(extra || '0', 0, 99999);
+      if (typed === null) return fail(id('extra'), text.textBadExtra);
+      if (typed >= round) return fail(id('extra'), text.textOverRound);
+    } else {
+      for (const [i, line] of given.lines.entries()) {
+        if (whole(line.done || '0', 0, countOf(line)) !== null) continue;
+        fail(id('tiles'), format(text.textBadTile, line.name, countOf(line)));
+        const input = document.getElementById(id(`lr${i + 1}`));
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
+        return false;
+      }
+    }
+    return Number(rounds) > 0 || extraOf(given) > 0 || fail(id('rounds'), text.textNoScore);
+  };
+
+  const followAhead = () => {
+    const plan = ahead();
+    for (const element of $$('[data-when]')) element.hidden = (element.dataset.when === 'ahead') !== plan;
+  };
+
+  const drawSummary = () => {
+    const date = $('#date').value;
+    const day = date ? new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(date)) : '';
+    $('[data-date]').textContent = day.charAt(0).toUpperCase() + day.slice(1);
+    const list = $('[data-parts]');
+    list.replaceChildren(...state.parts.map((given, p) => {
+      const card = copy('part');
+      const link = $('a.stretched', card);
+      link.textContent = titleOf(given);
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        go({ step: 'time', part: p, from: 'summary' });
+      });
+      $('.session-head-chev strong', card).textContent = ahead() ? '' : scoreOf(given);
+      $('.tiles', card).replaceChildren(...given.lines.map((line) => fill('tile', line, '.tile-name', '.tile-scheme', said(line, true))));
+      return card;
+    }));
+    wireTileArrows(list);
+    const words = $('[data-rpe-words]');
+    words.textContent = state.rpe ? words.getAttribute(`data-rpe-${state.rpe}`) : words.dataset.none;
+    $('[data-rpe-level]').textContent = state.rpe ?? '';
+  };
+
+  // Each step: what it draws when shown, what it checks when left with « Continuer », where that leads, and the step
+  // before it when the history has none.
+  const STEPS = {
+    type: { before: () => null },
+    time: {
+      show: () => {
+        // The duration last: its change reads the whole step.
+        $('#st-times').value = part().times;
+        put('st-duration', part().duration);
+      },
+      leave: () => {
+        const times = whole($('#st-times').value, 1, 10);
+        if (times === null) return fail('st-times', text.textTimes);
+        part().times = String(times);
+        return true;
+      },
+      next: () => ({ step: part().lines.length > 0 ? 'round' : 'moves', part: at.part, from: at.from }),
+      before: () => ({ step: 'type', part: at.part }),
+    },
+    moves: {
+      show: () => {
+        search.value = '';
+        $('[data-chosen] ul').replaceChildren(...part().lines.map((line, i) => {
+          const item = fill('pick', line, '.pick-name', '.pick-note', said(line));
+          $('a', item).addEventListener('click', (event) => {
+            event.preventDefault();
+            go({ step: 'figures', part: at.part, line: i });
+          });
+          return item;
+        }));
+        $('[data-chosen-next]').hidden = part().lines.length === 0;
+        filter();
+      },
+      // From the list, back to it; else on to it.
+      next: () => (at.back ? null : { step: 'round', part: at.part, from: at.from }),
+      before: () => (part().lines.length > 0 ? { step: 'round', part: at.part } : { step: 'time', part: at.part }),
+    },
+    figures: { show: openFigures, leave: keepFigures, next: () => null, before: () => ({ step: 'moves', part: at.part }) },
+    round: {
+      show: drawLines,
+      leave: () => part().lines.length > 0 || fail('st-round', text.textEmpty),
+      next: () => ({ step: at.from ?? 'end' }),
+      before: () => ({ step: 'time', part: at.part }),
+    },
+    end: {
+      show: () => {
+        $('[data-scores]').replaceChildren(...state.parts.map(drawScore));
+        wireTileArrows($('[data-scores]'));
+      },
+      leave: () => {
+        if ($('#date').value === '') return fail('date', text.textNoDate);
+        return ahead() || state.parts.every(checkScore);
+      },
+      next: () => ({ step: at.from ?? (ahead() ? 'summary' : 'rpe') }),
+      before: () => ({ step: 'round', part: state.parts.length - 1 }),
+    },
+    rpe: { next: () => ({ step: 'summary' }), before: () => ({ step: 'end' }) },
+    summary: { show: drawSummary, before: () => ({ step: ahead() ? 'end' : 'rpe' }) },
+  };
+
+  // A step of the history may speak of a part or a line that is gone.
+  const possible = (to) => {
+    if (!STEPS[to?.step] || (to.step !== 'type' && state.parts.length === 0)) return { step: 'type', part: 0 };
+    if (['time', 'moves', 'figures', 'round'].includes(to.step) && !state.parts[to.part]) return { step: 'time', part: 0 };
+    if (to.step === 'figures' && to.line !== undefined && !state.parts[to.part].lines[to.line]) return { step: 'round', part: to.part };
+    const incomplete = state.parts.findIndex((each) => each.lines.length === 0);
+    if (['end', 'rpe', 'summary'].includes(to.step) && incomplete >= 0) return { step: 'round', part: incomplete };
+    return to;
+  };
+
+  const eyebrow = () => {
+    const given = part();
+    const last = at.step === 'end' ? state.parts.map(titleOf) : at.step === 'summary' ? [] : [format(text.textPart, at.part + 1), ...(at.step !== 'type' && given ? [typeName(given.type)] : [])];
+    return [text.textFlow, ...last].join(' · ');
+  };
+
+  const show = (to, focus = true) => {
+    at = possible(to);
+    // The figures belong to the tiles they were opened from.
+    state.at = at.step === 'figures' ? { step: at.line === undefined ? 'moves' : 'round', part: at.part } : at;
+    const now = section(at.step);
+    for (const each of $$(':scope > section[data-step]')) each.hidden = each !== now;
+    const line = $('[data-eyebrow]', now);
+    if (line && at.step !== 'rpe') line.textContent = eyebrow();
+    clear(now);
+    followAhead();
+    STEPS[at.step].show?.();
+    window.scrollTo(0, 0);
+    if (focus) $('h1', now).focus({ preventScroll: true });
+    if (state.parts.length > 0) changed();
+  };
+  const depth = () => history.state?.depth ?? 0;
+  const go = (to) => {
+    history.pushState({ flow: to, depth: depth() + 1 }, '');
+    show(to);
+  };
+  const replace = (to, focus) => {
+    history.replaceState({ flow: to, depth: depth() }, '');
+    show(to, focus);
+  };
+  window.addEventListener('popstate', (event) => {
+    if (event.state?.flow) show(event.state.flow);
+  });
+  const goBack = () => {
+    if (depth() > 0) history.back();
+    else replace(STEPS[at.step].before());
+  };
+
+  // Only « Continuer » checks: going back never asks for anything.
+  const next = () => {
+    clear(section(at.step));
+    if (STEPS[at.step].leave && STEPS[at.step].leave() !== true) return;
+    write();
+    const to = STEPS[at.step].next();
+    changed();
+    if (to) go(to);
+    else goBack();
+  };
+
+  form.addEventListener('click', (event) => {
+    const on = (selector) => event.target.closest(selector);
+    if (on('[data-back]')) {
+      // From the first step, the arrow leaves the flow by its link.
+      if (depth() === 0 && STEPS[at.step].before() === null) return;
+      event.preventDefault();
+      goBack();
+    } else if (on('[data-next]')) {
+      next();
+    } else if (on('[data-skip]')) {
+      for (const radio of $$('input[name="Rpe"]')) radio.checked = false;
+      state.rpe = null;
+      next();
+    } else if (on('[data-type]')) {
+      event.preventDefault();
+      const { type } = on('[data-type]').dataset;
+      if (state.parts[at.part]?.type !== type) state.parts[at.part] = newPart(type);
+      go({ step: 'time', part: at.part });
+    } else if (on('[data-add-move]')) {
+      go({ step: 'moves', part: at.part, back: true });
+    } else if (on('[data-jump]')) {
+      event.preventDefault();
+      const heading = $(on('[data-jump]').getAttribute('href'));
+      heading.scrollIntoView();
+      heading.focus({ preventScroll: true });
+    } else if (on('[data-group] a.pick')) {
+      event.preventDefault();
+      if (part().lines.length >= Number(text.maxLines)) fail('st-q', text.textFull);
+      else go({ step: 'figures', part: at.part, id: on('a.pick').dataset.id });
+    } else if (on('[data-create]')) {
+      const asked = search.value.trim();
+      const name = asked.charAt(0).toUpperCase() + asked.slice(1);
+      if (part().lines.length >= Number(text.maxLines)) fail('st-q', text.textFull);
+      else if (name.length < Number(text.nameMin) || name.length > Number(text.nameMax)) fail('st-q', text.textName);
+      else go({ step: 'figures', part: at.part, name });
+    } else if (on('[data-open]')) {
+      event.preventDefault();
+      go({ step: on('[data-open]').dataset.open, from: 'summary' });
+    }
+  });
+
+  // What is typed is kept as it is typed, so that going back loses nothing.
+  const collect = () => {
+    if (at.step === 'time') {
+      part().duration = $('#st-duration').value;
+      part().times = $('#st-times').value.trim();
+    }
+    const date = $('#date');
+    state.date = date.value === date.defaultValue ? null : date.value;
+    state.rpe = $('input[name="Rpe"]:checked')?.value || null;
+    state.notes = $('#notes').value;
+    changed();
+  };
+  for (const type of ['input', 'change']) {
+    form.addEventListener(type, (event) => {
+      collect();
+      if (event.target.id === 'date') followAhead();
+    });
+  }
+  // Enter continues, as it would send a form; it must not send this one before its summary.
+  form.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing || !event.target.matches('input')) return;
+    event.preventDefault();
+    if (at.step === 'moves' || at.step === 'summary') event.target.blur();
+    else next();
+  });
+
+  // --- Opening ----------------------------------------------------------------------------------------------------
+
+  const read = (json) => {
+    try {
+      const given = JSON.parse(json);
+      return Array.isArray(given?.parts) && given.parts.length > 0 ? { ...empty(), ...given } : null;
+    } catch {
+      return null;
+    }
+  };
+  const take = (given) => {
+    state = given;
+    if (state.date) $('#date').value = state.date;
+    $('#notes').value = state.notes;
+    for (const radio of $$('input[name="Rpe"]')) radio.checked = state.rpe !== null && radio.value === String(state.rpe);
+  };
+
+  // The step and the place of a field the server refused, by the id it has in the session form.
+  const refusedAt = (field) => {
+    const [, number, rest] = /^p(\d+)-(.+)$/.exec(field) ?? [];
+    if (!number) return field === 'date' ? [{ step: 'end' }, 'date'] : [{ step: 'summary' }, 'notes'];
+    const p = Number(number) - 1;
+    const line = /^mv(\d+)-/.exec(rest);
+    if (line) return [{ step: 'figures', part: p, line: Number(line[1]) - 1 }, rest.includes('-q') && state.parts[p]?.lines[Number(line[1]) - 1]?.load === 'barbell' ? 'st-barbell' : 'st-n'];
+    if (rest.startsWith('lr')) return [{ step: 'end' }, `st-p${number}-tiles`];
+    if (rest === 'rounds' || rest === 'reps') return [{ step: 'end' }, `st-p${number}-${state.parts[p]?.score.unit === 'reps' ? 'total' : rest === 'reps' ? 'extra' : 'rounds'}`];
+    if (rest === 'times') return [{ step: 'time', part: p }, 'st-times'];
+    if (rest === 'dur-min') return [{ step: 'time', part: p }, 'st-duration'];
+    return [{ step: 'round', part: p }, 'st-round'];
+  };
+  const ORDER = ['type', 'time', 'round', 'moves', 'figures', 'end', 'rpe', 'summary'];
+
+  const start = () => {
+    const refused = $$('[data-refused] li').map((said) => ({ said: said.textContent, field: said.dataset.field }));
+    const back = text.steps ? read(text.steps) : null;
+    if (back) {
+      take(back);
+      const places = refused.map(({ said: message, field }) => [...refusedAt(field), message]);
+      const key = ([to]) => (to.part ?? 99) * 100 + ORDER.indexOf(to.step);
+      places.sort((a, b) => key(a) - key(b));
+      const [first] = places;
+      replace(first?.[0] ?? { step: 'summary' });
+      for (const [to, id, message] of places) if (JSON.stringify(to) === JSON.stringify(first[0])) fail(id, message);
+      return;
+    }
+    const kept = correcting() ? null : read(localStorage.getItem(KEY));
+    if (!kept) {
+      replace({ step: 'type', part: 0 }, false);
+      return;
+    }
+    take(kept);
+    // Reloaded, the page is where it was; opened again, it says that the entry goes on.
+    const reloaded = history.state?.flow;
+    replace(reloaded ?? state.at, false);
+    if (reloaded) return;
+    const notice = copyOf('draft');
+    $('[data-draft-discard]', notice).addEventListener('click', () => {
+      drafting = false;
+      localStorage.removeItem(KEY);
+      history.replaceState(null, '');
+      location.reload();
+    });
+    form.before(notice);
+  };
+  window.addEventListener('DOMContentLoaded', start);
+
+  return {
+    // What the list of the outbox says of the session.
+    detail: () => [when($('#date').value), state.parts.map((each) => typeName(each.type)).join(' + ')].join(' · '),
+    snapshot: () => ({ steps: JSON.stringify({ ...state, date: $('#date').value }) }),
+    // A session not sent yet, opened from that list: on its summary. It leaves the draft alone.
+    restore: (snapshot) => {
+      drafting = false;
+      take(read(snapshot.steps) ?? empty());
+      replace({ step: 'summary' });
+    },
+    done: () => {
+      if (!drafting) return;
+      drafting = false;
+      localStorage.removeItem(KEY);
+    },
+  };
+})();
