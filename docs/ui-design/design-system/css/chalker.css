@@ -1694,6 +1694,25 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .stepper { display: flex; align-items: center; gap: var(--s2); }
 .stepper .input { text-align: center; }
 
+/* Durations (#740) */
+/* One-tap durations on an even grid: five minutes per row, or four times in minutes and seconds. */
+.duration-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s2); }
+.duration-tiles-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* The wheel: one column per unit, the value chosen in the band in the middle. Scroll, tap a value, or use the arrow keys. */
+.wheel { position: relative; display: flex; justify-content: center; gap: var(--s5); background: var(--surface); border: var(--border) solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.wheel::before { content: ""; position: absolute; inset: var(--tap) var(--s2); border-block: 2px solid var(--ink); pointer-events: none; }
+.wheel-unit { position: relative; display: flex; align-items: center; gap: var(--s2); }
+.wheel-col { width: 4rem; height: calc(3 * var(--tap)); overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; cursor: grab; }
+.wheel-col::-webkit-scrollbar { display: none; }
+.wheel-col:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: calc(-1 * var(--focus-width)); border-radius: var(--radius-sm); }
+.wheel-col > ul { margin: 0; padding: var(--tap) 0; list-style: none; }
+.wheel-col li { display: flex; align-items: center; justify-content: center; height: var(--tap); margin: 0; scroll-snap-align: center; color: var(--ink-2); font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+.wheel-col li.is-on { color: var(--ink); font-size: var(--text-xl); font-weight: 700; }
+
+/* A time typed as digits, filled from the right: 1342 reads 13:42. */
+.input-time { width: 9rem; font-size: var(--text-xl); }
+
 /* The sessions list (#102): each card opens and closes; closed, one line per part */
 .part-fold-actions { display: flex; gap: var(--s2); padding-top: var(--s3); border-top: var(--border) solid var(--line-soft); }
 .part-fold-actions .btn { flex: 1; }

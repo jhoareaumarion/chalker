@@ -79,6 +79,19 @@ The keyboard a phone shows is part of the design. Each field asks for the right 
 
 Always two fields in one fieldset, minutes then seconds, inside `.duration`: input, "min", a decorative colon (`.duration-sep`, `aria-hidden`), input, "s". Each input has an `aria-label` made of the legend and the unit ("Durée : minutes"). The hint gives the bounds.
 
+### Duration tiles and wheel
+
+For a duration the athlete chooses, as in the steps of a WOD Libre (#740): the usual values in one tap, any other on the wheel. Today's forms keep the two fields above.
+
+- **Tiles**: a `.seg.seg-values` with `.duration-tiles`, five minutes per row, or four times with `.duration-tiles-4`. The minutes offered (6, 8, 10, 12, 15, 16, 18, 20, 24, 30) divide by 2, 3, 4 or 5, the number of movements of most blocks.
+- **Wheel**: `.wheel` holds one `.wheel-unit` per unit: a hidden input with the value, a `.wheel-col` and the unit. The script fills the column; `.is-on` marks the value in the band. Seconds go by 5.
+- Scroll, tap a value, or use the keys: the column is a `role="spinbutton"` with its `aria-valuenow` and `aria-valuetext` (arrows: one step, Page up and Page down: five, Home and End: the bounds).
+- The tiles and the wheel always show the same value. A value the wheel has and the tiles do not leaves no tile chosen.
+
+### Time typed as digits
+
+For a time read on a clock, to the second: the score of a For Time. One text input `.input-num.input-time` with a numeric keypad. Digits fill it from the right: 1342 reads 0:01, 0:13, 1:34, 13:42; erasing takes the last one away. Seconds above 59 are carried over on leaving the field (1:75 becomes 2:15). The hint gives an example.
+
 ## Fields side by side
 
 `.inline-fields`: two or three short fields on a line, each a `.field` with its own label, wrapping when they do not fit ("Tours complets", "Reps en plus").
