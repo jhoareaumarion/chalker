@@ -154,6 +154,9 @@
 <label class="check"><input type="checkbox" data-pair> @T["Steps.Figures.Pair"]</label>
 }</div>
 }
+@* #746: a movement of a Renfo held for a time may carry a load, typed, left empty when there is none. *@
+<div class="stack-sm" data-of="held" data-load-unit="kg" hidden><div class="field"><label for="st-held">@T["Steps.Figures.Load"] <span class="optional">@T["Optional"]</span></label><div class="with-unit"><input class="input input-num input-w6" type="text" id="st-held" inputmode="decimal" maxlength="6" autocomplete="off" aria-describedby="st-held-err"><span class="unit">kg</span></div>
+<partial name="_StepError" model='"st-held"' /></div><label class="check" data-held-pair hidden><input type="checkbox" id="st-held-pair"> @T["Steps.Figures.Pair"]</label></div>
 <div class="field" data-of="barbell" data-load-unit="kg" hidden><label for="st-barbell">@T["Steps.Figures.Barbell"] <span class="optional">@T["Optional"]</span></label><div class="with-unit"><input class="input input-num input-w6" type="text" id="st-barbell" inputmode="decimal" maxlength="6" autocomplete="off" aria-describedby="st-barbell-err"><span class="unit">kg</span></div>
 <partial name="_StepError" model='"st-barbell"' /></div>
 <div class="actionbar"><button type="button" class="btn btn-primary" data-next data-add="@T["Steps.Figures.Add"]" data-save="@T["Steps.Figures.Save"]"></button></div>

@@ -365,6 +365,19 @@ else
 }</div>
 }
 }
+if (!string.IsNullOrEmpty(quantity.ExtraUnit))
+{
+    // #746: a Renfo set holds a time with its load, or a load with its time: the other quantity is kept and corrected here,
+    // and rides with its set when the line is moved or removed.
+    var extraId = $"{p}-mv{m}{suffix}-q2-value";
+    var extraAt = s == 0 ? $"{n}.Qty[{g}]" : $"{n}.MoreSets[{more}]";
+    var extraError = Model.ErrorFor($"mv{m}{suffix}-q2-value");
+    var extraLabel = quantity.ExtraUnit == "s" ? "Quantity.Time.Label" : "Quantity.Load.Label";
+<div class="set-extra"><div class="field"><label class="visually-hidden" for="@extraId" data-who-text="@T[extraLabel, "{0}"]">@T[extraLabel, who]</label><div class="with-unit"><input class="input input-num input-w6" type="text" data-f="xvalue" id="@extraId" name="@(extraAt).ExtraValue" value="@quantity.ExtraValue" inputmode="decimal" maxlength="9" autocomplete="off" aria-invalid="@(extraError is null ? null : "true")" aria-describedby="@(extraError is null ? null : $"{extraId}-err")"><input type="hidden" name="@(extraAt).ExtraUnit" value="@quantity.ExtraUnit" data-f="xunit">@if (quantity.ExtraPair)
+{
+<input type="hidden" name="@(extraAt).ExtraPair" value="true" data-f="xpair">
+}<span class="unit" aria-hidden="true">@quantity.ExtraUnit</span></div><partial name="_FieldError" model='($"{extraId}-err", extraError)' /></div></div>
+}
 if (Settings.WarmupEnabled)
 {
 <div class="set-extra if-warmable"><label class="check"><input type="checkbox" name="@warmupName" value="true" checked="@warmup" data-f="warmup"> <span aria-hidden="true">@T["Sets.Warmup"]</span><span class="visually-hidden" data-who-text="@T["Movements.Set.Warmup", "{0}"]">@T["Movements.Set.Warmup", who]</span></label></div>

@@ -804,6 +804,9 @@
   <data name="Movements.Summary.Range" xml:space="preserve">
     <value>{0} à {1}</value>
   </data>
+  <data name="Quantity.Time.Label" xml:space="preserve">
+    <value>Durée en secondes de {0}</value>
+  </data>
   <data name="Quantity.Load.Label" xml:space="preserve">
     <value>Charge en kg de {0}</value>
   </data>

@@ -99,6 +99,8 @@ const flow = (() => {
   const said = (line, short = false) => [
     line.max ? text.textMax : line.count === 's' ? clock(Number(line.seconds)) : line.count === 'reps' ? (short ? line.n : reps(Number(line.n))) : `${line.n} ${line.count}`,
     line.load && line.value ? `${line.value} ${loadUnit(line.load)}${line.pair ? ' ×2' : ''}` : '',
+    // A movement of a Renfo held for a time, with its load (#746).
+    line.count === 's' && line.kg ? `${line.kg} kg${line.kgPair ? ' ×2' : ''}` : '',
   ].filter(Boolean).join(' · ');
 
   // A time typed as digits (#744): « 13:42 » is 822 seconds, and « 1:75 » 135. Without a cap there is only a time.
@@ -164,6 +166,15 @@ const flow = (() => {
         }
         const counted = line.count !== 'reps' && !emom;
         add(`Qty[${i}].Line`, i);
+        if (counted && isRenfo(part) && line.count === 's' && line.kg) {
+          // A time and its load: the load is the quantity of the line, and the time is beside it (#746).
+          add(`Qty[${i}].Unit`, 'kg');
+          add(`Qty[${i}].Value`, line.kg);
+          if (line.kgPair) add(`Qty[${i}].Pair`, 'true');
+          add(`Qty[${i}].ExtraUnit`, 's');
+          add(`Qty[${i}].ExtraValue`, countOf(line));
+          return;
+        }
         add(`Qty[${i}].Unit`, counted ? line.count : line.value ? loadUnit(line.load) : '');
         add(`Qty[${i}].Value`, counted ? countOf(line) : line.value);
         if (!counted && line.value && line.pair) add(`Qty[${i}].Pair`, 'true');
@@ -404,8 +415,10 @@ const flow = (() => {
   };
   for (const type of ['input', 'change']) $('#st-n').addEventListener(type, followCount);
   const alone = () => part().type === 'amrap' && at.list !== 'buyIn' && part().lines.every((_, i) => i === at.line);
-  // A movement held for a time has no load in a Renfo: a line takes one quantity, the time (#746).
+  // A movement held for a time in a Renfo has its own optional load, typed, apart from the tiles of the reps (#746).
   const loaded = () => !(isRenfo(part()) && figure.count === 's');
+  const held = () => !loaded() && figure.load !== 'box';
+  const pairable = () => Boolean(figure.load) && $(`[data-of="${figure.load}"] [data-pair]`) !== null;
   const showFigures = () => {
     const unit = { cal: 'cal', m: 'm' }[figure.count];
     const on = (name, shown) => { $(`[data-of="${name}"]`).hidden = !shown; };
@@ -426,6 +439,8 @@ const flow = (() => {
     const [least, most] = isEmom(part()) ? [dataset.emomLeast, dataset.emomMost] : [dataset.setLeast, dataset.setMost];
     Object.assign(dataset, { least, most });
     $('[data-wheel="st-seconds"][data-part="min"]').setAttribute('aria-valuemax', String(Number(most) / 60));
+    on('held', held());
+    $('[data-held-pair]').hidden = !pairable();
     for (const load of ['dumbbell', 'kettlebell', 'ball', 'box', 'barbell']) on(load, loaded() && figure.load === load);
     const box = $('[data-of="n"]');
     const stepper = $('[data-stepper]', box);
@@ -452,6 +467,10 @@ const flow = (() => {
     $('[data-movement]', root).textContent = figure.name;
     $('[data-movement-figure]', root).replaceChildren($('svg', fill('pick', figure, '.pick-name')));
     $('#st-n').value = figure.n;
+    figure.kg ??= '';
+    figure.kgPair ??= false;
+    $('#st-held').value = figure.kg;
+    $('#st-held-pair').checked = figure.kgPair;
     put('st-seconds', figure.seconds);
     for (const radio of $$('input[name="st-unit"]', root)) radio.checked = radio.value === figure.count;
     for (const radio of $$('input[name="st-kind"]', root)) radio.checked = radio.value === figure.count;
@@ -501,6 +520,15 @@ const flow = (() => {
     if (!loaded()) {
       figure.value = '';
       figure.pair = false;
+      figure.kg = '';
+      figure.kgPair = false;
+      if (held()) {
+        const typed = $('#st-held').value.trim().replace('.', ',');
+        const kg = Number(typed.replace(',', '.'));
+        if (typed !== '' && !(/^\d{1,3}(,\d{1,2})?$/.test(typed) && kg > 0 && kg <= 500)) return fail('st-held', text.textBadLoad);
+        figure.kg = typed;
+        figure.kgPair = typed !== '' && pairable() && $('#st-held-pair').checked;
+      }
     } else if (figure.load === 'barbell') {
       const typed = $('#st-barbell').value.trim().replace('.', ',');
       const kg = Number(typed.replace(',', '.'));

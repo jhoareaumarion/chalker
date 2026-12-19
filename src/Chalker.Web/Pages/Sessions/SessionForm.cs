@@ -280,7 +280,7 @@ public sealed class PartForm
         var first = QuantitiesOf(line).FirstOrDefault();
         return [
             (RepsAt(line), first, first?.Warmup == true),
-            .. MoreSets.Where(s => s.Line == line).Select(s => (s.Reps, first is null ? null : new QuantityForm { Line = line, Unit = s.Unit, Pair = s.Pair, Value = s.Value, Original = s.Original }, s.Warmup)),
+            .. MoreSets.Where(s => s.Line == line).Select(s => (s.Reps, first is null ? null : new QuantityForm { Line = line, Unit = s.Unit, Pair = s.Pair, Value = s.Value, Original = s.Original, ExtraUnit = s.ExtraUnit, ExtraValue = s.ExtraValue, ExtraPair = s.ExtraPair }, s.Warmup)),
         ];
     }
 
@@ -386,8 +386,8 @@ public sealed class PartForm
         if (movement.NoUnit || quantities.All(q => string.IsNullOrWhiteSpace(q.Value)) && more.All(s => string.IsNullOrWhiteSpace(s.Value)))
         {
             var (unit, value) = DefaultQuantity(movement, defaultFor);
-            quantities.ForEach(q => (q.Unit, q.Value, q.Pair, q.Original) = (unit, value, false, null));
-            more.ForEach(s => (s.Unit, s.Value, s.Pair, s.Original) = (unit, value, false, null));
+            quantities.ForEach(q => (q.Unit, q.Value, q.Pair, q.Original, q.ExtraUnit, q.ExtraValue, q.ExtraPair) = (unit, value, false, null, null, null, false));
+            more.ForEach(s => (s.Unit, s.Value, s.Pair, s.Original, s.ExtraUnit, s.ExtraValue, s.ExtraPair) = (unit, value, false, null, null, null, false));
         }
         else
         {
@@ -417,7 +417,7 @@ public sealed class PartForm
         foreach (var set in MoreSets.Where(s => s.Line == line))
         {
             set.Reps = reps is null ? null : set.Reps ?? reps;
-            (set.Unit, set.Value, set.Pair, set.Original) = (unit, value, pair, null);
+            (set.Unit, set.Value, set.Pair, set.Original, set.ExtraUnit, set.ExtraValue, set.ExtraPair) = (unit, value, pair, null, null, null, false);
         }
     }
 
@@ -588,6 +588,23 @@ public sealed class PartForm
         return form;
     }
 
+    // The quantities of a saved set as the form shows them: all of them, trimmed to one later, but a Renfo set keeps its
+    // first and carries the next beside it (#746), the load before the time, as they are ordered.
+    private static IEnumerable<QuantityForm> QuantitiesOf(SessionPart part, int line, PartMovement set)
+    {
+        var all = set.OrderedQuantities().ToList();
+        foreach (var (q, k) in all.Select((q, k) => (q, k)).Where(x => part is not AccessoryPart || x.k == 0))
+        {
+            var form = new QuantityForm { Line = line, Unit = Quantity.Code(q.Unit), Value = Number(q.Value), Pair = q.Pair, Original = Number(q.Value), Warmup = set.IsWarmup };
+            if (part is AccessoryPart && all.Count > 1)
+            {
+                (form.ExtraUnit, form.ExtraValue, form.ExtraPair) = (Quantity.Code(all[1].Unit), Number(all[1].Value), all[1].Pair);
+            }
+
+            yield return form;
+        }
+    }
+
     /// <summary>A saved part as the form shows it for editing (#34): every value as an athlete would type it.</summary>
     public static PartForm From(SessionPart part)
     {
@@ -611,14 +628,15 @@ public sealed class PartForm
             Qty = [.. lines.SelectMany((sets, line) => units[line] is not { } unit
                 ? []
                 : sets[0].OrderedQuantities().Any()
-                    ? sets[0].OrderedQuantities().Select(q => new QuantityForm { Line = line, Unit = Quantity.Code(q.Unit), Value = Number(q.Value), Pair = q.Pair, Original = Number(q.Value), Warmup = sets[0].IsWarmup })
+                    ? QuantitiesOf(part, line, sets[0])
                     : [new QuantityForm { Line = line, Unit = Quantity.Code(unit.Unit), Pair = unit.Pair, Warmup = sets[0].IsWarmup }])],
             MoreSets = [.. lines.SelectMany((sets, line) => sets.Skip(1).Select(set =>
             {
                 var own = set.OrderedQuantities().FirstOrDefault();
                 var value = own is null ? null : Number(own.Value);
                 var shown = own ?? units[line];
-                return new LineSetForm { Line = line, Reps = RepsText(set), Unit = shown is null ? null : Quantity.Code(shown.Unit), Pair = shown?.Pair == true, Value = value, Original = value, Warmup = set.IsWarmup };
+                var extra = part is AccessoryPart && own is not null ? set.OrderedQuantities().Skip(1).FirstOrDefault() : null;
+                return new LineSetForm { Line = line, Reps = RepsText(set), Unit = shown is null ? null : Quantity.Code(shown.Unit), Pair = shown?.Pair == true, Value = value, Original = value, Warmup = set.IsWarmup, ExtraUnit = extra is null ? null : Quantity.Code(extra.Unit), ExtraValue = extra is null ? null : Number(extra.Value), ExtraPair = extra?.Pair == true };
             }))],
         };
         switch (part)
@@ -784,6 +802,30 @@ public sealed class PartForm
         Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Index: i)).Where(l => l.Choice is not null)
             .Select(l => Line(l.Choice!, l.Index))]);
 
+    /// <summary>
+    /// The quantities of a set as typed: its own (#120), then, in a Renfo, the one beside it, a duration with its load or a
+    /// load with its duration (#746). An empty value means no quantity, whatever the unit. #476: a movement with no unit takes
+    /// none, so a stale page or a value saved before cannot keep one. A Renfo line can be in time, whatever the movement, and
+    /// carry a load beside it, as a weighted plank does.
+    /// </summary>
+    private List<QuantityFields> Quantities(MovementChoice movement, QuantityForm? q)
+    {
+        var inTime = ChosenType == PartType.Accessory;
+        var second = Quantity.Code(QuantityUnit.Second);
+        List<QuantityFields> fields = [];
+        if (q is not null && (!movement.NoUnit || inTime && (q.Unit == second || q.ExtraUnit == second)) && !string.IsNullOrWhiteSpace(q.Value))
+        {
+            fields.Add(new QuantityFields(q.Unit, q.Value, q.Pair && movement.IsBell, Allowed(movement, q)));
+        }
+
+        if (q is not null && inTime && !string.IsNullOrWhiteSpace(q.ExtraValue) && !string.IsNullOrWhiteSpace(q.ExtraUnit))
+        {
+            fields.Add(new QuantityFields(q.ExtraUnit, q.ExtraValue, q.ExtraPair && movement.IsBell && q.ExtraUnit == Quantity.Code(QuantityUnit.Kg)));
+        }
+
+        return fields;
+    }
+
     private LineFields Line(MovementChoice movement, int index)
     {
         var sets = LineSetsOf(index).Select(set => new LineSetFields(
@@ -791,9 +833,7 @@ public sealed class PartForm
             // #120: one quantity per set, and an empty value means no quantity, whatever the unit. #476: a movement with
             // no unit takes none, so a stale page or a value saved before cannot keep one. A Renfo line can be in time, whatever
             // the movement (#746).
-            set.Quantity is { } q && (!movement.NoUnit || ChosenType == PartType.Accessory && q.Unit == Quantity.Code(QuantityUnit.Second)) && !string.IsNullOrWhiteSpace(q.Value)
-                ? [new QuantityFields(q.Unit, q.Value, q.Pair && movement.IsBell, Allowed(movement, q))]
-                : [],
+            Quantities(movement, set.Quantity),
             set.Warmup)).ToList();
         return new LineFields(movement.Id, sets[0].Reps, sets[0].Quantities, movement.IsRest, [.. sets.Skip(1)], sets[0].Warmup, LastRoundAt(index), ChosenType == PartType.Amrap && BuyIn.Contains(index), ChosenType == PartType.Emom ? IntervalAt(index)?.Value : null, BlockAt(index));
     }
@@ -831,6 +871,16 @@ public sealed class QuantityForm
 
     /// <summary>The line's first set is a warm-up (ADR 0020).</summary>
     public bool Warmup { get; set; }
+
+    /// <summary>
+    /// The second quantity of a Renfo set (#746): a time with its load, or a load with its time. It rides with the set, so
+    /// that moving or removing the line takes it along. Null when there is none; ignored outside a Renfo.
+    /// </summary>
+    public string? ExtraUnit { get; set; }
+
+    public string? ExtraValue { get; set; }
+
+    public bool ExtraPair { get; set; }
 }
 
 /// <summary>A movement read from a photo that the catalogue does not know (#427), as hidden fields.</summary>
@@ -878,6 +928,13 @@ public sealed class LineSetForm
     public string? Original { get; set; }
 
     public bool Warmup { get; set; }
+
+    /// <summary>The second quantity of a Renfo set (#746), as on <see cref="QuantityForm"/>.</summary>
+    public string? ExtraUnit { get; set; }
+
+    public string? ExtraValue { get; set; }
+
+    public bool ExtraPair { get; set; }
 }
 
 /// <summary>One Strength set of the form, as typed.</summary>

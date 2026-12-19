@@ -180,6 +180,108 @@ public sealed class RenfoBlockTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("p1-b2-rounds", Assert.Single(refused.QuerySelectorAll("[data-refused] li")).GetAttribute("data-field"));
     }
 
+    // A movement held for a time with its load (#746): « Plank – 45 s · 10 kg ». The load is the quantity of the line and the
+    // time is beside it, as « WOD libre » posts them; a pair of dumbbells in time keeps its ×2.
+    private async Task<(string, string)[]> LoadedTimes(params string[] rounds)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        var movements = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Movements;
+        var fields = new List<(string, string)> { ("Parts[0].Type", "accessory"), ("Parts[0].Times", "1") };
+        fields.AddRange(rounds.Select((r, b) => ($"Parts[0].BlockRounds[{b}]", r)));
+        (string Key, string Reps, string Kg, bool Pair, string Seconds)[] asked =
+            [("db row", "12", "", false, ""), ("plank", "", "10", false, "45"), ("db row", "", "12.5", true, "30"), ("push-up", "", "5", false, "40"), ("row erg", "", "", false, "60")];
+        foreach (var (i, (key, reps, kg, pair, seconds)) in asked.Index())
+        {
+            var id = (await movements.SingleAsync(m => m.NameKey == key, TestContext.Current.CancellationToken)).Id.ToString();
+            var q = $"Parts[0].Qty[{i}]";
+            fields.AddRange([($"Parts[0].Movements[{i}]", id), ($"Parts[0].Reps[{i}]", reps), ($"{q}.Line", $"{i}")]);
+            if (reps.Length > 0)
+            {
+                fields.AddRange([($"{q}.Unit", "kg"), ($"{q}.Value", "22.5")]);
+            }
+            else if (kg.Length > 0)
+            {
+                fields.AddRange([($"{q}.Unit", "kg"), ($"{q}.Value", kg), ($"{q}.ExtraUnit", "s"), ($"{q}.ExtraValue", seconds)]);
+                if (pair)
+                {
+                    fields.Add(($"{q}.Pair", "true"));
+                }
+            }
+            else
+            {
+                fields.AddRange([($"{q}.Unit", "s"), ($"{q}.Value", seconds)]);
+            }
+
+            if (rounds.Length > 0)
+            {
+                fields.Add(($"Parts[0].BlockOf[{i}]", i < 4 ? "0" : "1"));
+            }
+        }
+
+        return [.. fields];
+    }
+
+    private const string LoadedBlocks = "3: db row 12 22.5kg, plank 10kg 45s, db row 2×12.5kg 30s, push-up 5kg 40s | 2: row erg 60s";
+
+    [Fact]
+    public async Task A_line_in_time_keeps_its_load_on_the_card_the_page_and_the_edit_form()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var card = await Save(browser, "2026-12-03T18:30", await LoadedTimes("3", "2"));
+
+        Assert.Equal(LoadedBlocks.Replace("2×12.5kg", "12.5kg", StringComparison.Ordinal), await Stored());
+        Assert.Equal(["12.5"], (await Parts()).Single().Movements.SelectMany(m => m.Quantities).Where(q => q.Pair).Select(q => q.Value.ToString("0.##", CultureInfo.InvariantCulture)));
+        var page = await (await browser.Get(card)).ReadHtml();
+        Assert.Equal(["3 rounds", "12 DB Row – 22,5 kg", "Plank – 45 s · 10 kg", "DB Row – 30 s · 2×12,5 kg", "Push-up – 40 s · 5 kg", "Puis 2 rounds", "Row erg – 60 s"], Said(page.QuerySelector("main")!));
+        Assert.Equal(["3 × 12", "3 × 45 s · 10 kg", "3 × 30 s · 2×12,5 kg", "3 × 40 s · 5 kg", "2 × 60 s"], await Tiles(browser));
+
+        // The form shows the load as the quantity of the line and the time beside it, and gives the same rows back.
+        var path = Html.EditPath(card);
+        var edit = await (await browser.Get(path)).ReadHtml();
+        Assert.Equal(["45", "30", "40"], edit.QuerySelectorAll("#partie-1 input[data-f=xvalue]").Select(i => i.GetAttribute("value")));
+        Assert.Equal(["s", "s", "s"], edit.QuerySelectorAll("#partie-1 input[data-f=xunit]").Select(i => i.GetAttribute("value")));
+        var before = await Stored();
+        Assert.Equal(HttpStatusCode.Redirect, (await Post(browser, path, Fields(edit))).StatusCode);
+        Assert.Equal(before, await Stored());
+        Assert.Equal(["12.5"], (await Parts()).Single().Movements.SelectMany(m => m.Quantities).Where(q => q.Pair).Select(q => q.Value.ToString("0.##", CultureInfo.InvariantCulture)));
+
+        // A corrected load and a corrected time are saved, each without touching the other.
+        var again = await (await browser.Get(path)).ReadHtml();
+        (string, string)[] Changed() => [.. Fields(again).Select(f => f.Item1 switch
+        {
+            "Parts[0].Qty[1].Value" => (f.Item1, "15"),
+            "Parts[0].Qty[2].ExtraValue" => (f.Item1, "50"),
+            _ => f,
+        })];
+        Assert.Equal(HttpStatusCode.Redirect, (await Post(browser, path, Changed())).StatusCode);
+        Assert.Equal(LoadedBlocks.Replace("2×12.5kg 30s", "12.5kg 50s", StringComparison.Ordinal).Replace("10kg 45s", "15kg 45s", StringComparison.Ordinal), await Stored());
+
+        // A line that carries a time and a load is refused when the time is wrong, and names it.
+        var refused = await (await Post(browser, path, [.. Fields(again).Select(f => f.Item1 == "Parts[0].Qty[1].ExtraValue" ? (f.Item1, "x") : f)])).ReadHtml();
+        Assert.Equal("true", refused.QuerySelector("#p1-mv2-q2-value")!.GetAttribute("aria-invalid"));
+        Assert.Equal("x", refused.QuerySelector("#p1-mv2-q2-value")!.GetAttribute("value"));
+        Assert.Contains("15kg 45s", await Stored(), StringComparison.Ordinal);
+
+        // A copy brings both, as corrected.
+        var copy = await (await browser.Get($"/sessions/new?from={Html.SessionId(card)}")).ReadHtml();
+        Assert.Equal(["45", "50", "40"], copy.QuerySelectorAll("#partie-1 input[data-f=xvalue]").Select(i => i.GetAttribute("value")));
+    }
+
+    [Fact]
+    public async Task A_line_in_time_with_a_load_is_run_by_its_time_with_the_load_shown()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var card = await Save(browser, Soon(), await LoadedTimes());
+        var run = await (await browser.Get(RunOf(card))).ReadHtml();
+        var steps = run.QuerySelectorAll("[data-step]").ToList();
+        // One round: a set of reps, then the three held for a time, timed by their seconds, then the rower.
+        Assert.Equal(5, steps.Count);
+        Assert.Equal(["set", "timed", "timed", "timed", "timed"], steps.Select(s => s.GetAttribute("data-kind")));
+        Assert.Equal(["", "45", "30", "40", "60"], steps.Select(s => s.GetAttribute("data-seconds") ?? ""));
+        Assert.Equal(["", "", "true", "", ""], steps.Select(s => s.GetAttribute("data-pair") ?? ""));
+        Assert.Equal(["22.5", "10", "12.5", "5", ""], steps.Select(s => s.GetAttribute("data-load") ?? ""));
+    }
+
     private static IEnumerable<string?> Rounds(IHtmlDocument form) => form.QuerySelectorAll("#session-form [data-blocks] input").Select(i => i.GetAttribute("value"));
 
     // The headings and the lines, in the order of the page.

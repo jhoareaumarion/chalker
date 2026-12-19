@@ -478,7 +478,7 @@ const hidden = (name, value, field) => {
   return input;
 };
 
-const FIELDS = { reps: 'Reps', value: 'Value', original: 'Original', unit: 'Unit', pair: 'Pair', warmup: 'Warmup' };
+const FIELDS = { reps: 'Reps', value: 'Value', original: 'Original', unit: 'Unit', pair: 'Pair', warmup: 'Warmup', xvalue: 'ExtraValue', xunit: 'ExtraUnit', xpair: 'ExtraPair' };
 
 // The lines of a part: the server reads the first set of a line in Reps and Qty, the others in MoreSets, each
 // naming its line.

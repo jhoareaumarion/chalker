@@ -214,6 +214,31 @@ public class RenfoBlockTests
         Assert.NotEqual(once.Sum(s => s.Value), blocks.Sum(s => s.Value));
     }
 
+    // #746: a movement held for a time with its load keeps both quantities, is run by its seconds with the load, and keeps both
+    // when what is done differs from the plan.
+    private static PartFields Loaded() => new(PartType.Accessory, null, Times: "1", BlockRounds: ["2"],
+        Movements: [new LineFields(Plank, null, [new QuantityFields("kg", "10"), new QuantityFields("s", "45")], Block: 0), new LineFields(Row, "12", [new QuantityFields("kg", "22.5")], Block: 0)]);
+
+    [Fact]
+    public void A_line_in_time_keeps_its_load_and_its_time_and_is_run_by_its_seconds_with_the_load()
+    {
+        var part = Saved(Loaded());
+        Assert.Equal([(QuantityUnit.Kg, 10m), (QuantityUnit.Second, 45m)], part.Lines()[0][0].OrderedQuantities().Select(q => (q.Unit, q.Value)));
+
+        var plan = Plan(Loaded());
+        var steps = SessionRun.Steps(plan);
+        var held = steps.First(step => step.MovementId == Plank);
+        Assert.Equal((RunStepKind.Timed, 45, 10m), (held.Kind, held.Seconds, held.LoadKg));
+        Assert.True(held.Loadable);
+
+        var results = All(plan);
+        results[1] = new RunResult(null, 12.5m);
+        Assert.True(SessionRun.Finish(plan, results, Started, DateTimeOffset.UnixEpoch));
+        var lines = Assert.Single(plan.Parts).Lines();
+        Assert.Equal([(QuantityUnit.Kg, 10m), (QuantityUnit.Second, 45m)], lines[0][0].OrderedQuantities().Select(q => (q.Unit, q.Value)));
+        Assert.Equal(2, lines[0].Count);
+    }
+
     private static Dictionary<int, RunResult> All(Session plan) => SessionRun.Steps(plan)
         .Select((step, i) => (step, i)).Where(s => s.step.Kind != RunStepKind.Rest)
         .ToDictionary(s => s.i, s => new RunResult(s.step.Reps, s.step.LoadKg));

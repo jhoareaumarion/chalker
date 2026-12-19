@@ -1069,12 +1069,16 @@ public sealed class StepsTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("[data-of=n]")).ToBeHiddenAsync();
         await Assertions.Expect(page.Locator("[data-of=seconds]")).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("#st-seconds")).ToHaveValueAsync("45");
+        // The load of a movement held for a time is optional and starts empty.
+        await Assertions.Expect(page.Locator("[data-of=held]")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("#st-held")).ToHaveValueAsync("");
+        await page.Locator("#st-held").FillAsync("10");
         await phone.AssertNoHorizontalScroll();
         await Continue(page, "Ajouter");
         await Assertions.Expect(page.Locator("#st-chosen-h")).ToHaveTextAsync("Dans le round");
         await Continue(page);
         await AssertStep(page, "Que fait-on dans un round ?");
-        await Assertions.Expect(page.Locator("[data-step=round] [data-lines] .mv-sum")).ToHaveTextAsync(["12 reps · 22,5 kg ×2", "0:45"]);
+        await Assertions.Expect(page.Locator("[data-step=round] [data-lines] .mv-sum")).ToHaveTextAsync(["12 reps · 22,5 kg ×2", "0:45 · 10 kg"]);
 
         // The second block: one movement that could be in reps is given a time, and the rower is in time.
         await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter un autre bloc" }).ClickAsync();
@@ -1084,6 +1088,12 @@ public sealed class StepsTests(PostgresServer postgres)
         await Choose(page, "Push-up");
         await page.Locator("#st-kind-s").CheckAsync();
         await Assertions.Expect(page.Locator("[data-of=n]")).ToBeHiddenAsync();
+        // Back in reps there is no free load, and in time again the one typed comes back empty: nothing is lost or invented.
+        await Assertions.Expect(page.Locator("[data-of=held]")).ToBeVisibleAsync();
+        await page.Locator("#st-kind-reps").CheckAsync();
+        await Assertions.Expect(page.Locator("[data-of=held]")).ToBeHiddenAsync();
+        await page.Locator("#st-kind-s").CheckAsync();
+        await Assertions.Expect(page.Locator("#st-held")).ToHaveValueAsync("");
         await page.Locator("[data-of=seconds] input[value='30']").CheckAsync();
         await Continue(page, "Ajouter");
         await Choose(page, "Row erg");
@@ -1098,7 +1108,7 @@ public sealed class StepsTests(PostgresServer postgres)
 
         await AssertStep(page, "Une autre partie ?");
         await Assertions.Expect(page.Locator("[data-listed] .part-kind")).ToHaveTextAsync(["Renfo"]);
-        await Assertions.Expect(page.Locator("[data-listed] .tile-scheme")).ToHaveTextAsync(["3 × 12 · 22,5 kg ×2", "3 × 0:45", "2 × 0:30", "2 × 1:00"]);
+        await Assertions.Expect(page.Locator("[data-listed] .tile-scheme")).ToHaveTextAsync(["3 × 12 · 22,5 kg ×2", "3 × 0:45 · 10 kg", "2 × 0:30", "2 × 1:00"]);
         await phone.AssertNoHorizontalScroll();
         await Continue(page);
 
@@ -1111,7 +1121,7 @@ public sealed class StepsTests(PostgresServer postgres)
         await AssertStep(page, "Ta séance");
         await Assertions.Expect(page.Locator("[data-parts] a.stretched")).ToHaveTextAsync("Renfo");
         await Assertions.Expect(page.Locator("[data-parts] strong")).ToHaveTextAsync("");
-        await Assertions.Expect(page.Locator("[data-parts] .tile-scheme")).ToHaveTextAsync(["3 × 12 · 22,5 kg ×2", "3 × 0:45", "2 × 0:30", "2 × 1:00"]);
+        await Assertions.Expect(page.Locator("[data-parts] .tile-scheme")).ToHaveTextAsync(["3 × 12 · 22,5 kg ×2", "3 × 0:45 · 10 kg", "2 × 0:30", "2 × 1:00"]);
         await phone.AssertNoHorizontalScroll();
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
         await page.WaitForURLAsync(Script.SessionPage);
@@ -1134,6 +1144,23 @@ public sealed class StepsTests(PostgresServer postgres)
         part = Assert.IsType<AccessoryPart>(Assert.Single((await SavedSession(phone)).Parts));
         Assert.Equal([3, 4], part.BlockRounds!);
         Assert.Equal(RenfoLines, RenfoOf(part));
+
+        // The time of the plank, kept beside its load, is shown; moving the line takes both with it and a corrected load and time are saved.
+        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit");
+        await Assertions.Expect(page.Locator("#p1-mv2-q2-value")).ToHaveValueAsync("45");
+        var lines = page.Locator("#partie-1 .mv-item");
+        await lines.Nth(1).Locator(".line-menu summary").ClickAsync();
+        await lines.Nth(1).Locator("[data-act=mv-up]").ClickAsync();
+        await Assertions.Expect(lines.First).ToHaveAttributeAsync("data-name", "Plank");
+        await Assertions.Expect(page.Locator("#p1-mv1-q2-value")).ToHaveValueAsync("45");
+        await lines.First.Locator(".mv-head").ClickAsync();
+        await page.Locator("#p1-mv1-q1-value").FillAsync("12");
+        await page.Locator("#p1-mv1-q2-value").FillAsync("50");
+        await page.Locator("#session-form button[type=submit]:visible").Last.ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+        part = Assert.IsType<AccessoryPart>(Assert.Single((await SavedSession(phone)).Parts));
+        Assert.Equal([3, 4], part.BlockRounds!);
+        Assert.Equal("Plank - 12kg 50s b0 | DB Row 12 22.5kg×2 b0 | Push-up - 30s b1 | Row erg - 60s b1", RenfoOf(part));
     }
 
     // #746: one block is the Renfo of before with its number of times; it comes back when left and is corrected from the summary.
@@ -1182,14 +1209,14 @@ public sealed class StepsTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("main .card .part-kind")).ToHaveTextAsync("4× Renfo");
     }
 
-    private const string RenfoLines = "DB Row 12 22.5kg×2 b0 | Plank - 45s b0 | Push-up - 30s b1 | Row erg - 60s b1";
+    private const string RenfoLines = "DB Row 12 22.5kg×2 b0 | Plank - 10kg 45s b0 | Push-up - 30s b1 | Row erg - 60s b1";
 
     // Each line, one set: its reps, its quantity and its block.
     private static string RenfoOf(SessionPart part) => string.Join(" | ", part.Lines().Select(line =>
     {
         var set = Assert.Single(line);
-        var quantity = Assert.Single(set.Quantities);
-        return $"{set.Movement!.Name} {(set.Reps is { } reps ? reps.ToString(CultureInfo.InvariantCulture) : "-")} {quantity.Value.ToString("0.##", CultureInfo.InvariantCulture)}{Quantity.Code(quantity.Unit)}{(quantity.Pair ? "×2" : "")} b{set.Block}";
+        var quantities = string.Join(" ", set.OrderedQuantities().Select(q => $"{q.Value.ToString("0.##", CultureInfo.InvariantCulture)}{Quantity.Code(q.Unit)}{(q.Pair ? "×2" : "")}"));
+        return $"{set.Movement!.Name} {(set.Reps is { } reps ? reps.ToString(CultureInfo.InvariantCulture) : "-")} {quantities} b{set.Block}";
     }));
 
     // A cap of 15 minutes, 3 rounds of deadlifts and box jumps, then 2 rounds of thrusters, on the step of the second block.

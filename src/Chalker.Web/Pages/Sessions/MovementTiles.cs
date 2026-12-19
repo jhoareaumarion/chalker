@@ -91,6 +91,11 @@ internal static class MovementTiles
 
         var quantity = first.OrderedQuantities().FirstOrDefault();
         var shown = quantity is null ? "" : PartText.QuantityText(quantity.Value, quantity.Unit);
+        // A time with its load (#746): the time, then the load.
+        if (first.OrderedQuantities().ToList() is [var one, var two] && one.Unit == QuantityUnit.Kg && two.Unit is QuantityUnit.Second or QuantityUnit.Minute)
+        {
+            shown = $"{PartText.QuantityText(two.Value, two.Unit)} · {(one.Pair ? "2×" : "")}{PartText.QuantityText(one.Value, one.Unit)}";
+        }
         return sets.Count > 1 ? string.Create(CultureInfo.InvariantCulture, $"{sets.Count} × {shown}").TrimEnd() : shown;
     }
 
