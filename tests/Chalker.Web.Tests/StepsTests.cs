@@ -29,7 +29,7 @@ public class StepsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("La saisie étape par étape a besoin de JavaScript. Le formulaire complet marche sans.", page.QuerySelector("noscript .alert-body")!.TextContent);
         Assert.Equal("/sessions/new", page.QuerySelector("noscript a.btn-primary")!.GetAttribute("href"));
         Assert.All(page.QuerySelectorAll("#steps-form > section"), s => Assert.True(s.HasAttribute("hidden")));
-        Assert.Equal(["amrap", "emom"], page.QuerySelectorAll("[data-type]").Select(t => t.GetAttribute("data-type")));
+        Assert.Equal(["amrap", "emom", "for_time"], page.QuerySelectorAll("[data-type]").Select(t => t.GetAttribute("data-type")));
     }
 
     [Fact]

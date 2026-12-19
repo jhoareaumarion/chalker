@@ -51,14 +51,24 @@ else
 }
 else if (description.Length + lines.Count > 0)
 {
-    // #750: the buy-in of an AMRAP apart from its rounds.
-    var buyIn = lines.Count(sets => sets[0].IsBuyIn);
-@if (buyIn > 0)
+    // #750: the buy-in of an AMRAP apart from its rounds; #744: each block of a For Time with its rounds.
+    var headings = Text.Headings(part);
+    var blocks = part.BlockRounds is not null;
+@if (blocks && description.Length > 0)
 {
-<h3 class="label">@T["BuyIn"]</h3>
+<ul class="movement-lines">
+@foreach (var written in description)
+{
+<li class="wod-line">@written</li>
+}
+</ul>
+}
+@if (headings.TryGetValue(0, out var head))
+{
+<h3 class="label">@head</h3>
 }
 <ul class="movement-lines">
-@if (buyIn == 0)
+@if (headings.Count == 0)
 {
 @foreach (var written in description)
 {
@@ -67,13 +77,13 @@ else if (description.Length + lines.Count > 0)
 }
 @foreach (var (sets, at) in lines.Select((sets, at) => (sets, at)))
 {
-    if (buyIn > 0 && at == buyIn)
+    if (at > 0 && headings.TryGetValue(at, out var next))
     {
-        // The text of the part is that of its rounds.
         @:</ul>
-        @:<h3 class="label">@Text.AfterBuyIn(part)</h3>
+        @:<h3 class="label">@next</h3>
         @:<ul class="movement-lines">
-        foreach (var written in description)
+        // After a buy-in, the text of the part is that of its rounds.
+        foreach (var written in blocks ? [] : description)
         {
 <li class="wod-line">@written</li>
         }

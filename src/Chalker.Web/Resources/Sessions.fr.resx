@@ -2688,4 +2688,58 @@
   <data name="Cmp.Gap.Unlike" xml:space="preserve">
     <value>L’un compte les reps faites au cap, l’autre les reps manquantes : pas d’écart.</value>
   </data>
+  <data name="Block" xml:space="preserve">
+    <value>Bloc {0}</value>
+  </data>
+  <data name="Block.Rounds.One" xml:space="preserve">
+    <value>{0} round</value>
+  </data>
+  <data name="Block.Rounds.Other" xml:space="preserve">
+    <value>{0} rounds</value>
+  </data>
+  <data name="Block.Then" xml:space="preserve">
+    <value>Puis {0}</value>
+  </data>
+  <data name="Movements.BlockRounds" xml:space="preserve">
+    <value>Bloc {0} : nombre de rounds</value>
+  </data>
+  <data name="Error.BlockRoundsInvalid" xml:space="preserve">
+    <value>Le nombre de rounds va de 1 à 99.</value>
+  </data>
+  <data name="Steps.Type.ForTime.Note" xml:space="preserve">
+    <value>Contre la montre</value>
+  </data>
+  <data name="Steps.Cap.Title" xml:space="preserve">
+    <value>Quel time cap ?</value>
+  </data>
+  <data name="Steps.Cap.Minutes" xml:space="preserve">
+    <value>Time cap : minutes</value>
+  </data>
+  <data name="Steps.Cap.None" xml:space="preserve">
+    <value>Pas de time cap</value>
+  </data>
+  <data name="Steps.Blocks.Title" xml:space="preserve">
+    <value>Que fait-on dans un round ?</value>
+  </data>
+  <data name="Steps.Block.Rounds" xml:space="preserve">
+    <value>Nombre de rounds</value>
+  </data>
+  <data name="Steps.Block.Rounds.Less" xml:space="preserve">
+    <value>Un round de moins</value>
+  </data>
+  <data name="Steps.Block.Rounds.More" xml:space="preserve">
+    <value>Un round de plus</value>
+  </data>
+  <data name="Steps.Block.Add" xml:space="preserve">
+    <value>Ajouter un autre bloc</value>
+  </data>
+  <data name="Steps.Block.Chosen" xml:space="preserve">
+    <value>Dans le round</value>
+  </data>
+  <data name="Steps.Score.Time.Hint" xml:space="preserve">
+    <value>Tape les chiffres à la suite : 1342 pour 13:42.</value>
+  </data>
+  <data name="Steps.Score.Capped" xml:space="preserve">
+    <value>Cap + {0}</value>
+  </data>
 </root>

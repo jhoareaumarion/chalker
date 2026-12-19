@@ -210,6 +210,14 @@ public sealed class PartForm
     public List<LineIntervalForm> Intervals { get; set; } = [];
 
     /// <summary>The duration of line <paramref name="line"/> as typed; null on a part that has none.</summary>
+    /// <summary>The rounds of each block as typed (#744), empty for a part without blocks: the form keeps and corrects those a part has.</summary>
+    public List<string?> BlockRounds { get; set; } = [];
+
+    /// <summary>The block of each line, from 0. A line added since has none: it is in the last one.</summary>
+    public List<int> BlockOf { get; set; } = [];
+
+    public int BlockAt(int line) => line < BlockOf.Count ? BlockOf[line] : Math.Max(0, BlockRounds.Count - 1);
+
     public LineIntervalForm? IntervalAt(int line) => Intervals.Find(x => x.Line == line);
 
     /// <summary>
@@ -597,6 +605,8 @@ public sealed class PartForm
             Movements = [.. lines.Select(sets => sets[0].MovementId.ToString())],
             BuyIn = [.. Enumerable.Range(0, lines.Count).Where(i => lines[i][0].IsBuyIn)],
             Intervals = [.. lines.SelectMany((sets, line) => sets[0].IntervalSeconds is { } seconds ? [new LineIntervalForm { Line = line, Value = PartText.Duration(seconds) }] : Array.Empty<LineIntervalForm>())],
+            BlockRounds = [.. (part.BlockRounds ?? []).Select(rounds => Text(rounds))],
+            BlockOf = part.BlockRounds is null ? [] : [.. lines.Select(sets => (int)sets[0].Block)],
             Reps = [.. lines.Select(sets => RepsText(sets[0]))],
             Qty = [.. lines.SelectMany((sets, line) => units[line] is not { } unit
                 ? []
@@ -769,6 +779,7 @@ public sealed class PartForm
         BenchmarkVersion: BenchmarkVersion,
         TotalRound: TotalRound,
         RepsMissing: RepsMissing,
+        BlockRounds: BlockRounds,
         FullRound: LastRoundState switch { "full" => true, "partial" => false, _ => null },
         Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Index: i)).Where(l => l.Choice is not null)
             .Select(l => Line(l.Choice!, l.Index))]);
@@ -783,7 +794,7 @@ public sealed class PartForm
                 ? [new QuantityFields(q.Unit, q.Value, q.Pair && movement.IsBell, Allowed(movement, q))]
                 : [],
             set.Warmup)).ToList();
-        return new LineFields(movement.Id, sets[0].Reps, sets[0].Quantities, movement.IsRest, [.. sets.Skip(1)], sets[0].Warmup, LastRoundAt(index), ChosenType == PartType.Amrap && BuyIn.Contains(index), ChosenType == PartType.Emom ? IntervalAt(index)?.Value : null);
+        return new LineFields(movement.Id, sets[0].Reps, sets[0].Quantities, movement.IsRest, [.. sets.Skip(1)], sets[0].Warmup, LastRoundAt(index), ChosenType == PartType.Amrap && BuyIn.Contains(index), ChosenType == PartType.Emom ? IntervalAt(index)?.Value : null, BlockAt(index));
     }
 }
 
@@ -932,6 +943,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
     /// <summary>The id of the element an error points at, without the part prefix: <c>s2-load</c> for a set.</summary>
     public static string FieldOf(FormError error) => (error.Set, error.Line) switch
     {
+        _ when error.Block is { } block => $"b{block + 1}-rounds",
         _ when error.Lift is { } lift => lift == 0 ? "lift" : $"lift{lift + 1}",
         ({ } set, null) => $"s{set + 1}-{(error.Code == SessionError.SetRepsInvalid ? "reps" : "load")}",
         (_, { } line) when error.Quantity is { } q => error.Code is SessionError.QuantityUnitRequired or SessionError.QuantityUnitRepeated

@@ -160,6 +160,19 @@ else
 </ul>
 </div>
 }
+@if (part.BlockRounds.Count > 0)
+{
+@* #744: the rounds of the blocks a part has, kept and corrected; the form makes none. *@
+<div class="if-fortime stack-sm" data-blocks data-block-text="@T["Block", "{0}"]">
+@for (var b = 0; b < part.BlockRounds.Count; b++)
+{
+    var roundsId = $"{p}-b{b + 1}-rounds";
+    var roundsError = Model.ErrorFor($"b{b + 1}-rounds");
+<div class="field"><label for="@roundsId">@T["Movements.BlockRounds", b + 1]</label><input class="input input-num input-w4" type="text" id="@roundsId" name="@(n).BlockRounds[@b]" value="@part.BlockRounds[b]" inputmode="numeric" maxlength="2" autocomplete="off" aria-invalid="@(roundsError is null ? null : "true")" aria-describedby="@(roundsError is null ? null : $"{roundsId}-err")">
+<partial name="_FieldError" model='($"{roundsId}-err", roundsError)' /></div>
+}
+</div>
+}
 <ol class="list" data-line-texts hidden="@(listed.Count == 0)" data-max="@PartMovement.MaxPerPart" data-max-sets="@PartMovement.MaxSets" data-text-reps="@T["Movements.Summary.Reps"].Value" data-text-sets="@T["Movements.Summary.Sets"].Value" data-text-range="@T["Movements.Summary.Range"].Value">
 @for (var i = 0; i < listed.Count; i++)
 {
@@ -188,7 +201,7 @@ else
     var chosen = sets.Select((x, s) => choices[s] is null ? null
         : x.Quantity!.Value is null && !hold ? (decimal?)Model.DefaultFor(Standards.For(listed[i].Implements, Quantity.FromCode(x.Quantity.Unit))!.Value) : PartForm.ParseNumber(x.Quantity.Value)).ToList();
     var open = part.OpenAt(i) || replaced == i || Model.Errors.Any(e => PartFormView.FieldOf(e).StartsWith($"mv{m}-", StringComparison.Ordinal));
-<li class="mv-item@(Model.Proposed && !part.Warmup && !rest ? " has-die" : "")" data-name="@name" data-kind="@listed[i].Kind" data-figure="@Chalker.Web.FigurePictograms.FigurePictogram.SymbolOf(name)" data-hold="@(hold ? T["Plan.Hold.Time", RenfoPlanner.HoldSeconds, RenfoPlanner.MaxHoldSeconds].Value : null)" data-hold-choose="@(hold ? T["Plan.Hold.Choose"].Value : null)" data-hold-proposed="@holdLoad?.Value" data-hold-estimated="@(holdLoad is { Estimated: true } ? "true" : null)"><details class="mv-fold" open="@open"><summary class="mv-head" id="@p-mv@(m)-line"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span class="mv-title"><span class="row-title">@name</span> <span class="mv-sum num" data-summary></span></span>@if (part.BuyIn.Contains(i)) {<span class="tag if-amrap">@T["BuyIn"]</span>}</summary>
+<li class="mv-item@(Model.Proposed && !part.Warmup && !rest ? " has-die" : "")" data-name="@name" data-kind="@listed[i].Kind" data-figure="@Chalker.Web.FigurePictograms.FigurePictogram.SymbolOf(name)" data-hold="@(hold ? T["Plan.Hold.Time", RenfoPlanner.HoldSeconds, RenfoPlanner.MaxHoldSeconds].Value : null)" data-hold-choose="@(hold ? T["Plan.Hold.Choose"].Value : null)" data-hold-proposed="@holdLoad?.Value" data-hold-estimated="@(holdLoad is { Estimated: true } ? "true" : null)"><details class="mv-fold" open="@open"><summary class="mv-head" id="@p-mv@(m)-line"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span class="mv-title"><span class="row-title">@name</span> <span class="mv-sum num" data-summary></span></span>@if (part.BuyIn.Contains(i)) {<span class="tag if-amrap">@T["BuyIn"]</span>}@if (part.BlockRounds.Count > 0) {<span class="tag if-fortime">@T["Block", part.BlockAt(i) + 1]</span>}</summary>
 <div class="mv-body stack-sm">
 @if (replaced == i)
 {
@@ -388,11 +401,11 @@ if (hold)
 <div class="mv-change"><button type="submit" class="btn btn-sm" name="Action" value="mv-edit-@number-@m" data-return="@p-pick-h" aria-label="@T["Movements.Edit", name]"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Movements.Change.Short"]</button></div>
 <button type="submit" class="btn btn-icon die@(part.Rolled == i ? " die-rolled" : "")" id="@p-mv@(m)-random" name="Action" value="mv-random-@number-@m" data-return="@p-mv@(m)-random" disabled="@(!Model.CanDraw(i))" aria-label="@T["Movements.Random", name]" title="@T["Movements.Random.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-die"/></svg></button>
 }
-<details class="line-menu"><summary class="btn btn-icon" aria-label="@T["Movements.Actions", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-more"/></svg></summary><div class="line-menu-pop"><button type="button" class="btn btn-ghost" data-act="mv-up" data-return="@p-mv" aria-label="@T["Movements.Up", name]" disabled="@(i == 0 || part.BuyIn.Contains(i) != part.BuyIn.Contains(i - 1))"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg> @T["Part.Up.Short"]</button><button type="button" class="btn btn-ghost" data-act="mv-down" data-return="@p-mv" aria-label="@T["Movements.Down", name]" disabled="@(i == listed.Count - 1 || part.BuyIn.Contains(i) != part.BuyIn.Contains(i + 1))"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg> @T["Part.Down.Short"]</button><button type="button" class="btn btn-ghost" data-act="mv-dup" aria-label="@T["Movements.Duplicate", name]" disabled="@full"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-copy"/></svg> @T["Movements.Duplicate.Short"]</button>@if (!Model.Proposed || part.Warmup || rest)
+<details class="line-menu"><summary class="btn btn-icon" aria-label="@T["Movements.Actions", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-more"/></svg></summary><div class="line-menu-pop"><button type="button" class="btn btn-ghost" data-act="mv-up" data-return="@p-mv" aria-label="@T["Movements.Up", name]" disabled="@(i == 0 || part.BuyIn.Contains(i) != part.BuyIn.Contains(i - 1) || part.BlockAt(i) != part.BlockAt(i - 1))"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg> @T["Part.Up.Short"]</button><button type="button" class="btn btn-ghost" data-act="mv-down" data-return="@p-mv" aria-label="@T["Movements.Down", name]" disabled="@(i == listed.Count - 1 || part.BuyIn.Contains(i) != part.BuyIn.Contains(i + 1) || part.BlockAt(i) != part.BlockAt(i + 1))"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg> @T["Part.Down.Short"]</button><button type="button" class="btn btn-ghost" data-act="mv-dup" aria-label="@T["Movements.Duplicate", name]" disabled="@full"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-copy"/></svg> @T["Movements.Duplicate.Short"]</button>@if (!Model.Proposed || part.Warmup || rest)
 {
 <button type="submit" class="btn btn-ghost" name="Action" value="mv-edit-@number-@m" data-return="@p-pick-h" aria-label="@T["Movements.Edit", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Movements.Edit.Short"]</button>
 }<button type="button" class="btn btn-ghost btn-danger" data-act="mv-remove" data-return="@p-mv" aria-label="@T["Movements.Remove", name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Part.Remove.Short"]</button></div></details>
-@if (part.BuyIn.Contains(i)) {<input type="hidden" name="@(n).BuyIn" value="@i" data-buy-in>}<input type="hidden" name="@(n).Movements[@i]" value="@listed[i].Id" data-f="movement"><input type="hidden" name="@(n).Open[@i]" value="@(open ? "true" : "false")" data-open></li>
+@if (part.BuyIn.Contains(i)) {<input type="hidden" name="@(n).BuyIn" value="@i" data-buy-in>}@if (part.BlockRounds.Count > 0) {<input type="hidden" name="@(n).BlockOf[@i]" value="@part.BlockAt(i)" data-block>}<input type="hidden" name="@(n).Movements[@i]" value="@listed[i].Id" data-f="movement"><input type="hidden" name="@(n).Open[@i]" value="@(open ? "true" : "false")" data-open></li>
 }
 </ol>
 @if (!part.Picking)

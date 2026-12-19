@@ -131,6 +131,13 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 - The card, the page of the session and the run show the durations when one of them is not a minute: « Burpee – 0:30 ». The score is one number, reps and calories added together; the reps planned are not asked, so nothing fills it in. Such an EMOM is no attempt of a benchmark.
 - The session form does not give durations to a part that has none: it shows and corrects those of a part that has them, and « Refaire » copies them. Only the steps of « WOD libre » make them; nothing opens them yet (#748).
 
+### The blocks of a For Time (#744)
+
+- A For Time can be made of blocks done one after another, each with its number of rounds, 1 to 99, and its movements ([0053](../explanation/adr/0053-wod-libre-step-by-step.md)): 3 rounds of A + B, then 2 rounds of C. 21-15-9 is three blocks of one round, and a buy-in is a first block of one round. The 15 lines are those of the whole part. Such a part is done once. One block of one round is a For Time like any other.
+- The page of the session and the run head the lines of each block with its rounds: « 3 rounds », then « Puis 2 rounds ». The tiles of the card say them on each movement: « 3 × 10 ». A For Time with blocks is no attempt of a benchmark.
+- « WOD libre » asks the time cap, or none, then the blocks; a block left without a movement is dropped. The score is the time, typed as digits (1342 is 13:42), or with a cap the reps missing.
+- The session form does not make blocks: it shows and corrects the rounds of those a part has, marks each line with its block and keeps it there; a line added goes to the last block, and a block with no line left is dropped. « Refaire » copies them. Only the steps of « WOD libre » make them; nothing opens them yet (#748).
+
 ### The rounds of an AMRAP from the sets of its lines (#684)
 
 - One set of each movement line is one round. When every line that counts something (a rest line, and a line whose sets count nothing, are left aside) has at least two sets that count, the rounds are the fewest sets among those lines: « Toes to bar 10·10·10·10·10 » and « Ski 10·10·10·10·10 » make 5 rounds. The rounds are then shown computed, in place of the typed field, like the extra reps, and follow the sets as they are added or removed. The server computes the same on saving and ignores a typed number then, so it works without the script; the typed field stays in the form, hidden, and comes back when a line has one set again.

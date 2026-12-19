@@ -465,6 +465,182 @@ public sealed class StepsTests(PostgresServer postgres)
         Assert.Equal((5, 7), (part.Rounds, part.ExtraReps));
     }
 
+    // #744: the cap, blocks of rounds, and the reps missing at the cap.
+    [Fact]
+    public async Task A_for_time_has_a_cap_blocks_of_rounds_and_the_reps_missing_at_the_cap()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await EnterBlocks(page);
+        await phone.AssertNoHorizontalScroll();
+
+        // The row of a block opens it again; a block left without a movement is dropped.
+        var blocks = page.Locator("[data-step=round] [data-blocks] a");
+        await Assertions.Expect(blocks).ToHaveTextAsync(["Bloc 1 · 3 rounds10 Deadlift, 15 Box jump"]);
+        await blocks.ClickAsync();
+        await Assertions.Expect(page.Locator("[data-step=round] .eyebrow")).ToHaveTextAsync("WOD libre · Partie 1 · For Time · Bloc 1");
+        await Assertions.Expect(page.Locator("#st-rounds")).ToHaveValueAsync("3");
+        await Assertions.Expect(blocks).ToHaveTextAsync(["Bloc 2 · 2 rounds20 Thruster"]);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter un autre bloc" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-step=round] .eyebrow")).ToHaveTextAsync("WOD libre · Partie 1 · For Time · Bloc 3");
+        await Assertions.Expect(page.Locator("#st-rounds")).ToHaveValueAsync("1");
+        await Continue(page);
+
+        await AssertStep(page, "Une autre partie ?");
+        await Assertions.Expect(page.Locator("[data-listed] .part-kind")).ToHaveTextAsync(["For Time · cap 15′"]);
+        await Assertions.Expect(page.Locator("[data-listed] .tile-scheme")).ToHaveTextAsync(["3 × 10", "3 × 15 · 60 cm", "2 × 20 · 40 kg"]);
+        await phone.AssertNoHorizontalScroll();
+        await Continue(page);
+
+        await AssertStep(page, "Date et score");
+        await Assertions.Expect(page.Locator("[data-step=end] .eyebrow")).ToHaveTextAsync("WOD libre · For Time · cap 15′");
+        await Assertions.Expect(page.Locator("#st-p1-missing")).ToBeHiddenAsync();
+        await page.Locator("#st-p1-out-capped").CheckAsync();
+        await Assertions.Expect(page.Locator("#st-p1-time")).ToBeHiddenAsync();
+        await Continue(page);
+        await Assertions.Expect(page.Locator("#st-p1-missing-err")).ToHaveTextAsync("Indique les reps manquantes au cap.");
+        await page.Locator("#st-p1-missing").FillAsync("14");
+        await page.Locator("[data-scores]").GetByRole(AriaRole.Button, new() { Name = "Une rep de plus" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-scores] [data-score]")).ToHaveTextAsync("Cap + 15");
+        await phone.AssertNoHorizontalScroll();
+        await Continue(page);
+        await AssertStep(page, "Comment était ta séance, dans son ensemble ?");
+        await Continue(page);
+        await AssertStep(page, "Ta séance");
+        await Assertions.Expect(page.Locator("[data-parts] strong")).ToHaveTextAsync("Cap + 15");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+
+        await Assertions.Expect(page.Locator("main .card h3.label")).ToHaveTextAsync(["3 rounds", "Puis 2 rounds"]);
+        var part = Assert.IsType<ForTimePart>(Assert.Single((await SavedSession(phone)).Parts));
+        Assert.Equal((900, 15, null), (part.TimeCapSeconds, part.RepsMissing, part.RepsAtCap));
+        Assert.Equal("3: Deadlift, Box jump | 2: Thruster", BlocksOf(part));
+
+        // Duplicated in the session form, a line stays in its block; a block with no line left is gone once saved.
+        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit");
+        var lines = page.Locator("#partie-1 .mv-item");
+        await Assertions.Expect(page.Locator("#p1-times")).ToBeHiddenAsync();
+        await lines.Nth(1).Locator(".line-menu summary").ClickAsync();
+        await lines.Nth(1).Locator("[data-act=mv-dup]").ClickAsync();
+        await Assertions.Expect(lines.Locator(".tag:visible")).ToHaveTextAsync(["Bloc 1", "Bloc 1", "Bloc 1", "Bloc 2"]);
+        await page.Locator("#p1-b1-rounds").FillAsync("4");
+        await lines.Nth(3).Locator(".line-menu summary").ClickAsync();
+        await lines.Nth(3).Locator("[data-act=mv-remove]").ClickAsync();
+        await Assertions.Expect(page.Locator("#p1-b2-rounds")).ToBeHiddenAsync();
+        await page.Locator("#session-form button[type=submit]:visible").Last.ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+        part = Assert.IsType<ForTimePart>(Assert.Single((await SavedSession(phone)).Parts));
+        Assert.Equal(("4: Deadlift, Box jump, Box jump", 15), (BlocksOf(part), part.RepsMissing));
+    }
+
+    [Fact]
+    public async Task Without_a_cap_the_score_is_a_time_typed_as_digits()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit(Address);
+        await Tile(page, "For Time").ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Pas de time cap" }).ClickAsync();
+        await AssertStep(page, "Que fait-on dans un round ?");
+        await page.Locator("[data-step=round] [data-add-move]").ClickAsync();
+        await Choose(page, "Burpee");
+        await Continue(page, "Ajouter");
+        await Continue(page);
+        // What the rounds lack is said on their field.
+        await page.Locator("#st-rounds").FillAsync("0");
+        await Continue(page);
+        await Assertions.Expect(page.Locator("#st-rounds-err")).ToHaveTextAsync("Le nombre de rounds va de 1 à 99.");
+        await page.Locator("#st-rounds").FillAsync("5");
+        await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+        await Assertions.Expect(page.Locator("[data-listed] .part-kind")).ToHaveTextAsync(["For Time"]);
+        await Continue(page);
+
+        await AssertStep(page, "Date et score");
+        await Assertions.Expect(page.Locator("#st-p1-out-finished")).ToBeHiddenAsync();
+        await Continue(page);
+        await Assertions.Expect(page.Locator("#st-p1-time-err")).ToHaveTextAsync("Indique ton temps.");
+        var time = page.Locator("#st-p1-time");
+        foreach (var (digit, shown) in new[] { ("1", "0:01"), ("3", "0:13"), ("4", "1:34"), ("2", "13:42") })
+        {
+            await time.PressSequentiallyAsync(digit);
+            await Assertions.Expect(time).ToHaveValueAsync(shown);
+        }
+
+        await time.PressAsync("Backspace");
+        await Assertions.Expect(time).ToHaveValueAsync("1:34");
+        // 75 seconds are a minute and 15 once the field is left.
+        await time.FillAsync("");
+        await time.PressSequentiallyAsync("175");
+        await Assertions.Expect(time).ToHaveValueAsync("1:75");
+        await time.BlurAsync();
+        await Assertions.Expect(time).ToHaveValueAsync("2:15");
+        await phone.AssertNoHorizontalScroll();
+        await Continue(page);
+        await AssertStep(page, "Comment était ta séance, dans son ensemble ?");
+        await Continue(page);
+
+        // A cap given from the summary makes the time too long: the server says it, where the time is.
+        await Assertions.Expect(page.Locator("[data-parts] strong")).ToHaveTextAsync("2:15");
+        await page.Locator("[data-parts] a.stretched").ClickAsync();
+        await AssertStep(page, "Quel time cap ?");
+        await page.Locator("[data-wheel=st-duration]").PressAsync("Home");
+        await Assertions.Expect(page.Locator("[data-wheel=st-duration]")).ToHaveAttributeAsync("aria-valuenow", "1");
+        await Continue(page);
+        await AssertStep(page, "Que fait-on dans un round ?");
+        await Continue(page);
+        await AssertStep(page, "Ta séance");
+        phone.ExpectErrors = true;
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#st-p1-time-err")).ToContainTextAsync("Le temps dépasse le time cap.");
+        phone.ExpectErrors = false;
+        await AssertStep(page, "Date et score");
+        await Assertions.Expect(time).ToHaveValueAsync("2:15");
+        await time.FillAsync("58");
+        await Continue(page);
+        await Continue(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+        var part = Assert.IsType<ForTimePart>(Assert.Single((await SavedSession(phone)).Parts));
+        Assert.Equal((60, 58, "5: Burpee"), (part.TimeCapSeconds, part.TimeSeconds, BlocksOf(part)));
+    }
+
+    [Fact]
+    public async Task A_for_time_left_on_its_second_block_comes_back_and_waits_without_a_network()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await phone.WaitForTheWorker();
+        await phone.WaitForTheCopies();
+        await phone.CutNetwork();
+        await EnterBlocks(page);
+        await page.Visit("/sessions");
+        await page.Visit(Address);
+        await Assertions.Expect(page.GetByText("Saisie reprise")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("[data-step=round] .eyebrow")).ToHaveTextAsync("WOD libre · Partie 1 · For Time · Bloc 2");
+        await Assertions.Expect(page.Locator("#st-rounds")).ToHaveValueAsync("2");
+        await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+        await Continue(page);
+        await page.Locator("#st-p1-time").FillAsync("1342");
+        await Continue(page);
+        await Continue(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync("**/sessions");
+        await page.Locator("[data-outbox-pending=session] li a").ClickAsync();
+        await AssertStep(page, "Ta séance");
+        await Assertions.Expect(page.Locator("[data-parts] strong")).ToHaveTextAsync("13:42");
+        await Assertions.Expect(page.Locator("[data-parts] .tile-name")).ToHaveTextAsync(["Deadlift", "Box jump", "Thruster"]);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync("**/sessions");
+        // The clock of the server stands still, the phone's does not: the session must not be to come for the server.
+        phone.App.Time.Advance(TimeSpan.FromMinutes(5));
+        await phone.RestoreNetwork();
+        await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(1, new() { Timeout = 30_000 });
+        var part = Assert.IsType<ForTimePart>(Assert.Single((await SavedSession(phone)).Parts));
+        Assert.Equal((822, "3: Deadlift, Box jump | 2: Thruster"), (part.TimeSeconds, BlocksOf(part)));
+    }
+
     // #742: another part, asked its type again, listed with the others that can be corrected, moved and removed.
     [Fact]
     public async Task Another_part_is_added_corrected_moved_and_removed_and_each_part_has_its_score()
@@ -624,6 +800,45 @@ public sealed class StepsTests(PostgresServer postgres)
         var parts = (await SavedSession(phone)).Parts.OrderBy(p => p.Position).Cast<AmrapPart>().ToList();
         Assert.Equal([(720, 5), (1200, 4)], parts.Select(p => (p.DurationSeconds, p.Rounds ?? -1)));
     }
+
+    // A cap of 15 minutes, 3 rounds of deadlifts and box jumps, then 2 rounds of thrusters, on the step of the second block.
+    private static async Task EnterBlocks(IPage page)
+    {
+        await page.Visit(Address);
+        await Tile(page, "For Time").ClickAsync();
+        await AssertStep(page, "Quel time cap ?");
+        await Assertions.Expect(page.GetByRole(AriaRole.Spinbutton, new() { Name = "Time cap : minutes" })).ToHaveAttributeAsync("aria-valuenow", "15");
+        await Continue(page);
+        await AssertStep(page, "Que fait-on dans un round ?");
+        await page.Locator("#st-rounds").FillAsync("2");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Un round de plus" }).ClickAsync();
+        // Movements first, on « Continuer » as before another block.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter un autre bloc" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#st-round-err")).ToHaveTextAsync("Ajoute au moins un mouvement.");
+        await page.Locator("[data-step=round] [data-add-move]").ClickAsync();
+        await Choose(page, "Deadlift");
+        await Continue(page, "Ajouter");
+        await Choose(page, "Box jump");
+        await page.Locator("#st-n").FillAsync("15");
+        await page.Locator("[data-of=box] input[value='60']").CheckAsync();
+        await Continue(page, "Ajouter");
+        await Assertions.Expect(page.Locator("#st-chosen-h")).ToHaveTextAsync("Dans le round");
+        await Continue(page);
+        await Assertions.Expect(page.Locator("#st-rounds")).ToHaveValueAsync("3");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter un autre bloc" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-step=round] .eyebrow")).ToHaveTextAsync("WOD libre · Partie 1 · For Time · Bloc 2");
+        await page.Locator("#st-rounds").FillAsync("2");
+        await page.Locator("[data-step=round] [data-add-move]").ClickAsync();
+        await Choose(page, "Thruster");
+        await page.Locator("#st-n").FillAsync("20");
+        await page.Locator("#st-barbell").FillAsync("40");
+        await Continue(page, "Ajouter");
+        await Continue(page);
+        await Assertions.Expect(page.Locator("[data-step=round] [data-lines] .mv-sum")).ToHaveTextAsync(["20 reps · 40 kg"]);
+    }
+
+    private static string BlocksOf(SessionPart part) =>
+        string.Join(" | ", part.Blocks().Select(b => $"{b.Rounds}: {string.Join(", ", b.Lines.Select(l => l[0].Movement!.Name))}"));
 
     // 12 minutes that start with 15 cal on the rower, up to the movements of the round.
     private static async Task EnterBuyIn(IPage page)

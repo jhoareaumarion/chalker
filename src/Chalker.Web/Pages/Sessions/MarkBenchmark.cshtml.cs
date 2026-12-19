@@ -123,7 +123,7 @@ internal sealed class MarkBenchmarkModel(ChalkerDbContext db, TimeProvider time,
             .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
             .AsSplitQuery()
             .SingleOrDefaultAsync(s => s.Id == id && !s.IsPlanned);
-        if (session?.Parts.FirstOrDefault(p => p.Position == position) is not { } part || part is not (AmrapPart or ForTimePart or EmomPart))
+        if (session?.Parts.FirstOrDefault(p => p.Position == position) is not { } part || part is not (AmrapPart { HasBuyIn: false } or ForTimePart { BlockRounds: null } or EmomPart { InTurn: false }))
         {
             return false;
         }

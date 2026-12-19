@@ -182,9 +182,31 @@ internal sealed class PartText(
         StrengthPart strength => [.. strength.LiftIds().Select(id => $"{LiftName(strength, id)} {string.Join(", ", Sets(strength, id))}")],
         _ => [
             .. (part.Description ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-            .. part.Lines().Where(sets => sets[0].Movement is not null).Select(sets => sets[0].IsBuyIn ? BuyIn(Line(part, sets)) : Line(part, sets)),
+            .. part.Blocks().SelectMany((block, at) => (IEnumerable<string>)[
+                .. part.BlockRounds is null ? [] : new[] { Block(at, block.Rounds) },
+                .. block.Lines.Where(sets => sets[0].Movement is not null).Select(sets => sets[0].IsBuyIn ? BuyIn(Line(part, sets)) : Line(part, sets))]),
         ],
     };
+
+    /// <summary>What heads the lines of a block (#744): "3 rounds", then "Puis 2 rounds".</summary>
+    public string Block(int at, int rounds)
+    {
+        string said = text[rounds == 1 ? "Block.Rounds.One" : "Block.Rounds.Other", rounds];
+        return at == 0 ? said : text["Block.Then", said];
+    }
+
+    /// <summary>What heads each group of lines of a part, by the index of its first line: its buy-in and its rounds (#750), or its blocks (#744).</summary>
+    public IReadOnlyDictionary<int, string> Headings(SessionPart part)
+    {
+        if (part.BlockRounds is not null)
+        {
+            var blocks = part.Blocks();
+            return blocks.Select((block, at) => (Line: blocks.Take(at).Sum(b => b.Lines.Count), Title: Block(at, block.Rounds))).ToDictionary(h => h.Line, h => h.Title);
+        }
+
+        var buyIn = part.Lines().Count(sets => sets[0].IsBuyIn);
+        return buyIn == 0 ? new Dictionary<int, string>() : new Dictionary<int, string> { [0] = text["BuyIn"], [buyIn] = AfterBuyIn(part) };
+    }
 
     /// <summary>"Buy-in 15 cal": what an AMRAP asks once before its rounds (#750).</summary>
     public string BuyIn(string asked) => text["BuyIn.Of", asked];
