@@ -5,7 +5,7 @@
     var levels = Enumerable.Range(Session.MinRpe, Session.MaxRpe - Session.MinRpe + 1).ToList();
 }
 <fieldset class="rpe stack-sm">
-<legend>@T["Rpe.Question"]@if (Model.Optional) {<text> </text><span class="optional">@T["Rpe.Optional"]</span>}</legend>
+<legend class="@(Model.Titled ? "visually-hidden" : null)">@T["Rpe.Question"]@if (Model.Optional) {<text> </text><span class="optional">@T["Rpe.Optional"]</span>}</legend>
 <div class="rpe-grid">
 @foreach (var level in levels)
 {

@@ -44,6 +44,10 @@ internal sealed class MovementAliases
     /// <summary>The movements an abbreviation with several meanings can stand for, with the words of the workout that point to each, or null.</summary>
     public Ambiguous? Meanings(string name) => _ambiguous.GetValueOrDefault(MovementChoices.SearchKey(name));
 
+    /// <summary>The other names of a catalogue movement, as <see cref="MovementChoices.SearchKey"/> writes them.</summary>
+    public IEnumerable<string> KeysOf(string movement) =>
+        _byKey.Where(a => a.Value == movement).Select(a => a.Key).Concat(_ambiguous.Where(a => a.Value.Movements.Contains(movement)).Select(a => a.Key));
+
     public IEnumerable<string> Targets => _byKey.Values.Concat(_ambiguous.Values.SelectMany(a => a.Movements));
 
     private sealed record AliasFile(List<Entry> Aliases);

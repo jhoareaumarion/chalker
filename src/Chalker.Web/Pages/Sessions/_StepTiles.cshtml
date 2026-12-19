@@ -1,0 +1,3 @@
+@* An empty row of tiles that the script fills, with the arrows of the session card (#450), shown when the row does not fit. *@
+@inject IStringLocalizer<Sessions> T
+<div class="tiles-nav" data-tile-nav="fit"><button type="button" class="picker-arrow" data-step="-1" aria-label="@T["Tiles.Previous"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></button><ul class="tiles"></ul><button type="button" class="picker-arrow" data-step="1" aria-label="@T["Tiles.Next"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></button></div>

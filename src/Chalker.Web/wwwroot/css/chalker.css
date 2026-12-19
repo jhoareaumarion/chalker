@@ -1812,8 +1812,8 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .tile-entry { display: flex; align-items: baseline; gap: var(--s1); margin-top: var(--s1); }
 .tile-entry .input { width: 3.25rem; padding-inline: var(--s1); text-align: center; }
 .tile-entry .unit { font-size: var(--text-xs); white-space: nowrap; }
-/* "Tour complet": the tiles of the last round are hidden and not counted (the style sheet alone, so without the script too). */
-.last-round:has(input[value="full"]:checked) .tiles-nav { display: none; }
+/* "Tour complet", or a total: the tiles of the last round are hidden and not counted (the style sheet alone, so without the script too). */
+.last-round:has(input:is([value="full"], [value="total"]):checked) .tiles-nav { display: none; }
 /* The open card: a figure before each movement. */
 .has-figure { display: flex; align-items: flex-start; gap: var(--s3); }
 .has-figure > .lift-picto, .lift-head > .lift-picto { width: 2.5rem; height: 2.5rem; align-self: center; }

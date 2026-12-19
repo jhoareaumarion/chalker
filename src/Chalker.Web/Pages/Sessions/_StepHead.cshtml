@@ -1,0 +1,13 @@
+@model StepHead
+@inject IStringLocalizer<Common> Common
+<div class="stack-sm"><p class="eyebrow" data-eyebrow="@(Model.Eyebrow is null ? "" : null)">@Model.Eyebrow</p>
+<div class="back-title"><a class="btn btn-ghost btn-icon" href="@Model.BackUrl" data-back aria-label="@Common["Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a>
+@if (Model.TitleAhead is null)
+{
+<h1 tabindex="-1">@Model.Title</h1>
+}
+else
+{
+<h1 tabindex="-1"><span data-when="past">@Model.Title</span><span data-when="ahead" hidden>@Model.TitleAhead</span></h1>
+}
+</div></div>

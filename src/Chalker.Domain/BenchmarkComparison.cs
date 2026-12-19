@@ -110,11 +110,15 @@ public static class BenchmarkComparison
                 return Figure((forTime.RepsAtCap ?? 0).CompareTo(otherForTime.RepsAtCap ?? 0), forTime.RepsAtCap ?? 0, otherForTime.RepsAtCap ?? 0, DifferenceUnit.Reps);
             case (AmrapPart amrap, AmrapPart otherAmrap):
                 // A part without a score (a plan, ADR 0049) counts as 0 rounds and 0 reps.
-                var order = amrap.Rounds != otherAmrap.Rounds ? (amrap.Rounds ?? 0).CompareTo(otherAmrap.Rounds ?? 0) : (amrap.ExtraReps ?? 0).CompareTo(otherAmrap.ExtraReps ?? 0);
                 var (total, otherTotal) = (TotalReps(amrap), TotalReps(otherAmrap));
+                var counted = RoundReps(amrap) > 0 && RoundReps(otherAmrap) > 0;
+                // A score given as a number of reps has 0 rounds (ADR 0053): 130 reps is not less than 1 round.
+                var order = counted && (amrap.Rounds is 0 || otherAmrap.Rounds is 0) ? total.CompareTo(otherTotal)
+                    : amrap.Rounds != otherAmrap.Rounds ? (amrap.Rounds ?? 0).CompareTo(otherAmrap.Rounds ?? 0)
+                    : (amrap.ExtraReps ?? 0).CompareTo(otherAmrap.ExtraReps ?? 0);
                 // Without a round of counted reps there are no total reps to tell the difference in.
                 var figure = Figure(order, total, otherTotal, DifferenceUnit.Reps);
-                return RoundReps(amrap) == 0 || RoundReps(otherAmrap) == 0 ? figure with { Amount = null, Percent = null, Normal = false } : figure;
+                return counted ? figure : figure with { Amount = null, Percent = null, Normal = false };
             case (EmomPart emom, EmomPart otherEmom):
                 return Figure((emom.TotalReps ?? 0).CompareTo(otherEmom.TotalReps ?? 0), emom.TotalReps ?? 0, otherEmom.TotalReps ?? 0, DifferenceUnit.Reps);
             default:

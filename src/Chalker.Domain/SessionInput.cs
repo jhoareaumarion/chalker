@@ -69,6 +69,9 @@ public enum SessionError
     /// <summary>A tile of an AMRAP's last round is above the count of its line (#521).</summary>
     LastRoundOverCount,
 
+    /// <summary>The unfinished round of an AMRAP, typed as one total, holds a whole round or more (ADR 0053).</summary>
+    LastRoundOverRound,
+
     /// <summary>An AMRAP's score typed for a session dated later (ADR 0049): it is entered once the session is past.</summary>
     ScoreTooEarly,
 
@@ -112,7 +115,8 @@ public sealed record SetFields(string? Reps, string? Load, int Lift = 0, bool Wa
 /// One part of the session form, with every value as typed. Only the fields of <see cref="Type"/> are read; a part
 /// with no type is refused (#78). <see cref="SourceText"/> is the text of the whiteboard block the part was read from
 /// (#462), for a part still of the type it was read as; null for any other part. <see cref="FullRound"/> is the
-/// "Tour incomplet / Tour complet" bar of an AMRAP (#521); null in a post from a page before it.
+/// "Tour incomplet / Tour complet" bar of an AMRAP (#521); null in a post from a page before it, and with
+/// <see cref="TotalRound"/>, which says that the extra reps were typed as one total (ADR 0053).
 /// <see cref="BenchmarkKey"/> and <see cref="BenchmarkVersion"/> are the mark of a part started from a benchmark (#601,
 /// ADR 0047), carried by the form: kept only when the catalogue knows them and the part is of the benchmark's type.
 /// </summary>
@@ -142,7 +146,8 @@ public sealed record PartFields(
     bool? FullRound = null,
     bool FirstPrSearch = false,
     string? BenchmarkKey = null,
-    string? BenchmarkVersion = null);
+    string? BenchmarkVersion = null,
+    bool TotalRound = false);
 
 /// <summary>The rules of the session form (#26, #31, #32, #33, #38, #43), on the values as typed.</summary>
 public static class SessionInput
@@ -624,7 +629,8 @@ public static class SessionInput
     /// line counts something (<see cref="LineCount"/>), the last round is entered movement by movement (#521): each
     /// tile from 0 to its line's count, blank as 0, and the extra reps are their sum; "Tour complet" ignores the tiles,
     /// stores no last round and makes the extra reps 0. A part without such a line, or a post from a page before the
-    /// tiles (no <see cref="PartFields.FullRound"/>, ADR 0025), keeps the extra reps typed. The part of a plan
+    /// tiles (no <see cref="PartFields.FullRound"/>, ADR 0025), keeps the extra reps typed; so does a part whose last round
+    /// is one total (<see cref="PartFields.TotalRound"/>, ADR 0053), which is less than a round. The part of a plan
     /// (<paramref name="unscored"/>) has no score (ADR 0049).
     /// </summary>
     private static (SessionPart? Part, List<FormError> Errors) Amrap(PartFields fields, bool hasLines, bool unscored)
@@ -650,6 +656,11 @@ public static class SessionInput
         if (fields.FullRound is null || counts.All(c => c == 0))
         {
             extraReps = Count(fields.ExtraReps, SessionError.ExtraRepsInvalid, errors);
+            // ADR 0053: without a complete round, the total is the score itself, a number of reps of any size.
+            if (fields.TotalRound && rounds > 0 && counts.Sum(c => (long)c) is > 0 and var round && extraReps >= round)
+            {
+                errors.Add(SessionError.LastRoundOverRound);
+            }
         }
         else if (fields.FullRound == true)
         {
