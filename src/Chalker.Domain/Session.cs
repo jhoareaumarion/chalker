@@ -353,16 +353,20 @@ public abstract class SessionPart
     public const int MaxBlockRounds = 99;
 
     /// <summary>
-    /// The lines of the part by block, in order. A part without blocks is one block holding every line, done once for a
-    /// For Time.
+    /// The lines of the part by block, in order. A part without blocks is one block holding every line: done once for a
+    /// For Time, <see cref="Times"/> times for a Renfo, whose rounds were always its count (ADR 0053, #746). A Renfo of one
+    /// block is so saved, with no blocks, when its rounds are at most <see cref="MaxTimes"/>.
     /// </summary>
     public IReadOnlyList<PartBlock> Blocks()
     {
         var lines = Lines();
         return BlockRounds is { } rounds
             ? [.. rounds.Select((count, block) => new PartBlock(count, [.. lines.Where(line => line[0].Block == block)]))]
-            : [new PartBlock(1, lines)];
+            : [new PartBlock(this is AccessoryPart ? Times : 1, lines)];
     }
+
+    /// <summary>How many times a line is done in a Renfo: the rounds of its block, or <see cref="Times"/> without blocks.</summary>
+    public int RoundsOf(PartMovement line) => BlockRounds is { } rounds ? rounds[line.Block] : Times;
 
     /// <summary>
     /// The part was flagged as warm-up. The flag means something only when <see cref="CanBeWarmup"/>: a warm-up part

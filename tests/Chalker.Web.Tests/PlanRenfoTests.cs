@@ -246,9 +246,10 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("4", (await Page(browser, path + "&type[ring-row]=base")).QuerySelector("input#p2-times")!.GetAttribute("value"));
 
         // The die on a part alone: a row too light for strength brings the sets, the rest and the target of base.
+        // It proposes five rows, none of them twice, and three are not bells: the fourth draw gives one at the latest.
         var drawn = page;
         string[] bells = [await MovementId("db row"), await MovementId("kb row")];
-        for (var i = 0; i < 3 && !bells.Contains(drawn.QuerySelector("input[name='Parts[1].Movements[0]']")!.GetAttribute("value")); i++)
+        for (var i = 0; i < 4 && !bells.Contains(drawn.QuerySelector("input[name='Parts[1].Movements[0]']")!.GetAttribute("value")); i++)
         {
             drawn = await Act(browser, path, drawn, "mv-random-2-1");
             Assert.Equal(drawn.QuerySelector("input[name='Parts[1].Movements[0]']")!.GetAttribute("value") == await MovementId("barbell row") ? "5" : "4",

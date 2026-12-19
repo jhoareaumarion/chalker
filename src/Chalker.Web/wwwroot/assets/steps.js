@@ -19,7 +19,7 @@ const flow = (() => {
 
   // --- What is entered -------------------------------------------------------------------------------------------
 
-  // The lines of a For Time are in its `blocks` (#744); those of the other types in `lines`.
+  // The lines of a For Time or a Renfo are in its `blocks` (#744, #746); those of the other types in `lines`.
   // A Force part (#745) has one block per lift: `lift` is the lift chosen, with the 1RM the page gave for it, and each of its
   // lines is « 5 sets of 3 at 80 % », typed `sets`, `reps`, `pct` (maybe empty) and `load` in kg.
   const newBlock = () => ({ rounds: '1', lift: null, lines: [] });
@@ -33,8 +33,12 @@ const flow = (() => {
   const buyInOf = (part) => (part.withBuyIn ? part.buyIn : []);
   const isForTime = (part) => part?.type === 'for_time';
   const isForce = (part) => part?.type === 'strength';
-  // Every line of the rounds, of all the blocks of a For Time, or of all the lifts of a Force part.
-  const linesIn = (part) => (isForTime(part) || isForce(part) ? part.blocks.flatMap((block) => block.lines) : part.lines);
+  // A Renfo (#746), « accessory » to the server: blocks of rounds, each line in reps or in time, no score.
+  const isRenfo = (part) => part?.type === 'accessory';
+  // The parts made of blocks of rounds: a For Time and a Renfo.
+  const inBlocks = (part) => isForTime(part) || isRenfo(part);
+  // Every line of the rounds, of all the blocks of a For Time or a Renfo, or of all the lifts of a Force part.
+  const linesIn = (part) => (inBlocks(part) || isForce(part) ? part.blocks.flatMap((block) => block.lines) : part.lines);
   const forceSets = (part) => linesIn(part).reduce((sum, line) => sum + Number(line.sets), 0);
   // A number as the athlete reads it: « 102,5 ».
   const kgText = (kg) => String(kg).replace('.', ',');
@@ -60,7 +64,12 @@ const flow = (() => {
   const roundOf = (part) => part.lines.reduce((sum, line) => sum + countOf(line), 0);
   const typeName = (type) => $(`[data-type="${type}"] .pick-name`).textContent;
   // « For Time · cap 15′ », « For Time », or « 2× AMRAP 12′ ».
-  const titleOf = (part) => isForTime(part) ? (part.withCap ? format(text.textForTimeCap, `${part.cap}′`) : typeName(part.type)) : `${Number(part.times) > 1 ? `${Number(part.times)}× ` : ''}${typeName(part.type)} ${part.duration}′`;
+  const titleOf = (part) => {
+    if (isForTime(part)) return part.withCap ? format(text.textForTimeCap, `${part.cap}′`) : typeName(part.type);
+    // « 3× Renfo » for a single block, as the card of the session says it (#746); the rounds of several blocks are on the tiles.
+    if (isRenfo(part)) return `${soleRounds(part) > 1 ? `${soleRounds(part)}× ` : ''}${typeName(part.type)}`;
+    return `${Number(part.times) > 1 ? `${Number(part.times)}× ` : ''}${typeName(part.type)} ${part.duration}′`;
+  };
   // The movements of an EMOM follow one another (#743): how long one turn lasts, and the movements of the first minute that
   // is not filled, as the server checks them (SessionInput.FillMinutes).
   const turnOf = (part) => part.lines.reduce((sum, line) => sum + Number(line.seconds), 0);
@@ -77,6 +86,12 @@ const flow = (() => {
     }
     return into === 0 ? [] : sharing;
   };
+  // The rounds of a Renfo of one block that has some, saved as its count (SessionInput.BlockRounds); 1 otherwise.
+  const soleRounds = (part) => {
+    const full = part.blocks.filter((block) => block.lines.length > 0);
+    const rounds = whole(full[0]?.rounds, 1, 99);
+    return full.length === 1 && rounds !== null && rounds <= 10 ? rounds : 1;
+  };
   const reps = (count) => format(count === 1 ? text.textRepsOne : text.textRepsOther, count);
 
   const loadUnit = (load) => $(`[data-of="${load}"]`).dataset.loadUnit;
@@ -84,6 +99,8 @@ const flow = (() => {
   const said = (line, short = false) => [
     line.max ? text.textMax : line.count === 's' ? clock(Number(line.seconds)) : line.count === 'reps' ? (short ? line.n : reps(Number(line.n))) : `${line.n} ${line.count}`,
     line.load && line.value ? `${line.value} ${loadUnit(line.load)}${line.pair ? ' ×2' : ''}` : '',
+    // A movement of a Renfo held for a time, with its load (#746).
+    line.count === 's' && line.kg ? `${line.kg} kg${line.kgPair ? ' ×2' : ''}` : '',
   ].filter(Boolean).join(' · ');
 
   // A time typed as digits (#744): « 13:42 » is 822 seconds, and « 1:75 » 135. Without a cap there is only a time.
@@ -129,8 +146,8 @@ const flow = (() => {
         });
         return;
       }
-      if (isForTime(part)) {
-        add('CapMin', part.withCap ? part.cap : '');
+      if (inBlocks(part)) {
+        if (isForTime(part)) add('CapMin', part.withCap ? part.cap : '');
         part.blocks.forEach((block, b) => add(`BlockRounds[${b}]`, block.rounds));
         part.blocks.flatMap((block, b) => block.lines.map(() => b)).forEach((b, i) => add(`BlockOf[${i}]`, b));
       } else {
@@ -149,6 +166,15 @@ const flow = (() => {
         }
         const counted = line.count !== 'reps' && !emom;
         add(`Qty[${i}].Line`, i);
+        if (counted && isRenfo(part) && line.count === 's' && line.kg) {
+          // A time and its load: the load is the quantity of the line, and the time is beside it (#746).
+          add(`Qty[${i}].Unit`, 'kg');
+          add(`Qty[${i}].Value`, line.kg);
+          if (line.kgPair) add(`Qty[${i}].Pair`, 'true');
+          add(`Qty[${i}].ExtraUnit`, 's');
+          add(`Qty[${i}].ExtraValue`, countOf(line));
+          return;
+        }
         add(`Qty[${i}].Unit`, counted ? line.count : line.value ? loadUnit(line.load) : '');
         add(`Qty[${i}].Value`, counted ? countOf(line) : line.value);
         if (!counted && line.value && line.pair) add(`Qty[${i}].Pair`, 'true');
@@ -320,9 +346,9 @@ const flow = (() => {
 
   let at = state.at;
   const part = () => state.parts[at.part];
-  // The steps of the movements are those of a round, or of the buy-in: `list` says which. In a For Time, `block` says the block.
+  // The steps of the movements are those of a round, or of the buy-in: `list` says which. In a For Time or a Renfo, `block` says the block.
   const blockOf = (to) => state.parts[to.part].blocks[to.block ?? 0];
-  const linesOf = (to) => (isForTime(state.parts[to.part]) || isForce(state.parts[to.part]) ? blockOf(to).lines : state.parts[to.part][to.list ?? 'lines']);
+  const linesOf = (to) => (inBlocks(state.parts[to.part]) || isForce(state.parts[to.part]) ? blockOf(to).lines : state.parts[to.part][to.list ?? 'lines']);
   // The place the athlete is at, for a step that stays on the same movements.
   const here = (to) => ({ part: at.part, list: at.list, block: at.block, ...to });
   // The 1RM of a lift, as the page gave it, said above its sets.
@@ -389,6 +415,10 @@ const flow = (() => {
   };
   for (const type of ['input', 'change']) $('#st-n').addEventListener(type, followCount);
   const alone = () => part().type === 'amrap' && at.list !== 'buyIn' && part().lines.every((_, i) => i === at.line);
+  // A movement held for a time in a Renfo has its own optional load, typed, apart from the tiles of the reps (#746).
+  const loaded = () => !(isRenfo(part()) && figure.count === 's');
+  const held = () => !loaded() && figure.load !== 'box';
+  const pairable = () => Boolean(figure.load) && $(`[data-of="${figure.load}"] [data-pair]`) !== null;
   const showFigures = () => {
     const unit = { cal: 'cal', m: 'm' }[figure.count];
     const on = (name, shown) => { $(`[data-of="${name}"]`).hidden = !shown; };
@@ -396,8 +426,11 @@ const flow = (() => {
     // Max reps is for a movement alone in the rounds (#750).
     on('goal', figure.count === 'reps' && alone());
     on('max', figure.max);
+    // A movement of a Renfo that takes reps is done in reps or in time; the others in time (#746).
+    on('kind', isRenfo(part()) && figure.takesReps);
     $('[data-of="max"]').textContent = $('[data-of="max"]').dataset[buyInOf(part()).length > 0 ? 'after' : 'alone'];
     on('seconds', figure.count === 's');
+    for (const item of $$('[data-of="seconds"] [data-renfo]')) item.hidden = item.dataset.renfo !== 'all' && (item.dataset.renfo === 'renfo') !== isRenfo(part());
     on('n', figure.count !== 's' && !figure.max);
     on('quick', (figure.count === 'reps' && !figure.max) || figure.count === 'cal');
     on('quick-m', figure.count === 'm');
@@ -406,7 +439,9 @@ const flow = (() => {
     const [least, most] = isEmom(part()) ? [dataset.emomLeast, dataset.emomMost] : [dataset.setLeast, dataset.setMost];
     Object.assign(dataset, { least, most });
     $('[data-wheel="st-seconds"][data-part="min"]').setAttribute('aria-valuemax', String(Number(most) / 60));
-    for (const load of ['dumbbell', 'kettlebell', 'ball', 'box', 'barbell']) on(load, figure.load === load);
+    on('held', held());
+    $('[data-held-pair]').hidden = !pairable();
+    for (const load of ['dumbbell', 'kettlebell', 'ball', 'box', 'barbell']) on(load, loaded() && figure.load === load);
     const box = $('[data-of="n"]');
     const stepper = $('[data-stepper]', box);
     $('label', box).textContent = box.dataset[unit ?? 'reps'];
@@ -423,7 +458,8 @@ const flow = (() => {
       const start = load ? $(`[data-of="${load}"]`).dataset.start ?? '' : '';
       // In an EMOM a movement is given its duration alone; what it is counted in says the unit of the score (#743).
       const emom = isEmom(part());
-      figure = { id: at.id ?? `new:${at.name}`, name, figure: symbol, count: emom ? 's' : count, countedIn: count, machine: count === 'cal' && !emom, n: count === 'm' ? '400' : '10', seconds: '60', load, value: start, pair: false, done: '', max: false };
+      const renfo = isRenfo(part());
+      figure = { id: at.id ?? `new:${at.name}`, name, figure: symbol, count: emom || (renfo && count !== 'reps') ? 's' : count, countedIn: count, takesReps: count === 'reps', machine: count === 'cal' && !emom && !renfo, n: count === 'm' ? '400' : '10', seconds: renfo ? '45' : '60', load, value: start, pair: false, done: '', max: false };
     }
     // With another movement, a movement in max reps is given its reps.
     figure.max = figure.max === true && alone();
@@ -431,8 +467,13 @@ const flow = (() => {
     $('[data-movement]', root).textContent = figure.name;
     $('[data-movement-figure]', root).replaceChildren($('svg', fill('pick', figure, '.pick-name')));
     $('#st-n').value = figure.n;
+    figure.kg ??= '';
+    figure.kgPair ??= false;
+    $('#st-held').value = figure.kg;
+    $('#st-held-pair').checked = figure.kgPair;
     put('st-seconds', figure.seconds);
     for (const radio of $$('input[name="st-unit"]', root)) radio.checked = radio.value === figure.count;
+    for (const radio of $$('input[name="st-kind"]', root)) radio.checked = radio.value === figure.count;
     if (figure.load === 'barbell') $('#st-barbell').value = figure.value;
     else if (figure.load) {
       const box = $(`[data-of="${figure.load}"]`);
@@ -448,6 +489,13 @@ const flow = (() => {
     radio.addEventListener('change', () => {
       figure.count = radio.value;
       $('#st-n').value = radio.value === 'm' ? '400' : '10';
+      clear(section('figures'));
+      showFigures();
+    });
+  }
+  for (const radio of $$('input[name="st-kind"]')) {
+    radio.addEventListener('change', () => {
+      figure.count = radio.value;
       clear(section('figures'));
       showFigures();
     });
@@ -469,7 +517,19 @@ const flow = (() => {
       if (n === null) return fail('st-n', figure.count === 'reps' ? text.textBadReps : text.textBadVolume);
       figure.n = String(n);
     }
-    if (figure.load === 'barbell') {
+    if (!loaded()) {
+      figure.value = '';
+      figure.pair = false;
+      figure.kg = '';
+      figure.kgPair = false;
+      if (held()) {
+        const typed = $('#st-held').value.trim().replace('.', ',');
+        const kg = Number(typed.replace(',', '.'));
+        if (typed !== '' && !(/^\d{1,3}(,\d{1,2})?$/.test(typed) && kg > 0 && kg <= 500)) return fail('st-held', text.textBadLoad);
+        figure.kg = typed;
+        figure.kgPair = typed !== '' && pairable() && $('#st-held-pair').checked;
+      }
+    } else if (figure.load === 'barbell') {
       const typed = $('#st-barbell').value.trim().replace('.', ',');
       const kg = Number(typed.replace(',', '.'));
       if (typed !== '' && !(/^\d{1,3}(,\d{1,2})?$/.test(typed) && kg > 0 && kg <= 500)) return fail('st-barbell', text.textBadLoad);
@@ -614,7 +674,7 @@ const flow = (() => {
     $('[data-add-move]', root).disabled = lineCount(part()) >= Number(text.maxLines);
     $('[data-max-hint]').hidden = !isMax(part());
     if (at.step !== 'round') return;
-    if (isForTime(part())) drawBlocks();
+    if (inBlocks(part())) drawBlocks();
     // How many turns of the movements an EMOM holds: « 4 fois », or « 3 fois, puis 1:00 ».
     const turns = $('[data-turn]', root);
     turns.hidden = !isEmom(part()) || problemOf(part()) !== null;
@@ -624,7 +684,7 @@ const flow = (() => {
     $('span', turns).textContent = format(turns.dataset.turn, clock(turn));
     $('output', turns).value = left === 0 ? format(turns.dataset.whole, total / turn) : format(turns.dataset.rest, Math.floor(total / turn), clock(left));
   };
-  // The other blocks of a For Time that have movements, each opened again by its row.
+  // The other blocks of a For Time or a Renfo that have movements, each opened again by its row.
   const drawBlocks = () => {
     const others = part().blocks.map((block, b) => [block, b]).filter(([block, b]) => b !== (at.block ?? 0) && block.lines.length > 0);
     const list = $('[data-blocks]');
@@ -643,14 +703,14 @@ const flow = (() => {
     $('[data-add-block]').disabled = lineCount(part()) >= Number(text.maxLines);
   };
   // What is wrong with the movements of a part, as the id of the place that says it and the message, then the block of a
-  // For Time it is in; null when nothing is.
+  // For Time or a Renfo it is in; null when nothing is.
   const problemOf = (given) => {
     if (isForce(given)) {
       if (linesIn(given).length === 0) return ['st-lift', text.textForceEmpty, 0];
       return forceSets(given) > Number(text.maxSets) ? ['st-lift', text.textSetCount, given.blocks.length - 1] : null;
     }
     if (linesIn(given).length === 0) return ['st-round', text.textEmpty];
-    if (isForTime(given)) {
+    if (inBlocks(given)) {
       const wrong = given.blocks.findIndex((block) => block.lines.length > 0 && whole(block.rounds, 1, 99) === null);
       return wrong < 0 ? null : ['st-rounds', text.textBadBlock, wrong];
     }
@@ -805,6 +865,8 @@ const flow = (() => {
     // With no part that has a score to give, the step asks the date only, as for a date to come (#745).
     const dateOnly = plan || !state.parts.some(scored);
     for (const element of $$('h1 [data-when]', section('end'))) element.hidden = (element.dataset.when === 'ahead') !== dateOnly;
+    // The row of the date on the summary names the score only when there is one.
+    for (const element of $$('.row-title [data-when]', section('summary'))) element.hidden = (element.dataset.when === 'ahead') !== dateOnly;
   };
 
   // The duration of a movement is left out when every one of the EMOM lasts a minute, as on the card of the session.
@@ -819,7 +881,7 @@ const flow = (() => {
   });
   const tilesOf = (given) => isForce(given) ? liftTiles(given) : [
     ...buyInOf(given).map((line) => fill('tile', line, '.tile-name', '.tile-scheme', format(text.textBuyIn, unbroken(said(line, true))))),
-    ...(isForTime(given) ? given.blocks : [{ rounds: '1', lines: given.lines }]).flatMap((block) =>
+    ...(inBlocks(given) ? given.blocks : [{ rounds: '1', lines: given.lines }]).flatMap((block) =>
       block.lines.map((line) => fill('tile', line, '.tile-name', '.tile-scheme', `${Number(block.rounds) > 1 ? `${block.rounds}\u00a0×\u00a0` : ''}${unbroken(onTile(given, line))}`))),
   ];
 
@@ -834,7 +896,7 @@ const flow = (() => {
       link.textContent = titleOf(given);
       link.addEventListener('click', (event) => {
         event.preventDefault();
-        go({ step: 'time', part: p, from: 'summary' });
+        go(firstOf(p, 'summary'));
       });
       $('.session-head-chev strong', card).textContent = ahead() || !scored(given) ? '' : scoreOf(given);
       $('.tiles', card).replaceChildren(...tilesOf(given));
@@ -851,8 +913,11 @@ const flow = (() => {
   // The number of rounds of a For Time comes before its movements.
   const toRound = () => (isForce(part())
     ? { step: part().blocks[0].lift ? 'lift' : 'moves', part: at.part, block: 0, from: at.from }
-    : { step: isForTime(part()) || part().lines.length > 0 ? 'round' : 'moves', part: at.part, from: at.from });
-  const beforeRound = () => (at.block > 0 ? { step: isForce(part()) ? 'lift' : 'round', part: at.part, block: at.block - 1 } : part().withBuyIn ? { step: 'buyIn', part: at.part, list: 'buyIn' } : { step: 'time', part: at.part });
+    : { step: inBlocks(part()) || part().lines.length > 0 ? 'round' : 'moves', part: at.part, from: at.from });
+  // A Renfo has no step of its duration: it begins with its rounds (#746).
+  const beforeRound = () => (at.block > 0 ? { step: isForce(part()) ? 'lift' : 'round', part: at.part, block: at.block - 1 } : isRenfo(part()) ? { step: 'type', part: at.part } : part().withBuyIn ? { step: 'buyIn', part: at.part, list: 'buyIn' } : { step: 'time', part: at.part });
+  // The first step of a part, to correct it from the summary or the list of parts.
+  const firstOf = (p, from) => (isRenfo(state.parts[p]) ? { step: 'round', part: p, block: 0, from } : { step: 'time', part: p, from });
   // A block left without a movement is dropped, unless its part has no other.
   const dropEmptyBlocks = () => {
     for (const given of state.parts) {
@@ -904,7 +969,7 @@ const flow = (() => {
         search.value = '';
         entitle('moves', isForce(part()) ? text.textForceTitle : undefined);
         const { linesText, buyInText, emomText, blockText } = $('#st-chosen-h').dataset;
-        $('#st-chosen-h').textContent = isEmom(part()) ? emomText : isForTime(part()) ? blockText : at.list === 'buyIn' ? buyInText : linesText;
+        $('#st-chosen-h').textContent = isEmom(part()) ? emomText : inBlocks(part()) ? blockText : at.list === 'buyIn' ? buyInText : linesText;
         $('[data-chosen] ul').replaceChildren(...linesOf(at).map((line, i) => {
           const item = fill('pick', line, '.pick-name', '.pick-note', said(line));
           $('a', item).addEventListener('click', (event) => {
@@ -919,7 +984,7 @@ const flow = (() => {
       // From the list, back to it; else on to it.
       next: () => (at.back ? null : here({ step: stepOf(at), from: at.from })),
       before: () => (isForce(part()) ? (blockOf(at).lines.length > 0 ? here({ step: 'lift' }) : beforeRound())
-        : at.list === 'buyIn' || isForTime(part()) || part().lines.length > 0 ? here({ step: stepOf(at) }) : beforeRound()),
+        : at.list === 'buyIn' || inBlocks(part()) || part().lines.length > 0 ? here({ step: stepOf(at) }) : beforeRound()),
     },
     // #745: the sets of one lift of a Force part, then the figures of one line of them.
     lift: {
@@ -949,8 +1014,8 @@ const flow = (() => {
     figures: { show: openFigures, leave: keepFigures, next: () => null, before: () => here({ step: 'moves' }) },
     round: {
       show: () => {
-        entitle('round', isEmom(part()) ? text.textEmom : isForTime(part()) ? text.textBlocks : undefined);
-        if (isForTime(part())) $('#st-rounds').value = blockOf(at).rounds;
+        entitle('round', isEmom(part()) ? text.textEmom : inBlocks(part()) ? text.textBlocks : undefined);
+        if (inBlocks(part())) $('#st-rounds').value = blockOf(at).rounds;
         drawLines();
       },
       leave: () => {
@@ -973,7 +1038,7 @@ const flow = (() => {
           link.textContent = titleOf(given);
           link.addEventListener('click', (event) => {
             event.preventDefault();
-            go({ step: 'time', part: p, from: 'parts' });
+            go(firstOf(p, 'parts'));
           });
           const menu = $('summary', card);
           menu.setAttribute('aria-label', format(menu.dataset.label, titleOf(given)));
@@ -1038,6 +1103,8 @@ const flow = (() => {
   // A step of the history may speak of a part or a line that is gone.
   const possible = (to) => {
     if (!STEPS[to?.step] || (to.step !== 'type' && state.parts.length === 0)) return { step: 'type', part: 0 };
+    // A Renfo has no step of its duration nor of a buy-in (#746).
+    if (['time', 'buyIn'].includes(to.step) && isRenfo(state.parts[to.part])) return { step: 'round', part: to.part, from: to.from };
     // The type of a part to come is asked for the next place only.
     if (to.step === 'type') return { step: 'type', part: Math.min(to.part ?? 0, state.parts.length) };
     // A part that is gone: the next one is the part to add.
@@ -1063,7 +1130,7 @@ const flow = (() => {
     // The sets of a lift are asked under its name (#745).
     if (at.step === 'series') return [typeName(given.type), blockOf(at).lift.name].join(' · ');
     const count = state.parts.length === 1 ? text.textPartsOne : format(text.textPartsOther, state.parts.length);
-    const last = at.step === 'parts' || (at.step === 'end' && state.parts.length > 1) ? [count] : at.step === 'end' ? state.parts.map(titleOf) : at.step === 'summary' ? [] : [format(text.textPart, at.part + 1), ...(at.step !== 'type' && given ? [typeName(given.type)] : []), ...(isForTime(given) && ['round', 'moves', 'figures'].includes(at.step) && given.blocks.length > 1 ? [format(text.textBlock, (at.block ?? 0) + 1)] : [])];
+    const last = at.step === 'parts' || (at.step === 'end' && state.parts.length > 1) ? [count] : at.step === 'end' ? state.parts.map(titleOf) : at.step === 'summary' ? [] : [format(text.textPart, at.part + 1), ...(at.step !== 'type' && given ? [typeName(given.type)] : []), ...(inBlocks(given) && ['round', 'moves', 'figures'].includes(at.step) && given.blocks.length > 1 ? [format(text.textBlock, (at.block ?? 0) + 1)] : [])];
     return [text.textFlow, ...last].join(' · ');
   };
 
@@ -1138,7 +1205,7 @@ const flow = (() => {
       event.preventDefault();
       const { type } = on('[data-type]').dataset;
       if (state.parts[at.part]?.type !== type) state.parts[at.part] = newPart(type);
-      go({ step: 'time', part: at.part });
+      go(isRenfo(part()) ? toRound() : { step: 'time', part: at.part });
     } else if (on('[data-add-part]')) {
       go({ step: 'type', part: state.parts.length });
     } else if (on('[data-add-series]')) {
@@ -1190,7 +1257,7 @@ const flow = (() => {
       part().times = $('#st-times').value.trim();
       part().withBuyIn = $('#st-buy-in').checked;
     }
-    if (at.step === 'round' && isForTime(part())) blockOf(at).rounds = $('#st-rounds').value.trim();
+    if (at.step === 'round' && inBlocks(part())) blockOf(at).rounds = $('#st-rounds').value.trim();
     const date = $('#date');
     state.date = date.value === date.defaultValue ? null : date.value;
     state.rpe = $('input[name="Rpe"]:checked')?.value || null;
@@ -1259,7 +1326,7 @@ const flow = (() => {
       const posted = Number(line[1]) - 1;
       const { blocks } = state.parts[p];
       const places = blocks.flatMap((block, b) => block.lines.map((_, i) => ({ step: 'figures', part: p, block: b, line: i })));
-      const to = isForTime(state.parts[p]) ? places[posted] ?? { step: 'round', part: p } : posted < before ? { step: 'figures', part: p, list: 'buyIn', line: posted } : { step: 'figures', part: p, line: posted - before };
+      const to = inBlocks(state.parts[p]) ? places[posted] ?? { step: 'round', part: p } : posted < before ? { step: 'figures', part: p, list: 'buyIn', line: posted } : { step: 'figures', part: p, line: posted - before };
       if (rest.endsWith('-int')) return [to, 'st-seconds'];
       return [to, rest.includes('-q') && linesOf(to)[to.line]?.load === 'barbell' ? 'st-barbell' : 'st-n'];
     }

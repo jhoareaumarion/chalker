@@ -133,6 +133,7 @@ Fields that depend on a choice are shown without script. The wrapper takes `.con
 The type of a session part (#78) is a segmented choice of five radios in `.seg.seg-types`: a 3 + 2 grid on a phone, one row from 35rem. The part takes `.part-typed`, and each radio takes `.t-amrap`, `.t-fortime`, `.t-emom`, `.t-strength` or `.t-free`. The page holds the fields of every type, and CSS shows those of the checked type, so choosing a type needs no round trip:
 
 - `.if-amrap`, `.if-fortime`, `.if-emom`, `.if-strength` or `.if-free`: one type.
+- `.if-blocked`: For Time and Renfo, the two types made of blocks of rounds (#746).
 - `.if-scored`: AMRAP, For Time and EMOM.
 - `.if-text`: every type but Strength. The WOD or description field is shared, so its text survives a change of type; its label and hint are two spans with `.if-scored` and `.if-free`.
 - `.if-untyped`: the hint shown while no type is chosen. A new part has none.

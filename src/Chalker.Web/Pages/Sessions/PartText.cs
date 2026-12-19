@@ -396,8 +396,17 @@ internal sealed class PartText(
             : times + "—";
     }
 
-    private static string Quantities(PartMovement set) =>
-        string.Concat(set.OrderedQuantities().Select(q => $" – {(q.Pair ? "2×" : "")}{QuantityText(q.Value, q.Unit)}"));
+    private static string Quantities(PartMovement set)
+    {
+        var all = set.OrderedQuantities().ToList();
+        // A time with its load (#746): « Plank – 45 s · 10 kg », the time first.
+        if (all.Count == 2 && all.Any(q => q.Unit == QuantityUnit.Kg) && all.Any(q => q.Unit is QuantityUnit.Second or QuantityUnit.Minute))
+        {
+            return " – " + string.Join(" · ", all.OrderBy(q => q.Unit == QuantityUnit.Kg).Select(q => $"{(q.Pair ? "2×" : "")}{QuantityText(q.Value, q.Unit)}"));
+        }
+
+        return string.Concat(all.Select(q => $" – {(q.Pair ? "2×" : "")}{QuantityText(q.Value, q.Unit)}"));
+    }
 
     /// <summary>A quantity as shown (#92): French number with a space between thousands, then the unit, "1 000 cal/h".</summary>
     public static string QuantityText(decimal value, QuantityUnit unit) =>

@@ -242,12 +242,15 @@ public static class SessionInput
             }
 
             List<int> blocks = [];
-            if (parts[i].Type == PartType.ForTime && parts[i].BlockRounds is { Count: > 0 } asked)
+            if (parts[i].Type is PartType.ForTime or PartType.Accessory && parts[i].BlockRounds is { Count: > 0 } asked)
             {
-                // #744: the lines come block by block; the form keeps them so.
+                // #744, #746: the lines come block by block; the form keeps them so.
                 lines = [.. lines.OrderBy(l => BlockOf(l, asked.Count))];
                 blocks = [.. lines.Select(l => BlockOf(l, asked.Count))];
             }
+
+            // The rounds of the one block of a Renfo, which is saved as the count of its rounds (#746).
+            int? singleBlock = null;
 
             // Rest lines alone do not describe a WOD (#95), nor does a buy-in (#750).
             var hasLines = lines.Skip(buyIn).Any(l => !l.IsRest);
@@ -287,7 +290,7 @@ public static class SessionInput
                 }
 
                 var intervals = parts[i].Type == PartType.Emom ? Intervals(lines, (part as EmomPart)?.TotalSeconds, partErrors) : null;
-                var (blockRounds, inBlocks) = blocks.Count > 0 ? BlockRounds(parts[i].BlockRounds!, blocks, partErrors) : (null, null);
+                var (blockRounds, inBlocks, times) = blocks.Count > 0 ? BlockRounds(parts[i].BlockRounds!, blocks, partErrors, parts[i].Type == PartType.Accessory) : (null, null, null);
                 if (partErrors.Count > 0)
                 {
                     part = null;
@@ -295,6 +298,7 @@ public static class SessionInput
                 else
                 {
                     part?.ListMovements(valid, buyIn, intervals, blockRounds, inBlocks);
+                    singleBlock = times;
                 }
             }
 
@@ -302,7 +306,11 @@ public static class SessionInput
             if (parts[i].Type is not PartType.FreeForm)
             {
                 var timesText = parts[i].Times?.Trim() ?? "";
-                if (timesText.Length == 0 || part?.BlockRounds is not null)
+                if (singleBlock is { } rounds && part is not null)
+                {
+                    part.Repeat(rounds);
+                }
+                else if (timesText.Length == 0 || part?.BlockRounds is not null)
                 {
                     // A part made of blocks is done once: its rounds are those of its blocks (ADR 0053).
                     part?.Repeat(1);
@@ -360,9 +368,11 @@ public static class SessionInput
 
     /// <summary>
     /// The rounds of the blocks that have a line, and the block of each line among them (#744): a block left without a line
-    /// is dropped. One block of one round is a For Time like any other, saved without blocks.
+    /// is dropped. One block of one round is a part like any other, saved without blocks. So is the one block of a Renfo
+    /// (#746), a Renfo having always counted its rounds in <see cref="SessionPart.Times"/>: they come back as
+    /// <c>Times</c> when there are at most <see cref="SessionPart.MaxTimes"/>.
     /// </summary>
-    private static (short[]? Rounds, IReadOnlyList<int>? Blocks) BlockRounds(IReadOnlyList<string?> typed, List<int> blocks, List<FormError> errors)
+    private static (short[]? Rounds, IReadOnlyList<int>? Blocks, int? Times) BlockRounds(IReadOnlyList<string?> typed, List<int> blocks, List<FormError> errors, bool renfo)
     {
         var kept = blocks.Distinct().ToList();
         var rounds = new List<short>();
@@ -378,7 +388,17 @@ public static class SessionInput
             }
         }
 
-        return errors.Count > 0 || rounds is [1] ? (null, null) : ([.. rounds], [.. blocks.Select(block => kept.IndexOf(block))]);
+        if (errors.Count > 0)
+        {
+            return (null, null, null);
+        }
+
+        if (renfo && rounds is [var only and <= SessionPart.MaxTimes])
+        {
+            return (null, null, only);
+        }
+
+        return rounds is [1] ? (null, null, null) : ([.. rounds], [.. blocks.Select(block => kept.IndexOf(block))], null);
     }
 
     /// <summary>

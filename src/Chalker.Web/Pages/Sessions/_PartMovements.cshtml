@@ -162,8 +162,8 @@ else
 }
 @if (part.BlockRounds.Count > 0)
 {
-@* #744: the rounds of the blocks a part has, kept and corrected; the form makes none. *@
-<div class="if-fortime stack-sm" data-blocks data-block-text="@T["Block", "{0}"]">
+@* #744, #746: the rounds of the blocks a For Time or a Renfo has, kept and corrected; the form makes none. *@
+<div class="if-blocked stack-sm" data-blocks data-block-text="@T["Block", "{0}"]">
 @for (var b = 0; b < part.BlockRounds.Count; b++)
 {
     var roundsId = $"{p}-b{b + 1}-rounds";
@@ -201,7 +201,7 @@ else
     var chosen = sets.Select((x, s) => choices[s] is null ? null
         : x.Quantity!.Value is null && !hold ? (decimal?)Model.DefaultFor(Standards.For(listed[i].Implements, Quantity.FromCode(x.Quantity.Unit))!.Value) : PartForm.ParseNumber(x.Quantity.Value)).ToList();
     var open = part.OpenAt(i) || replaced == i || Model.Errors.Any(e => PartFormView.FieldOf(e).StartsWith($"mv{m}-", StringComparison.Ordinal));
-<li class="mv-item@(Model.Proposed && !part.Warmup && !rest ? " has-die" : "")" data-name="@name" data-kind="@listed[i].Kind" data-figure="@Chalker.Web.FigurePictograms.FigurePictogram.SymbolOf(name)" data-hold="@(hold ? T["Plan.Hold.Time", RenfoPlanner.HoldSeconds, RenfoPlanner.MaxHoldSeconds].Value : null)" data-hold-choose="@(hold ? T["Plan.Hold.Choose"].Value : null)" data-hold-proposed="@holdLoad?.Value" data-hold-estimated="@(holdLoad is { Estimated: true } ? "true" : null)"><details class="mv-fold" open="@open"><summary class="mv-head" id="@p-mv@(m)-line"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span class="mv-title"><span class="row-title">@name</span> <span class="mv-sum num" data-summary></span></span>@if (part.BuyIn.Contains(i)) {<span class="tag if-amrap">@T["BuyIn"]</span>}@if (part.BlockRounds.Count > 0) {<span class="tag if-fortime">@T["Block", part.BlockAt(i) + 1]</span>}</summary>
+<li class="mv-item@(Model.Proposed && !part.Warmup && !rest ? " has-die" : "")" data-name="@name" data-kind="@listed[i].Kind" data-figure="@Chalker.Web.FigurePictograms.FigurePictogram.SymbolOf(name)" data-hold="@(hold ? T["Plan.Hold.Time", RenfoPlanner.HoldSeconds, RenfoPlanner.MaxHoldSeconds].Value : null)" data-hold-choose="@(hold ? T["Plan.Hold.Choose"].Value : null)" data-hold-proposed="@holdLoad?.Value" data-hold-estimated="@(holdLoad is { Estimated: true } ? "true" : null)"><details class="mv-fold" open="@open"><summary class="mv-head" id="@p-mv@(m)-line"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span class="mv-title"><span class="row-title">@name</span> <span class="mv-sum num" data-summary></span></span>@if (part.BuyIn.Contains(i)) {<span class="tag if-amrap">@T["BuyIn"]</span>}@if (part.BlockRounds.Count > 0) {<span class="tag if-blocked">@T["Block", part.BlockAt(i) + 1]</span>}</summary>
 <div class="mv-body stack-sm">
 @if (replaced == i)
 {
@@ -364,6 +364,19 @@ else
 <label class="switch"><input type="checkbox" role="switch" name="@pairName" value="true" checked="@quantity.Pair" data-pair data-f="pair"><span class="switch-track" aria-hidden="true"></span><span class="switch-text">×2</span><span class="visually-hidden" data-who-text=" @T["Quantity.Pair", "{0}"]"> @T["Quantity.Pair", who]</span></label>
 }</div>
 }
+}
+if (!string.IsNullOrEmpty(quantity.ExtraUnit))
+{
+    // #746: a Renfo set holds a time with its load, or a load with its time: the other quantity is kept and corrected here,
+    // and rides with its set when the line is moved or removed.
+    var extraId = $"{p}-mv{m}{suffix}-q2-value";
+    var extraAt = s == 0 ? $"{n}.Qty[{g}]" : $"{n}.MoreSets[{more}]";
+    var extraError = Model.ErrorFor($"mv{m}{suffix}-q2-value");
+    var extraLabel = quantity.ExtraUnit == "s" ? "Quantity.Time.Label" : "Quantity.Load.Label";
+<div class="set-extra"><div class="field"><label class="visually-hidden" for="@extraId" data-who-text="@T[extraLabel, "{0}"]">@T[extraLabel, who]</label><div class="with-unit"><input class="input input-num input-w6" type="text" data-f="xvalue" id="@extraId" name="@(extraAt).ExtraValue" value="@quantity.ExtraValue" inputmode="decimal" maxlength="9" autocomplete="off" aria-invalid="@(extraError is null ? null : "true")" aria-describedby="@(extraError is null ? null : $"{extraId}-err")"><input type="hidden" name="@(extraAt).ExtraUnit" value="@quantity.ExtraUnit" data-f="xunit">@if (quantity.ExtraPair)
+{
+<input type="hidden" name="@(extraAt).ExtraPair" value="true" data-f="xpair">
+}<span class="unit" aria-hidden="true">@quantity.ExtraUnit</span></div><partial name="_FieldError" model='($"{extraId}-err", extraError)' /></div></div>
 }
 if (Settings.WarmupEnabled)
 {

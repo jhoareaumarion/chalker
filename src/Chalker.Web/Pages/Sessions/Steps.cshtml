@@ -43,8 +43,8 @@
 
 <section class="stack" data-step="type" hidden>
 <partial name="_StepHead" model='new StepHead(back, T["Steps.Type.Title"])' />
-@* Each type joins with the story that builds its steps (#746, #747 are the ones left). *@
-<ul class="picks picks-3 lift-picks"><li><a class="pick" href="#" data-type="amrap">@FigurePictogram.Seeded("Burpee")<span class="pick-name">@T["Type.Amrap"]</span><span class="pick-note">@T["Steps.Type.Amrap.Note"]</span></a></li><li><a class="pick" href="#" data-type="emom">@FigurePictogram.Seeded("Bench press")<span class="pick-name">@T["Type.Emom"]</span><span class="pick-note">@T["Steps.Type.Emom.Note"]</span></a></li><li><a class="pick" href="#" data-type="for_time">@FigurePictogram.Seeded("Box jump")<span class="pick-name">@T["Type.ForTime"]</span><span class="pick-note">@T["Steps.Type.ForTime.Note"]</span></a></li><li><a class="pick" href="#" data-type="strength">@FigurePictogram.Seeded("Back squat")<span class="pick-name">@T["Type.Strength"]</span><span class="pick-note">@T["Steps.Type.Strength.Note"]</span></a></li></ul>
+@* Each type joins with the story that builds its steps (#747 is the one left). *@
+<ul class="picks picks-3 lift-picks"><li><a class="pick" href="#" data-type="amrap">@FigurePictogram.Seeded("Burpee")<span class="pick-name">@T["Type.Amrap"]</span><span class="pick-note">@T["Steps.Type.Amrap.Note"]</span></a></li><li><a class="pick" href="#" data-type="emom">@FigurePictogram.Seeded("Bench press")<span class="pick-name">@T["Type.Emom"]</span><span class="pick-note">@T["Steps.Type.Emom.Note"]</span></a></li><li><a class="pick" href="#" data-type="for_time">@FigurePictogram.Seeded("Box jump")<span class="pick-name">@T["Type.ForTime"]</span><span class="pick-note">@T["Steps.Type.ForTime.Note"]</span></a></li><li><a class="pick" href="#" data-type="strength">@FigurePictogram.Seeded("Back squat")<span class="pick-name">@T["Type.Strength"]</span><span class="pick-note">@T["Steps.Type.Strength.Note"]</span></a></li><li><a class="pick" href="#" data-type="accessory">@FigurePictogram.Seeded("DB Row")<span class="pick-name">@T["Type.Accessory"]</span><span class="pick-note">@T["Steps.Type.Accessory.Note"]</span></a></li></ul>
 </section>
 
 <section class="stack" data-step="time" hidden>
@@ -75,8 +75,8 @@
 
 <section class="stack" data-step="round" hidden>
 <partial name="_StepHead" model='new StepHead(back, T["Steps.Round.Title"])' />
-@* #744: the blocks of a For Time, each with its rounds. *@
-<div class="stack" data-for="for_time" hidden><ul class="list" data-blocks hidden></ul>
+@* #744, #746: the blocks of a For Time or a Renfo, each with its rounds. *@
+<div class="stack" data-for="for_time accessory" hidden><ul class="list" data-blocks hidden></ul>
 <partial name="_Stepper" model='new StepperField("st-rounds", T["Steps.Block.Rounds"], T["Steps.Block.Rounds.Less"], T["Steps.Block.Rounds.More"], 1, SessionPart.MaxBlockRounds)' /></div>
 <div class="alert alert-error" id="st-minute-err" role="alert" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body"><span></span></p></div>
 <ol class="list" data-lines></ol>
@@ -84,7 +84,7 @@
 <p class="hint" data-max-hint hidden>@T["Steps.Round.MaxHint"]</p>
 <div class="stack-sm"><button type="button" class="btn btn-block" data-add-move><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Steps.Round.Add"]</button>
 <partial name="_StepError" model='"st-round"' /></div>
-<div class="actionbar"><button type="button" class="btn" data-add-block data-for="for_time" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Steps.Block.Add"]</button><button type="button" class="btn btn-primary" data-next>@next</button></div>
+<div class="actionbar"><button type="button" class="btn" data-add-block data-for="for_time accessory" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Steps.Block.Add"]</button><button type="button" class="btn btn-primary" data-next>@next</button></div>
 </section>
 
 <section class="stack" data-step="moves" hidden>
@@ -118,6 +118,8 @@
 <fieldset class="field" data-of="unit" hidden><legend class="label">@T["Steps.Figures.CountIn"]</legend><div class="seg"><div class="seg-item"><input type="radio" id="st-unit-cal" name="st-unit" value="cal"><label for="st-unit-cal">@T["Steps.Figures.Calories"]</label></div><div class="seg-item"><input type="radio" id="st-unit-m" name="st-unit" value="m"><label for="st-unit-m">@T["Steps.Figures.Metres"]</label></div></div></fieldset>
 @* #750: for the single movement of the rounds of an AMRAP. *@
 <fieldset class="field" data-of="goal" hidden><legend class="label">@T["Steps.Figures.Goal"]</legend><div class="seg"><div class="seg-item"><input type="radio" id="st-goal-count" name="st-goal" value="count"><label for="st-goal-count">@T["Steps.Figures.Goal.Count"]</label></div><div class="seg-item"><input type="radio" id="st-goal-max" name="st-goal" value="max"><label for="st-goal-max">@T["MaxReps"]</label></div></div></fieldset>
+@* #746: a movement of a Renfo is done in reps or in time, as the athlete chooses. *@
+<fieldset class="field" data-of="kind" hidden><legend class="label">@T["Steps.Figures.Goal"]</legend><div class="seg"><div class="seg-item"><input type="radio" id="st-kind-reps" name="st-kind" value="reps"><label for="st-kind-reps">@T["Steps.Figures.Kind.Reps"]</label></div><div class="seg-item"><input type="radio" id="st-kind-s" name="st-kind" value="s"><label for="st-kind-s">@T["Steps.Figures.Kind.Time"]</label></div></div></fieldset>
 <p class="hint" data-of="max" data-alone="@T["Steps.Figures.Max.Hint"]" data-after="@T["Steps.Figures.Max.Hint.BuyIn"]" hidden></p>
 <div data-of="n" data-reps="@T["Sets.Reps"]" data-cal="@T["Steps.Figures.Calories"]" data-m="@T["Steps.Figures.Distance"]" data-reps-unit="@T["Unit.Reps"]" hidden>
 <partial name="_Stepper" model='new StepperField("st-n", T["Sets.Reps"], T["Steps.Figures.Less"], T["Steps.Figures.More"], 1, PartMovement.MaxReps, T["Unit.Reps"])' />
@@ -132,9 +134,10 @@
 </div></fieldset>
 }
 <div class="stack-sm" data-of="seconds" hidden><fieldset class="field"><legend class="label">@T["Steps.Duration"]</legend><div class="seg seg-values duration-tiles duration-tiles-4">
-@foreach (var seconds in StepsModel.UsualSeconds)
+@* #746: the tiles of a Renfo are 0:30, 0:45, 1:00 and 1:30, those of the other types the usual ones. *@
+@foreach (var (seconds, renfo) in StepsModel.UsualSeconds)
 {
-<div class="seg-item"><input type="radio" id="st-sec-@seconds" name="st-sec" value="@seconds" data-fill="st-seconds"><label for="st-sec-@seconds">@PartText.Duration(seconds)</label></div>
+<div class="seg-item" data-renfo="@renfo"><input type="radio" id="st-sec-@seconds" name="st-sec" value="@seconds" data-fill="st-seconds"><label for="st-sec-@seconds">@PartText.Duration(seconds)</label></div>
 }
 </div></fieldset>
 <div class="wheel" role="group" aria-label="@T["Steps.Duration"]" data-set-least="@PartMovement.MinRestSeconds" data-set-most="@PartMovement.MaxRestSeconds" data-emom-least="@PartMovement.MinIntervalSeconds" data-emom-most="@PartMovement.MaxIntervalSeconds"><input type="hidden" id="st-seconds"><div class="wheel-unit"><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="@T["Steps.Duration.Minutes"]" aria-valuemin="0" aria-valuemax="@(PartMovement.MaxRestSeconds / 60)" data-wheel="st-seconds" data-part="min" data-by="1" data-text="@T["Steps.Minutes", "{0}"]"></div><span class="unit" aria-hidden="true">min</span></div><div class="wheel-unit"><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="@T["Steps.Duration.Seconds"]" aria-valuemin="0" aria-valuemax="55" data-wheel="st-seconds" data-part="sec" data-by="5" data-text="@T["Steps.Seconds", "{0}"]"></div><span class="unit" aria-hidden="true">s</span></div></div>
@@ -151,6 +154,9 @@
 <label class="check"><input type="checkbox" data-pair> @T["Steps.Figures.Pair"]</label>
 }</div>
 }
+@* #746: a movement of a Renfo held for a time may carry a load, typed, left empty when there is none. *@
+<div class="stack-sm" data-of="held" data-load-unit="kg" hidden><div class="field"><label for="st-held">@T["Steps.Figures.Load"] <span class="optional">@T["Optional"]</span></label><div class="with-unit"><input class="input input-num input-w6" type="text" id="st-held" inputmode="decimal" maxlength="6" autocomplete="off" aria-describedby="st-held-err"><span class="unit">kg</span></div>
+<partial name="_StepError" model='"st-held"' /></div><label class="check" data-held-pair hidden><input type="checkbox" id="st-held-pair"> @T["Steps.Figures.Pair"]</label></div>
 <div class="field" data-of="barbell" data-load-unit="kg" hidden><label for="st-barbell">@T["Steps.Figures.Barbell"] <span class="optional">@T["Optional"]</span></label><div class="with-unit"><input class="input input-num input-w6" type="text" id="st-barbell" inputmode="decimal" maxlength="6" autocomplete="off" aria-describedby="st-barbell-err"><span class="unit">kg</span></div>
 <partial name="_StepError" model='"st-barbell"' /></div>
 <div class="actionbar"><button type="button" class="btn btn-primary" data-next data-add="@T["Steps.Figures.Add"]" data-save="@T["Steps.Figures.Save"]"></button></div>

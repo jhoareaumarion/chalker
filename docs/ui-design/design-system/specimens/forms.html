@@ -141,7 +141,7 @@ Pull-ups</textarea><p class="hint" id="f-desc-hint">Mouvements, reps et charges,
 
 <section class="spec" aria-labelledby="s-type">
 <h2 id="s-type">Part type, without script</h2>
-<p class="spec-note">The type of a session part (#78). .part-typed wraps the part; .seg.seg-types holds the six radios, each with .t-amrap, .t-fortime, .t-emom, .t-strength, .t-accessory or .t-free; a block takes .if-amrap, .if-fortime, .if-emom, .if-strength or .if-free for one type, .if-scored for the three scored types, .if-text for every type but Strength, .if-warmable for Force and Renfo, and .if-untyped while no type is chosen. This specimen is live: pick a type. A browser without :has() shows every block.</p>
+<p class="spec-note">The type of a session part (#78). .part-typed wraps the part; .seg.seg-types holds the six radios, each with .t-amrap, .t-fortime, .t-emom, .t-strength, .t-accessory or .t-free; a block takes .if-amrap, .if-fortime, .if-emom, .if-strength or .if-free for one type, .if-scored for the three scored types, .if-text for every type but Strength, .if-blocked for the types made of blocks of rounds, For Time and Renfo, .if-warmable for Force and Renfo, and .if-untyped while no type is chosen. This specimen is live: pick a type. A browser without :has() shows every block.</p>
 <div class="spec-demo" lang="fr">
 <div class="part-typed stack"><fieldset class="field"><legend class="label">Type</legend><div class="seg seg-types"><div class="seg-item"><input type="radio" id="t-a" name="t-type" class="t-amrap" /><label for="t-a">AMRAP</label></div><div class="seg-item"><input type="radio" id="t-f" name="t-type" class="t-fortime" /><label for="t-f">For Time</label></div><div class="seg-item"><input type="radio" id="t-e" name="t-type" class="t-emom" /><label for="t-e">EMOM</label></div><div class="seg-item"><input type="radio" id="t-s" name="t-type" class="t-strength" /><label for="t-s">Force</label></div><div class="seg-item"><input type="radio" id="t-r" name="t-type" class="t-accessory" /><label for="t-r">Renfo</label></div><div class="seg-item"><input type="radio" id="t-l" name="t-type" class="t-free" /><label for="t-l">Libre</label></div></div>
 <p class="hint if-untyped">Choisis le type : les champs de la partie s'affichent dessous.</p></fieldset>
@@ -149,6 +149,7 @@ Pull-ups</textarea><p class="hint" id="f-desc-hint">Mouvements, reps et charges,
 <div class="if-fortime"><p class="small muted">Time cap, résultat (For Time)</p></div>
 <div class="if-emom"><p class="small muted">Intervalles, résultat, charge (EMOM)</p></div>
 <div class="if-strength"><p class="small muted">Lift, séries, note (Force)</p></div>
+<div class="if-blocked"><p class="small muted">Rounds des blocs (For Time, Renfo)</p></div>
 <div class="if-warmable"><label class="check"><input type="checkbox" name="t-warmup" /> Échauffement</label></div>
 <div class="if-text field"><label for="t-desc"><span class="if-scored">WOD</span><span class="if-free">Description</span></label><textarea class="textarea textarea-sm" id="t-desc" name="t-desc" rows="2"></textarea></div>
 </div>

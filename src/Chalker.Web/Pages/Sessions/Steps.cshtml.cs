@@ -18,8 +18,11 @@ internal sealed class StepsModel(ChalkerDbContext db, Clock clock, MovementCatal
     /// <summary>The reps or calories offered in one tap, and the metres.</summary>
     public static readonly IReadOnlyList<(string Of, IReadOnlyList<int> Values)> UsualCounts = [("quick", [5, 10, 15, 20, 30]), ("quick-m", [200, 400, 500, 800, 1000])];
 
-    /// <summary>The durations of a movement offered in one tap, in seconds.</summary>
-    public static readonly IReadOnlyList<int> UsualSeconds = [30, 40, 60, 90, 120, 180, 240, 300];
+    /// <summary>
+    /// The durations of a movement offered in one tap, in seconds, and whether a Renfo offers each (#746): it holds for 30, 45,
+    /// 60 or 90 s, and the other types for 30 s to 5 minutes. A value is on the page once.
+    /// </summary>
+    public static readonly IReadOnlyList<(int Seconds, string Renfo)> UsualSeconds = [(30, "all"), (40, "other"), (45, "renfo"), (60, "all"), (90, "all"), (120, "other"), (180, "other"), (240, "other"), (300, "other")];
 
     /// <summary>The weights of a wall ball; today's form takes any.</summary>
     public static readonly IReadOnlyList<decimal> BallKg = [6m, 9m];

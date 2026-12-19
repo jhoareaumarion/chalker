@@ -163,7 +163,7 @@ const setCount = (line, set) => setCounted(line, set).count;
 // What each set of a line counts, leaving out those that count nothing: none for a rest line (#684), nor
 // for the buy-in of an AMRAP, which is not in its rounds (#750).
 const isBuyIn = (line) => Boolean(line?.querySelector(':scope > [data-buy-in]'));
-// The block of rounds of a line, for a For Time that has some (#744).
+// The block of rounds of a line, for a For Time or a Renfo that has some (#744, #746).
 const blockOf = (line) => line?.querySelector(':scope > [data-block]')?.value;
 const setCounts = (line) => (line.querySelector('[data-rest]') || isBuyIn(line) ? [] : [...line.querySelectorAll('.line-sets > li')].map((set) => setCount(line, set)).filter((c) => c > 0));
 
@@ -478,7 +478,7 @@ const hidden = (name, value, field) => {
   return input;
 };
 
-const FIELDS = { reps: 'Reps', value: 'Value', original: 'Original', unit: 'Unit', pair: 'Pair', warmup: 'Warmup' };
+const FIELDS = { reps: 'Reps', value: 'Value', original: 'Original', unit: 'Unit', pair: 'Pair', warmup: 'Warmup', xvalue: 'ExtraValue', xunit: 'ExtraUnit', xpair: 'ExtraPair' };
 
 // The lines of a part: the server reads the first set of a line in Reps and Qty, the others in MoreSets, each
 // naming its line.
@@ -497,7 +497,7 @@ const numberLines = (part, p, n) => {
     block.dataset.block = '';
     line.append(block);
     const tag = document.createElement('span');
-    tag.className = 'tag if-fortime';
+    tag.className = 'tag if-blocked';
     tag.textContent = format(blocks.dataset.blockText, blocks.children.length);
     line.querySelector('.mv-head').append(tag);
   }
