@@ -113,6 +113,50 @@ ADR 0052, mockup #703. « Nouvelle séance », on the home page and in the sessi
 | `nouvelle-seance-renfo-libre.html` | Renfo libre: the empty form: A new session with a Renfo part, nothing proposed. | #704 |
 | `nouvelle-seance-refus.html` | A score refused for a session to come: Without the script: the server's answer. | #704 |
 
+### WOD Libre, step by step
+
+ADR 0053, mockup #740. One question per page, in the manner of the preparation of a Renfo; `wod-libre-1-type.html` is the first. In the product they are steps of one page. `assets/wod-libre.js`, mockup only, moves the counters, fills a one-tap value and opens the state of a choice.
+
+| File | What it shows | Issues |
+| --- | --- | --- |
+| `wod-libre-1-type.html` | The type of the first part: Seven types on one screen. The same page asks the type of each part added. | #741 |
+| `wod-libre-amrap-1-temps.html` | AMRAP 1: the time: Duration, how many times, and the switch to the buy-in. | #741, #750 |
+| `wod-libre-amrap-2-buyin.html` | AMRAP 2: the buy-in: Movements done once, left out of the score. | #750 |
+| `wod-libre-amrap-3-tour.html` | AMRAP 3: one round: The movements of a round, each with its figures. | #741 |
+| `wod-libre-amrap-3-max-reps.html` | AMRAP 3, variant: max reps after a buy-in: 15 cal of Echo bike, then max reps of burpees. | #750 |
+| `wod-libre-mouvements.html` | Choosing movements: Today’s picker as a page of its own, search first. | #741 |
+| `wod-libre-mouvement-reps.html` | Figures of a movement: reps and load: A count with minus and plus, the load in one tap. | #741 |
+| `wod-libre-mouvement-cal.html` | Figures of a movement: calories or metres: The unit, then the volume. | #741 |
+| `wod-libre-mouvement-max-reps.html` | Figures of a movement: max reps: Offered when the movement is alone in the round. | #750 |
+| `wod-libre-emom-1-temps.html` | EMOM 1: the time: The total time, in minutes. | #743 |
+| `wod-libre-emom-2-mouvements.html` | EMOM 2: the movements in turn: Each with its duration, two of them sharing a minute. | #743 |
+| `wod-libre-emom-3-mouvement.html` | EMOM 3: one movement: Its duration, 1 minute by default, and its load. | #743 |
+| `wod-libre-emom-2-erreur.html` | EMOM 2, refused: a minute not filled: A refused value, said on its own page. | #743 |
+| `wod-libre-fortime-1-cap.html` | For Time 1: the cap: Minutes, or no cap. | #744 |
+| `wod-libre-fortime-2-bloc.html` | For Time 2: a block of rounds: The number of rounds, then one round. | #744 |
+| `wod-libre-fortime-3-bloc-2.html` | For Time 3: a second block: The first block stays in view, on one line. | #744 |
+| `wod-libre-force-1-temps.html` | Force 1: the time | #745 |
+| `wod-libre-force-2-lift.html` | Force 2: the sets of a lift: Equal sets on one line, with their % and their load. | #745 |
+| `wod-libre-force-3-series.html` | Force 3: a group of sets: Sets, reps, % of the 1RM; the load follows and can be corrected. | #745 |
+| `wod-libre-force-3-sans-1rm.html` | Force 3, variant: a lift without a 1RM: The load is typed. | #745 |
+| `wod-libre-renfo-1-bloc.html` | Renfo 1: a block of rounds: The block of a For Time, with movements in reps or in time. | #746 |
+| `wod-libre-renfo-2-mouvement.html` | Renfo 2: a movement in reps or in time: The choice, then the count or the duration, and the load. | #746 |
+| `wod-libre-repos.html` | Rest: One page: minutes and seconds, or one tap. | #747 |
+| `wod-libre-texte.html` | Free text: The part without fields. | #741 |
+| `wod-libre-parties.html` | The parts entered so far: Add another, correct, move or remove one, or go on. | #742 |
+| `wod-libre-date.html` | The date and time: Now by default; to come, it is a plan. | #741 |
+| `wod-libre-score-amrap.html` | Score of an AMRAP: rounds + reps, by movement: The unfinished round typed movement by movement. | #741 |
+| `wod-libre-score-amrap-total.html` | Score of an AMRAP: rounds + reps, in total: The unfinished round as one number. | #741 |
+| `wod-libre-score-amrap-reps.html` | Score of an AMRAP: a number of reps: The second unit; the one chosen for max reps. | #741, #750 |
+| `wod-libre-score-emom.html` | Score of an EMOM: One number, reps and calories together. | #743 |
+| `wod-libre-score-fortime.html` | Score of a For Time: finished: The time. | #744 |
+| `wod-libre-score-fortime-cap.html` | Score of a For Time: capped: The reps missing, « cap+15 ». | #749 |
+| `wod-libre-rpe.html` | The RPE: Optional: « Passer » goes on without. | #741 |
+| `wod-libre-resume.html` | The summary of a WOD done: Each line goes back to its step; then « Enregistrer la séance ». | #741, #742 |
+| `wod-libre-resume-a-venir.html` | The summary of a WOD to come: No score, no RPE, « Planifier ». | #741 |
+| `wod-libre-sans-script.html` | Without script: The steps need the script; the form does not. | #748 |
+| `wod-libre-seance.html` | The session’s page, with everything a part gains: Prescribed %, a rest, a buy-in, durations, blocks of rounds, reps missing. | #743, #744, #745, #747, #749, #750 |
+
 ### Planned WODs
 
 ADR 0049, mockup #644: their cards, their validation and their run.
