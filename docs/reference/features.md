@@ -119,6 +119,12 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 - An AMRAP with no line that counts keeps a typed extra-reps field, and a post from a page before the tiles keeps its typed extra reps (ADR 0025). An AMRAP whose extra reps are saved as one total (before the tiles, or as one, ADR 0053) is edited as a total: the bar then has a third choice, "Au total", with the typed field, less than a round; another choice of the bar gives the tiles back.
 - From a photo, the extra reps read are spread over the tiles in line order, each up to its line's count; when they do not fit in one round, the tiles stay empty. "Refaire un autre jour" does not copy the last round.
 
+### The buy-in of an AMRAP and a movement in max reps (#750)
+
+- An AMRAP can start with a buy-in ([0053](../explanation/adr/0053-wod-libre-step-by-step.md)): one or more movements done once, each with its figures. The card, the page of the session and the run show it apart from the rounds: « Buy-in », then « Un tour ». It is in no figure of a round: not in the reps of a round, not in the tiles of the last round, not in the rounds counted from the sets. Its movements are in the muscle maps. An AMRAP with a buy-in is no attempt of a benchmark.
+- When the rounds are a single movement with no reps, nothing that counts, no description and no number of rounds, the movement is in max reps: the pages say « Max reps », and the score, asked at the end of a run too, is a number of reps, without the buy-in.
+- The session form does not make a buy-in: it keeps the one a part has, marked « Buy-in », first in the list, and « Refaire » copies it. Only the steps of « WOD libre » make one; nothing opens them yet (#748).
+
 ### The rounds of an AMRAP from the sets of its lines (#684)
 
 - One set of each movement line is one round. When every line that counts something (a rest line, and a line whose sets count nothing, are left aside) has at least two sets that count, the rounds are the fewest sets among those lines: « Toes to bar 10·10·10·10·10 » and « Ski 10·10·10·10·10 » make 5 rounds. The rounds are then shown computed, in place of the typed field, like the extra reps, and follow the sets as they are added or removed. The server computes the same on saving and ignores a typed number then, so it works without the script; the typed field stays in the form, hidden, and comes back when a line has one set again.

@@ -95,8 +95,9 @@ public sealed record FormError(int? Part, SessionError Code, int? Set = null, in
 /// quantities are ignored. <see cref="Reps"/> and
 /// <see cref="Quantities"/> are those of the first set; <see cref="MoreSets"/> are the following ones (#138).
 /// <see cref="LastRound"/> is what was done of the line in an AMRAP's last round (#521), as typed in its tile.
+/// <see cref="BuyIn"/>: the line is done once before the rounds of an AMRAP (#750); ignored on another type.
 /// </summary>
-public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool IsRest = false, IReadOnlyList<LineSetFields>? MoreSets = null, bool Warmup = false, string? LastRound = null);
+public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool IsRest = false, IReadOnlyList<LineSetFields>? MoreSets = null, bool Warmup = false, string? LastRound = null, bool BuyIn = false);
 
 /// <summary>One further set of a movement line as typed (#138).</summary>
 public sealed record LineSetFields(string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool Warmup = false);
@@ -209,12 +210,20 @@ public static class SessionInput
 
             var wod = parts[i].Type is PartType.Amrap or PartType.ForTime or PartType.Emom or PartType.Accessory;
             var lines = wod ? parts[i].Movements ?? [] : [];
-            // Rest lines alone do not describe a WOD (#95).
-            var hasLines = lines.Any(l => !l.IsRest);
+            var buyIn = 0;
+            if (parts[i].Type == PartType.Amrap && lines.Any(l => l.BuyIn))
+            {
+                // #750: the buy-in comes before the rounds; the form keeps its lines first.
+                lines = [.. lines.OrderBy(l => !l.BuyIn)];
+                buyIn = lines.Count(l => l.BuyIn);
+            }
+
+            // Rest lines alone do not describe a WOD (#95), nor does a buy-in (#750).
+            var hasLines = lines.Skip(buyIn).Any(l => !l.IsRest);
             var (part, partErrors) = parts[i].Type switch
             {
                 PartType.Strength => Strength(parts[i]),
-                PartType.Amrap => Amrap(parts[i], hasLines, planned),
+                PartType.Amrap => Amrap(parts[i] with { Movements = lines }, hasLines, planned),
                 _ => Wrap(ValidatePart(parts[i], hasLines, planned)),
             };
 
@@ -252,7 +261,7 @@ public static class SessionInput
                 }
                 else
                 {
-                    part?.ListMovements(valid);
+                    part?.ListMovements(valid, buyIn);
                 }
             }
 
@@ -344,7 +353,8 @@ public static class SessionInput
                 Text(line[0].Reps),
                 Quantities(line[0]),
                 IsRest: line[0].RestSeconds is not null,
-                MoreSets: [.. line.Skip(1).Select(set => new LineSetFields(Text(set.Reps), Quantities(set)))]))],
+                MoreSets: [.. line.Skip(1).Select(set => new LineSetFields(Text(set.Reps), Quantities(set)))],
+                BuyIn: line[0].IsBuyIn))],
             Times: Text(planned.Times),
             BenchmarkKey: planned.BenchmarkKey);
     }
@@ -370,7 +380,7 @@ public static class SessionInput
             TotalReps = score.TotalReps,
             Movements = [.. plan.Movements!.Select((line, l) => line with { LastRound = score.Movements?.ElementAtOrDefault(l)?.LastRound })],
         };
-        var hasLines = fields.Movements.Any(l => !l.IsRest);
+        var hasLines = fields.Movements.Any(l => l is { IsRest: false, BuyIn: false });
         var (part, errors) = fields.Type == PartType.Amrap ? Amrap(fields, hasLines, unscored: false) : Wrap(ValidatePart(fields, hasLines, unscored: false));
         return errors.Count > 0 ? (null, errors) : (part, errors);
     }
@@ -718,8 +728,8 @@ public static class SessionInput
         return (int)Math.Min(SetCounts(line).Sum(c => (long)c), int.MaxValue);
     }
 
-    /// <summary>What each set of a line counts (#684), in order, leaving out the sets that count nothing; none for a rest line.</summary>
-    public static IReadOnlyList<int> SetCounts(LineFields line) => line.IsRest
+    /// <summary>What each set of a line counts (#684), in order, leaving out the sets that count nothing; none for a rest line, nor for a buy-in, which is not in the rounds (#750).</summary>
+    public static IReadOnlyList<int> SetCounts(LineFields line) => line.IsRest || line.BuyIn
         ? []
         : [.. ((LineSetFields[])[new(line.Reps, line.Quantities), .. line.MoreSets ?? []])
             .Select(set => PartMovement.Count(SetReps(set), SetQuantities(set))).Where(c => c > 0)];

@@ -206,6 +206,7 @@ The movement lines of an AMRAP, For Time, EMOM or Renfo part (ADR 0013, ADR 0015
 | `position` | smallint | not null; 0 to 14; the line |
 | `set_position` | smallint | not null, 0 by default; 0 to 19; the set within the line; unique with `part_id` and `position` (#138) |
 | `is_warmup` | boolean | not null, false by default; a warm-up set of a Renfo part counts nothing in the muscle map (ADR 0020); ignored on the other types (ADR 0028) |
+| `is_buy_in` | boolean | not null, false by default; the line is in the buy-in of an AMRAP, done once before the rounds (#750, ADR 0053): it comes before the lines of a round and counts in none of its figures |
 | `movement_id` | uuid | not null; references `movements(id)` |
 | `reps` | smallint | null, or 1 to 999 (#91) |
 | `rest_seconds` | smallint | null, or 5 to 1800 (0:05 to 30:00) on a set of a rest line, which has no `reps` and no quantities (#95); each set its own (#561) |

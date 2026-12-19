@@ -191,6 +191,12 @@ public sealed class PartForm
     public List<string> Movements { get; set; } = [];
 
     /// <summary>
+    /// The 0-based indexes of the lines of an AMRAP's buy-in (#750), which come first. The form keeps the buy-in of a part
+    /// that has one; only « WOD libre » makes one (ADR 0053).
+    /// </summary>
+    public List<int> BuyIn { get; set; } = [];
+
+    /// <summary>
     /// The movements read from a photo that the catalogue does not know (#427), each to be created or replaced before
     /// the session can be saved. They are not lines yet: a line is added when the athlete resolves one.
     /// </summary>
@@ -572,6 +578,7 @@ public sealed class PartForm
             BenchmarkKey = part.BenchmarkKey,
             BenchmarkVersion = part.BenchmarkVersion is { } level ? BenchmarkCatalogue.Code(level) : null,
             Movements = [.. lines.Select(sets => sets[0].MovementId.ToString())],
+            BuyIn = [.. Enumerable.Range(0, lines.Count).Where(i => lines[i][0].IsBuyIn)],
             Reps = [.. lines.Select(sets => RepsText(sets[0]))],
             Qty = [.. lines.SelectMany((sets, line) => units[line] is not { } unit
                 ? []
@@ -667,7 +674,7 @@ public sealed class PartForm
     /// </summary>
     private static void LastRoundOf(PartForm form, AmrapPart amrap, int extraReps, IReadOnlyList<IReadOnlyList<PartMovement>> lines)
     {
-        var (_, counts) = SessionInput.RoundCounts([.. lines.Select(sets => (IReadOnlyList<int>)[.. sets.Where(set => set.RestSeconds is null).Select(set => PartMovement.Count(set.Reps, set.Quantities.Select(q => (q.Unit, q.Value)))).Where(c => c > 0)])]);
+        var (_, counts) = SessionInput.RoundCounts([.. lines.Select(sets => (IReadOnlyList<int>)[.. sets.Where(set => set is { RestSeconds: null, IsBuyIn: false }).Select(set => PartMovement.Count(set.Reps, set.Quantities.Select(q => (q.Unit, q.Value)))).Where(c => c > 0)])]);
         if (amrap.LastRoundReps is { } saved)
         {
             (form.LastRound, form.LastRoundState) = ([.. lines.Select((_, i) => i < saved.Length ? Text(saved[i]) : null)], "partial");
@@ -756,7 +763,7 @@ public sealed class PartForm
                 ? [new QuantityFields(q.Unit, q.Value, q.Pair && movement.IsBell, Allowed(movement, q))]
                 : [],
             set.Warmup)).ToList();
-        return new LineFields(movement.Id, sets[0].Reps, sets[0].Quantities, movement.IsRest, [.. sets.Skip(1)], sets[0].Warmup, LastRoundAt(index));
+        return new LineFields(movement.Id, sets[0].Reps, sets[0].Quantities, movement.IsRest, [.. sets.Skip(1)], sets[0].Warmup, LastRoundAt(index), ChosenType == PartType.Amrap && BuyIn.Contains(index));
     }
 }
 

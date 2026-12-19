@@ -159,8 +159,10 @@ const setCounted = (line, set) => {
 
 const setCount = (line, set) => setCounted(line, set).count;
 
-// What each set of a line counts, leaving out those that count nothing: none for a rest line (#684).
-const setCounts = (line) => (line.querySelector('[data-rest]') ? [] : [...line.querySelectorAll('.line-sets > li')].map((set) => setCount(line, set)).filter((c) => c > 0));
+// What each set of a line counts, leaving out those that count nothing: none for a rest line (#684), nor
+// for the buy-in of an AMRAP, which is not in its rounds (#750).
+const isBuyIn = (line) => Boolean(line?.querySelector(':scope > [data-buy-in]'));
+const setCounts = (line) => (line.querySelector('[data-rest]') || isBuyIn(line) ? [] : [...line.querySelectorAll('.line-sets > li')].map((set) => setCount(line, set)).filter((c) => c > 0));
 
 // The rounds an AMRAP's lines make and what each line counts in a round (#684, as SessionInput.RoundCounts): when every
 // line that counts has at least two sets, the rounds are the fewest sets and a line counts its last set; else the rounds
@@ -493,8 +495,11 @@ const numberLines = (part, p, n) => {
     }
     line.querySelector(':scope > [data-f="movement"]').name = `${prefix}.Movements[${i}]`;
     line.querySelector(':scope > [data-open]').name = `${prefix}.Open[${i}]`;
-    line.querySelector('[data-act="mv-up"]').disabled = i === 0;
-    line.querySelector('[data-act="mv-down"]').disabled = i === lines.length - 1;
+    // The buy-in stays before the rounds (#750).
+    const buyIn = line.querySelector(':scope > [data-buy-in]');
+    if (buyIn) buyIn.value = String(i);
+    line.querySelector('[data-act="mv-up"]').disabled = i === 0 || isBuyIn(line) !== isBuyIn(lines[i - 1]);
+    line.querySelector('[data-act="mv-down"]').disabled = i === lines.length - 1 || isBuyIn(line) !== isBuyIn(lines[i + 1]);
     // #561: the sets of a rest line are named like other sets, but its first has no quantity.
     if (line.querySelector('[data-rest]')) {
       const sets = [...line.querySelector('.line-sets').children];

@@ -19,12 +19,18 @@ const flow = (() => {
 
   // --- What is entered -------------------------------------------------------------------------------------------
 
-  const newPart = (type) => ({ type, duration: '12', times: '1', lines: [], score: { unit: 'rounds', rounds: '0', last: 'detail', extra: '', total: '' } });
+  const newPart = (type) => ({ type, duration: '12', times: '1', withBuyIn: false, buyIn: [], lines: [], score: { unit: 'rounds', rounds: '0', last: 'detail', extra: '', total: '' } });
   const empty = () => ({ parts: [], date: null, rpe: null, notes: '', at: { step: 'type', part: 0 } });
   let state = empty();
 
   const ahead = () => isAhead(form);
-  const countOf = (line) => Number(line.count === 's' ? line.seconds : line.n);
+  const countOf = (line) => (line.max ? 0 : Number(line.count === 's' ? line.seconds : line.n));
+  // #750: the lines of the buy-in, kept aside while its box is not ticked. They are in none of the figures of a round.
+  const buyInOf = (part) => (part.withBuyIn ? part.buyIn : []);
+  const lineCount = (part) => buyInOf(part).length + part.lines.length;
+  // A single movement in max reps: the score is then a number of reps.
+  const isMax = (part) => part.lines.length === 1 && part.lines[0].max === true;
+  const unitOf = (part) => (isMax(part) ? 'reps' : part.score.unit);
   const roundOf = (part) => part.lines.reduce((sum, line) => sum + countOf(line), 0);
   const typeName = (type) => $(`[data-type="${type}"] .pick-name`).textContent;
   const titleOf = (part) => `${Number(part.times) > 1 ? `${Number(part.times)}× ` : ''}${typeName(part.type)} ${part.duration}′`;
@@ -33,15 +39,16 @@ const flow = (() => {
   const loadUnit = (load) => $(`[data-of="${load}"]`).dataset.loadUnit;
   // "15 reps · 9 kg" in a list, "15 · 9 kg" on a tile of the summary.
   const said = (line, short = false) => [
-    line.count === 's' ? clock(Number(line.seconds)) : line.count === 'reps' ? (short ? line.n : reps(Number(line.n))) : `${line.n} ${line.count}`,
+    line.max ? text.textMax : line.count === 's' ? clock(Number(line.seconds)) : line.count === 'reps' ? (short ? line.n : reps(Number(line.n))) : `${line.n} ${line.count}`,
     line.load && line.value ? `${line.value} ${loadUnit(line.load)}${line.pair ? ' ×2' : ''}` : '',
   ].filter(Boolean).join(' · ');
 
   const extraOf = (part) => (part.score.last === 'total' ? whole(part.score.extra || '0', 0, 99999) ?? 0
     : part.lines.reduce((sum, line) => sum + (whole(line.done, 0, countOf(line)) ?? 0), 0));
   const scoreOf = (part) => {
-    const extra = part.score.unit === 'reps' ? whole(part.score.total, 0, 99999) ?? 0 : extraOf(part);
-    const rounds = part.score.unit === 'reps' ? 0 : whole(part.score.rounds, 0, 999) ?? 0;
+    const inReps = unitOf(part) === 'reps';
+    const extra = inReps ? whole(part.score.total, 0, 99999) ?? 0 : extraOf(part);
+    const rounds = inReps ? 0 : whole(part.score.rounds, 0, 999) ?? 0;
     if (rounds === 0) return reps(extra);
     return extra === 0 ? format(text.textRounds, rounds) : format(text.textExtra, rounds, extra);
   };
@@ -55,9 +62,11 @@ const flow = (() => {
       add('Type', part.type);
       add('DurationMin', part.duration);
       add('Times', part.times);
-      part.lines.forEach((line, i) => {
+      const buyIn = buyInOf(part);
+      [...buyIn, ...part.lines].forEach((line, i) => {
+        if (i < buyIn.length) add('BuyIn', i);
         add(`Movements[${i}]`, line.id);
-        add(`Reps[${i}]`, line.count === 'reps' ? line.n : '');
+        add(`Reps[${i}]`, line.count === 'reps' && !line.max ? line.n : '');
         const counted = line.count !== 'reps';
         add(`Qty[${i}].Line`, i);
         add(`Qty[${i}].Unit`, counted ? line.count : line.value ? loadUnit(line.load) : '');
@@ -65,14 +74,15 @@ const flow = (() => {
         if (!counted && line.value && line.pair) add(`Qty[${i}].Pair`, 'true');
       });
       if (!scored) return;
-      const { unit, rounds, last, extra, total } = part.score;
+      const { rounds, last, extra, total } = part.score;
+      const unit = unitOf(part);
       add('Rounds', unit === 'reps' ? '0' : rounds);
       if (unit === 'reps' || last === 'total') {
         add('LastRoundState', 'total');
         add('ExtraReps', (unit === 'reps' ? total : extra) || '0');
       } else {
         add('LastRoundState', 'partial');
-        part.lines.forEach((line, i) => add(`LastRound[${i}]`, line.done));
+        [...buyIn.map(() => ''), ...part.lines.map((line) => line.done)].forEach((done, i) => add(`LastRound[${i}]`, done));
       }
     });
     return fields;
@@ -211,6 +221,9 @@ const flow = (() => {
 
   let at = state.at;
   const part = () => state.parts[at.part];
+  // The steps of the movements are those of a round, or of the buy-in: `list` says which.
+  const linesOf = (to) => state.parts[to.part][to.list ?? 'lines'];
+  const stepOf = (to) => (to.list === 'buyIn' ? 'buyIn' : 'round');
   const draw = (root, line) => {
     // A figure this page does not hold is the neutral one.
     $('use', root).setAttribute('href', document.getElementById(`fig-${line.figure}`) ? `#fig-${line.figure}` : '#fig-neutral');
@@ -246,7 +259,7 @@ const flow = (() => {
     $('[data-missing]').hidden = !(asked !== '' && found === 0);
     const create = $('[data-create] span');
     create.textContent = format(create.dataset.text, asked);
-    $('[data-chosen]').hidden = asked !== '' || part().lines.length === 0;
+    $('[data-chosen]').hidden = asked !== '' || linesOf(at).length === 0;
   };
   search.addEventListener('input', () => {
     clear(section('moves'));
@@ -259,32 +272,40 @@ const flow = (() => {
     for (const tile of $$('input[data-fill="st-n"]')) tile.checked = tile.value === $('#st-n').value.trim();
   };
   for (const type of ['input', 'change']) $('#st-n').addEventListener(type, followCount);
+  const alone = () => part().type === 'amrap' && at.list !== 'buyIn' && part().lines.every((_, i) => i === at.line);
   const showFigures = () => {
-    const alone = { cal: 'cal', m: 'm' }[figure.count];
+    const unit = { cal: 'cal', m: 'm' }[figure.count];
     const on = (name, shown) => { $(`[data-of="${name}"]`).hidden = !shown; };
     on('unit', figure.machine);
+    // Max reps is for a movement alone in the rounds (#750).
+    on('goal', figure.count === 'reps' && alone());
+    on('max', figure.max);
+    $('[data-of="max"]').textContent = $('[data-of="max"]').dataset[buyInOf(part()).length > 0 ? 'after' : 'alone'];
     on('seconds', figure.count === 's');
-    on('n', figure.count !== 's');
-    on('quick', figure.count === 'reps' || figure.count === 'cal');
+    on('n', figure.count !== 's' && !figure.max);
+    on('quick', (figure.count === 'reps' && !figure.max) || figure.count === 'cal');
     on('quick-m', figure.count === 'm');
     followCount();
     for (const load of ['dumbbell', 'kettlebell', 'ball', 'box', 'barbell']) on(load, figure.load === load);
     const box = $('[data-of="n"]');
     const stepper = $('[data-stepper]', box);
-    $('label', box).textContent = box.dataset[alone ?? 'reps'];
-    $('[data-unit-of]', box).textContent = alone ?? box.dataset.repsUnit;
-    [stepper.dataset.max, stepper.dataset.by] = alone ? ['9999', alone === 'm' ? '100' : '1'] : ['999', '1'];
+    $('label', box).textContent = box.dataset[unit ?? 'reps'];
+    $('[data-unit-of]', box).textContent = unit ?? box.dataset.repsUnit;
+    [stepper.dataset.max, stepper.dataset.by] = unit ? ['9999', unit === 'm' ? '100' : '1'] : ['999', '1'];
   };
   const openFigures = () => {
     const root = section('figures');
     if (at.line !== undefined) {
-      figure = { ...part().lines[at.line] };
+      figure = { ...linesOf(at)[at.line] };
     } else {
       const tile = at.id ? $(`[data-group] a[data-id="${CSS.escape(at.id)}"]`) : null;
       const { count = 'reps', load = '', figure: symbol = 'neutral', name = at.name } = tile?.dataset ?? {};
       const start = load ? $(`[data-of="${load}"]`).dataset.start ?? '' : '';
-      figure = { id: at.id ?? `new:${at.name}`, name, figure: symbol, count, machine: count === 'cal', n: count === 'm' ? '400' : '10', seconds: '60', load, value: start, pair: false, done: '' };
+      figure = { id: at.id ?? `new:${at.name}`, name, figure: symbol, count, machine: count === 'cal', n: count === 'm' ? '400' : '10', seconds: '60', load, value: start, pair: false, done: '', max: false };
     }
+    // With another movement, a movement in max reps is given its reps.
+    figure.max = figure.max === true && alone();
+    for (const radio of $$('input[name="st-goal"]', root)) radio.checked = (radio.value === 'max') === figure.max;
     $('[data-movement]', root).textContent = figure.name;
     $('[data-movement-figure]', root).replaceChildren($('svg', fill('pick', figure, '.pick-name')));
     $('#st-n').value = figure.n;
@@ -309,8 +330,17 @@ const flow = (() => {
       showFigures();
     });
   }
+  for (const radio of $$('input[name="st-goal"]')) {
+    radio.addEventListener('change', () => {
+      figure.max = radio.value === 'max';
+      clear(section('figures'));
+      showFigures();
+    });
+  }
   const keepFigures = () => {
-    if (figure.count === 's') {
+    if (figure.max) {
+      // No number to give.
+    } else if (figure.count === 's') {
       figure.seconds = $('#st-seconds').value;
     } else {
       const n = whole($('#st-n').value, 1, figure.count === 'reps' ? 999 : 9999);
@@ -327,41 +357,44 @@ const flow = (() => {
       figure.value = $('input[type="radio"]:checked', box).value;
       figure.pair = $('[data-pair]', box)?.checked ?? false;
     }
-    if (at.line === undefined) part().lines.push(figure);
-    else part().lines[at.line] = figure;
+    if (at.line === undefined) linesOf(at).push(figure);
+    else linesOf(at)[at.line] = figure;
     return true;
   };
 
   const drawLines = () => {
-    $('[data-lines]').replaceChildren(...part().lines.map((line, i) => {
+    const root = section(at.step);
+    const lines = linesOf(at);
+    $('[data-lines]', root).replaceChildren(...lines.map((line, i) => {
       const item = fill('line', line, '.row-title', '.mv-sum', said(line));
       const menu = $('summary', item);
       menu.setAttribute('aria-label', format(menu.dataset.label, line.name));
       $('[data-edit]', item).addEventListener('click', (event) => {
         event.preventDefault();
-        go({ step: 'figures', part: at.part, line: i });
+        go({ step: 'figures', part: at.part, list: at.list, line: i });
       });
       for (const button of $$('[data-move]', item)) {
         const to = i + Number(button.dataset.move);
-        button.disabled = to < 0 || to >= part().lines.length;
+        button.disabled = to < 0 || to >= lines.length;
         button.addEventListener('click', () => {
-          part().lines.splice(to, 0, ...part().lines.splice(i, 1));
+          lines.splice(to, 0, ...lines.splice(i, 1));
           relist(to);
         });
       }
       $('[data-remove]', item).addEventListener('click', () => {
-        part().lines.splice(i, 1);
-        relist(Math.min(i, part().lines.length - 1));
+        lines.splice(i, 1);
+        relist(Math.min(i, lines.length - 1));
       });
       return item;
     }));
-    $('[data-lines]').hidden = part().lines.length === 0;
-    $('[data-add-move]').disabled = part().lines.length >= Number(text.maxLines);
+    $('[data-lines]', root).hidden = lines.length === 0;
+    $('[data-add-move]', root).disabled = lineCount(part()) >= Number(text.maxLines);
+    $('[data-max-hint]').hidden = !isMax(part());
   };
   const relist = (focus) => {
     drawLines();
     changed();
-    ($$('[data-lines] summary')[focus] ?? $('[data-add-move]')).focus();
+    ($$('[data-lines] summary', section(at.step))[focus] ?? $('[data-add-move]', section(at.step))).focus();
   };
 
   // The score of each part done, under the date.
@@ -378,7 +411,9 @@ const flow = (() => {
     field('rounds').value = score.rounds;
     field('extra').value = score.extra;
     field('total').value = score.total;
-    field(`in-${score.unit}`).checked = true;
+    field(`in-${unitOf(given)}`).checked = true;
+    $('[data-units]', box).hidden = isMax(given);
+    field('total-hint').hidden = buyInOf(given).length === 0;
     field(`last-${score.last}`).checked = true;
     const hint = field('extra-hint');
     hint.textContent = format(hint.dataset.text, round);
@@ -397,10 +432,11 @@ const flow = (() => {
       return tile;
     }));
     const follow = () => {
-      score.unit = field('in-reps').checked ? 'reps' : 'rounds';
+      // The choice made for a round comes back with one.
+      if (!isMax(given)) score.unit = field('in-reps').checked ? 'reps' : 'rounds';
       score.last = field('last-total').checked ? 'total' : 'detail';
       for (const name of ['rounds', 'extra', 'total']) score[name] = field(name).value.trim();
-      for (const element of $$('[data-in]', box)) element.hidden = element.dataset.in !== score.unit;
+      for (const element of $$('[data-in]', box)) element.hidden = element.dataset.in !== unitOf(given);
       for (const element of $$('[data-last]', box)) element.hidden = element.dataset.last !== score.last;
       $('[data-score]', box).value = scoreOf(given);
     };
@@ -411,8 +447,8 @@ const flow = (() => {
   };
   const checkScore = (given, p) => {
     const id = (name) => `st-p${p + 1}-${name}`;
-    const { unit, rounds, last, extra, total } = given.score;
-    if (unit === 'reps') return whole(total, 1, 99999) !== null || fail(id('total'), total === '' ? text.textNoScore : text.textBadExtra);
+    const { rounds, last, extra, total } = given.score;
+    if (unitOf(given) === 'reps') return whole(total, 1, 99999) !== null || fail(id('total'), total === '' ? text.textNoScore : text.textBadExtra);
     if (whole(rounds, 0, 999) === null) return fail(id('rounds'), text.textBadRounds);
     if (last === 'total') {
       const round = roundOf(given);
@@ -451,7 +487,10 @@ const flow = (() => {
         go({ step: 'time', part: p, from: 'summary' });
       });
       $('.session-head-chev strong', card).textContent = ahead() ? '' : scoreOf(given);
-      $('.tiles', card).replaceChildren(...given.lines.map((line) => fill('tile', line, '.tile-name', '.tile-scheme', said(line, true))));
+      $('.tiles', card).replaceChildren(
+        ...buyInOf(given).map((line) => fill('tile', line, '.tile-name', '.tile-scheme', format(text.textBuyIn, said(line, true).replace(/(\d) (?=[a-z])/g, '$1\u00a0')))),
+        ...given.lines.map((line) => fill('tile', line, '.tile-name', '.tile-scheme', said(line, true))),
+      );
       return card;
     }));
     wireTileArrows(list);
@@ -462,12 +501,15 @@ const flow = (() => {
 
   // Each step: what it draws when shown, what it checks when left with « Continuer », where that leads, and the step
   // before it when the history has none.
+  const toRound = () => ({ step: part().lines.length > 0 ? 'round' : 'moves', part: at.part, from: at.from });
+  const beforeRound = () => (part().withBuyIn ? { step: 'buyIn', part: at.part, list: 'buyIn' } : { step: 'time', part: at.part });
   const STEPS = {
     type: { before: () => null },
     time: {
       show: () => {
         // The duration last: its change reads the whole step.
         $('#st-times').value = part().times;
+        $('#st-buy-in').checked = part().withBuyIn;
         put('st-duration', part().duration);
       },
       leave: () => {
@@ -476,33 +518,45 @@ const flow = (() => {
         part().times = String(times);
         return true;
       },
-      next: () => ({ step: part().lines.length > 0 ? 'round' : 'moves', part: at.part, from: at.from }),
+      next: () => (part().withBuyIn ? { step: 'buyIn', part: at.part, list: 'buyIn', from: at.from } : toRound()),
       before: () => ({ step: 'type', part: at.part }),
+    },
+    buyIn: {
+      show: drawLines,
+      leave: () => part().buyIn.length > 0 || fail('st-buyIn', text.textEmpty),
+      next: () => toRound(),
+      before: () => ({ step: 'time', part: at.part }),
     },
     moves: {
       show: () => {
         search.value = '';
-        $('[data-chosen] ul').replaceChildren(...part().lines.map((line, i) => {
+        const { linesText, buyInText } = $('#st-chosen-h').dataset;
+        $('#st-chosen-h').textContent = at.list === 'buyIn' ? buyInText : linesText;
+        $('[data-chosen] ul').replaceChildren(...linesOf(at).map((line, i) => {
           const item = fill('pick', line, '.pick-name', '.pick-note', said(line));
           $('a', item).addEventListener('click', (event) => {
             event.preventDefault();
-            go({ step: 'figures', part: at.part, line: i });
+            go({ step: 'figures', part: at.part, list: at.list, line: i });
           });
           return item;
         }));
-        $('[data-chosen-next]').hidden = part().lines.length === 0;
+        $('[data-chosen-next]').hidden = linesOf(at).length === 0;
         filter();
       },
       // From the list, back to it; else on to it.
-      next: () => (at.back ? null : { step: 'round', part: at.part, from: at.from }),
-      before: () => (part().lines.length > 0 ? { step: 'round', part: at.part } : { step: 'time', part: at.part }),
+      next: () => (at.back ? null : { step: stepOf(at), part: at.part, list: at.list, from: at.from }),
+      before: () => (at.list === 'buyIn' || part().lines.length > 0 ? { step: stepOf(at), part: at.part, list: at.list } : beforeRound()),
     },
-    figures: { show: openFigures, leave: keepFigures, next: () => null, before: () => ({ step: 'moves', part: at.part }) },
+    figures: { show: openFigures, leave: keepFigures, next: () => null, before: () => ({ step: 'moves', part: at.part, list: at.list }) },
     round: {
       show: drawLines,
-      leave: () => part().lines.length > 0 || fail('st-round', text.textEmpty),
+      leave: () => {
+        if (part().lines.length === 0) return fail('st-round', text.textEmpty);
+        const max = part().lines.find((line) => line.max);
+        return isMax(part()) || !max || fail('st-round', format(text.textMaxAlone, max.name));
+      },
       next: () => ({ step: at.from ?? 'end' }),
-      before: () => ({ step: 'time', part: at.part }),
+      before: () => beforeRound(),
     },
     end: {
       show: () => {
@@ -523,10 +577,15 @@ const flow = (() => {
   // A step of the history may speak of a part or a line that is gone.
   const possible = (to) => {
     if (!STEPS[to?.step] || (to.step !== 'type' && state.parts.length === 0)) return { step: 'type', part: 0 };
-    if (['time', 'moves', 'figures', 'round'].includes(to.step) && !state.parts[to.part]) return { step: 'time', part: 0 };
-    if (to.step === 'figures' && to.line !== undefined && !state.parts[to.part].lines[to.line]) return { step: 'round', part: to.part };
-    const incomplete = state.parts.findIndex((each) => each.lines.length === 0);
-    if (['end', 'rpe', 'summary'].includes(to.step) && incomplete >= 0) return { step: 'round', part: incomplete };
+    if (['time', 'buyIn', 'moves', 'figures', 'round'].includes(to.step) && !state.parts[to.part]) return { step: 'time', part: 0 };
+    if (to.list === 'buyIn' && !state.parts[to.part].withBuyIn) return { step: 'time', part: to.part };
+    if (to.step === 'figures' && to.line !== undefined && !linesOf(to)[to.line]) return { step: stepOf(to), part: to.part, list: to.list };
+    if (['end', 'rpe', 'summary'].includes(to.step)) {
+      for (const [p, each] of state.parts.entries()) {
+        if (each.withBuyIn && each.buyIn.length === 0) return { step: 'buyIn', part: p, list: 'buyIn' };
+        if (each.lines.length === 0 || (!isMax(each) && each.lines.some((line) => line.max))) return { step: 'round', part: p };
+      }
+    }
     return to;
   };
 
@@ -539,7 +598,7 @@ const flow = (() => {
   const show = (to, focus = true) => {
     at = possible(to);
     // The figures belong to the tiles they were opened from.
-    state.at = at.step === 'figures' ? { step: at.line === undefined ? 'moves' : 'round', part: at.part } : at;
+    state.at = at.step === 'figures' ? { step: at.line === undefined ? 'moves' : stepOf(at), part: at.part, list: at.list } : at;
     const now = section(at.step);
     for (const each of $$(':scope > section[data-step]')) each.hidden = each !== now;
     const line = $('[data-eyebrow]', now);
@@ -598,7 +657,7 @@ const flow = (() => {
       if (state.parts[at.part]?.type !== type) state.parts[at.part] = newPart(type);
       go({ step: 'time', part: at.part });
     } else if (on('[data-add-move]')) {
-      go({ step: 'moves', part: at.part, back: true });
+      go({ step: 'moves', part: at.part, list: at.list, back: true });
     } else if (on('[data-jump]')) {
       event.preventDefault();
       const heading = $(on('[data-jump]').getAttribute('href'));
@@ -606,14 +665,14 @@ const flow = (() => {
       heading.focus({ preventScroll: true });
     } else if (on('[data-group] a.pick')) {
       event.preventDefault();
-      if (part().lines.length >= Number(text.maxLines)) fail('st-q', text.textFull);
-      else go({ step: 'figures', part: at.part, id: on('a.pick').dataset.id });
+      if (lineCount(part()) >= Number(text.maxLines)) fail('st-q', text.textFull);
+      else go({ step: 'figures', part: at.part, list: at.list, id: on('a.pick').dataset.id });
     } else if (on('[data-create]')) {
       const asked = search.value.trim();
       const name = asked.charAt(0).toUpperCase() + asked.slice(1);
-      if (part().lines.length >= Number(text.maxLines)) fail('st-q', text.textFull);
+      if (lineCount(part()) >= Number(text.maxLines)) fail('st-q', text.textFull);
       else if (name.length < Number(text.nameMin) || name.length > Number(text.nameMax)) fail('st-q', text.textName);
-      else go({ step: 'figures', part: at.part, name });
+      else go({ step: 'figures', part: at.part, list: at.list, name });
     } else if (on('[data-open]')) {
       event.preventDefault();
       go({ step: on('[data-open]').dataset.open, from: 'summary' });
@@ -625,6 +684,7 @@ const flow = (() => {
     if (at.step === 'time') {
       part().duration = $('#st-duration').value;
       part().times = $('#st-times').value.trim();
+      part().withBuyIn = $('#st-buy-in').checked;
     }
     const date = $('#date');
     state.date = date.value === date.defaultValue ? null : date.value;
@@ -651,7 +711,7 @@ const flow = (() => {
   const read = (json) => {
     try {
       const given = JSON.parse(json);
-      return Array.isArray(given?.parts) && given.parts.length > 0 ? { ...empty(), ...given } : null;
+      return Array.isArray(given?.parts) && given.parts.length > 0 ? { ...empty(), ...given, parts: given.parts.map((each) => ({ ...newPart(each.type), ...each })) } : null;
     } catch {
       return null;
     }
@@ -669,14 +729,20 @@ const flow = (() => {
     if (!number) return field === 'date' ? [{ step: 'end' }, 'date'] : [{ step: 'summary' }, 'notes'];
     const p = Number(number) - 1;
     const line = /^mv(\d+)-/.exec(rest);
-    if (line) return [{ step: 'figures', part: p, line: Number(line[1]) - 1 }, rest.includes('-q') && state.parts[p]?.lines[Number(line[1]) - 1]?.load === 'barbell' ? 'st-barbell' : 'st-n'];
+    if (line && state.parts[p]) {
+      // The buy-in is posted before the round.
+      const before = buyInOf(state.parts[p]).length;
+      const posted = Number(line[1]) - 1;
+      const to = posted < before ? { step: 'figures', part: p, list: 'buyIn', line: posted } : { step: 'figures', part: p, line: posted - before };
+      return [to, rest.includes('-q') && linesOf(to)[to.line]?.load === 'barbell' ? 'st-barbell' : 'st-n'];
+    }
     if (rest.startsWith('lr')) return [{ step: 'end' }, `st-p${number}-tiles`];
-    if (rest === 'rounds' || rest === 'reps') return [{ step: 'end' }, `st-p${number}-${state.parts[p]?.score.unit === 'reps' ? 'total' : rest === 'reps' ? 'extra' : 'rounds'}`];
+    if (rest === 'rounds' || rest === 'reps') return [{ step: 'end' }, `st-p${number}-${state.parts[p] && unitOf(state.parts[p]) === 'reps' ? 'total' : rest === 'reps' ? 'extra' : 'rounds'}`];
     if (rest === 'times') return [{ step: 'time', part: p }, 'st-times'];
     if (rest === 'dur-min') return [{ step: 'time', part: p }, 'st-duration'];
     return [{ step: 'round', part: p }, 'st-round'];
   };
-  const ORDER = ['type', 'time', 'round', 'moves', 'figures', 'end', 'rpe', 'summary'];
+  const ORDER = ['type', 'time', 'buyIn', 'round', 'moves', 'figures', 'end', 'rpe', 'summary'];
 
   const start = () => {
     const refused = $$('[data-refused] li').map((said) => ({ said: said.textContent, field: said.dataset.field }));

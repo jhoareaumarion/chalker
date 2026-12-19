@@ -51,10 +51,10 @@ public sealed record Benchmark(string Key, string Name, PartType Type, IReadOnly
     /// <summary>The version of this level; every benchmark has the three.</summary>
     public BenchmarkVersion Version(BenchmarkLevel level) => Versions.First(v => v.Level == level);
 
-    /// <summary>Whether a part is of this benchmark's type, and so can be an attempt of it.</summary>
+    /// <summary>Whether a part is of this benchmark's type, and so can be an attempt of it. With a buy-in (#750) it is another WOD.</summary>
     public bool Fits(SessionPart part) => (Type, part) switch
     {
-        (PartType.Amrap, AmrapPart) or (PartType.ForTime, ForTimePart) or (PartType.Emom, EmomPart) => true,
+        (PartType.Amrap, AmrapPart { HasBuyIn: false }) or (PartType.ForTime, ForTimePart) or (PartType.Emom, EmomPart) => true,
         _ => false,
     };
 }

@@ -245,7 +245,8 @@ public static class SessionRun
         };
         done.ListMovements(plan.Lines().Select(line => (line[0].MovementId,
             (IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool, int?)>)[.. line.Select(set => ((int?)set.Reps,
-                (IReadOnlyList<(QuantityUnit, decimal, bool)>)[.. set.OrderedQuantities().Select(q => (q.Unit, q.Value, q.Pair))], set.IsWarmup, (int?)set.RestSeconds))])));
+                (IReadOnlyList<(QuantityUnit, decimal, bool)>)[.. set.OrderedQuantities().Select(q => (q.Unit, q.Value, q.Pair))], set.IsWarmup, (int?)set.RestSeconds))])),
+            plan.Lines().Count(line => line[0].IsBuyIn));
         done.Repeat(plan.Times);
         done.KeepMarks(plan);
         done.TakeScore(score);

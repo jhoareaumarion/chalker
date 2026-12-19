@@ -137,9 +137,9 @@ public static class BenchmarkComparison
 
     /// <summary>
     /// What an AMRAP counts in one round, from the attempt's own lines as <see cref="PartMovement.Count"/> counts them (#520,
-    /// #521), so a modified round counts as it was done.
+    /// #521), so a modified round counts as it was done. A buy-in is not in a round (#750).
     /// </summary>
-    public static int RoundReps(AmrapPart amrap) => amrap.Movements.Sum(m => PartMovement.Count(m.Reps, m.Quantities.Select(q => (q.Unit, q.Value))));
+    public static int RoundReps(AmrapPart amrap) => amrap.Movements.Where(m => !m.IsBuyIn).Sum(m => PartMovement.Count(m.Reps, m.Quantities.Select(q => (q.Unit, q.Value))));
 
     /// <summary>The reps of an AMRAP: rounds × the reps of one round + the extra reps; 0 without a score.</summary>
     public static int TotalReps(AmrapPart amrap) => ((amrap.Rounds ?? 0) * RoundReps(amrap)) + (amrap.ExtraReps ?? 0);

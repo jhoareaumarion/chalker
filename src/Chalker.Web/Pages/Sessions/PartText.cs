@@ -182,9 +182,18 @@ internal sealed class PartText(
         StrengthPart strength => [.. strength.LiftIds().Select(id => $"{LiftName(strength, id)} {string.Join(", ", Sets(strength, id))}")],
         _ => [
             .. (part.Description ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-            .. part.Lines().Where(sets => sets[0].Movement is not null).Select(sets => Line(part, sets)),
+            .. part.Lines().Where(sets => sets[0].Movement is not null).Select(sets => sets[0].IsBuyIn ? BuyIn(Line(part, sets)) : Line(part, sets)),
         ],
     };
+
+    /// <summary>"Buy-in 15 cal": what an AMRAP asks once before its rounds (#750).</summary>
+    public string BuyIn(string asked) => text["BuyIn.Of", asked];
+
+    /// <summary>"Max reps", in the place of the reps of a movement that has none to give (#750).</summary>
+    public string MaxReps => text["MaxReps"];
+
+    /// <summary>What heads the lines that follow a buy-in: "Un tour", or "Ensuite" for a movement in max reps.</summary>
+    public string AfterBuyIn(SessionPart part) => part is AmrapPart { IsMaxReps: true } ? text["BuyIn.Then"] : text["Run.Wod.Lines.AmrapPart"];
 
     /// <summary>The type, with "2× " before it when the part was done more than once (#101).</summary>
     public string Type(SessionPart part) => Marked(part, Times(part) + TypeName(part));
@@ -249,6 +258,11 @@ internal sealed class PartText(
         if (Rests(sets) is { } rests)
         {
             return $"{name} – {rests}";
+        }
+
+        if (!first.IsBuyIn && part is AmrapPart { IsMaxReps: true })
+        {
+            return $"{name} – {text["MaxReps.Line"].Value}{Quantities(first)}";
         }
 
         if (sets.Count == 1)

@@ -2529,4 +2529,55 @@
   <data name="Steps.Summary.Rpe" xml:space="preserve">
     <value>RPE</value>
   </data>
+  <data name="BuyIn" xml:space="preserve">
+    <value>Buy-in</value>
+  </data>
+  <data name="BuyIn.Of" xml:space="preserve">
+    <value>Buy-in {0}</value>
+  </data>
+  <data name="BuyIn.Then" xml:space="preserve">
+    <value>Ensuite</value>
+  </data>
+  <data name="MaxReps" xml:space="preserve">
+    <value>Max reps</value>
+  </data>
+  <data name="MaxReps.Line" xml:space="preserve">
+    <value>max reps</value>
+  </data>
+  <data name="Run.Wod.MaxReps" xml:space="preserve">
+    <value>Max de reps dans le temps</value>
+  </data>
+  <data name="Steps.BuyIn.Start" xml:space="preserve">
+    <value>Commencer par un buy-in</value>
+  </data>
+  <data name="Steps.BuyIn.Title" xml:space="preserve">
+    <value>Quel buy‑in ?</value>
+  </data>
+  <data name="Steps.BuyIn.Hint" xml:space="preserve">
+    <value>À faire une seule fois, avant les tours. Il ne compte pas dans le score.</value>
+  </data>
+  <data name="Steps.Moves.Chosen.BuyIn" xml:space="preserve">
+    <value>Dans le buy-in</value>
+  </data>
+  <data name="Steps.Round.MaxHint" xml:space="preserve">
+    <value>Un seul mouvement en max reps : ton score sera un nombre de reps.</value>
+  </data>
+  <data name="Steps.Round.MaxAlone" xml:space="preserve">
+    <value>Max reps vaut pour un mouvement seul dans le tour. Indique les reps de {0}.</value>
+  </data>
+  <data name="Steps.Figures.Goal" xml:space="preserve">
+    <value>Objectif</value>
+  </data>
+  <data name="Steps.Figures.Goal.Count" xml:space="preserve">
+    <value>Un nombre</value>
+  </data>
+  <data name="Steps.Figures.Max.Hint" xml:space="preserve">
+    <value>Autant de reps que possible dans le temps.</value>
+  </data>
+  <data name="Steps.Figures.Max.Hint.BuyIn" xml:space="preserve">
+    <value>Autant de reps que possible dans le temps qui reste après le buy-in.</value>
+  </data>
+  <data name="Steps.Score.NoBuyIn" xml:space="preserve">
+    <value>Sans compter le buy-in.</value>
+  </data>
 </root>
