@@ -112,7 +112,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     {
         { Part: { } part } => $"p{part + 1}-{PartFormView.FieldOf(error)}",
         { Code: SessionError.DateRequired or SessionError.DateInFuture or SessionError.DateInPast } => "date",
-        { Code: SessionError.PartCountInvalid } => "add-h",
+        { Code: SessionError.PartCountInvalid or SessionError.OnlyRests } => "add-h",
         _ => "notes",
     };
 

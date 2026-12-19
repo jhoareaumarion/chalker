@@ -23,7 +23,7 @@ const flow = (() => {
   // A Force part (#745) has one block per lift: `lift` is the lift chosen, with the 1RM the page gave for it, and each of its
   // lines is « 5 sets of 3 at 80 % », typed `sets`, `reps`, `pct` (maybe empty) and `load` in kg.
   const newBlock = () => ({ rounds: '1', lift: null, lines: [] });
-  const newPart = (type) => ({ type, duration: type === 'strength' ? '15' : '12', times: '1', withBuyIn: false, buyIn: [], lines: [], withCap: true, cap: '15', blocks: [newBlock()], score: { unit: 'rounds', rounds: '0', last: 'detail', extra: '', total: '', outcome: 'finished', time: '', missing: '' } });
+  const newPart = (type) => ({ type, duration: type === 'strength' ? '15' : '12', times: '1', withBuyIn: false, buyIn: [], lines: [], withCap: true, cap: '15', rest: '120', blocks: [newBlock()], score: { unit: 'rounds', rounds: '0', last: 'detail', extra: '', total: '', outcome: 'finished', time: '', missing: '' } });
   const empty = () => ({ parts: [], date: null, rpe: null, notes: '', at: { step: 'type', part: 0 } });
   let state = empty();
 
@@ -33,6 +33,8 @@ const flow = (() => {
   const buyInOf = (part) => (part.withBuyIn ? part.buyIn : []);
   const isForTime = (part) => part?.type === 'for_time';
   const isForce = (part) => part?.type === 'strength';
+  // A rest between two parts (#747) is a duration in seconds, `rest`, and nothing else; `given` once « Continuer » kept it.
+  const isRest = (part) => part?.type === 'rest';
   // A Renfo (#746), « accessory » to the server: blocks of rounds, each line in reps or in time, no score.
   const isRenfo = (part) => part?.type === 'accessory';
   // The parts made of blocks of rounds: a For Time and a Renfo.
@@ -54,10 +56,10 @@ const flow = (() => {
   const lineCount = (part) => buyInOf(part).length + linesIn(part).length;
   // A single movement in max reps: the score is then a number of reps.
   const isMax = (part) => part.lines.length === 1 && part.lines[0].max === true;
-  // #742: which types of part have a score to give. The others join with their steps (#745 to #747).
+  // #742: which types of part have a score to give.
   const scored = (part) => ['amrap', 'emom', 'for_time'].includes(part.type);
   // A part the athlete chose the type of, then left before giving it a movement.
-  const started = (part) => linesIn(part).length > 0 || part.buyIn.length > 0;
+  const started = (part) => (isRest(part) ? part.given === true : linesIn(part).length > 0 || part.buyIn.length > 0);
   const isEmom = (part) => part?.type === 'emom';
   // An EMOM has one number (#743).
   const unitOf = (part) => (isMax(part) || isEmom(part) ? 'reps' : part.score.unit);
@@ -68,6 +70,7 @@ const flow = (() => {
     if (isForTime(part)) return part.withCap ? format(text.textForTimeCap, `${part.cap}′`) : typeName(part.type);
     // « 3× Renfo » for a single block, as the card of the session says it (#746); the rounds of several blocks are on the tiles.
     if (isRenfo(part)) return `${soleRounds(part) > 1 ? `${soleRounds(part)}× ` : ''}${typeName(part.type)}`;
+    if (isRest(part)) return `${typeName(part.type)} ${clock(Number(part.rest))}`;
     return `${Number(part.times) > 1 ? `${Number(part.times)}× ` : ''}${typeName(part.type)} ${part.duration}′`;
   };
   // The movements of an EMOM follow one another (#743): how long one turn lasts, and the movements of the first minute that
@@ -129,6 +132,10 @@ const flow = (() => {
       const add = (name, value) => fields.push([`Parts[${p}].${name}`, String(value ?? '')]);
       const emom = isEmom(part);
       add('Type', part.type);
+      if (isRest(part)) {
+        add('Rest', clock(Number(part.rest)));
+        return;
+      }
       // The fields of the session form for a Force part: its time, its lifts, and one set per set of each line (#745).
       if (isForce(part)) {
         add('ForceCapMin', part.duration);
@@ -705,6 +712,7 @@ const flow = (() => {
   // What is wrong with the movements of a part, as the id of the place that says it and the message, then the block of a
   // For Time or a Renfo it is in; null when nothing is.
   const problemOf = (given) => {
+    if (isRest(given)) return null;
     if (isForce(given)) {
       if (linesIn(given).length === 0) return ['st-lift', text.textForceEmpty, 0];
       return forceSets(given) > Number(text.maxSets) ? ['st-lift', text.textSetCount, given.blocks.length - 1] : null;
@@ -885,6 +893,12 @@ const flow = (() => {
       block.lines.map((line) => fill('tile', line, '.tile-name', '.tile-scheme', `${Number(block.rounds) > 1 ? `${block.rounds}\u00a0×\u00a0` : ''}${unbroken(onTile(given, line))}`))),
   ];
 
+  // A rest has no movement to show (#747).
+  const drawTiles = (card, given) => {
+    if (isRest(given)) $('.part-tiles', card).remove();
+    else $('.tiles', card).replaceChildren(...tilesOf(given));
+  };
+
   const drawSummary = () => {
     const date = $('#date').value;
     const day = date ? new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(date)) : '';
@@ -899,7 +913,7 @@ const flow = (() => {
         go(firstOf(p, 'summary'));
       });
       $('.session-head-chev strong', card).textContent = ahead() || !scored(given) ? '' : scoreOf(given);
-      $('.tiles', card).replaceChildren(...tilesOf(given));
+      drawTiles(card, given);
       return card;
     }));
     wireTileArrows(list);
@@ -917,7 +931,7 @@ const flow = (() => {
   // A Renfo has no step of its duration: it begins with its rounds (#746).
   const beforeRound = () => (at.block > 0 ? { step: isForce(part()) ? 'lift' : 'round', part: at.part, block: at.block - 1 } : isRenfo(part()) ? { step: 'type', part: at.part } : part().withBuyIn ? { step: 'buyIn', part: at.part, list: 'buyIn' } : { step: 'time', part: at.part });
   // The first step of a part, to correct it from the summary or the list of parts.
-  const firstOf = (p, from) => (isRenfo(state.parts[p]) ? { step: 'round', part: p, block: 0, from } : { step: 'time', part: p, from });
+  const firstOf = (p, from) => (isRest(state.parts[p]) ? { step: 'rest', part: p, from } : isRenfo(state.parts[p]) ? { step: 'round', part: p, block: 0, from } : { step: 'time', part: p, from });
   // A block left without a movement is dropped, unless its part has no other.
   const dropEmptyBlocks = () => {
     for (const given of state.parts) {
@@ -956,6 +970,16 @@ const flow = (() => {
         return true;
       },
       next: () => (part().withBuyIn ? { step: 'buyIn', part: at.part, list: 'buyIn', from: at.from } : toRound()),
+      before: () => ({ step: 'type', part: at.part }),
+    },
+    // #747: the one step of a rest between two parts.
+    rest: {
+      show: () => put('st-rest', part().rest),
+      leave: () => {
+        part().given = true;
+        return true;
+      },
+      next: () => ({ step: at.from ?? 'parts' }),
       before: () => ({ step: 'type', part: at.part }),
     },
     buyIn: {
@@ -1058,14 +1082,16 @@ const flow = (() => {
               changed();
             } else relistParts(Math.min(p, state.parts.length - 1));
           });
-          $('.tiles', card).replaceChildren(...tilesOf(given));
+          drawTiles(card, given);
           return card;
         }));
         wireTileArrows(list);
         $('[data-add-part]').hidden = state.parts.length >= Number(text.maxParts);
       },
+      // A session has a part that is not a rest (#747), as the server checks.
+      leave: () => !onlyRests() || fail('st-parts', text.textOnlyRests),
       next: () => ({ step: 'end' }),
-      before: () => ({ step: isForce(state.parts.at(-1)) ? 'lift' : 'round', part: state.parts.length - 1, block: state.parts.at(-1).blocks.length - 1 }),
+      before: () => isRest(state.parts.at(-1)) ? { step: 'rest', part: state.parts.length - 1 } : ({ step: isForce(state.parts.at(-1)) ? 'lift' : 'round', part: state.parts.length - 1, block: state.parts.at(-1).blocks.length - 1 }),
     },
     end: {
       show: () => {
@@ -1083,7 +1109,9 @@ const flow = (() => {
     summary: { show: drawSummary, before: () => ({ step: ahead() ? 'end' : 'rpe' }) },
   };
 
+  const onlyRests = () => state.parts.every(isRest);
   const relistParts = (focus) => {
+    clear(section('parts'));
     STEPS.parts.show();
     changed();
     ($$('[data-listed] summary')[focus] ?? $('[data-add-part]')).focus();
@@ -1103,12 +1131,15 @@ const flow = (() => {
   // A step of the history may speak of a part or a line that is gone.
   const possible = (to) => {
     if (!STEPS[to?.step] || (to.step !== 'type' && state.parts.length === 0)) return { step: 'type', part: 0 };
+    // A rest has one step, which is its own (#747).
+    if (['time', 'buyIn', 'moves', 'figures', 'round', 'lift', 'series'].includes(to.step) && isRest(state.parts[to.part])) return { step: 'rest', part: to.part, from: to.from };
+    if (to.step === 'rest' && state.parts[to.part] && !isRest(state.parts[to.part])) return possible({ step: 'time', part: to.part });
     // A Renfo has no step of its duration nor of a buy-in (#746).
     if (['time', 'buyIn'].includes(to.step) && isRenfo(state.parts[to.part])) return { step: 'round', part: to.part, from: to.from };
     // The type of a part to come is asked for the next place only.
     if (to.step === 'type') return { step: 'type', part: Math.min(to.part ?? 0, state.parts.length) };
     // A part that is gone: the next one is the part to add.
-    if (['time', 'buyIn', 'moves', 'figures', 'round', 'lift', 'series'].includes(to.step) && !state.parts[to.part]) return { step: 'type', part: state.parts.length };
+    if (['time', 'rest', 'buyIn', 'moves', 'figures', 'round', 'lift', 'series'].includes(to.step) && !state.parts[to.part]) return { step: 'type', part: state.parts.length };
     // The steps of a Force part are its own; a part changed to another type leaves them.
     if (['moves', 'lift', 'series', 'round', 'buyIn', 'figures'].includes(to.step) && isForce(state.parts[to.part])) return forcePlace({ ...to, step: ['moves', 'lift', 'series'].includes(to.step) ? to.step : 'lift' });
     if (['lift', 'series'].includes(to.step)) return { step: 'time', part: to.part };
@@ -1116,6 +1147,7 @@ const flow = (() => {
     if (to.list === 'buyIn' && !state.parts[to.part].withBuyIn) return { step: 'time', part: to.part };
     if (to.step === 'figures' && to.line !== undefined && !linesOf(to)[to.line]) return { step: stepOf(to), part: to.part, list: to.list, block: to.block };
     if (['parts', 'end', 'rpe', 'summary'].includes(to.step)) {
+      if (onlyRests()) return { step: 'parts' };
       for (const [p, each] of state.parts.entries()) {
         if (each.withBuyIn && each.buyIn.length === 0) return { step: 'buyIn', part: p, list: 'buyIn' };
         const problem = problemOf(each);
@@ -1205,7 +1237,8 @@ const flow = (() => {
       event.preventDefault();
       const { type } = on('[data-type]').dataset;
       if (state.parts[at.part]?.type !== type) state.parts[at.part] = newPart(type);
-      go(isRenfo(part()) ? toRound() : { step: 'time', part: at.part });
+      if (isRest(part())) go({ step: 'rest', part: at.part });
+      else go(isRenfo(part()) ? toRound() : { step: 'time', part: at.part });
     } else if (on('[data-add-part]')) {
       go({ step: 'type', part: state.parts.length });
     } else if (on('[data-add-series]')) {
@@ -1257,6 +1290,7 @@ const flow = (() => {
       part().times = $('#st-times').value.trim();
       part().withBuyIn = $('#st-buy-in').checked;
     }
+    if (at.step === 'rest') part().rest = $('#st-rest').value;
     if (at.step === 'round' && inBlocks(part())) blockOf(at).rounds = $('#st-rounds').value.trim();
     const date = $('#date');
     state.date = date.value === date.defaultValue ? null : date.value;
@@ -1316,6 +1350,8 @@ const flow = (() => {
   };
   const refusedAt = (field) => {
     const [, number, rest] = /^p(\d+)-(.+)$/.exec(field) ?? [];
+    // « Ajouter une partie », where the form says what is wrong with the parts as a whole.
+    if (field === 'add-h') return [{ step: 'parts' }, 'st-parts'];
     if (!number) return field === 'date' ? [{ step: 'end' }, 'date'] : [{ step: 'summary' }, 'notes'];
     const p = Number(number) - 1;
     if (state.parts[p] && isForce(state.parts[p])) return forceRefusedAt(p, rest);
@@ -1338,11 +1374,12 @@ const flow = (() => {
     if (rest === 'missing') return [{ step: 'end' }, `st-p${number}-missing`];
     const block = /^b(\d+)-rounds$/.exec(rest);
     if (block) return [{ step: 'round', part: p, block: Number(block[1]) - 1 }, 'st-rounds'];
+    if (rest === 'rest') return [{ step: 'rest', part: p }, 'st-rest'];
     if (rest === 'times') return [{ step: 'time', part: p }, 'st-times'];
     if (rest === 'dur-min' || rest === 'count') return [{ step: 'time', part: p }, 'st-duration'];
     return [{ step: 'round', part: p }, 'st-round'];
   };
-  const ORDER = ['type', 'time', 'buyIn', 'round', 'moves', 'figures', 'lift', 'series', 'parts', 'end', 'rpe', 'summary'];
+  const ORDER = ['type', 'time', 'rest', 'buyIn', 'round', 'moves', 'figures', 'lift', 'series', 'parts', 'end', 'rpe', 'summary'];
 
   const start = () => {
     const refused = $$('[data-refused] li').map((said) => ({ said: said.textContent, field: said.dataset.field }));
@@ -1380,7 +1417,7 @@ const flow = (() => {
 
   return {
     // What the list of the outbox says of the session.
-    detail: () => [when($('#date').value), state.parts.map((each) => typeName(each.type)).join(' + ')].join(' · '),
+    detail: () => [when($('#date').value), state.parts.filter((each) => !isRest(each)).map((each) => typeName(each.type)).join(' + ')].join(' · '),
     snapshot: () => ({ steps: JSON.stringify({ ...state, date: $('#date').value }) }),
     // A session not sent yet, opened from that list: on its summary. It leaves the draft alone.
     restore: (snapshot) => {

@@ -94,6 +94,12 @@ public enum SessionError
 
     /// <summary>The rounds of a block of a For Time are not 1 to 99 (#744).</summary>
     BlockRoundsInvalid,
+
+    /// <summary>The duration of a rest between two parts is not 0:05 to 30:00 (#747).</summary>
+    PartRestInvalid,
+
+    /// <summary>Every part of the session is a rest (#747).</summary>
+    OnlyRests,
 }
 
 /// <summary>
@@ -141,6 +147,7 @@ public sealed record SetFields(string? Reps, string? Load, int Lift = 0, bool Wa
 /// ADR 0047), carried by the form: kept only when the catalogue knows them and the part is of the benchmark's type.
 /// <see cref="BlockRounds"/> are the rounds of each block of a For Time made of blocks (#744); null or empty without blocks, and
 /// ignored on another type.
+/// <see cref="Rest"/> is the duration of a rest between two parts (#747), "2:00" or "2"; ignored on another type.
 /// </summary>
 public sealed record PartFields(
     PartType? Type,
@@ -171,7 +178,8 @@ public sealed record PartFields(
     string? BenchmarkVersion = null,
     bool TotalRound = false,
     string? RepsMissing = null,
-    IReadOnlyList<string?>? BlockRounds = null);
+    IReadOnlyList<string?>? BlockRounds = null,
+    string? Rest = null);
 
 /// <summary>The rules of the session form (#26, #31, #32, #33, #38, #43), on the values as typed.</summary>
 public static class SessionInput
@@ -220,6 +228,11 @@ public static class SessionInput
         if (parts.Count is 0 or > MaxParts)
         {
             errors.Add(new(null, SessionError.PartCountInvalid));
+        }
+
+        if (parts.Count > 0 && parts.All(p => p.Type == PartType.Rest))
+        {
+            errors.Add(new(null, SessionError.OnlyRests));
         }
 
         var validParts = new List<SessionPart>();
@@ -302,8 +315,8 @@ public static class SessionInput
                 }
             }
 
-            // #101: every type but Free-form is done 1 to 10 times; blank is once. Its error comes first, as its field.
-            if (parts[i].Type is not PartType.FreeForm)
+            // #101: every type but Free-form and a rest is done 1 to 10 times; blank is once. Its error comes first, as its field.
+            if (parts[i].Type is not (PartType.FreeForm or PartType.Rest))
             {
                 var timesText = parts[i].Times?.Trim() ?? "";
                 if (singleBlock is { } rounds && part is not null)
@@ -326,8 +339,8 @@ public static class SessionInput
                 }
             }
 
-            // ADR 0020: any type but Free-form keeps the flag; only Strength and Renfo act on it (ADR 0028).
-            if (parts[i].Warmup && parts[i].Type is not PartType.FreeForm)
+            // ADR 0020: any type but Free-form and a rest keeps the flag; only Strength and Renfo act on it (ADR 0028).
+            if (parts[i].Warmup && parts[i].Type is not (PartType.FreeForm or PartType.Rest))
             {
                 part?.MarkWarmup();
             }
@@ -468,7 +481,7 @@ public static class SessionInput
     }
 
     /// <summary>
-    /// The length of a rest line (#95), typed "m:ss" or as whole minutes: null when blank, 0 when invalid or outside
+    /// The length of a rest line (#95) or of a rest between two parts (#747), typed "m:ss" or as whole minutes: null when blank, 0 when invalid or outside
     /// 0:05 to 30:00, else the seconds.
     /// </summary>
     private static int? RestDuration(string? text) => LineDuration(text, PartMovement.MinRestSeconds, PartMovement.MaxRestSeconds);
@@ -776,6 +789,10 @@ public static class SessionInput
                 // #96: no score; the text or the movement lines.
                 var accessoryText = WodText(fields.Description, hasLines, errors);
                 return errors.Count > 0 ? (null, errors) : (new AccessoryPart(accessoryText), errors);
+
+            case PartType.Rest:
+                // #747: a duration and nothing else.
+                return RestDuration(fields.Rest) is > 0 and var rest ? (new RestPart(rest), errors) : (null, [SessionError.PartRestInvalid]);
 
             default:
                 var text = Description(fields.Description, errors);

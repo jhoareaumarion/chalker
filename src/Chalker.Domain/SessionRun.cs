@@ -85,7 +85,7 @@ public static class SessionRun
 
     /// <summary>
     /// The steps as the run shows them (#320): <see cref="Steps"/> with a rest after every part but the last, in which
-    /// the next one is set up, and those of <paramref name="forceRests"/> between the sets of a Force part (#711). These
+    /// the next one is set up: the one the athlete planned there (#747), else <paramref name="restSeconds"/>; and those of <paramref name="forceRests"/> between the sets of a Force part (#711). These
     /// rests are the page's only: a step is reported by its index in <see cref="Steps"/>.
     /// </summary>
     public static IReadOnlyList<RunStep> Paced(Session session, int restSeconds = RenfoPlanner.SetupSeconds, Func<StrengthPart, IReadOnlyList<int>?>? forceRests = null)
@@ -95,7 +95,17 @@ public static class SessionRun
             .ToList();
         return [.. parts.SelectMany((steps, i) => i == parts.Count - 1
             ? steps.Steps
-            : steps.Steps.Append(new RunStep(steps.Key, RunStepKind.Rest, steps.Key.Times, restSeconds, Seconds: restSeconds, BetweenParts: true)))];
+            : steps.Steps.Append(Between(steps.Key, PlannedRest(session, steps.Key, parts[i + 1].Key) ?? restSeconds)))];
+    }
+
+    private static RunStep Between(SessionPart part, int seconds) =>
+        new(part, RunStepKind.Rest, part.Times, seconds, Seconds: seconds, BetweenParts: true);
+
+    /// <summary>The rest planned between two parts that follow one another in a run (#747), null without one; two in a row are one.</summary>
+    private static int? PlannedRest(Session session, SessionPart before, SessionPart after)
+    {
+        var rests = session.Parts.OfType<RestPart>().Where(r => r.Position > before.Position && r.Position < after.Position).ToList();
+        return rests.Count == 0 ? null : rests.Sum(r => r.RestSeconds);
     }
 
     // The cap of the part holds its rests too: the sets share what the rests leave, each of them at least a set's time.
@@ -147,8 +157,10 @@ public static class SessionRun
             .Where(d => d.Step.Reps is null || d.Result.Reps is null or > 0)
             .ToList();
         var parts = session.Parts.OrderBy(p => p.Position)
-            .SelectMany(part => Done(part, [.. done.Where(d => d.Step.Part == part)], scores))
+            .SelectMany(part => part is RestPart rest ? [new RestPart(rest.RestSeconds)] : Done(part, [.. done.Where(d => d.Step.Part == part)], scores))
             .ToList();
+        // A rest stands between two parts kept, as a rest line does between two lines (#747).
+        parts = [.. parts.Where((part, i) => part is not RestPart || (i > 0 && parts[i - 1] is not RestPart && parts.Skip(i + 1).Any(p => p is not RestPart)))];
         if (parts.Count is 0 or > SessionInput.MaxParts)
         {
             return false;
@@ -301,6 +313,12 @@ public static class SessionRun
 
     private static IEnumerable<RunStep> Of(SessionPart part)
     {
+        // #747: a rest between two parts is the page's (Paced), and is not something to say done.
+        if (part is RestPart)
+        {
+            return [];
+        }
+
         // ADR 0049: a WOD is done in one go with the box's clock, planned for its duration, cap or intervals.
         if (IsWod(part))
         {

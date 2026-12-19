@@ -4,7 +4,7 @@ Status: designed on 2026-12-04, before any code exists. This page describes the 
 
 ## What Chalker is
 
-A private training log for the owner and a few friends. An athlete logs sessions made of parts (AMRAP, EMOM, For Time, Strength, Free-form) by filling in structured fields, keeps rep-max records per lift with a derived PR history, and marks gymnastics skills as achieved on a seeded tree. It is a phone-first web application in French, reachable from the internet, where nothing is visible without a Keycloak account in the right group.
+A private training log for the owner and a few friends. An athlete logs sessions made of parts (AMRAP, EMOM, For Time, Strength, Renfo, Free-form, and the rests between them) by filling in structured fields, keeps rep-max records per lift with a derived PR history, and marks gymnastics skills as achieved on a seeded tree. It is a phone-first web application in French, reachable from the internet, where nothing is visible without a Keycloak account in the right group.
 
 The design is sized for that: one container, one database, one maintainer, no on-call. It is built on .NET 11 (ASP.NET Core and EF Core 11) and PostgreSQL 18.
 

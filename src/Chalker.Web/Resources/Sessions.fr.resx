@@ -2823,4 +2823,28 @@
   <data name="Steps.Force.Empty" xml:space="preserve">
     <value>Ajoute au moins une série.</value>
   </data>
+  <data name="Type.Rest" xml:space="preserve">
+    <value>Repos</value>
+  </data>
+  <data name="Steps.Type.Rest.Note" xml:space="preserve">
+    <value>Entre 2 parties</value>
+  </data>
+  <data name="Steps.Rest.Title" xml:space="preserve">
+    <value>Combien de repos ?</value>
+  </data>
+  <data name="Steps.Rest.Hint" xml:space="preserve">
+    <value>De 0:05 à 30:00.</value>
+  </data>
+  <data name="Field.Rest" xml:space="preserve">
+    <value>Durée du repos</value>
+  </data>
+  <data name="Field.Rest.Hint" xml:space="preserve">
+    <value>En minutes et secondes, de 0:05 à 30:00.</value>
+  </data>
+  <data name="Error.PartRestInvalid" xml:space="preserve">
+    <value>Le repos va de 0:05 à 30:00.</value>
+  </data>
+  <data name="Error.OnlyRests" xml:space="preserve">
+    <value>Ajoute une partie qui n’est pas un repos.</value>
+  </data>
 </root>

@@ -60,7 +60,7 @@ Use these words with exactly this meaning; do not paraphrase them.
 | athlete | A member of the Chalker Keycloak organization who has signed in. The only role in the app. |
 | operator | The owner acting outside the app: deploys, manages Keycloak access, owns backups. |
 | session | One training session on a date, made of one or more parts. |
-| part | One block of a session: AMRAP, EMOM, For Time, Strength or Free-form, with its own fields and score. |
+| part | One block of a session: AMRAP, EMOM, For Time, Strength, Renfo or Free-form, with its own fields and score; or a rest between two of them, a duration only. |
 | lift | An entry of the shared lift catalogue (Back Squat, Snatch, ...). |
 | record | A rep-max result an athlete enters: lift, reps (1, 3 or 5), load, date. |
 | PR | Personal record: the heaviest record for a lift and rep count. Derived from the records, never stored. |

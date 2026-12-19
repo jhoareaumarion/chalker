@@ -38,7 +38,7 @@ public sealed class ForceStepsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(("1", "85", "1"), Tile("Power clean"));
         Assert.Equal(("1", "", ""), Tile("Strict press"));
         Assert.Equal(("", "", ""), Tile("Burpee"));
-        Assert.Equal(["amrap", "emom", "for_time", "strength", "accessory"], page.QuerySelectorAll("[data-type]").Select(t => t.GetAttribute("data-type")));
+        Assert.Equal(["amrap", "emom", "for_time", "strength", "accessory", "rest"], page.QuerySelectorAll("[data-type]").Select(t => t.GetAttribute("data-type")));
         Assert.Equal("Force", page.QuerySelector("[data-type=strength] .pick-name")!.TextContent);
         Assert.Equal(["20", "1", "150"], [page.QuerySelector("#steps-form")!.GetAttribute("data-max-sets")!, page.QuerySelector("#steps-form")!.GetAttribute("data-min-percent")!, page.QuerySelector("#steps-form")!.GetAttribute("data-max-percent")!]);
     }

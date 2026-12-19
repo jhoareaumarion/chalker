@@ -121,10 +121,10 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             part.ToTable("session_parts", t =>
             {
                 t.HasCheckConstraint("ck_session_parts_position", "position between 0 and 9");
-                t.HasCheckConstraint("ck_session_parts_warmup", "type <> 'free_form' or not is_warmup");
-                t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type <> 'free_form' or times = 1)");
-                t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory')");
-                t.HasCheckConstraint("ck_session_parts_description", "(type <> 'strength' or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
+                t.HasCheckConstraint("ck_session_parts_warmup", "type not in ('free_form', 'rest') or not is_warmup");
+                t.HasCheckConstraint("ck_session_parts_times", "times between 1 and 10 and (type not in ('free_form', 'rest') or times = 1)");
+                t.HasCheckConstraint("ck_session_parts_type", "type in ('free_form', 'amrap', 'for_time', 'emom', 'strength', 'accessory', 'rest')");
+                t.HasCheckConstraint("ck_session_parts_description", "(type not in ('strength', 'rest') or description is null) and (type <> 'free_form' or description is not null) and (description is null or char_length(description) between 1 and 2000)");
                 t.HasCheckConstraint("ck_session_parts_source", "(source_kind = 'manual' and source_text is null) or (source_kind in ('text', 'image') and source_text is not null)");
                 // ADR 0049: the shape of a score, not its presence. A plan's AMRAP and For Time have none yet; that a done
                 // session has one is a rule of the form, since it depends on the clock. Each branch says "is not null" of
@@ -156,6 +156,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                 t.HasCheckConstraint(
                     "ck_session_parts_block_rounds",
                     "block_rounds is null or (cardinality(block_rounds) between 1 and 15 and 1 <= all (block_rounds) and 99 >= all (block_rounds) and times = 1)");
+                // ADR 0053: a rest between two parts, in the bounds of a rest line.
+                t.HasCheckConstraint("ck_session_parts_rest", "(type = 'rest') = (rest_seconds is not null) and (rest_seconds is null or rest_seconds between 5 and 1800)");
                 // ADR 0047: an attempt of a benchmark version is an AMRAP, For Time or EMOM part with both columns set.
                 t.HasCheckConstraint(
                     "ck_session_parts_benchmark",
@@ -165,7 +167,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                     "ck_session_parts_strength",
                     "(type = 'strength') = (cap_seconds is not null) and (cap_seconds is null or cap_seconds between 1 and 7200) and (type = 'strength' or note is null) and (note is null or char_length(note) <= 300)");
             });
-            part.HasDiscriminator<string>("Type").HasValue<FreeFormPart>("free_form").HasValue<AmrapPart>("amrap").HasValue<ForTimePart>("for_time").HasValue<EmomPart>("emom").HasValue<StrengthPart>("strength").HasValue<AccessoryPart>("accessory");
+            part.HasDiscriminator<string>("Type").HasValue<FreeFormPart>("free_form").HasValue<AmrapPart>("amrap").HasValue<ForTimePart>("for_time").HasValue<EmomPart>("emom").HasValue<StrengthPart>("strength").HasValue<AccessoryPart>("accessory").HasValue<RestPart>("rest");
             part.Property<string>("Type").HasColumnType("text");
             part.Property(p => p.Id).ValueGeneratedNever();
             part.Property(p => p.Description).HasMaxLength(SessionPart.DescriptionMaxLength);

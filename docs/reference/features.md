@@ -107,6 +107,7 @@ When `Chalker__PhotoReading__*` is set (ADR [0041](../explanation/adr/0041-white
 | EMOM | Interval length and count, movement lines or text, the result in reps (1 to 99 999), required (#520) | the result: "113 reps" |
 | Force | One or more lifts, 1 to 20 sets of reps and load, a required cap (0:01 to 120:00), a note | the heaviest load of each lift |
 | Renfo | Movement lines | none |
+| Repos | A duration, 0:05 to 30:00 (#747) | none |
 | Effort of a session | A done session can be rated from 1 to 10, with a coloured button and a sentence for each value: at the end of a run, in the session form, or from the chip "RPE" of the card or the page of a session of today or yesterday. A rated card shows "RPE 6" in the score band, with "Assez difficile" for screen readers. Optional; it counts in no other figure yet (#391). | [0037](../explanation/adr/0037-session-rpe.md) |
 
 Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.md). Parts in one table: [0006](../explanation/adr/0006-session-parts-in-one-table.md).
@@ -145,6 +146,14 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 - A Renfo of one block is the Renfo of before: its rounds, up to 10, are its `times`, and it is shown « 3× Renfo ». With more than 10 rounds, or with several blocks, the part has blocks: the page of the session and the run head the lines of each block with its rounds, and the tiles say them (« 3 × 12 »). The muscle map counts the rounds of each block.
 - The run goes through the rounds of every block one after another and counts them on: « round 4 of 5 » is the first of a second block of 2 after 3. What was done is saved as for a Renfo of before when it differs from the plan: one set per round done on each line, in one part with no blocks. Done as planned, the part keeps its blocks.
 - The session form keeps the rounds of the blocks of a Renfo as it does for a For Time, and a line in time as it was, on any movement, with its load: the form shows the load as the quantity of the line and the time in a field of its own (`ExtraValue`, posted with the set, so that moving or removing the line takes it along); the part's own « Nombre de fois » is replaced by the rounds of its blocks. « Refaire » copies them. Nothing opens these steps yet (#748).
+
+### A rest between two parts (#747)
+
+- « WOD libre » offers « Repos » among the types ([0053](../explanation/adr/0053-wod-libre-step-by-step.md)): one page asks its duration, 0:05 to 30:00, with tiles from 0:30 to 5:00 and the wheel in minutes and seconds. It is one of the 10 parts, and is corrected, moved and removed like the others.
+- The card and the page of the session show it at its place, « Repos 2:00 ». The title of the session, the notes of the outbox and the score band leave it out; it counts in no figure and no muscle map.
+- A session holding only rests is refused, in the steps on « Une autre partie ? » and by the server however it is sent.
+- In the run it is the countdown between the two parts around it, in place of the rest of the profile, and says what comes next; two in a row are one countdown, and a rest before the first part or after the last is not run. Done as planned, the session keeps its rests; done otherwise, it keeps those that stand between two parts kept.
+- The session form shows and corrects the duration of a rest a session has, and « Refaire » copies it; it does not offer « Repos » to another part. Only the steps of « WOD libre » make one; nothing opens them yet (#748).
 
 ### The rounds of an AMRAP from the sets of its lines (#684)
 

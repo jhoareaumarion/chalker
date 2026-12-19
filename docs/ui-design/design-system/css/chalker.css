@@ -772,7 +772,7 @@ legend { padding: 0; }
   .cond:not(:has(.opt-b:checked)) .if-b { display: none; }
 }
 
-/* Part type (#78, #96): the six types as segments in a 3 + 3 grid on a phone, one
+/* Part type (#78, #96): the types as segments in a grid of 3 on a phone, one
    row on wider screens. A part shows the fields of its checked type only;
    the server reads only those. Without :has() every block shows and the hint
    stays, which is still a correct form. */
@@ -787,6 +787,7 @@ legend { padding: 0; }
   .part-typed:not(:has(.t-emom:checked)) .if-emom,
   .part-typed:not(:has(.t-strength:checked)) .if-strength,
   .part-typed:not(:has(.t-free:checked)) .if-free,
+  .part-typed:not(:has(.t-rest:checked)) .if-rest,
   .part-typed:not(:has(.t-strength:checked, .t-accessory:checked)) .if-warmable,
   .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-accessory:checked)) .if-scored,
   .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-accessory:checked, .t-free:checked)) .if-text,

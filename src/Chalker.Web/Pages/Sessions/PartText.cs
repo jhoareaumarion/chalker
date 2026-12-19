@@ -136,13 +136,13 @@ internal sealed class PartText(
     }
 
     /// <summary>
-    /// What a session is named by, to be joined with " + ": each part as <paramref name="title"/> says it, and the
+    /// What a session is named by, to be joined with " + ": each part but the rests (#747) as <paramref name="title"/> says it, and the
     /// name of a planned Renfo in place of all its Renfo parts. The Force parts of the lifts of a Renfo for their PR keep
     /// their own title: once saved, they are Force parts like any other (ADR 0046).
     /// </summary>
     public IReadOnlyList<string> Names(IReadOnlyList<string> plannedSkills, IReadOnlyList<string> plannedLifts, IEnumerable<SessionPart> parts, Func<SessionPart, string> title)
     {
-        var all = parts.ToList();
+        var all = parts.Where(p => p is not RestPart).ToList();
         return all.Any(p => p is AccessoryPart) && RenfoName(plannedSkills, plannedLifts) is { } name
             ? [name, .. all.Where(p => p is not AccessoryPart).Select(title)]
             : [.. all.Select(title)];
@@ -158,13 +158,14 @@ internal sealed class PartText(
 
     /// <summary>
     /// The generated title of a part on the sessions list (#102): "2× AMRAP 12′", "EMOM 10′", "For Time · cap 15′",
-    /// "For Time", "2× Force 10′", "Libre".
+    /// "For Time", "2× Force 10′", "Repos 2:00", "Libre".
     /// </summary>
     public string Title(SessionPart part) => BenchmarkOf(part) is { } attempt ? Times(part) + BenchmarkName(attempt.Benchmark, attempt.Version) : Marked(part, Times(part) + part switch
     {
         AmrapPart amrap => $"{text["Type.Amrap"]} {Minutes(amrap.DurationSeconds)}",
         ForTimePart { TimeCapSeconds: { } cap } => text["Tag.ForTimeCap", Minutes(cap)],
         EmomPart emom => $"{text["Type.Emom"]} {Minutes(emom.TotalSeconds)}",
+        RestPart rest => $"{text["Type.Rest"]} {Duration(rest.RestSeconds)}",
         StrengthPart { CapSeconds: { } forceCap } => $"{text["Type.Strength"]} {Minutes(forceCap)}",
         _ => TypeName(part),
     });
@@ -236,6 +237,7 @@ internal sealed class PartText(
         EmomPart => text["Type.Emom"],
         StrengthPart => text["Type.Strength"],
         AccessoryPart => text["Type.Accessory"],
+        RestPart => text["Type.Rest"],
         _ => text["Type.FreeForm"],
     };
 
