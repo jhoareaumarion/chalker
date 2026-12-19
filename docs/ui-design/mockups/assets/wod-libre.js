@@ -31,6 +31,10 @@
     if (date) { form.action = date.value > date.dataset.now ? 'wod-libre-resume-a-venir.html' : next; }
   });
 })();
+// A tap on the tiles of a card opens the card, as in the app.
+document.querySelectorAll('.card-link .tiles').forEach(function (row) {
+  row.addEventListener('click', function () { row.closest('.card-link').querySelector('a.stretched').click(); });
+});
 // The choice of movements: the tiles, then the figures of the one tapped.
 (function () {
   var root = document.querySelector('[data-picker]');
