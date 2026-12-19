@@ -278,10 +278,8 @@ public sealed class StepsTests(PostgresServer postgres)
         await Continue(page);
         await Continue(page);
         // A value the wheel cannot give.
-        await page.Locator("#st-duration").EvaluateAsync("field => { field.value = '500'; }");
         await page.Locator("[data-parts] a.stretched").ClickAsync();
-        await page.Locator("#st-duration").EvaluateAsync("field => { field.value = '500'; field.form.dispatchEvent(new Event('input')); }");
-        await Continue(page);
+        await ForgeDuration(page);
         await Continue(page);
         await AssertStep(page, "Ta séance");
         phone.ExpectErrors = true;
@@ -602,8 +600,7 @@ public sealed class StepsTests(PostgresServer postgres)
 
         // A value the wheel cannot give, in the second part.
         await page.Locator("[data-parts] a.stretched").Nth(1).ClickAsync();
-        await page.Locator("#st-duration").EvaluateAsync("field => { field.value = '500'; field.form.dispatchEvent(new Event('input')); }");
-        await Continue(page);
+        await ForgeDuration(page);
         await Continue(page);
         await AssertStep(page, "Ta séance");
         phone.ExpectErrors = true;
@@ -706,6 +703,10 @@ public sealed class StepsTests(PostgresServer postgres)
     }
 
     private static ILocator Tile(IPage page, string name) => page.Locator("a.pick:visible", new() { HasText = name });
+
+    // 500 minutes, which the wheel cannot give, and « Continuer » at once: the wheel, still settling, would put its own value back.
+    private static Task ForgeDuration(IPage page) =>
+        page.Locator("#st-duration").EvaluateAsync("field => { field.value = '500'; field.form.dispatchEvent(new Event('input')); field.closest('section').querySelector('[data-next]').click(); }");
 
     private static Task Continue(IPage page, string name = "Continuer") =>
         page.Locator("#steps-form").GetByRole(AriaRole.Button, new() { Name = name, Exact = true }).ClickAsync();
