@@ -15,7 +15,7 @@ public class BuyInTests
 
     private static AmrapPart Valid(PartFields fields, bool planned = false)
     {
-        var (value, errors) = SessionInput.Validate(Now, null, [fields], planned ? Now.AddDays(-1) : Now);
+        var (value, errors) = SessionInput.Validate(Now, null, [fields], Now, planned);
         Assert.Empty(errors);
         return Assert.IsType<AmrapPart>(Assert.Single(value!.Parts));
     }

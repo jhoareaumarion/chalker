@@ -79,7 +79,7 @@ public sealed class BuyInTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get(RunOf(card))).ReadHtml();
 
         Assert.Equal(["Buy-in", "Un tour"], page.QuerySelectorAll("[data-wod-lines] h3").Select(h => h.TextContent.Trim()));
-        Assert.Equal(["Buy-in 15 cal", "10"], page.QuerySelectorAll("[data-wod-tiles] .tile-scheme").Select(t => t.TextContent.Replace('\u00a0', ' ')));
+        Assert.Equal(["Buy-in 15 cal", "10"], page.QuerySelectorAll("[data-wod-tiles] li").Select(t => t.TextContent.Replace('\u00a0', ' ')));
         Assert.Equal(["Burpee"], page.QuerySelectorAll("#run-score .tile-input:not([hidden]) .tile-name").Select(t => t.TextContent));
     }
 
