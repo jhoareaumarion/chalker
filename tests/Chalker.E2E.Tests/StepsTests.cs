@@ -305,6 +305,83 @@ public sealed class StepsTests(PostgresServer postgres)
     }
 
     // #750: the buy-in is entered before the round, and counts nothing in the score.
+    // #743: the total, then the movements in turn, each with its duration; the score is one number.
+    [Fact]
+    public async Task An_emom_has_a_total_movements_with_their_duration_and_one_score()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit(Address);
+        await Tile(page, "EMOM").ClickAsync();
+        await AssertStep(page, "Quelle durée ?");
+        await Assertions.Expect(page.GetByRole(AriaRole.Group, new() { Name = "Durée totale" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("#st-times")).ToBeHiddenAsync();
+        await page.Locator("#st-dur-12").CheckAsync();
+        await phone.AssertNoHorizontalScroll();
+        await Continue(page);
+
+        // A movement is asked its duration, a minute at first, and its load; never its reps.
+        await Choose(page, "American kettlebell swing");
+        await Assertions.Expect(page.Locator("[data-of=seconds]")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("[data-of=kettlebell]")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("#st-n")).ToBeHiddenAsync();
+        await page.Locator("[data-of=kettlebell] input[value='24']").CheckAsync();
+        await phone.AssertNoHorizontalScroll();
+        await Continue(page, "Ajouter");
+        await Assertions.Expect(page.Locator("[data-chosen] .pick-note")).ToHaveTextAsync(["1:00 · 24 kg"]);
+        await AddTimed(page, "Row erg", null);
+        await AddTimed(page, "Burpee", 30);
+        await Continue(page);
+
+        // A minute that is not filled is said, then corrected.
+        await AssertStep(page, "Que fait-on à chaque minute ?");
+        await Assertions.Expect(page.Locator("[data-turn]")).ToBeHiddenAsync();
+        await Continue(page);
+        await Assertions.Expect(page.Locator("#st-minute-err")).ToHaveTextAsync("Burpee fait 30 s. Les mouvements qui partagent une minute doivent faire 60 s en tout.");
+        await phone.AssertNoHorizontalScroll();
+        await page.GoBackAsync();
+        await AssertStep(page, "Quels mouvements ?");
+        await AddTimed(page, "Pull-up", 30);
+        await Continue(page);
+        await Assertions.Expect(page.Locator("[data-lines] .mv-sum")).ToHaveTextAsync(["1:00 · 24 kg", "1:00", "0:30", "0:30"]);
+        await Assertions.Expect(page.Locator("[data-turn] span")).ToHaveTextAsync("Un passage de 3:00");
+        await Assertions.Expect(page.Locator("[data-turn] output")).ToHaveTextAsync("4 fois");
+        await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+        await Assertions.Expect(page.Locator("[data-listed] .part-kind")).ToHaveTextAsync(["EMOM 12′"]);
+        await Continue(page);
+
+        await AssertStep(page, "Date et score");
+        var total = page.GetByLabel("Reps et calories en tout");
+        await Assertions.Expect(total).ToHaveValueAsync("");
+        await Continue(page);
+        await Assertions.Expect(page.Locator("#st-p1-total-err")).ToHaveTextAsync("Indique ton résultat, en reps.");
+        await total.FillAsync("130");
+        await phone.AssertNoHorizontalScroll();
+        await Continue(page);
+        await AssertStep(page, "Comment était ta séance, dans son ensemble ?");
+        await Continue(page);
+        await AssertStep(page, "Ta séance");
+        await Assertions.Expect(page.Locator("[data-parts] strong")).ToHaveTextAsync("130 reps");
+        await Assertions.Expect(page.Locator("[data-parts] .tile-scheme")).ToHaveTextAsync(["1:00 · 24 kg", "1:00", "0:30", "0:30"]);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+
+        var part = Assert.IsType<EmomPart>(Assert.Single((await SavedSession(phone)).Parts));
+        Assert.Equal((720, 130), (part.TotalSeconds, part.TotalReps));
+        Assert.Equal([60, 60, 30, 30], part.Lines().Select(l => (int?)l[0].IntervalSeconds));
+        Assert.All(part.Movements, m => Assert.Null(m.Reps));
+
+        // The session form shows the durations, and moving a line takes its own with it.
+        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit");
+        var lines = page.Locator("#partie-1 .mv-item");
+        await Assertions.Expect(lines.Locator("[data-summary]")).ToHaveTextAsync(["1:00 · 24 kg", "1:00", "0:30", "0:30"]);
+        await lines.Nth(1).Locator(".line-menu summary").ClickAsync();
+        await lines.Nth(1).Locator("[data-act=mv-up]").ClickAsync();
+        await Assertions.Expect(page.Locator("#partie-1 [data-interval-line]").First).ToHaveValueAsync("0");
+        await Assertions.Expect(lines.First).ToHaveAttributeAsync("data-name", "Row erg");
+    }
+
     [Fact]
     public async Task A_buy_in_comes_before_a_movement_in_max_reps_and_the_score_is_a_number_of_reps()
     {
@@ -586,6 +663,18 @@ public sealed class StepsTests(PostgresServer postgres)
         await AssertStep(page, "Une autre partie ?");
         await Continue(page);
         await AssertStep(page, "Date et score");
+    }
+
+    // A movement of an EMOM; its duration is a minute unless given.
+    private static async Task AddTimed(IPage page, string movement, int? seconds)
+    {
+        await Choose(page, movement);
+        if (seconds is { } chosen)
+        {
+            await page.Locator($"[data-of=seconds] input[type=radio][value='{chosen.ToString(CultureInfo.InvariantCulture)}']").CheckAsync();
+        }
+
+        await Continue(page, "Ajouter");
     }
 
     // From the choice of a type: an AMRAP of these minutes with one movement, up to the list of the parts.

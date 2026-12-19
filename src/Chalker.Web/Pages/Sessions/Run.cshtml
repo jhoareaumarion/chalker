@@ -25,6 +25,7 @@
     {
         AmrapPart amrap => $"{T["Type.Amrap"]} {Length(amrap.DurationSeconds)}",
         ForTimePart { TimeCapSeconds: { } cap } => T["Tag.ForTimeCap", Length(cap)].Value,
+        EmomPart { InTurn: true } turns => $"{T["Type.Emom"]} {Length(turns.TotalSeconds)}",
         EmomPart emom => $"{T["Type.Emom"]} {T["Run.Wod.Intervals", emom.IntervalCount, Length(emom.IntervalSeconds)]}",
         _ => T["Type.ForTime"].Value,
     };
@@ -32,6 +33,7 @@
     {
         AmrapPart { IsMaxReps: true } => T["Run.Wod.MaxReps"].Value,
         AmrapPart => T["Run.Wod.Amrap"].Value,
+        EmomPart { InTurn: true } => T["Run.Wod.InTurn"].Value,
         EmomPart { IntervalSeconds: 60 } => T["Run.Wod.Emom"].Value,
         EmomPart emom => T["Run.Wod.EmomEvery", Length(emom.IntervalSeconds)].Value,
         _ => T["Run.Wod.ForTime"].Value,
@@ -42,6 +44,7 @@
         {
             AmrapPart amrap => Length(amrap.DurationSeconds),
             ForTimePart { TimeCapSeconds: { } cap } => T["Run.Wod.CapOf", Length(cap)].Value,
+            EmomPart { InTurn: true } turns => Length(turns.TotalSeconds),
             EmomPart emom => T["Run.Wod.Intervals", emom.IntervalCount, Length(emom.IntervalSeconds)].Value,
             _ => "",
         };
@@ -232,7 +235,7 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 @* A buy-in heads its lines and those of the rounds itself (#750). *@
 @if (block.Part is not AmrapPart { HasBuyIn: true })
 {
-<h3 class="part-label"><span class="part-kind">@T["Run.Wod.Lines." + (block.Part is AmrapPart { IsMaxReps: true } ? nameof(ForTimePart) : block.Part.GetType().Name)]</span></h3>
+<h3 class="part-label"><span class="part-kind">@T["Run.Wod.Lines." + block.Part switch { AmrapPart { IsMaxReps: true } => nameof(ForTimePart), EmomPart { InTurn: true } => "InTurn", var other => other.GetType().Name }]</span></h3>
 }
 <partial name="_CardPart" model="new CardPart(block.Part, new Dictionary<Guid, LiftMaxView>())" />
 </div>

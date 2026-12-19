@@ -197,6 +197,15 @@ public sealed class PartForm
     public List<int> BuyIn { get; set; } = [];
 
     /// <summary>
+    /// The durations of the lines of an EMOM done in turn (#743), each naming its line. The form keeps and corrects those of a
+    /// part that has some; only « WOD libre » gives them (ADR 0053).
+    /// </summary>
+    public List<LineIntervalForm> Intervals { get; set; } = [];
+
+    /// <summary>The duration of line <paramref name="line"/> as typed; null on a part that has none.</summary>
+    public LineIntervalForm? IntervalAt(int line) => Intervals.Find(x => x.Line == line);
+
+    /// <summary>
     /// The movements read from a photo that the catalogue does not know (#427), each to be created or replaced before
     /// the session can be saved. They are not lines yet: a line is added when the athlete resolves one.
     /// </summary>
@@ -272,7 +281,8 @@ public sealed class PartForm
     /// <summary>
     /// Gives every movement line exactly one quantity (#120): a line saved with several keeps its first (#92); a line
     /// without one gets the movement's default unit, or none, with its default value: the athlete's for a standard
-    /// quantity, 10 for cal, else empty. A rest line has no quantity and a line that takes no reps has no reps.
+    /// quantity, 10 for cal, else empty. A line of an EMOM done in turn has a duration in its place, so it starts empty
+    /// (#743). A rest line has no quantity and a line that takes no reps has no reps.
     /// </summary>
     public void OneQuantityPerLine(MovementChoices choices, Func<StandardKind, decimal> defaultFor)
     {
@@ -305,7 +315,7 @@ public sealed class PartForm
             }
 
             var (code, value) = DefaultQuantity(movement, defaultFor);
-            filled.Add(new QuantityForm { Line = line, Unit = code, Value = value });
+            filled.Add(new QuantityForm { Line = line, Unit = code, Value = IntervalAt(line) is null ? value : "" });
             // A set added before its line had a quantity starts in the same unit.
             MoreSets.ForEach(s => s.Unit = s.Line == line ? s.Unit ?? code : s.Unit);
         }
@@ -579,6 +589,7 @@ public sealed class PartForm
             BenchmarkVersion = part.BenchmarkVersion is { } level ? BenchmarkCatalogue.Code(level) : null,
             Movements = [.. lines.Select(sets => sets[0].MovementId.ToString())],
             BuyIn = [.. Enumerable.Range(0, lines.Count).Where(i => lines[i][0].IsBuyIn)],
+            Intervals = [.. lines.SelectMany((sets, line) => sets[0].IntervalSeconds is { } seconds ? [new LineIntervalForm { Line = line, Value = PartText.Duration(seconds) }] : Array.Empty<LineIntervalForm>())],
             Reps = [.. lines.Select(sets => RepsText(sets[0]))],
             Qty = [.. lines.SelectMany((sets, line) => units[line] is not { } unit
                 ? []
@@ -763,7 +774,7 @@ public sealed class PartForm
                 ? [new QuantityFields(q.Unit, q.Value, q.Pair && movement.IsBell, Allowed(movement, q))]
                 : [],
             set.Warmup)).ToList();
-        return new LineFields(movement.Id, sets[0].Reps, sets[0].Quantities, movement.IsRest, [.. sets.Skip(1)], sets[0].Warmup, LastRoundAt(index), ChosenType == PartType.Amrap && BuyIn.Contains(index));
+        return new LineFields(movement.Id, sets[0].Reps, sets[0].Quantities, movement.IsRest, [.. sets.Skip(1)], sets[0].Warmup, LastRoundAt(index), ChosenType == PartType.Amrap && BuyIn.Contains(index), ChosenType == PartType.Emom ? IntervalAt(index)?.Value : null);
     }
 }
 
@@ -772,6 +783,14 @@ public enum NewMovementError
 {
     NameLength,
     Duplicate,
+}
+
+/// <summary>How long a movement line lasts in an EMOM done in turn (#743), as typed: "0:30", or whole minutes.</summary>
+public sealed class LineIntervalForm
+{
+    public int Line { get; set; }
+
+    public string? Value { get; set; }
 }
 
 /// <summary>The quantity of a movement line, as typed (#92); a null or empty <see cref="Unit"/> is "—", no unit (#120).</summary>
@@ -910,6 +929,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
             ? $"mv{line + 1}{SetOfLine(error)}-q{q + 1}-unit"
             : $"mv{line + 1}{SetOfLine(error)}-q{q + 1}-value",
         (_, { } line) when error.Code == SessionError.MovementSetCountInvalid => $"mv{line + 1}-addset",
+        (_, { } line) when error.Code == SessionError.MovementIntervalInvalid => $"mv{line + 1}-int",
         (_, { } line) when error.Code is SessionError.LastRoundInvalid or SessionError.LastRoundOverCount => $"lr{line + 1}",
         (_, { } line) => $"mv{line + 1}{SetOfLine(error)}-reps",
         _ => FieldOf(error.Code),
@@ -936,7 +956,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
         SessionError.LiftRequired => "lift",
         SessionError.SetCountInvalid => "addset",
         SessionError.NoteTooLong => "note",
-        SessionError.MovementCountInvalid => "mv",
+        SessionError.MovementCountInvalid or SessionError.MinuteNotFilled or SessionError.TurnOverTotal => "mv",
         SessionError.MovementUnresolved => "unk",
         _ => "desc",
     };

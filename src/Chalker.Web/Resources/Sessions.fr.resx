@@ -2592,4 +2592,61 @@
   <data name="Steps.Type.Next" xml:space="preserve">
     <value>Et ensuite ?</value>
   </data>
+  <data name="Run.Wod.InTurn" xml:space="preserve">
+    <value>Chaque mouvement à son tour, en boucle</value>
+  </data>
+  <data name="Run.Wod.Lines.InTurn" xml:space="preserve">
+    <value>Un passage</value>
+  </data>
+  <data name="Movements.Interval" xml:space="preserve">
+    <value>Durée dans l’EMOM (m:ss)</value>
+  </data>
+  <data name="Error.MovementIntervalInvalid" xml:space="preserve">
+    <value>La durée va de 0:10 à 10:00.</value>
+  </data>
+  <data name="Error.MinuteNotFilled" xml:space="preserve">
+    <value>Les mouvements qui partagent une minute doivent faire 60 s en tout.</value>
+  </data>
+  <data name="Error.TurnOverTotal" xml:space="preserve">
+    <value>Un passage de tous les mouvements est plus long que l’EMOM.</value>
+  </data>
+  <data name="Steps.Type.Emom.Note" xml:space="preserve">
+    <value>Au chrono</value>
+  </data>
+  <data name="Steps.Duration.Total" xml:space="preserve">
+    <value>Durée totale</value>
+  </data>
+  <data name="Steps.Emom.Title" xml:space="preserve">
+    <value>Que fait-on à chaque minute ?</value>
+  </data>
+  <data name="Steps.Emom.Chosen" xml:space="preserve">
+    <value>Dans l’EMOM</value>
+  </data>
+  <data name="Steps.Emom.Turn" xml:space="preserve">
+    <value>Un passage de {0}</value>
+  </data>
+  <data name="Steps.Emom.Turns" xml:space="preserve">
+    <value>{0} fois</value>
+  </data>
+  <data name="Steps.Emom.Turns.Rest" xml:space="preserve">
+    <value>{0} fois, puis {1}</value>
+  </data>
+  <data name="Steps.Emom.Minute.One" xml:space="preserve">
+    <value>{0} fait {1} s. Les mouvements qui partagent une minute doivent faire 60 s en tout.</value>
+  </data>
+  <data name="Steps.Emom.Minute.Two" xml:space="preserve">
+    <value>{0} font {1} s à eux deux. Les mouvements qui partagent une minute doivent faire 60 s en tout.</value>
+  </data>
+  <data name="Steps.Emom.Minute.Other" xml:space="preserve">
+    <value>{0} font {1} s ensemble. Les mouvements qui partagent une minute doivent faire 60 s en tout.</value>
+  </data>
+  <data name="Steps.Emom.TooLong" xml:space="preserve">
+    <value>Un passage fait {0}, plus que l’EMOM de {1}.</value>
+  </data>
+  <data name="Steps.Score.Emom" xml:space="preserve">
+    <value>Reps et calories en tout</value>
+  </data>
+  <data name="Steps.Score.Emom.Hint" xml:space="preserve">
+    <value>Additionne tout : 40 cal + 90 reps = 130 reps.</value>
+  </data>
 </root>

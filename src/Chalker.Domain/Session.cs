@@ -439,10 +439,11 @@ public abstract class SessionPart
 
     /// <summary>
     /// Lists the lines, each as its sets in order; a set of a rest line carries its own rest (#561). The first
-    /// <paramref name="buyIn"/> lines are the buy-in of an AMRAP (#750).
+    /// <paramref name="buyIn"/> lines are the buy-in of an AMRAP (#750); <paramref name="intervals"/> are the durations of
+    /// the lines of an EMOM done in turn (#743).
     /// </summary>
-    internal void ListMovements(IEnumerable<(Guid MovementId, IReadOnlyList<(int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value, bool Pair)> Quantities, bool Warmup, int? RestSeconds)> Sets)> lines, int buyIn = 0) =>
-        Movements = [.. lines.SelectMany((line, i) => line.Sets.Select((set, s) => new PartMovement(i, s, line.MovementId, set.Reps, set.Quantities, set.RestSeconds, set.Warmup, i < buyIn)))];
+    internal void ListMovements(IEnumerable<(Guid MovementId, IReadOnlyList<(int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value, bool Pair)> Quantities, bool Warmup, int? RestSeconds)> Sets)> lines, int buyIn = 0, IReadOnlyList<int?>? intervals = null) =>
+        Movements = [.. lines.SelectMany((line, i) => line.Sets.Select((set, s) => new PartMovement(i, s, line.MovementId, set.Reps, set.Quantities, set.RestSeconds, set.Warmup, i < buyIn, intervals?[i])))];
 }
 
 /// <summary>
@@ -464,9 +465,10 @@ public sealed class PartMovement
     {
     }
 
-    internal PartMovement(int position, int setPosition, Guid movementId, int? reps, IEnumerable<(QuantityUnit Unit, decimal Value, bool Pair)> quantities, int? restSeconds = null, bool isWarmup = false, bool isBuyIn = false)
+    internal PartMovement(int position, int setPosition, Guid movementId, int? reps, IEnumerable<(QuantityUnit Unit, decimal Value, bool Pair)> quantities, int? restSeconds = null, bool isWarmup = false, bool isBuyIn = false, int? intervalSeconds = null)
     {
         IsWarmup = isWarmup;
+        IntervalSeconds = (short?)intervalSeconds;
         IsBuyIn = isBuyIn;
         RestSeconds = (short?)restSeconds;
         Id = Guid.CreateVersion7();
@@ -500,6 +502,17 @@ public sealed class PartMovement
     /// The lines of a buy-in come before those of a round.
     /// </summary>
     public bool IsBuyIn { get; private set; }
+
+    /// <summary>
+    /// How long the movement lasts in an EMOM whose movements are done in turn (#743, ADR 0053), the same on every set of the
+    /// line: 10 to 600 seconds. Null on an EMOM whose lines are what is done in each interval, on a rest and on other types.
+    /// </summary>
+    public short? IntervalSeconds { get; private set; }
+
+    /// <summary>The shortest and longest a movement of an EMOM lasts: those of its interval (#33).</summary>
+    public const int MinIntervalSeconds = 10;
+
+    public const int MaxIntervalSeconds = 600;
 
     /// <summary>1 to 999, or null when not given (#91).</summary>
     public short? Reps { get; private set; }
@@ -760,6 +773,12 @@ public sealed class EmomPart : SessionPart
     public int? TotalReps { get; private set; }
 
     public int TotalSeconds => IntervalSeconds * IntervalCount;
+
+    /// <summary>The movements follow one another, each for its duration, and start again until the total is reached (#743).</summary>
+    public bool InTurn => Movements.Any(m => m.IntervalSeconds is not null);
+
+    /// <summary>The durations are said only when one of them is not a minute (ADR 0053).</summary>
+    public bool ShowsIntervals => Movements.Any(m => m.IntervalSeconds is not (null or 60));
 
     public override bool HasScore => TotalReps is not null;
 

@@ -194,6 +194,15 @@ else
 {
     await Picker(i);
 }
+@if (!rest && part.IntervalAt(i) is { } lasts)
+{
+    // #743: kept and corrected on an EMOM that has durations; a line added to it lasts a minute until it is saved.
+    var lastsId = $"{p}-mv{m}-int";
+    var lastsError = Model.ErrorFor($"mv{m}-int");
+    var at = $"{n}.Intervals[{part.Intervals.IndexOf(lasts)}]";
+<div class="field if-emom"><label for="@lastsId">@T["Movements.Interval"]</label><input class="input input-num input-w4" type="text" id="@lastsId" name="@(at).Value" value="@lasts.Value" inputmode="text" maxlength="5" autocomplete="off" placeholder="1:00" data-interval aria-invalid="@(lastsError is null ? null : "true")" aria-describedby="@(lastsError is null ? null : $"{lastsId}-err")"><input type="hidden" name="@(at).Line" value="@i" data-interval-line>
+<partial name="_FieldError" model='($"{lastsId}-err", lastsError)' /></div>
+}
 @if (rest)
 {
     // #561: a rest line has sets like any line, each with its duration only, typed in its reps.

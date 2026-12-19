@@ -37,6 +37,11 @@ internal static class MovementTiles
             var heaviest = PartText.Loaded(sets).OrderByDescending(g => g.LoadKg).ThenByDescending(g => g.Reps).Cast<(string Text, int Reps, decimal LoadKg)?>().FirstOrDefault();
             var effort = heaviest is { } set && maxes.TryGetValue(sets[0].MovementId, out var max) ? SetEffortView.Of(set.Reps, set.LoadKg, max.Max) : null;
             var scheme = sets[0].IsBuyIn ? text.BuyIn(Scheme(sets).Replace(' ', '\u00a0')) : part is AmrapPart { IsMaxReps: true } ? text.MaxReps : Scheme(sets);
+            if (PartText.Interval(part, sets[0]) is { } lasts)
+            {
+                scheme = scheme.Length == 0 ? lasts : $"{lasts} · {scheme.Replace(' ', '\u00a0')}";
+            }
+
             if (differences is null)
             {
                 return new MovementTile(sets[0].Movement!.Name, scheme, effort);

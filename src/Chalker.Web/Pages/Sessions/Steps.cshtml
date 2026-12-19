@@ -25,6 +25,7 @@
  data-text-flow="@T["Steps.Title"]" data-text-part="@T["Part", "{0}"]" data-text-parts-one="@T["Steps.Parts.One"]" data-text-parts-other="@T["Steps.Parts.Other", "{0}"]" data-text-then="@T["Steps.Type.Next"]" data-text-reps-one="@T["Score.Reps.One", "{0}"]" data-text-reps-other="@T["Score.Reps.Other", "{0}"]" data-text-rounds="@T["Score.Amrap.Rounds", "{0}"]" data-text-extra="@T["Score.Amrap.Extra", "{0}", "{1}"]"
  data-text-times="@T["Error.TimesInvalid"]" data-text-empty="@T["Steps.Round.Empty"]" data-text-full="@T["Error.MovementCountInvalid"]" data-text-name="@T["Picker.New.Length", Movement.NameMinLength, Movement.NameMaxLength]" data-name-min="@Movement.NameMinLength" data-name-max="@Movement.NameMaxLength"
  data-text-bad-reps="@T["Steps.Figures.RepsInvalid"]" data-text-bad-volume="@T["Steps.Figures.VolumeInvalid"]" data-text-bad-load="@T["Steps.Figures.LoadInvalid"]"
+ data-text-emom="@T["Steps.Emom.Title"]" data-text-minute-one="@T["Steps.Emom.Minute.One", "{0}", "{1}"]" data-text-minute-two="@T["Steps.Emom.Minute.Two", "{0}", "{1}"]" data-text-minute-other="@T["Steps.Emom.Minute.Other", "{0}", "{1}"]" data-text-too-long="@T["Steps.Emom.TooLong", "{0}", "{1}"]" data-text-no-result="@T["Error.ResultRequired"]" data-text-bad-result="@T["Error.TotalRepsInvalid"]"
  data-text-buy-in="@T["BuyIn.Of", "{0}"]" data-text-max="@T["MaxReps"]" data-text-max-alone="@T["Steps.Round.MaxAlone", "{0}"]" data-text-no-date="@T["Error.DateRequired"]" data-text-bad-rounds="@T["Error.RoundsInvalid"]" data-text-bad-extra="@T["Error.ExtraRepsInvalid"]" data-text-over-round="@T["Error.LastRoundOverRound"]" data-text-bad-tile="@T["LastRound.Error", "{0}", "{1}"]" data-text-no-score="@T["Error.ScoreRequired"]">
 @if (Model.Errors.Count > 0)
 {
@@ -40,13 +41,13 @@
 
 <section class="stack" data-step="type" hidden>
 <partial name="_StepHead" model='new StepHead(back, T["Steps.Type.Title"])' />
-@* Each type joins with the story that builds its steps (#743 to #747). *@
-<ul class="picks picks-3 lift-picks"><li><a class="pick" href="#" data-type="amrap">@FigurePictogram.Seeded("Burpee")<span class="pick-name">@T["Type.Amrap"]</span><span class="pick-note">@T["Steps.Type.Amrap.Note"]</span></a></li></ul>
+@* Each type joins with the story that builds its steps (#744 to #747). *@
+<ul class="picks picks-3 lift-picks"><li><a class="pick" href="#" data-type="amrap">@FigurePictogram.Seeded("Burpee")<span class="pick-name">@T["Type.Amrap"]</span><span class="pick-note">@T["Steps.Type.Amrap.Note"]</span></a></li><li><a class="pick" href="#" data-type="emom">@FigurePictogram.Seeded("Bench press")<span class="pick-name">@T["Type.Emom"]</span><span class="pick-note">@T["Steps.Type.Emom.Note"]</span></a></li></ul>
 </section>
 
 <section class="stack" data-step="time" hidden>
 <partial name="_StepHead" model='new StepHead(back, T["Steps.Duration.Title"])' />
-<div class="stack-sm"><fieldset class="field"><legend class="label">@T["Steps.Duration"]</legend><div class="seg seg-values duration-tiles">
+<div class="stack-sm"><fieldset class="field"><legend class="label"><span data-for="amrap">@T["Steps.Duration"]</span><span data-for="emom" hidden>@T["Steps.Duration.Total"]</span></legend><div class="seg seg-values duration-tiles">
 @foreach (var minutes in StepsModel.UsualMinutes)
 {
 <div class="seg-item"><input type="radio" id="st-dur-@minutes" name="st-dur" value="@minutes" data-fill="st-duration"><label for="st-dur-@minutes">@minutes</label></div>
@@ -54,8 +55,10 @@
 </div></fieldset>
 <div class="wheel" role="group" aria-label="@T["Steps.Duration"]"><div class="wheel-unit"><input type="hidden" id="st-duration"><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="@T["Steps.Duration.Minutes"]" aria-valuemin="1" aria-valuemax="@(SessionInput.MaxDurationSeconds / 60)" data-wheel="st-duration" data-by="1" data-text="@T["Steps.Minutes", "{0}"]"></div><span class="unit" aria-hidden="true">min</span></div></div>
 <partial name="_StepError" model='"st-duration"' /></div>
+<div class="stack" data-for="amrap">
 <partial name="_Stepper" model='new StepperField("st-times", T["Field.Times"], T["Field.Times.Less"], T["Field.Times.More"], 1, SessionPart.MaxTimes, T["Steps.Times.Unit"])' />
 <label class="check"><input type="checkbox" id="st-buy-in"> @T["Steps.BuyIn.Start"]</label>
+</div>
 <div class="actionbar"><button type="button" class="btn btn-primary" data-next>@next</button></div>
 </section>
 
@@ -70,7 +73,9 @@
 
 <section class="stack" data-step="round" hidden>
 <partial name="_StepHead" model='new StepHead(back, T["Steps.Round.Title"])' />
+<div class="alert alert-error" id="st-minute-err" role="alert" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body"><span></span></p></div>
 <ol class="list" data-lines></ol>
+<p class="computed" data-turn="@T["Steps.Emom.Turn", "{0}"]" data-whole="@T["Steps.Emom.Turns", "{0}"]" data-rest="@T["Steps.Emom.Turns.Rest", "{0}", "{1}"]" hidden><span></span> <output class="score score-md"></output></p>
 <p class="hint" data-max-hint hidden>@T["Steps.Round.MaxHint"]</p>
 <div class="stack-sm"><button type="button" class="btn btn-block" data-add-move><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Steps.Round.Add"]</button>
 <partial name="_StepError" model='"st-round"' /></div>
@@ -86,7 +91,7 @@
 <li><a href="#st-g-@group" data-jump>@T["Group." + group]</a></li>
 }
 </ul></nav>
-<section class="stack-sm" data-chosen aria-labelledby="st-chosen-h" hidden><h2 class="part-label" id="st-chosen-h" data-lines-text="@T["Steps.Moves.Chosen"]" data-buy-in-text="@T["Steps.Moves.Chosen.BuyIn"]"></h2><ul class="picks picks-3 lift-picks"></ul></section>
+<section class="stack-sm" data-chosen aria-labelledby="st-chosen-h" hidden><h2 class="part-label" id="st-chosen-h" data-lines-text="@T["Steps.Moves.Chosen"]" data-buy-in-text="@T["Steps.Moves.Chosen.BuyIn"]" data-emom-text="@T["Steps.Emom.Chosen"]"></h2><ul class="picks picks-3 lift-picks"></ul></section>
 <p class="muted small num" role="status" data-found data-none="@T["Steps.Moves.None", "{0}"]" data-one="@T["Steps.Moves.One"]" data-other="@T["Steps.Moves.Other", "{0}"]" hidden></p>
 <div class="stack-sm" data-missing hidden><button type="button" class="btn btn-block" data-create><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> <span data-text="@T["Steps.Moves.Create", "{0}"]"></span></button><p class="hint">@T["Steps.Moves.Create.Hint"]</p></div>
 <partial name="_StepError" model='"st-q"' />
@@ -127,7 +132,8 @@
 <div class="seg-item"><input type="radio" id="st-sec-@seconds" name="st-sec" value="@seconds" data-fill="st-seconds"><label for="st-sec-@seconds">@PartText.Duration(seconds)</label></div>
 }
 </div></fieldset>
-<div class="wheel" role="group" aria-label="@T["Steps.Duration"]" data-least="@PartMovement.MinRestSeconds" data-most="@PartMovement.MaxRestSeconds"><input type="hidden" id="st-seconds"><div class="wheel-unit"><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="@T["Steps.Duration.Minutes"]" aria-valuemin="0" aria-valuemax="@(PartMovement.MaxRestSeconds / 60)" data-wheel="st-seconds" data-part="min" data-by="1" data-text="@T["Steps.Minutes", "{0}"]"></div><span class="unit" aria-hidden="true">min</span></div><div class="wheel-unit"><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="@T["Steps.Duration.Seconds"]" aria-valuemin="0" aria-valuemax="55" data-wheel="st-seconds" data-part="sec" data-by="5" data-text="@T["Steps.Seconds", "{0}"]"></div><span class="unit" aria-hidden="true">s</span></div></div></div>
+<div class="wheel" role="group" aria-label="@T["Steps.Duration"]" data-set-least="@PartMovement.MinRestSeconds" data-set-most="@PartMovement.MaxRestSeconds" data-emom-least="@PartMovement.MinIntervalSeconds" data-emom-most="@PartMovement.MaxIntervalSeconds"><input type="hidden" id="st-seconds"><div class="wheel-unit"><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="@T["Steps.Duration.Minutes"]" aria-valuemin="0" aria-valuemax="@(PartMovement.MaxRestSeconds / 60)" data-wheel="st-seconds" data-part="min" data-by="1" data-text="@T["Steps.Minutes", "{0}"]"></div><span class="unit" aria-hidden="true">min</span></div><div class="wheel-unit"><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="@T["Steps.Duration.Seconds"]" aria-valuemin="0" aria-valuemax="55" data-wheel="st-seconds" data-part="sec" data-by="5" data-text="@T["Steps.Seconds", "{0}"]"></div><span class="unit" aria-hidden="true">s</span></div></div>
+<partial name="_StepError" model='"st-seconds"' /></div>
 @foreach (var (load, unit, values, start, pair) in Model.Loads)
 {
 <div class="stack-sm" data-of="@load" data-load-unit="@unit" data-start="@PartForm.Number(start)" hidden><fieldset class="field"><legend class="label">@T[load == "box" ? "Steps.Figures.Height" : "Steps.Figures.Load"]</legend><div class="seg seg-values">
@@ -205,4 +211,9 @@
 <div data-in="reps"><div class="field"><label for="st-{p}-total">@T["Steps.Score.Total"]</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="st-{p}-total" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="st-{p}-total-hint st-{p}-total-err"><span class="unit">@T["Unit.Reps"]</span></div>
 <p class="hint" id="st-{p}-total-hint" hidden>@T["Steps.Score.NoBuyIn"]</p>
 <partial name="_StepError" model='"st-{p}-total"' /></div></div>
+</section></template>
+<template data-copy="emom"><section class="stack" aria-labelledby="st-{p}-h"><h2 id="st-{p}-h">@T["Steps.Score.Title"]</h2>
+<div class="field"><label for="st-{p}-total">@T["Steps.Score.Emom"]</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="st-{p}-total" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="st-{p}-total-hint st-{p}-total-err"><span class="unit" data-cal="cal">@T["Unit.Reps"]</span></div>
+<p class="hint" id="st-{p}-total-hint">@T["Steps.Score.Emom.Hint"]</p>
+<partial name="_StepError" model='"st-{p}-total"' /></div>
 </section></template>
