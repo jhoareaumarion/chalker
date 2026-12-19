@@ -1,6 +1,6 @@
 # 0006. Session parts in one table with typed columns
 
-- Status: accepted by the owner on 2026-12-04; the level (Rx or Scaled) is withdrawn: the owner removed the notion on 2026-12-06 and #39 is closed as not planned, so parts have no `level` or `scaling_note` column, except that a benchmark attempt is marked with its Rx, Scaled or Beginner version ([0047](0047-benchmarks.md), 2026-12-17); "the last save wins" is superseded by [0025](0025-offline-mode.md) (a conflict on `Version`); a part read from a photo is `source_kind = image` ([0041](0041-whiteboard-photo-reading.md), amended on 2026-12-15)
+- Status: accepted by the owner on 2026-12-04; the level (Rx or Scaled) is withdrawn: the owner removed the notion on 2026-12-06 and #39 is closed as not planned, so parts have no `level` or `scaling_note` column, except that a benchmark attempt is marked with its Rx, Scaled or Beginner version ([0047](0047-benchmarks.md), 2026-12-17); "the last save wins" is superseded by [0025](0025-offline-mode.md) (a conflict on `Version`); a part read from a photo is `source_kind = image` ([0041](0041-whiteboard-photo-reading.md), amended on 2026-12-15); amended by [0053](0053-wod-libre-step-by-step.md) on 2026-12-19 (a seventh part type, `rest`, and the reps missing of a capped For Time)
 - Date: 2026-12-04
 - Issues: #2, #26, #31, #32, #33, #38, #39, #43, #45
 

@@ -1,6 +1,6 @@
 # 0052. One button, « Nouvelle séance », asks the kind of session first; for a WOD, the date says whether it is done or to come
 
-- Status: accepted by the owner on 2026-12-18; amended the same day by the owner, on the mockup (#703): a fifth kind, « Renfo libre », opens an empty form, and the kinds stand in two sections
+- Status: accepted by the owner on 2026-12-18; amended the same day by the owner, on the mockup (#703): a fifth kind, « Renfo libre », opens an empty form, and the kinds stand in two sections; amended by [0053](0053-wod-libre-step-by-step.md) on 2026-12-19 (« Libre » opens the form one step at a time, with #748)
 - Date: 2026-12-18
 - Issues: #702, for #703 and #704 (epic #607)
 - Amends: [0041](0041-whiteboard-photo-reading.md) (where the photo is chosen), [0047](0047-benchmarks.md) (the choice « Benchmark » or « Personnalisée »), [0048](0048-home-page-of-the-day.md) (the buttons of Aujourd'hui) and [0049](0049-plan-any-session-and-planned-wods.md) (« Planifier une séance » and the plan mode of the form)

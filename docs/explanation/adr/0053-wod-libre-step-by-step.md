@@ -1,9 +1,9 @@
 # 0053. « Libre » is the session form shown one step at a time; a part gains rounds by block, a buy-in, durations, a % of 1RM and a rest
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-19, with the four points at its end
 - Date: 2026-12-19
 - Issues: #739, for #740 to #750 (epic #738)
-- Amends, once accepted: [0006](0006-session-parts-in-one-table.md) (a seventh type of part; the score of a capped For Time), [0015](0015-structured-movement-lines.md) and [0019](0019-sets-on-movement-lines.md) (what a line says), [0017](0017-force-part-several-lifts-and-a-cap.md) (a prescribed % on a set), [0032](0032-run-a-planned-session.md) (a rest the athlete planned), [0047](0047-benchmarks.md) (comparing capped attempts, and AMRAPs scored in reps) and [0052](0052-one-new-session-button.md) (what « Libre » opens)
+- Amends: [0006](0006-session-parts-in-one-table.md) (a seventh type of part; the score of a capped For Time), [0015](0015-structured-movement-lines.md) and [0019](0019-sets-on-movement-lines.md) (what a line says), [0017](0017-force-part-several-lifts-and-a-cap.md) (a prescribed % on a set), [0032](0032-run-a-planned-session.md) (a rest the athlete planned), [0047](0047-benchmarks.md) (comparing capped attempts, and AMRAPs scored in reps) and [0052](0052-one-new-session-button.md) (what « Libre » opens)
 - Builds on: [0025](0025-offline-mode.md) (the form is edited in the browser; draft and outbox)
 
 ## Context
@@ -83,9 +83,9 @@ Correcting a session, and « Refaire un autre jour », open today's form on part
 - Each story brings `data-model.md` and `features.md` in step.
 - M24 (#627) adds a load to bodyweight movements in today's form. Whichever ships second brings it to the other.
 
-## For the owner to check
+## Confirmed by the owner at acceptance
 
-The answers of #739 did not settle these; accepting the ADR accepts them.
+The answers of #739 did not settle these.
 
 1. A % uses an estimated 1RM too, marked « ≈ », not only a recorded one.
 2. A load worked out from a % is rounded to 2.5 kg.
