@@ -38,6 +38,7 @@ public enum SessionError
     LiftRequired,
     SetCountInvalid,
     SetRepsInvalid,
+    SetPercentInvalid,
     SetLoadRequired,
     SetLoadNotANumber,
     SetLoadTooPrecise,
@@ -126,7 +127,7 @@ public sealed record LineSetFields(string? Reps = null, IReadOnlyList<QuantityFi
 public sealed record QuantityFields(string? Unit, string? Value, bool Pair = false, IReadOnlyList<decimal>? Allowed = null);
 
 /// <summary>One Strength set as typed (#43), with the 0-based index of its lift among the part's lifts (#103).</summary>
-public sealed record SetFields(string? Reps, string? Load, int Lift = 0, bool Warmup = false, bool Failed = false, int? RepsInReserve = null);
+public sealed record SetFields(string? Reps, string? Load, int Lift = 0, bool Warmup = false, bool Failed = false, int? RepsInReserve = null, string? Percent = null);
 
 /// <summary>
 /// One part of the session form, with every value as typed. Only the fields of <see cref="Type"/> are read; a part
@@ -647,6 +648,7 @@ public static class SessionInput
         var warmups = new HashSet<int>();
         var failed = new HashSet<int>();
         var reserves = new Dictionary<int, int>();
+        var percents = new Dictionary<int, int>();
         for (var i = 0; i < sets.Count; i++)
         {
             var repsText = sets[i].Reps?.Trim() ?? "";
@@ -654,6 +656,15 @@ public static class SessionInput
             if (!repsOk)
             {
                 errors.Add(new(null, SessionError.SetRepsInvalid, i));
+            }
+
+            // The % of 1RM prescribed (#745) may be left out; typed, it is a whole number from 1 to 150.
+            var percentText = sets[i].Percent?.Trim() ?? "";
+            var percent = 0;
+            var percentOk = percentText.Length == 0 || (Whole(percentText, out percent) && percent is >= StrengthSet.MinPercent and <= StrengthSet.MaxPercent);
+            if (!percentOk)
+            {
+                errors.Add(new(null, SessionError.SetPercentInvalid, i));
             }
 
             var loadText = sets[i].Load?.Trim() ?? "";
@@ -671,8 +682,13 @@ public static class SessionInput
             }
 
             var lift = sets[i].Lift >= 0 && sets[i].Lift < lifts.Count ? lifts[sets[i].Lift] : null;
-            if (repsOk && loadError is null && lift is { } id)
+            if (repsOk && percentOk && loadError is null && lift is { } id)
             {
+                if (percentText.Length > 0)
+                {
+                    percents[valid.Count] = percent;
+                }
+
                 if (sets[i].Warmup)
                 {
                     warmups.Add(valid.Count);
@@ -698,7 +714,7 @@ public static class SessionInput
             errors.Add(new(null, SessionError.NoteTooLong));
         }
 
-        return errors.Count > 0 ? (null, errors) : (new StrengthPart(valid, cap!.Value, note, warmups, failed, fields.FirstPrSearch, reserves), errors);
+        return errors.Count > 0 ? (null, errors) : (new StrengthPart(valid, cap!.Value, note, warmups, failed, fields.FirstPrSearch, reserves, percents), errors);
     }
 
     /// <summary>

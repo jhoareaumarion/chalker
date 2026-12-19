@@ -2,6 +2,7 @@ using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Chalker.Web.Pages.Sessions;
 
@@ -39,9 +40,34 @@ internal sealed class StepsModel(ChalkerDbContext db, Clock clock, MovementCatal
     {
         await Prepare();
         Date = LocalNow;
+        await LoadMaxes();
     }
 
-    public Task<IActionResult> OnPostAsync() => SaveNew();
+    public async Task<IActionResult> OnPostAsync()
+    {
+        var result = await SaveNew();
+        // A refused post shows the page again, which needs the 1RMs a Force part works its loads out from.
+        if (result is PageResult)
+        {
+            await LoadMaxes();
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// The 1RM of each lift today, the one shown beside a lift everywhere (ADR 0020), put in the page: the % of a Force set is
+    /// worked out in the browser, which may be offline (#745).
+    /// </summary>
+    private IReadOnlyDictionary<Guid, LiftMaxView> _maxes = new Dictionary<Guid, LiftMaxView>();
+
+    /// <summary>The 1RM of a lift in kg to 0.5 kg, as a number the script reads; empty without one.</summary>
+    public string MaxOf(MovementChoice lift) => _maxes.TryGetValue(lift.Id, out var max) ? SetEffortView.Rounded(max.Max.LoadKg).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "";
+
+    /// <summary>The 1RM of the lift is an estimate, from a 3 or 5 rep max or another lift (ADR 0020), marked « ≈ ».</summary>
+    public bool IsEstimated(MovementChoice lift) => _maxes.TryGetValue(lift.Id, out var max) && (max.Max.Source != OneRepMaxSource.Recorded || max.Max.Converted);
+
+    private async Task LoadMaxes() => _maxes = (await SessionMaxes.Load(Db, Catalogue)).OfAll(Today);
 
     /// <summary>The groups of the choice of movements, in order; a rest is not a movement of a round here.</summary>
     public IReadOnlyList<(string Group, IReadOnlyList<MovementChoice> Movements)> Groups =>
@@ -87,4 +113,4 @@ internal sealed class StepsModel(ChalkerDbContext db, Clock clock, MovementCatal
 public sealed record StepHead(string BackUrl, string Title, string? Eyebrow = null, string? TitleAhead = null);
 
 /// <summary>A count changed with − and + in a step, or typed.</summary>
-public sealed record StepperField(string Id, string Label, string Less, string More, int Min, int Max, string? Unit = null, string? Hint = null);
+public sealed record StepperField(string Id, string Label, string Less, string More, int Min, int Max, string? Unit = null, string? Hint = null, int By = 1);

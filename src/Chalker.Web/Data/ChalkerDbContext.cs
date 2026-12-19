@@ -244,6 +244,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                 t.HasCheckConstraint("ck_strength_sets_reps", "reps between 1 and 100");
                 t.HasCheckConstraint("ck_strength_sets_load", "load_kg >= 0 and load_kg <= 500");
                 t.HasCheckConstraint("ck_strength_sets_reps_in_reserve", "reps_in_reserve is null or reps_in_reserve between 0 and 5");
+                t.HasCheckConstraint("ck_strength_sets_prescribed_percent", "prescribed_percent is null or prescribed_percent between 1 and 150");
             });
             set.Property(s => s.Id).ValueGeneratedNever();
             set.Property(s => s.LoadKg).HasPrecision(5, 2);

@@ -109,7 +109,7 @@ public class FailedSetsTests
         var part = new StrengthPart([(Squat, 1, 100m), (Squat, 1, 105m), (Squat, 1, 105m)], 1200, null, null, new HashSet<int> { 1, 2 });
 
         Assert.Equal([(Squat, 100m)], part.Heaviest());
-        Assert.Equal([(1, 1, 100m, false, false), (2, 1, 105m, false, true)], part.GroupedSets(Squat));
+        Assert.Equal([(1, 1, 100m, false, false, (int?)null), (2, 1, 105m, false, true, (int?)null)], part.GroupedSets(Squat));
     }
 
     [Fact]

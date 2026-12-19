@@ -144,6 +144,14 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 - In that case each last-round tile counts one set of its line, its last: « x sur 10 », not « x sur 50 ». The end-of-run score card (« Ton score ») follows the same rule for a planned AMRAP, from its planned lines. The rule is `SessionInput.RoundCounts`, mirrored by `roundCounts` in `session-form.js` (the run page gets the figures from the server).
 - With a single set on any counting line the rounds stay typed and a tile counts the sum of its line's sets, as in #521. The extra reps are never deduced from a partial last set: the tiles stay for that.
 
+### A Force part with the % of 1RM prescribed (#745)
+
+- « WOD libre » asks a Force part its time (1 to 120 min), then its lifts, lifts only, and for each lift its lines: sets (1 to 20 in all), reps (1 to 100), the % of 1RM prescribed (1 to 150, may be left out) and the load ([0053](../explanation/adr/0053-wod-libre-step-by-step.md)). No score is asked: with only Force parts, the step after them asks the date only.
+- The load follows the %: the % of the 1RM shown above the sets (recorded, or estimated and marked « ≈ », as everywhere, ADR 0020) rounded to 2.5 kg, worked out in the browser from the 1RM the page carries, so that it works offline. The athlete may type another load; changing the % works it out again. For a lift without a 1RM the load is typed.
+- The % is kept on the set (`strength_sets.prescribed_percent`) and said on the session page after its set group, « 3 × 5 @ 90 kg · 75 % »; sets of another % group apart. Records and PRs follow the load lifted, never the %. A planned part keeps its % through its run.
+- The session form keeps the % of a set as a hidden field and « Refaire un autre jour » copies it; a set added in the form has none. A part saved before has no %, and reads as before.
+- Nothing opens these steps yet (#748).
+
 ### Movement lines (AMRAP, For Time, EMOM, Renfo)
 
 - Up to 15 lines per part, each a catalogue movement ([0015](../explanation/adr/0015-structured-movement-lines.md)).

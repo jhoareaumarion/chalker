@@ -173,9 +173,11 @@ public static class SessionRun
                 var warmups = sets.Select((s, i) => (s.Step.Force!.IsWarmup, i)).Where(s => s.IsWarmup).Select(s => s.i).ToHashSet();
                 var failed = sets.Select((s, i) => (s.Result.Failed, i)).Where(s => s.Failed).Select(s => s.i).ToHashSet();
                 var reserves = sets.Select((s, i) => (s.Result.RepsInReserve, i)).Where(s => s.RepsInReserve is not null).ToDictionary(s => s.i, s => s.RepsInReserve!.Value);
+                // The % of 1RM prescribed stays with its set (#745); the load is the one lifted.
+                var percents = sets.Select((s, i) => (s.Step.Force?.PrescribedPercent, i)).Where(s => s.PrescribedPercent is not null).ToDictionary(s => s.i, s => (int)s.PrescribedPercent!.Value);
                 var force = new StrengthPart(
                     sets.Select(s => (s.Step.MovementId!.Value, Math.Clamp(s.Result.Reps ?? s.Step.Reps!.Value, 1, StrengthSet.MaxReps), Math.Clamp(s.Result.LoadKg ?? 0, 0, Kilograms.Max))),
-                    strength.CapSeconds ?? 0, strength.Note, warmups, failed, strength.FirstPrSearch, reserves);
+                    strength.CapSeconds ?? 0, strength.Note, warmups, failed, strength.FirstPrSearch, reserves, percents);
                 yield return Mark(force, part);
             }
 

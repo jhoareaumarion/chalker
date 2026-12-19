@@ -407,10 +407,10 @@ internal sealed class PartText(
 
     /// <summary>A Strength part's sets, identical consecutive ones grouped, numbers only (#43): "3 × 5 @ 100 kg".</summary>
     public IEnumerable<string> Sets(StrengthPart strength, Guid liftId) =>
-        Groups(strength, liftId).Select(g => text["Set.Group", g.Count, g.Reps, Kilograms(g.LoadKg)].Value + (g.Warmup ? $" {text["Set.Warmup"].Value}" : ""));
+        Groups(strength, liftId).Select(g => text["Set.Group", g.Count, g.Reps, Kilograms(g.LoadKg)].Value + (g.Percent is { } percent ? $" · {text["Set.Percent", percent].Value}" : "") + (g.Warmup ? $" {text["Set.Warmup"].Value}" : ""));
 
     /// <summary>The set groups behind <see cref="Sets"/>: warm-up sets group apart only when the feature is on (ADR 0022).</summary>
-    public IReadOnlyList<(int Count, int Reps, decimal LoadKg, bool Warmup, bool Failed)> Groups(StrengthPart strength, Guid liftId) =>
+    public IReadOnlyList<(int Count, int Reps, decimal LoadKg, bool Warmup, bool Failed, int? Percent)> Groups(StrengthPart strength, Guid liftId) =>
         strength.GroupedSets(liftId, settings.WarmupEnabled);
 
     /// <summary>The name of a lift of the part, from its sets as loaded.</summary>

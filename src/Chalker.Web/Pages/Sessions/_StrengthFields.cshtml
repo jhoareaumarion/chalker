@@ -52,6 +52,10 @@
 }@if (sets[i].Reserve is { } reserve)
 {
 <input type="hidden" name="@(n).Sets[@i].Reserve" value="@reserve">
+}@if (!string.IsNullOrWhiteSpace(sets[i].Percent))
+{
+@* #745: the % of 1RM prescribed in the steps, kept as it was; a set added here has none. *@
+<input type="hidden" name="@(n).Sets[@i].Percent" value="@sets[i].Percent" data-set-percent>
 }</th><td><input class="input input-num input-w4" type="text" inputmode="numeric" autocomplete="off" maxlength="3" id="@p-s@(s)-reps" name="@(n).Sets[@i].Reps" value="@sets[i].Reps" aria-label="@T["Sets.Reps.Label", j + 1]" data-set-reps data-set-label="@T["Sets.Reps.Label", "{0}"]" aria-invalid="@(repsError is null ? null : "true")" aria-describedby="@(repsError is null ? null : $"{p}-s{s}-reps-err")"><partial name="_FieldError" model='($"{p}-s{s}-reps-err", repsError)' /></td><td><input class="input input-num input-w6" type="text" inputmode="decimal" autocomplete="off" maxlength="6" id="@p-s@(s)-load" name="@(n).Sets[@i].Load" value="@sets[i].Load" aria-label="@T["Sets.Load.Label", j + 1]" data-set-load data-set-label="@T["Sets.Load.Label", "{0}"]" aria-invalid="@(loadError is null ? null : "true")" aria-describedby="@(loadError is null ? null : $"{p}-s{s}-load-err")"><partial name="_FieldError" model='($"{p}-s{s}-load-err", loadError)' /></td>@if (Settings.WarmupEnabled)
 {
 <td><label class="check"><input type="checkbox" name="@(n).Sets[@i].Warmup" value="true" checked="@sets[i].Warmup"><span class="visually-hidden" data-set-text="@T["Sets.Warmup.Label", "{0}"]">@T["Sets.Warmup.Label", j + 1]</span></label></td>
