@@ -51,13 +51,34 @@ else
 }
 else if (description.Length + lines.Count > 0)
 {
+    // #750: the buy-in of an AMRAP apart from its rounds.
+    var buyIn = lines.Count(sets => sets[0].IsBuyIn);
+@if (buyIn > 0)
+{
+<h3 class="label">@T["BuyIn"]</h3>
+}
 <ul class="movement-lines">
+@if (buyIn == 0)
+{
 @foreach (var written in description)
 {
 <li class="wod-line">@written</li>
 }
+}
 @foreach (var (sets, at) in lines.Select((sets, at) => (sets, at)))
 {
+    if (buyIn > 0 && at == buyIn)
+    {
+        // The text of the part is that of its rounds.
+        @:</ul>
+        @:<h3 class="label">@Text.AfterBuyIn(part)</h3>
+        @:<ul class="movement-lines">
+        foreach (var written in description)
+        {
+<li class="wod-line">@written</li>
+        }
+    }
+
     var line = Text.Line(part, sets);
     var marked = Model.Differences is { } own && Text.BenchmarkOf(part) is { } of
         ? Text.MarkedLine(line, sets, own.Where(d => d.Line == at), at < of.Version.Lines.Count ? of.Version.Lines[at] : null)

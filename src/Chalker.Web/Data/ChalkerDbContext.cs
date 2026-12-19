@@ -205,6 +205,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             listed.HasIndex(m => new { m.PartId, m.Position, m.SetPosition }).IsUnique();
             listed.Property(m => m.SetPosition).HasDefaultValue((short)0);
             listed.Property(m => m.IsWarmup).HasDefaultValue(false);
+            listed.Property(m => m.IsBuyIn).HasDefaultValue(false);
             listed.HasIndex(m => m.MovementId);
             listed.HasMany(m => m.Quantities).WithOne().HasForeignKey(q => q.LineId).OnDelete(DeleteBehavior.Cascade);
             listed.HasQueryFilter(OwnershipFilter, m => m.AthleteId == CurrentAthleteId);

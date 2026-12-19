@@ -875,7 +875,7 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
           && (count(tile.value.trim()) === null || count(tile.value.trim()) > Number(tile.dataset.count)));
         if (wrong) return { text: L.lELast.replace('{0}', wrong.dataset.name).replace('{1}', wrong.dataset.of), fields: [wrong] };
       }
-      return count(rounds.value.trim()) === 0 && extraOf(box) === 0 ? { text: L.lEScore, fields: [rounds] } : null;
+      return count(rounds.value.trim()) === 0 && extraOf(box) === 0 ? { text: L.lEScore, fields: [rounds.type === 'hidden' ? typed : rounds] } : null;
     }
     if (box.dataset.type === 'fortime') {
       const capped = box.querySelector('input[value="capped"]')?.checked;

@@ -30,6 +30,7 @@
     };
     string WodTarget(SessionPart part) => part switch
     {
+        AmrapPart { IsMaxReps: true } => T["Run.Wod.MaxReps"].Value,
         AmrapPart => T["Run.Wod.Amrap"].Value,
         EmomPart { IntervalSeconds: 60 } => T["Run.Wod.Emom"].Value,
         EmomPart emom => T["Run.Wod.EmomEvery", Length(emom.IntervalSeconds)].Value,
@@ -228,7 +229,11 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 {
 @* ADR 0049: a WOD is one step, its lines as the session's page shows them; the script shows them on that step. *@
 <div class="stack-sm" data-wod-lines>
-<h3 class="part-label"><span class="part-kind">@T["Run.Wod.Lines." + block.Part.GetType().Name]</span></h3>
+@* A buy-in heads its lines and those of the rounds itself (#750). *@
+@if (block.Part is not AmrapPart { HasBuyIn: true })
+{
+<h3 class="part-label"><span class="part-kind">@T["Run.Wod.Lines." + (block.Part is AmrapPart { IsMaxReps: true } ? nameof(ForTimePart) : block.Part.GetType().Name)]</span></h3>
+}
 <partial name="_CardPart" model="new CardPart(block.Part, new Dictionary<Guid, LiftMaxView>())" />
 </div>
 @* What the recap shows of it: the tiles of a round, as the session's card writes them (#717). *@
@@ -373,6 +378,16 @@ else if (block.Part.Description is { } description && block.Steps[0].Kind != Run
 <fieldset class="stack-sm" disabled>
 @switch (wod.Block.Part)
 {
+case AmrapPart { IsMaxReps: true } maxed:
+@* #750: the score is a number of reps, without the buy-in. *@
+<div class="field" data-type="amrap"><label for="@p-reps">@T["Steps.Score.Total"]</label><input type="hidden" name="@(n).Rounds" form="run-finish" value="0" data-rounds><div class="with-unit"><input class="input input-num input-w6" type="text" id="@p-reps" name="@(n).ExtraReps" form="run-finish" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="@(maxed.HasBuyIn ? $"{p}-hint" : null)" data-extra-reps><span class="unit">@T["Unit.Reps"]</span></div>
+@if (maxed.HasBuyIn)
+{
+<p class="hint" id="@p-hint">@T["Steps.Score.NoBuyIn"]</p>
+}
+<p class="error-msg" id="@p-err" data-error hidden><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span></span></p>
+</div>
+break;
 case AmrapPart:
 <fieldset class="field stack-sm" data-type="amrap"><legend class="label">@T["Field.Result"]</legend>
 <div class="score-line"><input class="input input-num input-w4" type="text" id="@p-rounds" name="@(n).Rounds" form="run-finish" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="@T["Field.Rounds"]" value="@wod.SetRounds" data-rounds hidden="@(wod.SetRounds is not null)">@if (wod.SetRounds is { } setRounds)

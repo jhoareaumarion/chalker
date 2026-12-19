@@ -46,7 +46,7 @@
 {
 <section class="card stack-sm" aria-label="@title"><h2 class="part-label"><span class="part-kind">@title</span></h2>
 <partial name="_CardPart" model="new CardPart(part, row.Maxes, row.PrSets, row.DifferencesOf(part))" />
-@if (!row.Planned && part is Chalker.Domain.AmrapPart or Chalker.Domain.ForTimePart or Chalker.Domain.EmomPart)
+@if (!row.Planned && part is Chalker.Domain.AmrapPart { HasBuyIn: false } or Chalker.Domain.ForTimePart or Chalker.Domain.EmomPart)
 {
 if (Text.BenchmarkOf(part) is null)
 {

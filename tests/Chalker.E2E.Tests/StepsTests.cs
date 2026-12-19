@@ -291,6 +291,110 @@ public sealed class StepsTests(PostgresServer postgres)
         Assert.Equal(720, (await Saved(phone)).Part.DurationSeconds);
     }
 
+    // #750: the buy-in is entered before the round, and counts nothing in the score.
+    [Fact]
+    public async Task A_buy_in_comes_before_a_movement_in_max_reps_and_the_score_is_a_number_of_reps()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await EnterBuyIn(page);
+        await Choose(page, "Burpee");
+        await page.Locator("#st-goal-max").CheckAsync();
+        await Assertions.Expect(page.Locator("#st-n")).ToBeHiddenAsync();
+        await Assertions.Expect(page.Locator("[data-of=max]")).ToHaveTextAsync("Autant de reps que possible dans le temps qui reste après le buy-in.");
+        await phone.AssertNoHorizontalScroll();
+        await Continue(page, "Ajouter");
+        await Continue(page);
+        await AssertStep(page, "Que fait-on dans un tour ?");
+        await Assertions.Expect(page.Locator("[data-step=round] .mv-sum")).ToHaveTextAsync(["Max reps"]);
+        await Assertions.Expect(page.Locator("[data-max-hint]")).ToBeVisibleAsync();
+        await Continue(page);
+
+        await AssertStep(page, "Date et score");
+        await Assertions.Expect(page.Locator("#st-p1-rounds")).ToBeHiddenAsync();
+        await Assertions.Expect(page.Locator("#st-p1-in-rounds")).ToBeHiddenAsync();
+        await Assertions.Expect(page.Locator("#st-p1-total-hint")).ToBeVisibleAsync();
+        await page.Locator("#st-p1-total").FillAsync("87");
+        await phone.AssertNoHorizontalScroll();
+        await Continue(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Passer" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-parts] .tile-scheme")).ToHaveTextAsync(["Buy-in 15 cal", "Max reps"]);
+        await Assertions.Expect(page.Locator("[data-parts] strong")).ToHaveTextAsync("87 reps");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+
+        var (_, part) = await Saved(phone);
+        Assert.Equal((0, 87, true, true), (part.Rounds, part.ExtraReps, part.HasBuyIn, part.IsMaxReps));
+        Assert.Equal(["Row erg", "Burpee"], part.Movements.OrderBy(m => m.Position).Select(m => m.Movement!.Name));
+    }
+
+    [Fact]
+    public async Task A_second_movement_asks_the_reps_of_the_one_in_max_reps_and_the_edit_form_keeps_the_buy_in_first()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await EnterBuyIn(page);
+        await Choose(page, "Burpee");
+        await page.Locator("#st-goal-max").CheckAsync();
+        await Continue(page, "Ajouter");
+        await Choose(page, "Pull-up");
+        await Assertions.Expect(page.Locator("#st-goal-max")).ToBeHiddenAsync();
+        await Continue(page, "Ajouter");
+        await Continue(page);
+        await Continue(page);
+        await Assertions.Expect(page.Locator("#st-round-err")).ToContainTextAsync("Indique les reps de Burpee.");
+        await page.Locator("[data-step=round] [data-edit]").First.ClickAsync();
+        await page.Locator("#st-n").FillAsync("12");
+        await Continue(page, "Enregistrer");
+        await Continue(page);
+
+        // The tiles are those of a round.
+        await AssertStep(page, "Date et score");
+        await Assertions.Expect(page.Locator("[data-scores] .tile-name")).ToHaveTextAsync(["Burpee", "Pull-up"]);
+        await page.Locator("#st-p1-rounds").FillAsync("5");
+        await page.Locator("#st-p1-lr1").FillAsync("7");
+        await Continue(page);
+        await Continue(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+        var (session, part) = await Saved(phone);
+        Assert.Equal((5, 7), (part.Rounds, part.ExtraReps));
+        Assert.Equal([0, 7, 0], part.LastRoundReps!);
+
+        // Duplicated in the session form, a line of the buy-in stays in it, before the round.
+        await page.Visit($"/sessions/{session.Id}/edit");
+        await page.Locator("#partie-1 .mv-item .line-menu summary").First.ClickAsync();
+        await page.Locator("#partie-1 .mv-item [data-act=mv-dup]").First.ClickAsync();
+        await Assertions.Expect(page.Locator("#partie-1 [data-buy-in]")).ToHaveCountAsync(2);
+        await page.Locator("#session-form button[type=submit]:visible").Last.ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+        (_, part) = await Saved(phone);
+        Assert.Equal([true, true, false, false], part.Movements.OrderBy(m => m.Position).Select(m => m.IsBuyIn));
+        Assert.Equal((5, 7), (part.Rounds, part.ExtraReps));
+    }
+
+    // 12 minutes that start with 15 cal on the rower, up to the movements of the round.
+    private static async Task EnterBuyIn(IPage page)
+    {
+        await page.Visit(Address);
+        await Tile(page, "AMRAP").ClickAsync();
+        await page.Locator("#st-buy-in").CheckAsync();
+        await Continue(page);
+        await AssertStep(page, "Quel buy\u2011in ?");
+        await Continue(page);
+        await Assertions.Expect(page.Locator("#st-buyIn-err")).ToBeVisibleAsync();
+        await page.Locator("[data-step=buyIn] [data-add-move]").ClickAsync();
+        await Choose(page, "Row erg");
+        await Assertions.Expect(page.Locator("#st-goal-max")).ToBeHiddenAsync();
+        await page.Locator("#st-n").FillAsync("15");
+        await Continue(page, "Ajouter");
+        await Assertions.Expect(page.Locator("#st-chosen-h")).ToHaveTextAsync("Dans le buy-in");
+        await Continue(page);
+        await AssertStep(page, "Quel buy\u2011in ?");
+        await Continue(page);
+        await AssertStep(page, "Quels mouvements ?");
+    }
+
     // One round of 10 burpees, up to the date and the score.
     private static async Task EnterRound(IPage page)
     {

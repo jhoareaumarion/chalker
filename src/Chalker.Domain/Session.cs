@@ -437,9 +437,12 @@ public abstract class SessionPart
         Position = (short)position;
     }
 
-    /// <summary>Lists the lines, each as its sets in order; a set of a rest line carries its own rest (#561).</summary>
-    internal void ListMovements(IEnumerable<(Guid MovementId, IReadOnlyList<(int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value, bool Pair)> Quantities, bool Warmup, int? RestSeconds)> Sets)> lines) =>
-        Movements = [.. lines.SelectMany((line, i) => line.Sets.Select((set, s) => new PartMovement(i, s, line.MovementId, set.Reps, set.Quantities, set.RestSeconds, set.Warmup)))];
+    /// <summary>
+    /// Lists the lines, each as its sets in order; a set of a rest line carries its own rest (#561). The first
+    /// <paramref name="buyIn"/> lines are the buy-in of an AMRAP (#750).
+    /// </summary>
+    internal void ListMovements(IEnumerable<(Guid MovementId, IReadOnlyList<(int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value, bool Pair)> Quantities, bool Warmup, int? RestSeconds)> Sets)> lines, int buyIn = 0) =>
+        Movements = [.. lines.SelectMany((line, i) => line.Sets.Select((set, s) => new PartMovement(i, s, line.MovementId, set.Reps, set.Quantities, set.RestSeconds, set.Warmup, i < buyIn)))];
 }
 
 /// <summary>
@@ -461,9 +464,10 @@ public sealed class PartMovement
     {
     }
 
-    internal PartMovement(int position, int setPosition, Guid movementId, int? reps, IEnumerable<(QuantityUnit Unit, decimal Value, bool Pair)> quantities, int? restSeconds = null, bool isWarmup = false)
+    internal PartMovement(int position, int setPosition, Guid movementId, int? reps, IEnumerable<(QuantityUnit Unit, decimal Value, bool Pair)> quantities, int? restSeconds = null, bool isWarmup = false, bool isBuyIn = false)
     {
         IsWarmup = isWarmup;
+        IsBuyIn = isBuyIn;
         RestSeconds = (short?)restSeconds;
         Id = Guid.CreateVersion7();
         Position = (short)position;
@@ -490,6 +494,12 @@ public sealed class PartMovement
 
     /// <summary>A warm-up set counts nothing in the muscle map (ADR 0020).</summary>
     public bool IsWarmup { get; private set; }
+
+    /// <summary>
+    /// The line is in the buy-in of an AMRAP (#750, ADR 0053): done once before the rounds, it counts nothing in the score.
+    /// The lines of a buy-in come before those of a round.
+    /// </summary>
+    public bool IsBuyIn { get; private set; }
 
     /// <summary>1 to 999, or null when not given (#91).</summary>
     public short? Reps { get; private set; }
@@ -644,6 +654,17 @@ public sealed class AmrapPart : SessionPart
     /// part has no line that counts, and for a part saved before #521.
     /// </summary>
     public int[]? LastRoundReps { get; private set; }
+
+    /// <summary>Whether the rounds come after a buy-in (#750).</summary>
+    public bool HasBuyIn => Movements.Any(m => m.IsBuyIn);
+
+    /// <summary>
+    /// The rounds are a single movement in max reps (#750, ADR 0053), told by its line alone: no reps, nothing that counts
+    /// and no text that would say them. The score is then a number of reps: a part saved with rounds is not one.
+    /// </summary>
+    public bool IsMaxReps => Description is null && Rounds is null or 0
+        && Movements.Where(m => !m.IsBuyIn).ToList() is [{ RestSeconds: null } only]
+        && PartMovement.Count(only.Reps, only.Quantities.Select(q => (q.Unit, q.Value))) == 0;
 
     public override bool HasScore => Rounds is not null;
 
