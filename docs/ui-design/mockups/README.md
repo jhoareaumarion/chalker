@@ -154,7 +154,7 @@ ADR 0053, mockup #740. One question per page, in the manner of the preparation o
 | `wod-libre-fin-sans-score.html` | End of a WOD without a score: Only Force, Renfo, Repos or free text: the date alone. | #741, #745 |
 | `wod-libre-fin-a-venir.html` | End of a WOD to come: A later date: the score goes away. | #741 |
 | `wod-libre-rpe.html` | The RPE: Optional: « Passer » goes on without. | #741 |
-| `wod-libre-resume.html` | The summary of a WOD done: Each line goes back to its step; then « Enregistrer la séance ». | #741, #742 |
+| `wod-libre-resume.html` | The summary of a WOD done: The date, one card per part with its tiles and score, the RPE; then « Enregistrer la séance ». | #741, #742 |
 | `wod-libre-resume-a-venir.html` | The summary of a WOD to come: No score, no RPE, « Planifier ». | #741 |
 | `wod-libre-sans-script.html` | Without script: The steps need the script; the form does not. | #748 |
 | `wod-libre-seance.html` | The session’s page, with everything a part gains: Prescribed %, a rest, a buy-in, durations, blocks of rounds, reps missing. | #743, #744, #745, #747, #749, #750 |
