@@ -130,12 +130,12 @@ Fields that depend on a choice are shown without script. The wrapper takes `.con
 
 ## Part type
 
-The type of a session part (#78) is a segmented choice of five radios in `.seg.seg-types`: a 3 + 2 grid on a phone, one row from 35rem. The part takes `.part-typed`, and each radio takes `.t-amrap`, `.t-fortime`, `.t-emom`, `.t-strength` or `.t-free`. The page holds the fields of every type, and CSS shows those of the checked type, so choosing a type needs no round trip:
+The type of a session part (#78) is a segmented choice of six radios in `.seg.seg-types`: a grid of three on a phone, one row from 35rem. The part takes `.part-typed`, and each radio takes `.t-amrap`, `.t-fortime`, `.t-emom`, `.t-strength`, `.t-accessory` or `.t-free`. A part that is a rest has a seventh, `.t-rest`, which no other part is offered (#747). The page holds the fields of every type, and CSS shows those of the checked type, so choosing a type needs no round trip:
 
-- `.if-amrap`, `.if-fortime`, `.if-emom`, `.if-strength` or `.if-free`: one type.
+- `.if-amrap`, `.if-fortime`, `.if-emom`, `.if-strength`, `.if-free` or `.if-rest`: one type.
 - `.if-blocked`: For Time and Renfo, the two types made of blocks of rounds (#746).
 - `.if-scored`: AMRAP, For Time and EMOM.
-- `.if-text`: every type but Strength. The WOD or description field is shared, so its text survives a change of type; its label and hint are two spans with `.if-scored` and `.if-free`.
+- `.if-text`: every type but Strength and the rest. The WOD or description field is shared, so its text survives a change of type; its label and hint are two spans with `.if-scored` and `.if-free`.
 - `.if-untyped`: the hint shown while no type is chosen. A new part has none.
 
 The server reads only the fields of the posted type. A browser without `:has()` shows every block.

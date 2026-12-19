@@ -24,6 +24,9 @@ internal sealed class StepsModel(ChalkerDbContext db, Clock clock, MovementCatal
     /// </summary>
     public static readonly IReadOnlyList<(int Seconds, string Renfo)> UsualSeconds = [(30, "all"), (40, "other"), (45, "renfo"), (60, "all"), (90, "all"), (120, "other"), (180, "other"), (240, "other"), (300, "other")];
 
+    /// <summary>The durations of a rest between two parts offered in one tap (#747), in seconds.</summary>
+    public static readonly IReadOnlyList<int> UsualRests = [30, 60, 90, 120, 150, 180, 240, 300];
+
     /// <summary>The weights of a wall ball; today's form takes any.</summary>
     public static readonly IReadOnlyList<decimal> BallKg = [6m, 9m];
 

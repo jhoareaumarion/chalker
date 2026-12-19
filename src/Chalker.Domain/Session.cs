@@ -326,14 +326,14 @@ public abstract class SessionPart
     public short Position { get; private set; }
 
     /// <summary>
-    /// The workout text as the athlete typed it, line breaks kept. Null for a Strength part, and for a WOD part
+    /// The workout text as the athlete typed it, line breaks kept. Null for a Strength part, for a rest, and for a WOD part
     /// described by its movement lines only (#91).
     /// </summary>
     public string? Description { get; private set; }
 
     public PartSource SourceKind { get; private set; }
 
-    /// <summary>How many times the part was done, 1 to 10 (#101); always 1 for a Free-form part.</summary>
+    /// <summary>How many times the part was done, 1 to 10 (#101); always 1 for a Free-form part and for a rest.</summary>
     public short Times { get; private set; } = 1;
 
     /// <summary>The most times a part can be repeated (#101).</summary>
@@ -668,6 +668,26 @@ public sealed class AccessoryPart : SessionPart
 }
 
 /// <summary>
+/// A rest between two parts (#747, ADR 0053): a duration and nothing else, with no text, movement, score or count. A session
+/// has at least one part that is not a rest.
+/// </summary>
+public sealed class RestPart : SessionPart
+{
+    private RestPart()
+    {
+    }
+
+    public RestPart(int restSeconds)
+        : base(null)
+    {
+        RestSeconds = (short)restSeconds;
+    }
+
+    /// <summary>How long it lasts, in the bounds of a rest line: 0:05 to 30:00.</summary>
+    public short RestSeconds { get; private set; }
+}
+
+/// <summary>
 /// As many rounds as possible in a duration (#31). The score is rounds plus extra reps, at least one above 0; the extra
 /// reps are those of the last round, entered movement by movement (#521) when the part has lines that count. A part of a
 /// plan has no score yet: both are null (ADR 0049).
@@ -991,4 +1011,5 @@ public enum PartType
     Emom,
     Strength,
     Accessory,
+    Rest,
 }

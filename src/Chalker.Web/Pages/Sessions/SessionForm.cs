@@ -15,7 +15,15 @@ public sealed class PartForm
         (PartType.Strength, "strength"),
         (PartType.Accessory, "accessory"),
         (PartType.FreeForm, "free_form"),
+        (PartType.Rest, "rest"),
     ];
+
+    /// <summary>
+    /// The types the form offers a part of type <paramref name="chosen"/>: a rest (#747) is entered step by step, and the form
+    /// shows and keeps one without offering it to another part (ADR 0053).
+    /// </summary>
+    public static IEnumerable<(PartType Type, string Value)> Offered(PartType? chosen) =>
+        Types.Where(t => t.Type != PartType.Rest || chosen == PartType.Rest);
 
     /// <summary>The name a type goes by in the classes that show its fields (<c>t-amrap</c>, <c>if-amrap</c>, #78).</summary>
     public static string ClassOf(PartType type) => type switch
@@ -25,6 +33,7 @@ public sealed class PartForm
         PartType.Emom => "emom",
         PartType.Strength => "strength",
         PartType.Accessory => "accessory",
+        PartType.Rest => "rest",
         _ => "free",
     };
 
@@ -66,6 +75,9 @@ public sealed class PartForm
 
     /// <summary>The count typed, when it is a whole number from 1 to 10.</summary>
     public int? TimesValue => int.TryParse(Times, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var t) && t is >= 1 and <= SessionPart.MaxTimes ? t : null;
+
+    /// <summary>The duration of a rest between two parts (#747), as typed: "2:00", or whole minutes.</summary>
+    public string? Rest { get; set; }
 
     /// <summary>The AMRAP duration in whole minutes (#121), as typed.</summary>
     public string? DurationMin { get; set; }
@@ -644,6 +656,9 @@ public sealed class PartForm
             case FreeFormPart:
                 form.Type = "free_form";
                 break;
+            case RestPart rest:
+                (form.Type, form.Rest) = ("rest", PartText.Duration(rest.RestSeconds));
+                break;
             case AccessoryPart:
                 form.Type = "accessory";
                 // #714: a hold planned without its load still asks for one, in kg.
@@ -798,6 +813,7 @@ public sealed class PartForm
         TotalRound: TotalRound,
         RepsMissing: RepsMissing,
         BlockRounds: BlockRounds,
+        Rest: Rest,
         FullRound: LastRoundState switch { "full" => true, "partial" => false, _ => null },
         Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Index: i)).Where(l => l.Choice is not null)
             .Select(l => Line(l.Choice!, l.Index))]);
@@ -1036,6 +1052,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
         SessionError.ResultRequired or SessionError.TotalRepsInvalid or SessionError.ResultTooEarly => "totalreps",
         SessionError.TypeRequired => "t-amrap",
         SessionError.TimesInvalid => "times",
+        SessionError.PartRestInvalid => "rest",
         SessionError.LiftRequired => "lift",
         SessionError.SetCountInvalid => "addset",
         SessionError.NoteTooLong => "note",

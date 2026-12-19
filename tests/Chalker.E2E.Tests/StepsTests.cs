@@ -1209,6 +1209,175 @@ public sealed class StepsTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("main .card .part-kind")).ToHaveTextAsync("4× Renfo");
     }
 
+    // #747: a rest between two parts is one page, shown at its place, corrected, refused and kept by the session form.
+    [Fact]
+    public async Task A_rest_between_two_parts_is_a_duration_and_has_no_score()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit(Address);
+        await AddAmrap(page, 12, "Burpee");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter une partie" }).ClickAsync();
+        await phone.AssertNoHorizontalScroll();
+        await Tile(page, "Repos").ClickAsync();
+
+        // The tiles and the wheel show one value, whichever was touched, within its bounds.
+        await AssertStep(page, "Combien de repos ?");
+        await Assertions.Expect(page.Locator("[data-step=rest] .eyebrow")).ToHaveTextAsync("WOD libre · Partie 2 · Repos");
+        await Assertions.Expect(page.Locator("#st-rest-120")).ToBeCheckedAsync();
+        await phone.AssertNoHorizontalScroll();
+        await page.Locator("#st-rest-30").CheckAsync();
+        var minutes = page.Locator("[data-wheel=st-rest][data-part=min]");
+        var seconds = page.Locator("[data-wheel=st-rest][data-part=sec]");
+        await Assertions.Expect(seconds).ToHaveAttributeAsync("aria-valuenow", "30");
+        await seconds.PressAsync("Home");
+        await Assertions.Expect(seconds).ToHaveAttributeAsync("aria-valuenow", "5");
+        await minutes.PressAsync("End");
+        await Assertions.Expect(seconds).ToHaveAttributeAsync("aria-valuenow", "0");
+        await page.Locator("#st-rest-90").CheckAsync();
+        await minutes.PressAsync("ArrowUp");
+        await Assertions.Expect(page.Locator("#st-rest-150")).ToBeCheckedAsync();
+        await Continue(page);
+
+        // Listed with its duration and no movement; corrected, it comes back to the list.
+        await AssertStep(page, "Une autre partie ?");
+        var titles = page.Locator("[data-listed] .part-kind");
+        await Assertions.Expect(titles).ToHaveTextAsync(["AMRAP 12′", "Repos 2:30"]);
+        await Assertions.Expect(page.Locator("[data-listed] > li").Nth(1).Locator(".part-tiles")).ToHaveCountAsync(0);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter une partie" }).ClickAsync();
+        await AddAmrap(page, 20, "Row erg");
+        await titles.Nth(1).ClickAsync();
+        await AssertStep(page, "Combien de repos ?");
+        await Assertions.Expect(page.Locator("#st-rest-150")).ToBeCheckedAsync();
+        await page.Locator("#st-rest-180").CheckAsync();
+        await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+        await Assertions.Expect(titles).ToHaveTextAsync(["AMRAP 12′", "Repos 3:00", "AMRAP 20′"]);
+        await phone.AssertNoHorizontalScroll();
+        await Continue(page);
+
+        // Each AMRAP has its score, the rest none.
+        await AssertStep(page, "Date et score");
+        await Assertions.Expect(page.Locator("[data-scores] > section > h2")).ToHaveTextAsync(["AMRAP 12′", "AMRAP 20′"]);
+        await page.Locator("#st-p1-rounds").FillAsync("5");
+        await page.Locator("#st-p3-rounds").FillAsync("4");
+        await Continue(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Passer" }).ClickAsync();
+        await AssertStep(page, "Ta séance");
+        await Assertions.Expect(page.Locator("[data-parts] a.stretched")).ToHaveTextAsync(["AMRAP 12′", "Repos 3:00", "AMRAP 20′"]);
+        await Assertions.Expect(page.Locator("[data-parts] strong")).ToHaveTextAsync(["5t", "", "4t"]);
+        await phone.AssertNoHorizontalScroll();
+
+        // A duration the wheel cannot give, refused by the server, is said on its page.
+        await page.Locator("[data-parts] a.stretched").Nth(1).ClickAsync();
+        await page.Locator("#st-rest").EvaluateAsync("field => { field.value = '3600'; field.form.dispatchEvent(new Event('input')); field.closest('section').querySelector('[data-next]').click(); }");
+        await AssertStep(page, "Ta séance");
+        phone.ExpectErrors = true;
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#st-rest-err")).ToHaveTextAsync("Le repos va de 0:05 à 30:00.");
+        phone.ExpectErrors = false;
+        await AssertStep(page, "Combien de repos ?");
+        await page.Locator("#st-rest-120").CheckAsync();
+        await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+        await Continue(page);
+        await Continue(page);
+        await Continue(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+        Assert.Equal("AMRAP 12 5, rest 120, AMRAP 20 4", await Rests(phone));
+
+        // At its place on the page and the card; the title leaves it out.
+        await Assertions.Expect(page.Locator("main h1")).ToHaveTextAsync("AMRAP 12′ + AMRAP 20′");
+        await Assertions.Expect(page.Locator("main .card .part-kind")).ToHaveTextAsync(["AMRAP 12′", "Repos 2:00", "AMRAP 20′"]);
+        await phone.AssertNoHorizontalScroll();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Modifier" }).ClickAsync();
+
+        // The session form shows the duration and none of the fields of the other types.
+        var rest = page.Locator("#partie-2");
+        await Assertions.Expect(rest.Locator("#p2-rest")).ToHaveValueAsync("2:00");
+        await Assertions.Expect(rest.Locator("input:not([type=radio]):visible, textarea:visible")).ToHaveCountAsync(1);
+        await Assertions.Expect(page.Locator("#partie-1").GetByText("Repos", new() { Exact = true })).ToHaveCountAsync(0);
+        await rest.ScrollIntoViewIfNeededAsync();
+        await phone.AssertNoHorizontalScroll();
+        await rest.Locator("#p2-rest").FillAsync("1:30");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer" }).ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+        Assert.Equal("AMRAP 12 5, rest 90, AMRAP 20 4", await Rests(phone));
+        await page.Visit("/sessions");
+        await Assertions.Expect(page.Locator("li.session-fold .part-kind")).ToHaveTextAsync(["AMRAP 12′", "Repos 1:30", "AMRAP 20′"]);
+        await phone.AssertNoHorizontalScroll();
+    }
+
+    // #747: a session of rests only goes no further than the list; planned, the rest is counted down in the run.
+    [Fact]
+    public async Task A_rest_alone_is_refused_and_a_planned_one_is_counted_down_between_its_parts()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit(Address);
+        await Tile(page, "Repos").ClickAsync();
+        await page.Locator("#st-rest-180").CheckAsync();
+        await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+        await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+        await Assertions.Expect(page.Locator("#st-parts-err")).ToHaveTextAsync("Ajoute une partie qui n’est pas un repos.");
+        await phone.AssertNoHorizontalScroll();
+
+        // Left there, it comes back.
+        await page.Visit("/sessions");
+        await page.Visit(Address);
+        await Assertions.Expect(page.GetByText("Saisie reprise")).ToBeVisibleAsync();
+        await AssertStep(page, "Une autre partie ?");
+        var titles = page.Locator("[data-listed] .part-kind");
+        await Assertions.Expect(titles).ToHaveTextAsync(["Repos 3:00"]);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter une partie" }).ClickAsync();
+        await AddAmrap(page, 12, "Burpee");
+        await page.Locator("[data-listed] > li").Nth(1).Locator("summary").ClickAsync();
+        await page.Locator("[data-listed] > li").Nth(1).GetByRole(AriaRole.Button, new() { Name = "Monter" }).ClickAsync();
+        await Assertions.Expect(titles).ToHaveTextAsync(["AMRAP 12′", "Repos 3:00"]);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter une partie" }).ClickAsync();
+        await AddAmrap(page, 20, "Row erg");
+        await Continue(page);
+        await page.Locator("#date").FillAsync(TimeZoneInfo.ConvertTime(phone.App.Time.GetUtcNow().AddMinutes(2), TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris")).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture));
+        await Continue(page);
+        await AssertStep(page, "Ta séance");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Planifier" }).ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+        Assert.Equal("AMRAP 12 -, rest 180, AMRAP 20 -", await Rests(phone));
+
+        // The run counts it down after the first part, and says what comes next.
+        await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Terminé", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Locator("#run-phase")).ToHaveTextAsync("Récupère");
+        await Assertions.Expect(page.Locator("#run-timer")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("^(3:00|2:5[0-9])$"));
+        await Assertions.Expect(page.Locator("#run-sets h2")).ToHaveTextAsync("Puis AMRAP B");
+        await phone.AssertNoHorizontalScroll();
+        var pass = page.GetByRole(AriaRole.Button, new() { Name = "Passer le repos" });
+        await pass.ClickAsync();
+        await pass.ClickAsync();
+        await Assertions.Expect(page.Locator("#run-name")).ToHaveTextAsync("AMRAP 20 min");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Terminé", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Textbox, new() { Name = "Tours complets" }).Nth(0).FillAsync("6");
+        await page.GetByRole(AriaRole.Textbox, new() { Name = "Tours complets" }).Nth(1).FillAsync("7");
+        await page.Locator("#run-score").GetByRole(AriaRole.Button, new() { Name = "Continuer" }).ClickAsync();
+        await phone.AssertNoHorizontalScroll();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
+        await Assertions.Expect(page.Locator("main .score-hero")).ToContainTextAsync("6t");
+        Assert.Equal("AMRAP 12 6, rest 180, AMRAP 20 7", await Rests(phone));
+        await Assertions.Expect(page.Locator("main .card .part-kind")).ToHaveTextAsync(["AMRAP 12′", "Repos 3:00", "AMRAP 20′"]);
+    }
+
+    // "AMRAP 12 5, rest 120": the minutes and the rounds of each AMRAP, the seconds of each rest.
+    private static async Task<string> Rests(Phone phone) => string.Join(", ", (await SavedSession(phone)).Parts.OrderBy(p => p.Position).Select(p => p switch
+    {
+        RestPart rest => $"rest {rest.RestSeconds}",
+        AmrapPart amrap => $"AMRAP {amrap.DurationSeconds / 60} {amrap.Rounds?.ToString(CultureInfo.InvariantCulture) ?? "-"}",
+        _ => p.GetType().Name,
+    }));
+
     private const string RenfoLines = "DB Row 12 22.5kg×2 b0 | Plank - 10kg 45s b0 | Push-up - 30s b1 | Row erg - 60s b1";
 
     // Each line, one set: its reps, its quantity and its block.
