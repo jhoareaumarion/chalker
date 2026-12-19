@@ -124,7 +124,7 @@ ADR 0053, mockup #740. One question per page, in the manner of the preparation o
 | `wod-libre-amrap-2-buyin.html` | AMRAP 2: the buy-in: Movements done once, left out of the score. | #750 |
 | `wod-libre-amrap-3-tour.html` | AMRAP 3: one round: The movements of a round, each with its figures. | #741 |
 | `wod-libre-amrap-3-max-reps.html` | AMRAP 3, variant: max reps after a buy-in: 15 cal of Echo bike, then max reps of burpees. | #750 |
-| `wod-libre-mouvements.html` | Choosing movements: Today’s picker as a page of its own, search first. | #741 |
+| `wod-libre-mouvements.html` | Choosing movements: search, tap, set: Interactive: the whole catalogue as tiles; a tap asks the figures of that movement at once. | #741 |
 | `wod-libre-mouvement-reps.html` | Figures of a movement: reps and load: A count with minus and plus, the load in one tap. | #741 |
 | `wod-libre-mouvement-cal.html` | Figures of a movement: calories or metres: The unit, then the volume. | #741 |
 | `wod-libre-mouvement-max-reps.html` | Figures of a movement: max reps: Offered when the movement is alone in the round. | #750 |
