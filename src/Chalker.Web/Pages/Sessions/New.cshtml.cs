@@ -236,9 +236,9 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
                 part.Rounds = Count(score.Rounds) ?? part.Rounds;
                 part.ExtraReps = Count(score.ExtraReps) ?? part.ExtraReps;
                 break;
-            case "for_time" when score.Capped == true && part.CapMin is not null && score.RepsAtCap is >= 0 and <= SessionInput.MaxCount:
+            case "for_time" when score.Capped == true && part.CapMin is not null && score.RepsMissing is >= 1 and <= SessionInput.MaxCount:
                 part.Outcome = "capped";
-                part.RepsAtCap = Count(score.RepsAtCap);
+                part.RepsMissing = Count(score.RepsMissing);
                 break;
             case "for_time" when score.Capped != true && score.TimeSeconds is >= 1 and <= SessionInput.MaxTimeSeconds:
                 part.Outcome = "finished";

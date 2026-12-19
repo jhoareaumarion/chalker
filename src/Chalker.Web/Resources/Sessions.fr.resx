@@ -157,10 +157,10 @@
     <value>For Time · cap {0}</value>
   </data>
   <data name="Score.Capped.One" xml:space="preserve">
-    <value>Cap + {0} rep</value>
+    <value>Cap + {0} rep manquante</value>
   </data>
   <data name="Score.Capped.Other" xml:space="preserve">
-    <value>Cap + {0} reps</value>
+    <value>Cap + {0} reps manquantes</value>
   </data>
   <data name="Field.Cap" xml:space="preserve">
     <value>Time cap</value>
@@ -193,7 +193,7 @@
     <value>Plus de 0:00, jusqu'à 599:59.</value>
   </data>
   <data name="Field.RepsAtCap" xml:space="preserve">
-    <value>Reps au cap</value>
+    <value>Reps faites au cap</value>
   </data>
   <data name="Field.RepsAtCap.Hint" xml:space="preserve">
     <value>Les reps faites quand le cap est tombé.</value>
@@ -222,11 +222,11 @@
   <data name="Error.TimeOverCap" xml:space="preserve">
     <value>Le temps dépasse le time cap. Corrige le temps ou le cap, ou choisis « Cap atteint ».</value>
   </data>
-  <data name="Error.RepsAtCapRequired" xml:space="preserve">
-    <value>Indique les reps faites au cap.</value>
+  <data name="Error.RepsMissingRequired" xml:space="preserve">
+    <value>Indique les reps manquantes au cap.</value>
   </data>
   <data name="Error.RepsAtCapInvalid" xml:space="preserve">
-    <value>Les reps au cap sont un nombre entier, 0 ou plus.</value>
+    <value>Les reps faites au cap sont un nombre entier, 0 ou plus.</value>
   </data>
   <data name="Type.Emom" xml:space="preserve">
     <value>EMOM</value>
@@ -2648,5 +2648,44 @@
   </data>
   <data name="Steps.Score.Emom.Hint" xml:space="preserve">
     <value>Additionne tout : 40 cal + 90 reps = 130 reps.</value>
+  </data>
+  <data name="Field.RepsMissing" xml:space="preserve">
+    <value>Reps manquantes</value>
+  </data>
+  <data name="Field.RepsMissing.Hint" xml:space="preserve">
+    <value>Les reps qu’il te restait quand le cap a sonné.</value>
+  </data>
+  <data name="Error.RepsMissingInvalid" xml:space="preserve">
+    <value>Les reps manquantes sont un nombre entier, 1 ou plus.</value>
+  </data>
+  <data name="Score.CappedDone.One" xml:space="preserve">
+    <value>Cap, {0} rep faite</value>
+  </data>
+  <data name="Score.CappedDone.Other" xml:space="preserve">
+    <value>Cap, {0} reps faites</value>
+  </data>
+  <data name="Cmp.Missing.One" xml:space="preserve">
+    <value>{0} rep manquante</value>
+  </data>
+  <data name="Cmp.Missing.Other" xml:space="preserve">
+    <value>{0} reps manquantes</value>
+  </data>
+  <data name="Cmp.Done.One" xml:space="preserve">
+    <value>{0} rep faite</value>
+  </data>
+  <data name="Cmp.Done.Other" xml:space="preserve">
+    <value>{0} reps faites</value>
+  </data>
+  <data name="Cmp.Unit.RepMissing" xml:space="preserve">
+    <value>rep manquante</value>
+  </data>
+  <data name="Cmp.Unit.RepsMissing" xml:space="preserve">
+    <value>reps manquantes</value>
+  </data>
+  <data name="Cmp.Verdict.Unlike" xml:space="preserve">
+    <value>Pas comparable à la dernière fois</value>
+  </data>
+  <data name="Cmp.Gap.Unlike" xml:space="preserve">
+    <value>L’un compte les reps faites au cap, l’autre les reps manquantes : pas d’écart.</value>
   </data>
 </root>

@@ -11,7 +11,7 @@ internal sealed record ComparisonChip(bool Better, string Text, bool Normal);
 /// <summary>
 /// One result of the comparison card: its value and date, <paramref name="Extra"/> (the total reps of an AMRAP, « terminé »),
 /// its « modifié » tag with the lines it changes, and its difference with the attempt shown. <paramref name="Gap"/> says why
-/// there is no figure when a finished For Time is set against a capped one.
+/// there is no figure when a finished For Time is set against a capped one, or reps missing against reps done.
 /// </summary>
 internal sealed record ComparisonRow(string Label, string Value, string Date, string? Extra, bool Modified, IReadOnlyList<IHtmlContent> Changes, ComparisonChip? Chip, string? Gap);
 
@@ -41,7 +41,7 @@ internal sealed record ComparisonView(string Verdict, bool IsNewBest, IReadOnlyL
         {
             var differences = Differences(attempt.Part);
             var changes = isThis ? [] : Changes(attempt.Part, differences, version, text, s);
-            return new(label, Value(attempt.Part, text, s), Date(attempt.On, result.Attempt.On), Extra(attempt.Part, capped, s), differences.Count > 0, changes, Chip(difference, s), difference is { Capped: not CappedSide.None } d ? s[gap + (d.Capped == CappedSide.Other ? ".Capped" : ".Finished")].Value : null);
+            return new(label, Value(attempt.Part, text, s), Date(attempt.On, result.Attempt.On), Extra(attempt.Part, capped, s), differences.Count > 0, changes, Chip(difference, s), difference is { Capped: not CappedSide.None } d ? s[d.Capped == CappedSide.Unlike ? "Cmp.Gap.Unlike" : gap + (d.Capped == CappedSide.Other ? ".Capped" : ".Finished")].Value : null);
         }
 
         var rows = new List<ComparisonRow> { Row(s["Cmp.This"].Value, result.Attempt, null, "", isThis: true) };
@@ -67,7 +67,7 @@ internal sealed record ComparisonView(string Verdict, bool IsNewBest, IReadOnlyL
         else
         {
             var vs = result.VsPrevious!;
-            var stem = s[vs.Sign > 0 ? "Cmp.Verdict.Better" : vs.Sign < 0 ? "Cmp.Verdict.Worse" : "Cmp.Verdict.Equal"].Value;
+            var stem = s[vs.Capped == CappedSide.Unlike ? "Cmp.Verdict.Unlike" : vs.Sign > 0 ? "Cmp.Verdict.Better" : vs.Sign < 0 ? "Cmp.Verdict.Worse" : "Cmp.Verdict.Equal"].Value;
             var tail = vs.Capped == CappedSide.Other ? s["Cmp.Verdict.Finished"].Value
                 : vs.Capped == CappedSide.This ? s["Cmp.Verdict.Capped"].Value
                 : result.IsNewBest ? s["Cmp.Verdict.NewBest", name].Value
@@ -101,10 +101,12 @@ internal sealed record ComparisonView(string Verdict, bool IsNewBest, IReadOnlyL
     private static string Date(DateOnly on, DateOnly of) =>
         on.ToString(on.Year == of.Year ? "d MMM" : "d MMM yyyy", CultureInfo.CurrentCulture);
 
-    /// <summary>"4:31"; "Cap 15:00 · 72 reps" for a For Time that hit its cap; the score of an AMRAP or an EMOM.</summary>
+    /// <summary>"4:31"; "Cap 15:00 · 15 reps manquantes", or "· 72 reps faites", for a For Time that hit its cap; the score of an AMRAP or an EMOM.</summary>
     private static string Value(SessionPart part, PartText text, IStringLocalizer<Resources.Sessions> s) =>
         part is ForTimePart { TimeSeconds: null, TimeCapSeconds: { } cap } forTime
-            ? s["Cmp.Capped", PartText.Duration(cap), s[forTime.RepsAtCap == 1 ? "Score.Reps.One" : "Score.Reps.Other", forTime.RepsAtCap ?? 0].Value].Value
+            ? s["Cmp.Capped", PartText.Duration(cap), forTime.RepsMissing is { } missing
+                ? s[missing == 1 ? "Cmp.Missing.One" : "Cmp.Missing.Other", missing].Value
+                : s[forTime.RepsAtCap == 1 ? "Cmp.Done.One" : "Cmp.Done.Other", forTime.RepsAtCap ?? 0].Value].Value
             : text.Score(part) ?? "";
 
     private static string? Extra(SessionPart part, bool capped, IStringLocalizer<Resources.Sessions> s) => part switch
@@ -122,7 +124,13 @@ internal sealed record ComparisonView(string Verdict, bool IsNewBest, IReadOnlyL
         }
 
         var sign = amount < 0 ? "−" : "+";
-        var figure = $"{sign}{Math.Abs(amount).ToString(CultureInfo.CurrentCulture)} " + (difference.Unit == DifferenceUnit.Seconds ? s["Cmp.Unit.Seconds"].Value : s[Math.Abs(amount) == 1 ? "Cmp.Unit.Rep" : "Cmp.Unit.Reps"].Value);
+        var one = Math.Abs(amount) == 1;
+        var figure = $"{sign}{Math.Abs(amount).ToString(CultureInfo.CurrentCulture)} " + s[difference.Unit switch
+        {
+            DifferenceUnit.Seconds => "Cmp.Unit.Seconds",
+            DifferenceUnit.RepsMissing => one ? "Cmp.Unit.RepMissing" : "Cmp.Unit.RepsMissing",
+            _ => one ? "Cmp.Unit.Rep" : "Cmp.Unit.Reps",
+        }].Value;
         if (difference.Percent is { } percent)
         {
             figure += $" · {(percent < 0 ? "−" : "+")}{Math.Abs(percent).ToString("0.0", CultureInfo.CurrentCulture)} %";

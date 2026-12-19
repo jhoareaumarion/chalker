@@ -402,8 +402,8 @@ public class ForTimeInputTests
     private static readonly DateTime Today = new(2026, 12, 5, 18, 30, 0);
 
     private static (SessionInput.Valid? Value, IReadOnlyList<FormError> Errors) ForTime(
-        ForTimeOutcome? outcome, string capMin = "", string capSec = "", string timeMin = "", string timeSec = "", string? repsAtCap = null, string description = "21-15-9") =>
-        SessionInput.Validate(Today, null, [new PartFields(PartType.ForTime, description, CapMinutes: capMin, CapSeconds: capSec, Outcome: outcome, TimeMinutes: timeMin, TimeSeconds: timeSec, RepsAtCap: repsAtCap)], Today);
+        ForTimeOutcome? outcome, string capMin = "", string capSec = "", string timeMin = "", string timeSec = "", string? repsAtCap = null, string description = "21-15-9", string? repsMissing = null) =>
+        SessionInput.Validate(Today, null, [new PartFields(PartType.ForTime, description, CapMinutes: capMin, CapSeconds: capSec, Outcome: outcome, TimeMinutes: timeMin, TimeSeconds: timeSec, RepsAtCap: repsAtCap, RepsMissing: repsMissing)], Today);
 
     private static IReadOnlyList<SessionError> Codes(IReadOnlyList<FormError> errors) => [.. errors.Select(e => e.Code)];
 
@@ -416,11 +416,20 @@ public class ForTimeInputTests
     }
 
     [Fact]
-    public void A_capped_workout_keeps_the_cap_and_the_reps_and_ignores_a_typed_time()
+    public void A_capped_workout_keeps_the_cap_and_the_reps_missing_and_ignores_a_typed_time()
     {
-        var part = Assert.IsType<ForTimePart>(ForTime(ForTimeOutcome.Capped, "15", "00", "14", "00", "143").Value!.Parts[0]);
+        var part = Assert.IsType<ForTimePart>(ForTime(ForTimeOutcome.Capped, "15", "00", "14", "00", repsMissing: "15").Value!.Parts[0]);
 
-        Assert.Equal((900, ForTimeOutcome.Capped, null, 143), (part.TimeCapSeconds, part.Outcome, part.TimeSeconds, part.RepsAtCap));
+        Assert.Equal((900, ForTimeOutcome.Capped, null, 15, null), (part.TimeCapSeconds, part.Outcome, part.TimeSeconds, part.RepsMissing, part.RepsAtCap));
+    }
+
+    // #749: the reps done, posted by a page or an entry from before ADR 0053, stay the reps done.
+    [Fact]
+    public void Reps_done_at_the_cap_are_never_taken_for_reps_missing()
+    {
+        var part = Assert.IsType<ForTimePart>(ForTime(ForTimeOutcome.Capped, "15", repsAtCap: "143").Value!.Parts[0]);
+
+        Assert.Equal((null, 143), (part.RepsMissing, part.RepsAtCap));
         Assert.Equal(0, Assert.IsType<ForTimePart>(ForTime(ForTimeOutcome.Capped, "15", "", repsAtCap: "0").Value!.Parts[0]).RepsAtCap);
     }
 
@@ -447,10 +456,11 @@ public class ForTimeInputTests
     }
 
     [Fact]
-    public void Capped_needs_a_cap_and_the_reps_completed()
+    public void Capped_needs_a_cap_and_the_reps_missing()
     {
-        Assert.Equal([SessionError.CappedWithoutCap], Codes(ForTime(ForTimeOutcome.Capped, repsAtCap: "143").Errors));
-        Assert.Equal([SessionError.RepsAtCapRequired], Codes(ForTime(ForTimeOutcome.Capped, "15", "00", repsAtCap: " ").Errors));
+        Assert.Equal([SessionError.CappedWithoutCap], Codes(ForTime(ForTimeOutcome.Capped, repsMissing: "15").Errors));
+        Assert.Equal([SessionError.RepsMissingRequired], Codes(ForTime(ForTimeOutcome.Capped, "15", "00", repsAtCap: " ").Errors));
+        Assert.Equal([SessionError.RepsMissingInvalid], Codes(ForTime(ForTimeOutcome.Capped, "15", "00", repsMissing: "0").Errors));
         Assert.Equal([SessionError.RepsAtCapInvalid], Codes(ForTime(ForTimeOutcome.Capped, "15", "00", repsAtCap: "-1").Errors));
     }
 

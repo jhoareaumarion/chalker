@@ -138,11 +138,11 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                     + " or (rounds is not null and extra_reps is not null and rounds >= 0 and extra_reps >= 0 and rounds + extra_reps > 0))))");
                 t.HasCheckConstraint(
                     "ck_session_parts_for_time",
-                    "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null))"
+                    "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null and reps_missing is null))"
                     + " and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200)"
-                    + " and ((outcome is null and time_seconds is null and reps_at_cap is null)"
-                    + " or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds))"
-                    + " or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap is not null and reps_at_cap >= 0))))");
+                    + " and ((outcome is null and time_seconds is null and reps_at_cap is null and reps_missing is null)"
+                    + " or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and reps_missing is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds))"
+                    + " or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and num_nonnulls(reps_missing, reps_at_cap) = 1 and (reps_missing is null or reps_missing >= 1) and (reps_at_cap is null or reps_at_cap >= 0)))))");
                 t.HasCheckConstraint(
                     "ck_session_parts_emom",
                     "(type = 'emom') = (interval_seconds is not null and interval_count is not null)"

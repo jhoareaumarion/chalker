@@ -92,6 +92,25 @@ public class BenchmarkComparisonTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Two_capped_results_compare_their_reps_missing_but_not_with_reps_done()
+    {
+        var (browser, athlete) = await Athlete("athlete-a");
+        await Log(athlete, "2026-11-01", (await Capped(1)) with { RepsMissing = null, RepsAtCap = "60" });
+        var unlike = await Log(athlete, "2026-11-12", await Capped(20));
+        var better = await Log(athlete, "2026-12-10", await Capped(15));
+
+        var first = (await (await browser.Get($"/sessions/{unlike}")).ReadHtml()).QuerySelector("[data-comparison]")!;
+        var second = (await (await browser.Get($"/sessions/{better}")).ReadHtml()).QuerySelector("[data-comparison]")!;
+
+        Assert.Equal("Pas comparable à la dernière fois.", first.QuerySelector("strong")!.TextContent);
+        Assert.Equal(["Cap 12:00 · 20 reps manquantes", "Cap 12:00 · 60 reps faites"], first.QuerySelectorAll(".num").Take(2).Select(n => n.TextContent));
+        Assert.Contains("L’un compte les reps faites au cap, l’autre les reps manquantes\u00a0: pas d’écart.", first.TextContent);
+        Assert.Null(first.QuerySelector(".delta-up, .delta-down, .tag-pr"));
+        Assert.StartsWith("Mieux que la dernière fois", second.QuerySelector("strong")!.TextContent, StringComparison.Ordinal);
+        Assert.Equal("−5 reps manquantes · −25,0 % (mieux)", second.QuerySelector(".delta-up")!.TextContent);
+    }
+
+    [Fact]
     public async Task A_finished_time_against_a_capped_result_has_no_figure_and_an_amrap_shows_its_total_reps()
     {
         var (browser, athlete) = await Athlete("athlete-a");
@@ -104,7 +123,7 @@ public class BenchmarkComparisonTests(PostgresServer postgres) : IAsyncLifetime
         var amrap = (await (await browser.Get($"/sessions/{cindy}")).ReadHtml()).QuerySelector("[data-comparison]")!;
 
         Assert.Equal("Mieux que la dernière fois\u00a0: terminé sous le cap.", capped.QuerySelector("strong")!.TextContent);
-        Assert.Equal("Cap 12:00 · 72 reps", capped.QuerySelectorAll(".num")[1].TextContent);
+        Assert.Equal("Cap 12:00 · 72 reps manquantes", capped.QuerySelectorAll(".num")[1].TextContent);
         Assert.Null(capped.QuerySelector(".delta-up, .delta-down"));
         Assert.Contains("Le précédent a atteint le cap\u00a0: pas d’écart chiffré.", capped.TextContent);
         Assert.Equal(["18t + 7", "17t + 22"], amrap.QuerySelectorAll(".num").Take(2).Select(n => n.TextContent));
@@ -202,7 +221,7 @@ public class BenchmarkComparisonTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     private async Task<PartFields> Capped(int reps) =>
-        (await Fran(0)) with { Outcome = ForTimeOutcome.Capped, RepsAtCap = reps.ToString(CultureInfo.InvariantCulture), TimeMinutes = null, TimeSeconds = null };
+        (await Fran(0)) with { Outcome = ForTimeOutcome.Capped, RepsMissing = reps.ToString(CultureInfo.InvariantCulture), TimeMinutes = null, TimeSeconds = null };
 
     private async Task<PartFields> Cindy(int rounds, int extra) =>
         new(PartType.Amrap, "Cindy", DurationMinutes: "20", Rounds: rounds.ToString(CultureInfo.InvariantCulture), ExtraReps: extra.ToString(CultureInfo.InvariantCulture),

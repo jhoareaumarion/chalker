@@ -10,8 +10,13 @@ public sealed class BenchmarkComparisonTests
     private static PartFields Finished(int seconds, string version = "rx", string key = "fran") =>
         new(PartType.ForTime, "x", CapMinutes: "12", Outcome: ForTimeOutcome.Finished, TimeMinutes: (seconds / 60).ToString(System.Globalization.CultureInfo.InvariantCulture), TimeSeconds: (seconds % 60).ToString(System.Globalization.CultureInfo.InvariantCulture), BenchmarkKey: key, BenchmarkVersion: version);
 
+    /// <summary>A Fran stopped by the cap with <paramref name="reps"/> missing.</summary>
     private static PartFields Capped(int reps, string version = "rx") =>
-        new(PartType.ForTime, "x", CapMinutes: "12", Outcome: ForTimeOutcome.Capped, RepsAtCap: reps.ToString(System.Globalization.CultureInfo.InvariantCulture), BenchmarkKey: "fran", BenchmarkVersion: version);
+        new(PartType.ForTime, "x", CapMinutes: "12", Outcome: ForTimeOutcome.Capped, RepsMissing: reps.ToString(System.Globalization.CultureInfo.InvariantCulture), BenchmarkKey: "fran", BenchmarkVersion: version);
+
+    /// <summary>The same, saved before ADR 0053 with the reps done.</summary>
+    private static PartFields CappedDone(int reps) =>
+        Capped(1) with { RepsMissing = null, RepsAtCap = reps.ToString(System.Globalization.CultureInfo.InvariantCulture) };
 
     private static PartFields Emom(int total) =>
         new(PartType.Emom, "x", IntervalSeconds: "60", IntervalCount: "30", TotalReps: total.ToString(System.Globalization.CultureInfo.InvariantCulture), BenchmarkKey: "chelsea", BenchmarkVersion: "rx");
@@ -127,21 +132,39 @@ public sealed class BenchmarkComparisonTests
     }
 
     [Fact]
-    public void Two_capped_results_compare_the_reps_at_the_cap()
+    public void Of_two_capped_results_the_one_with_fewer_reps_missing_is_better()
     {
-        var result = Last(History(("2026-11-01", Capped(140)), ("2026-12-17", Capped(155))));
+        var result = Last(History(("2026-11-01", Capped(20)), ("2026-12-17", Capped(15))));
 
-        Assert.Equal(new BenchmarkComparison.Difference(1, 15, 15 * 100m / 140, DifferenceUnit.Reps, CappedSide.None, false), result.VsPrevious);
+        Assert.Equal(new BenchmarkComparison.Difference(1, -5, -25m, DifferenceUnit.RepsMissing, CappedSide.None, false), result.VsPrevious);
         Assert.True(result.IsNewBest);
+    }
+
+    // #749: a score in reps done has no order with one in reps missing, and hides none of them.
+    [Fact]
+    public void Reps_done_and_reps_missing_are_never_compared()
+    {
+        var history = History(("2026-11-01", CappedDone(60)), ("2026-11-20", Capped(20)), ("2026-12-01", Capped(15)));
+        var first = BenchmarkComparison.Of(history[1], history);
+
+        Assert.Equal(new BenchmarkComparison.Difference(0, null, null, DifferenceUnit.Reps, CappedSide.Unlike, false), first.VsPrevious);
+        Assert.False(first.IsNewBest);
+        Assert.Equal(CappedSide.Unlike, BenchmarkComparison.Compare(history[0].Part, history[1].Part).Capped);
+        Assert.Same(history[1], Last(history).Best);
+        Assert.True(Last(history).IsNewBest);
+        Assert.Same(history[2], BenchmarkComparison.Best(history));
+        Assert.Same(history[0], BenchmarkComparison.Best(history.Take(1)));
+        // Two scores in reps done compare as they did.
+        Assert.Equal(1, Last(History(("2026-11-01", CappedDone(60)), ("2026-11-20", CappedDone(72)))).VsPrevious!.Sign);
     }
 
     [Fact]
     public void A_capped_result_against_an_earlier_finished_best_has_no_figure_for_the_best_but_one_for_the_previous()
     {
-        var result = Last(History(("2026-09-02", Finished(690)), ("2026-11-20", Capped(140)), ("2026-12-17", Capped(155))));
+        var result = Last(History(("2026-09-02", Finished(690)), ("2026-11-20", Capped(20)), ("2026-12-17", Capped(15))));
 
         Assert.False(result.IsNewBest);
-        Assert.Equal(15, result.VsPrevious!.Amount);
+        Assert.Equal(-5, result.VsPrevious!.Amount);
         Assert.Equal(new BenchmarkComparison.Difference(-1, null, null, DifferenceUnit.Seconds, CappedSide.This, false), result.VsBest);
     }
 

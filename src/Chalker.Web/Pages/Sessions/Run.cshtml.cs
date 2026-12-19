@@ -75,6 +75,10 @@ internal sealed class RunModel(
 
         public string? TimeSec { get; set; }
 
+        /// <summary>The reps left to do at the cap (#749).</summary>
+        public string? RepsMissing { get; set; }
+
+        /// <summary>The reps done at the cap, posted by a page, or waiting on a phone, from before ADR 0053.</summary>
         public string? RepsAtCap { get; set; }
 
         public string? TotalReps { get; set; }
@@ -87,6 +91,7 @@ internal sealed class RunModel(
             Outcome: Outcome switch { "finished" => ForTimeOutcome.Finished, "capped" => ForTimeOutcome.Capped, _ => null },
             TimeMinutes: TimeMin,
             TimeSeconds: TimeSec,
+            RepsMissing: RepsMissing,
             RepsAtCap: RepsAtCap,
             TotalReps: TotalReps,
             FullRound: LastRoundState switch { "full" => true, "partial" => false, _ => null },

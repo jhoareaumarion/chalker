@@ -77,6 +77,44 @@ public sealed class RunWodTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("main .run-chip")).ToHaveCountAsync(0);
     }
 
+    // #749: a For Time stopped by its cap asks the reps missing, at least one, and says them so.
+    [Fact]
+    public async Task A_for_time_stopped_by_its_cap_is_scored_in_reps_missing()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await Plan(phone, withForTime: true);
+        await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Terminé", Exact = true }).ClickAsync();
+        var pass = page.GetByRole(AriaRole.Button, new() { Name = "Passer le repos" });
+        await pass.ClickAsync();
+        await pass.ClickAsync();
+        await Assertions.Expect(page.Locator("#run-name")).ToHaveTextAsync("For Time · cap 12 min");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Terminé", Exact = true }).ClickAsync();
+
+        var score = page.Locator("#run-score");
+        await page.GetByRole(AriaRole.Textbox, new() { Name = "Tours complets" }).FillAsync("6");
+        await page.GetByRole(AriaRole.Radio, new() { Name = "Tour complet" }).CheckAsync();
+        await page.GetByRole(AriaRole.Radio, new() { Name = "Cap atteint" }).CheckAsync();
+        var missing = page.GetByRole(AriaRole.Textbox, new() { Name = "Reps manquantes" });
+        await Assertions.Expect(page.GetByText("Les reps qu’il te restait quand le cap a sonné.")).ToBeVisibleAsync();
+        await score.GetByRole(AriaRole.Button, new() { Name = "Continuer" }).ClickAsync();
+        await Assertions.Expect(score.Locator("[data-error]:visible")).ToHaveTextAsync("Indique les reps manquantes au cap.");
+        await missing.FillAsync("0");
+        await score.GetByRole(AriaRole.Button, new() { Name = "Continuer" }).ClickAsync();
+        await Assertions.Expect(score.Locator("[data-error]:visible")).ToHaveTextAsync("Les reps manquantes sont un nombre entier, 1 ou plus.");
+        await phone.AssertNoHorizontalScroll();
+        await missing.FillAsync("15");
+        await score.GetByRole(AriaRole.Button, new() { Name = "Continuer" }).ClickAsync();
+
+        await Assertions.Expect(page.Locator("#run-summary")).ToContainTextAsync("Cap + 15 reps manquantes");
+        await phone.AssertNoHorizontalScroll();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
+        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions/[0-9a-f-]{36}$"));
+        await Assertions.Expect(page.Locator("main .score-hero")).ToContainTextAsync("Cap + 15 reps manquantes");
+    }
+
     // #269: as any run, a WOD run finished without a network waits in the outbox, its score with it.
     [Fact]
     public async Task A_planned_wod_run_without_network_is_sent_with_its_score()

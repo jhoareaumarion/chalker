@@ -232,6 +232,20 @@ public sealed class PhotoImportTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(("8", "5"), (page.QuerySelector("[name='Parts[0].TimeMin']")!.GetAttribute("value"), page.QuerySelector("[name='Parts[0].TimeSec']")!.GetAttribute("value")));
     }
 
+    // #749: « cap+15 » on the board is 15 reps missing.
+    [Fact]
+    public async Task A_capped_For_Time_fills_the_reps_missing()
+    {
+        _reader.Completion = ScoredBoard("for_time", new { label = "Zoé", count = 1, score = new { capped = true, repsMissing = 15 } });
+        var browser = await Configured().SignedInBrowser(StubUser.Member() with { GivenName = "Zoé" });
+
+        var page = await (await Upload(browser, Jpeg(DateTime.MinValue))).ReadHtml();
+
+        Assert.True(page.QuerySelector("#p1-out-capped")!.HasAttribute("checked"));
+        Assert.Equal("15", page.QuerySelector("[name='Parts[0].RepsMissing']")!.GetAttribute("value"));
+        Assert.Contains("repsMissing 15", JsonElement.Parse(_reader.Requests.Single().Body).GetProperty("messages")[0].GetProperty("content").GetString(), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("Zoé", 2)]
     [InlineData("Lucas", 1)]

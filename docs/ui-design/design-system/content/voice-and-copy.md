@@ -101,7 +101,7 @@ Five formats, chosen by what the date is doing. All are standard `fr-FR` pattern
 | --- | --- | --- |
 | AMRAP | rounds + reps | "5+12"; reps alone when there is no full round: "87 reps" |
 | For Time, finished | time | "8:42" |
-| For Time, capped | "Cap +" and the reps done at the cap | "Cap + 143 reps" |
+| For Time, capped | "Cap +" and the reps missing to finish (ADR 0053); a score saved before, with a total nobody knows, says the reps done | "Cap + 15 reps manquantes"; "Cap, 143 reps faites" |
 | EMOM | intervals held of intervals, then the load if there is one; "Tenu" when all were held | "6/10 intervalles @ 60 kg", "8/10 intervalles", "Tenu @ 45 kg" |
 | Strength | the lift, then sets × reps @ load, equal sets grouped | "Back squat : 3 × 5 @ 80 kg, 1 × 3 @ 90 kg" |
 

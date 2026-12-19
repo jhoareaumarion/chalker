@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219144746_EmomDurations";
+    public override string LastMigrationId => "20261219151808_RepsMissing";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -641,7 +641,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
 
-                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap is not null and reps_at_cap >= 0))))");
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null and reps_missing is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null and reps_missing is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and reps_missing is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and num_nonnulls(reps_missing, reps_at_cap) = 1 and (reps_missing is null or reps_missing >= 1) and (reps_at_cap is null or reps_at_cap >= 0)))))");
 
                         t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
 
@@ -855,7 +855,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
 
-                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap is not null and reps_at_cap >= 0))))");
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null and reps_missing is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null and reps_missing is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and reps_missing is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and num_nonnulls(reps_missing, reps_at_cap) = 1 and (reps_missing is null or reps_missing >= 1) and (reps_at_cap is null or reps_at_cap >= 0)))))");
 
                         t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
 
@@ -907,7 +907,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
 
-                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap is not null and reps_at_cap >= 0))))");
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null and reps_missing is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null and reps_missing is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and reps_missing is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and num_nonnulls(reps_missing, reps_at_cap) = 1 and (reps_missing is null or reps_missing >= 1) and (reps_at_cap is null or reps_at_cap >= 0)))))");
 
                         t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
 
@@ -955,7 +955,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
 
-                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap is not null and reps_at_cap >= 0))))");
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null and reps_missing is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null and reps_missing is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and reps_missing is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and num_nonnulls(reps_missing, reps_at_cap) = 1 and (reps_missing is null or reps_missing >= 1) and (reps_at_cap is null or reps_at_cap >= 0)))))");
 
                         t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
 
@@ -987,6 +987,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("reps_at_cap");
 
+                b.Property<int?>("RepsMissing")
+                    .HasColumnType("integer")
+                    .HasColumnName("reps_missing");
+
                 b.Property<int?>("TimeCapSeconds")
                     .HasColumnType("integer")
                     .HasColumnName("time_cap_seconds");
@@ -1007,7 +1011,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
 
-                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap is not null and reps_at_cap >= 0))))");
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null and reps_missing is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null and reps_missing is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and reps_missing is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and num_nonnulls(reps_missing, reps_at_cap) = 1 and (reps_missing is null or reps_missing >= 1) and (reps_at_cap is null or reps_at_cap >= 0)))))");
 
                         t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
 
@@ -1043,7 +1047,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
 
-                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap is not null and reps_at_cap >= 0))))");
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null and reps_missing is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null and reps_missing is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and reps_missing is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and num_nonnulls(reps_missing, reps_at_cap) = 1 and (reps_missing is null or reps_missing >= 1) and (reps_at_cap is null or reps_at_cap >= 0)))))");
 
                         t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
 
@@ -1094,7 +1098,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_session_parts_emom_total", "total_reps is null or (type = 'emom' and total_reps between 1 and 99999)");
 
-                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and reps_at_cap is not null and reps_at_cap >= 0))))");
+                        t.HasCheckConstraint("ck_session_parts_for_time", "(type = 'for_time' or (outcome is null and time_cap_seconds is null and time_seconds is null and reps_at_cap is null and reps_missing is null)) and (type <> 'for_time' or ((time_cap_seconds is null or time_cap_seconds between 1 and 7200) and ((outcome is null and time_seconds is null and reps_at_cap is null and reps_missing is null) or (outcome is not null and outcome = 'finished' and time_seconds is not null and time_seconds between 1 and 35999 and reps_at_cap is null and reps_missing is null and (time_cap_seconds is null or time_seconds <= time_cap_seconds)) or (outcome is not null and outcome = 'capped' and time_cap_seconds is not null and time_seconds is null and num_nonnulls(reps_missing, reps_at_cap) = 1 and (reps_missing is null or reps_missing >= 1) and (reps_at_cap is null or reps_at_cap >= 0)))))");
 
                         t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
 

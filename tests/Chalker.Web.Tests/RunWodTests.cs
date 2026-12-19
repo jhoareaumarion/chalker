@@ -87,6 +87,29 @@ public sealed class RunWodTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains("6t + 12", page.QuerySelector("main .score-hero")!.TextContent, StringComparison.Ordinal);
     }
 
+    // #749: the end of a run asks the reps missing; a score kept by a phone from before the change is still the reps done.
+    [Theory]
+    [InlineData("RepsMissing", "Cap + 15 reps manquantes")]
+    [InlineData("RepsAtCap", "Cap, 15 reps faites")]
+    public async Task A_capped_score_of_a_run_means_what_its_page_asked(string field, string score)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, version, token) = await Plan(browser);
+        var page = await (await browser.Get(run)).ReadHtml();
+        Assert.Equal("Reps manquantes", page.QuerySelector("label[for='" + page.QuerySelector("input[name='scores[1].RepsMissing']")!.Id + "']")!.TextContent);
+        Assert.Null(page.QuerySelector("input[name='scores[1].RepsAtCap']"));
+
+        var saved = await browser.Post(run, token,
+        [
+            .. Done(version),
+            ("scores[0].Rounds", "6"), ("scores[0].LastRoundState", "full"),
+            ("scores[1].Outcome", "capped"), ($"scores[1].{field}", "15"),
+            ("scores[2].TotalReps", "48"),
+        ]);
+
+        Assert.Contains(score, (await (await browser.Get(saved.Headers.Location!.OriginalString)).ReadHtml()).QuerySelector("main .score-hero")!.TextContent, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Scores_missing_or_against_the_rules_of_the_form_are_refused_and_the_plan_stays_one()
     {

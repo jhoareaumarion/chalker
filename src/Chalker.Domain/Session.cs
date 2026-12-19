@@ -697,7 +697,7 @@ public enum ForTimeOutcome
 
 /// <summary>
 /// A workout done for time (#32), with an optional cap: either finished in a time (not over the cap), or
-/// stopped by the cap with the reps completed. A part of a plan has no outcome yet (ADR 0049).
+/// stopped by the cap with the reps missing to finish (#749, ADR 0053). A part of a plan has no outcome yet (ADR 0049).
 /// </summary>
 public sealed class ForTimePart : SessionPart
 {
@@ -705,12 +705,13 @@ public sealed class ForTimePart : SessionPart
     {
     }
 
-    private ForTimePart(string? description, int? timeCapSeconds, ForTimeOutcome? outcome, int? timeSeconds, int? repsAtCap)
+    private ForTimePart(string? description, int? timeCapSeconds, ForTimeOutcome? outcome, int? timeSeconds, int? repsMissing, int? repsAtCap)
         : base(description)
     {
         TimeCapSeconds = timeCapSeconds;
         Outcome = outcome;
         TimeSeconds = timeSeconds;
+        RepsMissing = repsMissing;
         RepsAtCap = repsAtCap;
     }
 
@@ -722,25 +723,35 @@ public sealed class ForTimePart : SessionPart
     /// <summary>Only when <see cref="ForTimeOutcome.Finished"/>.</summary>
     public int? TimeSeconds { get; private set; }
 
-    /// <summary>Only when <see cref="ForTimeOutcome.Capped"/>.</summary>
+    /// <summary>The reps left to do at the cap, 1 or more; when <see cref="ForTimeOutcome.Capped"/>, unless <see cref="RepsAtCap"/> is given.</summary>
+    public int? RepsMissing { get; private set; }
+
+    /// <summary>
+    /// The reps done at the cap: the meaning of a capped score before ADR 0053, kept by those whose total is not known. Never
+    /// with <see cref="RepsMissing"/>, nor compared with it.
+    /// </summary>
     public int? RepsAtCap { get; private set; }
 
     public static ForTimePart Finished(string? description, int? timeCapSeconds, int timeSeconds) =>
-        new(description, timeCapSeconds, ForTimeOutcome.Finished, timeSeconds, null);
+        new(description, timeCapSeconds, ForTimeOutcome.Finished, timeSeconds, null, null);
 
-    public static ForTimePart Capped(string? description, int timeCapSeconds, int repsAtCap) =>
-        new(description, timeCapSeconds, ForTimeOutcome.Capped, null, repsAtCap);
+    public static ForTimePart Capped(string? description, int timeCapSeconds, int repsMissing) =>
+        new(description, timeCapSeconds, ForTimeOutcome.Capped, null, repsMissing, null);
+
+    /// <summary>A capped score in reps done, as saved, or entered on a page, before ADR 0053.</summary>
+    public static ForTimePart CappedWithRepsDone(string? description, int timeCapSeconds, int repsAtCap) =>
+        new(description, timeCapSeconds, ForTimeOutcome.Capped, null, null, repsAtCap);
 
     /// <summary>A part of a plan, whose outcome comes once it is done (ADR 0049).</summary>
     public static ForTimePart Unscored(string? description, int? timeCapSeconds) =>
-        new(description, timeCapSeconds, null, null, null);
+        new(description, timeCapSeconds, null, null, null, null);
 
     public override bool HasScore => Outcome is not null;
 
     internal override void TakeScore(SessionPart scored)
     {
         var score = (ForTimePart)scored;
-        (Outcome, TimeSeconds, RepsAtCap) = (score.Outcome, score.TimeSeconds, score.RepsAtCap);
+        (Outcome, TimeSeconds, RepsMissing, RepsAtCap) = (score.Outcome, score.TimeSeconds, score.RepsMissing, score.RepsAtCap);
     }
 }
 

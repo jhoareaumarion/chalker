@@ -73,7 +73,7 @@ public class RunWodTests
         results[1] = new RunResult(10, 17.5m);
         var scores = new Dictionary<int, SessionPart>
         {
-            [0] = Scored(plan.Parts[0], new PartFields(null, null, Outcome: ForTimeOutcome.Capped, RepsAtCap: "38")),
+            [0] = Scored(plan.Parts[0], new PartFields(null, null, Outcome: ForTimeOutcome.Capped, RepsMissing: "38")),
             [2] = Scored(plan.Parts[2], new PartFields(null, null, TotalReps: "113")),
         };
 
@@ -81,7 +81,7 @@ public class RunWodTests
 
         var parts = plan.Parts.OrderBy(p => p.Position).ToList();
         var forTime = Assert.IsType<ForTimePart>(parts[0]);
-        Assert.Equal((720, (ForTimeOutcome?)ForTimeOutcome.Capped, (int?)38, (short)2), (forTime.TimeCapSeconds, forTime.Outcome, forTime.RepsAtCap, forTime.Times));
+        Assert.Equal((720, (ForTimeOutcome?)ForTimeOutcome.Capped, (int?)38, (short)2), (forTime.TimeCapSeconds, forTime.Outcome, forTime.RepsMissing, forTime.Times));
         Assert.Equal(("21-15-9 thrusters, pull-ups", "fran", (BenchmarkLevel?)BenchmarkLevel.Rx), (forTime.Description, forTime.BenchmarkKey, forTime.BenchmarkVersion));
         var emom = Assert.IsType<EmomPart>(parts[2]);
         Assert.Equal((60, 10, (int?)113), (emom.IntervalSeconds, emom.IntervalCount, emom.TotalReps));
