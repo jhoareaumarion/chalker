@@ -2,7 +2,7 @@
 # The frontend comes from Google's Docker Hub mirror: Docker Hub pulls fail from the hosted runners (#587).
 
 # Build with the SDK named in global.json.
-FROM mcr.microsoft.com/dotnet/sdk:11.0@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0@sha256:2a660309f71c98a08ed4f643fa97af262918c1ceb692121c05b08ad9b5e36e01 AS build
 WORKDIR /src
 COPY .editorconfig global.json Directory.Build.props Directory.Packages.props ./
 COPY src/Chalker.Domain/Chalker.Domain.csproj src/Chalker.Domain/
@@ -15,7 +15,7 @@ ARG APP_VERSION=0.0.0-dev
 RUN dotnet publish src/Chalker.Web/Chalker.Web.csproj --configuration Release --no-restore --output /app -p:Version="${APP_VERSION}"
 
 # Chiseled: no shell, no package manager, non-root by default; "extra" adds ICU and time-zone data (ADR 0011).
-FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled-extra@sha256:d593c0a912867bbc887bc558ac2dce9bee7d78a37d9be693bec77e45a8a00d33
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled-extra@sha256:62902a8f21a98ade71a906ba685357939da9c385528ca7b36a3708f04e676e7f
 WORKDIR /app
 COPY --from=build /app .
 USER $APP_UID
