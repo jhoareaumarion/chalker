@@ -163,6 +163,8 @@ const setCount = (line, set) => setCounted(line, set).count;
 // What each set of a line counts, leaving out those that count nothing: none for a rest line (#684), nor
 // for the buy-in of an AMRAP, which is not in its rounds (#750).
 const isBuyIn = (line) => Boolean(line?.querySelector(':scope > [data-buy-in]'));
+// The block of rounds of a line, for a For Time that has some (#744).
+const blockOf = (line) => line?.querySelector(':scope > [data-block]')?.value;
 const setCounts = (line) => (line.querySelector('[data-rest]') || isBuyIn(line) ? [] : [...line.querySelectorAll('.line-sets > li')].map((set) => setCount(line, set)).filter((c) => c > 0));
 
 // The rounds an AMRAP's lines make and what each line counts in a round (#684, as SessionInput.RoundCounts): when every
@@ -488,6 +490,18 @@ const numberLines = (part, p, n) => {
   let quantity = 0;
   let more = 0;
   let timed = 0;
+  // A line added to a part with blocks is in the last one; a block left without a line is dropped on saving (#744).
+  const blocks = part.querySelector('[data-blocks]');
+  for (const line of blocks ? lines.filter((one) => blockOf(one) === undefined) : []) {
+    const block = hidden('', String(blocks.children.length - 1), 'block');
+    block.dataset.block = '';
+    line.append(block);
+    const tag = document.createElement('span');
+    tag.className = 'tag if-fortime';
+    tag.textContent = format(blocks.dataset.blockText, blocks.children.length);
+    line.querySelector('.mv-head').append(tag);
+  }
+  [...(blocks?.children ?? [])].forEach((field, b) => { field.hidden = !lines.some((line) => blockOf(line) === String(b)); });
   lines.forEach((line, i) => {
     const m = i + 1;
     const { name } = line.dataset;
@@ -500,6 +514,7 @@ const numberLines = (part, p, n) => {
     // The buy-in stays before the rounds (#750).
     const buyIn = line.querySelector(':scope > [data-buy-in]');
     if (buyIn) buyIn.value = String(i);
+    if (blocks) line.querySelector(':scope > [data-block]').name = `${prefix}.BlockOf[${i}]`;
     // The duration of a movement in an EMOM (#743).
     const interval = line.querySelector('[data-interval]');
     if (interval) {
@@ -509,8 +524,8 @@ const numberLines = (part, p, n) => {
       named.value = String(i);
       timed += 1;
     }
-    line.querySelector('[data-act="mv-up"]').disabled = i === 0 || isBuyIn(line) !== isBuyIn(lines[i - 1]);
-    line.querySelector('[data-act="mv-down"]').disabled = i === lines.length - 1 || isBuyIn(line) !== isBuyIn(lines[i + 1]);
+    line.querySelector('[data-act="mv-up"]').disabled = i === 0 || isBuyIn(line) !== isBuyIn(lines[i - 1]) || blockOf(line) !== blockOf(lines[i - 1]);
+    line.querySelector('[data-act="mv-down"]').disabled = i === lines.length - 1 || isBuyIn(line) !== isBuyIn(lines[i + 1]) || blockOf(line) !== blockOf(lines[i + 1]);
     // #561: the sets of a rest line are named like other sets, but its first has no quantity.
     if (line.querySelector('[data-rest]')) {
       const sets = [...line.querySelector('.line-sets').children];

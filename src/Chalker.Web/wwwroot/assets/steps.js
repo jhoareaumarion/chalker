@@ -19,7 +19,9 @@ const flow = (() => {
 
   // --- What is entered -------------------------------------------------------------------------------------------
 
-  const newPart = (type) => ({ type, duration: '12', times: '1', withBuyIn: false, buyIn: [], lines: [], score: { unit: 'rounds', rounds: '0', last: 'detail', extra: '', total: '' } });
+  // The lines of a For Time are in its `blocks` (#744); those of the other types in `lines`.
+  const newBlock = () => ({ rounds: '1', lines: [] });
+  const newPart = (type) => ({ type, duration: '12', times: '1', withBuyIn: false, buyIn: [], lines: [], withCap: true, cap: '15', blocks: [newBlock()], score: { unit: 'rounds', rounds: '0', last: 'detail', extra: '', total: '', outcome: 'finished', time: '', missing: '' } });
   const empty = () => ({ parts: [], date: null, rpe: null, notes: '', at: { step: 'type', part: 0 } });
   let state = empty();
 
@@ -27,19 +29,23 @@ const flow = (() => {
   const countOf = (line) => (line.max ? 0 : Number(line.count === 's' ? line.seconds : line.n));
   // #750: the lines of the buy-in, kept aside while its box is not ticked. They are in none of the figures of a round.
   const buyInOf = (part) => (part.withBuyIn ? part.buyIn : []);
-  const lineCount = (part) => buyInOf(part).length + part.lines.length;
+  const isForTime = (part) => part?.type === 'for_time';
+  // Every line of the rounds, of all the blocks of a For Time.
+  const linesIn = (part) => (isForTime(part) ? part.blocks.flatMap((block) => block.lines) : part.lines);
+  const lineCount = (part) => buyInOf(part).length + linesIn(part).length;
   // A single movement in max reps: the score is then a number of reps.
   const isMax = (part) => part.lines.length === 1 && part.lines[0].max === true;
-  // #742: which types of part have a score to give. The others join with their steps (#744 to #747).
-  const scored = (part) => ['amrap', 'emom', 'fortime'].includes(part.type);
+  // #742: which types of part have a score to give. The others join with their steps (#745 to #747).
+  const scored = (part) => ['amrap', 'emom', 'for_time'].includes(part.type);
   // A part the athlete chose the type of, then left before giving it a movement.
-  const started = (part) => part.lines.length > 0 || part.buyIn.length > 0;
+  const started = (part) => linesIn(part).length > 0 || part.buyIn.length > 0;
   const isEmom = (part) => part?.type === 'emom';
   // An EMOM has one number (#743).
   const unitOf = (part) => (isMax(part) || isEmom(part) ? 'reps' : part.score.unit);
   const roundOf = (part) => part.lines.reduce((sum, line) => sum + countOf(line), 0);
   const typeName = (type) => $(`[data-type="${type}"] .pick-name`).textContent;
-  const titleOf = (part) => `${Number(part.times) > 1 ? `${Number(part.times)}× ` : ''}${typeName(part.type)} ${part.duration}′`;
+  // « For Time · cap 15′ », « For Time », or « 2× AMRAP 12′ ».
+  const titleOf = (part) => isForTime(part) ? (part.withCap ? format(text.textForTimeCap, `${part.cap}′`) : typeName(part.type)) : `${Number(part.times) > 1 ? `${Number(part.times)}× ` : ''}${typeName(part.type)} ${part.duration}′`;
   // The movements of an EMOM follow one another (#743): how long one turn lasts, and the movements of the first minute that
   // is not filled, as the server checks them (SessionInput.FillMinutes).
   const turnOf = (part) => part.lines.reduce((sum, line) => sum + Number(line.seconds), 0);
@@ -65,9 +71,17 @@ const flow = (() => {
     line.load && line.value ? `${line.value} ${loadUnit(line.load)}${line.pair ? ' ×2' : ''}` : '',
   ].filter(Boolean).join(' · ');
 
+  // A time typed as digits (#744): « 13:42 » is 822 seconds, and « 1:75 » 135. Without a cap there is only a time.
+  const secondsOf = (time) => {
+    const digits = time.replace(/\D/g, '');
+    return Number(digits.slice(0, -2)) * 60 + Number(digits.slice(-2));
+  };
+  const isCapped = (part) => part.withCap && part.score.outcome === 'capped';
+
   const extraOf = (part) => (part.score.last === 'total' ? whole(part.score.extra || '0', 0, 99999) ?? 0
     : part.lines.reduce((sum, line) => sum + (whole(line.done, 0, countOf(line)) ?? 0), 0));
   const scoreOf = (part) => {
+    if (isForTime(part)) return isCapped(part) ? format(text.textCapped, part.score.missing || '0') : clock(secondsOf(part.score.time));
     const inReps = unitOf(part) === 'reps';
     const extra = inReps ? whole(part.score.total, 0, 99999) ?? 0 : extraOf(part);
     const rounds = inReps ? 0 : whole(part.score.rounds, 0, 999) ?? 0;
@@ -83,11 +97,17 @@ const flow = (() => {
       const add = (name, value) => fields.push([`Parts[${p}].${name}`, String(value ?? '')]);
       const emom = isEmom(part);
       add('Type', part.type);
-      add(emom ? 'IntervalCount' : 'DurationMin', part.duration);
-      if (emom) add('IntervalSeconds', 60);
+      if (isForTime(part)) {
+        add('CapMin', part.withCap ? part.cap : '');
+        part.blocks.forEach((block, b) => add(`BlockRounds[${b}]`, block.rounds));
+        part.blocks.flatMap((block, b) => block.lines.map(() => b)).forEach((b, i) => add(`BlockOf[${i}]`, b));
+      } else {
+        add(emom ? 'IntervalCount' : 'DurationMin', part.duration);
+        if (emom) add('IntervalSeconds', 60);
+      }
       add('Times', part.times);
       const buyIn = buyInOf(part);
-      [...buyIn, ...part.lines].forEach((line, i) => {
+      [...buyIn, ...linesIn(part)].forEach((line, i) => {
         if (i < buyIn.length) add('BuyIn', i);
         add(`Movements[${i}]`, line.id);
         add(`Reps[${i}]`, line.count === 'reps' && !line.max ? line.n : '');
@@ -105,6 +125,17 @@ const flow = (() => {
       const { rounds, last, extra, total } = part.score;
       if (emom) {
         add('TotalReps', total);
+        return;
+      }
+      if (isForTime(part)) {
+        const { time, missing } = part.score;
+        const seconds = secondsOf(time);
+        add('Outcome', isCapped(part) ? 'capped' : 'finished');
+        if (isCapped(part)) add('RepsMissing', missing);
+        else {
+          add('TimeMin', time ? Math.floor(seconds / 60) : '');
+          add('TimeSec', time ? seconds % 60 : '');
+        }
         return;
       }
       const unit = unitOf(part);
@@ -257,8 +288,17 @@ const flow = (() => {
 
   let at = state.at;
   const part = () => state.parts[at.part];
-  // The steps of the movements are those of a round, or of the buy-in: `list` says which.
-  const linesOf = (to) => state.parts[to.part][to.list ?? 'lines'];
+  // The steps of the movements are those of a round, or of the buy-in: `list` says which. In a For Time, `block` says the block.
+  const blockOf = (to) => state.parts[to.part].blocks[to.block ?? 0];
+  const linesOf = (to) => (isForTime(state.parts[to.part]) ? blockOf(to).lines : state.parts[to.part][to.list ?? 'lines']);
+  // The place the athlete is at, for a step that stays on the same movements.
+  const here = (to) => ({ part: at.part, list: at.list, block: at.block, ...to });
+  // The title of a step when a type says it in its own words, or the one of the page.
+  const entitle = (step, words) => {
+    const title = $('h1', section(step));
+    title.dataset.first ??= title.textContent;
+    title.textContent = words ?? title.dataset.first;
+  };
   const stepOf = (to) => (to.list === 'buyIn' ? 'buyIn' : 'round');
   const draw = (root, line) => {
     // A figure this page does not hold is the neutral one.
@@ -413,7 +453,7 @@ const flow = (() => {
       menu.setAttribute('aria-label', format(menu.dataset.label, line.name));
       $('[data-edit]', item).addEventListener('click', (event) => {
         event.preventDefault();
-        go({ step: 'figures', part: at.part, list: at.list, line: i });
+        go(here({ step: 'figures', line: i }));
       });
       for (const button of $$('[data-move]', item)) {
         const to = i + Number(button.dataset.move);
@@ -433,6 +473,7 @@ const flow = (() => {
     $('[data-add-move]', root).disabled = lineCount(part()) >= Number(text.maxLines);
     $('[data-max-hint]').hidden = !isMax(part());
     if (at.step !== 'round') return;
+    if (isForTime(part())) drawBlocks();
     // How many turns of the movements an EMOM holds: « 4 fois », or « 3 fois, puis 1:00 ».
     const turns = $('[data-turn]', root);
     turns.hidden = !isEmom(part()) || problemOf(part()) !== null;
@@ -442,9 +483,32 @@ const flow = (() => {
     $('span', turns).textContent = format(turns.dataset.turn, clock(turn));
     $('output', turns).value = left === 0 ? format(turns.dataset.whole, total / turn) : format(turns.dataset.rest, Math.floor(total / turn), clock(left));
   };
-  // What is wrong with the movements of a part, as the id of the place that says it and the message; null when nothing is.
+  // The other blocks of a For Time that have movements, each opened again by its row.
+  const drawBlocks = () => {
+    const others = part().blocks.map((block, b) => [block, b]).filter(([block, b]) => b !== (at.block ?? 0) && block.lines.length > 0);
+    const list = $('[data-blocks]');
+    list.hidden = others.length === 0;
+    list.replaceChildren(...others.map(([block, b]) => {
+      const row = copy('block');
+      const rounds = whole(block.rounds, 1, 99);
+      $('.row-title', row).textContent = [format(text.textBlock, b + 1), ...(rounds ? [format(rounds === 1 ? text.textBlockOne : text.textBlockOther, rounds)] : [])].join(' · ');
+      $('[data-block-lines]', row).textContent = block.lines.map((line) => `${line.count === 's' ? clock(Number(line.seconds)) : line.count === 'reps' ? line.n : `${line.n} ${line.count}`} ${line.name}`).join(', ');
+      $('a', row).addEventListener('click', (event) => {
+        event.preventDefault();
+        go({ step: 'round', part: at.part, block: b, from: at.from });
+      });
+      return row;
+    }));
+    $('[data-add-block]').disabled = lineCount(part()) >= Number(text.maxLines);
+  };
+  // What is wrong with the movements of a part, as the id of the place that says it and the message, then the block of a
+  // For Time it is in; null when nothing is.
   const problemOf = (given) => {
-    if (given.lines.length === 0) return ['st-round', text.textEmpty];
+    if (linesIn(given).length === 0) return ['st-round', text.textEmpty];
+    if (isForTime(given)) {
+      const wrong = given.blocks.findIndex((block) => block.lines.length > 0 && whole(block.rounds, 1, 99) === null);
+      return wrong < 0 ? null : ['st-rounds', text.textBadBlock, wrong];
+    }
     if (isEmom(given)) {
       const sharing = unfilled(given);
       if (sharing.length > 0) {
@@ -486,6 +550,10 @@ const flow = (() => {
       if (given.lines.every((line) => line.countedIn === 'cal')) unit.textContent = unit.dataset.cal;
       return box;
     }
+    if (isForTime(given)) {
+      drawTime(given, box, field);
+      return box;
+    }
     const round = roundOf(given);
     field('rounds').value = score.rounds;
     field('extra').value = score.extra;
@@ -524,8 +592,46 @@ const flow = (() => {
     follow();
     return box;
   };
+  // A time, or with a cap what was left when it rang (#744).
+  const drawTime = (given, box, field) => {
+    const { score } = given;
+    const time = field('time');
+    const write = (digits) => { time.value = digits ? `${digits.slice(0, -2) || '0'}:${digits.slice(-2).padStart(2, '0')}` : ''; };
+    time.value = score.time;
+    // Typed as digits, filled from the right: 1, 13, 134 then 1342 read 0:01, 0:13, 1:34 then 13:42.
+    time.addEventListener('input', () => {
+      write(time.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 5));
+      time.setSelectionRange(time.value.length, time.value.length);
+    });
+    // 75 seconds are allowed while typing, and are a minute more once the field is left.
+    time.addEventListener('change', () => {
+      if (time.value !== '') time.value = clock(secondsOf(time.value));
+    });
+    field('missing').value = score.missing;
+    const hint = field('missing-hint');
+    hint.textContent = hint.dataset.text;
+    $('[data-outcomes]', box).hidden = !given.withCap;
+    field(`out-${isCapped(given) ? 'capped' : 'finished'}`).checked = true;
+    const follow = () => {
+      // The outcome chosen comes back with a cap.
+      if (given.withCap) score.outcome = field('out-capped').checked ? 'capped' : 'finished';
+      [score.time, score.missing] = [time.value, field('missing').value.trim()];
+      for (const element of $$('[data-outcome]', box)) element.hidden = (element.dataset.outcome === 'capped') !== isCapped(given);
+      $('[data-score]', box).value = scoreOf(given);
+    };
+    box.addEventListener('input', follow);
+    box.addEventListener('change', follow);
+    follow();
+  };
   const checkScore = (given, p) => {
     const id = (name) => `st-p${p + 1}-${name}`;
+    if (isForTime(given)) {
+      const { time, missing } = given.score;
+      if (isCapped(given)) return whole(missing, 1, 99999) !== null || fail(id('missing'), missing === '' ? text.textNoMissing : text.textBadMissing);
+      if (time === '') return fail(id('time'), text.textNoTime);
+      if (secondsOf(time) > Number(text.maxTime)) return fail(id('time'), text.textBadTime);
+      return !given.withCap || secondsOf(time) <= Number(given.cap) * 60 || fail(id('time'), text.textOverCap);
+    }
     const { rounds, last, extra, total } = given.score;
     if (isEmom(given)) return whole(total, 1, 99999) !== null || fail(id('total'), total === '' ? text.textNoResult : text.textBadResult);
     if (unitOf(given) === 'reps') return whole(total, 1, 99999) !== null || fail(id('total'), total === '' ? text.textNoScore : text.textBadExtra);
@@ -555,10 +661,13 @@ const flow = (() => {
 
   // The duration of a movement is left out when every one of the EMOM lasts a minute, as on the card of the session.
   const onTile = (given, line) => said(isEmom(given) && given.lines.every((each) => each.seconds === '60') ? { ...line, count: '' } : line, true);
-  // The tiles of a part: its buy-in first, then one round.
+  // A number stays with its unit: a tile is narrow.
+  const unbroken = (words) => words.replace(/(\d) (?=[a-z])/g, '$1\u00a0');
+  // The tiles of a part: its buy-in first, then one round; « 3 × 10 » for a line of a block of 3 rounds.
   const tilesOf = (given) => [
-    ...buyInOf(given).map((line) => fill('tile', line, '.tile-name', '.tile-scheme', format(text.textBuyIn, said(line, true).replace(/(\d) (?=[a-z])/g, '$1\u00a0')))),
-    ...given.lines.map((line) => fill('tile', line, '.tile-name', '.tile-scheme', onTile(given, line))),
+    ...buyInOf(given).map((line) => fill('tile', line, '.tile-name', '.tile-scheme', format(text.textBuyIn, unbroken(said(line, true))))),
+    ...(isForTime(given) ? given.blocks : [{ rounds: '1', lines: given.lines }]).flatMap((block) =>
+      block.lines.map((line) => fill('tile', line, '.tile-name', '.tile-scheme', `${Number(block.rounds) > 1 ? `${block.rounds}\u00a0×\u00a0` : ''}${unbroken(onTile(given, line))}`))),
   ];
 
   const drawSummary = () => {
@@ -586,27 +695,41 @@ const flow = (() => {
 
   // Each step: what it draws when shown, what it checks when left with « Continuer », where that leads, and the step
   // before it when the history has none.
-  const toRound = () => ({ step: part().lines.length > 0 ? 'round' : 'moves', part: at.part, from: at.from });
-  const beforeRound = () => (part().withBuyIn ? { step: 'buyIn', part: at.part, list: 'buyIn' } : { step: 'time', part: at.part });
+  // The number of rounds of a For Time comes before its movements.
+  const toRound = () => ({ step: isForTime(part()) || part().lines.length > 0 ? 'round' : 'moves', part: at.part, from: at.from });
+  const beforeRound = () => (at.block > 0 ? { step: 'round', part: at.part, block: at.block - 1 } : part().withBuyIn ? { step: 'buyIn', part: at.part, list: 'buyIn' } : { step: 'time', part: at.part });
+  // A block left without a movement is dropped, unless its part has no other.
+  const dropEmptyBlocks = () => {
+    for (const given of state.parts) {
+      const full = given.blocks.filter((block) => block.lines.length > 0);
+      if (full.length > 0) given.blocks = full;
+    }
+  };
   const STEPS = {
     type: {
-      show: () => {
-        const title = $('h1', section('type'));
-        title.dataset.first ??= title.textContent;
-        title.textContent = at.part > 0 ? text.textThen : title.dataset.first;
-      },
+      show: () => entitle('type', at.part > 0 ? text.textThen : undefined),
       // The first part leaves the flow; the next ones come from « Une autre partie ? ».
       before: () => (at.part > 0 ? { step: 'parts' } : null),
     },
     time: {
       show: () => {
-        for (const element of $$('[data-for]', section('time'))) element.hidden = element.dataset.for !== part().type;
+        const capped = isForTime(part());
+        entitle('time', capped ? text.textCap : undefined);
+        const wheel = $('[data-wheel="st-duration"]');
+        wheel.setAttribute('aria-label', capped ? wheel.dataset.ofCap : wheel.dataset.ofDuration);
+        const { dataset } = wheel.closest('.wheel');
+        wheel.closest('.wheel').setAttribute('aria-label', capped ? dataset.ofCap : dataset.ofDuration);
         // The duration last: its change reads the whole step.
         $('#st-times').value = part().times;
         $('#st-buy-in').checked = part().withBuyIn;
-        put('st-duration', part().duration);
+        put('st-duration', capped ? part().cap : part().duration);
       },
+      // « Continuer » takes the cap shown; the button beside it goes on without one.
       leave: () => {
+        if (isForTime(part())) {
+          part().withCap = true;
+          return true;
+        }
         const times = whole($('#st-times').value, 1, 10);
         if (times === null) return fail('st-times', text.textTimes);
         part().times = String(times);
@@ -624,13 +747,13 @@ const flow = (() => {
     moves: {
       show: () => {
         search.value = '';
-        const { linesText, buyInText, emomText } = $('#st-chosen-h').dataset;
-        $('#st-chosen-h').textContent = isEmom(part()) ? emomText : at.list === 'buyIn' ? buyInText : linesText;
+        const { linesText, buyInText, emomText, blockText } = $('#st-chosen-h').dataset;
+        $('#st-chosen-h').textContent = isEmom(part()) ? emomText : isForTime(part()) ? blockText : at.list === 'buyIn' ? buyInText : linesText;
         $('[data-chosen] ul').replaceChildren(...linesOf(at).map((line, i) => {
           const item = fill('pick', line, '.pick-name', '.pick-note', said(line));
           $('a', item).addEventListener('click', (event) => {
             event.preventDefault();
-            go({ step: 'figures', part: at.part, list: at.list, line: i });
+            go(here({ step: 'figures', line: i }));
           });
           return item;
         }));
@@ -638,20 +761,22 @@ const flow = (() => {
         filter();
       },
       // From the list, back to it; else on to it.
-      next: () => (at.back ? null : { step: stepOf(at), part: at.part, list: at.list, from: at.from }),
-      before: () => (at.list === 'buyIn' || part().lines.length > 0 ? { step: stepOf(at), part: at.part, list: at.list } : beforeRound()),
+      next: () => (at.back ? null : here({ step: stepOf(at), from: at.from })),
+      before: () => (at.list === 'buyIn' || isForTime(part()) || part().lines.length > 0 ? here({ step: stepOf(at) }) : beforeRound()),
     },
-    figures: { show: openFigures, leave: keepFigures, next: () => null, before: () => ({ step: 'moves', part: at.part, list: at.list }) },
+    figures: { show: openFigures, leave: keepFigures, next: () => null, before: () => here({ step: 'moves' }) },
     round: {
       show: () => {
-        const title = $('h1', section('round'));
-        title.dataset.amrap ??= title.textContent;
-        title.textContent = isEmom(part()) ? text.textEmom : title.dataset.amrap;
+        entitle('round', isEmom(part()) ? text.textEmom : isForTime(part()) ? text.textBlocks : undefined);
+        if (isForTime(part())) $('#st-rounds').value = blockOf(at).rounds;
         drawLines();
       },
       leave: () => {
         const problem = problemOf(part());
-        return problem === null || fail(...problem);
+        if (problem === null) return true;
+        // What is wrong in another block is said there: the next step leads to it.
+        const [id, message, block = at.block ?? 0] = problem;
+        return block !== (at.block ?? 0) || fail(id, message);
       },
       next: () => ({ step: at.from ?? 'parts' }),
       before: () => beforeRound(),
@@ -693,7 +818,7 @@ const flow = (() => {
         $('[data-add-part]').hidden = state.parts.length >= Number(text.maxParts);
       },
       next: () => ({ step: 'end' }),
-      before: () => ({ step: 'round', part: state.parts.length - 1 }),
+      before: () => ({ step: 'round', part: state.parts.length - 1, block: state.parts.at(-1).blocks.length - 1 }),
     },
     end: {
       show: () => {
@@ -724,12 +849,14 @@ const flow = (() => {
     if (to.step === 'type') return { step: 'type', part: Math.min(to.part ?? 0, state.parts.length) };
     // A part that is gone: the next one is the part to add.
     if (['time', 'buyIn', 'moves', 'figures', 'round'].includes(to.step) && !state.parts[to.part]) return { step: 'type', part: state.parts.length };
+    if (to.block > state.parts[to.part]?.blocks.length - 1) return { step: 'round', part: to.part, block: state.parts[to.part].blocks.length - 1, from: to.from };
     if (to.list === 'buyIn' && !state.parts[to.part].withBuyIn) return { step: 'time', part: to.part };
-    if (to.step === 'figures' && to.line !== undefined && !linesOf(to)[to.line]) return { step: stepOf(to), part: to.part, list: to.list };
+    if (to.step === 'figures' && to.line !== undefined && !linesOf(to)[to.line]) return { step: stepOf(to), part: to.part, list: to.list, block: to.block };
     if (['parts', 'end', 'rpe', 'summary'].includes(to.step)) {
       for (const [p, each] of state.parts.entries()) {
         if (each.withBuyIn && each.buyIn.length === 0) return { step: 'buyIn', part: p, list: 'buyIn' };
-        if (problemOf(each) !== null) return { step: 'round', part: p };
+        const problem = problemOf(each);
+        if (problem !== null) return { step: 'round', part: p, block: problem[2] };
       }
     }
     return to;
@@ -738,22 +865,25 @@ const flow = (() => {
   const eyebrow = () => {
     const given = part();
     const count = state.parts.length === 1 ? text.textPartsOne : format(text.textPartsOther, state.parts.length);
-    const last = at.step === 'parts' || (at.step === 'end' && state.parts.length > 1) ? [count] : at.step === 'end' ? state.parts.map(titleOf) : at.step === 'summary' ? [] : [format(text.textPart, at.part + 1), ...(at.step !== 'type' && given ? [typeName(given.type)] : [])];
+    const last = at.step === 'parts' || (at.step === 'end' && state.parts.length > 1) ? [count] : at.step === 'end' ? state.parts.map(titleOf) : at.step === 'summary' ? [] : [format(text.textPart, at.part + 1), ...(at.step !== 'type' && given ? [typeName(given.type)] : []), ...(isForTime(given) && ['round', 'moves', 'figures'].includes(at.step) && given.blocks.length > 1 ? [format(text.textBlock, (at.block ?? 0) + 1)] : [])];
     return [text.textFlow, ...last].join(' · ');
   };
 
   const show = (to, focus = true) => {
     // A part given a type and nothing more, then left, is not kept.
     if (to?.step === 'parts') while (state.parts.length > 0 && !started(state.parts.at(-1))) state.parts.pop();
+    if (['parts', 'end', 'rpe', 'summary'].includes(to?.step)) dropEmptyBlocks();
     at = possible(to);
     // The figures belong to the tiles they were opened from.
-    state.at = at.step === 'figures' ? { step: at.line === undefined ? 'moves' : stepOf(at), part: at.part, list: at.list } : at;
+    state.at = at.step === 'figures' ? here({ step: at.line === undefined ? 'moves' : stepOf(at) }) : at;
     const now = section(at.step);
     for (const each of $$(':scope > section[data-step]')) each.hidden = each !== now;
     const line = $('[data-eyebrow]', now);
     if (line && at.step !== 'rpe') line.textContent = eyebrow();
     clear(now);
     followAhead();
+    // What a step shows for some types only.
+    for (const element of $$('[data-for]', now)) element.hidden = !element.dataset.for.split(' ').includes(part()?.type);
     STEPS[at.step].show?.();
     window.scrollTo(0, 0);
     if (focus) $('h1', now).focus({ preventScroll: true });
@@ -780,6 +910,9 @@ const flow = (() => {
   const next = () => {
     clear(section(at.step));
     if (STEPS[at.step].leave && STEPS[at.step].leave() !== true) return;
+    advance();
+  };
+  const advance = () => {
     write();
     const to = STEPS[at.step].next();
     changed();
@@ -800,6 +933,9 @@ const flow = (() => {
       for (const radio of $$('input[name="Rpe"]')) radio.checked = false;
       state.rpe = null;
       next();
+    } else if (on('[data-no-cap]')) {
+      part().withCap = false;
+      advance();
     } else if (on('[data-type]')) {
       event.preventDefault();
       const { type } = on('[data-type]').dataset;
@@ -808,7 +944,16 @@ const flow = (() => {
     } else if (on('[data-add-part]')) {
       go({ step: 'type', part: state.parts.length });
     } else if (on('[data-add-move]')) {
-      go({ step: 'moves', part: at.part, list: at.list, back: true });
+      go(here({ step: 'moves', back: true }));
+    } else if (on('[data-add-block]')) {
+      clear(section('round'));
+      // The movements of this block first; one already added and left empty is the one to fill.
+      if (linesOf(at).length === 0) fail('st-round', text.textEmpty);
+      else if (STEPS.round.leave() === true) {
+        const { blocks } = part();
+        if (blocks.every((block) => block.lines.length > 0)) blocks.push(newBlock());
+        go({ step: 'round', part: at.part, block: blocks.findIndex((block) => block.lines.length === 0), from: at.from });
+      }
     } else if (on('[data-jump]')) {
       event.preventDefault();
       const heading = $(on('[data-jump]').getAttribute('href'));
@@ -817,13 +962,13 @@ const flow = (() => {
     } else if (on('[data-group] a.pick')) {
       event.preventDefault();
       if (lineCount(part()) >= Number(text.maxLines)) fail('st-q', text.textFull);
-      else go({ step: 'figures', part: at.part, list: at.list, id: on('a.pick').dataset.id });
+      else go(here({ step: 'figures', id: on('a.pick').dataset.id }));
     } else if (on('[data-create]')) {
       const asked = search.value.trim();
       const name = asked.charAt(0).toUpperCase() + asked.slice(1);
       if (lineCount(part()) >= Number(text.maxLines)) fail('st-q', text.textFull);
       else if (name.length < Number(text.nameMin) || name.length > Number(text.nameMax)) fail('st-q', text.textName);
-      else go({ step: 'figures', part: at.part, list: at.list, name });
+      else go(here({ step: 'figures', name }));
     } else if (on('[data-open]')) {
       event.preventDefault();
       go({ step: on('[data-open]').dataset.open, from: 'summary' });
@@ -833,10 +978,11 @@ const flow = (() => {
   // What is typed is kept as it is typed, so that going back loses nothing.
   const collect = () => {
     if (at.step === 'time') {
-      part().duration = $('#st-duration').value;
+      part()[isForTime(part()) ? 'cap' : 'duration'] = $('#st-duration').value;
       part().times = $('#st-times').value.trim();
       part().withBuyIn = $('#st-buy-in').checked;
     }
+    if (at.step === 'round' && isForTime(part())) blockOf(at).rounds = $('#st-rounds').value.trim();
     const date = $('#date');
     state.date = date.value === date.defaultValue ? null : date.value;
     state.rpe = $('input[name="Rpe"]:checked')?.value || null;
@@ -884,13 +1030,20 @@ const flow = (() => {
       // The buy-in is posted before the round.
       const before = buyInOf(state.parts[p]).length;
       const posted = Number(line[1]) - 1;
-      const to = posted < before ? { step: 'figures', part: p, list: 'buyIn', line: posted } : { step: 'figures', part: p, line: posted - before };
+      const { blocks } = state.parts[p];
+      const places = blocks.flatMap((block, b) => block.lines.map((_, i) => ({ step: 'figures', part: p, block: b, line: i })));
+      const to = isForTime(state.parts[p]) ? places[posted] ?? { step: 'round', part: p } : posted < before ? { step: 'figures', part: p, list: 'buyIn', line: posted } : { step: 'figures', part: p, line: posted - before };
       if (rest.endsWith('-int')) return [to, 'st-seconds'];
       return [to, rest.includes('-q') && linesOf(to)[to.line]?.load === 'barbell' ? 'st-barbell' : 'st-n'];
     }
     if (rest.startsWith('lr')) return [{ step: 'end' }, `st-p${number}-tiles`];
     if (rest === 'totalreps') return [{ step: 'end' }, `st-p${number}-total`];
     if (rest === 'rounds' || rest === 'reps') return [{ step: 'end' }, `st-p${number}-${state.parts[p] && unitOf(state.parts[p]) === 'reps' ? 'total' : rest === 'reps' ? 'extra' : 'rounds'}`];
+    if (rest === 'cap-min') return [{ step: 'time', part: p }, 'st-duration'];
+    if (rest === 'time-min' || rest === 'out-finished') return [{ step: 'end' }, `st-p${number}-time`];
+    if (rest === 'missing') return [{ step: 'end' }, `st-p${number}-missing`];
+    const block = /^b(\d+)-rounds$/.exec(rest);
+    if (block) return [{ step: 'round', part: p, block: Number(block[1]) - 1 }, 'st-rounds'];
     if (rest === 'times') return [{ step: 'time', part: p }, 'st-times'];
     if (rest === 'dur-min' || rest === 'count') return [{ step: 'time', part: p }, 'st-duration'];
     return [{ step: 'round', part: p }, 'st-round'];

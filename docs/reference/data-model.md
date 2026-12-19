@@ -138,7 +138,8 @@ Common columns:
 | `position` | smallint | not null; 0 to 9; unique with `session_id` |
 | `type` | text | not null; `free_form`, `amrap`, `for_time`, `emom`, `strength` or `accessory` (Renfo, #96) |
 | `description` | varchar(2000) | the workout text as the athlete last edited it; 1 to 2000 characters; required for `free_form`; null for `strength`; optional for `amrap`, `for_time` and `emom` when the part has movement lines (#91) |
-| `times` | smallint | not null, 1 by default; 1 to 10; always 1 for `free_form` (#101) |
+| `times` | smallint | not null, 1 by default; 1 to 10; always 1 for `free_form` (#101) and for a part with `block_rounds` |
+| `block_rounds` | smallint[] | null, or the rounds of each block in order, 1 to 15 of them, each 1 to 99 (`ck_session_parts_block_rounds`): a For Time made of blocks, such as 3 rounds of A + B, then 2 rounds of C (#744, ADR 0053). The block of a line is `part_movements.block`. Null for a part without blocks, as all were before, and for a For Time of one block of one round |
 | `is_warmup` | boolean | not null, false by default; false for `free_form` (ADR 0020); read on `strength` and `accessory` only (ADR 0028) |
 | `note` | varchar(300) | `strength` only; optional |
 | `source_kind` | text | not null; `manual`, `image` or `text` (`ck_session_parts_source`) |
@@ -208,6 +209,7 @@ The movement lines of an AMRAP, For Time, EMOM or Renfo part (ADR 0013, ADR 0015
 | `set_position` | smallint | not null, 0 by default; 0 to 19; the set within the line; unique with `part_id` and `position` (#138) |
 | `is_warmup` | boolean | not null, false by default; a warm-up set of a Renfo part counts nothing in the muscle map (ADR 0020); ignored on the other types (ADR 0028) |
 | `is_buy_in` | boolean | not null, false by default; the line is in the buy-in of an AMRAP, done once before the rounds (#750, ADR 0053): it comes before the lines of a round and counts in none of its figures |
+| `block` | smallint | not null, 0 by default; 0 to 14 (`ck_part_movements_block`): the block of the line in `session_parts.block_rounds` (#744), 0 in a part without blocks. The lines come block by block |
 | `movement_id` | uuid | not null; references `movements(id)` |
 | `interval_seconds` | smallint | null, or 10 to 600 (`ck_part_movements_interval`); how long the movement lasts in an EMOM whose movements are done in turn (#743, ADR 0053), the same on every set of the line. Such an EMOM is stored as intervals of 60 s. Null on a rest, on the other types, and on an EMOM whose lines are what is done in each interval |
 | `reps` | smallint | null, or 1 to 999 (#91) |

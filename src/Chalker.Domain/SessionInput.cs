@@ -90,14 +90,18 @@ public enum SessionError
 
     /// <summary>One turn of the movements of an EMOM is longer than the EMOM (#743).</summary>
     TurnOverTotal,
+
+    /// <summary>The rounds of a block of a For Time are not 1 to 99 (#744).</summary>
+    BlockRoundsInvalid,
 }
 
 /// <summary>
 /// An error of the session form: of the session itself when <see cref="Part"/> is null, else of that part, and of
 /// one of its Strength sets when <see cref="Set"/> is set, or of one of its movement lines when <see cref="Line"/> is
 /// (all 0-based). With <see cref="Line"/>, <see cref="Set"/> names a set of the line after its first (#138).
+/// <see cref="Block"/> names a block of rounds (#744).
 /// </summary>
-public sealed record FormError(int? Part, SessionError Code, int? Set = null, int? Line = null, int? Quantity = null, int? Lift = null);
+public sealed record FormError(int? Part, SessionError Code, int? Set = null, int? Line = null, int? Quantity = null, int? Lift = null, int? Block = null);
 
 /// <summary>
 /// One movement line as typed (#91, #92): a catalogue movement, its reps and its quantities. On a rest line (#95)
@@ -107,8 +111,9 @@ public sealed record FormError(int? Part, SessionError Code, int? Set = null, in
 /// <see cref="LastRound"/> is what was done of the line in an AMRAP's last round (#521), as typed in its tile.
 /// <see cref="BuyIn"/>: the line is done once before the rounds of an AMRAP (#750); ignored on another type.
 /// <see cref="Interval"/>: how long the line lasts in an EMOM done in turn (#743), "0:30" or "1"; ignored on another type.
+/// <see cref="Block"/>: the block of the line among <see cref="PartFields.BlockRounds"/>, from 0 (#744); ignored without it.
 /// </summary>
-public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool IsRest = false, IReadOnlyList<LineSetFields>? MoreSets = null, bool Warmup = false, string? LastRound = null, bool BuyIn = false, string? Interval = null);
+public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool IsRest = false, IReadOnlyList<LineSetFields>? MoreSets = null, bool Warmup = false, string? LastRound = null, bool BuyIn = false, string? Interval = null, int Block = 0);
 
 /// <summary>One further set of a movement line as typed (#138).</summary>
 public sealed record LineSetFields(string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool Warmup = false);
@@ -133,6 +138,8 @@ public sealed record SetFields(string? Reps, string? Load, int Lift = 0, bool Wa
 /// a page from before it, and by the form for a score saved so. They never stand for one another.
 /// <see cref="BenchmarkKey"/> and <see cref="BenchmarkVersion"/> are the mark of a part started from a benchmark (#601,
 /// ADR 0047), carried by the form: kept only when the catalogue knows them and the part is of the benchmark's type.
+/// <see cref="BlockRounds"/> are the rounds of each block of a For Time made of blocks (#744); null or empty without blocks, and
+/// ignored on another type.
 /// </summary>
 public sealed record PartFields(
     PartType? Type,
@@ -162,7 +169,8 @@ public sealed record PartFields(
     string? BenchmarkKey = null,
     string? BenchmarkVersion = null,
     bool TotalRound = false,
-    string? RepsMissing = null);
+    string? RepsMissing = null,
+    IReadOnlyList<string?>? BlockRounds = null);
 
 /// <summary>The rules of the session form (#26, #31, #32, #33, #38, #43), on the values as typed.</summary>
 public static class SessionInput
@@ -232,6 +240,14 @@ public static class SessionInput
                 buyIn = lines.Count(l => l.BuyIn);
             }
 
+            List<int> blocks = [];
+            if (parts[i].Type == PartType.ForTime && parts[i].BlockRounds is { Count: > 0 } asked)
+            {
+                // #744: the lines come block by block; the form keeps them so.
+                lines = [.. lines.OrderBy(l => BlockOf(l, asked.Count))];
+                blocks = [.. lines.Select(l => BlockOf(l, asked.Count))];
+            }
+
             // Rest lines alone do not describe a WOD (#95), nor does a buy-in (#750).
             var hasLines = lines.Skip(buyIn).Any(l => !l.IsRest);
             var (part, partErrors) = parts[i].Type switch
@@ -270,13 +286,14 @@ public static class SessionInput
                 }
 
                 var intervals = parts[i].Type == PartType.Emom ? Intervals(lines, (part as EmomPart)?.TotalSeconds, partErrors) : null;
+                var (blockRounds, inBlocks) = blocks.Count > 0 ? BlockRounds(parts[i].BlockRounds!, blocks, partErrors) : (null, null);
                 if (partErrors.Count > 0)
                 {
                     part = null;
                 }
                 else
                 {
-                    part?.ListMovements(valid, buyIn, intervals);
+                    part?.ListMovements(valid, buyIn, intervals, blockRounds, inBlocks);
                 }
             }
 
@@ -284,8 +301,9 @@ public static class SessionInput
             if (parts[i].Type is not PartType.FreeForm)
             {
                 var timesText = parts[i].Times?.Trim() ?? "";
-                if (timesText.Length == 0)
+                if (timesText.Length == 0 || part?.BlockRounds is not null)
                 {
+                    // A part made of blocks is done once: its rounds are those of its blocks (ADR 0053).
                     part?.Repeat(1);
                 }
                 else if (Whole(timesText, out var times) && times is >= 1 and <= SessionPart.MaxTimes)
@@ -337,6 +355,31 @@ public static class SessionInput
             : (new Valid(DateOnly.FromDateTime(performed!.Value), new TimeOnly(performed.Value.Hour, performed.Value.Minute), notesText, validParts, planned), errors);
     }
 
+    private static int BlockOf(LineFields line, int count) => Math.Clamp(line.Block, 0, count - 1);
+
+    /// <summary>
+    /// The rounds of the blocks that have a line, and the block of each line among them (#744): a block left without a line
+    /// is dropped. One block of one round is a For Time like any other, saved without blocks.
+    /// </summary>
+    private static (short[]? Rounds, IReadOnlyList<int>? Blocks) BlockRounds(IReadOnlyList<string?> typed, List<int> blocks, List<FormError> errors)
+    {
+        var kept = blocks.Distinct().ToList();
+        var rounds = new List<short>();
+        foreach (var block in kept)
+        {
+            if (Whole(typed[block]?.Trim() ?? "", out var count) && count is >= 1 and <= SessionPart.MaxBlockRounds)
+            {
+                rounds.Add((short)count);
+            }
+            else
+            {
+                errors.Add(new(null, SessionError.BlockRoundsInvalid, Block: block));
+            }
+        }
+
+        return errors.Count > 0 || rounds is [1] ? (null, null) : ([.. rounds], [.. blocks.Select(block => kept.IndexOf(block))]);
+    }
+
     /// <summary>
     /// The fields of a planned AMRAP, For Time or EMOM part as the form would post them, with no score (ADR 0049): what
     /// its score is checked against, and what pre-fills it.
@@ -369,9 +412,11 @@ public static class SessionInput
                 Quantities(line[0]),
                 IsRest: line[0].RestSeconds is not null,
                 MoreSets: [.. line.Skip(1).Select(set => new LineSetFields(Text(set.Reps), Quantities(set)))],
-                BuyIn: line[0].IsBuyIn))],
+                BuyIn: line[0].IsBuyIn,
+                Block: line[0].Block))],
             Times: Text(planned.Times),
-            BenchmarkKey: planned.BenchmarkKey);
+            BenchmarkKey: planned.BenchmarkKey,
+            BlockRounds: planned.BlockRounds is { } rounds ? [.. rounds.Select(count => Text((int)count))] : null);
     }
 
     /// <summary>

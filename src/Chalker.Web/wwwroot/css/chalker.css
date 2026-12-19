@@ -790,6 +790,7 @@ legend { padding: 0; }
   .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-accessory:checked)) .if-scored,
   .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-accessory:checked, .t-free:checked)) .if-text,
   .part-typed:not(:has(.t-amrap:checked, .t-fortime:checked, .t-emom:checked, .t-strength:checked, .t-accessory:checked)) .if-counted,
+  .part-typed:has(.t-fortime:checked):has([data-blocks]) .if-counted,
   .part-typed:has(.seg-types input:checked) .if-untyped { display: none; }
 }
 

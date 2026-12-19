@@ -342,6 +342,29 @@ public abstract class SessionPart
     internal void Repeat(int times) => Times = (short)times;
 
     /// <summary>
+    /// The rounds of each block in order, 1 to 99 each, when the part is made of blocks (ADR 0053, #744): "3 rounds of A
+    /// and B, then 2 rounds of C" is 3, 2, and each line says its <see cref="PartMovement.Block"/>. Null for a part
+    /// without blocks, as all were before; a part with blocks is done once (<see cref="Times"/> is 1). Read
+    /// <see cref="Blocks"/> rather than this.
+    /// </summary>
+    public short[]? BlockRounds { get; private set; }
+
+    /// <summary>The most rounds of a block (ADR 0053).</summary>
+    public const int MaxBlockRounds = 99;
+
+    /// <summary>
+    /// The lines of the part by block, in order. A part without blocks is one block holding every line, done once for a
+    /// For Time.
+    /// </summary>
+    public IReadOnlyList<PartBlock> Blocks()
+    {
+        var lines = Lines();
+        return BlockRounds is { } rounds
+            ? [.. rounds.Select((count, block) => new PartBlock(count, [.. lines.Where(line => line[0].Block == block)]))]
+            : [new PartBlock(1, lines)];
+    }
+
+    /// <summary>
     /// The part was flagged as warm-up. The flag means something only when <see cref="CanBeWarmup"/>: a warm-up part
     /// then counts nothing in the muscle map (ADR 0020). Never set on a Free-form part.
     /// </summary>
@@ -440,11 +463,18 @@ public abstract class SessionPart
     /// <summary>
     /// Lists the lines, each as its sets in order; a set of a rest line carries its own rest (#561). The first
     /// <paramref name="buyIn"/> lines are the buy-in of an AMRAP (#750); <paramref name="intervals"/> are the durations of
-    /// the lines of an EMOM done in turn (#743).
+    /// the lines of an EMOM done in turn (#743); <paramref name="blockRounds"/> are the rounds of the blocks, and
+    /// <paramref name="blocks"/> the block of each line, of a part made of blocks (#744).
     /// </summary>
-    internal void ListMovements(IEnumerable<(Guid MovementId, IReadOnlyList<(int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value, bool Pair)> Quantities, bool Warmup, int? RestSeconds)> Sets)> lines, int buyIn = 0, IReadOnlyList<int?>? intervals = null) =>
-        Movements = [.. lines.SelectMany((line, i) => line.Sets.Select((set, s) => new PartMovement(i, s, line.MovementId, set.Reps, set.Quantities, set.RestSeconds, set.Warmup, i < buyIn, intervals?[i])))];
+    internal void ListMovements(IEnumerable<(Guid MovementId, IReadOnlyList<(int? Reps, IReadOnlyList<(QuantityUnit Unit, decimal Value, bool Pair)> Quantities, bool Warmup, int? RestSeconds)> Sets)> lines, int buyIn = 0, IReadOnlyList<int?>? intervals = null, short[]? blockRounds = null, IReadOnlyList<int>? blocks = null)
+    {
+        BlockRounds = blockRounds;
+        Movements = [.. lines.SelectMany((line, i) => line.Sets.Select((set, s) => new PartMovement(i, s, line.MovementId, set.Reps, set.Quantities, set.RestSeconds, set.Warmup, i < buyIn, intervals?[i], blockRounds is null ? 0 : blocks![i])))];
+    }
 }
+
+/// <summary>A block of a part (ADR 0053): its lines, each as its sets in order, done for a number of rounds.</summary>
+public sealed record PartBlock(int Rounds, IReadOnlyList<IReadOnlyList<PartMovement>> Lines);
 
 /// <summary>
 /// One set of a movement line of a part (#60, #91, #138, ADR 0015): a catalogue movement, its optional reps and
@@ -465,8 +495,9 @@ public sealed class PartMovement
     {
     }
 
-    internal PartMovement(int position, int setPosition, Guid movementId, int? reps, IEnumerable<(QuantityUnit Unit, decimal Value, bool Pair)> quantities, int? restSeconds = null, bool isWarmup = false, bool isBuyIn = false, int? intervalSeconds = null)
+    internal PartMovement(int position, int setPosition, Guid movementId, int? reps, IEnumerable<(QuantityUnit Unit, decimal Value, bool Pair)> quantities, int? restSeconds = null, bool isWarmup = false, bool isBuyIn = false, int? intervalSeconds = null, int block = 0)
     {
+        Block = (short)block;
         IsWarmup = isWarmup;
         IntervalSeconds = (short?)intervalSeconds;
         IsBuyIn = isBuyIn;
@@ -508,6 +539,9 @@ public sealed class PartMovement
     /// line: 10 to 600 seconds. Null on an EMOM whose lines are what is done in each interval, on a rest and on other types.
     /// </summary>
     public short? IntervalSeconds { get; private set; }
+
+    /// <summary>The block of the line, from 0, in a part made of blocks (<see cref="SessionPart.BlockRounds"/>); 0 in any other.</summary>
+    public short Block { get; private set; }
 
     /// <summary>The shortest and longest a movement of an EMOM lasts: those of its interval (#33).</summary>
     public const int MinIntervalSeconds = 10;

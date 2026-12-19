@@ -247,7 +247,9 @@ public static class SessionRun
             (IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool, int?)>)[.. line.Select(set => ((int?)set.Reps,
                 (IReadOnlyList<(QuantityUnit, decimal, bool)>)[.. set.OrderedQuantities().Select(q => (q.Unit, q.Value, q.Pair))], set.IsWarmup, (int?)set.RestSeconds))])),
             plan.Lines().Count(line => line[0].IsBuyIn),
-            [.. plan.Lines().Select(line => (int?)line[0].IntervalSeconds)]);
+            [.. plan.Lines().Select(line => (int?)line[0].IntervalSeconds)],
+            plan.BlockRounds,
+            [.. plan.Lines().Select(line => (int)line[0].Block)]);
         done.Repeat(plan.Times);
         done.KeepMarks(plan);
         done.TakeScore(score);

@@ -232,8 +232,8 @@ else if (loads.All(l => BarbellPlates.Makes(l, kg)))
 {
 @* ADR 0049: a WOD is one step, its lines as the session's page shows them; the script shows them on that step. *@
 <div class="stack-sm" data-wod-lines>
-@* A buy-in heads its lines and those of the rounds itself (#750). *@
-@if (block.Part is not AmrapPart { HasBuyIn: true })
+@* A buy-in heads its lines and those of the rounds itself (#750), and so do blocks (#744). *@
+@if (Text.Headings(block.Part).Count == 0)
 {
 <h3 class="part-label"><span class="part-kind">@T["Run.Wod.Lines." + block.Part switch { AmrapPart { IsMaxReps: true } => nameof(ForTimePart), EmomPart { InTurn: true } => "InTurn", var other => other.GetType().Name }]</span></h3>
 }

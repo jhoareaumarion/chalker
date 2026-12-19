@@ -152,6 +152,10 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                 // #521: what was done of each line in an AMRAP's last round, one entry per line; a tile is at most its line's
                 // count, which the form checks: metres and seconds count too, so an entry can pass 999.
                 t.HasCheckConstraint("ck_session_parts_last_round", "last_round_reps is null or (type = 'amrap' and cardinality(last_round_reps) between 1 and 15 and 0 <= all(last_round_reps) and 99999 >= all(last_round_reps))");
+                // ADR 0053: the rounds of the blocks of a part done once.
+                t.HasCheckConstraint(
+                    "ck_session_parts_block_rounds",
+                    "block_rounds is null or (cardinality(block_rounds) between 1 and 15 and 1 <= all (block_rounds) and 99 >= all (block_rounds) and times = 1)");
                 // ADR 0047: an attempt of a benchmark version is an AMRAP, For Time or EMOM part with both columns set.
                 t.HasCheckConstraint(
                     "ck_session_parts_benchmark",
@@ -171,6 +175,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             part.HasIndex(p => new { p.SessionId, p.Position }).IsUnique();
             part.Property(p => p.Times).HasDefaultValue((short)1);
             part.Property(p => p.IsWarmup).HasDefaultValue(false);
+            part.Property(p => p.BlockRounds).HasColumnType("smallint[]");
             part.Property(p => p.BenchmarkKey).HasColumnType("text");
             part.Property(p => p.BenchmarkVersion).HasColumnType("text")
                 .HasConversion(new ValueConverter<BenchmarkLevel, string>(v => BenchmarkCatalogue.Code(v), s => BenchmarkCatalogue.LevelFromCode(s)!.Value));
@@ -198,6 +203,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
                 t.HasCheckConstraint("ck_part_movements_set_position", "set_position between 0 and 19");
                 t.HasCheckConstraint("ck_part_movements_reps", "reps is null or reps between 1 and 999");
                 t.HasCheckConstraint("ck_part_movements_interval", "interval_seconds is null or interval_seconds between 10 and 600");
+                t.HasCheckConstraint("ck_part_movements_block", "block between 0 and 14");
                 t.HasCheckConstraint("ck_part_movements_rest", "rest_seconds is null or (rest_seconds between 5 and 1800 and reps is null)");
             });
             listed.Property(m => m.Id).ValueGeneratedNever();
@@ -207,6 +213,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             listed.Property(m => m.SetPosition).HasDefaultValue((short)0);
             listed.Property(m => m.IsWarmup).HasDefaultValue(false);
             listed.Property(m => m.IsBuyIn).HasDefaultValue(false);
+            listed.Property(m => m.Block).HasDefaultValue((short)0);
             listed.HasIndex(m => m.MovementId);
             listed.HasMany(m => m.Quantities).WithOne().HasForeignKey(q => q.LineId).OnDelete(DeleteBehavior.Cascade);
             listed.HasQueryFilter(OwnershipFilter, m => m.AthleteId == CurrentAthleteId);
