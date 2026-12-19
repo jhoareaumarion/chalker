@@ -21,8 +21,35 @@
   document.querySelectorAll('input[data-href]').forEach(function (r) {
     r.addEventListener('change', function () { location.href = r.dataset.href; });
   });
+  var score = function () {
+    var value = function (id) { return parseInt((document.getElementById(id) || {}).value, 10) || 0; };
+    document.querySelectorAll('[data-score]').forEach(function (o) {
+      if (o.dataset.score === 'cap') { o.textContent = 'Cap + ' + value('f-missing'); return; }
+      var extra = 0;
+      if (document.getElementById('a-last-1').checked) { extra = value('a-extra'); }
+      else { document.querySelectorAll('.tile-entry input').forEach(function (i) { extra += parseInt(i.value, 10) || 0; }); }
+      o.textContent = value('a-rounds') + 't' + (extra ? ' + ' + extra : '');
+    });
+  };
+  document.querySelectorAll('input[data-show]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      document.querySelectorAll('input[name="' + r.name + '"]').forEach(function (o) { document.getElementById(o.dataset.show).hidden = !o.checked; });
+      score();
+    });
+  });
+  document.addEventListener('input', score);
+  document.addEventListener('click', score);
   var buyin = document.querySelector('[data-next-off]');
   var date = document.querySelector('[data-now]');
+  var past = document.querySelector('[data-past]');
+  if (date && past) {
+    date.addEventListener('input', function () {
+      var plan = date.value > date.dataset.now;
+      past.hidden = plan;
+      document.querySelector('[data-later]').hidden = !plan;
+      document.querySelector('h1').textContent = plan ? 'Quelle date\u202f?' : 'Date et score';
+    });
+  }
   var form = document.querySelector('main form');
   if (!form) { return; }
   var next = form.getAttribute('action');

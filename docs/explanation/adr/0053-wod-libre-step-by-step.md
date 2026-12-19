@@ -1,6 +1,6 @@
 # 0053. « Libre » is the session form shown one step at a time; a part gains rounds by block, a buy-in, durations, a % of 1RM and a rest
 
-- Status: accepted by the owner on 2026-12-19, with the four points at its end
+- Status: accepted by the owner on 2026-12-19, with the four points at its end; amended the same day by the owner, on the mockup (#740): the date and the scores are one step
 - Date: 2026-12-19
 - Issues: #739, for #740 to #750 (epic #738)
 - Amends: [0006](0006-session-parts-in-one-table.md) (a seventh type of part; the score of a capped For Time), [0015](0015-structured-movement-lines.md) and [0019](0019-sets-on-movement-lines.md) (what a line says), [0017](0017-force-part-several-lifts-and-a-cap.md) (a prescribed % on a set), [0032](0032-run-a-planned-session.md) (a rest the athlete planned), [0047](0047-benchmarks.md) (comparing capped attempts, and AMRAPs scored in reps) and [0052](0052-one-new-session-button.md) (what « Libre » opens)
@@ -20,7 +20,7 @@ The owner's answers are listed in #739. Only « Libre » changes: « Renfo libre
 
 - The flow is **one page, `/sessions/new/steps`, holding the fields of the session form**, under the same names. The script shows one step at a time. Nothing is sent before the summary, which posts to the same handler, with the same validation, as today's form.
 - Each step is an entry in the browser's history, so the phone's back button goes back one step and loses nothing.
-- The order: for each part, its type then its steps; another part or not; the date and time; the score of each AMRAP, EMOM and For Time; the RPE; the summary. With a date to come, the score and RPE steps are left out and the summary says « Planifier », by the rules of ADR 0052.
+- The order: for each part, its type then its steps; another part or not; one step for the date and time and, under it, the score of each AMRAP, EMOM and For Time; the RPE; the summary. With a date to come, the scores are hidden, the RPE step is left out and the summary says « Planifier », by the rules of ADR 0052.
 - A value is checked when leaving its step. The server stays the judge: a refused post opens the flow at the first step with an error.
 - **Offline**, the page joins those kept on the phone. The draft and the outbox are those of ADR 0025. The flow's draft has its own key, so that it never opens in today's form, nor the reverse.
 - **Without script**, the page says that the steps need it and links to `/sessions/new`. Today's form stays there.

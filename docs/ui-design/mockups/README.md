@@ -144,13 +144,15 @@ ADR 0053, mockup #740. One question per page, in the manner of the preparation o
 | `wod-libre-repos.html` | Rest: One page: minutes and seconds, or one tap. | #747 |
 | `wod-libre-texte.html` | Free text: The part without fields. | #741 |
 | `wod-libre-parties.html` | The parts entered so far: One card per part, with the movement tiles and the arrows of the sessions list. | #742 |
-| `wod-libre-date.html` | The date and time: Now by default; to come, it is a plan. | #741 |
-| `wod-libre-score-amrap.html` | Score of an AMRAP: rounds + reps, by movement: The unfinished round typed movement by movement. | #741 |
-| `wod-libre-score-amrap-total.html` | Score of an AMRAP: rounds + reps, in total: The unfinished round as one number. | #741 |
-| `wod-libre-score-amrap-reps.html` | Score of an AMRAP: a number of reps: The second unit; the one chosen for max reps. | #741, #750 |
-| `wod-libre-score-emom.html` | Score of an EMOM: One number, reps and calories together. | #743 |
-| `wod-libre-score-fortime.html` | Score of a For Time: finished: The time. | #744 |
-| `wod-libre-score-fortime-cap.html` | Score of a For Time: capped: The reps missing, « cap+15 ». | #749 |
+| `wod-libre-fin-amrap.html` | End of an AMRAP: rounds + reps: Date and score on one page; the unfinished round by movement. | #741 |
+| `wod-libre-fin-amrap-total.html` | End of an AMRAP: the unfinished round in total: The same page after « Au total ». | #741 |
+| `wod-libre-fin-amrap-reps.html` | End of an AMRAP: a number of reps: The same page after « Reps »; chosen already for max reps. | #741, #750 |
+| `wod-libre-fin-emom.html` | End of an EMOM: Date, then one number, reps and calories together. | #743 |
+| `wod-libre-fin-fortime.html` | End of a For Time: finished: Date, then the time. | #744 |
+| `wod-libre-fin-fortime-cap.html` | End of a For Time: capped: Date, then the reps missing, « cap+15 ». | #749 |
+| `wod-libre-fin-plusieurs.html` | End of a WOD of several parts: The date once, then one card per part that has a score. | #741, #742 |
+| `wod-libre-fin-sans-score.html` | End of a WOD without a score: Only Force, Renfo, Repos or free text: the date alone. | #741, #745 |
+| `wod-libre-fin-a-venir.html` | End of a WOD to come: A later date: the score goes away. | #741 |
 | `wod-libre-rpe.html` | The RPE: Optional: « Passer » goes on without. | #741 |
 | `wod-libre-resume.html` | The summary of a WOD done: Each line goes back to its step; then « Enregistrer la séance ». | #741, #742 |
 | `wod-libre-resume-a-venir.html` | The summary of a WOD to come: No score, no RPE, « Planifier ». | #741 |
