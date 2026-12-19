@@ -2829,11 +2829,38 @@
   <data name="Steps.Type.Rest.Note" xml:space="preserve">
     <value>Entre 2 parties</value>
   </data>
+  <data name="Steps.Type.Text" xml:space="preserve">
+    <value>Texte libre</value>
+  </data>
+  <data name="Steps.Type.Text.Note" xml:space="preserve">
+    <value>À ta façon</value>
+  </data>
+  <data name="Steps.Text.Title" xml:space="preserve">
+    <value>Décris ta partie</value>
+  </data>
+  <data name="Steps.Text" xml:space="preserve">
+    <value>Texte</value>
+  </data>
+  <data name="Steps.Text.Empty" xml:space="preserve">
+    <value>Décris ta partie en quelques mots.</value>
+  </data>
+  <data name="Steps.LongDraft" xml:space="preserve">
+    <value>Une saisie non enregistrée t’attend dans le formulaire complet.</value>
+  </data>
+  <data name="Steps.LongDraft.Open" xml:space="preserve">
+    <value>La reprendre</value>
+  </data>
+  <data name="Steps.Cap.Of" xml:space="preserve">
+    <value>Cap de {0} min</value>
+  </data>
+  <data name="Steps.Summary.Rest" xml:space="preserve">
+    <value>« Faire la séance » passe un repos placé au début ou à la fin.</value>
+  </data>
   <data name="Steps.Rest.Title" xml:space="preserve">
     <value>Combien de repos ?</value>
   </data>
   <data name="Steps.Rest.Hint" xml:space="preserve">
-    <value>De 0:05 à 30:00.</value>
+    <value>De 0:05 à 30:00, entre deux parties.</value>
   </data>
   <data name="Field.Rest" xml:space="preserve">
     <value>Durée du repos</value>

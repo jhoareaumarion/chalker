@@ -47,7 +47,7 @@ public class ChooseSessionTests(PostgresServer postgres) : IAsyncLifetime
         var picks = page.QuerySelectorAll("main a.pick");
         Assert.Equal(["Benchmark", "Libre"], picks.Select(r => r.QuerySelector(".pick-name")!.TextContent));
         Assert.Equal(["Fran, Cindy… dans ta version", "Ton WOD, comme au tableau"], picks.Select(r => r.QuerySelector(".pick-note")!.TextContent));
-        Assert.Equal(["/sessions/benchmarks", "/sessions/new"], picks.Select(r => r.GetAttribute("href")));
+        Assert.Equal(["/sessions/benchmarks", "/sessions/new/steps"], picks.Select(r => r.GetAttribute("href")));
         Assert.All(picks, AssertFigure);
         Assert.Empty(page.QuerySelectorAll("main form, main button, main input"));
     }
@@ -68,8 +68,12 @@ public class ChooseSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("/sessions/choose" + carried, wod.QuerySelector("main .back-title a")!.GetAttribute("href"));
         Assert.All([kind, wod], p => Assert.Equal(home, p.QuerySelector("nav.mainnav a[aria-current=page]")!.GetAttribute("href")));
         Assert.Equal("/sessions/choose/wod" + carried, kind.QuerySelector("main a.pick")!.GetAttribute("href"));
-        Assert.Equal(["/sessions/benchmarks" + carried, "/sessions/new" + carried], wod.QuerySelectorAll("main a.pick").Select(a => a.GetAttribute("href")));
-        // The form leads back the same way.
+        Assert.Equal(["/sessions/benchmarks" + carried, "/sessions/new/steps" + carried], wod.QuerySelectorAll("main a.pick").Select(a => a.GetAttribute("href")));
+        // The steps and the session form lead back the same way, and the page without script to that form.
+        var steps = await (await browser.Get("/sessions/new/steps" + query)).ReadHtml();
+        Assert.Equal("/sessions/choose/wod" + carried, steps.QuerySelector("[data-step=type] .back-title a")!.GetAttribute("href"));
+        Assert.Equal("/sessions/new" + carried, steps.QuerySelector("noscript a.btn-primary")!.GetAttribute("href"));
+        Assert.Equal("/sessions/new" + carried, steps.QuerySelector("[data-long-draft] a")!.GetAttribute("href"));
         var free = await (await browser.Get("/sessions/new" + query)).ReadHtml();
         Assert.Equal("/sessions/choose/wod" + carried, free.QuerySelector("main .back-title a")!.GetAttribute("href"));
     }

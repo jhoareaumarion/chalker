@@ -17,7 +17,7 @@
 <p class="muted">@T["ChooseWod.Intro"]</p>
 <ul class="picks">
 <li><a class="pick" href="@Request.Carry(BenchmarkPages.Catalogue)">@FigurePictogram.Seeded("Thruster")<span class="pick-name">@T["ChooseWod.Benchmark"]</span><span class="pick-note">@T["ChooseWod.Benchmark.Hint"]</span></a></li>
-<li><a class="pick" href="@Request.Carry("/sessions/new")">@FigurePictogram.Seeded("Burpee")<span class="pick-name">@T["ChooseWod.Free"]</span><span class="pick-note">@T["ChooseWod.Free.Hint"]</span></a></li>
+<li><a class="pick" href="@Request.Carry(ChoicePages.Steps)">@FigurePictogram.Seeded("Burpee")<span class="pick-name">@T["ChooseWod.Free"]</span><span class="pick-note">@T["ChooseWod.Free.Hint"]</span></a></li>
 </ul>
 @if (Settings.PhotoReading is { } reading)
 {

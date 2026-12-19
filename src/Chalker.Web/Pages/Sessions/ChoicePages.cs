@@ -12,6 +12,9 @@ internal static class ChoicePages
     /// <summary>« Quel WOD ? ».</summary>
     public const string Wod = "/sessions/choose/wod";
 
+    /// <summary>« Libre »: the steps of « WOD libre » (#748, ADR 0053).</summary>
+    public const string Steps = "/sessions/new/steps";
+
     /// <summary>The athlete came from the sessions list. Any other value counts as the home page.</summary>
     public static bool FromSessions(this HttpRequest request) => request.Query["from"] == "sessions";
 

@@ -29,7 +29,7 @@ public class StepsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("La saisie étape par étape a besoin de JavaScript. Le formulaire complet marche sans.", page.QuerySelector("noscript .alert-body")!.TextContent);
         Assert.Equal("/sessions/new", page.QuerySelector("noscript a.btn-primary")!.GetAttribute("href"));
         Assert.All(page.QuerySelectorAll("#steps-form > section"), s => Assert.True(s.HasAttribute("hidden")));
-        Assert.Equal(["amrap", "emom", "for_time", "strength", "accessory", "rest"], page.QuerySelectorAll("[data-type]").Select(t => t.GetAttribute("data-type")));
+        Assert.Equal(["amrap", "emom", "for_time", "strength", "accessory", "rest", "free_form"], page.QuerySelectorAll("[data-type]").Select(t => t.GetAttribute("data-type")));
     }
 
     [Fact]
@@ -75,6 +75,30 @@ public class StepsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(2, saved.Count);
         Assert.Equal(saved[0], saved[1]);
         Assert.Contains("Sandbag carry 10", saved[0], StringComparison.Ordinal);
+    }
+
+    // #748: « Texte libre » is today's part « Libre », without fields and without a score.
+    [Fact]
+    public async Task A_session_of_a_text_alone_is_saved_and_an_empty_or_too_long_one_is_refused_on_its_field()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken(Address);
+        Task<HttpResponseMessage> Post(string text) => browser.Post(Address, token, ("Date", "2026-12-03T18:30"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", text), ("Steps", "{}"));
+
+        foreach (var (text, message) in new[] { (" ", "Décris ce que tu as fait."), (new string('x', SessionPart.DescriptionMaxLength + 1), "La description fait 2000 caractères au plus.") })
+        {
+            var error = Assert.Single((await (await Post(text)).ReadHtml()).QuerySelectorAll("[data-refused] li"));
+            Assert.Equal(("p1-desc", message), (error.GetAttribute("data-field"), error.TextContent));
+        }
+
+        var saved = await Post("Mobilité hanches\r\nCourse");
+
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        await using var scope = _app.Services.CreateAsyncScope();
+        var part = await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Set<SessionPart>().IgnoreQueryFilters().SingleAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("Mobilité hanches\nCourse", Assert.IsType<FreeFormPart>(part).Description!.ReplaceLineEndings("\n"));
+        var page = await (await browser.Get(Address)).ReadHtml();
+        Assert.Equal("2000", page.QuerySelector("#st-text")!.GetAttribute("maxlength"));
     }
 
     // #742: the step « Une autre partie ? » is in the page, with the limit of the domain and the card the script copies.
