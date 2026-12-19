@@ -71,6 +71,12 @@ public static class SessionRun
     /// <summary>An AMRAP, a For Time or an EMOM: one step of a run, whose score is asked at its end (ADR 0049).</summary>
     public static bool IsWod(SessionPart part) => part is AmrapPart or ForTimePart or EmomPart;
 
+    /// <summary>
+    /// The rounds a part is done in, counted through its blocks (#746): what a run says of a Renfo, "round 4 of 5". A WOD
+    /// repeated is done <see cref="SessionPart.Times"/> times.
+    /// </summary>
+    public static int Rounds(SessionPart part) => part is AccessoryPart ? part.Blocks().Sum(block => block.Rounds) : part.Times;
+
     /// <summary>A set of reps of a Renfo can be scaled up or down along a ladder of the catalogue (#305).</summary>
     public static bool CanScale(RunStep step) => step is { Kind: RunStepKind.Set, Reps: not null, Movement: not null, Part: AccessoryPart { IsWarmup: false } };
 
@@ -322,19 +328,26 @@ public static class SessionRun
             return [new RunStep(part, RunStepKind.Free, 1, 0)];
         }
 
+        // The rounds of every block follow one another and are counted on through the blocks (#746): "3 rounds of A, then
+        // 2 of B" runs as rounds 1 to 5 of 5. A part without blocks is one block of its count.
         var steps = new List<RunStep>();
-        for (var round = 1; round <= part.Times; round++)
+        var round = 0;
+        foreach (var block in part.Blocks())
         {
-            foreach (var line in lines)
+            for (var inBlock = 0; inBlock < block.Rounds; inBlock++)
             {
-                // A rest line runs like any line (#561): each of its sets in turn, each round.
-                if (IsRest(line))
+                round++;
+                foreach (var line in block.Lines)
                 {
-                    steps.AddRange(line.Select(set => new RunStep(part, RunStepKind.Rest, round, set.RestSeconds ?? 0, Seconds: set.RestSeconds)));
-                    continue;
-                }
+                    // A rest line runs like any line (#561): each of its sets in turn, each round.
+                    if (IsRest(line))
+                    {
+                        steps.AddRange(line.Select(set => new RunStep(part, RunStepKind.Rest, round, set.RestSeconds ?? 0, Seconds: set.RestSeconds)));
+                        continue;
+                    }
 
-                steps.AddRange(line.Select(set => Set(part, round, set)));
+                    steps.AddRange(line.Select(set => Set(part, round, set)));
+                }
             }
         }
 

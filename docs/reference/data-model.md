@@ -138,8 +138,8 @@ Common columns:
 | `position` | smallint | not null; 0 to 9; unique with `session_id` |
 | `type` | text | not null; `free_form`, `amrap`, `for_time`, `emom`, `strength` or `accessory` (Renfo, #96) |
 | `description` | varchar(2000) | the workout text as the athlete last edited it; 1 to 2000 characters; required for `free_form`; null for `strength`; optional for `amrap`, `for_time` and `emom` when the part has movement lines (#91) |
-| `times` | smallint | not null, 1 by default; 1 to 10; always 1 for `free_form` (#101) and for a part with `block_rounds` |
-| `block_rounds` | smallint[] | null, or the rounds of each block in order, 1 to 15 of them, each 1 to 99 (`ck_session_parts_block_rounds`): a For Time made of blocks, such as 3 rounds of A + B, then 2 rounds of C (#744, ADR 0053). The block of a line is `part_movements.block`. Null for a part without blocks, as all were before, and for a For Time of one block of one round |
+| `times` | smallint | not null, 1 by default; 1 to 10; always 1 for `free_form` (#101) and for a part with `block_rounds`. For a Renfo it is the number of rounds (#101): the rounds of one block are saved here, up to 10, whoever entered them (#746) |
+| `block_rounds` | smallint[] | null, or the rounds of each block in order, 1 to 15 of them, each 1 to 99 (`ck_session_parts_block_rounds`): a For Time or a Renfo made of blocks, such as 3 rounds of A + B, then 2 rounds of C (#744, #746, ADR 0053). The block of a line is `part_movements.block`. Null for a part without blocks, as all were before, for a For Time of one block of one round, and for a Renfo of one block of 1 to 10 rounds, which is saved as its `times`. `SessionPart.Blocks()` gives every reader one view: a Renfo without blocks is one block of `times` rounds |
 | `is_warmup` | boolean | not null, false by default; false for `free_form` (ADR 0020); read on `strength` and `accessory` only (ADR 0028) |
 | `note` | varchar(300) | `strength` only; optional |
 | `source_kind` | text | not null; `manual`, `image` or `text` (`ck_session_parts_source`) |

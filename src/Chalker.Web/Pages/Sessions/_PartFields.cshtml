@@ -77,6 +77,8 @@
 <p class="hint" id="@p-times-hint">@T["Field.Times.Hint", Chalker.Domain.SessionPart.MaxTimes]</p>
 <partial name="_FieldError" model='(p + "-times-err", timesError)' />
 </fieldset>
+</div>
+@* A Renfo made of blocks has the rounds of its blocks in place of the count (#746), and keeps its warm-up mark. *@
 @if (Settings.WarmupEnabled)
 {
 @* ADR 0028: for Strength and Renfo only; the type is chosen on the page, so the style sheet hides it. *@
@@ -95,7 +97,6 @@ else if (Model.Part.Warmup)
 @* #571: set by the PR session page, kept by later edits. *@
 <input type="hidden" name="@(n).FirstPrSearch" value="true">
 }
-</div>
 <div class="if-amrap">
 <partial name="_DurationField" model='new DurationField(p, n, "dur", Model.Part.DurationMin, null, false, durError)' />
 </div>

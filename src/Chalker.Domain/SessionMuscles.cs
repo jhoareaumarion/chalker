@@ -137,7 +137,7 @@ public static class SessionMuscles
                 case AccessoryPart:
                     foreach (var set in lines)
                     {
-                        yield return (set.MovementId, Effort(set) * part.Times);
+                        yield return (set.MovementId, Effort(set) * part.RoundsOf(set));
                     }
 
                     break;

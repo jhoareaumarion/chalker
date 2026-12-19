@@ -2748,6 +2748,15 @@
   <data name="Error.SetPercentInvalid" xml:space="preserve">
     <value>Le pourcentage du 1RM est un nombre entier, de 1 à 150.</value>
   </data>
+  <data name="Steps.Type.Accessory.Note" xml:space="preserve">
+    <value>Par rounds</value>
+  </data>
+  <data name="Steps.Figures.Kind.Reps" xml:space="preserve">
+    <value>En reps</value>
+  </data>
+  <data name="Steps.Figures.Kind.Time" xml:space="preserve">
+    <value>En temps</value>
+  </data>
   <data name="Steps.Type.Strength.Note" xml:space="preserve">
     <value>En % du 1RM</value>
   </data>

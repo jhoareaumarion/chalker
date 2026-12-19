@@ -162,8 +162,8 @@ else
 }
 @if (part.BlockRounds.Count > 0)
 {
-@* #744: the rounds of the blocks a part has, kept and corrected; the form makes none. *@
-<div class="if-fortime stack-sm" data-blocks data-block-text="@T["Block", "{0}"]">
+@* #744, #746: the rounds of the blocks a For Time or a Renfo has, kept and corrected; the form makes none. *@
+<div class="if-blocked stack-sm" data-blocks data-block-text="@T["Block", "{0}"]">
 @for (var b = 0; b < part.BlockRounds.Count; b++)
 {
     var roundsId = $"{p}-b{b + 1}-rounds";
@@ -201,7 +201,7 @@ else
     var chosen = sets.Select((x, s) => choices[s] is null ? null
         : x.Quantity!.Value is null && !hold ? (decimal?)Model.DefaultFor(Standards.For(listed[i].Implements, Quantity.FromCode(x.Quantity.Unit))!.Value) : PartForm.ParseNumber(x.Quantity.Value)).ToList();
     var open = part.OpenAt(i) || replaced == i || Model.Errors.Any(e => PartFormView.FieldOf(e).StartsWith($"mv{m}-", StringComparison.Ordinal));
-<li class="mv-item@(Model.Proposed && !part.Warmup && !rest ? " has-die" : "")" data-name="@name" data-kind="@listed[i].Kind" data-figure="@Chalker.Web.FigurePictograms.FigurePictogram.SymbolOf(name)" data-hold="@(hold ? T["Plan.Hold.Time", RenfoPlanner.HoldSeconds, RenfoPlanner.MaxHoldSeconds].Value : null)" data-hold-choose="@(hold ? T["Plan.Hold.Choose"].Value : null)" data-hold-proposed="@holdLoad?.Value" data-hold-estimated="@(holdLoad is { Estimated: true } ? "true" : null)"><details class="mv-fold" open="@open"><summary class="mv-head" id="@p-mv@(m)-line"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span class="mv-title"><span class="row-title">@name</span> <span class="mv-sum num" data-summary></span></span>@if (part.BuyIn.Contains(i)) {<span class="tag if-amrap">@T["BuyIn"]</span>}@if (part.BlockRounds.Count > 0) {<span class="tag if-fortime">@T["Block", part.BlockAt(i) + 1]</span>}</summary>
+<li class="mv-item@(Model.Proposed && !part.Warmup && !rest ? " has-die" : "")" data-name="@name" data-kind="@listed[i].Kind" data-figure="@Chalker.Web.FigurePictograms.FigurePictogram.SymbolOf(name)" data-hold="@(hold ? T["Plan.Hold.Time", RenfoPlanner.HoldSeconds, RenfoPlanner.MaxHoldSeconds].Value : null)" data-hold-choose="@(hold ? T["Plan.Hold.Choose"].Value : null)" data-hold-proposed="@holdLoad?.Value" data-hold-estimated="@(holdLoad is { Estimated: true } ? "true" : null)"><details class="mv-fold" open="@open"><summary class="mv-head" id="@p-mv@(m)-line"><svg class="icon mv-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span class="mv-title"><span class="row-title">@name</span> <span class="mv-sum num" data-summary></span></span>@if (part.BuyIn.Contains(i)) {<span class="tag if-amrap">@T["BuyIn"]</span>}@if (part.BlockRounds.Count > 0) {<span class="tag if-blocked">@T["Block", part.BlockAt(i) + 1]</span>}</summary>
 <div class="mv-body stack-sm">
 @if (replaced == i)
 {

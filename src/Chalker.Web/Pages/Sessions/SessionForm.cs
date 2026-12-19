@@ -789,8 +789,9 @@ public sealed class PartForm
         var sets = LineSetsOf(index).Select(set => new LineSetFields(
             movement.TakesReps || movement.IsRest ? set.Reps : null,
             // #120: one quantity per set, and an empty value means no quantity, whatever the unit. #476: a movement with
-            // no unit takes none, so a stale page or a value saved before cannot keep one.
-            set.Quantity is { } q && !movement.NoUnit && !string.IsNullOrWhiteSpace(q.Value)
+            // no unit takes none, so a stale page or a value saved before cannot keep one. A Renfo line can be in time, whatever
+            // the movement (#746).
+            set.Quantity is { } q && (!movement.NoUnit || ChosenType == PartType.Accessory && q.Unit == Quantity.Code(QuantityUnit.Second)) && !string.IsNullOrWhiteSpace(q.Value)
                 ? [new QuantityFields(q.Unit, q.Value, q.Pair && movement.IsBell, Allowed(movement, q))]
                 : [],
             set.Warmup)).ToList();
