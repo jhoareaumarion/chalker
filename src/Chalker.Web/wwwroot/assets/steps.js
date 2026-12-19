@@ -30,18 +30,36 @@ const flow = (() => {
   const lineCount = (part) => buyInOf(part).length + part.lines.length;
   // A single movement in max reps: the score is then a number of reps.
   const isMax = (part) => part.lines.length === 1 && part.lines[0].max === true;
-  // #742: which types of part have a score to give. Only the AMRAP has its steps today (#743 to #747 add the others).
+  // #742: which types of part have a score to give. The others join with their steps (#744 to #747).
   const scored = (part) => ['amrap', 'emom', 'fortime'].includes(part.type);
   // A part the athlete chose the type of, then left before giving it a movement.
   const started = (part) => part.lines.length > 0 || part.buyIn.length > 0;
-  const unitOf = (part) => (isMax(part) ? 'reps' : part.score.unit);
+  const isEmom = (part) => part?.type === 'emom';
+  // An EMOM has one number (#743).
+  const unitOf = (part) => (isMax(part) || isEmom(part) ? 'reps' : part.score.unit);
   const roundOf = (part) => part.lines.reduce((sum, line) => sum + countOf(line), 0);
   const typeName = (type) => $(`[data-type="${type}"] .pick-name`).textContent;
   const titleOf = (part) => `${Number(part.times) > 1 ? `${Number(part.times)}× ` : ''}${typeName(part.type)} ${part.duration}′`;
+  // The movements of an EMOM follow one another (#743): how long one turn lasts, and the movements of the first minute that
+  // is not filled, as the server checks them (SessionInput.FillMinutes).
+  const turnOf = (part) => part.lines.reduce((sum, line) => sum + Number(line.seconds), 0);
+  const unfilled = (part) => {
+    let into = 0;
+    let sharing = [];
+    for (const line of part.lines) {
+      const seconds = Number(line.seconds);
+      // A whole minute takes none of the one left open before it.
+      if (into > 0 && seconds % 60 === 0) return sharing;
+      sharing = into > 0 ? [...sharing, line] : [line];
+      if (into > 0 && into + seconds > 60) return sharing;
+      into = (into + seconds) % 60;
+    }
+    return into === 0 ? [] : sharing;
+  };
   const reps = (count) => format(count === 1 ? text.textRepsOne : text.textRepsOther, count);
 
   const loadUnit = (load) => $(`[data-of="${load}"]`).dataset.loadUnit;
-  // "15 reps · 9 kg" in a list, "15 · 9 kg" on a tile of the summary.
+  // "15 reps · 9 kg" in a list, "15 · 9 kg" on a tile of the summary; "0:30 · 60 cm" in an EMOM, counted in seconds.
   const said = (line, short = false) => [
     line.max ? text.textMax : line.count === 's' ? clock(Number(line.seconds)) : line.count === 'reps' ? (short ? line.n : reps(Number(line.n))) : `${line.n} ${line.count}`,
     line.load && line.value ? `${line.value} ${loadUnit(line.load)}${line.pair ? ' ×2' : ''}` : '',
@@ -63,15 +81,21 @@ const flow = (() => {
     const marked = !ahead();
     state.parts.forEach((part, p) => {
       const add = (name, value) => fields.push([`Parts[${p}].${name}`, String(value ?? '')]);
+      const emom = isEmom(part);
       add('Type', part.type);
-      add('DurationMin', part.duration);
+      add(emom ? 'IntervalCount' : 'DurationMin', part.duration);
+      if (emom) add('IntervalSeconds', 60);
       add('Times', part.times);
       const buyIn = buyInOf(part);
       [...buyIn, ...part.lines].forEach((line, i) => {
         if (i < buyIn.length) add('BuyIn', i);
         add(`Movements[${i}]`, line.id);
         add(`Reps[${i}]`, line.count === 'reps' && !line.max ? line.n : '');
-        const counted = line.count !== 'reps';
+        if (emom) {
+          add(`Intervals[${i}].Line`, i);
+          add(`Intervals[${i}].Value`, clock(Number(line.seconds)));
+        }
+        const counted = line.count !== 'reps' && !emom;
         add(`Qty[${i}].Line`, i);
         add(`Qty[${i}].Unit`, counted ? line.count : line.value ? loadUnit(line.load) : '');
         add(`Qty[${i}].Value`, counted ? countOf(line) : line.value);
@@ -79,6 +103,10 @@ const flow = (() => {
       });
       if (!marked || !scored(part)) return;
       const { rounds, last, extra, total } = part.score;
+      if (emom) {
+        add('TotalReps', total);
+        return;
+      }
       const unit = unitOf(part);
       add('Rounds', unit === 'reps' ? '0' : rounds);
       if (unit === 'reps' || last === 'total') {
@@ -136,7 +164,7 @@ const flow = (() => {
     return false;
   };
   const clear = (root) => {
-    for (const error of $$('.error-msg[id]', root)) error.hidden = true;
+    for (const error of $$('[id$="-err"]', root)) error.hidden = true;
     for (const field of $$('[aria-invalid]', root)) field.removeAttribute('aria-invalid');
   };
 
@@ -151,7 +179,6 @@ const flow = (() => {
   for (const column of $$('[data-wheel]')) {
     const { wheel, part, by, text: words } = column.dataset;
     const field = document.getElementById(wheel);
-    const { least, most } = column.closest('.wheel').dataset;
     const from = Number(column.getAttribute('aria-valuemin'));
     const last = (Number(column.getAttribute('aria-valuemax')) - from) / Number(by);
     const list = document.createElement('ul');
@@ -183,6 +210,8 @@ const flow = (() => {
       const value = from + bound(at) * Number(by);
       const now = Number(field.value);
       const total = part === 'min' ? value * 60 + (now % 60) : part === 'sec' ? now - (now % 60) + value : value;
+      // The bounds of a movement's duration follow the type of its part.
+      const { least, most } = column.closest('.wheel').dataset;
       put(wheel, least ? Math.max(Number(least), Math.min(Number(most), total)) : total);
     };
     let settled;
@@ -293,6 +322,10 @@ const flow = (() => {
     on('quick', (figure.count === 'reps' && !figure.max) || figure.count === 'cal');
     on('quick-m', figure.count === 'm');
     followCount();
+    const { dataset } = $('[data-of="seconds"] .wheel');
+    const [least, most] = isEmom(part()) ? [dataset.emomLeast, dataset.emomMost] : [dataset.setLeast, dataset.setMost];
+    Object.assign(dataset, { least, most });
+    $('[data-wheel="st-seconds"][data-part="min"]').setAttribute('aria-valuemax', String(Number(most) / 60));
     for (const load of ['dumbbell', 'kettlebell', 'ball', 'box', 'barbell']) on(load, figure.load === load);
     const box = $('[data-of="n"]');
     const stepper = $('[data-stepper]', box);
@@ -308,7 +341,9 @@ const flow = (() => {
       const tile = at.id ? $(`[data-group] a[data-id="${CSS.escape(at.id)}"]`) : null;
       const { count = 'reps', load = '', figure: symbol = 'neutral', name = at.name } = tile?.dataset ?? {};
       const start = load ? $(`[data-of="${load}"]`).dataset.start ?? '' : '';
-      figure = { id: at.id ?? `new:${at.name}`, name, figure: symbol, count, machine: count === 'cal', n: count === 'm' ? '400' : '10', seconds: '60', load, value: start, pair: false, done: '', max: false };
+      // In an EMOM a movement is given its duration alone; what it is counted in says the unit of the score (#743).
+      const emom = isEmom(part());
+      figure = { id: at.id ?? `new:${at.name}`, name, figure: symbol, count: emom ? 's' : count, countedIn: count, machine: count === 'cal' && !emom, n: count === 'm' ? '400' : '10', seconds: '60', load, value: start, pair: false, done: '', max: false };
     }
     // With another movement, a movement in max reps is given its reps.
     figure.max = figure.max === true && alone();
@@ -397,8 +432,33 @@ const flow = (() => {
     $('[data-lines]', root).hidden = lines.length === 0;
     $('[data-add-move]', root).disabled = lineCount(part()) >= Number(text.maxLines);
     $('[data-max-hint]').hidden = !isMax(part());
+    if (at.step !== 'round') return;
+    // How many turns of the movements an EMOM holds: « 4 fois », or « 3 fois, puis 1:00 ».
+    const turns = $('[data-turn]', root);
+    turns.hidden = !isEmom(part()) || problemOf(part()) !== null;
+    if (turns.hidden) return;
+    const [total, turn] = [Number(part().duration) * 60, turnOf(part())];
+    const left = total % turn;
+    $('span', turns).textContent = format(turns.dataset.turn, clock(turn));
+    $('output', turns).value = left === 0 ? format(turns.dataset.whole, total / turn) : format(turns.dataset.rest, Math.floor(total / turn), clock(left));
+  };
+  // What is wrong with the movements of a part, as the id of the place that says it and the message; null when nothing is.
+  const problemOf = (given) => {
+    if (given.lines.length === 0) return ['st-round', text.textEmpty];
+    if (isEmom(given)) {
+      const sharing = unfilled(given);
+      if (sharing.length > 0) {
+        const words = { 1: text.textMinuteOne, 2: text.textMinuteTwo }[sharing.length] ?? text.textMinuteOther;
+        return ['st-minute', format(words, new Intl.ListFormat('fr').format(sharing.map((line) => line.name)), turnOf({ lines: sharing }))];
+      }
+      const [turn, total] = [turnOf(given), Number(given.duration) * 60];
+      return turn > total ? ['st-minute', format(text.textTooLong, clock(turn), clock(total))] : null;
+    }
+    const max = given.lines.find((line) => line.max);
+    return max && !isMax(given) ? ['st-round', format(text.textMaxAlone, max.name)] : null;
   };
   const relist = (focus) => {
+    clear(section(at.step));
     drawLines();
     changed();
     ($$('[data-lines] summary', section(at.step))[focus] ?? $('[data-add-move]', section(at.step))).focus();
@@ -406,7 +466,7 @@ const flow = (() => {
 
   // The score of each part done, under the date.
   const drawScore = (given, p) => {
-    const box = copy('amrap');
+    const box = copy(given.type);
     for (const element of [box, ...box.querySelectorAll('*')]) {
       for (const attribute of [...element.attributes]) {
         if (attribute.value.includes('{p}')) attribute.value = attribute.value.replaceAll('{p}', `p${p + 1}`);
@@ -419,6 +479,13 @@ const flow = (() => {
     }
     const { score } = given;
     const field = (name) => $(`#st-p${p + 1}-${name}`, box);
+    if (isEmom(given)) {
+      field('total').value = score.total;
+      field('total').addEventListener('input', () => { score.total = field('total').value.trim(); });
+      const unit = $('[data-cal]', box);
+      if (given.lines.every((line) => line.countedIn === 'cal')) unit.textContent = unit.dataset.cal;
+      return box;
+    }
     const round = roundOf(given);
     field('rounds').value = score.rounds;
     field('extra').value = score.extra;
@@ -460,6 +527,7 @@ const flow = (() => {
   const checkScore = (given, p) => {
     const id = (name) => `st-p${p + 1}-${name}`;
     const { rounds, last, extra, total } = given.score;
+    if (isEmom(given)) return whole(total, 1, 99999) !== null || fail(id('total'), total === '' ? text.textNoResult : text.textBadResult);
     if (unitOf(given) === 'reps') return whole(total, 1, 99999) !== null || fail(id('total'), total === '' ? text.textNoScore : text.textBadExtra);
     if (whole(rounds, 0, 999) === null) return fail(id('rounds'), text.textBadRounds);
     if (last === 'total') {
@@ -485,10 +553,12 @@ const flow = (() => {
     for (const element of $$('[data-when]')) element.hidden = (element.dataset.when === 'ahead') !== plan;
   };
 
+  // The duration of a movement is left out when every one of the EMOM lasts a minute, as on the card of the session.
+  const onTile = (given, line) => said(isEmom(given) && given.lines.every((each) => each.seconds === '60') ? { ...line, count: '' } : line, true);
   // The tiles of a part: its buy-in first, then one round.
   const tilesOf = (given) => [
     ...buyInOf(given).map((line) => fill('tile', line, '.tile-name', '.tile-scheme', format(text.textBuyIn, said(line, true).replace(/(\d) (?=[a-z])/g, '$1\u00a0')))),
-    ...given.lines.map((line) => fill('tile', line, '.tile-name', '.tile-scheme', said(line, true))),
+    ...given.lines.map((line) => fill('tile', line, '.tile-name', '.tile-scheme', onTile(given, line))),
   ];
 
   const drawSummary = () => {
@@ -530,6 +600,7 @@ const flow = (() => {
     },
     time: {
       show: () => {
+        for (const element of $$('[data-for]', section('time'))) element.hidden = element.dataset.for !== part().type;
         // The duration last: its change reads the whole step.
         $('#st-times').value = part().times;
         $('#st-buy-in').checked = part().withBuyIn;
@@ -553,8 +624,8 @@ const flow = (() => {
     moves: {
       show: () => {
         search.value = '';
-        const { linesText, buyInText } = $('#st-chosen-h').dataset;
-        $('#st-chosen-h').textContent = at.list === 'buyIn' ? buyInText : linesText;
+        const { linesText, buyInText, emomText } = $('#st-chosen-h').dataset;
+        $('#st-chosen-h').textContent = isEmom(part()) ? emomText : at.list === 'buyIn' ? buyInText : linesText;
         $('[data-chosen] ul').replaceChildren(...linesOf(at).map((line, i) => {
           const item = fill('pick', line, '.pick-name', '.pick-note', said(line));
           $('a', item).addEventListener('click', (event) => {
@@ -572,11 +643,15 @@ const flow = (() => {
     },
     figures: { show: openFigures, leave: keepFigures, next: () => null, before: () => ({ step: 'moves', part: at.part, list: at.list }) },
     round: {
-      show: drawLines,
+      show: () => {
+        const title = $('h1', section('round'));
+        title.dataset.amrap ??= title.textContent;
+        title.textContent = isEmom(part()) ? text.textEmom : title.dataset.amrap;
+        drawLines();
+      },
       leave: () => {
-        if (part().lines.length === 0) return fail('st-round', text.textEmpty);
-        const max = part().lines.find((line) => line.max);
-        return isMax(part()) || !max || fail('st-round', format(text.textMaxAlone, max.name));
+        const problem = problemOf(part());
+        return problem === null || fail(...problem);
       },
       next: () => ({ step: at.from ?? 'parts' }),
       before: () => beforeRound(),
@@ -654,7 +729,7 @@ const flow = (() => {
     if (['parts', 'end', 'rpe', 'summary'].includes(to.step)) {
       for (const [p, each] of state.parts.entries()) {
         if (each.withBuyIn && each.buyIn.length === 0) return { step: 'buyIn', part: p, list: 'buyIn' };
-        if (each.lines.length === 0 || (!isMax(each) && each.lines.some((line) => line.max))) return { step: 'round', part: p };
+        if (problemOf(each) !== null) return { step: 'round', part: p };
       }
     }
     return to;
@@ -810,12 +885,14 @@ const flow = (() => {
       const before = buyInOf(state.parts[p]).length;
       const posted = Number(line[1]) - 1;
       const to = posted < before ? { step: 'figures', part: p, list: 'buyIn', line: posted } : { step: 'figures', part: p, line: posted - before };
+      if (rest.endsWith('-int')) return [to, 'st-seconds'];
       return [to, rest.includes('-q') && linesOf(to)[to.line]?.load === 'barbell' ? 'st-barbell' : 'st-n'];
     }
     if (rest.startsWith('lr')) return [{ step: 'end' }, `st-p${number}-tiles`];
+    if (rest === 'totalreps') return [{ step: 'end' }, `st-p${number}-total`];
     if (rest === 'rounds' || rest === 'reps') return [{ step: 'end' }, `st-p${number}-${state.parts[p] && unitOf(state.parts[p]) === 'reps' ? 'total' : rest === 'reps' ? 'extra' : 'rounds'}`];
     if (rest === 'times') return [{ step: 'time', part: p }, 'st-times'];
-    if (rest === 'dur-min') return [{ step: 'time', part: p }, 'st-duration'];
+    if (rest === 'dur-min' || rest === 'count') return [{ step: 'time', part: p }, 'st-duration'];
     return [{ step: 'round', part: p }, 'st-round'];
   };
   const ORDER = ['type', 'time', 'buyIn', 'round', 'moves', 'figures', 'parts', 'end', 'rpe', 'summary'];

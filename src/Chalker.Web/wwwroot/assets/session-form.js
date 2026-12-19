@@ -135,7 +135,8 @@ const lineSummary = (line, text) => {
     quantities = shown(filled[0], format(text.textRange, written(Math.min(...numbers)), written(Math.max(...numbers))));
   }
 
-  return [counted, quantities].filter(Boolean).join(' · ');
+  // How long it lasts in an EMOM done in turn (#743).
+  return [line.querySelector('[data-interval]')?.value.trim(), counted, quantities].filter(Boolean).join(' · ');
 };
 
 // An EMOM's result (#520) starts as the sum of the sets of its movement lines, times the part's count, and follows it
@@ -486,6 +487,7 @@ const numberLines = (part, p, n) => {
   const prefix = `Parts[${p}]`;
   let quantity = 0;
   let more = 0;
+  let timed = 0;
   lines.forEach((line, i) => {
     const m = i + 1;
     const { name } = line.dataset;
@@ -498,6 +500,15 @@ const numberLines = (part, p, n) => {
     // The buy-in stays before the rounds (#750).
     const buyIn = line.querySelector(':scope > [data-buy-in]');
     if (buyIn) buyIn.value = String(i);
+    // The duration of a movement in an EMOM (#743).
+    const interval = line.querySelector('[data-interval]');
+    if (interval) {
+      const named = line.querySelector('[data-interval-line]');
+      interval.name = `${prefix}.Intervals[${timed}].Value`;
+      named.name = `${prefix}.Intervals[${timed}].Line`;
+      named.value = String(i);
+      timed += 1;
+    }
     line.querySelector('[data-act="mv-up"]').disabled = i === 0 || isBuyIn(line) !== isBuyIn(lines[i - 1]);
     line.querySelector('[data-act="mv-down"]').disabled = i === lines.length - 1 || isBuyIn(line) !== isBuyIn(lines[i + 1]);
     // #561: the sets of a rest line are named like other sets, but its first has no quantity.

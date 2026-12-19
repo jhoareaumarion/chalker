@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219134714_AmrapBuyIn";
+    public override string LastMigrationId => "20261219144746_EmomDurations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -299,6 +299,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("athlete_id");
 
+                b.Property<short?>("IntervalSeconds")
+                    .HasColumnType("smallint")
+                    .HasColumnName("interval_seconds");
+
                 b.Property<bool>("IsBuyIn")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("boolean")
@@ -348,6 +352,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("part_movements", t =>
                     {
+                        t.HasCheckConstraint("ck_part_movements_interval", "interval_seconds is null or interval_seconds between 10 and 600");
+
                         t.HasCheckConstraint("ck_part_movements_position", "position between 0 and 14");
 
                         t.HasCheckConstraint("ck_part_movements_reps", "reps is null or reps between 1 and 999");

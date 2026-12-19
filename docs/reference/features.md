@@ -125,6 +125,12 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 - When the rounds are a single movement with no reps, nothing that counts, no description and no number of rounds, the movement is in max reps: the pages say « Max reps », and the score, asked at the end of a run too, is a number of reps, without the buy-in.
 - The session form does not make a buy-in: it keeps the one a part has, marked « Buy-in », first in the list, and « Refaire » copies it. Only the steps of « WOD libre » make one; nothing opens them yet (#748).
 
+### The movements of an EMOM done in turn (#743)
+
+- An EMOM can give each movement its duration, 0:10 to 10:00 ([0053](../explanation/adr/0053-wod-libre-step-by-step.md)): the movements follow one another and start again until the total is reached, even in the middle of a turn. A movement that starts within a minute ends within it, and a turn ends on a whole minute: 0:30 + 0:30, 0:20 + 0:40, 1:30 + 0:30. The total holds at least one turn. A line without a duration among others that have one lasts a minute.
+- The card, the page of the session and the run show the durations when one of them is not a minute: « Burpee – 0:30 ». The score is one number, reps and calories added together; the reps planned are not asked, so nothing fills it in. Such an EMOM is no attempt of a benchmark.
+- The session form does not give durations to a part that has none: it shows and corrects those of a part that has them, and « Refaire » copies them. Only the steps of « WOD libre » make them; nothing opens them yet (#748).
+
 ### The rounds of an AMRAP from the sets of its lines (#684)
 
 - One set of each movement line is one round. When every line that counts something (a rest line, and a line whose sets count nothing, are left aside) has at least two sets that count, the rounds are the fewest sets among those lines: « Toes to bar 10·10·10·10·10 » and « Ski 10·10·10·10·10 » make 5 rounds. The rounds are then shown computed, in place of the typed field, like the extra reps, and follow the sets as they are added or removed. The server computes the same on saving and ignores a typed number then, so it works without the script; the typed field stays in the form, hidden, and comes back when a line has one set again.

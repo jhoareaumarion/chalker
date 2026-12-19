@@ -217,9 +217,13 @@ internal sealed class PartText(
         _ => text["Type.FreeForm"],
     };
 
-    /// <summary>How an EMOM is cut, which its title does not say: "10 × 60 s".</summary>
+    /// <summary>How long a movement of an EMOM lasts (#743), "0:30"; null when every one lasts a minute, or has no duration.</summary>
+    public static string? Interval(SessionPart part, PartMovement set) =>
+        part is EmomPart { ShowsIntervals: true } && set.IntervalSeconds is { } seconds ? Duration(seconds) : null;
+
+    /// <summary>How an EMOM is cut, which its title does not say: "10 × 60 s"; null when its movements say how long each lasts.</summary>
     public static (int Count, int Seconds)? Intervals(SessionPart part) =>
-        part is EmomPart emom ? (emom.IntervalCount, emom.IntervalSeconds) : null;
+        part is EmomPart { ShowsIntervals: false } emom ? (emom.IntervalCount, emom.IntervalSeconds) : null;
 
     /// <summary>
     /// The score, or null for a part without one: "5t + 12", "87 reps", "1 rep", "8:42", "Cap + 143 reps", "113 reps"
@@ -258,6 +262,12 @@ internal sealed class PartText(
         if (Rests(sets) is { } rests)
         {
             return $"{name} – {rests}";
+        }
+
+        // "Burpee – 0:30", in an EMOM whose movements do not all last a minute (#743).
+        if (Interval(part, first) is { } lasts)
+        {
+            name = $"{name} – {lasts}";
         }
 
         if (!first.IsBuyIn && part is AmrapPart { IsMaxReps: true })

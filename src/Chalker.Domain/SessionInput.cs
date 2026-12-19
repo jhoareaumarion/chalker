@@ -80,6 +80,15 @@ public enum SessionError
 
     /// <summary>An EMOM's result typed for a session dated later (ADR 0049), other than the sum of its sets it starts with.</summary>
     ResultTooEarly,
+
+    /// <summary>The duration of a movement of an EMOM is not 0:10 to 10:00 (#743).</summary>
+    MovementIntervalInvalid,
+
+    /// <summary>Movements of an EMOM that share a minute do not fill it (#743).</summary>
+    MinuteNotFilled,
+
+    /// <summary>One turn of the movements of an EMOM is longer than the EMOM (#743).</summary>
+    TurnOverTotal,
 }
 
 /// <summary>
@@ -96,8 +105,9 @@ public sealed record FormError(int? Part, SessionError Code, int? Set = null, in
 /// <see cref="Quantities"/> are those of the first set; <see cref="MoreSets"/> are the following ones (#138).
 /// <see cref="LastRound"/> is what was done of the line in an AMRAP's last round (#521), as typed in its tile.
 /// <see cref="BuyIn"/>: the line is done once before the rounds of an AMRAP (#750); ignored on another type.
+/// <see cref="Interval"/>: how long the line lasts in an EMOM done in turn (#743), "0:30" or "1"; ignored on another type.
 /// </summary>
-public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool IsRest = false, IReadOnlyList<LineSetFields>? MoreSets = null, bool Warmup = false, string? LastRound = null, bool BuyIn = false);
+public sealed record LineFields(Guid MovementId, string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool IsRest = false, IReadOnlyList<LineSetFields>? MoreSets = null, bool Warmup = false, string? LastRound = null, bool BuyIn = false, string? Interval = null);
 
 /// <summary>One further set of a movement line as typed (#138).</summary>
 public sealed record LineSetFields(string? Reps = null, IReadOnlyList<QuantityFields>? Quantities = null, bool Warmup = false);
@@ -255,13 +265,14 @@ public static class SessionInput
                     valid.Add((lines[l].MovementId, [.. sets.Select((set, s) => lines[l].IsRest ? RestSet(set, l, s, partErrors) : LineSet(set, l, s, partErrors))]));
                 }
 
+                var intervals = parts[i].Type == PartType.Emom ? Intervals(lines, (part as EmomPart)?.TotalSeconds, partErrors) : null;
                 if (partErrors.Count > 0)
                 {
                     part = null;
                 }
                 else
                 {
-                    part?.ListMovements(valid, buyIn);
+                    part?.ListMovements(valid, buyIn, intervals);
                 }
             }
 
@@ -389,7 +400,10 @@ public static class SessionInput
     /// The length of a rest line (#95), typed "m:ss" or as whole minutes: null when blank, 0 when invalid or outside
     /// 0:05 to 30:00, else the seconds.
     /// </summary>
-    private static int? RestDuration(string? text)
+    private static int? RestDuration(string? text) => LineDuration(text, PartMovement.MinRestSeconds, PartMovement.MaxRestSeconds);
+
+    /// <summary>A duration typed on a line, "m:ss" or whole minutes: null when blank, 0 when invalid or out of bounds.</summary>
+    private static int? LineDuration(string? text, int min, int max)
     {
         var trimmed = text?.Trim() ?? "";
         if (trimmed.Length == 0)
@@ -398,13 +412,62 @@ public static class SessionInput
         }
 
         var parts = trimmed.Split(':');
-        var ok = parts.Length switch
+        var seconds = parts.Length switch
         {
             1 => Whole(parts[0], out var m) && parts[0].Length > 0 ? m * 60 : -1,
             2 => Whole(parts[0], out var mm) && parts[1].Length == 2 && Whole(parts[1], out var ss) && ss < 60 ? (mm * 60) + ss : -1,
             _ => -1,
         };
-        return ok is >= PartMovement.MinRestSeconds and <= PartMovement.MaxRestSeconds ? ok : 0;
+        return seconds >= min && seconds <= max ? seconds : 0;
+    }
+
+    /// <summary>
+    /// The durations of the lines of an EMOM done in turn (#743, ADR 0053), in order, null on a rest, which has its own; null
+    /// for the whole when no line has one: its lines are then what is done in each interval. A line without one lasts a
+    /// minute. Movements that share a minute fill it, and the EMOM is at least one turn.
+    /// </summary>
+    private static IReadOnlyList<int?>? Intervals(IReadOnlyList<LineFields> lines, int? totalSeconds, List<FormError> errors)
+    {
+        if (lines.All(l => l.IsRest || string.IsNullOrWhiteSpace(l.Interval)))
+        {
+            return null;
+        }
+
+        var seconds = lines.Select(l => (l.IsRest ? RestDuration(l.Reps) : LineDuration(l.Interval, PartMovement.MinIntervalSeconds, PartMovement.MaxIntervalSeconds)) ?? 60).ToList();
+        var wrong = Enumerable.Range(0, lines.Count).Where(l => seconds[l] == 0).ToList();
+        if (wrong.Count > 0)
+        {
+            // A rest out of bounds already has its error.
+            errors.AddRange(wrong.Where(l => !lines[l].IsRest).Select(l => new FormError(null, SessionError.MovementIntervalInvalid, Line: l)));
+        }
+        else if (!FillMinutes(seconds))
+        {
+            errors.Add(new(null, SessionError.MinuteNotFilled));
+        }
+        else if (seconds.Sum() > totalSeconds)
+        {
+            errors.Add(new(null, SessionError.TurnOverTotal));
+        }
+
+        return [.. lines.Select((l, i) => l.IsRest ? (int?)null : seconds[i])];
+    }
+
+    /// <summary>Whether movements done in turn fill whole minutes: one shorter than a minute shares it with its neighbours. Mirrored by steps.js.</summary>
+    private static bool FillMinutes(IEnumerable<int> seconds)
+    {
+        var into = 0;
+        foreach (var length in seconds)
+        {
+            // Nothing that starts within a minute goes past its end.
+            if (into > 0 && into + length > 60)
+            {
+                return false;
+            }
+
+            into = (into + length) % 60;
+        }
+
+        return into == 0;
     }
 
     /// <summary>

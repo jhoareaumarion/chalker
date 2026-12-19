@@ -208,6 +208,7 @@ The movement lines of an AMRAP, For Time, EMOM or Renfo part (ADR 0013, ADR 0015
 | `is_warmup` | boolean | not null, false by default; a warm-up set of a Renfo part counts nothing in the muscle map (ADR 0020); ignored on the other types (ADR 0028) |
 | `is_buy_in` | boolean | not null, false by default; the line is in the buy-in of an AMRAP, done once before the rounds (#750, ADR 0053): it comes before the lines of a round and counts in none of its figures |
 | `movement_id` | uuid | not null; references `movements(id)` |
+| `interval_seconds` | smallint | null, or 10 to 600 (`ck_part_movements_interval`); how long the movement lasts in an EMOM whose movements are done in turn (#743, ADR 0053), the same on every set of the line. Such an EMOM is stored as intervals of 60 s. Null on a rest, on the other types, and on an EMOM whose lines are what is done in each interval |
 | `reps` | smallint | null, or 1 to 999 (#91) |
 | `rest_seconds` | smallint | null, or 5 to 1800 (0:05 to 30:00) on a set of a rest line, which has no `reps` and no quantities (#95); each set its own (#561) |
 
