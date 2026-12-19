@@ -2742,4 +2742,73 @@
   <data name="Steps.Score.Capped" xml:space="preserve">
     <value>Cap + {0}</value>
   </data>
+  <data name="Set.Percent" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="Error.SetPercentInvalid" xml:space="preserve">
+    <value>Le pourcentage du 1RM est un nombre entier, de 1 à 150.</value>
+  </data>
+  <data name="Steps.Type.Strength.Note" xml:space="preserve">
+    <value>En % du 1RM</value>
+  </data>
+  <data name="Steps.Force.Lift.Title" xml:space="preserve">
+    <value>Quel lift ?</value>
+  </data>
+  <data name="Steps.Force.Lift.Add" xml:space="preserve">
+    <value>Ajouter un autre lift</value>
+  </data>
+  <data name="Steps.Force.Series.Title" xml:space="preserve">
+    <value>Quelles séries ?</value>
+  </data>
+  <data name="Steps.Force.Series.Add" xml:space="preserve">
+    <value>Ajouter des séries</value>
+  </data>
+  <data name="Steps.Force.Series.Sets" xml:space="preserve">
+    <value>Séries</value>
+  </data>
+  <data name="Steps.Force.Series.Sets.Less" xml:space="preserve">
+    <value>Une série de moins</value>
+  </data>
+  <data name="Steps.Force.Series.Sets.More" xml:space="preserve">
+    <value>Une série de plus</value>
+  </data>
+  <data name="Steps.Force.Series.Reps" xml:space="preserve">
+    <value>Reps par série</value>
+  </data>
+  <data name="Steps.Force.Series.Reps.Less" xml:space="preserve">
+    <value>Une rep de moins</value>
+  </data>
+  <data name="Steps.Force.Series.Reps.More" xml:space="preserve">
+    <value>Une rep de plus</value>
+  </data>
+  <data name="Steps.Force.Series.Percent" xml:space="preserve">
+    <value>Pourcentage du 1RM</value>
+  </data>
+  <data name="Steps.Force.Series.Percent.Less" xml:space="preserve">
+    <value>5 % de moins</value>
+  </data>
+  <data name="Steps.Force.Series.Percent.More" xml:space="preserve">
+    <value>5 % de plus</value>
+  </data>
+  <data name="Steps.Force.Series.Load" xml:space="preserve">
+    <value>Charge</value>
+  </data>
+  <data name="Steps.Force.Line" xml:space="preserve">
+    <value>{0} × {1} à {2} %</value>
+  </data>
+  <data name="Steps.Force.Line.Plain" xml:space="preserve">
+    <value>{0} × {1}</value>
+  </data>
+  <data name="Steps.Force.Hint" xml:space="preserve">
+    <value>{0} % de {1}, arrondi à 2,5 kg.</value>
+  </data>
+  <data name="Steps.Force.Hint.Estimated" xml:space="preserve">
+    <value>{0} % de ≈ {1}, arrondi à 2,5 kg.</value>
+  </data>
+  <data name="Steps.Force.NoMax" xml:space="preserve">
+    <value>Pas encore de 1RM pour ce lift : saisis la charge.</value>
+  </data>
+  <data name="Steps.Force.Empty" xml:space="preserve">
+    <value>Ajoute au moins une série.</value>
+  </data>
 </root>

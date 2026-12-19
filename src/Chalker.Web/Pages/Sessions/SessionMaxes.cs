@@ -22,6 +22,21 @@ internal sealed class SessionMaxes(IReadOnlyList<RepMaxRecord> records, IReadOnl
     /// <summary>The sets of the session marked « PR » (#545).</summary>
     public IReadOnlySet<Guid> PrSets(Session session) => AutomaticPrs.Marked(session, records);
 
+    /// <summary>The 1RM of every lift on that date, as the steps of a Force part show them (#745); a lift without one is missing.</summary>
+    public IReadOnlyDictionary<Guid, LiftMaxView> OfAll(DateOnly asOf)
+    {
+        var maxes = new Dictionary<Guid, LiftMaxView>();
+        foreach (var id in _byId.Keys)
+        {
+            if (OneRepMaxes.Of(id, records, catalogue.RatiosFor(_byId[id], lifts), asOf) is { } max)
+            {
+                maxes[id] = new(max, "");
+            }
+        }
+
+        return maxes;
+    }
+
     /// <summary>By lift id; a lift without a 1RM on that date is missing.</summary>
     public IReadOnlyDictionary<Guid, LiftMaxView> Of(IReadOnlyList<SessionPart> parts, DateOnly asOf)
     {

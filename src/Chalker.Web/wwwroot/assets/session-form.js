@@ -707,6 +707,8 @@ const ACTS = {
       box.checked = false;
       delete box.dataset.wasChecked;
     }
+    // The % of 1RM prescribed belongs to the set it was given to.
+    row.querySelector('[data-set-percent]')?.remove();
     rows.append(row);
     return { focus: () => button.id };
   },

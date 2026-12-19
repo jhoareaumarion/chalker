@@ -667,8 +667,44 @@ public class StrengthInputTests
     {
         var part = Assert.IsType<StrengthPart>(Strength(Squat, null, ("5", "100"), ("5", "100"), ("5", "100"), ("3", "110"), ("5", "100")).Value!.Parts[0]);
 
-        Assert.Equal([(3, 5, 100m, false, false), (1, 3, 110m, false, false), (1, 5, 100m, false, false)], part.GroupedSets(Squat));
+        Assert.Equal([(3, 5, 100m, false, false, (int?)null), (1, 3, 110m, false, false, (int?)null), (1, 5, 100m, false, false, (int?)null)], part.GroupedSets(Squat));
     }
+
+    // #745, ADR 0053: the % of 1RM prescribed is kept on its set, apart from the load, and may be left out.
+    [Fact]
+    public void The_percent_prescribed_is_kept_beside_the_load_lifted_and_sets_of_another_percent_group_apart()
+    {
+        var (value, errors) = SessionInput.Validate(Today, null, [new PartFields(PartType.Strength, null, CapMinutes: "15", Lifts: [Squat],
+            Sets: [new("5", "90", Percent: "75"), new("5", "90", Percent: "75"), new("5", "90"), new("3", "102,5", Percent: " 85 ")])], Today);
+
+        Assert.Empty(errors);
+        var part = Assert.IsType<StrengthPart>(Assert.Single(value!.Parts));
+        Assert.Equal([(short?)75, 75, null, 85], part.Sets.OrderBy(s => s.Position).Select(s => s.PrescribedPercent));
+        Assert.Equal([(2, 5, 90m, false, false, (int?)75), (1, 5, 90m, false, false, null), (1, 3, 102.5m, false, false, 85)], part.GroupedSets(Squat));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("151")]
+    [InlineData("7,5")]
+    [InlineData("abc")]
+    [InlineData("-5")]
+    public void A_percent_is_a_whole_number_from_1_to_150(string percent) =>
+        Assert.Equal(
+            [new FormError(0, SessionError.SetPercentInvalid, Set: 1)],
+            SessionInput.Validate(Today, null, [new PartFields(PartType.Strength, null, CapMinutes: "10", Lifts: [Squat], Sets: [new("5", "80", Percent: "75"), new("5", "80", Percent: percent)])], Today).Errors);
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("150")]
+    public void The_bounds_of_the_percent_are_allowed(string percent) =>
+        Assert.Empty(SessionInput.Validate(Today, null, [new PartFields(PartType.Strength, null, CapMinutes: "10", Lifts: [Squat], Sets: [new("5", "80", Percent: percent)])], Today).Errors);
+
+    [Fact]
+    public void A_load_is_still_required_when_the_percent_is_given() =>
+        Assert.Equal(
+            [new FormError(0, SessionError.SetLoadRequired, Set: 0)],
+            SessionInput.Validate(Today, null, [new PartFields(PartType.Strength, null, CapMinutes: "10", Lifts: [Squat], Sets: [new("5", "", Percent: "75")])], Today).Errors);
 
     [Fact]
     public void A_lift_and_one_to_twenty_sets_are_required()

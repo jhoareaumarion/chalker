@@ -679,7 +679,7 @@ public sealed class PartForm
                 form.Type = "strength";
                 var lifts = strength.LiftIds();
                 form.Lifts = [.. lifts.Select(id => (string?)id.ToString())];
-                form.Sets = [.. lifts.SelectMany((id, l) => strength.SetsOf(id).Select(s => new SetForm { Lift = l, Reps = Text(s.Reps), Load = Kg(s.LoadKg), Warmup = s.IsWarmup, Failed = s.Failed, Reserve = s.RepsInReserve?.ToString(System.Globalization.CultureInfo.InvariantCulture) }))];
+                form.Sets = [.. lifts.SelectMany((id, l) => strength.SetsOf(id).Select(s => new SetForm { Lift = l, Reps = Text(s.Reps), Load = Kg(s.LoadKg), Warmup = s.IsWarmup, Failed = s.Failed, Reserve = s.RepsInReserve?.ToString(System.Globalization.CultureInfo.InvariantCulture), Percent = s.PrescribedPercent?.ToString(System.Globalization.CultureInfo.InvariantCulture) }))];
                 if (strength.CapSeconds is { } forceCap)
                 {
                     form.ForceCapMin = WholeMinutes(forceCap);
@@ -768,7 +768,7 @@ public sealed class PartForm
         IntervalSeconds,
         IntervalCount,
         [.. LiftList().Select(id => choices.Find(id) is { IsLift: true } lift ? (Guid?)lift.Id : null)],
-        [.. Sets.Select(s => new SetFields(s.Reps, s.Load, s.Lift, s.Warmup, s.Failed, int.TryParse(s.Reserve, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var reserve) ? reserve : null))],
+        [.. Sets.Select(s => new SetFields(s.Reps, s.Load, s.Lift, s.Warmup, s.Failed, int.TryParse(s.Reserve, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var reserve) ? reserve : null, s.Percent))],
         Note,
         Times: Times,
         Warmup: Warmup,
@@ -896,6 +896,9 @@ public sealed class SetForm
 
     /// <summary>Said in the run after a set of the first-PR search (#571): kept as it is.</summary>
     public string? Reserve { get; set; }
+
+    /// <summary>The % of 1RM prescribed (#745), as typed in the steps: kept as it is when the session is corrected in the form.</summary>
+    public string? Percent { get; set; }
 }
 
 /// <summary>
@@ -945,7 +948,7 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
     {
         _ when error.Block is { } block => $"b{block + 1}-rounds",
         _ when error.Lift is { } lift => lift == 0 ? "lift" : $"lift{lift + 1}",
-        ({ } set, null) => $"s{set + 1}-{(error.Code == SessionError.SetRepsInvalid ? "reps" : "load")}",
+        ({ } set, null) => $"s{set + 1}-{error.Code switch { SessionError.SetRepsInvalid => "reps", SessionError.SetPercentInvalid => "pct", _ => "load" }}",
         (_, { } line) when error.Quantity is { } q => error.Code is SessionError.QuantityUnitRequired or SessionError.QuantityUnitRepeated
             ? $"mv{line + 1}{SetOfLine(error)}-q{q + 1}-unit"
             : $"mv{line + 1}{SetOfLine(error)}-q{q + 1}-value",

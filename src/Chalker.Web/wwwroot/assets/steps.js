@@ -20,8 +20,10 @@ const flow = (() => {
   // --- What is entered -------------------------------------------------------------------------------------------
 
   // The lines of a For Time are in its `blocks` (#744); those of the other types in `lines`.
-  const newBlock = () => ({ rounds: '1', lines: [] });
-  const newPart = (type) => ({ type, duration: '12', times: '1', withBuyIn: false, buyIn: [], lines: [], withCap: true, cap: '15', blocks: [newBlock()], score: { unit: 'rounds', rounds: '0', last: 'detail', extra: '', total: '', outcome: 'finished', time: '', missing: '' } });
+  // A Force part (#745) has one block per lift: `lift` is the lift chosen, with the 1RM the page gave for it, and each of its
+  // lines is « 5 sets of 3 at 80 % », typed `sets`, `reps`, `pct` (maybe empty) and `load` in kg.
+  const newBlock = () => ({ rounds: '1', lift: null, lines: [] });
+  const newPart = (type) => ({ type, duration: type === 'strength' ? '15' : '12', times: '1', withBuyIn: false, buyIn: [], lines: [], withCap: true, cap: '15', blocks: [newBlock()], score: { unit: 'rounds', rounds: '0', last: 'detail', extra: '', total: '', outcome: 'finished', time: '', missing: '' } });
   const empty = () => ({ parts: [], date: null, rpe: null, notes: '', at: { step: 'type', part: 0 } });
   let state = empty();
 
@@ -30,8 +32,21 @@ const flow = (() => {
   // #750: the lines of the buy-in, kept aside while its box is not ticked. They are in none of the figures of a round.
   const buyInOf = (part) => (part.withBuyIn ? part.buyIn : []);
   const isForTime = (part) => part?.type === 'for_time';
-  // Every line of the rounds, of all the blocks of a For Time.
-  const linesIn = (part) => (isForTime(part) ? part.blocks.flatMap((block) => block.lines) : part.lines);
+  const isForce = (part) => part?.type === 'strength';
+  // Every line of the rounds, of all the blocks of a For Time, or of all the lifts of a Force part.
+  const linesIn = (part) => (isForTime(part) || isForce(part) ? part.blocks.flatMap((block) => block.lines) : part.lines);
+  const forceSets = (part) => linesIn(part).reduce((sum, line) => sum + Number(line.sets), 0);
+  // A number as the athlete reads it: « 102,5 ».
+  const kgText = (kg) => String(kg).replace('.', ',');
+  const kgOf = (typed) => {
+    const given = String(typed).trim().replace('.', ',');
+    return /^\d{1,3}(,\d{1,2})?$/.test(given) && Number(given.replace(',', '.')) <= 500 ? given : null;
+  };
+  // « 4 × 5 à 75 % », or « 4 × 5 » for a line with no % (#745).
+  const forceLine = (line) => (line.pct ? format(text.textForceLine, line.sets, line.reps, line.pct) : format(text.textForcePlain, line.sets, line.reps));
+  // The load a % of a 1RM gives, to the nearest 2.5 kg (ADR 0053).
+  const loadFrom = (max, percent) => Math.round((max * percent) / 250 + 1e-9) * 2.5;
+  const maxOf = (lift) => (lift?.max ? Number(lift.max) : null);
   const lineCount = (part) => buyInOf(part).length + linesIn(part).length;
   // A single movement in max reps: the score is then a number of reps.
   const isMax = (part) => part.lines.length === 1 && part.lines[0].max === true;
@@ -97,6 +112,23 @@ const flow = (() => {
       const add = (name, value) => fields.push([`Parts[${p}].${name}`, String(value ?? '')]);
       const emom = isEmom(part);
       add('Type', part.type);
+      // The fields of the session form for a Force part: its time, its lifts, and one set per set of each line (#745).
+      if (isForce(part)) {
+        add('ForceCapMin', part.duration);
+        let set = 0;
+        part.blocks.forEach((block, l) => {
+          add(`Lifts[${l}]`, block.lift.id);
+          for (const line of block.lines) {
+            for (let i = 0; i < Number(line.sets); i += 1, set += 1) {
+              add(`Sets[${set}].Lift`, l);
+              add(`Sets[${set}].Reps`, line.reps);
+              add(`Sets[${set}].Load`, line.load);
+              if (line.pct) add(`Sets[${set}].Percent`, line.pct);
+            }
+          }
+        });
+        return;
+      }
       if (isForTime(part)) {
         add('CapMin', part.withCap ? part.cap : '');
         part.blocks.forEach((block, b) => add(`BlockRounds[${b}]`, block.rounds));
@@ -290,9 +322,16 @@ const flow = (() => {
   const part = () => state.parts[at.part];
   // The steps of the movements are those of a round, or of the buy-in: `list` says which. In a For Time, `block` says the block.
   const blockOf = (to) => state.parts[to.part].blocks[to.block ?? 0];
-  const linesOf = (to) => (isForTime(state.parts[to.part]) ? blockOf(to).lines : state.parts[to.part][to.list ?? 'lines']);
+  const linesOf = (to) => (isForTime(state.parts[to.part]) || isForce(state.parts[to.part]) ? blockOf(to).lines : state.parts[to.part][to.list ?? 'lines']);
   // The place the athlete is at, for a step that stays on the same movements.
   const here = (to) => ({ part: at.part, list: at.list, block: at.block, ...to });
+  // The 1RM of a lift, as the page gave it, said above its sets.
+  const drawMax = (root, lift) => {
+    const line = $('[data-lift-max]', root);
+    const max = maxOf(lift);
+    line.hidden = max === null;
+    if (max !== null) line.textContent = `${text.textOneRm} ${lift.estimated ? `${text.textApprox} ` : ''}${format(text.textKg, kgText(max))}`;
+  };
   // The title of a step when a type says it in its own words, or the one of the page.
   const entitle = (step, words) => {
     const title = $('h1', section(step));
@@ -321,7 +360,8 @@ const flow = (() => {
     for (const group of $$('[data-group]')) {
       let any = false;
       for (const tile of $$('a.pick', group)) {
-        const fits = words.every((word) => tile.dataset.key.includes(word));
+        // A Force part takes lifts only.
+        const fits = words.every((word) => tile.dataset.key.includes(word)) && (!isForce(part()) || tile.dataset.lift === '1');
         tile.parentElement.hidden = !fits;
         any ||= fits;
         found += fits ? 1 : 0;
@@ -331,11 +371,11 @@ const flow = (() => {
     const status = $('[data-found]');
     status.hidden = asked === '';
     status.textContent = found === 0 ? format(status.dataset.none, asked) : found === 1 ? status.dataset.one : format(status.dataset.other, found);
-    $('[data-groups]').hidden = asked !== '';
-    $('[data-missing]').hidden = !(asked !== '' && found === 0);
+    $('[data-groups]').hidden = asked !== '' || isForce(part());
+    $('[data-missing]').hidden = !(asked !== '' && found === 0) || isForce(part());
     const create = $('[data-create] span');
     create.textContent = format(create.dataset.text, asked);
-    $('[data-chosen]').hidden = asked !== '' || linesOf(at).length === 0;
+    $('[data-chosen]').hidden = asked !== '' || linesOf(at).length === 0 || isForce(part());
   };
   search.addEventListener('input', () => {
     clear(section('moves'));
@@ -444,6 +484,107 @@ const flow = (() => {
     return true;
   };
 
+  // The sets of a lift (#745): one line is « 4 × 5 à 75 % » with its load. The load follows the % until the athlete types one.
+  const hintOf = () => {
+    const lift = blockOf(at).lift;
+    const max = maxOf(lift);
+    const percent = whole($('#st-pct').value, Number(text.minPercent), Number(text.maxPercent));
+    $('#st-load-hint').textContent = max === null ? text.textForceNoMax
+      : percent === null ? '' : format(lift.estimated ? text.textForceHintEstimated : text.textForceHint, percent, format(text.textKg, kgText(max)));
+  };
+  const followPercent = () => {
+    const max = maxOf(blockOf(at).lift);
+    const percent = whole($('#st-pct').value, Number(text.minPercent), Number(text.maxPercent));
+    if (max !== null && percent !== null) $('#st-load').value = kgText(loadFrom(max, percent));
+    hintOf();
+  };
+  $('#st-pct').addEventListener('input', () => {
+    if (at.step === 'series') followPercent();
+  });
+  const openSeries = () => {
+    const block = blockOf(at);
+    const line = at.line === undefined ? null : block.lines[at.line];
+    $('#st-sets').value = line?.sets ?? '5';
+    $('#st-reps').value = line?.reps ?? '5';
+    $('#st-pct').value = line ? line.pct : '75';
+    $('#st-load').value = line?.load ?? '';
+    drawMax(section('series'), block.lift);
+    if (!line) followPercent();
+    else hintOf();
+  };
+  const keepSeries = () => {
+    const { lines } = blockOf(at);
+    const most = Number(text.maxSets);
+    const sets = whole($('#st-sets').value, 1, most);
+    const others = forceSets(part()) - (at.line === undefined ? 0 : Number(lines[at.line].sets));
+    if (sets === null || others + sets > most) return fail('st-sets', text.textSetCount);
+    const reps = whole($('#st-reps').value, 1, Number(text.maxSetReps));
+    if (reps === null) return fail('st-reps', text.textSetReps);
+    // The % may be left out; the load may not.
+    const typed = $('#st-pct').value.trim();
+    const percent = typed === '' ? '' : whole(typed, Number(text.minPercent), Number(text.maxPercent));
+    if (percent === null) return fail('st-pct', text.textSetPercent);
+    const given = $('#st-load').value.trim();
+    if (given === '') return fail('st-load', text.textSetLoad);
+    const load = kgOf(given);
+    if (load === null) return fail('st-load', text.textBadLoad);
+    const line = { sets: String(sets), reps: String(reps), pct: String(percent), load };
+    if (at.line === undefined) lines.push(line);
+    else lines[at.line] = line;
+    return true;
+  };
+  const drawSets = () => {
+    const root = section('lift');
+    const { lines } = blockOf(at);
+    $('[data-sets]', root).replaceChildren(...lines.map((line, i) => {
+      const item = copy('set-line');
+      const words = forceLine(line);
+      $('.row-title', item).textContent = words;
+      $('.mv-sum', item).textContent = format(text.textKg, line.load);
+      const menu = $('summary', item);
+      menu.setAttribute('aria-label', format(menu.dataset.label, words));
+      $('[data-edit]', item).addEventListener('click', (event) => {
+        event.preventDefault();
+        go(here({ step: 'series', line: i, back: true, from: at.from }));
+      });
+      for (const button of $$('[data-move]', item)) {
+        const to = i + Number(button.dataset.move);
+        button.disabled = to < 0 || to >= lines.length;
+        button.addEventListener('click', () => {
+          lines.splice(to, 0, ...lines.splice(i, 1));
+          relistSets(to);
+        });
+      }
+      $('[data-remove]', item).addEventListener('click', () => {
+        lines.splice(i, 1);
+        relistSets(Math.min(i, lines.length - 1));
+      });
+      return item;
+    }));
+    $('[data-add-series]', root).disabled = forceSets(part()) >= Number(text.maxSets);
+    $('[data-add-lift]', root).disabled = forceSets(part()) >= Number(text.maxSets) || part().blocks.length >= Number(text.maxLines);
+  };
+  const relistSets = (focus) => {
+    clear(section('lift'));
+    drawSets();
+    changed();
+    ($$('[data-sets] summary')[focus] ?? $('[data-add-series]')).focus();
+  };
+  // The lift of a Force part is chosen among the tiles: its sets come next, or those it has already.
+  const pickLift = (tile) => {
+    const { blocks } = part();
+    const b = at.block ?? 0;
+    const other = blocks.findIndex((block, i) => i !== b && block.lift?.id === tile.dataset.id);
+    // A lift already entered is not entered twice: its sets are shown again.
+    if (other >= 0) {
+      go({ step: 'lift', part: at.part, block: other, from: at.from });
+      return;
+    }
+    const { id, name, figure = 'neutral', max = '', estimated = '' } = tile.dataset;
+    blocks[b].lift = { id, name, figure, max, estimated: estimated === '1' };
+    go({ step: blocks[b].lines.length > 0 ? 'lift' : 'series', part: at.part, block: b, from: at.from });
+  };
+
   const drawLines = () => {
     const root = section(at.step);
     const lines = linesOf(at);
@@ -504,6 +645,10 @@ const flow = (() => {
   // What is wrong with the movements of a part, as the id of the place that says it and the message, then the block of a
   // For Time it is in; null when nothing is.
   const problemOf = (given) => {
+    if (isForce(given)) {
+      if (linesIn(given).length === 0) return ['st-lift', text.textForceEmpty, 0];
+      return forceSets(given) > Number(text.maxSets) ? ['st-lift', text.textSetCount, given.blocks.length - 1] : null;
+    }
     if (linesIn(given).length === 0) return ['st-round', text.textEmpty];
     if (isForTime(given)) {
       const wrong = given.blocks.findIndex((block) => block.lines.length > 0 && whole(block.rounds, 1, 99) === null);
@@ -657,6 +802,9 @@ const flow = (() => {
   const followAhead = () => {
     const plan = ahead();
     for (const element of $$('[data-when]')) element.hidden = (element.dataset.when === 'ahead') !== plan;
+    // With no part that has a score to give, the step asks the date only, as for a date to come (#745).
+    const dateOnly = plan || !state.parts.some(scored);
+    for (const element of $$('h1 [data-when]', section('end'))) element.hidden = (element.dataset.when === 'ahead') !== dateOnly;
   };
 
   // The duration of a movement is left out when every one of the EMOM lasts a minute, as on the card of the session.
@@ -664,7 +812,12 @@ const flow = (() => {
   // A number stays with its unit: a tile is narrow.
   const unbroken = (words) => words.replace(/(\d) (?=[a-z])/g, '$1\u00a0');
   // The tiles of a part: its buy-in first, then one round; « 3 × 10 » for a line of a block of 3 rounds.
-  const tilesOf = (given) => [
+  // One tile per lift of a Force part: its heaviest line, « 5 × 3 ».
+  const liftTiles = (given) => given.blocks.filter((block) => block.lift && block.lines.length > 0).map((block) => {
+    const heaviest = block.lines.reduce((top, line) => (Number(line.load.replace(',', '.')) > Number(top.load.replace(',', '.')) ? line : top));
+    return fill('tile', block.lift, '.tile-name', '.tile-scheme', `${heaviest.sets}\u00a0×\u00a0${heaviest.reps}`);
+  });
+  const tilesOf = (given) => isForce(given) ? liftTiles(given) : [
     ...buyInOf(given).map((line) => fill('tile', line, '.tile-name', '.tile-scheme', format(text.textBuyIn, unbroken(said(line, true))))),
     ...(isForTime(given) ? given.blocks : [{ rounds: '1', lines: given.lines }]).flatMap((block) =>
       block.lines.map((line) => fill('tile', line, '.tile-name', '.tile-scheme', `${Number(block.rounds) > 1 ? `${block.rounds}\u00a0×\u00a0` : ''}${unbroken(onTile(given, line))}`))),
@@ -696,8 +849,10 @@ const flow = (() => {
   // Each step: what it draws when shown, what it checks when left with « Continuer », where that leads, and the step
   // before it when the history has none.
   // The number of rounds of a For Time comes before its movements.
-  const toRound = () => ({ step: isForTime(part()) || part().lines.length > 0 ? 'round' : 'moves', part: at.part, from: at.from });
-  const beforeRound = () => (at.block > 0 ? { step: 'round', part: at.part, block: at.block - 1 } : part().withBuyIn ? { step: 'buyIn', part: at.part, list: 'buyIn' } : { step: 'time', part: at.part });
+  const toRound = () => (isForce(part())
+    ? { step: part().blocks[0].lift ? 'lift' : 'moves', part: at.part, block: 0, from: at.from }
+    : { step: isForTime(part()) || part().lines.length > 0 ? 'round' : 'moves', part: at.part, from: at.from });
+  const beforeRound = () => (at.block > 0 ? { step: isForce(part()) ? 'lift' : 'round', part: at.part, block: at.block - 1 } : part().withBuyIn ? { step: 'buyIn', part: at.part, list: 'buyIn' } : { step: 'time', part: at.part });
   // A block left without a movement is dropped, unless its part has no other.
   const dropEmptyBlocks = () => {
     for (const given of state.parts) {
@@ -747,6 +902,7 @@ const flow = (() => {
     moves: {
       show: () => {
         search.value = '';
+        entitle('moves', isForce(part()) ? text.textForceTitle : undefined);
         const { linesText, buyInText, emomText, blockText } = $('#st-chosen-h').dataset;
         $('#st-chosen-h').textContent = isEmom(part()) ? emomText : isForTime(part()) ? blockText : at.list === 'buyIn' ? buyInText : linesText;
         $('[data-chosen] ul').replaceChildren(...linesOf(at).map((line, i) => {
@@ -757,12 +913,38 @@ const flow = (() => {
           });
           return item;
         }));
-        $('[data-chosen-next]').hidden = linesOf(at).length === 0;
+        $('[data-chosen-next]').hidden = linesOf(at).length === 0 || isForce(part());
         filter();
       },
       // From the list, back to it; else on to it.
       next: () => (at.back ? null : here({ step: stepOf(at), from: at.from })),
-      before: () => (at.list === 'buyIn' || isForTime(part()) || part().lines.length > 0 ? here({ step: stepOf(at) }) : beforeRound()),
+      before: () => (isForce(part()) ? (blockOf(at).lines.length > 0 ? here({ step: 'lift' }) : beforeRound())
+        : at.list === 'buyIn' || isForTime(part()) || part().lines.length > 0 ? here({ step: stepOf(at) }) : beforeRound()),
+    },
+    // #745: the sets of one lift of a Force part, then the figures of one line of them.
+    lift: {
+      show: () => {
+        const { lift } = blockOf(at);
+        entitle('lift', lift.name);
+        drawMax(section('lift'), lift);
+        drawSets();
+      },
+      leave: () => {
+        const problem = problemOf(part());
+        if (problem === null) return true;
+        // What is wrong in another lift is said there: the next step leads to it.
+        const [id, message, block = at.block ?? 0] = problem;
+        return block !== (at.block ?? 0) || fail(id, message);
+      },
+      next: () => ({ step: at.from ?? 'parts' }),
+      before: () => beforeRound(),
+    },
+    series: {
+      show: openSeries,
+      leave: keepSeries,
+      // From the lift, back to it; else on to it.
+      next: () => (at.back ? null : { step: 'lift', part: at.part, block: at.block, from: at.from }),
+      before: () => (blockOf(at).lines.length > 0 ? { step: 'lift', part: at.part, block: at.block, from: at.from } : { step: 'moves', part: at.part, block: at.block, from: at.from }),
     },
     figures: { show: openFigures, leave: keepFigures, next: () => null, before: () => here({ step: 'moves' }) },
     round: {
@@ -818,7 +1000,7 @@ const flow = (() => {
         $('[data-add-part]').hidden = state.parts.length >= Number(text.maxParts);
       },
       next: () => ({ step: 'end' }),
-      before: () => ({ step: 'round', part: state.parts.length - 1, block: state.parts.at(-1).blocks.length - 1 }),
+      before: () => ({ step: isForce(state.parts.at(-1)) ? 'lift' : 'round', part: state.parts.length - 1, block: state.parts.at(-1).blocks.length - 1 }),
     },
     end: {
       show: () => {
@@ -842,13 +1024,27 @@ const flow = (() => {
     ($$('[data-listed] summary')[focus] ?? $('[data-add-part]')).focus();
   };
 
+  // The place of a step of a Force part that speaks of a lift or a line that is gone (#745).
+  const forcePlace = (to) => {
+    const { blocks } = state.parts[to.part];
+    const block = Math.min(to.block ?? 0, blocks.length - 1);
+    const there = blocks[block];
+    const place = { part: to.part, block, from: to.from };
+    if (!there.lift || to.step === 'moves') return { step: 'moves', ...place };
+    if (there.lines.length === 0) return { step: 'series', ...place };
+    if (to.step === 'series' && to.line !== undefined && !there.lines[to.line]) return { step: 'lift', ...place };
+    return { ...to, ...place };
+  };
   // A step of the history may speak of a part or a line that is gone.
   const possible = (to) => {
     if (!STEPS[to?.step] || (to.step !== 'type' && state.parts.length === 0)) return { step: 'type', part: 0 };
     // The type of a part to come is asked for the next place only.
     if (to.step === 'type') return { step: 'type', part: Math.min(to.part ?? 0, state.parts.length) };
     // A part that is gone: the next one is the part to add.
-    if (['time', 'buyIn', 'moves', 'figures', 'round'].includes(to.step) && !state.parts[to.part]) return { step: 'type', part: state.parts.length };
+    if (['time', 'buyIn', 'moves', 'figures', 'round', 'lift', 'series'].includes(to.step) && !state.parts[to.part]) return { step: 'type', part: state.parts.length };
+    // The steps of a Force part are its own; a part changed to another type leaves them.
+    if (['moves', 'lift', 'series', 'round', 'buyIn', 'figures'].includes(to.step) && isForce(state.parts[to.part])) return forcePlace({ ...to, step: ['moves', 'lift', 'series'].includes(to.step) ? to.step : 'lift' });
+    if (['lift', 'series'].includes(to.step)) return { step: 'time', part: to.part };
     if (to.block > state.parts[to.part]?.blocks.length - 1) return { step: 'round', part: to.part, block: state.parts[to.part].blocks.length - 1, from: to.from };
     if (to.list === 'buyIn' && !state.parts[to.part].withBuyIn) return { step: 'time', part: to.part };
     if (to.step === 'figures' && to.line !== undefined && !linesOf(to)[to.line]) return { step: stepOf(to), part: to.part, list: to.list, block: to.block };
@@ -856,7 +1052,7 @@ const flow = (() => {
       for (const [p, each] of state.parts.entries()) {
         if (each.withBuyIn && each.buyIn.length === 0) return { step: 'buyIn', part: p, list: 'buyIn' };
         const problem = problemOf(each);
-        if (problem !== null) return { step: 'round', part: p, block: problem[2] };
+        if (problem !== null) return isForce(each) ? forcePlace({ step: 'lift', part: p, block: problem[2] }) : { step: 'round', part: p, block: problem[2] };
       }
     }
     return to;
@@ -864,6 +1060,8 @@ const flow = (() => {
 
   const eyebrow = () => {
     const given = part();
+    // The sets of a lift are asked under its name (#745).
+    if (at.step === 'series') return [typeName(given.type), blockOf(at).lift.name].join(' · ');
     const count = state.parts.length === 1 ? text.textPartsOne : format(text.textPartsOther, state.parts.length);
     const last = at.step === 'parts' || (at.step === 'end' && state.parts.length > 1) ? [count] : at.step === 'end' ? state.parts.map(titleOf) : at.step === 'summary' ? [] : [format(text.textPart, at.part + 1), ...(at.step !== 'type' && given ? [typeName(given.type)] : []), ...(isForTime(given) && ['round', 'moves', 'figures'].includes(at.step) && given.blocks.length > 1 ? [format(text.textBlock, (at.block ?? 0) + 1)] : [])];
     return [text.textFlow, ...last].join(' · ');
@@ -875,7 +1073,7 @@ const flow = (() => {
     if (['parts', 'end', 'rpe', 'summary'].includes(to?.step)) dropEmptyBlocks();
     at = possible(to);
     // The figures belong to the tiles they were opened from.
-    state.at = at.step === 'figures' ? here({ step: at.line === undefined ? 'moves' : stepOf(at) }) : at;
+    state.at = at.step === 'figures' ? here({ step: at.line === undefined ? 'moves' : stepOf(at) }) : at.step === 'series' ? here({ step: blockOf(at).lines.length > 0 ? 'lift' : 'moves' }) : at;
     const now = section(at.step);
     for (const each of $$(':scope > section[data-step]')) each.hidden = each !== now;
     const line = $('[data-eyebrow]', now);
@@ -943,6 +1141,15 @@ const flow = (() => {
       go({ step: 'time', part: at.part });
     } else if (on('[data-add-part]')) {
       go({ step: 'type', part: state.parts.length });
+    } else if (on('[data-add-series]')) {
+      go(here({ step: 'series', back: true, from: at.from }));
+    } else if (on('[data-add-lift]')) {
+      clear(section('lift'));
+      if (STEPS.lift.leave() === true) {
+        const { blocks } = part();
+        if (blocks.every((block) => block.lines.length > 0)) blocks.push(newBlock());
+        go({ step: 'moves', part: at.part, block: blocks.findIndex((block) => block.lines.length === 0), from: at.from });
+      }
     } else if (on('[data-add-move]')) {
       go(here({ step: 'moves', back: true }));
     } else if (on('[data-add-block]')) {
@@ -961,7 +1168,8 @@ const flow = (() => {
       heading.focus({ preventScroll: true });
     } else if (on('[data-group] a.pick')) {
       event.preventDefault();
-      if (lineCount(part()) >= Number(text.maxLines)) fail('st-q', text.textFull);
+      if (isForce(part())) pickLift(on('a.pick'));
+      else if (lineCount(part()) >= Number(text.maxLines)) fail('st-q', text.textFull);
       else go(here({ step: 'figures', id: on('a.pick').dataset.id }));
     } else if (on('[data-create]')) {
       const asked = search.value.trim();
@@ -1021,10 +1229,29 @@ const flow = (() => {
   };
 
   // The step and the place of a field the server refused, by the id it has in the session form.
+  // The same for a Force part (#745): the sets of the form are those of its lines, in order.
+  const forceRefusedAt = (p, rest) => {
+    const { blocks } = state.parts[p];
+    if (rest === 'fcap-min') return [{ step: 'time', part: p }, 'st-duration'];
+    const lift = /^lift(\d*)$/.exec(rest);
+    if (lift) return [{ step: 'lift', part: p, block: Math.max(0, Number(lift[1] || 1) - 1) }, 'st-lift'];
+    const set = /^s(\d+)-(reps|pct|load)$/.exec(rest);
+    if (set) {
+      let left = Number(set[1]) - 1;
+      for (const [b, block] of blocks.entries()) {
+        for (const [i, line] of block.lines.entries()) {
+          if (left < Number(line.sets)) return [{ step: 'series', part: p, block: b, line: i }, `st-${set[2] === 'pct' ? 'pct' : set[2]}`];
+          left -= Number(line.sets);
+        }
+      }
+    }
+    return [{ step: 'lift', part: p, block: blocks.length - 1 }, 'st-lift'];
+  };
   const refusedAt = (field) => {
     const [, number, rest] = /^p(\d+)-(.+)$/.exec(field) ?? [];
     if (!number) return field === 'date' ? [{ step: 'end' }, 'date'] : [{ step: 'summary' }, 'notes'];
     const p = Number(number) - 1;
+    if (state.parts[p] && isForce(state.parts[p])) return forceRefusedAt(p, rest);
     const line = /^mv(\d+)-/.exec(rest);
     if (line && state.parts[p]) {
       // The buy-in is posted before the round.
@@ -1048,7 +1275,7 @@ const flow = (() => {
     if (rest === 'dur-min' || rest === 'count') return [{ step: 'time', part: p }, 'st-duration'];
     return [{ step: 'round', part: p }, 'st-round'];
   };
-  const ORDER = ['type', 'time', 'buyIn', 'round', 'moves', 'figures', 'parts', 'end', 'rpe', 'summary'];
+  const ORDER = ['type', 'time', 'buyIn', 'round', 'moves', 'figures', 'lift', 'series', 'parts', 'end', 'rpe', 'summary'];
 
   const start = () => {
     const refused = $$('[data-refused] li').map((said) => ({ said: said.textContent, field: said.dataset.field }));

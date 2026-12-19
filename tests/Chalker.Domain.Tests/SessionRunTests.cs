@@ -187,6 +187,18 @@ public class SessionRunTests
         Assert.Equal([(5, 80m), (3, 85m)], force.Sets.Select(s => ((int)s.Reps, s.LoadKg)));
     }
 
+    // #745: the % prescribed stays with its set; the load is the one lifted.
+    [Fact]
+    public void A_force_part_done_keeps_the_percent_it_was_planned_at_and_the_load_lifted()
+    {
+        var plan = Plan(new PartFields(PartType.Strength, null, Lifts: [Row], Sets: [new SetFields("5", "90", Percent: "75"), new SetFields("5", "90", Percent: "75"), new SetFields("3", "100")], CapMinutes: "10"));
+
+        Assert.True(SessionRun.Finish(plan, new Dictionary<int, RunResult> { [0] = new(5, 90m), [1] = new(4, 87.5m), [2] = new(3, 100m) }, Started, DateTimeOffset.UnixEpoch));
+
+        var force = Assert.IsType<StrengthPart>(Assert.Single(plan.Parts));
+        Assert.Equal([((short?)75, 90m), (75, 87.5m), (null, 100m)], force.Sets.OrderBy(s => s.Position).Select(s => (s.PrescribedPercent, s.LoadKg)));
+    }
+
     // #268: the warm-up is planned as its ten minutes, whatever the number of its sets.
     [Fact]
     public void The_sets_of_a_warm_up_share_its_ten_minutes()

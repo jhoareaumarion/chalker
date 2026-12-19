@@ -801,6 +801,243 @@ public sealed class StepsTests(PostgresServer postgres)
         Assert.Equal([(720, 5), (1200, 4)], parts.Select(p => (p.DurationSeconds, p.Rounds ?? -1)));
     }
 
+    // #745: a Force part, lift by lift, each line with its sets, reps and % of 1RM; the load follows the % and may be corrected.
+    [Fact]
+    public async Task A_force_part_is_entered_lift_by_lift_with_the_load_the_percent_gives()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit("/prs/new");
+        await page.Locator("#lift").SelectOptionAsync(new SelectOptionValue { Label = "Back squat" });
+        await page.Locator("#reps-1").CheckAsync();
+        await page.Locator("#load").FillAsync("120");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer le max" }).ClickAsync();
+        await page.WaitForURLAsync(url => !url.EndsWith("/new", StringComparison.Ordinal));
+
+        await page.Visit(Address);
+        await Tile(page, "Force").ClickAsync();
+        await AssertStep(page, "Quelle durée ?");
+        await Assertions.Expect(page.Locator("[data-wheel=st-duration]")).ToHaveAttributeAsync("aria-valuenow", "15");
+        await Assertions.Expect(page.Locator("#st-buy-in")).ToBeHiddenAsync();
+        await Continue(page);
+
+        // Lifts only.
+        await AssertStep(page, "Quel lift ?");
+        await Assertions.Expect(page.Locator("[data-group] a.pick[data-name=Burpee]")).ToBeHiddenAsync();
+        await ChooseLift(page, "Back squat");
+        await Assertions.Expect(page.Locator("[data-step=series] .eyebrow")).ToHaveTextAsync("Force · Back squat");
+        await Assertions.Expect(page.Locator("[data-step=series] [data-lift-max]")).ToHaveTextAsync("1RM 120 kg");
+        await Assertions.Expect(page.Locator("#st-load")).ToHaveValueAsync("90");
+        await Assertions.Expect(page.Locator("#st-load-hint")).ToHaveTextAsync("75 % de 120 kg, arrondi à 2,5 kg.");
+        await page.Locator("#st-pct").FillAsync("85");
+        await Assertions.Expect(page.Locator("#st-load")).ToHaveValueAsync("102,5");
+        await page.Locator("[data-step=series] [data-more]").Nth(2).ClickAsync();
+        await Assertions.Expect(page.Locator("#st-load")).ToHaveValueAsync("107,5");
+        // Typing another load keeps the % prescribed.
+        await page.Locator("#st-load").FillAsync("100");
+        await page.Locator("#st-sets").FillAsync("4");
+        await page.Locator("#st-reps").FillAsync("3");
+        await phone.AssertNoHorizontalScroll();
+        foreach (var (field, value, error) in new[]
+        {
+            ("st-load", "", "Indique la charge, 0 pour le poids du corps."),
+            ("st-pct", "200", "Le pourcentage du 1RM est un nombre entier, de 1 à 150."),
+            ("st-reps", "0", "Les reps sont un nombre entier, de 1 à 100."),
+            ("st-sets", "21", "Une partie Force a de 1 à 20 séries."),
+        })
+        {
+            var before = await page.Locator($"#{field}").InputValueAsync();
+            await page.Locator($"#{field}").FillAsync(value);
+            await Continue(page);
+            await Assertions.Expect(page.Locator($"#{field}-err")).ToHaveTextAsync(error);
+            await page.Locator($"#{field}").FillAsync(before);
+            if (field == "st-pct")
+            {
+                // The % moved the load: the load typed before is typed again.
+                await page.Locator("#st-load").FillAsync("100");
+            }
+        }
+
+        await Continue(page);
+        await AssertStep(page, "Back squat");
+        await Assertions.Expect(page.Locator("[data-lift-max]:visible")).ToHaveTextAsync("1RM 120 kg");
+        await Assertions.Expect(page.Locator("[data-sets] .row-title")).ToHaveTextAsync(["4 × 3 à 90 %"]);
+        await Assertions.Expect(page.Locator("[data-sets] .mv-sum")).ToHaveTextAsync(["100 kg"]);
+
+        // Another line, moved up, then corrected: it comes back to the lift.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter des séries" }).ClickAsync();
+        await page.Locator("#st-sets").FillAsync("1");
+        await page.Locator("#st-reps").FillAsync("1");
+        await page.Locator("#st-pct").FillAsync("95");
+        await Continue(page);
+        await Assertions.Expect(page.Locator("[data-sets] .row-title")).ToHaveTextAsync(["4 × 3 à 90 %", "1 × 1 à 95 %"]);
+        await page.Locator("[data-sets] summary").Nth(1).ClickAsync();
+        await page.Locator("[data-sets] li").Nth(1).GetByRole(AriaRole.Button, new() { Name = "Monter" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-sets] .row-title")).ToHaveTextAsync(["1 × 1 à 95 %", "4 × 3 à 90 %"]);
+        await page.Locator("[data-sets] [data-edit]").Nth(0).ClickAsync();
+        await page.Locator("#st-reps").FillAsync("2");
+        await Continue(page);
+        await Assertions.Expect(page.Locator("[data-sets] .row-title")).ToHaveTextAsync(["1 × 2 à 95 %", "4 × 3 à 90 %"]);
+        await phone.AssertNoHorizontalScroll();
+
+        // A lift without a 1RM: the load is typed, the % may be left out, a comma or a dot is the same.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter un autre lift" }).ClickAsync();
+        await AssertStep(page, "Quel lift ?");
+        await ChooseLift(page, "Push press");
+        await Assertions.Expect(page.Locator("[data-step=series] [data-lift-max]")).ToBeHiddenAsync();
+        await Assertions.Expect(page.Locator("#st-load-hint")).ToHaveTextAsync("Pas encore de 1RM pour ce lift : saisis la charge.");
+        await page.Locator("#st-pct").FillAsync("");
+        await page.Locator("#st-load").FillAsync("40.5");
+        await Continue(page);
+        await AssertStep(page, "Push press");
+        await Assertions.Expect(page.Locator("[data-sets] .row-title")).ToHaveTextAsync(["5 × 5"]);
+        await Assertions.Expect(page.Locator("[data-sets] .mv-sum")).ToHaveTextAsync(["40,5 kg"]);
+        await Continue(page);
+
+        // The tiles: the heaviest line of each lift. No score is asked, the date only.
+        await AssertStep(page, "Une autre partie ?");
+        await Assertions.Expect(page.Locator("[data-listed] .part-kind")).ToHaveTextAsync(["Force 15′"]);
+        await Assertions.Expect(page.Locator("[data-listed] .tile-name")).ToHaveTextAsync(["Back squat", "Push press"]);
+        await Assertions.Expect(page.Locator("[data-listed] .tile-scheme")).ToHaveTextAsync(["1 × 2", "5 × 5"]);
+        await Continue(page);
+        await AssertStep(page, "Quelle date ?");
+        await Assertions.Expect(page.Locator("[data-scores] > *")).ToHaveCountAsync(0);
+        await Continue(page);
+        await Continue(page);
+        await AssertStep(page, "Ta séance");
+        await Assertions.Expect(page.Locator("[data-parts] a.stretched")).ToHaveTextAsync("Force 15′");
+        await Assertions.Expect(page.Locator("[data-parts] strong")).ToHaveTextAsync("");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+
+        var force = Assert.IsType<StrengthPart>(Assert.Single((await SavedSession(phone)).Parts));
+        Assert.Equal(900, force.CapSeconds);
+        Assert.Equal(
+            ["2 @ 115 / 95", "3 @ 100 / 90", "3 @ 100 / 90", "3 @ 100 / 90", "3 @ 100 / 90", "5 @ 40.5 / "],
+            force.Sets.OrderBy(s => s.Position).Select(s => string.Create(CultureInfo.InvariantCulture, $"{s.Reps} @ {s.LoadKg:0.##} / {s.PrescribedPercent}")));
+    }
+
+    // #745: a Force part among others asks the score of the others only, and is corrected from the summary.
+    [Fact]
+    public async Task A_force_part_among_others_leaves_the_score_to_the_others_and_is_corrected_from_the_summary()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit(Address);
+        await Tile(page, "Force").ClickAsync();
+        await Continue(page);
+        await ChooseLift(page, "Back squat");
+        await page.Locator("#st-load").FillAsync("80");
+        await Continue(page);
+        await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter une partie" }).ClickAsync();
+        await AssertStep(page, "Et ensuite ?");
+        await AddAmrap(page, 12, "Burpee");
+        await Continue(page);
+        await AssertStep(page, "Date et score");
+        await Assertions.Expect(page.Locator("[data-scores] > *")).ToHaveCountAsync(1);
+        await Assertions.Expect(page.Locator("[data-scores] h2").First).ToHaveTextAsync("AMRAP 12′");
+        await page.Locator("#st-p2-rounds").FillAsync("5");
+        await Continue(page);
+        await Continue(page);
+        await AssertStep(page, "Ta séance");
+        await Assertions.Expect(page.Locator("[data-parts] a.stretched")).ToHaveTextAsync(["Force 15′", "AMRAP 12′"]);
+
+        // A correction made from the summary returns to it.
+        await page.Locator("[data-parts] a.stretched").First.ClickAsync();
+        await AssertStep(page, "Quelle durée ?");
+        await page.Locator("#st-dur-20").CheckAsync();
+        await Continue(page);
+        await AssertStep(page, "Back squat");
+        await page.Locator("[data-sets] [data-edit]").ClickAsync();
+        await page.Locator("#st-load").FillAsync("82,5");
+        await Continue(page);
+        await Continue(page);
+        await AssertStep(page, "Ta séance");
+        await Assertions.Expect(page.Locator("[data-parts] a.stretched")).ToHaveTextAsync(["Force 20′", "AMRAP 12′"]);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+
+        var parts = (await SavedSession(phone)).Parts.OrderBy(p => p.Position).ToList();
+        var force = Assert.IsType<StrengthPart>(parts[0]);
+        Assert.Equal(1200, force.CapSeconds);
+        Assert.Equal([82.5m, 82.5m, 82.5m, 82.5m, 82.5m], force.Sets.Select(s => s.LoadKg));
+        Assert.Equal(5, Assert.IsType<AmrapPart>(parts[1]).Rounds);
+    }
+
+    // #745: left on a lift it comes back, a refused cap is said on its step, and it waits without a network.
+    [Fact]
+    public async Task A_force_part_left_halfway_comes_back_and_waits_without_a_network()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await phone.WaitForTheWorker();
+        await phone.WaitForTheCopies();
+        await phone.CutNetwork();
+        await page.Visit(Address);
+        await Tile(page, "Force").ClickAsync();
+        await Continue(page);
+        await ChooseLift(page, "Snatch");
+        await page.Locator("#st-load").FillAsync("60");
+        await Continue(page);
+        await AssertStep(page, "Snatch");
+
+        // Through another page: the same address again is a reload, which goes on without saying so.
+        await page.Visit("/sessions");
+        await page.Visit(Address);
+        await Assertions.Expect(page.GetByText("Saisie reprise")).ToBeVisibleAsync();
+        await AssertStep(page, "Snatch");
+        await Assertions.Expect(page.Locator("[data-sets] .row-title")).ToHaveTextAsync(["5 × 5 à 75 %"]);
+        await Continue(page);
+        await Continue(page);
+        await Continue(page);
+        await Continue(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync("**/sessions");
+        await Assertions.Expect(page.Locator("[data-outbox-pending=session] li")).ToContainTextAsync("Force");
+        // The clock of the server stands still, the phone's does not: the session must not be to come for the server.
+        phone.App.Time.Advance(TimeSpan.FromMinutes(5));
+        await phone.RestoreNetwork();
+        await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(1, new() { Timeout = 30_000 });
+        var force = Assert.IsType<StrengthPart>(Assert.Single((await SavedSession(phone)).Parts));
+        Assert.Equal([(60m, (short?)75)], force.Sets.Select(s => (s.LoadKg, s.PrescribedPercent)).Distinct());
+    }
+
+    [Fact]
+    public async Task A_force_cap_the_server_refuses_is_said_on_the_step_of_the_time()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit(Address);
+        await Tile(page, "Force").ClickAsync();
+        await ForgeDuration(page);
+        await ChooseLift(page, "Snatch");
+        await page.Locator("#st-load").FillAsync("60");
+        await Continue(page);
+        await Continue(page);
+        await Continue(page);
+        await Continue(page);
+        await Continue(page);
+        await AssertStep(page, "Ta séance");
+        phone.ExpectErrors = true;
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+
+        await Assertions.Expect(page.Locator("#st-duration-err")).ToHaveTextAsync("Le time cap va de 1 à 120 min.");
+        phone.ExpectErrors = false;
+        await AssertStep(page, "Quelle durée ?");
+        await page.Locator("#st-dur-10").CheckAsync();
+        await Continue(page);
+        await AssertStep(page, "Snatch");
+        await Continue(page);
+        await Continue(page);
+        await Continue(page);
+        await Continue(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync(Script.SessionPage);
+        Assert.Equal(600, Assert.IsType<StrengthPart>(Assert.Single((await SavedSession(phone)).Parts)).CapSeconds);
+    }
+
     // A cap of 15 minutes, 3 rounds of deadlifts and box jumps, then 2 rounds of thrusters, on the step of the second block.
     private static async Task EnterBlocks(IPage page)
     {
@@ -917,6 +1154,14 @@ public sealed class StepsTests(PostgresServer postgres)
         await AssertStep(page, movement);
     }
 
+    // A lift of a Force part: its sets are asked at once.
+    private static async Task ChooseLift(IPage page, string lift)
+    {
+        await page.Locator("#st-q").FillAsync(lift);
+        await page.Locator($"[data-group] a.pick[data-name='{lift}']").ClickAsync();
+        await AssertStep(page, "Quelles séries ?");
+    }
+
     private static ILocator Tile(IPage page, string name) => page.Locator("a.pick:visible", new() { HasText = name });
 
     // 500 minutes, which the wheel cannot give, and « Continuer » at once: the wheel, still settling, would put its own value back.
@@ -944,6 +1189,7 @@ public sealed class StepsTests(PostgresServer postgres)
         return await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Sessions.IgnoreQueryFilters()
             .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Quantities)
             .Include(s => s.Parts).ThenInclude(p => p.Movements).ThenInclude(m => m.Movement)
+            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets)
             .SingleAsync(TestContext.Current.CancellationToken);
     }
 }

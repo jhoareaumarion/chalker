@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219154156_ForTimeBlocks";
+    public override string LastMigrationId => "20261219161152_ForcePercent";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -770,6 +770,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue(false)
                     .HasColumnName("pr_declined");
 
+                b.Property<short?>("PrescribedPercent")
+                    .HasColumnType("smallint")
+                    .HasColumnName("prescribed_percent");
+
                 b.Property<short>("Reps")
                     .HasColumnType("smallint")
                     .HasColumnName("reps");
@@ -792,6 +796,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_strength_sets_load", "load_kg >= 0 and load_kg <= 500");
 
                         t.HasCheckConstraint("ck_strength_sets_position", "position between 0 and 19");
+
+                        t.HasCheckConstraint("ck_strength_sets_prescribed_percent", "prescribed_percent is null or prescribed_percent between 1 and 150");
 
                         t.HasCheckConstraint("ck_strength_sets_reps", "reps between 1 and 100");
 

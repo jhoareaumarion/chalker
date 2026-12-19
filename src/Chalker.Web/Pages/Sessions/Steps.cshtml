@@ -27,7 +27,8 @@
  data-text-bad-reps="@T["Steps.Figures.RepsInvalid"]" data-text-bad-volume="@T["Steps.Figures.VolumeInvalid"]" data-text-bad-load="@T["Steps.Figures.LoadInvalid"]"
  data-text-cap="@T["Steps.Cap.Title"]" data-text-for-time-cap="@T["Tag.ForTimeCap", "{0}"]" data-text-blocks="@T["Steps.Blocks.Title"]" data-text-block="@T["Block", "{0}"]" data-text-block-one="@T["Block.Rounds.One", "{0}"]" data-text-block-other="@T["Block.Rounds.Other", "{0}"]" data-text-bad-block="@T["Error.BlockRoundsInvalid"]" data-max-time="@SessionInput.MaxTimeSeconds" data-text-no-time="@T["Error.TimeRequired"]" data-text-bad-time="@T["Error.TimeOutOfRange"]" data-text-over-cap="@T["Error.TimeOverCap"]" data-text-no-missing="@T["Error.RepsMissingRequired"]" data-text-bad-missing="@T["Error.RepsMissingInvalid"]" data-text-capped="@T["Steps.Score.Capped", "{0}"]"
  data-text-emom="@T["Steps.Emom.Title"]" data-text-minute-one="@T["Steps.Emom.Minute.One", "{0}", "{1}"]" data-text-minute-two="@T["Steps.Emom.Minute.Two", "{0}", "{1}"]" data-text-minute-other="@T["Steps.Emom.Minute.Other", "{0}", "{1}"]" data-text-too-long="@T["Steps.Emom.TooLong", "{0}", "{1}"]" data-text-no-result="@T["Error.ResultRequired"]" data-text-bad-result="@T["Error.TotalRepsInvalid"]"
- data-text-buy-in="@T["BuyIn.Of", "{0}"]" data-text-max="@T["MaxReps"]" data-text-max-alone="@T["Steps.Round.MaxAlone", "{0}"]" data-text-no-date="@T["Error.DateRequired"]" data-text-bad-rounds="@T["Error.RoundsInvalid"]" data-text-bad-extra="@T["Error.ExtraRepsInvalid"]" data-text-over-round="@T["Error.LastRoundOverRound"]" data-text-bad-tile="@T["LastRound.Error", "{0}", "{1}"]" data-text-no-score="@T["Error.ScoreRequired"]">
+ data-text-buy-in="@T["BuyIn.Of", "{0}"]" data-text-max="@T["MaxReps"]" data-text-max-alone="@T["Steps.Round.MaxAlone", "{0}"]" data-text-no-date="@T["Error.DateRequired"]" data-text-bad-rounds="@T["Error.RoundsInvalid"]" data-text-bad-extra="@T["Error.ExtraRepsInvalid"]" data-text-over-round="@T["Error.LastRoundOverRound"]" data-text-bad-tile="@T["LastRound.Error", "{0}", "{1}"]" data-text-no-score="@T["Error.ScoreRequired"]"
+ data-text-one-rm="@T["Effort.OneRm"]" data-text-approx="@T["Effort.Approx"]" data-text-kg="@T["Load", "{0}"]" data-text-force-title="@T["Steps.Force.Lift.Title"]" data-text-force-line="@T["Steps.Force.Line", "{0}", "{1}", "{2}"]" data-text-force-plain="@T["Steps.Force.Line.Plain", "{0}", "{1}"]" data-text-force-hint="@T["Steps.Force.Hint", "{0}", "{1}"]" data-text-force-hint-estimated="@T["Steps.Force.Hint.Estimated", "{0}", "{1}"]" data-text-force-no-max="@T["Steps.Force.NoMax"]" data-text-force-empty="@T["Steps.Force.Empty"]" data-text-set-count="@T["Error.SetCountInvalid"]" data-text-set-reps="@T["Error.SetRepsInvalid"]" data-text-set-percent="@T["Error.SetPercentInvalid"]" data-text-set-load="@T["Error.SetLoadRequired"]" data-max-sets="@StrengthPart.MaxSets" data-max-set-reps="@StrengthSet.MaxReps" data-min-percent="@StrengthSet.MinPercent" data-max-percent="@StrengthSet.MaxPercent">
 @if (Model.Errors.Count > 0)
 {
 @* What the server refused: the script says each on the step of its field. *@
@@ -42,13 +43,13 @@
 
 <section class="stack" data-step="type" hidden>
 <partial name="_StepHead" model='new StepHead(back, T["Steps.Type.Title"])' />
-@* Each type joins with the story that builds its steps (#745 to #747). *@
-<ul class="picks picks-3 lift-picks"><li><a class="pick" href="#" data-type="amrap">@FigurePictogram.Seeded("Burpee")<span class="pick-name">@T["Type.Amrap"]</span><span class="pick-note">@T["Steps.Type.Amrap.Note"]</span></a></li><li><a class="pick" href="#" data-type="emom">@FigurePictogram.Seeded("Bench press")<span class="pick-name">@T["Type.Emom"]</span><span class="pick-note">@T["Steps.Type.Emom.Note"]</span></a></li><li><a class="pick" href="#" data-type="for_time">@FigurePictogram.Seeded("Box jump")<span class="pick-name">@T["Type.ForTime"]</span><span class="pick-note">@T["Steps.Type.ForTime.Note"]</span></a></li></ul>
+@* Each type joins with the story that builds its steps (#746, #747 are the ones left). *@
+<ul class="picks picks-3 lift-picks"><li><a class="pick" href="#" data-type="amrap">@FigurePictogram.Seeded("Burpee")<span class="pick-name">@T["Type.Amrap"]</span><span class="pick-note">@T["Steps.Type.Amrap.Note"]</span></a></li><li><a class="pick" href="#" data-type="emom">@FigurePictogram.Seeded("Bench press")<span class="pick-name">@T["Type.Emom"]</span><span class="pick-note">@T["Steps.Type.Emom.Note"]</span></a></li><li><a class="pick" href="#" data-type="for_time">@FigurePictogram.Seeded("Box jump")<span class="pick-name">@T["Type.ForTime"]</span><span class="pick-note">@T["Steps.Type.ForTime.Note"]</span></a></li><li><a class="pick" href="#" data-type="strength">@FigurePictogram.Seeded("Back squat")<span class="pick-name">@T["Type.Strength"]</span><span class="pick-note">@T["Steps.Type.Strength.Note"]</span></a></li></ul>
 </section>
 
 <section class="stack" data-step="time" hidden>
 <partial name="_StepHead" model='new StepHead(back, T["Steps.Duration.Title"])' />
-<div class="stack-sm"><fieldset class="field"><legend class="label"><span data-for="amrap">@T["Steps.Duration"]</span><span data-for="emom" hidden>@T["Steps.Duration.Total"]</span><span data-for="for_time" hidden>@T["Field.Cap"]</span></legend><div class="seg seg-values duration-tiles">
+<div class="stack-sm"><fieldset class="field"><legend class="label"><span data-for="amrap strength">@T["Steps.Duration"]</span><span data-for="emom" hidden>@T["Steps.Duration.Total"]</span><span data-for="for_time" hidden>@T["Field.Cap"]</span></legend><div class="seg seg-values duration-tiles">
 @foreach (var minutes in StepsModel.UsualMinutes)
 {
 <div class="seg-item"><input type="radio" id="st-dur-@minutes" name="st-dur" value="@minutes" data-fill="st-duration"><label for="st-dur-@minutes">@minutes</label></div>
@@ -104,7 +105,7 @@
 <section class="stack-sm" data-group aria-labelledby="st-g-@group"><h2 class="part-label" id="st-g-@group" tabindex="-1">@T["Group." + group]</h2><ul class="picks picks-3 lift-picks">
 @foreach (var movement in movements)
 {
-<li><a class="pick" href="#" data-id="@movement.Id" data-name="@movement.Name" data-key="@Model.SearchKeys(movement)" data-count="@StepsModel.CountOf(movement)" data-load="@StepsModel.LoadOf(movement)" data-figure="@FigurePictogram.SymbolOf(movement.Name)">@FigurePictogram.Use(movement.Name)<span class="pick-name">@movement.Name</span></a></li>
+<li><a class="pick" href="#" data-id="@movement.Id" data-name="@movement.Name" data-lift="@(movement.IsLift ? "1" : "")" data-max="@(movement.IsLift ? Model.MaxOf(movement) : "")" data-estimated="@(Model.IsEstimated(movement) ? "1" : "")" data-key="@Model.SearchKeys(movement)" data-count="@StepsModel.CountOf(movement)" data-load="@StepsModel.LoadOf(movement)" data-figure="@FigurePictogram.SymbolOf(movement.Name)">@FigurePictogram.Use(movement.Name)<span class="pick-name">@movement.Name</span></a></li>
 }
 </ul></section>
 }
@@ -153,6 +154,28 @@
 <div class="field" data-of="barbell" data-load-unit="kg" hidden><label for="st-barbell">@T["Steps.Figures.Barbell"] <span class="optional">@T["Optional"]</span></label><div class="with-unit"><input class="input input-num input-w6" type="text" id="st-barbell" inputmode="decimal" maxlength="6" autocomplete="off" aria-describedby="st-barbell-err"><span class="unit">kg</span></div>
 <partial name="_StepError" model='"st-barbell"' /></div>
 <div class="actionbar"><button type="button" class="btn btn-primary" data-next data-add="@T["Steps.Figures.Add"]" data-save="@T["Steps.Figures.Save"]"></button></div>
+</section>
+
+@* #745: a Force part. A lift is chosen among the tiles of « moves », its lines are listed here, and one line is its sets. *@
+<section class="stack" data-step="lift" hidden>
+<partial name="_StepHead" model='new StepHead(back, "")' />
+<p class="lift-max" data-lift-max hidden></p>
+<ol class="list" data-sets></ol>
+<div class="stack-sm"><button type="button" class="btn btn-block" data-add-series><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Steps.Force.Series.Add"]</button>
+<partial name="_StepError" model='"st-lift"' /></div>
+<div class="actionbar"><button type="button" class="btn" data-add-lift><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Steps.Force.Lift.Add"]</button><button type="button" class="btn btn-primary" data-next>@next</button></div>
+</section>
+
+<section class="stack" data-step="series" hidden>
+<partial name="_StepHead" model='new StepHead(back, T["Steps.Force.Series.Title"])' />
+<p class="lift-max" data-lift-max hidden></p>
+<partial name="_Stepper" model='new StepperField("st-sets", T["Steps.Force.Series.Sets"], T["Steps.Force.Series.Sets.Less"], T["Steps.Force.Series.Sets.More"], 1, StrengthPart.MaxSets)' />
+<partial name="_Stepper" model='new StepperField("st-reps", T["Steps.Force.Series.Reps"], T["Steps.Force.Series.Reps.Less"], T["Steps.Force.Series.Reps.More"], 1, StrengthSet.MaxReps)' />
+<partial name="_Stepper" model='new StepperField("st-pct", T["Steps.Force.Series.Percent"], T["Steps.Force.Series.Percent.Less"], T["Steps.Force.Series.Percent.More"], StrengthSet.MinPercent, StrengthSet.MaxPercent, "%", null, 5)' />
+<div class="field"><label for="st-load">@T["Steps.Force.Series.Load"]</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="st-load" inputmode="decimal" maxlength="6" autocomplete="off" aria-describedby="st-load-hint st-load-err"><span class="unit">@T["Unit.Kg"]</span></div>
+<p class="hint" id="st-load-hint"></p>
+<partial name="_StepError" model='"st-load"' /></div>
+<div class="actionbar"><button type="button" class="btn btn-primary" data-next>@next</button></div>
 </section>
 
 <section class="stack" data-step="parts" hidden>
@@ -216,6 +239,7 @@
 <p class="hint" id="st-{p}-total-hint" hidden>@T["Steps.Score.NoBuyIn"]</p>
 <partial name="_StepError" model='"st-{p}-total"' /></div></div>
 </section></template>
+<template data-copy="set-line"><li class="mv-item"><a class="row mv-head" href="#" data-edit><span class="mv-title"><span class="row-title"></span> <span class="mv-sum num"></span></span></a><partial name="_LineMenu" /></li></template>
 <template data-copy="block"><li><a class="row" href="#"><span class="row-main"><span class="row-title"></span><br><span class="muted small num" data-block-lines></span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a></li></template>
 <template data-copy="for_time"><section class="stack" aria-labelledby="st-{p}-h"><h2 id="st-{p}-h">@T["Steps.Score.Title"]</h2>
 <fieldset class="field" data-outcomes><legend class="label">@T["Field.Outcome"]</legend><div class="seg"><div class="seg-item"><input type="radio" id="st-{p}-out-finished" name="st-{p}-out" value="finished"><label for="st-{p}-out-finished">@T["Outcome.Finished"]</label></div><div class="seg-item"><input type="radio" id="st-{p}-out-capped" name="st-{p}-out" value="capped"><label for="st-{p}-out-capped">@T["Outcome.Capped"]</label></div></div></fieldset>

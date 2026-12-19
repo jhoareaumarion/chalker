@@ -847,13 +847,13 @@ public sealed class StrengthPart : SessionPart
     /// A Force part (#43, #103, ADR 0017): its sets in order, each naming its lift (the caller checks the lift flag,
     /// ADR 0013), a required cap and an optional note.
     /// </summary>
-    public StrengthPart(IEnumerable<(Guid LiftId, int Reps, decimal LoadKg)> sets, int capSeconds, string? note, IReadOnlySet<int>? warmupSets = null, IReadOnlySet<int>? failedSets = null, bool firstPrSearch = false, IReadOnlyDictionary<int, int>? repsInReserve = null)
+    public StrengthPart(IEnumerable<(Guid LiftId, int Reps, decimal LoadKg)> sets, int capSeconds, string? note, IReadOnlySet<int>? warmupSets = null, IReadOnlySet<int>? failedSets = null, bool firstPrSearch = false, IReadOnlyDictionary<int, int>? repsInReserve = null, IReadOnlyDictionary<int, int>? prescribedPercents = null)
         : base(null)
     {
         FirstPrSearch = firstPrSearch;
         CapSeconds = capSeconds;
         Note = note;
-        Sets = [.. sets.Select((set, i) => new StrengthSet(i, set.LiftId, set.Reps, set.LoadKg, warmupSets?.Contains(i) == true, failedSets?.Contains(i) == true, repsInReserve?.GetValueOrDefault(i, -1) is >= 0 and var reserve ? (short)Math.Min(reserve, Chalker.Domain.FirstPrSearch.MaxReserve) : null))];
+        Sets = [.. sets.Select((set, i) => new StrengthSet(i, set.LiftId, set.Reps, set.LoadKg, warmupSets?.Contains(i) == true, failedSets?.Contains(i) == true, repsInReserve?.GetValueOrDefault(i, -1) is >= 0 and var reserve ? (short)Math.Min(reserve, Chalker.Domain.FirstPrSearch.MaxReserve) : null, prescribedPercents?.GetValueOrDefault(i, 0) is >= StrengthSet.MinPercent and var percent ? (short)Math.Min(percent, StrengthSet.MaxPercent) : null))];
     }
 
     /// <summary>
@@ -881,21 +881,22 @@ public sealed class StrengthPart : SessionPart
 
     /// <summary>
     /// Consecutive identical sets grouped, in order: 5 @ 80, 5 @ 80, 3 @ 90 gives (2, 5, 80), (1, 3, 90). Warm-up sets
-    /// group apart; with <paramref name="withWarmups"/> false the flag is ignored and always false. Failed sets group apart too (#570).
+    /// group apart; with <paramref name="withWarmups"/> false the flag is ignored and always false. Failed sets group apart too (#570),
+    /// and so do sets prescribed at another % of 1RM (#745).
     /// </summary>
-    public IReadOnlyList<(int Count, int Reps, decimal LoadKg, bool Warmup, bool Failed)> GroupedSets(Guid liftId, bool withWarmups = true)
+    public IReadOnlyList<(int Count, int Reps, decimal LoadKg, bool Warmup, bool Failed, int? Percent)> GroupedSets(Guid liftId, bool withWarmups = true)
     {
-        var groups = new List<(int Count, int Reps, decimal LoadKg, bool Warmup, bool Failed)>();
+        var groups = new List<(int Count, int Reps, decimal LoadKg, bool Warmup, bool Failed, int? Percent)>();
         foreach (var set in SetsOf(liftId))
         {
             var warmup = withWarmups && set.IsWarmup;
-            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].LoadKg == set.LoadKg && groups[^1].Warmup == warmup && groups[^1].Failed == set.Failed)
+            if (groups.Count > 0 && groups[^1].Reps == set.Reps && groups[^1].LoadKg == set.LoadKg && groups[^1].Warmup == warmup && groups[^1].Failed == set.Failed && groups[^1].Percent == set.PrescribedPercent)
             {
-                groups[^1] = (groups[^1].Count + 1, set.Reps, set.LoadKg, warmup, set.Failed);
+                groups[^1] = (groups[^1].Count + 1, set.Reps, set.LoadKg, warmup, set.Failed, set.PrescribedPercent);
             }
             else
             {
-                groups.Add((1, set.Reps, set.LoadKg, warmup, set.Failed));
+                groups.Add((1, set.Reps, set.LoadKg, warmup, set.Failed, set.PrescribedPercent));
             }
         }
 
@@ -908,12 +909,18 @@ public sealed class StrengthSet
 {
     public const int MaxReps = 100;
 
+    /// <summary>The prescribed % of 1RM goes from 1 to 150 (ADR 0053).</summary>
+    public const int MinPercent = 1;
+
+    public const int MaxPercent = 150;
+
     private StrengthSet()
     {
     }
 
-    internal StrengthSet(int position, Guid movementId, int reps, decimal loadKg, bool isWarmup = false, bool failed = false, short? repsInReserve = null)
+    internal StrengthSet(int position, Guid movementId, int reps, decimal loadKg, bool isWarmup = false, bool failed = false, short? repsInReserve = null, short? prescribedPercent = null)
     {
+        PrescribedPercent = prescribedPercent;
         RepsInReserve = repsInReserve;
         IsWarmup = isWarmup;
         Failed = failed;
@@ -963,6 +970,12 @@ public sealed class StrengthSet
     /// 5 or more; null for any other set.
     /// </summary>
     public short? RepsInReserve { get; private set; }
+
+    /// <summary>
+    /// The % of 1RM the set was prescribed at, 1 to 150 (#745, ADR 0053): kept as prescribed, while <see cref="LoadKg"/> is
+    /// the load worked out then and corrected by the athlete, and the only one judged and recorded as a PR. Null for a set entered by its load.
+    /// </summary>
+    public short? PrescribedPercent { get; private set; }
 }
 
 /// <summary>The type an athlete picks for a part, as the form sends it.</summary>
