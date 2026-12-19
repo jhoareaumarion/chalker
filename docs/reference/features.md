@@ -86,11 +86,20 @@ When `Chalker__PhotoReading__*` is set (ADR [0041](../explanation/adr/0041-white
 ### Nouvelle séance (#704)
 
 - « Nouvelle séance », in the Aujourd'hui block of the home page and in the sessions list, opens `/sessions/choose`, « Quel type de séance ? » ([0052](../explanation/adr/0052-one-new-session-button.md)): tiles that are plain links, « Ta séance » with « WOD » (`/sessions/choose/wod`) and « Renfo libre » (`/sessions/new?type=accessory`, the empty form whose first part is a Renfo; any other type is ignored), then « Séance proposée » with « Renfo Haltéro » (`/prs/renfo`), « Renfo Skill » (`/skills/renfo`) and « PR » (`/prs/session`).
-- `/sessions/choose/wod`, « Quel WOD ? »: « Benchmark » (`/sessions/benchmarks`), « Libre » (`/sessions/new`) and, when photo reading is on, the two photo rows.
+- `/sessions/choose/wod`, « Quel WOD ? »: « Benchmark » (`/sessions/benchmarks`), « Libre » (`/sessions/new/steps`, « WOD libre » below) and, when photo reading is on, the two photo rows.
 - The back arrow goes one step back. That of the first page leads home, or to the sessions list when its button opened it: `?from=sessions`, carried by the two pages, the benchmark steps and the form. The tab follows on the two pages. Both pages are listed for offline use, where the one copy of the form is turned into « Renfo libre » by the script.
-- The form is dated now, and follows its date in the athlete's zone (ADR 0043). Now or past: the score of the AMRAP, For Time and EMOM parts is asked (required), the RPE too (optional), « Enregistrer la séance ». To come: neither is asked, one line says when the score is, and the button reads « Planifier ». The script switches as the date changes; without it every field shows and the server applies the same rules on saving.
+- The session form, `/sessions/new`, is what « Renfo libre », a benchmark, a photo and « Refaire un autre jour » open, and what corrects a session. It is dated now, and follows its date in the athlete's zone (ADR 0043). Now or past: the score of the AMRAP, For Time and EMOM parts is asked (required), the RPE too (optional), « Enregistrer la séance ». To come: neither is asked, one line says when the score is, and the button reads « Planifier ». The script switches as the date changes; without it every field shows and the server applies the same rules on saving.
 - A score or an RPE typed, then hidden by a date to come, is kept in the page and in the draft but not sent: a message says that the plan will not hold it (the RPE alone for a session without a WOD part), and it is back with a past date, also after a refusal of the server.
 - `/sessions/plan/kind` and `/sessions/plan/wod` redirect to the two pages. `plan=1` on an old address is ignored; a plan queued on a phone with it is saved.
+
+### « WOD libre », one step at a time (#748)
+
+- « Libre » opens `/sessions/new/steps` ([0053](../explanation/adr/0053-wod-libre-step-by-step.md)), for a WOD done or to come: the type of the first part, its own short pages, « Une autre partie ? » where the parts are listed, corrected, moved and removed, then the date with the score of each AMRAP, EMOM and For Time, the RPE, and a summary that saves. With a date to come, no score or RPE is asked and the button reads « Planifier ».
+- Seven types: AMRAP, EMOM, For Time, Force, Renfo, Repos and « Texte libre ». « Texte libre » is the part « Libre » of the session form, renamed in the steps only: one page, « Décris ta partie », 1 to 2000 characters, no score.
+- The back button of the phone and the arrow go one step back and lose nothing. Left halfway, the entry is taken up where it was, « Saisie reprise ». Without a network, the steps open and the session waits on the phone, where it can be corrected, then is sent (ADR 0025). What the server refuses is said on its step.
+- The steps and the session form each keep their own draft. One left in the session form is said on the first step, « Une saisie non enregistrée t’attend dans le formulaire complet », with « La reprendre ».
+- A For Time without a cap, when corrected, has « Pas de time cap » as its main button, the one of Enter; the other sets the cap shown, « Cap de 15 min ». Choosing another duration gives it that cap.
+- Without script, the page says that it needs it and leads to the session form.
 
 ### A session
 
@@ -124,20 +133,20 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 
 - An AMRAP can start with a buy-in ([0053](../explanation/adr/0053-wod-libre-step-by-step.md)): one or more movements done once, each with its figures. The card, the page of the session and the run show it apart from the rounds: « Buy-in », then « Un tour ». It is in no figure of a round: not in the reps of a round, not in the tiles of the last round, not in the rounds counted from the sets. Its movements are in the muscle maps. An AMRAP with a buy-in is no attempt of a benchmark.
 - When the rounds are a single movement with no reps, nothing that counts, no description and no number of rounds, the movement is in max reps: the pages say « Max reps », and the score, asked at the end of a run too, is a number of reps, without the buy-in.
-- The session form does not make a buy-in: it keeps the one a part has, marked « Buy-in », first in the list, and « Refaire » copies it. Only the steps of « WOD libre » make one; nothing opens them yet (#748).
+- The session form does not make a buy-in: it keeps the one a part has, marked « Buy-in », first in the list, and « Refaire » copies it. Only the steps of « WOD libre » make one.
 
 ### The movements of an EMOM done in turn (#743)
 
 - An EMOM can give each movement its duration, 0:10 to 10:00 ([0053](../explanation/adr/0053-wod-libre-step-by-step.md)): the movements follow one another and start again until the total is reached, even in the middle of a turn. A movement that starts within a minute ends within it, and a turn ends on a whole minute: 0:30 + 0:30, 0:20 + 0:40, 1:30 + 0:30. The total holds at least one turn. A line without a duration among others that have one lasts a minute.
 - The card, the page of the session and the run show the durations when one of them is not a minute: « Burpee – 0:30 ». The score is one number, reps and calories added together; the reps planned are not asked, so nothing fills it in. Such an EMOM is no attempt of a benchmark.
-- The session form does not give durations to a part that has none: it shows and corrects those of a part that has them, and « Refaire » copies them. Only the steps of « WOD libre » make them; nothing opens them yet (#748).
+- The session form does not give durations to a part that has none: it shows and corrects those of a part that has them, and « Refaire » copies them. Only the steps of « WOD libre » make them.
 
 ### The blocks of a For Time (#744)
 
 - A For Time can be made of blocks done one after another, each with its number of rounds, 1 to 99, and its movements ([0053](../explanation/adr/0053-wod-libre-step-by-step.md)): 3 rounds of A + B, then 2 rounds of C. 21-15-9 is three blocks of one round, and a buy-in is a first block of one round. The 15 lines are those of the whole part. Such a part is done once. One block of one round is a For Time like any other.
 - The page of the session and the run head the lines of each block with its rounds: « 3 rounds », then « Puis 2 rounds ». The tiles of the card say them on each movement: « 3 × 10 ». A For Time with blocks is no attempt of a benchmark.
 - « WOD libre » asks the time cap, or none, then the blocks; a block left without a movement is dropped. The score is the time, typed as digits (1342 is 13:42), or with a cap the reps missing.
-- The session form does not make blocks: it shows and corrects the rounds of those a part has, marks each line with its block and keeps it there; a line added goes to the last block, and a block with no line left is dropped. « Refaire » copies them. Only the steps of « WOD libre » make them; nothing opens them yet (#748).
+- The session form does not make blocks: it shows and corrects the rounds of those a part has, marks each line with its block and keeps it there; a line added goes to the last block, and a block with no line left is dropped. « Refaire » copies them. Only the steps of « WOD libre » make them.
 
 ### A Renfo by rounds, in reps or in time (#746)
 
@@ -145,15 +154,15 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 - A movement that takes reps is done in reps, with the load prescribed when it takes one, or in time, 0:05 to 30:00, with an optional load typed in kg (empty by default, ×2 for a pair of bells): « 0:45 · 10 kg ». A movement counted in calories, or held, is in time. The load is the quantity of the line and the time is saved beside it (`part_movement_quantities` holds one row per unit); the run times the line by its seconds and shows the load, and a loaded hold planned with its load alone is timed as before.
 - A Renfo of one block is the Renfo of before: its rounds, up to 10, are its `times`, and it is shown « 3× Renfo ». With more than 10 rounds, or with several blocks, the part has blocks: the page of the session and the run head the lines of each block with its rounds, and the tiles say them (« 3 × 12 »). The muscle map counts the rounds of each block.
 - The run goes through the rounds of every block one after another and counts them on: « round 4 of 5 » is the first of a second block of 2 after 3. What was done is saved as for a Renfo of before when it differs from the plan: one set per round done on each line, in one part with no blocks. Done as planned, the part keeps its blocks.
-- The session form keeps the rounds of the blocks of a Renfo as it does for a For Time, and a line in time as it was, on any movement, with its load: the form shows the load as the quantity of the line and the time in a field of its own (`ExtraValue`, posted with the set, so that moving or removing the line takes it along); the part's own « Nombre de fois » is replaced by the rounds of its blocks. « Refaire » copies them. Nothing opens these steps yet (#748).
+- The session form keeps the rounds of the blocks of a Renfo as it does for a For Time, and a line in time as it was, on any movement, with its load: the form shows the load as the quantity of the line and the time in a field of its own (`ExtraValue`, posted with the set, so that moving or removing the line takes it along); the part's own « Nombre de fois » is replaced by the rounds of its blocks. « Refaire » copies them.
 
 ### A rest between two parts (#747)
 
 - « WOD libre » offers « Repos » among the types ([0053](../explanation/adr/0053-wod-libre-step-by-step.md)): one page asks its duration, 0:05 to 30:00, with tiles from 0:30 to 5:00 and the wheel in minutes and seconds. It is one of the 10 parts, and is corrected, moved and removed like the others.
 - The card and the page of the session show it at its place, « Repos 2:00 ». The title of the session, the notes of the outbox and the score band leave it out; it counts in no figure and no muscle map.
 - A session holding only rests is refused, in the steps on « Une autre partie ? » and by the server however it is sent.
-- In the run it is the countdown between the two parts around it, in place of the rest of the profile, and says what comes next; two in a row are one countdown, and a rest before the first part or after the last is not run. Done as planned, the session keeps its rests; done otherwise, it keeps those that stand between two parts kept.
-- The session form shows and corrects the duration of a rest a session has, and « Refaire » copies it; it does not offer « Repos » to another part. Only the steps of « WOD libre » make one; nothing opens them yet (#748).
+- In the run it is the countdown between the two parts around it, in place of the rest of the profile, and says what comes next; two in a row are one countdown, and a rest before the first part or after the last is not run: the page of the rest says « entre deux parties », and the summary of a plan that starts or ends with one says that the run passes it. Done as planned, the session keeps its rests; done otherwise, it keeps those that stand between two parts kept.
+- The session form shows and corrects the duration of a rest a session has, and « Refaire » copies it; it does not offer « Repos » to another part. Only the steps of « WOD libre » make one.
 
 ### The rounds of an AMRAP from the sets of its lines (#684)
 
@@ -167,7 +176,6 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 - The load follows the %: the % of the 1RM shown above the sets (recorded, or estimated and marked « ≈ », as everywhere, ADR 0020) rounded to 2.5 kg, worked out in the browser from the 1RM the page carries, so that it works offline. The athlete may type another load; changing the % works it out again. For a lift without a 1RM the load is typed.
 - The % is kept on the set (`strength_sets.prescribed_percent`) and said on the session page after its set group, « 3 × 5 @ 90 kg · 75 % »; sets of another % group apart. Records and PRs follow the load lifted, never the %. A planned part keeps its % through its run.
 - The session form keeps the % of a set as a hidden field and « Refaire un autre jour » copies it; a set added in the form has none. A part saved before has no %, and reads as before.
-- Nothing opens these steps yet (#748).
 
 ### Movement lines (AMRAP, For Time, EMOM, Renfo)
 

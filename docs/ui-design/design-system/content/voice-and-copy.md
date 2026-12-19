@@ -23,7 +23,7 @@ One word per thing, everywhere. The product vocabulary of the stories is in Engl
 | --- | --- |
 | Session, sessions, new session, untitled session | Séance, Séances, Nouvelle séance, Séance sans titre |
 | Part, add a part | Partie, Ajouter une partie |
-| Part types | AMRAP, For Time, EMOM (English); Force (Strength); Libre (Free-form) |
+| Part types | AMRAP, For Time, EMOM (English); Force (Strength); Libre (Free-form), « Texte libre » in the steps of « WOD libre » |
 | Set, add a set | Série, Ajouter une série |
 | Round, reps | Tour, reps |
 | Finished, capped | Terminé, Cap atteint |

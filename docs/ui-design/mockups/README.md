@@ -142,7 +142,7 @@ ADR 0053, mockup #740. One question per page, in the manner of the preparation o
 | `wod-libre-renfo-1-bloc.html` | Renfo 1: a block of rounds: The block of a For Time, with movements in reps or in time. | #746 |
 | `wod-libre-renfo-2-mouvement.html` | Renfo 2: a movement in reps or in time: The choice, then the count or the duration, and the load. | #746 |
 | `wod-libre-repos.html` | Rest: One page: minutes and seconds, or one tap. | #747 |
-| `wod-libre-texte.html` | Free text: The part without fields. | #741 |
+| `wod-libre-texte.html` | Free text: The part without fields. | #748 |
 | `wod-libre-parties.html` | The parts entered so far: One card per part, with the movement tiles and the arrows of the sessions list. | #742 |
 | `wod-libre-fin-amrap.html` | End of an AMRAP: rounds + reps: Date and score on one page; the unfinished round by movement. | #741 |
 | `wod-libre-fin-amrap-total.html` | End of an AMRAP: the unfinished round in total: The same page after « Au total ». | #741 |
