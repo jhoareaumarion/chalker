@@ -1,6 +1,6 @@
 # 0032. A planned session is run on its own page, by a script that keeps its progress on the phone
 
-- Status: accepted by the owner on 2026-12-15
+- Status: accepted by the owner on 2026-12-15; amended by [0053](0053-wod-libre-step-by-step.md) on 2026-12-19 (a rest the athlete planned between two parts)
 - Date: 2026-12-13
 - Issues: #264 to #269, epic #263
 - Amends: in [0002](0002-server-rendered-razor-pages-with-htmx.md) and [0025](0025-offline-mode.md), the list of first-party scripts

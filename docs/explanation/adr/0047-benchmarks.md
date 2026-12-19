@@ -1,6 +1,6 @@
 # 0047. A benchmark is a seeded WOD in three versions; an attempt is a part marked with one, compared within its version
 
-- Status: accepted by the owner on 2026-12-17; amended by [0052](0052-one-new-session-button.md) on 2026-12-18 (« Nouvelle séance » asks the kind of session, then Benchmark or Libre, instead of « Benchmark » or « Personnalisée »); the athlete's choice is a plain profile field, « Sexe », since #707 (see below)
+- Status: accepted by the owner on 2026-12-17; amended by [0052](0052-one-new-session-button.md) on 2026-12-18 (« Nouvelle séance » asks the kind of session, then Benchmark or Libre, instead of « Benchmark » or « Personnalisée »); the athlete's choice is a plain profile field, « Sexe », since #707 (see below); amended by [0053](0053-wod-libre-step-by-step.md) on 2026-12-19 (capped attempts compare by reps missing, AMRAPs scored in reps by total reps)
 - Date: 2026-12-17
 - Issues: #599, for #600, #601, #602, #9 and #604 (epic #598)
 - Amends: [0006](0006-session-parts-in-one-table.md) and [0009](0009-french-only-ui-and-fixed-locale.md), where they withdraw Rx and Scaled (#39): for benchmarks only; in 0006, "nothing may refer to a part by its identifier" stays true, and a part is marked by its position in a session

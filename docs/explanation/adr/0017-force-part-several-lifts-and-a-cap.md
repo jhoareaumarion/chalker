@@ -1,6 +1,6 @@
 # 0017. A Force part holds several lifts and a time cap
 
-- Status: accepted by the owner on 2026-12-06
+- Status: accepted by the owner on 2026-12-06; amended by [0053](0053-wod-libre-step-by-step.md) on 2026-12-19 (a prescribed % of 1RM on a set)
 - Date: 2026-12-06
 - Issues: #103 (#43, #44, #61)
 - Supersedes: part of [0013](0013-one-movement-catalogue.md) (a Strength part's single `movement_id`)

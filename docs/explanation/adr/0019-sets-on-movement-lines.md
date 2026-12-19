@@ -1,6 +1,6 @@
 # 0019. A movement line holds several sets
 
-- Status: accepted by the owner on 2026-12-15; at acceptance, its consequence on muscle load was brought into line with [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md), accepted the same day
+- Status: accepted by the owner on 2026-12-15; at acceptance, its consequence on muscle load was brought into line with [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md), accepted the same day; amended by [0053](0053-wod-libre-step-by-step.md) on 2026-12-19 (blocks of rounds, a buy-in and EMOM durations on movement lines)
 - Date: 2026-12-12
 - Issues: #138
 - Supersedes: part of [0015](0015-structured-movement-lines.md) (one row per line)
