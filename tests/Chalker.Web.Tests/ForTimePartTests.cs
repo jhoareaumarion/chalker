@@ -29,7 +29,7 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Null(page.QuerySelector("#p1-cap-sec"));
         Assert.Equal("« Cap atteint » est possible seulement avec un time cap.", page.QuerySelector("#p1-out-hint")!.TextContent);
         Assert.NotNull(page.QuerySelector(".if-a input#p1-time-min"));
-        Assert.NotNull(page.QuerySelector(".if-b input#p1-capreps"));
+        Assert.NotNull(page.QuerySelector(".if-b input#p1-missing"));
     }
 
     [Fact]
@@ -72,15 +72,49 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("143", "Cap + 143 reps")]
-    [InlineData("1", "Cap + 1 rep")]
-    public async Task Capped_shows_the_reps_at_the_cap(string reps, string score)
+    [InlineData("15", "Cap + 15 reps manquantes")]
+    [InlineData("1", "Cap + 1 rep manquante")]
+    public async Task Capped_shows_the_reps_missing_on_the_page_and_the_card(string reps, string score)
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var detail = await Follow(browser, await Log(browser, "30", "capped", "", "", reps));
 
         Assert.Equal(score, detail.QuerySelector("main .score-hero .num")!.TextContent);
+        Assert.Equal(score, (await (await browser.Get("/sessions")).ReadHtml()).QuerySelector("main li.session-fold .score-hero .num")!.TextContent);
+    }
+
+    // #749: a draft, the outbox or a page from before the change posts RepsAtCap, the reps done: never read as reps missing.
+    [Theory]
+    [InlineData("143", "Cap, 143 reps faites")]
+    [InlineData("1", "Cap, 1 rep faite")]
+    public async Task An_entry_from_before_the_change_keeps_its_reps_done_and_is_corrected_as_such(string reps, string score)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var saved = await Log(browser, "30", "capped", "", "", reps, "RepsAtCap");
+        var detail = await Follow(browser, saved);
+        var edit = await (await browser.Get(Html.EditPath(saved.Headers.Location!.OriginalString))).ReadHtml();
+
+        Assert.Equal(score, detail.QuerySelector("main .score-hero .num")!.TextContent);
+        Assert.Equal("Reps faites au cap", edit.QuerySelector("label[for=p1-capreps]")!.TextContent);
+        Assert.Equal(reps, edit.QuerySelector("#p1-capreps")!.GetAttribute("value"));
+        Assert.Null(edit.QuerySelector("[name='Parts[0].RepsMissing']"));
+    }
+
+    [Theory]
+    [InlineData("", "Indique les reps manquantes au cap.")]
+    [InlineData("0", "Les reps manquantes sont un nombre entier, 1 ou plus.")]
+    public async Task A_cap_needs_at_least_one_rep_missing(string reps, string message)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await (await Log(browser, "15", "capped", "", "", reps)).ReadHtml();
+
+        Assert.Equal("Reps manquantes", page.QuerySelector("label[for=p1-missing]")!.TextContent);
+        Assert.Equal(["#p1-missing"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
+        Assert.Equal(message, page.QuerySelector("#p1-missing-err")!.TextContent);
+        Assert.Null(page.QuerySelector("[name='Parts[0].RepsAtCap']"));
     }
 
     [Fact]
@@ -106,7 +140,7 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["#p1-cap-min"], page.QuerySelectorAll(".error-summary a").Select(a => a.GetAttribute("href")));
         Assert.NotNull(page.QuerySelector("#p1-cap-err"));
         Assert.NotNull(page.QuerySelector("input#p1-out-capped[checked]"));
-        Assert.Equal("50", page.QuerySelector("input#p1-capreps")!.GetAttribute("value"));
+        Assert.Equal("50", page.QuerySelector("input#p1-missing")!.GetAttribute("value"));
     }
 
     [Fact]
@@ -121,7 +155,7 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Le temps va de 0:01 à 599:59.", page.QuerySelector("#p1-time-err")!.TextContent);
     }
 
-    private static async Task<HttpResponseMessage> Log(HttpClient browser, string capMin, string outcome, string timeMin, string timeSec, string repsAtCap)
+    private static async Task<HttpResponseMessage> Log(HttpClient browser, string capMin, string outcome, string timeMin, string timeSec, string reps, string field = "RepsMissing")
     {
         var token = await browser.AntiforgeryToken("/sessions/new");
         return await browser.Post(
@@ -134,7 +168,7 @@ public class ForTimePartTests(PostgresServer postgres) : IAsyncLifetime
             ("Parts[0].Outcome", outcome),
             ("Parts[0].TimeMin", timeMin),
             ("Parts[0].TimeSec", timeSec),
-            ("Parts[0].RepsAtCap", repsAtCap));
+            ($"Parts[0].{field}", reps));
     }
 
     private static async Task<IHtmlDocument> Follow(HttpClient browser, HttpResponseMessage redirect)

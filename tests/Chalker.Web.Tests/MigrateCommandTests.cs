@@ -222,6 +222,100 @@ public class MigrateCommandTests(PostgresServer postgres)
         Assert.Equal(["292 6", "20 10", "null 10", "null 10", "99999 10"], results);
     }
 
+    // #749, ADR 0053: a capped score in reps done becomes the reps missing only when the total of the WOD is certain.
+    [Fact]
+    public async Task Capped_scores_become_reps_missing_only_when_the_total_is_certain()
+    {
+        var database = await postgres.CreateDatabase();
+        var connection = new NpgsqlConnectionStringBuilder(postgres.Server.ConnectionString) { Database = database }.ConnectionString;
+        await using var db = new ChalkerDbContext(new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(connection).Options);
+        await db.GetService<IMigrator>().MigrateAsync("EmomDurations", TestContext.Current.CancellationToken);
+        const string Athlete = "'00000000-0000-0000-0000-000000000001'";
+        const string Move = "'00000000-0000-0000-0000-0000000000c1'";
+        var sql = new System.Text.StringBuilder($"""
+            insert into athletes (id, issuer, subject, display_name, joined_at, last_sign_in_at) values ({Athlete}, 'i', 's', 'A', now(), now());
+            insert into movements (id, name, name_key, is_lift, created_at) values ({Move}, 'Row', 'row', false, now());
+            insert into sessions (id, athlete_id, performed_on, planned_skills, created_at, updated_at) values ('00000000-0000-0000-0000-0000000000a0', {Athlete}, date '2026-12-01', '{"{}"}', now(), now()), ('00000000-0000-0000-0000-0000000000a1', {Athlete}, date '2026-12-02', '{"{}"}', now(), now());
+
+            """);
+        var parts = 0;
+        // A set is its reps and its quantities, "21", "15cal", "10+43kg" or "-" for nothing, "rest" for a rest; one set per line.
+        void Part(string done, string sets, string? text = null, string? benchmark = null, string source = "manual", int times = 1, string outcome = "capped")
+        {
+            var part = $"'00000000-0000-0000-0000-0000000000{0xb0 + parts:x2}'";
+            sql.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"""
+                insert into session_parts (id, athlete_id, session_id, position, type, description, source_kind, source_text, benchmark_key, benchmark_version, times, outcome, time_cap_seconds, time_seconds, reps_at_cap)
+                values ({part}, {Athlete}, '00000000-0000-0000-0000-0000000000a{parts / 10}', {parts % 10}, 'for_time', {(text is null ? "null" : $"'{text}'")}, '{source}', {(source == "image" ? "'cap+15'" : "null")}, {(benchmark is null ? "null, null" : $"'{benchmark}', 'rx'")}, {times}, '{outcome}', 720, {(outcome == "capped" ? "null" : "500")}, {done});
+                """);
+            foreach (var (set, line) in sets.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select((s, l) => (s, l)))
+            {
+                var id = $"'00000000-0000-0000-0000-00000000{parts:D2}{line:D2}'";
+                var reps = set.Split('+').FirstOrDefault(x => int.TryParse(x, out _));
+                sql.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"insert into part_movements (id, athlete_id, part_id, position, set_position, movement_id, reps, rest_seconds) values ({id}, {Athlete}, {part}, {line}, 0, {Move}, {reps ?? "null"}, {(set == "rest" ? "60" : "null")});");
+                foreach (var quantity in set.Split('+').Where(x => char.IsDigit(x[0]) && !int.TryParse(x, out _)))
+                {
+                    var unit = quantity.TrimStart("0123456789.".ToCharArray());
+                    sql.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"insert into part_movement_quantities (id, athlete_id, line_id, unit, value) values (gen_random_uuid(), {Athlete}, {id}, '{unit}', {quantity[..^unit.Length]});");
+                }
+            }
+
+            parts++;
+        }
+
+        Part("72", "21+43kg 21 15+43kg 15 9+43kg 9", benchmark: "fran");
+        Part("40", "30 15cal 20+24kg");
+        Part("100", "150+9kg", "Cible à 3 m", "karen");
+        Part("10", "21 21", "3 rounds");
+        Part("10", "400m 21", benchmark: "helen");
+        Part("10", "60s 21");
+        Part("10", "21 -");
+        Part("10", "21 rest");
+        Part("10", "14.5cal 21");
+        Part("10", "10+15cal 21");
+        Part("42", "21 21");
+        Part("143", "21 21");
+        Part("15", "21 21", source: "image");
+        Part("10", "21 21", times: 3);
+        Part("10", "");
+        Part("null", "21 21", outcome: "finished");
+        await Execute(database, sql.ToString());
+
+        async Task<List<string>> Scores() => await db.Database
+            .SqlQuery<string>($"select coalesce(reps_missing::text, '-') || ' ' || coalesce(reps_at_cap::text, '-') as \"Value\" from session_parts order by id")
+            .ToListAsync(TestContext.Current.CancellationToken);
+
+        await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
+
+        string[] expected =
+        [
+            "18 -", "25 -", "50 -", // Fran, reps and calories, Karen and its note
+            "- 10", "- 10", "- 10", "- 10", "- 10", "- 10", "- 10", // text, metres, seconds, no figure, a rest, half a calorie, reps and calories
+            "- 42", "- 143", // nothing missing, more than the total
+            "- 15", "- 10", "- 10", // read from a photo, done 3 times, no line
+            "- -",
+        ];
+        Assert.Equal(expected, await Scores());
+
+        // Again, and after the release before has written a score in reps done: only that new one is looked at.
+        await Execute(database, Data.Migrations._20261219151808_RepsMissing.Convert);
+        Assert.Equal(expected, await Scores());
+
+        // Never both figures, never none, never 0 missing.
+        foreach (var wrong in (string[])["reps_at_cap = 3", "reps_missing = null", "reps_missing = 0"])
+        {
+            await Assert.ThrowsAnyAsync<Exception>(() => Execute(database, $"update session_parts set {wrong} where id = '00000000-0000-0000-0000-0000000000b0'"));
+        }
+
+        // The release before still writes its own column alone.
+        await Execute(database, "update session_parts set reps_missing = null, reps_at_cap = 72 where id = '00000000-0000-0000-0000-0000000000b0'");
+
+        // Back in the schema of the release before, reps missing are not read as reps done.
+        await db.GetService<IMigrator>().MigrateAsync("EmomDurations", TestContext.Current.CancellationToken);
+        Assert.Equal(["72", "-", "-"], await db.Database
+            .SqlQuery<string>($"select coalesce(reps_at_cap::text, '-') as \"Value\" from session_parts where id <= '00000000-0000-0000-0000-0000000000b2' order by id")
+            .ToListAsync(TestContext.Current.CancellationToken));
+    }
+
     // #523: contract step (ADR 0003); a load a rolled-back release wrote goes with the column, and so do the held intervals.
     [Fact]
     public async Task The_part_load_and_the_held_intervals_are_dropped_with_their_columns()

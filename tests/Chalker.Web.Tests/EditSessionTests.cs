@@ -33,7 +33,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal([("5", "80"), ("3", "92,5")], page.QuerySelectorAll("#partie-1 tbody tr").Select(r => (r.QuerySelector("input[id$='-reps']")!.GetAttribute("value"), r.QuerySelector("input[id$='-load']")!.GetAttribute("value"))));
         Assert.Equal("Tempo", page.QuerySelector("textarea#p1-note")!.TextContent);
         Assert.Equal(("60", "10", "60"), (Value(page, "p2-len"), Value(page, "p2-count"), Value(page, "p2-totalreps")));
-        Assert.Equal(("15", "143"), (Value(page, "p3-cap-min"), Value(page, "p3-capreps")));
+        Assert.Equal(("15", "143"), (Value(page, "p3-cap-min"), Value(page, "p3-missing")));
         Assert.NotNull(page.QuerySelector("input#p3-out-capped[checked]"));
         Assert.Equal(("12", "5", "12"), (Value(page, "p4-dur-min"), Value(page, "p4-rounds"), Value(page, "p4-reps")));
         Assert.Equal("Cool-down\nstretching", page.QuerySelector("textarea#p5-desc")!.TextContent);
@@ -145,7 +145,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
             ("Date", "2026-12-03"), ("Notes", "Bonne séance"),
             ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "10"), ("Parts[0].Lift", squat.ToString()), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "80"), ("Parts[0].Sets[1].Reps", "3"), ("Parts[0].Sets[1].Load", "92.5"), ("Parts[0].Note", "Tempo"),
             ("Parts[1].Type", "emom"), ("Parts[1].IntervalSeconds", "60"), ("Parts[1].IntervalCount", "10"), ("Parts[1].Description", "3 power cleans"), ("Parts[1].TotalReps", "60"), ("Parts[1].Load", "62,5"),
-            ("Parts[2].Type", "for_time"), ("Parts[2].CapMin", "15"), ("Parts[2].Description", "Chipper"), ("Parts[2].Outcome", "capped"), ("Parts[2].RepsAtCap", "143"),
+            ("Parts[2].Type", "for_time"), ("Parts[2].CapMin", "15"), ("Parts[2].Description", "Chipper"), ("Parts[2].Outcome", "capped"), ("Parts[2].RepsMissing", "143"),
             ("Parts[3].Type", "amrap"), ("Parts[3].DurationMin", "12"), ("Parts[3].Description", "10 pull-ups"), ("Parts[3].Rounds", "5"), ("Parts[3].ExtraReps", "12"),
             ("Parts[4].Type", "free_form"), ("Parts[4].Description", "Cool-down\r\nstretching")]);
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);

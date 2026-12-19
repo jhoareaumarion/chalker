@@ -882,7 +882,9 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
       if (capped) {
         const reps = box.querySelector('[data-capreps]');
         if (reps.value.trim() === '') return { text: L.lECapreps, fields: [reps] };
-        return count(reps.value.trim()) === null ? { text: L.lECaprepsInvalid, fields: [reps] } : null;
+        // At least 1 rep is missing; a page kept from before #749 asks the reps done, 0 or more.
+        const given = count(reps.value.trim());
+        return given === null || given < Number(reps.dataset.least ?? 0) ? { text: L.lECaprepsInvalid, fields: [reps] } : null;
       }
       const time = [box.querySelector('[data-min]'), box.querySelector('[data-sec]')];
       const [minutes, seconds] = [value('[data-min]'), value('[data-sec]')];
@@ -901,7 +903,7 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
     .map((card) => ({ card, problem: problemOf(card) })).filter(({ problem }) => problem)
     .map(({ card, problem }) => ({ card, ...problem, field: problem.fields[0] }));
 
-  // A WOD's score as its card will show it: "6t + 12", "4:48", "Cap + 38 reps", "113 reps".
+  // A WOD's score as its card will show it: "6t + 12", "4:48", "Cap + 38 reps manquantes", "113 reps".
   function scoreText(i) {
     const card = cardOf(i);
     if (!card) return '';

@@ -689,7 +689,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
             ("Parts[0].Type", "accessory"), ("Parts[0].Movements[0]", row), ("Parts[0].Reps[0]", "12"));
         var done = await browser.Post(Html.EditPath(card), token, ("Date", Minute(LocalNow)),
             ("Parts[0].Type", "accessory"), ("Parts[0].Times", "4"), ("Parts[0].Movements[0]", row), ("Parts[0].Reps[0]", "12"),
-            ("Parts[1].Type", "for_time"), ("Parts[1].Description", "x"), ("Parts[1].Outcome", "capped"), ("Parts[1].CapMin", "15"), ("Parts[1].RepsAtCap", "40"));
+            ("Parts[1].Type", "for_time"), ("Parts[1].Description", "x"), ("Parts[1].Outcome", "capped"), ("Parts[1].CapMin", "15"), ("Parts[1].RepsMissing", "40"));
         Assert.Equal(HttpStatusCode.Redirect, done.StatusCode);
         var list = await Page(browser, card);
         Assert.Null(list.QuerySelector("main .stack-sm .tag"));

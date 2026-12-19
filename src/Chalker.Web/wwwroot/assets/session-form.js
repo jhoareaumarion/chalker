@@ -340,7 +340,7 @@ const hasScore = (part) => {
   const given = (names) => names.flatMap((name) => [...part.querySelectorAll(`input[name*=".${name}"]`)].map((input) => input.value.trim()));
   switch (typeOf(part)) {
     case 'amrap': return given(['Rounds', 'ExtraReps', 'LastRound[']).some((value) => value.replace(/^0+/, '') !== '');
-    case 'for_time': return given(['TimeMin', 'TimeSec', 'RepsAtCap']).some((value) => value !== '');
+    case 'for_time': return given(['TimeMin', 'TimeSec', 'RepsMissing', 'RepsAtCap']).some((value) => value !== '');
     case 'emom': {
       const total = part.querySelector('input[name$=".TotalReps"]');
       return total.value.trim() !== '' && total.value.trim() !== total.dataset.sum;

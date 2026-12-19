@@ -14,8 +14,8 @@ public class PlannedWodInputTests
     private static PartFields Amrap(string? rounds = null, string? extra = null, string? lastRound = null) =>
         new(PartType.Amrap, null, DurationMinutes: "14", Rounds: rounds, ExtraReps: extra, Movements: [new(Burpee, "10", LastRound: lastRound)]);
 
-    private static PartFields ForTime(ForTimeOutcome? outcome = null, string? minutes = null, string? repsAtCap = null) =>
-        new(PartType.ForTime, "21-15-9", CapMinutes: "12", Outcome: outcome, TimeMinutes: minutes, RepsAtCap: repsAtCap);
+    private static PartFields ForTime(ForTimeOutcome? outcome = null, string? minutes = null, string? repsMissing = null, string? repsAtCap = null) =>
+        new(PartType.ForTime, "21-15-9", CapMinutes: "12", Outcome: outcome, TimeMinutes: minutes, RepsMissing: repsMissing, RepsAtCap: repsAtCap);
 
     private static PartFields Emom(string? total = null) =>
         new(PartType.Emom, null, IntervalSeconds: "60", IntervalCount: "10", Movements: [new(Burpee, "10")], TotalReps: total);
@@ -61,9 +61,10 @@ public class PlannedWodInputTests
     [Theory]
     [InlineData(ForTimeOutcome.Finished, "5", null)]
     [InlineData(ForTimeOutcome.Capped, null, "40")]
-    public void A_for_time_result_typed_for_later_is_refused_but_its_outcome_alone_is_no_score(ForTimeOutcome outcome, string? minutes, string? repsAtCap)
+    [InlineData(ForTimeOutcome.Capped, null, null, "40")]
+    public void A_for_time_result_typed_for_later_is_refused_but_its_outcome_alone_is_no_score(ForTimeOutcome outcome, string? minutes, string? repsMissing, string? repsAtCap = null)
     {
-        Assert.Equal([new FormError(0, SessionError.OutcomeTooEarly)], SessionInput.Validate(Tomorrow, null, [ForTime(outcome, minutes, repsAtCap)], Now, canPlan: true).Errors);
+        Assert.Equal([new FormError(0, SessionError.OutcomeTooEarly)], SessionInput.Validate(Tomorrow, null, [ForTime(outcome, minutes, repsMissing, repsAtCap)], Now, canPlan: true).Errors);
         Assert.Empty(SessionInput.Validate(Tomorrow, null, [ForTime(outcome)], Now, canPlan: true).Errors);
     }
 
@@ -92,12 +93,12 @@ public class PlannedWodInputTests
     [Fact]
     public void Validated_with_its_score_the_session_is_done_with_it()
     {
-        var (value, errors) = SessionInput.Validate(Now.AddHours(-1), null, [Amrap("5", "3"), ForTime(ForTimeOutcome.Capped, repsAtCap: "40"), Emom()], Now, canPlan: true);
+        var (value, errors) = SessionInput.Validate(Now.AddHours(-1), null, [Amrap("5", "3"), ForTime(ForTimeOutcome.Capped, repsMissing: "40"), Emom()], Now, canPlan: true);
 
         Assert.Empty(errors);
         Assert.False(value!.Planned);
         Assert.Equal(((int?)5, (int?)3), (((AmrapPart)value.Parts[0]).Rounds, ((AmrapPart)value.Parts[0]).ExtraReps));
-        Assert.Equal(((ForTimeOutcome?)ForTimeOutcome.Capped, (int?)40), (((ForTimePart)value.Parts[1]).Outcome, ((ForTimePart)value.Parts[1]).RepsAtCap));
+        Assert.Equal(((ForTimeOutcome?)ForTimeOutcome.Capped, (int?)40), (((ForTimePart)value.Parts[1]).Outcome, ((ForTimePart)value.Parts[1]).RepsMissing));
         Assert.Equal(10, ((EmomPart)value.Parts[2]).TotalReps);
     }
 

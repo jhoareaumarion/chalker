@@ -226,7 +226,7 @@ internal sealed class PartText(
         part is EmomPart { ShowsIntervals: false } emom ? (emom.IntervalCount, emom.IntervalSeconds) : null;
 
     /// <summary>
-    /// The score, or null for a part without one: "5t + 12", "87 reps", "1 rep", "8:42", "Cap + 143 reps", "113 reps"
+    /// The score, or null for a part without one: "5t + 12", "87 reps", "1 rep", "8:42", "Cap + 15 reps manquantes", "113 reps"
     /// for an EMOM.
     /// A Strength part's summary is its lift and grouped sets: "Back squat : 3 × 5 @ 100 kg, 1 × 3 @ 110 kg".
     /// </summary>
@@ -238,7 +238,9 @@ internal sealed class PartText(
         ForTimePart { TimeSeconds: { } time } => Duration(time),
         // ADR 0049: a part of a plan has no score yet.
         ForTimePart { Outcome: null } => null,
-        ForTimePart forTime => forTime.RepsAtCap == 1 ? text["Score.Capped.One", 1] : text["Score.Capped.Other", forTime.RepsAtCap ?? 0],
+        ForTimePart { RepsMissing: { } missing } => text[missing == 1 ? "Score.Capped.One" : "Score.Capped.Other", missing],
+        // Saved before ADR 0053, with a total nobody knows: "Cap, 143 reps faites".
+        ForTimePart forTime => text[forTime.RepsAtCap == 1 ? "Score.CappedDone.One" : "Score.CappedDone.Other", forTime.RepsAtCap ?? 0],
         // #520: one number of reps; none for an EMOM saved before it whose sets add up to 0.
         EmomPart { TotalReps: { } total } => Reps(total),
         EmomPart => null,

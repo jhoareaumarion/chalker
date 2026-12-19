@@ -6,6 +6,9 @@ public enum CappedSide
     None,
     This,
     Other,
+
+    /// <summary>Both, one counted in reps missing and the other in reps done, as before ADR 0053: neither is better.</summary>
+    Unlike,
 }
 
 /// <summary>What a <see cref="BenchmarkComparison.Difference"/> counts in.</summary>
@@ -13,6 +16,9 @@ public enum DifferenceUnit
 {
     Seconds,
     Reps,
+
+    /// <summary>The reps missing at the cap (#749): fewer is better.</summary>
+    RepsMissing,
 }
 
 /// <summary>
@@ -44,7 +50,7 @@ public static class BenchmarkComparison
     /// <summary>
     /// This attempt against another one, in the part's unit and in per cent of the OTHER attempt's figure. <see cref="Sign"/>
     /// is 1 when this attempt is better, 0 when equal, -1 when worse. <see cref="Amount"/> is this figure minus the other, null
-    /// when there is none to tell (a finished For Time against a capped one, then <see cref="Capped"/> says which was capped).
+    /// when there is none to tell (a finished For Time against a capped one, or two capped ones not counted alike: <see cref="Capped"/> says which).
     /// <see cref="Percent"/> is null when the other figure is 0. <see cref="Normal"/>: under
     /// <see cref="NormalVariationPercent"/> of the other figure.
     /// </summary>
@@ -71,11 +77,21 @@ public static class BenchmarkComparison
         return new(attempt, previous, best, isNewBest, previous is null ? null : Compare(attempt.Part, previous.Part), best is null ? null : Compare(attempt.Part, best.Part));
     }
 
-    /// <summary>The best of <paramref name="attempts"/>, which are of one benchmark version; the earliest on equal results. Null for none.</summary>
+    /// <summary>
+    /// The best of <paramref name="attempts"/>, which are of one benchmark version; the earliest on equal results. Null for
+    /// none. A For Time capped in reps done (ADR 0053) is the best only when there is no other kind of result: it has no
+    /// order with one in reps missing, and loses to a time.
+    /// </summary>
     public static Attempt? Best(IEnumerable<Attempt> attempts)
     {
+        var ranked = Ordered(attempts);
+        if (ranked.Any(a => a.Part is not ForTimePart { RepsAtCap: not null }))
+        {
+            ranked.RemoveAll(a => a.Part is ForTimePart { RepsAtCap: not null });
+        }
+
         Attempt? best = null;
-        foreach (var attempt in Ordered(attempts))
+        foreach (var attempt in ranked)
         {
             if (best is null || Compare(attempt.Part, best.Part).Sign > 0)
             {
@@ -106,6 +122,10 @@ public static class BenchmarkComparison
                 return new(1, null, null, DifferenceUnit.Seconds, CappedSide.Other, false);
             case (ForTimePart, ForTimePart { TimeSeconds: { } }):
                 return new(-1, null, null, DifferenceUnit.Seconds, CappedSide.This, false);
+            case (ForTimePart { RepsMissing: { } missing }, ForTimePart { RepsMissing: { } otherMissing }):
+                return Figure(otherMissing.CompareTo(missing), missing, otherMissing, DifferenceUnit.RepsMissing);
+            case (ForTimePart { RepsMissing: not null }, ForTimePart { RepsAtCap: not null }) or (ForTimePart { RepsAtCap: not null }, ForTimePart { RepsMissing: not null }):
+                return new(0, null, null, DifferenceUnit.Reps, CappedSide.Unlike, false);
             case (ForTimePart forTime, ForTimePart otherForTime):
                 return Figure((forTime.RepsAtCap ?? 0).CompareTo(otherForTime.RepsAtCap ?? 0), forTime.RepsAtCap ?? 0, otherForTime.RepsAtCap ?? 0, DifferenceUnit.Reps);
             case (AmrapPart amrap, AmrapPart otherAmrap):

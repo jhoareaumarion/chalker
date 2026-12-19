@@ -109,7 +109,7 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
     [Theory]
     [InlineData("amrap", "5t + 12")]
     [InlineData("for_time", "8:42")]
-    [InlineData("capped", "Cap + 143 reps")]
+    [InlineData("capped", "Cap + 143 reps manquantes")]
     public async Task A_posted_whole_wod_load_is_ignored(string kind, string score)
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
@@ -118,7 +118,7 @@ public class AmrapPartTests(PostgresServer postgres) : IAsyncLifetime
         {
             "amrap" => [("Parts[0].Type", "amrap"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"), ("Parts[0].ExtraReps", "12")],
             "for_time" => [("Parts[0].Type", "for_time"), ("Parts[0].Outcome", "finished"), ("Parts[0].TimeMin", "8"), ("Parts[0].TimeSec", "42")],
-            _ => [("Parts[0].Type", "for_time"), ("Parts[0].CapMin", "15"), ("Parts[0].Outcome", "capped"), ("Parts[0].RepsAtCap", "143")],
+            _ => [("Parts[0].Type", "for_time"), ("Parts[0].CapMin", "15"), ("Parts[0].Outcome", "capped"), ("Parts[0].RepsMissing", "143")],
         };
 
         var response = await browser.Post("/sessions/new", token, [("Date", "2026-12-03"), ("Parts[0].Description", "x"), ("Parts[0].Load", "40"), .. fields]);

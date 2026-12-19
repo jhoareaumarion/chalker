@@ -285,7 +285,7 @@ else if (block.Part.Description is { } description && block.Steps[0].Kind != Run
      data-l-adjusted="@T["Run.Recap.Adjusted"]" data-l-skipped-one="@T["Run.Recap.Skipped.One"]" data-l-skipped-other="@T["Run.Recap.Skipped.Other", "{0}"]" data-l-missing-sets-one="@T["Run.Recap.Missing.One"]" data-l-missing-sets-other="@T["Run.Recap.Missing.Other", "{0}"]" data-l-warmup-tag="@T["Sets.Warmup"]" data-l-range="@T["Run.Recap.Range", "{0}", "{1}"]" data-l-min="@T["Run.Wod.Min", "{0}"]" data-l-sec="@T["Run.Wod.Sec", "{0}"]" data-l-min-sec="@T["Run.Wod.MinSec", "{0}", "{1}"]"
      data-l-wod-done="@T["Run.WodDone"]" data-l-score="@T["Run.Score.Title"]" data-l-missing-one="@T["Run.Score.Missing.One"]" data-l-missing-other="@T["Run.Score.Missing.Other", "{0}"]"
      data-l-score-rounds="@T["Score.Amrap.Rounds", "{0}"]" data-l-score-extra="@T["Score.Amrap.Extra", "{0}", "{1}"]" data-l-score-rep="@T["Score.Reps.One", "{0}"]" data-l-score-reps="@T["Score.Reps.Other", "{0}"]" data-l-score-cap-one="@T["Score.Capped.One", "{0}"]" data-l-score-cap-other="@T["Score.Capped.Other", "{0}"]"
-     data-l-e-score="@T["Error.ScoreRequired"]" data-l-e-rounds="@T["Error.RoundsInvalid"]" data-l-e-extra="@T["Error.ExtraRepsInvalid"]" data-l-e-last="@T["LastRound.Error", "{0}", "{1}"]" data-l-e-time="@T["Error.TimeRequired"]" data-l-e-time-invalid="@T["Error.TimeInvalid"]" data-l-e-time-range="@T["Error.TimeOutOfRange"]" data-l-e-time-cap="@T["Error.TimeOverCap"]" data-l-e-capreps="@T["Error.RepsAtCapRequired"]" data-l-e-capreps-invalid="@T["Error.RepsAtCapInvalid"]" data-l-e-result="@T["Error.ResultRequired"]" data-l-e-total="@T["Error.TotalRepsInvalid"]">
+     data-l-e-score="@T["Error.ScoreRequired"]" data-l-e-rounds="@T["Error.RoundsInvalid"]" data-l-e-extra="@T["Error.ExtraRepsInvalid"]" data-l-e-last="@T["LastRound.Error", "{0}", "{1}"]" data-l-e-time="@T["Error.TimeRequired"]" data-l-e-time-invalid="@T["Error.TimeInvalid"]" data-l-e-time-range="@T["Error.TimeOutOfRange"]" data-l-e-time-cap="@T["Error.TimeOverCap"]" data-l-e-capreps="@T["Error.RepsMissingRequired"]" data-l-e-capreps-invalid="@T["Error.RepsMissingInvalid"]" data-l-e-result="@T["Error.ResultRequired"]" data-l-e-total="@T["Error.TotalRepsInvalid"]">
 <section id="run-start" class="stack" hidden>
 <div class="back-title">
 @quit(null)
@@ -436,8 +436,8 @@ else
 </fieldset></div>
 @if (forTime.TimeCapSeconds is not null)
 {
-<div class="if-b"><div class="field"><label for="@p-capreps">@T["Field.RepsAtCap"]</label><input class="input input-num input-w6" type="text" id="@p-capreps" name="@(n).RepsAtCap" form="run-finish" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="@p-capreps-hint" data-capreps>
-<p class="hint" id="@p-capreps-hint">@T["Field.RepsAtCap.Hint"]</p></div></div>
+<div class="if-b"><div class="field"><label for="@p-missing">@T["Field.RepsMissing"]</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@p-missing" name="@(n).RepsMissing" form="run-finish" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="@p-missing-hint" data-capreps data-least="1"><span class="unit">@T["Unit.Reps"]</span></div>
+<p class="hint" id="@p-missing-hint">@T["Field.RepsMissing.Hint"]</p></div></div>
 }
 <p class="error-msg" id="@p-err" data-error hidden><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span></span></p>
 </div>

@@ -103,7 +103,7 @@ When `Chalker__PhotoReading__*` is set (ADR [0041](../explanation/adr/0041-white
 | --- | --- | --- |
 | Libre | Free text | none |
 | AMRAP | Duration, movement lines or text, the result on one line: complete rounds, then the reps of the last round (#521) | rounds + reps: "5t + 425" |
-| For Time | Optional time cap, movement lines or text | time, or reps at the cap |
+| For Time | Optional time cap, movement lines or text | time, or the reps missing when the cap fell: "Cap + 15 reps manquantes" (#749); a score saved before in reps done, whose total is not known, reads "Cap, 143 reps faites" |
 | EMOM | Interval length and count, movement lines or text, the result in reps (1 to 99 999), required (#520) | the result: "113 reps" |
 | Force | One or more lifts, 1 to 20 sets of reps and load, a required cap (0:01 to 120:00), a note | the heaviest load of each lift |
 | Renfo | Movement lines | none |

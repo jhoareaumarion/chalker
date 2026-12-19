@@ -25,7 +25,8 @@ public enum SessionError
     TimeInvalid,
     TimeOutOfRange,
     TimeOverCap,
-    RepsAtCapRequired,
+    RepsMissingRequired,
+    RepsMissingInvalid,
     RepsAtCapInvalid,
     IntervalLengthRequired,
     IntervalLengthInvalid,
@@ -128,6 +129,8 @@ public sealed record SetFields(string? Reps, string? Load, int Lift = 0, bool Wa
 /// (#462), for a part still of the type it was read as; null for any other part. <see cref="FullRound"/> is the
 /// "Tour incomplet / Tour complet" bar of an AMRAP (#521); null in a post from a page before it, and with
 /// <see cref="TotalRound"/>, which says that the extra reps were typed as one total (ADR 0053).
+/// <see cref="RepsMissing"/> is the score of a capped For Time (#749); <see cref="RepsAtCap"/>, the reps done, is posted by
+/// a page from before it, and by the form for a score saved so. They never stand for one another.
 /// <see cref="BenchmarkKey"/> and <see cref="BenchmarkVersion"/> are the mark of a part started from a benchmark (#601,
 /// ADR 0047), carried by the form: kept only when the catalogue knows them and the part is of the benchmark's type.
 /// </summary>
@@ -158,7 +161,8 @@ public sealed record PartFields(
     bool FirstPrSearch = false,
     string? BenchmarkKey = null,
     string? BenchmarkVersion = null,
-    bool TotalRound = false);
+    bool TotalRound = false,
+    string? RepsMissing = null);
 
 /// <summary>The rules of the session form (#26, #31, #32, #33, #38, #43), on the values as typed.</summary>
 public static class SessionInput
@@ -387,6 +391,7 @@ public static class SessionInput
             Outcome = score.Outcome,
             TimeMinutes = score.TimeMinutes,
             TimeSeconds = score.TimeSeconds,
+            RepsMissing = score.RepsMissing,
             RepsAtCap = score.RepsAtCap,
             TotalReps = score.TotalReps,
             Movements = [.. plan.Movements!.Select((line, l) => line with { LastRound = score.Movements?.ElementAtOrDefault(l)?.LastRound })],
@@ -663,7 +668,7 @@ public static class SessionInput
         return fields.Type switch
         {
             PartType.Amrap when Counted(fields.Rounds) || Counted(fields.ExtraReps) || (fields.Movements ?? []).Any(l => Counted(l.LastRound)) => SessionError.ScoreTooEarly,
-            PartType.ForTime when Typed(fields.TimeMinutes) || Typed(fields.TimeSeconds) || Typed(fields.RepsAtCap) => SessionError.OutcomeTooEarly,
+            PartType.ForTime when Typed(fields.TimeMinutes) || Typed(fields.TimeSeconds) || Typed(fields.RepsMissing) || Typed(fields.RepsAtCap) => SessionError.OutcomeTooEarly,
             PartType.Emom when Typed(fields.TotalReps)
                 && (!string.IsNullOrWhiteSpace(fields.BenchmarkKey) || fields.TotalReps!.Trim() != SumOfSets(fields).ToString(CultureInfo.InvariantCulture)) => SessionError.ResultTooEarly,
             _ => null,
@@ -884,17 +889,14 @@ public static class SessionInput
                     errors.Add(SessionError.CappedWithoutCap);
                 }
 
-                int? reps = null;
-                if (string.IsNullOrWhiteSpace(fields.RepsAtCap))
+                if (string.IsNullOrWhiteSpace(fields.RepsMissing) && !string.IsNullOrWhiteSpace(fields.RepsAtCap))
                 {
-                    errors.Add(SessionError.RepsAtCapRequired);
-                }
-                else
-                {
-                    reps = Count(fields.RepsAtCap, SessionError.RepsAtCapInvalid, errors);
+                    var done = Count(fields.RepsAtCap, SessionError.RepsAtCapInvalid, errors);
+                    return errors.Count > 0 ? (null, errors) : (ForTimePart.CappedWithRepsDone(description, cap!.Value, done!.Value), errors);
                 }
 
-                return errors.Count > 0 ? (null, errors) : (ForTimePart.Capped(description, cap!.Value, reps!.Value), errors);
+                var missing = Bounded(fields.RepsMissing, 1, MaxCount, SessionError.RepsMissingRequired, SessionError.RepsMissingInvalid, errors);
+                return errors.Count > 0 ? (null, errors) : (ForTimePart.Capped(description, cap!.Value, missing!.Value), errors);
 
             default:
                 errors.Add(SessionError.OutcomeRequired);

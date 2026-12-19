@@ -145,6 +145,13 @@ public sealed class PartForm
 
     public string? TimeSec { get; set; }
 
+    /// <summary>The reps left to do at the cap (#749).</summary>
+    public string? RepsMissing { get; set; }
+
+    /// <summary>
+    /// The reps done at the cap: a score saved so before ADR 0053, which the form shows and corrects as such, or one posted
+    /// by a page, a draft or the outbox from before it.
+    /// </summary>
     public string? RepsAtCap { get; set; }
 
     /// <summary>The length of an EMOM interval in seconds; 60 by default (#33).</summary>
@@ -512,8 +519,8 @@ public sealed class PartForm
     {
         var form = From(part);
         var blank = new PartForm();
-        (form.Rounds, form.ExtraReps, form.Outcome, form.TimeMin, form.TimeSec, form.RepsAtCap, form.TotalReps) =
-            (blank.Rounds, blank.ExtraReps, blank.Outcome, blank.TimeMin, blank.TimeSec, blank.RepsAtCap, blank.TotalReps);
+        (form.Rounds, form.ExtraReps, form.Outcome, form.TimeMin, form.TimeSec, form.RepsMissing, form.RepsAtCap, form.TotalReps) =
+            (blank.Rounds, blank.ExtraReps, blank.Outcome, blank.TimeMin, blank.TimeSec, blank.RepsMissing, blank.RepsAtCap, blank.TotalReps);
         // #521: nor the last round.
         (form.LastRound, form.LastRoundState) = ([], null);
         // A copy is entered by the athlete, not read from a photo, and is no attempt of a benchmark until marked (#602).
@@ -649,6 +656,7 @@ public sealed class PartForm
                     (form.TimeMin, form.TimeSec) = MinutesSeconds(time);
                 }
 
+                form.RepsMissing = forTime.RepsMissing is { } missing ? Text(missing) : null;
                 form.RepsAtCap = forTime.RepsAtCap is { } reps ? Text(reps) : null;
                 break;
             case EmomPart emom:
@@ -760,6 +768,7 @@ public sealed class PartForm
         BenchmarkKey: BenchmarkKey,
         BenchmarkVersion: BenchmarkVersion,
         TotalRound: TotalRound,
+        RepsMissing: RepsMissing,
         FullRound: LastRoundState switch { "full" => true, "partial" => false, _ => null },
         Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Index: i)).Where(l => l.Choice is not null)
             .Select(l => Line(l.Choice!, l.Index))]);
@@ -947,7 +956,8 @@ public sealed record PartFormView(PartForm Part, int Index, int Count, IReadOnly
         SessionError.CapRequired or SessionError.ForceCapInvalid or SessionError.ForceCapOutOfRange => "fcap-min",
         SessionError.OutcomeRequired or SessionError.OutcomeTooEarly => "out-finished",
         SessionError.TimeRequired or SessionError.TimeInvalid or SessionError.TimeOutOfRange or SessionError.TimeOverCap => "time-min",
-        SessionError.RepsAtCapRequired or SessionError.RepsAtCapInvalid => "capreps",
+        SessionError.RepsMissingRequired or SessionError.RepsMissingInvalid => "missing",
+        SessionError.RepsAtCapInvalid => "capreps",
         SessionError.IntervalLengthRequired or SessionError.IntervalLengthInvalid => "len",
         SessionError.IntervalCountRequired or SessionError.IntervalCountInvalid => "count",
         SessionError.ResultRequired or SessionError.TotalRepsInvalid or SessionError.ResultTooEarly => "totalreps",

@@ -13,6 +13,7 @@
     var durError = Model.ErrorFor("dur-min");
     var capped = Model.Part.Outcome == "capped";
     var outError = Model.ErrorFor("out-finished");
+    var missingError = Model.ErrorFor("missing");
     var capRepsError = Model.ErrorFor("capreps");
     var lenError = Model.ErrorFor("len");
     var countError = Model.ErrorFor("count");
@@ -188,10 +189,22 @@ else if (Model.Part.Warmup)
 <partial name="_FieldError" model='(p + "-out-err", outError)' />
 </fieldset>
 <div class="if-a"><partial name="_DurationField" model='new DurationField(p, n, "time", Model.Part.TimeMin, Model.Part.TimeSec, false, Model.ErrorFor("time-min"))' /></div>
-<div class="if-b"><div class="field"><label for="@p-capreps">@T["Field.RepsAtCap"]</label><input class="input input-num input-w6" type="text" id="@p-capreps" name="@(n).RepsAtCap" value="@Model.Part.RepsAtCap" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="@p-capreps-hint@(capRepsError is null ? "" : $" {p}-capreps-err")" aria-invalid="@(capRepsError is null ? null : "true")">
+<div class="if-b">@* #749: a score in reps done keeps its own field, so that its figure never takes the other meaning. *@
+@if (string.IsNullOrWhiteSpace(Model.Part.RepsAtCap))
+{
+<div class="field"><label for="@p-missing">@T["Field.RepsMissing"]</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@p-missing" name="@(n).RepsMissing" value="@Model.Part.RepsMissing" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="@p-missing-hint@(missingError is null ? "" : $" {p}-missing-err")" aria-invalid="@(missingError is null ? null : "true")"><span class="unit">@T["Unit.Reps"]</span></div>
+<p class="hint" id="@p-missing-hint">@T["Field.RepsMissing.Hint"]</p>
+<partial name="_FieldError" model='(p + "-missing-err", missingError)' />
+</div>
+}
+else
+{
+<div class="field"><label for="@p-capreps">@T["Field.RepsAtCap"]</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@p-capreps" name="@(n).RepsAtCap" value="@Model.Part.RepsAtCap" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="@p-capreps-hint@(capRepsError is null ? "" : $" {p}-capreps-err")" aria-invalid="@(capRepsError is null ? null : "true")"><span class="unit">@T["Unit.Reps"]</span></div>
 <p class="hint" id="@p-capreps-hint">@T["Field.RepsAtCap.Hint"]</p>
 <partial name="_FieldError" model='(p + "-capreps-err", capRepsError)' />
-</div></div>
+</div>
+}
+</div>
 </div>
 </div>
 @* #520: one number of reps, pre-filled with the sum of the sets and free to change. *@
