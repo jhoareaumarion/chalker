@@ -510,6 +510,8 @@ public sealed class StepsTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter une partie" }).ClickAsync();
         await AddAmrap(page, 20, "Row erg");
 
+        // Through another page: the same address again is a reload, which goes on without saying so.
+        await page.Visit("/sessions");
         await page.Visit(Address);
         await Assertions.Expect(page.GetByText("Saisie reprise")).ToBeVisibleAsync();
         await AssertStep(page, "Une autre partie ?");
