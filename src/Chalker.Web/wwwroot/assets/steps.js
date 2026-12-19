@@ -30,6 +30,10 @@ const flow = (() => {
   const lineCount = (part) => buyInOf(part).length + part.lines.length;
   // A single movement in max reps: the score is then a number of reps.
   const isMax = (part) => part.lines.length === 1 && part.lines[0].max === true;
+  // #742: which types of part have a score to give. Only the AMRAP has its steps today (#743 to #747 add the others).
+  const scored = (part) => ['amrap', 'emom', 'fortime'].includes(part.type);
+  // A part the athlete chose the type of, then left before giving it a movement.
+  const started = (part) => part.lines.length > 0 || part.buyIn.length > 0;
   const unitOf = (part) => (isMax(part) ? 'reps' : part.score.unit);
   const roundOf = (part) => part.lines.reduce((sum, line) => sum + countOf(line), 0);
   const typeName = (type) => $(`[data-type="${type}"] .pick-name`).textContent;
@@ -56,7 +60,7 @@ const flow = (() => {
   // The fields of the session form (SessionForm.cs), one quantity per line.
   const fieldsOf = () => {
     const fields = [];
-    const scored = !ahead();
+    const marked = !ahead();
     state.parts.forEach((part, p) => {
       const add = (name, value) => fields.push([`Parts[${p}].${name}`, String(value ?? '')]);
       add('Type', part.type);
@@ -73,7 +77,7 @@ const flow = (() => {
         add(`Qty[${i}].Value`, counted ? countOf(line) : line.value);
         if (!counted && line.value && line.pair) add(`Qty[${i}].Pair`, 'true');
       });
-      if (!scored) return;
+      if (!marked || !scored(part)) return;
       const { rounds, last, extra, total } = part.score;
       const unit = unitOf(part);
       add('Rounds', unit === 'reps' ? '0' : rounds);
@@ -107,7 +111,10 @@ const flow = (() => {
     if (timer === null) return;
     clearTimeout(timer);
     timer = null;
-    if (drafting && state.parts.length > 0) localStorage.setItem(KEY, JSON.stringify(state));
+    if (!drafting) return;
+    // A session with no part left keeps no draft.
+    if (state.parts.length > 0) localStorage.setItem(KEY, JSON.stringify(state));
+    else localStorage.removeItem(KEY);
   };
   const changed = () => {
     clearTimeout(timer);
@@ -405,6 +412,11 @@ const flow = (() => {
         if (attribute.value.includes('{p}')) attribute.value = attribute.value.replaceAll('{p}', `p${p + 1}`);
       }
     }
+    // With several parts, each score is a card that names its part.
+    if (state.parts.length > 1) {
+      box.classList.add('card');
+      $('h2', box).textContent = titleOf(given);
+    }
     const { score } = given;
     const field = (name) => $(`#st-p${p + 1}-${name}`, box);
     const round = roundOf(given);
@@ -473,6 +485,12 @@ const flow = (() => {
     for (const element of $$('[data-when]')) element.hidden = (element.dataset.when === 'ahead') !== plan;
   };
 
+  // The tiles of a part: its buy-in first, then one round.
+  const tilesOf = (given) => [
+    ...buyInOf(given).map((line) => fill('tile', line, '.tile-name', '.tile-scheme', format(text.textBuyIn, said(line, true).replace(/(\d) (?=[a-z])/g, '$1\u00a0')))),
+    ...given.lines.map((line) => fill('tile', line, '.tile-name', '.tile-scheme', said(line, true))),
+  ];
+
   const drawSummary = () => {
     const date = $('#date').value;
     const day = date ? new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(date)) : '';
@@ -486,11 +504,8 @@ const flow = (() => {
         event.preventDefault();
         go({ step: 'time', part: p, from: 'summary' });
       });
-      $('.session-head-chev strong', card).textContent = ahead() ? '' : scoreOf(given);
-      $('.tiles', card).replaceChildren(
-        ...buyInOf(given).map((line) => fill('tile', line, '.tile-name', '.tile-scheme', format(text.textBuyIn, said(line, true).replace(/(\d) (?=[a-z])/g, '$1\u00a0')))),
-        ...given.lines.map((line) => fill('tile', line, '.tile-name', '.tile-scheme', said(line, true))),
-      );
+      $('.session-head-chev strong', card).textContent = ahead() || !scored(given) ? '' : scoreOf(given);
+      $('.tiles', card).replaceChildren(...tilesOf(given));
       return card;
     }));
     wireTileArrows(list);
@@ -504,7 +519,15 @@ const flow = (() => {
   const toRound = () => ({ step: part().lines.length > 0 ? 'round' : 'moves', part: at.part, from: at.from });
   const beforeRound = () => (part().withBuyIn ? { step: 'buyIn', part: at.part, list: 'buyIn' } : { step: 'time', part: at.part });
   const STEPS = {
-    type: { before: () => null },
+    type: {
+      show: () => {
+        const title = $('h1', section('type'));
+        title.dataset.first ??= title.textContent;
+        title.textContent = at.part > 0 ? text.textThen : title.dataset.first;
+      },
+      // The first part leaves the flow; the next ones come from « Une autre partie ? ».
+      before: () => (at.part > 0 ? { step: 'parts' } : null),
+    },
     time: {
       show: () => {
         // The duration last: its change reads the whole step.
@@ -555,32 +578,80 @@ const flow = (() => {
         const max = part().lines.find((line) => line.max);
         return isMax(part()) || !max || fail('st-round', format(text.textMaxAlone, max.name));
       },
-      next: () => ({ step: at.from ?? 'end' }),
+      next: () => ({ step: at.from ?? 'parts' }),
       before: () => beforeRound(),
+    },
+    // Every part entered, in order, as in « Séances »: each is corrected, moved or removed.
+    parts: {
+      show: () => {
+        const list = $('[data-listed]');
+        list.replaceChildren(...state.parts.map((given, p) => {
+          const card = copy('listed');
+          const link = $('a.stretched', card);
+          link.textContent = titleOf(given);
+          link.addEventListener('click', (event) => {
+            event.preventDefault();
+            go({ step: 'time', part: p, from: 'parts' });
+          });
+          const menu = $('summary', card);
+          menu.setAttribute('aria-label', format(menu.dataset.label, titleOf(given)));
+          for (const button of $$('[data-move]', card)) {
+            const to = p + Number(button.dataset.move);
+            button.disabled = to < 0 || to >= state.parts.length;
+            button.addEventListener('click', () => {
+              state.parts.splice(to, 0, ...state.parts.splice(p, 1));
+              relistParts(to);
+            });
+          }
+          $('[data-remove]', card).addEventListener('click', () => {
+            state.parts.splice(p, 1);
+            // With nothing left, the choice of a type starts again.
+            if (state.parts.length === 0) {
+              replace({ step: 'type', part: 0 });
+              changed();
+            } else relistParts(Math.min(p, state.parts.length - 1));
+          });
+          $('.tiles', card).replaceChildren(...tilesOf(given));
+          return card;
+        }));
+        wireTileArrows(list);
+        $('[data-add-part]').hidden = state.parts.length >= Number(text.maxParts);
+      },
+      next: () => ({ step: 'end' }),
+      before: () => ({ step: 'round', part: state.parts.length - 1 }),
     },
     end: {
       show: () => {
-        $('[data-scores]').replaceChildren(...state.parts.map(drawScore));
+        $('[data-scores]').replaceChildren(...state.parts.flatMap((given, p) => (scored(given) ? [drawScore(given, p)] : [])));
         wireTileArrows($('[data-scores]'));
       },
       leave: () => {
         if ($('#date').value === '') return fail('date', text.textNoDate);
-        return ahead() || state.parts.every(checkScore);
+        return ahead() || state.parts.every((given, p) => !scored(given) || checkScore(given, p));
       },
       next: () => ({ step: at.from ?? (ahead() ? 'summary' : 'rpe') }),
-      before: () => ({ step: 'round', part: state.parts.length - 1 }),
+      before: () => ({ step: 'parts' }),
     },
     rpe: { next: () => ({ step: 'summary' }), before: () => ({ step: 'end' }) },
     summary: { show: drawSummary, before: () => ({ step: ahead() ? 'end' : 'rpe' }) },
   };
 
+  const relistParts = (focus) => {
+    STEPS.parts.show();
+    changed();
+    ($$('[data-listed] summary')[focus] ?? $('[data-add-part]')).focus();
+  };
+
   // A step of the history may speak of a part or a line that is gone.
   const possible = (to) => {
     if (!STEPS[to?.step] || (to.step !== 'type' && state.parts.length === 0)) return { step: 'type', part: 0 };
-    if (['time', 'buyIn', 'moves', 'figures', 'round'].includes(to.step) && !state.parts[to.part]) return { step: 'time', part: 0 };
+    // The type of a part to come is asked for the next place only.
+    if (to.step === 'type') return { step: 'type', part: Math.min(to.part ?? 0, state.parts.length) };
+    // A part that is gone: the next one is the part to add.
+    if (['time', 'buyIn', 'moves', 'figures', 'round'].includes(to.step) && !state.parts[to.part]) return { step: 'type', part: state.parts.length };
     if (to.list === 'buyIn' && !state.parts[to.part].withBuyIn) return { step: 'time', part: to.part };
     if (to.step === 'figures' && to.line !== undefined && !linesOf(to)[to.line]) return { step: stepOf(to), part: to.part, list: to.list };
-    if (['end', 'rpe', 'summary'].includes(to.step)) {
+    if (['parts', 'end', 'rpe', 'summary'].includes(to.step)) {
       for (const [p, each] of state.parts.entries()) {
         if (each.withBuyIn && each.buyIn.length === 0) return { step: 'buyIn', part: p, list: 'buyIn' };
         if (each.lines.length === 0 || (!isMax(each) && each.lines.some((line) => line.max))) return { step: 'round', part: p };
@@ -591,11 +662,14 @@ const flow = (() => {
 
   const eyebrow = () => {
     const given = part();
-    const last = at.step === 'end' ? state.parts.map(titleOf) : at.step === 'summary' ? [] : [format(text.textPart, at.part + 1), ...(at.step !== 'type' && given ? [typeName(given.type)] : [])];
+    const count = state.parts.length === 1 ? text.textPartsOne : format(text.textPartsOther, state.parts.length);
+    const last = at.step === 'parts' || (at.step === 'end' && state.parts.length > 1) ? [count] : at.step === 'end' ? state.parts.map(titleOf) : at.step === 'summary' ? [] : [format(text.textPart, at.part + 1), ...(at.step !== 'type' && given ? [typeName(given.type)] : [])];
     return [text.textFlow, ...last].join(' · ');
   };
 
   const show = (to, focus = true) => {
+    // A part given a type and nothing more, then left, is not kept.
+    if (to?.step === 'parts') while (state.parts.length > 0 && !started(state.parts.at(-1))) state.parts.pop();
     at = possible(to);
     // The figures belong to the tiles they were opened from.
     state.at = at.step === 'figures' ? { step: at.line === undefined ? 'moves' : stepOf(at), part: at.part, list: at.list } : at;
@@ -656,6 +730,8 @@ const flow = (() => {
       const { type } = on('[data-type]').dataset;
       if (state.parts[at.part]?.type !== type) state.parts[at.part] = newPart(type);
       go({ step: 'time', part: at.part });
+    } else if (on('[data-add-part]')) {
+      go({ step: 'type', part: state.parts.length });
     } else if (on('[data-add-move]')) {
       go({ step: 'moves', part: at.part, list: at.list, back: true });
     } else if (on('[data-jump]')) {
@@ -742,7 +818,7 @@ const flow = (() => {
     if (rest === 'dur-min') return [{ step: 'time', part: p }, 'st-duration'];
     return [{ step: 'round', part: p }, 'st-round'];
   };
-  const ORDER = ['type', 'time', 'buyIn', 'round', 'moves', 'figures', 'end', 'rpe', 'summary'];
+  const ORDER = ['type', 'time', 'buyIn', 'round', 'moves', 'figures', 'parts', 'end', 'rpe', 'summary'];
 
   const start = () => {
     const refused = $$('[data-refused] li').map((said) => ({ said: said.textContent, field: said.dataset.field }));
