@@ -8,11 +8,11 @@ public class SkillCatalogueTests
     [Fact]
     public void The_committed_tree_has_the_signed_off_skillsets_and_totals()
     {
-        Assert.Equal(65, Committed.All.Count);
+        Assert.Equal(67, Committed.All.Count);
         Assert.Equal(
-            [("pulling", 13), ("pushing", 7), ("inversion", 13), ("core", 11), ("legs", 3), ("rope", 10), ("cardio", 8)],
+            [("pulling", 13), ("pushing", 7), ("inversion", 14), ("core", 11), ("legs", 4), ("rope", 10), ("cardio", 8)],
             Committed.Skillsets.Select(f => (f.Key, f.Skills.Count)));
-        Assert.Equal(68, Committed.All.Sum(s => s.Requires.Count));
+        Assert.Equal(70, Committed.All.Sum(s => s.Requires.Count));
     }
 
     [Fact]
@@ -151,9 +151,9 @@ public class SkillCatalogueTests
         var states = Committed.All.ToLookup(nothing.StateOf, s => s.Name);
 
         Assert.Equal(
-            ["Ring row", "Knee push-up", "Wall walk", "Box knee raise", "Hollow hold", "Arch hold", "Hip extension", "Air squat", "Single-under", "Lay-to-stand rope pull", "Rope foot lock", "Burpee", "Box step-up"],
+            ["Ring row", "Knee push-up", "Half wall walk", "Box knee raise", "Hollow hold", "Arch hold", "Hip extension", "Air squat", "Single-under", "Lay-to-stand rope pull", "Rope foot lock", "Burpee", "Box step-up"],
             states[SkillState.Available]);
-        Assert.Equal(52, states[SkillState.Locked].Count());
+        Assert.Equal(54, states[SkillState.Locked].Count());
     }
 
     // #353: the mark changes nothing in the tree.
@@ -169,7 +169,8 @@ public class SkillCatalogueTests
         Assert.Equal(SkillState.Locked, Progress(("air-squat", 15)).StateOf(box));
         Assert.Equal(SkillState.Achieved, Progress(("air-squat", 20)).StateOf(Committed.Get("air-squat")));
         Assert.Equal(SkillState.Available, Progress(("air-squat", 20)).StateOf(box));
-        Assert.Equal(SkillState.Available, Progress(("air-squat", 20), ("box-pistol-squat", 5)).StateOf(pistol));
+        Assert.Equal(SkillState.Available, Progress(("air-squat", 20), ("box-pistol-squat", 5)).StateOf(Committed.Get("assisted-pistol-squat")));
+        Assert.Equal(SkillState.Available, Progress(("assisted-pistol-squat", 5)).StateOf(pistol));
     }
 
     [Fact]
@@ -290,7 +291,7 @@ public class SkillCatalogueTests
     [InlineData("hollow-hold,arch-hold", "10,20,30")]
     [InlineData("l-sit", "3,5,10,15")]
     [InlineData("air-squat", "1,5,10,15,20")]
-    [InlineData("box-pistol-squat,double-under-crossover,rope-pull-to-stand", "1,3,5")]
+    [InlineData("half-wall-walk,assisted-pistol-squat,box-pistol-squat,double-under-crossover,rope-pull-to-stand", "1,3,5")]
     [InlineData("single-under", "1,5,10,25,50")]
     [InlineData("double-under", "1,3,5,10,20")]
     [InlineData("burpee,burpee-over-the-bar,burpee-broad-jump,box-jump,box-jump-over,burpee-box-jump-over", "1,5,10")]

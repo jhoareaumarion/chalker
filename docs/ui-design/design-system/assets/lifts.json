@@ -2243,6 +2243,34 @@
         "Ischio-jambiers",
         "Abdominaux"
       ]
+    },
+    {
+      "movement": "Half wall walk",
+      "group": "gymnastics",
+      "map": {
+        "delts": 3,
+        "traps": 2,
+        "triceps": 2,
+        "abs": 2,
+        "forearms": 1,
+        "pecs": 1,
+        "erectors": 1,
+        "glutes": 1
+      },
+      "principal": [
+        "Épaules"
+      ],
+      "secondary": [
+        "Abdominaux",
+        "Trapèzes",
+        "Triceps"
+      ],
+      "support": [
+        "Fessiers",
+        "Lombaires",
+        "Pectoraux",
+        "Avant-bras"
+      ]
     }
   ]
 }

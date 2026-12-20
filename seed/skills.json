@@ -183,7 +183,15 @@
     {
       "key": "inversion",
       "skills": [
-        { "key": "wall-walk", "name": "Wall walk", "requires": [], "goal": { "amount": 3, "unit": "reps" }, "levels": [1, 2, 3], "regressions": [{ "movement": "Box pike walk", "evidence": "coaching" }, { "movement": "Inchworm", "evidence": "inference" }], "supportedBy": [
+        { "key": "half-wall-walk", "name": "Half wall walk", "requires": [], "goal": { "amount": 5, "unit": "reps" }, "levels": [1, 3, 5], "regressions": [{ "movement": "Box pike walk", "evidence": "inference" }, { "movement": "Inchworm", "evidence": "inference" }], "supportedBy": [
+            { "movement": "Strict press", "level": "principal", "evidence": "inference" },
+            { "movement": "Overhead hold", "level": "secondary", "evidence": "inference" },
+            { "movement": "Overhead shrug", "level": "support", "evidence": "inference" },
+            { "movement": "Inchworm", "level": "secondary", "evidence": "inference", "fallback": true },
+            { "movement": "Hollow hold", "level": "support", "evidence": "coaching", "fallback": true },
+            { "movement": "Plank", "level": "support", "evidence": "inference", "fallback": true }
+          ] },
+        { "key": "wall-walk", "name": "Wall walk", "requires": ["half-wall-walk"], "goal": { "amount": 3, "unit": "reps" }, "levels": [1, 2, 3], "regressions": [{ "movement": "Half wall walk", "evidence": "inference" }, { "movement": "Box pike walk", "evidence": "coaching" }, { "movement": "Inchworm", "evidence": "inference" }], "supportedBy": [
             { "movement": "Strict press", "level": "principal", "evidence": "inference" },
             { "movement": "Overhead hold", "level": "secondary", "evidence": "inference" },
             { "movement": "Overhead shrug", "level": "support", "evidence": "inference" },
@@ -259,7 +267,7 @@
             { "movement": "DB Strict press", "level": "secondary", "evidence": "inference" },
             { "movement": "Wall walk", "level": "secondary", "evidence": "inference" }
           ] },
-        { "key": "freestanding-handstand-push-up", "name": "Freestanding handstand push-up", "requires": ["strict-handstand-push-up", "freestanding-handstand"], "goal": { "amount": 1, "unit": "reps" }, "levels": [1], "place": { "column": 1 }, "regressions": [{ "movement": "Chest-to-wall handstand push-up", "evidence": "coaching" }, { "movement": "Handstand hold", "evidence": "inference" }], "supportedBy": [
+        { "key": "freestanding-handstand-push-up", "name": "Freestanding handstand push-up", "requires": ["strict-handstand-push-up", "freestanding-handstand"], "goal": { "amount": 1, "unit": "reps" }, "levels": [1], "place": { "column": 1, "row": 6 }, "regressions": [{ "movement": "Chest-to-wall handstand push-up", "evidence": "coaching" }, { "movement": "Handstand hold", "evidence": "inference" }], "supportedBy": [
             { "movement": "Strict press", "level": "principal", "evidence": "inference" },
             { "movement": "Handstand hold", "level": "secondary", "evidence": "inference" },
             { "movement": "DB Strict press", "level": "secondary", "evidence": "inference" }
@@ -358,7 +366,16 @@
             { "movement": "Cossack squat", "level": "secondary", "evidence": "inference", "fallback": true },
             { "movement": "Wall sit", "level": "support", "evidence": "inference", "fallback": true }
           ] },
-        { "key": "pistol-squat", "name": "Pistol squat", "requires": ["box-pistol-squat"], "goal": { "amount": 3, "unit": "repsPerLeg" }, "levels": [1, 2, 3], "regressions": [{ "movement": "Box pistol squat", "evidence": "coaching" }, { "movement": "Assisted pistol squat", "evidence": "coaching" }], "supportedBy": [
+        { "key": "assisted-pistol-squat", "name": "Assisted pistol squat", "requires": ["box-pistol-squat"], "goal": { "amount": 5, "unit": "repsPerLeg" }, "levels": [1, 3, 5], "regressions": [{ "movement": "Box pistol squat", "evidence": "inference" }, { "movement": "Air squat", "evidence": "inference" }], "supportedBy": [
+            { "movement": "DB Bulgarian split squat", "level": "principal", "evidence": "inference" },
+            { "movement": "Front rack lunge", "level": "secondary", "evidence": "inference" },
+            { "movement": "DB Step-down", "level": "secondary", "evidence": "inference" },
+            { "movement": "DB Single-leg Romanian deadlift", "level": "support", "evidence": "inference" },
+            { "movement": "Back lunge", "level": "secondary", "evidence": "inference", "fallback": true },
+            { "movement": "Cossack squat", "level": "secondary", "evidence": "inference", "fallback": true },
+            { "movement": "Wall sit", "level": "support", "evidence": "inference", "fallback": true }
+          ] },
+        { "key": "pistol-squat", "name": "Pistol squat", "requires": ["assisted-pistol-squat"], "goal": { "amount": 3, "unit": "repsPerLeg" }, "levels": [1, 2, 3], "regressions": [{ "movement": "Box pistol squat", "evidence": "coaching" }, { "movement": "Assisted pistol squat", "evidence": "coaching" }], "supportedBy": [
             { "movement": "DB Bulgarian split squat", "level": "principal", "evidence": "coaching" },
             { "movement": "Front rack lunge", "level": "secondary", "evidence": "inference" },
             { "movement": "DB Step-down", "level": "secondary", "evidence": "coaching" },

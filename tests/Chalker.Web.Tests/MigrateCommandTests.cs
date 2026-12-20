@@ -88,6 +88,38 @@ public class MigrateCommandTests(PostgresServer postgres)
         Assert.Equal([$"bar-dip={int.MaxValue}", "legless-rope-climb=1", "ring-row=10", "wall-handstand-hold=30"], levels);
     }
 
+    // #793: the step added before a skill is achieved by those who had achieved the skill, and by them only.
+    [Fact]
+    public async Task An_achieved_wall_walk_or_pistol_squat_gives_the_step_added_before_it()
+    {
+        var database = await postgres.CreateDatabase();
+        var connection = new NpgsqlConnectionStringBuilder(postgres.Server.ConnectionString) { Database = database }.ConnectionString;
+        await using var db = new ChalkerDbContext(new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(connection).Options);
+        await db.GetService<IMigrator>().MigrateAsync("RestPart", TestContext.Current.CancellationToken);
+        await Execute(database, """
+            insert into athletes (id, issuer, subject, display_name, joined_at, last_sign_in_at)
+            values ('00000000-0000-0000-0000-000000000001', 'i', 'both', 'A', now(), now()),
+                   ('00000000-0000-0000-0000-000000000002', 'i', 'started', 'B', now(), now()),
+                   ('00000000-0000-0000-0000-000000000003', 'i', 'there', 'C', now(), now());
+            insert into skill_achievements (id, athlete_id, skill_key, level, achieved_on, note, created_at, updated_at)
+            select gen_random_uuid(), ('00000000-0000-0000-0000-00000000000' || athlete)::uuid, key, level, day, 'n', now(), now()
+            from (values (1, 'wall-walk', 3, date '2026-06-01'), (1, 'pistol-squat', 3, date '2026-07-02'), (1, 'ring-row', 10, date '2026-05-01'),
+                         (2, 'wall-walk', 2, date '2026-06-01'), (2, 'pistol-squat', 1, date '2026-06-01'),
+                         (3, 'wall-walk', 3, date '2026-06-01'), (3, 'half-wall-walk', 1, date '2026-04-01')) as v (athlete, key, level, day)
+            """);
+
+        await db.GetService<IMigrator>().MigrateAsync("AchieveStepsBeforeSkills", TestContext.Current.CancellationToken);
+
+        var rows = await db.Database
+            .SqlQuery<string>($"""
+                select t.subject || ' ' || a.skill_key || '=' || a.level || ' ' || a.achieved_on || ' ' || coalesce(a.note, '-') as "Value"
+                from skill_achievements a join athletes t on t.id = a.athlete_id
+                where a.skill_key in ('half-wall-walk', 'assisted-pistol-squat') order by 1
+                """)
+            .ToListAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(["both assisted-pistol-squat=5 2026-07-02 -", "both half-wall-walk=5 2026-06-01 -", "there half-wall-walk=1 2026-04-01 n"], rows);
+    }
+
     // #707: expand step of the rename of "benchmark_loads" to "sex" (ADR 0003): existing choices are copied and the old column stays.
     [Fact]
     public async Task Existing_choices_of_loads_are_copied_to_sex_and_the_old_column_stays()

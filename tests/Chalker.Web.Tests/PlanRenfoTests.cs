@@ -44,7 +44,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["pulling", "pushing", "inversion", "core", "rope", "cardio"], skillsets.QuerySelectorAll("main input[name=skillset]").Select(i => i.GetAttribute("value")));
         Assert.NotNull((await Page(browser, "/skills/renfo?skillset=pulling&skillset=pushing&skillset=core&step=skills")).QuerySelector("main .alert-error"));
 
-        Assert.Equal(62, skillsets.QuerySelectorAll("main .gauge i").Length);
+        Assert.Equal(63, skillsets.QuerySelectorAll("main .gauge i").Length);
         Assert.Equal(6, skillsets.QuerySelectorAll("main label.pick svg.lift-picto").Length);
 
         await browser.Post("/skills/ring-row", await browser.AntiforgeryToken("/skills/ring-row"), ("Position", "5"), ("Date", "2026-06-01"));
@@ -89,12 +89,13 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await browser.Post("/skills/air-squat", await browser.AntiforgeryToken("/skills/air-squat"), ("Position", "5"), ("Date", "2026-06-01"));
         await browser.Post("/skills/box-pistol-squat", await browser.AntiforgeryToken("/skills/box-pistol-squat"), ("Position", "3"), ("Date", "2026-06-01"));
+        await browser.Post("/skills/assisted-pistol-squat", await browser.AntiforgeryToken("/skills/assisted-pistol-squat"), ("Position", "3"), ("Date", "2026-06-01"));
         await browser.Post("/skills/pistol-squat", await browser.AntiforgeryToken("/skills/pistol-squat"), ("Position", "3"), ("Date", "2026-06-01"));
 
         Assert.Empty((await Page(browser, "/skills/renfo")).QuerySelectorAll("main input[name=skillset][disabled]"));
         var skills = await Page(browser, "/skills/renfo?skillset=legs&step=skills");
         // #353: Air squat is achieved too, and is not offered.
-        Assert.Equal(["pistol-squat", "box-pistol-squat"], skills.QuerySelectorAll("main .achieved-group li.is-achieved input").Select(i => i.GetAttribute("value")));
+        Assert.Equal(["assisted-pistol-squat", "pistol-squat", "box-pistol-squat"], skills.QuerySelectorAll("main .achieved-group li.is-achieved input").Select(i => i.GetAttribute("value")));
         Assert.Single(skills.QuerySelectorAll("main .pick-carousel"));
         Assert.Equal("Tous les skills sont acquis.", skills.QuerySelector("main .if-achieved-hidden")!.TextContent);
         var chosen = await browser.Get("/skills/renfo?skillset=legs&achieved=true&skill=pistol-squat&step=propose");
@@ -117,17 +118,18 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Disponible", (await Page(browser, "/skills/air-squat")).QuerySelector("p.state")!.TextContent.Trim());
         Assert.Equal("Verrouillé", (await Page(browser, "/skills/pistol-squat")).QuerySelector("p.state")!.TextContent.Trim());
 
-        // It is marked as achieved like any skill, and unlocks Box pistol squat, which unlocks Pistol squat.
+        // It is marked as achieved like any skill, and unlocks Box pistol squat, then Assisted pistol squat, then Pistol squat.
         await browser.Post("/skills/air-squat", await browser.AntiforgeryToken("/skills/air-squat"), ("Position", "5"), ("Date", "2026-06-01"));
         Assert.StartsWith("Acquis", (await Page(browser, "/skills/air-squat")).QuerySelector("p.state")!.TextContent.Trim(), StringComparison.Ordinal);
         Assert.Equal("Disponible", (await Page(browser, "/skills/box-pistol-squat")).QuerySelector("p.state")!.TextContent.Trim());
         await browser.Post("/skills/box-pistol-squat", await browser.AntiforgeryToken("/skills/box-pistol-squat"), ("Position", "3"), ("Date", "2026-06-01"));
+        await browser.Post("/skills/assisted-pistol-squat", await browser.AntiforgeryToken("/skills/assisted-pistol-squat"), ("Position", "3"), ("Date", "2026-06-01"));
         Assert.Equal("Disponible", (await Page(browser, "/skills/pistol-squat")).QuerySelector("p.state")!.TextContent.Trim());
 
         // Its skillset is offered, without Air squat, also with the achieved skills shown.
         Assert.Contains("legs", (await Page(browser, "/skills/renfo")).QuerySelectorAll("main input[name=skillset]").Select(i => i.GetAttribute("value")));
         var skills = await Page(browser, "/skills/renfo?skillset=legs&achieved=true&step=skills");
-        Assert.Equal(["pistol-squat", "box-pistol-squat"], skills.QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")));
+        Assert.Equal(["pistol-squat", "assisted-pistol-squat", "box-pistol-squat"], skills.QuerySelectorAll("main input[name=skill]").Select(i => i.GetAttribute("value")));
         Assert.NotNull((await Page(browser, "/skills/renfo?skillset=legs&achieved=true&skill=air-squat&step=propose")).QuerySelector("main .alert-error"));
         Assert.NotNull((await Page(browser, "/skills/renfo?skillset=legs&achieved=true&skill=air-squat&skill=pistol-squat&step=propose")).QuerySelector("main .alert-error"));
         Assert.Equal("/skills/renfo", (await browser.Get("/sessions/plan?skill=air-squat&skill=pistol-squat")).Headers.Location!.OriginalString);
@@ -309,8 +311,8 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", press), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
         var shrug = await MovementId("overhead shrug");
 
-        // Wall walk: Barbell row is no longer proposed for Ring row, which keeps DB Row of the family (#351).
-        var page = await Page(browser, "/sessions/plan?skill=wall-walk");
+        // Half wall walk: Barbell row is no longer proposed for Ring row, which keeps DB Row of the family (#351).
+        var page = await Page(browser, "/sessions/plan?skill=half-wall-walk");
 
         var line = page.QuerySelectorAll("input[name$='.Movements[0]'], input[name$='.Movements[1]']").Single(i => i.GetAttribute("value") == shrug);
         var name = line.GetAttribute("name")!;
