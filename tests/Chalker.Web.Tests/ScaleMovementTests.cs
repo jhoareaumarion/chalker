@@ -67,7 +67,8 @@ public sealed class ScaleMovementTests(PostgresServer postgres) : IAsyncLifetime
             ("results[1].Step", "3"), ("results[1].Reps", "12"), ("results[1].Movement", "Push-up"));
 
         // A rung of another ladder, and the planned movement itself, change nothing.
-        Assert.Equal(["Push-up 12 ", "Push-up 12 "], await Lines());
+        // Two rounds done alike are one line, done twice (#824).
+        Assert.Equal(["Push-up 12 "], await Lines());
     }
 
     private async Task<List<string>> Lines()

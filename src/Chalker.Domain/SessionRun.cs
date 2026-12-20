@@ -1,3 +1,6 @@
+using DoneSet = (int? Reps, System.Collections.Generic.IReadOnlyList<(Chalker.Domain.QuantityUnit Unit, decimal Value, bool Pair)> Quantities, bool Warmup, int? RestSeconds);
+using DoneLine = (System.Guid MovementId, System.Collections.Generic.IReadOnlyList<(int? Reps, System.Collections.Generic.IReadOnlyList<(Chalker.Domain.QuantityUnit Unit, decimal Value, bool Pair)> Quantities, bool Warmup, int? RestSeconds)> Sets);
+
 namespace Chalker.Domain;
 
 /// <summary>What a step of a run asks for (#265, ADR 0032).</summary>
@@ -120,7 +123,8 @@ public static class SessionRun
     /// <summary>
     /// Turns a plan into a done session holding what was done (#266, ADR 0032). <paramref name="results"/> is keyed by
     /// the index of a step in <see cref="Steps"/>; a step without one was not done. A plan done as written keeps its
-    /// structure. Otherwise each line holds its done sets and each part is done once. False when nothing was done.
+    /// structure. Otherwise a superset keeps its rounds as they were done (#824), and each line of any other part holds its done
+    /// sets, the part being done once. False when nothing was done.
     /// A WOD part done keeps its type, prescription and lines with the score of <paramref name="scores"/>, keyed by its
     /// position, a part of its type checked by <see cref="SessionInput.Score"/> (ADR 0049); false when one has none.
     /// </summary>
@@ -208,9 +212,103 @@ public static class SessionRun
             yield break;
         }
 
-        var lines = new List<(Guid, IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool, int?)>)>();
+        if (IsSuperset(part) && Superset(part, done) is { } superset)
+        {
+            yield return superset;
+            yield break;
+        }
+
+        var (lines, endsWithRest) = DoneLines(part.Lines(), done);
+        if (endsWithRest)
+        {
+            lines.RemoveAt(lines.Count - 1);
+        }
+
+        // Rounds done become sets: a rest said once for each round is said for each set (#791).
+        var most = lines.Where(line => line.Sets[0].RestSeconds is null).Select(line => line.Sets.Count).DefaultIfEmpty(0).Max();
+        lines = [.. lines.Select(line => line.Sets is [{ RestSeconds: not null } rest] && most > 1 ? (line.MovementId, [.. Enumerable.Repeat(rest, most)]) : line)];
+
+        var renfo = new AccessoryPart(part.Description);
+        renfo.ListMovements(lines.Take(PartMovement.MaxPerPart));
+        yield return Mark(renfo, part);
+    }
+
+    /// <summary>A Renfo done round by round: several rounds, at least one of them of several movements (#824).</summary>
+    private static bool IsSuperset(SessionPart part) =>
+        Rounds(part) > 1 && part.Blocks().Any(block => block.Lines.Count(line => !IsRest(line)) > 1);
+
+    /// <summary>
+    /// A superset as it was done (#824): its rounds in order, those alike that follow one another in one block. Null when it
+    /// takes more lines than a part has: it is then told by sets, so that nothing done is left out.
+    /// </summary>
+    private static AccessoryPart? Superset(SessionPart plan, List<(RunStep Step, RunResult Result)> done)
+    {
+        var blocks = new List<(int Rounds, List<DoneLine> Lines)>();
+        var round = 0;
         var endsWithRest = false;
-        foreach (var line in part.Lines())
+        foreach (var block in plan.Blocks())
+        {
+            for (var inBlock = 0; inBlock < block.Rounds; inBlock++)
+            {
+                round++;
+                var (lines, rested) = DoneLines(block.Lines, [.. done.Where(d => d.Step.Round == round)]);
+                if (lines.Count == 0)
+                {
+                    continue;
+                }
+
+                endsWithRest = rested;
+
+                if (blocks.Count > 0 && blocks[^1].Rounds < SessionPart.MaxBlockRounds && Alike(blocks[^1].Lines, lines))
+                {
+                    blocks[^1] = (blocks[^1].Rounds + 1, lines);
+                }
+                else
+                {
+                    blocks.Add((1, lines));
+                }
+            }
+        }
+
+        // Nothing follows the last round: the rest that closes it was not taken.
+        if (endsWithRest && blocks[^1].Rounds == 1)
+        {
+            blocks[^1].Lines.RemoveAt(blocks[^1].Lines.Count - 1);
+        }
+
+        if (blocks.Sum(block => block.Lines.Count) > PartMovement.MaxPerPart)
+        {
+            return null;
+        }
+
+        var renfo = new AccessoryPart(plan.Description);
+        // One block is a Renfo with its number of times, as the form saves it (#746).
+        var alone = blocks is [{ Rounds: <= SessionPart.MaxTimes }];
+        renfo.ListMovements(
+            blocks.SelectMany(block => block.Lines).Select(line => (line.MovementId, line.Sets)),
+            blockRounds: alone ? null : [.. blocks.Select(block => (short)block.Rounds)],
+            blocks: alone ? null : [.. blocks.SelectMany((block, b) => block.Lines.Select(_ => b))]);
+        Mark(renfo, plan);
+        if (alone)
+        {
+            renfo.Repeat(blocks[0].Rounds);
+        }
+
+        return renfo;
+    }
+
+    private static bool Alike(List<DoneLine> one, List<DoneLine> other) =>
+        one.Count == other.Count && one.Zip(other).All(lines => lines.First.MovementId == lines.Second.MovementId
+            && lines.First.Sets.Count == lines.Second.Sets.Count
+            && lines.First.Sets.Zip(lines.Second.Sets).All(sets => sets.First.Reps == sets.Second.Reps && sets.First.Warmup == sets.Second.Warmup
+                && sets.First.RestSeconds == sets.Second.RestSeconds && sets.First.Quantities.SequenceEqual(sets.Second.Quantities)));
+
+    /// <summary>The lines with what was done of each, those with nothing done left out; a rest stands after a line kept.</summary>
+    private static (List<DoneLine> Lines, bool EndsWithRest) DoneLines(IReadOnlyList<IReadOnlyList<PartMovement>> planned, List<(RunStep Step, RunResult Result)> done)
+    {
+        var lines = new List<DoneLine>();
+        var endsWithRest = false;
+        foreach (var line in planned)
         {
             if (IsRest(line))
             {
@@ -226,7 +324,7 @@ public static class SessionRun
 
             var sets = done.Where(d => line.Contains(d.Step.Line!)).Select(d => (Id: d.Result.Variant?.MovementId ?? line[0].MovementId, Set: Set(d.Step.Line!, d.Result))).ToList();
             // A variant is a line of its own, between those of the planned movement (#305).
-            var runs = new List<(Guid Id, List<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool, int?)> Sets)>();
+            var runs = new List<(Guid Id, List<DoneSet> Sets)>();
             foreach (var (id, set) in sets)
             {
                 if (runs.Count > 0 && runs[^1].Id == id)
@@ -239,22 +337,11 @@ public static class SessionRun
                 }
             }
 
-            lines.AddRange(runs.SelectMany(r => r.Sets.Chunk(PartMovement.MaxSets).Select(chunk => (r.Id, (IReadOnlyList<(int?, IReadOnlyList<(QuantityUnit, decimal, bool)>, bool, int?)>)chunk))));
+            lines.AddRange(runs.SelectMany(r => r.Sets.Chunk(PartMovement.MaxSets).Select(chunk => (r.Id, (IReadOnlyList<DoneSet>)chunk))));
             endsWithRest &= sets.Count == 0;
         }
 
-        if (endsWithRest)
-        {
-            lines.RemoveAt(lines.Count - 1);
-        }
-
-        // Rounds done become sets: a rest said once for each round is said for each set (#791).
-        var most = lines.Where(line => line.Item2[0].Item4 is null).Select(line => line.Item2.Count).DefaultIfEmpty(0).Max();
-        lines = [.. lines.Select(line => line.Item2 is [{ Item4: not null } rest] && most > 1 ? (line.Item1, [.. Enumerable.Repeat(rest, most)]) : line)];
-
-        var renfo = new AccessoryPart(part.Description);
-        renfo.ListMovements(lines.Take(PartMovement.MaxPerPart));
-        yield return Mark(renfo, part);
+        return (lines, endsWithRest);
     }
 
     /// <summary>A new part holding a planned WOD as it was, its type, prescription, lines and marks, with its score.</summary>

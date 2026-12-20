@@ -19,7 +19,7 @@ The owner, 2026-12-13, wants to do a planned Renfo from the phone: part by part,
 
 **Progress stays on the phone** until the end, in `localStorage`, under the session and the time it was last changed: an edited plan starts again. Timers are kept as end times, so a locked screen loses nothing. The script sends nothing during the run. « Quitter » drops that progress, after the athlete confirms.
 
-**The end posts one form**: for each set, whether it was done, its reps and its load. The server applies it to the stored plan, under the rules of the session form. A plan done as written keeps its structure and only stops being planned. Otherwise each line of a part holds its done sets one after the other and the part is done once, since a part repeated several times cannot say that one round differed. Sets skipped or not reached are left out, as are lines and parts with nothing done.
+**The end posts one form**: for each set, whether it was done, its reps and its load. The server applies it to the stored plan, under the rules of the session form. A plan done as written keeps its structure and only stops being planned. Otherwise a Renfo done round by round, several movements in turn, keeps its rounds as they were done (#824, owner, 2026-12-20): those alike that follow one another are one block of rounds ([0053](0053-wod-libre-step-by-step.md)), so "Refaire" and the next run go round by round too. Each line of any other part holds its done sets one after the other and the part is done once; so does a superset whose different rounds would take more than the 15 lines of a part. Sets skipped or not reached are left out, as are lines and parts with nothing done.
 
 **The session is dated when the run started**, never in the future.
 
@@ -38,4 +38,4 @@ The owner, 2026-12-13, wants to do a planned Renfo from the phone: part by part,
 - A run is lost if the phone's storage is cleared before it is validated.
 - No sound when the screen is locked or the browser is in the background; an iPhone in silent mode may mute it.
 - A changed plan loses the progress of a run begun on it.
-- After a run that differed, the session no longer shows its rounds or supersets as planned, only the sets done.
+- After a run that differed, the session shows the rounds or the sets done, not those planned. A superset saved before #824 stays told by sets.
