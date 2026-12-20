@@ -2076,3 +2076,10 @@ body:has(.editing-band:not([hidden])) { background: var(--info-bg); animation: e
 .mv-acts .btn-danger { border-color: transparent; }
 .mv-acts .btn:disabled { border-color: transparent; opacity: 0.35; }
 .mv-row[data-new] { background: var(--info-bg); }
+/* One set of a movement being corrected (#769): its number, what was done, and the button that removes it. */
+.set-edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); padding: var(--s2) var(--s2) var(--s2) var(--s3); }
+.set-edit-i { flex: none; width: 1.25rem; color: var(--ink-2); font-weight: 600; }
+.set-edit-n { width: 3.75rem; padding-inline: var(--s1); text-align: center; }
+select.set-edit-n { width: 4.5rem; }
+.set-edit > .btn { margin-left: auto; border-color: transparent; }
+.set-edit > .btn:disabled { opacity: 0.35; }

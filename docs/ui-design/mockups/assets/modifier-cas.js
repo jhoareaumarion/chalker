@@ -140,8 +140,8 @@
     var fill = function () { $('#n').value = sets.length; $('#v').value = sets[0].v; $('#kg').value = sets[0].kg || ''; };
     var list = function () {
       $('[data-sets]').innerHTML = sets.map(function (s, i) {
-        var n = i + 1, f = function (k, v, u, label) { return '<input class="input input-num mock-set-n" type="text" inputmode="' + (k === 'kg' ? 'decimal' : 'numeric') + '" maxlength="5" autocomplete="off" data-k="' + k + '" data-i="' + i + '" value="' + esc(v) + '" aria-label="Série ' + n + '&#160;: ' + label + '" /><span class="unit">' + u + '</span>'; };
-        return '<li class="mock-set"><span class="mock-set-i num" aria-hidden="true">' + n + '</span>' + f('v', s.v, unit, unit) + (loaded ? f('kg', s.kg || '', 'kg', 'charge') : '')
+        var n = i + 1, f = function (k, v, u, label) { return '<input class="input input-num set-edit-n" type="text" inputmode="' + (k === 'kg' ? 'decimal' : 'numeric') + '" maxlength="5" autocomplete="off" data-k="' + k + '" data-i="' + i + '" value="' + esc(v) + '" aria-label="Série ' + n + '&#160;: ' + label + '" /><span class="unit">' + u + '</span>'; };
+        return '<li class="set-edit"><span class="set-edit-i num" aria-hidden="true">' + n + '</span>' + f('v', s.v, unit, unit) + (loaded ? f('kg', s.kg || '', 'kg', 'charge') : '')
           + '<button type="button" class="btn btn-ghost btn-icon btn-danger" data-drop="' + i + '" aria-label="Retirer la série ' + n + '"' + (sets.length === 1 ? ' disabled' : '') + '>' + icon('trash') + '</button>'
           + (warm ? '<label class="check mock-set-warm"><input type="checkbox" data-k="warm" data-i="' + i + '"' + (s.warm ? ' checked' : '') + ' aria-label="Série ' + n + '&#160;: échauffement" /> <span>Échauffement</span></label>' : '') + '</li>';
       }).join('');

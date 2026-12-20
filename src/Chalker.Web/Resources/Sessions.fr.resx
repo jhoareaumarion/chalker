@@ -2883,6 +2883,45 @@
   <data name="Edit.Leave" xml:space="preserve">
     <value>Abandonner tes modifications ? Elles ne sont pas enregistrées.</value>
   </data>
+  <data name="Edit.Moves" xml:space="preserve">
+    <value>Mouvements</value>
+  </data>
+  <data name="Edit.Rest.Hint" xml:space="preserve">
+    <value>De 0:05 à 30:00, après chaque série.</value>
+  </data>
+  <data name="Edit.Sets.Count" xml:space="preserve">
+    <value>Nombre de séries</value>
+  </data>
+  <data name="Edit.Sets.Less" xml:space="preserve">
+    <value>Une série de moins</value>
+  </data>
+  <data name="Edit.Sets.More" xml:space="preserve">
+    <value>Une série de plus</value>
+  </data>
+  <data name="Edit.Sets.Range" xml:space="preserve">
+    <value>{0} à {1}</value>
+  </data>
+  <data name="Edit.Sets.Load" xml:space="preserve">
+    <value>charge</value>
+  </data>
+  <data name="Edit.Sets.Height" xml:space="preserve">
+    <value>hauteur</value>
+  </data>
+  <data name="Edit.Sets.Invalid" xml:space="preserve">
+    <value>Indique un nombre plus grand que 0, avec 2 décimales au plus.</value>
+  </data>
+  <data name="Edit.Sets.Add" xml:space="preserve">
+    <value>Ajouter une série</value>
+  </data>
+  <data name="Edit.Sets.Copy" xml:space="preserve">
+    <value>Copier la série {0} sur toutes</value>
+  </data>
+  <data name="Edit.Sets.Cell" xml:space="preserve">
+    <value>Série {0} : {1}</value>
+  </data>
+  <data name="Edit.Sets.Remove" xml:space="preserve">
+    <value>Retirer la série {0}</value>
+  </data>
   <data name="Edit.Ok" xml:space="preserve">
     <value>OK</value>
   </data>

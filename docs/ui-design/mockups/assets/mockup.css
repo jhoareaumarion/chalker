@@ -139,9 +139,4 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .mock-dialog-modal { position: fixed; inset: 0; z-index: calc(var(--z-nav) + 2); margin: auto; height: fit-content; max-height: calc(100dvh - 2 * var(--s4)); overflow-y: auto; }
 
 /* #769: one row per set of a movement, typed in place; three rows of figures fit at 360 px. */
-.mock-set { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); padding: var(--s2) var(--s2) var(--s2) var(--s3); }
-.mock-set-i { flex: none; width: 1.25rem; color: var(--ink-2); font-weight: 600; }
-.mock-set-n { width: 3.75rem; padding-inline: var(--s1); text-align: center; }
-.mock-set > .btn { margin-left: auto; border-color: transparent; }
-.mock-set > .btn:disabled { opacity: 0.35; }
 .mock-set-warm { flex-basis: 100%; margin-left: 1.75rem; }
