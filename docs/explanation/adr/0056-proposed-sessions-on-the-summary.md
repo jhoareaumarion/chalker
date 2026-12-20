@@ -1,6 +1,6 @@
 # 0056. A proposed session opens on the summary of the steps; the server keeps drawing its movements and its charts
 
-- Status: accepted by the owner on 2026-12-20, with the three points at its end; what a past date does is left to the mockup (#820)
+- Status: accepted by the owner on 2026-12-20, with the three points at its end; the choices left to the mockup (#820) were made the same day
 - Date: 2026-12-20
 - Issues: #819, for #820 to #822 (epic #817)
 - Amends: [0054](0054-correct-a-session-step-by-step.md) and [0053](0053-wod-libre-step-by-step.md) (the proposed sessions leave the long form), [0029](0029-planned-sessions-and-proposed-renfo.md) (what a proposal fills), [0045](0045-pr-session-and-pr-offers.md) and [0046](0046-renfo-for-a-lift-pr.md) (where a lift is drawn, and from which sets)
@@ -54,10 +54,10 @@ The script sends the session as it stands, with the fields it would save, and wh
 
 ### The date
 
-Today a proposal must be dated today or later, and stays a plan whatever its time. The owner chooses on the mockup (#820) what a past day does:
+Today a proposal must be dated today or later, and stays a plan whatever its time. The owner chose on the mockup (#820) what a past day does:
 
-- **A. Refused, as today** (recommended, and what this ADR holds until the mockup says otherwise). Nothing to build: the session is run or validated from its plan.
-- **B. Entered as done**, with its RPE. Today must then still mean a plan, or every proposal would open as done. The save must record the PRs of the Force sets, and keep the sets as proposed (`planned_sets`), without which the next loads would not follow what was lifted (#323).
+- **A. Refused, as today: chosen.** Nothing to build: the session is run or validated from its plan.
+- **B. Entered as done**, with its RPE: not chosen. Today would still have to mean a plan, or every proposal would open as done. The save would have to record the PRs of the Force sets, and to keep the sets as proposed (`planned_sets`), without which the next loads would not follow what was lifted (#323).
 
 ### Draft, refusal, offline
 
@@ -87,3 +87,11 @@ Today a proposal must be dated today or later, and stays a plan whatever its tim
 1. Without network, the chart is hidden rather than shown with an old load.
 2. A changed proposal is kept as a draft for the day only.
 3. When no set beats the PR any more, the card says so and shows no target; nothing is refused.
+
+## Chosen on the mockup (#820)
+
+The owner merged the mockup on 2026-12-20 with the options it proposed:
+
+1. In a PR session, the chart of a lift is visible on its card, its sets folded under it.
+2. In a Renfo Haltéro, the chart is folded with the sets.
+3. A past date is refused, as today.
