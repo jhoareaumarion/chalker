@@ -9,9 +9,10 @@ namespace Chalker.Web.Pages.Sessions;
 /// <summary>
 /// One of my sessions on its own page (#34, #211): every field of the session and its parts, under the rules of
 /// creation. "Précédent" and saving lead to the list at that session. On the day of a plan and after it, saving
-/// validates the plan (#204). Another athlete's session is not found (ADR 0005).
+/// validates the plan (#204). The page holds the steps (ADR 0054), or the long form when they cannot show the session yet,
+/// when it is asked for, and without script. Another athlete's session is not found (ADR 0005).
 /// </summary>
-internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Common> common, PartText text) : SessionFormModel(db, clock, catalogue, time, dataRequests)
+internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, MovementAliases aliases, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Common> common, PartText text) : StepsFormModel(db, clock, catalogue, time, dataRequests, aliases)
 {
     /// <summary>The session edited is a plan whose day has come: saving it marks it done (#204).</summary>
     private bool _validating;
@@ -34,7 +35,23 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
     /// <summary>The session's page.</summary>
     public string BackUrl { get; private set; } = "/sessions";
 
-    public async Task<IActionResult> OnGetAsync(Guid id)
+    public override string FormBackUrl => BackUrl;
+
+    /// <summary>Where both forms post, whatever the address they were opened at.</summary>
+    public string Address => $"/sessions/{_id}/edit";
+
+    public string FullUrl => $"{Address}?form=full";
+
+    /// <summary>The long form is shown, not the steps.</summary>
+    public bool Full { get; private set; }
+
+    /// <summary>The name of the session, as its page says it.</summary>
+    public string Heading { get; private set; } = "";
+
+    /// <summary>The session as saved, for the script; null when the steps cannot show it.</summary>
+    public string? SessionJson { get; private set; }
+
+    public async Task<IActionResult> OnGetAsync(Guid id, string? form = null)
     {
         if (await Find(id) is not { } session)
         {
@@ -48,6 +65,8 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
         Rpe = session.Rpe;
         Parts = [.. session.Parts.OrderBy(p => p.Position).Select(PartForm.From)];
         FillLines();
+        await ShowSteps(session);
+        Full = form == "full" || SessionJson is null;
         return Page();
     }
 
@@ -59,15 +78,17 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
         }
 
         await Open(session);
+        // The answer to a refused post is the form it came from.
+        Full = Steps is null;
         if (await Submit() is not { } input)
         {
-            return Page();
+            return await Again(session);
         }
 
         if (EntryVersion.Changed(Version, session.UpdatedAt))
         {
             (Conflict, Version) = (common["Conflict.Saved", SessionSummary.Of(session, common, text)], EntryVersion.Of(session.UpdatedAt));
-            return EntryVersion.IsReplay(Request) ? EntryVersion.Conflict(Conflict, nameof(Version), Version) : Page();
+            return EntryVersion.IsReplay(Request) ? EntryVersion.Conflict(Conflict, nameof(Version), Version) : await Again(session);
         }
 
         session.Replace(input, Now);
@@ -75,6 +96,26 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
         await Db.SaveChangesAsync();
         PrRecorder.Tell(TempData, recorded);
         return ShowSession(session);
+    }
+
+    private async Task<IActionResult> Again(Session session)
+    {
+        if (!Full)
+        {
+            await ShowSteps(session);
+        }
+
+        return Page();
+    }
+
+    /// <summary>What the steps need of the session, with the 1RMs of its date (ADR 0020). A plan to validate opens the long form until #768.</summary>
+    private async Task ShowSteps(Session session)
+    {
+        await LoadMaxes(session.PerformedOn);
+        Heading = string.Join(" + ", text.Names(session.PlannedSkills, await Db.PlannedLiftNames(session.PlannedLifts), session.Parts.OrderBy(p => p.Position), p => text.Title(p)));
+        SessionJson = !_validating && SessionSteps.Of(session, Choices, lift => (MaxOf(lift), IsEstimated(lift))) is { } parts
+            ? System.Text.Json.JsonSerializer.Serialize(new { parts, date = session.PerformedOn.ToDateTime(session.PerformedAt).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture), rpe = session.Rpe?.ToString(System.Globalization.CultureInfo.InvariantCulture), notes = session.Notes ?? "" }, System.Text.Json.JsonSerializerOptions.Web)
+            : null;
     }
 
     /// <summary>Before its day a plan stays one; from that day on, saving validates it.</summary>

@@ -58,7 +58,7 @@ public class SessionRpeTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("RPE 6 · Assez difficile", card.QuerySelector(".score-band .rpe-chip.rpe-6")!.TextContent);
         Assert.Null(card.QuerySelector(".score-band .rpe-ask-chip"));
         Assert.Equal("RPE 6 · Assez difficile", (await (await browser.Get($"/sessions/{id}")).ReadHtml()).QuerySelector("main .score-band .rpe-chip.rpe-6")!.TextContent);
-        var editing = await (await browser.Get($"/sessions/{id}/edit")).ReadHtml();
+        var editing = await (await browser.Get($"/sessions/{id}/edit?form=full")).ReadHtml();
         Assert.Equal("6", editing.QuerySelector("form#session-form input[name='Rpe'][checked]")!.GetAttribute("value"));
 
         await Rate(browser, id, "");

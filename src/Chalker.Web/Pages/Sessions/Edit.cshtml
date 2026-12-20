@@ -5,8 +5,23 @@
     ViewData["Title"] = T[Model.Texts.Heading].Value;
     ViewData["Nav"] = "sessions";
 }
+@if (Model.Full)
+{
 @* #211: the session alone on its page, with the way back to its card. *@
 <div class="stack">
 <p><a class="text-link" href="@Model.BackUrl"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg> @T["Edit.Back"]</a></p>
 <partial name="_SessionForm" model="Model" />
 </div>
+}
+else
+{
+<noscript>
+<meta http-equiv="refresh" content="0;url=@Model.FullUrl">
+<div class="stack">
+<div class="back-title"><partial name="_Back" model="Model.BackUrl" /><h1>@T["Edit.Title"]</h1></div>
+<div class="alert" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><p class="alert-body">@T["Edit.NoScript"]</p></div>
+<a class="btn btn-primary btn-block" href="@Model.FullUrl">@T["Steps.NoScript.Form"]</a>
+</div>
+</noscript>
+<partial name="_Steps" model="Model" />
+}

@@ -141,6 +141,14 @@ A server-rendered SVG (`svg.tree`), drawn in one of two ways. The drawing has a 
 
 The "paste a workout as text and review it" step (stories #45 to #47) is deferred by the owner. Its mockups remain in the mockups folder with their own styles (`mockups/assets/mockup.css`, section 3) and their own icon. Nothing about it is part of this design system; it will be designed when the stories are taken up.
 
+## A session being corrected (#767)
+
+- **Band** (`.editing-band`): « Modification en cours » and « Annuler », at the top of every page of the correction while it scrolls, over an open menu. The page under it is tinted (`--info-bg`). The words say it, not the colour alone. Hidden without script.
+- **Card of a part**: the pencil opens the part; it stands left of the menu (`.beside-menu`), which is in the corner of the card head.
+- **Movement row** (`.mv-row`): the name opens its page; « Monter », « Descendre » and « Retirer » are on the row (`.mv-acts`), not in a menu, each naming its movement. The line just added or corrected has `data-new`.
+
+Specimen: [`../specimens/editing.html`](../specimens/editing.html).
+
 ## Movement line of the session form (#173)
 
 - **Folded line**: `details.mv-fold` with the name and a summary of the sets (`4 × 12 · 25 kg`, or `10-8-6 · 40 à 60 kg` when they differ). A new line and a line with an error are unfolded.

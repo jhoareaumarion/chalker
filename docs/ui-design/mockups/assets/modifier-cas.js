@@ -110,7 +110,7 @@
       var last = part.lines.length - 1;
       $('[data-rows]').innerHTML = part.lines.map(function (l, i) {
         var name = esc(l.rest ? 'Repos' : l.name), b = function (mv, label, ic, off) { return '<button type="button" class="btn btn-ghost btn-icon' + (mv === 'remove' ? ' btn-danger' : '') + '" data-mv="' + mv + '" data-i="' + i + '" aria-label="' + label + ' ' + name + '"' + (off ? ' disabled' : '') + '>' + icon(ic) + '</button>'; };
-        return '<li class="mv-item mock-mv"' + (l.fresh ? ' data-new' : '') + '><a class="row mv-head" href="' + (l.rest ? 'modifier-cas-repos' : 'modifier-cas-mouvement') + '.html?p=' + part.id + '/' + i + '">' + figure(l) + '<span class="mv-title"><span class="row-title">' + name + '</span> <span class="mv-sum num">' + esc(said(l, part)) + '</span></span></a><div class="mock-mv-acts">' + b('up', 'Monter', 'up', i === 0) + b('down', 'Descendre', 'down', i === last) + b('remove', 'Retirer', 'trash', last === 0) + '</div></li>';
+        return '<li class="mv-item mv-row"' + (l.fresh ? ' data-new' : '') + '><a class="row mv-head" href="' + (l.rest ? 'modifier-cas-repos' : 'modifier-cas-mouvement') + '.html?p=' + part.id + '/' + i + '">' + figure(l) + '<span class="mv-title"><span class="row-title">' + name + '</span> <span class="mv-sum num">' + esc(said(l, part)) + '</span></span></a><div class="mv-acts">' + b('up', 'Monter', 'up', i === 0) + b('down', 'Descendre', 'down', i === last) + b('remove', 'Retirer', 'trash', last === 0) + '</div></li>';
       }).join('');
     };
     rows();

@@ -28,7 +28,8 @@ public static class Html
     public static string SessionId(string card) =>
         card.Contains("#session-", StringComparison.Ordinal) ? card[(card.IndexOf("#session-", StringComparison.Ordinal) + "#session-".Length)..] : card[(card.LastIndexOf('/') + 1)..];
 
-    public static string EditPath(string card) => $"/sessions/{SessionId(card)}/edit";
+    /// <summary>The long form of a saved session; without the query, the steps open when they can show it (ADR 0054).</summary>
+    public static string EditPath(string card) => $"/sessions/{SessionId(card)}/edit?form=full";
 
     public static string DeletePath(string card) => $"/sessions/{SessionId(card)}/delete";
 

@@ -2874,4 +2874,52 @@
   <data name="Error.OnlyRests" xml:space="preserve">
     <value>Ajoute une partie qui n’est pas un repos.</value>
   </data>
+  <data name="Edit.Band" xml:space="preserve">
+    <value>Modification en cours</value>
+  </data>
+  <data name="Edit.Leave" xml:space="preserve">
+    <value>Abandonner tes modifications ? Elles ne sont pas enregistrées.</value>
+  </data>
+  <data name="Edit.Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Edit.Save" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="Edit.Results" xml:space="preserve">
+    <value>Date, scores et RPE</value>
+  </data>
+  <data name="Edit.Results.NoScore" xml:space="preserve">
+    <value>Date et RPE</value>
+  </data>
+  <data name="Edit.Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Edit.Times" xml:space="preserve">
+    <value>{0} fois</value>
+  </data>
+  <data name="Edit.Cap" xml:space="preserve">
+    <value>Time cap de {0} min</value>
+  </data>
+  <data name="Edit.Cap.None" xml:space="preserve">
+    <value>Sans time cap</value>
+  </data>
+  <data name="Edit.Part" xml:space="preserve">
+    <value>Modifier {0}</value>
+  </data>
+  <data name="Edit.Up" xml:space="preserve">
+    <value>Monter {0}</value>
+  </data>
+  <data name="Edit.Down" xml:space="preserve">
+    <value>Descendre {0}</value>
+  </data>
+  <data name="Edit.Remove" xml:space="preserve">
+    <value>Retirer {0}</value>
+  </data>
+  <data name="Edit.Back.Session" xml:space="preserve">
+    <value>Retour à la séance</value>
+  </data>
+  <data name="Edit.NoScript" xml:space="preserve">
+    <value>La modification étape par étape a besoin de JavaScript. Le formulaire complet marche sans.</value>
+  </data>
 </root>

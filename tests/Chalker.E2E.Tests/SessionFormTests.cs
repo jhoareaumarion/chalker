@@ -57,9 +57,9 @@ public sealed class SessionFormTests(PostgresServer postgres)
         await page.WaitForURLAsync(Script.SessionPage);
 
         // The form built here and the one the server renders for the same session post the same fields.
-        await page.Locator("main .btn-row a[href$='/edit']").First.ClickAsync();
+        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit?form=full");
         // The whole form, not only its first parts: the fields are read below (#479).
-        await page.WaitForURLAsync("**/edit");
+        await page.WaitForURLAsync("**/edit?form=full");
         await Assertions.Expect(page.Locator("#p1-s3-load")).ToHaveValueAsync("70");
         Assert.Equal(typed, await page.EvaluateAsync<string[]>(Names));
     }
@@ -140,9 +140,9 @@ public sealed class SessionFormTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
         await page.WaitForURLAsync(Script.SessionPage);
 
-        await page.Locator("main .btn-row a[href$='/edit']").First.ClickAsync();
+        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit?form=full");
         // The whole form, not only its first parts: the fields are read below (#479).
-        await page.WaitForURLAsync("**/edit");
+        await page.WaitForURLAsync("**/edit?form=full");
         await Assertions.Expect(page.Locator("#p2-mv2-s2-reps")).ToHaveValueAsync("12");
         Assert.Equal(typed, await page.EvaluateAsync<string[]>(Names));
     }
@@ -194,8 +194,8 @@ public sealed class SessionFormTests(PostgresServer postgres)
         var typed = await page.EvaluateAsync<string[]>(Names);
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
         await page.WaitForURLAsync(Script.SessionPage);
-        await page.Locator("main .btn-row a[href$='/edit']").First.ClickAsync();
-        await page.WaitForURLAsync("**/edit");
+        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit?form=full");
+        await page.WaitForURLAsync("**/edit?form=full");
         await Assertions.Expect(page.Locator("#p1-mv2-s2-reps")).ToHaveValueAsync("2:00");
         Assert.Equal(typed, await page.EvaluateAsync<string[]>(Names));
     }
@@ -277,7 +277,7 @@ public sealed class SessionFormTests(PostgresServer postgres)
         var typed = await page.EvaluateAsync<string[]>(Names);
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
         await page.WaitForURLAsync(Script.SessionPage);
-        await page.Locator("main .btn-row a[href$='/edit']").First.ClickAsync();
+        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit?form=full");
         await Assertions.Expect(page.Locator("#p1-mv1-s2-reps")).ToHaveValueAsync("8");
         await Assertions.Expect(page.Locator("#p1-mv3-s2-reps")).ToHaveValueAsync("4");
         await Assertions.Expect(page.Locator("#p1-mv3-s2-q1-value input:checked")).ToHaveValueAsync("15");

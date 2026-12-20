@@ -47,7 +47,8 @@ public class SessionPageTests(PostgresServer postgres) : IAsyncLifetime
         Assert.NotNull(page.QuerySelector("main section.lift-anatomy"));
         Assert.NotNull(page.QuerySelector("main section.card .sets-view"));
         // The actions, with the way back to the list at the card of the session.
-        Assert.Equal(["Modifier", "Refaire un autre jour", "Supprimer"], page.QuerySelectorAll("main .btn-row a").Select(a => a.TextContent.Trim()));
+        Assert.Equal("Modifier", page.QuerySelector($"main .session-head a[href='/sessions/{id}/edit']")!.TextContent.Trim());
+        Assert.Equal(["Refaire un autre jour", "Supprimer"], page.QuerySelectorAll("main .btn-row a").Select(a => a.TextContent.Trim()));
         Assert.Equal($"/sessions#session-{id}", page.QuerySelector("main .back-title a")!.GetAttribute("href"));
         Assert.Null(page.QuerySelector("main .rpe-ask-chip"));
     }
