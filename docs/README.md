@@ -57,6 +57,7 @@ A section's directory is created with its first real page. There are no placehol
 - [Turn a feature on or off](how-to/turn-a-feature-on-or-off.md): flip a feature switch in the cluster, and put a new feature behind one.
 - [Tune the fatigue estimate](how-to/tune-the-fatigue-estimate.md): change the half-life or the thresholds, and record why.
 - [Set up push notifications](how-to/set-up-push-notifications.md): generate the key pair, give it to the pod, and what changing it breaks.
+- [Connect Chalker to Open Wearables](how-to/connect-open-wearables.md): give it the API key, replace it, link an existing user, and check with a real scale.
 
 ## Conventions
 
