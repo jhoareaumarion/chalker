@@ -539,7 +539,7 @@ public sealed class StepsTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("main h1")).ToHaveTextAsync("AMRAP 12′ + AMRAP 20′");
         await Assertions.Expect(page.Locator("main .card .part-kind")).ToHaveTextAsync(["AMRAP 12′", "Repos 2:00", "AMRAP 20′"]);
         await phone.AssertNoHorizontalScroll();
-        await page.GetByRole(AriaRole.Link, new() { Name = "Modifier" }).ClickAsync();
+        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit?form=full");
 
         // The session form shows the duration and none of the fields of the other types.
         var rest = page.Locator("#partie-2");

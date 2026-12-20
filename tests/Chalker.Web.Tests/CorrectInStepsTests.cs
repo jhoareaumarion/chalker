@@ -63,7 +63,7 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
         (string, string)[] sent = shown
             ? [.. JsonElement.Parse(page.QuerySelector("#steps-form")!.GetAttribute("data-session")!).GetProperty("parts")[0].GetProperty("fields").EnumerateArray().Select(f => ($"Parts[0].{f[0].GetString()}", f[1].GetString()!))]
             : [.. await FieldsOfTheSavedPart()];
-        var saved = await browser.Post($"/sessions/{id}/edit", await browser.AntiforgeryToken("/sessions/new"), [("Date", "2026-12-03T18:30"), ("Notes", "Au parc"), ("Rpe", "7"), ("Version", page.QuerySelector("input[name=Version]")!.GetAttribute("value")!), .. sent, .. Other]);
+        var saved = await browser.Post($"/sessions/{id}/edit", TokenOf(page), [("Date", "2026-12-03T18:30"), ("Notes", "Au parc"), ("Rpe", "7"), ("Version", page.QuerySelector("input[name=Version]")!.GetAttribute("value")!), .. sent, .. Other]);
 
         Assert.Equal((kind, HttpStatusCode.Redirect), (kind, saved.StatusCode));
         Assert.Equal(before, await Dump());
@@ -90,7 +90,7 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var id = await Log(browser, "Type=free_form;Description=Course");
-        var token = await browser.AntiforgeryToken("/sessions/new");
+        var token = TokenOf(await (await browser.Get($"/sessions/{id}/edit")).ReadHtml());
         Task<HttpResponseMessage> Post(string text) => browser.Post($"/sessions/{id}/edit", token, ("Date", "2026-12-03T18:30"), ("Version", "1"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", text), ("Steps", "{\"parts\":[]}"));
 
         var refused = await (await Post(" ")).ReadHtml();
@@ -101,6 +101,10 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains("Modifié entre-temps", conflict.QuerySelector("[data-step=edit] .alert-warn")!.TextContent, StringComparison.Ordinal);
         Assert.NotEqual("1", conflict.QuerySelector("input[name=Version]")!.GetAttribute("value"));
     }
+
+    /// <summary>The token of the form itself: with an address of its own, a form has one only when asked.</summary>
+    private static string TokenOf(AngleSharp.Html.Dom.IHtmlDocument page) =>
+        page.QuerySelector("#steps-form input[name=__RequestVerificationToken], #session-form input[name=__RequestVerificationToken]")!.GetAttribute("value")!;
 
     private async Task<string> Log(HttpClient browser, string fields)
     {

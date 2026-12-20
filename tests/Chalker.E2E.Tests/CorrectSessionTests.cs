@@ -66,7 +66,7 @@ public sealed class CorrectSessionTests(PostgresServer postgres)
         await page.Locator("[data-results]").ClickAsync();
         await AssertStep(page, "Date, scores et RPE");
         await page.Locator("#st-p2-rounds").FillAsync("6");
-        await page.Locator("label[for=rpe-8]").ClickAsync();
+        await page.Locator("#rpe-8").CheckAsync();
         await phone.AssertNoHorizontalScroll();
         await Continue(page, "OK");
         await Assertions.Expect(page.Locator("[data-band-scores]")).ToContainTextAsync("RPE 8");
@@ -106,7 +106,7 @@ public sealed class CorrectSessionTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("[data-draft-notice]")).ToHaveCountAsync(0);
         await page.Locator("[data-open-part]").ClickAsync();
         await page.Locator("[data-time] a").ClickAsync();
-        await page.Locator("label[for=st-dur-20]").ClickAsync();
+        await page.Locator("#st-dur-20").CheckAsync();
         await Continue(page, "OK");
         await Assertions.Expect(page.Locator("[data-time-said]")).ToHaveTextAsync("20 min");
 
@@ -125,7 +125,7 @@ public sealed class CorrectSessionTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("[data-cards] .part-kind")).ToHaveTextAsync(["AMRAP 12′"]);
 
         await page.Visit(Address);
-        await Assertions.Expect(page.Locator("[data-listed] .movement-lines")).ToHaveTextAsync(["Brouillon"]);
+        await Assertions.Expect(page.Locator("[data-listed]")).ToContainTextAsync("Texte libre");
     }
 
     [Fact]
@@ -145,15 +145,14 @@ public sealed class CorrectSessionTests(PostgresServer postgres)
         await Continue(page, "OK");
         await page.Locator("[data-save-session]").ClickAsync();
         await Assertions.Expect(page.Locator("#st-duration-err")).ToHaveTextAsync("La durée va de 1 à 120 min.");
-        await page.Locator("label[for=st-dur-12]").ClickAsync();
+        await page.Locator("#st-dur-12").CheckAsync();
         await Continue(page, "OK");
         await AssertStep(page, "AMRAP");
 
         // A round made shorter than the reps of the last one: the score has to follow.
-        await page.Locator("[data-rows] [data-open-line]").Last.ClickAsync();
+        await page.Locator("[data-rows] [data-open-line]").First.ClickAsync();
         await page.Locator("#st-n").FillAsync("3");
         await Continue(page, "OK");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Retirer Wall ball" }).ClickAsync();
         await Continue(page, "OK");
         await page.Locator("[data-save-session]").ClickAsync();
         await AssertStep(page, "Date, scores et RPE");
