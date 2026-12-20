@@ -1425,6 +1425,8 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .muscle-level-1 { --family: var(--priority-1-core); }
 .muscle-level-2 { --family: var(--priority-2-core); }
 .muscle-level-3 { --family: var(--priority-3-core); }
+/* The darkest step is close to the dark card: its disc and bullets take an edge mixed with the ink, pale in the dark theme. */
+.muscle-level-3 .tile-mark, .muscle-level-3 .tile-names li::before { border-color: color-mix(in srgb, var(--priority-3-core), var(--ink)); }
 @media (min-width: 50rem) { .family-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-inline: 0; padding: 0; overflow: visible; } }
 /* Arrows of the family tiles on a phone (#335): those of the family picker, in a column of their own on each side,
    so that they never sit on a tile. One tile then fills the row between them. Without script there are no arrows and

@@ -33,12 +33,12 @@ One scale combines both, for each muscle:
 
 ### Colours
 
-The session, lift and fatigue maps stay orange. The priority map is blue and the volume map blue-green, in three steps from the low to the high level. Values are the core of the radial gradient, the edge being 10 % darker.
+The session, lift and fatigue maps stay orange. The priority map is blue and the volume map blue-green, in three steps from the low to the high level. Values are the core of the radial gradient, the edge being 10 % darker. Since 2026-12-20 (owner) the dark theme has the same steps as the light one, darker for more, on a light grey silhouette; before, its scale was reversed.
 
 | Map | Light | Dark |
 | --- | --- | --- |
-| Priority | `#5b9cf0` `#2b6bd9` `#163a85` | `#4a7cc0` `#5b9cf0` `#c3dcff` |
-| Volume | `#17a596` `#0e7369` `#07423c` | `#22897d` `#2cbfae` `#b4f5ea` |
+| Priority | `#5b9cf0` `#2b6bd9` `#163a85` | `#5b9cf0` `#2b6bd9` `#163a85` |
+| Volume | `#17a596` `#0e7369` `#07423c` | `#17a596` `#0e7369` `#07423c` |
 
 Measured in OKLab ΔE×100, for normal vision and simulated protanopia, deuteranopia and tritanopia: the lowest level is at least 2.7:1 against the card, adjacent levels differ by 9 or more (8 was the target), and the lowest level from an unworked muscle by 15 or more. Each map lists its muscles by level, so colour is never the only cue. The tokens, `colour.md` with its contrast table, `muscle-map.md`, a specimen and `check.pl` are updated when it is built (#386).
 

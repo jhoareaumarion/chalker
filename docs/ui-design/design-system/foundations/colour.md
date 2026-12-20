@@ -30,17 +30,17 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 | `--info` / `--info-bg` | `#1d4f91` / `#e6ecf2` | `#9cc4f0` / `#22303b` | Information alert: border and icon / fill. |
 | `--skip` / `--skip-bg` | `#8a3b00` / `#ffe6d1` | `#ffb27a` / `#43260f` | The button that skips a set of a run: edge and icon / fill. |
 | `--focus` | `#0b57d0` | `#8fc7ff` | The focus ring, and nothing else. |
-| `--body-fill` / `--body-stroke` | `#f1f5f9` / `#94a3b8` | `#2b2b2b` / `#7a7a7a` | Muscle map only: the silhouette and its outline. |
-| `--muscle-off` | `#e2e8f0` | `#3f3f46` | Muscle map only: a muscle the lift does not work. |
-| `--muscle-1-core` / `--muscle-1-edge` | `#f0872b` / `#d87a27` | `#b4622b` / `#a25827` | Muscle map only: en soutien, as a radial gradient from core to edge, in the map and the swatch of its legend. |
-| `--muscle-2-core` / `--muscle-2-edge` | `#cf4f0a` / `#ba4709` | `#f97a1a` / `#e06e17` | Muscle map only: secondaires. |
-| `--muscle-3-core` / `--muscle-3-edge` | `#8a2108` / `#7c1e07` | `#ffd9a0` / `#e6c390` | Muscle map only: principaux. Never any of these for text or for a state; the level is always written as well. |
-| `--volume-1-core` / `--volume-1-edge` | `#17a596` / `#159487` | `#22897d` / `#1f7b70` | Volume map of the muscle review only: faible, a radial gradient from core to edge, in the map and the swatch of its legend (ADR 0039). |
-| `--volume-2-core` / `--volume-2-edge` | `#0e7369` / `#0d685e` | `#2cbfae` / `#28ac9d` | Volume map only: moyen. |
-| `--volume-3-core` / `--volume-3-edge` | `#07423c` / `#063b36` | `#b4f5ea` / `#a2dcd3` | Volume map only: élevé. Never for text or for a state; the level is always written as well. Measured on the core colours in OKLab ΔE×100, normal vision and simulated protanopia, deuteranopia and tritanopia: adjacent levels differ by 9 or more, the lowest from an unworked muscle by 15 or more, and the lowest is at least 2.7:1 against the card. |
-| `--priority-1-core` / `--priority-1-edge` | `#5b9cf0` / `#528cd8` | `#4a7cc0` / `#4370ad` | Priority map and tile of the muscle review only: priorité faible, a radial gradient from core to edge, in the map and in the disc and bullets of its level (ADR 0039). |
-| `--priority-2-core` / `--priority-2-edge` | `#2b6bd9` / `#2760c3` | `#5b9cf0` / `#528cd8` | Priority map and tile: moyenne; also the top edge of the tile. |
-| `--priority-3-core` / `--priority-3-edge` | `#163a85` / `#143478` | `#c3dcff` / `#b0c6e6` | Priority map and tile: haute. Never for text or for a state; the level is always written as well. Same measures as the volume tokens. |
+| `--body-fill` / `--body-stroke` | `#f1f5f9` / `#94a3b8` | `#cbd2da` / `#7d8a9b` | Muscle map only: the silhouette and its outline. |
+| `--muscle-off` | `#e2e8f0` | `#bac3ce` | Muscle map only: a muscle the lift does not work. |
+| `--muscle-1-core` / `--muscle-1-edge` | `#f0872b` / `#d87a27` | `#f0872b` / `#d87a27` | Muscle map only: en soutien, as a radial gradient from core to edge, in the map and the swatch of its legend. |
+| `--muscle-2-core` / `--muscle-2-edge` | `#cf4f0a` / `#ba4709` | `#cf4f0a` / `#ba4709` | Muscle map only: secondaires. |
+| `--muscle-3-core` / `--muscle-3-edge` | `#8a2108` / `#7c1e07` | `#8a2108` / `#7c1e07` | Muscle map only: principaux. Never any of these for text or for a state; the level is always written as well. |
+| `--volume-1-core` / `--volume-1-edge` | `#17a596` / `#159487` | `#17a596` / `#159487` | Volume map of the muscle review only: faible, a radial gradient from core to edge, in the map and the swatch of its legend (ADR 0039). |
+| `--volume-2-core` / `--volume-2-edge` | `#0e7369` / `#0d685e` | `#0e7369` / `#0d685e` | Volume map only: moyen. |
+| `--volume-3-core` / `--volume-3-edge` | `#07423c` / `#063b36` | `#07423c` / `#063b36` | Volume map only: élevé. Never for text or for a state; the level is always written as well. Measured on the core colours in OKLab ΔE×100, normal vision and simulated protanopia, deuteranopia and tritanopia: adjacent levels differ by 12 or more, and the lowest from an unworked muscle by 24 or more in the light theme, 13 or more in the dark one. In the dark theme the highest level is only 1.4:1 against the card: it is read on the light grey silhouette, and its swatch has a border. |
+| `--priority-1-core` / `--priority-1-edge` | `#5b9cf0` / `#528cd8` | `#5b9cf0` / `#528cd8` | Priority map and tile of the muscle review only: priorité faible, a radial gradient from core to edge, in the map and in the disc and bullets of its level (ADR 0039). |
+| `--priority-2-core` / `--priority-2-edge` | `#2b6bd9` / `#2760c3` | `#2b6bd9` / `#2760c3` | Priority map and tile: moyenne; also the top edge of the tile. |
+| `--priority-3-core` / `--priority-3-edge` | `#163a85` / `#143478` | `#163a85` / `#143478` | Priority map and tile: haute. Never for text or for a state; the level is always written as well. Same measures as the volume tokens. |
 | `--effort-reserve` / `--on-effort-reserve` | `#14532d` / `#fffdf8` | `#7ee19a` / `#15181a` | Effort pill only: green, 2 reps or more in reserve. The fill, and the label on it. |
 | `--effort-near` / `--on-effort-near` | `#f2b300` / `#15181a` | `#ffd866` / `#15181a` | Effort pill only: yellow, near the predicted maximum. An amber, kept apart from the accent yellow. |
 | `--effort-beyond` / `--on-effort-beyond` | `#a1231c` / `#fffdf8` | `#ff9a90` / `#15181a` | Effort pill only: red, beyond the predicted maximum. Never alone: the pill also has the zone's icon and words. |

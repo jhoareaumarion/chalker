@@ -87,16 +87,16 @@ Nine tokens, each with a light and a dark value, documented in [colour](../found
 
 | State | Light | Dark |
 | --- | --- | --- |
-| Silhouette fill `--body-fill` | `#f1f5f9` | `#2b2b2b` |
-| Silhouette outline `--body-stroke` (1.25 px, at any size; 0.75 px on the board) | `#94a3b8` | `#7a7a7a` |
-| Not worked, intensity 0 `--muscle-off` | `#e2e8f0` | `#3f3f46` |
-| En soutien, 1: radial `--muscle-1-core` → `-edge` | `#f0872b` → `#d87a27` | `#b4622b` → `#a25827` |
-| Secondaires, 2 | `#cf4f0a` → `#ba4709` | `#f97a1a` → `#e06e17` |
-| Principaux, 3 | `#8a2108` → `#7c1e07` | `#ffd9a0` → `#e6c390` |
+| Silhouette fill `--body-fill` | `#f1f5f9` | `#cbd2da` |
+| Silhouette outline `--body-stroke` (1.25 px, at any size; 0.75 px on the board) | `#94a3b8` | `#7d8a9b` |
+| Not worked, intensity 0 `--muscle-off` | `#e2e8f0` | `#bac3ce` |
+| En soutien, 1: radial `--muscle-1-core` → `-edge` | `#f0872b` → `#d87a27` | `#f0872b` → `#d87a27` |
+| Secondaires, 2 | `#cf4f0a` → `#ba4709` | `#cf4f0a` → `#ba4709` |
+| Principaux, 3 | `#8a2108` → `#7c1e07` | `#8a2108` → `#7c1e07` |
 
 Each gradient is centred a little above the middle of the muscle (45 %), so a belly reads lit from above. The legend swatches use the same gradients. The map sits on the card colour of the app (`--bg` band in the lift card, `--surface` on the board), not on a background of its own.
 
-The levels are steps of lightness, darker for more in the light theme and lighter for more in the dark one, so that they stay apart with a colour-vision deficiency. Measured on the core colours, simulating protanopia, deuteranopia and tritanopia (OKLab ΔE×100): adjacent levels differ by 11 or more, and the lowest level from an unworked muscle by 19 or more. The lowest level is at least 2.5:1 against the card.
+The levels are steps of lightness, darker for more in both themes (owner, 2026-12-20), so that they stay apart with a colour-vision deficiency. Measured on the core colours, simulating protanopia, deuteranopia and tritanopia (OKLab ΔE×100): adjacent levels differ by 12 or more, and the lowest level from an unworked muscle by 24 or more in the light theme, 13 or more in the dark one. In the dark theme the silhouette is a light grey, so as not to glare: any darker, the levels would come too close to the unworked muscles. The highest level is dark on the dark card (1.4:1 to 1.7:1), so outside the silhouette it always has an edge: the border of the swatch, and on the home tile a ring around the disc and the bullets.
 
 The level is never told by colour alone: it is written in the list. In forced-colours mode the map and the swatches keep their colours (`forced-color-adjust: none`), and the swatches take a system-coloured border.
 

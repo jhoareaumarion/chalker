@@ -123,8 +123,8 @@ TOP = 3.5
 PREVIEW = {
     "light": {"body-fill": "#f1f5f9", "body-stroke": "#94a3b8", "off": "#e2e8f0",
               1: ("#f0872b", "#d87a27"), 2: ("#cf4f0a", "#ba4709"), 3: ("#8a2108", "#7c1e07")},
-    "dark": {"body-fill": "#2b2b2b", "body-stroke": "#7a7a7a", "off": "#3f3f46",
-             1: ("#b4622b", "#a25827"), 2: ("#f97a1a", "#e06e17"), 3: ("#ffd9a0", "#e6c390")},
+    "dark": {"body-fill": "#cbd2da", "body-stroke": "#7d8a9b", "off": "#bac3ce",
+             1: ("#f0872b", "#d87a27"), 2: ("#cf4f0a", "#ba4709"), 3: ("#8a2108", "#7c1e07")},
 }
 
 
