@@ -1,0 +1,11 @@
+/* Mockup only: the wheel scrolls on its whole width. To move into the design system (forms, .wheel) with its story. */
+[data-duree] .wheel { gap: 0; }
+[data-duree] .wheel-unit { flex: 1; min-width: 0; }
+[data-duree] .wheel-col { width: 100%; }
+/* Beside the value, out of the way of the finger. */
+[data-duree] .wheel .unit { position: absolute; left: calc(50% + 2rem); pointer-events: none; }
+
+/* Reviewing aid: the area that scrolls each value. */
+[data-duree]:has([data-zones]:checked) .wheel-unit { background: var(--warn-bg); }
+[data-duree]:has([data-zones]:checked) .wheel-unit + .wheel-unit { border-left: 1px dashed var(--ink-2); }
+[data-duree]:has([data-zones]:checked) .wheel::before { z-index: 1; }
