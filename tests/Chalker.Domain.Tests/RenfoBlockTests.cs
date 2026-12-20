@@ -173,9 +173,9 @@ public class RenfoBlockTests
         Assert.False(plan.IsPlanned);
     }
 
-    // What is done is kept set by set, one set for each round done, as for a Renfo of before.
+    // #824: what is done is kept round by round, each block with the rounds done alike.
     [Fact]
-    public void A_plan_done_otherwise_keeps_each_round_done_as_a_set_of_its_line()
+    public void A_plan_done_otherwise_keeps_its_rounds_as_they_were_done()
     {
         var plan = Plan(Renfo(["3", "2"], (Row, 0), (Plank, 0), (Squat, 1)));
         var results = All(plan);
@@ -185,14 +185,9 @@ public class RenfoBlockTests
         Assert.True(SessionRun.Finish(plan, results, Started, DateTimeOffset.UnixEpoch));
 
         var part = Assert.Single(plan.Parts);
-        Assert.Null(part.BlockRounds);
+        Assert.Equal("1: row, plank | 2: row, plank | 1: squat", Said(part));
         Assert.Equal(1, part.Times);
-        var lines = part.Lines();
-        Assert.Equal([Row, Plank, Squat], lines.Select(l => l[0].MovementId));
-        Assert.Equal([10, 12, 12], lines[0].Select(s => (int?)s.Reps));
-        Assert.Equal([null, null, null], lines[1].Select(s => (int?)s.Reps));
-        Assert.Equal([45m, 45m, 45m], lines[1].Select(s => s.Quantities.Single().Value));
-        Assert.Single(lines[2]);
+        Assert.Equal([10, null, 12, null, 15], part.Lines().Select(l => (int?)Assert.Single(l).Reps));
     }
 
     [Fact]
@@ -234,9 +229,9 @@ public class RenfoBlockTests
         var results = All(plan);
         results[1] = new RunResult(null, 12.5m);
         Assert.True(SessionRun.Finish(plan, results, Started, DateTimeOffset.UnixEpoch));
-        var lines = Assert.Single(plan.Parts).Lines();
-        Assert.Equal([(QuantityUnit.Kg, 10m), (QuantityUnit.Second, 45m)], lines[0][0].OrderedQuantities().Select(q => (q.Unit, q.Value)));
-        Assert.Equal(2, lines[0].Count);
+        var done = Assert.Single(plan.Parts);
+        Assert.Equal("1: plank, row | 1: plank, row", Said(done));
+        Assert.All([done.Lines()[0], done.Lines()[2]], line => Assert.Equal([(QuantityUnit.Kg, 10m), (QuantityUnit.Second, 45m)], Assert.Single(line).OrderedQuantities().Select(q => (q.Unit, q.Value))));
     }
 
     private static Dictionary<int, RunResult> All(Session plan) => SessionRun.Steps(plan)

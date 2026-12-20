@@ -146,9 +146,9 @@ public sealed class RenfoBlockTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Empty((await (await browser.Get("/sessions")).ReadHtml()).QuerySelectorAll("li.session-fold.planned"));
     }
 
-    // What was done is kept set by set, one for each round done, as for a Renfo of before.
+    // #824: what was done is kept round by round, on the real database.
     [Fact]
-    public async Task A_run_that_changes_something_keeps_each_round_done_as_a_set_of_its_line()
+    public async Task A_run_that_changes_something_keeps_its_rounds_as_they_were_done()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var run = RunOf(await Save(browser, Soon(), await Lines("3", "2")));
@@ -159,8 +159,7 @@ public sealed class RenfoBlockTests(PostgresServer postgres) : IAsyncLifetime
         var saved = await Post(browser, run, [("version", page.QuerySelector("input[name=version]")!.GetAttribute("value")!), .. results]);
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
-        Assert.Equal("1: db row 10 22.5kg + 12 22.5kg + 12 22.5kg, plank 45s + 45s + 45s, push-up 30s + 30s, row erg 60s", await Stored());
-        Assert.Equal("1 / null / 1", await StoredTimes());
+        Assert.Equal("1: db row 10 22.5kg, plank 45s | 2: db row 12 22.5kg, plank 45s | 1: push-up 30s, row erg 60s | 1: push-up 30s", await Stored());
     }
 
     // The steps done as planned, in the order of the run.
