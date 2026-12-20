@@ -32,6 +32,8 @@ Versions on NuGet on 2026-12-04: `xunit.v3` 4.0.4, `Microsoft.AspNetCore.Mvc.Tes
 - the htmx interactions of the session form;
 - any CSP violation or console error fails the test.
 
+*Amended on 2026-12-20 (#787).* The layer had grown to 142 tests, most of the time of CI. Before adding one, the pull request answers three questions: is the journey already covered, or can an existing test be extended; does it need a browser, or would a test of layer 1 or 2 do; how long does it take, and in which half of the CI split. Classes run at the same time, the tests of one class one after the other. The test server removes the pause the service worker makes between two copied pages, which the application keeps: it was 13 s in every test that waits for the copies.
+
 **The image is tested as an image.** The pipeline starts the built container with a read-only root file system and a non-root user, runs `migrate` against a PostgreSQL service, and calls `/healthz` and `/readyz` (#16).
 
 **What runs when.** Layers 1 and 2 on every pull request (#6). Layer 3 and the image check on every pull request as well, unless they prove too slow; in that case they move to merges to `main`, and the pull request that moves them says so.
