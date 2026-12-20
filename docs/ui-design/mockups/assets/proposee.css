@@ -1,0 +1,7 @@
+/* Mockup of the proposed sessions on the summary (#820, ADR 0056). Everything else is chalker.css.
+   The card opens its part; what folds in it stays above that link. With #821 this rule joins .card-link in chalker.css. */
+.card-link details { position: relative; z-index: 1; }
+.card-link details[open] > summary + * { margin-top: var(--s2); }
+.card-link .line-menu { position: absolute; z-index: 2; }
+/* Mockup only: room under the buttons that switch the options. */
+.page > .mock-states { margin-bottom: var(--s4); }

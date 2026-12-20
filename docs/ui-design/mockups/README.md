@@ -249,6 +249,27 @@ ADR 0054, mockup #794. « Renfo libre », « Refaire un autre jour » and a benc
 | `rempli-refaire-date.html` | Refaire: the date: To choose another day. | #796 |
 | `rempli-brouillon.html` | A draft waits: Taken up again, or erased by choice. | #795, #796, #797 |
 
+### Proposed sessions on the summary
+
+ADR 0056, mockup #820. A PR session, a Renfo Haltéro and a Renfo Skill open on « Ta séance »; `proposee.html` shows them side by side. The buttons at the top of a page switch its options or its states. `assets/proposee.css` keeps what folds in a card above the link of the card, until #821 moves it into the design system.
+
+| File | What it shows | Issues |
+| --- | --- | --- |
+| `proposee.html` | Every page side by side: For the owner’s review. | #820 |
+| `proposee-pr.html` | PR session: the summary: The summary, each lift once, with its chart visible or folded. | #821 |
+| `proposee-pr-partie.html` | PR session: a part: Its sets, as in a correction. | #821 |
+| `proposee-pr-series.html` | PR session: change a load: The last set goes from 107.5 to 110 kg. | #821 |
+| `proposee-pr-partie-modifiee.html` | PR session: the part changed: The last set is now 110 kg. | #821 |
+| `proposee-pr-modifiee.html` | PR session: the chart follows: The chart follows: a new target, no PR in sight, or no network. | #821 |
+| `proposee-pr-sans-pr.html` | PR session: without a PR: An estimate, then the search of a first PR. | #821 |
+| `proposee-haltero.html` | Renfo Haltéro: the summary: The lift once, its chart folded or visible, then its supports. | #822 |
+| `proposee-haltero-deux.html` | Renfo Haltéro: two lifts: Two lifts that interfere, and the way to keep one. | #822 |
+| `proposee-skill.html` | Renfo Skill: the summary: Date, place and type of work, then one card per part. | #822 |
+| `proposee-skill-modifiee.html` | Renfo Skill: after a draw: After a draw. | #822 |
+| `proposee-skill-partie.html` | Renfo Skill: the die: The die and « Changer », before and after a draw. | #822 |
+| `proposee-date.html` | The date: A past date: refused, or the session is done. | #821, #822 |
+| `proposee-rien.html` | Nothing to propose: Nothing can be done in the place. | #822 |
+
 ### Planned WODs
 
 ADR 0049, mockup #644: their cards, their validation and their run.
