@@ -818,6 +818,27 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
     if (input.type === 'radio') input.checked = input.value === kept;
     else input.value = kept;
   }
+  // The time of a For Time, typed as digits (#812), as in steps.js: 1342 reads 13:42, and 1:75 is 2:15 once the field is
+  // left. The minutes and the seconds stay fields of their own, kept and posted as before; a page kept from before has
+  // only these two.
+  for (const time of $('run-score').querySelectorAll('[data-time]')) {
+    const box = time.closest('[data-type]');
+    const parts = [box.querySelector('[data-min]'), box.querySelector('[data-sec]')];
+    const secondsOf = (typed) => Number(typed.slice(0, -2)) * 60 + Number(typed.slice(-2));
+    if (parts.some((part) => part.value !== '')) time.value = clock(Number(parts[0].value) * 60 + Number(parts[1].value));
+    time.addEventListener('input', () => {
+      const typed = time.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 5);
+      time.value = typed ? `${typed.slice(0, -2) || '0'}:${typed.slice(-2).padStart(2, '0')}` : '';
+      time.setSelectionRange(time.value.length, time.value.length);
+      const total = secondsOf(typed);
+      [parts[0].value, parts[1].value] = typed ? [String(Math.floor(total / 60)), String(total % 60)] : ['', ''];
+      for (const part of parts) state.scores[part.name] = part.value;
+      save();
+    });
+    time.addEventListener('change', () => {
+      if (time.value !== '') time.value = clock(secondsOf(time.value.replace(/\D/g, '')));
+    });
+  }
   let scoreErrors = [];
   const digits = (text) => /^\d{1,5}$/.test(text);
   const count = (text) => (text === '' ? 0 : digits(text) ? Number(text) : null);
@@ -886,7 +907,8 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
         const given = count(reps.value.trim());
         return given === null || given < Number(reps.dataset.least ?? 0) ? { text: L.lECaprepsInvalid, fields: [reps] } : null;
       }
-      const time = [box.querySelector('[data-min]'), box.querySelector('[data-sec]')];
+      const typed = box.querySelector('[data-time]');
+      const time = typed ? [typed] : [box.querySelector('[data-min]'), box.querySelector('[data-sec]')];
       const [minutes, seconds] = [value('[data-min]'), value('[data-sec]')];
       if (minutes === '' && seconds === '') return { text: L.lETime, fields: time };
       if (count(minutes) === null || count(seconds) === null || count(seconds) > 59) return { text: L.lETimeInvalid, fields: time };

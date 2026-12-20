@@ -164,7 +164,7 @@ Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.m
 
 - A For Time can be made of blocks done one after another, each with its number of rounds, 1 to 99, and its movements ([0053](../explanation/adr/0053-wod-libre-step-by-step.md)): 3 rounds of A + B, then 2 rounds of C. 21-15-9 is three blocks of one round, and a buy-in is a first block of one round. The 15 lines are those of the whole part. Such a part is done once. One block of one round is a For Time like any other.
 - The page of the session and the run head the lines of each block with its rounds: « 3 rounds », then « Puis 2 rounds ». The tiles of the card say them on each movement: « 3 × 10 ». A For Time with blocks is no attempt of a benchmark.
-- « WOD libre » asks the time cap, or none, then the blocks; a block left without a movement is dropped. The score is the time, typed as digits (1342 is 13:42), or with a cap the reps missing.
+- « WOD libre » asks the time cap, or none, then the blocks; a block left without a movement is dropped. The score is the time, typed as digits (1342 is 13:42), or with a cap the reps missing. The end of a run asks the time the same way (#812); the session form keeps two fields, minutes and seconds.
 - The session form does not make blocks: it shows and corrects the rounds of those a part has, marks each line with its block and keeps it there; a line added goes to the last block, and a block with no line left is dropped. « Refaire » copies them. Only the steps of « WOD libre » make them.
 
 ### A Renfo by rounds, in reps or in time (#746)

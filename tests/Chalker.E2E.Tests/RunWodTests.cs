@@ -51,12 +51,23 @@ public sealed class RunWodTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Textbox, new() { Name = "Tours complets" }).FillAsync("6");
         await page.GetByRole(AriaRole.Textbox, new() { Name = "Wall ball" }).FillAsync("12");
         await Assertions.Expect(score.Locator("output[data-extra]")).ToHaveTextAsync("12");
-        await page.GetByRole(AriaRole.Textbox, new() { Name = "Temps : minutes" }).FillAsync("4");
-        await page.GetByRole(AriaRole.Textbox, new() { Name = "Temps : secondes" }).FillAsync("48");
+
+        // #812: the time is typed as digits; 75 seconds are a minute more once the field is left.
+        var time = page.GetByRole(AriaRole.Textbox, new() { Name = "Temps" });
+        await time.PressSequentiallyAsync("1275");
+        await Assertions.Expect(time).ToHaveValueAsync("12:75");
+        await score.GetByRole(AriaRole.Button, new() { Name = "Continuer" }).ClickAsync();
+        await Assertions.Expect(time).ToHaveValueAsync("13:15");
+        await Assertions.Expect(summary.Locator("a")).ToHaveTextAsync(["For Time B · cap 12 min : Le temps dépasse le time cap."]);
+        await summary.Locator("a").ClickAsync();
+        await Assertions.Expect(time).ToBeFocusedAsync();
+        await time.FillAsync("448");
+        await Assertions.Expect(time).ToHaveValueAsync("4:48");
 
         // What is typed is kept with the progress of the run.
         await page.ReloadAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Textbox, new() { Name = "Wall ball" })).ToHaveValueAsync("12");
+        await Assertions.Expect(time).ToHaveValueAsync("4:48");
         await Assertions.Expect(score.Locator("output[data-extra]")).ToHaveTextAsync("12");
         await score.GetByRole(AriaRole.Button, new() { Name = "Continuer" }).ClickAsync();
 
