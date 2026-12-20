@@ -1,0 +1,21 @@
+@using Chalker.Domain
+@model FilledModel
+@inject IStringLocalizer<Sessions> T
+@* #796, mockups rempli-*: the summary of a new session opened already filled, then its RPE. steps-edit.js draws both. *@
+<section class="stack" data-step="edit" hidden>
+<partial name="_StepHead" model='new StepHead(Model.FormBackUrl, T["Steps.Summary.Title"])' />
+<p class="muted" data-said hidden></p>
+<ul class="list"><li><a class="row" href="#" data-results><span class="row-main"><span class="row-title" data-all="@T["Edit.Results"]" data-no-score="@T["Edit.Results.NoScore"]" data-plan="@T["Steps.Summary.Date"]"></span><br><span class="muted small num" data-date data-chip="@T["Rpe.Chip", "{0}"]"></span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a></li></ul>
+<ol class="stack-sm" data-cards></ol>
+<partial name="_StepError" model='"st-parts"' />
+<div class="field"><label for="notes">@T["Field.Notes"] <span class="optional">@T["Optional"]</span></label>
+<textarea class="textarea textarea-sm" id="notes" name="Notes" rows="2" maxlength="@Session.NotesMaxLength" aria-describedby="notes-err">@Model.Notes</textarea>
+<partial name="_StepError" model='"notes"' /></div>
+<div class="actionbar"><button type="button" class="btn" data-new-part><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Add.Title"]</button><button type="button" class="btn btn-primary" data-to-score>@T["Steps.Continue"]</button><button type="submit" class="btn btn-primary" data-save-session hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> <span data-when="past">@T["New.Submit"]</span><span data-when="ahead" hidden>@T["Plan.Submit"]</span></button></div>
+</section>
+
+<section class="stack" data-step="rpe" hidden>
+<partial name="_StepHead" model='new StepHead(Model.FormBackUrl, T["Steps.Rpe.Title"], T["Steps.Rpe.Eyebrow"])' />
+<partial name="_RpeFields" model='new RpeFields("rpe", "Rpe", Model.Rpe, Optional: true, Titled: true)' />
+<div class="actionbar"><button type="button" class="btn" data-skip>@T["Steps.Rpe.Skip"]</button><button type="button" class="btn btn-primary" data-next>@T["Steps.Continue"]</button></div>
+</section>

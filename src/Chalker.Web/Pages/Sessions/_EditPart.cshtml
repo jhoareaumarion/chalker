@@ -1,0 +1,32 @@
+@using Chalker.Domain
+@model StepsFormModel
+@inject Chalker.Web.Operations.ChalkerSettings Settings
+@inject IStringLocalizer<Sessions> T
+@* The page of one part, of a session being corrected (#767) or opened already filled (#796). steps-edit.js draws it. *@
+<section class="stack" data-step="part" hidden>
+<partial name="_StepHead" model='new StepHead(Model.FormBackUrl, "")' />
+<ul class="list" data-time><li><a class="row" href="#"><span class="row-main"><span class="row-title">@T["Steps.Duration"]</span><br><span class="muted small num" data-time-said></span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a></li></ul>
+<div class="stack" data-groups-of></div>
+<p class="hint" data-alone-hint hidden>@T["Steps.Round.MaxHint"]</p>
+<partial name="_StepError" model='"st-part"' />
+<div class="field" hidden><label for="st-words"><span data-words data-text="@T["Field.Description"]" data-note="@T["Field.Note"]"></span> <span class="optional">@T["Optional"]</span></label>
+<textarea class="textarea textarea-sm" id="st-words" rows="3" data-most="@SessionPart.DescriptionMaxLength" data-note-most="@StrengthPart.NoteMaxLength" aria-describedby="st-words-err"></textarea>
+<partial name="_StepError" model='"st-words"' /></div>
+@if (Settings.WarmupEnabled)
+{
+<div class="field" hidden><label class="check"><input type="checkbox" id="st-warm" aria-describedby="st-warm-hint"> @T["Field.Warmup"]</label>
+<p class="hint" id="st-warm-hint">@T["Field.Warmup.Hint"]</p></div>
+}
+<div class="actionbar"><button type="button" class="btn" data-new-group data-lift="@T["Steps.Force.Lift.Add"]" data-block="@T["Steps.Block.Add"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> <span></span></button><button type="button" class="btn btn-primary" data-next>@T["Edit.Ok"]</button></div>
+</section>
+
+@* #770: the intervals of an EMOM that is not one minute after another. *@
+<section class="stack" data-step="every" hidden>
+<partial name="_StepHead" model='new StepHead(Model.FormBackUrl, T["Steps.Duration.Title"])' />
+<div class="stack-sm"><p class="label" id="st-every-h">@T["Field.IntervalSeconds"]</p>
+<div class="wheel" role="group" aria-labelledby="st-every-h" data-least="10" data-most="600"><input type="hidden" id="st-every"><div class="wheel-unit"><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="@T["Edit.Every.Minutes"]" aria-valuemin="0" aria-valuemax="10" data-wheel="st-every" data-part="min" data-by="1" data-text="@T["Steps.Minutes", "{0}"]"></div><span class="unit" aria-hidden="true">min</span></div><div class="wheel-unit"><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="@T["Edit.Every.Seconds"]" aria-valuemin="0" aria-valuemax="55" data-wheel="st-every" data-part="sec" data-by="5" data-text="@T["Steps.Seconds", "{0}"]"></div><span class="unit" aria-hidden="true">s</span></div></div>
+<partial name="_StepError" model='"st-every"' /></div>
+<partial name="_Stepper" model='new StepperField("st-count", T["Field.IntervalCount"], T["Edit.Every.Less"], T["Edit.Every.More"], 1, 120)' />
+<p class="computed"><span>@T["Steps.Duration.Total"]</span> <output class="num" data-every-total></output></p>
+<div class="actionbar"><button type="button" class="btn btn-primary" data-next>@T["Edit.Ok"]</button></div>
+</section>

@@ -77,10 +77,7 @@ internal sealed class NewModel(ChalkerDbContext db, Clock clock, MovementCatalog
         {
             Parts = [.. source.Parts.OrderBy(p => p.Position).Select(PartForm.CopyOf)];
             FillLines();
-            if (!source.Parts.Any(p => p is AmrapPart or ForTimePart or EmomPart))
-            {
-                Date = LocalNow.Date.AddDays(1).Add(source.PerformedAt.ToTimeSpan());
-            }
+            Date = DateToDoAgain(source);
         }
 
         return Page();

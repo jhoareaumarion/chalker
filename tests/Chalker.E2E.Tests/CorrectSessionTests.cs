@@ -266,6 +266,54 @@ public sealed class CorrectSessionTests(PostgresServer postgres)
         await page.WaitForURLAsync(Script.SessionPage);
     }
 
+    // #796: the pages of a correction on a copy, whose score is asked on the way; without a network the entry waits, and is
+    // corrected on the copy of the page, which has no session of its own.
+    [Fact]
+    public async Task A_session_is_done_again_already_filled_and_waits_without_a_network()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await SaveAmrap(page);
+        await phone.WaitForTheWorker();
+        await phone.WaitForTheCopies();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Refaire un autre jour" }).ClickAsync();
+
+        await AssertStep(page, "Ta séance");
+        await Assertions.Expect(page.Locator("[data-said]")).ToContainTextAsync("sans son score ni son RPE");
+        await Assertions.Expect(page.Locator("[data-cards] .tile-name")).ToHaveTextAsync(["Wall ball", "Burpee"]);
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" })).ToBeHiddenAsync();
+        await phone.AssertNoHorizontalScroll();
+        await page.Locator("[data-cards] a.stretched").ClickAsync();
+        await page.Locator("[data-rows] [data-open-line]").First.ClickAsync();
+        await page.Locator("#st-n").FillAsync("20");
+        await Continue(page, "OK");
+        await Continue(page, "OK");
+        await page.Locator("[data-to-score]").ClickAsync();
+        await page.Locator("#st-p1-rounds").FillAsync("6");
+        await Continue(page);
+        await page.Locator("#rpe-8").CheckAsync();
+        await Continue(page);
+        await AssertStep(page, "Ta séance");
+
+        await phone.CutNetwork();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync("**/sessions");
+        await page.Locator("[data-outbox-pending=session] li a").First.ClickAsync();
+        await AssertStep(page, "Ta séance");
+        await page.Locator("#notes").FillAsync("Au parc");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await page.WaitForURLAsync("**/sessions");
+        await phone.RestoreNetwork();
+
+        await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(2, new() { Timeout = 30_000 });
+        await using var scope = phone.App.Services.CreateAsyncScope();
+        var sessions = await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Sessions.IgnoreQueryFilters().Include(s => s.Parts).ThenInclude(p => p.Movements).ToListAsync(TestContext.Current.CancellationToken);
+        var again = Assert.Single(sessions, s => s.Notes == "Au parc");
+        var amrap = Assert.IsType<AmrapPart>(Assert.Single(again.Parts));
+        Assert.Equal("6 8 20", FormattableString.Invariant($"{amrap.Rounds} {again.Rpe} {amrap.Movements.Single(m => m.Position == 0).Reps}"));
+        Assert.Equal(15, (int?)Assert.IsType<AmrapPart>(Assert.Single(sessions, s => s.Id != again.Id).Parts.Single()).Movements.Single(m => m.Position == 0).Reps);
+    }
+
     /// <summary>AMRAP 12: 15 wall balls at 9 kg and 10 burpees, 5 rounds and 4 reps, posted as the steps do.</summary>
     private static async Task SaveAmrap(IPage page)
     {

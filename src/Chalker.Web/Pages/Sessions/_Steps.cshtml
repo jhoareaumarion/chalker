@@ -10,13 +10,16 @@
     var back = Model.FormBackUrl;
     // ADR 0054: the same steps correct a saved session, each coming back to the part or to the session.
     var edit = Model as EditModel;
+    // A new session that opens already filled has the pages of a correction, and is saved as any new one (#796).
+    var filled = Model as FilledModel;
+    var flowing = edit is null && filled is null;
     // A date to come plans a new session, and moves a plan; a done session stays done.
     var plans = edit is null or { CanPlan: true } or { Planning: true };
     // The same button at the foot of every step.
-    string next = T[edit is null ? "Steps.Continue" : "Edit.Ok"];
+    string next = T[flowing ? "Steps.Continue" : "Edit.Ok"];
 }
-<form method="post" asp-antiforgery="true" novalidate class="stack" id="steps-form" action="@edit?.Address" data-steps="@Model.Steps" data-edit="@(edit is null ? null : edit.Planning ? "plan" : edit.Validating ? "validate" : "done")" data-session="@edit?.SessionJson" data-session-id="@edit?.SessionId" data-renfo-name="@Model.RenfoName" data-outbox="session" data-outbox-title="@(edit is null ? T["Outbox.Session"].Value : Common["Outbox.SessionEdit"].Value)" data-outbox-back="@(edit?.BackUrl ?? "/sessions")" data-outbox-entry="@(edit is null ? null : "yes")" data-outbox-replace="@(edit is null ? null : "yes")" data-outbox-recreate="@(edit is null ? null : "/sessions/new")" data-max-lines="@PartMovement.MaxPerPart" data-max-parts="@SessionInput.MaxParts"
- data-text-flow="@T["Steps.Title"]" data-text-free="@T["Choose.Free"]" data-text-free-start="@T["New.Eyebrow.Renfo"]" data-text-free-title="@T["Steps.Free.Title"]" data-free-back="@Context.Request.Carry(ChoicePages.Kind)" data-text-part="@T["Part", "{0}"]" data-text-parts-one="@T["Steps.Parts.One"]" data-text-parts-other="@T["Steps.Parts.Other", "{0}"]" data-text-then="@T["Steps.Type.Next"]" data-text-reps-one="@T["Score.Reps.One", "{0}"]" data-text-reps-other="@T["Score.Reps.Other", "{0}"]" data-text-rounds="@T["Score.Amrap.Rounds", "{0}"]" data-text-extra="@T["Score.Amrap.Extra", "{0}", "{1}"]"
+<form method="post" asp-antiforgery="true" novalidate class="stack" id="steps-form" action="@edit?.Address" data-steps="@Model.Steps" data-edit="@(edit is null ? (filled is null ? null : "new") : edit.Planning ? "plan" : edit.Validating ? "validate" : "done")" data-session="@(edit?.SessionJson ?? filled?.SessionJson)" data-session-id="@edit?.SessionId" data-renfo-name="@Model.RenfoName" data-outbox="session" data-outbox-title="@(edit is null ? T["Outbox.Session"].Value : Common["Outbox.SessionEdit"].Value)" data-outbox-back="@(edit?.BackUrl ?? "/sessions")" data-outbox-entry="@(edit is null ? null : "yes")" data-outbox-replace="@(edit is null ? null : "yes")" data-outbox-recreate="@(edit is null ? null : "/sessions/new")" data-max-lines="@PartMovement.MaxPerPart" data-max-parts="@SessionInput.MaxParts"
+ data-text-ok="@T["Edit.Ok"]" data-text-flow="@T["Steps.Title"]" data-text-free="@T["Choose.Free"]" data-text-free-start="@T["New.Eyebrow.Renfo"]" data-text-free-title="@T["Steps.Free.Title"]" data-text-new="@T["New.Button"]" data-steps-at="@ChoicePages.Steps" data-free-back="@Context.Request.Carry(ChoicePages.Kind)" data-text-part="@T["Part", "{0}"]" data-text-parts-one="@T["Steps.Parts.One"]" data-text-parts-other="@T["Steps.Parts.Other", "{0}"]" data-text-then="@T["Steps.Type.Next"]" data-text-reps-one="@T["Score.Reps.One", "{0}"]" data-text-reps-other="@T["Score.Reps.Other", "{0}"]" data-text-rounds="@T["Score.Amrap.Rounds", "{0}"]" data-text-extra="@T["Score.Amrap.Extra", "{0}", "{1}"]"
  data-text-only-rests="@T["Error.OnlyRests"]" data-text-times="@T["Error.TimesInvalid"]" data-text-empty="@T["Steps.Round.Empty"]" data-text-full="@T["Error.MovementCountInvalid"]" data-text-name="@T["Picker.New.Length", Movement.NameMinLength, Movement.NameMaxLength]" data-name-min="@Movement.NameMinLength" data-name-max="@Movement.NameMaxLength"
  data-text-bad-reps="@T["Steps.Figures.RepsInvalid"]" data-text-bad-volume="@T["Steps.Figures.VolumeInvalid"]" data-text-bad-load="@T["Steps.Figures.LoadInvalid"]"
  data-text-cap="@T["Steps.Cap.Title"]" data-text-for-time-cap="@T["Tag.ForTimeCap", "{0}"]" data-text-cap-of="@T["Steps.Cap.Of", "{0}"]" data-text-no-text="@T["Steps.Text.Empty"]" data-text-blocks="@T["Steps.Blocks.Title"]" data-text-block="@T["Block", "{0}"]" data-text-block-one="@T["Block.Rounds.One", "{0}"]" data-text-block-other="@T["Block.Rounds.Other", "{0}"]" data-text-bad-block="@T["Error.BlockRoundsInvalid"]" data-max-time="@SessionInput.MaxTimeSeconds" data-text-no-time="@T["Error.TimeRequired"]" data-text-bad-time="@T["Error.TimeOutOfRange"]" data-text-over-cap="@T["Error.TimeOverCap"]" data-text-no-missing="@T["Error.RepsMissingRequired"]" data-text-bad-missing="@T["Error.RepsMissingInvalid"]" data-text-capped="@T["Steps.Score.Capped", "{0}"]"
@@ -101,7 +104,7 @@
 <div class="actionbar"><button type="button" class="btn btn-primary" data-next>@next</button></div>
 </section>
 
-@if (edit is null)
+@if (flowing)
 {
 <section class="stack" data-step="buyIn" hidden>
 <partial name="_StepHead" model='new StepHead(back, T["Steps.BuyIn.Title"])' />
@@ -208,7 +211,7 @@
 <partial name="_StepError" model='"st-held"' /></div><label class="check" data-held-pair hidden><input type="checkbox" id="st-held-pair"> @T["Steps.Figures.Pair"]</label></div>
 <div class="field" data-of="barbell" data-load-unit="kg" hidden><label for="st-barbell">@T["Steps.Figures.Barbell"] <span class="optional">@T["Optional"]</span></label><div class="with-unit"><input class="input input-num input-w6" type="text" id="st-barbell" inputmode="decimal" maxlength="6" autocomplete="off" aria-describedby="st-barbell-err"><span class="unit">kg</span></div>
 <partial name="_StepError" model='"st-barbell"' /></div>
-<div class="actionbar"><button type="button" class="btn btn-primary" data-next data-add="@T[edit is null ? "Steps.Figures.Add" : "Edit.Ok"]" data-save="@T[edit is null ? "Steps.Figures.Save" : "Edit.Ok"]"></button></div>
+<div class="actionbar"><button type="button" class="btn btn-primary" data-next data-add="@T[flowing ? "Steps.Figures.Add" : "Edit.Ok"]" data-save="@T[flowing ? "Steps.Figures.Save" : "Edit.Ok"]"></button></div>
 </section>
 
 @* #769, #795: the sets of a movement, one row each. *@
@@ -226,7 +229,7 @@
 <div class="actionbar"><button type="button" class="btn btn-primary" data-next>@T["Edit.Ok"]</button></div>
 </section>
 
-@if (edit is null)
+@if (flowing)
 {
 @* #745: a Force part. A lift is chosen among the tiles of « moves », its lines are listed here, and one line is its sets. *@
 <section class="stack" data-step="lift" hidden>
@@ -248,14 +251,14 @@
 <div class="field"><label for="st-load">@T["Steps.Force.Series.Load"]</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="st-load" inputmode="decimal" maxlength="6" autocomplete="off" aria-describedby="st-load-hint st-load-err"><span class="unit">@T["Unit.Kg"]</span></div>
 <p class="hint" id="st-load-hint"></p>
 <partial name="_StepError" model='"st-load"' /></div>
-@if (edit is not null && Settings.WarmupEnabled)
+@if (!flowing && Settings.WarmupEnabled)
 {
 <label class="check" hidden><input type="checkbox" id="st-warm-set"> @T["Field.Warmup"]</label>
 }
 <div class="actionbar"><button type="button" class="btn btn-primary" data-next>@next</button></div>
 </section>
 
-@if (edit is null)
+@if (flowing)
 {
 <section class="stack" data-step="parts" hidden>
 <partial name="_StepHead" model='new StepHead(back, T["Steps.Parts.Title"])' />
@@ -287,10 +290,10 @@ else if (edit is { Planning: false })
 {
 <div><partial name="_RpeFields" model='new RpeFields("rpe", "Rpe", Model.Rpe, Optional: true)' /></div>
 }
-<div class="actionbar"><button type="button" class="btn btn-primary" data-next>@(edit is { Validating: true } ? T["Steps.Continue"].Value : next)</button></div>
+<div class="actionbar"><button type="button" class="btn btn-primary" data-next>@(filled is not null || edit is { Validating: true } ? T["Steps.Continue"].Value : next)</button></div>
 </section>
 
-@if (edit is null)
+@if (flowing)
 {
 <section class="stack" data-step="rpe" hidden>
 <partial name="_StepHead" model='new StepHead(back, T["Steps.Rpe.Title"], T["Steps.Rpe.Eyebrow"])' />
@@ -318,7 +321,15 @@ else if (edit is { Planning: false })
 }
 else
 {
+@if (edit is not null)
+{
 <partial name="_EditSteps" model="edit" />
+}
+else
+{
+<partial name="_FilledSteps" model="filled" />
+}
+<partial name="_EditPart" model="Model" />
 }
 </form>
 
@@ -366,7 +377,11 @@ else
 <template data-copy="edit-set-pick"><span><select class="input input-num set-edit-n" data-label="@T["Edit.Sets.Cell", "{0}", "{1}"]" aria-describedby="st-set-err"></select><span class="unit"></span></span></template>
 <template data-copy="edit-set-warm"><label class="check set-edit-warm"><input type="checkbox" data-label="@T["Sets.Warmup.Label", "{0}"]"> @T["Field.Warmup"]</label></template>
 
-@if (edit is not null)
+@if (!flowing)
 {
 <partial name="_EditCopies" />
+}
+@if (filled is not null)
+{
+<template data-copy="filled-card"><li class="card card-link stack-sm"><div class="session-head"><h2 class="part-label"><a class="stretched part-kind" href="#"></a></h2><span class="row-end session-head-chev beside-menu num"><strong></strong></span><partial name="_LineMenu" /></div><div class="part-tiles"><partial name="_StepTiles" /></div></li></template>
 }

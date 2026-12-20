@@ -368,6 +368,8 @@ const flow = (() => {
       return false;
     }
   };
+  // A new session that opens already filled (#796) is found again at its own address only.
+  const address = text.edit === 'new' ? location.pathname + location.search : null;
   let timer = null;
   // False while the page shows something else than the draft: a change of the outbox being corrected.
   let drafting = true;
@@ -377,7 +379,7 @@ const flow = (() => {
     timer = null;
     if (!drafting) return;
     // A draft goes on from the state of the session it was made from (#200).
-    if (edit) state.version = $('input[name="Version"]').value;
+    if (text.sessionId) state.version = $('input[name="Version"]').value;
     // A session with no part left keeps no draft, nor does one corrected back to what it was.
     if (edit ? edit.dirty() : isFree() ? state.parts.some(started) : state.parts.length > 0) localStorage.setItem(KEY, JSON.stringify(state));
     else localStorage.removeItem(KEY);
@@ -1566,7 +1568,7 @@ const flow = (() => {
     const on = (selector) => event.target.closest(selector);
     if (on('[data-back]')) {
       // From the first step, the arrow leaves the flow by its link.
-      if (!edit && depth() === 0 && STEPS[at.step].before() === null) return;
+      if (depth() === 0 && (edit ? edit.leaves() : STEPS[at.step].before() === null)) return;
       event.preventDefault();
       goBack();
     } else if (on('[data-next]')) {
@@ -1649,7 +1651,7 @@ const flow = (() => {
     if (at.step === 'rest' && !isAmong(at)) part().rest = $('#st-rest').value;
     if (at.step === 'round' && inBlocks(part()) && !part().bySets) blockOf(at).rounds = $('#st-rounds').value.trim();
     const date = $('#date');
-    state.date = !edit && date.value === date.defaultValue ? null : date.value;
+    state.date = !text.sessionId && date.value === date.defaultValue ? null : date.value;
     state.rpe = $('input[name="Rpe"]:checked')?.value || null;
     state.notes = $('#notes').value;
     changed();
@@ -1748,14 +1750,19 @@ const flow = (() => {
   const ORDER = ['type', 'time', 'rest', 'text', 'buyIn', 'round', 'moves', 'figures', 'sets', 'lift', 'series', 'parts', 'end', 'rpe', 'summary'];
 
   // Another session was begun and not saved: it is taken up again, or erased by choice (#795). Nothing is kept meanwhile.
-  const askFirst = (kept) => {
+  const askFirst = (kept, free) => {
     drafting = false;
+    if (edit) take(edit.opened());
     const waiting = section('waiting');
     for (const each of $$(':scope > section[data-step]')) each.hidden = each !== waiting;
-    $('h1', waiting).textContent = text.textFree;
-    $('[data-eyebrow]', waiting).textContent = text.textFreeStart;
+    $('h1', waiting).textContent = edit ? state.title : free ? text.textFree : text.textFlow;
+    $('[data-eyebrow]', waiting).textContent = free ? text.textFreeStart : text.textNew;
     $('[data-waiting]', waiting).textContent = format($('[data-waiting]', waiting).dataset.waiting, kept.parts.map(titleOf).join(' + '));
     $('[data-take-up]', waiting).addEventListener('click', () => {
+      if (edit || kept.address) {
+        location.assign(kept.address ?? `${text.stepsAt}${kept.entry === 'renfo' ? '?type=accessory' : ''}`);
+        return;
+      }
       drafting = true;
       take(kept);
       replace(state.at);
@@ -1763,8 +1770,8 @@ const flow = (() => {
     $('[data-erase]', waiting).addEventListener('click', () => {
       localStorage.removeItem(KEY);
       drafting = true;
-      state.entry = 'renfo';
-      replace(begun());
+      if (free) state.entry = 'renfo';
+      replace(edit ? edit.first() : begun());
     });
   };
 
@@ -1784,12 +1791,15 @@ const flow = (() => {
     const kept = correcting() ? null : read(localStorage.getItem(KEY));
     // « Renfo libre » by its address: the copy of the page kept for offline use is the one of « WOD libre ».
     const free = !edit && new URLSearchParams(location.search).get('type') === 'accessory' && section('sets') !== null;
-    if (free) {
-      for (const link of $$('[data-back]')) link.href = text.freeBack;
-      if (kept && kept.entry !== 'renfo' && !history.state?.flow) {
-        askFirst(kept);
-        return;
-      }
+    if (free) for (const link of $$('[data-back]')) link.href = text.freeBack;
+    // The copy kept for offline use holds no session to start from: there is only a draft or a waiting entry to show.
+    if (address && !text.session && !correcting() && kept?.address !== address) {
+      location.replace('/offline');
+      return;
+    }
+    if (kept && !text.sessionId && ((kept.address ?? null) !== address || (free && kept.entry !== 'renfo' && !history.state?.flow))) {
+      askFirst(kept, free);
+      return;
     }
     if (!kept && edit) {
       take(edit.opened());
@@ -1804,7 +1814,7 @@ const flow = (() => {
     take(kept);
     // Reloaded, the page is where it was; opened again, it says that the entry goes on.
     const reloaded = history.state?.flow;
-    if (edit) $('input[name="Version"]').value = state.version;
+    if (text.sessionId) $('input[name="Version"]').value = state.version;
     replace(reloaded ?? (edit ? edit.first() : state.at), false);
     if (reloaded) return;
     const notice = copyOf('draft');
@@ -1824,7 +1834,7 @@ const flow = (() => {
   if (text.edit) {
     edit = correctSteps({
       sets,
-      form, text, $, $$, section, copy, draw, whole, clock, kgText, go, replace, depth, fail, clear, changed, read, empty, forget, dayOf, sayMax, linesOf, shapeOf, scoreFieldsOf, problemOf, checkScore, started,
+      form, text, $, $$, section, copy, draw, whole, clock, kgText, go, replace, depth, fail, clear, changed, read, empty, forget, dayOf, drawTiles, address, sayMax, linesOf, shapeOf, scoreFieldsOf, problemOf, checkScore, started,
       inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, inTurn, emomSeconds, warmSaid, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, forceLine, maxOf, loadUnit, buyInOf, linesIn, lineCount, forceSets, newBlock,
       at: () => at,
       ahead,
