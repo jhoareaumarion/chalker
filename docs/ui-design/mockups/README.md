@@ -216,6 +216,32 @@ ADR 0054, mockup #766. « Modifier » turns the session’s page into its editin
 | `modifier-cas-repos.html` | A rest line: Its duration. | #769 |
 | `modifier-cas-temps.html` | The time of an EMOM in intervals: The length of an interval and how many. | #770 |
 
+### Start from a filled session
+
+ADR 0054, mockup #794. « Renfo libre », « Refaire un autre jour » and a benchmark open the steps already filled; `rempli.html` shows them side by side.
+
+| File | What it shows | Issues |
+| --- | --- | --- |
+| `rempli.html` | Every page side by side: For the owner’s review. | #794 |
+| `rempli-benchmark.html` | Benchmark: date and score: The first page once the version is chosen. | #797 |
+| `rempli-benchmark-a-venir.html` | Benchmark: a date to come: Only the date. | #797 |
+| `rempli-benchmark-rpe.html` | Benchmark: the RPE: Optional. | #797 |
+| `rempli-benchmark-resume.html` | Benchmark: the summary: Fran · Rx keeps its name. | #797 |
+| `rempli-benchmark-modifie.html` | Benchmark: modified: Said before saving. | #797 |
+| `rempli-benchmark-resume-a-venir.html` | Benchmark: the plan: No score. | #797 |
+| `rempli-benchmark-wod.html` | Benchmark: its movements: To say what was changed. | #797 |
+| `rempli-renfo-vide.html` | Renfo libre: the first page: By sets, or by rounds. | #795 |
+| `rempli-renfo.html` | Renfo libre: by sets: Each movement has its sets. | #795 |
+| `rempli-renfo-rounds.html` | Renfo libre: by rounds: A circuit. | #795 |
+| `rempli-renfo-series.html` | Renfo libre: the sets: One row per set. | #795 |
+| `rempli-renfo-date.html` | Renfo libre: the date: Then the RPE. | #795 |
+| `rempli-renfo-rpe.html` | Renfo libre: the RPE: Optional. | #795 |
+| `rempli-renfo-resume.html` | Renfo libre: the summary: Before saving. | #795 |
+| `rempli-refaire.html` | Refaire: a WOD: Now is proposed, the score comes next. | #796 |
+| `rempli-refaire-a-venir.html` | Refaire: a Renfo: Planned the next day, in one tap. | #796 |
+| `rempli-refaire-date.html` | Refaire: the date: To choose another day. | #796 |
+| `rempli-brouillon.html` | A draft waits: Taken up again, or erased by choice. | #795, #796, #797 |
+
 ### Planned WODs
 
 ADR 0049, mockup #644: their cards, their validation and their run.
