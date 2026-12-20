@@ -4,10 +4,10 @@
 @* The chosen lifts that interfere (#546); the script hides a pair once one of its lifts is gone. *@
 @if (Model.Pairs.Count > 0)
 {
-<div class="alert alert-warn" role="status" data-pairs><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p class="alert-title">@T["Plan.Pr.Warn.Title"]</p>
+<div class="alert alert-warn" role="status" data-lift-pairs><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p class="alert-title">@T["Plan.Pr.Warn.Title"]</p>
 @foreach (var pair in Model.Pairs)
 {
-<p data-pair="@pair.First.Lift.Id @pair.Second.Lift.Id"><strong>@T["Plan.Pr.Warn.Pair", pair.First.Lift.Name, pair.Second.Lift.Name]</strong> : @Model.Reason(pair). @T[pair.Interference.Level == InterferenceLevel.Strong ? "Plan.Pr.Warn.Advice.Strong" : "Plan.Pr.Warn.Advice.Moderate"]</p>
+<p data-lift-pair="@pair.First.Lift.Id @pair.Second.Lift.Id"><strong>@T["Plan.Pr.Warn.Pair", pair.First.Lift.Name, pair.Second.Lift.Name]</strong> : @Model.Reason(pair). @T[pair.Interference.Level == InterferenceLevel.Strong ? "Plan.Pr.Warn.Advice.Strong" : "Plan.Pr.Warn.Advice.Moderate"]</p>
 }
 </div></div>
 }

@@ -382,9 +382,9 @@ const correctSteps = (flow) => {
       length.hidden = lifts.length === 0 || !parts.every(isForce);
       $('strong', length).textContent = lifts.length === 1 ? format(length.dataset.one, minutes) : format(length.dataset.other, lifts.length, minutes);
     }
-    const pairs = $$('[data-pair]');
-    for (const pair of pairs) pair.hidden = !pair.dataset.pair.split(' ').every((id) => lifts.some(({ lift }) => lift.id === id));
-    if (pairs.length > 0) $('[data-pairs]').hidden = pairs.every((pair) => pair.hidden);
+    const pairs = $$('[data-lift-pair]');
+    for (const pair of pairs) pair.hidden = !pair.dataset.liftPair.split(' ').every((id) => lifts.some(({ lift }) => lift.id === id));
+    if (pairs.length > 0) $('[data-lift-pairs]').hidden = pairs.every((pair) => pair.hidden);
   };
   const filledCard = (part, p) => {
     const { parts, asked } = state();
