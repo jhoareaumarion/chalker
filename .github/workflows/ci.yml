@@ -108,8 +108,8 @@ jobs:
   app-tests:
     # One runner each, so that the suites do not share a processor. Each builds its own project: they run at the same
     # time, and handing a common build over takes longer than it saves.
-    # The browser tests are split by the first letter of their class. The second half is all that the first leaves
-    # out, so a new class always runs.
+    # The browser tests are split by the first letter of their class, so that the halves take about the same time
+    # (#787). The second half is all that the first leaves out, so a new class always runs.
     name: ${{ matrix.name }}
     needs: changes
     if: needs.changes.outputs.app == 'true'
@@ -121,10 +121,10 @@ jobs:
             project: tests/Chalker.Web.Tests
           - name: e2e-1
             project: tests/Chalker.E2E.Tests
-            filter: --filter-class "Chalker.E2E.Tests.O*" "Chalker.E2E.Tests.S*"
+            filter: --filter-class "Chalker.E2E.Tests.C*" "Chalker.E2E.Tests.O*" "Chalker.E2E.Tests.S*"
           - name: e2e-2
             project: tests/Chalker.E2E.Tests
-            filter: --filter-not-class "Chalker.E2E.Tests.O*" "Chalker.E2E.Tests.S*"
+            filter: --filter-not-class "Chalker.E2E.Tests.C*" "Chalker.E2E.Tests.O*" "Chalker.E2E.Tests.S*"
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -89,6 +89,12 @@ public sealed class BrowserApp : ChalkerFactory
                 }
 
                 await app.Answering;
+                if (context.Request.Path == "/sw.js")
+                {
+                    await AnswerWorker(context);
+                    return;
+                }
+
                 await nextMiddleware(context);
                 if (app.LosingAnswers && HttpMethods.IsPost(context.Request.Method))
                 {
@@ -97,5 +103,25 @@ public sealed class BrowserApp : ChalkerFactory
             });
             next(pipeline);
         };
+
+        /// <summary>
+        /// The worker spaces the pages it copies, to spare the server: about 90 pages, 13 s in every test that waits
+        /// for them (#787). The tests do without, the application keeps it.
+        /// </summary>
+        private static async Task AnswerWorker(HttpContext context)
+        {
+            const string Spacing = "await pause(150);";
+            var file = context.RequestServices.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider.GetFileInfo("sw.js");
+            using var reader = new StreamReader(file.CreateReadStream());
+            var worker = await reader.ReadToEndAsync(context.RequestAborted);
+            if (!worker.Contains(Spacing, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException($"sw.js no longer holds \"{Spacing}\": change it here too.");
+            }
+
+            context.Response.ContentType = "text/javascript";
+            context.Response.Headers.CacheControl = "no-cache";
+            await context.Response.WriteAsync(worker.Replace(Spacing, "", StringComparison.Ordinal), context.RequestAborted);
+        }
     }
 }
