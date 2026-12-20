@@ -36,9 +36,14 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
         { "Renfo of rounds, with a loaded hold", true, "Type=accessory;Times=4;Movements[0]={DB Row};Movements[1]={Plank};Reps[0]=12;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=22,5;Qty[0].Pair=true;Qty[1].Line=1;Qty[1].Unit=kg;Qty[1].Value=10;Qty[1].ExtraUnit=s;Qty[1].ExtraValue=45" },
         { "Rest", true, "Type=rest;Rest=2:30" },
         { "Text", true, "Type=free_form;Description=Mobilité hanches\nCourse" },
-        { "Sets that differ", false, "Type=accessory;Movements[0]={Bench press};Reps[0]=10;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=50;Qty[0].Warmup=true;MoreSets[0].Line=0;MoreSets[0].Reps=8;MoreSets[0].Unit=kg;MoreSets[0].Value=60" },
-        { "A rest among the movements", false, "Type=accessory;Movements[0]={Pull-up};Movements[1]={Rest};Reps[0]=10;Reps[1]=1:30;Qty[0].Line=0" },
-        { "Half a metre", false, "Type=for_time;Movements[0]={Run};Qty[0].Line=0;Qty[0].Unit=m;Qty[0].Value=0,5;Outcome=finished;TimeMin=1;TimeSec=0" },
+        { "Sets that differ", true, "Type=accessory;Movements[0]={Bench press};Movements[1]={DB Row};Movements[2]={Rest};Reps[0]=10;Reps[1]=12;Reps[2]=1:30;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=50;Qty[1].Line=1;Qty[1].Unit=kg;Qty[1].Value=17,5;Qty[1].Pair=true;MoreSets[0].Line=0;MoreSets[0].Reps=8;MoreSets[0].Unit=kg;MoreSets[0].Value=62,5;MoreSets[1].Line=0;MoreSets[1].Reps=6;MoreSets[1].Unit=kg;MoreSets[2].Line=1;MoreSets[2].Reps=12;MoreSets[2].Unit=kg;MoreSets[2].Value=17,5;MoreSets[2].Pair=true" },
+        { "Rests that differ", true, "Type=accessory;Movements[0]={Pull-up};Movements[1]={Rest};Reps[0]=10;Reps[1]=1:00;Qty[0].Line=0;Qty[1].Line=1;MoreSets[0].Line=0;MoreSets[0].Reps=8;MoreSets[1].Line=1;MoreSets[1].Reps=1:30" },
+        { "Loaded holds that differ", true, "Type=accessory;Movements[0]={Plank};Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=10;Qty[0].ExtraUnit=s;Qty[0].ExtraValue=45;MoreSets[0].Line=0;MoreSets[0].Unit=kg;MoreSets[0].Value=15;MoreSets[0].ExtraUnit=s;MoreSets[0].ExtraValue=30" },
+        { "AMRAP by sets", true, "Type=amrap;DurationMin=12;Movements[0]={Burpee};Movements[1]={Ski erg};Reps[0]=10;Qty[0].Line=0;Qty[1].Line=1;Qty[1].Unit=cal;Qty[1].Value=10;MoreSets[0].Line=0;MoreSets[0].Reps=10;MoreSets[1].Line=0;MoreSets[1].Reps=8;MoreSets[2].Line=1;MoreSets[2].Unit=cal;MoreSets[2].Value=10;MoreSets[3].Line=1;MoreSets[3].Unit=cal;MoreSets[3].Value=10;Rounds=3;LastRoundState=partial;LastRound[0]=5;LastRound[1]=0" },
+        { "Minutes, calories per hour and a half calorie", true, "Type=for_time;Movements[0]={Run};Movements[1]={Row erg};Movements[2]={Echo bike};Qty[0].Line=0;Qty[0].Unit=min;Qty[0].Value=5;Qty[1].Line=1;Qty[1].Unit=cal/h;Qty[1].Value=900;Qty[2].Line=2;Qty[2].Unit=cal;Qty[2].Value=14,5;Outcome=finished;TimeMin=8;TimeSec=42" },
+        { "Sets with a warm-up", false, "Type=accessory;Movements[0]={Bench press};Reps[0]=10;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=50;Qty[0].Warmup=true;MoreSets[0].Line=0;MoreSets[0].Reps=8;MoreSets[0].Unit=kg;MoreSets[0].Value=60" },
+        { "A rest among the movements", true, "Type=accessory;Movements[0]={Pull-up};Movements[1]={Rest};Reps[0]=10;Reps[1]=1:30;Qty[0].Line=0" },
+        { "Half a metre", true, "Type=for_time;Movements[0]={Run};Qty[0].Line=0;Qty[0].Unit=m;Qty[0].Value=0,5;Outcome=finished;TimeMin=1;TimeSec=0" },
         { "Words beside the movements", false, "Type=amrap;DurationMin=12;Description=En partner;Movements[0]={Burpee};Reps[0]=10;Qty[0].Line=0;Rounds=5;ExtraReps=3" },
         { "A warm-up and a note", false, "Type=strength;ForceCapMin=12;Warmup=true;Note=Ceinture;Lifts[0]={Back squat};Sets[0].Lift=0;Sets[0].Reps=5;Sets[0].Load=60;Sets[0].Warmup=true;Sets[1].Lift=0;Sets[1].Reps=5;Sets[1].Load=80" },
         { "The search for a first max", false, "Type=strength;ForceCapMin=20;FirstPrSearch=true;Lifts[0]={Back squat};Sets[0].Lift=0;Sets[0].Reps=1;Sets[0].Load=80;Sets[0].Reserve=2" },
@@ -67,6 +72,23 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal((kind, HttpStatusCode.Redirect), (kind, saved.StatusCode));
         Assert.Equal(before, await Dump());
+    }
+
+    // #769: what the script gets to show the sets one by one.
+    [Fact]
+    public async Task Sets_are_given_with_their_units_and_a_renfo_of_sets_says_it_is_one()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        async Task<JsonElement> Part(string fields) => JsonElement.Parse((await (await browser.Get($"/sessions/{await Log(browser, fields)}/edit")).ReadHtml()).QuerySelector("#steps-form")!.GetAttribute("data-session")!).GetProperty("parts")[0];
+        static string Said(JsonElement line) => $"{line.GetProperty("series")} {line.GetProperty("cols")} {(line.GetProperty("rows").ValueKind == JsonValueKind.Null ? "" : string.Join(' ', line.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("v").GetRawText())))} {line.GetProperty("rests")}";
+
+        var renfo = await Part("Type=accessory;Movements[0]={Bench press};Movements[1]={Rest};Movements[2]={Plank};Reps[0]=10;Reps[1]=1:15;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=50;Qty[1].Line=1;Qty[2].Line=2;Qty[2].Unit=s;Qty[2].Value=45;MoreSets[0].Line=0;MoreSets[0].Reps=10;MoreSets[0].Unit=kg;MoreSets[0].Value=50");
+        var forTime = await Part("Type=for_time;Movements[0]={Burpee};Movements[1]={Rest};Reps[0]=10;Reps[1]=1:00;Qty[0].Line=0;Qty[1].Line=1;MoreSets[0].Line=0;MoreSets[0].Reps=10;Outcome=finished;TimeMin=8;TimeSec=42");
+
+        Assert.True(renfo.GetProperty("bySets").GetBoolean());
+        Assert.Equal(["""1 ["reps","kg"] ["10","50"] ["10","50"] """, """1   ["75","75"]""", """1 ["s","kg"] ["45",""] """], renfo.GetProperty("blocks")[0].GetProperty("lines").EnumerateArray().Select(Said));
+        Assert.False(forTime.GetProperty("bySets").GetBoolean());
+        Assert.Equal(["2   ", """1   ["60"]"""], forTime.GetProperty("blocks")[0].GetProperty("lines").EnumerateArray().Select(Said));
     }
 
     [Fact]

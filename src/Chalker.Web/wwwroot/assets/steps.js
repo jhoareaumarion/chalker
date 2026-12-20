@@ -32,7 +32,33 @@ const flow = (() => {
   // come follows its date, like a new session (#768).
   const ahead = () => (['plan', 'done'].includes(text.edit) ? text.edit === 'plan' : isAhead(form));
   let edit = null;
-  const countOf = (line) => (line.max ? 0 : Number(line.count === 's' ? line.seconds : line.n));
+  // What one set of a line is done in, as typed on the page of its figures.
+  const amountOf = (line) => (line.max ? 0 : Number(line.count === 's' ? line.seconds : line.n));
+  // A saved movement may have several sets (#769, SessionSteps.cs): `series` of the same one, or `rows`, each with a number
+  // for every unit of `cols`. A rest among the movements has its `rests`, one per set, in seconds.
+  const numberOf = (typed) => Number(String(typed).replace(',', '.'));
+  const COUNTED = { cal: 1, m: 1, s: 1, min: 60 };
+  const unitCounted = (line) => (line.rows ? { min: 's' }[line.cols.find((unit) => unit in COUNTED)] ?? line.cols.find((unit) => unit in COUNTED) ?? 'reps' : line.count);
+  // What each set counts, as the server does (SessionInput.SetCounts).
+  const setCounts = (line) => {
+    if (line.rests) return [];
+    if (!line.rows) return Array(Number(line.series ?? 1)).fill(amountOf(line)).filter((count) => count > 0);
+    return line.rows.map(({ v }) => {
+      const amount = line.cols.findIndex((unit, c) => unit in COUNTED && v[c] !== '');
+      const c = amount < 0 ? line.cols.indexOf('reps') : amount;
+      return c < 0 ? 0 : Math.floor(numberOf(v[c] || 0) * (COUNTED[line.cols[c]] ?? 1));
+    }).filter((count) => count > 0);
+  };
+  // One set of each movement is one round of an AMRAP (#684): the rounds are then counted, not typed; null otherwise.
+  const madeRounds = (part) => {
+    const counting = part.lines.map(setCounts).filter((counts) => counts.length > 0);
+    return counting.length > 0 && counting.every((counts) => counts.length > 1) ? Math.min(...counting.map((counts) => counts.length)) : null;
+  };
+  // What a line counts in one round of its part.
+  const countOf = (part, line) => {
+    const counts = setCounts(line);
+    return madeRounds(part) === null ? counts.reduce((sum, count) => sum + count, 0) : counts.at(-1) ?? 0;
+  };
   // #750: the lines of the buy-in, kept aside while its box is not ticked. They are in none of the figures of a round.
   const buyInOf = (part) => (part.withBuyIn ? part.buyIn : []);
   const isForTime = (part) => part?.type === 'for_time';
@@ -70,8 +96,9 @@ const flow = (() => {
   const started = (part) => (isRest(part) ? part.given === true : isText(part) ? part.text.trim() !== '' : linesIn(part).length > 0 || part.buyIn.length > 0);
   const isEmom = (part) => part?.type === 'emom';
   // An EMOM has one number (#743).
-  const unitOf = (part) => (isMax(part) || isEmom(part) ? 'reps' : part.score.unit);
-  const roundOf = (part) => part.lines.reduce((sum, line) => sum + countOf(line), 0);
+  const unitOf = (part) => (isMax(part) || isEmom(part) ? 'reps' : madeRounds(part) !== null ? 'rounds' : part.score.unit);
+  const roundsGiven = (part) => madeRounds(part) ?? part.score.rounds;
+  const roundOf = (part) => part.lines.reduce((sum, line) => sum + countOf(part, line), 0);
   const typeName = (type) => $(`[data-type="${type}"] .pick-name`).textContent;
   // « For Time · cap 15′ », « For Time », or « 2× AMRAP 12′ ».
   const titleOf = (part) => {
@@ -108,7 +135,30 @@ const flow = (() => {
 
   const loadUnit = (load) => $(`[data-of="${load}"]`).dataset.loadUnit;
   // "15 reps · 9 kg" in a list, "15 · 9 kg" on a tile of the summary; "0:30 · 60 cm" in an EMOM, counted in seconds.
-  const said = (line, short = false) => [
+  const times = (count, words) => (count > 1 ? `${count} × ${words}` : words);
+  const alike = (values) => values.every((value) => value === values[0]);
+  // « 4 × 1:15 », or « 1:00 · 1:30 · 2:00 ».
+  const restsSaid = ({ rests }) => {
+    const each = rests.map((seconds) => (seconds === '' ? '–' : clock(Number(seconds))));
+    return alike(each) ? times(each.length, each[0]) : each.join(' · ');
+  };
+  // « 4 × 10 reps · 17,5 kg ×2 », or « 10 · 8 · 10 · 12 reps · 20 à 40 kg » when the sets differ.
+  const rowsSaid = ({ cols, rows }) => cols.map((unit, c) => {
+    const values = rows.map(({ v }) => v[c]);
+    const given = values.filter((value) => value !== '');
+    if (given.length === 0) return '';
+    const pair = unit === 'kg' && rows.some((row) => row.pair) ? ' ×2' : '';
+    if (['kg', 'cm'].includes(unit)) {
+      given.sort((one, other) => numberOf(one) - numberOf(other));
+      return `${given[0] === given.at(-1) ? given[0] : format(text.textRange, given[0], given.at(-1))} ${unit}${pair}`;
+    }
+    const inTime = unit === 's' && given.every((value) => /^\d+$/.test(value));
+    const measure = (value) => (value === '' ? '–' : inTime ? clock(Number(value)) : value);
+    if (alike(values)) return times(values.length, unit === 'reps' ? reps(Number(values[0])) : inTime ? measure(values[0]) : `${values[0]} ${unit}`);
+    return `${values.map(measure).join(' · ')}${inTime ? '' : ` ${unit}`}`;
+  }).filter(Boolean).join(' · ');
+  const said = (line, short = false) => (line.rests ? restsSaid(line) : line.rows ? rowsSaid(line) : times(Number(line.series ?? 1), oneSaid(line, short)));
+  const oneSaid = (line, short) => [
     line.max ? text.textMax : line.count === 's' ? clock(Number(line.seconds)) : line.count === 'reps' ? (short ? line.n : reps(Number(line.n))) : `${line.n} ${line.count}`,
     line.load && line.value ? `${line.value} ${loadUnit(line.load)}${line.pair ? ' ×2' : ''}` : '',
     // A movement of a Renfo held for a time, with its load (#746).
@@ -123,17 +173,40 @@ const flow = (() => {
   const isCapped = (part) => part.withCap && part.score.outcome === 'capped';
 
   const extraOf = (part) => (part.score.last === 'total' ? whole(part.score.extra || '0', 0, 99999) ?? 0
-    : part.lines.reduce((sum, line) => sum + (whole(line.done, 0, countOf(line)) ?? 0), 0));
+    : part.lines.reduce((sum, line) => sum + (whole(line.done, 0, countOf(part, line)) ?? 0), 0));
   const scoreOf = (part) => {
     if (isForTime(part)) return isCapped(part) ? format(text.textCapped, part.score.missing || '0') : clock(secondsOf(part.score.time));
     const inReps = unitOf(part) === 'reps';
     const extra = inReps ? whole(part.score.total, 0, 99999) ?? 0 : extraOf(part);
-    const rounds = inReps ? 0 : whole(part.score.rounds, 0, 999) ?? 0;
+    const rounds = inReps ? 0 : whole(roundsGiven(part), 0, 999) ?? 0;
     if (rounds === 0) return reps(extra);
     return extra === 0 ? format(text.textRounds, rounds) : format(text.textExtra, rounds, extra);
   };
 
-  // The fields of the session form (SessionForm.cs), one quantity per line.
+  // The sets of a line as the session form has them: its reps, or the time of a rest, then a quantity, and in a Renfo the one
+  // beside it: the load is the quantity of the line, and the time is beside it (#746).
+  const setsOf = (part, line) => {
+    if (line.rests) return line.rests.map((seconds) => ({ reps: seconds === '' ? '' : clock(Number(seconds)), quantities: [] }));
+    if (line.rows) {
+      return line.rows.map(({ v, pair, was }) => ({
+        reps: v[line.cols.indexOf('reps')] ?? '',
+        quantities: line.cols.map((unit, c) => ({ unit, value: v[c], pair: unit === 'kg' && pair, was: was?.[c] }))
+          .filter(({ unit, value }) => unit !== 'reps' && value !== '')
+          .sort((one, other) => (other.unit === 'kg') - (one.unit === 'kg')),
+      }));
+    }
+    const counted = line.count !== 'reps' && !isEmom(part);
+    const held = counted && isRenfo(part) && line.count === 's' && line.kg;
+    const set = {
+      reps: line.count === 'reps' && !line.max ? line.n : '',
+      quantities: held ? [{ unit: 'kg', value: line.kg, pair: line.kgPair }, { unit: 's', value: amountOf(line) }]
+        : counted ? [{ unit: line.count, value: amountOf(line) }]
+          : line.value ? [{ unit: loadUnit(line.load), value: line.value, pair: line.pair }] : [],
+    };
+    return Array(Number(line.series ?? 1)).fill(set);
+  };
+
+  // The fields of the session form (SessionForm.cs).
   const shapeOf = (part) => {
     const fields = [];
     const add = (name, value) => fields.push([name, String(value ?? '')]);
@@ -177,28 +250,33 @@ const flow = (() => {
     }
     add('Times', part.times);
     const buyIn = buyInOf(part);
+    let more = 0;
     [...buyIn, ...linesIn(part)].forEach((line, i) => {
+      const [first, ...others] = setsOf(part, line);
       if (i < buyIn.length) add('BuyIn', i);
       add(`Movements[${i}]`, line.id);
-      add(`Reps[${i}]`, line.count === 'reps' && !line.max ? line.n : '');
+      add(`Reps[${i}]`, first.reps);
       if (emom) {
         add(`Intervals[${i}].Line`, i);
         add(`Intervals[${i}].Value`, clock(Number(line.seconds)));
       }
-      const counted = line.count !== 'reps' && !emom;
       add(`Qty[${i}].Line`, i);
-      if (counted && isRenfo(part) && line.count === 's' && line.kg) {
-        // A time and its load: the load is the quantity of the line, and the time is beside it (#746).
-        add(`Qty[${i}].Unit`, 'kg');
-        add(`Qty[${i}].Value`, line.kg);
-        if (line.kgPair) add(`Qty[${i}].Pair`, 'true');
-        add(`Qty[${i}].ExtraUnit`, 's');
-        add(`Qty[${i}].ExtraValue`, countOf(line));
-        return;
+      const quantitiesOf = (name, { quantities: [own, beside] }) => {
+        add(`${name}.Unit`, own?.unit);
+        add(`${name}.Value`, own?.value);
+        if (own?.pair) add(`${name}.Pair`, 'true');
+        if (own?.was) add(`${name}.Original`, own.was);
+        if (!beside) return;
+        add(`${name}.ExtraUnit`, beside.unit);
+        add(`${name}.ExtraValue`, beside.value);
+      };
+      quantitiesOf(`Qty[${i}]`, first);
+      for (const set of others) {
+        add(`MoreSets[${more}].Line`, i);
+        add(`MoreSets[${more}].Reps`, set.reps);
+        quantitiesOf(`MoreSets[${more}]`, set);
+        more += 1;
       }
-      add(`Qty[${i}].Unit`, counted ? line.count : line.value ? loadUnit(line.load) : '');
-      add(`Qty[${i}].Value`, counted ? countOf(line) : line.value);
-      if (!counted && line.value && line.pair) add(`Qty[${i}].Pair`, 'true');
     });
     return fields;
   };
@@ -207,7 +285,7 @@ const flow = (() => {
     const fields = [];
     const add = (name, value) => fields.push([name, String(value ?? '')]);
     const buyIn = buyInOf(part);
-    const { rounds, last, extra, total } = part.score;
+    const { last, extra, total } = part.score;
     if (isEmom(part)) {
       add('TotalReps', total);
       return fields;
@@ -224,7 +302,7 @@ const flow = (() => {
       return fields;
     }
     const unit = unitOf(part);
-    add('Rounds', unit === 'reps' ? '0' : rounds);
+    add('Rounds', unit === 'reps' ? '0' : roundsGiven(part));
     if (unit === 'reps' || last === 'total') {
       add('LastRoundState', 'total');
       add('ExtraReps', (unit === 'reps' ? total : extra) || '0');
@@ -462,6 +540,8 @@ const flow = (() => {
     const unit = { cal: 'cal', m: 'm' }[figure.count];
     const on = (name, shown) => { $(`[data-of="${name}"]`).hidden = !shown; };
     on('unit', figure.machine);
+    // The same set done several times, in a session saved so (#769).
+    on('series', figure.many === true);
     // Max reps is for a movement alone in the rounds (#750).
     on('goal', figure.count === 'reps' && alone());
     on('max', figure.max);
@@ -506,6 +586,8 @@ const flow = (() => {
     $('[data-movement]', root).textContent = figure.name;
     $('[data-movement-figure]', root).replaceChildren($('svg', fill('pick', figure, '.pick-name')));
     $('#st-n').value = figure.n;
+    figure.many ||= Number(figure.series ?? 1) > 1;
+    $('#st-series').value = figure.series ?? '1';
     figure.kg ??= '';
     figure.kgPair ??= false;
     $('#st-held').value = figure.kg;
@@ -558,6 +640,11 @@ const flow = (() => {
     });
   }
   const keepFigures = () => {
+    if (figure.many) {
+      const series = whole($('#st-series').value, 1, Number(text.maxSets));
+      if (series === null) return fail('st-series', text.textSetCount);
+      figure.series = String(series);
+    }
     if (figure.max) {
       // No number to give.
     } else if (figure.count === 's') {
@@ -766,7 +853,8 @@ const flow = (() => {
       if (linesIn(given).length === 0) return ['st-lift', text.textForceEmpty, 0];
       return forceSets(given) > Number(text.maxSets) ? ['st-lift', text.textSetCount, given.blocks.length - 1] : null;
     }
-    if (linesIn(given).length === 0) return ['st-round', text.textEmpty];
+    // Rests alone do not describe a part (#95).
+    if (linesIn(given).every((line) => line.rests)) return ['st-round', text.textEmpty];
     if (inBlocks(given)) {
       const wrong = given.blocks.findIndex((block) => block.lines.length > 0 && whole(block.rounds, 1, 99) === null);
       return wrong < 0 ? null : ['st-rounds', text.textBadBlock, wrong];
@@ -817,11 +905,18 @@ const flow = (() => {
       return box;
     }
     const round = roundOf(given);
+    const made = madeRounds(given);
+    if (made !== null) {
+      // The rounds follow the sets (#684).
+      score.rounds = String(made);
+      field('rounds').readOnly = true;
+      for (const button of $$('[data-less], [data-more]', field('rounds').closest('[data-stepper]'))) button.disabled = true;
+    }
     field('rounds').value = score.rounds;
     field('extra').value = score.extra;
     field('total').value = score.total;
     field(`in-${unitOf(given)}`).checked = true;
-    $('[data-units]', box).hidden = isMax(given);
+    $('[data-units]', box).hidden = isMax(given) || made !== null;
     field('total-hint').hidden = buyInOf(given).length === 0;
     field(`last-${score.last}`).checked = true;
     const hint = field('extra-hint');
@@ -836,13 +931,16 @@ const flow = (() => {
       $('label', tile).htmlFor = input.id;
       input.setAttribute('aria-describedby', `${unit.id} st-p${p + 1}-tiles-err`);
       input.value = line.done ?? '';
-      unit.textContent = format(unit.dataset.text, `${countOf(line)}${line.count === 'reps' ? '' : ` ${line.count}`}`);
+      const counted = unitCounted(line);
+      unit.textContent = format(unit.dataset.text, `${countOf(given, line)}${counted === 'reps' ? '' : ` ${counted}`}`);
+      // A rest, or a movement that counts nothing.
+      tile.hidden = countOf(given, line) === 0;
       input.addEventListener('input', () => { line.done = input.value.trim(); });
       return tile;
     }));
     const follow = () => {
       // The choice made for a round comes back with one.
-      if (!isMax(given)) score.unit = field('in-reps').checked ? 'reps' : 'rounds';
+      if (!isMax(given) && made === null) score.unit = field('in-reps').checked ? 'reps' : 'rounds';
       score.last = field('last-total').checked ? 'total' : 'detail';
       for (const name of ['rounds', 'extra', 'total']) score[name] = field(name).value.trim();
       for (const element of $$('[data-in]', box)) element.hidden = element.dataset.in !== unitOf(given);
@@ -894,7 +992,8 @@ const flow = (() => {
       if (secondsOf(time) > Number(text.maxTime)) return fail(id('time'), text.textBadTime);
       return !given.withCap || secondsOf(time) <= Number(given.cap) * 60 || fail(id('time'), text.textOverCap);
     }
-    const { rounds, last, extra, total } = given.score;
+    const { last, extra, total } = given.score;
+    const rounds = roundsGiven(given);
     if (isEmom(given)) return whole(total, 1, 99999) !== null || fail(id('total'), total === '' ? text.textNoResult : text.textBadResult);
     if (unitOf(given) === 'reps') return whole(total, 1, 99999) !== null || fail(id('total'), total === '' ? text.textNoScore : text.textBadExtra);
     if (whole(rounds, 0, 999) === null) return fail(id('rounds'), text.textBadRounds);
@@ -905,8 +1004,9 @@ const flow = (() => {
       if (typed >= round) return fail(id('extra'), text.textOverRound);
     } else {
       for (const [i, line] of given.lines.entries()) {
-        if (whole(line.done || '0', 0, countOf(line)) !== null) continue;
-        fail(id('tiles'), format(text.textBadTile, line.name, countOf(line)));
+        const most = countOf(given, line);
+        if (most === 0 || whole(line.done || '0', 0, most) !== null) continue;
+        fail(id('tiles'), format(text.textBadTile, line.name, most));
         const input = document.getElementById(id(`lr${i + 1}`));
         input.setAttribute('aria-invalid', 'true');
         input.focus();
@@ -1045,8 +1145,20 @@ const flow = (() => {
     },
     // #747: the one step of a rest between two parts.
     rest: {
-      show: () => put('st-rest', part().rest),
+      show: () => {
+        // A rest between two parts, or one among the movements of a part (#769), taken after each set.
+        const among = at.line === undefined ? null : linesOf(at)[at.line];
+        put('st-rest', among ? among.rests[0] || '60' : part().rest);
+        for (const hint of $$('[data-rest-note]')) hint.hidden = (hint.dataset.restNote === 'sets') !== (among !== null);
+      },
       leave: () => {
+        if (at.line !== undefined) {
+          const line = linesOf(at)[at.line];
+          const given = $('#st-rest').value;
+          // Rests that differ keep their times until another is chosen.
+          if (given !== (line.rests[0] || '60')) line.rests = line.rests.map(() => given);
+          return true;
+        }
         part().given = true;
         return true;
       },
@@ -1270,7 +1382,7 @@ const flow = (() => {
     at = edit ? edit.place(to) : possible(to);
     edit?.tidy(at.step);
     // The figures belong to the tiles they were opened from.
-    state.at = at.step === 'figures' ? here({ step: at.line === undefined ? 'moves' : stepOf(at) }) : at.step === 'series' ? here({ step: blockOf(at).lines.length > 0 ? 'lift' : 'moves' }) : at;
+    state.at = ['figures', 'sets'].includes(at.step) ? here({ step: at.line === undefined ? 'moves' : stepOf(at) }) : at.step === 'series' ? here({ step: blockOf(at).lines.length > 0 ? 'lift' : 'moves' }) : at;
     const now = section(at.step);
     for (const each of $$(':scope > section[data-step]')) each.hidden = each !== now;
     const line = $('[data-eyebrow]', now);
@@ -1401,7 +1513,7 @@ const flow = (() => {
       part().withBuyIn = $('#st-buy-in').checked;
     }
     if (at.step === 'text') part().text = $('#st-text').value;
-    if (at.step === 'rest') part().rest = $('#st-rest').value;
+    if (at.step === 'rest' && at.line === undefined) part().rest = $('#st-rest').value;
     if (at.step === 'round' && inBlocks(part())) blockOf(at).rounds = $('#st-rounds').value.trim();
     const date = $('#date');
     state.date = !edit && date.value === date.defaultValue ? null : date.value;
@@ -1539,9 +1651,10 @@ const flow = (() => {
   if (text.edit) {
     edit = correctSteps({
       form, text, $, $$, section, copy, draw, whole, clock, kgText, go, replace, depth, fail, clear, changed, read, empty, forget, dayOf, sayMax, linesOf, shapeOf, scoreFieldsOf, problemOf, checkScore, started,
-      inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, forceLine, maxOf, loadUnit, countOf, buyInOf, linesIn, lineCount, forceSets, newBlock,
+      inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, forceLine, maxOf, loadUnit, buyInOf, numberOf, alike, linesIn, lineCount, forceSets, newBlock,
       at: () => at,
       ahead,
+      fill,
       state: () => state,
       kilos: (load) => Number(load.replace(',', '.')),
       drawEnd: () => STEPS.end.show(),

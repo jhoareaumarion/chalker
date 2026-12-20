@@ -3,7 +3,7 @@
 // steps.js, which runs after this file, holds the state and the pages it shares with a new session, and hands them over.
 const correctSteps = (flow) => {
   const { form, text, $, $$, section, copy, draw, whole, clock, kgText, at, state, go, replace, depth, fail, clear, changed } = flow;
-  const { inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, forceLine, maxOf, loadUnit, countOf, buyInOf, linesIn, lineCount, forceSets, newBlock } = flow;
+  const { inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, forceLine, maxOf, loadUnit, buyInOf, numberOf, alike, linesIn, lineCount, forceSets, newBlock } = flow;
   // A plan whose day has come opens on the date and the score, then the RPE, and is done once saved (#768).
   const validating = text.edit === 'validate';
   const planned = text.edit === 'plan';
@@ -56,9 +56,10 @@ const correctSteps = (flow) => {
       else if (ready()) form.requestSubmit();
       return;
     }
-    if (['figures', 'series'].includes(at().step)) {
+    if (['figures', 'series', 'sets'].includes(at().step) || (at().step === 'rest' && at().line !== undefined)) {
       const lines = flow.linesOf(at());
       touched = lines[at().line ?? lines.length - 1];
+      followSets(state().parts[at().part]);
     }
     home();
   };
@@ -73,15 +74,23 @@ const correctSteps = (flow) => {
     if (soleStep(part) || to.step === 'part') return own;
     const block = part.blocks[to.block ?? 0];
     if (to.step === 'time') return isRenfo(part) ? own : to;
-    if (isForce(part) ? !['moves', 'series'].includes(to.step) : !['moves', 'figures'].includes(to.step)) return own;
+    if (isForce(part) ? !['moves', 'series'].includes(to.step) : !['moves', 'figures', 'sets', 'rest'].includes(to.step)) return own;
     if ((inBlocks(part) || isForce(part)) && !block) return own;
     if (to.step === 'series' && !block.lift) return own;
-    return to.line !== undefined && !flow.linesOf(to)[to.line] ? own : to;
+    if (to.step === 'moves' || isForce(part)) return to.line !== undefined && !flow.linesOf(to)[to.line] ? own : to;
+    // A movement has the page its sets ask for (#769).
+    if (to.line === undefined) return { ...to, step: part.bySets ? 'sets' : 'figures' };
+    const line = flow.linesOf(to)[to.line];
+    return line ? { ...to, step: line.rests ? 'rest' : line.rows ? 'sets' : 'figures' } : own;
   };
   // Where the steps of a new session would say what is wrong, as the page that holds it here.
   const placeOf = ([to, id]) => {
     if (to.step === 'summary') return [{ step: 'edit' }, id];
     if (to.step === 'parts') return [{ step: 'edit' }, 'st-parts'];
+    if (to.step === 'figures') {
+      const { step } = place(to);
+      return [to, { rest: 'st-rest', sets: 'st-set' }[step] ?? id];
+    }
     if (!['round', 'lift', 'buyIn'].includes(to.step)) return [to, id];
     return [{ step: 'part', part: to.part }, id === 'st-rounds' ? `st-b${(to.block ?? 0) + 1}-rounds` : 'st-part'];
   };
@@ -95,9 +104,11 @@ const correctSteps = (flow) => {
 
   // --- The session ------------------------------------------------------------------------------------------------
 
-  const unbroken = (words) => words.replace(/(\d) (?=[a-z×])/g, '$1\u00a0');
+  const unbroken = (words) => words.replace(/(\d) (?=[a-z×])/g, '$1\u00a0').replace(/× (?=\d)/g, '×\u00a0');
   // « 15 Wall ball – 9 kg », « Echo bike – 15 cal », as the page of the session says them.
+  const nameOf = (line) => (line.rests ? typeName('rest') : line.name);
   const wordsOf = (line) => {
+    if (line.rests || line.rows || Number(line.series ?? 1) > 1) return unbroken([nameOf(line), said(line)].filter(Boolean).join(' – '));
     const load = line.load && line.value ? `${line.value} ${loadUnit(line.load)}${line.pair ? ' ×2' : ''}` : '';
     const first = line.max ? `${text.textMax} ${line.name}` : line.count === 'reps' ? `${line.n} ${line.name}`
       : `${line.name} – ${line.count === 's' ? clock(Number(line.seconds)) : `${line.n} ${line.count}`}`;
@@ -248,6 +259,7 @@ const correctSteps = (flow) => {
     $('[data-time-said]', root).textContent = timeSaid(part);
     const full = lineCount(part) >= Number(text.maxLines) || (isForce(part) && forceSets(part) >= Number(text.maxSets));
     const groups = isForce(part) ? part.blocks.map((block, b) => ({ title: block.lift?.name ?? '', lines: block.lines, block: b, lift: block.lift }))
+      : part.bySets ? [{ title: text.textMoves, lines: part.blocks[0].lines, block: 0 }]
       : inBlocks(part) ? part.blocks.map((block, b) => ({ title: format(text.textBlock, b + 1), lines: block.lines, block: b, rounds: block }))
         : [...(part.withBuyIn ? [{ title: text.textBuyInHead, lines: part.buyIn, list: 'buyIn' }] : []), { title: isEmom(part) ? '' : isMax(part) && part.withBuyIn ? text.textThenRound : text.textARound, lines: part.lines }];
     $('[data-groups-of]', root).replaceChildren(...groups.filter((group) => !isForce(part) || group.lift).map(({ title, lines, block, list, rounds }) => {
@@ -268,7 +280,7 @@ const correctSteps = (flow) => {
       rows.hidden = lines.length === 0;
       rows.replaceChildren(...lines.map((line, i) => {
         const row = copy('edit-row');
-        const name = isForce(part) ? forceLine(line) : line.name;
+        const name = isForce(part) ? forceLine(line) : nameOf(line);
         if (isForce(part)) $('svg', $('[data-open-line]', row)).remove();
         else draw($('[data-open-line]', row), line);
         $('.row-title', row).textContent = name;
@@ -284,6 +296,7 @@ const correctSteps = (flow) => {
         }
         wireMoves(row, lines, i, (focus) => {
           const b = $$('[data-groups-of] > section', root).indexOf(group);
+          followSets(part);
           if (lines.length === 0) dropEmpty(part);
           drawPart();
           changed();
@@ -305,7 +318,7 @@ const correctSteps = (flow) => {
     touched = null;
     $('[data-alone-hint]', root).hidden = !isMax(part);
     const more = $('[data-new-group]', root);
-    more.hidden = !inBlocks(part) && !isForce(part);
+    more.hidden = part.bySets || (!inBlocks(part) && !isForce(part));
     more.disabled = full || part.blocks.length >= Number(text.maxLines);
     $('span', more).textContent = isForce(part) ? more.dataset.lift : more.dataset.block;
   };
@@ -316,8 +329,161 @@ const correctSteps = (flow) => {
     if (kept.length > 0) part.blocks = kept;
   };
 
+  // --- The sets of a movement, one by one (#769) ------------------------------------------------------------------
+
+  // A rest is taken after each set: one duration, as many times as the movement with the most sets.
+  const followSets = (part) => {
+    if (!part?.bySets) return;
+    const { lines } = part.blocks[0];
+    const most = Math.max(0, ...lines.filter((line) => line.rows).map((line) => line.rows.length));
+    for (const line of lines) if (most > 0 && line.rests && alike(line.rests)) line.rests = Array(most).fill(line.rests[0]);
+  };
+  // `typed` is the movement as it will be, kept on « OK »; `last` is the set touched last, the one to copy.
+  let typed = null;
+  let last = 0;
+  let open = false;
+  const setsRoot = section('sets');
+  const listRoot = $('[data-set-rows]', setsRoot);
+  const CLOSED = ['dumbbell', 'kettlebell', 'box'];
+  const pairable = () => typed.cols.includes('kg') && (['dumbbell', 'kettlebell'].includes(typed.load) || typed.rows.some((row) => row.pair));
+  const startOf = (unit) => (unit === 'reps' ? '10' : unit === 's' ? '45' : typed.load ? $(`[data-of="${typed.load}"]`).dataset.start ?? '' : '');
+  const followSpread = () => {
+    const button = $('[data-spread]', setsRoot);
+    last = Math.min(last, typed.rows.length - 1);
+    button.hidden = typed.cols.every((_, c) => alike(typed.rows.map((row) => row.v[c])));
+    $('span', button).textContent = format(button.dataset.text, last + 1);
+  };
+  const cellOf = (row, i, unit, c) => {
+    // A standard load is picked, as everywhere; the one saved off the list stays a choice (#97).
+    const listed = ['kg', 'cm'].includes(unit) && CLOSED.includes(typed.load) && (unit === 'cm') === (typed.load === 'box');
+    const cell = copy(listed ? 'edit-set-pick' : 'edit-set-cell');
+    const field = $('input, select', cell);
+    if (listed) {
+      const values = $$(`[data-of="${typed.load}"] input[type="radio"]:not([id$="-own"])`).map((radio) => radio.value);
+      const own = [row.was?.[c], row.v[c]].filter((value) => value && !values.includes(value));
+      for (const value of ['', ...new Set([...values, ...own])].sort((one, other) => numberOf(one || 0) - numberOf(other || 0))) field.add(new Option(value || '–', value));
+    } else field.inputMode = unit === 'reps' ? 'numeric' : 'decimal';
+    field.value = row.v[c];
+    field.setAttribute('aria-label', format(field.dataset.label, i + 1, { kg: text.textLoad, cm: text.textHeight }[unit] ?? unit));
+    $('.unit', cell).textContent = unit;
+    field.addEventListener('focus', () => {
+      last = i;
+      followSpread();
+    });
+    for (const type of ['input', 'change']) {
+      field.addEventListener(type, () => {
+        row.v[c] = field.value.trim().replace('.', ',');
+        if (field.hasAttribute('aria-invalid')) clear(setsRoot);
+        last = i;
+        followSpread();
+      });
+    }
+    return [...cell.childNodes];
+  };
+  const drawRows = () => {
+    listRoot.replaceChildren(...typed.rows.map((row, i) => {
+      const item = copy('edit-set');
+      $('.set-edit-i', item).textContent = String(i + 1);
+      const drop = $('[data-drop]', item);
+      drop.before(...typed.cols.flatMap((unit, c) => cellOf(row, i, unit, c)));
+      const words = format(drop.dataset.label, i + 1);
+      drop.setAttribute('aria-label', words);
+      drop.title = words;
+      drop.disabled = typed.rows.length === 1;
+      drop.addEventListener('click', () => {
+        typed.rows.splice(i, 1);
+        if (i < last) last -= 1;
+        clear(setsRoot);
+        drawRows();
+        $$('[data-drop]', listRoot)[Math.min(i, typed.rows.length - 1)].focus();
+      });
+      return item;
+    }));
+    $('[data-new-set]', setsRoot).disabled = typed.rows.length >= Number(text.maxSets);
+    const pair = $('#st-set-pair');
+    pair.closest('label').hidden = !pairable();
+    pair.checked = typed.rows.every((row) => row.pair);
+    followSpread();
+  };
+  const focusSet = (i) => $('input, select', listRoot.children[i]).focus();
+  const openSets = () => {
+    const { part: p, line, id, name } = at();
+    const part = state().parts[p];
+    last = 0;
+    if (line !== undefined) typed = structuredClone(flow.linesOf(at())[line]);
+    else {
+      const tile = id ? $(`[data-group] a[data-id="${CSS.escape(id)}"]`) : null;
+      const { count = 'reps', load = '', figure = 'neutral', name: known = name } = tile?.dataset ?? {};
+      typed = { id: id ?? `new:${name}`, name: known, figure, load, countedIn: count, takesReps: count === 'reps', series: '1', done: '', cols: [] };
+      typed.cols = colsOf(count === 'reps' ? 'reps' : 's');
+      // As many sets as the movements beside it.
+      const beside = part.blocks[0].lines.find((each) => each.rows);
+      typed.rows = Array.from({ length: beside?.rows.length ?? 3 }, () => ({ v: typed.cols.map(startOf), pair: false }));
+    }
+    // A set saved with nothing on it may stay so.
+    open = typed.rows.some((row) => row.v.every((value) => value === ''));
+    $('[data-movement]', setsRoot).textContent = typed.name;
+    $('[data-movement-figure]', setsRoot).replaceChildren($('svg', flow.fill('pick', typed, '.pick-name')));
+    $('[data-way]', setsRoot).hidden = !typed.takesReps || !['reps', 's'].includes(typed.cols[0]) || !isRenfo(part);
+    for (const radio of $$('input[name="st-way"]')) radio.checked = radio.value === typed.cols[0];
+    drawRows();
+  };
+  // A movement in reps has its load or its height beside them; one in time, its load alone.
+  const colsOf = (way) => (way === 's' ? ['s', ...(typed.load === 'box' ? [] : ['kg'])] : ['reps', ...(typed.load ? [typed.load === 'box' ? 'cm' : 'kg'] : [])]);
+  const keepSets = () => {
+    const wrong = (i, c, message) => {
+      fail('st-set', message);
+      const field = $$('input, select', listRoot.children[i])[c];
+      field.setAttribute('aria-invalid', 'true');
+      field.focus();
+      return false;
+    };
+    for (const [i, row] of typed.rows.entries()) {
+      for (const [c, unit] of typed.cols.entries()) {
+        const value = row.v[c];
+        if (value === '') continue;
+        if (unit === 'reps' && whole(value, 1, 999) === null) return wrong(i, c, text.textBadReps);
+        const most = { kg: 500, cm: 200 }[unit] ?? 99999;
+        if (unit !== 'reps' && !(/^\d{1,5}(,\d{1,2})?$/.test(value) && numberOf(value) > 0 && numberOf(value) <= most)) return wrong(i, c, unit === 'kg' ? text.textBadLoad : text.textBadNumber);
+      }
+      if (!open && (row.v.every((value) => value === '') || (row.v[0] === '' && !row.was))) return wrong(i, 0, typed.cols[0] === 'reps' ? text.textBadReps : text.textBadNumber);
+    }
+    typed.count = typed.cols[0];
+    const lines = flow.linesOf(at());
+    if (at().line === undefined) lines.push(typed);
+    else lines[at().line] = typed;
+    return true;
+  };
+  $('[data-new-set]', setsRoot).addEventListener('click', () => {
+    const { v, pair } = typed.rows.at(-1);
+    typed.rows.push({ v: [...v], pair });
+    drawRows();
+    focusSet(typed.rows.length - 1);
+  });
+  $('[data-spread]', setsRoot).addEventListener('click', () => {
+    const { v } = typed.rows[last];
+    for (const row of typed.rows) row.v = [...v];
+    const from = last;
+    drawRows();
+    focusSet(from);
+  });
+  $('#st-set-pair').addEventListener('change', (event) => {
+    for (const row of typed.rows) row.pair = event.target.checked;
+  });
+  for (const radio of $$('input[name="st-way"]')) {
+    radio.addEventListener('change', () => {
+      const before = typed.cols;
+      typed.cols = colsOf(radio.value);
+      // The load stays when it is said the same way.
+      for (const row of typed.rows) row.v = typed.cols.map((unit, c) => (c > 0 && before.includes(unit) ? row.v[before.indexOf(unit)] : c === 0 ? startOf(unit) : ''));
+      clear(setsRoot);
+      drawRows();
+    });
+  }
+
   const steps = {
     edit: { show: drawSession },
+    sets: { show: openSets, leave: keepSets },
     part: {
       show: drawPart,
       leave: () => {

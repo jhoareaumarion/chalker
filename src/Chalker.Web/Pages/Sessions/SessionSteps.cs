@@ -10,7 +10,22 @@ namespace Chalker.Web.Pages.Sessions;
 internal static class SessionSteps
 {
     /// <summary>A movement line, as the script makes one from the tile chosen. <c>N</c>, <c>Seconds</c> and <c>Done</c> are as typed.</summary>
-    internal sealed record Line(string Id, string Name, string Figure, string Count, string CountedIn, bool TakesReps, bool Machine, string N, string Seconds, string Load, string Value, bool Pair, string Kg, bool KgPair, string Done, bool Max);
+    internal sealed record Line(string Id, string Name, string Figure, string Count, string CountedIn, bool TakesReps, bool Machine, string N, string Seconds, string Load, string Value, bool Pair, string Kg, bool KgPair, string Done, bool Max)
+    {
+        /// <summary>How many times the same set is done (#769).</summary>
+        public string Series { get; init; } = "1";
+
+        /// <summary>What each number of a set is, "reps" or the code of a unit, when the sets are said one by one.</summary>
+        public IReadOnlyList<string>? Cols { get; init; }
+
+        public IReadOnlyList<Row>? Rows { get; init; }
+
+        /// <summary>The rests of a rest line, in seconds, one per set; blank for a rest with no time.</summary>
+        public IReadOnlyList<string>? Rests { get; init; }
+    }
+
+    /// <summary>One set: a number for each of the line's <see cref="Line.Cols"/>, blank for none. <c>Was</c> is what was saved, kept as a choice when it is off the list (#97).</summary>
+    internal sealed record Row(IReadOnlyList<string> V, bool Pair, IReadOnlyList<string> Was);
 
     /// <summary>The lift of a block of a Force part, with the 1RM the page gives for it.</summary>
     internal sealed record Lift(string Id, string Name, string Figure, string Max, bool Estimated);
@@ -46,6 +61,9 @@ internal static class SessionSteps
 
         public IReadOnlyList<Block> Blocks { get; init; } = [new("1", null, [])];
 
+        /// <summary>A Renfo made of sets, not of rounds: each movement has one row per set (#769).</summary>
+        public bool BySets { get; init; }
+
         public Score Score { get; init; } = new();
 
         /// <summary>The fields of the session form, sent back as they are while the part is not touched.</summary>
@@ -61,15 +79,13 @@ internal static class SessionSteps
 
     /// <summary>What no step shows yet, on a part as a whole; each story of #754 takes lines away, #772 the last.</summary>
     private static bool CanShow(SessionPart part) =>
-        // #769: sets on a movement, and rests among the movements.
-        part.Movements.All(m => m is { SetPosition: 0, RestSeconds: null })
         // #770: warm-ups, words beside the movements, older EMOMs and scores, a part done several times.
-        && !part.IsWarmup && !part.Movements.Any(m => m.IsWarmup)
+        !part.IsWarmup && !part.Movements.Any(m => m.IsWarmup)
         && (part is FreeFormPart || part.Description is null)
         && part is not StrengthPart { Note: not null }
         && !(part is StrengthPart { Sets: var sets } && sets.Any(s => s.IsWarmup))
         && part is not ForTimePart { RepsAtCap: not null }
-        && (part is not EmomPart emom || (emom.IntervalSeconds == 60 && emom.Movements.Count > 0 && emom.Movements.All(m => m.IntervalSeconds is not null)))
+        && (part is not EmomPart emom || (emom.IntervalSeconds == 60 && emom.Movements.Count > 0 && emom.Movements.All(m => m is { IntervalSeconds: not null, SetPosition: 0 })))
         && (part.Times == 1 || part is AmrapPart or AccessoryPart { BlockRounds: null })
         // #771: what a part was made from or for.
         && part.BenchmarkKey is null && part.SourceKind != PartSource.Image && part is not StrengthPart { FirstPrSearch: true };
@@ -127,9 +143,14 @@ internal static class SessionSteps
 
     private static Part? Wod(SessionPart part, PartForm form, MovementChoices choices)
     {
-        var saved = part.Lines().Select(sets => sets[0]).ToList();
+        var written = part.Lines();
+        var saved = written.Select(sets => sets[0]).ToList();
         var alone = part is AmrapPart && saved.Count(m => !m.IsBuyIn) == 1;
-        var lines = saved.Select((m, i) => choices.Find(m.MovementId.ToString()) is { } movement ? LineOf(part, m, movement, alone && !m.IsBuyIn, form.LastRoundAt(i) ?? "") : null).ToList();
+        var bySets = part is AccessoryPart { BlockRounds: null, Times: 1 } && written.Any(sets => sets.Count > 1);
+        var lines = written.Select((sets, i) => choices.Find(sets[0].MovementId.ToString()) is not { } movement ? null
+            : movement.IsRest ? Blank(part, movement, "") with { Count = "rest", N = "0", Rests = [.. sets.Select(s => Text(s.RestSeconds))] }
+            : !bySets && sets.All(s => Same(s, sets[0])) && LineOf(part, sets[0], movement, alone && sets.Count == 1 && !sets[0].IsBuyIn, form.LastRoundAt(i) ?? "") is { } line ? line with { Series = Text(sets.Count) }
+            : Typed(part, sets, movement, form.LastRoundAt(i) ?? "")).ToList();
         if (lines.Count == 0 || lines.Contains(null))
         {
             return null;
@@ -148,7 +169,7 @@ internal static class SessionSteps
                 var score = new Score(Outcome: forTime.Outcome == ForTimeOutcome.Capped ? "capped" : "finished", Time: forTime.TimeSeconds is { } time ? PartText.Duration(time) : "", Missing: Text(forTime.RepsMissing));
                 return new Part("for_time") { WithCap = capped is not null, Cap = capped ?? "15", Blocks = BlocksOf(part, saved, rounds, "1"), Score = score };
             case AccessoryPart:
-                return new Part("accessory") { Blocks = BlocksOf(part, saved, rounds, Text(part.Times)) };
+                return new Part("accessory") { Blocks = BlocksOf(part, saved, rounds, Text(part.Times)), BySets = bySets };
             default:
                 return null;
         }
@@ -167,13 +188,60 @@ internal static class SessionSteps
         _ => new(Rounds: Text(amrap.Rounds), Last: "total", Extra: Text(amrap.ExtraReps ?? 0)),
     };
 
-    /// <summary>One movement as the steps count and load it; null when they have no field for what was saved (#769).</summary>
-    private static Line? LineOf(SessionPart part, PartMovement saved, MovementChoice movement, bool alone, string done)
+    private static bool Same(PartMovement one, PartMovement other) => one.Reps == other.Reps
+        && one.OrderedQuantities().Select(q => (q.Unit, q.Value, q.Pair)).SequenceEqual(other.OrderedQuantities().Select(q => (q.Unit, q.Value, q.Pair)));
+
+    /// <summary>
+    /// The sets of a movement one by one, each number in the unit it was saved in (#769); null for what the session form does
+    /// not save either: two quantities on a set outside a Renfo.
+    /// </summary>
+    private static Line? Typed(SessionPart part, IReadOnlyList<PartMovement> sets, MovementChoice movement, string done)
+    {
+        var renfo = part is AccessoryPart;
+        if (part is EmomPart || sets.Any(s => s.Quantities.Count > (renfo ? 2 : 1)))
+        {
+            return null;
+        }
+
+        static bool IsLoad(QuantityUnit unit) => unit is QuantityUnit.Kg or QuantityUnit.Cm;
+        var blank = Blank(part, movement, done);
+        var units = sets.SelectMany(s => s.OrderedQuantities()).Select(q => q.Unit).Distinct().OrderBy(IsLoad).Select(Quantity.Code).ToList();
+        List<string> cols = [.. sets.Any(s => s.Reps is not null) || units.Count == 0 || units.All(u => u is "kg" or "cm") ? ["reps"] : Array.Empty<string>(), .. units];
+        // The load the movement takes can be given where none was; a set outside a Renfo has one quantity.
+        if (units.Count == 0 && blank.Load.Length > 0)
+        {
+            cols.Add(blank.Load == "box" ? "cm" : "kg");
+        }
+        else if (renfo && units is ["s"] && blank.Load != "box" && cols.Count == 1)
+        {
+            cols.Add("kg");
+        }
+
+        return blank with
+        {
+            Count = cols[0],
+            Cols = cols,
+            Rows = [.. sets.Select(s =>
+            {
+                IReadOnlyList<string> numbers = [.. cols.Select(col => col == "reps" ? Text(s.Reps) : s.Quantities.FirstOrDefault(q => Quantity.Code(q.Unit) == col) is { } q ? PartForm.Number(q.Value) : "")];
+                return new Row(numbers, s.Quantities.Any(q => q.Pair), numbers);
+            })],
+        };
+    }
+
+    private static Line Blank(SessionPart part, MovementChoice movement, string done)
     {
         var counted = StepsFormModel.CountOf(movement);
-        var load = StepsFormModel.LoadOf(movement) ?? "";
         var (emom, renfo) = (part is EmomPart, part is AccessoryPart);
-        var line = new Line(movement.Id.ToString(), movement.Name, FigurePictogram.SymbolOf(movement.Name), "reps", counted, counted == "reps", counted == "cal" && !emom && !renfo, "10", renfo ? "45" : "60", load, "", false, "", false, done, false);
+        return new(movement.Id.ToString(), movement.Name, FigurePictogram.SymbolOf(movement.Name), "reps", counted, counted == "reps", counted == "cal" && !emom && !renfo, "10", renfo ? "45" : "60", StepsFormModel.LoadOf(movement) ?? "", "", false, "", false, done, false);
+    }
+
+    /// <summary>One movement as the steps count and load it; null when they have no field for what was saved: its sets are then typed (#769).</summary>
+    private static Line? LineOf(SessionPart part, PartMovement saved, MovementChoice movement, bool alone, string done)
+    {
+        var line = Blank(part, movement, done);
+        var load = line.Load;
+        var (emom, renfo) = (part is EmomPart, part is AccessoryPart);
         var amounts = saved.Quantities.Where(q => q.Unit is QuantityUnit.Cal or QuantityUnit.M or QuantityUnit.Second).ToList();
         var loads = saved.Quantities.Except(amounts).ToList();
         if (amounts.Count > 1 || loads.Count > 1 || amounts.Any(q => q.Value != decimal.Truncate(q.Value) || q.Value < 1) || (saved.Reps is not null && amounts.Count > 0))

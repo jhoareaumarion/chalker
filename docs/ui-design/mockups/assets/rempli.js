@@ -8,7 +8,7 @@
     from = Math.min(from, all.length - 1);
     all.forEach(function (row, i) {
       var n = i + 1;
-      row.querySelector('.mock-set-i').textContent = n;
+      row.querySelector('.set-edit-i').textContent = n;
       fields(row)[0].setAttribute('aria-label', 'Série ' + n + ' : reps');
       fields(row)[1].setAttribute('aria-label', 'Série ' + n + ' : charge');
       row.querySelector('[data-drop]').setAttribute('aria-label', 'Retirer la série ' + n);

@@ -45,3 +45,16 @@ else
 <partial name="_StepError" model='"st-part"' />
 <div class="actionbar"><button type="button" class="btn" data-new-group data-lift="@T["Steps.Force.Lift.Add"]" data-block="@T["Steps.Block.Add"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> <span></span></button><button type="button" class="btn btn-primary" data-next>@T["Edit.Ok"]</button></div>
 </section>
+
+@* #769: the sets of a movement, one row each. *@
+<section class="stack" data-step="sets" hidden>
+<div class="stack-sm"><p class="eyebrow" data-eyebrow></p>
+<div class="back-title"><a class="btn btn-ghost btn-icon" href="@Model.BackUrl" data-back aria-label="@Common["Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a><h1 tabindex="-1" data-movement></h1><span class="lift-picks" data-movement-figure></span></div></div>
+<fieldset class="field" data-way hidden><legend class="label">@T["Steps.Figures.Goal"]</legend><div class="seg"><div class="seg-item"><input type="radio" id="st-way-reps" name="st-way" value="reps"><label for="st-way-reps">@T["Steps.Figures.Kind.Reps"]</label></div><div class="seg-item"><input type="radio" id="st-way-s" name="st-way" value="s"><label for="st-way-s">@T["Steps.Figures.Kind.Time"]</label></div></div></fieldset>
+<div class="stack-sm"><ol class="list" data-set-rows></ol>
+<partial name="_StepError" model='"st-set"' />
+<button type="button" class="btn btn-block" data-new-set><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Edit.Sets.Add"]</button>
+<button type="button" class="btn btn-block" data-spread data-text="@T["Edit.Sets.Copy", "{0}"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-copy"/></svg> <span></span></button></div>
+<label class="check"><input type="checkbox" id="st-set-pair"> @T["Steps.Figures.Pair"]</label>
+<div class="actionbar"><button type="button" class="btn btn-primary" data-next>@T["Edit.Ok"]</button></div>
+</section>

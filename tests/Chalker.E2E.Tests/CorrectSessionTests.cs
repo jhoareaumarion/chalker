@@ -218,6 +218,46 @@ public sealed class CorrectSessionTests(PostgresServer postgres)
         Assert.False((await SavedSession(phone)).IsPlanned);
     }
 
+    // #769
+    [Fact]
+    public async Task The_sets_of_a_renfo_are_corrected_one_by_one_and_its_rest_follows()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        // Two sets and a rest, which « WOD libre » does not create.
+        string press, rest;
+        using (var scope = phone.App.Services.CreateScope())
+        {
+            var movements = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Movements;
+            press = (await movements.SingleAsync(m => m.Name == "Bench press", TestContext.Current.CancellationToken)).Id.ToString();
+            rest = (await movements.SingleAsync(m => m.Name == "Rest", TestContext.Current.CancellationToken)).Id.ToString();
+        }
+
+        await SavePart(page, $"Type=accessory;Movements[0]={press};Movements[1]={rest};Reps[0]=10;Reps[1]=1:15;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=20;Qty[1].Line=1;MoreSets[0].Line=0;MoreSets[0].Reps=8;MoreSets[0].Unit=kg;MoreSets[0].Value=40;MoreSets[1].Line=1;MoreSets[1].Reps=1:15");
+        await Edit(page);
+        await page.Locator("[data-open-part]").ClickAsync();
+        await page.Locator("[data-open-line]").First.ClickAsync();
+        await AssertStep(page, "Bench press");
+        await Assertions.Expect(page.Locator(".set-edit")).ToHaveCountAsync(2);
+        await phone.AssertNoHorizontalScroll();
+
+        // The set touched last is the one copied; a set added copies the one above it.
+        await page.GetByLabel("Série 2 : charge").FillAsync("42,5");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Copier la série 2 sur toutes" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-spread]")).ToBeHiddenAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter une série" }).ClickAsync();
+        await page.GetByLabel("Série 3 : reps").FillAsync("6");
+        await Continue(page, "OK");
+        await Assertions.Expect(page.Locator("[data-rows] .mv-sum")).ToHaveTextAsync(["8 · 8 · 6 reps · 42,5 kg", "3 × 1:15"]);
+        await Continue(page, "OK");
+        await Save(page);
+
+        var part = Assert.IsType<AccessoryPart>(Assert.Single((await SavedSession(phone)).Parts));
+        Assert.Equal(
+            ["Bench press 8 42.5", "Bench press 8 42.5", "Bench press 6 42.5", "Rest 75 ", "Rest 75 ", "Rest 75 "],
+            part.Movements.OrderBy(m => m.Position).ThenBy(m => m.SetPosition).Select(m => FormattableString.Invariant($"{m.Movement!.Name} {m.Reps ?? m.RestSeconds} {m.Quantities.SingleOrDefault()?.Value:0.##}")));
+    }
+
     private static Task Edit(IPage page) => page.GetByRole(AriaRole.Link, new() { Name = "Modifier", Exact = true }).ClickAsync();
 
     private static async Task Save(IPage page)
@@ -230,20 +270,26 @@ public sealed class CorrectSessionTests(PostgresServer postgres)
     private static async Task SaveAmrap(IPage page)
     {
         await page.Visit(Address);
+        async Task<string?> Id(string name) => await page.Locator($"[data-group] [data-name='{name}']").First.GetAttributeAsync("data-id");
+        await SavePart(page, $"Type=amrap;DurationMin=12;Movements[0]={await Id("Wall ball")};Movements[1]={await Id("Burpee")};Reps[0]=15;Reps[1]=10;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=9;Qty[1].Line=1;Rounds=5;LastRoundState=partial;LastRound[0]=4");
+    }
+
+    /// <summary>Saves a session of one part, its fields posted as the pages do, and opens it.</summary>
+    private static async Task SavePart(IPage page, string fields)
+    {
+        await page.Visit(Address);
         var saved = await page.EvaluateAsync<string>(
             """
-            async () => {
-              const id = (name) => document.querySelector(`[data-group] [data-name="${name}"]`).dataset.id;
+            async (fields) => {
               const body = new URLSearchParams({
                 __RequestVerificationToken: document.querySelector('input[name=__RequestVerificationToken]').value,
-                Date: document.getElementById('date').value, 'Parts[0].Type': 'amrap', 'Parts[0].DurationMin': '12',
-                'Parts[0].Movements[0]': id('Wall ball'), 'Parts[0].Movements[1]': id('Burpee'), 'Parts[0].Reps[0]': '15', 'Parts[0].Reps[1]': '10',
-                'Parts[0].Qty[0].Line': '0', 'Parts[0].Qty[0].Unit': 'kg', 'Parts[0].Qty[0].Value': '9', 'Parts[0].Qty[1].Line': '1',
-                'Parts[0].Rounds': '5', 'Parts[0].LastRoundState': 'partial', 'Parts[0].LastRound[0]': '4',
+                Date: document.getElementById('date').value,
               });
+              for (const field of fields.split(';')) body.append(`Parts[0].${field.slice(0, field.indexOf('='))}`, field.slice(field.indexOf('=') + 1));
               return (await fetch('/sessions/new', { method: 'POST', body })).url;
             }
-            """);
+            """,
+            fields);
         await page.Visit(saved);
         Assert.Matches(Script.SessionPage, page.Url);
     }
