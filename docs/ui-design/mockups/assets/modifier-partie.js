@@ -13,6 +13,7 @@
   var icon = function (n) { return '<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-' + n + '"/></svg>'; };
   var text = function (e) { return e ? e.textContent.replace(/\u00a0/g, ' ').trim() : ''; };
 
+  if (/^modifier-mix-(edition|partie-(?!mouvements))/.test(page)) { store.take('retour'); }
   if (page === 'modifier-mix-seance.html' || page === 'modifier-mix-enregistree.html') { store.clear(); return; }
   if (page === 'modifier-mix-score.html') { $('main form').addEventListener('submit', function () { store.set('score', true); }); return; }
   if (page === 'modifier-mix-edition.html' && store.get('score')) { location.replace('modifier-mix-edition-modifiee.html'); return; }
@@ -137,6 +138,7 @@
   if (picker) {
     var context = document.getElementById(location.hash.slice(1));
     if (!context || !context.dataset.list) { return; }
+    var back = store.get('retour') || context.dataset.list;
     var into = opened.dans;
     picker.addEventListener('click', function (e) {
       var tile = e.target.closest('[data-group] a.pick');
@@ -144,11 +146,11 @@
       if (!e.target.closest('[data-add]')) { return; }
       var chosen = $('[data-chosen-list] li:last-child');
       var figure = $('svg', chosen);
-      store.set('fait', { page: context.dataset.list, dans: into, ligne: opened.ligne, name: text($('.pick-name', chosen)), said: text($('.pick-note', chosen)), figure: figure ? figure.outerHTML : '' });
-      location.href = context.dataset.list;
+      store.set('fait', { page: back, dans: into, ligne: opened.ligne, name: text($('.pick-name', chosen)), said: text($('.pick-note', chosen)), figure: figure ? figure.outerHTML : '' });
+      location.href = back;
     });
     document.addEventListener('DOMContentLoaded', function () {
-      if ($('[data-leave]')) { $('[data-leave]').href = context.dataset.list; }
+      if ($('[data-leave]')) { $('[data-leave]').href = back; }
       // A movement added before is opened on its figures.
       var same = opened.ligne && all('a.pick[data-name]', picker).filter(function (a) { return a.dataset.name === opened.name; })[0];
       if (!same) { opened.ligne = null; return; }

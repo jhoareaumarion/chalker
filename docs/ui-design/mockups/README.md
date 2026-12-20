@@ -205,18 +205,17 @@ ADR 0054, mockup #766. « Modifier » turns the session’s page into its editin
 | `modifier-etat-a-venir-date.html` | The date of a plan to come: The score is asked once the date is past. | #768 |
 | `modifier-etat-refus.html` | A refused value: The page that holds it opens, with the message on the field. | #767 |
 | `modifier-etat-attente.html` | A correction waiting on the phone: Saved offline; « Modifier » opens what waits. | #767 |
-| `modifier-ancien-serie.html` | One set: Its reps, its load, its warm-up mark. | #769, #770 |
-| `modifier-ancien-repos.html` | A rest line and a warm-up part: « Repos » is a line of the part. | #769, #770 |
-| `modifier-ancien-repos-ligne.html` | The rest line: Its duration. | #769 |
-| `modifier-ancien-fortime.html` | A part done twice, with a text: The text and the count are shown only when the part has them. | #770 |
-| `modifier-ancien-fois.html` | How many times: 1 to 10. | #770 |
-| `modifier-ancien-emom-temps.html` | The time of an older EMOM: The length of an interval and how many. | #770 |
 | `modifier-ancien-reps-au-cap.html` | A For Time scored in reps done: The older score stays what it was. | #770 |
 | `modifier-ancien-force.html` | The note of a Force part: With the box that marks a warm-up. | #770 |
 | `modifier-benchmark.html` | A benchmark attempt: Its name stays; a changed figure makes it « modifié ». | #771 |
-| `modifier-anciens-formats.html` | Older formats beside « WOD libre »: For the owner’s review. | #769, #770 |
-| `modifier-ancien-emom.html` | An EMOM with everything in each interval: Intervals of 1:30. | #770 |
-| `modifier-ancien-series.html` | Sets that differ: One row per set. | #769 |
+| `modifier-cas.html` | The cases side by side: For the owner’s review. | #769, #770 |
+| `modifier-cas-seance.html` | A session of older formats: The start: « Modifier » and everything can be changed. | #769, #770 |
+| `modifier-cas-edition.html` | Its editing state: One card per part. | #769, #770 |
+| `modifier-cas-partie.html` | Any part, whole: Only what the part has is shown; a rest is a row. | #769, #770 |
+| `modifier-cas-mouvement.html` | A movement and its sets: The same sets, or one row per set. | #769 |
+| `modifier-cas-repos.html` | A rest line: Its duration. | #769 |
+| `modifier-cas-temps.html` | The time of an EMOM in intervals: The length of an interval and how many. | #770 |
+| `modifier-cas-fois.html` | How many times: 1 to 10. | #770 |
 
 ### Planned WODs
 
