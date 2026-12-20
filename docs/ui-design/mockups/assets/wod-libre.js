@@ -74,13 +74,15 @@ var steps = /modifier-mix-partie-/.test(location.pathname) ? 'modifier-mix-parti
     var to = Number(col.getAttribute('aria-valuemax'));
     var step = Number(col.dataset.step);
     var pad = Number(col.dataset.pad);
-    var unit = col.getAttribute('aria-valuetext').replace(/^\d+ /, '');
+    var unit = col.getAttribute('aria-valuetext').replace(/^[\d,]+ /, '');
+    // A weight is held in tenths of a kilo (#827).
+    var said = function (v) { return col.hasAttribute('data-tenths') ? (v / 10).toFixed(1).replace('.', ',') : String(v); };
     var list = document.createElement('ul');
     list.setAttribute('role', 'presentation');
     for (var v = from; v <= to; v += step) {
       var li = document.createElement('li');
       li.setAttribute('aria-hidden', 'true');
-      li.textContent = String(v).padStart(pad, '0');
+      li.textContent = said(v).padStart(pad, '0');
       list.append(li);
     }
     col.append(list);
@@ -91,7 +93,7 @@ var steps = /modifier-mix-partie-/.test(location.pathname) ? 'modifier-mix-parti
       var at = index();
       paint(at);
       col.setAttribute('aria-valuenow', from + at * step);
-      col.setAttribute('aria-valuetext', (from + at * step) + ' ' + unit);
+      col.setAttribute('aria-valuetext', said(from + at * step) + ' ' + unit);
       if (height()) { col.scrollTop = at * height(); }
     };
     var set = function (at) {

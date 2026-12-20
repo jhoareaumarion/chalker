@@ -1,10 +1,10 @@
 // Mockup only: an optional measurement of the onboarding (#836). Opening its row gives it a value, « Retirer » takes it back.
 document.querySelectorAll('[data-measure]').forEach(function (row) {
-  var fields = row.querySelectorAll('input[type="hidden"]');
+  var field = row.querySelector('input[type="hidden"]');
   var say = function () {
-    var values = Array.prototype.map.call(fields, function (f) { return f.value; });
-    row.querySelector('[data-value]').textContent = row.hasAttribute('data-given') ? values.join(',') + '\u00a0' + row.dataset.measure : 'Ajouter';
-    fields.forEach(function (f) { f.disabled = !row.hasAttribute('data-given'); });
+    var value = row.dataset.measure === 'kg' ? (field.value / 10).toFixed(1).replace('.', ',') : field.value;
+    row.querySelector('[data-value]').textContent = row.hasAttribute('data-given') ? value + '\u00a0' + row.dataset.measure : 'Ajouter';
+    field.disabled = !row.hasAttribute('data-given');
   };
   row.addEventListener('toggle', function () { if (row.open) { row.setAttribute('data-given', ''); } say(); });
   // The wheel writes its value once it settles.

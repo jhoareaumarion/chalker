@@ -100,9 +100,10 @@ For a duration the athlete chooses, as in the steps of a WOD Libre (#740): the u
 
 ### Wheel for a measurement
 
-For the height and the weight of the athlete (#827): the same `.wheel`, without tiles. Height: one column, whole centimetres. Weight: two columns, kilos (its unit is the comma) and tenths.
+For the height and the weight of the athlete (#827): the same `.wheel`, always one column. Height: whole centimetres. Weight: by 0,1 kg, "74,5" in one row, not a column for the kilos and one for the tenths (owner, 2026-12-20).
 
-- A weight is read on a scale, yet it is not typed like a time score: the wheel opens on the last weight, so the next one is a short gesture away, and it goes by 0,1 kg, as most scales do.
+- A weight is read on a scale, yet it is not typed like a time score: the wheel opens on the last weight, so the next one is a few notches away, and it goes by 0,1 kg, as most scales do.
+- The first weight may be 200 notches away: only then, tiles (50 to 120, by tens) above the wheel bring it near.
 - A wheel always shows a value. A measurement that can be left empty stays behind a closed `details.card.choice-group` that says "Ajouter" (the onboarding): opening it gives it a value, "Retirer" takes it back.
 - A load stays a typed field.
 
