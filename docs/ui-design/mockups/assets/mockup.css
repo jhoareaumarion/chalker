@@ -137,3 +137,45 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 /* An open confirmation dialog drawn over its page (profile-reset-confirm.html, #553):
    in the product showModal() centres it in the top layer, over the ::backdrop. */
 .mock-dialog-modal { position: fixed; inset: 0; z-index: calc(var(--z-nav) + 2); margin: auto; height: fit-content; max-height: calc(100dvh - 2 * var(--s4)); overflow-y: auto; }
+
+/* #766: what stands at the end of a card head, left of the menu placed in its corner. */
+.mock-beside-menu { margin-right: 3rem; }
+
+/* #766: a session being edited. The page is tinted; the band says so in words and stays at the top. */
+body:has(.mock-editing-band) { background: var(--info-bg); animation: mock-editing 0.25s ease-out; }
+.mock-editing-band {
+  position: sticky;
+  top: 0;
+  /* Above the open menu of a part, which is itself above the action bar. */
+  z-index: var(--z-nav);
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: calc(-1 * var(--s4));
+  padding: calc(var(--s2) + env(safe-area-inset-top, 0px)) 0 var(--s2);
+  background: var(--info);
+  /* To both edges of the screen, whatever the margins of the page. */
+  box-shadow: 0 0 0 100vmax var(--info);
+  clip-path: inset(0 -100vmax);
+  color: var(--inverse-ink);
+}
+.page > .mock-editing-band { min-height: var(--tap); margin-bottom: var(--s4); }
+.mock-editing-band .btn { flex: none; margin-left: auto; white-space: nowrap; color: var(--ink); }
+@keyframes mock-editing { from { background: var(--bg); } }
+@media (prefers-reduced-motion: reduce) { body:has(.mock-editing-band) { animation: none; } }
+
+/* #766: a movement of a part being edited: moving and removing are on its row, not in a menu. */
+.mock-mv { display: flex; align-items: center; }
+.mock-mv > .mv-head { flex: 1; min-width: 0; padding-right: 0; }
+.mock-mv-acts { flex: none; display: flex; }
+.mock-mv-acts .btn-danger { border-color: transparent; }
+.mock-mv-acts .btn:disabled { border-color: transparent; opacity: 0.35; }
+.mock-mv[data-new] { background: var(--info-bg); }
+
+/* #769: one row per set of a movement, typed in place; three rows of figures fit at 360 px. */
+.mock-set { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); padding: var(--s2) var(--s2) var(--s2) var(--s3); }
+.mock-set-i { flex: none; width: 1.25rem; color: var(--ink-2); font-weight: 600; }
+.mock-set-n { width: 3.75rem; padding-inline: var(--s1); text-align: center; }
+.mock-set > .btn { margin-left: auto; border-color: transparent; }
+.mock-set > .btn:disabled { opacity: 0.35; }
+.mock-set-warm { flex-basis: 100%; margin-left: 1.75rem; }

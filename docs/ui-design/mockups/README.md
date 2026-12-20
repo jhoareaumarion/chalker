@@ -161,6 +161,61 @@ ADR 0053, mockup #740. One question per page, in the manner of the preparation o
 | `wod-libre-sans-script.html` | Without script: The steps need the script; the form does not. | #748 |
 | `wod-libre-seance.html` | The session’s page, with everything a part gains: Prescribed %, a rest, a buy-in, durations, blocks of rounds, reps missing. | #743, #744, #745, #747, #749, #750 |
 
+### Correct a session, step by step
+
+ADR 0054, mockup #766. « Modifier » turns the session’s page into its editing state; `modifier-mix-seance.html` is the first. `assets/modifier-partie.js`, mockup only, keeps the changes of a part in the browser tab.
+
+| File | What it shows | Issues |
+| --- | --- | --- |
+| `modifier-mix-seance.html` | The session’s page: « Modifier » at the top. | #766 |
+| `modifier-mix-edition.html` | The editing state: The band, the tinted page, a pencil and a menu on each part. | #767 |
+| `modifier-mix-edition-modifiee.html` | After a correction: What changed, before saving. | #767 |
+| `modifier-mix-score.html` | Date, scores and RPE: On one page. | #767 |
+| `modifier-mix-enregistree.html` | Saved: Back on the session’s page. | #767 |
+| `modifier-mix-partie-1-type.html` | Adding a part: Its type first. | #767 |
+| `modifier-mix-partie-mouvements.html` | Choosing a movement: It returns to the part. | #767 |
+| `modifier-mix-partie-amrap-3-tour.html` | An AMRAP, whole: Time, buy-in, round. | #767 |
+| `modifier-mix-partie-fortime-2-bloc.html` | A For Time, whole: Its blocks. | #767 |
+| `modifier-mix-partie-emom-2-mouvements.html` | An EMOM, whole: Movements in turn. | #767 |
+| `modifier-mix-partie-force-2-lift.html` | A Force part, whole: Its sets, by lift. | #767 |
+| `modifier-mix-partie-renfo-1-bloc.html` | A Renfo, whole: Its rounds and movements. | #767 |
+| `modifier-mix-partie-amrap-1-temps.html` | A detail: amrap 1 temps: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-emom-1-temps.html` | A detail: emom 1 temps: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-emom-3-mouvement.html` | A detail: emom 3 mouvement: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-force-1-temps.html` | A detail: force 1 temps: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-force-3-series.html` | A detail: force 3 series: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-fortime-1-cap.html` | A detail: fortime 1 cap: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-mouvement-amrap-burpee.html` | A detail: mouvement amrap burpee: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-mouvement-amrap-row-erg.html` | A detail: mouvement amrap row erg: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-mouvement-amrap-wall-ball.html` | A detail: mouvement amrap wall ball: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-mouvement-buyin-echo-bike.html` | A detail: mouvement buyin echo bike: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-mouvement-fortime-box-jump.html` | A detail: mouvement fortime box jump: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-mouvement-fortime-deadlift.html` | A detail: mouvement fortime deadlift: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-mouvement-fortime-pull-up.html` | A detail: mouvement fortime pull up: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-mouvement-fortime-thruster.html` | A detail: mouvement fortime thruster: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-mouvement-renfo-db-row.html` | A detail: mouvement renfo db row: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-renfo-2-mouvement.html` | A detail: renfo 2 mouvement: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-repos.html` | A detail: repos: « OK » returns to the part. | #767 |
+| `modifier-mix-partie-texte.html` | A detail: texte: « OK » returns to the part. | #767 |
+| `modifier-valider-score.html` | « Valider »: date and score: Then the RPE. | #768 |
+| `modifier-valider-rpe.html` | « Valider »: the RPE: Its button saves. | #768 |
+| `modifier-etat-conflit.html` | A conflict: Saved elsewhere meanwhile: the editing stays, saving again keeps it. | #767 |
+| `modifier-etat-reprise.html` | A correction taken up again: The draft of a correction left without saving. | #767 |
+| `modifier-etat-a-venir.html` | A plan still to come: Only its date and its parts: no score, no RPE. | #768 |
+| `modifier-etat-a-venir-date.html` | The date of a plan to come: The score is asked once the date is past. | #768 |
+| `modifier-etat-refus.html` | A refused value: The page that holds it opens, with the message on the field. | #767 |
+| `modifier-etat-attente.html` | A correction waiting on the phone: Saved offline; « Modifier » opens what waits. | #767 |
+| `modifier-ancien-reps-au-cap.html` | A For Time scored in reps done: The older score stays what it was. | #770 |
+| `modifier-ancien-force.html` | The note of a Force part: With the box that marks a warm-up. | #770 |
+| `modifier-benchmark.html` | A benchmark attempt: Its name stays; a changed figure makes it « modifié ». | #771 |
+| `modifier-cas.html` | The cases side by side: For the owner’s review. | #769, #770 |
+| `modifier-cas-seance.html` | A session of older formats: The start: « Modifier » and everything can be changed. | #769, #770 |
+| `modifier-cas-edition.html` | Its editing state: One card per part. | #769, #770 |
+| `modifier-cas-partie.html` | Any part, whole: Only what the part has is shown; a rest is a row. | #769, #770 |
+| `modifier-cas-mouvement.html` | A movement and its sets: One row per set in a Renfo. | #769 |
+| `modifier-cas-repos.html` | A rest line: Its duration. | #769 |
+| `modifier-cas-temps.html` | The time of an EMOM in intervals: The length of an interval and how many. | #770 |
+
 ### Planned WODs
 
 ADR 0049, mockup #644: their cards, their validation and their run.

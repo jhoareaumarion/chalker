@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Quelle durée ? · Chalker</title>
+<link rel="stylesheet" href="../design-system/css/tokens.css" />
+<link rel="stylesheet" href="../design-system/css/chalker.css" />
+<link rel="stylesheet" href="../design-system/review/theme-preview.css" />
+<link rel="stylesheet" href="assets/mockup.css" />
+<script src="../design-system/review/theme-preview.js"></script>
+<script src="assets/modifier-partie.js" defer></script>
+<script src="assets/wod-libre.js" defer></script>
+</head>
+<body>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-die" viewBox="0 0 24 24"><path d="M3 7h7a1.5 1.5 0 011.5 1.5v7A1.5 1.5 0 0110 17H3a1.5 1.5 0 01-1.5-1.5v-7A1.5 1.5 0 013 7zM4.5 10h.01M6.5 12h.01M8.5 14h.01M14 7.5h2c3 0 3 9 6 9M14 16.5h2c3 0 3-9 6-9M20 5.5l2 2-2 2M20 14.5l2 2-2 2"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+<symbol id="i-prs" viewBox="0 0 24 24"><path d="M2 12h20M6 7v10M4 9v6M18 7v10M20 9v6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+<symbol id="i-sessions" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/></symbol>
+<symbol id="i-skills" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M12 7.5V12M12 12l-6 4.5M12 12l6 4.5"/></symbol>
+<symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 19V5M4 9l4-4 4 4M16 5v14M12 15l4 4 4-4"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L2.8 9.5l6.1-.9z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18M2 9a15 15 0 0 1 5-3M11 5a15 15 0 0 1 11 4M5 13a10 10 0 0 1 5-3M15 10.5a10 10 0 0 1 4 2.5M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z"/><circle cx="8.5" cy="9" r="1.5"/><path d="M3 17l5-5 5 5 3-3 5 5"/></symbol>
+<symbol id="i-notepad" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 00-2 2v14a2 2 0 002 2h7M17 8V5a2 2 0 00-2-2h-2M8 8h5M8 12h3"/><path d="M12.5 20.5l.7-3 6.3-6.3a1.4 1.4 0 012 2L15.2 19.5l-2.7 1z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 01-10 0c0-2 1-3.5 2-4.5 0 1.5.8 2.5 1.8 2.5C11 8.5 11 5.5 12 3z"/></symbol>
+<symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M10 14l4-4M6 12l6 6M12 6l6 6M4 16l4 4M16 4l4 4"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5a3 3 0 003 4.5M16 6h3a3 3 0 01-3 4.5M12 13v4M8 20h8M10 17h4v3h-4z"/></symbol>
+<symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9M12 13C12 9 9 6.5 4 6.5c0 4.5 3 6.5 8 6.5zM12 10.5C12 7 14.5 4 20 4c0 4.5-3 6.5-8 6.5zM7 21h10"/></symbol>
+</svg>
+<div class="mock-bar" lang="en"><a href="index.html">&#8592; Mockup gallery</a> <span>modifier-mix-partie-force-1-temps.html</span> <span>#766</span></div>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<header class="topbar">
+<a class="brand" href="home.html"><svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect class="brand-chalk" x="3" y="9" width="17" height="11" rx="2.5" transform="rotate(-18 11.5 14.5)"/><circle class="brand-dust" cx="23" cy="21" r="1.6"/><circle class="brand-dust" cx="25" cy="15.5" r="1.1"/><circle class="brand-dust" cx="19.5" cy="24.5" r="1.1"/></svg> Chalker</a>
+<nav class="mainnav" aria-label="Navigation principale">
+<ul>
+<li><a href="home.html" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span>Accueil</span></a></li>
+<li><a href="sessions.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sessions"/></svg><span>Séances</span></a></li>
+<li><a href="prs.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-prs"/></svg><span>PRs</span></a></li>
+<li><a href="skills-tree.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-skills"/></svg><span>Skills</span></a></li>
+<li><a href="profile.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-profile"/></svg><span>Profil</span></a></li>
+</ul>
+</nav>
+<div class="topbar-who"><span>Enzo MUZART</span>
+<form action="index.html" method="get"><button type="submit" class="btn btn-sm">Se déconnecter</button></form></div>
+</header>
+<main id="contenu" class="page">
+<div class="mock-editing-band" role="status"><strong>Modification en cours</strong></div>
+<form action="modifier-mix-partie-force-2-lift.html" method="get" novalidate="novalidate" class="stack">
+<div class="stack-sm"><p class="eyebrow">Partie 1 · Force</p>
+<div class="back-title"><a class="btn btn-ghost btn-icon" href="modifier-mix-partie-force-2-lift.html" aria-label="Retour"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a><h1>Quelle durée&#8239;?</h1></div>
+</div><div class="stack-sm"><fieldset class="field"><legend class="label">Durée</legend><div class="seg seg-values duration-tiles"><div class="seg-item"><input type="radio" id="cap-q-0" name="cap-q" value="0" data-fill="cap" data-value="6" /><label for="cap-q-0">6</label></div><div class="seg-item"><input type="radio" id="cap-q-1" name="cap-q" value="1" data-fill="cap" data-value="8" /><label for="cap-q-1">8</label></div><div class="seg-item"><input type="radio" id="cap-q-2" name="cap-q" value="2" data-fill="cap" data-value="10" /><label for="cap-q-2">10</label></div><div class="seg-item"><input type="radio" id="cap-q-3" name="cap-q" value="3" data-fill="cap" data-value="12" /><label for="cap-q-3">12</label></div><div class="seg-item"><input type="radio" id="cap-q-4" name="cap-q" value="4" checked="checked" data-fill="cap" data-value="15" /><label for="cap-q-4">15</label></div><div class="seg-item"><input type="radio" id="cap-q-5" name="cap-q" value="5" data-fill="cap" data-value="16" /><label for="cap-q-5">16</label></div><div class="seg-item"><input type="radio" id="cap-q-6" name="cap-q" value="6" data-fill="cap" data-value="18" /><label for="cap-q-6">18</label></div><div class="seg-item"><input type="radio" id="cap-q-7" name="cap-q" value="7" data-fill="cap" data-value="20" /><label for="cap-q-7">20</label></div><div class="seg-item"><input type="radio" id="cap-q-8" name="cap-q" value="8" data-fill="cap" data-value="24" /><label for="cap-q-8">24</label></div><div class="seg-item"><input type="radio" id="cap-q-9" name="cap-q" value="9" data-fill="cap" data-value="30" /><label for="cap-q-9">30</label></div></div></fieldset><div class="wheel" role="group" aria-label="Durée"><div class="wheel-unit"><input type="hidden" id="cap" name="cap" value="15" /><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="Durée&#160;: minutes" aria-valuemin="1" aria-valuemax="120" aria-valuenow="15" aria-valuetext="15 minutes" data-wheel="cap" data-step="1" data-pad="0"></div><span class="unit" aria-hidden="true">min</span></div></div></div><p class="mock-note" lang="en">#766. The page of « WOD libre », opened while a session is edited: the band and the tinted page stay. The arrow goes back one page and never leaves the editing. « Annuler » is only on the session, so that no one drops every correction from here.</p>
+<div class="actionbar"><button type="submit" class="btn btn-primary">OK</button></div>
+</form>
+</main>
+</body>
+</html>
