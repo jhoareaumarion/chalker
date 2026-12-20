@@ -50,6 +50,44 @@ public class SessionRunTests
             steps.Select(s => (s.Kind, s.Round, s.Seconds)));
     }
 
+    private static LineFields SetsOf(Guid movement, int count) =>
+        new(movement, "12", MoreSets: [.. Enumerable.Repeat(new LineSetFields("12"), count - 1)]);
+
+    private static LineFields RestsOf(int count) =>
+        new(Rest, "1:00", IsRest: true, MoreSets: [.. Enumerable.Repeat(new LineSetFields("1:00"), count - 1)]);
+
+    private static string Order(params LineFields[] lines) => string.Concat(SessionRun.Steps(Plan(new PartFields(PartType.Accessory, null, Movements: lines)))
+        .Select(s => s.Kind == RunStepKind.Rest ? "-" : s.MovementId == Row ? "R" : "H"));
+
+    // #811: by sets, a rest is taken after each set of the movement it follows, whatever the sets of the others.
+    [Theory]
+    [InlineData(3, 4, "R-R-R-H-H-H-H")]
+    [InlineData(4, 3, "R-R-R-R-H-H-H")]
+    [InlineData(1, 4, "R-H-H-H-H")]
+    public void By_sets_every_movement_ends_before_the_next_one_starts_with_a_rest_after_each_set(int first, int second, string order)
+    {
+        var most = Math.Max(first, second);
+
+        Assert.Equal(order, Order(SetsOf(Row, first), RestsOf(most), SetsOf(Hold, second), RestsOf(most)));
+    }
+
+    // #811: « après chaque série »: a rest said once, under the movements, is that of all of them.
+    [Fact]
+    public void By_sets_a_rest_is_that_of_every_movement_above_it()
+    {
+        Assert.Equal("R-R-R-H-H", Order(SetsOf(Row, 3), SetsOf(Hold, 2), RestsOf(3)));
+    }
+
+    // #811: the same movements as a superset go round by round.
+    [Fact]
+    public void In_a_superset_every_round_goes_through_the_movements()
+    {
+        var steps = SessionRun.Steps(Plan(new PartFields(PartType.Accessory, null, Times: "3", Movements: [SetsOf(Row, 1), SetsOf(Hold, 1), RestsOf(1)])));
+
+        Assert.Equal("RH-RH-RH", string.Concat(steps.Select(s => s.Kind == RunStepKind.Rest ? "-" : s.MovementId == Row ? "R" : "H")));
+        Assert.Equal([1, 1, 1, 2, 2, 2, 3, 3], steps.Select(s => s.Round));
+    }
+
     // #561: a run of a plan not done as written keeps every set of a rest line it keeps.
     [Fact]
     public void A_rest_line_kept_by_a_run_keeps_all_its_sets()

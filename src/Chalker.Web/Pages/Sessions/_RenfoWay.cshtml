@@ -1,0 +1,4 @@
+@inject IStringLocalizer<Sessions> T
+@* #795, #811: how a Renfo goes: all the sets of a movement, then the next one, or a round of them all, again and again. *@
+<fieldset class="field" data-free hidden><legend class="label">@T["Steps.Free.Way"]</legend><div class="seg"><div class="seg-item"><input type="radio" id="st-by-sets" name="st-by" value="sets" aria-describedby="st-by-hint"><label for="st-by-sets">@T["Steps.Free.Sets"]</label></div><div class="seg-item"><input type="radio" id="st-by-rounds" name="st-by" value="rounds" aria-describedby="st-by-hint"><label for="st-by-rounds">@T["Steps.Free.Rounds"]</label></div></div><p class="hint" id="st-by-hint" data-sets="@T["Steps.Free.Sets.Hint"]" data-rounds="@T["Steps.Free.Rounds.Hint"]"></p></fieldset>
+<p class="hint" data-by-rounds hidden>@T["Steps.Free.Blocks.Hint"]</p>

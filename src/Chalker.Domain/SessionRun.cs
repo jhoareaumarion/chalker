@@ -362,11 +362,14 @@ public static class SessionRun
                 for (var l = 0; l < block.Lines.Count; l++)
                 {
                     var line = block.Lines[l];
-                    // Sets done once, each followed by its rest (#791): "4 × 12, rest 4 × 1:30" is a set, then a rest, four times.
-                    if (block.Rounds == 1 && line.Count > 1 && !IsRest(line) && l + 1 < block.Lines.Count && block.Lines[l + 1] is var rests && IsRest(rests) && rests.Count == line.Count)
+                    // By sets, a rest is taken after each set (#791, #811): "4 × 12, rest 4 × 1:30" is a set, then a rest, four times.
+                    if (block.Rounds == 1 && !IsRest(line) && RestsAfter(block.Lines, l) is var (closing, rests))
                     {
-                        steps.AddRange(line.SelectMany((set, s) => new[] { Set(part, round, set), Rest(part, round, rests[s]) }));
-                        l++;
+                        for (; l < closing; l++)
+                        {
+                            steps.AddRange(block.Lines[l].SelectMany((set, s) => new[] { Set(part, round, set), Rest(part, round, rests[s]) }));
+                        }
+
                         continue;
                     }
 
@@ -396,6 +399,25 @@ public static class SessionRun
             steps = [.. steps.Select(s => s.Kind == RunStepKind.Set ? s with { Cost = each } : s)];
         }
         return steps;
+    }
+
+    /// <summary>
+    /// The rest line taken after each set of the movements from <paramref name="first"/> to it, with its index; null when
+    /// there is none, or when it is one that runs in its turn. It has as many rests as the movement with the most sets, of
+    /// those above it or of the part: the ones a movement with fewer sets leaves are not taken.
+    /// </summary>
+    private static (int Index, IReadOnlyList<PartMovement> Rests)? RestsAfter(IReadOnlyList<IReadOnlyList<PartMovement>> lines, int first)
+    {
+        var index = Enumerable.Range(first, lines.Count - first).FirstOrDefault(i => IsRest(lines[i]), -1);
+        if (index < 0 || lines[index].Count == 1)
+        {
+            return null;
+        }
+
+        var count = lines[index].Count;
+        return count == lines.Skip(first).Take(index - first).Max(line => line.Count) || count == lines.Where(line => !IsRest(line)).Max(line => line.Count)
+            ? (index, lines[index])
+            : null;
     }
 
     private static RunStep Rest(SessionPart part, int round, PartMovement set) =>

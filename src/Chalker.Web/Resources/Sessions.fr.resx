@@ -2886,17 +2886,23 @@
   <data name="Steps.Free.Title" xml:space="preserve">
     <value>Que fais-tu ?</value>
   </data>
+  <data name="Steps.Free.Way" xml:space="preserve">
+    <value>Comment tu enchaînes ?</value>
+  </data>
+  <data name="Steps.Free.Blocks.Hint" xml:space="preserve">
+    <value>Avec plusieurs blocs, un Renfo se fait en superset.</value>
+  </data>
   <data name="Steps.Free.Sets" xml:space="preserve">
-    <value>Séries</value>
+    <value>En séries</value>
   </data>
   <data name="Steps.Free.Rounds" xml:space="preserve">
-    <value>Rounds</value>
+    <value>En superset</value>
   </data>
   <data name="Steps.Free.Sets.Hint" xml:space="preserve">
-    <value>Chaque mouvement a ses séries.</value>
+    <value>Toutes les séries d’un mouvement, puis le suivant.</value>
   </data>
   <data name="Steps.Free.Rounds.Hint" xml:space="preserve">
-    <value>On enchaîne tous les mouvements, puis on recommence.</value>
+    <value>Un tour de tous les mouvements, puis on recommence.</value>
   </data>
   <data name="Steps.Free.Rest.Hint" xml:space="preserve">
     <value>Pris une fois par round.</value>

@@ -391,7 +391,7 @@ public sealed class StepsForceTests(PostgresServer postgres)
         var page = phone.Page;
         await page.Visit(Address);
         await Tile(page, "Renfo").ClickAsync();
-        await AssertStep(page, "Que fait-on dans un round ?");
+        await AssertStep(page, "Que fais-tu ?");
         await Assertions.Expect(page.Locator("[data-step=round] .eyebrow")).ToHaveTextAsync("WOD libre · Partie 1 · Renfo");
         await Assertions.Expect(page.Locator("#st-rounds")).ToHaveValueAsync("1");
         await page.Locator("#st-rounds").FillAsync("2");
@@ -422,12 +422,15 @@ public sealed class StepsForceTests(PostgresServer postgres)
         await Continue(page, "Ajouter");
         await Assertions.Expect(page.Locator("#st-chosen-h")).ToHaveTextAsync("Dans le round");
         await Continue(page);
-        await AssertStep(page, "Que fait-on dans un round ?");
+        await AssertStep(page, "Que fais-tu ?");
         await Assertions.Expect(page.Locator("[data-step=round] [data-lines] .mv-sum")).ToHaveTextAsync(["12 reps · 22,5 kg ×2", "0:45 · 10 kg"]);
 
         // The second block: one movement that could be in reps is given a time, and the rower is in time.
         await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter un autre bloc" }).ClickAsync();
         await Assertions.Expect(page.Locator("[data-step=round] .eyebrow")).ToHaveTextAsync("WOD libre · Partie 1 · Renfo · Bloc 2");
+        // With several blocks a Renfo is a superset: there is nothing to choose (#811).
+        await AssertStep(page, "Que fait-on dans un round ?");
+        await Assertions.Expect(page.Locator("[data-step=round] [data-free]")).ToBeHiddenAsync();
         await page.Locator("#st-rounds").FillAsync("2");
         await page.Locator("[data-step=round] [data-add-move]").ClickAsync();
         await Choose(page, "Push-up");
@@ -521,12 +524,21 @@ public sealed class StepsForceTests(PostgresServer postgres)
         await Choose(page, "DB Row");
         await Continue(page, "Ajouter");
         await Continue(page);
-        await AssertStep(page, "Que fait-on dans un round ?");
+        await AssertStep(page, "Que fais-tu ?");
+
+        // #811: « En séries », each movement says its own sets, with no rounds and no other block; changed back at once, nothing is lost.
+        await page.Locator("#st-by-sets").CheckAsync();
+        await Assertions.Expect(page.Locator("#st-rounds")).ToBeHiddenAsync();
+        await Assertions.Expect(page.Locator("[data-step=round] [data-add-block]")).ToBeHiddenAsync();
+        await Assertions.Expect(page.Locator("[data-step=round] [data-lines] .mv-sum")).ToContainTextAsync(["3 × 10 reps"]);
+        await page.Locator("#st-by-rounds").CheckAsync();
+        await Assertions.Expect(page.Locator("#st-rounds")).ToHaveValueAsync("3");
+        await Assertions.Expect(page.Locator("[data-step=round] [data-add-block]")).ToBeVisibleAsync();
 
         await page.Visit("/sessions");
         await page.Visit(Address);
         await Assertions.Expect(page.GetByText("Saisie reprise")).ToBeVisibleAsync();
-        await AssertStep(page, "Que fait-on dans un round ?");
+        await AssertStep(page, "Que fais-tu ?");
         await Assertions.Expect(page.Locator("#st-rounds")).ToHaveValueAsync("3");
         await Continue(page);
         await AssertStep(page, "Une autre partie ?");
@@ -539,7 +551,7 @@ public sealed class StepsForceTests(PostgresServer postgres)
 
         // A correction made from the summary returns to it.
         await page.Locator("[data-parts] a.stretched").ClickAsync();
-        await AssertStep(page, "Que fait-on dans un round ?");
+        await AssertStep(page, "Que fais-tu ?");
         await page.Locator("#st-rounds").FillAsync("4");
         await Continue(page);
         await AssertStep(page, "Ta séance");
