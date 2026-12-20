@@ -369,7 +369,10 @@ const flow = (() => {
     }
   };
   // A new session that opens already filled (#796) is found again at its own address only.
-  const address = text.edit === 'new' ? location.pathname + location.search : null;
+  const own = new URLSearchParams(location.search);
+  // Where the arrow of the first pages leads says nothing of the session.
+  if (own.get('from') === 'sessions') own.delete('from');
+  const address = text.edit === 'new' ? `${location.pathname}?${own}`.replace(/\?$/, '') : null;
   let timer = null;
   // False while the page shows something else than the draft: a change of the outbox being corrected.
   let drafting = true;

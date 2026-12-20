@@ -14,7 +14,11 @@ const correctSteps = (flow) => {
   // --- What is sent -----------------------------------------------------------------------------------------------
 
   const SCORE = /^(TotalReps|Outcome|RepsMissing|RepsAtCap|TimeMin|TimeSec|Rounds|ExtraReps|LastRoundState|LastRound\[\d+\])$/;
-  const keyOf = (part) => ({ shape: JSON.stringify(flow.shapeOf(part)), score: JSON.stringify(flow.scoreFieldsOf(part)) });
+  const keyOf = (part) => ({
+    shape: JSON.stringify(flow.shapeOf(part)),
+    score: JSON.stringify(flow.scoreFieldsOf(part)),
+    ...(filled && part.attempt && { names: linesIn(part).map((line) => line.name) }),
+  });
   const reshaped = (part) => !part.key || part.key.shape !== keyOf(part).shape;
   // The score of a plan is always what the page says: what was read holds none.
   const rescored = (part) => validating || filled || !part.key || part.key.score !== keyOf(part).score;
@@ -34,12 +38,61 @@ const correctSteps = (flow) => {
   const origin = digest(opened());
   const dirty = () => digest(state()) !== origin;
 
+  // What an attempt changes of its benchmark's version, in the words of the page of a session (#797): what
+  // BenchmarkPrescription.cs compares, here with the part as it was filled. One sentence per difference.
+  const prescribedIn = (fields) => {
+    const found = { own: {}, lines: [] };
+    const more = {};
+    for (const [name, value] of fields) {
+      const [, list, i, key] = /^(Movements|Reps|Qty|MoreSets)\[(\d+)\](?:\.(\w+))?$/.exec(name) ?? [];
+      if (!list) found.own[name] = value;
+      else if (list === 'Movements') found.lines[i] = { id: value, sets: [{}] };
+      else if (list === 'Reps') found.lines[i].sets[0].Reps = value;
+      else if (list === 'Qty') found.lines[i].sets[0][key] = value;
+      else if (key === 'Line') found.lines[value].sets.push(more[i] = {});
+      else more[i][key] = value;
+    }
+    return found;
+  };
+  const quantitiesOf = (set) => new Map([[set.Unit, set.Value], [set.ExtraUnit, set.ExtraValue]].filter(([, value]) => value));
+  const changesOf = (part) => {
+    if (!part.attempt || !part.key?.names || !reshaped(part)) return [];
+    const words = JSON.parse(text.diffs);
+    const was = prescribedIn(JSON.parse(part.key.shape));
+    const now = prescribedIn(flow.shapeOf(part));
+    const changes = [['Duration', 'DurationMin'], ['TimeCap', 'CapMin'], ['IntervalCount', 'IntervalCount']]
+      .filter(([, field]) => (was.own[field] ?? '') !== (now.own[field] ?? '')).map(([change]) => words[change]);
+    for (let i = 0; i < Math.max(was.lines.length, now.lines.length); i += 1) {
+      const [before, after] = [was.lines[i], now.lines[i]];
+      const name = part.key.names[i];
+      const say = (change, of = name) => changes.push(format(words[change], of));
+      if (!before) say('Added', linesIn(part)[i].name);
+      else if (!after) say('Removed');
+      else {
+        if (before.id !== after.id) say('Movement');
+        if (before.sets.length !== after.sets.length) say('Sets');
+        else if (before.sets.some((set, n) => set.Reps !== after.sets[n].Reps)) say('Reps');
+        for (const [unit, value] of quantitiesOf(before.sets[0])) {
+          if (after.sets.some((set) => quantitiesOf(set).get(unit) !== value)) say(unit === 'kg' ? 'Load' : 'Quantity');
+        }
+      }
+    }
+    return changes;
+  };
+
   // --- Where the pages lead ---------------------------------------------------------------------------------------
 
   // « OK » and the arrow of a detail lead to the page it was opened from, however many pages were gone through.
   let touched = null;
+  // A benchmark opens on its date and its score: the summary comes after the RPE (#797).
+  const opens = () => state().opens ?? 'edit';
   const home = () => {
     const back = history.state?.home;
+    if (filled && back === undefined && opens() === 'end') {
+      if (at().step === 'part' && depth() > 0) history.back();
+      else replace({ step: at().step === 'rpe' ? 'end' : 'edit' });
+      return;
+    }
     if (validating && ['end', 'rpe'].includes(at().step)) {
       if (at().step === 'rpe') replace({ step: 'end' });
       // The first page of « Valider »: the arrow leaves.
@@ -64,6 +117,10 @@ const correctSteps = (flow) => {
       return;
     }
     if (filled && at().step === 'rpe') state().asked = true;
+    if (filled && ['end', 'rpe'].includes(at().step) && history.state?.home === undefined && opens() === 'end') {
+      go({ step: 'edit' });
+      return;
+    }
     if (['figures', 'series', 'sets'].includes(at().step) || (at().step === 'rest' && (at().line !== undefined || at().id !== undefined))) {
       const lines = flow.linesOf(at());
       touched = lines[at().line ?? lines.length - 1];
@@ -259,39 +316,46 @@ const correctSteps = (flow) => {
       then(Math.min(i, list.length - 1));
     });
   };
+  const filledCard = (part, p) => {
+    const { parts, asked } = state();
+    const card = copy('filled-card');
+    const name = titleOf(part);
+    const link = $('a.stretched', card);
+    link.textContent = name;
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      go({ step: soleStep(part) ?? 'part', part: p });
+    });
+    $('.session-head-chev strong', card).textContent = asked && !flow.ahead() && scored(part) ? scoreOf(part) : '';
+    const changes = changesOf(part);
+    $('[data-changes]', card).hidden = changes.length === 0;
+    $('[data-changes] .muted', card).textContent = changes.join(' ');
+    const menu = $('summary', card);
+    menu.parentElement.name = 'parts';
+    menu.parentElement.hidden = parts.length === 1;
+    $('.session-head-chev', card).classList.toggle('beside-menu', parts.length > 1);
+    menu.setAttribute('aria-label', format(menu.dataset.label, name));
+    wireMoves(card, parts, p, (focus) => {
+      drawSession();
+      changed();
+      ($$('[data-cards] summary')[focus] ?? $('[data-new-part]')).focus();
+    });
+    flow.drawTiles(card, part);
+    return card;
+  };
   // A session that is not saved yet: what it starts from, its date, its parts, then « Continuer » until its score was asked.
   const drawFilled = () => {
-    const { parts, asked, rpe, said } = state();
+    const { parts, asked, rpe } = state();
     const plan = flow.ahead();
+    const said = state().said ?? (plan ? $('p[data-when="ahead"]', section('end')).textContent : '');
     const words = $('[data-said]');
-    words.textContent = said ?? '';
+    words.textContent = said;
     words.hidden = !said;
     const title = $('[data-results] .row-title');
     title.textContent = plan || !asked ? title.dataset.plan : parts.some(scored) ? title.dataset.all : title.dataset.noScore;
     const date = $('[data-results] [data-date]');
     date.textContent = [flow.dayOf($('#date').value), ...(asked && !plan && rpe ? [format(date.dataset.chip, rpe)] : [])].join(' · ');
-    $('[data-cards]').replaceChildren(...parts.map((part, p) => {
-      const card = copy('filled-card');
-      const name = titleOf(part);
-      const link = $('a.stretched', card);
-      link.textContent = name;
-      link.addEventListener('click', (event) => {
-        event.preventDefault();
-        go({ step: soleStep(part) ?? 'part', part: p });
-      });
-      $('.session-head-chev strong', card).textContent = asked && !plan && scored(part) ? scoreOf(part) : '';
-      const menu = $('summary', card);
-      menu.parentElement.name = 'parts';
-      menu.parentElement.hidden = parts.length === 1;
-      menu.setAttribute('aria-label', format(menu.dataset.label, name));
-      wireMoves(card, parts, p, (focus) => {
-        drawSession();
-        changed();
-        ($$('[data-cards] summary')[focus] ?? $('[data-new-part]')).focus();
-      });
-      flow.drawTiles(card, part);
-      return card;
-    }));
+    $('[data-cards]').replaceChildren(...parts.map(filledCard));
     wireTileArrows($('[data-cards]'));
     $('[data-new-part]').disabled = parts.length >= Number(text.maxParts);
     $('[data-to-score]').hidden = plan || asked;
@@ -320,6 +384,8 @@ const correctSteps = (flow) => {
     const root = section('part');
     clear(root);
     $('h1', root).textContent = part.attempt ?? typeName(part.type);
+    const hint = $('[data-attempt-hint]', root);
+    if (hint) hint.hidden = !part.attempt;
     $('[data-time]', root).hidden = isRenfo(part);
     $('[data-time-said]', root).textContent = timeSaid(part);
     const full = lineCount(part) >= Number(text.maxLines) || (isForce(part) && forceSets(part) >= Number(text.maxSets));
@@ -510,16 +576,16 @@ const correctSteps = (flow) => {
 
   return {
     // « Modifier » on a plan whose day has come opens its parts; « Valider », its date and its score.
-    first: () => ({ step: validating && location.hash !== PARTS ? 'end' : 'edit' }),
+    first: () => ({ step: validating && location.hash !== PARTS ? 'end' : opens() }),
     // With a date to come, « Valider » only moves the plan: its first page saves.
     followAhead: (plan) => {
-      if (filled) $('[data-next]', section('end')).textContent = plan ? text.textOk : text.textContinue;
+      if (filled) $('[data-next]', section('end')).textContent = plan && opens() === 'edit' ? text.textOk : text.textContinue;
       if (!validating) return;
       $('[data-next]', section('end')).textContent = plan ? text.textSave : text.textContinue;
       if (at().step === 'end') $('[data-eyebrow]', section('end')).textContent = plan ? text.textValidate : text.textValidateScore;
     },
     // The arrow of the page a new session opened on leaves by its link.
-    leaves: () => filled && at().step === 'edit',
+    leaves: () => filled && ['edit', opens()].includes(at().step),
     steps, opened, fieldsOf, dirty, place, placeOf, finish, home,
     // A part left before anything was entered in it is not kept.
     tidy: (step) => {
@@ -527,6 +593,14 @@ const correctSteps = (flow) => {
       if (step === 'edit') while (parts.length > 0 && !parts.at(-1).key && !flow.started(parts.at(-1))) parts.pop();
       if (step === 'edit') parts.forEach(dropEmpty);
       if (step === 'part') dropEmpty(parts[at().part]);
+      // What was chosen is above the date, where a benchmark opens.
+      if (filled && step === 'end') {
+        const wod = $('[data-wod]');
+        wod.hidden = opens() !== 'end';
+        wod.replaceChildren(...(wod.hidden ? [] : parts.map(filledCard)));
+        for (const menu of $$('details', wod)) menu.remove();
+        wireTileArrows(wod);
+      }
       if (filled) return;
       $('[data-band] [data-leave]').hidden = step !== 'edit';
       $('[data-band]').hidden = validating && ['end', 'rpe'].includes(step);
@@ -545,7 +619,7 @@ const correctSteps = (flow) => {
     },
     eyebrow: () => {
       const { step, part: p, block } = at();
-      if (filled && ['edit', 'end'].includes(step)) return state().title;
+      if (filled && (['edit', 'end'].includes(step) || (step === 'part' && state().parts[p]?.attempt))) return state().title;
       if (step === 'end') return !validating ? text.textEdit : flow.ahead() ? text.textValidate : text.textValidateScore;
       const part = state().parts[p];
       const number = format(text.textPart, p + 1);
