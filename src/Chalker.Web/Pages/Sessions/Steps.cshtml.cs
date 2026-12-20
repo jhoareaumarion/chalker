@@ -18,7 +18,10 @@ internal sealed class StepsModel(ChalkerDbContext db, Clock clock, MovementCatal
 
     public override bool FollowsDate => true;
 
-    public override string FormBackUrl => Request.Carry(ChoicePages.Wod);
+    /// <summary>« Renfo libre » (#795): the script opens the steps on a Renfo.</summary>
+    public bool Renfo => Request.Query["type"] == "accessory";
+
+    public override string FormBackUrl => Request.Carry(Renfo ? ChoicePages.Kind : ChoicePages.Wod);
 
     public async Task OnGetAsync()
     {

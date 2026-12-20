@@ -3,6 +3,7 @@
 // session form when the summary is sent. Each step is an entry of the history: the back button goes back one step.
 // It uses format() and isAhead() from session-form.js, searchKey() from movement-picker.js, wireTileArrows() from
 // skills.js and copyOf() from outbox.js, which calls `flow` once every script has run.
+// « Renfo libre » (#795) is the same page opened on a Renfo: `entry` says so, made of sets at first.
 // With `data-edit` the page corrects a saved session (ADR 0054): `edit`, from steps-edit.js, says what its pages lead to.
 const flow = (() => {
   const form = document.getElementById('steps-form');
@@ -25,7 +26,7 @@ const flow = (() => {
   // lines is « 5 sets of 3 at 80 % », typed `sets`, `reps`, `pct` (maybe empty) and `load` in kg.
   const newBlock = () => ({ rounds: '1', lift: null, lines: [] });
   const newPart = (type) => ({ type, duration: type === 'strength' ? '15' : '12', times: '1', withBuyIn: false, buyIn: [], lines: [], withCap: true, cap: '15', rest: '120', text: '', blocks: [newBlock()], score: { unit: 'rounds', rounds: '0', last: 'detail', extra: '', total: '', outcome: 'finished', time: '', missing: '' } });
-  const empty = () => ({ parts: [], date: null, rpe: null, notes: '', at: { step: 'type', part: 0 } });
+  const empty = () => ({ parts: [], date: null, rpe: null, notes: '', entry: null, at: { step: 'type', part: 0 } });
   let state = empty();
 
   // A session being corrected stays what it is: a plan has no score, a done one is not planned again. A plan whose day has
@@ -71,6 +72,10 @@ const flow = (() => {
   const soleStep = (part) => (isRest(part) ? 'rest' : isText(part) ? 'text' : null);
   // A Renfo (#746), « accessory » to the server: blocks of rounds, each line in reps or in time, no score.
   const isRenfo = (part) => part?.type === 'accessory';
+  // « Renfo libre » with nothing but its Renfo: the date comes after it, with no list of parts between.
+  const isFree = () => state.entry === 'renfo';
+  const freeAlone = () => isFree() && state.parts.length === 1 && isRenfo(state.parts[0]);
+  const newFree = () => ({ ...newPart('accessory'), bySets: true });
   // The parts made of blocks of rounds: a For Time and a Renfo.
   const inBlocks = (part) => isForTime(part) || isRenfo(part);
   // Every line of the rounds, of all the blocks of a For Time or a Renfo, or of all the lifts of a Force part.
@@ -152,8 +157,8 @@ const flow = (() => {
     const each = rests.map((seconds) => (seconds === '' ? '–' : clock(Number(seconds))));
     return alike(each) ? times(each.length, each[0]) : each.join(' · ');
   };
-  // « 4 × 10 reps · 17,5 kg ×2 », or « 10 · 8 · 10 · 12 reps · 20 à 40 kg » when the sets differ.
-  const rowsSaid = ({ cols, rows }, dashed) => cols.map((unit, c) => {
+  // « 4 × 10 reps · 17,5 kg ×2 » (« 4 × 10 » on a tile), or « 10 · 8 · 10 · 12 reps · 20 à 40 kg » when the sets differ.
+  const rowsSaid = ({ cols, rows }, dashed, short) => cols.map((unit, c) => {
     const values = rows.map(({ v }) => v[c]);
     const given = values.filter((value) => value !== '');
     if (given.length === 0) return '';
@@ -166,10 +171,10 @@ const flow = (() => {
     // « 21-15-9 », as the page of a benchmark says it.
     if (dashed && unit === 'reps' && given.length === values.length && !alike(values)) return values.join('-');
     const measure = (value) => (value === '' ? '–' : inTime ? clock(Number(value)) : value);
-    if (alike(values)) return times(values.length, unit === 'reps' ? reps(Number(values[0])) : inTime ? measure(values[0]) : `${values[0]} ${unit}`);
+    if (alike(values)) return times(values.length, unit === 'reps' ? (short ? values[0] : reps(Number(values[0]))) : inTime ? measure(values[0]) : `${values[0]} ${unit}`);
     return `${values.map(measure).join(' · ')}${inTime ? '' : ` ${unit}`}`;
   }).filter(Boolean).join(' · ');
-  const said = (line, short = false, dashed = false) => (line.rests ? restsSaid(line) : line.rows ? [line.hold ? times(line.rows.length, text.textHold) : '', rowsSaid(line, dashed)].filter(Boolean).join(' · ') : times(Number(line.series ?? 1), oneSaid(line, short)));
+  const said = (line, short = false, dashed = false) => (line.rests ? restsSaid(line) : line.rows ? [line.hold ? times(line.rows.length, text.textHold) : '', rowsSaid(line, dashed || short, short)].filter(Boolean).join(' · ') : times(Number(line.series ?? 1), oneSaid(line, short)));
   const oneSaid = (line, short) => [
     line.max ? text.textMax : line.count === 's' ? clock(Number(line.seconds)) : line.count === 'reps' ? (short ? line.n : reps(Number(line.n))) : `${line.n} ${line.count}`,
     line.load && line.value ? `${line.value} ${loadUnit(line.load)}${line.pair ? ' ×2' : ''}` : '',
@@ -374,7 +379,7 @@ const flow = (() => {
     // A draft goes on from the state of the session it was made from (#200).
     if (edit) state.version = $('input[name="Version"]').value;
     // A session with no part left keeps no draft, nor does one corrected back to what it was.
-    if (edit ? edit.dirty() : state.parts.length > 0) localStorage.setItem(KEY, JSON.stringify(state));
+    if (edit ? edit.dirty() : isFree() ? state.parts.some(started) : state.parts.length > 0) localStorage.setItem(KEY, JSON.stringify(state));
     else localStorage.removeItem(KEY);
   };
   const changed = () => {
@@ -509,6 +514,11 @@ const flow = (() => {
     title.textContent = words ?? title.dataset.first;
   };
   const stepOf = (to) => (to.list === 'buyIn' ? 'buyIn' : 'round');
+  // The page a movement is given its figures on: a rest, sets of its own (#769), or one set.
+  const pageOf = (to) => {
+    const line = to.line === undefined ? null : linesOf(to)[to.line];
+    return (line ? line.rests : to.rest) ? 'rest' : (line ? line.rows : state.parts[to.part].bySets) ? 'sets' : 'figures';
+  };
   const draw = (root, line) => {
     // A figure this page does not hold is the neutral one.
     $('use', root).setAttribute('href', document.getElementById(`fig-${line.figure}`) ? `#fig-${line.figure}` : '#fig-neutral');
@@ -531,7 +541,8 @@ const flow = (() => {
       let any = false;
       for (const tile of $$('a.pick', group)) {
         // A Force part takes lifts only.
-        const fits = words.every((word) => tile.dataset.key.includes(word)) && (!isForce(part()) || tile.dataset.lift === '1');
+        const fits = words.every((word) => tile.dataset.key.includes(word)) && (!isForce(part()) || tile.dataset.lift === '1') && (tile.dataset.rest === undefined || ((edit || isFree()) && isRenfo(part())));
+        // A rest is among the movements of a Renfo only (#795).
         tile.parentElement.hidden = !fits;
         any ||= fits;
         found += fits ? 1 : 0;
@@ -848,10 +859,12 @@ const flow = (() => {
       return item;
     }));
     $('[data-lines]', root).hidden = lines.length === 0;
-    $('[data-add-move]', root).disabled = lineCount(part()) >= Number(text.maxLines);
+    const add = $('[data-add-move]', root);
+    add.disabled = lineCount(part()) >= Number(text.maxLines);
     $('[data-max-hint]').hidden = !isMax(part());
     if (at.step !== 'round') return;
     if (inBlocks(part())) drawBlocks();
+    drawFree(add, lines);
     // How many turns of the movements an EMOM holds: « 4 fois », or « 3 fois, puis 1:00 ».
     const turns = $('[data-turn]', root);
     turns.hidden = !isEmom(part()) || problemOf(part()) !== null;
@@ -861,6 +874,46 @@ const flow = (() => {
     $('span', turns).textContent = format(turns.dataset.turn, clock(turn));
     $('output', turns).value = left === 0 ? format(turns.dataset.whole, total / turn) : format(turns.dataset.rest, Math.floor(total / turn), clock(left));
   };
+  // « Renfo libre » (#795): by sets, each movement saying its own, or by rounds of them all.
+  const drawFree = (add, lines) => {
+    // A copy of the page kept before #795 has no such choice.
+    if (!$('[data-free-moves]')) return;
+    const free = isFree() && isRenfo(part());
+    for (const element of $$('[data-free]')) element.hidden = !free;
+    $('[data-free-moves]').hidden = !free || lines.length === 0;
+    add.classList.toggle('btn-primary', free && lines.length === 0);
+    $('[data-add-part]', section('round')).hidden = !freeAlone();
+    $('[data-add-block]').hidden = free || !inBlocks(part());
+    if (!free) return;
+    const by = part().bySets ? 'sets' : 'rounds';
+    for (const radio of $$('input[name="st-by"]')) radio.checked = radio.value === by;
+    const hint = $('#st-by-hint');
+    hint.textContent = hint.dataset[by];
+    $('#st-rounds').closest('[data-for]').hidden = part().bySets;
+  };
+  // The movements said the other way. What the change leaves out, such as sets that differ, comes back with the choice
+  // before it as long as nothing was touched since.
+  const sayBy = (bySets) => {
+    const given = part();
+    const [block] = given.blocks;
+    const now = JSON.stringify(block);
+    const before = given.before;
+    if (before?.made === now) given.blocks = [before.block];
+    else if (bySets) {
+      const count = Math.min(whole(block.rounds, 1, 99) ?? 1, Number(text.maxSets));
+      given.blocks = [{ ...block, rounds: '1', lines: block.lines.map((line) => (line.rests ? { ...line, rests: Array(count).fill(line.rests[0]) } : sets.rowsOf(line, count))) }];
+    } else {
+      const count = Math.max(1, ...block.lines.filter((line) => line.rows).map((line) => line.rows.length));
+      given.blocks = [{ ...block, rounds: String(count), lines: block.lines.map((line) => (line.rests ? { ...line, rests: [line.rests[0]] } : sets.lineOf(line))) }];
+    }
+    given.bySets = bySets;
+    given.before = { block, made: JSON.stringify(given.blocks[0]) };
+    $('#st-rounds').value = given.blocks[0].rounds;
+    clear(section('round'));
+    drawLines();
+    changed();
+  };
+  for (const radio of $$('input[name="st-by"]')) radio.addEventListener('change', () => sayBy(radio.value === 'sets'));
   // The other blocks of a For Time or a Renfo that have movements, each opened again by its row.
   const drawBlocks = () => {
     const others = part().blocks.map((block, b) => [block, b]).filter(([block, b]) => b !== (at.block ?? 0) && block.lines.length > 0);
@@ -1138,7 +1191,7 @@ const flow = (() => {
     ? { step: part().blocks[0].lift ? 'lift' : 'moves', part: at.part, block: 0, from: at.from }
     : { step: inBlocks(part()) || part().lines.length > 0 ? 'round' : 'moves', part: at.part, from: at.from });
   // A Renfo has no step of its duration: it begins with its rounds (#746).
-  const beforeRound = () => (at.block > 0 ? { step: isForce(part()) ? 'lift' : 'round', part: at.part, block: at.block - 1 } : isRenfo(part()) ? { step: 'type', part: at.part } : part().withBuyIn ? { step: 'buyIn', part: at.part, list: 'buyIn' } : { step: 'time', part: at.part });
+  const beforeRound = () => (at.block > 0 ? { step: isForce(part()) ? 'lift' : 'round', part: at.part, block: at.block - 1 } : isRenfo(part()) ? (isFree() && at.part === 0 ? null : { step: 'type', part: at.part }) : part().withBuyIn ? { step: 'buyIn', part: at.part, list: 'buyIn' } : { step: 'time', part: at.part });
   // The first step of a part, to correct it from the summary or the list of parts.
   const firstOf = (p, from) => (soleStep(state.parts[p]) ? { step: soleStep(state.parts[p]), part: p, from } : isRenfo(state.parts[p]) ? { step: 'round', part: p, block: 0, from } : { step: 'time', part: p, from });
   // A block left without a movement is dropped, unless its part has no other.
@@ -1191,9 +1244,11 @@ const flow = (() => {
     rest: {
       show: () => {
         // A rest between two parts, or one among the movements of a part (#769), taken after each set.
-        const among = at.line === undefined ? null : linesOf(at)[at.line];
+        const among = isAmong(at) ? linesOf(at)[at.line] ?? { rests: ['60'] } : null;
         put('st-rest', among ? among.rests[0] || '60' : part().rest);
-        for (const hint of $$('[data-rest-note]')) hint.hidden = (hint.dataset.restNote === 'sets') !== (among !== null);
+        // By rounds, the rest is taken once in each.
+        const of = among === null ? 'parts' : isRenfo(part()) && !part().bySets ? 'round' : 'sets';
+        for (const hint of $$('[data-rest-note]', section('rest'))) hint.hidden = hint.dataset.restNote !== of;
       },
       leave: () => {
         if (at.line !== undefined) {
@@ -1203,11 +1258,17 @@ const flow = (() => {
           if (given !== (line.rests[0] || '60')) line.rests = line.rests.map(() => given);
           return true;
         }
+        if (isAmong(at)) {
+          const { id, name, figure: symbol = 'neutral' } = $(`[data-group] a[data-id="${CSS.escape(at.id)}"]`).dataset;
+          linesOf(at).push({ id, name, figure: symbol, count: 'rest', n: '0', load: '', value: '', rests: [$('#st-rest').value] });
+          sets.follow(part());
+          return true;
+        }
         part().given = true;
         return true;
       },
-      next: () => ({ step: at.from ?? 'parts' }),
-      before: () => ({ step: 'type', part: at.part }),
+      next: () => (isAmong(at) ? null : { step: at.from ?? 'parts' }),
+      before: () => (isAmong(at) ? here({ step: 'round' }) : { step: 'type', part: at.part }),
     },
     // #748: the one step of a part in the athlete's words.
     text: {
@@ -1273,9 +1334,20 @@ const flow = (() => {
       before: () => (blockOf(at).lines.length > 0 ? { step: 'lift', part: at.part, block: at.block, from: at.from } : { step: 'moves', part: at.part, block: at.block, from: at.from }),
     },
     figures: { show: openFigures, leave: keepFigures, next: () => null, before: () => here({ step: 'moves' }) },
+    // A copy of the page kept before #795 has no such step.
+    sets: {
+      show: () => sets.show(),
+      leave: () => {
+        if (sets.leave() !== true) return false;
+        sets.follow(part());
+        return true;
+      },
+      next: () => null,
+      before: () => here({ step: 'moves' }),
+    },
     round: {
       show: () => {
-        entitle('round', isEmom(part()) ? text.textEmom : inBlocks(part()) ? text.textBlocks : undefined);
+        entitle('round', isEmom(part()) ? text.textEmom : isFree() && isRenfo(part()) ? text.textFreeTitle : inBlocks(part()) ? text.textBlocks : undefined);
         if (inBlocks(part())) $('#st-rounds').value = blockOf(at).rounds;
         drawLines();
       },
@@ -1286,7 +1358,7 @@ const flow = (() => {
         const [id, message, block = at.block ?? 0] = problem;
         return block !== (at.block ?? 0) || fail(id, message);
       },
-      next: () => ({ step: at.from ?? 'parts' }),
+      next: () => ({ step: at.from ?? (freeAlone() ? 'end' : 'parts') }),
       before: () => beforeRound(),
     },
     // Every part entered, in order, as in « Séances »: each is corrected, moved or removed.
@@ -1315,7 +1387,7 @@ const flow = (() => {
             state.parts.splice(p, 1);
             // With nothing left, the choice of a type starts again.
             if (state.parts.length === 0) {
-              replace({ step: 'type', part: 0 });
+              replace(begun());
               changed();
             } else relistParts(Math.min(p, state.parts.length - 1));
           });
@@ -1323,7 +1395,7 @@ const flow = (() => {
           return card;
         }));
         wireTileArrows(list);
-        $('[data-add-part]').hidden = state.parts.length >= Number(text.maxParts);
+        $('[data-add-part]', section('parts')).hidden = state.parts.length >= Number(text.maxParts);
       },
       // A session has a part that is not a rest (#747), as the server checks.
       leave: () => !onlyRests() || fail('st-parts', text.textOnlyRests),
@@ -1340,18 +1412,25 @@ const flow = (() => {
         return ahead() || state.parts.every((given, p) => !scored(given) || checkScore(given, p));
       },
       next: () => ({ step: at.from ?? (ahead() ? 'summary' : 'rpe') }),
-      before: () => ({ step: 'parts' }),
+      before: () => (freeAlone() ? { step: 'round', part: 0 } : { step: 'parts' }),
     },
     rpe: { next: () => ({ step: 'summary' }), before: () => ({ step: 'end' }) },
     summary: { show: drawSummary, before: () => ({ step: ahead() ? 'end' : 'rpe' }) },
   };
 
   const onlyRests = () => state.parts.every(isRest);
+  // A rest among the movements of a part, saved or being added, not one between two parts.
+  const isAmong = (to) => to.line !== undefined || to.id !== undefined || to.name !== undefined;
+  // Where a new session begins: the type of its first part, which « Renfo libre » knows.
+  const begun = () => {
+    if (isFree()) state.parts = [newFree()];
+    return { step: isFree() ? 'round' : 'type', part: 0 };
+  };
   const relistParts = (focus) => {
     clear(section('parts'));
     STEPS.parts.show();
     changed();
-    ($$('[data-listed] summary')[focus] ?? $('[data-add-part]')).focus();
+    ($$('[data-listed] summary')[focus] ?? $('[data-add-part]', section('parts'))).focus();
   };
 
   // A For Time left without a cap keeps none unless the athlete gives it one (#748): « Pas de time cap » is then the main
@@ -1378,13 +1457,16 @@ const flow = (() => {
     return { ...to, ...place };
   };
   // The steps that ask something of one part.
-  const OF_A_PART = ['time', 'rest', 'text', 'buyIn', 'moves', 'figures', 'round', 'lift', 'series'];
+  const OF_A_PART = ['time', 'rest', 'text', 'buyIn', 'moves', 'figures', 'round', 'lift', 'series', 'sets'];
   // A step of the history may speak of a part or a line that is gone.
   const possible = (to) => {
     if (!STEPS[to?.step] || (to.step !== 'type' && state.parts.length === 0)) return { step: 'type', part: 0 };
     // A rest and a text have one step, which is their own (#747, #748).
     const sole = soleStep(state.parts[to.part]);
     if (OF_A_PART.includes(to.step) && sole && to.step !== sole) return { step: sole, part: to.part, from: to.from };
+    if (['figures', 'sets', 'rest'].includes(to.step) && isRenfo(state.parts[to.part]) && isAmong(to)) {
+      return to.line !== undefined && !linesOf(to)[to.line] ? { step: 'round', part: to.part, block: to.block, from: to.from } : { ...to, step: pageOf(to) };
+    }
     if (['rest', 'text'].includes(to.step) && state.parts[to.part] && !sole) return possible({ step: 'time', part: to.part });
     // A Renfo has no step of its duration nor of a buy-in (#746).
     if (['time', 'buyIn'].includes(to.step) && isRenfo(state.parts[to.part])) return { step: 'round', part: to.part, from: to.from };
@@ -1412,21 +1494,23 @@ const flow = (() => {
   const eyebrow = () => {
     if (edit) return edit.eyebrow();
     const given = part();
+    if (freeAlone() && at.step !== 'type') return ['round', 'end'].includes(at.step) ? text.textFreeStart : text.textFree;
     // The sets of a lift are asked under its name (#745).
     if (at.step === 'series') return [typeName(given.type), blockOf(at).lift.name].join(' · ');
     const count = state.parts.length === 1 ? text.textPartsOne : format(text.textPartsOther, state.parts.length);
     const last = at.step === 'parts' || (at.step === 'end' && state.parts.length > 1) ? [count] : at.step === 'end' ? state.parts.map(titleOf) : at.step === 'summary' ? [] : [format(text.textPart, at.part + 1), ...(at.step !== 'type' && given ? [typeName(given.type)] : []), ...(inBlocks(given) && ['round', 'moves', 'figures'].includes(at.step) && given.blocks.length > 1 ? [format(text.textBlock, (at.block ?? 0) + 1)] : [])];
-    return [text.textFlow, ...last].join(' · ');
+    return [isFree() ? text.textFree : text.textFlow, ...last].join(' · ');
   };
 
   const show = (to, focus = true) => {
     // A part given a type and nothing more, then left, is not kept.
     if (to?.step === 'parts') while (state.parts.length > 0 && !started(state.parts.at(-1))) state.parts.pop();
+    if (isFree() && to?.step === 'round') while (state.parts.length - 1 > to.part && !started(state.parts.at(-1))) state.parts.pop();
     if (!edit && ['parts', 'end', 'rpe', 'summary'].includes(to?.step)) dropEmptyBlocks();
     at = edit ? edit.place(to) : possible(to);
     edit?.tidy(at.step);
     // The figures belong to the tiles they were opened from.
-    state.at = ['figures', 'sets'].includes(at.step) ? here({ step: at.line === undefined ? 'moves' : stepOf(at) }) : at.step === 'series' ? here({ step: blockOf(at).lines.length > 0 ? 'lift' : 'moves' }) : at;
+    state.at = ['figures', 'sets'].includes(at.step) || (at.step === 'rest' && isAmong(at)) ? here({ step: at.line === undefined ? 'moves' : stepOf(at) }) : at.step === 'series' ? here({ step: blockOf(at).lines.length > 0 ? 'lift' : 'moves' }) : at;
     const now = section(at.step);
     for (const each of $$(':scope > section[data-step]')) each.hidden = each !== now;
     const line = $('[data-eyebrow]', now);
@@ -1497,11 +1581,16 @@ const flow = (() => {
     } else if (on('[data-type]')) {
       event.preventDefault();
       const { type } = on('[data-type]').dataset;
-      if (state.parts[at.part]?.type !== type) state.parts[at.part] = newPart(type);
+      if (state.parts[at.part]?.type !== type) state.parts[at.part] = isFree() && type === 'accessory' ? newFree() : newPart(type);
       if (edit) edit.chosen(part(), at.part);
       else if (soleStep(part())) go({ step: soleStep(part()), part: at.part });
       else go(isRenfo(part()) ? toRound() : { step: 'time', part: at.part });
     } else if (on('[data-add-part]')) {
+      // From the Renfo of « Renfo libre », its movements first.
+      if (at.step === 'round') {
+        clear(section('round'));
+        if (STEPS.round.leave() !== true) return;
+      }
       go({ step: 'type', part: state.parts.length });
     } else if (on('[data-add-series]')) {
       go(here({ step: 'series', back: true, from: at.from }));
@@ -1532,7 +1621,7 @@ const flow = (() => {
       event.preventDefault();
       if (isForce(part())) pickLift(on('a.pick'));
       else if (lineCount(part()) >= Number(text.maxLines)) fail('st-q', text.textFull);
-      else go(here({ step: 'figures', id: on('a.pick').dataset.id }));
+      else go(here({ step: 'figures', id: on('a.pick').dataset.id, rest: on('a.pick').dataset.rest !== undefined }));
     } else if (on('[data-create]')) {
       const asked = search.value.trim();
       const name = asked.charAt(0).toUpperCase() + asked.slice(1);
@@ -1557,8 +1646,8 @@ const flow = (() => {
       part().withBuyIn = $('#st-buy-in').checked;
     }
     if (at.step === 'text') part().text = $('#st-text').value;
-    if (at.step === 'rest' && at.line === undefined) part().rest = $('#st-rest').value;
-    if (at.step === 'round' && inBlocks(part())) blockOf(at).rounds = $('#st-rounds').value.trim();
+    if (at.step === 'rest' && !isAmong(at)) part().rest = $('#st-rest').value;
+    if (at.step === 'round' && inBlocks(part()) && !part().bySets) blockOf(at).rounds = $('#st-rounds').value.trim();
     const date = $('#date');
     state.date = !edit && date.value === date.defaultValue ? null : date.value;
     state.rpe = $('input[name="Rpe"]:checked')?.value || null;
@@ -1633,6 +1722,11 @@ const flow = (() => {
       const places = blocks.flatMap((block, b) => block.lines.map((_, i) => ({ step: 'figures', part: p, block: b, line: i })));
       const to = inBlocks(state.parts[p]) ? places[posted] ?? { step: 'round', part: p } : posted < before ? { step: 'figures', part: p, list: 'buyIn', line: posted } : { step: 'figures', part: p, line: posted - before };
       if (rest.endsWith('-int')) return [to, 'st-seconds'];
+      // A rest and a movement with sets of its own have their page (#769).
+      if (to.step === 'figures' && !inTurn(state.parts[p]) && linesOf(to)[to.line]) {
+        const step = pageOf(to);
+        if (step !== 'figures') return [{ ...to, step }, step === 'rest' ? 'st-rest' : 'st-set'];
+      }
       return [to, rest.includes('-q') && linesOf(to)[to.line]?.load === 'barbell' ? 'st-barbell' : 'st-n'];
     }
     if (rest.startsWith('lr')) return [{ step: 'end' }, `st-p${number}-tiles`];
@@ -1651,7 +1745,28 @@ const flow = (() => {
     if (rest === 'dur-min' || rest === 'count') return [{ step: 'time', part: p }, 'st-duration'];
     return [{ step: 'round', part: p }, 'st-round'];
   };
-  const ORDER = ['type', 'time', 'rest', 'text', 'buyIn', 'round', 'moves', 'figures', 'lift', 'series', 'parts', 'end', 'rpe', 'summary'];
+  const ORDER = ['type', 'time', 'rest', 'text', 'buyIn', 'round', 'moves', 'figures', 'sets', 'lift', 'series', 'parts', 'end', 'rpe', 'summary'];
+
+  // Another session was begun and not saved: it is taken up again, or erased by choice (#795). Nothing is kept meanwhile.
+  const askFirst = (kept) => {
+    drafting = false;
+    const waiting = section('waiting');
+    for (const each of $$(':scope > section[data-step]')) each.hidden = each !== waiting;
+    $('h1', waiting).textContent = text.textFree;
+    $('[data-eyebrow]', waiting).textContent = text.textFreeStart;
+    $('[data-waiting]', waiting).textContent = format($('[data-waiting]', waiting).dataset.waiting, kept.parts.map(titleOf).join(' + '));
+    $('[data-take-up]', waiting).addEventListener('click', () => {
+      drafting = true;
+      take(kept);
+      replace(state.at);
+    });
+    $('[data-erase]', waiting).addEventListener('click', () => {
+      localStorage.removeItem(KEY);
+      drafting = true;
+      state.entry = 'renfo';
+      replace(begun());
+    });
+  };
 
   const start = () => {
     const refused = $$('[data-refused] li').map((said) => ({ said: said.textContent, field: said.dataset.field }));
@@ -1667,13 +1782,23 @@ const flow = (() => {
       return;
     }
     const kept = correcting() ? null : read(localStorage.getItem(KEY));
+    // « Renfo libre » by its address: the copy of the page kept for offline use is the one of « WOD libre ».
+    const free = !edit && new URLSearchParams(location.search).get('type') === 'accessory' && section('sets') !== null;
+    if (free) {
+      for (const link of $$('[data-back]')) link.href = text.freeBack;
+      if (kept && kept.entry !== 'renfo' && !history.state?.flow) {
+        askFirst(kept);
+        return;
+      }
+    }
     if (!kept && edit) {
       take(edit.opened());
       replace(history.state?.flow ?? edit.first(), false);
       return;
     }
     if (!kept) {
-      replace({ step: 'type', part: 0 }, false);
+      if (free) state.entry = 'renfo';
+      replace(begun(), false);
       return;
     }
     take(kept);
@@ -1695,10 +1820,12 @@ const flow = (() => {
     drafting = false;
     localStorage.removeItem(KEY);
   };
+  const sets = section('sets') && setsPage({ text, $, $$, section, copy, whole, at: () => at, state: () => state, fail, clear, fill, linesOf, isRenfo, numberOf, alike });
   if (text.edit) {
     edit = correctSteps({
+      sets,
       form, text, $, $$, section, copy, draw, whole, clock, kgText, go, replace, depth, fail, clear, changed, read, empty, forget, dayOf, sayMax, linesOf, shapeOf, scoreFieldsOf, problemOf, checkScore, started,
-      inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, inTurn, emomSeconds, warmSaid, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, forceLine, maxOf, loadUnit, buyInOf, numberOf, alike, linesIn, lineCount, forceSets, newBlock,
+      inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, inTurn, emomSeconds, warmSaid, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, forceLine, maxOf, loadUnit, buyInOf, linesIn, lineCount, forceSets, newBlock,
       at: () => at,
       ahead,
       fill,

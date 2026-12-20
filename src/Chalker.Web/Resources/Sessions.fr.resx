@@ -2883,6 +2883,36 @@
   <data name="Edit.Leave" xml:space="preserve">
     <value>Abandonner tes modifications ? Elles ne sont pas enregistrées.</value>
   </data>
+  <data name="Steps.Free.Title" xml:space="preserve">
+    <value>Que fais-tu ?</value>
+  </data>
+  <data name="Steps.Free.Sets" xml:space="preserve">
+    <value>Séries</value>
+  </data>
+  <data name="Steps.Free.Rounds" xml:space="preserve">
+    <value>Rounds</value>
+  </data>
+  <data name="Steps.Free.Sets.Hint" xml:space="preserve">
+    <value>Chaque mouvement a ses séries.</value>
+  </data>
+  <data name="Steps.Free.Rounds.Hint" xml:space="preserve">
+    <value>On enchaîne tous les mouvements, puis on recommence.</value>
+  </data>
+  <data name="Steps.Free.Rest.Hint" xml:space="preserve">
+    <value>Pris une fois par round.</value>
+  </data>
+  <data name="Steps.Waiting.Title" xml:space="preserve">
+    <value>Tu as une séance commencée</value>
+  </data>
+  <data name="Steps.Waiting" xml:space="preserve">
+    <value>{0}, pas encore enregistrée.</value>
+  </data>
+  <data name="Steps.Waiting.TakeUp" xml:space="preserve">
+    <value>La reprendre</value>
+  </data>
+  <data name="Steps.Waiting.Erase" xml:space="preserve">
+    <value>L’effacer et continuer</value>
+  </data>
   <data name="Edit.Moves" xml:space="preserve">
     <value>Mouvements</value>
   </data>

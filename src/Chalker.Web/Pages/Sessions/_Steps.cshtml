@@ -16,7 +16,7 @@
     string next = T[edit is null ? "Steps.Continue" : "Edit.Ok"];
 }
 <form method="post" asp-antiforgery="true" novalidate class="stack" id="steps-form" action="@edit?.Address" data-steps="@Model.Steps" data-edit="@(edit is null ? null : edit.Planning ? "plan" : edit.Validating ? "validate" : "done")" data-session="@edit?.SessionJson" data-session-id="@edit?.SessionId" data-renfo-name="@Model.RenfoName" data-outbox="session" data-outbox-title="@(edit is null ? T["Outbox.Session"].Value : Common["Outbox.SessionEdit"].Value)" data-outbox-back="@(edit?.BackUrl ?? "/sessions")" data-outbox-entry="@(edit is null ? null : "yes")" data-outbox-replace="@(edit is null ? null : "yes")" data-outbox-recreate="@(edit is null ? null : "/sessions/new")" data-max-lines="@PartMovement.MaxPerPart" data-max-parts="@SessionInput.MaxParts"
- data-text-flow="@T["Steps.Title"]" data-text-part="@T["Part", "{0}"]" data-text-parts-one="@T["Steps.Parts.One"]" data-text-parts-other="@T["Steps.Parts.Other", "{0}"]" data-text-then="@T["Steps.Type.Next"]" data-text-reps-one="@T["Score.Reps.One", "{0}"]" data-text-reps-other="@T["Score.Reps.Other", "{0}"]" data-text-rounds="@T["Score.Amrap.Rounds", "{0}"]" data-text-extra="@T["Score.Amrap.Extra", "{0}", "{1}"]"
+ data-text-flow="@T["Steps.Title"]" data-text-free="@T["Choose.Free"]" data-text-free-start="@T["New.Eyebrow.Renfo"]" data-text-free-title="@T["Steps.Free.Title"]" data-free-back="@Context.Request.Carry(ChoicePages.Kind)" data-text-part="@T["Part", "{0}"]" data-text-parts-one="@T["Steps.Parts.One"]" data-text-parts-other="@T["Steps.Parts.Other", "{0}"]" data-text-then="@T["Steps.Type.Next"]" data-text-reps-one="@T["Score.Reps.One", "{0}"]" data-text-reps-other="@T["Score.Reps.Other", "{0}"]" data-text-rounds="@T["Score.Amrap.Rounds", "{0}"]" data-text-extra="@T["Score.Amrap.Extra", "{0}", "{1}"]"
  data-text-only-rests="@T["Error.OnlyRests"]" data-text-times="@T["Error.TimesInvalid"]" data-text-empty="@T["Steps.Round.Empty"]" data-text-full="@T["Error.MovementCountInvalid"]" data-text-name="@T["Picker.New.Length", Movement.NameMinLength, Movement.NameMaxLength]" data-name-min="@Movement.NameMinLength" data-name-max="@Movement.NameMaxLength"
  data-text-bad-reps="@T["Steps.Figures.RepsInvalid"]" data-text-bad-volume="@T["Steps.Figures.VolumeInvalid"]" data-text-bad-load="@T["Steps.Figures.LoadInvalid"]"
  data-text-cap="@T["Steps.Cap.Title"]" data-text-for-time-cap="@T["Tag.ForTimeCap", "{0}"]" data-text-cap-of="@T["Steps.Cap.Of", "{0}"]" data-text-no-text="@T["Steps.Text.Empty"]" data-text-blocks="@T["Steps.Blocks.Title"]" data-text-block="@T["Block", "{0}"]" data-text-block-one="@T["Block.Rounds.One", "{0}"]" data-text-block-other="@T["Block.Rounds.Other", "{0}"]" data-text-bad-block="@T["Error.BlockRoundsInvalid"]" data-max-time="@SessionInput.MaxTimeSeconds" data-text-no-time="@T["Error.TimeRequired"]" data-text-bad-time="@T["Error.TimeOutOfRange"]" data-text-over-cap="@T["Error.TimeOverCap"]" data-text-no-missing="@T["Error.RepsMissingRequired"]" data-text-bad-missing="@T["Error.RepsMissingInvalid"]" data-text-capped="@T["Steps.Score.Capped", "{0}"]"
@@ -47,6 +47,16 @@
 <div class="alert" role="status" data-long-draft hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg><div class="alert-body"><p>@T["Steps.LongDraft"]</p><a class="btn btn-sm" href="@ViewContext.HttpContext.Request.Carry("/sessions/new")">@T["Steps.LongDraft.Open"]</a></div></div>
 <ul class="picks picks-3 lift-picks"><li><a class="pick" href="#" data-type="amrap">@FigurePictogram.Seeded("Burpee")<span class="pick-name">@T["Type.Amrap"]</span><span class="pick-note">@T["Steps.Type.Amrap.Note"]</span></a></li><li><a class="pick" href="#" data-type="emom">@FigurePictogram.Seeded("Bench press")<span class="pick-name">@T["Type.Emom"]</span><span class="pick-note">@T["Steps.Type.Emom.Note"]</span></a></li><li><a class="pick" href="#" data-type="for_time">@FigurePictogram.Seeded("Box jump")<span class="pick-name">@T["Type.ForTime"]</span><span class="pick-note">@T["Steps.Type.ForTime.Note"]</span></a></li><li><a class="pick" href="#" data-type="strength">@FigurePictogram.Seeded("Back squat")<span class="pick-name">@T["Type.Strength"]</span><span class="pick-note">@T["Steps.Type.Strength.Note"]</span></a></li><li><a class="pick" href="#" data-type="accessory">@FigurePictogram.Seeded("DB Row")<span class="pick-name">@T["Type.Accessory"]</span><span class="pick-note">@T["Steps.Type.Accessory.Note"]</span></a></li><li><a class="pick" href="#" data-type="rest">@FigurePictogram.Seeded("Rest")<span class="pick-name">@T["Type.Rest"]</span><span class="pick-note">@T["Steps.Type.Rest.Note"]</span></a></li><li><a class="pick" href="#" data-type="free_form">@FigurePictogram.Seeded("Walking lunge")<span class="pick-name">@T["Steps.Type.Text"]</span><span class="pick-note">@T["Steps.Type.Text.Note"]</span></a></li></ul>
 </section>
+
+@if (edit is null)
+{
+@* #795, mockup rempli-brouillon: one draft at a time, and none erased without a tap. *@
+<section class="stack" data-step="waiting" hidden>
+<partial name="_StepHead" model='new StepHead(back, "")' />
+<div class="alert" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><div class="alert-body"><p class="alert-title">@T["Steps.Waiting.Title"]</p><p data-waiting="@T["Steps.Waiting", "{0}"]"></p><div class="btn-row"><button type="button" class="btn btn-sm" data-take-up>@T["Steps.Waiting.TakeUp"]</button><button type="button" class="btn btn-sm btn-danger" data-erase>@T["Steps.Waiting.Erase"]</button></div></div></div>
+<div class="actionbar"><a class="btn btn-block" href="@back" data-back>@Common["Back"]</a></div>
+</section>
+}
 
 @* #748: a part without fields, today's « Libre », is this step alone. *@
 <section class="stack" data-step="text" hidden>
@@ -86,6 +96,7 @@
 <div class="wheel" role="group" aria-label="@T["Steps.Duration"]" data-least="@PartMovement.MinRestSeconds" data-most="@PartMovement.MaxRestSeconds"><input type="hidden" id="st-rest"><div class="wheel-unit"><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="@T["Steps.Duration.Minutes"]" aria-valuemin="0" aria-valuemax="@(PartMovement.MaxRestSeconds / 60)" data-wheel="st-rest" data-part="min" data-by="1" data-text="@T["Steps.Minutes", "{0}"]"></div><span class="unit" aria-hidden="true">min</span></div><div class="wheel-unit"><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="@T["Steps.Duration.Seconds"]" aria-valuemin="0" aria-valuemax="55" data-wheel="st-rest" data-part="sec" data-by="5" data-text="@T["Steps.Seconds", "{0}"]"></div><span class="unit" aria-hidden="true">s</span></div></div>
 <p class="hint" data-rest-note="parts">@T["Steps.Rest.Hint"]</p>
 <p class="hint" data-rest-note="sets" hidden>@T["Edit.Rest.Hint"]</p>
+<p class="hint" data-rest-note="round" hidden>@T["Steps.Free.Rest.Hint"]</p>
 <partial name="_StepError" model='"st-rest"' /></div>
 <div class="actionbar"><button type="button" class="btn btn-primary" data-next>@next</button></div>
 </section>
@@ -103,16 +114,19 @@
 
 <section class="stack" data-step="round" hidden>
 <partial name="_StepHead" model='new StepHead(back, T["Steps.Round.Title"])' />
+@* #795: « Renfo libre », by sets or by rounds. *@
+<fieldset class="field" data-free hidden><legend class="label">@T["Steps.Figures.CountIn"]</legend><div class="seg"><div class="seg-item"><input type="radio" id="st-by-sets" name="st-by" value="sets" aria-describedby="st-by-hint"><label for="st-by-sets">@T["Steps.Free.Sets"]</label></div><div class="seg-item"><input type="radio" id="st-by-rounds" name="st-by" value="rounds" aria-describedby="st-by-hint"><label for="st-by-rounds">@T["Steps.Free.Rounds"]</label></div></div><p class="hint" id="st-by-hint" data-sets="@T["Steps.Free.Sets.Hint"]" data-rounds="@T["Steps.Free.Rounds.Hint"]"></p></fieldset>
 @* #744, #746: the blocks of a For Time or a Renfo, each with its rounds. *@
 <div class="stack" data-for="for_time accessory" hidden><ul class="list" data-blocks hidden></ul>
 <partial name="_Stepper" model='new StepperField("st-rounds", T["Steps.Block.Rounds"], T["Steps.Block.Rounds.Less"], T["Steps.Block.Rounds.More"], 1, SessionPart.MaxBlockRounds)' /></div>
 <div class="alert alert-error" id="st-minute-err" role="alert" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body"><span></span></p></div>
+<h2 data-free-moves hidden>@T["Edit.Moves"]</h2>
 <ol class="list" data-lines></ol>
 <p class="computed" data-turn="@T["Steps.Emom.Turn", "{0}"]" data-whole="@T["Steps.Emom.Turns", "{0}"]" data-rest="@T["Steps.Emom.Turns.Rest", "{0}", "{1}"]" hidden><span></span> <output class="score score-md"></output></p>
 <p class="hint" data-max-hint hidden>@T["Steps.Round.MaxHint"]</p>
 <div class="stack-sm"><button type="button" class="btn btn-block" data-add-move><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Steps.Round.Add"]</button>
 <partial name="_StepError" model='"st-round"' /></div>
-<div class="actionbar"><button type="button" class="btn" data-add-block data-for="for_time accessory" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Steps.Block.Add"]</button><button type="button" class="btn btn-primary" data-next>@next</button></div>
+<div class="actionbar"><button type="button" class="btn" data-add-part hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Add.Title"]</button><button type="button" class="btn" data-add-block data-for="for_time accessory" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Steps.Block.Add"]</button><button type="button" class="btn btn-primary" data-next>@next</button></div>
 </section>
 }
 
@@ -137,6 +151,11 @@
 <li><a class="pick" href="#" data-id="@movement.Id" data-name="@movement.Name" data-lift="@(movement.IsLift ? "1" : "")" data-max="@(movement.IsLift ? Model.MaxOf(movement) : "")" data-estimated="@(Model.IsEstimated(movement) ? "1" : "")" data-key="@Model.SearchKeys(movement)" data-count="@StepsFormModel.CountOf(movement)" data-load="@StepsFormModel.LoadOf(movement)" data-figure="@FigurePictogram.SymbolOf(movement.Name)">@FigurePictogram.Use(movement.Name)<span class="pick-name">@movement.Name</span></a></li>
 }
 </ul></section>
+}
+@* #795: in a Renfo, a rest among the movements. *@
+@if (Model.Choices.All.FirstOrDefault(m => m.IsRest) is { } rest)
+{
+<section class="stack-sm" data-group aria-labelledby="st-g-rest" hidden><h2 class="part-label" id="st-g-rest" tabindex="-1">@T["Type.Rest"]</h2><ul class="picks picks-3 lift-picks"><li><a class="pick" href="#" data-rest data-id="@rest.Id" data-name="@T["Type.Rest"]" data-key="@MovementChoices.SearchKey(T["Type.Rest"])" data-figure="@FigurePictogram.SymbolOf(rest.Name)">@FigurePictogram.Use(rest.Name)<span class="pick-name">@T["Type.Rest"]</span></a></li></ul></section>
 }
 <div class="actionbar" data-chosen-next hidden><button type="button" class="btn btn-primary" data-next>@next</button></div>
 </section>
@@ -190,6 +209,21 @@
 <div class="field" data-of="barbell" data-load-unit="kg" hidden><label for="st-barbell">@T["Steps.Figures.Barbell"] <span class="optional">@T["Optional"]</span></label><div class="with-unit"><input class="input input-num input-w6" type="text" id="st-barbell" inputmode="decimal" maxlength="6" autocomplete="off" aria-describedby="st-barbell-err"><span class="unit">kg</span></div>
 <partial name="_StepError" model='"st-barbell"' /></div>
 <div class="actionbar"><button type="button" class="btn btn-primary" data-next data-add="@T[edit is null ? "Steps.Figures.Add" : "Edit.Ok"]" data-save="@T[edit is null ? "Steps.Figures.Save" : "Edit.Ok"]"></button></div>
+</section>
+
+@* #769, #795: the sets of a movement, one row each. *@
+<section class="stack" data-step="sets" hidden>
+<div class="stack-sm"><p class="eyebrow" data-eyebrow></p>
+<div class="back-title"><a class="btn btn-ghost btn-icon" href="@back" data-back aria-label="@Common["Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a><h1 tabindex="-1" data-movement></h1><span class="lift-picks" data-movement-figure></span></div></div>
+<fieldset class="field" data-way hidden><legend class="label">@T["Steps.Figures.Goal"]</legend><div class="seg"><div class="seg-item"><input type="radio" id="st-way-reps" name="st-way" value="reps"><label for="st-way-reps">@T["Steps.Figures.Kind.Reps"]</label></div><div class="seg-item"><input type="radio" id="st-way-s" name="st-way" value="s"><label for="st-way-s">@T["Steps.Figures.Kind.Time"]</label></div></div></fieldset>
+<p class="computed" data-hold hidden><span>@T["Plan.Hold.Label"]</span> <strong class="num">@T["Plan.Hold.Time", RenfoPlanner.HoldSeconds, RenfoPlanner.MaxHoldSeconds]</strong></p>
+<partial name="_Stepper" model='new StepperField("st-slot", T["Edit.Slot"], T["Edit.Slot.Less"], T["Edit.Slot.More"], PartMovement.MinIntervalSeconds, PartMovement.MaxIntervalSeconds, "s", null, 5)' />
+<div class="stack-sm"><ol class="list" data-set-rows></ol>
+<partial name="_StepError" model='"st-set"' />
+<button type="button" class="btn btn-block" data-new-set><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Edit.Sets.Add"]</button>
+<button type="button" class="btn btn-block" data-spread data-text="@T["Edit.Sets.Copy", "{0}"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-copy"/></svg> <span></span></button></div>
+<label class="check"><input type="checkbox" id="st-set-pair"> @T["Steps.Figures.Pair"]</label>
+<div class="actionbar"><button type="button" class="btn btn-primary" data-next>@T["Edit.Ok"]</button></div>
 </section>
 
 @if (edit is null)
@@ -325,6 +359,12 @@ else
 <p class="hint" id="st-{p}-total-hint">@T["Steps.Score.Emom.Hint"]</p>
 <partial name="_StepError" model='"st-{p}-total"' /></div>
 </section></template>
+
+@* #769: a set and its numbers, typed, or picked when the load is a standard one. *@
+<template data-copy="edit-set"><li class="set-edit"><span class="set-edit-i num" aria-hidden="true"></span><button type="button" class="btn btn-ghost btn-icon btn-danger" data-drop data-label="@T["Edit.Sets.Remove", "{0}"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg></button></li></template>
+<template data-copy="edit-set-cell"><span><input class="input input-num set-edit-n" type="text" maxlength="8" autocomplete="off" data-label="@T["Edit.Sets.Cell", "{0}", "{1}"]" aria-describedby="st-set-err"><span class="unit"></span></span></template>
+<template data-copy="edit-set-pick"><span><select class="input input-num set-edit-n" data-label="@T["Edit.Sets.Cell", "{0}", "{1}"]" aria-describedby="st-set-err"></select><span class="unit"></span></span></template>
+<template data-copy="edit-set-warm"><label class="check set-edit-warm"><input type="checkbox" data-label="@T["Sets.Warmup.Label", "{0}"]"> @T["Field.Warmup"]</label></template>
 
 @if (edit is not null)
 {

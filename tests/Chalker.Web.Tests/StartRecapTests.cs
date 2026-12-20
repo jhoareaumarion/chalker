@@ -48,7 +48,7 @@ public class StartRecapTests(PostgresServer postgres) : IAsyncLifetime
         Assert.All(maxes, t => Assert.Equal("1RM", t.QuerySelector(".pr-cell dt")!.TextContent));
         Assert.Equal("/prs", page.QuerySelector("a.text-link[href='/prs']")!.GetAttribute("href"));
 
-        Assert.Equal("/sessions/new", page.QuerySelector(".actionbar a.btn:not(.btn-primary)")!.GetAttribute("href"));
+        Assert.Equal("/sessions/choose", page.QuerySelector(".actionbar a.btn:not(.btn-primary)")!.GetAttribute("href"));
         Assert.Equal("/", page.QuerySelector(".actionbar a.btn-primary")!.GetAttribute("href"));
     }
 

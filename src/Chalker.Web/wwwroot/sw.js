@@ -15,7 +15,7 @@ const PATIENCE = 4000;
 const OFFLINE = '/offline';
 // What that page needs. The fonts and icons have no version in their address.
 const SHELL = [OFFLINE, '/css/tokens.css', '/css/chalker.css', '/assets/outbox.js', '/assets/htmx/htmx.min.js',
-  '/assets/session-form.js', '/assets/movement-picker.js', '/assets/steps-edit.js', '/assets/steps.js',
+  '/assets/session-form.js', '/assets/movement-picker.js', '/assets/steps-sets.js', '/assets/steps-edit.js', '/assets/steps.js',
   '/assets/skills.js',
   '/assets/sessions.js', '/assets/offline.js', '/assets/account.js', '/assets/run.js', '/assets/chalker.js',
   '/assets/fonts/barlow-condensed-700-latin.woff2', '/assets/icons.svg', '/assets/favicon.svg'];
