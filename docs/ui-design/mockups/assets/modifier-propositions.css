@@ -1,5 +1,0 @@
-/* Mockup only: the three proposals of #754 side by side. */
-body { margin: 0; padding: 24px; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
-main { display: flex; flex-wrap: wrap; gap: 24px; }
-section { width: 362px; } section p { margin: 0 0 8px; } section p:first-of-type { min-height: 6em; }
-iframe { border: 1px solid var(--line); border-radius: 16px; background: var(--bg); } a { color: inherit; }

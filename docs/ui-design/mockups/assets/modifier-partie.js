@@ -19,6 +19,16 @@
 
   // --- The session: a part changed shows its movements as they are now.
   if (/^modifier-mix-edition/.test(page)) {
+    // Opening a menu closes the others (the name they share); a tap elsewhere closes it too.
+    document.addEventListener('click', function (e) { all('details.line-menu[open]').forEach(function (d) { if (!d.contains(e.target)) { d.open = false; } }); });
+    // Leaving asks first, only when something would be lost.
+    var changed = function () {
+      var notes = document.getElementById('notes');
+      return /modifiee/.test(page) || notes.value !== notes.defaultValue || Object.keys(sessionStorage).some(function (k) { return k.indexOf('mix:part:') === 0; });
+    };
+    all('main a[href="modifier-mix-seance.html"]').forEach(function (a) {
+      a.addEventListener('click', function (e) { if (changed() && !confirm('Abandonner tes modifications\u00a0? Elles ne sont pas enregistrées.')) { e.preventDefault(); } });
+    });
     all('main section.card').forEach(function (card) {
       var pen = $('a[aria-label^="Modifier"]', card);
       var kept = pen && store.get('part:' + pen.getAttribute('href'));
