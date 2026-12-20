@@ -34,9 +34,20 @@ public sealed class StepsTests(PostgresServer postgres)
         await Assertions.Expect(wheel).ToHaveAttributeAsync("aria-valuetext", "21 min");
         await Assertions.Expect(page.Locator("input[name=st-dur]:checked")).ToHaveCountAsync(0);
         var touch = await Touch.Start(page);
-        var box = (await wheel.BoundingBoxAsync())!;
-        await Touch.Swipe(touch, box.X + 20, box.Y + 100, box.X + 20, box.Y + 30);
-        await Assertions.Expect(wheel).Not.ToHaveAttributeAsync("aria-valuenow", "21");
+        // #773: the whole frame scrolls, and a tap beside the number chooses its row.
+        var frame = page.Locator(".wheel", new() { Has = wheel });
+        await Touch.Center(frame);
+        var box = (await frame.BoundingBoxAsync())!;
+        foreach (var x in new[] { box.X + 10, box.X + box.Width - 10 })
+        {
+            await page.Locator("#st-dur-20").CheckAsync();
+            await Touch.Swipe(touch, x, box.Y + 100, x, box.Y + 30);
+            await Assertions.Expect(wheel).Not.ToHaveAttributeAsync("aria-valuenow", "20");
+        }
+
+        await page.Locator("#st-dur-20").CheckAsync();
+        await frame.ClickAsync(new() { Position = new() { X = 10, Y = 20 } });
+        await Assertions.Expect(wheel).ToHaveAttributeAsync("aria-valuenow", "19");
         await page.Locator("#st-dur-12").CheckAsync();
 
         // A refused value is said on its own page.
@@ -1234,6 +1245,21 @@ public sealed class StepsTests(PostgresServer postgres)
         await Assertions.Expect(seconds).ToHaveAttributeAsync("aria-valuenow", "5");
         await minutes.PressAsync("End");
         await Assertions.Expect(seconds).ToHaveAttributeAsync("aria-valuenow", "0");
+        await page.Locator("#st-rest-90").CheckAsync();
+
+        // #773: each unit scrolls on its half, up to the middle.
+        var touch = await Touch.Start(page);
+        var frame = page.Locator(".wheel", new() { Has = minutes });
+        await Touch.Center(frame);
+        var box = (await frame.BoundingBoxAsync())!;
+        var middle = box.X + (box.Width / 2);
+        await Touch.Swipe(touch, middle - 10, box.Y + 100, middle - 10, box.Y + 30);
+        await Assertions.Expect(minutes).Not.ToHaveAttributeAsync("aria-valuenow", "1");
+        await Assertions.Expect(seconds).ToHaveAttributeAsync("aria-valuenow", "30");
+        await page.Locator("#st-rest-90").CheckAsync();
+        await Touch.Swipe(touch, middle + 10, box.Y + 100, middle + 10, box.Y + 30);
+        await Assertions.Expect(seconds).Not.ToHaveAttributeAsync("aria-valuenow", "30");
+        await Assertions.Expect(minutes).ToHaveAttributeAsync("aria-valuenow", "1");
         await page.Locator("#st-rest-90").CheckAsync();
         await minutes.PressAsync("ArrowUp");
         await Assertions.Expect(page.Locator("#st-rest-150")).ToBeCheckedAsync();
