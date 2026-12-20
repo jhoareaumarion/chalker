@@ -66,7 +66,11 @@ const wireWheels = (root) => {
       const at = bound(Math.round(column.scrollTop / height()));
       paint(at);
       clearTimeout(settled);
-      settled = setTimeout(() => { if (height() > 0 && at !== index()) set(at); }, 120);
+      settled = setTimeout(() => {
+        // Taken back while the column was still moving: it stays empty.
+        if (column.closest('[data-measure]') && field.value === '') return;
+        if (height() > 0 && at !== index()) set(at);
+      }, 120);
     }, { passive: true });
     list.addEventListener('click', (event) => {
       const at = [...list.children].indexOf(event.target);
@@ -88,14 +92,34 @@ const wireWheels = (root) => {
   }
 };
 
+// An optional measurement behind a row (_MeasureRow.cshtml, #836): opening the row gives it a value, which the row then
+// says, and « Retirer » takes it back. A row never opened leaves its field empty.
+const wireMeasureRow = (row, field, start) => {
+  const say = () => { row.querySelector('.choice-group-count').textContent = field.value ? format(row.dataset.text, field.value) : row.dataset.none; };
+  row.addEventListener('toggle', () => { if (row.open && !field.value) fillField(field.id, start); });
+  field.addEventListener('change', say);
+  // Going back to the page, the browser gives the field its value again.
+  addEventListener('pageshow', say);
+  const remove = row.querySelector('[data-remove]');
+  remove.hidden = false;
+  remove.addEventListener('click', () => {
+    field.value = '';
+    say();
+    row.open = false;
+    row.querySelector('summary').focus();
+  });
+};
+
 // A height or a weight (_Measure.cshtml): the page gives a field to type, the script puts the wheel in its place. A wheel
 // always shows a value: an empty field takes the one it starts from. Before wireWheels(), which reads the field.
 for (const measure of document.querySelectorAll('[data-measure]')) {
   const field = measure.querySelector('input[type="text"]');
   // A value refused was typed without the script: it stays, to be read beside its message.
   if (field.getAttribute('aria-invalid') === 'true') continue;
-  field.value ||= measure.dataset.start;
+  const row = measure.closest('[data-measure-row]');
+  if (!row) field.value ||= measure.dataset.start;
   for (const typed of measure.querySelectorAll('[data-typed]')) typed.hidden = true;
   for (const wheel of measure.querySelectorAll('[data-wheeled]')) wheel.hidden = false;
   wireWheels(measure);
+  if (row) wireMeasureRow(row, field, measure.dataset.start);
 }

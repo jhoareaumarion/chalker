@@ -7,7 +7,8 @@ namespace Chalker.Web.Pages.Profile;
 /// <param name="Value">As typed or saved; empty when there is none.</param>
 /// <param name="Start">Where the wheel starts without a value.</param>
 /// <param name="Tiles">Values in one tap above the wheel, for a first weight, which may be far from the start.</param>
-internal sealed record MeasureField(string Key, string? Value, int Min, int Max, int Start, string? Error = null, IReadOnlyList<int>? Tiles = null)
+/// <param name="HideLabel">The name is already on screen, on the row that opens the wheel (_MeasureRow.cshtml).</param>
+internal sealed record MeasureField(string Key, string? Value, int Min, int Max, int Start, string? Error = null, IReadOnlyList<int>? Tiles = null, bool HideLabel = false)
 {
     private static readonly int[] FirstWeights = [50, 60, 70, 80, 90, 100, 110, 120];
 

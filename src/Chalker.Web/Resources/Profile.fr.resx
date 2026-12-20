@@ -450,4 +450,13 @@
   <data name="Reset.Body" xml:space="preserve">
     <value>Ta taille et tes poids</value>
   </data>
+  <data name="Measure.Add" xml:space="preserve">
+    <value>Ajouter</value>
+  </data>
+  <data name="Measure.Remove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="Measure.Optional" xml:space="preserve">
+    <value>(facultatif)</value>
+  </data>
 </root>

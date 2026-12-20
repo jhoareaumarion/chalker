@@ -1,5 +1,8 @@
 @page "/start/profile"
+@using Chalker.Domain
+@using Chalker.Web.Pages.Profile
 @model Chalker.Web.Pages.Start.SexModel
+@inject IStringLocalizer<Chalker.Web.Resources.Profile> P
 @inject IStringLocalizer<Chalker.Web.Resources.Skills> T
 @{
     ViewData["Title"] = T["Start.Sex.Title"].Value;
@@ -9,7 +12,12 @@
 <p class="eyebrow">@T["Start.Step", 1]</p>
 <h1>@T["Start.Sex.Title"]</h1>
 </div>
-<partial name="_Sex" model='new SexChoice(Model.Sex, T["Start.Sex.Hint"].Value, Model.Refused ? T["Start.Sex.Required"].Value : null)' />
+<partial name="_Sex" model='new SexChoice(Model.Sex, T["Start.Sex.Hint"].Value, Model.SexRefused ? T["Start.Sex.Required"].Value : null)' />
+<div class="stack-sm">
+<partial name="/Pages/Profile/_MeasureRow.cshtml" model='MeasureField.Height(Model.Height, Model.HeightRefused ? P["Height.Error"].Value : null)' />
+<partial name="/Pages/Profile/_MeasureRow.cshtml" model='MeasureField.Weight(Model.Weight, Model.FirstWeight, Model.WeightRefused ? P["Weight.Error.Invalid", BodyWeightInput.MinKg, BodyWeightInput.MaxKg].Value : null)' />
+</div>
+<p class="muted small">@T["Start.Body.Private"]</p>
 <div class="actionbar">
 <button type="submit" class="btn btn-primary">@T["Start.Continue"] <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></button>
 </div>

@@ -1,0 +1,13 @@
+@* An optional height or weight behind a row (#836, ADR 0057). Opening it gives a value, « Retirer » takes it back (wheel.js). *@
+@model MeasureField
+@inject IStringLocalizer<Profile> T
+@{
+    var pattern = T[Model.Key == "Height" ? "Height.Cm" : "Weight.Kg", "{0}"].Value;
+    var given = !string.IsNullOrEmpty(Model.Value);
+}
+<details class="card choice-group" name="@(Model.Error is null ? "measure" : null)" open="@(Model.Error is not null)" data-measure-row data-text="@pattern" data-none="@T["Measure.Add"]"><summary><svg class="icon choice-group-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg><span>@T[Model.Key + ".Label"] <span class="optional">@T["Measure.Optional"]</span></span><span class="choice-group-count nowrap">@(given ? T[Model.Key == "Height" ? "Height.Cm" : "Weight.Kg", Model.Value!] : T["Measure.Add"])</span></summary>
+<div class="stack-sm">
+<partial name="/Pages/Profile/_Measure.cshtml" model="Model with { HideLabel = true }" />
+<button type="button" class="btn btn-block" data-remove hidden>@T["Measure.Remove"]</button>
+</div>
+</details>

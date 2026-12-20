@@ -7,7 +7,7 @@
     // The tile and the field agree on « 70,0 » once the script has filled it.
     string Tile(int value) => Model.Tenths ? $"{value},0" : $"{value}";
 }
-<fieldset class="field" data-measure data-start="@Tile(Model.Start)"><legend class="label">@label</legend>
+<fieldset class="field" data-measure data-start="@Tile(Model.Start)"><legend class="@(Model.HideLabel ? "visually-hidden" : "label")">@label</legend>
 <div class="with-unit" data-typed><input class="input input-num input-w6" type="text" id="@Model.Id" name="@Model.Key" value="@Model.Value" aria-label="@label" aria-describedby="@(Model.Id)-hint@(Model.Error is null ? "" : $" {Model.Id}-err")" aria-invalid="@(Model.Error is null ? null : "true")" inputmode="@(Model.Tenths ? "decimal" : "numeric")" maxlength="5" autocomplete="off"><span class="unit">@unit</span></div>
 @if (Model.Error is { } error)
 {

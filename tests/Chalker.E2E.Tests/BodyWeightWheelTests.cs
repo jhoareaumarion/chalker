@@ -25,4 +25,30 @@ public sealed class BodyWeightWheelTests(PostgresServer postgres)
 
         await Assertions.Expect(page.Locator("li.record .record-load")).ToHaveTextAsync("80,1 kg");
     }
+
+    // #836: in the onboarding, only a row that was opened and not taken back gives a value.
+    [Fact]
+    public async Task In_the_onboarding_opening_a_row_gives_a_value_and_taking_it_back_leaves_it_empty()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit("/start/profile");
+        await page.GetByLabel("Homme").CheckAsync();
+        var rows = page.Locator("[data-measure-row]");
+        var height = rows.Nth(0).Locator("summary");
+        var weight = rows.Nth(1).Locator("summary");
+
+        await height.ClickAsync();
+        await Assertions.Expect(height).ToContainTextAsync("170 cm");
+        await weight.ClickAsync();
+        await Assertions.Expect(weight).ToContainTextAsync("70,0 kg");
+        await rows.Nth(1).GetByRole(AriaRole.Button, new() { Name = "Retirer" }).ClickAsync();
+        await Assertions.Expect(weight).ToContainTextAsync("Ajouter");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Continuer" }).ClickAsync();
+        await page.WaitForURLAsync("**/start/skills");
+
+        await page.Visit("/start/profile");
+        await Assertions.Expect(height).ToContainTextAsync("170 cm");
+        await Assertions.Expect(weight).ToContainTextAsync("Ajouter");
+    }
 }
