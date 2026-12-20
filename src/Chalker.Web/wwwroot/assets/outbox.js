@@ -395,7 +395,8 @@ const wire = (form, drawn) => {
     // Offline, the page of an entry whose change waits shows that change, not the entry as copied (#200).
     corrected = kept.find((item) => (correcting() ? item.id === correcting() : item.action === location.pathname)) ?? null;
     if (!corrected) {
-      history.replaceState(null, '', location.pathname + location.search);
+      // Its state stays: the steps keep their place there.
+      history.replaceState(history.state, '', location.pathname + location.search);
       return;
     }
     if (steps) flow.restore(corrected.snapshot);

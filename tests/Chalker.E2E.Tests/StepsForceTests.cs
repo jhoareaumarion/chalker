@@ -61,7 +61,7 @@ public sealed class StepsForceTests(PostgresServer postgres)
         Assert.Equal("3: Deadlift, Box jump | 2: Thruster", BlocksOf(part));
 
         // Duplicated in the session form, a line stays in its block; a block with no line left is gone once saved.
-        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit");
+        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit?form=full");
         var lines = page.Locator("#partie-1 .mv-item");
         await Assertions.Expect(page.Locator("#p1-times")).ToBeHiddenAsync();
         await lines.Nth(1).Locator(".line-menu summary").ClickAsync();
@@ -478,7 +478,7 @@ public sealed class StepsForceTests(PostgresServer postgres)
         Assert.Equal(RenfoLines, RenfoOf(part));
 
         // The session form keeps the blocks and each line in time, and corrects the rounds.
-        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit");
+        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit?form=full");
         await Assertions.Expect(page.Locator("#p1-b1-rounds")).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("#p1-b1-rounds")).ToHaveValueAsync("3");
         await Assertions.Expect(page.Locator("#p1-b2-rounds")).ToHaveValueAsync("2");
@@ -491,7 +491,7 @@ public sealed class StepsForceTests(PostgresServer postgres)
         Assert.Equal(RenfoLines, RenfoOf(part));
 
         // The time of the plank, kept beside its load, is shown; moving the line takes both with it and a corrected load and time are saved.
-        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit");
+        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit?form=full");
         await Assertions.Expect(page.Locator("#p1-mv2-q2-value")).ToHaveValueAsync("45");
         var lines = page.Locator("#partie-1 .mv-item");
         await lines.Nth(1).Locator(".line-menu summary").ClickAsync();

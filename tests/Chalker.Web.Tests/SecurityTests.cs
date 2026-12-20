@@ -72,7 +72,7 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Subset(new HashSet<string?> { ".css", ".woff2", ".svg", ".png", ".webmanifest", ".txt", ".js" }, extensions);
         // Architecture rule 3: vendored htmx, the first-party scripts and the service worker (ADR 0027), nothing else.
-        Assert.Equal(["assets/account.js", "assets/chalker.js", "assets/htmx/htmx.min.js", "assets/movement-picker.js", "assets/offline.js", "assets/outbox.js", "assets/run.js", "assets/session-form.js", "assets/sessions.js", "assets/skills.js", "assets/steps.js", "sw.js"], files.Where(f => f.EndsWith(".js", StringComparison.Ordinal)).Select(f => Path.GetRelativePath(webRoot, f).Replace('\\', '/')).Order(StringComparer.Ordinal));
+        Assert.Equal(["assets/account.js", "assets/chalker.js", "assets/htmx/htmx.min.js", "assets/movement-picker.js", "assets/offline.js", "assets/outbox.js", "assets/run.js", "assets/session-form.js", "assets/sessions.js", "assets/skills.js", "assets/steps-edit.js", "assets/steps.js", "sw.js"], files.Where(f => f.EndsWith(".js", StringComparison.Ordinal)).Select(f => Path.GetRelativePath(webRoot, f).Replace('\\', '/')).Order(StringComparer.Ordinal));
         // The service worker keeps every script, or a page opened without a network would miss one.
         var worker = File.ReadAllText(Path.Combine(webRoot, "sw.js"));
         Assert.All(files.Where(f => f.EndsWith(".js", StringComparison.Ordinal) && !f.EndsWith("sw.js", StringComparison.Ordinal)),

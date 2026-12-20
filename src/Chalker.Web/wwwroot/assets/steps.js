@@ -3,6 +3,7 @@
 // session form when the summary is sent. Each step is an entry of the history: the back button goes back one step.
 // It uses format() and isAhead() from session-form.js, searchKey() from movement-picker.js, wireTileArrows() from
 // skills.js and copyOf() from outbox.js, which calls `flow` once every script has run.
+// With `data-edit` the page corrects a saved session (ADR 0054): `edit`, from steps-edit.js, says what its pages lead to.
 const flow = (() => {
   const form = document.getElementById('steps-form');
   if (!form) return null;
@@ -27,7 +28,9 @@ const flow = (() => {
   const empty = () => ({ parts: [], date: null, rpe: null, notes: '', at: { step: 'type', part: 0 } });
   let state = empty();
 
-  const ahead = () => isAhead(form);
+  // A session being corrected stays what it is: a plan has no score, a done one is not planned again.
+  const ahead = () => (text.edit ? text.edit === 'plan' : isAhead(form));
+  let edit = null;
   const countOf = (line) => (line.max ? 0 : Number(line.count === 's' ? line.seconds : line.n));
   // #750: the lines of the buy-in, kept aside while its box is not ticked. They are in none of the figures of a round.
   const buyInOf = (part) => (part.withBuyIn ? part.buyIn : []);
@@ -130,100 +133,109 @@ const flow = (() => {
   };
 
   // The fields of the session form (SessionForm.cs), one quantity per line.
-  const fieldsOf = () => {
+  const shapeOf = (part) => {
     const fields = [];
-    const marked = !ahead();
-    state.parts.forEach((part, p) => {
-      const add = (name, value) => fields.push([`Parts[${p}].${name}`, String(value ?? '')]);
-      const emom = isEmom(part);
-      add('Type', part.type);
-      if (isRest(part)) {
-        add('Rest', clock(Number(part.rest)));
-        return;
-      }
-      if (isText(part)) {
-        add('Description', part.text);
-        return;
-      }
-      // The fields of the session form for a Force part: its time, its lifts, and one set per set of each line (#745).
-      if (isForce(part)) {
-        add('ForceCapMin', part.duration);
-        let set = 0;
-        part.blocks.forEach((block, l) => {
-          add(`Lifts[${l}]`, block.lift.id);
-          for (const line of block.lines) {
-            for (let i = 0; i < Number(line.sets); i += 1, set += 1) {
-              add(`Sets[${set}].Lift`, l);
-              add(`Sets[${set}].Reps`, line.reps);
-              add(`Sets[${set}].Load`, line.load);
-              if (line.pct) add(`Sets[${set}].Percent`, line.pct);
-            }
+    const add = (name, value) => fields.push([name, String(value ?? '')]);
+    const emom = isEmom(part);
+    add('Type', part.type);
+    if (isRest(part)) {
+      add('Rest', clock(Number(part.rest)));
+      return fields;
+    }
+    if (isText(part)) {
+      add('Description', part.text);
+      return fields;
+    }
+    // The fields of the session form for a Force part: its time, its lifts, and one set per set of each line (#745).
+    if (isForce(part)) {
+      add('ForceCapMin', part.duration);
+      let set = 0;
+      part.blocks.forEach((block, l) => {
+        add(`Lifts[${l}]`, block.lift?.id);
+        for (const line of block.lines) {
+          for (let i = 0; i < Number(line.sets); i += 1, set += 1) {
+            add(`Sets[${set}].Lift`, l);
+            add(`Sets[${set}].Reps`, line.reps);
+            add(`Sets[${set}].Load`, line.load);
+            if (line.pct) add(`Sets[${set}].Percent`, line.pct);
+            // Said in the run, and shown nowhere here.
+            if (line.failed) add(`Sets[${set}].Failed`, 'true');
+            if (line.reserve) add(`Sets[${set}].Reserve`, line.reserve);
           }
-        });
-        return;
-      }
-      if (inBlocks(part)) {
-        if (isForTime(part)) add('CapMin', part.withCap ? part.cap : '');
-        part.blocks.forEach((block, b) => add(`BlockRounds[${b}]`, block.rounds));
-        part.blocks.flatMap((block, b) => block.lines.map(() => b)).forEach((b, i) => add(`BlockOf[${i}]`, b));
-      } else {
-        add(emom ? 'IntervalCount' : 'DurationMin', part.duration);
-        if (emom) add('IntervalSeconds', 60);
-      }
-      add('Times', part.times);
-      const buyIn = buyInOf(part);
-      [...buyIn, ...linesIn(part)].forEach((line, i) => {
-        if (i < buyIn.length) add('BuyIn', i);
-        add(`Movements[${i}]`, line.id);
-        add(`Reps[${i}]`, line.count === 'reps' && !line.max ? line.n : '');
-        if (emom) {
-          add(`Intervals[${i}].Line`, i);
-          add(`Intervals[${i}].Value`, clock(Number(line.seconds)));
         }
-        const counted = line.count !== 'reps' && !emom;
-        add(`Qty[${i}].Line`, i);
-        if (counted && isRenfo(part) && line.count === 's' && line.kg) {
-          // A time and its load: the load is the quantity of the line, and the time is beside it (#746).
-          add(`Qty[${i}].Unit`, 'kg');
-          add(`Qty[${i}].Value`, line.kg);
-          if (line.kgPair) add(`Qty[${i}].Pair`, 'true');
-          add(`Qty[${i}].ExtraUnit`, 's');
-          add(`Qty[${i}].ExtraValue`, countOf(line));
-          return;
-        }
-        add(`Qty[${i}].Unit`, counted ? line.count : line.value ? loadUnit(line.load) : '');
-        add(`Qty[${i}].Value`, counted ? countOf(line) : line.value);
-        if (!counted && line.value && line.pair) add(`Qty[${i}].Pair`, 'true');
       });
-      if (!marked || !scored(part)) return;
-      const { rounds, last, extra, total } = part.score;
+      return fields;
+    }
+    if (inBlocks(part)) {
+      if (isForTime(part)) add('CapMin', part.withCap ? part.cap : '');
+      part.blocks.forEach((block, b) => add(`BlockRounds[${b}]`, block.rounds));
+      part.blocks.flatMap((block, b) => block.lines.map(() => b)).forEach((b, i) => add(`BlockOf[${i}]`, b));
+    } else {
+      add(emom ? 'IntervalCount' : 'DurationMin', part.duration);
+      if (emom) add('IntervalSeconds', 60);
+    }
+    add('Times', part.times);
+    const buyIn = buyInOf(part);
+    [...buyIn, ...linesIn(part)].forEach((line, i) => {
+      if (i < buyIn.length) add('BuyIn', i);
+      add(`Movements[${i}]`, line.id);
+      add(`Reps[${i}]`, line.count === 'reps' && !line.max ? line.n : '');
       if (emom) {
-        add('TotalReps', total);
+        add(`Intervals[${i}].Line`, i);
+        add(`Intervals[${i}].Value`, clock(Number(line.seconds)));
+      }
+      const counted = line.count !== 'reps' && !emom;
+      add(`Qty[${i}].Line`, i);
+      if (counted && isRenfo(part) && line.count === 's' && line.kg) {
+        // A time and its load: the load is the quantity of the line, and the time is beside it (#746).
+        add(`Qty[${i}].Unit`, 'kg');
+        add(`Qty[${i}].Value`, line.kg);
+        if (line.kgPair) add(`Qty[${i}].Pair`, 'true');
+        add(`Qty[${i}].ExtraUnit`, 's');
+        add(`Qty[${i}].ExtraValue`, countOf(line));
         return;
       }
-      if (isForTime(part)) {
-        const { time, missing } = part.score;
-        const seconds = secondsOf(time);
-        add('Outcome', isCapped(part) ? 'capped' : 'finished');
-        if (isCapped(part)) add('RepsMissing', missing);
-        else {
-          add('TimeMin', time ? Math.floor(seconds / 60) : '');
-          add('TimeSec', time ? seconds % 60 : '');
-        }
-        return;
-      }
-      const unit = unitOf(part);
-      add('Rounds', unit === 'reps' ? '0' : rounds);
-      if (unit === 'reps' || last === 'total') {
-        add('LastRoundState', 'total');
-        add('ExtraReps', (unit === 'reps' ? total : extra) || '0');
-      } else {
-        add('LastRoundState', 'partial');
-        [...buyIn.map(() => ''), ...part.lines.map((line) => line.done)].forEach((done, i) => add(`LastRound[${i}]`, done));
-      }
+      add(`Qty[${i}].Unit`, counted ? line.count : line.value ? loadUnit(line.load) : '');
+      add(`Qty[${i}].Value`, counted ? countOf(line) : line.value);
+      if (!counted && line.value && line.pair) add(`Qty[${i}].Pair`, 'true');
     });
     return fields;
   };
+  const scoreFieldsOf = (part) => {
+    if (ahead() || !scored(part)) return [];
+    const fields = [];
+    const add = (name, value) => fields.push([name, String(value ?? '')]);
+    const buyIn = buyInOf(part);
+    const { rounds, last, extra, total } = part.score;
+    if (isEmom(part)) {
+      add('TotalReps', total);
+      return fields;
+    }
+    if (isForTime(part)) {
+      const { time, missing } = part.score;
+      const seconds = secondsOf(time);
+      add('Outcome', isCapped(part) ? 'capped' : 'finished');
+      if (isCapped(part)) add('RepsMissing', missing);
+      else {
+        add('TimeMin', time ? Math.floor(seconds / 60) : '');
+        add('TimeSec', time ? seconds % 60 : '');
+      }
+      return fields;
+    }
+    const unit = unitOf(part);
+    add('Rounds', unit === 'reps' ? '0' : rounds);
+    if (unit === 'reps' || last === 'total') {
+      add('LastRoundState', 'total');
+      add('ExtraReps', (unit === 'reps' ? total : extra) || '0');
+    } else {
+      add('LastRoundState', 'partial');
+      [...buyIn.map(() => ''), ...part.lines.map((line) => line.done)].forEach((done, i) => add(`LastRound[${i}]`, done));
+    }
+    return fields;
+  };
+
+  const partFields = (part) => (edit ? edit.fieldsOf(part) : [...shapeOf(part), ...scoreFieldsOf(part)]);
+  const fieldsOf = () => state.parts.flatMap((part, p) => partFields(part).map(([name, value]) => [`Parts[${p}].${name}`, value]));
 
   form.addEventListener('formdata', (event) => {
     for (const [name, value] of fieldsOf()) event.formData.append(name, value);
@@ -236,7 +248,7 @@ const flow = (() => {
   // --- The draft -------------------------------------------------------------------------------------------------
 
   // Its own key: it never opens in the long form, nor that form's here. forgetDrafts() takes both away.
-  const KEY = `${DRAFTS}steps:${document.body.dataset.athlete}`;
+  const KEY = `${DRAFTS}steps:${document.body.dataset.athlete}${text.sessionId ? `:${text.sessionId}` : ''}`;
   // What was typed in the session form and not saved, as keepDraft() left it.
   const longDraft = () => {
     try {
@@ -253,8 +265,10 @@ const flow = (() => {
     clearTimeout(timer);
     timer = null;
     if (!drafting) return;
-    // A session with no part left keeps no draft.
-    if (state.parts.length > 0) localStorage.setItem(KEY, JSON.stringify(state));
+    // A draft goes on from the state of the session it was made from (#200).
+    if (edit) state.version = $('input[name="Version"]').value;
+    // A session with no part left keeps no draft, nor does one corrected back to what it was.
+    if (edit ? edit.dirty() : state.parts.length > 0) localStorage.setItem(KEY, JSON.stringify(state));
     else localStorage.removeItem(KEY);
   };
   const changed = () => {
@@ -376,8 +390,8 @@ const flow = (() => {
   // The place the athlete is at, for a step that stays on the same movements.
   const here = (to) => ({ part: at.part, list: at.list, block: at.block, ...to });
   // The 1RM of a lift, as the page gave it, said above its sets.
-  const drawMax = (root, lift) => {
-    const line = $('[data-lift-max]', root);
+  const drawMax = (root, lift) => sayMax($('[data-lift-max]', root), lift);
+  const sayMax = (line, lift) => {
     const max = maxOf(lift);
     line.hidden = max === null;
     if (max !== null) line.textContent = `${text.textOneRm} ${lift.estimated ? `${text.textApprox} ` : ''}${format(text.textKg, kgText(max))}`;
@@ -501,6 +515,17 @@ const flow = (() => {
     if (figure.load === 'barbell') $('#st-barbell').value = figure.value;
     else if (figure.load) {
       const box = $(`[data-of="${figure.load}"]`);
+      // A value saved off the list is offered beside the others, as in the session form (#97).
+      $('[data-own]', box)?.remove();
+      const tiles = $$('input[type="radio"]', box);
+      if (figure.value && !tiles.some((radio) => radio.value === figure.value)) {
+        const own = tiles[0].parentElement.cloneNode(true);
+        own.dataset.own = '';
+        const radio = $('input', own);
+        [radio.id, radio.value] = [`${radio.id}-own`, figure.value];
+        [$('label', own).htmlFor, $('label', own).textContent] = [radio.id, figure.value];
+        tiles.at(-1).parentElement.after(own);
+      }
       for (const radio of $$('input[type="radio"]', box)) radio.checked = radio.value === figure.value;
       const pair = $('[data-pair]', box);
       if (pair) pair.checked = figure.pair;
@@ -560,7 +585,7 @@ const flow = (() => {
       figure.value = typed;
     } else if (figure.load) {
       const box = $(`[data-of="${figure.load}"]`);
-      figure.value = $('input[type="radio"]:checked', box).value;
+      figure.value = $('input[type="radio"]:checked', box)?.value ?? '';
       figure.pair = $('[data-pair]', box)?.checked ?? false;
     }
     if (at.line === undefined) linesOf(at).push(figure);
@@ -612,7 +637,7 @@ const flow = (() => {
     if (given === '') return fail('st-load', text.textSetLoad);
     const load = kgOf(given);
     if (load === null) return fail('st-load', text.textBadLoad);
-    const line = { sets: String(sets), reps: String(reps), pct: String(percent), load };
+    const line = { ...lines[at.line], sets: String(sets), reps: String(reps), pct: String(percent), load };
     if (at.line === undefined) lines.push(line);
     else lines[at.line] = line;
     return true;
@@ -659,6 +684,11 @@ const flow = (() => {
     const { blocks } = part();
     const b = at.block ?? 0;
     const other = blocks.findIndex((block, i) => i !== b && block.lift?.id === tile.dataset.id);
+    if (edit) {
+      const { id, name, figure = 'neutral', max = '', estimated = '' } = tile.dataset;
+      edit.pickLift(at.part, b, { id, name, figure, max, estimated: estimated === '1' });
+      return;
+    }
     // A lift already entered is not entered twice: its sets are shown again.
     if (other >= 0) {
       go({ step: 'lift', part: at.part, block: other, from: at.from });
@@ -892,7 +922,7 @@ const flow = (() => {
     const dateOnly = plan || !state.parts.some(scored);
     for (const element of $$('h1 [data-when]', section('end'))) element.hidden = (element.dataset.when === 'ahead') !== dateOnly;
     // The row of the date on the summary names the score only when there is one.
-    for (const element of $$('.row-title [data-when]', section('summary'))) element.hidden = (element.dataset.when === 'ahead') !== dateOnly;
+    for (const element of edit ? [] : $$('.row-title [data-when]', section('summary'))) element.hidden = (element.dataset.when === 'ahead') !== dateOnly;
   };
 
   // The duration of a movement is left out when every one of the EMOM lasts a minute, as on the card of the session.
@@ -927,10 +957,12 @@ const flow = (() => {
     else $('.tiles', card).replaceChildren(...tilesOf(given));
   };
 
-  const drawSummary = () => {
-    const date = $('#date').value;
+  const dayOf = (date) => {
     const day = date ? new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(date)) : '';
-    $('[data-date]').textContent = day.charAt(0).toUpperCase() + day.slice(1);
+    return day.charAt(0).toUpperCase() + day.slice(1);
+  };
+  const drawSummary = () => {
+    $('[data-date]').textContent = dayOf($('#date').value);
     const list = $('[data-parts]');
     list.replaceChildren(...state.parts.map((given, p) => {
       const card = copy('part');
@@ -1220,6 +1252,7 @@ const flow = (() => {
   };
 
   const eyebrow = () => {
+    if (edit) return edit.eyebrow();
     const given = part();
     // The sets of a lift are asked under its name (#745).
     if (at.step === 'series') return [typeName(given.type), blockOf(at).lift.name].join(' · ');
@@ -1231,8 +1264,9 @@ const flow = (() => {
   const show = (to, focus = true) => {
     // A part given a type and nothing more, then left, is not kept.
     if (to?.step === 'parts') while (state.parts.length > 0 && !started(state.parts.at(-1))) state.parts.pop();
-    if (['parts', 'end', 'rpe', 'summary'].includes(to?.step)) dropEmptyBlocks();
-    at = possible(to);
+    if (!edit && ['parts', 'end', 'rpe', 'summary'].includes(to?.step)) dropEmptyBlocks();
+    at = edit ? edit.place(to) : possible(to);
+    edit?.tidy(at.step);
     // The figures belong to the tiles they were opened from.
     state.at = at.step === 'figures' ? here({ step: at.line === undefined ? 'moves' : stepOf(at) }) : at.step === 'series' ? here({ step: blockOf(at).lines.length > 0 ? 'lift' : 'moves' }) : at;
     const now = section(at.step);
@@ -1246,15 +1280,17 @@ const flow = (() => {
     STEPS[at.step].show?.();
     window.scrollTo(0, 0);
     if (focus) $('h1', now).focus({ preventScroll: true });
-    if (state.parts.length > 0) changed();
+    if (edit || state.parts.length > 0) changed();
   };
   const depth = () => history.state?.depth ?? 0;
   const go = (to) => {
-    history.pushState({ flow: to, depth: depth() + 1 }, '');
+    // The page of a session or of a part is where the pages opened from it come back to.
+    const home = ['edit', 'part'].includes(at.step) ? depth() : history.state?.home;
+    history.pushState({ flow: to, depth: depth() + 1, home }, '');
     show(to);
   };
   const replace = (to, focus) => {
-    history.replaceState({ flow: to, depth: depth() }, '');
+    history.replaceState({ flow: to, depth: depth(), home: history.state?.home }, '');
     show(to, focus);
   };
   window.addEventListener('popstate', (event) => {
@@ -1262,6 +1298,7 @@ const flow = (() => {
   });
   const goBack = () => {
     if (depth() > 0) history.back();
+    else if (edit) edit.home();
     else replace(STEPS[at.step].before());
   };
 
@@ -1273,6 +1310,10 @@ const flow = (() => {
   };
   const advance = () => {
     write();
+    if (edit) {
+      edit.finish();
+      return;
+    }
     const to = STEPS[at.step].next();
     changed();
     if (to) go(to);
@@ -1283,7 +1324,7 @@ const flow = (() => {
     const on = (selector) => event.target.closest(selector);
     if (on('[data-back]')) {
       // From the first step, the arrow leaves the flow by its link.
-      if (depth() === 0 && STEPS[at.step].before() === null) return;
+      if (!edit && depth() === 0 && STEPS[at.step].before() === null) return;
       event.preventDefault();
       goBack();
     } else if (on('[data-next]')) {
@@ -1299,7 +1340,8 @@ const flow = (() => {
       event.preventDefault();
       const { type } = on('[data-type]').dataset;
       if (state.parts[at.part]?.type !== type) state.parts[at.part] = newPart(type);
-      if (soleStep(part())) go({ step: soleStep(part()), part: at.part });
+      if (edit) edit.chosen(part(), at.part);
+      else if (soleStep(part())) go({ step: soleStep(part()), part: at.part });
       else go(isRenfo(part()) ? toRound() : { step: 'time', part: at.part });
     } else if (on('[data-add-part]')) {
       go({ step: 'type', part: state.parts.length });
@@ -1360,7 +1402,7 @@ const flow = (() => {
     if (at.step === 'rest') part().rest = $('#st-rest').value;
     if (at.step === 'round' && inBlocks(part())) blockOf(at).rounds = $('#st-rounds').value.trim();
     const date = $('#date');
-    state.date = date.value === date.defaultValue ? null : date.value;
+    state.date = !edit && date.value === date.defaultValue ? null : date.value;
     state.rpe = $('input[name="Rpe"]:checked')?.value || null;
     state.notes = $('#notes').value;
     changed();
@@ -1375,7 +1417,7 @@ const flow = (() => {
   form.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' || event.isComposing || !event.target.matches('input')) return;
     event.preventDefault();
-    if (at.step === 'moves' || at.step === 'summary') event.target.blur();
+    if (at.step === 'moves' || at.step === 'summary' || at.step === 'edit') event.target.blur();
     else if (uncapped()) advance();
     else next();
   });
@@ -1455,15 +1497,20 @@ const flow = (() => {
     const back = text.steps ? read(text.steps) : null;
     if (back) {
       take(back);
-      const places = refused.map(({ said: message, field }) => [...refusedAt(field), message]);
+      const places = refused.map(({ said: message, field }) => [...(edit ? edit.placeOf(refusedAt(field)) : refusedAt(field)), message]);
       const key = ([to]) => (to.part ?? 99) * 100 + ORDER.indexOf(to.step);
       places.sort((a, b) => key(a) - key(b));
       const [first] = places;
-      replace(first?.[0] ?? { step: 'summary' });
+      replace(first?.[0] ?? { step: edit ? 'edit' : 'summary' });
       for (const [to, id, message] of places) if (JSON.stringify(to) === JSON.stringify(first[0])) fail(id, message);
       return;
     }
     const kept = correcting() ? null : read(localStorage.getItem(KEY));
+    if (!kept && edit) {
+      take(edit.opened());
+      replace(history.state?.flow ?? { step: 'edit' }, false);
+      return;
+    }
     if (!kept) {
       replace({ step: 'type', part: 0 }, false);
       return;
@@ -1471,7 +1518,8 @@ const flow = (() => {
     take(kept);
     // Reloaded, the page is where it was; opened again, it says that the entry goes on.
     const reloaded = history.state?.flow;
-    replace(reloaded ?? state.at, false);
+    if (edit) $('input[name="Version"]').value = state.version;
+    replace(reloaded ?? (edit ? { step: 'edit' } : state.at), false);
     if (reloaded) return;
     const notice = copyOf('draft');
     $('[data-draft-discard]', notice).addEventListener('click', () => {
@@ -1482,17 +1530,44 @@ const flow = (() => {
     });
     form.before(notice);
   };
+  const forget = () => {
+    drafting = false;
+    localStorage.removeItem(KEY);
+  };
+  if (text.edit) {
+    edit = correctSteps({
+      form, text, $, $$, section, copy, draw, whole, clock, kgText, go, replace, depth, fail, clear, changed, read, empty, forget, dayOf, sayMax, linesOf, shapeOf, scoreFieldsOf, problemOf, checkScore, started,
+      inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, forceLine, maxOf, loadUnit, countOf, buyInOf, linesIn, lineCount, forceSets, newBlock,
+      at: () => at,
+      state: () => state,
+      kilos: (load) => Number(load.replace(',', '.')),
+      drawEnd: () => STEPS.end.show(),
+    });
+    Object.assign(STEPS, edit.steps);
+  }
   window.addEventListener('DOMContentLoaded', start);
+
+  // A planned Renfo goes by its name, in place of its Renfo parts.
+  const namesOf = () => {
+    const parts = state.parts.filter((each) => !isRest(each));
+    const named = text.renfoName && parts.some(isRenfo);
+    return [...(named ? [text.renfoName] : []), ...parts.filter((each) => !named || !isRenfo(each)).map((each) => typeName(each.type))];
+  };
 
   return {
     // What the list of the outbox says of the session.
-    detail: () => [when($('#date').value), state.parts.filter((each) => !isRest(each)).map((each) => typeName(each.type)).join(' + ')].join(' · '),
+    detail: () => [when($('#date').value), namesOf().join(' + ')].join(' · '),
     snapshot: () => ({ steps: JSON.stringify({ ...state, date: $('#date').value }) }),
     // A session not sent yet, opened from that list: on its summary. It leaves the draft alone.
     restore: (snapshot) => {
+      // A correction the long form left in the outbox is shown by that form, which needs the network (ADR 0054).
+      if (edit && !snapshot?.steps) {
+        location.replace(`${form.getAttribute('action')}?form=full${location.hash}`);
+        return;
+      }
       drafting = false;
       take(read(snapshot.steps) ?? empty());
-      replace({ step: 'summary' });
+      replace({ step: edit ? 'edit' : 'summary' });
     },
     done: () => {
       if (!drafting) return;

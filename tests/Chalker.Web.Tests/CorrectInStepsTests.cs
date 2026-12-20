@@ -1,0 +1,146 @@
+using System.Globalization;
+using System.Net;
+using System.Text.Json;
+using Chalker.Domain;
+using Chalker.Web.Data;
+using Chalker.Web.Pages.Sessions;
+using Chalker.Web.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Chalker.Web.Tests;
+
+// #767, ADR 0054: the page that corrects a session holds the steps, opened on it. What the script does is tested in a
+// browser (Chalker.E2E.Tests/CorrectSessionTests.cs).
+public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
+{
+    /// <summary>A second part: a session is not made of rests alone.</summary>
+    private static readonly (string, string)[] Other = [("Parts[1].Type", "free_form"), ("Parts[1].Description", "Course")];
+
+    private readonly ChalkerFactory _app = new(postgres);
+
+    public ValueTask InitializeAsync() => _app.InitializeAsync();
+
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    /// <summary>A part of each kind, by the fields that make it, and whether the steps show it. "{Burpee}" stands for an id.</summary>
+    public static TheoryData<string, bool, string> Kinds => new()
+    {
+        { "AMRAP with a buy-in and its last round", true, "Type=amrap;DurationMin=12;Times=2;BuyIn[0]=0;Movements[0]={Row erg};Movements[1]={Wall ball};Movements[2]={Burpee};Reps[0]=;Reps[1]=15;Reps[2]=10;Qty[0].Line=0;Qty[0].Unit=cal;Qty[0].Value=15;Qty[1].Line=1;Qty[1].Unit=kg;Qty[1].Value=9;Qty[2].Line=2;Rounds=5;LastRoundState=partial;LastRound[0]=;LastRound[1]=15;LastRound[2]=4" },
+        { "AMRAP with a total and an odd load", true, "Type=amrap;DurationMin=8;Movements[0]={DB Row};Reps[0]=12;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=17,5;Qty[0].Pair=true;Rounds=3;LastRoundState=total;ExtraReps=7" },
+        { "AMRAP in max reps", true, "Type=amrap;DurationMin=8;Movements[0]={Burpee};Qty[0].Line=0;Rounds=0;LastRoundState=total;ExtraReps=77" },
+        { "For Time of two blocks, capped", true, "Type=for_time;CapMin=15;BlockRounds[0]=3;BlockRounds[1]=2;BlockOf[0]=0;BlockOf[1]=1;Movements[0]={Box jump};Movements[1]={Run};Reps[0]=15;Qty[0].Line=0;Qty[0].Unit=cm;Qty[0].Value=60;Qty[1].Line=1;Qty[1].Unit=m;Qty[1].Value=400;Outcome=capped;RepsMissing=15" },
+        { "For Time without a cap", true, "Type=for_time;Movements[0]={Burpee};Reps[0]=50;Qty[0].Line=0;Outcome=finished;TimeMin=8;TimeSec=42" },
+        { "EMOM in turn", true, "Type=emom;IntervalCount=10;IntervalSeconds=60;Movements[0]={Burpee};Movements[1]={American kettlebell swing};Intervals[0].Line=0;Intervals[0].Value=0:30;Intervals[1].Line=1;Intervals[1].Value=0:30;Qty[0].Line=0;Qty[1].Line=1;Qty[1].Unit=kg;Qty[1].Value=24;TotalReps=130" },
+        { "Force", true, "Type=strength;ForceCapMin=15;Lifts[0]={Back squat};Lifts[1]={Bench press};Sets[0].Lift=0;Sets[0].Reps=5;Sets[0].Load=90;Sets[0].Percent=75;Sets[1].Lift=0;Sets[1].Reps=5;Sets[1].Load=90;Sets[1].Percent=75;Sets[2].Lift=0;Sets[2].Reps=3;Sets[2].Load=102,5;Sets[2].Failed=true;Sets[3].Lift=1;Sets[3].Reps=8;Sets[3].Load=60;Sets[3].Reserve=2" },
+        { "Renfo of rounds, with a loaded hold", true, "Type=accessory;Times=4;Movements[0]={DB Row};Movements[1]={Plank};Reps[0]=12;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=22,5;Qty[0].Pair=true;Qty[1].Line=1;Qty[1].Unit=kg;Qty[1].Value=10;Qty[1].ExtraUnit=s;Qty[1].ExtraValue=45" },
+        { "Rest", true, "Type=rest;Rest=2:30" },
+        { "Text", true, "Type=free_form;Description=Mobilité hanches\nCourse" },
+        { "Sets that differ", false, "Type=accessory;Movements[0]={Bench press};Reps[0]=10;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=50;Qty[0].Warmup=true;MoreSets[0].Line=0;MoreSets[0].Reps=8;MoreSets[0].Unit=kg;MoreSets[0].Value=60" },
+        { "A rest among the movements", false, "Type=accessory;Movements[0]={Pull-up};Movements[1]={Rest};Reps[0]=10;Reps[1]=1:30;Qty[0].Line=0" },
+        { "Half a metre", false, "Type=for_time;Movements[0]={Run};Qty[0].Line=0;Qty[0].Unit=m;Qty[0].Value=0,5;Outcome=finished;TimeMin=1;TimeSec=0" },
+        { "Words beside the movements", false, "Type=amrap;DurationMin=12;Description=En partner;Movements[0]={Burpee};Reps[0]=10;Qty[0].Line=0;Rounds=5;ExtraReps=3" },
+        { "A warm-up and a note", false, "Type=strength;ForceCapMin=12;Warmup=true;Note=Ceinture;Lifts[0]={Back squat};Sets[0].Lift=0;Sets[0].Reps=5;Sets[0].Load=60;Sets[0].Warmup=true;Sets[1].Lift=0;Sets[1].Reps=5;Sets[1].Load=80" },
+        { "The search for a first max", false, "Type=strength;ForceCapMin=20;FirstPrSearch=true;Lifts[0]={Back squat};Sets[0].Lift=0;Sets[0].Reps=1;Sets[0].Load=80;Sets[0].Reserve=2" },
+        { "EMOM every 90 s", false, "Type=emom;IntervalCount=8;IntervalSeconds=90;Movements[0]={Burpee};Reps[0]=10;Qty[0].Line=0;TotalReps=80" },
+        { "Reps at the cap", false, "Type=for_time;CapMin=10;Movements[0]={Burpee};Reps[0]=100;Qty[0].Line=0;Outcome=capped;RepsAtCap=80" },
+        { "Read from a photo", false, "Type=amrap;DurationMin=12;SourceText=AMRAP 12;SourceType=amrap;Movements[0]={Burpee};Reps[0]=10;Qty[0].Line=0;Rounds=5;ExtraReps=3" },
+        { "A benchmark", false, "Type=for_time;BenchmarkKey=fran;BenchmarkVersion=rx;CapMin=10;Movements[0]={Thruster};Movements[1]={Pull-up};Reps[0]=45;Reps[1]=45;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=43;Qty[1].Line=1;Outcome=finished;TimeMin=4;TimeSec=48" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task A_part_sent_back_as_it_was_read_keeps_everything(string kind, bool shown, string fields)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var id = await Log(browser, fields);
+        var before = await Dump();
+
+        var page = await (await browser.Get($"/sessions/{id}/edit")).ReadHtml();
+
+        Assert.True(shown == page.QuerySelector("#steps-form") is not null, $"{kind}\n{before}");
+        Assert.Equal(!shown, page.QuerySelector("#session-form") is not null);
+        (string, string)[] sent = shown
+            ? [.. JsonElement.Parse(page.QuerySelector("#steps-form")!.GetAttribute("data-session")!).GetProperty("parts")[0].GetProperty("fields").EnumerateArray().Select(f => ($"Parts[0].{f[0].GetString()}", f[1].GetString()!))]
+            : [.. await FieldsOfTheSavedPart()];
+        var saved = await browser.Post($"/sessions/{id}/edit", TokenOf(page), [("Date", "2026-12-03T18:30"), ("Notes", "Au parc"), ("Rpe", "7"), ("Version", page.QuerySelector("input[name=Version]")!.GetAttribute("value")!), .. sent, .. Other]);
+
+        Assert.Equal((kind, HttpStatusCode.Redirect), (kind, saved.StatusCode));
+        Assert.Equal(before, await Dump());
+    }
+
+    [Fact]
+    public async Task The_long_form_opens_when_asked_and_without_script()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var id = await Log(browser, "Type=free_form;Description=Course");
+
+        var page = await (await browser.Get($"/sessions/{id}/edit")).ReadHtml();
+        var full = await (await browser.Get($"/sessions/{id}/edit?form=full")).ReadHtml();
+
+        Assert.Equal($"0;url=/sessions/{id}/edit?form=full", page.QuerySelector("noscript meta")!.GetAttribute("content"));
+        Assert.Equal($"/sessions/{id}/edit?form=full", page.QuerySelector("noscript a.btn-primary")!.GetAttribute("href"));
+        Assert.True(page.QuerySelector("[data-band]")!.HasAttribute("hidden"));
+        Assert.All(page.QuerySelectorAll("#steps-form > section"), s => Assert.True(s.HasAttribute("hidden")));
+        Assert.Equal($"/sessions/{id}/edit", full.QuerySelector("#session-form")!.GetAttribute("action"));
+    }
+
+    [Fact]
+    public async Task A_refused_correction_and_a_conflict_come_back_in_the_steps_with_what_was_held()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var id = await Log(browser, "Type=free_form;Description=Course");
+        var token = TokenOf(await (await browser.Get($"/sessions/{id}/edit")).ReadHtml());
+        Task<HttpResponseMessage> Post(string text) => browser.Post($"/sessions/{id}/edit", token, ("Date", "2026-12-03T18:30"), ("Version", "1"), ("Parts[0].Type", "free_form"), ("Parts[0].Description", text), ("Steps", "{\"parts\":[]}"));
+
+        var refused = await (await Post(" ")).ReadHtml();
+        var conflict = await (await Post("Vélo")).ReadHtml();
+
+        Assert.Equal("p1-desc", Assert.Single(refused.QuerySelectorAll("[data-refused] li")).GetAttribute("data-field"));
+        Assert.All([refused, conflict], page => Assert.Equal("{\"parts\":[]}", page.QuerySelector("#steps-form")!.GetAttribute("data-steps")));
+        Assert.Contains("Modifié entre-temps", conflict.QuerySelector("[data-step=edit] .alert-warn")!.TextContent, StringComparison.Ordinal);
+        Assert.NotEqual("1", conflict.QuerySelector("input[name=Version]")!.GetAttribute("value"));
+    }
+
+    /// <summary>The token of the form itself: with an address of its own, a form has one only when asked.</summary>
+    private static string TokenOf(AngleSharp.Html.Dom.IHtmlDocument page) =>
+        page.QuerySelector("#steps-form input[name=__RequestVerificationToken], #session-form input[name=__RequestVerificationToken]")!.GetAttribute("value")!;
+
+    private async Task<string> Log(HttpClient browser, string fields)
+    {
+        Dictionary<string, Guid> ids;
+        await using (var scope = _app.Services.CreateAsyncScope())
+        {
+            ids = await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Movements.ToDictionaryAsync(m => m.Name, m => m.Id, TestContext.Current.CancellationToken);
+        }
+
+        var part = fields.Split(';').Select(f => f.Split('=', 2)).Select(f => ($"Parts[0].{f[0]}", f[1].StartsWith('{') ? ids[f[1][1..^1]].ToString() : f[1]));
+        var response = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"), [("Date", "2026-12-03T18:30"), ("Notes", "Au parc"), ("Rpe", "7"), .. part, .. Other]);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        return Html.SessionId(response.Headers.Location!.OriginalString);
+    }
+
+    private async Task<IEnumerable<(string, string)>> FieldsOfTheSavedPart()
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        var part = await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Set<SessionPart>().IgnoreQueryFilters()
+            .Include(p => p.Movements).ThenInclude(m => m.Quantities).Include(p => p.Movements).ThenInclude(m => m.Movement)
+            .Include(p => ((StrengthPart)p).Sets).ThenInclude(s => s.Lift)
+            .SingleAsync(p => p.Position == 0, TestContext.Current.CancellationToken);
+        return PartFormFields.Of(PartForm.From(part)).Select(f => ($"Parts[0].{f[0]}", f[1]));
+    }
+
+    /// <summary>Every column of the first part and of all it holds, but the ids, which a save renews.</summary>
+    private async Task<string> Dump()
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+        var part = await db.Set<SessionPart>().IgnoreQueryFilters()
+            .Include(p => p.Movements).ThenInclude(m => m.Quantities).Include(p => ((StrengthPart)p).Sets)
+            .SingleAsync(p => p.Position == 0, TestContext.Current.CancellationToken);
+        string Columns(object row) => string.Join(' ', db.Entry(row).Properties.Where(p => !p.Metadata.Name.EndsWith("Id", StringComparison.Ordinal) || p.Metadata.Name == "MovementId")
+            .OrderBy(p => p.Metadata.Name, StringComparer.Ordinal).Select(p => $"{p.Metadata.Name}={(p.CurrentValue is Array a ? string.Join('-', a.Cast<object>()) : Convert.ToString(p.CurrentValue, CultureInfo.InvariantCulture))}"));
+        IEnumerable<object> rows = [part, .. part.Movements.OrderBy(m => m.Position).ThenBy(m => m.SetPosition).SelectMany(m => new object[] { m }.Concat(m.OrderedQuantities())), .. (part as StrengthPart)?.Sets.OrderBy(s => s.Position).AsEnumerable<object>() ?? []];
+        return string.Join('\n', rows.Select(Columns));
+    }
+}

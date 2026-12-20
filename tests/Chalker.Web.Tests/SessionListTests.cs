@@ -133,7 +133,7 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["18:30", "12:00", "07:15"], page.QuerySelectorAll("main li.session-fold .session-fold-lines .part-written li").Select(l => l.TextContent));
         Assert.All(page.QuerySelectorAll("main li.session-fold h2"), h => Assert.Equal("Libre, Jeu. 3 déc. 2026", h.TextContent));
         var id = page.QuerySelectorAll("main li.session-fold")[1].Id!["session-".Length..];
-        var editing = await (await browser.Get($"/sessions/{id}/edit")).ReadHtml();
+        var editing = await (await browser.Get($"/sessions/{id}/edit?form=full")).ReadHtml();
         Assert.Equal("2026-12-03T12:00", editing.QuerySelector("input#date")!.GetAttribute("value"));
     }
 
@@ -203,12 +203,12 @@ public class SessionListTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Empty(list.QuerySelectorAll($"#session-{id} .line-menu, #session-{id} .btn"));
         var page = await (await browser.Get(detail)).ReadHtml();
         var buttons = page.QuerySelectorAll("main .btn-row a").ToList();
-        Assert.Equal(["Modifier", "Refaire un autre jour", "Supprimer"], buttons.Select(b => b.TextContent.Trim()));
-        Assert.Equal($"/sessions/{id}/edit", buttons[0].GetAttribute("href"));
-        Assert.Equal($"/sessions/new?from={id}", buttons[1].GetAttribute("href"));
-        Assert.Equal($"/sessions/{id}/delete", buttons[2].GetAttribute("href"));
+        Assert.Equal(["Refaire un autre jour", "Supprimer"], buttons.Select(b => b.TextContent.Trim()));
+        Assert.Equal($"/sessions/{id}/edit", page.QuerySelector("main .session-head a.btn")!.GetAttribute("href"));
+        Assert.Equal($"/sessions/new?from={id}", buttons[0].GetAttribute("href"));
+        Assert.Equal($"/sessions/{id}/delete", buttons[1].GetAttribute("href"));
 
-        var editing = await (await browser.Get($"/sessions/{id}/edit")).ReadHtml();
+        var editing = await (await browser.Get($"/sessions/{id}/edit?form=full")).ReadHtml();
         Assert.Equal($"/sessions/{id}", editing.QuerySelector("main a.text-link")!.GetAttribute("href"));
         Assert.Equal("Précédent", editing.QuerySelector("main a.text-link")!.TextContent.Trim());
         Assert.Equal("Run", editing.QuerySelector("form#session-form #p1-desc")!.TextContent);

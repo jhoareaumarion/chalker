@@ -138,7 +138,7 @@ public sealed class OfflineCorrectionTests(PostgresServer postgres)
         var page = phone.Page;
         var id = await NewSession(phone, "Première", copied: false);
         await page.Visit($"/sessions/{id}/edit");
-        await page.Locator("#p1-desc").FillAsync("En ligne");
+        await Describe(page, "En ligne");
         var posts = 0;
         page.Request += (_, request) => posts += request.Method == "POST" ? 1 : 0;
 
@@ -167,7 +167,7 @@ public sealed class OfflineCorrectionTests(PostgresServer postgres)
 
         await page.Visit($"/sessions/{id}/edit");
         await page.Locator("#notes").FillAsync("Hors ligne");
-        await page.Locator("#session-form .actionbar button[type=submit]").ClickAsync();
+        await page.Locator("form .actionbar button[type=submit]:visible").ClickAsync();
         await page.WaitForURLAsync(Script.SessionPage);
 
         var waiting = page.Locator("[data-outbox-pending=session] li");
@@ -211,9 +211,16 @@ public sealed class OfflineCorrectionTests(PostgresServer postgres)
     private static async Task Correct(IPage page, Guid id, string description)
     {
         await page.Visit($"/sessions/{id}/edit");
-        await page.Locator("#p1-desc").FillAsync(description);
+        await Describe(page, description);
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer" }).ClickAsync();
         await page.WaitForURLAsync(Script.SessionPage);
+    }
+
+    private static async Task Describe(IPage page, string description)
+    {
+        await page.Locator("[data-open-part]").ClickAsync();
+        await page.Locator("#st-text").FillAsync(description);
+        await page.GetByRole(AriaRole.Button, new() { Name = "OK" }).ClickAsync();
     }
 
     private static async Task ChangeElsewhere(Phone phone, string description)

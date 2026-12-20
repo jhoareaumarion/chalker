@@ -2039,3 +2039,38 @@ html:has(.cal) { overflow-anchor: none; }
 [data-home="weeks-line"] { padding-top: var(--s2); border-top: var(--border) solid var(--line-soft); }
 [data-home="weeks"] { height: 0.75rem; }
 [data-home="weeks"] i { flex: 0 0 1rem; }
+
+/* ADR 0054: a session being corrected. The page is tinted; the band says so in words and stays at the top. */
+body:has(.editing-band:not([hidden])) { background: var(--info-bg); animation: editing 0.25s ease-out; }
+.editing-band {
+  position: sticky;
+  top: 0;
+  /* Above the open menu of a part, which is itself above the action bar. */
+  z-index: var(--z-nav);
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--tap);
+  margin-top: calc(-1 * var(--s4));
+  padding: calc(var(--s2) + env(safe-area-inset-top, 0px)) 0 var(--s2);
+  background: var(--info);
+  /* To both edges of the screen, whatever the margins of the page. */
+  box-shadow: 0 0 0 100vmax var(--info);
+  clip-path: inset(0 -100vmax);
+  color: var(--inverse-ink);
+}
+.editing-band[hidden] { display: none; }
+.editing-band .btn { flex: none; margin-left: auto; white-space: nowrap; color: var(--ink); }
+@keyframes editing { from { background: var(--bg); } }
+@media (prefers-reduced-motion: reduce) { body:has(.editing-band) { animation: none; } }
+/* What stands at the end of a card head, left of the menu placed in its corner. */
+.beside-menu { margin-right: 3rem; }
+.session-head:has(> .line-menu) { position: relative; }
+.session-head > .line-menu { top: 0; right: 0; }
+/* A movement of a part being corrected: moving and removing are on its row, not in a menu. */
+.mv-row { display: flex; align-items: center; }
+.mv-row > .mv-head { flex: 1; min-width: 0; padding-right: 0; }
+.mv-acts { flex: none; display: flex; }
+.mv-acts .btn-danger { border-color: transparent; }
+.mv-acts .btn:disabled { border-color: transparent; opacity: 0.35; }
+.mv-row[data-new] { background: var(--info-bg); }

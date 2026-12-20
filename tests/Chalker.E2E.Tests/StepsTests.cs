@@ -195,7 +195,7 @@ public sealed class StepsTests(PostgresServer postgres)
         Assert.Equal((5, 8, null), (part.Rounds, part.ExtraReps, part.LastRoundReps));
         Assert.Null(session.Rpe);
 
-        await page.Visit($"/sessions/{session.Id}/edit");
+        await page.Visit($"/sessions/{session.Id}/edit?form=full");
         await Assertions.Expect(page.Locator("#p1-lr-total")).ToBeCheckedAsync();
         await Assertions.Expect(page.Locator("#p1-reps")).ToHaveValueAsync("8");
         await Assertions.Expect(page.Locator("#p1-reps")).ToBeVisibleAsync();
@@ -347,7 +347,7 @@ public sealed class StepsTests(PostgresServer postgres)
         Assert.All(part.Movements, m => Assert.Null(m.Reps));
 
         // The session form shows the durations, and moving a line takes its own with it.
-        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit");
+        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit?form=full");
         var lines = page.Locator("#partie-1 .mv-item");
         await Assertions.Expect(lines.Locator("[data-summary]")).ToHaveTextAsync(["1:00 · 24 kg", "1:00", "0:30", "0:30"]);
         await lines.Nth(1).Locator(".line-menu summary").ClickAsync();
@@ -431,7 +431,7 @@ public sealed class StepsTests(PostgresServer postgres)
         Assert.Equal([0, 7, 0], part.LastRoundReps!);
 
         // Duplicated in the session form, a line of the buy-in stays in it, before the round.
-        await page.Visit($"/sessions/{session.Id}/edit");
+        await page.Visit($"/sessions/{session.Id}/edit?form=full");
         await page.Locator("#partie-1 .mv-item .line-menu summary").First.ClickAsync();
         await page.Locator("#partie-1 .mv-item [data-act=mv-dup]").First.ClickAsync();
         await Assertions.Expect(page.Locator("#partie-1 [data-buy-in]")).ToHaveCountAsync(2);
@@ -539,7 +539,7 @@ public sealed class StepsTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("main h1")).ToHaveTextAsync("AMRAP 12′ + AMRAP 20′");
         await Assertions.Expect(page.Locator("main .card .part-kind")).ToHaveTextAsync(["AMRAP 12′", "Repos 2:00", "AMRAP 20′"]);
         await phone.AssertNoHorizontalScroll();
-        await page.GetByRole(AriaRole.Link, new() { Name = "Modifier" }).ClickAsync();
+        await page.Visit(new Uri(page.Url).AbsolutePath + "/edit?form=full");
 
         // The session form shows the duration and none of the fields of the other types.
         var rest = page.Locator("#partie-2");

@@ -15,7 +15,8 @@ const PATIENCE = 4000;
 const OFFLINE = '/offline';
 // What that page needs. The fonts and icons have no version in their address.
 const SHELL = [OFFLINE, '/css/tokens.css', '/css/chalker.css', '/assets/outbox.js', '/assets/htmx/htmx.min.js',
-  '/assets/session-form.js', '/assets/movement-picker.js', '/assets/steps.js', '/assets/skills.js',
+  '/assets/session-form.js', '/assets/movement-picker.js', '/assets/steps-edit.js', '/assets/steps.js',
+  '/assets/skills.js',
   '/assets/sessions.js', '/assets/offline.js', '/assets/account.js', '/assets/run.js', '/assets/chalker.js',
   '/assets/fonts/barlow-condensed-700-latin.woff2', '/assets/icons.svg', '/assets/favicon.svg'];
 
@@ -143,7 +144,10 @@ self.addEventListener('message', (event) => {
 // The copy of an address: its own, else that of its path, so that /sessions?shown=40 has one too.
 const copyFor = async (url) => {
   const options = { cacheName: PAGES };
-  return (await caches.match(url.pathname + url.search, options)) ?? caches.match(url.pathname, { ...options, ignoreSearch: true });
+  const own = await caches.match(url.pathname + url.search, options);
+  // The long form of a session has no copy: that of its path is the steps, which lead back here (ADR 0054).
+  if (own || url.searchParams.get('form') === 'full') return own;
+  return caches.match(url.pathname, { ...options, ignoreSearch: true });
 };
 
 // Pages come from the server. The copy answers when the server cannot, or takes too long.
