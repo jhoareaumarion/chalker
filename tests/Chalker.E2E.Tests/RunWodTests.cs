@@ -58,7 +58,8 @@ public sealed class RunWodTests(PostgresServer postgres)
         await Assertions.Expect(time).ToHaveValueAsync("12:75");
         await score.GetByRole(AriaRole.Button, new() { Name = "Continuer" }).ClickAsync();
         await Assertions.Expect(time).ToHaveValueAsync("13:15");
-        await Assertions.Expect(summary.Locator("a")).ToHaveTextAsync(["For Time B · cap 12 min : Le temps dépasse le time cap."]);
+        await Assertions.Expect(summary.Locator("a")).ToHaveTextAsync(
+            ["For Time B · cap 12 min : Le temps dépasse le time cap. Corrige le temps ou le cap, ou choisis « Cap atteint »."]);
         await summary.Locator("a").ClickAsync();
         await Assertions.Expect(time).ToBeFocusedAsync();
         await time.FillAsync("448");
