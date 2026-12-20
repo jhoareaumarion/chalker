@@ -1,9 +1,10 @@
 # 0054. A saved session is corrected in the steps: one editing page, untouched parts sent back as they were, one save
 
 - Status: accepted by the owner on 2026-12-20, with the three points at its end; amended the same day by the owner, on the mockup (#766):
-  - a data migration (#791) replaces « no migration »: a For Time done N times becomes N rounds, a rest saved once in a Renfo of several sets becomes one per set, and a Renfo that holds only a rest becomes a rest between two parts. The same rules apply at each save. « Nombre de fois » stays for an EMOM only. When saved data may be converted is in « When saved data is converted »;
+  - a data migration (#791) replaces « no migration »: a For Time done N times becomes N rounds, a rest saved once in a Renfo of several sets becomes one per set, and a Renfo that holds only a rest becomes a rest between two parts. The same rules apply at each save. An EMOM can no longer be entered as done several times; one that is keeps its count, carried unseen. When saved data may be converted is in « When saved data is converted »;
   - in a Renfo made of sets, a movement always shows one row per set, the same or not; in the other parts the sets are said once, unless those saved differ;
-  - a rest inside a part has one duration, taken after each set, unless those saved differ
+  - a rest inside a part has one duration, taken after each set, unless those saved differ;
+  - « Renfo libre » and the first session after the onboarding (#795), « Refaire un autre jour » (#796) and a benchmark (#797) are entered in the steps too, opened already filled (mockup #794). The photo of the whiteboard and the proposed sessions (Renfo Skill, Haltéro, PR) keep the long form
 - Date: 2026-12-20
 - Issues: #765, for #766 to #772 (epic #754)
 - Amends: [0030](0030-sessions-calendar-and-edit-page.md) (what the edit page shows), [0053](0053-wod-libre-step-by-step.md) (the steps correct a session, and hold more than « Libre » makes) and [0025](0025-offline-mode.md) (a correction has a draft)
@@ -100,7 +101,7 @@ Added by the owner on 2026-12-20. « No migration » was a consequence of pages 
 - **Save each correction at once**, with no « Enregistrer ». Fewer taps for one figure, but moving a part and then changing its score would save a session in between, with its PRs, and several changes in the outbox for one correction. The owner kept one save.
 - **A PATCH of one field or one part.** Parts have no identity across saves (ADR 0006), and the server would need a second way to validate a session.
 - **Open a session the steps cannot show, with that part locked.** The score could be corrected sooner, but the athlete would meet a part that cannot be opened, for the length of three stories.
-- **Remove the long form.** It still enters « Renfo libre », a benchmark, a photo and « Refaire un autre jour », and it is the page without script.
+- **Remove the long form.** It still enters a photo and the proposed sessions, and it is the page without script.
 
 ## Consequences
 
