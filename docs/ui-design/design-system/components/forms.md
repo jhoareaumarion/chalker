@@ -85,6 +85,7 @@ For a duration the athlete chooses, as in the steps of a WOD Libre (#740): the u
 
 - **Tiles**: a `.seg.seg-values` with `.duration-tiles`, five minutes per row, or four times with `.duration-tiles-4`. The minutes offered (6, 8, 10, 12, 15, 16, 18, 20, 24, 30) divide by 2, 3, 4 or 5, the number of movements of most blocks.
 - **Wheel**: `.wheel` holds one `.wheel-unit` per unit: a hidden input with the value, a `.wheel-col` and the unit. The script fills the column; `.is-on` marks the value in the band. Seconds go by 5.
+- The columns share the whole width of the frame: one unit scrolls on all of it, two on a half each, with no dead area. A tap on a row chooses its value, beside the number too. The unit, beside the number, lets the gesture through.
 - Scroll, tap a value, or use the keys: the column is a `role="spinbutton"` with its `aria-valuenow` and `aria-valuetext` (arrows: one step, Page up and Page down: five, Home and End: the bounds).
 - The tiles and the wheel always show the same value. A value the wheel has and the tiles do not leaves no tile chosen.
 
