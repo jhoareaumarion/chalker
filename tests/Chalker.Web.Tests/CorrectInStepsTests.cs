@@ -46,7 +46,7 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
         { "Half a metre", true, "Type=for_time;Movements[0]={Run};Qty[0].Line=0;Qty[0].Unit=m;Qty[0].Value=0,5;Outcome=finished;TimeMin=1;TimeSec=0" },
         { "Words beside the movements", true, "Type=amrap;DurationMin=12;Description=En partner;Movements[0]={Burpee};Reps[0]=10;Qty[0].Line=0;Rounds=5;ExtraReps=3" },
         { "A warm-up and a note", true, "Type=strength;ForceCapMin=12;Warmup=true;Note=Ceinture;Lifts[0]={Back squat};Sets[0].Lift=0;Sets[0].Reps=5;Sets[0].Load=60;Sets[0].Warmup=true;Sets[1].Lift=0;Sets[1].Reps=5;Sets[1].Load=80" },
-        { "The search for a first max", false, "Type=strength;ForceCapMin=20;FirstPrSearch=true;Lifts[0]={Back squat};Sets[0].Lift=0;Sets[0].Reps=1;Sets[0].Load=80;Sets[0].Reserve=2" },
+        { "The search for a first max", true, "Type=strength;ForceCapMin=20;FirstPrSearch=true;Lifts[0]={Back squat};Sets[0].Lift=0;Sets[0].Reps=1;Sets[0].Load=80;Sets[0].Reserve=2" },
         { "EMOM every 90 s", true, "Type=emom;IntervalCount=8;IntervalSeconds=90;Movements[0]={Burpee};Reps[0]=10;Qty[0].Line=0;TotalReps=80" },
         { "Reps at the cap", true, "Type=for_time;CapMin=10;Movements[0]={Burpee};Reps[0]=100;Qty[0].Line=0;Outcome=capped;RepsAtCap=80" },
         { "A warm-up set without a load", true, "Type=accessory;Warmup=true;Movements[0]={Pull-up};Reps[0]=5;Qty[0].Line=0;Qty[0].Warmup=true;MoreSets[0].Line=0;MoreSets[0].Reps=8" },
@@ -54,8 +54,10 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
         { "EMOM in turn with reps and a rest", true, "Type=emom;IntervalCount=9;IntervalSeconds=60;Movements[0]={Burpee};Movements[1]={Row erg};Movements[2]={Rest};Reps[0]=12;Reps[1]=;Reps[2]=1:00;Intervals[0].Line=0;Intervals[0].Value=1:00;Intervals[1].Line=1;Intervals[1].Value=1:00;Qty[0].Line=0;Qty[1].Line=1;Qty[1].Unit=cal;Qty[1].Value=15;TotalReps=81" },
         { "AMRAP in words", true, "Type=amrap;DurationMin=12;Description=10 burpees\nEn partner;Rounds=5;LastRoundState=total;ExtraReps=3" },
         { "Renfo in words", true, "Type=accessory;Times=3;Description=Gainage au choix" },
-        { "Read from a photo", false, "Type=amrap;DurationMin=12;SourceText=AMRAP 12;SourceType=amrap;Movements[0]={Burpee};Reps[0]=10;Qty[0].Line=0;Rounds=5;ExtraReps=3" },
-        { "A benchmark", false, "Type=for_time;BenchmarkKey=fran;BenchmarkVersion=rx;CapMin=10;Movements[0]={Thruster};Movements[1]={Pull-up};Reps[0]=45;Reps[1]=45;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=43;Qty[1].Line=1;Outcome=finished;TimeMin=4;TimeSec=48" },
+        { "Read from a photo", true, "Type=amrap;DurationMin=12;SourceText=AMRAP 12;SourceType=amrap;Movements[0]={Burpee};Reps[0]=10;Qty[0].Line=0;Rounds=5;ExtraReps=3" },
+        { "Words read from a photo", true, "Type=free_form;Description=Mobilité;SourceText=MOBILITY;SourceType=free_form" },
+        { "A benchmark of sets, done twice", true, "Type=for_time;Times=2;BenchmarkKey=fran;BenchmarkVersion=rx;CapMin=10;Movements[0]={Thruster};Movements[1]={Pull-up};Reps[0]=21;Reps[1]=21;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=40;Qty[1].Line=1;MoreSets[0].Line=0;MoreSets[0].Reps=15;MoreSets[0].Unit=kg;MoreSets[0].Value=40;MoreSets[1].Line=0;MoreSets[1].Reps=9;MoreSets[1].Unit=kg;MoreSets[1].Value=40;MoreSets[2].Line=1;MoreSets[2].Reps=15;MoreSets[3].Line=1;MoreSets[3].Reps=9;Outcome=finished;TimeMin=9;TimeSec=48" },
+        { "A benchmark", true, "Type=for_time;BenchmarkKey=fran;BenchmarkVersion=rx;CapMin=10;Movements[0]={Thruster};Movements[1]={Pull-up};Reps[0]=45;Reps[1]=45;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=43;Qty[1].Line=1;Outcome=finished;TimeMin=4;TimeSec=48" },
     };
 
     [Theory]
@@ -94,6 +96,19 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["""1 ["reps","kg"] ["10","50"] ["10","50"] """, """1   ["75","75"]""", """1 ["s","kg"] ["45",""] """], renfo.GetProperty("blocks")[0].GetProperty("lines").EnumerateArray().Select(Said));
         Assert.False(forTime.GetProperty("bySets").GetBoolean());
         Assert.Equal(["2   ", """1   ["60"]"""], forTime.GetProperty("blocks")[0].GetProperty("lines").EnumerateArray().Select(Said));
+    }
+
+    // #771
+    [Fact]
+    public async Task An_attempt_of_a_benchmark_is_named_and_gives_back_its_marks()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var id = await Log(browser, "Type=for_time;BenchmarkKey=fran;BenchmarkVersion=rx;CapMin=10;Movements[0]={Thruster};Reps[0]=45;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=43;Outcome=finished;TimeMin=4;TimeSec=48");
+
+        var part = JsonElement.Parse((await (await browser.Get($"/sessions/{id}/edit")).ReadHtml()).QuerySelector("#steps-form")!.GetAttribute("data-session")!).GetProperty("parts")[0];
+
+        Assert.Equal("Fran · Rx", part.GetProperty("attempt").GetString());
+        Assert.Equal("""[["BenchmarkKey","fran"],["BenchmarkVersion","rx"]]""", part.GetProperty("marks").GetRawText());
     }
 
     [Fact]

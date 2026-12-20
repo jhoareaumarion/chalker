@@ -108,6 +108,8 @@ const flow = (() => {
   // « For Time · cap 15′ », « For Time », or « 2× AMRAP 12′ ».
   const titleOf = (part) => (part.warm && text.textWarm ? format(text.textWarm, plainTitle(part)) : plainTitle(part));
   const plainTitle = (part) => {
+    // An attempt of a benchmark has its name (#771).
+    if (part.attempt) return `${Number(part.times) > 1 ? `${Number(part.times)}× ` : ''}${part.attempt}`;
     if (isForTime(part)) return part.withCap ? format(text.textForTimeCap, `${part.cap}′`) : typeName(part.type);
     // « 3× Renfo » for a single block, as the card of the session says it (#746); the rounds of several blocks are on the tiles.
     if (isRenfo(part)) return `${soleRounds(part) > 1 ? `${soleRounds(part)}× ` : ''}${typeName(part.type)}`;
@@ -151,7 +153,7 @@ const flow = (() => {
     return alike(each) ? times(each.length, each[0]) : each.join(' · ');
   };
   // « 4 × 10 reps · 17,5 kg ×2 », or « 10 · 8 · 10 · 12 reps · 20 à 40 kg » when the sets differ.
-  const rowsSaid = ({ cols, rows }) => cols.map((unit, c) => {
+  const rowsSaid = ({ cols, rows }, dashed) => cols.map((unit, c) => {
     const values = rows.map(({ v }) => v[c]);
     const given = values.filter((value) => value !== '');
     if (given.length === 0) return '';
@@ -161,11 +163,13 @@ const flow = (() => {
       return `${given[0] === given.at(-1) ? given[0] : format(text.textRange, given[0], given.at(-1))} ${unit}${pair}`;
     }
     const inTime = unit === 's' && given.every((value) => /^\d+$/.test(value));
+    // « 21-15-9 », as the page of a benchmark says it.
+    if (dashed && unit === 'reps' && given.length === values.length && !alike(values)) return values.join('-');
     const measure = (value) => (value === '' ? '–' : inTime ? clock(Number(value)) : value);
     if (alike(values)) return times(values.length, unit === 'reps' ? reps(Number(values[0])) : inTime ? measure(values[0]) : `${values[0]} ${unit}`);
     return `${values.map(measure).join(' · ')}${inTime ? '' : ` ${unit}`}`;
   }).filter(Boolean).join(' · ');
-  const said = (line, short = false) => (line.rests ? restsSaid(line) : line.rows ? [line.hold ? times(line.rows.length, text.textHold) : '', rowsSaid(line)].filter(Boolean).join(' · ') : times(Number(line.series ?? 1), oneSaid(line, short)));
+  const said = (line, short = false, dashed = false) => (line.rests ? restsSaid(line) : line.rows ? [line.hold ? times(line.rows.length, text.textHold) : '', rowsSaid(line, dashed)].filter(Boolean).join(' · ') : times(Number(line.series ?? 1), oneSaid(line, short)));
   const oneSaid = (line, short) => [
     line.max ? text.textMax : line.count === 's' ? clock(Number(line.seconds)) : line.count === 'reps' ? (short ? line.n : reps(Number(line.n))) : `${line.n} ${line.count}`,
     line.load && line.value ? `${line.value} ${loadUnit(line.load)}${line.pair ? ' ×2' : ''}` : '',
@@ -228,6 +232,7 @@ const flow = (() => {
       return fields;
     }
     if (isText(part)) {
+      for (const [name, value] of part.marks ?? []) add(name, value);
       add('Description', part.text);
       return fields;
     }
@@ -236,6 +241,7 @@ const flow = (() => {
     if (part.warm) add('Warmup', 'true');
     // The fields of the session form for a Force part: its time, its lifts, and one set per set of each line (#745).
     if (isForce(part)) {
+      for (const [name, value] of part.marks ?? []) add(name, value);
       add('ForceCapMin', part.duration);
       let set = 0;
       part.blocks.forEach((block, l) => {
@@ -255,11 +261,16 @@ const flow = (() => {
       });
       return fields;
     }
+    // What it was made from or for (#771).
+    for (const [name, value] of part.marks ?? []) add(name, value);
     if (inBlocks(part)) {
       if (isForTime(part)) add('CapMin', part.withCap ? part.cap : '');
+    }
+    // A For Time that is an attempt has no block of rounds, which no benchmark has: it would no longer be one.
+    if (inBlocks(part) && !part.attempt) {
       part.blocks.forEach((block, b) => add(`BlockRounds[${b}]`, block.rounds));
       part.blocks.flatMap((block, b) => block.lines.map(() => b)).forEach((b, i) => add(`BlockOf[${i}]`, b));
-    } else {
+    } else if (!inBlocks(part)) {
       add(emom ? 'IntervalCount' : 'DurationMin', part.every ? part.count : part.duration);
       if (emom) add('IntervalSeconds', part.every ?? 60);
     }
@@ -1159,18 +1170,18 @@ const flow = (() => {
         // The duration last: its change reads the whole step.
         $('#st-times').value = part().times;
         $('#st-buy-in').checked = part().withBuyIn;
+        // A benchmark has no buy-in, and its For Time may have been done several times (#771).
+        $('#st-buy-in').closest('label').hidden = Boolean(part().attempt);
+        if (part().attempt && isForTime(part())) $('#st-times').closest('[data-for]').hidden = false;
         put('st-duration', capped ? part().cap : part().duration);
         followCap();
       },
       // « Continuer » takes the cap shown; the button beside it goes on without one.
       leave: () => {
-        if (isForTime(part())) {
-          part().withCap = true;
-          return true;
-        }
         const times = whole($('#st-times').value, 1, 10);
-        if (times === null) return fail('st-times', text.textTimes);
-        part().times = String(times);
+        if ((!isForTime(part()) || part().attempt) && times === null) return fail('st-times', text.textTimes);
+        if (isForTime(part())) part().withCap = true;
+        if (!isForTime(part()) || part().attempt) part().times = String(times);
         return true;
       },
       next: () => (part().withBuyIn ? { step: 'buyIn', part: at.part, list: 'buyIn', from: at.from } : toRound()),
