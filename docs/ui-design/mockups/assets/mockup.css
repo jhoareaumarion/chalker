@@ -140,3 +140,24 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 
 /* #766: what stands at the end of a card head, left of the menu placed in its corner. */
 .mock-beside-menu { margin-right: 3rem; }
+
+/* #766: a session being edited. The page is tinted; the band says so in words and stays at the top. */
+body:has(.mock-editing-band) { background: var(--info-bg); animation: mock-editing 0.25s ease-out; }
+.mock-editing-band {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-actionbar);
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: calc(-1 * var(--s4));
+  padding: calc(var(--s2) + env(safe-area-inset-top, 0px)) 0 var(--s2);
+  background: var(--info);
+  /* To both edges of the screen, whatever the margins of the page. */
+  box-shadow: 0 0 0 100vmax var(--info);
+  clip-path: inset(0 -100vmax);
+  color: var(--inverse-ink);
+}
+.mock-editing-band .btn { margin-left: auto; color: var(--ink); }
+@keyframes mock-editing { from { background: var(--bg); } }
+@media (prefers-reduced-motion: reduce) { body:has(.mock-editing-band) { animation: none; } }
