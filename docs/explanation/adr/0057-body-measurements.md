@@ -1,6 +1,6 @@
 # 0057. Height and weight: typed by hand, or received from an application
 
-- Status: accepted by the owner on 2026-12-20, with the three points at the end; amended the same day by the owner (#827): height and weight are chosen on the wheel, so a typed weight has one decimal, a received one keeps two, and in the onboarding « Retirer » takes the place of an emptied field
+- Status: accepted by the owner on 2026-12-20, with the three points at the end; amended the same day by the owner (#827): height and weight are chosen on the wheel, so a typed weight has one decimal, a received one keeps two, and in the onboarding « Retirer » takes the place of an emptied field; "height and weight only", `source_id` and the weight deleted at the source amended by [0058](0058-withings-through-open-wearables.md)
 - Date: 2026-12-20
 - Issues: #826, for #827, #828, #836 and #829 (epic #825)
 - Amends: [0044](0044-skill-tree-declaration-mode.md) (the step « Ton profil » also asks height and weight)
