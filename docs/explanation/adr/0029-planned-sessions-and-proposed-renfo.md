@@ -1,6 +1,6 @@
 # 0029. A planned session is a session with a flag; a Renfo is proposed by rules
 
-- Status: accepted by the owner on 2026-12-15; the decisions were confirmed on 2026-12-13 (#204); at acceptance, "nothing remembers that a session came from a proposal" was brought into line with `planned_skills` and `planned_sets`; the single prescription of a proposed Renfo (4 times, 12 reps, 65 %, 1:30) is superseded by [0035](0035-types-of-renfo.md)
+- Status: accepted by the owner on 2026-12-15; the decisions were confirmed on 2026-12-13 (#204); at acceptance, "nothing remembers that a session came from a proposal" was brought into line with `planned_skills` and `planned_sets`; the single prescription of a proposed Renfo (4 times, 12 reps, 65 %, 1:30) is superseded by [0035](0035-types-of-renfo.md); amended by [0056](0056-proposed-sessions-on-the-summary.md) on 2026-12-20 (a proposal opens on the summary of the steps, not in the ordinary form)
 - Date: 2026-12-13
 - Issues: #204, #220
 - Amends: in [0018](0018-session-time-of-day.md), "not in the future": a plan is dated now or later

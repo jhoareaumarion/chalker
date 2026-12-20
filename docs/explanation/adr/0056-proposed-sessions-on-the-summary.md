@@ -1,9 +1,9 @@
-# 0055. A proposed session opens on the summary of the steps; the server keeps drawing its movements and its charts
+# 0056. A proposed session opens on the summary of the steps; the server keeps drawing its movements and its charts
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-20, with the three points at its end; what a past date does is left to the mockup (#820)
 - Date: 2026-12-20
 - Issues: #819, for #820 to #822 (epic #817)
-- Amends, once accepted: [0054](0054-correct-a-session-step-by-step.md) and [0053](0053-wod-libre-step-by-step.md) (the proposed sessions leave the long form), [0029](0029-planned-sessions-and-proposed-renfo.md) (what a proposal fills), [0045](0045-pr-session-and-pr-offers.md) and [0046](0046-renfo-for-a-lift-pr.md) (where a lift is drawn, and from which sets)
+- Amends: [0054](0054-correct-a-session-step-by-step.md) and [0053](0053-wod-libre-step-by-step.md) (the proposed sessions leave the long form), [0029](0029-planned-sessions-and-proposed-renfo.md) (what a proposal fills), [0045](0045-pr-session-and-pr-offers.md) and [0046](0046-renfo-for-a-lift-pr.md) (where a lift is drawn, and from which sets)
 
 ## Context
 
@@ -82,7 +82,7 @@ Today a proposal must be dated today or later, and stays a plan whatever its tim
 - Tests: the domain for the attempt from changed sets; the Web tests for each proposal read by the steps and saved unchanged, which must give the plan the long form gives, and for the answers of the server; the browser only for what the script does, a load changed and a movement drawn.
 - `features.md` is brought in step by each story.
 
-## To confirm by the owner at acceptance
+## Confirmed by the owner at acceptance
 
 1. Without network, the chart is hidden rather than shown with an old load.
 2. A changed proposal is kept as a draft for the day only.
