@@ -143,8 +143,10 @@ public sealed class CorrectSessionTests(PostgresServer postgres)
         await page.Locator("#st-duration").EvaluateAsync("field => { field.value = '500'; field.form.dispatchEvent(new Event('input')); field.closest('section').querySelector('[data-next]').click(); }");
         await AssertStep(page, "AMRAP");
         await Continue(page, "OK");
+        phone.ExpectErrors = true;
         await page.Locator("[data-save-session]").ClickAsync();
         await Assertions.Expect(page.Locator("#st-duration-err")).ToHaveTextAsync("La durée va de 1 à 120 min.");
+        phone.ExpectErrors = false;
         await page.Locator("#st-dur-12").CheckAsync();
         await Continue(page, "OK");
         await AssertStep(page, "AMRAP");
