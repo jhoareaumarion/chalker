@@ -9,8 +9,8 @@ namespace Chalker.Web.Pages.Sessions;
 /// <summary>
 /// One of my sessions on its own page (#34, #211): every field of the session and its parts, under the rules of
 /// creation. "Précédent" and saving lead to the list at that session. On the day of a plan and after it, saving
-/// validates the plan (#204). The page holds the steps (ADR 0054), or the long form when they cannot show the session yet,
-/// when it is asked for, and without script. Another athlete's session is not found (ADR 0005).
+/// validates the plan (#204). The page holds the steps (ADR 0054), or the long form when it is asked for, without script,
+/// and for a movement no longer in the catalogue. Another athlete's session is not found (ADR 0005).
 /// </summary>
 internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, MovementAliases aliases, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Common> common, PartText text) : StepsFormModel(db, clock, catalogue, time, dataRequests, aliases)
 {
