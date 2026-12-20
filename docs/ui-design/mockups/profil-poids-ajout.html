@@ -72,11 +72,12 @@
 <a class="btn btn-ghost btn-icon" href="profil-poids.html" aria-label="Retour"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a>
 <h1>Ajouter un poids</h1>
 </div>
-<div class="field"><label for="weight">Poids</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="weight" name="weight" value="" aria-describedby="weight-hint" inputmode="decimal" maxlength="6" autocomplete="off" /><span class="unit">kg</span></div><p class="hint" id="weight-hint">De 20 à 300 kg. Virgule ou point, 2 décimales au plus.</p></div>
+<fieldset class="field"><legend class="label">Poids</legend><div class="wheel" role="group" aria-label="Poids"><div class="wheel-unit"><input type="hidden" id="weight-kg" name="weight-kg" value="74" /><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="Poids&#160;: kilos" aria-valuemin="20" aria-valuemax="300" aria-valuenow="74" aria-valuetext="74 kilos" data-wheel="weight-kg" data-step="1" data-pad="1"></div><span class="unit" aria-hidden="true">,</span></div><div class="wheel-unit"><input type="hidden" id="weight-tenth" name="weight-tenth" value="5" /><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="Poids&#160;: dixièmes de kilo" aria-valuemin="0" aria-valuemax="9" aria-valuenow="5" aria-valuetext="5 dixièmes" data-wheel="weight-tenth" data-step="1" data-pad="1"></div><span class="unit" aria-hidden="true">kg</span></div></div></fieldset>
 <div class="field"><label for="date">Date</label><input class="input" type="date" id="date" name="date" value="2026-12-04" max="2026-12-04" /></div>
-<p class="mock-note" lang="en">#828. Today by default, no future day. No time is asked. The back arrow leads to the history, or to Profil when there is none yet.</p>
+<p class="mock-note" lang="en">#828. The wheel opens on the last weight, so a new one is a short gesture away: kilos from 20 to 300, then tenths. The first time it opens on 70,0. Today by default, no future day, no time asked. The page is short, so the finger going down does not meet the wheel. The back arrow leads to the history, or to Profil when there is none yet. Without script, the typed field.</p>
 <div class="actionbar actionbar-above-tabs"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg> Enregistrer</button></div>
 </form>
 </main>
+<script src="assets/wod-libre.js"></script>
 </body>
 </html>

@@ -79,11 +79,10 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `profile-time-zone.html` | Time zone | #124 |
 | `profile-notifications.html` | Notifications of this device: state, test, turn on or off | #215, #216 |
 | `profil-mesures-vide.html` | Profil before any height or weight is given | #827, #828 |
-| `profil-taille.html` | The height, one value | #827, #828 |
-| `profil-taille-erreur.html` | The height refused: typed in metres | #827, #828 |
+| `profil-taille.html` | The height, one value, on the wheel | #827, #828 |
 | `profil-poids.html` | The weights, newest first, after a save | #827, #828 |
-| `profil-poids-ajout.html` | Add a weight | #827, #828 |
-| `profil-poids-erreur.html` | A weight refused: out of range, day to come | #827, #828 |
+| `profil-poids-ajout.html` | Add a weight, on the wheel | #827, #828 |
+| `profil-poids-erreur.html` | A weight refused: day to come | #827, #828 |
 | `profil-poids-modifier.html` | Correct a weight | #827, #828 |
 | `profil-poids-supprimer.html` | Delete a weight, confirmation | #827, #828 |
 | `profile-reset.html`, `profile-reset-confirm.html`, `profile-reset-done.html` | Reset my account: the entry set apart at the bottom of Profil, the confirmation dialog with the typed word, the signed-out page that leads to the onboarding | #553, #554 |
@@ -307,9 +306,9 @@ ADR 0049, mockup #644: their cards, their validation and their run.
 | `benchmark-marquer-choix.html` | Mark: choose benchmark and version. Benchmarks of the part’s type, version bar. | #602 |
 | `benchmark-marquee.html` | Marked: first attempt. Success, the part titled Jackie · Rx, « Ce n’est pas un benchmark ». | #602, #9 |
 | `benchmark-profil.html` | Profil: « Sexe ». The bar and its line, nothing selected. | #624 |
-| `depart-0-profil.html` | Onboarding, step 1 of 3: « Ton profil ». « Sexe », required, nothing preselected; height and weight, optional. | #706, #707, #827, #836 |
+| `depart-0-profil.html` | Onboarding, step 1 of 3: « Ton profil ». « Sexe », required, nothing preselected; height and weight, optional, behind rows that open a wheel (`assets/mesures.js`, mockup only). | #706, #707, #827, #836 |
 | `depart-0-profil-rempli.html` | Onboarding, step 1: the three answers given. | #827, #836 |
-| `depart-0-profil-erreur.html` | Onboarding, step 1: refused, no sex chosen and a height in metres. | #706, #707, #827, #836 |
+| `depart-0-profil-erreur.html` | Onboarding, step 1: refused, no sex chosen. | #706, #707, #827, #836 |
 
 ### Rep-max PRs
 
