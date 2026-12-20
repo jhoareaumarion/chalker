@@ -214,7 +214,7 @@ public sealed class CorrectSessionTests(PostgresServer postgres)
         await phone.AssertNoHorizontalScroll();
         await Save(page);
 
-        Assert.Equal("AMRAP 720: Wall ball 15 = 7 +  | 8 ", await Words(phone));
+        Assert.Equal("AMRAP 720: Wall ball 15 = 7 + 0 | 8 ", await Words(phone));
         Assert.False((await SavedSession(phone)).IsPlanned);
     }
 
