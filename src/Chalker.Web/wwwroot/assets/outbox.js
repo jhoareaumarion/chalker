@@ -479,6 +479,10 @@ const wire = (form, drawn) => {
         const same = to.pathname === location.pathname && to.search === location.search;
         location.assign(to);
         if (same) location.reload();
+      } else if (unanswered && form.dataset.outboxNever === 'yes') {
+        // A proposal is never queued (ADR 0025): its draft stays, and the page says there is no network.
+        if (response?.status === 401) show('[data-outbox-signin]', true);
+        else document.dispatchEvent(new Event('chalker:unreachable'));
       } else if (unanswered) {
         await keep(fields);
         form.querySelector('[data-outbox-lock-shown]')?.remove();

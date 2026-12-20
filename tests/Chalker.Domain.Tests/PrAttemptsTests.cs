@@ -188,4 +188,62 @@ public class PrAttemptsTests
 
         Assert.All(attempt.Sets, s => Assert.True(s.LoadKg >= 20m && s.LoadKg % 2.5m == 0));
     }
+
+    // ADR 0056: the attempt once the athlete changed its sets.
+    private static PrAttempt With(string lift, PrAttempt proposed, bool flagged, params (int Reps, decimal LoadKg, bool Warmup)[] sets) =>
+        PrAttempts.With(proposed, Catalogue.Find(lift)!, sets, flagged);
+
+    private static string Kinds(PrAttempt attempt) => string.Concat(attempt.Sets.Select(s => s.Kind.ToString()[0..2] + ' ')).TrimEnd();
+
+    [Theory]
+    [InlineData("back squat", 1, 105)]
+    [InlineData("deadlift", 3, 120)]
+    [InlineData("snatch", 1, 80)]
+    [InlineData("clean", 1, 0)]
+    [InlineData("sots press", 3, 0)]
+    [InlineData("hang power snatch", 1, 0)]
+    public void Sets_left_as_they_were_give_the_attempt_proposed(string lift, int reps, double pr)
+    {
+        // The clean is estimated from the squat; the last two have nothing to go on.
+        RepMaxRecord[] records = pr > 0 ? [Record(lift, reps, (decimal)pr)] : lift == "clean" ? [Record("back squat", 1, 105)] : [];
+        var proposed = For(lift, reps, records);
+        (int, decimal, bool)[] sets = [.. proposed.PlanSets.Select(s => (s.Reps, s.LoadKg, s.Kind == PrSetKind.Warmup))];
+
+        foreach (var flagged in new[] { true, false })
+        {
+            // With the warm-up feature off, no set is flagged: those lighter than the first attempt are the warm-up.
+            var same = With(lift, proposed, flagged, [.. sets.Select(s => (s.Item1, s.Item2, flagged && s.Item3))]);
+            Assert.Equal(proposed.Sets, same.Sets);
+            Assert.Equal(proposed.TargetKg, same.TargetKg);
+        }
+    }
+
+    [Fact]
+    public void The_target_of_a_recorded_PR_is_the_heaviest_set_that_beats_it_at_the_reps_attempted_or_none()
+    {
+        var proposed = For("back squat", 1, Record("back squat", 1, 105));
+
+        var up = With("back squat", proposed, true, (5, 52.5m, true), (1, 107.5m, false), (1, 110, false), (1, 100, false));
+        Assert.Equal((110m, 5m, "Wa At Ta At"), (up.TargetKg, up.Gain, Kinds(up)));
+
+        // Three reps at 107.5 kg are not an attempt at the 1RM, nor is a warm-up set.
+        var none = With("back squat", proposed, true, (1, 110, true), (3, 107.5m, false), (1, 105, false));
+        Assert.Equal((null, null, "Wa At At"), (none.TargetKg, none.Gain, Kinds(none)));
+        Assert.Equal((105m, proposed.Max), (none.ReferenceKg, none.Max));
+    }
+
+    [Fact]
+    public void The_target_of_an_estimate_is_the_first_set_that_reaches_it_and_the_next_are_extra()
+    {
+        var proposed = For("clean", 1, Record("back squat", 1, 105));
+        Assert.Equal(70m, proposed.ReferenceKg);
+
+        var up = With("clean", proposed, true, (3, 35, true), (1, 67.5m, false), (1, 72.5m, false), (1, 75, false));
+        Assert.Equal((72.5m, "Wa At Ta Ex"), (up.TargetKg, Kinds(up)));
+        Assert.Null(With("clean", proposed, true, (3, 35, true), (1, 67.5m, false)).TargetKg);
+    }
+
+    [Fact]
+    public void The_examples_of_a_first_PR_start_again_from_the_last_set() =>
+        Assert.Equal("10x20 3x30 3x35 3x40 3x42.5 3x45", Shape(With("sots press", For("sots press", 3), true, (10, 20, true), (3, 30, false))));
 }

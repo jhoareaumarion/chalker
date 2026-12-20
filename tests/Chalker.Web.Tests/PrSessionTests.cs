@@ -197,7 +197,7 @@ public class PrSessionTests(PostgresServer postgres) : IAsyncLifetime
         var deadlift = await LiftId("deadlift");
         var snatch = await LiftId("snatch");
 
-        var page = await Page(browser, $"/sessions/plan/pr?lift={squat}:1&lift={deadlift}:3&lift={snatch}:1");
+        var page = await Page(browser, $"/sessions/plan/pr?lift={squat}:1&lift={deadlift}:3&lift={snatch}:1&form=full");
 
         Assert.Equal("Séance PR · étape 2 sur 2 · suggestion", page.QuerySelector("main .eyebrow")!.TextContent);
         Assert.Equal("Back squat 1RM, Deadlift 3RM, Snatch 1RM", page.QuerySelector("main > div > p.muted")!.TextContent);
@@ -224,7 +224,7 @@ public class PrSessionTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await Record(browser, "back squat", 1, "105");
 
-        var page = await Page(browser, $"/sessions/plan/pr?lift={await LiftId("back squat")}:1");
+        var page = await Page(browser, $"/sessions/plan/pr?lift={await LiftId("back squat")}:1&form=full");
         var card = page.QuerySelector("main section.card")!;
 
         Assert.Equal("PR 105 kg", card.QuerySelector(".lift-max")!.TextContent);
@@ -256,7 +256,7 @@ public class PrSessionTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await Record(browser, "back squat", 1, "105");
 
-        var page = await Page(browser, $"/sessions/plan/pr?lift={await LiftId("clean")}:1");
+        var page = await Page(browser, $"/sessions/plan/pr?lift={await LiftId("clean")}:1&form=full");
         var card = page.QuerySelector("main section.card")!;
 
         Assert.Equal("≈ 70 kg Estimation", Plain(card.QuerySelector(".lift-max")!.TextContent).Replace("  ", " "));
@@ -280,7 +280,7 @@ public class PrSessionTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
-        var page = await Page(browser, $"/sessions/plan/pr?lift={await LiftId("sots press")}:3&lift={await LiftId("hang power snatch")}:1");
+        var page = await Page(browser, $"/sessions/plan/pr?lift={await LiftId("sots press")}:3&lift={await LiftId("hang power snatch")}:1&form=full");
         var cards = page.QuerySelectorAll("main section.card").ToList();
 
         Assert.Equal("Premier PR", cards[0].QuerySelector(".lift-max")!.TextContent);
@@ -303,7 +303,7 @@ public class PrSessionTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await Record(browser, "back squat", 1, "105");
 
-        var page = await Page(browser, $"/sessions/plan/pr?lift={await LiftId("back squat")}:1");
+        var page = await Page(browser, $"/sessions/plan/pr?lift={await LiftId("back squat")}:1&form=full");
 
         Assert.Equal(6, page.QuerySelectorAll("input[name*='.Sets['][name$='].Load']").Length);
         Assert.Null(page.QuerySelector("input[type=hidden][name$='].Warmup']"));
@@ -319,7 +319,7 @@ public class PrSessionTests(PostgresServer postgres) : IAsyncLifetime
         var deadlift = await LiftId("deadlift");
         var bench = await LiftId("bench press");
 
-        var page = await Page(browser, $"/sessions/plan/pr?lift={squat}:1&lift={front}:1&lift={deadlift}:1");
+        var page = await Page(browser, $"/sessions/plan/pr?lift={squat}:1&lift={front}:1&lift={deadlift}:1&form=full");
 
         var alert = page.QuerySelector("main .alert-warn")!;
         Assert.Equal("Lifts qui se gênent", alert.QuerySelector(".alert-title")!.TextContent);
@@ -332,8 +332,8 @@ public class PrSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal([squat.ToString(), front.ToString(), deadlift.ToString()], page.QuerySelectorAll("select[name$='.Lifts[0]'] option[selected]").Select(o => o.GetAttribute("value")));
 
         // Lifts that do not interfere give no warning.
-        Assert.Null((await Page(browser, $"/sessions/plan/pr?lift={squat}:1&lift={bench}:3")).QuerySelector("main .alert-warn"));
-        Assert.Null((await Page(browser, $"/sessions/plan/pr?lift={squat}:1")).QuerySelector("main .alert-warn"));
+        Assert.Null((await Page(browser, $"/sessions/plan/pr?lift={squat}:1&lift={bench}:3&form=full")).QuerySelector("main .alert-warn"));
+        Assert.Null((await Page(browser, $"/sessions/plan/pr?lift={squat}:1&form=full")).QuerySelector("main .alert-warn"));
     }
 
     [Fact]
@@ -365,7 +365,7 @@ public class PrSessionTests(PostgresServer postgres) : IAsyncLifetime
         await Record(browser, "back squat", 1, "105");
         var squat = await LiftId("back squat");
         var deadlift = await LiftId("deadlift");
-        var path = $"/sessions/plan/pr?lift={squat}:1&lift={deadlift}:5";
+        var path = $"/sessions/plan/pr?lift={squat}:1&lift={deadlift}:5&form=full";
         var page = await Page(browser, path);
         var date = Minute(LocalNow.AddMinutes(1));
 
@@ -398,6 +398,97 @@ public class PrSessionTests(PostgresServer postgres) : IAsyncLifetime
         var run = await (await browser.Get($"/sessions/{Html.SessionId(saved.Headers.Location!.OriginalString)}/run")).ReadHtml();
         Assert.Equal(["90", "90", "180", "180", "180", "90", "90", "120", "120", "120", "120", "120"],
             run.QuerySelectorAll("[data-between-sets=true]").Select(s => s.GetAttribute("data-seconds")));
+    }
+
+    // #821, ADR 0056: the summary of the steps, what it starts from, and the card of a lift whose sets were changed.
+    [Fact]
+    public async Task The_plan_opens_on_the_summary_with_a_card_per_lift_and_saves_the_plan_the_long_form_would()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "back squat", 1, "105");
+        var squat = await LiftId("back squat");
+        var press = await LiftId("sots press");
+        var path = $"/sessions/plan/pr?lift={squat}:1&lift={press}:3";
+        var page = await Page(browser, path);
+        var form = page.QuerySelector("#steps-form")!;
+        var given = JsonElement.Parse(form.GetAttribute("data-session")!);
+
+        Assert.Equal(("yes", "yes", "new"), (form.GetAttribute("data-proposing"), form.GetAttribute("data-outbox-never"), form.GetAttribute("data-edit")));
+        Assert.Equal(("Séance PR", "Séance PR · suggestion", "edit"), (given.GetProperty("title").GetString(), given.GetProperty("eyebrow").GetString(), given.GetProperty("opens").GetString()));
+        Assert.Null(page.QuerySelector("#session-form"));
+        Assert.Equal(path + "&form=full", page.QuerySelector("noscript a.btn-primary")!.GetAttribute("href"));
+        Assert.Equal($"/prs/session?lift={squat}&reps-{squat}=1&lift={press}&reps-{press}=3", page.QuerySelector("[data-step=edit] .back-title a")!.GetAttribute("href"));
+        Assert.Equal(DateOnly.FromDateTime(LocalNow).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "T00:00", page.QuerySelector("#date")!.GetAttribute("min"));
+        // One card per lift, in the order chosen, its chart and what explains it included.
+        var cards = page.QuerySelectorAll("template[data-lift]").Cast<IHtmlTemplateElement>().ToList();
+        Assert.Equal([squat.ToString(), press.ToString()], cards.Select(c => c.GetAttribute("data-lift")));
+        Assert.Equal("Cible : 107,5 kg", Plain(cards[0].Content.QuerySelector("strong")!.TextContent));
+        Assert.NotNull(cards[0].Content.QuerySelector("svg.load-chart .lc-target"));
+        Assert.False(cards[0].Content.QuerySelector("details")!.HasAttribute("open"));
+        Assert.Equal(4, cards[1].Content.QuerySelectorAll("ol li").Length);
+
+        // Sent back as it was read: the plan of the long form.
+        var parts = given.GetProperty("parts").EnumerateArray().ToList();
+        Assert.Equal(2, parts.Count);
+        var fields = parts.SelectMany((part, i) => part.GetProperty("fields").EnumerateArray().Select(f => ($"Parts[{i}].{f[0].GetString()}", f[1].GetString()!))).ToArray();
+        var token = page.QuerySelector("#steps-form input[name=__RequestVerificationToken]")!.GetAttribute("value")!;
+        var refused = await (await browser.Post(path, token, [("Date", Minute(LocalNow.AddDays(-1))), ("Steps", "{\"parts\":[]}"), .. fields])).ReadHtml();
+        Assert.Equal("date", Assert.Single(refused.QuerySelectorAll("[data-refused] li")).GetAttribute("data-field"));
+        Assert.NotNull(refused.QuerySelector("#steps-form"));
+        Assert.Equal(0, await Sessions());
+
+        var saved = await browser.Post(path, token, [("Date", Minute(LocalNow)), ("Steps", "{\"parts\":[]}"), .. fields]);
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        var steps = await SavedPlan();
+        Assert.Equal("20: 5x52.5w 3x72.5w 1x90w 1x100 1x105 1x107.5 | 15 search: 10x20w 3x25", steps);
+
+        var full = await Page(browser, path + "&form=full");
+        var typed = full.QuerySelectorAll("#session-form input[name], #session-form select[name], #session-form textarea[name]")
+            .Where(f => f is not IHtmlInputElement { Type: "checkbox" or "radio" } || ((IHtmlInputElement)f).IsChecked)
+            .Where(f => f.GetAttribute("name") is not "__RequestVerificationToken")
+            .Select(f => (f.GetAttribute("name")!, (f is IHtmlSelectElement s ? s.Value : f is IHtmlTextAreaElement t ? t.Value : f.GetAttribute("value")) ?? "")).ToArray();
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.Post(path, token, typed)).StatusCode);
+        Assert.Equal(steps, await SavedPlan());
+    }
+
+    [Fact]
+    public async Task The_card_of_a_lift_follows_its_sets_and_nothing_is_saved()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "back squat", 1, "105");
+        var squat = await LiftId("back squat");
+        var path = $"/sessions/plan/pr?lift={squat}:1";
+        var token = (await Page(browser, path)).QuerySelector("#steps-form input[name=__RequestVerificationToken]")!.GetAttribute("value")!;
+        async Task<HttpResponseMessage> Ask(Guid lift, string last) => await browser.Post(path + "&handler=Lift", token,
+            ("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "20"), ("Parts[0].Lifts[0]", lift.ToString()),
+            ("Parts[0].Sets[0].Lift", "0"), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "52,5"), ("Parts[0].Sets[0].Warmup", "true"),
+            ("Parts[0].Sets[1].Lift", "0"), ("Parts[0].Sets[1].Reps", "1"), ("Parts[0].Sets[1].Load", last));
+
+        var card = (await (await Ask(squat, "110")).ReadHtml()).QuerySelector("[data-lift-card]")!;
+        Assert.Equal("Cible : 110 kg", Plain(card.QuerySelector("strong")!.TextContent));
+        Assert.Equal("+5 kg", Plain(card.QuerySelector(".delta-up")!.TextContent));
+        Assert.Contains("1 × 110 kg. PR actuel 105 kg.", Plain(card.QuerySelector("svg.load-chart")!.GetAttribute("aria-label")!), StringComparison.Ordinal);
+        Assert.Equal(["5 × 52,5 kg", "3 min", "1 × 110 kg"], card.QuerySelectorAll("ul.tiles .tile-scheme").Select(t => Plain(t.TextContent)));
+
+        var none = (await (await Ask(squat, "105")).ReadHtml()).QuerySelector("[data-lift-card]")!;
+        Assert.Equal("Aucune série ne bat ton PR.", none.QuerySelector("strong")!.TextContent);
+        Assert.Null(none.QuerySelector(".lc-target, .lc-label-target, .delta-up"));
+
+        // Not a lift of this proposal, or a load no plan takes.
+        Assert.Equal(HttpStatusCode.BadRequest, (await Ask(await LiftId("deadlift"), "110")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Ask(squat, "")).StatusCode);
+        Assert.Equal(0, await Sessions());
+    }
+
+    /// <summary>The last plan saved: the cap, « search » for a first PR, then the sets of each part.</summary>
+    private async Task<string> SavedPlan()
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        var sessions = await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Sessions.IgnoreQueryFilters().AsNoTracking()
+            .Include(s => s.Parts).ThenInclude(p => ((Chalker.Domain.StrengthPart)p).Sets).Where(s => s.IsPlanned).ToListAsync(TestContext.Current.CancellationToken);
+        var last = sessions.MaxBy(s => s.Id)!;
+        return string.Join(" | ", last.Parts.Cast<Chalker.Domain.StrengthPart>().OrderBy(p => p.Position).Select(p => $"{p.CapSeconds / 60}{(p.FirstPrSearch ? " search" : "")}: "
+            + string.Join(' ', p.Sets.OrderBy(x => x.Position).Select(x => FormattableString.Invariant($"{x.Reps}x{x.LoadKg:0.##}{(x.IsWarmup ? "w" : "")}")))));
     }
 
     private static string Plain(string text) => text.Replace('\u00a0', ' ');

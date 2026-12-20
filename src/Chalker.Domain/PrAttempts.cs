@@ -41,7 +41,7 @@ public enum PrBasis
 /// <summary>
 /// The suggestion for one lift (#547, ADR 0045): <see cref="Sets"/> in order, including the examples of a first-PR search.
 /// <see cref="ReferenceKg"/> is the PR or the estimate, <see cref="TargetKg"/> the load that would be a PR (null for a first
-/// PR), <see cref="Max"/> the 1RM the effort of the sets is told against (null for a first PR).
+/// PR, and once no set changed by the athlete reaches it), <see cref="Max"/> the 1RM the effort of the sets is told against (null for a first PR).
 /// </summary>
 public sealed record PrAttempt(PrBasis Basis, int Reps, bool Drop, IReadOnlyList<PrSet> Sets, decimal? ReferenceKg, decimal? TargetKg, RepMaxRecord? Pr, LiftEstimate? Estimate, OneRepMax? Max)
 {
@@ -108,6 +108,46 @@ public static class PrAttempts
     /// <summary>The load to beat a PR with: 2.5 % more, rounded to 2.5 kg, at least 2.5 kg more (<c>pr-attempts.md</c>).</summary>
     public static decimal TargetOf(decimal prKg) => Math.Max(LiftEstimates.Round(prKg * 1.025m), prKg + Step);
 
+    /// <summary>
+    /// The attempt once the athlete changed its sets (ADR 0056). The reference stays; the target is the heaviest work set at
+    /// the reps attempted that beats the PR, or the first that reaches the estimate, the sets after it being extra; there may
+    /// be none. The examples of a first-PR search go on from its last set. <paramref name="flagged"/> is false when the
+    /// warm-up feature is off: the warm-up sets are then those lighter than the first attempt proposed.
+    /// </summary>
+    public static PrAttempt With(PrAttempt proposed, SeedMovement seed, IReadOnlyList<(int Reps, decimal LoadKg, bool Warmup)> sets, bool flagged)
+    {
+        var first = proposed.Sets.First(s => s.Kind != PrSetKind.Warmup).LoadKg;
+        var changed = sets.Select(s => (s.Reps, s.LoadKg, Kind: (flagged ? s.Warmup : s.LoadKg < first) ? PrSetKind.Warmup : PrSetKind.Attempt)).ToList();
+        if (proposed.Basis == PrBasis.FirstPr)
+        {
+            var load = changed[^1].LoadKg;
+            foreach (var step in SearchSteps(seed).Skip(1))
+            {
+                load += step;
+                changed.Add((proposed.Reps, load, PrSetKind.Example));
+            }
+
+            return proposed with { Sets = WithRests(changed, OpenRestSeconds, warmupRest: OpenRestSeconds) };
+        }
+
+        var reached = changed.Where(s => s.Kind == PrSetKind.Attempt && s.Reps == proposed.Reps
+            && (proposed.Basis == PrBasis.Record ? s.LoadKg > proposed.ReferenceKg : s.LoadKg >= proposed.ReferenceKg)).ToList();
+        decimal? target = reached.Count == 0 ? null : proposed.Basis == PrBasis.Record ? reached.Max(s => s.LoadKg) : reached[0].LoadKg;
+        if (target is not null)
+        {
+            var at = changed.FindIndex(s => s.Kind == PrSetKind.Attempt && s.Reps == proposed.Reps && s.LoadKg == target);
+            for (var i = at; i < changed.Count; i++)
+            {
+                if (i == at || (proposed.Basis == PrBasis.Estimate && changed[i].Kind == PrSetKind.Attempt))
+                {
+                    changed[i] = changed[i] with { Kind = i == at ? PrSetKind.Target : PrSetKind.Extra };
+                }
+            }
+        }
+
+        return proposed with { Sets = WithRests(changed, proposed.Basis == PrBasis.Record ? AttemptRest(seed, proposed.Reps) : OpenRestSeconds), TargetKg = target };
+    }
+
     private static PrAttempt OfRecord(RepMaxRecord pr, SeedMovement seed, int reps)
     {
         var r = pr.LoadKg;
@@ -172,7 +212,7 @@ public static class PrAttempts
         {
             sets.Add((3, bar, PrSetKind.Warmup));
             var load = bar;
-            foreach (var step in new[] { 10m, 10m, 5m, 2.5m })
+            foreach (var step in SearchSteps(seed))
             {
                 load += step;
                 sets.Add((1, load, sets.Count == 1 ? PrSetKind.Attempt : PrSetKind.Example));
@@ -182,7 +222,7 @@ public static class PrAttempts
         {
             sets.Add((10, bar, PrSetKind.Warmup));
             var load = bar;
-            foreach (var step in FirstPrSearch.LowerBody(seed) ? new[] { 10m, 10m, 10m, 5m, 2.5m } : [5m, 5m, 5m, 2.5m, 2.5m])
+            foreach (var step in SearchSteps(seed))
             {
                 load += step;
                 sets.Add((3, load, sets.Count == 1 ? PrSetKind.Attempt : PrSetKind.Example));
@@ -191,6 +231,11 @@ public static class PrAttempts
 
         return new PrAttempt(PrBasis.FirstPr, seed.Drop ? 1 : 3, seed.Drop, WithRests(sets, OpenRestSeconds, warmupRest: OpenRestSeconds), null, null, null, null, null);
     }
+
+    /// <summary>The kg added from one set of the search drawn as an example to the next, the first from the empty bar.</summary>
+    private static decimal[] SearchSteps(SeedMovement seed) => seed.Drop ? [10m, 10m, 5m, 2.5m]
+        : FirstPrSearch.LowerBody(seed) ? [10m, 10m, 10m, 5m, 2.5m]
+        : [5m, 5m, 5m, 2.5m, 2.5m];
 
     /// <summary>The rest before an attempt at a PR with a record behind it, in seconds.</summary>
     public static int AttemptRest(SeedMovement seed, int reps) => seed.Drop ? 120 : reps == 1 ? 180 : 240;

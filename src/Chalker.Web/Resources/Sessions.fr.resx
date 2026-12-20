@@ -1758,6 +1758,27 @@
   <data name="Plan.Pr.Hint" xml:space="preserve">
     <value>C’est une suggestion : change les séries, les charges et le temps de chaque lift avant de planifier.</value>
   </data>
+  <data name="Filled.Pr" xml:space="preserve">
+    <value>Séance PR</value>
+  </data>
+  <data name="Filled.Pr.Eyebrow" xml:space="preserve">
+    <value>Séance PR · suggestion</value>
+  </data>
+  <data name="Plan.Pr.NoTarget" xml:space="preserve">
+    <value>Aucune série ne bat ton PR.</value>
+  </data>
+  <data name="Plan.Pr.NoTarget.Hint" xml:space="preserve">
+    <value>Vise plus de {0} kg pour le battre.</value>
+  </data>
+  <data name="Plan.Date.Hint" xml:space="preserve">
+    <value>Aujourd’hui ou plus tard.</value>
+  </data>
+  <data name="Plan.Chart.Waiting" xml:space="preserve">
+    <value>Le graphique se met à jour…</value>
+  </data>
+  <data name="Plan.Chart.None" xml:space="preserve">
+    <value>Graphique indisponible sans réseau. Tes séries sont à jour.</value>
+  </data>
   <data name="Plan.Pr.Gain" xml:space="preserve">
     <value>+{0} kg</value>
   </data>

@@ -1,0 +1,11 @@
+@model PrPlanModel
+@inject IStringLocalizer<Sessions> T
+@* #821, mockup proposee-pr: what the PR session is made of, above its date, and the card of each lift for steps-edit.js, which asks for another when its sets change. *@
+<p data-length data-one="@T["Plan.Pr.Summary.One", "{0}"]" data-other="@T["Plan.Pr.Summary", "{0}", "{1}"]"><strong></strong></p>
+<p class="hint">@T["Plan.Pr.Hint"]</p>
+<partial name="_PrPairs" />
+@foreach (var pick in Model.Picks)
+{
+<template data-lift="@pick.Lift.Id" data-title="@T["Plan.Pr.Lift.Eyebrow", "{0}", pick.Reps]"><partial name="_LiftCard" model="new PrPlanModel.LiftCard(Model, pick, null)" /></template>
+}
+<template data-copy="lift-wait"><p class="muted small" role="status" data-waiting="@T["Plan.Chart.Waiting"]" data-none="@T["Plan.Chart.None"]"></p></template>

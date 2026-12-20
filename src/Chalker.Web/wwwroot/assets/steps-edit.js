@@ -9,6 +9,7 @@ const correctSteps = (flow) => {
   const validating = text.edit === 'validate';
   const planned = text.edit === 'plan';
   const filled = text.edit === 'new';
+  const { proposing } = flow;
   const PARTS = '#parties';
 
   // --- What is sent -----------------------------------------------------------------------------------------------
@@ -316,10 +317,80 @@ const correctSteps = (flow) => {
       then(Math.min(i, list.length - 1));
     });
   };
+  // --- The lifts of a PR session (#821, ADR 0056) -----------------------------------------------------------------
+
+  // The server draws the card of a lift, its chart and its target included: first as it was proposed, then for the sets as
+  // they stand. A chart of other loads is never shown.
+  const liftsOf = (part) => (isForce(part) ? part.blocks.filter((block) => block.lift) : []);
+  // A part the athlete added, one whose lift was replaced and one of two lifts are ordinary parts.
+  const proposalOf = (part) => (proposing && part.key && liftsOf(part).length === 1 ? $(`template[data-lift="${liftsOf(part)[0].lift.id}"]`) : null);
+  const setsKey = (part) => JSON.stringify(flow.shapeOf(part).filter(([name]) => /^(Lifts|Sets)\[/.test(name)));
+  const drawn = new Map();
+  const asked = new Map();
+  if (proposing) {
+    for (const part of opened().parts) {
+      const from = proposalOf(part);
+      if (from) drawn.set(setsKey(part), from.content.firstElementChild);
+    }
+  }
+  let leaving = false;
+  window.addEventListener('pagehide', () => { leaving = true; });
+  window.addEventListener('pageshow', () => { leaving = false; });
+  const askLift = async (part) => {
+    const address = new URL(location.href);
+    address.searchParams.set('handler', 'Lift');
+    const token = $('input[name="__RequestVerificationToken"]');
+    const response = await fetch(address, {
+      method: 'POST',
+      body: new URLSearchParams([[token.name, token.value], ...flow.shapeOf(part).map(([name, value]) => [`Parts[0].${name}`, value])]),
+      redirect: 'manual',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10000),
+    }).catch(() => null);
+    // Not while the page is being left, which ends the request too.
+    if ((!response || UNREACHABLE.includes(response.status)) && !leaving) document.dispatchEvent(new Event('chalker:unreachable'));
+    if (!response?.ok) return null;
+    return new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-lift-card]');
+  };
+  const drawLift = (card, part) => {
+    const key = setsKey(part);
+    const body = document.createElement('div');
+    body.className = 'stack-sm';
+    $('.part-tiles', card).replaceWith(body);
+    if (drawn.has(key)) {
+      body.replaceChildren(drawn.get(key).cloneNode(true));
+      return;
+    }
+    const wait = copy('lift-wait');
+    wait.textContent = wait.dataset.waiting;
+    body.replaceChildren(...liftsOf(part).flatMap(liftOf), wait);
+    if (!asked.has(key)) asked.set(key, askLift(part).catch(() => null).finally(() => asked.delete(key)));
+    asked.get(key).then((answer) => {
+      if (answer) {
+        drawn.set(key, answer);
+        body.replaceChildren(answer.cloneNode(true));
+      } else wait.textContent = wait.dataset.none;
+    });
+  };
+  if (proposing) document.addEventListener('chalker:online', () => { if (at().step === 'edit') drawFilled(); });
+  // How long the proposal is, and which of its lifts interfere, for the parts as they stand.
+  const drawBasis = (parts) => {
+    const lifts = parts.flatMap(liftsOf);
+    const length = $('[data-length]');
+    if (length) {
+      const minutes = parts.reduce((sum, part) => sum + Number(part.duration), 0);
+      length.hidden = lifts.length === 0 || !parts.every(isForce);
+      $('strong', length).textContent = lifts.length === 1 ? format(length.dataset.one, minutes) : format(length.dataset.other, lifts.length, minutes);
+    }
+    const pairs = $$('[data-lift-pair]');
+    for (const pair of pairs) pair.hidden = !pair.dataset.liftPair.split(' ').every((id) => lifts.some(({ lift }) => lift.id === id));
+    if (pairs.length > 0) $('[data-lift-pairs]').hidden = pairs.every((pair) => pair.hidden);
+  };
   const filledCard = (part, p) => {
     const { parts, asked } = state();
     const card = copy('filled-card');
-    const name = titleOf(part);
+    const proposal = proposalOf(part);
+    const name = proposal ? format(proposal.dataset.title, part.duration) : titleOf(part);
     const link = $('a.stretched', card);
     link.textContent = name;
     link.addEventListener('click', (event) => {
@@ -330,6 +401,7 @@ const correctSteps = (flow) => {
     const changes = changesOf(part);
     $('[data-changes]', card).hidden = changes.length === 0;
     $('[data-changes] .muted', card).textContent = changes.join(' ');
+    if (proposing && part.key && reshaped(part)) $('.part-label', card).append(' ', copy('edit-tag'));
     const menu = $('summary', card);
     menu.parentElement.name = 'parts';
     menu.parentElement.hidden = parts.length === 1;
@@ -340,14 +412,15 @@ const correctSteps = (flow) => {
       changed();
       ($$('[data-cards] summary')[focus] ?? $('[data-new-part]')).focus();
     });
-    flow.drawTiles(card, part);
+    if (proposal) drawLift(card, part);
+    else flow.drawTiles(card, part);
     return card;
   };
   // A session that is not saved yet: what it starts from, its date, its parts, then « Continuer » until its score was asked.
   const drawFilled = () => {
     const { parts, asked, rpe } = state();
     const plan = flow.ahead();
-    const said = state().said ?? (plan ? $('p[data-when="ahead"]', section('end')).textContent : '');
+    const said = state().said ?? (plan && !proposing ? $('p[data-when="ahead"]', section('end')).textContent : '');
     const words = $('[data-said]');
     words.textContent = said;
     words.hidden = !said;
@@ -355,6 +428,7 @@ const correctSteps = (flow) => {
     title.textContent = plan || !asked ? title.dataset.plan : parts.some(scored) ? title.dataset.all : title.dataset.noScore;
     const date = $('[data-results] [data-date]');
     date.textContent = [flow.dayOf($('#date').value), ...(asked && !plan && rpe ? [format(date.dataset.chip, rpe)] : [])].join(' · ');
+    drawBasis(parts);
     $('[data-cards]').replaceChildren(...parts.map(filledCard));
     wireTileArrows($('[data-cards]'));
     $('[data-new-part]').disabled = parts.length >= Number(text.maxParts);
@@ -623,7 +697,7 @@ const correctSteps = (flow) => {
     },
     eyebrow: () => {
       const { step, part: p, block } = at();
-      if (filled && (['edit', 'end'].includes(step) || (step === 'part' && state().parts[p]?.attempt))) return state().title;
+      if (filled && (['edit', 'end'].includes(step) || (step === 'part' && state().parts[p]?.attempt))) return state().eyebrow ?? state().title;
       if (step === 'end') return !validating ? text.textEdit : flow.ahead() ? text.textValidate : text.textValidateScore;
       const part = state().parts[p];
       const number = format(text.textPart, p + 1);

@@ -494,6 +494,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .card-link a.stretched:focus-visible { outline: none; }
 .card-link:has(a.stretched:focus-visible) { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
 .card-link:active { background: var(--pressed); }
+/* What folds in such a card stays above its link (#821); its menu has its own place. */
+.card-link details:not(.line-menu) { position: relative; z-index: 1; }
+.card-link details[open]:not(.line-menu) > summary + * { margin-top: var(--s2); }
 
 .list { border: var(--border) solid var(--line-soft); border-radius: var(--radius); background: var(--surface); }
 .list > li + li { border-top: var(--border) solid var(--line-soft); }

@@ -31,7 +31,9 @@ const flow = (() => {
 
   // A session being corrected stays what it is: a plan has no score, a done one is not planned again. A plan whose day has
   // come follows its date, like a new session (#768).
-  const ahead = () => (['plan', 'done'].includes(text.edit) ? text.edit === 'plan' : isAhead(form));
+  // A proposal of Chalker is a plan whatever its time (ADR 0056).
+  const proposing = text.proposing === 'yes';
+  const ahead = () => proposing || (['plan', 'done'].includes(text.edit) ? text.edit === 'plan' : isAhead(form));
   let edit = null;
   // What one set of a line is done in, as typed on the page of its figures.
   const amountOf = (line) => (line.max ? 0 : Number(line.count === 's' ? line.seconds : line.n));
@@ -373,6 +375,7 @@ const flow = (() => {
   // Where the arrow of the first pages leads says nothing of the session.
   if (own.get('from') === 'sessions') own.delete('from');
   const address = text.edit === 'new' ? `${location.pathname}?${own}`.replace(/\?$/, '') : null;
+  const todayHere = () => localMinute($('#date').dataset.zone, Date.now()).slice(0, 10);
   let timer = null;
   // False while the page shows something else than the draft: a change of the outbox being corrected.
   let drafting = true;
@@ -381,6 +384,8 @@ const flow = (() => {
     clearTimeout(timer);
     timer = null;
     if (!drafting) return;
+    // A proposal is for its day: its loads are not those of another (ADR 0056).
+    if (proposing) state.day ??= todayHere();
     // A draft goes on from the state of the session it was made from (#200).
     if (text.sessionId) state.version = $('input[name="Version"]').value;
     // A session with no part left keeps no draft, nor does one corrected back to what it was.
@@ -1362,6 +1367,7 @@ const flow = (() => {
       },
       leave: () => {
         if ($('#date').value === '') return fail('date', text.textNoDate);
+        if (proposing && $('#date').value < $('#date').min) return fail('date', text.textPastDate);
         return ahead() || state.parts.every((given, p) => !scored(given) || checkScore(given, p));
       },
       next: () => ({ step: at.from ?? (ahead() ? 'summary' : 'rpe') }),
@@ -1739,7 +1745,9 @@ const flow = (() => {
       for (const [to, id, message] of places) if (JSON.stringify(to) === JSON.stringify(first[0])) fail(id, message);
       return;
     }
-    const kept = correcting() ? null : read(localStorage.getItem(KEY));
+    const left = correcting() ? null : read(localStorage.getItem(KEY));
+    // A proposal changed on an earlier day is not taken up again (ADR 0056).
+    const kept = left?.day && left.day !== todayHere() ? null : left;
     // « Renfo libre » by its address: the copy of the page kept for offline use is the one of « WOD libre ».
     const free = !edit && new URLSearchParams(location.search).get('type') === 'accessory' && section('sets') !== null;
     if (free) for (const link of $$('[data-back]')) link.href = text.freeBack;
@@ -1790,6 +1798,7 @@ const flow = (() => {
       at: () => at,
       drawWay,
       ahead,
+      proposing,
       fill,
       put,
       state: () => state,

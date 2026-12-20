@@ -29,11 +29,11 @@ public sealed class FirstPrSearchTests(PostgresServer postgres) : IAsyncLifetime
         var squat = await LiftId("back squat");
 
         // A search is told by the flag the page writes; a lift that is dropped has none.
-        var page = await (await browser.Get($"/sessions/plan/pr?lift={bench}:3&lift={hang}:1")).ReadHtml();
+        var page = await (await browser.Get($"/sessions/plan/pr?lift={bench}:3&lift={hang}:1&form=full")).ReadHtml();
         Assert.Equal(["Parts[0].FirstPrSearch"], page.QuerySelectorAll("input[name$='.FirstPrSearch']").Select(i => i.GetAttribute("name")));
 
         // The back squat has nothing to estimate it from either, until it has a record.
-        Assert.Equal(["Parts[0].FirstPrSearch"], (await (await browser.Get($"/sessions/plan/pr?lift={squat}:1")).ReadHtml()).QuerySelectorAll("input[name$='.FirstPrSearch']").Select(i => i.GetAttribute("name")));
+        Assert.Equal(["Parts[0].FirstPrSearch"], (await (await browser.Get($"/sessions/plan/pr?lift={squat}:1&form=full")).ReadHtml()).QuerySelectorAll("input[name$='.FirstPrSearch']").Select(i => i.GetAttribute("name")));
     }
 
     [Fact]
