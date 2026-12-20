@@ -139,7 +139,14 @@ ADR 0053, mockup #740. One question per page, in the manner of the preparation o
 | `wod-libre-force-2-lift.html` | Force 2: the sets of a lift: Equal sets on one line, with their % and their load. | #745 |
 | `wod-libre-force-3-series.html` | Force 3: a group of sets: Sets, reps, % of the 1RM; the load follows and can be corrected. | #745 |
 | `wod-libre-force-3-sans-1rm.html` | Force 3, variant: a lift without a 1RM: The load is typed. | #745 |
-| `wod-libre-renfo-1-bloc.html` | Renfo 1: a block of rounds: The block of a For Time, with movements in reps or in time. | #746 |
+| `wod-libre-renfo-1-bloc.html` | Renfo 1: a block of rounds: By rounds at first, or by sets; movements in reps or in time. | #746, #811 |
+| `renfo-wod.html` | A Renfo in « WOD libre », side by side: For the owner’s review. | #811 |
+| `wod-libre-renfo-1-series.html` | Renfo 1, by sets: Each movement has its own sets; no other block. | #811 |
+| `wod-libre-renfo-3-series.html` | Renfo 3: the sets of a movement: One row per set, as in « Renfo libre ». | #811 |
+| `wod-libre-renfo-1-bloc-2.html` | Renfo: a second block: By rounds only; the first block stays on one line. | #811 |
+| `wod-libre-renfo-1-deux-blocs.html` | Renfo: the first block opened again: One line says why the choice is not there. | #811 |
+| `modifier-mix-partie-renfo-nouveau.html` | A Renfo added to a session: In a correction: the same choice. | #811 |
+| `modifier-mix-partie-renfo-nouveau-series.html` | A Renfo added to a session, by sets: Each movement opens its sets. | #811 |
 | `wod-libre-renfo-2-mouvement.html` | Renfo 2: a movement in reps or in time: The choice, then the count or the duration, and the load. | #746 |
 | `wod-libre-repos.html` | Rest: One page: minutes and seconds, or one tap. | #747 |
 | `duree-roue.html` | The duration wheel, its three cases: Minutes, seconds, or both; it scrolls on its whole width. `assets/duree.css` only colours the areas that scroll, for the review. | #773 |
