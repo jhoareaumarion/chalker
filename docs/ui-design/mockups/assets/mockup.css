@@ -160,6 +160,14 @@ body:has(.mock-editing-band) { background: var(--info-bg); animation: mock-editi
   color: var(--inverse-ink);
 }
 .page > .mock-editing-band { min-height: var(--tap); margin-bottom: var(--s4); }
-.mock-editing-band .btn { margin-left: auto; color: var(--ink); }
+.mock-editing-band .btn { flex: none; margin-left: auto; white-space: nowrap; color: var(--ink); }
 @keyframes mock-editing { from { background: var(--bg); } }
 @media (prefers-reduced-motion: reduce) { body:has(.mock-editing-band) { animation: none; } }
+
+/* #766: a movement of a part being edited: moving and removing are on its row, not in a menu. */
+.mock-mv { display: flex; align-items: center; }
+.mock-mv > .mv-head { flex: 1; min-width: 0; padding-right: 0; }
+.mock-mv-acts { flex: none; display: flex; }
+.mock-mv-acts .btn-danger { border-color: transparent; }
+.mock-mv-acts .btn:disabled { border-color: transparent; opacity: 0.35; }
+.mock-mv[data-new] { background: var(--info-bg); }
