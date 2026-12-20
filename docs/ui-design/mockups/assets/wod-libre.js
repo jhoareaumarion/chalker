@@ -1,3 +1,5 @@
+// The same pages while a session is edited (#766) have their own names.
+var steps = /modifier-mix-partie-/.test(location.pathname) ? 'modifier-mix-partie-' : 'wod-libre-';
 // Mockup only: the steps of a WOD Libre (ADR 0053). Counters, one-tap values, and links to the state of a choice.
 (function () {
   document.querySelectorAll('.stepper[data-step]').forEach(function (s) {
@@ -163,7 +165,7 @@ document.querySelectorAll('.card-link .tiles').forEach(function (row) {
   if (kind === 'force') { $('[data-step="tiles"] h1').textContent = 'Quel lift\u00a0?'; }
   all('[data-eyebrow-tiles], [data-eyebrow-figures]').forEach(function (e) { e.textContent = context.dataset.eyebrow; });
   $('#chosen-h').textContent = context.dataset.chosen;
-  $('[data-leave]').href = kind === 'force' ? 'wod-libre-force-1-temps.html' : context.dataset.list;
+  $('[data-leave]').href = kind === 'force' ? steps + 'force-1-temps.html' : context.dataset.list;
   $('[data-continue]').href = context.dataset.list;
 
   var filter = function () {
@@ -213,7 +215,7 @@ document.querySelectorAll('.card-link .tiles').forEach(function (row) {
     window.scrollTo(0, 0);
   };
   var open = function (movement) {
-    if (kind === 'force') { location.href = 'wod-libre-force-3-series.html'; return; }
+    if (kind === 'force') { location.href = steps + 'force-3-series.html'; return; }
     current = movement;
     $('[data-title]').textContent = movement.name;
     $('[data-figure]').innerHTML = movement.figure;

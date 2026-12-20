@@ -159,6 +159,7 @@ body:has(.mock-editing-band) { background: var(--info-bg); animation: mock-editi
   clip-path: inset(0 -100vmax);
   color: var(--inverse-ink);
 }
+.page > .mock-editing-band { min-height: var(--tap); margin-bottom: var(--s4); }
 .mock-editing-band .btn { margin-left: auto; color: var(--ink); }
 @keyframes mock-editing { from { background: var(--bg); } }
 @media (prefers-reduced-motion: reduce) { body:has(.mock-editing-band) { animation: none; } }
