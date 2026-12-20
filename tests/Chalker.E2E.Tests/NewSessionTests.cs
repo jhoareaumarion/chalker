@@ -1,9 +1,11 @@
 using System.Globalization;
+using Chalker.Domain;
 using Chalker.Web.Data;
 using Chalker.Web.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
+using static Chalker.E2E.Tests.StepsTests;
 
 namespace Chalker.E2E.Tests;
 
@@ -121,20 +123,31 @@ public sealed class NewSessionTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Link, new() { Name = "Nouvelle séance" }).ClickAsync();
         await page.GetByRole(AriaRole.Link, new() { Name = "Renfo libre" }).ClickAsync();
 
-        await Assertions.Expect(page.Locator("#p1-t-accessory")).ToBeCheckedAsync();
-        await Assertions.Expect(page.Locator("main .eyebrow").First).ToHaveTextAsync("Nouvelle séance · Renfo libre");
-        await Assertions.Expect(page.Locator("main .back-title a")).ToHaveAttributeAsync("href", "/sessions/choose");
-        await page.Locator("#rpe-4").CheckAsync();
-        await page.Locator("#p1-desc").FillAsync("Dips");
+        // The copy of the page is the one of « WOD libre »: the address says that it opens on a Renfo (#795).
+        await AssertStep(page, "Que fais-tu\u202f?");
+        await Assertions.Expect(page.Locator("[data-step=round] .eyebrow")).ToHaveTextAsync("Nouvelle séance · Renfo libre");
+        await Assertions.Expect(page.Locator("[data-step=round] [data-back]")).ToHaveAttributeAsync("href", "/sessions/choose");
+        await page.Locator("[data-add-move]:visible").ClickAsync();
+        await page.Locator("[data-group] [data-name='Bench press']").ClickAsync();
+        await page.GetByLabel("Série 1 : charge").FillAsync("40");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Copier la série 1 sur toutes" }).ClickAsync();
+        await Continue(page, "OK");
+        await page.Locator("[data-group] [data-rest]").ClickAsync();
+        await Continue(page);
+        await Continue(page);
+        await Assertions.Expect(page.Locator("[data-step=round] .mv-sum")).ToHaveTextAsync(["3 × 10 reps · 40 kg", "3 × 1:00"]);
+        await phone.AssertNoHorizontalScroll();
+        await Continue(page);
         await page.Locator("#date").FillAsync(InDays(phone, 2));
-        await AssertToCome(page);
-        await Assertions.Expect(page.Locator("[data-unsaved-result]")).ToHaveTextAsync("Le RPE déjà saisi ne sera pas enregistré avec la séance planifiée. Remets une date passée pour le retrouver.");
+        await Continue(page);
         await page.GetByRole(AriaRole.Button, new() { Name = "Planifier" }).ClickAsync();
 
         await page.WaitForURLAsync("**/sessions");
         await Assertions.Expect(page.Locator("[data-outbox-pending=session] li")).ToContainTextAsync("Renfo");
         await phone.RestoreNetwork();
         await Assertions.Expect(page.Locator("li.session-fold.planned")).ToHaveCountAsync(1, new() { Timeout = 30_000 });
+        var part = Assert.IsType<AccessoryPart>(Assert.Single((await SavedSession(phone)).Parts));
+        Assert.Equal(["Bench press 10 40", "Bench press 10 40", "Bench press 10 40", "Rest 60 ", "Rest 60 ", "Rest 60 "], part.Movements.OrderBy(m => m.Position).ThenBy(m => m.SetPosition).Select(m => FormattableString.Invariant($"{m.Movement!.Name} {m.Reps ?? m.RestSeconds} {m.Quantities.SingleOrDefault()?.Value:0.##}")));
     }
 
     [Fact]

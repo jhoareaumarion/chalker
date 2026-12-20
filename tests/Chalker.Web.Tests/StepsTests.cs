@@ -32,6 +32,21 @@ public class StepsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["amrap", "emom", "for_time", "strength", "accessory", "rest", "free_form"], page.QuerySelectorAll("[data-type]").Select(t => t.GetAttribute("data-type")));
     }
 
+    // #795: the steps open on a Renfo by the address, which the script reads; without script, on the form with a Renfo.
+    [Fact]
+    public async Task Renfo_libre_is_the_same_page_under_its_name_and_back_to_the_kind_of_session()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+
+        var page = await (await browser.Get($"{Address}?type=accessory&from=sessions")).ReadHtml();
+
+        Assert.Equal("Renfo libre", page.QuerySelector("noscript h1")!.TextContent);
+        Assert.Equal("/sessions/new?type=accessory&from=sessions", page.QuerySelector("noscript a.btn-primary")!.GetAttribute("href"));
+        Assert.Equal("/sessions/choose?from=sessions", page.QuerySelector("#steps-form")!.GetAttribute("data-free-back"));
+        Assert.Equal(["sets", "rounds"], page.QuerySelectorAll("[data-free] input").Select(i => i.GetAttribute("value")));
+        Assert.Equal("Repos", page.QuerySelector("[data-group] [data-rest]")!.GetAttribute("data-name"));
+    }
+
     [Fact]
     public async Task The_movements_say_how_they_are_counted_loaded_and_otherwise_named()
     {

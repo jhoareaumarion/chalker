@@ -15,6 +15,9 @@ internal static class ChoicePages
     /// <summary>« Libre »: the steps of « WOD libre » (#748, ADR 0053).</summary>
     public const string Steps = "/sessions/new/steps";
 
+    /// <summary>« Renfo libre »: the same steps, opened on a Renfo (#795). The script reads the address, whose copy offline is that of the steps.</summary>
+    public const string Renfo = Steps + "?type=accessory";
+
     /// <summary>The athlete came from the sessions list. Any other value counts as the home page.</summary>
     public static bool FromSessions(this HttpRequest request) => request.Query["from"] == "sessions";
 

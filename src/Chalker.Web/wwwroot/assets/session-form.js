@@ -392,15 +392,6 @@ document.addEventListener('formdata', (event) => {
   for (const field of form.querySelectorAll('[data-when="past"] [name]')) event.formData.delete(field.name);
 });
 
-// « Renfo libre » without a network: the copy of the form is the same for every address, which says the type.
-if (document.body.dataset.kept && followedForm() && new URLSearchParams(location.search).get('type') === 'accessory') {
-  const form = followedForm();
-  const eyebrow = form.querySelector('[data-renfo-eyebrow]');
-  form.querySelector('#p1-t-accessory').checked = true;
-  eyebrow.textContent = eyebrow.dataset.renfoEyebrow;
-  form.querySelector('.back-title a').href = eyebrow.dataset.renfoBack;
-}
-
 // The menu of a movement line closes on a tap elsewhere and on Escape.
 const closeMenus = (except) => {
   for (const menu of document.querySelectorAll('.line-menu[open]')) {

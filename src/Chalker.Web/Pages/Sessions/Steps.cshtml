@@ -2,15 +2,16 @@
 @model StepsModel
 @inject IStringLocalizer<Sessions> T
 @{
-    ViewData["Title"] = T["Steps.Title"].Value;
+    var title = T[Model.Renfo ? "Choose.Free" : "Steps.Title"];
+    ViewData["Title"] = title.Value;
     ViewData["Nav"] = "sessions";
     var back = Model.FormBackUrl;
 }
 <noscript>
 <div class="stack">
-<div class="back-title"><partial name="_Back" model="back" /><h1>@T["Steps.Title"]</h1></div>
+<div class="back-title"><partial name="_Back" model="back" /><h1>@title</h1></div>
 <div class="alert" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><p class="alert-body">@T["Steps.NoScript"]</p></div>
-<a class="btn btn-primary btn-block" href="@Request.Carry("/sessions/new")">@T["Steps.NoScript.Form"]</a>
+<a class="btn btn-primary btn-block" href="@Request.Carry(Model.Renfo ? "/sessions/new?type=accessory" : "/sessions/new")">@T["Steps.NoScript.Form"]</a>
 </div>
 </noscript>
 <partial name="_Steps" model="Model" />

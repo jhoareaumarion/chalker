@@ -25,7 +25,7 @@ public class ChooseSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["Ta séance", "Séance proposée"], sections.Select(s => s.QuerySelector("h2")!.TextContent));
         Assert.Equal(["Faite ou à venir, tu la saisis.", "Chalker te la prépare, tu l’ajustes."], sections.Select(s => s.QuerySelector("p.muted")!.TextContent));
         Assert.Equal(["WOD", "Renfo libre"], sections[0].QuerySelectorAll("a.pick .pick-name").Select(n => n.TextContent));
-        Assert.Equal(["/sessions/choose/wod", "/sessions/new?type=accessory"], sections[0].QuerySelectorAll("a.pick").Select(a => a.GetAttribute("href")));
+        Assert.Equal(["/sessions/choose/wod", "/sessions/new/steps?type=accessory"], sections[0].QuerySelectorAll("a.pick").Select(a => a.GetAttribute("href")));
         Assert.Equal(["Renfo Haltéro", "Renfo Skill", "PR"], sections[1].QuerySelectorAll("a.pick .pick-name").Select(n => n.TextContent));
         Assert.Equal(["/prs/renfo", "/skills/renfo", "/prs/session"], sections[1].QuerySelectorAll("a.pick").Select(a => a.GetAttribute("href")));
         Assert.Equal(["AMRAP, For Time ou EMOM", "Saisir le renfo de ton choix", "Faire monter 1 ou 2 PR", "Progresser sur tes skills", "Tenter un PR sur 1 à 3 lifts"], page.QuerySelectorAll(".pick-note").Select(n => n.TextContent));

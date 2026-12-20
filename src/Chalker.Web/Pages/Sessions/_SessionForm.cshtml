@@ -35,7 +35,7 @@
 @if (Model.CancelUrl is null && Model.Eyebrow is { } eyebrow)
 {
 @* The phone keeps one copy of the form (ADR 0025): the script turns it into « Renfo libre » from the address. *@
-<div class="stack-sm"><p class="eyebrow" data-renfo-eyebrow="@T["New.Eyebrow.Renfo"]" data-renfo-back="@ChoicePages.Kind">@T[eyebrow]</p>
+<div class="stack-sm"><p class="eyebrow">@T[eyebrow]</p>
 <div class="back-title">
 <partial name="_Back" model="Model.FormBackUrl" />
 <h1>@T[Model.Texts.Heading]</h1>
