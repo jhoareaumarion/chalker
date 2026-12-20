@@ -1,0 +1,26 @@
+@* The fields of a weight (#828), to add one or to correct one. *@
+@using Chalker.Domain
+@model WeightFormModel
+@inject IStringLocalizer<Profile> T
+@inject IStringLocalizer<Common> Common
+@{
+    var iso = System.Globalization.CultureInfo.InvariantCulture;
+    string Message(BodyWeightError error) => error switch
+    {
+        BodyWeightError.WeightInvalid => T["Weight.Error.Invalid", BodyWeightInput.MinKg, BodyWeightInput.MaxKg].Value,
+        BodyWeightError.DateRequired => T["Weight.Error.DateRequired"].Value,
+        _ => T["Weight.Error.DateInFuture", Model.Today.ToString(Common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture)].Value,
+    };
+    var weightError = Model.Errors.Contains(BodyWeightError.WeightInvalid) ? Message(BodyWeightError.WeightInvalid) : null;
+    var dateError = Model.Errors.Where(e => e != BodyWeightError.WeightInvalid).Select(Message).FirstOrDefault();
+    var summary = Model.Errors.Count <= 1 ? T["Weight.Refused.One"].Value : T["Weight.Refused.Other", Model.Errors.Count].Value;
+}
+<partial name="_MeasureErrors" model='(summary, (IReadOnlyList<(string, string)>)[.. Model.Errors.Select(e => (e == BodyWeightError.WeightInvalid ? "weight" : "date", Message(e)))])' />
+<partial name="_Measure" model="MeasureField.Weight(Model.Weight, Model.First, weightError)" />
+<div class="field"><label for="date">@T["Weight.Date"]</label>
+<input class="input" type="date" id="date" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd", iso)" max="@Model.Today.ToString("yyyy-MM-dd", iso)" aria-invalid="@(dateError is null ? null : "true")" aria-describedby="@(dateError is null ? null : "date-err")">
+@if (dateError is not null)
+{
+<p class="error-msg" id="date-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@dateError</span></p>
+}
+</div>

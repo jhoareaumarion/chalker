@@ -1,0 +1,25 @@
+@page "/profile/weight/{id:guid}/delete"
+@model DeleteWeightModel
+@inject IStringLocalizer<Profile> T
+@inject IStringLocalizer<Common> Common
+@{
+    ViewData["Title"] = T["Weight.Delete"].Value;
+    ViewData["Nav"] = "profile";
+}
+<form method="post" class="stack-lg">
+<div class="back-title">
+<partial name="_Back" model='$"/profile/weight/{Model.Weight.Id}/edit"' />
+<h1>@T["Weight.Delete.Title"]</h1>
+</div>
+<div class="card">
+<dl class="dl">
+<dt>@T["Weight.Label"]</dt><dd class="num">@T["Weight.Kg", MeasureField.Kg(Model.Weight.WeightKg)]</dd>
+<dt>@T["Weight.Date"]</dt><dd>@Model.Weight.MeasuredOn.ToString(Common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture)</dd>
+</dl>
+</div>
+<div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Weight.Delete.Warning"]</p></div>
+<div class="actionbar">
+<a class="btn btn-ghost" href="/profile/weight/@Model.Weight.Id/edit">@T["Reset.Cancel"]</a>
+<button type="submit" class="btn btn-danger-solid"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Weight.Delete.Submit"]</button>
+</div>
+</form>

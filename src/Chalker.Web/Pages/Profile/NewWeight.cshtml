@@ -1,0 +1,15 @@
+@page "/profile/weight/new"
+@model NewWeightModel
+@inject IStringLocalizer<Profile> T
+@{
+    ViewData["Title"] = T["Weight.New"].Value;
+    ViewData["Nav"] = "profile";
+}
+<form method="post" novalidate class="stack-lg">
+<div class="back-title">
+<partial name="_Back" model='Model.First ? "/profile" : "/profile/weight"' />
+<h1>@T["Weight.New"]</h1>
+</div>
+<partial name="_WeightFields" model="Model" />
+<div class="actionbar actionbar-above-tabs"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Save"]</button></div>
+</form>

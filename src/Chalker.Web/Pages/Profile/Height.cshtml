@@ -1,0 +1,18 @@
+@page "/profile/height"
+@model HeightModel
+@inject IStringLocalizer<Profile> T
+@{
+    ViewData["Title"] = T["Height.Label"].Value;
+    ViewData["Nav"] = "profile";
+    var error = Model.Refused ? T["Height.Error"].Value : null;
+}
+<form method="post" novalidate class="stack-lg">
+<partial name="_SettingsTitle" model='T["Height.Label"].Value' />
+<partial name="_MeasureErrors" model='(T["Height.Refused"].Value, (IReadOnlyList<(string, string)>)(error is null ? [] : [("height", error)]))' />
+<partial name="_Measure" model="MeasureField.Height(Model.Height, error)" />
+@if (Model.Given)
+{
+<button type="submit" class="btn btn-danger btn-block" formaction="/profile/height?handler=Remove"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Height.Remove"]</button>
+}
+<div class="actionbar actionbar-above-tabs"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Save"]</button></div>
+</form>

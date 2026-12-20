@@ -10,7 +10,7 @@
 }
 <div class="stack-lg">
 <h1>@T["Title"]</h1>
-@foreach (var (saved, key) in new[] { (Model.CountdownSaved, "Run.Saved"), (Model.Saved, "Defaults.Saved"), (Model.ZoneSaved, "TimeZone.Saved"), (Model.TargetSaved, "Target.Saved"), (Model.SexSaved, "Sex.Saved") })
+@foreach (var (saved, key) in new[] { (Model.CountdownSaved, "Run.Saved"), (Model.Saved, "Defaults.Saved"), (Model.ZoneSaved, "TimeZone.Saved"), (Model.TargetSaved, "Target.Saved"), (Model.SexSaved, "Sex.Saved"), (Model.HeightSaved, "Height.Saved"), (Model.HeightRemoved, "Height.Removed"), (Model.WeightDeleted, "Weight.Deleted") })
 {
     if (saved)
     {
@@ -39,6 +39,16 @@
 <form method="post" action="/profile?handler=Sex" asp-antiforgery="true" class="card stack-sm" autocomplete="off" data-sex-save>
 <partial name="_Sex" model='new SexChoice(Model.Sex, T["Sex.Hint"].Value, null, true)' />
 </form>
+</section>
+<section class="stack-sm" aria-labelledby="h-body">
+<h2 id="h-body">@T["Body.Title"]</h2>
+<ul class="list">
+<li><partial name="_SettingsRow" model='new SettingsRow("/profile/height", T["Height.Label"].Value, Model.HeightCm is { } cm ? T["Height.Cm", cm].Value : T["Body.None"].Value)' /></li>
+<li><partial name="_SettingsRow" model='Model.LastWeight is { } last
+    ? new SettingsRow("/profile/weight", T["Weight.Label"].Value, T["Weight.Summary", MeasureField.Kg(last.WeightKg), last.MeasuredOn.ToString(Common["Date.Short"], culture)].Value)
+    : new SettingsRow("/profile/weight/new", T["Weight.Label"].Value, T["Body.None"].Value)' /></li>
+</ul>
+<p class="muted small">@T["Body.Private"]</p>
 </section>
 @if (Model.PushPublicKey is not null)
 {

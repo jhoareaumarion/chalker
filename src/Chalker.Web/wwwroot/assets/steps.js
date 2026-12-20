@@ -1,8 +1,8 @@
 // « WOD libre » one step at a time (#741, ADR 0053). The page holds every step; this script shows one, keeps what is
 // entered in one object (the draft, the outbox and a refused post give it back as it was) and writes the fields of the
 // session form when the summary is sent. Each step is an entry of the history: the back button goes back one step.
-// It uses format() and isAhead() from session-form.js, searchKey() from movement-picker.js, wireTileArrows() from
-// skills.js and copyOf() from outbox.js, which calls `flow` once every script has run.
+// It uses format() and isAhead() from session-form.js, fillField() and wireWheels() from wheel.js, searchKey() from
+// movement-picker.js, wireTileArrows() from skills.js and copyOf() from outbox.js, which calls `flow` once every script has run.
 // « Renfo libre » (#795) is the same page opened on a Renfo: `entry` says so, made of sets at first.
 // With `data-edit` the page corrects a saved session (ADR 0054): `edit`, from steps-edit.js, says what its pages lead to.
 const flow = (() => {
@@ -411,78 +411,9 @@ const flow = (() => {
     for (const field of $$('[aria-invalid]', root)) field.removeAttribute('aria-invalid');
   };
 
-  // --- Durations: tiles of the usual ones and a wheel, always on the same value ------------------------------------
-
-  const put = (id, value) => {
-    const field = document.getElementById(id);
-    field.value = String(value);
-    field.dispatchEvent(new Event('change', { bubbles: true }));
-  };
-  for (const tile of $$('input[data-fill]')) tile.addEventListener('change', () => put(tile.dataset.fill, tile.value));
-  for (const column of $$('[data-wheel]')) {
-    const { wheel, part, by, text: words } = column.dataset;
-    const field = document.getElementById(wheel);
-    const from = Number(column.getAttribute('aria-valuemin'));
-    const last = (Number(column.getAttribute('aria-valuemax')) - from) / Number(by);
-    const list = document.createElement('ul');
-    list.setAttribute('role', 'presentation');
-    for (let i = 0; i <= last; i += 1) {
-      const item = document.createElement('li');
-      item.setAttribute('aria-hidden', 'true');
-      item.textContent = String(from + i * Number(by)).padStart(part === 'sec' ? 2 : 1, '0');
-      list.append(item);
-    }
-    column.append(list);
-    const height = () => list.firstChild.offsetHeight;
-    const bound = (i) => Math.max(0, Math.min(last, i));
-    const shown = () => {
-      const value = Number(field.value);
-      return part === 'min' ? Math.floor(value / 60) : part === 'sec' ? value % 60 : value;
-    };
-    const index = () => bound(Math.round((shown() - from) / Number(by)));
-    const paint = (at) => [...list.children].forEach((item, i) => item.classList.toggle('is-on', i === at));
-    const show = () => {
-      const at = index();
-      const value = from + at * Number(by);
-      paint(at);
-      column.setAttribute('aria-valuenow', String(value));
-      column.setAttribute('aria-valuetext', format(words, value));
-      if (height() > 0) column.scrollTop = at * height();
-    };
-    const set = (at) => {
-      const value = from + bound(at) * Number(by);
-      const now = Number(field.value);
-      const total = part === 'min' ? value * 60 + (now % 60) : part === 'sec' ? now - (now % 60) + value : value;
-      // The bounds of a movement's duration follow the type of its part.
-      const { least, most } = column.closest('.wheel').dataset;
-      put(wheel, least ? Math.max(Number(least), Math.min(Number(most), total)) : total);
-    };
-    let settled;
-    column.addEventListener('scroll', () => {
-      if (height() === 0) return;
-      const at = bound(Math.round(column.scrollTop / height()));
-      paint(at);
-      clearTimeout(settled);
-      settled = setTimeout(() => { if (height() > 0 && at !== index()) set(at); }, 120);
-    }, { passive: true });
-    list.addEventListener('click', (event) => {
-      const at = [...list.children].indexOf(event.target);
-      if (at >= 0) set(at);
-    });
-    column.addEventListener('keydown', (event) => {
-      const move = { ArrowUp: 1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[event.key];
-      if (move) set(index() + move);
-      else if (event.key === 'Home' || event.key === 'End') set(event.key === 'Home' ? 0 : last);
-      else return;
-      event.preventDefault();
-    });
-    field.addEventListener('change', () => {
-      show();
-      for (const tile of $$(`input[data-fill="${wheel}"]`)) tile.checked = tile.value === field.value;
-    });
-    // Nothing is measured while the step is hidden.
-    new ResizeObserver(show).observe(column);
-  }
+  // Durations: tiles of the usual ones and a wheel (wheel.js), always on the same value.
+  const put = fillField;
+  wireWheels(form);
 
   // − and + around a count.
   form.addEventListener('click', (event) => {

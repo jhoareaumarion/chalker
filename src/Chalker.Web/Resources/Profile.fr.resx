@@ -321,4 +321,133 @@
   <data name="Reset.Done.SignIn" xml:space="preserve">
     <value>Se reconnecter</value>
   </data>
+  <data name="Body.Title" xml:space="preserve">
+    <value>Taille et poids</value>
+  </data>
+  <data name="Body.None" xml:space="preserve">
+    <value>À renseigner</value>
+  </data>
+  <data name="Body.Private" xml:space="preserve">
+    <value>Aucun autre athlète ne voit ces mesures.</value>
+  </data>
+  <data name="Height.Label" xml:space="preserve">
+    <value>Taille</value>
+  </data>
+  <data name="Height.Unit" xml:space="preserve">
+    <value>cm</value>
+  </data>
+  <data name="Height.Cm" xml:space="preserve">
+    <value>{0} cm</value>
+  </data>
+  <data name="Height.Hint" xml:space="preserve">
+    <value>En centimètres, de {0} à {1}.</value>
+  </data>
+  <data name="Height.Wheel" xml:space="preserve">
+    <value>Taille : centimètres</value>
+  </data>
+  <data name="Height.Spoken" xml:space="preserve">
+    <value>{0} centimètres</value>
+  </data>
+  <data name="Height.Remove" xml:space="preserve">
+    <value>Retirer ma taille</value>
+  </data>
+  <data name="Height.Saved" xml:space="preserve">
+    <value>Taille enregistrée.</value>
+  </data>
+  <data name="Height.Removed" xml:space="preserve">
+    <value>Taille retirée.</value>
+  </data>
+  <data name="Height.Refused" xml:space="preserve">
+    <value>Ta taille n'a pas été enregistrée : 1 point à corriger</value>
+  </data>
+  <data name="Height.Error" xml:space="preserve">
+    <value>Écris ta taille en centimètres, par exemple 178.</value>
+  </data>
+  <data name="Weight.Label" xml:space="preserve">
+    <value>Poids</value>
+  </data>
+  <data name="Weight.Unit" xml:space="preserve">
+    <value>kg</value>
+  </data>
+  <data name="Weight.Kg" xml:space="preserve">
+    <value>{0} kg</value>
+  </data>
+  <data name="Weight.KgOn" xml:space="preserve">
+    <value>{0} kg, le {1}</value>
+  </data>
+  <data name="Weight.Summary" xml:space="preserve">
+    <value>{0} kg · {1}</value>
+  </data>
+  <data name="Weight.Hint" xml:space="preserve">
+    <value>De {0} à {1} kg. Virgule ou point, 1 décimale au plus.</value>
+  </data>
+  <data name="Weight.Wheel" xml:space="preserve">
+    <value>Poids : kilos</value>
+  </data>
+  <data name="Weight.Spoken" xml:space="preserve">
+    <value>{0} kilos</value>
+  </data>
+  <data name="Weight.Tiles" xml:space="preserve">
+    <value>Partir de</value>
+  </data>
+  <data name="Weight.New" xml:space="preserve">
+    <value>Ajouter un poids</value>
+  </data>
+  <data name="Weight.Edit" xml:space="preserve">
+    <value>Modifier le poids</value>
+  </data>
+  <data name="Weight.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Weight.Last" xml:space="preserve">
+    <value>Dernier poids :</value>
+  </data>
+  <data name="Weight.More" xml:space="preserve">
+    <value>Afficher les poids plus anciens</value>
+  </data>
+  <data name="Weight.Correct" xml:space="preserve">
+    <value>Modifier</value>
+  </data>
+  <data name="Weight.Correct.Name" xml:space="preserve">
+    <value>Modifier le poids du {0}, {1} kg</value>
+  </data>
+  <data name="Weight.Saved" xml:space="preserve">
+    <value>Poids enregistré : {0} kg.</value>
+  </data>
+  <data name="Weight.Replaced" xml:space="preserve">
+    <value>Poids enregistré : {0} kg. Il remplace celui que tu avais saisi pour ce jour ({1} kg).</value>
+  </data>
+  <data name="Weight.Deleted" xml:space="preserve">
+    <value>Poids supprimé.</value>
+  </data>
+  <data name="Weight.Refused.One" xml:space="preserve">
+    <value>Ton poids n'a pas été enregistré : 1 point à corriger</value>
+  </data>
+  <data name="Weight.Refused.Other" xml:space="preserve">
+    <value>Ton poids n'a pas été enregistré : {0} points à corriger</value>
+  </data>
+  <data name="Weight.Error.Invalid" xml:space="preserve">
+    <value>Le poids doit être compris entre {0} et {1} kg, avec 1 décimale au plus.</value>
+  </data>
+  <data name="Weight.Error.DateRequired" xml:space="preserve">
+    <value>Choisis une date.</value>
+  </data>
+  <data name="Weight.Error.DateInFuture" xml:space="preserve">
+    <value>La date ne peut pas être dans le futur. Aujourd'hui : {0}.</value>
+  </data>
+  <data name="Weight.Delete" xml:space="preserve">
+    <value>Supprimer ce poids</value>
+  </data>
+  <data name="Weight.Delete.Title" xml:space="preserve">
+    <value>Supprimer ce poids ?</value>
+  </data>
+  <data name="Weight.Delete.Warning" xml:space="preserve">
+    <value>La suppression est définitive.</value>
+  </data>
+  <data name="Weight.Delete.Submit" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="Reset.Body" xml:space="preserve">
+    <value>Ta taille et tes poids</value>
+  </data>
 </root>

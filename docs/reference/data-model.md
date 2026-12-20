@@ -30,6 +30,7 @@ erDiagram
     athletes ||--o{ rep_max_records : enters
     movements ||--o{ rep_max_records : "for (a lift)"
     athletes ||--o{ skill_achievements : marks
+    athletes ||--o{ body_weights : weighs
     athletes ||--o{ push_subscriptions : "is notified on"
     athletes ||--o{ applied_operations : "has sent"
     athletes |o--o{ movements : "added by"
@@ -57,6 +58,7 @@ One row per member who has signed in (#23).
 | `countdown_seconds` | smallint | not null, default 3; the get-ready countdown of a run, 3 or 5 (#267) |
 | `bar_kg` | smallint | not null, default 20; the bar the athlete loads, 20, 15 or 10 (#333, #340) |
 | `sex` | text | null; check `women` or `men`: « Femme » or « Homme », the athlete's sex (#707, ADR 0047). Null until chosen. Asked in the first step of the onboarding and shown in Profil; the benchmarks use it to pick the column of a prescribed load that applies |
+| `height_cm` | smallint | null; check 100 to 250; the athlete's height in whole centimetres (#828, ADR 0057). Null: not given |
 | `weekly_target` | smallint | null; check 1 to 7; the sessions a week the athlete aims at, set in the profile (#613, ADR 0048). Null: no target, and the home page counts the weeks with at least one done session. Cleared with the row by a reset (#554) |
 | `part_rest_seconds` | smallint | not null, default 120; the rest between two parts of a run, 60, 120, 180 or 300 (#332) |
 | `default_box_cm` | numeric(5,2) | not null, 60 by default; 50, 60 or 75 (#98) |
@@ -101,7 +103,7 @@ ASP.NET Core data-protection key ring. The shape is defined by the framework's E
 
 ## Athlete-owned tables
 
-An athlete who resets their account from the profile (#554) deletes, in one transaction, their row of `athletes` and every row they own: their sessions (with their parts, sets, lines, quantities and planned sets), records, skill achievements, push subscriptions and applied operations, and their `auth_sessions` (cascade), so that every device is signed out. The movements they added stay in `movements` with `created_by_athlete_id` cleared. Shared tables are otherwise unchanged. Their next sign-in creates a new row of `athletes`, with a new `id`.
+An athlete who resets their account from the profile (#554) deletes, in one transaction, their row of `athletes` and every row they own: their sessions (with their parts, sets, lines, quantities and planned sets), records, skill achievements, weights, push subscriptions and applied operations, and their `auth_sessions` (cascade), so that every device is signed out. The movements they added stay in `movements` with `created_by_athlete_id` cleared. Shared tables are otherwise unchanged. Their next sign-in creates a new row of `athletes`, with a new `id`.
 
 ### `sessions`
 
@@ -284,6 +286,22 @@ Index: (`athlete_id`, `movement_id`, `reps`, `performed_on`, `created_at`); (`se
 | `updated_at` | timestamptz | not null |
 
 Unique: (`athlete_id`, `skill_key`). Only the current level is kept, with its date and note; clearing it deletes the row.
+
+### `body_weights`
+
+The athlete's weights ([ADR 0057](../explanation/adr/0057-body-measurements.md)).
+
+| Column | Type | Rule |
+| --- | --- | --- |
+| `id` | uuid | primary key |
+| `athlete_id` | uuid | not null |
+| `weight_kg` | numeric(5,2) | not null; 20 to 300; a weight typed by the athlete has one decimal at most |
+| `measured_on` | date | not null; not in the future, in the athlete's time zone |
+| `measured_at` | time | null; wall-clock time. A weight typed for today takes the current time, one typed for a past day has none |
+| `created_at` | timestamptz | not null |
+| `updated_at` | timestamptz | not null |
+
+Unique: (`athlete_id`, `measured_on`): another weight typed for the same day takes its place.
 
 ### `push_subscriptions`
 

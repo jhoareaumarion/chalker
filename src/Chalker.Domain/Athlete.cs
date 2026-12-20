@@ -158,6 +158,26 @@ public sealed class Athlete
 
     public void ChooseSex(Sex sex) => Sex = sex;
 
+    /// <summary>The heights accepted, in whole centimetres (#828, ADR 0057): there to catch a typing error.</summary>
+    public const int MinHeightCm = 100;
+
+    public const int MaxHeightCm = 250;
+
+    /// <summary>The athlete's height, one value without a date (ADR 0057). Null until given.</summary>
+    public short? HeightCm { get; private set; }
+
+    /// <summary>Sets the height, or removes it with null. Returns false and changes nothing out of bounds.</summary>
+    public bool ChooseHeight(int? cm)
+    {
+        if (cm is < MinHeightCm or > MaxHeightCm)
+        {
+            return false;
+        }
+
+        HeightCm = (short?)cm;
+        return true;
+    }
+
     /// <summary>
     /// Sets the three defaults (#98). Returns false and changes nothing when one is not a standard value. Logged
     /// sessions keep their own values.

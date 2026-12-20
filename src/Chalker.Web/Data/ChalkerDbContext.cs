@@ -36,6 +36,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
     public DbSet<SkillAchievement> SkillAchievements => Set<SkillAchievement>();
 
+    public DbSet<BodyWeight> BodyWeights => Set<BodyWeight>();
+
     public DbSet<AppliedOperation> AppliedOperations => Set<AppliedOperation>();
 
     public DbSet<DeviceSubscription> PushSubscriptions => Set<DeviceSubscription>();
@@ -52,6 +54,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             {
                 t.HasCheckConstraint("ck_athletes_sex", "sex in ('women', 'men')");
                 t.HasCheckConstraint("ck_athletes_weekly_target", "weekly_target between 1 and 7");
+                t.HasCheckConstraint("ck_athletes_height", $"height_cm between {Athlete.MinHeightCm} and {Athlete.MaxHeightCm}");
                 t.HasCheckConstraint("ck_athletes_default_box", "default_box_cm in (50, 60, 75)");
                 t.HasCheckConstraint("ck_athletes_default_dumbbell", "default_dumbbell_kg in (10, 12.5, 15, 17.5, 20, 22.5)");
                 t.HasCheckConstraint("ck_athletes_default_kettlebell", "default_kettlebell_kg in (4, 8, 12, 16, 24, 32)");
@@ -280,6 +283,16 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             achievement.HasOne<Athlete>().WithMany().HasForeignKey(a => a.AthleteId).OnDelete(DeleteBehavior.Restrict);
             achievement.HasIndex(a => new { a.AthleteId, a.SkillKey }).IsUnique();
             achievement.HasQueryFilter(OwnershipFilter, a => a.AthleteId == CurrentAthleteId);
+        });
+
+        modelBuilder.Entity<BodyWeight>(weight =>
+        {
+            weight.ToTable("body_weights", t => t.HasCheckConstraint("ck_body_weights_weight", $"weight_kg between {BodyWeightInput.MinKg} and {BodyWeightInput.MaxKg}"));
+            weight.Property(w => w.Id).ValueGeneratedNever();
+            weight.Property(w => w.WeightKg).HasPrecision(5, 2);
+            weight.HasOne<Athlete>().WithMany().HasForeignKey(w => w.AthleteId).OnDelete(DeleteBehavior.Restrict);
+            weight.HasIndex(w => new { w.AthleteId, w.MeasuredOn }).IsUnique();
+            weight.HasQueryFilter(OwnershipFilter, w => w.AthleteId == CurrentAthleteId);
         });
 
         modelBuilder.Entity<AppliedOperation>(operation =>
