@@ -1,6 +1,6 @@
 # 0054. A saved session is corrected in the steps: one editing page, untouched parts sent back as they were, one save
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-20, with the three points at its end
 - Date: 2026-12-20
 - Issues: #765, for #766 to #772 (epic #754)
 - Amends: [0030](0030-sessions-calendar-and-edit-page.md) (what the edit page shows), [0053](0053-wod-libre-step-by-step.md) (the steps correct a session, and hold more than « Libre » makes) and [0025](0025-offline-mode.md) (a correction has a draft)
@@ -92,8 +92,8 @@ Three facts shape the rest:
 - « Ignorer » on a set of « PR trouvés » (`pr_declined`) is still lost when the session is saved, as today.
 - `features.md` is brought in step by each story.
 
-## To check by the owner at acceptance
+## Confirmed by the owner at acceptance
 
 1. **The draft.** Closing the app or pressing the phone's back button in the middle of a correction keeps it: « Modifier » takes it up again. Only « Annuler » and the back arrow drop it, after asking.
-2. **Older things are corrected, not offered.** An EMOM « toutes les 90 s » or sets that differ can be corrected, but « WOD libre » still does not create them.
+2. **Older things are corrected, not offered.** An EMOM « toutes les 90 s » or sets that differ can be corrected, but « WOD libre » still does not create them; the owner does not want them there for now.
 3. **In between.** While #769 to #771 are being built, some older sessions still open the long form, « Valider » included.
