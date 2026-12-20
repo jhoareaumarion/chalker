@@ -55,6 +55,9 @@ public sealed class RunWodTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["/ 15", "/ 10", "/ 15 cal"], cards[0].QuerySelectorAll(".tile-entry .unit").Select(t => t.TextContent));
         Assert.Equal(["scores[0].LastRoundState", "scores[0].LastRoundState"], cards[0].QuerySelectorAll("input[type=radio]").Select(i => i.GetAttribute("name")));
         Assert.Equal(["finished", "capped"], cards[1].QuerySelectorAll("input[name='scores[1].Outcome']").Select(i => i.GetAttribute("value")));
+        // #812: one field for the time; what is posted stays the minutes and the seconds.
+        Assert.NotNull(cards[1].QuerySelector("input[data-time]:not([name])"));
+        Assert.Equal(["hidden", "hidden"], cards[1].QuerySelectorAll("input[name='scores[1].TimeMin'], input[name='scores[1].TimeSec']").Select(i => i.GetAttribute("type")));
         Assert.Equal("5", cards[2].QuerySelector("input[name='scores[2].TotalReps']")!.GetAttribute("value"));
         Assert.All(cards.SelectMany(c => c.QuerySelectorAll("input[name]")), i => Assert.Equal("run-finish", i.GetAttribute("form")));
     }

@@ -431,9 +431,10 @@ else
 {
 <input type="hidden" name="@(n).Outcome" form="run-finish" value="finished">
 }
-<div class="if-a"><fieldset class="field"><legend class="label">@T["Field.Time"]</legend>
-<div class="duration"><input class="input input-num input-w4" type="text" id="@p-time-min" name="@(n).TimeMin" form="run-finish" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="@T["Field.Time.Minutes"]" data-min><span class="unit">@T["Unit.Min"]</span><span class="duration-sep" aria-hidden="true">:</span><input class="input input-num input-w4" type="text" id="@p-time-sec" name="@(n).TimeSec" form="run-finish" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="@T["Field.Time.Seconds"]" data-sec><span class="unit">@T["Unit.Sec"]</span></div>
-</fieldset></div>
+@* #812: typed as digits, as in « WOD libre ». The script keeps the minutes and the seconds, which are what is posted. *@
+<div class="if-a"><div class="field"><label for="@p-time">@T["Field.Time"]</label><input class="input input-num input-time" type="text" id="@p-time" placeholder="0:00" inputmode="numeric" maxlength="6" autocomplete="off" aria-describedby="@p-time-hint @p-err" data-time>
+<p class="hint" id="@p-time-hint">@T["Steps.Score.Time.Hint"]</p>
+<input type="hidden" name="@(n).TimeMin" form="run-finish" data-min><input type="hidden" name="@(n).TimeSec" form="run-finish" data-sec></div></div>
 @if (forTime.TimeCapSeconds is not null)
 {
 <div class="if-b"><div class="field"><label for="@p-missing">@T["Field.RepsMissing"]</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="@p-missing" name="@(n).RepsMissing" form="run-finish" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="@p-missing-hint" data-capreps data-least="1"><span class="unit">@T["Unit.Reps"]</span></div>
