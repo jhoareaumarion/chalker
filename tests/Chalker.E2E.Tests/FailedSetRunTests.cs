@@ -156,60 +156,30 @@ public sealed class FailedSetRunTests(PostgresServer postgres)
         await phone.AssertNoHorizontalScroll();
     }
 
-    [Fact]
-    public async Task A_failed_attempt_is_kept_by_a_run_validated_without_network()
-    {
-        await using var phone = await Phone.Open(postgres);
-        var page = phone.Page;
-        await phone.WaitForTheWorker();
-        await PlanForce(phone, [("3", "50", true), ("1", "100", false), ("1", "105", false)]);
-        var run = await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).GetAttributeAsync("href");
-        await RunSessionTests.WaitForTheCopyOf(page, run!);
-        await phone.CutNetwork();
-
-        await page.Visit(run!);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
-        var pass = page.GetByRole(AriaRole.Button, new() { Name = "Passer le repos" });
-        await page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" }).ClickAsync();
-        await pass.ClickAsync();
-        await pass.ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" }).ClickAsync();
-        await pass.ClickAsync();
-        await pass.ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Échec" }).ClickAsync();
-        await page.Locator("#run-advice").GetByRole(AriaRole.Button, new() { Name = "Arrêter ce lift" }).ClickAsync();
-        await Assertions.Expect(page.Locator("#run-failed-list li")).ToHaveCountAsync(1);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
-        await Assertions.Expect(page.Locator("#run-end [data-outbox-pending]")).ToContainTextAsync("Force A");
-
-        phone.ExpectErrors = true;
-        await phone.RestoreNetwork();
-
-        await Assertions.Expect(page).ToHaveURLAsync(Session, new() { Timeout = 45_000 });
-        await Assertions.Expect(page.Locator("main ol.sets-view .tag-error")).ToHaveTextAsync(["Échec"], new() { Timeout = 30_000 });
-    }
-
     /// <summary>A plan of one Force part of back squat, saved by posting the ordinary form; its card is open.</summary>
-    internal static async Task PlanForce(Phone phone, (string Reps, string Load, bool Warmup)[] sets)
+    internal static async Task PlanForce(Phone phone, (string Reps, string Load, bool Warmup)[] sets) =>
+        await RunSessionTests.Post(phone, [["Date", RunSessionTests.Soon()], .. await ForceFields(phone, 0, sets)]);
+
+    /// <summary>The fields of a Force part of back squat, at this place of the form.</summary>
+    internal static async Task<string[][]> ForceFields(Phone phone, int part, (string Reps, string Load, bool Warmup)[] sets)
     {
         await using var scope = phone.App.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
         var squat = (await db.Movements.SingleAsync(m => m.NameKey == "back squat", TestContext.Current.CancellationToken)).Id.ToString();
         var fields = new List<string[]>();
-        fields.Add(["Date", RunSessionTests.Soon()]);
-        fields.Add(["Parts[0].Type", "strength"]);
-        fields.Add(["Parts[0].ForceCapMin", "20"]);
-        fields.Add(["Parts[0].Lift", squat]);
+        fields.Add([$"Parts[{part}].Type", "strength"]);
+        fields.Add([$"Parts[{part}].ForceCapMin", "20"]);
+        fields.Add([$"Parts[{part}].Lift", squat]);
         for (var i = 0; i < sets.Length; i++)
         {
-            fields.Add([$"Parts[0].Sets[{i}].Reps", sets[i].Reps]);
-            fields.Add([$"Parts[0].Sets[{i}].Load", sets[i].Load]);
+            fields.Add([$"Parts[{part}].Sets[{i}].Reps", sets[i].Reps]);
+            fields.Add([$"Parts[{part}].Sets[{i}].Load", sets[i].Load]);
             if (sets[i].Warmup)
             {
-                fields.Add([$"Parts[0].Sets[{i}].Warmup", "true"]);
+                fields.Add([$"Parts[{part}].Sets[{i}].Warmup", "true"]);
             }
         }
 
-        await RunSessionTests.Post(phone, [.. fields]);
+        return [.. fields];
     }
 }

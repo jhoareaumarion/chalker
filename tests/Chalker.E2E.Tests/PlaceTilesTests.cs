@@ -7,34 +7,33 @@ namespace Chalker.E2E.Tests;
 // word of a label is ever split across lines (also with a larger system font, which many phones default to).
 public sealed class PlaceTilesTests(PostgresServer postgres)
 {
-    [Theory]
-    [InlineData(320, 100)]
-    [InlineData(360, 100)]
-    [InlineData(412, 100)]
-    [InlineData(768, 100)]
-    [InlineData(320, 125)]
-    [InlineData(360, 125)]
-    [InlineData(412, 125)]
-    [InlineData(768, 125)]
-    public async Task Checking_a_place_tile_resizes_no_tile_and_breaks_no_word(int width, int fontPercent)
+    [Fact]
+    public async Task Checking_a_place_tile_resizes_no_tile_and_breaks_no_word()
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
-        await page.SetViewportSizeAsync(width, 800);
-        await page.Visit("/skills/renfo?skillset=pulling");
-        await page.EvaluateAsync($"() => document.documentElement.style.fontSize = '{fontPercent}%'");
-        var radios = page.Locator(".seg .seg-item input");
-        var count = await radios.CountAsync();
-        Assert.True(count >= 3);
-
-        var before = await Boxes(page);
-        for (var i = 0; i < count; i++)
+        foreach (var (width, fontPercent) in new[] { (320, 100), (360, 100), (412, 100), (768, 100), (320, 125), (360, 125), (412, 125), (768, 125) })
         {
-            await radios.Nth(i).CheckAsync();
-            Assert.Equal(before, await Boxes(page));
-            Assert.True(await page.EvaluateAsync<bool>(
-                "() => [...document.querySelectorAll('.seg label')].every(l => l.scrollWidth <= l.clientWidth)"));
-            Assert.Empty(await SplitWords(page));
+            var size = $"{width} px, text at {fontPercent} %";
+            await page.SetViewportSizeAsync(width, 800);
+            await page.Visit("/skills/renfo?skillset=pulling");
+            await page.EvaluateAsync($"() => document.documentElement.style.fontSize = '{fontPercent}%'");
+            var radios = page.Locator(".seg .seg-item input");
+            var count = await radios.CountAsync();
+            Assert.True(count >= 3, size);
+
+            var before = await Boxes(page);
+            for (var i = 0; i < count; i++)
+            {
+                await radios.Nth(i).CheckAsync();
+                var after = await Boxes(page);
+                Assert.True(before.SequenceEqual(after), $"{size}, tile {i}: {string.Join(' ', before)} became {string.Join(' ', after)}");
+                Assert.True(
+                    await page.EvaluateAsync<bool>("() => [...document.querySelectorAll('.seg label')].every(l => l.scrollWidth <= l.clientWidth)"),
+                    $"{size}, tile {i}: a label overflows.");
+                var split = await SplitWords(page);
+                Assert.True(split.Length == 0, $"{size}, tile {i}: split words {string.Join(' ', split)}");
+            }
         }
     }
 

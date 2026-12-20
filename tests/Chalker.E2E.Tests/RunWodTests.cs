@@ -115,14 +115,14 @@ public sealed class RunWodTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("main .score-hero")).ToContainTextAsync("Cap + 15 reps manquantes");
     }
 
-    // #269: as any run, a WOD run finished without a network waits in the outbox, its score with it.
+    // #269, #570: a run finished without a network waits in the outbox, the score of its WOD and its failed attempt with it.
     [Fact]
-    public async Task A_planned_wod_run_without_network_is_sent_with_its_score()
+    public async Task A_planned_wod_and_a_failed_attempt_run_without_network_are_sent_with_the_score()
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
         await phone.WaitForTheWorker();
-        await Plan(phone, withForTime: false);
+        await Plan(phone, withForTime: false, await FailedSetRunTests.ForceFields(phone, 1, [("3", "50", true), ("1", "100", false), ("1", "105", false)]));
         var run = await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).GetAttributeAsync("href");
         await RunSessionTests.WaitForTheCopyOf(page, run!);
         await phone.CutNetwork();
@@ -130,10 +130,23 @@ public sealed class RunWodTests(PostgresServer postgres)
         await page.Visit(run!);
         await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Terminé", Exact = true }).ClickAsync();
+        var pass = page.GetByRole(AriaRole.Button, new() { Name = "Passer le repos" });
+        var done = page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" });
+        await pass.ClickAsync();
+        await pass.ClickAsync();
+        await done.ClickAsync();
+        await pass.ClickAsync();
+        await pass.ClickAsync();
+        await done.ClickAsync();
+        await pass.ClickAsync();
+        await pass.ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Échec" }).ClickAsync();
+        await page.Locator("#run-advice").GetByRole(AriaRole.Button, new() { Name = "Arrêter ce lift" }).ClickAsync();
         await page.GetByRole(AriaRole.Textbox, new() { Name = "Tours complets" }).FillAsync("5");
         await page.GetByRole(AriaRole.Radio, new() { Name = "Tour complet" }).CheckAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Continuer" }).ClickAsync();
         await Assertions.Expect(page.Locator("#run-summary")).ToContainTextAsync("5t");
+        await Assertions.Expect(page.Locator("#run-failed-list li")).ToHaveCountAsync(1);
         await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
         await Assertions.Expect(page.Locator("#run-end [data-outbox-pending]")).ToContainTextAsync("AMRAP A");
 
@@ -143,10 +156,11 @@ public sealed class RunWodTests(PostgresServer postgres)
         await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions/[0-9a-f-]{36}$"), new() { Timeout = 45_000 });
         await Assertions.Expect(page.Locator("main .run-chip")).ToHaveCountAsync(0, new() { Timeout = 30_000 });
         await Assertions.Expect(page.Locator("main .score-hero")).ToContainTextAsync("5t");
+        await Assertions.Expect(page.Locator("main ol.sets-view .tag-error")).ToHaveTextAsync(["Échec"]);
     }
 
-    /// <summary>A plan of an AMRAP of two lines, and a For Time, saved by posting the ordinary form.</summary>
-    private static async Task Plan(Phone phone, bool withForTime)
+    /// <summary>A plan of an AMRAP of two lines, then a For Time or the fields given, saved by posting the ordinary form.</summary>
+    private static async Task Plan(Phone phone, bool withForTime, string[][]? then = null)
     {
         await using var scope = phone.App.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
@@ -159,6 +173,6 @@ public sealed class RunWodTests(PostgresServer postgres)
             ["Parts[0].Movements[1]", burpee], ["Parts[0].Reps[1]", "10"],
         ];
         string[][] forTime = [["Parts[1].Type", "for_time"], ["Parts[1].CapMin", "12"], ["Parts[1].Description", "21-15-9 thrusters, pull-ups"]];
-        await RunSessionTests.Post(phone, withForTime ? [.. amrap, .. forTime] : amrap);
+        await RunSessionTests.Post(phone, [.. amrap, .. withForTime ? forTime : then ?? []]);
     }
 }

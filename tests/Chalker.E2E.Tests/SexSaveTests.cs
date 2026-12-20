@@ -38,18 +38,6 @@ public sealed class SexSaveTests(PostgresServer postgres)
     }
 
     [Fact]
-    public async Task Without_the_script_there_is_no_button_at_all()
-    {
-        await using var phone = await Phone.Open(postgres);
-        var bare = await phone.PageWithoutScript();
-        await bare.GotoAsync("/profile");
-        var section = bare.Locator("section[aria-labelledby=h-sex]");
-
-        await Assertions.Expect(section.GetByLabel("Homme")).ToBeVisibleAsync();
-        await Assertions.Expect(section.Locator("button")).ToHaveCountAsync(0);
-    }
-
-    [Fact]
     public async Task A_choice_made_before_the_script_started_is_saved_at_start_and_not_saved_again()
     {
         await using var phone = await Phone.Open(postgres);

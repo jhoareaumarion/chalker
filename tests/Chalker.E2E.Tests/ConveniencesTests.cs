@@ -40,22 +40,6 @@ public sealed class ConveniencesTests(PostgresServer postgres)
         await Assertions.Expect(menu).Not.ToHaveAttributeAsync("open", "");
     }
 
-    [Fact]
-    public async Task The_skillsets_of_the_tree_are_stepped_through_on_a_phone()
-    {
-        await using var phone = await Phone.Open(postgres);
-        var page = phone.Page;
-        await page.Visit("/skills/tree/pulling");
-        var picker = page.Locator("[data-family-picker]");
-        var next = picker.Locator("[data-step='1']");
-
-        await Assertions.Expect(picker.Locator(".picker-dots i.is-shown")).ToHaveCountAsync(3);
-        await next.ClickAsync();
-
-        await Assertions.Expect(picker.Locator("[data-step='-1']")).ToHaveAttributeAsync("aria-disabled", "false");
-        await Assertions.Expect(picker.Locator(".picker-row")).ToHaveClassAsync(new Regex("\\bmore-before\\b"));
-    }
-
     // The row slides by itself once, on a first visit, to show that it can be swiped: a press then is not undone.
     [Theory]
     [InlineData(0)]
@@ -86,6 +70,8 @@ public sealed class ConveniencesTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("[data-family-picker] .picker-row")).ToHaveClassAsync(new Regex("\\bmore-before\\b"));
         await Assertions.Expect(page.Locator("[data-family-picker] .picker-dots i").Nth(2)).Not.ToHaveClassAsync(new Regex("is-shown"));
         await Assertions.Expect(page.Locator("[data-family-picker] .picker-dots i").Nth(3)).ToHaveClassAsync(new Regex("is-shown"));
+        await Assertions.Expect(page.Locator("[data-family-picker] .picker-dots i.is-shown")).ToHaveCountAsync(3);
+        await Assertions.Expect(page.Locator("[data-family-picker] [data-step='-1']")).ToHaveAttributeAsync("aria-disabled", "false");
     }
 
     [Fact]
