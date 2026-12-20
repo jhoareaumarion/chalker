@@ -121,7 +121,8 @@ public class OlderFormatsTests
     [Fact]
     public void Rounds_partly_done_become_sets_with_a_rest_each()
     {
-        var plan = SessionRunTests.Plan(Renfo(new LineFields(Row, "12"), Pause("1:30"), new LineFields(Press, "12")) with { Times = "3" });
+        // Rounds of one movement, then a block of another: no superset, whose rounds would stay (#824).
+        var plan = SessionRunTests.Plan(Renfo(new LineFields(Row, "12"), Pause("1:30"), new LineFields(Press, "12", Block: 1)) with { BlockRounds = ["3", "3"] });
         var steps = SessionRun.Steps(plan);
         // The last set is not done.
         var results = Enumerable.Range(0, steps.Count - 1).Where(i => steps[i].Kind == RunStepKind.Set).ToDictionary(i => i, i => new RunResult(12, null));

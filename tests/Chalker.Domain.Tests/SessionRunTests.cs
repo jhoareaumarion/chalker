@@ -103,10 +103,7 @@ public class SessionRunTests
 
         Assert.True(SessionRun.Finish(plan, results, Started, DateTimeOffset.UnixEpoch));
 
-        var lines = Assert.Single(plan.Parts).Lines();
-        Assert.Equal(3, lines.Count);
-        Assert.Equal([(short?)60, 90, 120], lines[1].Select(s => s.RestSeconds));
-        Assert.Equal(Rest, lines[1][0].MovementId);
+        Assert.Equal("1: R12 r60-r90-r120 H | 1: R12", Told(Assert.Single(plan.Parts)));
     }
 
     // 45 s a set, its time for an effort, and the rests.
@@ -185,20 +182,77 @@ public class SessionRunTests
     [Fact]
     public void Otherwise_each_line_holds_the_sets_done_and_the_part_is_done_once()
     {
-        var plan = Plan(Superset());
+        var plan = Plan(new PartFields(PartType.Accessory, null, Times: "3", Movements: [new LineFields(Row, "12", [new QuantityFields("kg", "20")]), RestsOf(1)]));
         var results = All(plan);
         results[0] = new RunResult(10, 17.5m);
-        results.Remove(6);
 
         Assert.True(SessionRun.Finish(plan, results, Started, DateTimeOffset.UnixEpoch));
 
         var part = Assert.Single(plan.Parts);
-        Assert.Equal(1, part.Times);
-        var lines = part.Lines();
-        Assert.Equal([(short?)10, 12], lines[0].Select(s => s.Reps));
-        Assert.Equal([17.5m, 20m], lines[0].Select(s => s.Quantities.Single().Value));
-        Assert.Equal(3, lines[1].Count);
-        Assert.Equal(2, lines.Count);
+        Assert.Equal((1, null), (part.Times, part.BlockRounds));
+        var line = Assert.Single(part.Lines());
+        Assert.Equal([(short?)10, 12, 12], line.Select(s => s.Reps));
+        Assert.Equal([17.5m, 20m, 20m], line.Select(s => s.Quantities.Single().Value));
+    }
+
+    /// <summary>The blocks of a Renfo: "1: R10 H r90 | 2: R12 H r90".</summary>
+    private static string Told(SessionPart part) => string.Join(" | ", part.Blocks().Select(block => $"{block.Rounds}: " + string.Join(' ', block.Lines.Select(line =>
+        string.Join('-', line.Select(set => set.RestSeconds is { } rest ? $"r{rest}" : (set.MovementId == Row ? "R" : "H") + set.Reps))))));
+
+    // #824: a superset whose rounds are not those of the plan stays one, the rounds alike in one block.
+    [Theory]
+    [InlineData("0=10", "1: R10 H r90 | 2: R12 H r90")]
+    [InlineData("3=10", "1: R12 H r90 | 1: R10 H r90 | 1: R12 H")]
+    [InlineData("6=10", "2: R12 H r90 | 1: R10 H")]
+    [InlineData("0=14 3=14 6=14", "3: R14 H r90")]
+    [InlineData("6=- 7=-", "2: R12 H r90")]
+    [InlineData("3=- 4=- 6=- 7=-", "1: R12 H")]
+    [InlineData("4=-", "1: R12 H r90 | 1: R12 r90 | 1: R12 H")]
+    [InlineData("0=- 1=- 3=0", "1: H r90 | 1: R12 H")]
+    public void A_superset_done_otherwise_keeps_its_rounds_as_they_were_done(string changes, string told)
+    {
+        var plan = Plan(Superset());
+        var results = All(plan);
+        foreach (var change in changes.Split(' ').Select(c => c.Split('=')))
+        {
+            var step = int.Parse(change[0], System.Globalization.CultureInfo.InvariantCulture);
+            if (change[1] == "-")
+            {
+                results.Remove(step);
+            }
+            else
+            {
+                results[step] = new RunResult(int.Parse(change[1], System.Globalization.CultureInfo.InvariantCulture), 20m);
+            }
+        }
+
+        var done = SessionRun.Steps(plan).Select((step, i) => (step, i)).Where(x => results.TryGetValue(x.i, out var r) && r.Reps != 0)
+            .Select(x => (x.step.MovementId, results[x.i].Reps)).ToList();
+
+        Assert.True(SessionRun.Finish(plan, results, Started, DateTimeOffset.UnixEpoch));
+
+        var part = Assert.Single(plan.Parts);
+        Assert.Equal(told, Told(part));
+        // One block is the Renfo of before, with its number of times.
+        Assert.Equal(told.Contains('|', StringComparison.Ordinal), part.BlockRounds is not null);
+        // Run again, it goes through the same sets in the same order; the loads and the muscles count them from there.
+        Assert.Equal(done, SessionRun.Steps(plan).Where(s => s.Kind != RunStepKind.Rest).Select(s => (s.MovementId, s.Reps)));
+    }
+
+    // #824: six rounds that all differ would take 17 lines, over the 15 of a part.
+    [Fact]
+    public void A_superset_of_too_many_different_rounds_is_told_by_sets_and_loses_nothing()
+    {
+        var plan = Plan(Superset("6"));
+        var results = All(plan);
+        for (var round = 0; round < 6; round++)
+        {
+            results[round * 3] = new RunResult(12 - round, 20m);
+        }
+
+        Assert.True(SessionRun.Finish(plan, results, Started, DateTimeOffset.UnixEpoch));
+
+        Assert.Equal("1: R12-R11-R10-R9-R8-R7 H-H-H-H-H-H", Told(Assert.Single(plan.Parts)));
     }
 
     [Fact]
