@@ -266,6 +266,39 @@ public sealed class CorrectSessionTests(PostgresServer postgres)
         await page.WaitForURLAsync(Script.SessionPage);
     }
 
+    // #797: what an attempt changes is said by the script before it is saved, in the words of the page of the session.
+    [Fact]
+    public async Task A_benchmark_opens_on_its_score_and_says_what_was_changed_before_it_is_saved()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await page.Visit("/sessions/benchmarks/fran");
+        await page.GetByRole(AriaRole.Radio, new() { Name = "Homme" }).CheckAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Continuer" }).ClickAsync();
+
+        await AssertStep(page, "Date et score");
+        await Assertions.Expect(page.Locator("[data-step=end] .eyebrow")).ToHaveTextAsync("Benchmark · Fran · Rx");
+        await phone.AssertNoHorizontalScroll();
+        await page.Locator("[data-wod] a.stretched").ClickAsync();
+        await page.Locator("[data-rows] [data-open-line]").First.ClickAsync();
+        await page.GetByLabel("Série 1 : charge").FillAsync("35");
+        await page.GetByLabel("Série 2 : charge").FillAsync("35");
+        await page.GetByLabel("Série 3 : charge").FillAsync("35");
+        await Continue(page, "OK");
+        await Continue(page, "OK");
+        await page.Locator("#st-p1-time").FillAsync("4:48");
+        await Continue(page);
+        await page.Locator("#rpe-8").CheckAsync();
+        await Continue(page);
+        await AssertStep(page, "Ta séance");
+        await Assertions.Expect(page.Locator("[data-cards] [data-changes]")).ToContainTextAsync("La charge du Thruster.");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+
+        await page.WaitForURLAsync(Script.SessionPage);
+        await Assertions.Expect(page.Locator("main .tag-modified").First).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("main")).ToContainTextAsync("4:48");
+    }
+
     // #796: the pages of a correction on a copy, whose score is asked on the way; without a network the entry waits, and is
     // corrected on the copy of the page, which has no session of its own.
     [Fact]

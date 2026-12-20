@@ -45,7 +45,10 @@ public class PlanBenchmarkTests(PostgresServer postgres) : IAsyncLifetime
 
             Assert.Equal(Carried("/sessions/benchmarks"), Back(await Open("/sessions/benchmarks/fran")));
             var filled = await browser.Post(Carried("/sessions/benchmarks/fran"), await browser.AntiforgeryToken("/sessions/new"), ("version", "rx"));
-            Assert.Equal(Carried(Form), filled.Headers.Location!.OriginalString);
+            // The short pages (#797), whose arrow leads to the version, as that of the long form does.
+            const string Filled = "/sessions/new/filled?benchmark=fran&version=rx";
+            Assert.Equal(Carried("/sessions/benchmarks/fran?version=rx"), (await Open(Filled)).QuerySelector("[data-step=end] [data-back]")!.GetAttribute("href"));
+            Assert.Equal(Carried(Filled), filled.Headers.Location!.OriginalString);
             Assert.Equal(Carried("/sessions/benchmarks/fran?version=rx"), Back(await Open(Form)));
             Assert.Equal(Carried("/sessions/benchmarks"), (await browser.Get(Carried("/sessions/new?benchmark=nope&version=rx"))).Headers.Location!.OriginalString);
         }

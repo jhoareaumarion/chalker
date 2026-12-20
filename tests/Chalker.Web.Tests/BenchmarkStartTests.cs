@@ -89,7 +89,7 @@ public class BenchmarkStartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["21-15-9 Thruster, Pull-up", "21-15-9 Thruster; 12-9-6 Pull-up", "21-15-9 Thruster, Ring row"], page.QuerySelectorAll("[data-version-text]").Select(s => s.TextContent));
         Assert.Equal("rx", page.QuerySelector("input[name=version]:checked")!.GetAttribute("value"));
         Assert.Equal(["Pas encore fait", "Pas encore fait", "Pas encore fait"], page.QuerySelectorAll("fieldset .card .small:last-child").Select(s => s.TextContent));
-        Assert.Equal("Remplir la séance", page.QuerySelector(".actionbar button")!.TextContent.Trim());
+        Assert.Equal("Continuer", page.QuerySelector(".actionbar button")!.TextContent.Trim());
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public class BenchmarkStartTests(PostgresServer postgres) : IAsyncLifetime
         var response = await browser.Post("/sessions/benchmarks/fran", await browser.AntiforgeryToken("/sessions/benchmarks/fran"), ("version", "scaled"), ("Sex", "women"));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/sessions/new?benchmark=fran&version=scaled", response.Headers.Location!.OriginalString);
+        Assert.Equal("/sessions/new/filled?benchmark=fran&version=scaled", response.Headers.Location!.OriginalString);
         Assert.Equal(Sex.Women, await StoredLoads("athlete-a"));
         var profile = await (await browser.Get("/profile")).ReadHtml();
         Assert.Equal("women", profile.QuerySelector("input[name=Sex]:checked")!.GetAttribute("value"));
@@ -143,6 +143,53 @@ public class BenchmarkStartTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         Assert.Equal(HttpStatusCode.NotFound, (await browser.Get("/sessions/benchmarks/nope")).StatusCode);
+    }
+
+    // #797: the short pages, sent back as the script does when nothing but the score is given. Every version of the catalogue
+    // opens there, and is still the benchmark as prescribed.
+    [Fact]
+    public async Task Every_version_opens_in_the_short_pages_and_is_saved_as_prescribed()
+    {
+        var browser = await ChosenBrowser("women");
+        var catalogue = _app.Services.GetRequiredService<BenchmarkCatalogue>();
+        var day = DateOnly.FromDateTime(_app.Time.GetUtcNow().UtcDateTime).AddDays(2);
+        var opened = 0;
+        foreach (var benchmark in catalogue.All)
+        {
+            foreach (var version in benchmark.Versions)
+            {
+                var path = $"/sessions/new/filled?benchmark={benchmark.Key}&version={BenchmarkCatalogue.Code(version.Level)}";
+                var response = await browser.Get(path);
+                Assert.Equal((path, HttpStatusCode.OK), (path, response.StatusCode));
+                var form = (await response.ReadHtml()).QuerySelector("#steps-form")!;
+                var fields = System.Text.Json.JsonElement.Parse(form.GetAttribute("data-session")!).GetProperty("parts")[0].GetProperty("fields").EnumerateArray().Select(f => ($"Parts[0].{f[0].GetString()}", f[1].GetString()!));
+                var saved = await browser.Post(path, form.QuerySelector("input[name=__RequestVerificationToken]")!.GetAttribute("value")!, [("Date", $"{day:yyyy-MM-dd}T18:30"), ("Steps", "{}"), .. fields]);
+                Assert.Equal((path, HttpStatusCode.Redirect), (path, saved.StatusCode));
+                var page = await (await browser.Get(saved.Headers.Location!.OriginalString)).ReadHtml();
+                Assert.Contains(benchmark.Name, page.QuerySelector("main")!.TextContent, StringComparison.Ordinal);
+                Assert.Empty(page.QuerySelectorAll("main .tag-modified"));
+                opened++;
+            }
+        }
+
+        Assert.Equal(42, opened);
+    }
+
+    [Fact]
+    public async Task The_short_pages_open_on_the_date_and_the_score_of_the_version()
+    {
+        var browser = await ChosenBrowser("men");
+
+        var page = await (await browser.Get("/sessions/new/filled?benchmark=fran&version=rx&from=sessions")).ReadHtml();
+
+        var form = page.QuerySelector("#steps-form")!;
+        Assert.Equal("new", form.GetAttribute("data-edit"));
+        var session = System.Text.Json.JsonElement.Parse(form.GetAttribute("data-session")!);
+        Assert.Equal(("Benchmark · Fran · Rx", "end"), (session.GetProperty("title").GetString(), session.GetProperty("opens").GetString()));
+        Assert.Equal("Fran · Rx", session.GetProperty("parts")[0].GetProperty("attempt").GetString());
+        Assert.Equal("/sessions/benchmarks/fran?version=rx&from=sessions", page.QuerySelector("[data-step=end] [data-back]")!.GetAttribute("href"));
+        Assert.Equal("0;url=/sessions/new?benchmark=fran&version=rx&from=sessions", page.QuerySelector("noscript meta")!.GetAttribute("content"));
+        Assert.Contains("ta séance sera marquée « modifié »", page.QuerySelector("[data-attempt-hint]")!.TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -230,6 +277,8 @@ public class BenchmarkStartTests(PostgresServer postgres) : IAsyncLifetime
         var unknown = await browser.Get("/sessions/new?benchmark=nope&version=rx");
         var noVersion = await browser.Get("/sessions/new?benchmark=fran");
 
+        Assert.Equal("/sessions/benchmarks/fran?version=scaled", (await browser.Get("/sessions/new/filled?benchmark=fran&version=scaled")).Headers.Location!.OriginalString);
+        Assert.Equal("/sessions/benchmarks", (await browser.Get("/sessions/new/filled?benchmark=nope&version=rx")).Headers.Location!.OriginalString);
         Assert.Equal("/sessions/benchmarks/fran?version=scaled", unchosen.Headers.Location!.OriginalString);
         Assert.Equal("/sessions/benchmarks", unknown.Headers.Location!.OriginalString);
         Assert.Equal("/sessions/benchmarks", noVersion.Headers.Location!.OriginalString);

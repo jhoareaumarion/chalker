@@ -2,13 +2,13 @@
 @model FilledModel
 @inject IStringLocalizer<Sessions> T
 @{
-    ViewData["Title"] = T["Filled.Again"].Value;
+    ViewData["Title"] = Model.Title;
     ViewData["Nav"] = "sessions";
 }
 <noscript>
 <meta http-equiv="refresh" content="0;url=@Model.FullUrl">
 <div class="stack">
-<div class="back-title"><partial name="_Back" model="Model.FormBackUrl" /><h1>@T["Filled.Again"]</h1></div>
+<div class="back-title"><partial name="_Back" model="Model.FormBackUrl" /><h1>@Model.Title</h1></div>
 <div class="alert" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><p class="alert-body">@T["Steps.NoScript"]</p></div>
 <a class="btn btn-primary btn-block" href="@Model.FullUrl">@T["Steps.NoScript.Form"]</a>
 </div>

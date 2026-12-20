@@ -5,6 +5,10 @@
 @* The page of one part, of a session being corrected (#767) or opened already filled (#796). steps-edit.js draws it. *@
 <section class="stack" data-step="part" hidden>
 <partial name="_StepHead" model='new StepHead(Model.FormBackUrl, "")' />
+@if (Model is FilledModel)
+{
+<p class="hint" data-attempt-hint hidden>@T["Filled.Benchmark.Hint"]</p>
+}
 <ul class="list" data-time><li><a class="row" href="#"><span class="row-main"><span class="row-title">@T["Steps.Duration"]</span><br><span class="muted small num" data-time-said></span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a></li></ul>
 <div class="stack" data-groups-of></div>
 <p class="hint" data-alone-hint hidden>@T["Steps.Round.MaxHint"]</p>

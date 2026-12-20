@@ -15,9 +15,9 @@ internal static class BenchmarkPages
     public static string Versions(string key, BenchmarkLevel? version = null) =>
         $"{Catalogue}/{key}" + (version is { } level ? $"?version={BenchmarkCatalogue.Code(level)}" : "");
 
-    /// <summary>The ordinary session form, filled with one version of a benchmark.</summary>
+    /// <summary>A new session in the short pages, filled with one version of a benchmark (#797); without script, the long form.</summary>
     public static string Form(string key, BenchmarkLevel version) =>
-        $"/sessions/new?benchmark={key}&version={BenchmarkCatalogue.Code(version)}";
+        $"{FilledModel.Path}?benchmark={key}&version={BenchmarkCatalogue.Code(version)}";
 }
 
 /// <summary>The saved attempts of benchmarks, as <see cref="BenchmarkComparison.Attempt"/>s, which order and compare them (#9).</summary>

@@ -12,8 +12,8 @@ namespace Chalker.Web.Pages.Sessions;
 /// <summary>
 /// Step 2 of a session started from a benchmark (#601, ADR 0047, #624): one card per version with the loads of the
 /// athlete's « Homme » or « Femme » choice and their best result of that version. Without a choice the page asks first,
-/// and « Remplir la séance » is refused until they answer; the answer is kept as their choice, the one Profil shows.
-/// Nothing else is saved: the button leads to the ordinary form, filled from the catalogue.
+/// and « Continuer » is refused until they answer; the answer is kept as their choice, the one Profil shows.
+/// Nothing else is saved: the button leads to the short pages of a session, filled from the catalogue.
 /// </summary>
 internal sealed class BenchmarkVersionsModel(ChalkerDbContext db, BenchmarkCatalogue catalogue, PartText partText, IStringLocalizer<Resources.Sessions> text) : PageModel
 {

@@ -1975,7 +1975,7 @@
     <value>Choisis Homme ou Femme pour remplir les charges.</value>
   </data>
   <data name="Bench.Fill" xml:space="preserve">
-    <value>Remplir la séance</value>
+    <value>Continuer</value>
   </data>
   <data name="Benchmark.Name" xml:space="preserve">
     <value>{0} · {1}</value>
@@ -2912,6 +2912,12 @@
   </data>
   <data name="Steps.Waiting.Erase" xml:space="preserve">
     <value>L’effacer et continuer</value>
+  </data>
+  <data name="Filled.Benchmark" xml:space="preserve">
+    <value>Benchmark · {0}</value>
+  </data>
+  <data name="Filled.Benchmark.Hint" xml:space="preserve">
+    <value>Si tu changes le WOD, ta séance sera marquée « modifié ».</value>
   </data>
   <data name="Filled.Again" xml:space="preserve">
     <value>Refaire une séance</value>
