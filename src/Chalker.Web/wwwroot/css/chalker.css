@@ -2083,3 +2083,4 @@ body:has(.editing-band:not([hidden])) { background: var(--info-bg); animation: e
 select.set-edit-n { width: 4.5rem; }
 .set-edit > .btn { margin-left: auto; border-color: transparent; }
 .set-edit > .btn:disabled { opacity: 0.35; }
+.set-edit-warm { flex-basis: 100%; margin-left: 1.75rem; }

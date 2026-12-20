@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text.Json;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using Chalker.Domain;
@@ -485,9 +486,12 @@ public class LiftRenfoTests(PostgresServer postgres) : IAsyncLifetime
         // Changing a plan of a later day still asks for the load of the hold, with no word on where it comes from.
         saved = await Submit(browser, path, page, ("Date", Minute(LocalNow.AddDays(1))));
         id = Html.SessionId(saved.Headers.Location!.OriginalString);
-        var edited = (await Page(browser, $"/sessions/{id}/edit")).QuerySelector("main .mv-item[data-name='Front rack hold']")!;
-        Assert.Equal(("30 à 45 s", load), (edited.GetAttribute("data-hold"), edited.QuerySelector(".set-value input")!.GetAttribute("value") ?? ""));
-        Assert.Null(edited.QuerySelector("[data-hold-hint]"));
+        var edited = await Page(browser, $"/sessions/{id}/edit");
+        var hold = JsonElement.Parse(edited.QuerySelector("#steps-form")!.GetAttribute("data-session")!).GetProperty("parts").EnumerateArray()
+            .SelectMany(p => p.GetProperty("blocks")[0].GetProperty("lines").EnumerateArray()).Single(l => l.TryGetProperty("name", out var name) && name.GetString() == "Front rack hold");
+        Assert.Equal((true, """["kg"]"""), (hold.GetProperty("hold").GetBoolean(), hold.GetProperty("cols").GetRawText()));
+        Assert.All(hold.GetProperty("rows").EnumerateArray(), row => Assert.Equal(load, row.GetProperty("v")[0].GetString()));
+        Assert.Equal("30 à 45 s", edited.QuerySelector("[data-step=sets] [data-hold] strong")!.TextContent);
     }
 
     /// <summary>The proposal of this address, its last support replaced by a Front rack hold when it holds none.</summary>

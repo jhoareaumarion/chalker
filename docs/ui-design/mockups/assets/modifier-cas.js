@@ -143,7 +143,7 @@
         var n = i + 1, f = function (k, v, u, label) { return '<input class="input input-num set-edit-n" type="text" inputmode="' + (k === 'kg' ? 'decimal' : 'numeric') + '" maxlength="5" autocomplete="off" data-k="' + k + '" data-i="' + i + '" value="' + esc(v) + '" aria-label="Série ' + n + '&#160;: ' + label + '" /><span class="unit">' + u + '</span>'; };
         return '<li class="set-edit"><span class="set-edit-i num" aria-hidden="true">' + n + '</span>' + f('v', s.v, unit, unit) + (loaded ? f('kg', s.kg || '', 'kg', 'charge') : '')
           + '<button type="button" class="btn btn-ghost btn-icon btn-danger" data-drop="' + i + '" aria-label="Retirer la série ' + n + '"' + (sets.length === 1 ? ' disabled' : '') + '>' + icon('trash') + '</button>'
-          + (warm ? '<label class="check mock-set-warm"><input type="checkbox" data-k="warm" data-i="' + i + '"' + (s.warm ? ' checked' : '') + ' aria-label="Série ' + n + '&#160;: échauffement" /> <span>Échauffement</span></label>' : '') + '</li>';
+          + (warm ? '<label class="check set-edit-warm"><input type="checkbox" data-k="warm" data-i="' + i + '"' + (s.warm ? ' checked' : '') + ' aria-label="Série ' + n + '&#160;: échauffement" /> <span>Échauffement</span></label>' : '') + '</li>';
       }).join('');
       $('[data-more-set]').disabled = sets.length >= 20;
     };

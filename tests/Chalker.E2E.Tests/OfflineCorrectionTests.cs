@@ -158,6 +158,8 @@ public sealed class OfflineCorrectionTests(PostgresServer postgres)
         var page = phone.Page;
         await phone.WaitForTheWorker();
         await page.Visit("/sessions/plan?skill=ring-row");
+        // To come: one whose day has come opens on its score, in the steps (#770).
+        await page.Locator("#date").FillAsync(StepsTests.InDays(phone, 2));
         await page.GetByRole(AriaRole.Button, new() { Name = "Planifier" }).ClickAsync();
         await page.WaitForURLAsync(Script.SessionPage);
         var id = await SessionId(phone);
