@@ -1,6 +1,6 @@
 # 0053. « Libre » is the session form shown one step at a time; a part gains rounds by block, a buy-in, durations, a % of 1RM and a rest
 
-- Status: accepted by the owner on 2026-12-19, with the four points at its end; amended the same day by the owner, on the mockup (#740): the date and the scores are one step
+- Status: accepted by the owner on 2026-12-19, with the four points at its end; amended the same day by the owner, on the mockup (#740): the date and the scores are one step; amended by [0054](0054-correct-a-session-step-by-step.md) on 2026-12-20 (the steps correct a session too, and hold more than « Libre » makes)
 - Date: 2026-12-19
 - Issues: #739, for #740 to #750 (epic #738)
 - Amends: [0006](0006-session-parts-in-one-table.md) (a seventh type of part; the score of a capped For Time), [0015](0015-structured-movement-lines.md) and [0019](0019-sets-on-movement-lines.md) (what a line says), [0017](0017-force-part-several-lifts-and-a-cap.md) (a prescribed % on a set), [0032](0032-run-a-planned-session.md) (a rest the athlete planned), [0047](0047-benchmarks.md) (comparing capped attempts, and AMRAPs scored in reps) and [0052](0052-one-new-session-button.md) (what « Libre » opens)

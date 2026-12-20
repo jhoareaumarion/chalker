@@ -143,6 +143,7 @@ ADR 0053, mockup #740. One question per page, in the manner of the preparation o
 | `wod-libre-renfo-2-mouvement.html` | Renfo 2: a movement in reps or in time: The choice, then the count or the duration, and the load. | #746 |
 | `wod-libre-repos.html` | Rest: One page: minutes and seconds, or one tap. | #747 |
 | `duree-roue.html` | The duration wheel, its three cases: Minutes, seconds, or both; it scrolls on its whole width. `assets/duree.css` only colours the areas that scroll, for the review. | #773 |
+| `home-muscle-review.html`, `muscle-review.html`, `lift.html`, `seance-page.html` | In the dark theme, every muscle map is darker for more, as in the light theme, on a light grey silhouette. The values are in the design system's `tokens.css`. | #778, #779 |
 | `wod-libre-texte.html` | Free text: The part without fields. | #748 |
 | `wod-libre-parties.html` | The parts entered so far: One card per part, with the movement tiles and the arrows of the sessions list. | #742 |
 | `wod-libre-fin-amrap.html` | End of an AMRAP: rounds + reps: Date and score on one page; the unfinished round by movement. | #741 |

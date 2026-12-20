@@ -19,8 +19,9 @@ jobs:
   changes:
     # Whether the change needs the app (#483), and on main the version this run releases (ADR 0050). A change to
     # documentation only (docs/, the mockups and the design system included, and Markdown at the root) runs the
-    # design-system check alone. test and image stay the required checks: their skipped steps, and a skipped job,
-    # count as passed. A pull request compares with its base; a run on main with the newest version tag.
+    # checks job alone, without the app. test and image stay the required checks: test gathers the results of the
+    # test jobs, and a skipped image counts as passed. A pull request compares with its base; a run on main with the
+    # newest version tag.
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -72,7 +73,8 @@ jobs:
         run: |
           if [ "$APP" = true ] || [ -n "$VERSION" ]; then echo app=true; else echo app=false; fi >> "$GITHUB_OUTPUT"
 
-  test:
+  checks:
+    # What needs neither PostgreSQL nor a browser. A change to documentation only stops after the design system.
     needs: changes
     runs-on: ubuntu-latest
     permissions:
@@ -99,35 +101,83 @@ jobs:
       - name: Format
         if: needs.changes.outputs.app == 'true'
         run: dotnet format --no-restore --verify-no-changes
-      - name: Build
+      - name: Domain tests
         if: needs.changes.outputs.app == 'true'
-        run: dotnet build --no-restore --configuration Release
-      # One server started beforehand, not one per test project (Testcontainers): a container created or removed
-      # while the browser tests run changes the machine's interfaces, and Chromium then drops the loads under way
-      # with ERR_NETWORK_CHANGED.
+        run: dotnet test --project tests/Chalker.Domain.Tests --configuration Release
+
+  app-tests:
+    # One runner each, so that the suites do not share a processor. Each builds its own project: they run at the same
+    # time, and handing a common build over takes longer than it saves.
+    # The browser tests are split by the first letter of their class, so that the halves take about the same time
+    # (#787). The second half is all that the first leaves out, so a new class always runs.
+    name: ${{ matrix.name }}
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: web
+            project: tests/Chalker.Web.Tests
+          - name: e2e-1
+            project: tests/Chalker.E2E.Tests
+            filter: --filter-class "Chalker.E2E.Tests.C*" "Chalker.E2E.Tests.O*" "Chalker.E2E.Tests.S*"
+          - name: e2e-2
+            project: tests/Chalker.E2E.Tests
+            filter: --filter-not-class "Chalker.E2E.Tests.C*" "Chalker.E2E.Tests.O*" "Chalker.E2E.Tests.S*"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build
+        run: dotnet build ${{ matrix.project }} --configuration Release
+      # A server started beforehand, not by the tests (Testcontainers): a container created or removed while the
+      # browser tests run changes the machine's interfaces, and Chromium then drops the loads under way with
+      # ERR_NETWORK_CHANGED.
       # The image comes from Google's Docker Hub mirror: Docker Hub pulls fail from the hosted runners (#587).
       - name: Start PostgreSQL
-        if: needs.changes.outputs.app == 'true'
         run: |
           docker run --detach --name postgres --publish 5432:5432 --env POSTGRES_PASSWORD=chalker \
             --tmpfs /var/lib/postgresql mirror.gcr.io/library/postgres:18 -c max_connections=500 -c fsync=off
           timeout 60 sh -c 'until docker exec postgres pg_isready --host localhost --quiet; do sleep 1; done'
       # The E2E tests install Chromium when it is missing (Phone.Open): 340 MB and about 45 s at each run without it.
       - name: Playwright version
-        if: needs.changes.outputs.app == 'true'
+        if: startsWith(matrix.name, 'e2e')
         id: playwright
         run: echo "version=$(grep -oP 'Include="Microsoft\.Playwright" Version="\K[^"]+' Directory.Packages.props)" >> "$GITHUB_OUTPUT"
       - name: Playwright browsers
-        if: needs.changes.outputs.app == 'true'
+        if: startsWith(matrix.name, 'e2e')
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Test
-        if: needs.changes.outputs.app == 'true'
-        run: dotnet test --no-build --configuration Release
+        run: dotnet test --project ${{ matrix.project }} --no-build --configuration Release ${{ matrix.filter }}
         env:
           CHALKER_TEST_POSTGRES: Host=localhost;Username=postgres;Password=chalker
+
+  test:
+    # The required check: passes only when all the jobs above did. It always runs, because GitHub counts a skipped
+    # check as passed. app-tests may be skipped only when the change does not need the app.
+    needs: [changes, checks, app-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CHECKS: ${{ needs.checks.result }}
+          APP_TESTS: ${{ needs.app-tests.result }}
+          APP: ${{ needs.changes.outputs.app }}
+        run: |
+          echo "changes: $CHANGES, checks: $CHECKS, app-tests: $APP_TESTS, app: $APP"
+          test "$CHANGES" = success && test "$CHECKS" = success
+          if [ "$APP" = true ]; then test "$APP_TESTS" = success; else test "$APP_TESTS" = skipped; fi
 
   image:
     # Runs beside the tests; publish waits for both. Skipped for documentation alone, and with it publish, tag and

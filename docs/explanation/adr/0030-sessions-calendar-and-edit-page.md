@@ -1,6 +1,6 @@
 # 0030. A calendar over the sessions list; a session is edited on its own page
 
-- Status: accepted by the owner on 2026-12-15
+- Status: accepted by the owner on 2026-12-15; amended by [0054](0054-correct-a-session-step-by-step.md) on 2026-12-20 (the edit page holds the steps, opened on the session)
 - Date: 2026-12-13
 - Issues: #211
 - Supersedes the editing in place of #102
