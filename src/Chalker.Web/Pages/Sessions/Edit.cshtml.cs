@@ -119,7 +119,7 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
     {
         await LoadMaxes(session.PerformedOn);
         Heading = string.Join(" + ", text.Names(session.PlannedSkills, await Db.PlannedLiftNames(session.PlannedLifts), session.Parts.OrderBy(p => p.Position), p => text.Title(p)));
-        SessionJson = SessionSteps.Of(session, Choices, lift => (MaxOf(lift), IsEstimated(lift))) is { } parts
+        SessionJson = SessionSteps.Of(session, Choices, lift => (MaxOf(lift), IsEstimated(lift)), part => text.BenchmarkOf(part) is { } of ? text.BenchmarkName(of.Benchmark, of.Version) : null) is { } parts
             ? System.Text.Json.JsonSerializer.Serialize(new { parts, date = session.PerformedOn.ToDateTime(session.PerformedAt).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture), rpe = session.Rpe?.ToString(System.Globalization.CultureInfo.InvariantCulture), notes = session.Notes ?? "" }, System.Text.Json.JsonSerializerOptions.Web)
             : null;
     }

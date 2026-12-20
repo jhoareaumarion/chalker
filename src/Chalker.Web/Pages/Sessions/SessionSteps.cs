@@ -83,6 +83,11 @@ internal static class SessionSteps
         /// <summary>The warm-up mark, null when the page of the part does not offer it: on a Renfo, or where it was set.</summary>
         public bool? Warm { get; init; }
 
+        /// <summary>The benchmark this part is an attempt of and its version, « Fran · Rx »; null for another part (#771).</summary>
+        public string? Attempt { get; init; }
+
+        public IReadOnlyList<string[]> Marks { get; init; } = [];
+
         /// <summary>Whether a set of a Force part was a warm-up.</summary>
         public bool WarmSets { get; init; }
 
@@ -101,19 +106,33 @@ internal static class SessionSteps
     }
 
     /// <summary>The parts of a session, or null when the steps cannot show one of them yet: the long form then opens.</summary>
-    public static IReadOnlyList<Part>? Of(Session session, MovementChoices choices, Func<MovementChoice, (string Max, bool Estimated)> maxOf)
+    public static IReadOnlyList<Part>? Of(Session session, MovementChoices choices, Func<MovementChoice, (string Max, bool Estimated)> maxOf, Func<SessionPart, string?> attemptOf)
     {
-        var parts = session.Parts.OrderBy(p => p.Position).Select(p => CanShow(p) ? PartOf(p, session.IsPlanned, choices, maxOf) : null).ToList();
+        var parts = session.Parts.OrderBy(p => p.Position).Select(p => PartOf(p, session.IsPlanned, choices, maxOf, attemptOf(p))).ToList();
         return parts.Contains(null) ? null : [.. parts.Select(p => p!)];
     }
 
-    /// <summary>What no step shows yet, on a part as a whole; each story of #754 takes lines away, #772 the last.</summary>
-    private static bool CanShow(SessionPart part) =>
-        (part.Times == 1 || part is AmrapPart or EmomPart or AccessoryPart { BlockRounds: null })
-        // #771: what a part was made from or for.
-        && part.BenchmarkKey is null && part.SourceKind != PartSource.Image && part is not StrengthPart { FirstPrSearch: true };
+    /// <summary>What a part was made from or for, which no page changes and each save gives back (#771).</summary>
+    private static List<string[]> MarksOf(PartForm form)
+    {
+        var marks = new List<string[]>();
+        void Mark(string name, string? value)
+        {
+            if (value is not null)
+            {
+                marks.Add([name, value]);
+            }
+        }
 
-    private static Part? PartOf(SessionPart part, bool planned, MovementChoices choices, Func<MovementChoice, (string Max, bool Estimated)> maxOf)
+        Mark(nameof(form.SourceText), form.SourceText);
+        Mark(nameof(form.SourceType), form.SourceType);
+        Mark(nameof(form.BenchmarkKey), form.BenchmarkKey);
+        Mark(nameof(form.BenchmarkVersion), form.BenchmarkVersion);
+        Mark(nameof(form.FirstPrSearch), form.FirstPrSearch ? "true" : null);
+        return marks;
+    }
+
+    private static Part? PartOf(SessionPart part, bool planned, MovementChoices choices, Func<MovementChoice, (string Max, bool Estimated)> maxOf, string? attempt)
     {
         var form = PartForm.From(part);
         var made = part switch
@@ -127,6 +146,8 @@ internal static class SessionSteps
         {
             Words = part is StrengthPart { Note: var note } ? note : part is FreeFormPart ? null : part.Description,
             Warm = part.IsWarmup || part is AccessoryPart ? part.IsWarmup : null,
+            Attempt = attempt,
+            Marks = MarksOf(form),
             Fields = PartFormFields.Of(form),
         };
     }
@@ -199,7 +220,7 @@ internal static class SessionSteps
             case ForTimePart forTime when forTime.TimeCapSeconds is null || WholeMinutes(forTime.TimeCapSeconds) is not null:
                 var capped = WholeMinutes(forTime.TimeCapSeconds);
                 var score = new Score(Outcome: forTime.Outcome == ForTimeOutcome.Capped ? "capped" : "finished", Time: forTime.TimeSeconds is { } time ? PartText.Duration(time) : "", Missing: Text(forTime.RepsMissing)) { Done = forTime.RepsAtCap is { } reps ? Text(reps) : null };
-                return new Part("for_time") { WithCap = capped is not null, Cap = capped ?? "15", Blocks = BlocksOf(part, saved, rounds, "1"), Score = score };
+                return new Part("for_time") { Times = Text(forTime.Times), WithCap = capped is not null, Cap = capped ?? "15", Blocks = BlocksOf(part, saved, rounds, "1"), Score = score };
             case AccessoryPart:
                 return new Part("accessory") { Blocks = BlocksOf(part, saved, rounds, Text(part.Times)), BySets = bySets };
             default:

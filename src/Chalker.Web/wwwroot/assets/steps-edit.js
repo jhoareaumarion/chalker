@@ -108,8 +108,8 @@ const correctSteps = (flow) => {
   const unbroken = (words) => words.replace(/(\d) (?=[a-z×])/g, '$1\u00a0').replace(/× (?=\d)/g, '×\u00a0');
   // « 15 Wall ball – 9 kg », « Echo bike – 15 cal », as the page of the session says them.
   const nameOf = (line) => (line.rests ? typeName('rest') : line.name);
-  const wordsOf = (line) => {
-    if (line.rests || line.rows || Number(line.series ?? 1) > 1) return unbroken([nameOf(line), said(line)].filter(Boolean).join(' – '));
+  const wordsOf = (line, dashed) => {
+    if (line.rests || line.rows || Number(line.series ?? 1) > 1) return unbroken([nameOf(line), said(line, false, dashed)].filter(Boolean).join(' – '));
     const load = line.load && line.value ? `${line.value} ${loadUnit(line.load)}${line.pair ? ' ×2' : ''}` : '';
     const first = line.max ? `${text.textMax} ${line.name}` : line.count === 'reps' ? `${line.n} ${line.name}`
       : `${line.name} – ${line.count === 's' ? clock(Number(line.seconds)) : `${line.n} ${line.count}`}`;
@@ -120,13 +120,13 @@ const correctSteps = (flow) => {
     const rounds = whole(block.rounds, 1, 99) ?? 1;
     return format(rounds === 1 ? text.textBlockOne : text.textBlockOther, rounds);
   };
-  const listOf = (title, lines) => {
+  const listOf = (title, lines, dashed) => {
     const list = document.createElement('ul');
     list.className = 'movement-lines';
     list.append(...lines.map((line) => {
       const item = copy('edit-line');
       draw(item, line);
-      $('.line-body', item).textContent = wordsOf(line);
+      $('.line-body', item).textContent = wordsOf(line, dashed);
       return item;
     }));
     if (!title) return [list];
@@ -175,11 +175,11 @@ const correctSteps = (flow) => {
     if (inBlocks(part)) {
       const blocks = part.blocks.filter((block) => block.lines.length > 0);
       const plain = blocks.length === 1 && (whole(blocks[0].rounds, 1, 99) === 1 || (isRenfo(part) && soleRounds(part) > 1));
-      return blocks.flatMap((block, b) => listOf(plain ? '' : b === 0 ? roundsOf(block) : format(text.textBlockThen, roundsOf(block)), block.lines));
+      return blocks.flatMap((block, b) => listOf(plain ? '' : b === 0 ? roundsOf(block) : format(text.textBlockThen, roundsOf(block)), block.lines, part.attempt));
     }
     const buyIn = buyInOf(part);
     if (lineCount(part) === 0) return [];
-    return buyIn.length === 0 ? listOf('', part.lines)
+    return buyIn.length === 0 ? listOf('', part.lines, part.attempt)
       : [...listOf(text.textBuyInHead, buyIn), ...listOf(isMax(part) ? text.textThenRound : text.textARound, part.lines)];
   };
 
@@ -263,19 +263,18 @@ const correctSteps = (flow) => {
   // --- One part ---------------------------------------------------------------------------------------------------
 
   const timeSaid = (part) => {
-    if (isForTime(part)) return part.withCap ? format(text.textCapSaid, part.cap) : text.textCapNone;
-    return [part.every ? everySaid(part) : format(text.textMinutes, part.duration), Number(part.times) > 1 ? format(text.textTimesDone, part.times) : ''].filter(Boolean).join(' · ');
+    return [isForTime(part) ? (part.withCap ? format(text.textCapSaid, part.cap) : text.textCapNone) : part.every ? everySaid(part) : format(text.textMinutes, part.duration), Number(part.times) > 1 ? format(text.textTimesDone, part.times) : ''].filter(Boolean).join(' · ');
   };
   const drawPart = () => {
     const part = state().parts[at().part];
     const root = section('part');
     clear(root);
-    $('h1', root).textContent = typeName(part.type);
+    $('h1', root).textContent = part.attempt ?? typeName(part.type);
     $('[data-time]', root).hidden = isRenfo(part);
     $('[data-time-said]', root).textContent = timeSaid(part);
     const full = lineCount(part) >= Number(text.maxLines) || (isForce(part) && forceSets(part) >= Number(text.maxSets));
     const groups = isForce(part) ? part.blocks.map((block, b) => ({ title: block.lift?.name ?? '', lines: block.lines, block: b, lift: block.lift }))
-      : part.bySets ? [{ title: text.textMoves, lines: part.blocks[0].lines, block: 0 }]
+      : part.bySets || (part.attempt && inBlocks(part)) ? [{ title: text.textMoves, lines: part.blocks[0].lines, block: 0 }]
       : inBlocks(part) ? part.blocks.map((block, b) => ({ title: format(text.textBlock, b + 1), lines: block.lines, block: b, rounds: block }))
         : [...(part.withBuyIn ? [{ title: text.textBuyInHead, lines: part.buyIn, list: 'buyIn' }] : []), { title: isEmom(part) ? (inTurn(part) ? '' : text.textMoves) : isMax(part) && part.withBuyIn ? text.textThenRound : text.textARound, lines: part.lines }];
     $('[data-groups-of]', root).replaceChildren(...groups.filter((group) => !isForce(part) || group.lift).map(({ title, lines, block, list, rounds }) => {
@@ -300,7 +299,7 @@ const correctSteps = (flow) => {
         if (isForce(part)) $('svg', $('[data-open-line]', row)).remove();
         else draw($('[data-open-line]', row), line);
         $('.row-title', row).textContent = name;
-        $('.mv-sum', row).textContent = isForce(part) ? format(text.textKg, line.load) : unbroken(said(line));
+        $('.mv-sum', row).textContent = isForce(part) ? format(text.textKg, line.load) : unbroken(said(line, false, part.attempt));
         $('[data-open-line]', row).addEventListener('click', (event) => {
           event.preventDefault();
           go({ ...there, step: isForce(part) ? 'series' : 'figures', line: i });
@@ -344,7 +343,7 @@ const correctSteps = (flow) => {
     }
     $('[data-alone-hint]', root).hidden = !isMax(part);
     const more = $('[data-new-group]', root);
-    more.hidden = part.bySets || (!inBlocks(part) && !isForce(part));
+    more.hidden = part.bySets || Boolean(part.attempt) || (!inBlocks(part) && !isForce(part));
     more.disabled = full || part.blocks.length >= Number(text.maxLines);
     $('span', more).textContent = isForce(part) ? more.dataset.lift : more.dataset.block;
   };
@@ -666,6 +665,7 @@ const correctSteps = (flow) => {
       if (step === 'end') return !validating ? text.textEdit : flow.ahead() ? text.textValidate : text.textValidateScore;
       const part = state().parts[p];
       const number = format(text.textPart, p + 1);
+      if (step === 'part' && part?.attempt) return [number, text.textBenchmark, typeName(part.type)].join(' · ');
       if (step === 'part' || !part) return number;
       return [number, typeName(part.type), ...(step === 'series' ? [part.blocks[block ?? 0].lift.name] : [])].join(' · ');
     },
