@@ -98,6 +98,15 @@ For a duration the athlete chooses, as in the steps of a WOD Libre (#740): the u
 - Scroll, tap a value, or use the keys: the column is a `role="spinbutton"` with its `aria-valuenow` and `aria-valuetext` (arrows: one step, Page up and Page down: five, Home and End: the bounds).
 - The tiles and the wheel always show the same value. A value the wheel has and the tiles do not leaves no tile chosen.
 
+### Wheel for a measurement
+
+For the height and the weight of the athlete (#827): the same `.wheel`, always one column. Height: whole centimetres. Weight: by 0,1 kg, "74,5" in one row, not a column for the kilos and one for the tenths (owner, 2026-12-20).
+
+- A weight is read on a scale, yet it is not typed like a time score: the wheel opens on the last weight, so the next one is a few notches away, and it goes by 0,1 kg, as most scales do.
+- The first weight may be 200 notches away: only then, tiles (50 to 120, by tens) above the wheel bring it near.
+- A wheel always shows a value. A measurement that can be left empty stays behind a closed `details.card.choice-group` that says "Ajouter" (the onboarding): opening it gives it a value, "Retirer" takes it back.
+- A load stays a typed field.
+
 ### Time typed as digits
 
 For a time read on a clock, to the second: the score of a For Time. One text input `.input-num.input-time` with a numeric keypad. Digits fill it from the right: 1342 reads 0:01, 0:13, 1:34, 13:42; erasing takes the last one away. Seconds above 59 are carried over on leaving the field (1:75 becomes 2:15). The hint gives an example.

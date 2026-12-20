@@ -73,11 +73,18 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `home.html` | Home after sign-in: date, display name, then the Skills section: one tile per skillset with its ring, "Ton niveau" and "À travailler" | #53, #168, #176 (shell: #17, #23) |
 | `home-first.html` | Home after the very first sign-in, with "Bienvenue": every tile at "Pas encore", the starting skills to work on | #53, #168 (shell: #17, #23) |
 | `section-blank.html` | Blank page of a tab whose feature is not built yet (here Séances): title and navigation only | #53 |
-| `profile.html` | Display name and join date, the settings rows grouped with their current value, sign-out | #23, #20 |
+| `profile.html` | Display name and join date, the settings rows grouped with their current value, « Sexe », height and weight, sign-out | #23, #20, #706, #827 |
 | `profile-run.html` | Run settings: countdown, bar, rest between parts | #267, #332, #333 |
 | `profile-standards.html` | Default box height, dumbbell and kettlebell | #98 |
 | `profile-time-zone.html` | Time zone | #124 |
 | `profile-notifications.html` | Notifications of this device: state, test, turn on or off | #215, #216 |
+| `profil-mesures-vide.html` | Profil before any height or weight is given | #827, #828 |
+| `profil-taille.html` | The height, one value, on the wheel | #827, #828 |
+| `profil-poids.html` | The weights, newest first, after a save | #827, #828 |
+| `profil-poids-ajout.html` | Add a weight, on the wheel | #827, #828 |
+| `profil-poids-erreur.html` | A weight refused: day to come | #827, #828 |
+| `profil-poids-modifier.html` | Correct a weight | #827, #828 |
+| `profil-poids-supprimer.html` | Delete a weight, confirmation | #827, #828 |
 | `profile-reset.html`, `profile-reset-confirm.html`, `profile-reset-done.html` | Reset my account: the entry set apart at the bottom of Profil, the confirmation dialog with the typed word, the signed-out page that leads to the onboarding | #553, #554 |
 | `access-denied.html` | 403 "no access" with sign-out button | #19 |
 | `signin-unavailable.html` | Sign-in unavailable | #17 |
@@ -320,8 +327,9 @@ ADR 0049, mockup #644: their cards, their validation and their run.
 | `benchmark-marquer-choix.html` | Mark: choose benchmark and version. Benchmarks of the part’s type, version bar. | #602 |
 | `benchmark-marquee.html` | Marked: first attempt. Success, the part titled Jackie · Rx, « Ce n’est pas un benchmark ». | #602, #9 |
 | `benchmark-profil.html` | Profil: « Sexe ». The bar and its line, nothing selected. | #624 |
-| `depart-0-profil.html` | Onboarding, step 1 of 3: « Ton profil ». « Sexe », required, nothing preselected. | #706, #707 |
-| `depart-0-profil-erreur.html` | Onboarding, step 1: refused, nothing chosen. | #706, #707 |
+| `depart-0-profil.html` | Onboarding, step 1 of 3: « Ton profil ». « Sexe », required, nothing preselected; height and weight, optional, behind rows that open a wheel (`assets/mesures.js`, mockup only). | #706, #707, #827, #836 |
+| `depart-0-profil-rempli.html` | Onboarding, step 1: the three answers given. | #827, #836 |
+| `depart-0-profil-erreur.html` | Onboarding, step 1: refused, no sex chosen. | #706, #707, #827, #836 |
 
 ### Rep-max PRs
 
