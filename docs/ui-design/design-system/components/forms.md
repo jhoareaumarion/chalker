@@ -77,11 +77,20 @@ The keyboard a phone shows is part of the design. Each field asks for the right 
 
 ## Duration
 
+Which field, decided by what the athlete does (#777):
+
+- **They choose a duration** (an AMRAP, a time cap, a rest, a movement in time): the tiles and the wheel.
+- **They copy a time from a clock** (the score of a For Time): the time typed as digits. Never the wheel, which goes by 5 s.
+- **A setting with a few values** (the countdown of the run): a `.seg`, one tap.
+- **The long session form** keeps its typed fields, below. It is going to disappear: nothing new is made for it, and no new page uses them.
+
+### Two fields, in the long form only
+
 Always two fields in one fieldset, minutes then seconds, inside `.duration`: input, "min", a decorative colon (`.duration-sep`, `aria-hidden`), input, "s". Each input has an `aria-label` made of the legend and the unit ("Durée : minutes"). The hint gives the bounds.
 
 ### Duration tiles and wheel
 
-For a duration the athlete chooses, as in the steps of a WOD Libre (#740): the usual values in one tap, any other on the wheel. Today's forms keep the two fields above.
+For a duration the athlete chooses, as in the steps of a WOD Libre (#740): the usual values in one tap, any other on the wheel. Only on a short page: on a long one, a finger going down the page would stop on the wheel and change a value.
 
 - **Tiles**: a `.seg.seg-values` with `.duration-tiles`, five minutes per row, or four times with `.duration-tiles-4`. The minutes offered (6, 8, 10, 12, 15, 16, 18, 20, 24, 30) divide by 2, 3, 4 or 5, the number of movements of most blocks.
 - **Wheel**: `.wheel` holds one `.wheel-unit` per unit: a hidden input with the value, a `.wheel-col` and the unit. The script fills the column; `.is-on` marks the value in the band. Seconds go by 5.
