@@ -1,6 +1,6 @@
 # 0044. The skill tree declares skills on the first arrival
 
-- Status: accepted by the owner on 2026-12-16; amended on 2026-12-18 by [0047](0047-benchmarks.md) (#707): a first step, « Ton profil », asks « Sexe » before the skills, so the flow has three steps and the skills are step 2
+- Status: accepted by the owner on 2026-12-16; amended on 2026-12-18 by [0047](0047-benchmarks.md) (#707): a first step, « Ton profil », asks « Sexe » before the skills, so the flow has three steps and the skills are step 2; amended on 2026-12-20 by [0057](0057-body-measurements.md) (#836): that step also asks height and weight, which can be left empty
 - Date: 2026-12-15
 - Issues: #445, for #446, #447 and #448 (epic #444); mockups #451 and #478
 - Amends: [architecture rules](../architecture.md) 9 and 12, for this mode only
