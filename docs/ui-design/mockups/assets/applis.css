@@ -1,0 +1,5 @@
+/* Mockup of the section « Applis et appareils » of Profil (#830). With #832 the rule becomes a class of chalker.css, with its specimen. */
+
+/* The logo of an application in place of its written name, in its own colours. They are made for a light ground, so it
+   sits on the same light tile in both themes; the width follows the height, whatever the logo. */
+[data-app-logo] { display: inline-block; box-sizing: content-box; height: 0.8125rem; margin-bottom: var(--s1); width: auto; padding: 0.3125rem 0.4375rem; vertical-align: middle; background: #ffffff; border: var(--border) solid var(--line-soft); border-radius: var(--radius-sm); }
