@@ -47,6 +47,11 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
 
     public short? WeeklyTarget { get; private set; }
 
+    public short? HeightCm { get; private set; }
+
+    /// <summary>The latest weight (#828); null when none was given.</summary>
+    public BodyWeight? LastWeight { get; private set; }
+
     /// <summary>Which settings page has just saved, if one has.</summary>
     [BindProperty(SupportsGet = true)]
     public bool Saved { get; set; }
@@ -62,6 +67,15 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
 
     [BindProperty(SupportsGet = true)]
     public bool SexSaved { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public bool HeightSaved { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public bool HeightRemoved { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public bool WeightDeleted { get; set; }
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -84,6 +98,8 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
         (Countdown, Bar, PartRest) = (athlete.CountdownSeconds, athlete.BarKg, athlete.PartRestSeconds);
         Sex = athlete.Sex;
         WeeklyTarget = athlete.WeeklyTarget;
+        HeightCm = athlete.HeightCm;
+        LastWeight = await Db.BodyWeights.AsNoTracking().OrderByDescending(w => w.MeasuredOn).FirstOrDefaultAsync();
         return Page();
     }
 

@@ -1,0 +1,36 @@
+@page "/profile/weight"
+@model WeightsModel
+@inject IStringLocalizer<Profile> T
+@inject IStringLocalizer<Common> Common
+@{
+    ViewData["Title"] = T["Weight.Label"].Value;
+    ViewData["Nav"] = "profile";
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    string Day(DateOnly date) => date.ToString(Common["Date.Short"], culture);
+    var message = Model.Deleted ? T["Weight.Deleted"].Value
+        : Model.Saved is not { } saved ? null
+        : Model.Replaced is { } replaced ? T["Weight.Replaced", saved, replaced].Value : T["Weight.Saved", saved].Value;
+}
+<div class="stack">
+<partial name="_SettingsTitle" model='T["Weight.Label"].Value' />
+@if (message is not null)
+{
+<div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><p class="alert-body">@message</p></div>
+}
+<p><span class="muted">@T["Weight.Last"]</span> <strong class="num">@T["Weight.KgOn", MeasureField.Kg(Model.Weights[0].WeightKg), Day(Model.Weights[0].MeasuredOn)]</strong></p>
+<ul class="list">
+@for (var i = 0; i < Model.Weights.Count; i++)
+{
+var weight = Model.Weights[i];
+var kg = MeasureField.Kg(weight.WeightKg);
+<li class="record" id="w-@(i + 1)"><p class="record-load">@T["Weight.Kg", kg]</p><p class="num nowrap">@Day(weight.MeasuredOn)</p><p class="record-note"></p><a class="text-link" href="/profile/weight/@weight.Id/edit" aria-label="@T["Weight.Correct.Name", Day(weight.MeasuredOn), kg]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Weight.Correct"]</a></li>
+}
+</ul>
+@if (Model.HasMore)
+{
+<a class="btn btn-block" href="/profile/weight?shown=@(Model.Shown + WeightsModel.PageSize)#w-@(Model.Shown + 1)">@T["Weight.More"]</a>
+}
+<div class="actionbar actionbar-above-tabs">
+<a class="btn btn-primary" href="/profile/weight/new"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Weight.New"]</a>
+</div>
+</div>

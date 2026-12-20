@@ -1,0 +1,29 @@
+@* A height or a weight (#828, ADR 0057). Without the script, a field to type; with it, the wheel and its tiles (wheel.js). *@
+@model MeasureField
+@inject IStringLocalizer<Profile> T
+@{
+    var label = T[Model.Key + ".Label"].Value;
+    var unit = T[Model.Key + ".Unit"].Value;
+    // The tile and the field agree on « 70,0 » once the script has filled it.
+    string Tile(int value) => Model.Tenths ? $"{value},0" : $"{value}";
+}
+<fieldset class="field" data-measure data-start="@Tile(Model.Start)"><legend class="label">@label</legend>
+<div class="with-unit" data-typed><input class="input input-num input-w6" type="text" id="@Model.Id" name="@Model.Key" value="@Model.Value" aria-label="@label" aria-describedby="@(Model.Id)-hint@(Model.Error is null ? "" : $" {Model.Id}-err")" aria-invalid="@(Model.Error is null ? null : "true")" inputmode="@(Model.Tenths ? "decimal" : "numeric")" maxlength="5" autocomplete="off"><span class="unit">@unit</span></div>
+@if (Model.Error is { } error)
+{
+<p class="error-msg" id="@(Model.Id)-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@error</span></p>
+}
+<p class="hint" id="@(Model.Id)-hint" data-typed>@T[Model.Key + ".Hint", Model.Min, Model.Max]</p>
+<div class="stack-sm" data-wheeled hidden>
+@if (Model.Tiles is { } tiles)
+{
+<div class="seg seg-values duration-tiles duration-tiles-4" role="group" aria-label="@T[Model.Key + ".Tiles"]">
+@foreach (var tile in tiles)
+{
+<div class="seg-item"><input type="radio" id="@(Model.Id)-@tile" name="@(Model.Key)Tile" value="@Tile(tile)" data-fill="@Model.Id" checked="@(tile == Model.Start && string.IsNullOrEmpty(Model.Value))"><label for="@(Model.Id)-@tile">@tile</label></div>
+}
+</div>
+}
+<div class="wheel" role="group" aria-label="@label"><div class="wheel-unit"><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="@T[Model.Key + ".Wheel"]" aria-valuemin="@Model.Min" aria-valuemax="@Model.Max" data-wheel="@Model.Id" data-by="1" data-part="@(Model.Tenths ? "tenths" : null)" data-text="@T[Model.Key + ".Spoken", "{0}"]"></div><span class="unit" aria-hidden="true">@unit</span></div></div>
+</div>
+</fieldset>

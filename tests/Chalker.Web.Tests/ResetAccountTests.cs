@@ -38,7 +38,7 @@ public class ResetAccountTests(PostgresServer postgres) : IAsyncLifetime
 
         var dialog = page.QuerySelector("dialog[data-reset-dialog]")!;
         Assert.Equal("Réinitialiser ton compte ?", dialog.QuerySelector("h2")!.TextContent);
-        Assert.Equal(["1 séance", "1 record", "1 skill acquis", "Tes réglages : séance, standards, fuseau horaire"], Lines(dialog));
+        Assert.Equal(["1 séance", "1 record", "1 skill acquis", "Ta taille et tes poids", "Tes réglages : séance, standards, fuseau horaire"], Lines(dialog));
         var form = dialog.QuerySelector("form[method=post][action='/profile/reset']")!;
         Assert.NotNull(form.QuerySelector("input[name=__RequestVerificationToken]"));
         Assert.Equal("Pour confirmer, tape EFFACER", form.QuerySelector("label[for=reset-word]")!.TextContent);
@@ -57,7 +57,7 @@ public class ResetAccountTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get("/profile/reset")).ReadHtml();
 
         Assert.Equal("Réinitialiser ton compte ?", page.QuerySelector("main h1")!.TextContent);
-        Assert.Equal(["0 séance", "2 records", "0 skill acquis", "Tes réglages : séance, standards, fuseau horaire"], Lines(page.QuerySelector("main")!));
+        Assert.Equal(["0 séance", "2 records", "0 skill acquis", "Ta taille et tes poids", "Tes réglages : séance, standards, fuseau horaire"], Lines(page.QuerySelector("main")!));
         Assert.False(page.QuerySelector("main button[type=submit]")!.HasAttribute("disabled"));
         Assert.Equal("/profile", page.QuerySelector("main .actionbar a")!.GetAttribute("href"));
     }
@@ -85,9 +85,9 @@ public class ResetAccountTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains("expires=Thu, 01 Jan 1970", cleared, StringComparison.OrdinalIgnoreCase);
 
         Assert.Null(await AthleteIdOrNull("reset-a"));
-        Assert.Equal(new OwnedCounts(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), await Owned(a));
+        Assert.Equal(new OwnedCounts(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), await Owned(a));
         Assert.Equal(before, await Owned(b));
-        Assert.True(before.Sessions > 0 && before.Records > 0 && before.Skills > 0 && before.Devices > 0 && before.Operations > 0 && before.SignIns > 0);
+        Assert.True(before.Sessions > 0 && before.Records > 0 && before.Skills > 0 && before.Devices > 0 && before.Operations > 0 && before.Weights > 0 && before.SignIns > 0);
 
         // The shared catalogue keeps every movement, the one the athlete added included, without its author.
         Assert.Equal(movements, await MovementCount());
@@ -173,9 +173,9 @@ public class ResetAccountTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(Authentication.FirstArrivalPath, callback.Headers.Location!.OriginalString);
         var fresh = await AthleteId("reset-again");
         Assert.NotEqual(old, fresh);
-        Assert.Equal(new OwnedCounts(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1), await Owned(fresh));
+        Assert.Equal(new OwnedCounts(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1), await Owned(fresh));
         var profile = await (await browser.Get("/profile")).ReadHtml();
-        Assert.Equal(["0 séance", "0 record", "0 skill acquis", "Tes réglages : séance, standards, fuseau horaire"], Lines(profile.QuerySelector("dialog")!));
+        Assert.Equal(["0 séance", "0 record", "0 skill acquis", "Ta taille et tes poids", "Tes réglages : séance, standards, fuseau horaire"], Lines(profile.QuerySelector("dialog")!));
     }
 
     /// <summary>A done session with a movement the athlete adds, a record sent by the outbox, an achieved skill and a device.</summary>
@@ -188,6 +188,8 @@ public class ResetAccountTests(PostgresServer postgres) : IAsyncLifetime
         var goal = _app.Services.GetRequiredService<SkillCatalogue>().Get("ring-row").Levels.Count.ToString(CultureInfo.InvariantCulture);
         var skill = await browser.Post("/skills/ring-row", token, ("Position", goal), ("Date", "2026-06-27"), ("Note", ""), ("Confirmed", "false"));
         Assert.Equal(HttpStatusCode.Redirect, skill.StatusCode);
+        var weight = await browser.Post("/profile/weight/new", token, ("Weight", "74,5"), ("Date", "2026-06-27"));
+        Assert.Equal(HttpStatusCode.Redirect, weight.StatusCode);
 
         var athlete = Guid.Parse(Assert.Single((await browser.Get("/profile")).Headers.GetValues("Chalker-Athlete")));
         await using var scope = _app.Services.CreateAsyncScope();
@@ -209,7 +211,7 @@ public class ResetAccountTests(PostgresServer postgres) : IAsyncLifetime
     private static List<string> Lines(AngleSharp.Dom.IElement scope) =>
         [.. scope.QuerySelectorAll("#reset-what li").Select(li => li.TextContent.Trim())];
 
-    private sealed record OwnedCounts(int Athletes, int Sessions, int Parts, int Lines, int Quantities, int Sets, int Records, int Skills, int Devices, int Operations, int SignIns);
+    private sealed record OwnedCounts(int Athletes, int Sessions, int Parts, int Lines, int Quantities, int Sets, int Records, int Skills, int Devices, int Operations, int Weights, int SignIns);
 
     /// <summary>Every row of the athlete, which only a test reads across athletes: the application's filter hides them without one.</summary>
     private async Task<OwnedCounts> Owned(Guid athlete)
@@ -228,6 +230,7 @@ public class ResetAccountTests(PostgresServer postgres) : IAsyncLifetime
             await db.SkillAchievements.IgnoreQueryFilters().CountAsync(s => s.AthleteId == athlete, cancel),
             await db.PushSubscriptions.IgnoreQueryFilters().CountAsync(s => s.AthleteId == athlete, cancel),
             await db.AppliedOperations.IgnoreQueryFilters().CountAsync(o => o.AthleteId == athlete, cancel),
+            await db.BodyWeights.IgnoreQueryFilters().CountAsync(w => w.AthleteId == athlete, cancel),
             await db.AuthSessions.CountAsync(s => s.AthleteId == athlete, cancel));
     }
 

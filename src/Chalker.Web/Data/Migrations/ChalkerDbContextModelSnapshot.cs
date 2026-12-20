@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219175916_RestPart";
+    public override string LastMigrationId => "20261220152430_BodyMeasurements";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -91,6 +91,10 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(200)")
                     .HasColumnName("display_name");
 
+                b.Property<short?>("HeightCm")
+                    .HasColumnType("smallint")
+                    .HasColumnName("height_cm");
+
                 b.Property<string>("Issuer")
                     .IsRequired()
                     .HasColumnType("text")
@@ -145,9 +149,53 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_athletes_default_kettlebell", "default_kettlebell_kg in (4, 8, 12, 16, 24, 32)");
 
+                        t.HasCheckConstraint("ck_athletes_height", "height_cm between 100 and 250");
+
                         t.HasCheckConstraint("ck_athletes_sex", "sex in ('women', 'men')");
 
                         t.HasCheckConstraint("ck_athletes_weekly_target", "weekly_target between 1 and 7");
+                    });
+            });
+
+        modelBuilder.Entity("Chalker.Domain.BodyWeight", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<TimeOnly?>("MeasuredAt")
+                    .HasColumnType("time without time zone")
+                    .HasColumnName("measured_at");
+
+                b.Property<DateOnly>("MeasuredOn")
+                    .HasColumnType("date")
+                    .HasColumnName("measured_on");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<decimal>("WeightKg")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasColumnName("weight_kg");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AthleteId", "MeasuredOn")
+                    .IsUnique();
+
+                b.ToTable("body_weights", t =>
+                    {
+                        t.HasCheckConstraint("ck_body_weights_weight", "weight_kg between 20 and 300");
                     });
             });
 
@@ -1209,6 +1257,15 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Chalker.Domain.AppliedOperation", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Chalker.Domain.BodyWeight", b =>
             {
                 b.HasOne("Chalker.Domain.Athlete", null)
                     .WithMany()

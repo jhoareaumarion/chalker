@@ -1,0 +1,17 @@
+@* The summary of a refused height or weight: its title, then one link per field. *@
+@model (string Title, IReadOnlyList<(string Field, string Message)> Errors)
+@if (Model.Errors.Count > 0)
+{
+<div class="alert alert-error error-summary" role="alert" aria-labelledby="err-h" tabindex="-1">
+<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg>
+<div class="alert-body">
+<p class="alert-title" id="err-h">@Model.Title</p>
+<ul>
+@foreach (var (field, message) in Model.Errors)
+{
+<li><a href="#@field">@message</a></li>
+}
+</ul>
+</div>
+</div>
+}

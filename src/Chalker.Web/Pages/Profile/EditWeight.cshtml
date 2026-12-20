@@ -1,0 +1,16 @@
+@page "/profile/weight/{id:guid}/edit"
+@model EditWeightModel
+@inject IStringLocalizer<Profile> T
+@{
+    ViewData["Title"] = T["Weight.Edit"].Value;
+    ViewData["Nav"] = "profile";
+}
+<form method="post" novalidate class="stack-lg">
+<div class="back-title">
+<partial name="_Back" model='"/profile/weight"' />
+<h1>@T["Weight.Edit"]</h1>
+</div>
+<partial name="_WeightFields" model="Model" />
+<a class="btn btn-danger btn-block" href="/profile/weight/@Model.Id/delete"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Weight.Delete"]</a>
+<div class="actionbar actionbar-above-tabs"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Save"]</button></div>
+</form>
