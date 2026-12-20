@@ -57,6 +57,22 @@ public sealed class ForceStepsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(0, await Query(db => db.Sessions.IgnoreQueryFilters().CountAsync()));
     }
 
+    [Theory]
+    [InlineData("0")]
+    [InlineData("121")]
+    [InlineData("500")]
+    public async Task A_time_cap_outside_1_to_120_minutes_is_refused_and_names_its_field(string minutes)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var fields = (await Force("2026-12-03T18:30", ("5", "90", "75"))).Select(f => f.Item1 == "Parts[0].ForceCapMin" ? (f.Item1, minutes) : f);
+
+        var page = await (await Post(browser, "/sessions/new/steps", [.. fields, ("Steps", "{}")])).ReadHtml();
+
+        var error = Assert.Single(page.QuerySelectorAll("[data-refused] li"));
+        Assert.Equal(("p1-fcap-min", "Le time cap va de 1 à 120 min."), (error.GetAttribute("data-field"), error.TextContent));
+        Assert.Equal(0, await Query(db => db.Sessions.IgnoreQueryFilters().CountAsync()));
+    }
+
     [Fact]
     public async Task A_force_part_is_saved_with_its_percents_and_its_prs_come_from_the_loads_lifted()
     {

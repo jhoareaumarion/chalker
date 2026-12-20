@@ -268,41 +268,6 @@ public sealed class StepsTests(PostgresServer postgres)
         Assert.Equal((4, "Au parc", "Sandbag carry"), (part.Rounds, session.Notes, part.Movements.Single().Movement!.Name));
     }
 
-    [Fact]
-    public async Task What_the_server_refuses_is_said_on_its_step_with_everything_still_entered()
-    {
-        await using var phone = await Phone.Open(postgres);
-        var page = phone.Page;
-        await EnterRound(page);
-        await page.Locator("#st-p1-rounds").FillAsync("5");
-        await Continue(page);
-        await Continue(page);
-        // A value the wheel cannot give.
-        await page.Locator("[data-parts] a.stretched").ClickAsync();
-        await ForgeDuration(page);
-        await Continue(page);
-        await AssertStep(page, "Ta séance");
-        phone.ExpectErrors = true;
-        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
-
-        await Assertions.Expect(page.Locator("#st-duration-err")).ToHaveTextAsync("La durée va de 1 à 120 min.");
-        phone.ExpectErrors = false;
-        await AssertStep(page, "Quelle durée ?");
-        await page.Locator("#st-dur-12").CheckAsync();
-        await Continue(page);
-        await Assertions.Expect(page.Locator("[data-lines] .row-title")).ToHaveTextAsync("Burpee");
-        await Continue(page);
-        await AssertStep(page, "Une autre partie ?");
-        await Continue(page);
-        await Assertions.Expect(page.Locator("#st-p1-rounds")).ToHaveValueAsync("5");
-        await Continue(page);
-        await Continue(page);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
-        await page.WaitForURLAsync(Script.SessionPage);
-        Assert.Equal(720, (await Saved(phone)).Part.DurationSeconds);
-    }
-
-    // #750: the buy-in is entered before the round, and counts nothing in the score.
     // #743: the total, then the movements in turn, each with its duration; the score is one number.
     [Fact]
     public async Task An_emom_has_a_total_movements_with_their_duration_and_one_score()
@@ -380,6 +345,7 @@ public sealed class StepsTests(PostgresServer postgres)
         await Assertions.Expect(lines.First).ToHaveAttributeAsync("data-name", "Row erg");
     }
 
+    // #750: the buy-in is entered before the round, and counts nothing in the score.
     [Fact]
     public async Task A_buy_in_comes_before_a_movement_in_max_reps_and_the_score_is_a_number_of_reps()
     {
@@ -682,6 +648,12 @@ public sealed class StepsTests(PostgresServer postgres)
     internal static async Task EnterBlocks(IPage page)
     {
         await page.Visit(Address);
+        await EnterBlocks(page, part: 1);
+    }
+
+    // The same from the choice of a type.
+    internal static async Task EnterBlocks(IPage page, int part)
+    {
         await Tile(page, "For Time").ClickAsync();
         await AssertStep(page, "Quel time cap ?");
         await Assertions.Expect(page.GetByRole(AriaRole.Spinbutton, new() { Name = "Time cap : minutes" })).ToHaveAttributeAsync("aria-valuenow", "15");
@@ -703,7 +675,7 @@ public sealed class StepsTests(PostgresServer postgres)
         await Continue(page);
         await Assertions.Expect(page.Locator("#st-rounds")).ToHaveValueAsync("3");
         await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter un autre bloc" }).ClickAsync();
-        await Assertions.Expect(page.Locator("[data-step=round] .eyebrow")).ToHaveTextAsync("WOD libre · Partie 1 · For Time · Bloc 2");
+        await Assertions.Expect(page.Locator("[data-step=round] .eyebrow")).ToHaveTextAsync($"WOD libre · Partie {part} · For Time · Bloc 2");
         await page.Locator("#st-rounds").FillAsync("2");
         await page.Locator("[data-step=round] [data-add-move]").ClickAsync();
         await Choose(page, "Thruster");

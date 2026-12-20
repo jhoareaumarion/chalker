@@ -136,7 +136,7 @@ public sealed class OfflineCorrectionTests(PostgresServer postgres)
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
-        var id = await NewSession(phone, "Première");
+        var id = await NewSession(phone, "Première", copied: false);
         await page.Visit($"/sessions/{id}/edit");
         await page.Locator("#p1-desc").FillAsync("En ligne");
         var posts = 0;
@@ -176,7 +176,7 @@ public sealed class OfflineCorrectionTests(PostgresServer postgres)
     }
 
     /// <summary>Saves a free-form session, then waits for the pages that edit it to be on the phone.</summary>
-    private static async Task<Guid> NewSession(Phone phone, string description)
+    private static async Task<Guid> NewSession(Phone phone, string description, bool copied = true)
     {
         var page = phone.Page;
         await phone.WaitForTheWorker();
@@ -186,9 +186,13 @@ public sealed class OfflineCorrectionTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
         await page.WaitForURLAsync(Script.SessionPage);
         var id = await SessionId(phone);
-        await WaitForTheCopyOf(page, $"/sessions/{id}/edit");
-        await WaitForTheCopyOf(page, $"/sessions/{id}/delete");
-        await WaitForTheCopyOf(page, $"/sessions/{id}");
+        if (copied)
+        {
+            await WaitForTheCopyOf(page, $"/sessions/{id}/edit");
+            await WaitForTheCopyOf(page, $"/sessions/{id}/delete");
+            await WaitForTheCopyOf(page, $"/sessions/{id}");
+        }
+
         return id;
     }
 

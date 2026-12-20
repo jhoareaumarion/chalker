@@ -288,9 +288,10 @@ public sealed class StepsSessionTests(PostgresServer postgres)
         await phone.RestoreNetwork();
     }
 
-    // #748: « Texte libre », the part in the athlete's words: one page, no score; left, queued and sent, it stays as written.
+    // #744, #745, #748: without a network, a part left on its step comes back there, whatever its kind; the three wait
+    // together, are corrected while they wait, and are sent as entered.
     [Fact]
-    public async Task A_text_is_a_part_alone_taken_up_again_and_sent_once_the_network_is_back()
+    public async Task A_force_part_a_for_time_and_a_text_left_halfway_come_back_and_are_sent_once_the_network_is_back()
     {
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
@@ -298,40 +299,63 @@ public sealed class StepsSessionTests(PostgresServer postgres)
         await phone.WaitForTheCopies();
         await phone.CutNetwork();
         await OpenLibre(page);
+        await Tile(page, "Force").ClickAsync();
+        await Continue(page);
+        await ChooseLift(page, "Snatch");
+        await page.Locator("#st-load").FillAsync("60");
+        await Continue(page);
+        await AssertStep(page, "Snatch");
+        await LeaveAndComeBack(page);
+        await AssertStep(page, "Snatch");
+        await Assertions.Expect(page.Locator("[data-sets] .row-title")).ToHaveTextAsync(["5 × 5 à 75 %"]);
+        await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter une partie" }).ClickAsync();
+        await EnterBlocks(page, part: 2);
+        await LeaveAndComeBack(page);
+        await Assertions.Expect(page.Locator("[data-step=round] .eyebrow")).ToHaveTextAsync("WOD libre · Partie 2 · For Time · Bloc 2");
+        await Assertions.Expect(page.Locator("#st-rounds")).ToHaveValueAsync("2");
+        await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter une partie" }).ClickAsync();
         await Tile(page, "Texte libre").ClickAsync();
         await AssertStep(page, "Décris ta partie");
-        await Assertions.Expect(page.Locator("[data-step=text] .eyebrow")).ToHaveTextAsync("WOD libre · Partie 1 · Texte libre");
+        await Assertions.Expect(page.Locator("[data-step=text] .eyebrow")).ToHaveTextAsync("WOD libre · Partie 3 · Texte libre");
         await Continue(page);
         await Assertions.Expect(page.Locator("#st-text-err")).ToHaveTextAsync("Décris ta partie en quelques mots.");
         await page.Locator("#st-text").FillAsync("Mobilité hanches\nCourse");
         await phone.AssertNoHorizontalScroll();
-
-        // Left on its page, it comes back; Enter writes a line.
-        await page.Visit("/sessions");
-        await page.Visit(Address);
-        await Assertions.Expect(page.GetByText("Saisie reprise")).ToBeVisibleAsync();
+        await LeaveAndComeBack(page);
         await AssertStep(page, "Décris ta partie");
         await Assertions.Expect(page.Locator("#st-text")).ToHaveValueAsync("Mobilité hanches\nCourse");
+        // Enter writes a line.
         await page.Locator("#st-text").PressAsync("Control+End");
         await page.Locator("#st-text").PressAsync("Enter");
         await AssertStep(page, "Décris ta partie");
         await page.Locator("#st-text").PressSequentiallyAsync("Gainage");
         await Continue(page);
         await AssertStep(page, "Une autre partie ?");
-        await Assertions.Expect(page.Locator("[data-listed] .part-kind")).ToHaveTextAsync(["Texte libre"]);
-        await Assertions.Expect(page.Locator("[data-listed] .movement-lines li")).ToHaveTextAsync(["Mobilité hanches", "Course", "Gainage"]);
+        await Assertions.Expect(page.Locator("[data-listed] .part-kind")).ToHaveTextAsync(["Force 15′", "For Time · cap 15′", "Texte libre"]);
+        await Assertions.Expect(page.Locator("[data-listed] > li").Last.Locator(".movement-lines li")).ToHaveTextAsync(["Mobilité hanches", "Course", "Gainage"]);
+
         await Continue(page);
-        await AssertStep(page, "Quelle date ?");
+        await page.Locator("#st-p2-time").FillAsync("1342");
         await Continue(page);
         await page.GetByRole(AriaRole.Button, new() { Name = "Passer" }).ClickAsync();
         await AssertStep(page, "Ta séance");
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
         await page.WaitForURLAsync("**/sessions");
+
         var waiting = page.Locator("[data-outbox-pending=session] li");
+        await Assertions.Expect(waiting).ToContainTextAsync("Force");
         await Assertions.Expect(waiting).ToContainTextAsync("Texte libre");
         await waiting.Locator("a").ClickAsync();
         await AssertStep(page, "Ta séance");
-        await page.Locator("[data-parts] a.stretched").ClickAsync();
+        await Assertions.Expect(page.Locator("[data-parts] strong", new() { HasText = "13:42" })).ToHaveCountAsync(1);
+        await Assertions.Expect(page.Locator("[data-parts] .tile-name", new() { HasText = "Thruster" })).ToHaveCountAsync(1);
+        await page.Locator("[data-parts] a.stretched").Last.ClickAsync();
         await AssertStep(page, "Décris ta partie");
         await page.Locator("#st-text").FillAsync("Course\nGainage");
         await Continue(page);
@@ -341,8 +365,21 @@ public sealed class StepsSessionTests(PostgresServer postgres)
         // The clock of the server stands still, the phone's does not: the session must not be to come for the server.
         phone.App.Time.Advance(TimeSpan.FromMinutes(5));
         await phone.RestoreNetwork();
+
         await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(1, new() { Timeout = 30_000 });
-        Assert.Equal("Course\nGainage", Assert.IsType<FreeFormPart>(Assert.Single((await SavedSession(phone)).Parts)).Description);
+        var parts = (await SavedSession(phone)).Parts.OrderBy(p => p.Position).ToList();
+        Assert.Equal(3, parts.Count);
+        Assert.Equal([(60m, (short?)75)], Assert.IsType<StrengthPart>(parts[0]).Sets.Select(s => (s.LoadKg, s.PrescribedPercent)).Distinct());
+        Assert.Equal((822, "3: Deadlift, Box jump | 2: Thruster"), (Assert.IsType<ForTimePart>(parts[1]).TimeSeconds, BlocksOf(parts[1])));
+        Assert.Equal("Course\nGainage", Assert.IsType<FreeFormPart>(parts[2]).Description);
+    }
+
+    // Through another page: the same address again is a reload, which goes on without saying so.
+    private static async Task LeaveAndComeBack(IPage page)
+    {
+        await page.Visit("/sessions");
+        await page.Visit(Address);
+        await Assertions.Expect(page.GetByText("Saisie reprise")).ToBeVisibleAsync();
     }
 
     [Fact]

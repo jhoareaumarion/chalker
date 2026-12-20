@@ -12,10 +12,26 @@ public sealed class ReadOfflineTests(PostgresServer postgres)
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
         await phone.WaitForTheWorker();
-        await LogASession(page, "5 km de course");
+        await phone.AssertNoHorizontalScroll();
+        await LogASession(phone, "5 km de course");
+        await phone.AssertNoHorizontalScroll();
         // The session just logged is a change: the copies are made again, with it.
         await page.Visit("/");
         await phone.WaitForTheCopies();
+        // No token is copied to the phone.
+        var holding = await page.EvaluateAsync<string[]>(
+            """
+            async () => {
+              const found = [];
+              const cache = await caches.open('chalker-pages');
+              for (const request of await cache.keys()) {
+                if ((await (await cache.match(request)).text()).includes('__RequestVerificationToken')) found.push(request.url);
+              }
+              return found;
+            }
+            """);
+
+        Assert.Empty(holding);
 
         await phone.CutNetwork();
 
@@ -77,31 +93,11 @@ public sealed class ReadOfflineTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("[data-net='off']")).ToBeHiddenAsync();
     }
 
-    [Fact]
-    public async Task No_token_is_copied_to_the_phone()
+    private static async Task LogASession(Phone phone, string description)
     {
-        await using var phone = await Phone.Open(postgres);
-        await phone.WaitForTheWorker();
-        await phone.WaitForTheCopies();
-
-        var holding = await phone.Page.EvaluateAsync<string[]>(
-            """
-            async () => {
-              const found = [];
-              const cache = await caches.open('chalker-pages');
-              for (const request of await cache.keys()) {
-                if ((await (await cache.match(request)).text()).includes('__RequestVerificationToken')) found.push(request.url);
-              }
-              return found;
-            }
-            """);
-
-        Assert.Empty(holding);
-    }
-
-    private static async Task LogASession(IPage page, string description)
-    {
+        var page = phone.Page;
         await page.Visit("/sessions/new");
+        await phone.AssertNoHorizontalScroll();
         await page.GetByRole(AriaRole.Radio, new() { Name = "Libre" }).CheckAsync();
         await page.Locator("#p1-desc").FillAsync(description);
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();

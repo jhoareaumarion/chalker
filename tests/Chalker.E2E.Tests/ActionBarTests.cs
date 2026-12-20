@@ -9,20 +9,6 @@ namespace Chalker.E2E.Tests;
 
 public sealed class ActionBarTests(PostgresServer postgres)
 {
-    [Fact]
-    public async Task The_save_button_of_a_form_is_not_hidden_under_the_tab_bar()
-    {
-        await using var phone = await Phone.Open(postgres);
-        var page = phone.Page;
-        foreach (var path in new[] { "/prs/new", "/sessions/new", "/profile/run", "/profile/standards", "/profile/time-zone" })
-        {
-            await page.Visit(path);
-            var save = (await page.Locator(".actionbar button[type=submit]").BoundingBoxAsync())!;
-            var tabs = (await page.Locator(".mainnav").BoundingBoxAsync())!;
-            Assert.True(save.Y + save.Height <= tabs.Y, $"{path}: the button ends at {save.Y + save.Height}, the tab bar starts at {tabs.Y}.");
-        }
-    }
-
     // #678: the bar of a form is against the tab bar whatever the length of the page and the scroll position, and the end of
     // the page is not hidden behind it, with one, two or three buttons, or a button on two lines. A long form, a short page,
     // a page with two buttons, a page with a button on two lines (its text does not fit) and the PR board, which has three.
@@ -160,6 +146,13 @@ public sealed class ActionBarTests(PostgresServer postgres)
             if (path is "/profile" or "/profile/notifications")
             {
                 await Assertions.Expect(page.Locator("main [data-push-state]:visible")).ToHaveCountAsync(1);
+            }
+
+            if (path is "/profile/run" or "/profile/standards" or "/profile/time-zone")
+            {
+                var save = (await page.Locator(".actionbar button[type=submit]").BoundingBoxAsync())!;
+                var tabs = (await page.Locator(".mainnav").BoundingBoxAsync())!;
+                Assert.True(save.Y + save.Height <= tabs.Y, $"{path}: the button ends at {save.Y + save.Height}, the tab bar starts at {tabs.Y}.");
             }
 
             await phone.AssertNoHorizontalScroll();

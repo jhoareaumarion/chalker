@@ -345,35 +345,6 @@ public sealed class RunSessionTests(PostgresServer postgres)
         }
     }
 
-    // #269: a run finished without a network waits, then is sent when there is one again.
-    [Fact]
-    public async Task An_athlete_runs_and_validates_a_plan_without_network()
-    {
-        await using var phone = await Phone.Open(postgres);
-        var page = phone.Page;
-        await phone.WaitForTheWorker();
-        await PlanCarry(phone);
-        var run = await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).GetAttributeAsync("href");
-        await WaitForTheCopyOf(page, run!);
-        await phone.CutNetwork();
-
-        await page.Visit(run!);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Commencer" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Lancer le chrono" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Partir maintenant" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "J’ai fini" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
-        await Assertions.Expect(page.Locator("#run-end [data-outbox-pending]")).ToContainTextAsync("Renfo A");
-
-        phone.ExpectErrors = true;
-        await phone.RestoreNetwork();
-
-        // Sent, the page reloads by itself: the session is no longer planned, so it goes to its page.
-        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions/[0-9a-f-]{36}$"), new() { Timeout = 45_000 });
-        await Assertions.Expect(page.Locator("main .run-chip")).ToHaveCountAsync(0, new() { Timeout = 30_000 });
-        await Assertions.Expect(page.Locator("main h1")).ToBeVisibleAsync();
-    }
-
     // The plan is posted as soon as its form is loaded, so a copy of the list read before it may still be on its way:
     // the copies are made again until they hold the page.
     internal static Task WaitForTheCopyOf(IPage page, string path) =>

@@ -149,42 +149,6 @@ public sealed class StepsForceTests(PostgresServer postgres)
         Assert.Equal((60, 58, "5: Burpee"), (part.TimeCapSeconds, part.TimeSeconds, BlocksOf(part)));
     }
 
-    [Fact]
-    public async Task A_for_time_left_on_its_second_block_comes_back_and_waits_without_a_network()
-    {
-        await using var phone = await Phone.Open(postgres);
-        var page = phone.Page;
-        await phone.WaitForTheWorker();
-        await phone.WaitForTheCopies();
-        await phone.CutNetwork();
-        await EnterBlocks(page);
-        await page.Visit("/sessions");
-        await page.Visit(Address);
-        await Assertions.Expect(page.GetByText("Saisie reprise")).ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator("[data-step=round] .eyebrow")).ToHaveTextAsync("WOD libre · Partie 1 · For Time · Bloc 2");
-        await Assertions.Expect(page.Locator("#st-rounds")).ToHaveValueAsync("2");
-        await Continue(page);
-        await AssertStep(page, "Une autre partie ?");
-        await Continue(page);
-        await page.Locator("#st-p1-time").FillAsync("1342");
-        await Continue(page);
-        await Continue(page);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
-        await page.WaitForURLAsync("**/sessions");
-        await page.Locator("[data-outbox-pending=session] li a").ClickAsync();
-        await AssertStep(page, "Ta séance");
-        await Assertions.Expect(page.Locator("[data-parts] strong")).ToHaveTextAsync("13:42");
-        await Assertions.Expect(page.Locator("[data-parts] .tile-name")).ToHaveTextAsync(["Deadlift", "Box jump", "Thruster"]);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
-        await page.WaitForURLAsync("**/sessions");
-        // The clock of the server stands still, the phone's does not: the session must not be to come for the server.
-        phone.App.Time.Advance(TimeSpan.FromMinutes(5));
-        await phone.RestoreNetwork();
-        await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(1, new() { Timeout = 30_000 });
-        var part = Assert.IsType<ForTimePart>(Assert.Single((await SavedSession(phone)).Parts));
-        Assert.Equal((822, "3: Deadlift, Box jump | 2: Thruster"), (part.TimeSeconds, BlocksOf(part)));
-    }
-
     // #748: corrected, a For Time without a cap keeps none, with Enter too, until the athlete gives it one.
     [Fact]
     public async Task A_for_time_without_a_cap_keeps_none_when_it_is_corrected()
@@ -374,6 +338,29 @@ public sealed class StepsForceTests(PostgresServer postgres)
         await AssertStep(page, "Ta séance");
         await Assertions.Expect(page.Locator("[data-parts] a.stretched")).ToHaveTextAsync(["Force 15′", "AMRAP 12′"]);
 
+        // A cap the server refuses, which the wheel cannot give, is said on the step of the time.
+        await page.Locator("[data-parts] a.stretched").First.ClickAsync();
+        await ForgeDuration(page);
+        await AssertStep(page, "Back squat");
+        await Continue(page);
+        await AssertStep(page, "Ta séance");
+        phone.ExpectErrors = true;
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#st-duration-err")).ToHaveTextAsync("Le time cap va de 1 à 120 min.");
+        phone.ExpectErrors = false;
+        await AssertStep(page, "Quelle durée ?");
+        await page.Locator("#st-dur-10").CheckAsync();
+        await Continue(page);
+        await AssertStep(page, "Back squat");
+        await Continue(page);
+        await AssertStep(page, "Une autre partie ?");
+        await Continue(page);
+        await Assertions.Expect(page.Locator("#st-p2-rounds")).ToHaveValueAsync("5");
+        await Continue(page);
+        await Continue(page);
+        await AssertStep(page, "Ta séance");
+        await Assertions.Expect(page.Locator("[data-parts] a.stretched")).ToHaveTextAsync(["Force 10′", "AMRAP 12′"]);
+
         // A correction made from the summary returns to it.
         await page.Locator("[data-parts] a.stretched").First.ClickAsync();
         await AssertStep(page, "Quelle durée ?");
@@ -394,78 +381,6 @@ public sealed class StepsForceTests(PostgresServer postgres)
         Assert.Equal(1200, force.CapSeconds);
         Assert.Equal([82.5m, 82.5m, 82.5m, 82.5m, 82.5m], force.Sets.Select(s => s.LoadKg));
         Assert.Equal(5, Assert.IsType<AmrapPart>(parts[1]).Rounds);
-    }
-
-    // #745: left on a lift it comes back, a refused cap is said on its step, and it waits without a network.
-    [Fact]
-    public async Task A_force_part_left_halfway_comes_back_and_waits_without_a_network()
-    {
-        await using var phone = await Phone.Open(postgres);
-        var page = phone.Page;
-        await phone.WaitForTheWorker();
-        await phone.WaitForTheCopies();
-        await phone.CutNetwork();
-        await page.Visit(Address);
-        await Tile(page, "Force").ClickAsync();
-        await Continue(page);
-        await ChooseLift(page, "Snatch");
-        await page.Locator("#st-load").FillAsync("60");
-        await Continue(page);
-        await AssertStep(page, "Snatch");
-
-        // Through another page: the same address again is a reload, which goes on without saying so.
-        await page.Visit("/sessions");
-        await page.Visit(Address);
-        await Assertions.Expect(page.GetByText("Saisie reprise")).ToBeVisibleAsync();
-        await AssertStep(page, "Snatch");
-        await Assertions.Expect(page.Locator("[data-sets] .row-title")).ToHaveTextAsync(["5 × 5 à 75 %"]);
-        await Continue(page);
-        await Continue(page);
-        await Continue(page);
-        await Continue(page);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
-        await page.WaitForURLAsync("**/sessions");
-        await Assertions.Expect(page.Locator("[data-outbox-pending=session] li")).ToContainTextAsync("Force");
-        // The clock of the server stands still, the phone's does not: the session must not be to come for the server.
-        phone.App.Time.Advance(TimeSpan.FromMinutes(5));
-        await phone.RestoreNetwork();
-        await Assertions.Expect(page.Locator("li.session-fold")).ToHaveCountAsync(1, new() { Timeout = 30_000 });
-        var force = Assert.IsType<StrengthPart>(Assert.Single((await SavedSession(phone)).Parts));
-        Assert.Equal([(60m, (short?)75)], force.Sets.Select(s => (s.LoadKg, s.PrescribedPercent)).Distinct());
-    }
-
-    [Fact]
-    public async Task A_force_cap_the_server_refuses_is_said_on_the_step_of_the_time()
-    {
-        await using var phone = await Phone.Open(postgres);
-        var page = phone.Page;
-        await page.Visit(Address);
-        await Tile(page, "Force").ClickAsync();
-        await ForgeDuration(page);
-        await ChooseLift(page, "Snatch");
-        await page.Locator("#st-load").FillAsync("60");
-        await Continue(page);
-        await Continue(page);
-        await Continue(page);
-        await Continue(page);
-        await Continue(page);
-        await AssertStep(page, "Ta séance");
-        phone.ExpectErrors = true;
-        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
-
-        await Assertions.Expect(page.Locator("#st-duration-err")).ToHaveTextAsync("Le time cap va de 1 à 120 min.");
-        phone.ExpectErrors = false;
-        await AssertStep(page, "Quelle durée ?");
-        await page.Locator("#st-dur-10").CheckAsync();
-        await Continue(page);
-        await AssertStep(page, "Snatch");
-        await Continue(page);
-        await Continue(page);
-        await Continue(page);
-        await Continue(page);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
-        await page.WaitForURLAsync(Script.SessionPage);
-        Assert.Equal(600, Assert.IsType<StrengthPart>(Assert.Single((await SavedSession(phone)).Parts)).CapSeconds);
     }
 
     // #746: the rounds of a Renfo in blocks, each movement in reps or in time, and no score.
