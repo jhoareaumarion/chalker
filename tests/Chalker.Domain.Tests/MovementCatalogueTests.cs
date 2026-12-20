@@ -85,6 +85,8 @@ public class MovementCatalogueTests
 
         // Data request from an athlete (chalker-feedbacks#16).
         "Snatch Grip Bent over Row",
+        // Data request chalker-feedbacks#20 (#793).
+        "Half wall walk",
     ];
 
     [Fact]
@@ -95,7 +97,7 @@ public class MovementCatalogueTests
         var movements = catalogue.All.Where(m => !m.IsLift).ToList();
 
         Assert.Equal(SignedOffMovements.Order(StringComparer.Ordinal), movements.Select(m => m.Name).Order(StringComparer.Ordinal));
-        Assert.Equal([("cardio", 11), ("gymnastics", 105), ("rest", 1), ("weights", 47)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
+        Assert.Equal([("cardio", 11), ("gymnastics", 106), ("rest", 1), ("weights", 47)], movements.GroupBy(m => m.Group!).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())));
         Assert.All(movements.Where(m => !m.IsRest), m => Assert.NotEmpty(m.Muscles.Principal));
         Assert.True(Assert.Single(movements, m => m.IsRest).Name == "Rest");
     }

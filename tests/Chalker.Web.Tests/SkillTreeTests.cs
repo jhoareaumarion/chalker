@@ -44,9 +44,9 @@ public class SkillTreeTests(PostgresServer postgres) : IAsyncLifetime
 
         var whole = await Get(browser, "/skills/tree/all");
 
-        Assert.Equal(65, drawn.Count);
-        Assert.Equal(65, Nodes(whole).Count);
-        Assert.Equal(68, whole.QuerySelectorAll("svg.tree path.edge").Length);
+        Assert.Equal(67, drawn.Count);
+        Assert.Equal(67, Nodes(whole).Count);
+        Assert.Equal(70, whole.QuerySelectorAll("svg.tree path.edge").Length);
     }
 
     [Fact]

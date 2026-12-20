@@ -627,6 +627,17 @@
       }
     },
     {
+      "name": "Half wall walk",
+      "lift": false,
+      "group": "gymnastics",
+      "implements": ["wall"],
+      "muscles": {
+        "principal": ["delts"],
+        "secondary": ["abs", "traps", "triceps"],
+        "support": ["glutes", "erectors", "pecs", "forearms"]
+      }
+    },
+    {
       "name": "Wall walk",
       "lift": false,
       "group": "gymnastics",

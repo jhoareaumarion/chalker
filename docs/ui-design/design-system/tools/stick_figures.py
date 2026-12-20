@@ -1435,6 +1435,19 @@ def _(f):
     f.arrow((15, 24), (27, 10))
 
 
+@figure("half-wall-walk")
+def _(f):
+    """The feet only part of the way up, the body still far from the wall."""
+    f.ground()
+    f.wall(42)
+    s = (15, 32.5)
+    hip = polar(s, 68, TORSO)
+    f.trunk(hip, -112, head=250, shoulder=s)
+    f.arm(s, (14, FLOOR), -1)
+    f.leg(hip, (41, 21), -1)
+    f.arrow((20, 17), (31, 9))
+
+
 # ---------------------------------------------------------------- burpees and jumps
 
 def burpee_bottom(f):

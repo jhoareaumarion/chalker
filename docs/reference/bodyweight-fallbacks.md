@@ -17,13 +17,13 @@ In order, the most useful first. Format: movement (level, evidence code of `supp
 | `box-muscle-up`, `single-leg-box-muscle-up`, `bar-muscle-up`, `ring-muscle-up`, `strict-ring-muscle-up` | Push-up (secondary, inference), Hollow hold (support, coaching) |
 | `push-up` | Knee push-up (principal, weakTraining), Scap push-up (support, emg), Plank (support, inference) |
 | `bar-dip`, `ring-dip` | Push-up (secondary, inference), Plank (support, inference) |
-| `wall-walk` | Inchworm (secondary, inference), Hollow hold (support, coaching), Plank (support, inference) |
+| `half-wall-walk`, `wall-walk` | Inchworm (secondary, inference), Hollow hold (support, coaching), Plank (support, inference) |
 | `wall-handstand-hold` | Wall walk (principal, inference), Hollow hold (support, coaching) |
 | `kipping-handstand-push-up`, `strict-handstand-push-up`, `deficit-handstand-push-up` | Pike push-up (principal, coaching), Handstand hold (secondary, inference), Push-up (support, inference), Hollow hold (support, inference) |
 | `freestanding-handstand`, `handstand-walk` | Handstand hold (principal, coaching), Hollow hold (support, coaching) |
 | `box-knee-raise`, `hanging-knee-raise`, `toes-to-bar` | Hollow hold (principal, coaching), Dead bug (secondary, emg), L-sit (secondary, coaching) |
 | `air-squat` | Back lunge (secondary, inference), Cossack squat (secondary, inference), Wall sit (support, inference) |
-| `pistol-squat` | Back lunge (secondary, inference), Cossack squat (secondary, inference), Wall sit (support, inference) |
+| `assisted-pistol-squat`, `pistol-squat` | Back lunge (secondary, inference), Cossack squat (secondary, inference), Wall sit (support, inference) |
 | `single-under`, `double-under`, `triple-under` | none: `Standing calf raise` can already be done at home |
 
 ## What the codes rest on

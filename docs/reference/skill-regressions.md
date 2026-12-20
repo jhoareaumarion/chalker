@@ -26,7 +26,7 @@ For each skill that can have a Renfo (all but `air-squat`), in order, the most u
 | `ring-dip` | **Negative ring dip** (coaching), Ring support hold (coaching) |
 | `ring-muscle-up` | **Toe-assisted ring muscle-up** (coaching), Ring dip (coaching) |
 | `strict-ring-muscle-up` | **Toe-assisted ring muscle-up** (coaching), **False-grip ring pull-up** (coaching) |
-| `wall-walk` | **Box pike walk** (coaching), Inchworm (inference) |
+| `wall-walk` | Half wall walk (inference, [#793](#skills-added-by-793)), **Box pike walk** (coaching), Inchworm (inference) |
 | `wall-handstand-hold` | Wall walk (coaching), **Box pike walk** (coaching) |
 | `kipping-handstand-push-up` | Box pike push-up (coaching), Pike push-up (coaching) |
 | `strict-handstand-push-up` | **Negative handstand push-up** (coaching), Box pike push-up (coaching) |
@@ -95,6 +95,15 @@ Pages of this section:
 - N3: L-sit progressions: https://gmb.io/l-sit/, https://antranik.org/?p=6184
 - N4: Rope climb foot locks: https://theprogrm.com/rope-climb-tutorial
 - N5: Scaling notes of CrossFit workouts of the day: https://www.crossfit.com/search/burpee, https://www.crossfit.com/search/chest
+
+## Skills added by #793
+
+From a data request, approved by the owner on 2026-12-20: the step before the wall walk and the step before the pistol squat. No source was searched: the goals, levels, regressions and supporting movements are a judgement, aligned on the skills beside them.
+
+| Skill | Regressions |
+| --- | --- |
+| `half-wall-walk` | Box pike walk (inference), Inchworm (inference) |
+| `assisted-pistol-squat` | Box pistol squat (inference), Air squat (inference) |
 
 ## Movements to add
 

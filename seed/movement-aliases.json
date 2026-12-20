@@ -249,6 +249,14 @@
       "movement": "Single under"
     },
     {
+      "alias": "demi wall walk",
+      "movement": "Half wall walk"
+    },
+    {
+      "alias": "demi wall walks",
+      "movement": "Half wall walk"
+    },
+    {
       "alias": "pistol",
       "movement": "Pistol squat"
     },

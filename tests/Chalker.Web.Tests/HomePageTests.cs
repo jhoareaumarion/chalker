@@ -55,7 +55,7 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     {
         var page = await Home(await _app.SignedInBrowser(StubUser.Member()));
 
-        Assert.Equal("Skills 0/65 acquis", page.QuerySelector("#h-skills")!.TextContent);
+        Assert.Equal("Skills 0/67 acquis", page.QuerySelector("#h-skills")!.TextContent);
         Assert.Equal(
             ["/skills/tree/pulling", "/skills/tree/pushing", "/skills/tree/inversion", "/skills/tree/core", "/skills/tree/legs", "/skills/tree/rope", "/skills/tree/cardio"],
             page.QuerySelectorAll("[aria-labelledby=h-skills] a.family-tile").Select(a => a.GetAttribute("href")));
@@ -77,12 +77,12 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     public async Task My_level_is_the_top_of_each_branch_and_only_mine()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member("athlete-a", "A"));
-        await Mark(browser, "ring-row", "box-pull-up", "wall-walk");
+        await Mark(browser, "ring-row", "box-pull-up", "half-wall-walk", "wall-walk");
 
         var mine = await Home(browser);
         var theirs = await Home(await _app.SignedInBrowser(StubUser.Member("athlete-b", "B")));
 
-        Assert.Equal("Skills 3/65 acquis", mine.QuerySelector("#h-skills")!.TextContent);
+        Assert.Equal("Skills 4/67 acquis", mine.QuerySelector("#h-skills")!.TextContent);
         Assert.Equal(["Box pull-up"], Names(mine, "pulling", "is-achieved"));
         Assert.Equal(["Single-leg box pull-up", "Box chest-to-bar pull-up"], Names(mine, "pulling", "is-available"));
         Assert.Equal("2/13 acquis", Tile(mine, "pulling").QuerySelector(".ring-count")!.TextContent);
@@ -96,7 +96,7 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     public async Task A_skillset_with_every_skill_achieved_has_nothing_left_to_work_on()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        await Mark(browser, "air-squat", "box-pistol-squat", "pistol-squat");
+        await Mark(browser, "air-squat", "box-pistol-squat", "assisted-pistol-squat", "pistol-squat");
 
         var page = await Home(browser);
 
@@ -119,7 +119,7 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Home(browser);
 
-        Assert.Equal("Skills 0/65 acquis", page.QuerySelector("#h-skills")!.TextContent);
+        Assert.Equal("Skills 0/67 acquis", page.QuerySelector("#h-skills")!.TextContent);
         Assert.Empty(page.QuerySelectorAll(".tile-names.is-achieved"));
     }
 
