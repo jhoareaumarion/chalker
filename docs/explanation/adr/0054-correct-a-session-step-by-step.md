@@ -4,7 +4,7 @@
   - a data migration (#791) replaces « no migration »: a For Time done N times becomes N rounds, a rest saved once in a Renfo of several sets becomes one per set, and a Renfo that holds only a rest becomes a rest between two parts. The same rules apply at each save. An EMOM can no longer be entered as done several times; one that is keeps its count, carried unseen. When saved data may be converted is in « When saved data is converted »;
   - in a Renfo made of sets, a movement always shows one row per set, the same or not; in the other parts the sets are said once, unless those saved differ;
   - a rest inside a part has one duration, taken after each set, unless those saved differ;
-  - « Renfo libre » and the first session after the onboarding (#795), « Refaire un autre jour » (#796) and a benchmark (#797) are entered in the steps too, opened already filled (mockup #794). The photo of the whiteboard and the proposed sessions (Renfo Skill, Haltéro, PR) keep the long form
+  - « Renfo libre » and the first session after the onboarding (#795), « Refaire un autre jour » (#796) and a benchmark (#797) are entered in the steps too, opened already filled (mockup #794). The photo of the whiteboard and the proposed sessions (Renfo Skill, Haltéro, PR) keep the long form; amended by [0056](0056-proposed-sessions-on-the-summary.md) on 2026-12-20: the proposed sessions open in the steps too
 - Date: 2026-12-20
 - Issues: #765, for #766 to #772 (epic #754)
 - Amends: [0030](0030-sessions-calendar-and-edit-page.md) (what the edit page shows), [0053](0053-wod-libre-step-by-step.md) (the steps correct a session, and hold more than « Libre » makes) and [0025](0025-offline-mode.md) (a correction has a draft)
