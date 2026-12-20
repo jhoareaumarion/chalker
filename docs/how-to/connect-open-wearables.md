@@ -63,6 +63,8 @@ If the key has leaked, delete it first. Chalker then receives nothing until it h
 
 Chalker creates a user in Open Wearables when an athlete connects Withings for the first time. To keep the data of a user created in the portal before, write its identifier in the athlete's row **before** that first connection. The column arrives with #832.
 
+Until #832, Withings is connected from the portal. With #832, its return goes through Chalker: Withings is then connected from Profil only, for such a user too.
+
 1. In the portal, open the user and copy its **User ID**. Check that it is the right person: the athlete will see this user's weigh-ins.
 2. Open the database:
 
@@ -81,7 +83,7 @@ Chalker creates a user in Open Wearables when an athlete connects Withings for t
 
 ## Check with a real scale
 
-To do once, before #832 is built, and again after an update of Open Wearables. Write the answers in #831 as yes or no: no weight and no identifier.
+To do once, before #832 is built. Write the answers in #831 as yes or no: no weight and no identifier.
 
 ### Prepare
 
@@ -112,7 +114,7 @@ To do once, before #832 is built, and again after an update of Open Wearables. W
      printf 'X-Open-Wearables-API-Key: %s' "$key" |
        curl -sS --fail-with-body -G -H @- "http://localhost:8000/api/v1/users/$user/timeseries" \
          -d provider=withings -d limit=1000 -d types=weight -d types=body_fat_mass \
-         -d types=skeletal_muscle_mass -d types=height \
+         -d types=skeletal_muscle_mass \
          -d start_time="$(date -u -d '10 days ago' +%FT%TZ)" -d end_time="$(date -u -d tomorrow +%FT%TZ)" |
        jq -c '.data | group_by(.timestamp)[] | {at: .[0].timestamp} + (map({(.type): .value}) | add)'
    }
@@ -132,13 +134,11 @@ After each change, choose **Sync now** on the Withings connection in the portal,
 
 Open Wearables may mark these syncs as partial or failed: it still asks for the workouts, the activity and the sleep, which were refused. Only the lines of `weighins` count.
 
-Three more answers are useful to #832 and #833:
+One more answer is useful to #832 and #833:
 
 | # | Do | Look at |
 | --- | --- | --- |
-| 6 | On another user of the portal, start the connection and refuse | You must arrive on Profil in Chalker. Delete that user afterwards |
-| 7 | Run `weighins` with `365 days ago` in place of `10 days ago` | Is there a `height`? Open Wearables only fetched 90 days, so a height typed before that may be missing |
-| 8 | Last: withdraw the access of the application in your Withings account, and look at the connection in the portal 4 hours later | Does it say that the access is lost, or does it still look connected? |
+| 6 | Last: withdraw the access of the application in your Withings account, and look at the connection in the portal 4 hours later | Does it say that the access is lost, or does it still look connected? |
 
 Then close the way to the API with Ctrl+C in the second terminal, and forget the key in the first one:
 
@@ -146,4 +146,4 @@ Then close the way to the API with Ctrl+C in the second terminal, and forget the
 unset key user
 ```
 
-After check 8, connect Withings again if you want to keep collecting your data.
+After check 6, connect Withings again if you want to keep collecting your data.
