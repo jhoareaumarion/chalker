@@ -1,6 +1,7 @@
 @using Chalker.Domain
 @using Chalker.Web.FigurePictograms
 @model StepsFormModel
+@inject Chalker.Web.Operations.ChalkerSettings Settings
 @inject IStringLocalizer<Sessions> T
 @inject IStringLocalizer<Common> Common
 @{
@@ -22,7 +23,7 @@
  data-text-emom="@T["Steps.Emom.Title"]" data-text-minute-one="@T["Steps.Emom.Minute.One", "{0}", "{1}"]" data-text-minute-two="@T["Steps.Emom.Minute.Two", "{0}", "{1}"]" data-text-minute-other="@T["Steps.Emom.Minute.Other", "{0}", "{1}"]" data-text-too-long="@T["Steps.Emom.TooLong", "{0}", "{1}"]" data-text-no-result="@T["Error.ResultRequired"]" data-text-bad-result="@T["Error.TotalRepsInvalid"]"
  data-text-buy-in="@T["BuyIn.Of", "{0}"]" data-text-max="@T["MaxReps"]" data-text-max-alone="@T["Steps.Round.MaxAlone", "{0}"]" data-text-no-date="@T["Error.DateRequired"]" data-text-bad-rounds="@T["Error.RoundsInvalid"]" data-text-bad-extra="@T["Error.ExtraRepsInvalid"]" data-text-over-round="@T["Error.LastRoundOverRound"]" data-text-bad-tile="@T["LastRound.Error", "{0}", "{1}"]" data-text-no-score="@T["Error.ScoreRequired"]"
  data-text-one-rm="@T["Effort.OneRm"]" data-text-approx="@T["Effort.Approx"]" data-text-kg="@T["Load", "{0}"]" data-text-force-title="@T["Steps.Force.Lift.Title"]" data-text-force-line="@T["Steps.Force.Line", "{0}", "{1}", "{2}"]" data-text-force-plain="@T["Steps.Force.Line.Plain", "{0}", "{1}"]" data-text-force-hint="@T["Steps.Force.Hint", "{0}", "{1}"]" data-text-force-hint-estimated="@T["Steps.Force.Hint.Estimated", "{0}", "{1}"]" data-text-force-no-max="@T["Steps.Force.NoMax"]" data-text-force-empty="@T["Steps.Force.Empty"]" data-text-set-count="@T["Error.SetCountInvalid"]" data-text-set-reps="@T["Error.SetRepsInvalid"]" data-text-set-percent="@T["Error.SetPercentInvalid"]" data-text-set-load="@T["Error.SetLoadRequired"]" data-max-sets="@StrengthPart.MaxSets" data-max-set-reps="@StrengthSet.MaxReps" data-min-percent="@StrengthSet.MinPercent" data-max-percent="@StrengthSet.MaxPercent"
- data-text-range="@T["Edit.Sets.Range", "{0}", "{1}"]" data-text-load="@T["Edit.Sets.Load"]" data-text-height="@T["Edit.Sets.Height"]" data-text-moves="@T["Edit.Moves"]" data-text-bad-number="@T["Edit.Sets.Invalid"]" data-text-edit="@T["Edit.Title"]" data-text-validate="@T["Validate.Title"]" data-text-validate-score="@T["Validate.Eyebrow.Score"]" data-text-save="@T["Edit.Save"]" data-text-continue="@T["Steps.Continue"]" data-text-leave="@T["Edit.Leave"]" data-text-part-count="@T["Error.PartCountInvalid"]" data-text-minutes="@T["Edit.Minutes", "{0}"]" data-text-times-done="@T["Edit.Times", "{0}"]" data-text-cap-said="@T["Edit.Cap", "{0}"]" data-text-cap-none="@T["Edit.Cap.None"]" data-text-edit-part="@T["Edit.Part", "{0}"]" data-text-buy-in-head="@T["BuyIn"]" data-text-a-round="@T["Run.Wod.Lines.AmrapPart"]" data-text-then-round="@T["BuyIn.Then"]" data-text-block-then="@T["Block.Then", "{0}"]" data-text-set-group="@T["Set.Group", "{0}", "{1}", "{2}"]" data-text-set-asked="@T["Set.Percent", "{0}"]">
+ data-text-warm="@(Settings.WarmupEnabled ? T["Tag.Warmup", "{0}"].Value : null)" data-text-warm-set="@(Settings.WarmupEnabled ? T["Set.Warmup"].Value : null)" data-text-capped-done="@T["Score.CappedDone.Other", "{0}"]" data-text-capped-done-one="@T["Score.CappedDone.One", "{0}"]" data-text-done-label="@T["Field.RepsAtCap"]" data-text-done-hint="@T["Field.RepsAtCap.Hint"]" data-text-bad-done="@T["Error.RepsAtCapInvalid"]" data-text-every="@T["Edit.Every.Said", "{0}", "{1}"]" data-text-bad-count="@T["Error.IntervalCountInvalid"]" data-text-bad-slot="@T["Error.MovementIntervalInvalid"]" data-text-hold="@T["Plan.Hold.Time", RenfoPlanner.HoldSeconds, RenfoPlanner.MaxHoldSeconds]" data-text-range="@T["Edit.Sets.Range", "{0}", "{1}"]" data-text-load="@T["Edit.Sets.Load"]" data-text-height="@T["Edit.Sets.Height"]" data-text-moves="@T["Edit.Moves"]" data-text-bad-number="@T["Edit.Sets.Invalid"]" data-text-edit="@T["Edit.Title"]" data-text-validate="@T["Validate.Title"]" data-text-validate-score="@T["Validate.Eyebrow.Score"]" data-text-save="@T["Edit.Save"]" data-text-continue="@T["Steps.Continue"]" data-text-leave="@T["Edit.Leave"]" data-text-part-count="@T["Error.PartCountInvalid"]" data-text-minutes="@T["Edit.Minutes", "{0}"]" data-text-times-done="@T["Edit.Times", "{0}"]" data-text-cap-said="@T["Edit.Cap", "{0}"]" data-text-cap-none="@T["Edit.Cap.None"]" data-text-edit-part="@T["Edit.Part", "{0}"]" data-text-buy-in-head="@T["BuyIn"]" data-text-a-round="@T["Run.Wod.Lines.AmrapPart"]" data-text-then-round="@T["BuyIn.Then"]" data-text-block-then="@T["Block.Then", "{0}"]" data-text-set-group="@T["Set.Group", "{0}", "{1}", "{2}"]" data-text-set-asked="@T["Set.Percent", "{0}"]">
 @if (edit is not null)
 {
 <input type="hidden" name="Version" value="@Model.Version">
@@ -213,6 +214,10 @@
 <div class="field"><label for="st-load">@T["Steps.Force.Series.Load"]</label><div class="with-unit"><input class="input input-num input-w6" type="text" id="st-load" inputmode="decimal" maxlength="6" autocomplete="off" aria-describedby="st-load-hint st-load-err"><span class="unit">@T["Unit.Kg"]</span></div>
 <p class="hint" id="st-load-hint"></p>
 <partial name="_StepError" model='"st-load"' /></div>
+@if (edit is not null && Settings.WarmupEnabled)
+{
+<label class="check" hidden><input type="checkbox" id="st-warm-set"> @T["Field.Warmup"]</label>
+}
 <div class="actionbar"><button type="button" class="btn btn-primary" data-next>@next</button></div>
 </section>
 

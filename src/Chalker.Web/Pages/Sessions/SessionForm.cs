@@ -644,7 +644,8 @@ public sealed class PartForm
             BlockOf = part.BlockRounds is null ? [] : [.. lines.Select(sets => (int)sets[0].Block)],
             Reps = [.. lines.Select(sets => RepsText(sets[0]))],
             Qty = [.. lines.SelectMany((sets, line) => units[line] is not { } unit
-                ? []
+                // The warm-up mark is on the quantity of the first set, even when it has none.
+                ? sets[0].IsWarmup ? [new QuantityForm { Line = line, Warmup = true }] : []
                 : sets[0].OrderedQuantities().Any()
                     ? QuantitiesOf(part, line, sets[0])
                     : [new QuantityForm { Line = line, Unit = Quantity.Code(unit.Unit), Pair = unit.Pair, Warmup = sets[0].IsWarmup }])],

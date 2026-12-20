@@ -2922,6 +2922,30 @@
   <data name="Edit.Sets.Remove" xml:space="preserve">
     <value>Retirer la série {0}</value>
   </data>
+  <data name="Edit.Every.Said" xml:space="preserve">
+    <value>{0} intervalles de {1}</value>
+  </data>
+  <data name="Edit.Every.Minutes" xml:space="preserve">
+    <value>Durée d'un intervalle : minutes</value>
+  </data>
+  <data name="Edit.Every.Seconds" xml:space="preserve">
+    <value>Durée d'un intervalle : secondes</value>
+  </data>
+  <data name="Edit.Every.Less" xml:space="preserve">
+    <value>Un intervalle de moins</value>
+  </data>
+  <data name="Edit.Every.More" xml:space="preserve">
+    <value>Un intervalle de plus</value>
+  </data>
+  <data name="Edit.Slot" xml:space="preserve">
+    <value>Durée dans le tour</value>
+  </data>
+  <data name="Edit.Slot.Less" xml:space="preserve">
+    <value>Cinq secondes de moins</value>
+  </data>
+  <data name="Edit.Slot.More" xml:space="preserve">
+    <value>Cinq secondes de plus</value>
+  </data>
   <data name="Edit.Ok" xml:space="preserve">
     <value>OK</value>
   </data>

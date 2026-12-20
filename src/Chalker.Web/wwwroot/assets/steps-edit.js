@@ -3,7 +3,7 @@
 // steps.js, which runs after this file, holds the state and the pages it shares with a new session, and hands them over.
 const correctSteps = (flow) => {
   const { form, text, $, $$, section, copy, draw, whole, clock, kgText, at, state, go, replace, depth, fail, clear, changed } = flow;
-  const { inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, forceLine, maxOf, loadUnit, buyInOf, numberOf, alike, linesIn, lineCount, forceSets, newBlock } = flow;
+  const { inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, inTurn, emomSeconds, warmSaid, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, forceLine, maxOf, loadUnit, buyInOf, numberOf, alike, linesIn, lineCount, forceSets, newBlock } = flow;
   // A plan whose day has come opens on the date and the score, then the RPE, and is done once saved (#768).
   const validating = text.edit === 'validate';
   const planned = text.edit === 'plan';
@@ -73,7 +73,7 @@ const correctSteps = (flow) => {
     const own = { step: soleStep(part) ?? 'part', part: to.part };
     if (soleStep(part) || to.step === 'part') return own;
     const block = part.blocks[to.block ?? 0];
-    if (to.step === 'time') return isRenfo(part) ? own : to;
+    if (['time', 'every'].includes(to.step)) return isRenfo(part) ? own : { ...to, step: part.every ? 'every' : 'time' };
     if (isForce(part) ? !['moves', 'series'].includes(to.step) : !['moves', 'figures', 'sets', 'rest'].includes(to.step)) return own;
     if ((inBlocks(part) || isForce(part)) && !block) return own;
     if (to.step === 'series' && !block.lift) return own;
@@ -87,12 +87,13 @@ const correctSteps = (flow) => {
   const placeOf = ([to, id]) => {
     if (to.step === 'summary') return [{ step: 'edit' }, id];
     if (to.step === 'parts') return [{ step: 'edit' }, 'st-parts'];
+    if (to.step === 'time' && place(to).step === 'every') return [place(to), id === 'st-duration' ? 'st-count' : 'st-every'];
     if (to.step === 'figures') {
       const { step } = place(to);
       return [to, { rest: 'st-rest', sets: 'st-set' }[step] ?? id];
     }
     if (!['round', 'lift', 'buyIn'].includes(to.step)) return [to, id];
-    return [{ step: 'part', part: to.part }, id === 'st-rounds' ? `st-b${(to.block ?? 0) + 1}-rounds` : 'st-part'];
+    return [{ step: 'part', part: to.part }, id === 'st-rounds' ? `st-b${(to.block ?? 0) + 1}-rounds` : id === 'st-words' ? id : 'st-part'];
   };
   const problemOf = (part) => {
     if (part.withBuyIn && part.buyIn.length === 0) return ['st-part', text.textEmpty];
@@ -143,12 +144,26 @@ const correctSteps = (flow) => {
     sets.className = 'sets-view';
     sets.append(...lines.map((line) => {
       const item = document.createElement('li');
-      item.textContent = format(text.textSetGroup, line.sets, line.reps, format(text.textKg, line.load)) + (line.pct ? ` · ${format(text.textSetAsked, line.pct)}` : '');
+      item.textContent = format(text.textSetGroup, line.sets, line.reps, format(text.textKg, line.load)) + (line.pct ? ` · ${format(text.textSetAsked, line.pct)}` : '') + warmSaid(line);
       return item;
     }));
     return [head, sets];
   };
+  const wordsIn = (part) => {
+    if (!part.words?.trim()) return [];
+    const words = document.createElement('p');
+    words.className = 'muted prewrap';
+    words.textContent = part.words.trim();
+    return [words];
+  };
+  const everySaid = (part) => format(text.textEvery, part.count, clock(Number(part.every)));
   const bodyOf = (part) => {
+    const every = document.createElement('p');
+    every.className = 'muted num';
+    every.textContent = part.every ? everySaid(part) : '';
+    return [...(part.every ? [every] : []), ...movesOf(part), ...wordsIn(part)];
+  };
+  const movesOf = (part) => {
     if (isRest(part)) return [];
     if (isText(part)) {
       const words = document.createElement('p');
@@ -163,6 +178,7 @@ const correctSteps = (flow) => {
       return blocks.flatMap((block, b) => listOf(plain ? '' : b === 0 ? roundsOf(block) : format(text.textBlockThen, roundsOf(block)), block.lines));
     }
     const buyIn = buyInOf(part);
+    if (lineCount(part) === 0) return [];
     return buyIn.length === 0 ? listOf('', part.lines)
       : [...listOf(text.textBuyInHead, buyIn), ...listOf(isMax(part) ? text.textThenRound : text.textARound, part.lines)];
   };
@@ -248,7 +264,7 @@ const correctSteps = (flow) => {
 
   const timeSaid = (part) => {
     if (isForTime(part)) return part.withCap ? format(text.textCapSaid, part.cap) : text.textCapNone;
-    return [format(text.textMinutes, part.duration), Number(part.times) > 1 ? format(text.textTimesDone, part.times) : ''].filter(Boolean).join(' · ');
+    return [part.every ? everySaid(part) : format(text.textMinutes, part.duration), Number(part.times) > 1 ? format(text.textTimesDone, part.times) : ''].filter(Boolean).join(' · ');
   };
   const drawPart = () => {
     const part = state().parts[at().part];
@@ -261,7 +277,7 @@ const correctSteps = (flow) => {
     const groups = isForce(part) ? part.blocks.map((block, b) => ({ title: block.lift?.name ?? '', lines: block.lines, block: b, lift: block.lift }))
       : part.bySets ? [{ title: text.textMoves, lines: part.blocks[0].lines, block: 0 }]
       : inBlocks(part) ? part.blocks.map((block, b) => ({ title: format(text.textBlock, b + 1), lines: block.lines, block: b, rounds: block }))
-        : [...(part.withBuyIn ? [{ title: text.textBuyInHead, lines: part.buyIn, list: 'buyIn' }] : []), { title: isEmom(part) ? '' : isMax(part) && part.withBuyIn ? text.textThenRound : text.textARound, lines: part.lines }];
+        : [...(part.withBuyIn ? [{ title: text.textBuyInHead, lines: part.buyIn, list: 'buyIn' }] : []), { title: isEmom(part) ? (inTurn(part) ? '' : text.textMoves) : isMax(part) && part.withBuyIn ? text.textThenRound : text.textARound, lines: part.lines }];
     $('[data-groups-of]', root).replaceChildren(...groups.filter((group) => !isForce(part) || group.lift).map(({ title, lines, block, list, rounds }) => {
       const group = copy('edit-group');
       const there = { part: at().part, block, list };
@@ -316,6 +332,16 @@ const correctSteps = (flow) => {
       return group;
     }));
     touched = null;
+    const words = $('#st-words');
+    words.closest('.field').hidden = part.words == null;
+    words.value = part.words ?? '';
+    words.maxLength = Number(isForce(part) ? words.dataset.noteMost : words.dataset.most);
+    $('[data-words]', root).textContent = $('[data-words]', root).dataset[isForce(part) ? 'note' : 'text'];
+    const warm = $('#st-warm');
+    if (warm) {
+      warm.closest('.field').hidden = !isRenfo(part) && part.warm == null;
+      warm.checked = part.warm === true;
+    }
     $('[data-alone-hint]', root).hidden = !isMax(part);
     const more = $('[data-new-group]', root);
     more.hidden = part.bySets || (!inBlocks(part) && !isForce(part));
@@ -390,6 +416,14 @@ const correctSteps = (flow) => {
       drop.setAttribute('aria-label', words);
       drop.title = words;
       drop.disabled = typed.rows.length === 1;
+      if (typed.warmSets && text.textWarmSet) {
+        const mark = copy('edit-set-warm');
+        const box = $('input', mark);
+        box.checked = row.warm === true;
+        box.setAttribute('aria-label', format(box.dataset.label, i + 1));
+        box.addEventListener('change', () => { row.warm = box.checked; });
+        item.append(mark);
+      }
       drop.addEventListener('click', () => {
         typed.rows.splice(i, 1);
         if (i < last) last -= 1;
@@ -422,6 +456,11 @@ const correctSteps = (flow) => {
     }
     // A set saved with nothing on it may stay so.
     open = typed.rows.some((row) => row.v.every((value) => value === ''));
+    // The time to hold a load of a planned Renfo is said, not typed (#714).
+    $('[data-hold]', setsRoot).hidden = !typed.hold;
+    const slot = $('#st-slot');
+    slot.closest('.field').hidden = typed.slot == null;
+    slot.value = typed.slot ?? '';
     $('[data-movement]', setsRoot).textContent = typed.name;
     $('[data-movement-figure]', setsRoot).replaceChildren($('svg', flow.fill('pick', typed, '.pick-name')));
     $('[data-way]', setsRoot).hidden = !typed.takesReps || !['reps', 's'].includes(typed.cols[0]) || !isRenfo(part);
@@ -447,6 +486,11 @@ const correctSteps = (flow) => {
         if (unit !== 'reps' && !(/^\d{1,5}(,\d{1,2})?$/.test(value) && numberOf(value) > 0 && numberOf(value) <= most)) return wrong(i, c, unit === 'kg' ? text.textBadLoad : text.textBadNumber);
       }
       if (!open && (row.v.every((value) => value === '') || (row.v[0] === '' && !row.was))) return wrong(i, 0, typed.cols[0] === 'reps' ? text.textBadReps : text.textBadNumber);
+    }
+    if (typed.slot != null) {
+      const slot = whole($('#st-slot').value, Number($('#st-slot').closest('[data-stepper]').dataset.min), Number($('#st-slot').closest('[data-stepper]').dataset.max));
+      if (slot === null) return fail('st-slot', text.textBadSlot);
+      typed.slot = String(slot);
     }
     typed.count = typed.cols[0];
     const lines = flow.linesOf(at());
@@ -481,8 +525,30 @@ const correctSteps = (flow) => {
     });
   }
 
+  // --- The intervals of an older EMOM (#770) ----------------------------------------------------------------------
+
+  const every = () => ({ every: $('#st-every').value, count: $('#st-count').value.trim() });
+  const sayTotal = () => { $('[data-every-total]').textContent = clock(emomSeconds(every())); };
+  for (const type of ['input', 'change']) section('every').addEventListener(type, sayTotal);
+  $('#st-words').addEventListener('input', () => { state().parts[at().part].words = $('#st-words').value; });
+  $('#st-warm')?.addEventListener('change', (event) => { state().parts[at().part].warm = event.target.checked; });
+
   const steps = {
     edit: { show: drawSession },
+    every: {
+      show: () => {
+        const part = state().parts[at().part];
+        $('#st-count').value = part.count;
+        flow.put('st-every', part.every);
+        sayTotal();
+      },
+      leave: () => {
+        const given = every();
+        if (whole(given.count, 1, Number($('#st-count').closest('[data-stepper]').dataset.max)) === null) return fail('st-count', text.textBadCount);
+        Object.assign(state().parts[at().part], given);
+        return true;
+      },
+    },
     sets: { show: openSets, leave: keepSets },
     part: {
       show: drawPart,

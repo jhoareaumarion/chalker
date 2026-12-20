@@ -146,7 +146,7 @@ The "paste a workout as text and review it" step (stories #45 to #47) is deferre
 - **Band** (`.editing-band`): « Modification en cours » and « Annuler », at the top of every page of the correction while it scrolls, over an open menu. The page under it is tinted (`--info-bg`). The words say it, not the colour alone. Hidden without script.
 - **Card of a part**: the pencil opens the part; it stands left of the menu (`.beside-menu`), which is in the corner of the card head.
 - **Movement row** (`.mv-row`): the name opens its page; « Monter », « Descendre » and « Retirer » are on the row (`.mv-acts`), not in a menu, each naming its movement. The line just added or corrected has `data-new`.
-- **Set row** (`.set-edit`, #769): the number of the set, its reps or time and its load (`.set-edit-n`, a field, or a list for a dumbbell, a kettlebell or a box), and the button that removes it, disabled when there is one set.
+- **Set row** (`.set-edit`, #769): the number of the set, its reps or time and its load (`.set-edit-n`, a field, or a list for a dumbbell, a kettlebell or a box), and the button that removes it, disabled when there is one set. The warm-up mark is under them (`.set-edit-warm`, #770), in a movement that had one.
 
 Specimen: [`../specimens/editing.html`](../specimens/editing.html).
 
