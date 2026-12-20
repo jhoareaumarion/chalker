@@ -147,12 +147,15 @@
       }).join('');
       $('[data-more-set]').disabled = sets.length >= 20;
     };
-    var copy = function () { $('[data-copy]').hidden = alike(sets, 'v') && alike(sets, 'kg'); };
+    // The set to copy is the last one touched.
+    var from = 0;
+    var copy = function () { from = Math.min(from, sets.length - 1); $('[data-copy]').hidden = alike(sets, 'v') && alike(sets, 'kg'); $('[data-copy] span').textContent = 'Copier la série ' + (from + 1) + ' sur toutes'; };
+    $('[data-sets]').addEventListener('focusin', function (e) { if (e.target.dataset.k) { from = Number(e.target.dataset.i); copy(); } });
     $('[data-same]').hidden = bySet; $('[data-differ]').hidden = !bySet;
     if (bySet) { list(); copy(); } else { fill(); }
-    $('[data-copy]').addEventListener('click', function () { sets.forEach(function (x) { x.v = sets[0].v; x.kg = sets[0].kg; }); list(); copy(); $('[data-k="v"]').focus(); });
+    $('[data-copy]').addEventListener('click', function () { var one = { v: sets[from].v, kg: sets[from].kg }; sets.forEach(function (x) { x.v = one.v; x.kg = one.kg; }); list(); copy(); $('[data-k="v"][data-i="' + from + '"]').focus(); });
     $('[data-sets]').addEventListener('input', function (e) { var k = e.target.dataset.k; sets[e.target.dataset.i][k] = k === 'warm' ? e.target.checked : k === 'v' ? Number(e.target.value) : e.target.value; copy(); });
-    $('[data-sets]').addEventListener('click', function (e) { var b = e.target.closest('[data-drop]'); if (b) { sets.splice(Number(b.dataset.drop), 1); list(); copy(); } });
+    $('[data-sets]').addEventListener('click', function (e) { var b = e.target.closest('[data-drop]'); if (b) { if (Number(b.dataset.drop) < from) { from -= 1; } sets.splice(Number(b.dataset.drop), 1); list(); copy(); } });
     $('[data-more-set]').addEventListener('click', function () { var l = sets[sets.length - 1]; sets.push({ v: l.v, kg: l.kg }); list(); $('[data-k="v"][data-i="' + (sets.length - 1) + '"]').focus(); });
     done(function () {
       if (!bySet) { var one = read1(); sets = same(Number($('#n').value), one.v, one.kg); }
