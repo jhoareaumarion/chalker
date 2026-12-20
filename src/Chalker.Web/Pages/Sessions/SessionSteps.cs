@@ -105,7 +105,7 @@ internal static class SessionSteps
         public IReadOnlyList<string[]> Fields { get; init; } = [];
     }
 
-    /// <summary>The parts of a session, or null when the steps cannot show one of them yet: the long form then opens.</summary>
+    /// <summary>The parts of a session; null only when one of its movements is no longer in the catalogue of the athlete: the long form then opens.</summary>
     public static IReadOnlyList<Part>? Of(Session session, MovementChoices choices, Func<MovementChoice, (string Max, bool Estimated)> maxOf, Func<SessionPart, string?> attemptOf)
     {
         var parts = session.Parts.OrderBy(p => p.Position).Select(p => PartOf(p, session.IsPlanned, choices, maxOf, attemptOf(p))).ToList();
@@ -154,11 +154,6 @@ internal static class SessionSteps
 
     private static Part? Force(StrengthPart force, MovementChoices choices, Func<MovementChoice, (string Max, bool Estimated)> maxOf)
     {
-        if (WholeMinutes(force.CapSeconds) is not { } minutes)
-        {
-            return null;
-        }
-
         var blocks = new List<Block>();
         foreach (var id in force.LiftIds())
         {
@@ -187,7 +182,7 @@ internal static class SessionSteps
             blocks.Add(new Block("1", new Lift(lift.Id.ToString(), lift.Name, FigurePictogram.SymbolOf(lift.Name), max, estimated), lines));
         }
 
-        return new Part("strength") { Duration = minutes, Blocks = blocks, WarmSets = force.Sets.Any(s => s.IsWarmup) };
+        return new Part("strength") { Duration = WholeMinutes(force.CapSeconds) ?? "15", Blocks = blocks, WarmSets = force.Sets.Any(s => s.IsWarmup) };
     }
 
     private static Part? Wod(SessionPart part, bool planned, PartForm form, MovementChoices choices)
@@ -201,8 +196,7 @@ internal static class SessionSteps
             : planned && IsHold(part, sets, movement) ? HoldOf(part, sets, movement)
             : !bySets && !sets.Any(s => s.IsWarmup) && sets.All(s => Same(s, sets[0])) && LineOf(part, sets[0], movement, alone && sets.Count == 1 && !sets[0].IsBuyIn, form.LastRoundAt(i) ?? "") is { } line ? line with { Series = Text(sets.Count) }
             : Typed(part, sets, movement, form.LastRoundAt(i) ?? "")).ToList();
-        // Older parts may be in words alone (#91).
-        if ((lines.Count == 0 && part.Description is null) || lines.Contains(null))
+        if (lines.Contains(null))
         {
             return null;
         }
@@ -210,14 +204,14 @@ internal static class SessionSteps
         var rounds = lines.Where((_, i) => !saved[i].IsBuyIn).Select(l => l!).ToList();
         switch (part)
         {
-            case AmrapPart amrap when WholeMinutes(amrap.DurationSeconds) is { } minutes && (rounds.Count > 0 || lines.Count == 0):
+            case AmrapPart amrap:
                 var buyIn = lines.Where((_, i) => saved[i].IsBuyIn).Select(l => l!).ToList();
-                return new Part("amrap") { Duration = minutes, Times = Text(amrap.Times), WithBuyIn = buyIn.Count > 0, BuyIn = buyIn, Lines = rounds, Score = ScoreOf(amrap) };
+                return new Part("amrap") { Duration = WholeMinutes(amrap.DurationSeconds)!, Times = Text(amrap.Times), WithBuyIn = buyIn.Count > 0, BuyIn = buyIn, Lines = rounds, Score = ScoreOf(amrap) };
             case EmomPart emom:
                 var turn = InTurn(emom);
                 var every = turn && emom.IntervalSeconds == 60 ? null : Text(emom.IntervalSeconds);
                 return new Part("emom") { Duration = Text(emom.IntervalCount), Times = Text(emom.Times), Turn = turn, Every = every, Count = Text(emom.IntervalCount), Lines = rounds, Score = new(Total: Text(emom.TotalReps)) };
-            case ForTimePart forTime when forTime.TimeCapSeconds is null || WholeMinutes(forTime.TimeCapSeconds) is not null:
+            case ForTimePart forTime:
                 var capped = WholeMinutes(forTime.TimeCapSeconds);
                 var score = new Score(Outcome: forTime.Outcome == ForTimeOutcome.Capped ? "capped" : "finished", Time: forTime.TimeSeconds is { } time ? PartText.Duration(time) : "", Missing: Text(forTime.RepsMissing)) { Done = forTime.RepsAtCap is { } reps ? Text(reps) : null };
                 return new Part("for_time") { Times = Text(forTime.Times), WithCap = capped is not null, Cap = capped ?? "15", Blocks = BlocksOf(part, saved, rounds, "1"), Score = score };
@@ -262,21 +256,15 @@ internal static class SessionSteps
     private static bool Same(PartMovement one, PartMovement other) => one.Reps == other.Reps
         && one.OrderedQuantities().Select(q => (q.Unit, q.Value, q.Pair)).SequenceEqual(other.OrderedQuantities().Select(q => (q.Unit, q.Value, q.Pair)));
 
-    /// <summary>
-    /// The sets of a movement one by one, each number in the unit it was saved in (#769); null for what the session form does
-    /// not save either: two quantities on a set outside a Renfo.
-    /// </summary>
-    private static Line? Typed(SessionPart part, IReadOnlyList<PartMovement> sets, MovementChoice movement, string done)
+    /// <summary>The sets of a movement one by one, each number in the unit it was saved in (#769).</summary>
+    private static Line Typed(SessionPart part, IReadOnlyList<PartMovement> sets, MovementChoice movement, string done)
     {
         var renfo = part is AccessoryPart;
-        if (sets.Any(s => s.Quantities.Count > (renfo ? 2 : 1)))
-        {
-            return null;
-        }
-
+        // A set saved with more keeps what the session form does: its first quantity, two in a Renfo (#120, #746).
+        List<LineQuantity> Kept(PartMovement set) => [.. set.OrderedQuantities().Take(renfo ? 2 : 1)];
         static bool IsLoad(QuantityUnit unit) => unit is QuantityUnit.Kg or QuantityUnit.Cm;
         var blank = Blank(part, movement, done);
-        var units = sets.SelectMany(s => s.OrderedQuantities()).Select(q => q.Unit).Distinct().OrderBy(IsLoad).Select(Quantity.Code).ToList();
+        var units = sets.SelectMany(Kept).Select(q => q.Unit).Distinct().OrderBy(IsLoad).Select(Quantity.Code).ToList();
         List<string> cols = [.. sets.Any(s => s.Reps is not null) || units.Count == 0 || units.All(u => u is "kg" or "cm") ? ["reps"] : Array.Empty<string>(), .. units];
         // The load the movement takes can be given where none was; a set outside a Renfo has one quantity.
         if (units.Count == 0 && blank.Load.Length > 0)
@@ -296,8 +284,8 @@ internal static class SessionSteps
             Slot = InTurn(part) ? Text(sets[0].IntervalSeconds ?? 60) : null,
             Rows = [.. sets.Select(s =>
             {
-                IReadOnlyList<string> numbers = [.. cols.Select(col => col == "reps" ? Text(s.Reps) : s.Quantities.FirstOrDefault(q => Quantity.Code(q.Unit) == col) is { } q ? PartForm.Number(q.Value) : "")];
-                return new Row(numbers, s.Quantities.Any(q => q.Pair), numbers, s.IsWarmup);
+                IReadOnlyList<string> numbers = [.. cols.Select(col => col == "reps" ? Text(s.Reps) : Kept(s).FirstOrDefault(q => Quantity.Code(q.Unit) == col) is { } q ? PartForm.Number(q.Value) : "")];
+                return new Row(numbers, Kept(s).Any(q => q.Pair), numbers, s.IsWarmup);
             })],
         };
     }
@@ -353,7 +341,8 @@ internal static class SessionSteps
             : null;
     }
 
-    private static string? WholeMinutes(int? seconds) => seconds is { } s && s % 60 == 0 ? Text(s / 60) : null;
+    // Rounded down, as in the session form: 12:30, which could be saved before #121, shows as 12.
+    private static string? WholeMinutes(int? seconds) => seconds is { } s ? Text(s / 60) : null;
 
     private static string Text(int? value) => value?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
 }

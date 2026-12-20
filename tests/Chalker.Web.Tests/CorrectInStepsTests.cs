@@ -23,46 +23,47 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
 
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
-    /// <summary>A part of each kind, by the fields that make it, and whether the steps show it. "{Burpee}" stands for an id.</summary>
-    public static TheoryData<string, bool, string> Kinds => new()
+    /// <summary>A part of each kind, by the fields that make it. "{Burpee}" stands for an id.</summary>
+    public static TheoryData<string, string> Kinds => new()
     {
-        { "AMRAP with a buy-in and its last round", true, "Type=amrap;DurationMin=12;Times=2;BuyIn[0]=0;Movements[0]={Row erg};Movements[1]={Wall ball};Movements[2]={Burpee};Reps[0]=;Reps[1]=15;Reps[2]=10;Qty[0].Line=0;Qty[0].Unit=cal;Qty[0].Value=15;Qty[1].Line=1;Qty[1].Unit=kg;Qty[1].Value=9;Qty[2].Line=2;Rounds=5;LastRoundState=partial;LastRound[0]=;LastRound[1]=15;LastRound[2]=4" },
-        { "AMRAP with a total and an odd load", true, "Type=amrap;DurationMin=8;Movements[0]={DB Row};Reps[0]=12;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=17,5;Qty[0].Pair=true;Rounds=3;LastRoundState=total;ExtraReps=7" },
-        { "AMRAP in max reps", true, "Type=amrap;DurationMin=8;Movements[0]={Burpee};Qty[0].Line=0;Rounds=0;LastRoundState=total;ExtraReps=77" },
-        { "For Time of two blocks, capped", true, "Type=for_time;CapMin=15;BlockRounds[0]=3;BlockRounds[1]=2;BlockOf[0]=0;BlockOf[1]=1;Movements[0]={Box jump};Movements[1]={Run};Reps[0]=15;Qty[0].Line=0;Qty[0].Unit=cm;Qty[0].Value=60;Qty[1].Line=1;Qty[1].Unit=m;Qty[1].Value=400;Outcome=capped;RepsMissing=15" },
-        { "For Time without a cap", true, "Type=for_time;Movements[0]={Burpee};Reps[0]=50;Qty[0].Line=0;Outcome=finished;TimeMin=8;TimeSec=42" },
-        { "EMOM in turn", true, "Type=emom;IntervalCount=10;IntervalSeconds=60;Movements[0]={Burpee};Movements[1]={American kettlebell swing};Intervals[0].Line=0;Intervals[0].Value=0:30;Intervals[1].Line=1;Intervals[1].Value=0:30;Qty[0].Line=0;Qty[1].Line=1;Qty[1].Unit=kg;Qty[1].Value=24;TotalReps=130" },
-        { "Force", true, "Type=strength;ForceCapMin=15;Lifts[0]={Back squat};Lifts[1]={Bench press};Sets[0].Lift=0;Sets[0].Reps=5;Sets[0].Load=90;Sets[0].Percent=75;Sets[1].Lift=0;Sets[1].Reps=5;Sets[1].Load=90;Sets[1].Percent=75;Sets[2].Lift=0;Sets[2].Reps=3;Sets[2].Load=102,5;Sets[2].Failed=true;Sets[3].Lift=1;Sets[3].Reps=8;Sets[3].Load=60;Sets[3].Reserve=2" },
-        { "Renfo of rounds, with a loaded hold", true, "Type=accessory;Times=4;Movements[0]={DB Row};Movements[1]={Plank};Reps[0]=12;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=22,5;Qty[0].Pair=true;Qty[1].Line=1;Qty[1].Unit=kg;Qty[1].Value=10;Qty[1].ExtraUnit=s;Qty[1].ExtraValue=45" },
-        { "Rest", true, "Type=rest;Rest=2:30" },
-        { "Text", true, "Type=free_form;Description=Mobilité hanches\nCourse" },
-        { "Sets that differ", true, "Type=accessory;Movements[0]={Bench press};Movements[1]={DB Row};Movements[2]={Rest};Reps[0]=10;Reps[1]=12;Reps[2]=1:30;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=50;Qty[1].Line=1;Qty[1].Unit=kg;Qty[1].Value=17,5;Qty[1].Pair=true;MoreSets[0].Line=0;MoreSets[0].Reps=8;MoreSets[0].Unit=kg;MoreSets[0].Value=62,5;MoreSets[1].Line=0;MoreSets[1].Reps=6;MoreSets[1].Unit=kg;MoreSets[2].Line=1;MoreSets[2].Reps=12;MoreSets[2].Unit=kg;MoreSets[2].Value=17,5;MoreSets[2].Pair=true" },
-        { "Rests that differ", true, "Type=accessory;Movements[0]={Pull-up};Movements[1]={Rest};Reps[0]=10;Reps[1]=1:00;Qty[0].Line=0;Qty[1].Line=1;MoreSets[0].Line=0;MoreSets[0].Reps=8;MoreSets[1].Line=1;MoreSets[1].Reps=1:30" },
-        { "Loaded holds that differ", true, "Type=accessory;Movements[0]={Plank};Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=10;Qty[0].ExtraUnit=s;Qty[0].ExtraValue=45;MoreSets[0].Line=0;MoreSets[0].Unit=kg;MoreSets[0].Value=15;MoreSets[0].ExtraUnit=s;MoreSets[0].ExtraValue=30" },
-        { "AMRAP by sets", true, "Type=amrap;DurationMin=12;Movements[0]={Burpee};Movements[1]={Ski erg};Reps[0]=10;Qty[0].Line=0;Qty[1].Line=1;Qty[1].Unit=cal;Qty[1].Value=10;MoreSets[0].Line=0;MoreSets[0].Reps=10;MoreSets[1].Line=0;MoreSets[1].Reps=8;MoreSets[2].Line=1;MoreSets[2].Unit=cal;MoreSets[2].Value=10;MoreSets[3].Line=1;MoreSets[3].Unit=cal;MoreSets[3].Value=10;Rounds=3;LastRoundState=partial;LastRound[0]=5;LastRound[1]=0" },
-        { "Minutes, calories per hour and a half calorie", true, "Type=for_time;Movements[0]={Run};Movements[1]={Row erg};Movements[2]={Echo bike};Qty[0].Line=0;Qty[0].Unit=min;Qty[0].Value=5;Qty[1].Line=1;Qty[1].Unit=cal/h;Qty[1].Value=900;Qty[2].Line=2;Qty[2].Unit=cal;Qty[2].Value=14,5;Outcome=finished;TimeMin=8;TimeSec=42" },
-        { "Sets with a warm-up", true, "Type=accessory;Movements[0]={Bench press};Reps[0]=10;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=50;Qty[0].Warmup=true;MoreSets[0].Line=0;MoreSets[0].Reps=8;MoreSets[0].Unit=kg;MoreSets[0].Value=60" },
-        { "A rest among the movements", true, "Type=accessory;Movements[0]={Pull-up};Movements[1]={Rest};Reps[0]=10;Reps[1]=1:30;Qty[0].Line=0" },
-        { "Half a metre", true, "Type=for_time;Movements[0]={Run};Qty[0].Line=0;Qty[0].Unit=m;Qty[0].Value=0,5;Outcome=finished;TimeMin=1;TimeSec=0" },
-        { "Words beside the movements", true, "Type=amrap;DurationMin=12;Description=En partner;Movements[0]={Burpee};Reps[0]=10;Qty[0].Line=0;Rounds=5;ExtraReps=3" },
-        { "A warm-up and a note", true, "Type=strength;ForceCapMin=12;Warmup=true;Note=Ceinture;Lifts[0]={Back squat};Sets[0].Lift=0;Sets[0].Reps=5;Sets[0].Load=60;Sets[0].Warmup=true;Sets[1].Lift=0;Sets[1].Reps=5;Sets[1].Load=80" },
-        { "The search for a first max", true, "Type=strength;ForceCapMin=20;FirstPrSearch=true;Lifts[0]={Back squat};Sets[0].Lift=0;Sets[0].Reps=1;Sets[0].Load=80;Sets[0].Reserve=2" },
-        { "EMOM every 90 s", true, "Type=emom;IntervalCount=8;IntervalSeconds=90;Movements[0]={Burpee};Reps[0]=10;Qty[0].Line=0;TotalReps=80" },
-        { "Reps at the cap", true, "Type=for_time;CapMin=10;Movements[0]={Burpee};Reps[0]=100;Qty[0].Line=0;Outcome=capped;RepsAtCap=80" },
-        { "A warm-up set without a load", true, "Type=accessory;Warmup=true;Movements[0]={Pull-up};Reps[0]=5;Qty[0].Line=0;Qty[0].Warmup=true;MoreSets[0].Line=0;MoreSets[0].Reps=8" },
-        { "EMOM of sets in each interval, done twice", true, "Type=emom;Times=2;IntervalCount=5;IntervalSeconds=120;Movements[0]={Echo bike};Movements[1]={Pull-up};Reps[0]=;Reps[1]=7;Qty[0].Line=0;Qty[0].Unit=cal;Qty[0].Value=15;Qty[1].Line=1;MoreSets[0].Line=0;MoreSets[0].Unit=cal;MoreSets[0].Value=15;MoreSets[1].Line=1;MoreSets[1].Reps=5;TotalReps=94" },
-        { "EMOM in turn with reps and a rest", true, "Type=emom;IntervalCount=9;IntervalSeconds=60;Movements[0]={Burpee};Movements[1]={Row erg};Movements[2]={Rest};Reps[0]=12;Reps[1]=;Reps[2]=1:00;Intervals[0].Line=0;Intervals[0].Value=1:00;Intervals[1].Line=1;Intervals[1].Value=1:00;Qty[0].Line=0;Qty[1].Line=1;Qty[1].Unit=cal;Qty[1].Value=15;TotalReps=81" },
-        { "AMRAP in words", true, "Type=amrap;DurationMin=12;Description=10 burpees\nEn partner;Rounds=5;LastRoundState=total;ExtraReps=3" },
-        { "Renfo in words", true, "Type=accessory;Times=3;Description=Gainage au choix" },
-        { "Read from a photo", true, "Type=amrap;DurationMin=12;SourceText=AMRAP 12;SourceType=amrap;Movements[0]={Burpee};Reps[0]=10;Qty[0].Line=0;Rounds=5;ExtraReps=3" },
-        { "Words read from a photo", true, "Type=free_form;Description=Mobilité;SourceText=MOBILITY;SourceType=free_form" },
-        { "A benchmark of sets, done twice", true, "Type=for_time;Times=2;BenchmarkKey=fran;BenchmarkVersion=rx;CapMin=10;Movements[0]={Thruster};Movements[1]={Pull-up};Reps[0]=21;Reps[1]=21;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=40;Qty[1].Line=1;MoreSets[0].Line=0;MoreSets[0].Reps=15;MoreSets[0].Unit=kg;MoreSets[0].Value=40;MoreSets[1].Line=0;MoreSets[1].Reps=9;MoreSets[1].Unit=kg;MoreSets[1].Value=40;MoreSets[2].Line=1;MoreSets[2].Reps=15;MoreSets[3].Line=1;MoreSets[3].Reps=9;Outcome=finished;TimeMin=9;TimeSec=48" },
-        { "A benchmark", true, "Type=for_time;BenchmarkKey=fran;BenchmarkVersion=rx;CapMin=10;Movements[0]={Thruster};Movements[1]={Pull-up};Reps[0]=45;Reps[1]=45;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=43;Qty[1].Line=1;Outcome=finished;TimeMin=4;TimeSec=48" },
+        { "AMRAP with a buy-in and its last round", "Type=amrap;DurationMin=12;Times=2;BuyIn[0]=0;Movements[0]={Row erg};Movements[1]={Wall ball};Movements[2]={Burpee};Reps[0]=;Reps[1]=15;Reps[2]=10;Qty[0].Line=0;Qty[0].Unit=cal;Qty[0].Value=15;Qty[1].Line=1;Qty[1].Unit=kg;Qty[1].Value=9;Qty[2].Line=2;Rounds=5;LastRoundState=partial;LastRound[0]=;LastRound[1]=15;LastRound[2]=4" },
+        { "AMRAP with a total and an odd load", "Type=amrap;DurationMin=8;Movements[0]={DB Row};Reps[0]=12;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=17,5;Qty[0].Pair=true;Rounds=3;LastRoundState=total;ExtraReps=7" },
+        { "AMRAP in max reps", "Type=amrap;DurationMin=8;Movements[0]={Burpee};Qty[0].Line=0;Rounds=0;LastRoundState=total;ExtraReps=77" },
+        { "For Time of two blocks, capped", "Type=for_time;CapMin=15;BlockRounds[0]=3;BlockRounds[1]=2;BlockOf[0]=0;BlockOf[1]=1;Movements[0]={Box jump};Movements[1]={Run};Reps[0]=15;Qty[0].Line=0;Qty[0].Unit=cm;Qty[0].Value=60;Qty[1].Line=1;Qty[1].Unit=m;Qty[1].Value=400;Outcome=capped;RepsMissing=15" },
+        { "For Time without a cap", "Type=for_time;Movements[0]={Burpee};Reps[0]=50;Qty[0].Line=0;Outcome=finished;TimeMin=8;TimeSec=42" },
+        { "EMOM in turn", "Type=emom;IntervalCount=10;IntervalSeconds=60;Movements[0]={Burpee};Movements[1]={American kettlebell swing};Intervals[0].Line=0;Intervals[0].Value=0:30;Intervals[1].Line=1;Intervals[1].Value=0:30;Qty[0].Line=0;Qty[1].Line=1;Qty[1].Unit=kg;Qty[1].Value=24;TotalReps=130" },
+        { "Force", "Type=strength;ForceCapMin=15;Lifts[0]={Back squat};Lifts[1]={Bench press};Sets[0].Lift=0;Sets[0].Reps=5;Sets[0].Load=90;Sets[0].Percent=75;Sets[1].Lift=0;Sets[1].Reps=5;Sets[1].Load=90;Sets[1].Percent=75;Sets[2].Lift=0;Sets[2].Reps=3;Sets[2].Load=102,5;Sets[2].Failed=true;Sets[3].Lift=1;Sets[3].Reps=8;Sets[3].Load=60;Sets[3].Reserve=2" },
+        { "Renfo of rounds, with a loaded hold", "Type=accessory;Times=4;Movements[0]={DB Row};Movements[1]={Plank};Reps[0]=12;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=22,5;Qty[0].Pair=true;Qty[1].Line=1;Qty[1].Unit=kg;Qty[1].Value=10;Qty[1].ExtraUnit=s;Qty[1].ExtraValue=45" },
+        { "Renfo of two blocks", "Type=accessory;BlockRounds[0]=3;BlockRounds[1]=2;BlockOf[0]=0;BlockOf[1]=1;Movements[0]={Pull-up};Movements[1]={Plank};Reps[0]=8;Qty[0].Line=0;Qty[1].Line=1;Qty[1].Unit=s;Qty[1].Value=45" },
+        { "Rest", "Type=rest;Rest=2:30" },
+        { "Text", "Type=free_form;Description=Mobilité hanches\nCourse" },
+        { "Sets that differ", "Type=accessory;Movements[0]={Bench press};Movements[1]={DB Row};Movements[2]={Rest};Reps[0]=10;Reps[1]=12;Reps[2]=1:30;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=50;Qty[1].Line=1;Qty[1].Unit=kg;Qty[1].Value=17,5;Qty[1].Pair=true;MoreSets[0].Line=0;MoreSets[0].Reps=8;MoreSets[0].Unit=kg;MoreSets[0].Value=62,5;MoreSets[1].Line=0;MoreSets[1].Reps=6;MoreSets[1].Unit=kg;MoreSets[2].Line=1;MoreSets[2].Reps=12;MoreSets[2].Unit=kg;MoreSets[2].Value=17,5;MoreSets[2].Pair=true" },
+        { "Rests that differ", "Type=accessory;Movements[0]={Pull-up};Movements[1]={Rest};Reps[0]=10;Reps[1]=1:00;Qty[0].Line=0;Qty[1].Line=1;MoreSets[0].Line=0;MoreSets[0].Reps=8;MoreSets[1].Line=1;MoreSets[1].Reps=1:30" },
+        { "Loaded holds that differ", "Type=accessory;Movements[0]={Plank};Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=10;Qty[0].ExtraUnit=s;Qty[0].ExtraValue=45;MoreSets[0].Line=0;MoreSets[0].Unit=kg;MoreSets[0].Value=15;MoreSets[0].ExtraUnit=s;MoreSets[0].ExtraValue=30" },
+        { "AMRAP by sets", "Type=amrap;DurationMin=12;Movements[0]={Burpee};Movements[1]={Ski erg};Reps[0]=10;Qty[0].Line=0;Qty[1].Line=1;Qty[1].Unit=cal;Qty[1].Value=10;MoreSets[0].Line=0;MoreSets[0].Reps=10;MoreSets[1].Line=0;MoreSets[1].Reps=8;MoreSets[2].Line=1;MoreSets[2].Unit=cal;MoreSets[2].Value=10;MoreSets[3].Line=1;MoreSets[3].Unit=cal;MoreSets[3].Value=10;Rounds=3;LastRoundState=partial;LastRound[0]=5;LastRound[1]=0" },
+        { "Minutes, calories per hour and a half calorie", "Type=for_time;Movements[0]={Run};Movements[1]={Row erg};Movements[2]={Echo bike};Qty[0].Line=0;Qty[0].Unit=min;Qty[0].Value=5;Qty[1].Line=1;Qty[1].Unit=cal/h;Qty[1].Value=900;Qty[2].Line=2;Qty[2].Unit=cal;Qty[2].Value=14,5;Outcome=finished;TimeMin=8;TimeSec=42" },
+        { "Sets with a warm-up", "Type=accessory;Movements[0]={Bench press};Reps[0]=10;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=50;Qty[0].Warmup=true;MoreSets[0].Line=0;MoreSets[0].Reps=8;MoreSets[0].Unit=kg;MoreSets[0].Value=60" },
+        { "A rest among the movements", "Type=accessory;Movements[0]={Pull-up};Movements[1]={Rest};Reps[0]=10;Reps[1]=1:30;Qty[0].Line=0" },
+        { "Half a metre", "Type=for_time;Movements[0]={Run};Qty[0].Line=0;Qty[0].Unit=m;Qty[0].Value=0,5;Outcome=finished;TimeMin=1;TimeSec=0" },
+        { "Words beside the movements", "Type=amrap;DurationMin=12;Description=En partner;Movements[0]={Burpee};Reps[0]=10;Qty[0].Line=0;Rounds=5;ExtraReps=3" },
+        { "A warm-up and a note", "Type=strength;ForceCapMin=12;Warmup=true;Note=Ceinture;Lifts[0]={Back squat};Sets[0].Lift=0;Sets[0].Reps=5;Sets[0].Load=60;Sets[0].Warmup=true;Sets[1].Lift=0;Sets[1].Reps=5;Sets[1].Load=80" },
+        { "The search for a first max", "Type=strength;ForceCapMin=20;FirstPrSearch=true;Lifts[0]={Back squat};Sets[0].Lift=0;Sets[0].Reps=1;Sets[0].Load=80;Sets[0].Reserve=2" },
+        { "EMOM every 90 s", "Type=emom;IntervalCount=8;IntervalSeconds=90;Movements[0]={Burpee};Reps[0]=10;Qty[0].Line=0;TotalReps=80" },
+        { "Reps at the cap", "Type=for_time;CapMin=10;Movements[0]={Burpee};Reps[0]=100;Qty[0].Line=0;Outcome=capped;RepsAtCap=80" },
+        { "A warm-up set without a load", "Type=accessory;Warmup=true;Movements[0]={Pull-up};Reps[0]=5;Qty[0].Line=0;Qty[0].Warmup=true;MoreSets[0].Line=0;MoreSets[0].Reps=8" },
+        { "EMOM of sets in each interval, done twice", "Type=emom;Times=2;IntervalCount=5;IntervalSeconds=120;Movements[0]={Echo bike};Movements[1]={Pull-up};Reps[0]=;Reps[1]=7;Qty[0].Line=0;Qty[0].Unit=cal;Qty[0].Value=15;Qty[1].Line=1;MoreSets[0].Line=0;MoreSets[0].Unit=cal;MoreSets[0].Value=15;MoreSets[1].Line=1;MoreSets[1].Reps=5;TotalReps=94" },
+        { "EMOM in turn with reps and a rest", "Type=emom;IntervalCount=9;IntervalSeconds=60;Movements[0]={Burpee};Movements[1]={Row erg};Movements[2]={Rest};Reps[0]=12;Reps[1]=;Reps[2]=1:00;Intervals[0].Line=0;Intervals[0].Value=1:00;Intervals[1].Line=1;Intervals[1].Value=1:00;Qty[0].Line=0;Qty[1].Line=1;Qty[1].Unit=cal;Qty[1].Value=15;TotalReps=81" },
+        { "AMRAP in words", "Type=amrap;DurationMin=12;Description=10 burpees\nEn partner;Rounds=5;LastRoundState=total;ExtraReps=3" },
+        { "Renfo in words", "Type=accessory;Times=3;Description=Gainage au choix" },
+        { "Read from a photo", "Type=amrap;DurationMin=12;SourceText=AMRAP 12;SourceType=amrap;Movements[0]={Burpee};Reps[0]=10;Qty[0].Line=0;Rounds=5;ExtraReps=3" },
+        { "Words read from a photo", "Type=free_form;Description=Mobilité;SourceText=MOBILITY;SourceType=free_form" },
+        { "A benchmark of sets, done twice", "Type=for_time;Times=2;BenchmarkKey=fran;BenchmarkVersion=rx;CapMin=10;Movements[0]={Thruster};Movements[1]={Pull-up};Reps[0]=21;Reps[1]=21;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=40;Qty[1].Line=1;MoreSets[0].Line=0;MoreSets[0].Reps=15;MoreSets[0].Unit=kg;MoreSets[0].Value=40;MoreSets[1].Line=0;MoreSets[1].Reps=9;MoreSets[1].Unit=kg;MoreSets[1].Value=40;MoreSets[2].Line=1;MoreSets[2].Reps=15;MoreSets[3].Line=1;MoreSets[3].Reps=9;Outcome=finished;TimeMin=9;TimeSec=48" },
+        { "A benchmark", "Type=for_time;BenchmarkKey=fran;BenchmarkVersion=rx;CapMin=10;Movements[0]={Thruster};Movements[1]={Pull-up};Reps[0]=45;Reps[1]=45;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=43;Qty[1].Line=1;Outcome=finished;TimeMin=4;TimeSec=48" },
     };
 
     [Theory]
     [MemberData(nameof(Kinds))]
-    public async Task A_part_sent_back_as_it_was_read_keeps_everything(string kind, bool shown, string fields)
+    public async Task A_part_sent_back_as_it_was_read_keeps_everything(string kind, string fields)
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var id = await Log(browser, fields);
@@ -70,12 +71,9 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get($"/sessions/{id}/edit")).ReadHtml();
 
-        Assert.True(shown == page.QuerySelector("#steps-form") is not null, $"{kind}\n{before}");
-        Assert.Equal(!shown, page.QuerySelector("#session-form") is not null);
-        (string, string)[] sent = shown
-            ? FieldsShown(page)
-            : [.. await FieldsOfTheSavedPart()];
-        var saved = await browser.Post($"/sessions/{id}/edit", TokenOf(page), [("Date", "2026-12-03T18:30"), ("Notes", "Au parc"), ("Rpe", "7"), ("Version", page.QuerySelector("input[name=Version]")!.GetAttribute("value")!), .. sent, .. Other]);
+        Assert.True(page.QuerySelector("#steps-form") is not null, $"{kind}\n{before}");
+        Assert.Null(page.QuerySelector("#session-form"));
+        var saved = await browser.Post($"/sessions/{id}/edit", TokenOf(page), [("Date", "2026-12-03T18:30"), ("Notes", "Au parc"), ("Rpe", "7"), ("Version", page.QuerySelector("input[name=Version]")!.GetAttribute("value")!), .. FieldsShown(page), .. Other]);
 
         Assert.Equal((kind, HttpStatusCode.Redirect), (kind, saved.StatusCode));
         Assert.Equal(before, await Dump());
@@ -109,6 +107,25 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal("Fran · Rx", part.GetProperty("attempt").GetString());
         Assert.Equal("""[["BenchmarkKey","fran"],["BenchmarkVersion","rx"]]""", part.GetProperty("marks").GetRawText());
+    }
+
+    // #772: what no form saves any more, read as the session form does.
+    [Fact]
+    public async Task Seconds_and_second_quantities_of_old_sessions_open_in_the_steps()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var id = await Log(browser, "Type=amrap;DurationMin=12;Movements[0]={Wall ball};Reps[0]=15;Qty[0].Line=0;Qty[0].Unit=kg;Qty[0].Value=9;Rounds=5;ExtraReps=3");
+        await using (var scope = _app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+            await db.Database.ExecuteSqlAsync($"update session_parts set duration_seconds = 750 where position = 0", TestContext.Current.CancellationToken);
+            await db.Database.ExecuteSqlAsync($"insert into part_movement_quantities (id, athlete_id, line_id, unit, value, pair) select gen_random_uuid(), athlete_id, line_id, 'm', 3, false from part_movement_quantities", TestContext.Current.CancellationToken);
+        }
+
+        var part = JsonElement.Parse((await (await browser.Get($"/sessions/{id}/edit")).ReadHtml()).QuerySelector("#steps-form")!.GetAttribute("data-session")!).GetProperty("parts")[0];
+
+        Assert.Equal("12", part.GetProperty("duration").GetString());
+        Assert.Single(Assert.Single(part.GetProperty("lines").EnumerateArray()).GetProperty("rows").EnumerateArray());
     }
 
     [Fact]
@@ -218,16 +235,6 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
         var response = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"), [("Date", "2026-12-03T18:30"), ("Notes", "Au parc"), ("Rpe", "7"), .. part, .. Other]);
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         return Html.SessionId(response.Headers.Location!.OriginalString);
-    }
-
-    private async Task<IEnumerable<(string, string)>> FieldsOfTheSavedPart()
-    {
-        await using var scope = _app.Services.CreateAsyncScope();
-        var part = await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Set<SessionPart>().IgnoreQueryFilters()
-            .Include(p => p.Movements).ThenInclude(m => m.Quantities).Include(p => p.Movements).ThenInclude(m => m.Movement)
-            .Include(p => ((StrengthPart)p).Sets).ThenInclude(s => s.Lift)
-            .SingleAsync(p => p.Position == 0, TestContext.Current.CancellationToken);
-        return PartFormFields.Of(PartForm.From(part)).Select(f => ($"Parts[0].{f[0]}", f[1]));
     }
 
     /// <summary>Every column of the first part and of all it holds, but the ids, which a save renews.</summary>
