@@ -434,7 +434,8 @@
   <data name="Start.Previous" xml:space="preserve"><value>Précédent</value></data>
   <data name="Start.Continue" xml:space="preserve"><value>Continuer</value></data>
   <data name="Start.Sex.Title" xml:space="preserve"><value>Ton profil</value></data>
-  <data name="Start.Sex.Hint" xml:space="preserve"><value>Les charges prescrites des benchmarks ne sont pas les mêmes pour les hommes et les femmes. Tu pourras changer ce choix dans Profil.</value></data>
+  <data name="Start.Sex.Hint" xml:space="preserve"><value>Les charges prescrites des benchmarks ne sont pas les mêmes pour les hommes et les femmes.</value></data>
+  <data name="Start.Body.Private" xml:space="preserve"><value>Aucun autre athlète ne voit ta taille ni ton poids. Tu pourras tout changer dans Profil.</value></data>
   <data name="Start.Sex.Required" xml:space="preserve"><value>Choisis Homme ou Femme pour continuer.</value></data>
   <data name="Start.Skills.Title" xml:space="preserve"><value>Tes skills</value></data>
   <data name="Start.Skills.Intro" xml:space="preserve"><value>Touche chaque skill que tu sais déjà faire, même verrouillé : ses prérequis sont acquis avec.</value></data>

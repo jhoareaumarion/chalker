@@ -90,7 +90,7 @@ public class SexTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_first_step_asks_only_the_sex_with_nothing_preselected()
+    public async Task The_first_step_asks_the_sex_with_nothing_preselected()
     {
         var page = await (await (await _app.SignedInBrowser(StubUser.Member())).Get("/start/profile")).ReadHtml();
 
@@ -98,9 +98,9 @@ public class SexTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Étape 1 sur 3", form.QuerySelector(".eyebrow")!.TextContent);
         Assert.Equal("Ton profil", form.QuerySelector("h1")!.TextContent);
         Assert.Equal("Sexe", form.QuerySelector("legend")!.TextContent);
-        Assert.Equal(["Homme", "Femme"], form.QuerySelectorAll(".seg label").Select(l => l.TextContent));
-        Assert.Equal("Les charges prescrites des benchmarks ne sont pas les mêmes pour les hommes et les femmes. Tu pourras changer ce choix dans Profil.", form.QuerySelector(".hint")!.TextContent);
-        Assert.Empty(form.QuerySelectorAll("input:checked"));
+        Assert.Equal(["Homme", "Femme"], form.QuerySelectorAll("label[for^=sex-]").Select(l => l.TextContent));
+        Assert.Equal("Les charges prescrites des benchmarks ne sont pas les mêmes pour les hommes et les femmes.", form.QuerySelector(".hint")!.TextContent);
+        Assert.Empty(form.QuerySelectorAll("input[name=Sex]:checked"));
         Assert.Empty(form.QuerySelectorAll(".error-msg"));
         Assert.Equal(["Continuer"], form.QuerySelectorAll("button[type=submit]").Select(b => b.TextContent.Trim()));
         Assert.Empty(form.QuerySelectorAll("a"));
@@ -116,7 +116,7 @@ public class SexTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("Choisis Homme ou Femme pour continuer.", page.QuerySelector("main .error-msg")!.TextContent.Trim());
-        Assert.All(page.QuerySelectorAll(".seg input"), i => Assert.Equal("true", i.GetAttribute("aria-invalid")));
+        Assert.All(page.QuerySelectorAll("input[name=Sex]"), i => Assert.Equal("true", i.GetAttribute("aria-invalid")));
         Assert.Contains("sex-err", page.QuerySelector("fieldset")!.GetAttribute("aria-describedby")!);
         Assert.Null(await Stored("athlete-a"));
     }
@@ -149,7 +149,7 @@ public class SexTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Étape 2 sur 3", skills.QuerySelector("main .eyebrow")!.TextContent);
         Assert.Equal("/start/profile", skills.QuerySelector("main .title-row a")!.GetAttribute("href"));
         var back = await (await browser.Get("/start/profile")).ReadHtml();
-        Assert.Equal("women", back.QuerySelector(".seg input:checked")!.GetAttribute("value"));
+        Assert.Equal("women", back.QuerySelector("input[name=Sex]:checked")!.GetAttribute("value"));
         Assert.Equal("women", await Checked(browser));
     }
 
