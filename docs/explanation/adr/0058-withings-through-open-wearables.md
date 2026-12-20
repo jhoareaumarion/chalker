@@ -1,9 +1,9 @@
 # 0058. Withings is connected through Open Wearables, whose users Chalker manages
 
-- Status: accepted by the owner, by merging its pull request; proposed on 2026-12-20
+- Status: accepted by the owner on 2026-12-20, by merging its pull request; amended the same day by the owner (#831): Withings returns to Chalker, which always ends on Profil, and the height is not received
 - Date: 2026-12-20
 - Issues: #829, for #830, #831, #832 and #833 (epic #825)
-- Amends: [0057](0057-body-measurements.md) ("height and weight only", how a received weight is recognised, and what happens to one deleted at the source)
+- Amends: [0057](0057-body-measurements.md) ("height and weight only", the received height, how a received weight is recognised, and what happens to one deleted at the source)
 - Builds on: [0005](0005-per-athlete-isolation.md), [0012](0012-daily-database-dump.md), [0031](0031-planned-session-reminders.md), [0043](0043-time-zone-per-athlete.md)
 
 ## Context
@@ -12,7 +12,7 @@ Chalker is to receive an athlete's weigh-ins from Withings, with their body comp
 
 The same day the owner deployed [Open Wearables](https://github.com/the-momentum/open-wearables) 0.11.0 in the homelab, to bring Withings and Polar together. It signs in to the providers, keeps and renews their tokens, reads the data every hour, and serves it through one REST API inside the cluster. The owner wants Chalker to manage its users, so that no athlete ever sees its portal.
 
-What its code does was read in version 0.11.0. Nothing was tried yet with a real scale: #831 does it.
+What its code does was read in version 0.11.0, and the calls Chalker needs are listed in a comment of #832. Nothing was tried yet with a real scale: #831 does it.
 
 ## Decision
 
@@ -20,18 +20,23 @@ What its code does was read in version 0.11.0. Nothing was tried yet with a real
 
 **Chalker creates the user.** On the first connection it creates a user in Open Wearables and keeps its identifier in a new column, `athletes.wearables_user_id` (uuid, null, unique). It sends no name and no email. The operator can write there the identifier of a user created in the portal, so that data collected before #832 is not lost.
 
-**Connecting.** From Profil, a POST makes Chalker ask for the address of the Withings consent page and redirect to it, with Profil as the way back. Withings returns to Open Wearables, which returns to Profil. Profil never trusts that return: it asks Open Wearables for the state of the connection.
+**Connecting.** From Profil, a POST makes Chalker ask Open Wearables for the address of the Withings consent page and redirect to it. Withings returns to Chalker, which hands the answer over to Open Wearables and then always shows Profil, with a message: connected, refused, or failed.
 
-- A refusal ends on a bare page of Open Wearables, not in Chalker. The gateway redirects that address (`/api/v1/oauth/error`) to Profil, which then shows that nothing is connected.
+- The return address registered at Withings stays the one of Open Wearables. The gateway redirects it to Chalker with its query, for `GET` only: Withings checks the address with `HEAD`, which Open Wearables answers.
+- With the consent address, Open Wearables gives a single-use `state`. Chalker keeps it for 15 minutes in a protected cookie, with the athlete it belongs to. A return whose `state` is not the one of the signed-in athlete is not handed over, and connects nothing.
+- Chalker hands the code over at once, since it is valid 30 seconds, through the cluster and without following the redirect it gets back. Any answer other than a success is a failure: an expired link, Withings or Open Wearables that does not answer.
+- Profil does not rely on the return alone: it asks Open Wearables for the state of the connection.
+- Once this redirect is in place, Withings can only be connected from Chalker, no longer from the portal. It is therefore set up with #832, after the trial of #831. Polar does not change.
 - `form-action` in the Content-Security-Policy must allow the Withings sign-in address.
 
 **Reading.** A task inside the application, as for the reminders (0031), reads every 15 minutes the weigh-ins of the last 100 days of each connected athlete, and adds, corrects or ignores them. Reading the same days again costs little and changes nothing, so there is no cursor to keep, and two pods running at once do no harm. Open Wearables asks Withings every hour: a weigh-in takes up to about an hour and a quarter to appear.
 
 - The first connection brings the last 90 days, which Open Wearables fetches by itself. Nothing older.
 - One athlete's failure does not stop the others. When Open Wearables does not answer, Chalker works as usual and tries again at the next pass.
-- A connection `expired` or `revoked` in Open Wearables: Profil asks to connect again.
+- Open Wearables says `revoked` both when the access is lost and after a disconnection on purpose. Chalker keeps the difference in `athletes.withings_connected_at` (timestamptz, null), written when the connection is made or first seen, cleared by « Déconnecter ». Written and no longer active: Profil asks to connect again.
+- A lost access is noticed when Open Wearables next renews its token, so some hours later, and some errors of Withings leave the connection active. Profil then still says that it is connected; the date of the last weigh-in is what tells.
 
-**What is kept.** Height, weight, fat mass and muscle mass. `body_weights` gets four nullable columns, and `weight_kg` becomes nullable for a received weight that was deleted:
+**What is kept.** Weight, fat mass and muscle mass. Not the height: Open Wearables only fetches measurements dated in the last 90 days, and most heights are older. The athlete types it in Profil or in the onboarding. `body_weights` gets four nullable columns, and `weight_kg` becomes nullable for a received weight that was deleted:
 
 | Column | Rule |
 | --- | --- |
@@ -45,7 +50,7 @@ What its code does was read in version 0.11.0. Nothing was tried yet with a real
 
 | | 0057 | Now |
 | --- | --- | --- |
-| A weight corrected at Withings | corrected in Chalker | the same, for a weigh-in of the last 7 days |
+| A weight corrected at Withings | corrected in Chalker | the same, for a weigh-in of the last 7 days; if its date is changed, it arrives as a second one |
 | A weight deleted at Withings | deleted in Chalker | **stays: the athlete deletes it in Chalker too** |
 | A weight deleted in Chalker | does not come back | the same: its row stays, with `source_at` and without its values |
 | Someone else's weigh-in on a shared scale | | received like the others: the athlete deletes it in Chalker |
@@ -67,19 +72,21 @@ Open Wearables never removes what Withings deleted, and does not look at the mar
 
 - **The API key opens the data of every user** of Open Wearables. It stays in the `secrets` SealedSecret, is never logged, and only the server uses it. The identifier of the Open Wearables user always comes from the signed-in athlete's row (0005), never from a request; isolation tests cover it.
 - **An athlete's health data is now in a second database**, with its own daily dumps kept 14 days. Open Wearables stores the Withings tokens unencrypted, so they are in those dumps too. Only the operator has access, as to Chalker's database.
-- **The consent link is not tied to the browser that asked for it.** It works once, for 15 minutes. An athlete who sent theirs to somebody else, who then accepted, would receive that person's weigh-ins. Chalker never shows the link, and this is accepted for a group of friends.
+- **The consent is tied to the athlete who asked for it**, by the cookie above: somebody else who accepts a link sent to them connects nothing. The code and the `state` are never logged.
 
 ## Alternatives considered
 
 - **Chalker talks to Withings itself** (the proposal of #829). It would follow deletions and uncertain weigh-ins, and keep the data in one place. But Chalker would have to keep tokens that change at each renewal, safe with two pods, and do it all again for Polar.
 - **Each athlete connects in the portal of Open Wearables.** Nothing to build for the connection, but it is an administration tool in English that shows everyone's data.
 - **Open Wearables calls Chalker when a weigh-in arrives.** Faster, but it needs one more server (Svix) and a public address, and a missed call would still require a regular read.
+- **Withings returns to Open Wearables, which returns to Profil** (the first version of this decision). No code in Chalker, but an expired link or a failure of Withings ends on a bare technical page, and the consent is not tied to the athlete.
+- **Every height ever measured, fetched once at the connection.** It would bring every old weigh-in into Open Wearables for one value that takes seconds to type.
 - **Chalker reads the database of Open Wearables.** It would give the Withings identifier, but its tables change before version 1.0.
 - **Every past weigh-in on the first connection.** Open Wearables can fetch them on request. Not needed to follow a weight, and can be added later.
 
 ## Consequences
 
-- #831 is mostly done: the Withings application and its keys are in Open Wearables. What remains is the API key, the two settings, the redirect of the gateway and a trial with a real scale.
+- #831 is mostly done: the Withings application and its keys are in Open Wearables. What remains is the API key, the two settings and a trial with a real scale. The redirect of the gateway comes with #832.
 - #832 and #833 get simpler: no token, no renewal, no signature. They need a stub of Open Wearables for the tests.
 - Chalker depends on an application that announces breaking changes before its version 1.0. Its version is pinned, and is updated together with a check of the calls Chalker makes.
 - If Open Wearables is given up, the weights received stay: only the connection has to be built again.
@@ -91,3 +98,5 @@ Open Wearables never removes what Withings deleted, and does not look at the mar
 3. A weigh-in deleted at Withings has to be deleted in Chalker too.
 4. After a disconnection, the measurements already received stay in Chalker.
 5. The first connection brings the last 90 days.
+6. Every return from Withings ends on Profil, with a message (2026-12-20, amendment).
+7. The height is typed, never received (2026-12-20, amendment).
