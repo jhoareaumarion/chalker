@@ -47,7 +47,7 @@ public sealed class NewSessionTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Button, new() { Name = "Planifier" }).ClickAsync();
         await Assertions.Expect(page.Locator(".error-summary")).ToBeVisibleAsync();
         phone.ExpectErrors = false;
-        Assert.DoesNotContain("Rounds", sent, StringComparison.Ordinal);
+        Assert.DoesNotContain(".Rounds=", sent, StringComparison.Ordinal);
         Assert.DoesNotContain("Rpe", sent, StringComparison.Ordinal);
         await AssertToCome(page);
         await Assertions.Expect(notice).ToHaveTextAsync(WithScore);

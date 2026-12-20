@@ -39,14 +39,13 @@ public sealed class EmomSumTests(PostgresServer postgres)
         await Assertions.Expect(result).ToHaveValueAsync("40");
         await Assertions.Expect(note).ToContainTextAsync("(34 reps)");
 
-        // A part done twice doubles the sum; once the result is the sum again, it follows it.
-        await page.Locator("#partie-1 button[data-act=more]").ClickAsync();
-        await Assertions.Expect(note).ToContainTextAsync("(68 reps)");
-        await result.FillAsync("68");
+        // An EMOM is entered once (#791); once the result is the sum again, it follows it.
+        await Assertions.Expect(page.Locator("#partie-1 button[data-act=more]")).ToBeHiddenAsync();
+        await result.FillAsync("34");
         await Assertions.Expect(note).ToBeHiddenAsync();
         await Assertions.Expect(result).Not.ToHaveAttributeAsync("aria-describedby", "p1-totalreps-info");
-        await page.Locator("#partie-1 button[data-act=less]").ClickAsync();
-        await Assertions.Expect(result).ToHaveValueAsync("34");
+        await page.Locator("#p1-mv2-s2-reps").FillAsync("10");
+        await Assertions.Expect(result).ToHaveValueAsync("35");
 
         // A result that differs does not stop saving.
         await result.FillAsync("50");
