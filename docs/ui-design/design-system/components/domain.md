@@ -92,7 +92,7 @@ The Skills section of the home page (#176): `ul.family-tiles`, one line swiped s
 
 The "Bilan musculaire" section of the home page (#386, #388, [ADR 0039](../../../explanation/adr/0039-muscle-review.md)): a title row with the button "Voir le détail" and, when the volume is provisional, the word "Provisoire" beside the title, then one `a.family-tile.muscle-tile` to `/muscles`, with a blue top edge.
 
-- The priority map (`svg.bodymap.map-priority`, blue), then one `.tile-block.muscle-level-1` to `3` for each level that has a muscle, in the order "Priorité haute", "Priorité moyenne", "Priorité faible": a disc and a bullet in the colour of the step (`--priority-N-core`), the muscles in two columns. The level is written, never told by colour alone.
+- The priority map (`svg.bodymap.map-priority`, blue), then one `.tile-block.muscle-level-1` to `3` for each level that has a muscle, in the order "Priorité haute", "Priorité moyenne", "Priorité faible": a disc and a bullet in the colour of the step (`--priority-N-core`), the muscles in two columns. The darkest step ("Priorité haute") is close to the dark card, so its disc and bullets have an edge mixed with the ink, pale in the dark theme. The level is written, never told by colour alone.
 - Under the tile, in small secondary text, that it is a suggestion and not a measure, and, when provisional, over how many days.
 - With no muscle to strengthen, the tile holds "Rien à signaler." in secondary italic and no map; without a done session, a sentence that says to record one.
 
