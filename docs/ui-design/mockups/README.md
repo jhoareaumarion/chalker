@@ -212,10 +212,9 @@ ADR 0054, mockup #766. « Modifier » turns the session’s page into its editin
 | `modifier-cas-seance.html` | A session of older formats: The start: « Modifier » and everything can be changed. | #769, #770 |
 | `modifier-cas-edition.html` | Its editing state: One card per part. | #769, #770 |
 | `modifier-cas-partie.html` | Any part, whole: Only what the part has is shown; a rest is a row. | #769, #770 |
-| `modifier-cas-mouvement.html` | A movement and its sets: The same sets, or one row per set. | #769 |
+| `modifier-cas-mouvement.html` | A movement and its sets: One row per set in a Renfo. | #769 |
 | `modifier-cas-repos.html` | A rest line: Its duration. | #769 |
 | `modifier-cas-temps.html` | The time of an EMOM in intervals: The length of an interval and how many. | #770 |
-| `modifier-cas-fois.html` | How many times: 1 to 10. | #770 |
 
 ### Planned WODs
 

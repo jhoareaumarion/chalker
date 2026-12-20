@@ -26,7 +26,7 @@
         { name: 'Wall ball', fig: 'wall-ball', unit: 'reps', sets: same(4, 15, '9') },
         { name: 'Burpee', fig: 'burpee', unit: 'reps', sets: same(4, 12) },
         { name: 'Box jump', fig: 'box-jump', unit: 'reps', sets: same(4, 14) }] },
-      { id: 'fortime', type: 'For Time', times: 2, text: 'Repos 3 min entre les deux.', lines: [
+      { id: 'fortime', type: 'For Time', rounds: 2, text: 'Repos 3 min entre les deux.', lines: [
         { name: 'Pull-up', fig: 'pull-up', unit: 'reps', sets: same(1, 18) },
         { name: 'Thruster', fig: 'thruster', unit: 'reps', sets: same(1, 12, '40') }] }
     ]
@@ -40,8 +40,9 @@
   var load = function (kg, l) { return kg ? kg + '\u00a0kg' + (l.pair ? '\u00a0×2' : '') : ''; };
   var measure = function (v, l) { return l.unit === 's' ? clock(v) : v + '\u00a0' + l.unit; };
   // What is said of a movement: « 4 × 10 reps · 17,5 kg ×2 », or « 10 · 8 · 10 · 12 reps · 20 à 40 kg » when its sets differ.
-  var said = function (l) {
-    if (l.rest) { return clock(l.rest); }
+  var said = function (l, p) {
+    // A rest is taken after each set: as many as the movements of the part have.
+    if (l.rest) { var rests = Math.max.apply(null, p.lines.map(function (x) { return x.rest ? 1 : x.sets.length; })); return (rests > 1 ? rests + '\u00a0×\u00a0' : '') + clock(l.rest); }
     var s = l.sets, n = s.length, one = s[0];
     var what = alike(s, 'v') ? (n > 1 ? n + '\u00a0×\u00a0' : '') + measure(one.v, l) : s.map(function (x) { return l.unit === 's' ? clock(x.v) : x.v; }).join('\u00a0· ') + (l.unit === 's' ? '' : '\u00a0' + l.unit);
     var kgs = s.map(function (x) { return x.kg; }).filter(Boolean), num = function (t) { return Number(t.replace(',', '.')); };
@@ -50,8 +51,8 @@
     return what + ' · ' + (kgs[0] === kgs[kgs.length - 1] ? load(kgs[0], l) : kgs[0] + ' à ' + load(kgs[kgs.length - 1], l));
   };
   var time = function (p) { return p.count + ' intervalles de ' + clock(p.every); };
-  var title = function (p) { return p.type + (p.every ? ' ' + Math.round(p.every * p.count / 60) + '′' : p.times > 1 ? ' · ' + p.times + ' fois' : '') + (p.warm ? ' · échauffement' : ''); };
-  var figure = function (l) { return l.svg || (l.fig ? '<svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#fig-' + l.fig + '"/></svg>' : ''); };
+  var title = function (p) { return p.type + (p.every ? ' ' + Math.round(p.every * p.count / 60) + '′' : '') + (p.warm ? ' · échauffement' : ''); };
+  var figure = function (l) { if (l.rest) { l = { fig: 'rest' }; } return l.svg || (l.fig ? '<svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#fig-' + l.fig + '"/></svg>' : ''); };
   var at = (new URLSearchParams(location.search).get('p') || '').split('/');
   var part = state.parts.filter(function (p) { return p.id === at[0]; })[0] || state.parts[1];
   var line = part.lines[Number(at[1])] || part.lines[0];
@@ -71,7 +72,7 @@
         var head = '<h2 class="part-label" id="c' + i + '"><span class="part-kind">' + t + '</span></h2>';
         return '<section class="card stack-sm" aria-labelledby="c' + i + '">' + (editing ? '<div class="session-head">' + head + '<span class="row-end session-head-chev"><a class="btn btn-ghost btn-icon" href="modifier-cas-partie.html?p=' + p.id + '" aria-label="Modifier ' + t + '">' + icon('edit') + '</a></span></div>' : head)
           + (p.every ? '<p class="muted num">' + time(p) + '</p>' : '')
-          + '<ul class="movement-lines">' + p.lines.map(function (l) { return '<li' + (l.rest ? '' : ' class="has-figure"') + '>' + figure(l) + '<div class="line-body">' + esc(l.rest ? 'Repos' : l.name) + ' – <span class="num">' + esc(said(l)) + '</span></div></li>'; }).join('') + '</ul>'
+          + (p.rounds ? '<h3 class="label">' + p.rounds + ' round' + (p.rounds > 1 ? 's' : '') + '</h3>' : '') + '<ul class="movement-lines">' + p.lines.map(function (l) { return '<li class="has-figure">' + figure(l) + '<div class="line-body">' + esc(l.rest ? 'Repos' : l.name) + ' – <span class="num">' + esc(said(l, p)) + '</span></div></li>'; }).join('') + '</ul>'
           + (p.text ? '<p class="muted">' + esc(p.text) + '</p>' : '') + '</section>';
       }).join('');
     };
@@ -96,10 +97,11 @@
       keep();
     }
     put('[data-eyebrow]', 'Partie ' + number); put('h1', part.type);
-    $('[data-every]').hidden = !part.every; $('[data-times]').hidden = !(part.times > 1);
+    $('[data-every]').hidden = !part.every; $('[data-rounds]').hidden = !part.rounds; $('#rounds').value = part.rounds || 1;
+    $('[data-rounds]').addEventListener('click', function () { setTimeout(function () { if (part.rounds) { part.rounds = Number($('#rounds').value); keep(); } }); });
+    $('#rounds').addEventListener('input', function () { part.rounds = Number(this.value) || 1; keep(); });
     if (part.every) { put('[data-time-said]', time(part)); }
-    put('[data-times-said]', part.times + ' fois');
-    $('[data-every] a').href = 'modifier-cas-temps.html?p=' + part.id; $('[data-times] a').href = 'modifier-cas-fois.html?p=' + part.id;
+    $('[data-every] a').href = 'modifier-cas-temps.html?p=' + part.id;
     $('[data-text]').hidden = part.text === undefined; $('#texte').value = part.text || '';
     $('[data-warm]').hidden = part.type !== 'Renfo'; $('#warm').checked = Boolean(part.warm);
     $('#texte').addEventListener('input', function () { part.text = this.value; keep(); });
@@ -108,7 +110,7 @@
       var last = part.lines.length - 1;
       $('[data-rows]').innerHTML = part.lines.map(function (l, i) {
         var name = esc(l.rest ? 'Repos' : l.name), b = function (mv, label, ic, off) { return '<button type="button" class="btn btn-ghost btn-icon' + (mv === 'remove' ? ' btn-danger' : '') + '" data-mv="' + mv + '" data-i="' + i + '" aria-label="' + label + ' ' + name + '"' + (off ? ' disabled' : '') + '>' + icon(ic) + '</button>'; };
-        return '<li class="mv-item mock-mv"' + (l.fresh ? ' data-new' : '') + '><a class="row mv-head" href="' + (l.rest ? 'modifier-cas-repos' : 'modifier-cas-mouvement') + '.html?p=' + part.id + '/' + i + '">' + figure(l) + '<span class="mv-title"><span class="row-title">' + name + '</span> <span class="mv-sum num">' + esc(said(l)) + '</span></span></a><div class="mock-mv-acts">' + b('up', 'Monter', 'up', i === 0) + b('down', 'Descendre', 'down', i === last) + b('remove', 'Retirer', 'trash', last === 0) + '</div></li>';
+        return '<li class="mv-item mock-mv"' + (l.fresh ? ' data-new' : '') + '><a class="row mv-head" href="' + (l.rest ? 'modifier-cas-repos' : 'modifier-cas-mouvement') + '.html?p=' + part.id + '/' + i + '">' + figure(l) + '<span class="mv-title"><span class="row-title">' + name + '</span> <span class="mv-sum num">' + esc(said(l, part)) + '</span></span></a><div class="mock-mv-acts">' + b('up', 'Monter', 'up', i === 0) + b('down', 'Descendre', 'down', i === last) + b('remove', 'Retirer', 'trash', last === 0) + '</div></li>';
       }).join('');
     };
     rows();
@@ -133,7 +135,8 @@
     put('[data-unit]', unit); put('[data-what]', { reps: 'Reps par série', cal: 'Calories par série', min: 'Durée d’une série', s: 'Durée d’une série', m: 'Distance par série' }[line.unit]);
     put('[data-kg-unit]', 'kg' + (line.pair ? ' ×2' : ''));
     $('[data-load]').hidden = !loaded;
-    var differ = !isSame(line), read1 = function () { return { v: Number($('#v').value), kg: loaded ? $('#kg').value : undefined }; };
+    // A Renfo is typed set by set; another part says its sets once, unless those saved differ.
+    var bySet = part.type === 'Renfo' || !isSame(line), read1 = function () { return { v: Number($('#v').value), kg: loaded ? $('#kg').value : undefined }; };
     var fill = function () { $('#n').value = sets.length; $('#v').value = sets[0].v; $('#kg').value = sets[0].kg || ''; };
     var list = function () {
       $('[data-sets]').innerHTML = sets.map(function (s, i) {
@@ -144,19 +147,15 @@
       }).join('');
       $('[data-more-set]').disabled = sets.length >= 20;
     };
-    var mode = function (d) {
-      differ = d; $('#m-1').checked = d; $('#m-0').checked = !d; $('[data-same]').hidden = d; $('[data-differ]').hidden = !d;
-      $('[data-lose]').hidden = d || isSame({ sets: sets });
-      if (d) { list(); } else { fill(); }
-    };
-    mode(differ);
-    $('#m-0').addEventListener('change', function () { mode(false); });
-    $('#m-1').addEventListener('change', function () { if (isSame({ sets: sets })) { var one = read1(); sets = same(Number($('#n').value), one.v, one.kg); } mode(true); });
-    $('[data-sets]').addEventListener('input', function (e) { var k = e.target.dataset.k; sets[e.target.dataset.i][k] = k === 'warm' ? e.target.checked : k === 'v' ? Number(e.target.value) : e.target.value; });
-    $('[data-sets]').addEventListener('click', function (e) { var b = e.target.closest('[data-drop]'); if (b) { sets.splice(Number(b.dataset.drop), 1); list(); } });
+    var copy = function () { $('[data-copy]').hidden = alike(sets, 'v') && alike(sets, 'kg'); };
+    $('[data-same]').hidden = bySet; $('[data-differ]').hidden = !bySet;
+    if (bySet) { list(); copy(); } else { fill(); }
+    $('[data-copy]').addEventListener('click', function () { sets.forEach(function (x) { x.v = sets[0].v; x.kg = sets[0].kg; }); list(); copy(); $('[data-k="v"]').focus(); });
+    $('[data-sets]').addEventListener('input', function (e) { var k = e.target.dataset.k; sets[e.target.dataset.i][k] = k === 'warm' ? e.target.checked : k === 'v' ? Number(e.target.value) : e.target.value; copy(); });
+    $('[data-sets]').addEventListener('click', function (e) { var b = e.target.closest('[data-drop]'); if (b) { sets.splice(Number(b.dataset.drop), 1); list(); copy(); } });
     $('[data-more-set]').addEventListener('click', function () { var l = sets[sets.length - 1]; sets.push({ v: l.v, kg: l.kg }); list(); $('[data-k="v"][data-i="' + (sets.length - 1) + '"]').focus(); });
     done(function () {
-      if (!differ) { var one = read1(); sets = same(Number($('#n').value), one.v, one.kg); }
+      if (!bySet) { var one = read1(); sets = same(Number($('#n').value), one.v, one.kg); }
       line.sets = sets;
     });
     return;
@@ -173,5 +172,4 @@
     done(function () { part.every = total('i'); part.count = Number($('#count').value); });
   }
   if (page === 'modifier-cas-repos') { two('rest', line.rest); all('input[data-fill="rest"]').forEach(function (r) { r.checked = r.dataset.value === clock(line.rest); }); done(function () { line.rest = total('rest'); }); }
-  if (page === 'modifier-cas-fois') { $('#times').value = part.times; done(function () { part.times = Number($('#times').value); }); }
 })();
