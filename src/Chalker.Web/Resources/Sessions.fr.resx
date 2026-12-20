@@ -666,6 +666,9 @@
   <data name="Field.Times" xml:space="preserve">
     <value>Nombre de fois</value>
   </data>
+  <data name="Field.SoleRounds" xml:space="preserve">
+    <value>Nombre de rounds</value>
+  </data>
   <data name="Field.Times.Less" xml:space="preserve">
     <value>Une fois de moins</value>
   </data>

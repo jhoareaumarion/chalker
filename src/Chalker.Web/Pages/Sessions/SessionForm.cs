@@ -45,6 +45,12 @@ public sealed class PartForm
     /// <summary>How many times the part was done (#101), as typed; 1 for a new part.</summary>
     public string? Times { get; set; } = "1";
 
+    /// <summary>
+    /// The rounds of a For Time of one block (#791), in place of <see cref="Times"/>; null from a page or a queued entry
+    /// from before, whose count becomes the rounds on saving. A part already in rounds has <see cref="BlockRounds"/>.
+    /// </summary>
+    public string? SoleRounds { get; set; }
+
     /// <summary>The part is the search for a first max of a strength lift (#571): set by the PR session page, kept by later edits.</summary>
     public bool FirstPrSearch { get; set; }
 
@@ -812,7 +818,7 @@ public sealed class PartForm
         BenchmarkVersion: BenchmarkVersion,
         TotalRound: TotalRound,
         RepsMissing: RepsMissing,
-        BlockRounds: BlockRounds,
+        BlockRounds: BlockRounds.Count == 0 && ChosenType == PartType.ForTime && !string.IsNullOrWhiteSpace(SoleRounds) ? [SoleRounds] : BlockRounds,
         Rest: Rest,
         FullRound: LastRoundState switch { "full" => true, "partial" => false, _ => null },
         Movements: [.. Movements.Select((id, i) => (Choice: choices.Find(id), Index: i)).Where(l => l.Choice is not null)

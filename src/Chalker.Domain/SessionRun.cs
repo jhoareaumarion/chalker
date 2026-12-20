@@ -248,6 +248,10 @@ public static class SessionRun
             lines.RemoveAt(lines.Count - 1);
         }
 
+        // Rounds done become sets: a rest said once for each round is said for each set (#791).
+        var most = lines.Where(line => line.Item2[0].Item4 is null).Select(line => line.Item2.Count).DefaultIfEmpty(0).Max();
+        lines = [.. lines.Select(line => line.Item2 is [{ Item4: not null } rest] && most > 1 ? (line.Item1, [.. Enumerable.Repeat(rest, most)]) : line)];
+
         var renfo = new AccessoryPart(part.Description);
         renfo.ListMovements(lines.Take(PartMovement.MaxPerPart));
         yield return Mark(renfo, part);
@@ -355,12 +359,21 @@ public static class SessionRun
             for (var inBlock = 0; inBlock < block.Rounds; inBlock++)
             {
                 round++;
-                foreach (var line in block.Lines)
+                for (var l = 0; l < block.Lines.Count; l++)
                 {
+                    var line = block.Lines[l];
+                    // Sets done once, each followed by its rest (#791): "4 × 12, rest 4 × 1:30" is a set, then a rest, four times.
+                    if (block.Rounds == 1 && line.Count > 1 && !IsRest(line) && l + 1 < block.Lines.Count && block.Lines[l + 1] is var rests && IsRest(rests) && rests.Count == line.Count)
+                    {
+                        steps.AddRange(line.SelectMany((set, s) => new[] { Set(part, round, set), Rest(part, round, rests[s]) }));
+                        l++;
+                        continue;
+                    }
+
                     // A rest line runs like any line (#561): each of its sets in turn, each round.
                     if (IsRest(line))
                     {
-                        steps.AddRange(line.Select(set => new RunStep(part, RunStepKind.Rest, round, set.RestSeconds ?? 0, Seconds: set.RestSeconds)));
+                        steps.AddRange(line.Select(set => Rest(part, round, set)));
                         continue;
                     }
 
@@ -384,6 +397,9 @@ public static class SessionRun
         }
         return steps;
     }
+
+    private static RunStep Rest(SessionPart part, int round, PartMovement set) =>
+        new(part, RunStepKind.Rest, round, set.RestSeconds ?? 0, Seconds: set.RestSeconds);
 
     private static RunStep Set(SessionPart part, int round, PartMovement set)
     {

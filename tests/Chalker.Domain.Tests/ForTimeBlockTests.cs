@@ -39,14 +39,14 @@ public class ForTimeBlockTests
     }
 
     [Fact]
-    public void Without_blocks_it_is_the_for_time_of_before()
+    public void Without_blocks_nor_count_it_is_the_for_time_of_before()
     {
         foreach (var none in new string?[]?[] { null, [] })
         {
-            var part = Saved(ForTime(none, (Deadlift, 0), (BoxJump, 0)) with { Times = "3" });
+            var part = Saved(ForTime(none, (Deadlift, 0), (BoxJump, 0)));
 
             Assert.Null(part.BlockRounds);
-            Assert.Equal(3, part.Times);
+            Assert.Equal(1, part.Times);
             Assert.Equal("1: deadlift, box jump", Said(part));
         }
     }

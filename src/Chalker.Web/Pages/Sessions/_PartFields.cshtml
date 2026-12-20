@@ -78,6 +78,14 @@
 <partial name="_FieldError" model='(p + "-times-err", timesError)' />
 </fieldset>
 </div>
+@if (marked is null && Model.Part.BlockRounds.Count == 0)
+{
+    // #791: a For Time done several times is in rounds; an attempt of a benchmark keeps its count above.
+    var soleError = Model.ErrorFor("b1-rounds");
+<div class="if-fortime field"><label for="@p-b1-rounds">@T["Field.SoleRounds"]</label><input class="input input-num input-w4" type="text" id="@p-b1-rounds" name="@(n).SoleRounds" value="@(Model.Part.SoleRounds ?? (type == PartType.ForTime ? Model.Part.Times : "1"))" inputmode="numeric" maxlength="2" autocomplete="off" aria-describedby="@p-b1-rounds-hint@(soleError is null ? "" : $" {p}-b1-rounds-err")" aria-invalid="@(soleError is null ? null : "true")"><p class="hint" id="@p-b1-rounds-hint">@T["Field.Times.Hint", SessionPart.MaxBlockRounds]</p>
+<partial name="_FieldError" model='(p + "-b1-rounds-err", soleError)' />
+</div>
+}
 @* A Renfo made of blocks has the rounds of its blocks in place of the count (#746), and keeps its warm-up mark. *@
 @if (Settings.WarmupEnabled)
 {

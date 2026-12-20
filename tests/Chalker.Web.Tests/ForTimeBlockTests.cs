@@ -76,6 +76,30 @@ public sealed class ForTimeBlockTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["Le WOD", "10 Deadlift – 80 kg", "15 Box jump – 60 cm", "20 Thruster – 40 kg"], Said(run.QuerySelector("[data-wod-lines]")!));
     }
 
+    // #791: a For Time done several times is in rounds; a page or a queued entry from before still posts its count.
+    [Fact]
+    public async Task The_form_asks_the_rounds_of_a_for_time_and_takes_the_count_of_before_as_them()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        (string, string)[] done = [.. await Lines(), ("Parts[0].Outcome", "finished"), ("Parts[0].TimeMin", "13"), ("Parts[0].TimeSec", "42")];
+        var card = await Save(browser, "2026-12-03T18:30", [.. done, ("Parts[0].SoleRounds", "12")]);
+        const string Saved = "12: deadlift 10 80, box jump 15 60, thruster 20 40 / 900 Finished 822  ";
+        Assert.Equal(Saved, await Stored());
+
+        var edit = await (await browser.Get(Html.EditPath(card))).ReadHtml();
+        Assert.Equal("Nombre de rounds", edit.QuerySelector("label[for=p1-b1-rounds]")!.TextContent);
+        Assert.Null(edit.QuerySelector("[name='Parts[0].SoleRounds']"));
+        Assert.Equal(HttpStatusCode.Redirect, (await Post(browser, Html.EditPath(card), Fields(edit))).StatusCode);
+        Assert.Equal(Saved, await Stored());
+
+        var refused = await (await Post(browser, Html.EditPath(card), [.. Fields(edit).Where(f => !f.Item1.Contains("Block", StringComparison.Ordinal)), ("Parts[0].SoleRounds", "100")])).ReadHtml();
+        Assert.Equal("100", refused.QuerySelector("#p1-b1-rounds")!.GetAttribute("value"));
+        Assert.Contains("1 à 99", refused.QuerySelector("#p1-b1-rounds-err")!.TextContent, StringComparison.Ordinal);
+
+        Assert.Equal(HttpStatusCode.Redirect, (await Post(browser, Html.EditPath(card), [.. Fields(edit).Where(f => !f.Item1.Contains("Block", StringComparison.Ordinal) && f.Item1 != "Parts[0].Times"), ("Parts[0].Times", "3")])).StatusCode);
+        Assert.Equal("3" + Saved[2..], await Stored());
+    }
+
     [Fact]
     public async Task An_attempt_of_a_benchmark_keeps_its_mark_and_is_compared_as_before()
     {
