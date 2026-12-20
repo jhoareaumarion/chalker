@@ -1,9 +1,9 @@
 # 0057. Height and weight: typed by hand, or received from an application
 
-- Status: proposed on 2026-12-20; the points for the owner are at the end
+- Status: accepted by the owner on 2026-12-20, with the three points at the end
 - Date: 2026-12-20
 - Issues: #826, for #827, #828, #836 and #829 (epic #825)
-- Amends, once accepted: [0044](0044-skill-tree-declaration-mode.md) (the step « Ton profil » also asks height and weight)
+- Amends: [0044](0044-skill-tree-declaration-mode.md) (the step « Ton profil » also asks height and weight)
 - Builds on: [0005](0005-per-athlete-isolation.md), [0018](0018-session-time-of-day.md), [0025](0025-offline-mode.md), [0043](0043-time-zone-per-athlete.md)
 
 ## Context
@@ -76,8 +76,8 @@ So that a deleted weight does not come back, its row stays with its `source_id` 
 - An athlete who wants to correct a received weight has to open the other application.
 - Using the weight elsewhere (loads relative to bodyweight, strength ratios) is a later decision. It will have to say which weight applies to a past session, which the history allows.
 
-## For the owner to settle
+## Decided by the owner (2026-12-20)
 
-1. **Only height and weight**, or body fat too, which a Withings scale can measure?
-2. **A history of weights**, with every weigh-in kept, rather than the latest only?
-3. **A received weight can be deleted but not corrected** in Chalker?
+1. Only height and weight; no body fat.
+2. Every weight is kept, not only the latest.
+3. A received weight can be deleted in Chalker, but not corrected.
