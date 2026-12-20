@@ -22,8 +22,8 @@ Open `index.html` straight from the file system. There is no build step and no n
 index.html            gallery (English)
 README.md             this file
 assets/mockup.css     mockup-only: the black strip, the notes, the gallery, and the styles of the deferred paste pages
-assets/applis.css     mockup-only: the tile under the logo of an application, for #832
-assets/withings.svg   the Withings wordmark, shapes unchanged, margins cropped
+assets/applis.css     mockup-only: the icon of an application in its row of Profil, for #832
+assets/withings.png   the icon of the Withings application, as on the Play Store
 *.html                one page per screen or state (French UI)
 
 Linked from ../design-system/ by every page, in this order:
