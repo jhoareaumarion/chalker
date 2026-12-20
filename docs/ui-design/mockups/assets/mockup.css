@@ -137,3 +137,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 /* An open confirmation dialog drawn over its page (profile-reset-confirm.html, #553):
    in the product showModal() centres it in the top layer, over the ::backdrop. */
 .mock-dialog-modal { position: fixed; inset: 0; z-index: calc(var(--z-nav) + 2); margin: auto; height: fit-content; max-height: calc(100dvh - 2 * var(--s4)); overflow-y: auto; }
+
+/* #766: what stands at the end of a card head, left of the menu placed in its corner. */
+.mock-beside-menu { margin-right: 3rem; }
