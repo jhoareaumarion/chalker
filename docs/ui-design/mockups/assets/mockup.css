@@ -146,7 +146,8 @@ body:has(.mock-editing-band) { background: var(--info-bg); animation: mock-editi
 .mock-editing-band {
   position: sticky;
   top: 0;
-  z-index: var(--z-actionbar);
+  /* Above the open menu of a part, which is itself above the action bar. */
+  z-index: var(--z-nav);
   display: flex;
   align-items: center;
   gap: var(--s3);
