@@ -44,6 +44,7 @@ public class StepsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("/sessions/new?type=accessory&from=sessions", page.QuerySelector("noscript a.btn-primary")!.GetAttribute("href"));
         Assert.Equal("/sessions/choose?from=sessions", page.QuerySelector("#steps-form")!.GetAttribute("data-free-back"));
         Assert.Equal(["sets", "rounds"], page.QuerySelectorAll("[data-free] input").Select(i => i.GetAttribute("value")));
+        Assert.Equal(["En séries", "En superset"], page.QuerySelectorAll("[data-free] .seg label").Select(l => l.TextContent));
         Assert.Equal("Repos", page.QuerySelector("[data-group] [data-rest]")!.GetAttribute("data-name"));
     }
 

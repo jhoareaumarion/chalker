@@ -518,6 +518,10 @@ const flow = (() => {
     title.dataset.first ??= title.textContent;
     title.textContent = words ?? title.dataset.first;
   };
+  const entitleRound = () => {
+    const blocks = part().blocks.filter((block, b) => b === (at.block ?? 0) || block.lines.length > 0).length;
+    entitle('round', isEmom(part()) ? text.textEmom : isRenfo(part()) && blocks === 1 && text.textFreeTitle ? text.textFreeTitle : inBlocks(part()) ? text.textBlocks : undefined);
+  };
   const stepOf = (to) => (to.list === 'buyIn' ? 'buyIn' : 'round');
   // The page a movement is given its figures on: a rest, sets of its own (#769), or one set.
   const pageOf = (to) => {
@@ -546,7 +550,7 @@ const flow = (() => {
       let any = false;
       for (const tile of $$('a.pick', group)) {
         // A Force part takes lifts only.
-        const fits = words.every((word) => tile.dataset.key.includes(word)) && (!isForce(part()) || tile.dataset.lift === '1') && (tile.dataset.rest === undefined || ((edit || isFree()) && isRenfo(part())));
+        const fits = words.every((word) => tile.dataset.key.includes(word)) && (!isForce(part()) || tile.dataset.lift === '1') && (tile.dataset.rest === undefined || isRenfo(part()));
         // A rest is among the movements of a Renfo only (#795).
         tile.parentElement.hidden = !fits;
         any ||= fits;
@@ -879,22 +883,31 @@ const flow = (() => {
     $('span', turns).textContent = format(turns.dataset.turn, clock(turn));
     $('output', turns).value = left === 0 ? format(turns.dataset.whole, total / turn) : format(turns.dataset.rest, Math.floor(total / turn), clock(left));
   };
-  // « Renfo libre » (#795): by sets, each movement saying its own, or by rounds of them all.
-  const drawFree = (add, lines) => {
-    // A copy of the page kept before #795 has no such choice.
-    if (!$('[data-free-moves]')) return;
-    const free = isFree() && isRenfo(part());
-    for (const element of $$('[data-free]')) element.hidden = !free;
-    $('[data-free-moves]').hidden = !free || lines.length === 0;
-    add.classList.toggle('btn-primary', free && lines.length === 0);
-    $('[data-add-part]', section('round')).hidden = !freeAlone();
-    $('[data-add-block]').hidden = free || !inBlocks(part());
-    if (!free) return;
-    const by = part().bySets ? 'sets' : 'rounds';
-    for (const radio of $$('input[name="st-by"]')) radio.checked = radio.value === by;
+  // A Renfo goes by sets, each movement saying its own, or in a superset: by rounds of them all (#795, #811). Blocks of
+  // rounds are a superset only, so that going to sets never drops the movements of another block.
+  const drawWay = (root, given, b, offered) => {
+    const choice = $('[data-free]', root);
+    // A copy of the page kept before #811 has no such choice.
+    if (!choice) return;
+    const several = given.blocks.some((block, i) => i !== b && block.lines.length > 0);
+    choice.hidden = !offered || several || b > 0;
+    const note = $('[data-by-rounds]', root);
+    if (note) note.hidden = !offered || !several || b > 0;
+    const by = given.bySets ? 'sets' : 'rounds';
+    for (const radio of $$('input[name="st-by"]', choice)) radio.checked = radio.value === by;
     const hint = $('#st-by-hint');
     hint.textContent = hint.dataset[by];
-    $('#st-rounds').closest('[data-for]').hidden = part().bySets;
+  };
+  const drawFree = (add, lines) => {
+    if (!$('[data-free-moves]')) return;
+    const renfo = isRenfo(part());
+    const free = isFree() && renfo;
+    drawWay(section('round'), part(), at.block ?? 0, renfo);
+    $('[data-free-moves]').hidden = !(free || (renfo && part().bySets)) || lines.length === 0;
+    add.classList.toggle('btn-primary', free && lines.length === 0);
+    $('[data-add-part]', section('round')).hidden = !freeAlone();
+    $('[data-add-block]').hidden = free || !inBlocks(part()) || part().bySets === true;
+    if (renfo) $('#st-rounds').closest('[data-for]').hidden = part().bySets === true;
   };
   // The movements said the other way. What the change leaves out, such as sets that differ, comes back with the choice
   // before it as long as nothing was touched since.
@@ -913,9 +926,13 @@ const flow = (() => {
     }
     given.bySets = bySets;
     given.before = { block, made: JSON.stringify(given.blocks[0]) };
-    $('#st-rounds').value = given.blocks[0].rounds;
-    clear(section('round'));
-    drawLines();
+    clear(section(at.step));
+    if (edit) edit.redraw();
+    else {
+      entitleRound();
+      $('#st-rounds').value = given.blocks[0].rounds;
+      drawLines();
+    }
     changed();
   };
   for (const radio of $$('input[name="st-by"]')) radio.addEventListener('change', () => sayBy(radio.value === 'sets'));
@@ -928,7 +945,7 @@ const flow = (() => {
       const row = copy('block');
       const rounds = whole(block.rounds, 1, 99);
       $('.row-title', row).textContent = [format(text.textBlock, b + 1), ...(rounds ? [format(rounds === 1 ? text.textBlockOne : text.textBlockOther, rounds)] : [])].join(' · ');
-      $('[data-block-lines]', row).textContent = block.lines.map((line) => `${line.count === 's' ? clock(Number(line.seconds)) : line.count === 'reps' ? line.n : `${line.n} ${line.count}`} ${line.name}`).join(', ');
+      $('[data-block-lines]', row).textContent = block.lines.map((line) => `${line.rests ? clock(Number(line.rests[0])) : line.count === 's' ? clock(Number(line.seconds)) : line.count === 'reps' ? line.n : `${line.n} ${line.count}`} ${line.name}`).join(', ');
       $('a', row).addEventListener('click', (event) => {
         event.preventDefault();
         go({ step: 'round', part: at.part, block: b, from: at.from });
@@ -1352,7 +1369,7 @@ const flow = (() => {
     },
     round: {
       show: () => {
-        entitle('round', isEmom(part()) ? text.textEmom : isFree() && isRenfo(part()) ? text.textFreeTitle : inBlocks(part()) ? text.textBlocks : undefined);
+        entitleRound();
         if (inBlocks(part())) $('#st-rounds').value = blockOf(at).rounds;
         drawLines();
       },
@@ -1840,6 +1857,7 @@ const flow = (() => {
       form, text, $, $$, section, copy, draw, whole, clock, kgText, go, replace, depth, fail, clear, changed, read, empty, forget, dayOf, drawTiles, address, sayMax, linesOf, shapeOf, scoreFieldsOf, problemOf, checkScore, started,
       inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, inTurn, emomSeconds, warmSaid, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, forceLine, maxOf, loadUnit, buyInOf, linesIn, lineCount, forceSets, newBlock,
       at: () => at,
+      drawWay,
       ahead,
       fill,
       put,

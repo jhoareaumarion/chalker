@@ -388,10 +388,13 @@ const correctSteps = (flow) => {
     if (hint) hint.hidden = !part.attempt;
     $('[data-time]', root).hidden = isRenfo(part);
     $('[data-time-said]', root).textContent = timeSaid(part);
+    // A Renfo added here says how it goes, as in a new session; a saved one keeps the way it was counted (#811).
+    const added = isRenfo(part) && !part.key && !part.attempt;
+    flow.drawWay(root, part, 0, added);
     const full = lineCount(part) >= Number(text.maxLines) || (isForce(part) && forceSets(part) >= Number(text.maxSets));
     const groups = isForce(part) ? part.blocks.map((block, b) => ({ title: block.lift?.name ?? '', lines: block.lines, block: b, lift: block.lift }))
       : part.bySets || (part.attempt && inBlocks(part)) ? [{ title: text.textMoves, lines: part.blocks[0].lines, block: 0 }]
-      : inBlocks(part) ? part.blocks.map((block, b) => ({ title: format(text.textBlock, b + 1), lines: block.lines, block: b, rounds: block }))
+      : inBlocks(part) ? part.blocks.map((block, b) => ({ title: added && part.blocks.length === 1 ? '' : format(text.textBlock, b + 1), lines: block.lines, block: b, rounds: block }))
         : [...(part.withBuyIn ? [{ title: text.textBuyInHead, lines: part.buyIn, list: 'buyIn' }] : []), { title: isEmom(part) ? (inTurn(part) ? '' : text.textMoves) : isMax(part) && part.withBuyIn ? text.textThenRound : text.textARound, lines: part.lines }];
     $('[data-groups-of]', root).replaceChildren(...groups.filter((group) => !isForce(part) || group.lift).map(({ title, lines, block, list, rounds }) => {
       const group = copy('edit-group');
@@ -586,6 +589,7 @@ const correctSteps = (flow) => {
     },
     // The arrow of the page a new session opened on leaves by its link.
     leaves: () => filled && ['edit', opens()].includes(at().step),
+    redraw: drawPart,
     steps, opened, fieldsOf, dirty, place, placeOf, finish, home,
     // A part left before anything was entered in it is not kept.
     tidy: (step) => {
