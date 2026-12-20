@@ -1,0 +1,20 @@
+@using Chalker.Domain
+@model PlanModel
+@inject IStringLocalizer<Sessions> T
+@* #822, mockups proposee-haltero and proposee-skill: what the Renfo is made of, above its date, then what steps-edit.js copies: the card of each lift, and a movement with its die. *@
+@if (Model.Estimate is { } estimate)
+{
+<p><strong>@(estimate.WarmupMinutes > 0 ? T["Plan.Summary", estimate.Minutes, estimate.WarmupMinutes, estimate.Movements] : T["Plan.Summary.NoWarmup", estimate.Minutes, estimate.Movements])</strong></p>
+}
+<p class="hint">@T["Plan.Hint"]</p>
+<partial name="_PlanAdvice" />
+@foreach (var pick in Model.Lifts)
+{
+<template data-lift="@pick.Lift.Id" data-title="@T["Plan.Lifts.Eyebrow", "{0}"]"><partial name="_PlanLiftCard" model="new PlanModel.LiftCard(Model, pick, null)" /></template>
+}
+<template data-copy="lift-wait"><p class="muted small" role="status" data-waiting="@T["Plan.Chart.Waiting"]" data-none="@T["Plan.Chart.None"]"></p></template>
+<template data-copy="draw-row"><li class="mv-item has-die"><a class="row mv-head" href="#" data-open-line><svg class="lift-picto" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#fig-neutral"/></svg><span class="mv-title"><span class="row-title"></span> <span class="mv-sum num"></span></span></a><button type="button" class="btn btn-icon die" data-die data-label="@T["Movements.Random", "{0}"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-die"/></svg></button><partial name="_LineMenu" /></li></template>
+<template data-copy="draw-change"><button type="button" class="btn btn-ghost" data-change><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Plan.Area.Change"]</button></template>
+<template data-copy="draw-nothing"><div class="alert" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><p class="alert-body">@T["Plan.Draw.Nothing"]</p></div></template>
+<template data-copy="draw-offline"><div class="alert alert-warn" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-offline"/></svg><p class="alert-body">@T["Plan.Draw.Offline"]</p></div></template>
+<template data-copy="draw-failed"><div class="alert alert-warn" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Plan.Draw.Failed"]</p></div></template>

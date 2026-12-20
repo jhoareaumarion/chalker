@@ -12,14 +12,15 @@ namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>
 /// The proposed Renfo for chosen skills (#204, ADR 0029), or for one or two lifts whose PR the athlete wants to raise
-/// (#530, ADR 0046): the session form filled with the proposal of <see cref="RenfoPlanner"/>, the warm-up (#220) first,
+/// (#530, ADR 0046): the summary of the steps (#822, ADR 0056), or the long form without script and at <c>form=full</c>,
+/// filled with the proposal of <see cref="RenfoPlanner"/>, the warm-up (#220) first,
 /// then for lifts the Force part of each. The athlete changes what they like, then saves it as a plan. Nothing is
 /// saved before. A choice that breaks a rule leads back to the choices; an address with both skills and lifts too.
 /// </summary>
 internal sealed class PlanModel(
     ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, SkillCatalogue skills,
     ChalkerSettings settings, IStringLocalizer<Resources.Sessions> text, PlaceCatalogue places,
-    CurrentAthlete athlete, IStringLocalizer<Resources.Prs> prs) : SessionFormModel(db, clock, catalogue, time, dataRequests)
+    CurrentAthlete athlete, IStringLocalizer<Resources.Prs> prs, MovementAliases aliases, PartText parts) : FilledFormModel(db, clock, catalogue, time, dataRequests, aliases, parts)
 {
     private const int WarmupGeneralMinutes = 4;
 
@@ -41,6 +42,9 @@ internal sealed class PlanModel(
     /// starting base (#681), and its Force part, drawn as the PR session draws a lift (<see cref="Attempt"/>).
     /// </summary>
     public sealed record LiftPick(Movement Lift, SeedMovement Seed, LiftStartMax Max, LiftPart Part, PrAttempt Attempt, string? Slug);
+
+    /// <summary>What the card of a lift shows: its place in the long form, where the first has its sets open, or null on the summary; and whether the athlete changed its working sets, whose dose is then no longer the one proposed.</summary>
+    public sealed record LiftCard(PlanModel Page, LiftPick Pick, int? Index, bool Changed = false);
 
     /// <summary>The chosen lifts, in the order of the address; empty for a Renfo for skills.</summary>
     public IReadOnlyList<LiftPick> Lifts { get; private set; } = [];
@@ -106,8 +110,19 @@ internal sealed class PlanModel(
 
     public override bool Proposing => true;
 
+    public override string FormBackUrl => ForLifts ? LiftsBackUrl : ChoicesUrl;
+
+    /// <summary>The long form is shown, not the steps.</summary>
+    public bool Full { get; private set; }
+
+    public override string FullUrl => $"{Request.Path}{Request.QueryString.Add("form", "full")}";
+
+    public override string? Basis => "_PlanBasis";
+
+    public override string? Rows => ForLifts ? null : "_PlanRows";
+
     public async Task<IActionResult> OnGetAsync(
-        [FromQuery(Name = "skill")] List<string> skill, [FromQuery(Name = "type")] Dictionary<string, string>? type, string? area, [FromQuery(Name = "lift")] List<string> lift)
+        [FromQuery(Name = "skill")] List<string> skill, [FromQuery(Name = "type")] Dictionary<string, string>? type, string? area, [FromQuery(Name = "lift")] List<string> lift, string? form = null)
     {
         if (await Open(skill, type, area, lift) is { } back)
         {
@@ -116,6 +131,12 @@ internal sealed class PlanModel(
 
         Date = LocalNow;
         await Propose();
+        Full = form == "full";
+        if (!Full && !NothingHere)
+        {
+            await ShowSteps();
+        }
+
         return Page();
     }
 
@@ -129,6 +150,16 @@ internal sealed class PlanModel(
 
         if (await Submit() is not { } input)
         {
+            // The answer to a refused post is the form it came from.
+            Full = Steps is null;
+            if (!Full)
+            {
+                var posted = Parts;
+                await Propose();
+                await ShowSteps();
+                Parts = posted;
+            }
+
             return Page();
         }
 
@@ -145,6 +176,89 @@ internal sealed class PlanModel(
         Db.Sessions.Add(session);
         await Db.SaveChangesAsync();
         return ShowSession(session);
+    }
+
+    /// <summary>The proposal as the steps open on it; the long form is shown when they cannot.</summary>
+    private async Task ShowSteps()
+    {
+        await LoadMaxes(Today);
+        Title = text[ForLifts ? "Filled.Lifts" : "Filled.Skills"];
+        SessionJson = JsonOf(Parts, null, "edit", text[ForLifts ? "Filled.Lifts.Eyebrow" : "Filled.Skills.Eyebrow"]);
+        Full = SessionJson is null;
+    }
+
+    /// <summary>The card of a lift whose sets the athlete changed (ADR 0056): the part as the script holds it, alone. Nothing is saved.</summary>
+    public async Task<IActionResult> OnPostLiftAsync(
+        [FromQuery(Name = "skill")] List<string> skill, [FromQuery(Name = "type")] Dictionary<string, string>? type, [FromQuery] string? area, [FromQuery(Name = "lift")] List<string> lift)
+    {
+        if (await Open(skill, type, area, lift) is not null || PlanOf(Parts)?.Parts is not [StrengthPart force] || force.LiftIds() is not [var id] || Lifts.FirstOrDefault(l => l.Lift.Id == id) is not { } pick)
+        {
+            return BadRequest();
+        }
+
+        // With the warm-up feature off no set is flagged: those lighter than the working sets proposed are the warm-up.
+        var lightest = pick.Part.Sets.Where(s => !s.IsWarmup).Min(s => s.LoadKg);
+        var part = pick.Part with { Sets = [.. force.Sets.OrderBy(s => s.Position).Select(s => new LiftSet(s.Reps, s.LoadKg, settings.WarmupEnabled ? s.IsWarmup : s.LoadKg < lightest))] };
+        var changed = !part.Sets.Where(s => !s.IsWarmup).SequenceEqual(pick.Part.Sets.Where(s => !s.IsWarmup));
+        return Partial("_PlanLiftCard", new LiftCard(this, pick with { Part = part, Attempt = Attempt(part, pick.Max) }, null, changed));
+    }
+
+    /// <summary>
+    /// Another movement on a line of a proposed Renfo part (ADR 0056), drawn at random or, with <paramref name="movement"/>,
+    /// chosen: the rules are those of the long form. The whole session is sent, since a draw offers nothing that is already in
+    /// it. Answers the part as the steps hold it, or no part when there is nothing else to draw. The plan is not saved.
+    /// </summary>
+    public async Task<IActionResult> OnPostMoveAsync(
+        [FromQuery(Name = "skill")] List<string> skill, [FromQuery(Name = "type")] Dictionary<string, string>? type, [FromQuery] string? area, [FromQuery(Name = "lift")] List<string> lift,
+        [FromQuery] int part, [FromQuery] int line, [FromQuery] string? movement)
+    {
+        if (await Open(skill, type, area, lift) is not null || part < 0 || part >= Parts.Count)
+        {
+            return BadRequest();
+        }
+
+        // A movement the athlete just named is added first, as the picker of the long form does.
+        await ResolveNewMovements();
+        if (PlanOf([Parts[part]])?.Parts is not [AccessoryPart { IsWarmup: false } alone])
+        {
+            return BadRequest();
+        }
+
+        // The steps count a Renfo in rounds, the proposal in times: as saved, they are one.
+        var form = PartForm.From(alone);
+        form.Drawn = Parts[part].Drawn;
+        Parts[part] = form;
+        if (line < 0 || line >= form.Movements.Count || Choices.Find(form.Movements[line]) is not { IsRest: false } old)
+        {
+            return BadRequest();
+        }
+
+        if (movement is null)
+        {
+            if (!CanDraw(form, line))
+            {
+                return Answer(null);
+            }
+
+            await Draw(form, line);
+        }
+        else
+        {
+            if (await ChoiceOf(movement) is not { IsRest: false } choice)
+            {
+                return BadRequest();
+            }
+
+            form.Replacing = line;
+            form.Replace(choice, Choices, PartView(part).DefaultFor);
+            await Replaced(form, line, old);
+        }
+
+        FillLines();
+        return PlanOf([form]) is { } changed && StepsOf(changed) is [var answer] ? Answer(answer) : BadRequest();
+
+        ContentResult Answer(SessionSteps.Part? given) =>
+            Content(System.Text.Json.JsonSerializer.Serialize(new { part = given, drawn = form.Drawn }, System.Text.Json.JsonSerializerOptions.Web), "application/json");
     }
 
     /// <summary>
@@ -597,12 +711,7 @@ internal sealed class PlanModel(
             part.MoreSets.Where(s => s.Line == line).ToList().ForEach(s => s.Reps = null);
             if (others.Count == 0)
             {
-                part.Times = Number(prescription.Sets);
-                var rest = part.Movements.FindLastIndex(id => Choices.Find(id)?.IsRest == true);
-                if (rest >= 0)
-                {
-                    part.Reps[rest] = PartText.Duration(prescription.RestSeconds);
-                }
+                Dose(part, prescription);
             }
         }
 
@@ -613,13 +722,7 @@ internal sealed class PlanModel(
         if (RenfoPlanner.PracticeOf(choice.Name, Skills, Types, _progress, Catalogue) is var (practice, practised))
         {
             var isHeld = seed is not null && RenfoPlanner.IsHeld(seed);
-            part.Times = Number(practised.Sets);
-            var restLine = part.Movements.FindLastIndex(id => Choices.Find(id)?.IsRest == true);
-            if (restLine >= 0)
-            {
-                part.Reps[restLine] = PartText.Duration(practised.RestSeconds);
-            }
-
+            Dose(part, practised);
             part.Reset(line, choice, isHeld || !choice.TakesReps ? null : Number(practised.Reps),
                 isHeld ? (Quantity.Code(QuantityUnit.Second), Number(practised.Reps), false) : null, PartView(Parts.IndexOf(part)).DefaultFor);
             part.Description = PracticeText(practice, practised);
@@ -640,6 +743,24 @@ internal sealed class PlanModel(
         if (before.Length > 0 && after.Length > 0)
         {
             part.Description = part.Description?.Replace(before, after, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>Gives a part the sets and the rest of a prescription. One made of a single block of rounds is then counted in times.</summary>
+    private void Dose(PartForm part, Prescription prescription)
+    {
+        part.Times = Number(prescription.Sets);
+        if (part.BlockRounds.Count == 1)
+        {
+            part.BlockRounds.Clear();
+            part.BlockOf.Clear();
+        }
+
+        var rest = part.Movements.FindLastIndex(id => Choices.Find(id)?.IsRest == true);
+        if (rest >= 0)
+        {
+            part.AlignReps();
+            part.Reps[rest] = PartText.Duration(prescription.RestSeconds);
         }
     }
 

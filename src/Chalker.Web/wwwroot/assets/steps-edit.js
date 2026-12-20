@@ -33,6 +33,7 @@ const correctSteps = (flow) => {
     // None when the session was changed elsewhere into one the steps cannot show: what was typed is then all there is.
     const saved = flow.read(text.session) ?? flow.empty();
     for (const part of saved.parts) part.key = keyOf(part);
+    if (proposing) for (const line of saved.parts.flatMap(linesIn)) line.proposed = true;
     return { ...saved, version: $('input[name="Version"]')?.value, ...(filled && { address: flow.address, asked: false }), at: { step: 'edit' } };
   };
   const digest = (given) => JSON.stringify([given.parts.map(fieldsOf), given.date, given.rpe || null, given.notes]);
@@ -336,19 +337,26 @@ const correctSteps = (flow) => {
   let leaving = false;
   window.addEventListener('pagehide', () => { leaving = true; });
   window.addEventListener('pageshow', () => { leaving = false; });
-  const askLift = async (part) => {
+  // A question to the page about parts as they stand; nothing is saved. Null without a network.
+  const ask = async (handler, about, parts) => {
     const address = new URL(location.href);
-    address.searchParams.set('handler', 'Lift');
+    for (const [name, value] of Object.entries({ handler, ...about })) address.searchParams.set(name, value);
     const token = $('input[name="__RequestVerificationToken"]');
+    const fields = parts.flatMap((part, p) => [...flow.shapeOf(part), ...(part.drawn ?? []).map((name) => ['Drawn', name])].map(([name, value]) => [`Parts[${p}].${name}`, value]));
     const response = await fetch(address, {
       method: 'POST',
-      body: new URLSearchParams([[token.name, token.value], ...flow.shapeOf(part).map(([name, value]) => [`Parts[0].${name}`, value])]),
+      body: new URLSearchParams([[token.name, token.value], ...fields]),
       redirect: 'manual',
       cache: 'no-store',
       signal: AbortSignal.timeout(10000),
     }).catch(() => null);
     // Not while the page is being left, which ends the request too.
-    if ((!response || UNREACHABLE.includes(response.status)) && !leaving) document.dispatchEvent(new Event('chalker:unreachable'));
+    const reached = response && !UNREACHABLE.includes(response.status);
+    if (!reached && !leaving) document.dispatchEvent(new Event('chalker:unreachable'));
+    return reached ? response : null;
+  };
+  const askLift = async (part) => {
+    const response = await ask('Lift', {}, [part]);
     if (!response?.ok) return null;
     return new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-lift-card]');
   };
@@ -373,6 +381,73 @@ const correctSteps = (flow) => {
     });
   };
   if (proposing) document.addEventListener('chalker:online', () => { if (at().step === 'edit') drawFilled(); });
+  // --- Another movement in a proposed Renfo (#822, ADR 0056) ------------------------------------------------------
+
+  // The die and « Changer » are for the movements the proposal holds: the server knows their reps and their load.
+  const isProposed = (part) => proposing && isRenfo(part) && Boolean(part.key) && !part.warm;
+  let moving = false;
+  // « nothing », « offline » or « failed », said on the page; null once the movement is changed, undefined when the page has gone on.
+  const changeMove = async (p, line, movement) => {
+    const part = state().parts[p];
+    const was = keyOf(part).shape;
+    const i = linesIn(part).indexOf(line);
+    moving = true;
+    const response = await ask('Move', { part: p, line: i, ...(movement && { movement }) }, state().parts);
+    const answer = response?.ok ? await response.json().catch(() => null) : null;
+    moving = false;
+    // Changed meanwhile, the part is not the one that was asked about.
+    if (state().parts[p] !== part || keyOf(part).shape !== was) return undefined;
+    if (!response) return 'offline';
+    if (!answer) return 'failed';
+    if (!answer.part) return 'nothing';
+    const [next] = flow.read(JSON.stringify({ parts: [answer.part] })).parts;
+    const before = linesIn(part);
+    linesIn(next).forEach((each, n) => { if (before[n]?.proposed) each.proposed = true; });
+    state().parts[p] = Object.assign(next, { key: part.key, drawn: answer.drawn });
+    changed();
+    return null;
+  };
+  const sayDraw = (said) => {
+    const place = $('[data-draw-said]');
+    place.hidden = !said;
+    place.replaceChildren(...(said ? [copy(`draw-${said}`)] : []));
+  };
+  const roll = async (line) => {
+    if (moving) return;
+    const { part: p } = at();
+    const part = state().parts[p];
+    clear(section('part'));
+    const problem = problemOf(part);
+    if (problem) {
+      fail(...problem);
+      return;
+    }
+    const i = linesIn(part).indexOf(line);
+    const said = await changeMove(p, line);
+    if (said === undefined || at().step !== 'part' || at().part !== p) return;
+    if (said === null) drawPart();
+    sayDraw(said);
+    const die = $$('[data-rows] > li', section('part'))[i]?.querySelector('[data-die]');
+    if (said === null) die?.classList.add('die-rolled');
+    die?.focus({ preventScroll: true });
+    if (said) $('[data-draw-said]').scrollIntoView({ block: 'nearest' });
+  };
+  // A movement chosen for a line: the choice stays open when it could not be put there.
+  const pickMove = async (movement) => {
+    if (moving) return;
+    const { part: p, block, line: i } = at();
+    const line = flow.linesOf(at())[i];
+    clear(section('moves'));
+    const said = await changeMove(p, line, movement);
+    if (said === undefined || at().step !== 'moves' || at().part !== p) return;
+    if (said) {
+      fail('st-q', copy(`draw-${said}`).textContent.trim());
+      return;
+    }
+    touched = state().parts[p].blocks[block ?? 0]?.lines[i] ?? null;
+    home();
+  };
+
   // How long the proposal is, and which of its lifts interfere, for the parts as they stand.
   const drawBasis = (parts) => {
     const lifts = parts.flatMap(liftsOf);
@@ -413,7 +488,11 @@ const correctSteps = (flow) => {
       ($$('[data-cards] summary')[focus] ?? $('[data-new-part]')).focus();
     });
     if (proposal) drawLift(card, part);
-    else flow.drawTiles(card, part);
+    else {
+      // What a proposed Renfo aims for is said on its card.
+      if (proposing && isRenfo(part)) $('.part-tiles', card).before(...wordsIn(part));
+      flow.drawTiles(card, part);
+    }
     return card;
   };
   // A session that is not saved yet: what it starts from, its date, its parts, then « Continuer » until its score was asked.
@@ -457,6 +536,7 @@ const correctSteps = (flow) => {
     const part = state().parts[at().part];
     const root = section('part');
     clear(root);
+    sayDraw(null);
     $('h1', root).textContent = part.attempt ?? typeName(part.type);
     const hint = $('[data-attempt-hint]', root);
     if (hint) hint.hidden = !part.attempt;
@@ -468,7 +548,7 @@ const correctSteps = (flow) => {
     const full = lineCount(part) >= Number(text.maxLines) || (isForce(part) && forceSets(part) >= Number(text.maxSets));
     const groups = isForce(part) ? part.blocks.map((block, b) => ({ title: block.lift?.name ?? '', lines: block.lines, block: b, lift: block.lift }))
       : part.bySets || (part.attempt && inBlocks(part)) ? [{ title: text.textMoves, lines: part.blocks[0].lines, block: 0 }]
-      : inBlocks(part) ? part.blocks.map((block, b) => ({ title: added && part.blocks.length === 1 ? '' : format(text.textBlock, b + 1), lines: block.lines, block: b, rounds: block }))
+      : inBlocks(part) ? part.blocks.map((block, b) => ({ title: (added || isProposed(part)) && part.blocks.length === 1 ? '' : format(text.textBlock, b + 1), lines: block.lines, block: b, rounds: block }))
         : [...(part.withBuyIn ? [{ title: text.textBuyInHead, lines: part.buyIn, list: 'buyIn' }] : []), { title: isEmom(part) ? (inTurn(part) ? '' : text.textMoves) : isMax(part) && part.withBuyIn ? text.textThenRound : text.textARound, lines: part.lines }];
     $('[data-groups-of]', root).replaceChildren(...groups.filter((group) => !isForce(part) || group.lift).map(({ title, lines, block, list, rounds }) => {
       const group = copy('edit-group');
@@ -487,7 +567,7 @@ const correctSteps = (flow) => {
       const rows = $('[data-rows]', group);
       rows.hidden = lines.length === 0;
       rows.replaceChildren(...lines.map((line, i) => {
-        const row = copy('edit-row');
+        const row = copy(isProposed(part) ? 'draw-row' : 'edit-row');
         const name = isForce(part) ? forceLine(line) : nameOf(line);
         if (isForce(part)) $('svg', $('[data-open-line]', row)).remove();
         else draw($('[data-open-line]', row), line);
@@ -501,6 +581,24 @@ const correctSteps = (flow) => {
           const words = format(button.dataset.label, name);
           button.setAttribute('aria-label', words);
           button.title = words;
+        }
+        if (isProposed(part)) {
+          $('summary', row).parentElement.name = 'lines';
+          const die = $('[data-die]', row);
+          if (line.proposed && !line.rests) {
+            die.addEventListener('click', () => roll(line));
+            const change = copy('draw-change');
+            change.addEventListener('click', () => {
+              clear(root);
+              const problem = problemOf(part);
+              if (problem) fail(...problem);
+              else go({ ...there, step: 'moves', line: i });
+            });
+            $('.line-menu-pop', row).prepend(change);
+          } else {
+            die.remove();
+            row.classList.remove('has-die');
+          }
         }
         wireMoves(row, lines, i, (focus) => {
           const b = $$('[data-groups-of] > section', root).indexOf(group);
@@ -664,7 +762,9 @@ const correctSteps = (flow) => {
     // The arrow of the page a new session opened on leaves by its link.
     leaves: () => filled && ['edit', opens()].includes(at().step),
     redraw: drawPart,
-    steps, opened, fieldsOf, dirty, place, placeOf, finish, home,
+    steps, opened, fieldsOf, dirty, place, placeOf, finish, home, pickMove,
+    // The choice of movements is open for a line that has one already.
+    changing: () => proposing && at().step === 'moves' && at().line !== undefined,
     // A part left before anything was entered in it is not kept.
     tidy: (step) => {
       const { parts } = state();

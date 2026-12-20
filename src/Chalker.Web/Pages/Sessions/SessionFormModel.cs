@@ -300,7 +300,7 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
     /// A movement line added in the browser for a movement the catalogue lacked names it <c>new:Sandbag carry</c>
     /// (#199): the movement of that name is used, added first when no one has added it since.
     /// </summary>
-    private async Task ResolveNewMovements()
+    protected async Task ResolveNewMovements()
     {
         foreach (var part in Parts)
         {
@@ -321,6 +321,18 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
                 part.Movements[line] = existing.Id.ToString();
             }
         }
+    }
+
+    /// <summary>The movement of an id, or of a name the catalogue lacked (<c>new:Sandbag carry</c>), then added; null for neither.</summary>
+    protected async Task<MovementChoice?> ChoiceOf(string given)
+    {
+        if (!given.StartsWith(PartForm.NewPrefix, StringComparison.Ordinal))
+        {
+            return Choices.Find(given);
+        }
+
+        var name = given[PartForm.NewPrefix.Length..].Trim();
+        return Movement.IsValidName(name) ? Existing(name) ?? await AddToCatalogue(name) : null;
     }
 
     /// <summary>The movement of that name, added by the athlete unless another athlete was quicker.</summary>

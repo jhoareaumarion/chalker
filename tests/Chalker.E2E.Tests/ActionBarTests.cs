@@ -89,9 +89,11 @@ public sealed class ActionBarTests(PostgresServer postgres)
                 (place) => {
                   const room = document.documentElement.scrollHeight - innerHeight;
                   window.scrollTo(0, place === 'top' ? 0 : place === 'middle' ? room / 2 : room);
-                  const bar = document.querySelector('main .actionbar').getBoundingClientRect();
+                  // The steps hold a bar each: the one shown.
+                  const shown = [...document.querySelectorAll('main .actionbar')].find((e) => e.checkVisibility());
+                  const bar = shown.getBoundingClientRect();
                   const tabs = document.querySelector('.mainnav').getBoundingClientRect();
-                  const button = document.querySelector('main .actionbar .btn').getBoundingClientRect();
+                  const button = shown.querySelector('.btn').getBoundingClientRect();
                   // The lowest piece of content that is not in the bar.
                   let lowest = 0;
                   for (const e of document.querySelectorAll('main *')) {

@@ -36,11 +36,42 @@ public sealed class LiftRenfoTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Button, new() { Name = "Voir le renfo" }).ClickAsync();
 
         await page.WaitForURLAsync("**/sessions/plan?lift=*");
-        await Assertions.Expect(page.Locator("main section.card[aria-label='Back squat'] .eyebrow")).ToHaveTextAsync("Force · 20 min · le lift");
+        // #822, ADR 0056: the summary of the steps, the chart and the sets of the lift folded on its card.
+        await StepsTests.AssertStep(page, "Ta séance");
+        var lift = page.Locator("[data-cards] > li", new() { Has = page.Locator("[data-lift-card]") });
+        await Assertions.Expect(lift.Locator(".part-kind")).ToHaveTextAsync("Force · 20 min · le lift");
+        await lift.Locator("details:not(.line-menu) summary").ClickAsync();
+        await Assertions.Expect(lift.Locator(".load-chart")).ToBeVisibleAsync();
+        await phone.AssertNoHorizontalScroll();
         // #679: the sets of the lift are swiped sideways by touch.
-        var sets = page.Locator("main section.card[aria-label='Back squat'] .tiles");
+        var sets = lift.Locator(".tiles");
         Assert.True(await sets.EvaluateAsync<bool>("e => e.scrollWidth > e.clientWidth"));
         Assert.True(await Touch.SwipeRowLeft(await Touch.Start(page), sets));
+
+        // The die, then « Changer », on the first movement of the last part.
+        var supports = page.Locator("[data-cards] > li").Last;
+        await supports.Locator("a.stretched").ClickAsync();
+        var first = page.Locator("[data-rows] > li").First;
+        var name = first.Locator(".row-title");
+        var proposed = await name.InnerTextAsync();
+        await first.Locator("[data-die]").ClickAsync();
+        await Assertions.Expect(name).Not.ToHaveTextAsync(proposed);
+        await Assertions.Expect(first.Locator("[data-die]")).ToBeFocusedAsync();
+        await first.Locator("summary").ClickAsync();
+        await first.Locator("[data-change]").ClickAsync();
+        await StepsTests.AssertStep(page, "Quels mouvements ?");
+        await page.Locator("[data-group] a.pick[data-name='Hip thrust']").ClickAsync();
+        await Assertions.Expect(name).ToHaveTextAsync("Hip thrust");
+        // Without a network, the page says so and the movement stays.
+        await phone.CutNetwork();
+        await first.Locator("[data-die]").ClickAsync();
+        await Assertions.Expect(page.Locator("[data-draw-said]")).ToContainTextAsync("Pas de réseau");
+        await Assertions.Expect(name).ToHaveTextAsync("Hip thrust");
+        await phone.RestoreNetwork();
+        await StepsTests.Continue(page, "OK");
+        await Assertions.Expect(supports.Locator(".part-label .tag-modified")).ToBeVisibleAsync();
+        await Assertions.Expect(supports).ToContainTextAsync("Hip thrust");
+
         await page.GetByRole(AriaRole.Button, new() { Name = "Planifier" }).ClickAsync();
         await page.WaitForURLAsync(Script.SessionPage);
         await Assertions.Expect(page.Locator("main h1")).ToHaveTextAsync("Renfo Back squat + Force 20′");
@@ -98,7 +129,7 @@ public sealed class LiftRenfoTests(PostgresServer postgres)
             await Task.Delay(200, TestContext.Current.CancellationToken);
         }
 
-        await page.Visit($"/sessions/plan?lift={clean}");
+        await page.Visit($"/sessions/plan?lift={clean}&form=full");
         var line = page.Locator("main .mv-item[data-name='Front rack hold']");
         if (await line.CountAsync() == 0)
         {

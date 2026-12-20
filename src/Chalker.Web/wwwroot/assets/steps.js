@@ -471,7 +471,7 @@ const flow = (() => {
   const fill = (kind, line, name, note, words) => {
     const item = copy(kind);
     draw(item, line);
-    $(name, item).textContent = line.name;
+    $(name, item).textContent = line.rests ? typeName('rest') : line.name;
     if (note) $(note, item).textContent = words;
     return item;
   };
@@ -486,7 +486,7 @@ const flow = (() => {
       let any = false;
       for (const tile of $$('a.pick', group)) {
         // A Force part takes lifts only.
-        const fits = words.every((word) => tile.dataset.key.includes(word)) && (!isForce(part()) || tile.dataset.lift === '1') && (tile.dataset.rest === undefined || isRenfo(part()));
+        const fits = words.every((word) => tile.dataset.key.includes(word)) && (!isForce(part()) || tile.dataset.lift === '1') && (tile.dataset.rest === undefined || (isRenfo(part()) && !edit?.changing()));
         // A rest is among the movements of a Renfo only (#795).
         tile.parentElement.hidden = !fits;
         any ||= fits;
@@ -501,7 +501,7 @@ const flow = (() => {
     $('[data-missing]').hidden = !(asked !== '' && found === 0) || isForce(part());
     const create = $('[data-create] span');
     create.textContent = format(create.dataset.text, asked);
-    $('[data-chosen]').hidden = asked !== '' || linesOf(at).length === 0 || isForce(part());
+    $('[data-chosen]').hidden = asked !== '' || linesOf(at).length === 0 || isForce(part()) || Boolean(edit?.changing());
   };
   search.addEventListener('input', () => {
     clear(section('moves'));
@@ -1258,7 +1258,7 @@ const flow = (() => {
           });
           return item;
         }));
-        $('[data-chosen-next]').hidden = linesOf(at).length === 0 || isForce(part());
+        $('[data-chosen-next]').hidden = linesOf(at).length === 0 || isForce(part()) || Boolean(edit?.changing());
         filter();
       },
       // From the list, back to it; else on to it.
@@ -1579,13 +1579,15 @@ const flow = (() => {
     } else if (on('[data-group] a.pick')) {
       event.preventDefault();
       if (isForce(part())) pickLift(on('a.pick'));
+      else if (edit?.changing()) edit.pickMove(on('a.pick').dataset.id);
       else if (lineCount(part()) >= Number(text.maxLines)) fail('st-q', text.textFull);
       else go(here({ step: 'figures', id: on('a.pick').dataset.id, rest: on('a.pick').dataset.rest !== undefined }));
     } else if (on('[data-create]')) {
       const asked = search.value.trim();
       const name = asked.charAt(0).toUpperCase() + asked.slice(1);
-      if (lineCount(part()) >= Number(text.maxLines)) fail('st-q', text.textFull);
+      if (!edit?.changing() && lineCount(part()) >= Number(text.maxLines)) fail('st-q', text.textFull);
       else if (name.length < Number(text.nameMin) || name.length > Number(text.nameMax)) fail('st-q', text.textName);
+      else if (edit?.changing()) edit.pickMove(`new:${name}`);
       else go(here({ step: 'figures', name }));
     } else if (on('[data-open]')) {
       event.preventDefault();
