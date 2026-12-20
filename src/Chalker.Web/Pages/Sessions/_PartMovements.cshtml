@@ -168,7 +168,7 @@ else
 {
     var roundsId = $"{p}-b{b + 1}-rounds";
     var roundsError = Model.ErrorFor($"b{b + 1}-rounds");
-<div class="field"><label for="@roundsId">@T["Movements.BlockRounds", b + 1]</label><input class="input input-num input-w4" type="text" id="@roundsId" name="@(n).BlockRounds[@b]" value="@part.BlockRounds[b]" inputmode="numeric" maxlength="2" autocomplete="off" aria-invalid="@(roundsError is null ? null : "true")" aria-describedby="@(roundsError is null ? null : $"{roundsId}-err")">
+<div class="field"><label for="@roundsId">@(part.BlockRounds.Count == 1 ? T["Field.SoleRounds"] : T["Movements.BlockRounds", b + 1])</label><input class="input input-num input-w4" type="text" id="@roundsId" name="@(n).BlockRounds[@b]" value="@part.BlockRounds[b]" inputmode="numeric" maxlength="2" autocomplete="off" aria-invalid="@(roundsError is null ? null : "true")" aria-describedby="@(roundsError is null ? null : $"{roundsId}-err")">
 <partial name="_FieldError" model='($"{roundsId}-err", roundsError)' /></div>
 }
 </div>

@@ -235,6 +235,9 @@ public static class SessionInput
             errors.Add(new(null, SessionError.OnlyRests));
         }
 
+        // #791, ADR 0054: an older format that has an equivalent today is saved as it.
+        parts = OlderFormats.Converted(parts, benchmarks);
+
         var validParts = new List<SessionPart>();
         for (var i = 0; i < parts.Count; i++)
         {
@@ -303,7 +306,9 @@ public static class SessionInput
                 }
 
                 var intervals = parts[i].Type == PartType.Emom ? Intervals(lines, (part as EmomPart)?.TotalSeconds, partErrors) : null;
-                var (blockRounds, inBlocks, times) = blocks.Count > 0 ? BlockRounds(parts[i].BlockRounds!, blocks, partErrors, parts[i].Type == PartType.Accessory) : (null, null, null);
+                // A For Time of words only can be in rounds too (#791): one block, with no line.
+                var inWords = parts[i] is { Type: PartType.ForTime, BlockRounds.Count: 1 } && lines.Count == 0;
+                var (blockRounds, inBlocks, times) = blocks.Count > 0 || inWords ? BlockRounds(parts[i].BlockRounds!, blocks, partErrors, parts[i].Type == PartType.Accessory) : (null, null, null);
                 if (partErrors.Count > 0)
                 {
                     part = null;
@@ -387,7 +392,7 @@ public static class SessionInput
     /// </summary>
     private static (short[]? Rounds, IReadOnlyList<int>? Blocks, int? Times) BlockRounds(IReadOnlyList<string?> typed, List<int> blocks, List<FormError> errors, bool renfo)
     {
-        var kept = blocks.Distinct().ToList();
+        List<int> kept = blocks.Count == 0 ? [0] : [.. blocks.Distinct()];
         var rounds = new List<short>();
         foreach (var block in kept)
         {
@@ -484,7 +489,7 @@ public static class SessionInput
     /// The length of a rest line (#95) or of a rest between two parts (#747), typed "m:ss" or as whole minutes: null when blank, 0 when invalid or outside
     /// 0:05 to 30:00, else the seconds.
     /// </summary>
-    private static int? RestDuration(string? text) => LineDuration(text, PartMovement.MinRestSeconds, PartMovement.MaxRestSeconds);
+    internal static int? RestDuration(string? text) => LineDuration(text, PartMovement.MinRestSeconds, PartMovement.MaxRestSeconds);
 
     /// <summary>A duration typed on a line, "m:ss" or whole minutes: null when blank, 0 when invalid or out of bounds.</summary>
     private static int? LineDuration(string? text, int min, int max)

@@ -67,7 +67,7 @@ public class RunWodTests
     public void A_wod_of_a_run_that_differed_keeps_its_type_prescription_lines_and_mark_with_its_score()
     {
         var fran = new Benchmark("fran", "Fran", PartType.ForTime, []);
-        var plan = SessionRunTests.Plan(ForTime() with { Times = "2" }, Renfo(), Emom());
+        var plan = SessionRunTests.Plan(ForTime(), Renfo(), Emom() with { Times = "2" });
         plan.Parts[0].MarkAttempt(fran, BenchmarkLevel.Rx);
         var results = All(plan);
         results[1] = new RunResult(10, 17.5m);
@@ -81,10 +81,10 @@ public class RunWodTests
 
         var parts = plan.Parts.OrderBy(p => p.Position).ToList();
         var forTime = Assert.IsType<ForTimePart>(parts[0]);
-        Assert.Equal((720, (ForTimeOutcome?)ForTimeOutcome.Capped, (int?)38, (short)2), (forTime.TimeCapSeconds, forTime.Outcome, forTime.RepsMissing, forTime.Times));
+        Assert.Equal((720, (ForTimeOutcome?)ForTimeOutcome.Capped, (int?)38), (forTime.TimeCapSeconds, forTime.Outcome, forTime.RepsMissing));
         Assert.Equal(("21-15-9 thrusters, pull-ups", "fran", (BenchmarkLevel?)BenchmarkLevel.Rx), (forTime.Description, forTime.BenchmarkKey, forTime.BenchmarkVersion));
         var emom = Assert.IsType<EmomPart>(parts[2]);
-        Assert.Equal((60, 10, (int?)113), (emom.IntervalSeconds, emom.IntervalCount, emom.TotalReps));
+        Assert.Equal((60, 10, (int?)113, (short)2), (emom.IntervalSeconds, emom.IntervalCount, emom.TotalReps, emom.Times));
         Assert.Equal([(Burpee, (short?)5), (WallBall, (short?)6)], emom.Lines().Select(l => (l[0].MovementId, l[0].Reps)));
         Assert.Equal([Row], plan.PlannedSets.Select(s => s.MovementId));
     }

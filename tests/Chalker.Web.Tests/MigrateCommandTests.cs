@@ -316,7 +316,7 @@ public class MigrateCommandTests(PostgresServer postgres)
             .SqlQuery<string>($"select coalesce(reps_missing::text, '-') || ' ' || coalesce(reps_at_cap::text, '-') as \"Value\" from session_parts order by id")
             .ToListAsync(TestContext.Current.CancellationToken);
 
-        await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
+        await db.GetService<IMigrator>().MigrateAsync("RepsMissing", TestContext.Current.CancellationToken);
 
         string[] expected =
         [
@@ -346,6 +346,113 @@ public class MigrateCommandTests(PostgresServer postgres)
         Assert.Equal(["72", "-", "-"], await db.Database
             .SqlQuery<string>($"select coalesce(reps_at_cap::text, '-') as \"Value\" from session_parts where id <= '00000000-0000-0000-0000-0000000000b2' order by id")
             .ToListAsync(TestContext.Current.CancellationToken));
+    }
+
+    // #791, ADR 0054: older formats brought to their equivalent, and everything else left as it was.
+    [Fact]
+    public async Task Repeated_for_times_become_rounds_and_rests_said_once_are_said_per_set()
+    {
+        var database = await postgres.CreateDatabase();
+        var connection = new NpgsqlConnectionStringBuilder(postgres.Server.ConnectionString) { Database = database }.ConnectionString;
+        await using var db = new ChalkerDbContext(new DbContextOptionsBuilder<ChalkerDbContext>().UseNpgsql(connection).Options);
+        await db.GetService<IMigrator>().MigrateAsync("AchieveStepsBeforeSkills", TestContext.Current.CancellationToken);
+        const string Athlete = "'00000000-0000-0000-0000-000000000001'";
+        const string Move = "'00000000-0000-0000-0000-0000000000c1'";
+        const string Pause = "'00000000-0000-0000-0000-0000000000c2'";
+        var sql = new System.Text.StringBuilder($"""
+            insert into athletes (id, issuer, subject, display_name, joined_at, last_sign_in_at) values ({Athlete}, 'i', 's', 'A', now(), now());
+            insert into movements (id, name, name_key, is_lift, created_at) values ({Move}, 'Row', 'row', false, now()), ({Pause}, 'Pause', 'pause', false, now());
+
+            """);
+        var (sessions, parts, sets) = (0, 0, 0);
+        void Session() => sql.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"insert into sessions (id, athlete_id, performed_on, notes, rpe, planned_skills, created_at, updated_at) values ('00000000-0000-0000-0000-0000000000a{++sessions}', {Athlete}, date '2026-12-01', 'n', 7, '{"{}"}', now(), timestamptz '2026-12-01 10:00Z');");
+        // A line is its sets, "10,10" or the seconds of its rests, "r90,r90".
+        void Part(string type, string lines, string columns = "", string values = "")
+        {
+            var part = $"'00000000-0000-0000-0000-0000000001{parts:D2}'";
+            sql.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"insert into session_parts (id, athlete_id, session_id, position, type, source_kind{columns}) values ({part}, {Athlete}, '00000000-0000-0000-0000-0000000000a{sessions}', {parts % 10}, '{type}', 'manual'{values});");
+            foreach (var (line, l) in lines.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select((line, l) => (line, l)))
+            {
+                foreach (var (set, s) in line.Split(',').Select((set, s) => (set, s)))
+                {
+                    var rest = set[0] == 'r';
+                    sql.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"insert into part_movements (id, athlete_id, part_id, position, set_position, movement_id, reps, rest_seconds, block) values ('00000000-0000-0000-0000-000000001{sets++:D3}', {Athlete}, {part}, {l}, {s}, {(rest ? Pause : Move)}, {(rest ? "null" : set)}, {(rest ? set[1..] : "null")}, {(columns.Contains("block_rounds", StringComparison.Ordinal) ? Math.Min(l, 1) : 0)});");
+                }
+            }
+
+            parts++;
+        }
+
+        Session();
+        Part("for_time", "21 15", ", times, outcome, time_seconds", ", 3, 'finished', 500");
+        Part("for_time", "", ", times, description, outcome, reps_missing, time_cap_seconds", ", 2, 'x', 'capped', 4, 600");
+        Part("for_time", "21", ", times, benchmark_key, benchmark_version, outcome, time_seconds", ", 2, 'fran', 'rx', 'finished', 500");
+        Part("for_time", "21 15", ", block_rounds, outcome, time_seconds", ", '{2,3}', 'finished', 500");
+        Part("emom", "10", ", times, interval_seconds, interval_count, total_reps", ", 2, 120, 5, 100");
+        Part("amrap", "10", ", times, duration_seconds, rounds, extra_reps", ", 2, 600, 5, 0");
+        Part("accessory", "r240");
+        Part("accessory", "r240", ", description", ", 'x'");
+        Part("accessory", "r240", ", is_warmup", ", true");
+        Part("accessory", "r60,r90");
+        Session();
+        Part("accessory", "12,12,12,12 r90 10,10 r60");
+        Part("accessory", "12,12,12 r60,r90,r120");
+        Part("accessory", "12,12,12 r60", ", times", ", 3");
+        Part("accessory", "12,12 r60", ", block_rounds", ", '{2,1}'");
+        Part("accessory", "12 r60");
+        // Sessions made of rests alone.
+        Session();
+        Part("accessory", "r240");
+        Session();
+        Part("accessory", "r240");
+        Part("accessory", "r60");
+        Part("rest", "", ", rest_seconds", ", 60");
+        await Execute(database, sql.ToString());
+
+        async Task<List<string>> Parts() => await db.Database.SqlQuery<string>($"""
+            select p.type || ' x' || p.times || coalesce(' ' || p.block_rounds::text, '') || coalesce(' rest ' || p.rest_seconds, '') || coalesce(' "' || p.description || '"', '')
+                || coalesce((select string_agg(line, '') from (
+                    select ' ' || string_agg(coalesce('r' || m.rest_seconds, m.reps::text) || case when m.block > 0 then '/' || m.block else '' end, ',' order by m.set_position) as line
+                    from part_movements m where m.part_id = p.id group by m.position order by m.position) l), '') as "Value"
+            from session_parts p order by p.id
+            """).ToListAsync(TestContext.Current.CancellationToken);
+        // Everything else, to compare before and after.
+        async Task<List<string>> Others() => await db.Database.SqlQuery<string>($"""
+            select (select string_agg(s::text, ' ' order by s.id) from sessions s) || ' ' || (select string_agg((to_jsonb(p) - 'type' - 'times' - 'block_rounds' - 'rest_seconds')::text, ' ' order by p.id) from session_parts p)
+                || (select string_agg(to_jsonb(m)::text, ' ' order by m.id) from part_movements m where m.rest_seconds is null) as "Value"
+            """).ToListAsync(TestContext.Current.CancellationToken);
+        var others = await Others();
+
+        await db.GetService<IMigrator>().MigrateAsync("RoundsAndRests", TestContext.Current.CancellationToken);
+
+        string[] expected =
+        [
+            "for_time x1 {3} 21 15",
+            "for_time x1 {2} \"x\"",
+            "for_time x2 21",
+            "for_time x1 {2,3} 21 15/1",
+            "emom x2 10",
+            "amrap x2 10",
+            "rest x1 rest 240",
+            "accessory x1 \"x\" r240",
+            "accessory x1 r240",
+            "accessory x1 r60,r90",
+            "accessory x1 12,12,12,12 r90,r90,r90,r90 10,10 r60,r60,r60,r60",
+            "accessory x1 12,12,12 r60,r90,r120",
+            "accessory x3 12,12,12 r60",
+            "accessory x1 {2,1} 12,12 r60/1",
+            "accessory x1 12 r60",
+            "accessory x1 r240",
+            "accessory x1 r240",
+            "accessory x1 r60",
+            "rest x1 rest 60",
+        ];
+        Assert.Equal(expected, await Parts());
+        Assert.Equal(others, await Others());
+
+        await Execute(database, "begin; " + Data.Migrations.RoundsAndRests.Convert + " commit;");
+        Assert.Equal(expected, await Parts());
+        Assert.Equal(others, await Others());
     }
 
     // #523: contract step (ADR 0003); a load a rolled-back release wrote goes with the column, and so do the held intervals.

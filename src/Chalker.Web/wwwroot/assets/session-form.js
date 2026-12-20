@@ -311,6 +311,15 @@ for (const type of ['input', 'change']) {
 }
 document.addEventListener('chalker:changed', () => followSums(document));
 
+// #791: an EMOM has no count to show, so it does not take the one typed for another type; one saved with a count keeps it.
+document.addEventListener('change', (event) => {
+  if (!event.target.matches?.('.seg-types .t-emom')) return;
+  const times = event.target.closest('section.part').querySelector('[data-times]');
+  times.value = event.target.defaultChecked ? times.defaultValue : '1';
+  numberParts(event.target.closest('form'));
+  followSums(event.target.closest('form'));
+});
+
 // #601: a part started from a benchmark stops being it when its type changes (the server drops the mark on saving); the
 // part says so at once and shows the mark again if the type is put back.
 document.addEventListener('change', (event) => {
