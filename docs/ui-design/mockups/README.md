@@ -261,7 +261,7 @@ ADR 0049, mockup #644: their cards, their validation and their run.
 | `planifier-valider-erreur.html` | Validate: score missing: Summary and field message. | #646 |
 | `planifier-run-wod.html` | Run: the WOD step: One step: type, duration, what it asks, its lines; « Terminé ». | #650 |
 | `planifier-run-score.html` | Run: « Ton score »: Before the summary, the AMRAP score with the last-round tiles. | #650 |
-| `planifier-run-score-etats.html` | Run: the score states: For Time finished or « Cap », EMOM pre-filled, scores required. | #650 |
+| `planifier-run-score-etats.html` | Run: the score states: For Time finished, its time typed as digits, or « Cap », EMOM pre-filled, scores required. | #650, #812 |
 | `planifier-run-recap.html` | Run: the summary: The usual summary with the score; « Valider la séance ». | #650 |
 | `renfo-maintien-charge.html` | Planned Renfo: the load and the time of a hold (4 states): The line gives « 50 kg · 30 à 45 s »; an estimated load; a load to choose; a Farmer carry, for each hand. | #713, #714 |
 | `run-recap-tuiles.html` | Run: the recap as movement tiles (5 states): The tiles of a session with what was done: adjusted, skipped, failed, replaced and missing sets, a first-PR search, a WOD. | #716, #717 |
