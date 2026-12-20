@@ -100,6 +100,14 @@ internal abstract class SessionFormModel(ChalkerDbContext db, Clock clock, Movem
 
     protected ChalkerDbContext Db => db;
 
+    protected static bool IsScored(Session session) => session.Parts.Any(p => p is AmrapPart or ForTimePart or EmomPart);
+
+    /// <summary>
+    /// When one of my sessions is done again (#402): now with a scored part, to log a WOD done again, else the next day at the
+    /// time it was done, which makes it a plan.
+    /// </summary>
+    protected DateTime DateToDoAgain(Session source) => IsScored(source) ? LocalNow : LocalNow.Date.AddDays(1).Add(source.PerformedAt.ToTimeSpan());
+
     /// <summary>The seeded benchmarks (ADR 0047), which a part's mark is checked against.</summary>
     public BenchmarkCatalogue Benchmarks => HttpContext.RequestServices.GetRequiredService<BenchmarkCatalogue>();
 

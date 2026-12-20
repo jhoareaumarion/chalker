@@ -51,6 +51,8 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
             Same("/outbox"),
             Same("/sessions/new"),
             Same("/sessions/new/steps"),
+            // An entry of it that waits on the phone is corrected there.
+            Same(Pages.Sessions.FilledModel.Path),
             Same("/sessions/choose"),
             Same("/sessions/choose/wod"),
             new($"/sessions?shown={shown}", "/sessions"),

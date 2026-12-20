@@ -2913,6 +2913,15 @@
   <data name="Steps.Waiting.Erase" xml:space="preserve">
     <value>L’effacer et continuer</value>
   </data>
+  <data name="Filled.Again" xml:space="preserve">
+    <value>Refaire une séance</value>
+  </data>
+  <data name="Filled.Again.Said" xml:space="preserve">
+    <value>Copie de ta séance du {0} Rien n’est enregistré pour l’instant.</value>
+  </data>
+  <data name="Filled.Again.Said.Score" xml:space="preserve">
+    <value>Copie de ta séance du {0}, sans son score ni son RPE. Rien n’est enregistré pour l’instant.</value>
+  </data>
   <data name="Edit.Moves" xml:space="preserve">
     <value>Mouvements</value>
   </data>

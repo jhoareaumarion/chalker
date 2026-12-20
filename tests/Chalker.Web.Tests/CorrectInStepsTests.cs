@@ -79,6 +79,33 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(before, await Dump());
     }
 
+    // #796: « Refaire un autre jour » opens the same pages on a copy, saved here as the script sends it when nothing is touched.
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task A_part_done_again_keeps_what_it_is_made_of_without_its_result(string kind, string fields)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var id = Guid.Parse(await Log(browser, fields));
+        var before = await Dump();
+        var day = DateOnly.FromDateTime(_app.Time.GetUtcNow().UtcDateTime).AddDays(2);
+
+        var page = await (await browser.Get($"/sessions/new/filled?from={id}")).ReadHtml();
+
+        Assert.True(page.QuerySelector("#steps-form") is not null, kind);
+        var copy = await browser.Post("/sessions/new/filled", TokenOf(page), [("Date", $"{day:yyyy-MM-dd}T18:30"), ("Steps", "{}"), .. FieldsShown(page), .. Other]);
+        Assert.Equal((kind, HttpStatusCode.Redirect), (kind, copy.StatusCode));
+        var again = await Dump(Guid.Parse(Html.SessionId(copy.Headers.Location!.OriginalString)));
+        // No longer a benchmark, a For Time done twice is one of two rounds (#791).
+        var expected = kind.EndsWith("done twice", StringComparison.Ordinal) && fields.StartsWith("Type=for_time", StringComparison.Ordinal) ? before.Replace("BlockRounds=", "BlockRounds=2", StringComparison.Ordinal).Replace("Times=2", "Times=1", StringComparison.Ordinal) : before;
+        Assert.Equal(Made(expected), Made(again));
+        Assert.Equal(before, await Dump(id));
+        Assert.Contains("SourceKind=Manual", again, StringComparison.Ordinal);
+        Assert.Matches("BenchmarkKey= ", again);
+    }
+
+    /// <summary>A dump without the result and without what the part was made from.</summary>
+    private static string Made(string dump) => System.Text.RegularExpressions.Regex.Replace(dump, @"\b(Rounds|ExtraReps|LastRoundReps|Outcome|TimeSeconds|TotalReps|RepsAtCap|RepsMissing|BenchmarkKey|BenchmarkVersion|SourceKind|SourceText)=.*?(?= \w+=|$)", "", System.Text.RegularExpressions.RegexOptions.Multiline);
+
     // #769: what the script gets to show the sets one by one.
     [Fact]
     public async Task Sets_are_given_with_their_units_and_a_renfo_of_sets_says_it_is_one()
@@ -238,13 +265,13 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     /// <summary>Every column of the first part and of all it holds, but the ids, which a save renews.</summary>
-    private async Task<string> Dump()
+    private async Task<string> Dump(Guid? session = null)
     {
         await using var scope = _app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
         var part = await db.Set<SessionPart>().IgnoreQueryFilters()
             .Include(p => p.Movements).ThenInclude(m => m.Quantities).Include(p => ((StrengthPart)p).Sets)
-            .SingleAsync(p => p.Position == 0, TestContext.Current.CancellationToken);
+            .SingleAsync(p => p.Position == 0 && (session == null || p.SessionId == session), TestContext.Current.CancellationToken);
         string Columns(object row) => string.Join(' ', db.Entry(row).Properties.Where(p => !p.Metadata.Name.EndsWith("Id", StringComparison.Ordinal) || p.Metadata.Name == "MovementId")
             .OrderBy(p => p.Metadata.Name, StringComparer.Ordinal).Select(p => $"{p.Metadata.Name}={(p.CurrentValue is Array a ? string.Join('-', a.Cast<object>()) : Convert.ToString(p.CurrentValue, CultureInfo.InvariantCulture))}"));
         IEnumerable<object> rows = [part, .. part.Movements.OrderBy(m => m.Position).ThenBy(m => m.SetPosition).SelectMany(m => new object[] { m }.Concat(m.OrderedQuantities())), .. (part as StrengthPart)?.Sets.OrderBy(s => s.Position).AsEnumerable<object>() ?? []];

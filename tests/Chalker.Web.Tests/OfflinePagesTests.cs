@@ -28,6 +28,7 @@ public class OfflinePagesTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains(("/sessions/choose", "/sessions/choose"), pages);
         Assert.Contains(("/sessions/choose/wod", "/sessions/choose/wod"), pages);
         Assert.Contains(("/sessions/new/steps", "/sessions/new/steps"), pages);
+        Assert.Contains(("/sessions/new/filled", "/sessions/new/filled"), pages);
         Assert.DoesNotContain(pages, p => p.As is "/sessions/plan/kind" or "/sessions/plan/wod");
         Assert.Contains(pages, p => p.As.StartsWith("/skills/", StringComparison.Ordinal));
         foreach (var (url, _) in pages)

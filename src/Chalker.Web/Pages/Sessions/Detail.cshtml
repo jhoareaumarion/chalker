@@ -72,7 +72,7 @@ else
 {
 <a class="btn" href="/sessions/@row.Id/edit"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @S["Detail.Validate"]</a>
 }
-<a class="btn" href="/sessions/new?from=@row.Id"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["Menu.Copy"]</a>
+<a class="btn" href="@FilledModel.Again(row.Id)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["Menu.Copy"]</a>
 <a class="btn btn-danger" href="/sessions/@row.Id/delete"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @S["Detail.Delete"]</a>
 </div>
 </div>

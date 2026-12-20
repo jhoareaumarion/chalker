@@ -59,6 +59,30 @@ public class CopySessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Single(list.QuerySelectorAll("main li.session-fold.planned"));
     }
 
+    // #796: the same copy in the short pages.
+    [Theory]
+    [InlineData("accessory", "Copie de ta séance du jeu. 3 déc. Rien n’est enregistré pour l’instant.")]
+    [InlineData("amrap", "Copie de ta séance du jeu. 3 déc., sans son score ni son RPE. Rien n’est enregistré pour l’instant.")]
+    public async Task The_short_pages_open_on_the_copy_at_the_date_of_today_s_rule(string type, string said)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var saved = await browser.Post("/sessions/new", await browser.AntiforgeryToken("/sessions/new"), ("Date", "2026-12-03T10:30"), ("Notes", "Bonne séance"), ("Rpe", "7"),
+            ("Parts[0].Type", type), ("Parts[0].Description", "12 curls"), ("Parts[0].DurationMin", "12"), ("Parts[0].Rounds", "5"));
+        var id = Html.SessionId(saved.Headers.Location!.OriginalString);
+
+        var page = await (await browser.Get($"/sessions/new/filled?from={id}")).ReadHtml();
+
+        var form = page.QuerySelector("#steps-form")!;
+        Assert.Equal("new", form.GetAttribute("data-edit"));
+        Assert.StartsWith(type == "amrap" ? $"{Today:yyyy-MM-dd}T" : $"{Today.AddDays(1):yyyy-MM-dd}T10:30", page.QuerySelector("input#date")!.GetAttribute("value"), StringComparison.Ordinal);
+        var session = System.Text.Json.JsonElement.Parse(form.GetAttribute("data-session")!);
+        Assert.Equal(("Refaire une séance", said), (session.GetProperty("title").GetString(), session.GetProperty("said").GetString()));
+        Assert.DoesNotContain("Bonne", form.OuterHtml, StringComparison.Ordinal);
+        Assert.Equal($"/sessions/{id}", page.QuerySelector("[data-step=edit] [data-back]")!.GetAttribute("href"));
+        Assert.Equal($"0;url=/sessions/new?from={id}", page.QuerySelector("noscript meta")!.GetAttribute("content"));
+        Assert.Null(page.QuerySelector("[data-band]"));
+    }
+
     [Fact]
     public async Task Another_athletes_session_starts_an_empty_form()
     {
@@ -69,6 +93,7 @@ public class CopySessionTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await other.Get($"/sessions/new?from={Html.SessionId(saved.Headers.Location!.OriginalString)}")).ReadHtml();
 
+        Assert.Equal("/sessions/choose", (await other.Get($"/sessions/new/filled?from={Html.SessionId(saved.Headers.Location!.OriginalString)}")).Headers.Location!.OriginalString);
         Assert.DoesNotContain("Private", page.Body!.TextContent, StringComparison.Ordinal);
         Assert.Empty(page.PartTypes().OfType<string>());
     }
