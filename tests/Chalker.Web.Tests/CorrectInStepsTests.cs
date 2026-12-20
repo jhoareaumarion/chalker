@@ -61,7 +61,7 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.True(shown == page.QuerySelector("#steps-form") is not null, $"{kind}\n{before}");
         Assert.Equal(!shown, page.QuerySelector("#session-form") is not null);
         (string, string)[] sent = shown
-            ? [.. JsonElement.Parse(page.QuerySelector("#steps-form")!.GetAttribute("data-session")!).GetProperty("parts")[0].GetProperty("fields").EnumerateArray().Select(f => ($"Parts[0].{f[0].GetString()}", f[1].GetString()!))]
+            ? FieldsShown(page)
             : [.. await FieldsOfTheSavedPart()];
         var saved = await browser.Post($"/sessions/{id}/edit", TokenOf(page), [("Date", "2026-12-03T18:30"), ("Notes", "Au parc"), ("Rpe", "7"), ("Version", page.QuerySelector("input[name=Version]")!.GetAttribute("value")!), .. sent, .. Other]);
 
@@ -105,6 +105,64 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
     /// <summary>The token of the form itself: with an address of its own, a form has one only when asked.</summary>
     private static string TokenOf(AngleSharp.Html.Dom.IHtmlDocument page) =>
         page.QuerySelector("#steps-form input[name=__RequestVerificationToken], #session-form input[name=__RequestVerificationToken]")!.GetAttribute("value")!;
+    // #768
+    [Fact]
+    public async Task A_plan_is_corrected_without_a_score_then_validated_with_its_score_and_its_effort()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var token = await browser.AntiforgeryToken("/sessions/new");
+        var day = DateOnly.FromDateTime(_app.Time.GetUtcNow().UtcDateTime).AddDays(2);
+        (string, string)[] plan = [("Parts[0].Type", "emom"), ("Parts[0].IntervalCount", "10"), ("Parts[0].IntervalSeconds", "60"), ("Parts[0].Movements[0]", await Id("Burpee")), ("Parts[0].Intervals[0].Line", "0"), ("Parts[0].Intervals[0].Value", "1:00"), ("Parts[0].Qty[0].Line", "0")];
+        var saved = await browser.Post("/sessions/new", token, [("Date", $"{day:yyyy-MM-dd}T07:00"), .. plan]);
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        var path = saved.Headers.Location!.OriginalString;
+
+        var ahead = await (await browser.Get(path + "/edit")).ReadHtml();
+
+        Assert.Equal("plan", ahead.QuerySelector("#steps-form")!.GetAttribute("data-edit"));
+        Assert.Empty(ahead.QuerySelectorAll("input[name=Rpe]"));
+        Assert.NotNull(ahead.QuerySelector("[data-step=edit] button[type=submit]"));
+        Assert.Equal($"{path}/edit", (await (await browser.Get(path)).ReadHtml()).QuerySelector("main .session-head a.btn")!.GetAttribute("href"));
+
+        // Saved as it was read, it stays a plan.
+        var moved = await browser.Post(path + "/edit", TokenOf(ahead), [("Date", $"{day:yyyy-MM-dd}T08:00"), ("Version", ahead.QuerySelector("input[name=Version]")!.GetAttribute("value")!), ("Steps", "{\"parts\":[]}"), .. FieldsShown(ahead)]);
+        Assert.Equal(HttpStatusCode.Redirect, moved.StatusCode);
+        Assert.Equal("Planifiée", (await (await browser.Get(path)).ReadHtml()).QuerySelector("main .stack-sm .tag")!.TextContent);
+
+        _app.Time.Advance(TimeSpan.FromDays(3));
+        browser = await _app.SignedInBrowser(StubUser.Member());
+        var due = await (await browser.Get(path + "/edit")).ReadHtml();
+        var page = await (await browser.Get(path)).ReadHtml();
+
+        Assert.Equal("validate", due.QuerySelector("#steps-form")!.GetAttribute("data-edit"));
+        Assert.Null(due.QuerySelector("[data-step=edit] button[type=submit]"));
+        Assert.Null(due.QuerySelector("[data-step=end] input[name=Rpe]"));
+        Assert.Equal(["Enregistrer sans RPE", "Enregistrer"], due.QuerySelectorAll("[data-step=rpe] button[type=submit]").Select(b => b.TextContent.Trim()));
+        // « Valider » opens the score, « Modifier » the parts of the same page.
+        Assert.Equal($"{path}/edit", page.QuerySelector("main .btn-row a")!.GetAttribute("href"));
+        Assert.Equal($"{path}/edit#parties", page.QuerySelector("main .session-head a.btn")!.GetAttribute("href"));
+
+        var version = due.QuerySelector("input[name=Version]")!.GetAttribute("value")!;
+        token = TokenOf(due);
+        var refused = await (await browser.Post(path + "/edit", token, [("Date", $"{day:yyyy-MM-dd}T07:00"), ("Version", version), ("Steps", "{\"parts\":[]}"), .. plan])).ReadHtml();
+        Assert.Equal("p1-totalreps", Assert.Single(refused.QuerySelectorAll("[data-refused] li")).GetAttribute("data-field"));
+        var done = await browser.Post(path + "/edit", token, [("Date", $"{day:yyyy-MM-dd}T07:00"), ("Version", version), ("Rpe", "8"), ("Steps", "{\"parts\":[]}"), .. plan, ("Parts[0].TotalReps", "96")]);
+        Assert.Equal(HttpStatusCode.Redirect, done.StatusCode);
+        var after = await (await browser.Get(path)).ReadHtml();
+        Assert.Null(after.QuerySelector("main .stack-sm .tag"));
+        Assert.Contains("96 reps", after.QuerySelector("main .score-band")!.TextContent, StringComparison.Ordinal);
+        Assert.NotNull(after.QuerySelector("main .score-band .rpe-8"));
+    }
+
+    /// <summary>The fields of the first part, as the page has them for the script.</summary>
+    private static (string, string)[] FieldsShown(AngleSharp.Html.Dom.IHtmlDocument page) =>
+        [.. JsonElement.Parse(page.QuerySelector("#steps-form")!.GetAttribute("data-session")!).GetProperty("parts")[0].GetProperty("fields").EnumerateArray().Select(f => ($"Parts[0].{f[0].GetString()}", f[1].GetString()!))];
+
+    private async Task<string> Id(string movement)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        return (await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Movements.SingleAsync(m => m.Name == movement, TestContext.Current.CancellationToken)).Id.ToString();
+    }
 
     private async Task<string> Log(HttpClient browser, string fields)
     {

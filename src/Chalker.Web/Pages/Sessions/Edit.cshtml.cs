@@ -17,6 +17,9 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
     /// <summary>The session edited is a plan whose day has come: saving it marks it done (#204).</summary>
     private bool _validating;
 
+    /// <summary>The page opens on the date and the score, then the RPE, and not on the parts (#768).</summary>
+    public bool Validating => _validating;
+
     private bool _planning;
 
     public override bool Planning => _planning;
@@ -39,6 +42,9 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
 
     /// <summary>Where both forms post, whatever the address they were opened at.</summary>
     public string Address => $"/sessions/{_id}/edit";
+
+    /// <summary>What ends the address of a plan whose day has come when its parts are to be corrected first (#768).</summary>
+    public const string PartsAnchor = "#parties";
 
     public string FullUrl => $"{Address}?form=full";
 
@@ -108,12 +114,12 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
         return Page();
     }
 
-    /// <summary>What the steps need of the session, with the 1RMs of its date (ADR 0020). A plan to validate opens the long form until #768.</summary>
+    /// <summary>What the steps need of the session, with the 1RMs of its date (ADR 0020).</summary>
     private async Task ShowSteps(Session session)
     {
         await LoadMaxes(session.PerformedOn);
         Heading = string.Join(" + ", text.Names(session.PlannedSkills, await Db.PlannedLiftNames(session.PlannedLifts), session.Parts.OrderBy(p => p.Position), p => text.Title(p)));
-        SessionJson = !_validating && SessionSteps.Of(session, Choices, lift => (MaxOf(lift), IsEstimated(lift))) is { } parts
+        SessionJson = SessionSteps.Of(session, Choices, lift => (MaxOf(lift), IsEstimated(lift))) is { } parts
             ? System.Text.Json.JsonSerializer.Serialize(new { parts, date = session.PerformedOn.ToDateTime(session.PerformedAt).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture), rpe = session.Rpe?.ToString(System.Globalization.CultureInfo.InvariantCulture), notes = session.Notes ?? "" }, System.Text.Json.JsonSerializerOptions.Web)
             : null;
     }

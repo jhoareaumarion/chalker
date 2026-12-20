@@ -9,10 +9,12 @@
     var back = Model.FormBackUrl;
     // ADR 0054: the same steps correct a saved session, each coming back to the part or to the session.
     var edit = Model as EditModel;
+    // A date to come plans a new session, and moves a plan; a done session stays done.
+    var plans = edit is null or { CanPlan: true } or { Planning: true };
     // The same button at the foot of every step.
     string next = T[edit is null ? "Steps.Continue" : "Edit.Ok"];
 }
-<form method="post" asp-antiforgery="true" novalidate class="stack" id="steps-form" action="@edit?.Address" data-steps="@Model.Steps" data-edit="@(edit is null ? null : Model.Planning ? "plan" : "done")" data-session="@edit?.SessionJson" data-session-id="@edit?.SessionId" data-renfo-name="@Model.RenfoName" data-outbox="session" data-outbox-title="@(edit is null ? T["Outbox.Session"].Value : Common["Outbox.SessionEdit"].Value)" data-outbox-back="@(edit?.BackUrl ?? "/sessions")" data-outbox-entry="@(edit is null ? null : "yes")" data-outbox-replace="@(edit is null ? null : "yes")" data-outbox-recreate="@(edit is null ? null : "/sessions/new")" data-max-lines="@PartMovement.MaxPerPart" data-max-parts="@SessionInput.MaxParts"
+<form method="post" asp-antiforgery="true" novalidate class="stack" id="steps-form" action="@edit?.Address" data-steps="@Model.Steps" data-edit="@(edit is null ? null : edit.Planning ? "plan" : edit.Validating ? "validate" : "done")" data-session="@edit?.SessionJson" data-session-id="@edit?.SessionId" data-renfo-name="@Model.RenfoName" data-outbox="session" data-outbox-title="@(edit is null ? T["Outbox.Session"].Value : Common["Outbox.SessionEdit"].Value)" data-outbox-back="@(edit?.BackUrl ?? "/sessions")" data-outbox-entry="@(edit is null ? null : "yes")" data-outbox-replace="@(edit is null ? null : "yes")" data-outbox-recreate="@(edit is null ? null : "/sessions/new")" data-max-lines="@PartMovement.MaxPerPart" data-max-parts="@SessionInput.MaxParts"
  data-text-flow="@T["Steps.Title"]" data-text-part="@T["Part", "{0}"]" data-text-parts-one="@T["Steps.Parts.One"]" data-text-parts-other="@T["Steps.Parts.Other", "{0}"]" data-text-then="@T["Steps.Type.Next"]" data-text-reps-one="@T["Score.Reps.One", "{0}"]" data-text-reps-other="@T["Score.Reps.Other", "{0}"]" data-text-rounds="@T["Score.Amrap.Rounds", "{0}"]" data-text-extra="@T["Score.Amrap.Extra", "{0}", "{1}"]"
  data-text-only-rests="@T["Error.OnlyRests"]" data-text-times="@T["Error.TimesInvalid"]" data-text-empty="@T["Steps.Round.Empty"]" data-text-full="@T["Error.MovementCountInvalid"]" data-text-name="@T["Picker.New.Length", Movement.NameMinLength, Movement.NameMaxLength]" data-name-min="@Movement.NameMinLength" data-name-max="@Movement.NameMaxLength"
  data-text-bad-reps="@T["Steps.Figures.RepsInvalid"]" data-text-bad-volume="@T["Steps.Figures.VolumeInvalid"]" data-text-bad-load="@T["Steps.Figures.LoadInvalid"]"
@@ -20,7 +22,7 @@
  data-text-emom="@T["Steps.Emom.Title"]" data-text-minute-one="@T["Steps.Emom.Minute.One", "{0}", "{1}"]" data-text-minute-two="@T["Steps.Emom.Minute.Two", "{0}", "{1}"]" data-text-minute-other="@T["Steps.Emom.Minute.Other", "{0}", "{1}"]" data-text-too-long="@T["Steps.Emom.TooLong", "{0}", "{1}"]" data-text-no-result="@T["Error.ResultRequired"]" data-text-bad-result="@T["Error.TotalRepsInvalid"]"
  data-text-buy-in="@T["BuyIn.Of", "{0}"]" data-text-max="@T["MaxReps"]" data-text-max-alone="@T["Steps.Round.MaxAlone", "{0}"]" data-text-no-date="@T["Error.DateRequired"]" data-text-bad-rounds="@T["Error.RoundsInvalid"]" data-text-bad-extra="@T["Error.ExtraRepsInvalid"]" data-text-over-round="@T["Error.LastRoundOverRound"]" data-text-bad-tile="@T["LastRound.Error", "{0}", "{1}"]" data-text-no-score="@T["Error.ScoreRequired"]"
  data-text-one-rm="@T["Effort.OneRm"]" data-text-approx="@T["Effort.Approx"]" data-text-kg="@T["Load", "{0}"]" data-text-force-title="@T["Steps.Force.Lift.Title"]" data-text-force-line="@T["Steps.Force.Line", "{0}", "{1}", "{2}"]" data-text-force-plain="@T["Steps.Force.Line.Plain", "{0}", "{1}"]" data-text-force-hint="@T["Steps.Force.Hint", "{0}", "{1}"]" data-text-force-hint-estimated="@T["Steps.Force.Hint.Estimated", "{0}", "{1}"]" data-text-force-no-max="@T["Steps.Force.NoMax"]" data-text-force-empty="@T["Steps.Force.Empty"]" data-text-set-count="@T["Error.SetCountInvalid"]" data-text-set-reps="@T["Error.SetRepsInvalid"]" data-text-set-percent="@T["Error.SetPercentInvalid"]" data-text-set-load="@T["Error.SetLoadRequired"]" data-max-sets="@StrengthPart.MaxSets" data-max-set-reps="@StrengthSet.MaxReps" data-min-percent="@StrengthSet.MinPercent" data-max-percent="@StrengthSet.MaxPercent"
- data-text-edit="@T["Edit.Title"]" data-text-leave="@T["Edit.Leave"]" data-text-part-count="@T["Error.PartCountInvalid"]" data-text-minutes="@T["Edit.Minutes", "{0}"]" data-text-times-done="@T["Edit.Times", "{0}"]" data-text-cap-said="@T["Edit.Cap", "{0}"]" data-text-cap-none="@T["Edit.Cap.None"]" data-text-edit-part="@T["Edit.Part", "{0}"]" data-text-buy-in-head="@T["BuyIn"]" data-text-a-round="@T["Run.Wod.Lines.AmrapPart"]" data-text-then-round="@T["BuyIn.Then"]" data-text-block-then="@T["Block.Then", "{0}"]" data-text-set-group="@T["Set.Group", "{0}", "{1}", "{2}"]" data-text-set-asked="@T["Set.Percent", "{0}"]">
+ data-text-edit="@T["Edit.Title"]" data-text-validate="@T["Validate.Title"]" data-text-validate-score="@T["Validate.Eyebrow.Score"]" data-text-save="@T["Edit.Save"]" data-text-continue="@T["Steps.Continue"]" data-text-leave="@T["Edit.Leave"]" data-text-part-count="@T["Error.PartCountInvalid"]" data-text-minutes="@T["Edit.Minutes", "{0}"]" data-text-times-done="@T["Edit.Times", "{0}"]" data-text-cap-said="@T["Edit.Cap", "{0}"]" data-text-cap-none="@T["Edit.Cap.None"]" data-text-edit-part="@T["Edit.Part", "{0}"]" data-text-buy-in-head="@T["BuyIn"]" data-text-a-round="@T["Run.Wod.Lines.AmrapPart"]" data-text-then-round="@T["BuyIn.Then"]" data-text-block-then="@T["Block.Then", "{0}"]" data-text-set-group="@T["Set.Group", "{0}", "{1}", "{2}"]" data-text-set-asked="@T["Set.Percent", "{0}"]">
 @if (edit is not null)
 {
 <input type="hidden" name="Version" value="@Model.Version">
@@ -223,24 +225,28 @@
 }
 
 <section class="stack" data-step="end" hidden>
-<partial name="_StepHead" model='new StepHead(back, T[edit is null ? "Steps.End.Title" : "Edit.Results"], TitleAhead: T["Steps.End.Title.Ahead"])' />
+<partial name="_StepHead" model='new StepHead(back, T[edit is null or { Validating: true } ? "Steps.End.Title" : "Edit.Results"], TitleAhead: T[edit switch { null or { Validating: true } => "Steps.End.Title.Ahead", { Planning: true } => "Steps.Summary.Date", _ => "Edit.Results.NoScore" }])' />
 <div class="field"><label for="date">@T["Field.Date"]</label>
 <input class="input" type="datetime-local" id="date" name="Date" data-zone="@Model.Zone" data-now="@Model.Now.ToString("O", iso)" value="@Model.Date?.ToString("yyyy-MM-ddTHH:mm", iso)" aria-describedby="date-hint date-err">
-@if (edit is null)
+@if (plans)
 {
 <p class="hint" id="date-hint">@T["Steps.End.Date.Hint"]</p>
 }
 <partial name="_StepError" model='"date"' /></div>
-@if (edit is null)
+@if (plans)
 {
 <p class="muted" data-when="ahead" hidden>@T["Field.ScoreLater"]</p>
 }
 <div class="stack" data-when="past" data-scores></div>
-@if (edit is { Planning: false })
+@if (edit is { Validating: true })
+{
+<p><a class="text-link" href="@EditModel.PartsAnchor" data-to-parts>@T["Validate.Parts"]</a></p>
+}
+else if (edit is { Planning: false })
 {
 <div><partial name="_RpeFields" model='new RpeFields("rpe", "Rpe", Model.Rpe, Optional: true)' /></div>
 }
-<div class="actionbar"><button type="button" class="btn btn-primary" data-next>@next</button></div>
+<div class="actionbar"><button type="button" class="btn btn-primary" data-next>@(edit is { Validating: true } ? T["Steps.Continue"].Value : next)</button></div>
 </section>
 
 @if (edit is null)

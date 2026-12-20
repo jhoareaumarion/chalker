@@ -4,14 +4,18 @@
 const correctSteps = (flow) => {
   const { form, text, $, $$, section, copy, draw, whole, clock, kgText, at, state, go, replace, depth, fail, clear, changed } = flow;
   const { inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, forceLine, maxOf, loadUnit, countOf, buyInOf, linesIn, lineCount, forceSets, newBlock } = flow;
+  // A plan whose day has come opens on the date and the score, then the RPE, and is done once saved (#768).
+  const validating = text.edit === 'validate';
   const planned = text.edit === 'plan';
+  const PARTS = '#parties';
 
   // --- What is sent -----------------------------------------------------------------------------------------------
 
   const SCORE = /^(TotalReps|Outcome|RepsMissing|RepsAtCap|TimeMin|TimeSec|Rounds|ExtraReps|LastRoundState|LastRound\[\d+\])$/;
   const keyOf = (part) => ({ shape: JSON.stringify(flow.shapeOf(part)), score: JSON.stringify(flow.scoreFieldsOf(part)) });
   const reshaped = (part) => !part.key || part.key.shape !== keyOf(part).shape;
-  const rescored = (part) => !part.key || part.key.score !== keyOf(part).score;
+  // The score of a plan is always what the page says: what was read holds none.
+  const rescored = (part) => validating || !part.key || part.key.score !== keyOf(part).score;
   // A part that was not touched goes back as it was read; one whose score alone changed, with its movements as read.
   const fieldsOf = (part) => {
     if (reshaped(part)) return [...flow.shapeOf(part), ...flow.scoreFieldsOf(part)];
@@ -34,12 +38,24 @@ const correctSteps = (flow) => {
   let touched = null;
   const home = () => {
     const back = history.state?.home;
+    if (validating && ['end', 'rpe'].includes(at().step)) {
+      if (at().step === 'rpe') replace({ step: 'end' });
+      // The first page of « Valider »: the arrow leaves.
+      else $('[data-band] [data-leave]').click();
+      return;
+    }
     if (back !== undefined && back < depth()) history.go(back - depth());
     // The first page of this visit, such as one that says what was refused.
     else if (['edit', 'part', 'end', 'type'].includes(at().step) || soleStep(state().parts[at().part])) replace({ step: 'edit' });
     else replace({ step: 'part', part: at().part });
   };
   const finish = () => {
+    if (validating && at().step === 'end') {
+      // Moved to later, the plan stays one: there is no RPE to give.
+      if (!flow.ahead()) go({ step: 'rpe' });
+      else if (ready()) form.requestSubmit();
+      return;
+    }
     if (['figures', 'series'].includes(at().step)) {
       const lines = flow.linesOf(at());
       touched = lines[at().line ?? lines.length - 1];
@@ -50,6 +66,7 @@ const correctSteps = (flow) => {
   const place = (to) => {
     const part = state().parts[to?.part];
     if (to?.step === 'end') return to;
+    if (to?.step === 'rpe') return { step: validating && !flow.ahead() ? 'rpe' : 'end' };
     if (to?.step === 'type') return { step: 'type', part: state().parts.length };
     if (!part || !to || to.step === 'edit') return { step: 'edit' };
     const own = { step: soleStep(part) ?? 'part', part: to.part };
@@ -142,7 +159,7 @@ const correctSteps = (flow) => {
   const hasScores = () => !planned && state().parts.some(scored);
   const drawScores = () => {
     const band = $('[data-band-scores]');
-    const items = planned ? [] : state().parts.flatMap((part) => {
+    const items = planned || validating ? [] : state().parts.flatMap((part) => {
       const scores = scored(part) ? [scoreOf(part)] : isForce(part) ? part.blocks.filter((block) => block.lift && block.lines.length > 0).map((block) => {
         const top = block.lines.reduce((best, line) => (flow.kilos(line.load) > flow.kilos(best.load) ? line : best));
         return `${block.lift.name} ${format(text.textKg, top.load)}`;
@@ -161,7 +178,7 @@ const correctSteps = (flow) => {
     }));
     const chip = $('[data-chip]', band);
     const { rpe } = state();
-    chip.hidden = planned || !rpe;
+    chip.hidden = planned || validating || !rpe;
     chip.className = `rpe-chip rpe-${rpe} num`;
     chip.textContent = rpe ? format(chip.dataset.chip, rpe) : '';
     band.hidden = items.length === 0 && chip.hidden;
@@ -313,7 +330,7 @@ const correctSteps = (flow) => {
   // --- Saving and leaving -----------------------------------------------------------------------------------------
 
   // What was changed is checked before it is sent, as « Continuer » does in a new session; the page that holds it opens.
-  const ready = () => {
+  const partsReady = () => {
     clear(section('edit'));
     const { parts } = state();
     if (parts.length === 0) return fail('st-parts', text.textPartCount);
@@ -324,7 +341,12 @@ const correctSteps = (flow) => {
       go({ step: soleStep(part) ?? 'part', part: p });
       return fail(...problem);
     }
-    if (planned || !parts.some((part) => scored(part) && (reshaped(part) || rescored(part)))) return true;
+    return true;
+  };
+  const ready = () => {
+    if (!partsReady()) return false;
+    const { parts } = state();
+    if (planned || flow.ahead() || !parts.some((part) => scored(part) && (reshaped(part) || rescored(part)))) return true;
     // The fields of the scores are drawn before they are checked.
     flow.drawEnd();
     const wrong = parts.findIndex((part, p) => scored(part) && (reshaped(part) || rescored(part)) && !flow.checkScore(part, p));
@@ -334,8 +356,21 @@ const correctSteps = (flow) => {
   };
 
   $('[data-band]').hidden = false;
-  $('[data-save-session]').addEventListener('click', (event) => {
-    if (!ready()) event.preventDefault();
+  for (const save of $$('[data-save-session], [data-without-rpe]')) {
+    save.addEventListener('click', (event) => {
+      if (save.matches('[data-without-rpe]')) {
+        for (const radio of $$('input[name="Rpe"]')) radio.checked = false;
+        state().rpe = null;
+      }
+      if (!ready()) event.preventDefault();
+    });
+  }
+  $('[data-to-score]')?.addEventListener('click', () => {
+    if (partsReady()) go({ step: 'end' });
+  });
+  $('[data-to-parts]')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    go({ step: 'edit' });
   });
   $('[data-results]').addEventListener('click', (event) => {
     event.preventDefault();
@@ -364,6 +399,14 @@ const correctSteps = (flow) => {
   });
 
   return {
+    // « Modifier » on a plan whose day has come opens its parts; « Valider », its date and its score.
+    first: () => ({ step: validating && location.hash !== PARTS ? 'end' : 'edit' }),
+    // With a date to come, « Valider » only moves the plan: its first page saves.
+    followAhead: (plan) => {
+      if (!validating) return;
+      $('[data-next]', section('end')).textContent = plan ? text.textSave : text.textContinue;
+      if (at().step === 'end') $('[data-eyebrow]', section('end')).textContent = plan ? text.textValidate : text.textValidateScore;
+    },
     steps, opened, fieldsOf, dirty, place, placeOf, finish, home,
     // A part left before anything was entered in it is not kept.
     tidy: (step) => {
@@ -372,6 +415,7 @@ const correctSteps = (flow) => {
       if (step === 'edit') parts.forEach(dropEmpty);
       if (step === 'part') dropEmpty(parts[at().part]);
       $('[data-band] [data-leave]').hidden = step !== 'edit';
+      $('[data-band]').hidden = validating && ['end', 'rpe'].includes(step);
     },
     // The page of a new part takes the place of the choice of its type, so that « OK » and the arrow come back to it.
     chosen: (part, p) => {
@@ -387,7 +431,7 @@ const correctSteps = (flow) => {
     },
     eyebrow: () => {
       const { step, part: p, block } = at();
-      if (step === 'end') return text.textEdit;
+      if (step === 'end') return !validating ? text.textEdit : flow.ahead() ? text.textValidate : text.textValidateScore;
       const part = state().parts[p];
       const number = format(text.textPart, p + 1);
       if (step === 'part' || !part) return number;

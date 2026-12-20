@@ -1,5 +1,8 @@
 using Chalker.Domain;
+using Chalker.Web.Data;
 using Chalker.Web.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using static Chalker.E2E.Tests.StepsTests;
 
@@ -168,11 +171,58 @@ public sealed class CorrectSessionTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("#st-parts-err")).ToHaveTextAsync("Une séance a de 1 à 10 parties.");
     }
 
+    // #768
+    [Fact]
+    public async Task A_plan_whose_day_has_come_is_validated_in_two_pages()
+    {
+        await using var phone = await Phone.Open(postgres);
+        var page = phone.Page;
+        await SaveAmrap(page);
+        // Made a plan of yesterday, which no page can do.
+        using (var scope = phone.App.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
+            await db.Database.ExecuteSqlAsync($"update sessions set is_planned = true, performed_on = performed_on - 1", TestContext.Current.CancellationToken);
+            await db.Database.ExecuteSqlAsync($"update session_parts set rounds = null, extra_reps = null, last_round_reps = null", TestContext.Current.CancellationToken);
+        }
+
+        await page.ReloadAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Valider", Exact = true }).ClickAsync();
+        await AssertStep(page, "Date et score");
+        await Assertions.Expect(page.Locator("[data-band]")).ToBeHiddenAsync();
+
+        // Its parts can be corrected first.
+        await page.Locator("[data-to-parts]").ClickAsync();
+        await page.Locator("[data-open-part]").ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Retirer Burpee" }).ClickAsync();
+        await Continue(page, "OK");
+        await Continue(page);
+        await AssertStep(page, "Date et score");
+        await Continue(page);
+        await Assertions.Expect(page.Locator("#st-p1-rounds-err")).ToBeVisibleAsync();
+        await page.Locator("#st-p1-rounds").FillAsync("7");
+
+        // A date to come only moves the plan.
+        var date = await page.Locator("#date").InputValueAsync();
+        await page.Locator("#date").FillAsync(InDays(phone, 1));
+        await Assertions.Expect(page.Locator("[data-scores]")).ToBeHiddenAsync();
+        await Assertions.Expect(page.Locator("[data-step=end] [data-next]")).ToHaveTextAsync("Enregistrer");
+        await page.Locator("#date").FillAsync(date);
+        await Continue(page);
+        await AssertStep(page, "Comment était ta séance, dans son ensemble ?");
+        await page.Locator("#rpe-8").CheckAsync();
+        await phone.AssertNoHorizontalScroll();
+        await Save(page);
+
+        Assert.Equal("AMRAP 720: Wall ball 15 = 7 + 0 | 8 ", await Words(phone));
+        Assert.False((await SavedSession(phone)).IsPlanned);
+    }
+
     private static Task Edit(IPage page) => page.GetByRole(AriaRole.Link, new() { Name = "Modifier", Exact = true }).ClickAsync();
 
     private static async Task Save(IPage page)
     {
-        await page.Locator("[data-save-session]").ClickAsync();
+        await page.Locator("[data-save-session]:visible").ClickAsync();
         await page.WaitForURLAsync(Script.SessionPage);
     }
 
