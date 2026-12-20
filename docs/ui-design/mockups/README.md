@@ -258,7 +258,7 @@ ADR 0054, mockup #794. « Renfo libre », « Refaire un autre jour » and a benc
 
 ### Proposed sessions on the summary
 
-ADR 0056, mockup #820. A PR session, a Renfo Haltéro and a Renfo Skill open on « Ta séance »; `proposee.html` shows them side by side. The buttons at the top of a page switch its options or its states. `assets/proposee.css` keeps what folds in a card above the link of the card, until #821 moves it into the design system.
+ADR 0056, mockup #820. A PR session, a Renfo Haltéro and a Renfo Skill open on « Ta séance »; `proposee.html` shows them side by side. The buttons at the top of a page switch its options or its states.
 
 | File | What it shows | Issues |
 | --- | --- | --- |

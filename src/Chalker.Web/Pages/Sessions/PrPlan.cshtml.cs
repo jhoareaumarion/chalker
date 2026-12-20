@@ -11,15 +11,15 @@ using Microsoft.Extensions.Localization;
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>
-/// The plan of a PR session (#546, ADR 0045): the session form filled with one Force part per lift chosen on
+/// The plan of a PR session (#546, ADR 0045): the summary of the steps (#821, ADR 0056), or the long form without script and at <c>form=full</c>, filled with one Force part per lift chosen on
 /// <c>/prs/session</c>, in the order of the address (<c>?lift=&lt;movement id&gt;:&lt;reps&gt;</c>), each with its cap and a
 /// ramp, attempts and target of <see cref="PrAttempts"/> (#547), drawn as a chart and folded as tiles. The athlete changes
 /// what they like, then saves it as a plan, run and validated like any plan (ADR 0029, 0032). Nothing is saved before.
 /// Which of the chosen lifts interfere is said on the page. A strength lift with nothing to estimate from is flagged as a first-PR search (#571): the run chooses its sets after the first.
 /// </summary>
 internal sealed class PrPlanModel(
-    ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, ChalkerSettings settings,
-    IStringLocalizer<Resources.Prs> prs, IStringLocalizer<Resources.Common> common) : SessionFormModel(db, clock, catalogue, time, dataRequests)
+    ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time, DataRequests dataRequests, ChalkerSettings settings, MovementAliases aliases, PartText text,
+    IStringLocalizer<Resources.Prs> prs, IStringLocalizer<Resources.Sessions> words, IStringLocalizer<Resources.Common> common) : FilledFormModel(db, clock, catalogue, time, dataRequests, aliases, text)
 {
     private const string ChoicesUrl = "/prs/session";
 
@@ -30,6 +30,9 @@ internal sealed class PrPlanModel(
 
     /// <summary>A chosen lift: what to beat at the rep count, its sets, the cap and the figure.</summary>
     public sealed record Pick(Movement Lift, SeedMovement Seed, int Reps, Beat Beat, PrAttempt Attempt, int CapMinutes, string? Slug);
+
+    /// <summary>What the card of a lift shows: its place in the long form, where the first has its sets open, or null on the summary.</summary>
+    public sealed record LiftCard(PrPlanModel Page, Pick Pick, int? Index);
 
     /// <summary>Two chosen lifts that interfere.</summary>
     public sealed record Pair(Pick First, Pick Second, Interference Interference);
@@ -97,10 +100,19 @@ internal sealed class PrPlanModel(
 
     public override string? CancelUrl => "/prs";
 
+    public override string FormBackUrl => BackUrl;
+
+    /// <summary>The long form is shown, not the steps.</summary>
+    public bool Full { get; private set; }
+
+    public override string FullUrl => $"{Request.Path}{Request.QueryString.Add("form", "full")}";
+
+    public override string? Basis => "_PrBasis";
+
     /// <summary>A proposal: it is posted to the page itself and never queued (ADR 0025).</summary>
     public override bool Proposing => true;
 
-    public async Task<IActionResult> OnGetAsync([FromQuery(Name = "lift")] List<string> lift)
+    public async Task<IActionResult> OnGetAsync([FromQuery(Name = "lift")] List<string> lift, string? form = null)
     {
         await Prepare();
         if (!await Choose(lift))
@@ -109,7 +121,9 @@ internal sealed class PrPlanModel(
         }
 
         Date = LocalNow;
-        Propose();
+        Parts = Proposal();
+        await ShowSteps();
+        Full = form == "full" || SessionJson is null;
         return Page();
     }
 
@@ -123,6 +137,9 @@ internal sealed class PrPlanModel(
 
         if (await Submit() is not { } input)
         {
+            // The answer to a refused post is the form it came from.
+            Full = Steps is null;
+            await ShowSteps();
             return Page();
         }
 
@@ -130,6 +147,26 @@ internal sealed class PrPlanModel(
         Db.Sessions.Add(session);
         await Db.SaveChangesAsync();
         return ShowSession(session);
+    }
+
+    /// <summary>The card of a lift whose sets the athlete changed (ADR 0056): the part as the script holds it, alone. Nothing is saved.</summary>
+    public async Task<IActionResult> OnPostLiftAsync([FromQuery(Name = "lift")] List<string> lift)
+    {
+        await Prepare();
+        if (!await Choose(lift) || PlanOf(Parts)?.Parts is not [StrengthPart force] || force.LiftIds() is not [var id] || Picks.FirstOrDefault(p => p.Lift.Id == id) is not { } pick)
+        {
+            return BadRequest();
+        }
+
+        var sets = force.Sets.OrderBy(s => s.Position).Select(s => ((int)s.Reps, s.LoadKg, s.IsWarmup)).ToList();
+        return Partial("_LiftCard", new LiftCard(this, pick with { Attempt = PrAttempts.With(pick.Attempt, pick.Seed, sets, settings.WarmupEnabled) }, null));
+    }
+
+    private async Task ShowSteps()
+    {
+        await LoadMaxes(Today);
+        Title = words["Filled.Pr"];
+        SessionJson = JsonOf(Proposal(), null, "edit", words["Filled.Pr.Eyebrow"]);
     }
 
     /// <summary>
@@ -170,7 +207,7 @@ internal sealed class PrPlanModel(
     /// One Force part per lift, with its cap and the sets of its attempt, the warm-up ones flagged when the feature is on
     /// (ADR 0045). The rests and the examples of a first-PR search are not sets.
     /// </summary>
-    private void Propose() => Parts = [.. Picks.Select(pick => new PartForm
+    private List<PartForm> Proposal() => [.. Picks.Select(pick => new PartForm
     {
         Type = "strength",
         FirstPrSearch = pick.Attempt.Basis == PrBasis.FirstPr && !pick.Attempt.Drop,
