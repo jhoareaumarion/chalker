@@ -2922,4 +2922,16 @@
   <data name="Edit.NoScript" xml:space="preserve">
     <value>La modification étape par étape a besoin de JavaScript. Le formulaire complet marche sans.</value>
   </data>
+  <data name="Validate.Eyebrow.Score" xml:space="preserve">
+    <value>Valider la séance · 1 sur 2</value>
+  </data>
+  <data name="Validate.Eyebrow.Rpe" xml:space="preserve">
+    <value>Valider la séance · 2 sur 2 · facultatif</value>
+  </data>
+  <data name="Validate.NoRpe" xml:space="preserve">
+    <value>Enregistrer sans RPE</value>
+  </data>
+  <data name="Validate.Parts" xml:space="preserve">
+    <value>Corriger les parties</value>
+  </data>
 </root>

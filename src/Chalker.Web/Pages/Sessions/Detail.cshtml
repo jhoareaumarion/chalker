@@ -23,7 +23,7 @@
 @Chalker.Web.BodyMap.BodyMapMarkup.Defs
 @Chalker.Web.FigurePictograms.FigurePictogram.Defs(MovementTiles.Names(row.Parts))
 <div class="stack-sm">
-<div class="session-head"><p>@SessionDate.Heading(row.PerformedOn, S["List.Date"])@if (row.Planned) {<text> <span class="tag">@S["List.Planned"]</span></text>}</p><a class="btn btn-sm session-head-chev" href="/sessions/@row.Id/edit"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @S["Detail.Edit"]</a></div>
+<div class="session-head"><p>@SessionDate.Heading(row.PerformedOn, S["List.Date"])@if (row.Planned) {<text> <span class="tag">@S["List.Planned"]</span></text>}</p><a class="btn btn-sm session-head-chev" href="/sessions/@row.Id/edit@(due ? EditModel.PartsAnchor : null)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @S["Detail.Edit"]</a></div>
 @if (Places.FindArea(row.AreaKey) is { } area)
 {
 <p class="muted">@S["Detail.Area", Places.All.First(p => p.Areas.Contains(area)) is { Areas.Count: > 1 } place ? $"{place.Name} · {area.Name}" : area.Name]</p>

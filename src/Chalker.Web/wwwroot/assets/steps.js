@@ -28,8 +28,9 @@ const flow = (() => {
   const empty = () => ({ parts: [], date: null, rpe: null, notes: '', at: { step: 'type', part: 0 } });
   let state = empty();
 
-  // A session being corrected stays what it is: a plan has no score, a done one is not planned again.
-  const ahead = () => (text.edit ? text.edit === 'plan' : isAhead(form));
+  // A session being corrected stays what it is: a plan has no score, a done one is not planned again. A plan whose day has
+  // come follows its date, like a new session (#768).
+  const ahead = () => (['plan', 'done'].includes(text.edit) ? text.edit === 'plan' : isAhead(form));
   let edit = null;
   const countOf = (line) => (line.max ? 0 : Number(line.count === 's' ? line.seconds : line.n));
   // #750: the lines of the buy-in, kept aside while its box is not ticked. They are in none of the figures of a round.
@@ -917,6 +918,7 @@ const flow = (() => {
 
   const followAhead = () => {
     const plan = ahead();
+    edit?.followAhead(plan);
     for (const element of $$('[data-when]')) element.hidden = (element.dataset.when === 'ahead') !== plan;
     // With no part that has a score to give, the step asks the date only, as for a date to come (#745).
     const dateOnly = plan || !state.parts.some(scored);
@@ -1508,7 +1510,7 @@ const flow = (() => {
     const kept = correcting() ? null : read(localStorage.getItem(KEY));
     if (!kept && edit) {
       take(edit.opened());
-      replace(history.state?.flow ?? { step: 'edit' }, false);
+      replace(history.state?.flow ?? edit.first(), false);
       return;
     }
     if (!kept) {
@@ -1519,7 +1521,7 @@ const flow = (() => {
     // Reloaded, the page is where it was; opened again, it says that the entry goes on.
     const reloaded = history.state?.flow;
     if (edit) $('input[name="Version"]').value = state.version;
-    replace(reloaded ?? (edit ? { step: 'edit' } : state.at), false);
+    replace(reloaded ?? (edit ? edit.first() : state.at), false);
     if (reloaded) return;
     const notice = copyOf('draft');
     $('[data-draft-discard]', notice).addEventListener('click', () => {
@@ -1539,6 +1541,7 @@ const flow = (() => {
       form, text, $, $$, section, copy, draw, whole, clock, kgText, go, replace, depth, fail, clear, changed, read, empty, forget, dayOf, sayMax, linesOf, shapeOf, scoreFieldsOf, problemOf, checkScore, started,
       inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, forceLine, maxOf, loadUnit, countOf, buyInOf, linesIn, lineCount, forceSets, newBlock,
       at: () => at,
+      ahead,
       state: () => state,
       kilos: (load) => Number(load.replace(',', '.')),
       drawEnd: () => STEPS.end.show(),
