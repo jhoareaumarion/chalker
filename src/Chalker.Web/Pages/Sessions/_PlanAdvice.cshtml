@@ -1,0 +1,19 @@
+@using Chalker.Web.Pages.Prs
+@model PlanModel
+@inject IStringLocalizer<Sessions> T
+@inject IStringLocalizer<Prs> P
+@* What to know of the lifts of a Renfo Haltéro (ADR 0046): the second interferes with the first, or a lift is mostly technique. *@
+@if (Model.Interference is { } interference)
+{
+    var (first, second) = (Model.Lifts[0], Model.Lifts[1]);
+    var lower = new[] { "squat", "deadlift" };
+    var advice = lower.Contains(first.Seed.Family) && lower.Contains(second.Seed.Family) ? "Plan.Lifts.Warn.Advice.Upper"
+        : first.Seed.Family == "press" && second.Seed.Family == "press" ? "Plan.Lifts.Warn.Advice.Lower" : "Plan.Lifts.Warn.Advice";
+<div class="alert alert-warn" role="status" data-lift-pairs><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body"><p class="alert-title">@T["Plan.Pr.Warn.Title"]</p>
+<p data-lift-pair="@first.Lift.Id @second.Lift.Id"><strong>@T["Plan.Pr.Warn.Pair", first.Lift.Name, second.Lift.Name]</strong>&#160;: @InterferenceText.Reason(P, interference). @T[advice, second.Lift.Name]</p>
+<p><a class="text-link" href="@Model.FirstLiftUrl" data-leave>@T["Plan.Lifts.Warn.KeepFirst", first.Lift.Name]</a></p></div></div>
+}
+@foreach (var pick in Model.Lifts.Where(l => l.Seed.TechniqueLimited))
+{
+<div class="alert" role="note"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><div class="alert-body"><p class="alert-title">@T["Plan.Lifts.Technique.Title", pick.Lift.Name]</p><p>@T["Plan.Lifts.Technique"]</p></div></div>
+}

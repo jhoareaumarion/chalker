@@ -9,7 +9,12 @@
 {
 <partial name="@basis" model="Model" />
 }
-<ul class="list"><li><a class="row" href="#" data-results><span class="row-main"><span class="row-title" data-all="@T["Edit.Results"]" data-no-score="@T["Edit.Results.NoScore"]" data-plan="@T["Steps.Summary.Date"]"></span><br><span class="muted small num" data-date data-chip="@T["Rpe.Chip", "{0}"]"></span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a></li></ul>
+<ul class="list"><li><a class="row" href="#" data-results><span class="row-main"><span class="row-title" data-all="@T["Edit.Results"]" data-no-score="@T["Edit.Results.NoScore"]" data-plan="@T["Steps.Summary.Date"]"></span><br><span class="muted small num" data-date data-chip="@T["Rpe.Chip", "{0}"]"></span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a></li>
+@if (Model.Rows is { } rows)
+{
+<partial name="@rows" model="Model" />
+}
+</ul>
 <ol class="stack-sm" data-cards></ol>
 <partial name="_StepError" model='"st-parts"' />
 <div class="field"><label for="notes">@T["Field.Notes"] <span class="optional">@T["Optional"]</span></label>

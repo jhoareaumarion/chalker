@@ -1779,6 +1779,42 @@
   <data name="Plan.Chart.None" xml:space="preserve">
     <value>Graphique indisponible sans réseau. Tes séries sont à jour.</value>
   </data>
+  <data name="Filled.Lifts" xml:space="preserve">
+    <value>Renfo Haltéro</value>
+  </data>
+  <data name="Filled.Lifts.Eyebrow" xml:space="preserve">
+    <value>Renfo Haltéro · suggestion</value>
+  </data>
+  <data name="Filled.Skills" xml:space="preserve">
+    <value>Renfo Skill</value>
+  </data>
+  <data name="Filled.Skills.Eyebrow" xml:space="preserve">
+    <value>Renfo Skill · suggestion</value>
+  </data>
+  <data name="Plan.Row.Area" xml:space="preserve">
+    <value>Lieu</value>
+  </data>
+  <data name="Plan.Row.Type" xml:space="preserve">
+    <value>{0} : {1}</value>
+  </data>
+  <data name="Plan.Lifts.Fold" xml:space="preserve">
+    <value>Graphique et {0} séries</value>
+  </data>
+  <data name="Plan.Lifts.Sets.Mixed" xml:space="preserve">
+    <value>{0} séries, jusqu’à {1} kg</value>
+  </data>
+  <data name="Plan.Lifts.Rest" xml:space="preserve">
+    <value>· repos {0}</value>
+  </data>
+  <data name="Plan.Draw.Nothing" xml:space="preserve">
+    <value>Aucun autre mouvement à proposer ici. Tu peux en choisir un avec « Changer ».</value>
+  </data>
+  <data name="Plan.Draw.Offline" xml:space="preserve">
+    <value>Pas de réseau : le dé et « Changer » ne sont pas disponibles. Le reste se modifie.</value>
+  </data>
+  <data name="Plan.Draw.Failed" xml:space="preserve">
+    <value>Le mouvement n’a pas pu être changé. Réessaie.</value>
+  </data>
   <data name="Plan.Pr.Gain" xml:space="preserve">
     <value>+{0} kg</value>
   </data>

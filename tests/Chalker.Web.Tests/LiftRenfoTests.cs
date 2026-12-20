@@ -509,6 +509,58 @@ public class LiftRenfoTests(PostgresServer postgres) : IAsyncLifetime
         return await Act(browser, path, page, pick.GetAttribute("value")!);
     }
 
+    // #822, ADR 0056.
+    [Fact]
+    public async Task The_proposal_opens_on_the_summary_with_a_card_per_lift_and_saves_the_plan_the_long_form_would()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "back squat", 1, "105");
+        await Record(browser, "deadlift", 1, "130");
+        var (squat, deadlift) = (await LiftId("back squat"), await LiftId("deadlift"));
+        var path = $"/sessions/plan?lift={squat}&lift={deadlift}";
+        var page = await Steps(browser, path);
+        var given = Given(page);
+
+        Assert.Equal("Renfo Haltéro · suggestion", given.GetProperty("eyebrow").GetString());
+        Assert.Empty(page.QuerySelectorAll("[data-step=edit] a.row[data-leave]"));
+        Assert.Equal($"/sessions/plan?lift={squat}", page.QuerySelector("[data-step=edit] .alert-warn a[data-leave]")!.GetAttribute("href"));
+        var cards = page.QuerySelectorAll("template[data-lift]").Cast<IHtmlTemplateElement>().ToList();
+        Assert.Equal([squat.ToString(), deadlift.ToString()], cards.Select(c => c.GetAttribute("data-lift")));
+        // The chart is folded with the sets.
+        var fold = cards[0].Content.QuerySelector("details")!;
+        Assert.Equal("Graphique et 6 séries", fold.QuerySelector("summary")!.TextContent);
+        Assert.False(fold.HasAttribute("open"));
+        Assert.NotNull(fold.QuerySelector("svg.load-chart"));
+        Assert.Single(cards[0].Content.QuerySelectorAll("svg.load-chart"));
+
+        var steps = await Saved(browser, await browser.Post(path, TokenOf(page), [("Date", Minute(LocalNow.AddDays(1))), ("Steps", "{\"parts\":[]}"), .. FieldsOf(given)]));
+        Assert.Equal(await Saved(browser, await Submit(browser, path, await Page(browser, path))), steps);
+    }
+
+    [Fact]
+    public async Task The_card_of_a_lift_follows_its_sets_with_no_target()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Record(browser, "back squat", 1, "105");
+        var squat = await LiftId("back squat");
+        var path = $"/sessions/plan?lift={squat}";
+        var token = TokenOf(await Steps(browser, path));
+        async Task<HttpResponseMessage> Ask(Guid lift, params string[] loads) => await browser.Post(path + "&handler=Lift", token,
+            [("Parts[0].Type", "strength"), ("Parts[0].ForceCapMin", "20"), ("Parts[0].Lifts[0]", lift.ToString()),
+            ("Parts[0].Sets[0].Lift", "0"), ("Parts[0].Sets[0].Reps", "5"), ("Parts[0].Sets[0].Load", "52,5"), ("Parts[0].Sets[0].Warmup", "true"),
+            .. loads.SelectMany((load, i) => new[] { ($"Parts[0].Sets[{i + 1}].Lift", "0"), ($"Parts[0].Sets[{i + 1}].Reps", "3"), ($"Parts[0].Sets[{i + 1}].Load", load) })]);
+
+        var card = (await (await Ask(squat, "95", "95")).ReadHtml()).QuerySelector("[data-lift-card]")!;
+        Assert.Equal("2 × 3 à 95 kg", Plain(card.QuerySelector("p > strong")!.TextContent));
+        Assert.Contains("95 kg", Plain(card.QuerySelector("svg.load-chart")!.GetAttribute("aria-label")!), StringComparison.Ordinal);
+        Assert.Null(card.QuerySelector(".lc-target, .lc-label-target"));
+        Assert.Equal("Graphique et 3 séries", card.QuerySelector("summary")!.TextContent);
+        Assert.Equal("2 séries, jusqu’à 97,5 kg", Plain((await (await Ask(squat, "95", "97,5")).ReadHtml()).QuerySelector("[data-lift-card] p > strong")!.TextContent));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await Ask(await LiftId("deadlift"), "95")).StatusCode);
+        Assert.Equal(0, await Sessions());
+    }
+
     private static string Plain(string text) => text.Replace('\u00a0', ' ').Replace('\u202f', ' ');
 
     private static IEnumerable<IElement> Boxes(IHtmlDocument page) => page.QuerySelectorAll("main input[name=lift]");
@@ -521,7 +573,25 @@ public class LiftRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
     private static string Note(IHtmlDocument page, string lift) => Box(page, lift).ParentElement!.QuerySelector(".pick-note")!.TextContent;
 
-    private static async Task<IHtmlDocument> Page(HttpClient browser, string path) => await (await browser.Get(path)).ReadHtml();
+    /// <summary>A page; a proposal in its long form, which the tests of the form read (ADR 0056).</summary>
+    private static async Task<IHtmlDocument> Page(HttpClient browser, string path) => await Steps(browser, path.StartsWith("/sessions/plan?", StringComparison.Ordinal) ? path + "&form=full" : path);
+
+    private static async Task<IHtmlDocument> Steps(HttpClient browser, string path) => await (await browser.Get(path)).ReadHtml();
+
+    /// <summary>What the steps start from, then the fields of its parts, as the script sends them.</summary>
+    private static JsonElement Given(IHtmlDocument page) => JsonElement.Parse(page.QuerySelector("#steps-form")!.GetAttribute("data-session")!);
+
+    private static (string, string)[] FieldsOf(JsonElement given) => [.. given.GetProperty("parts").EnumerateArray().SelectMany((part, i) => part.GetProperty("fields").EnumerateArray().Select(f => ($"Parts[{i}].{f[0].GetString()}", f[1].GetString()!)))];
+
+    private static string TokenOf(IHtmlDocument page) => page.QuerySelector("#steps-form input[name=__RequestVerificationToken]")!.GetAttribute("value")!;
+
+    /// <summary>A saved plan as its correction opens on it: its name and its parts.</summary>
+    private static async Task<string> Saved(HttpClient browser, HttpResponseMessage saved)
+    {
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        var form = (await Steps(browser, $"/sessions/{Html.SessionId(saved.Headers.Location!.OriginalString)}/edit")).QuerySelector("#steps-form")!;
+        return form.GetAttribute("data-renfo-name") + JsonElement.Parse(form.GetAttribute("data-session")!).GetProperty("parts").GetRawText();
+    }
 
     /// <summary>Presses a button of the form as shown, and reads the page that comes back.</summary>
     private static async Task<IHtmlDocument> Act(HttpClient browser, string path, IHtmlDocument page, string action) =>

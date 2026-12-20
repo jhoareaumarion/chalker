@@ -1,0 +1,13 @@
+@model PlanModel
+@inject IStringLocalizer<Sessions> T
+@* The place and the type of work of a Renfo Skill: both lead to another proposal, and ask first when something was changed. *@
+@if (Model.Area is { } area)
+{
+<li><a class="row" href="/skills/renfo" data-leave><span class="row-main"><span class="row-title">@T["Plan.Row.Area"]</span><br><span class="muted small num">@(Model.Place is { Areas.Count: > 1 } place ? $"{place.Name} · {area.Name}" : area.Name)</span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a></li>
+}
+<li><a class="row" href="@Model.TypesUrl" data-leave><span class="row-main"><span class="row-title">@T["Plan.Types.Title"]</span>
+@foreach (var skill in Model.Skills)
+{
+<br><span class="muted small num">@T["Plan.Row.Type", skill.Name, T[$"Plan.Part.Type.{Model.Types[skill.Key]}"].Value]</span>
+}
+</span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a></li>

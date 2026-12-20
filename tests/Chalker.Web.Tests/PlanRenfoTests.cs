@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text.Json;
 using AngleSharp.Html.Dom;
 using Chalker.Domain;
 using Chalker.Web.Data;
@@ -428,7 +429,7 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         await browser.Post("/prs/new", await browser.AntiforgeryToken("/prs/new"), ("Lift", await MovementId("bench press")), ("Reps", "1"), ("Load", "100"), ("Date", Iso(Today)), ("Note", ""));
         var proposed = await Page(browser, "/sessions/plan?skill=knee-push-up");
         Assert.Contains("Force 5 × 5 · proposé", Text(proposed.QuerySelector(".renfo-type")!), StringComparison.Ordinal);
-        Assert.Equal("/sessions/plan/types?skill=knee-push-up", proposed.QuerySelector("a.text-link[href^='/sessions/plan/types']")!.GetAttribute("href"));
+        Assert.Equal("/sessions/plan/types?skill=knee-push-up&form=full", proposed.QuerySelector("a.text-link[href^='/sessions/plan/types']")!.GetAttribute("href"));
 
         var types = await Page(browser, "/sessions/plan/types?skill=knee-push-up");
         Assert.True(types.QuerySelector("input[name='type[knee-push-up]'][value=strength]")!.HasAttribute("checked"));
@@ -468,6 +469,88 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var cardio = await Page(browser, "/sessions/plan/types?skill=burpee");
         Assert.Equal(2, cardio.QuerySelectorAll("input[name='type[burpee]']").Length);
         Assert.Null(cardio.QuerySelector("input[value=transfer]"));
+    }
+
+    // #822, ADR 0056.
+    [Fact]
+    public async Task The_proposal_opens_on_the_summary_and_saves_the_plan_the_long_form_would()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        const string path = Proposal + "&area=mvp-floor";
+        var page = await Steps(browser, path);
+        var form = page.QuerySelector("#steps-form")!;
+        var given = Given(page);
+
+        Assert.Null(page.QuerySelector("#session-form"));
+        Assert.Equal(("yes", "yes"), (form.GetAttribute("data-proposing"), form.GetAttribute("data-outbox-never")));
+        Assert.Equal(("Renfo Skill", "Renfo Skill · suggestion", "edit"), (given.GetProperty("title").GetString(), given.GetProperty("eyebrow").GetString(), given.GetProperty("opens").GetString()));
+        Assert.Equal(path + "&form=full", page.QuerySelector("noscript a.btn-primary")!.GetAttribute("href"));
+        Assert.Equal("/skills/renfo", page.QuerySelector("[data-step=edit] .back-title a")!.GetAttribute("href"));
+        Assert.StartsWith("≈ ", page.QuerySelector("[data-step=edit] > p strong")!.TextContent, StringComparison.Ordinal);
+        // The place and the type of work, under the date, ask before they leave.
+        Assert.Equal(["/skills/renfo", "/sessions/plan/types?skill=ring-row&skill=knee-push-up&area=mvp-floor"], page.QuerySelectorAll("[data-step=edit] a.row[data-leave]").Select(a => a.GetAttribute("href")));
+        Assert.Equal(["Lieu", "Type de travail"], page.QuerySelectorAll("[data-step=edit] a.row[data-leave] .row-title").Select(t => t.TextContent));
+        Assert.True(given.GetProperty("parts")[0].GetProperty("warm").GetBoolean());
+
+        var refused = await (await browser.Post(path, TokenOf(page), [("Date", Minute(LocalNow.AddDays(-1))), ("Steps", "{\"parts\":[]}"), .. FieldsOf(given)])).ReadHtml();
+        Assert.Equal("date", Assert.Single(refused.QuerySelectorAll("[data-refused] li")).GetAttribute("data-field"));
+        // What was changed is told from the proposal, still there.
+        Assert.Equal(given.GetRawText(), Given(refused).GetRawText());
+        Assert.Equal(0, await Sessions());
+
+        var steps = await Saved(browser, await browser.Post(path, TokenOf(page), [("Date", Minute(LocalNow.AddDays(1))), ("Steps", "{\"parts\":[]}"), .. FieldsOf(given)]));
+        Assert.StartsWith("Renfo ", steps, StringComparison.Ordinal);
+        Assert.Equal(await Saved(browser, await SubmitAsShown(browser, path)), steps);
+    }
+
+    [Fact]
+    public async Task A_movement_of_the_proposal_is_drawn_or_chosen_with_its_reps_and_load()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var page = await Steps(browser, Proposal);
+        var (given, token) = (Given(page), TokenOf(page));
+        var parts = given.GetProperty("parts").EnumerateArray().ToList();
+        var p = parts.FindIndex(part => !part.GetProperty("warm").GetBoolean());
+        static List<JsonElement> Lines(JsonElement part) => [.. part.GetProperty("blocks").EnumerateArray().SelectMany(b => b.GetProperty("lines").EnumerateArray())];
+        static string Name(JsonElement line) => line.GetProperty("name").GetString()!;
+        async Task<HttpResponseMessage> Ask(string about, params (string, string)[] more) => await browser.Post($"{Proposal}&handler=Move&{about}", token, [.. FieldsOf(given), .. more]);
+
+        // The steps count in rounds what the proposal counts in times.
+        var before = Lines(parts[p]);
+        var inSession = parts.SelectMany(Lines).Select(Name).ToHashSet();
+        var answer = JsonElement.Parse(await (await Ask($"part={p}&line=0")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var drawn = Lines(answer.GetProperty("part"));
+        Assert.Equal(before.Count, drawn.Count);
+        Assert.DoesNotContain(Name(drawn[0]), inSession);
+        Assert.Equal(before.Skip(1).Select(Name), drawn.Skip(1).Select(Name));
+        Assert.Equal([Name(before[0])], answer.GetProperty("drawn").EnumerateArray().Select(n => n.GetString()));
+
+        // Chosen, a row of the catalogue; named by the athlete, a movement the catalogue lacked.
+        var row = JsonElement.Parse(await (await Ask($"part={p}&line=0&movement={await MovementId("pendlay row")}")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("Pendlay row", Name(Lines(row.GetProperty("part"))[0]));
+        Assert.Equal("12", Lines(row.GetProperty("part"))[0].GetProperty("n").GetString());
+        var named = JsonElement.Parse(await (await Ask($"part={p}&line=0&movement=new:Planche sur sable")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("Planche sur sable", Name(Lines(named.GetProperty("part"))[0]));
+
+        // The warm-up, a rest, a line or a movement that is not there.
+        var rest = before.FindIndex(line => line.GetProperty("rests").ValueKind == JsonValueKind.Array);
+        foreach (var about in new[] { "part=0&line=0", $"part={p}&line={rest}", $"part={p}&line=99", "part=99&line=0", $"part={p}&line=0&movement={Guid.NewGuid()}" })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, (await Ask(about)).StatusCode);
+        }
+
+        Assert.Equal(0, await Sessions());
+    }
+
+    [Fact]
+    public async Task Nothing_possible_at_the_place_is_said_with_no_part_to_plan()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var page = await Steps(browser, "/sessions/plan?skill=rope-foot-lock&area=home");
+
+        Assert.NotNull(page.QuerySelector("main .alert-error"));
+        Assert.Null(page.QuerySelector("#steps-form, #session-form"));
+        Assert.Equal("/skills/renfo", page.QuerySelector("main .actionbar a.btn-primary")!.GetAttribute("href"));
     }
 
     private static string Text(AngleSharp.Dom.IElement element) =>
@@ -719,7 +802,25 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
 
     private static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    private static async Task<IHtmlDocument> Page(HttpClient browser, string path) => await (await browser.Get(path)).ReadHtml();
+    /// <summary>A page; a proposal in its long form, which the tests of the form read (ADR 0056).</summary>
+    private static async Task<IHtmlDocument> Page(HttpClient browser, string path) => await Steps(browser, path.StartsWith("/sessions/plan?", StringComparison.Ordinal) ? path + "&form=full" : path);
+
+    private static async Task<IHtmlDocument> Steps(HttpClient browser, string path) => await (await browser.Get(path)).ReadHtml();
+
+    /// <summary>What the steps start from, then the fields of its parts, as the script sends them.</summary>
+    private static JsonElement Given(IHtmlDocument page) => JsonElement.Parse(page.QuerySelector("#steps-form")!.GetAttribute("data-session")!);
+
+    private static (string, string)[] FieldsOf(JsonElement given) => [.. given.GetProperty("parts").EnumerateArray().SelectMany((part, i) => part.GetProperty("fields").EnumerateArray().Select(f => ($"Parts[{i}].{f[0].GetString()}", f[1].GetString()!)))];
+
+    private static string TokenOf(IHtmlDocument page) => page.QuerySelector("#steps-form input[name=__RequestVerificationToken]")!.GetAttribute("value")!;
+
+    /// <summary>A saved plan as its correction opens on it: its name and its parts.</summary>
+    private static async Task<string> Saved(HttpClient browser, HttpResponseMessage saved)
+    {
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        var form = (await Steps(browser, $"/sessions/{Html.SessionId(saved.Headers.Location!.OriginalString)}/edit")).QuerySelector("#steps-form")!;
+        return form.GetAttribute("data-renfo-name") + JsonElement.Parse(form.GetAttribute("data-session")!).GetProperty("parts").GetRawText();
+    }
 
     /// <summary>Posts the form of a page back with every value it shows, as a browser would.</summary>
     private static async Task<HttpResponseMessage> SubmitAsShown(HttpClient browser, string path) =>

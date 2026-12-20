@@ -1,0 +1,48 @@
+@using Chalker.Domain
+@using Chalker.Web.Pages.Prs
+@using Chalker.Web.LiftPictograms
+@model PlanModel.LiftCard
+@inject IStringLocalizer<Sessions> T
+@inject IStringLocalizer<Prs> P
+@* A lift of a Renfo Haltéro: its 1RM, its working sets, its chart and its tiles, folded together on the summary (#822). Also the answer to a change of its sets. *@
+@{
+    var pick = Model.Pick;
+    var full = Model.Index is not null;
+    string Picto(string? slug) => slug is null ? "" : LiftPictogram.Render(slug)?.ToString() ?? "";
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    string Kg(decimal kg) => kg.ToString("0.##", culture);
+    var prescription = pick.Part.Prescription;
+    var working = pick.Part.Sets.Where(s => !s.IsWarmup).ToList();
+    var basis = pick.Attempt.Basis;
+    var sign = basis == PrBasis.Start ? LiftSign.Start : basis == PrBasis.Record ? LiftSign.Pr : LiftSign.Estimate;
+    var maxTag = new LiftTagView(sign, P["Renfo.Tag.Kg", Kg(SetEffortView.Rounded(pick.Max.LoadKg))].Value);
+}
+<div class="stack-sm" data-lift-card>
+<div class="lift-head">@Html.Raw(Picto(pick.Slug))@if (full) {<h2 class="item-title">@pick.Lift.Name</h2>} else {<h3 class="item-title">@pick.Lift.Name</h3>}<p class="lift-max"><partial name="_LiftTag" model="maxTag" /></p></div>
+@if (pick.Max.Kind != LiftStartKind.Base && !pick.Max.IsRecord)
+{
+<p class="muted small">@(pick.Max.From is { } from ? T["Plan.Lifts.From.Lift", from] : T["Plan.Lifts.From.Reps", pick.Max.Own!.Source == OneRepMaxSource.FromThreeRepMax ? 3 : 5])</p>
+}
+@if (!Model.Changed)
+{
+<p><strong>@T["Plan.Lifts.Sets", prescription.Sets, prescription.Reps, Kg(working[0].LoadKg)]</strong> <span class="muted">@T[basis switch { PrBasis.Record => "Plan.Lifts.Dose", PrBasis.Start => "Plan.Lifts.Dose.Start", _ => "Plan.Lifts.Dose.Estimate" }, (int)Math.Round(prescription.LoadShare * 100), prescription.MinReps, prescription.MaxReps, Model.Page.Rest(pick)]</span></p>
+}
+else if (working.Count > 0)
+{
+<p><strong>@(working.Distinct().Count() == 1 ? T["Plan.Lifts.Sets", working.Count, working[0].Reps, Kg(working[0].LoadKg)] : T["Plan.Lifts.Sets.Mixed", working.Count, Kg(working.Max(s => s.LoadKg))])</strong> <span class="muted">@T["Plan.Lifts.Rest", Model.Page.Rest(pick)]</span></p>
+}
+@if (basis == PrBasis.Start)
+{
+<div class="alert" role="note"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><div class="alert-body"><p class="alert-title">@T["Plan.Lifts.Easy.Title"]</p><p>@T["Plan.Lifts.Easy"]</p></div></div>
+}
+@if (full)
+{
+<partial name="_PlanLiftChart" />
+<details open="@(Model.Index == 0)"><summary>@P["Plan.Sets", pick.Part.Sets.Count]</summary><partial name="_PlanLiftTiles" /></details>
+}
+else
+{
+<details><summary>@T["Plan.Lifts.Fold", pick.Part.Sets.Count]</summary><div class="stack-sm"><partial name="_PlanLiftChart" /><partial name="_PlanLiftTiles" /></div></details>
+}
+<p class="muted small">@(basis == PrBasis.Start ? T["Plan.Lifts.Next.Start", pick.Lift.Name] : T["Plan.Lifts.Next"])</p>
+</div>

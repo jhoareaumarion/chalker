@@ -1,0 +1,8 @@
+@using Chalker.Web.LiftPictograms
+@model PlanModel.LiftCard
+<ul class="tiles">
+@foreach (var tile in Model.Page.Tiles(Model.Pick))
+{
+<li class="tile">@(tile.Rest ? Chalker.Web.FigurePictograms.FigurePictogram.Seeded("Rest") : Html.Raw(Model.Pick.Slug is { } slug ? LiftPictogram.Render(slug)?.ToString() ?? "" : ""))<span class="tile-name">@tile.Name</span><span class="tile-scheme num">@tile.Scheme</span>@if (tile.Effort is { } effort) {<partial name="_EffortPill" model="effort" />}@if (tile.Tag is { } tag) {<span class="tag">@tag</span>}</li>
+}
+</ul>

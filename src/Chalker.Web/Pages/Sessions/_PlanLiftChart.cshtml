@@ -1,0 +1,5 @@
+@model PlanModel.LiftCard
+@inject IStringLocalizer<Sessions> T
+@Html.Raw(Model.Page.Chart(Model.Pick))
+@Html.Raw(Model.Page.Legend(Model.Pick))
+<p class="muted small">@T["Plan.Lifts.Chart"]</p>
