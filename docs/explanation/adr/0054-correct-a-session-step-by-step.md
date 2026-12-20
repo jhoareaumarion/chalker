@@ -1,7 +1,7 @@
 # 0054. A saved session is corrected in the steps: one editing page, untouched parts sent back as they were, one save
 
 - Status: accepted by the owner on 2026-12-20, with the three points at its end; amended the same day by the owner, on the mockup (#766):
-  - a data migration (#791) replaces « no migration »: a For Time done N times becomes N rounds, a rest saved once in a Renfo of several sets becomes one per set, and a Renfo that holds only a rest becomes a rest between two parts. The same rules apply at each save. « Nombre de fois » stays for an EMOM only;
+  - a data migration (#791) replaces « no migration »: a For Time done N times becomes N rounds, a rest saved once in a Renfo of several sets becomes one per set, and a Renfo that holds only a rest becomes a rest between two parts. The same rules apply at each save. « Nombre de fois » stays for an EMOM only. When saved data may be converted is in « When saved data is converted »;
   - in a Renfo made of sets, a movement always shows one row per set, the same or not; in the other parts the sets are said once, unless those saved differ;
   - a rest inside a part has one duration, taken after each set, unless those saved differ
 - Date: 2026-12-20
@@ -76,6 +76,23 @@ Three facts shape the rest:
 - Offline, the page is among those copied for the sessions of the last 3 months, as today. The correction waits in the outbox, and takes the place of an earlier one of the same session.
 - **A correction queued by the long form before the change** is sent as it is: same address, same fields. If the server refused it, opening it from the outbox leads to the long form, which can show it, and needs the network.
 
+### When saved data is converted
+
+Added by the owner on 2026-12-20. « No migration » was a consequence of pages that show every format, not a principle. Saved data is converted to a newer format only when all four hold:
+
+1. The newer format says exactly the same thing. Nothing is guessed; where the data alone does not tell, the owner confirms it.
+2. The older format can no longer be saved afterwards: the server applies the same rule at each save.
+3. A case disappears from the code.
+4. The migration is tested, and a dump of the database is taken just before it, since rolling back the image does not undo it.
+
+| Saved | Converted? |
+| --- | --- |
+| For Time done N times | yes, N rounds |
+| Renfo that holds only a rest | yes, a rest between two parts |
+| Rest saved once in a Renfo of several sets | yes, one per set; the owner confirmed that it was taken after each set |
+| EMOM with intervals other than 60 s | no, it has no equivalent |
+| EMOM saved by sets, with no duration per movement | no, the order and the durations would be guessed |
+
 ## Alternatives considered
 
 - **The editing state inside `/sessions/{id}`**, without another page. No load between reading and editing, but every session's page would carry the choice of movements, the steps and the 1RMs, also in its copy on the phone, for a button rarely used.
@@ -87,7 +104,7 @@ Three facts shape the rest:
 
 ## Consequences
 
-- No migration and no new column. Rolling back an image loses nothing; a draft of a correction stays unread on the phone.
+- One data migration (#791) and no new column. Rolling back an image loses nothing and does not undo the conversion, which the release before reads; a draft of a correction stays unread on the phone.
 - The fields of a part are written in C# as the form would post them, a second place beside the Razor partials. A test reads each kind of part, writes its fields, binds them again and compares: it fails when a new column is forgotten.
 - That comparison covers every kind of session the database allows. Browser tests cover what only the script does: a part changed, the draft, « Annuler », the outbox, and a session opened and saved unchanged.
 - `steps.js` (about 1,500 lines) grows again. #767 moves the editing state to a file of its own, which joins the scripts kept for offline use.
