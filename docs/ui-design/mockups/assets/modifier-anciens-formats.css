@@ -1,0 +1,6 @@
+/* Mockup only (#766): formats side by side. */
+body { padding: 24px; }
+main { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 16px; }
+section { width: 362px; }
+section p { min-height: 5em; }
+iframe { border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
