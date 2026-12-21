@@ -10,19 +10,6 @@
 <link rel="stylesheet" href="assets/mockup.css" />
 <script src="../design-system/review/theme-preview.js"></script>
 <script src="assets/mock-states.js" defer></script>
-<style>
-.app-initial{flex:none;display:inline-flex;align-items:center;justify-content:center;width:2.5rem;height:2.5rem;border:var(--border) solid var(--line-soft);border-radius:var(--radius-sm);background:var(--bg);color:var(--ink);font-weight:700;font-size:var(--text-md)}
-.app-row{flex-wrap:wrap;align-items:flex-start}
-.app-row .row-main{flex:1 1 0}
-.app-row-actions{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:var(--s2);padding-left:calc(2.5rem + var(--s3))}
-.app-tiles{display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr))}
-.app-tile{position:relative;display:flex;flex-direction:column;gap:var(--s2)}
-.app-tile-head{display:flex;align-items:center;gap:var(--s3)}
-.app-tile-head h3{margin:0;min-width:0}
-.app-tile.is-soon{border-style:dashed;box-shadow:none}
-.app-tile.is-soon .app-initial{border-style:dashed}
-.app-tile-foot{margin-top:auto;display:flex;align-items:center;gap:var(--s2);min-height:var(--tap)}
-</style>
 </head>
 <body>
 <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
@@ -87,39 +74,39 @@
 <div class="card stack-sm"><dl class="dl"><dt>Nom</dt><dd>Enzo MUZART</dd><dt>Membre depuis</dt><dd>5 septembre 2025</dd></dl></div>
 <p class="mock-note" lang="en">The other sections of Profil (Réglages, Sexe, Taille et poids) are unchanged and left out here; « Applis et appareils » keeps its place after « Taille et poids », before « Cet appareil ».</p>
 <div data-panel="connecte">
-<section class="stack-sm" aria-labelledby="h-connections">
-<div class="section-head"><h2 id="h-connections">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
+<section class="stack-sm" aria-labelledby="h-connections-1">
+<div class="section-head"><h2 id="h-connections-1">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
 <ul class="list"><li><div class="row"><img class="app-icon" src="assets/withings.png" alt="" width="40" height="40" /><span class="row-main"><span class="row-title">Withings</span><br /><span class="muted small">Dernière synchro le <span class="nowrap">4 déc. 2026</span> à <span class="nowrap">08:15</span></span></span><span class="row-end"><button type="button" class="btn btn-danger btn-icon" data-state="modale" aria-label="Déconnecter Withings" title="Déconnecter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></span></div></li></ul>
 </section>
 </div>
 <div data-panel="attente" hidden>
-<section class="stack-sm" aria-labelledby="h-connections">
-<div class="section-head"><h2 id="h-connections">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
+<section class="stack-sm" aria-labelledby="h-connections-2">
+<div class="section-head"><h2 id="h-connections-2">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
 <ul class="list"><li><div class="row"><img class="app-icon" src="assets/withings.png" alt="" width="40" height="40" /><span class="row-main"><span class="row-title">Withings</span><br /><span class="muted small">Connecté · première synchro en attente</span></span><span class="row-end"><button type="button" class="btn btn-danger btn-icon" data-state="modale" aria-label="Déconnecter Withings" title="Déconnecter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></span></div></li></ul>
 </section>
 </div>
 <div data-panel="perdue" hidden>
-<section class="stack-sm" aria-labelledby="h-connections">
-<div class="section-head"><h2 id="h-connections">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
+<section class="stack-sm" aria-labelledby="h-connections-3">
+<div class="section-head"><h2 id="h-connections-3">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
 <ul class="list"><li><div class="row"><img class="app-icon" src="assets/withings.png" alt="" width="40" height="40" /><span class="row-main"><span class="row-title">Withings</span><br /><span class="tag tag-modified"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg> Connexion perdue</span> <a class="small" href="profil-withings-connecter.html" aria-label="Reconnecter Withings">Reconnecter</a></span><span class="row-end"><button type="button" class="btn btn-danger btn-icon" data-state="modale" aria-label="Déconnecter Withings" title="Déconnecter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></span></div></li></ul>
 </section>
 </div>
 <div data-panel="vide" hidden>
-<section class="stack-sm" aria-labelledby="h-connections">
-<div class="section-head"><h2 id="h-connections">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
+<section class="stack-sm" aria-labelledby="h-connections-4">
+<div class="section-head"><h2 id="h-connections-4">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
 <div class="card stack-sm"><p>Aucune appli connectée.</p><p><a href="applis-catalogue.html">Connecter une appli ou un appareil</a></p></div>
 </section>
 </div>
 <div data-panel="deconnecte" hidden>
 <div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><p class="alert-body">Withings est déconnecté. Tes mesures déjà reçues restent dans Chalker. Pour retirer l'accès donné à Chalker, va dans ton compte Withings.</p></div>
-<section class="stack-sm" aria-labelledby="h-connections">
-<div class="section-head"><h2 id="h-connections">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
+<section class="stack-sm" aria-labelledby="h-connections-5">
+<div class="section-head"><h2 id="h-connections-5">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
 <div class="card stack-sm"><p>Aucune appli connectée.</p><p><a href="applis-catalogue.html">Connecter une appli ou un appareil</a></p></div>
 </section>
 </div>
 <div data-panel="modale" hidden>
-<section class="stack-sm" aria-labelledby="h-connections">
-<div class="section-head"><h2 id="h-connections">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
+<section class="stack-sm" aria-labelledby="h-connections-6">
+<div class="section-head"><h2 id="h-connections-6">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
 <ul class="list"><li><div class="row"><img class="app-icon" src="assets/withings.png" alt="" width="40" height="40" /><span class="row-main"><span class="row-title">Withings</span><br /><span class="muted small">Dernière synchro le <span class="nowrap">4 déc. 2026</span> à <span class="nowrap">08:15</span></span></span><span class="row-end"><button type="button" class="btn btn-danger btn-icon" data-state="modale" aria-label="Déconnecter Withings" title="Déconnecter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></span></div></li></ul>
 </section><div class="mock-backdrop" aria-hidden="true"></div>
 <dialog class="dialog stack mock-dialog-modal" open="open" aria-labelledby="dd-h-n">
@@ -131,8 +118,8 @@
 </dialog>
 </div>
 <div data-panel="modale-erreur" hidden>
-<section class="stack-sm" aria-labelledby="h-connections">
-<div class="section-head"><h2 id="h-connections">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
+<section class="stack-sm" aria-labelledby="h-connections-7">
+<div class="section-head"><h2 id="h-connections-7">Applis et appareils</h2><a class="btn btn-ghost btn-icon" href="applis-catalogue.html" aria-label="Connecter une appli ou un appareil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a></div>
 <ul class="list"><li><div class="row"><img class="app-icon" src="assets/withings.png" alt="" width="40" height="40" /><span class="row-main"><span class="row-title">Withings</span><br /><span class="muted small">Dernière synchro le <span class="nowrap">4 déc. 2026</span> à <span class="nowrap">08:15</span></span></span><span class="row-end"><button type="button" class="btn btn-danger btn-icon" data-state="modale" aria-label="Déconnecter Withings" title="Déconnecter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></span></div></li></ul>
 </section><div class="mock-backdrop" aria-hidden="true"></div>
 <dialog class="dialog stack mock-dialog-modal" open="open" aria-labelledby="dd-h-e">
