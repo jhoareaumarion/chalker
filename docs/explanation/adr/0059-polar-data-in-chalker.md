@@ -81,7 +81,7 @@ Another provider is a connection decision of its own (ADR 0058 pattern): Garmin 
 | Source of the heart rate | inferred | « ceinture » or « poignet » when known; the wrist adds « peu fiable en force et en WOD »; unknown shows nothing |
 
 - **Edwards' TRIMP** uses the zones as the watch gives them. Polar's default zones (50–60 % … 90–100 % of the maximum heart rate) are Edwards' zones; with zones the athlete set otherwise, the figure is the same sum on other limits. *To confirm in #861: whether the zones come through the pass-through for a real workout, and with which limits.*
-- **The source of the heart rate.** Polar does not say which sensor measured a workout. RR intervals are recorded only with a chest strap (H6–H10): with RR intervals, the source is `chest`. *To confirm in #861: that RR intervals appear with the chest strap (the owner always uses one) and not with the wrist, and whether the sport profile needs a setting.* If it holds, a Polar workout without RR intervals is `wrist`; if not, the source stays unknown and a setting in Profil (« ceinture », « poignet ») is the fallback, decided in its story. A workout of another provider has an unknown source.
+- **The source of the heart rate.** Polar does not say which sensor measured a workout. RR intervals are recorded only with a chest strap (H6–H10): with RR intervals, the source is `chest`. *To confirm in #861: that RR intervals appear with the chest strap (the owner always uses one) and not with the wrist, and whether the sport profile needs a setting.* If it holds, a Polar workout without RR intervals is `wrist`. **The athlete can also set it** (owner, 2026-12-21): the Polar row of « Applis et appareils » in Profil opens Polar's settings, where the heart rate sensor is chosen: « Déduire automatiquement » (the default, from the RR intervals; offered only if #861 confirms they tell), « Ceinture » or « Poignet ». A chosen sensor applies to every Polar workout of the athlete, past ones included, and wins over the inference. Without inference or choice, the source is unknown. A workout of another provider has an unknown source. This page needs a mockup (#878).
 - **Heart rate samples.** *To confirm in #861: that the pass-through returns them for a real workout, and at which interval.* Without them, no graph.
 
 Not read for a session: calories, Polar's Cardio Load and Training Load Pro, Muscle Load, Running Index, the heart rate recovery after the effort.
@@ -91,7 +91,7 @@ Not read for a session: calories, Polar's Cardio Load and Training Load Pro, Mus
 **A workout is proposed, the athlete confirms.** Nothing is linked without them.
 
 - **Proposed** for a done session when their times overlap: the session from its date and time (wall-clock in the athlete's zone, ADR 0018, 0043) for its duration, or 2 hours without one, widened by 30 minutes on each side for a watch started late or stopped late. With two sessions on a day, a workout is proposed to the one whose start is closest to its own only. A session at 00:00 (one saved before ADR 0018) gets no proposal, only the list. A plan is never proposed a workout; once validated, it is a done session.
-- **Linked**: a workout to one session at most, a session to one workout at most (M38; several workouts for one session is a later decision).
+- **Linked**: a workout to one session at most, a session to one workout at most (owner, 2026-12-21: two watch workouts for one session does not happen).
 - **« Dissocier »** deletes nothing: the workout goes back to the list, and the session keeps a typed duration but loses one from the watch.
 - **A dismissed proposal** is not made again for that session; the workout stays in the list.
 - Changing a session's date or time keeps its link: the athlete confirmed it.
@@ -116,8 +116,8 @@ Not read for a session: calories, Polar's Cardio Load and Training Load Pro, Mus
 
 - **Active after 3 weeks** of nights (14 for the baseline, 4 of the 7), within the 2 to 4 weeks the review found; before that, nothing is shown, and nothing says it is coming.
 - **The baseline starts again** when the provider changes (section 1), and after 14 nights in a row without data (a break, a watch left in a drawer). A new watch of the same provider does not reset it: Open Wearables' common model does not say the device reliably.
-- **Suggestion**, from the rule of DeBlauw 2021 on the RMSSD, below the band only (the paper does not say what it did above it; the review finds a high HRV ambiguous):
-  - within 0.5 SD of the baseline, or above: keep the session;
+- **Suggestion**, from the rule of DeBlauw 2021 on the RMSSD, below the band only:
+  - within 0.5 SD of the baseline, or above it: keep the session. **Above the band nothing is signalled**: it reads as a good sign (owner, 2026-12-21). The literature saw HRV rise in functional overreaching, which is why it is never read alone, but no advice comes from it;
   - 0.5 to 1 SD below: lighten the volume and the loads by about 25 %;
   - more than 1 SD below: active recovery, about 20 minutes easy;
   - a short night (under 85 % of the median duration, or under 6 hours): keep the strength, lighten the WOD's volume; with the RMSSD below the band, the RMSSD's suggestion wins.
@@ -142,17 +142,17 @@ Calories; sleep stages and sleep score (mislabelled in Open Wearables); Nightly 
 
 ### 8. Athletes without a watch
 
-They see no « Montre » block, no « Associer », no band, no TRIMP and no sleep line, and nothing invites them to connect a watch outside Profil's catalogue. The session duration and the session load are Chalker's own: they see them when a run gave a duration and they rated the session.
+They see no « Montre » block, no « Associer », no band, no TRIMP and no sleep line, and nothing invites them to connect a watch outside Profil's catalogue. The session duration and the session load are Chalker's own, Foster's method, which needs no heart rate (owner, 2026-12-21): they see them when the session has a duration, from a run or typed, and a rating.
 
 ### 9. Order
 
-The owner may split this into milestones (0050): one minor each.
+Everything is in M38 (owner, 2026-12-21), one minor (0050). The stories follow in this order, each screen after its mockup (CLAUDE.md):
 
-1. **Session and association** (M38, area `sessions`): #877; the session duration from the run; `workouts` drawn from the archive, with the matching; mockup #878; the « Montre » block, the session load, associate and dissociate on the detail and the card; the list and « Créer une séance »; the end of a run.
-2. **Preparing** (area `insights`): `nights` drawn from the archive; a mockup; the bands and the suggestion on the card, the home page and the run.
-3. **Trends** (area `insights`): a mockup; the view « Tendances ».
+1. **Session and association** (area `sessions`): #877; the session duration from the run; `workouts` drawn from the archive, with the matching; mockup #878 (with Polar's settings in Profil); the « Montre » block, the session load, associate and dissociate on the detail and the card; the list and « Créer une séance »; the end of a run; the heart rate sensor in Polar's settings.
+2. **Preparing** (area `insights`): `nights` drawn from the archive; its mockup; the bands and the suggestion on the card, the home page and the run.
+3. **Trends** (area `insights`): its mockup; the trends of section 6.
 
-Every story that changes a screen needs its mockup (CLAUDE.md); the duration from the run and the drawing of `workouts` and `nights` show nothing and need none.
+The duration from the run and the drawing of `workouts` and `nights` show nothing and need no mockup. No story changes the notifications.
 
 ## Alternatives considered
 
@@ -178,8 +178,9 @@ Every story that changes a screen needs its mockup (CLAUDE.md); the duration fro
 
 1. Generic first, Polar apart; a baseline never mixes two providers (agreed 2026-12-21).
 2. The raw archive is kept; Chalker draws `workouts` (heart rate every 5 s) and `nights` into its own tables; all of it stays after « Déconnecter », the reset deletes it.
-3. A session has a duration, from the run, the watch or typed; the session load is rating × duration, for every athlete (amends 0037).
-4. A workout is proposed and confirmed, one session per workout and one workout per session; « Dissocier » deletes nothing.
-5. The bands, the suggestion and their conventions; delivered on the card, the home page and the run, the notification unchanged.
+3. A session has a duration, from the run, the watch or typed; the session load is rating × duration, for every athlete with a duration and a rating (2026-12-21; amends 0037).
+4. A workout is proposed and confirmed, one session per workout and one workout per session (2026-12-21); « Dissocier » deletes nothing; the heart rate sensor can be set in Polar's settings in Profil (2026-12-21).
+5. The bands, the suggestion and their conventions, nothing signalled above the band (2026-12-21); delivered on the card, the home page and the run, the notification unchanged.
 6. A view « Tendances » opened from the home page.
 7. The list of section 7 is not read.
+8. Everything in M38, in the order of section 9 (2026-12-21).
