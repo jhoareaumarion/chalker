@@ -137,6 +137,7 @@ When `Chalker__PhotoReading__*` is set (ADR [0041](../explanation/adr/0041-white
 | Force | One or more lifts, 1 to 20 sets of reps and load, a required cap (0:01 to 120:00), a note | the heaviest load of each lift |
 | Renfo | Movement lines | none |
 | Repos | A duration, 0:05 to 30:00 (#747) | none |
+| Duration of a done session | A run saves how long the whole session lasted (rests, warm-up and cool-down included), from its start to its end taken on the phone, so a run saved later from the offline outbox is not lengthened. A typed duration is never overwritten by a run; a plan has none. Shown nowhere yet (#897, #899, #906). | [0061](../explanation/adr/0061-polar-data-in-chalker.md) |
 | Effort of a session | A done session can be rated from 1 to 10, with a coloured button and a sentence for each value: at the end of a run, in the session form, or from the chip "RPE" of the card or the page of a session of today or yesterday. A rated card shows "RPE 6" in the score band, with "Assez difficile" for screen readers. Optional; it counts in no other figure yet (#391). | [0037](../explanation/adr/0037-session-rpe.md) |
 
 Force parts: [0017](../explanation/adr/0017-force-part-several-lifts-and-a-cap.md). Parts in one table: [0006](../explanation/adr/0006-session-parts-in-one-table.md).

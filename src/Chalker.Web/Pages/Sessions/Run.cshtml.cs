@@ -187,7 +187,7 @@ internal sealed class RunModel(
     /// Saves what was done (#266). A run finished without a network comes later from the outbox (#269, ADR 0025): a
     /// refusal is then answered with the page, never with a redirect, which would count as applied and drop it.
     /// </summary>
-    public async Task<IActionResult> OnPostAsync(Guid id, long version, long? startedAt, List<StepResult> results, int? rpe = null, Dictionary<int, ScoreInput>? scores = null)
+    public async Task<IActionResult> OnPostAsync(Guid id, long version, long? startedAt, long? endedAt, List<StepResult> results, int? rpe = null, Dictionary<int, ScoreInput>? scores = null)
     {
         if (await Find(id, tracked: true) is not { } session)
         {
@@ -231,6 +231,16 @@ internal sealed class RunModel(
         }
 
         session.Rate(rpe, now);
+        // ADR 0061: the end was taken on the phone, so that a run saved later from the outbox is not lengthened. A run
+        // without a start or an end, or kept for more than a day, has no duration.
+        if (startedAt is > 0 && endedAt is { } end)
+        {
+            var seconds = (Math.Min(end, now.ToUnixTimeMilliseconds()) - startedAt.Value) / 1000;
+            if (seconds is > 0 and <= 86400)
+            {
+                session.TimeRun((int)seconds, now);
+            }
+        }
 
         var recorded = await PrRecorder.Apply(db, session, now);
         await db.SaveChangesAsync();
