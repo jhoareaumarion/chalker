@@ -207,8 +207,22 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .effort-watch { padding-top: var(--s3); border-top: var(--border) solid var(--line-soft); }
 .watch-figures > :only-child { grid-column: 1 / -1; }
 
-/* M38 (#908): the suggestion to prepare a session. A plain sentence, the ink of the page, no alarm colour. */
+/* M38 (#908): before a session, where the nights sit against the athlete's own band. Ink and greys only: never an
+   alarm colour; each chart has its words. */
 .prep-line { font-weight: 600; }
-.prep-short { margin: 0; font-weight: 600; color: var(--ink); }
 .run-start-title { font-size: var(--text-2xl); }
-.prep-values { grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); }
+.prep-fig { margin: 0; }
+.prep-fig-name { font-size: var(--text-sm); color: var(--ink-2); }
+.prep-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.prep-track { fill: var(--line-soft); stroke: var(--line); stroke-width: 1; }
+.prep-band { fill: var(--line); }
+.prep-fill { fill: var(--ink-2); }
+.prep-mark, .prep-usual { stroke: var(--ink); stroke-width: 2; }
+.prep-usual { stroke-dasharray: 3 2; }
+.prep-dot { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.prep-label { fill: var(--ink-2); font-size: 11px; }
+.prep-value { fill: var(--ink); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.prep-actions { display: grid; gap: var(--s2); }
+.prep-off h3, .prep-off p { color: var(--ink-2); text-decoration: line-through; }
+.adj { white-space: nowrap; }
+.adj del { color: var(--ink-2); }
