@@ -98,14 +98,15 @@ Not read for a session: calories, Polar's Cardio Load and Training Load Pro, Mus
 
 **The views**, each with its mockup before its story (#878 for the first three):
 
-1. **A done session**, its detail and its card. Linked: the « Montre » block, with « Dissocier ». Not linked, a workout proposed: « Séance Polar de 18 h 05, 52 min : l'associer ? », accepted or dismissed. Not linked, nothing proposed, Polar connected: « Associer une séance Polar », which opens the list.
+1. **A done session**, its detail and its card. Linked: the « Montre » block, with « Dissocier ». Not linked, a workout proposed: « Séance Polar de 18 h 05, 52 min : l'associer ? », accepted or dismissed. Not linked, nothing proposed, Polar connected: « Associer une séance Polar », which opens the list. The detail gets a sticky anchor bar « Séance · Montre · Muscles » (#878): plain `#anchor` links to the sections present, shown only when it has at least two long sections.
 2. **The workouts not linked**, of the last 30 days: date, sport, duration, mean heart rate. One is chosen to associate with the session it was opened from. From the list opened by itself, a cardio workout can be « Créer une séance »: a done session at the workout's start, one Free-form part naming the sport and the distance, linked to the workout, the rating asked as at the end of a run.
 3. **The end of a run**, when Polar is connected: the athlete first syncs the watch with Polar Flow, then taps « Chercher ma séance Polar ». Chalker then checks at once (below) and offers the overlapping workout, ticked. If none is found, it says « Pas encore là », with a retry, or later from the card. The check never blocks « Valider la séance ». No state says that a workout has not arrived unless the athlete asked.
 
 **Checking at once** (owner, 2026-12-21). A workout reaches Chalker through four steps: the watch syncs with Polar Flow (only the watch or its app can do that), Polar has the workout, Open Wearables reads it (hourly), and #877's archive reads it (hourly). Chalker shortens the last two on demand. For the athlete alone, it reads Polar's workouts through the pass-through list of #877, which is live: there is no need to wait for Open Wearables' pass, and `POST /api/v1/providers/polar/users/{id}/sync` is there if needed. It archives what is new, draws it into `workouts`, and matches as above.
 - It runs when the athlete asks at the end of a run.
 - It also runs when the card or the detail of a done session is opened and nothing is linked to it yet.
-- At most once every 5 minutes per athlete, whatever asks: a page view does not hammer Polar. A check asked within those 5 minutes shows what the last one found.
+- **Asked by the athlete** (« Chercher ma séance Polar », « Réessayer »): it runs every time, at most once every 15 seconds per athlete, to absorb a double tap; within those 15 s the page shows the last result (owner, 2026-12-21).
+- **Started by opening** the card or the detail of a done session with nothing linked: at most once every 5 minutes per athlete, so that a page view does not hammer Polar.
 - It waits a few seconds at most. If Polar or Open Wearables does not answer, the page shows what is already archived, and the hourly pass tries again.
 
 *To confirm in #861: whether workouts done before the connection arrive at all (AccessLink documents only those uploaded after registration).* The list shows what has arrived, whatever the answer.
@@ -190,5 +191,5 @@ The duration from the run and the drawing of `workouts` and `nights` show nothin
 6. A section of the home page sums up the trends (this week's load, the gap of the RMSSD) and links to the page « Tendances » (2026-12-21).
 7. The list of section 7 is not read.
 8. Everything in M38, in the order of section 9 (2026-12-21).
-9. A check at once on demand: « Chercher ma séance Polar » at the end of a run, after syncing the watch, and on opening an unlinked done session; at most once every 5 minutes per athlete; it never blocks the save (2026-12-21).
+9. A check at once on demand: « Chercher ma séance Polar » at the end of a run, after syncing the watch, and on opening an unlinked done session. Asked by the athlete, it runs every time, at most once every 15 s per athlete; started by opening a page, at most once every 5 minutes per athlete; it waits a few seconds at most and never blocks the save (2026-12-21).
 10. Time per zone: a histogram on the detail, a stacked bar on the card, in Polar's zone colours with labels (2026-12-21).
