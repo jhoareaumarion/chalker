@@ -38,6 +38,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
     public DbSet<BodyWeight> BodyWeights => Set<BodyWeight>();
 
+    public DbSet<WearableRecord> WearableRecords => Set<WearableRecord>();
+
     public DbSet<AppliedOperation> AppliedOperations => Set<AppliedOperation>();
 
     public DbSet<DeviceSubscription> PushSubscriptions => Set<DeviceSubscription>();
@@ -311,6 +313,24 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             // A weigh-in is received once: two pods reading at once add it once.
             weight.HasIndex(w => new { w.AthleteId, w.Source, w.SourceAt }).IsUnique();
             weight.HasQueryFilter(OwnershipFilter, w => w.AthleteId == CurrentAthleteId);
+        });
+
+        modelBuilder.Entity<WearableRecord>(record =>
+        {
+            record.ToTable("wearable_records", t =>
+            {
+                t.HasCheckConstraint("ck_wearable_records_provider", $"provider in ('{WearableRecord.Polar}')");
+                t.HasCheckConstraint("ck_wearable_records_kind", $"kind in ('{WearableRecord.Workout}', '{WearableRecord.Night}')");
+            });
+            record.Property(r => r.Id).ValueGeneratedNever();
+            record.Property(r => r.Provider).HasMaxLength(16);
+            record.Property(r => r.Kind).HasMaxLength(16);
+            record.Property(r => r.SourceId).HasMaxLength(WearableRecord.SourceIdMaxLength);
+            record.Property(r => r.Data).HasColumnType("jsonb");
+            record.HasOne<Athlete>().WithMany().HasForeignKey(r => r.AthleteId).OnDelete(DeleteBehavior.Restrict);
+            // Received once: two pods reading at once add it once (#877).
+            record.HasIndex(r => new { r.AthleteId, r.Provider, r.Kind, r.SourceId }).IsUnique();
+            record.HasQueryFilter(OwnershipFilter, r => r.AthleteId == CurrentAthleteId);
         });
 
         modelBuilder.Entity<AppliedOperation>(operation =>

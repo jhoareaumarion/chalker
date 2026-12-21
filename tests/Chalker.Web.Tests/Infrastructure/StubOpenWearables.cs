@@ -66,6 +66,88 @@ public sealed class StubOpenWearables : HttpMessageHandler
         }
     }
 
+    /// <summary>
+    /// Polar's exercises of each user (#877), whole, as AccessLink gives them through the pass-through: summary, then
+    /// <c>samples</c>, <c>heart_rate_zones</c> and <c>route</c>, which the pass-through only returns when asked.
+    /// </summary>
+    public ConcurrentDictionary<Guid, List<Dictionary<string, object?>>> PolarExercises { get; } = new();
+
+    /// <summary>The nights of each user from Polar, in Open Wearables' common model.</summary>
+    public ConcurrentDictionary<Guid, List<Dictionary<string, object?>>> PolarNights { get; } = new();
+
+    /// <summary>The values of each user from Polar (heart rate, RMSSD, breathing rate), as the timeseries gives them.</summary>
+    public ConcurrentDictionary<Guid, List<Sample>> PolarSamples { get; } = new();
+
+    private static readonly string[] Detail = ["samples", "heart_rate_zones", "route"];
+
+    /// <summary>Adds a Polar exercise started at <paramref name="start"/>, on a watch at UTC+1, with its heart rate every second.</summary>
+    public Dictionary<string, object?> PolarExercise(Guid user, string id, DateTimeOffset start, int minutes = 52, int average = 148)
+    {
+        var local = start.ToOffset(TimeSpan.FromHours(1));
+        var exercise = new Dictionary<string, object?>
+        {
+            ["id"] = id,
+            ["upload_time"] = start.AddMinutes(minutes + 5).UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
+            ["device"] = "Polar Vantage V3",
+            ["start_time"] = local.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture),
+            ["start_time_utc_offset"] = 60,
+            ["duration"] = $"PT{minutes}M",
+            ["sport"] = "OTHER",
+            ["heart_rate"] = new { average, maximum = 184 },
+            ["samples"] = new[]
+            {
+                new { recording_rate = 1, sample_type = "0", data = "92,95,101,118,131" },
+                new { recording_rate = 0, sample_type = "11", data = "652,640,611,597" },
+            },
+            ["heart_rate_zones"] = new[]
+            {
+                new { index = 1, lower_limit = 93, upper_limit = 111, in_zone = "PT8M" },
+                new { index = 5, lower_limit = 167, upper_limit = 185, in_zone = "PT8M12S" },
+            },
+            ["route"] = new[] { new { latitude = 48.85, longitude = 2.35, time = "PT0S" } },
+        };
+        var exercises = PolarExercises.GetOrAdd(user, _ => []);
+        lock (exercises)
+        {
+            exercises.Add(exercise);
+        }
+
+        return exercise;
+    }
+
+    /// <summary>Adds a Polar night, with its heart rate, RMSSD and breathing rate every five minutes; its identifier.</summary>
+    public Guid PolarNight(Guid user, DateTimeOffset start, DateTimeOffset end, double rmssd = 54)
+    {
+        var id = Guid.NewGuid();
+        var nights = PolarNights.GetOrAdd(user, _ => []);
+        lock (nights)
+        {
+            nights.Add(new()
+            {
+                ["id"] = id,
+                ["start_time"] = start.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
+                ["end_time"] = end.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
+                ["zone_offset"] = "+01:00",
+                ["source"] = new { provider = "polar", device = "Polar Vantage V3" },
+                ["duration_seconds"] = (int)(end - start).TotalSeconds,
+                ["is_nap"] = false,
+            });
+        }
+
+        var samples = PolarSamples.GetOrAdd(user, _ => []);
+        lock (samples)
+        {
+            for (var at = start; at < end; at = at.AddMinutes(5))
+            {
+                samples.Add(new(at, "+01:00", "heart_rate", 52));
+                samples.Add(new(at, "+01:00", "heart_rate_variability_rmssd", rmssd));
+                samples.Add(new(at, "+01:00", "respiratory_rate", 14.2));
+            }
+        }
+
+        return id;
+    }
+
     /// <summary>Every state given, the last one last.</summary>
     public ConcurrentQueue<string> States { get; } = new();
 
@@ -142,10 +224,10 @@ public sealed class StubOpenWearables : HttpMessageHandler
             var (start, end) = (DateTimeOffset.Parse(query["start_time"]!, CultureInfo.InvariantCulture), DateTimeOffset.Parse(query["end_time"]!, CultureInfo.InvariantCulture));
             var types = query.GetValues("types") ?? [];
             List<Sample> all;
-            var samples = Samples.GetValueOrDefault(Guid.Parse(reader)) ?? [];
+            var samples = (query["provider"] switch { "withings" => Samples, "polar" => PolarSamples, _ => new() }).GetValueOrDefault(Guid.Parse(reader)) ?? [];
             lock (samples)
             {
-                all = [.. samples.Where(v => v.Timestamp >= start && v.Timestamp < end && types.Contains(v.Type) && query["provider"] == "withings").OrderBy(v => v.Timestamp)];
+                all = [.. samples.Where(v => v.Timestamp >= start && v.Timestamp < end && types.Contains(v.Type)).OrderBy(v => v.Timestamp)];
             }
 
             var from = query["cursor"] is { } cursor ? int.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(cursor)), CultureInfo.InvariantCulture) : 0;
@@ -156,6 +238,48 @@ public sealed class StubOpenWearables : HttpMessageHandler
                 data = page.Select(v => new { timestamp = v.Timestamp.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture), zone_offset = v.ZoneOffset, type = v.Type, value = v.Value, unit = "kg" }),
                 pagination = new { next_cursor = more ? Convert.ToBase64String(Encoding.UTF8.GetBytes((from + page.Count).ToString(CultureInfo.InvariantCulture))) : null, previous_cursor = (string?)null, has_more = more, total_count = all.Count },
                 metadata = new { resolution = "raw", sample_count = page.Count },
+            });
+        }
+
+        if (parts is ["api", "v1", "providers", "polar", "users", var athlete, "workouts", ..] && request.Method == HttpMethod.Get)
+        {
+            // As Open Wearables 0.11.0 passes AccessLink through: the list, or one exercise; samples, zones and route
+            // only when asked. An unknown exercise is a 404.
+            var exercises = PolarExercises.GetValueOrDefault(Guid.Parse(athlete)) ?? [];
+            List<Dictionary<string, object?>> asked;
+            lock (exercises)
+            {
+                asked = [.. exercises.Select(e => e.Where(p => !Detail.Contains(p.Key) || query[p.Key == "heart_rate_zones" ? "zones" : p.Key] == "true").ToDictionary())];
+            }
+
+            if (parts.Length == 7)
+            {
+                return Json(HttpStatusCode.OK, asked);
+            }
+
+            var one = asked.SingleOrDefault(e => (string)e["id"]! == Uri.UnescapeDataString(parts[7]));
+            return one is null ? Json(HttpStatusCode.NotFound, new { detail = "Not Found" }) : Json(HttpStatusCode.OK, one);
+        }
+
+        if (parts is ["api", "v1", "users", var sleeper, "events", "sleep"] && request.Method == HttpMethod.Get)
+        {
+            // Sessions that start between the two dates, from the provider asked, a page at a time.
+            var (start, end) = (DateTimeOffset.Parse(query["start_date"]!, CultureInfo.InvariantCulture), DateTimeOffset.Parse(query["end_date"]!, CultureInfo.InvariantCulture));
+            var nights = query["provider"] == "polar" ? PolarNights.GetValueOrDefault(Guid.Parse(sleeper)) ?? [] : [];
+            List<Dictionary<string, object?>> all;
+            lock (nights)
+            {
+                all = [.. nights.Where(n => DateTimeOffset.Parse((string)n["start_time"]!, CultureInfo.InvariantCulture) is var at && at >= start && at < end)];
+            }
+
+            var from = query["cursor"] is { } cursor ? int.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(cursor)), CultureInfo.InvariantCulture) : 0;
+            var page = all.Skip(from).Take(Math.Min(PageSize, int.Parse(query["limit"]!, CultureInfo.InvariantCulture))).ToList();
+            var more = from + page.Count < all.Count;
+            return Json(HttpStatusCode.OK, new
+            {
+                data = page,
+                pagination = new { next_cursor = more ? Convert.ToBase64String(Encoding.UTF8.GetBytes((from + page.Count).ToString(CultureInfo.InvariantCulture))) : null, previous_cursor = (string?)null, has_more = more, total_count = all.Count },
+                metadata = new { sample_count = page.Count },
             });
         }
 

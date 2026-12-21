@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221145644_PolarConnection";
+    public override string LastMigrationId => "20261221160856_WearableRecords";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -905,6 +905,60 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Chalker.Domain.WearableRecord", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<string>("Data")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("data");
+
+                b.Property<DateTimeOffset>("FetchedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("fetched_at");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("kind");
+
+                b.Property<string>("Provider")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("provider");
+
+                b.Property<string>("SourceId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("source_id");
+
+                b.Property<DateTimeOffset>("StartsAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("starts_at");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AthleteId", "Provider", "Kind", "SourceId")
+                    .IsUnique();
+
+                b.ToTable("wearable_records", t =>
+                    {
+                        t.HasCheckConstraint("ck_wearable_records_kind", "kind in ('workout', 'night')");
+
+                        t.HasCheckConstraint("ck_wearable_records_provider", "provider in ('polar')");
+                    });
+            });
+
         modelBuilder.Entity("Chalker.Web.Data.AuthSession", b =>
             {
                 b.Property<byte[]>("Id")
@@ -1474,6 +1528,15 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Lift");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.WearableRecord", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Chalker.Web.Data.AuthSession", b =>
