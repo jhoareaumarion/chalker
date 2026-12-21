@@ -55,8 +55,74 @@
 <main id="contenu" class="page page-plain page-bare">
 <div class="stack">
 <div class="back-title"><a class="btn btn-ghost btn-icon" href="montre-seance.html" aria-label="Quitter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a><h1>Récapitulatif</h1></div>
-<nav class="mock-states" aria-label="États de la maquette"><button type="button" class="btn btn-sm" data-state="trouvee" aria-pressed="true">Séance Polar trouvée</button><button type="button" class="btn btn-sm" data-state="pas-encore" aria-pressed="false">Pas encore arrivée</button><button type="button" class="btn btn-sm" data-state="sans-montre" aria-pressed="false">Sans montre</button></nav>
-<form data-panel="trouvee" action="montre-seance.html" method="get" novalidate="novalidate" class="stack">
+<nav class="mock-states" aria-label="États de la maquette"><button type="button" class="btn btn-sm" data-state="avant" aria-pressed="true">Avant recherche</button><button type="button" class="btn btn-sm" data-state="recherche" aria-pressed="false">Recherche</button><button type="button" class="btn btn-sm" data-state="trouvee" aria-pressed="false">Trouvée</button><button type="button" class="btn btn-sm" data-state="pas-encore" aria-pressed="false">Pas encore là</button><button type="button" class="btn btn-sm" data-state="sans-polar" aria-pressed="false">Sans Polar connecté</button></nav>
+<form data-panel="avant" action="montre-seance.html" method="get" novalidate="novalidate" class="stack">
+<ol class="run-list stack"><li class="card stack-sm"><h2>Force 15′</h2><p class="muted">Back squat 5 × 3 @ 100 kg&#160;: comme prévu</p></li><li class="card stack-sm"><h2>AMRAP 14′</h2><p><strong class="num">6t + 12</strong></p><p class="muted">Wall ball, Burpee, Row&#160;: comme prévu</p></li></ol>
+<fieldset class="rpe stack-sm">
+<legend>Comment était ta séance, dans son ensemble&#8239;? (RPE) <span class="optional">(facultatif)</span></legend>
+<div class="rpe-grid">
+<div class="rpe-item"><input type="radio" id="rpe-avant-1" name="rpe-avant" value="1" /><label for="rpe-avant-1" class="rpe-1 num">1</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-2" name="rpe-avant" value="2" /><label for="rpe-avant-2" class="rpe-2 num">2</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-3" name="rpe-avant" value="3" /><label for="rpe-avant-3" class="rpe-3 num">3</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-4" name="rpe-avant" value="4" /><label for="rpe-avant-4" class="rpe-4 num">4</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-5" name="rpe-avant" value="5" /><label for="rpe-avant-5" class="rpe-5 num">5</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-6" name="rpe-avant" value="6" /><label for="rpe-avant-6" class="rpe-6 num">6</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-7" name="rpe-avant" value="7" /><label for="rpe-avant-7" class="rpe-7 num">7</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-8" name="rpe-avant" value="8" /><label for="rpe-avant-8" class="rpe-8 num">8</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-9" name="rpe-avant" value="9" /><label for="rpe-avant-9" class="rpe-9 num">9</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-avant-10" name="rpe-avant" value="10" /><label for="rpe-avant-10" class="rpe-10 num">10</label></div>
+</div>
+<div aria-live="polite">
+<p class="rpe-hint hint">Touche un chiffre pour voir ce qu’il veut dire.</p>
+<p class="rpe-say rpe-say-1"><strong>1 · Extrêmement facile</strong> : tu as à peine senti la séance.</p>
+<p class="rpe-say rpe-say-2"><strong>2 · Facile</strong> : tout est passé sans forcer.</p>
+<p class="rpe-say rpe-say-3"><strong>3 · Facile</strong> : facile, avec quelques passages un peu plus exigeants.</p>
+<p class="rpe-say rpe-say-4"><strong>4 · Assez facile</strong> : il fallait s’y mettre, sans avoir à lutter.</p>
+<p class="rpe-say rpe-say-5"><strong>5 · Assez facile</strong> : un effort réel, encore confortable.</p>
+<p class="rpe-say rpe-say-6"><strong>6 · Assez difficile</strong> : il a fallu de la volonté par moments.</p>
+<p class="rpe-say rpe-say-7"><strong>7 · Assez difficile</strong> : il a fallu de la volonté pendant une bonne partie de la séance.</p>
+<p class="rpe-say rpe-say-8"><strong>8 · Difficile</strong> : tu as dû t’accrocher.</p>
+<p class="rpe-say rpe-say-9"><strong>9 · Difficile</strong> : tu étais tout près de ta limite.</p>
+<p class="rpe-say rpe-say-10"><strong>10 · Extrêmement difficile</strong> : tu n’aurais pas pu faire plus.</p>
+</div>
+</fieldset>
+<section class="card stack-sm" aria-labelledby="pl-a"><h2 class="part-label" id="pl-a"><span class="part-kind">Montre</span></h2><p>Synchronise ta montre avec Polar Flow, puis cherche ta séance.</p><div class="btn-row"><button type="button" class="btn" data-state="recherche"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-search"/></svg> Chercher ma séance Polar</button></div></section>
+<div class="actionbar actionbar-run"><button type="submit" class="btn btn-primary btn-block">Valider la séance</button><a class="btn btn-ghost" href="planifier-run-score.html">Revenir au score</a></div>
+</form>
+<form data-panel="recherche" hidden action="montre-seance.html" method="get" novalidate="novalidate" class="stack">
+<ol class="run-list stack"><li class="card stack-sm"><h2>Force 15′</h2><p class="muted">Back squat 5 × 3 @ 100 kg&#160;: comme prévu</p></li><li class="card stack-sm"><h2>AMRAP 14′</h2><p><strong class="num">6t + 12</strong></p><p class="muted">Wall ball, Burpee, Row&#160;: comme prévu</p></li></ol>
+<fieldset class="rpe stack-sm">
+<legend>Comment était ta séance, dans son ensemble&#8239;? (RPE) <span class="optional">(facultatif)</span></legend>
+<div class="rpe-grid">
+<div class="rpe-item"><input type="radio" id="rpe-recherche-1" name="rpe-recherche" value="1" /><label for="rpe-recherche-1" class="rpe-1 num">1</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-recherche-2" name="rpe-recherche" value="2" /><label for="rpe-recherche-2" class="rpe-2 num">2</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-recherche-3" name="rpe-recherche" value="3" /><label for="rpe-recherche-3" class="rpe-3 num">3</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-recherche-4" name="rpe-recherche" value="4" /><label for="rpe-recherche-4" class="rpe-4 num">4</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-recherche-5" name="rpe-recherche" value="5" /><label for="rpe-recherche-5" class="rpe-5 num">5</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-recherche-6" name="rpe-recherche" value="6" /><label for="rpe-recherche-6" class="rpe-6 num">6</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-recherche-7" name="rpe-recherche" value="7" /><label for="rpe-recherche-7" class="rpe-7 num">7</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-recherche-8" name="rpe-recherche" value="8" /><label for="rpe-recherche-8" class="rpe-8 num">8</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-recherche-9" name="rpe-recherche" value="9" /><label for="rpe-recherche-9" class="rpe-9 num">9</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-recherche-10" name="rpe-recherche" value="10" /><label for="rpe-recherche-10" class="rpe-10 num">10</label></div>
+</div>
+<div aria-live="polite">
+<p class="rpe-hint hint">Touche un chiffre pour voir ce qu’il veut dire.</p>
+<p class="rpe-say rpe-say-1"><strong>1 · Extrêmement facile</strong> : tu as à peine senti la séance.</p>
+<p class="rpe-say rpe-say-2"><strong>2 · Facile</strong> : tout est passé sans forcer.</p>
+<p class="rpe-say rpe-say-3"><strong>3 · Facile</strong> : facile, avec quelques passages un peu plus exigeants.</p>
+<p class="rpe-say rpe-say-4"><strong>4 · Assez facile</strong> : il fallait s’y mettre, sans avoir à lutter.</p>
+<p class="rpe-say rpe-say-5"><strong>5 · Assez facile</strong> : un effort réel, encore confortable.</p>
+<p class="rpe-say rpe-say-6"><strong>6 · Assez difficile</strong> : il a fallu de la volonté par moments.</p>
+<p class="rpe-say rpe-say-7"><strong>7 · Assez difficile</strong> : il a fallu de la volonté pendant une bonne partie de la séance.</p>
+<p class="rpe-say rpe-say-8"><strong>8 · Difficile</strong> : tu as dû t’accrocher.</p>
+<p class="rpe-say rpe-say-9"><strong>9 · Difficile</strong> : tu étais tout près de ta limite.</p>
+<p class="rpe-say rpe-say-10"><strong>10 · Extrêmement difficile</strong> : tu n’aurais pas pu faire plus.</p>
+</div>
+</fieldset>
+<section class="card stack-sm" aria-labelledby="pl-b"><h2 class="part-label" id="pl-b"><span class="part-kind">Montre</span></h2><p>Synchronise ta montre avec Polar Flow, puis cherche ta séance.</p><p class="muted" role="status">Recherche auprès de Polar…</p><div class="btn-row"><button type="button" class="btn" disabled="disabled" aria-disabled="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-search"/></svg> Chercher ma séance Polar</button></div></section>
+<div class="actionbar actionbar-run"><button type="submit" class="btn btn-primary btn-block">Valider la séance</button><a class="btn btn-ghost" href="planifier-run-score.html">Revenir au score</a></div>
+</form>
+<form data-panel="trouvee" hidden action="montre-seance.html" method="get" novalidate="novalidate" class="stack">
 <ol class="run-list stack"><li class="card stack-sm"><h2>Force 15′</h2><p class="muted">Back squat 5 × 3 @ 100 kg&#160;: comme prévu</p></li><li class="card stack-sm"><h2>AMRAP 14′</h2><p><strong class="num">6t + 12</strong></p><p class="muted">Wall ball, Burpee, Row&#160;: comme prévu</p></li></ol>
 <fieldset class="rpe stack-sm">
 <legend>Comment était ta séance, dans son ensemble&#8239;? (RPE) <span class="optional">(facultatif)</span></legend>
@@ -86,7 +152,7 @@
 <p class="rpe-say rpe-say-10"><strong>10 · Extrêmement difficile</strong> : tu n’aurais pas pu faire plus.</p>
 </div>
 </fieldset>
-<div class="card stack-sm"><label class="check"><input type="checkbox" name="polar" value="w-1805" checked="checked" /> Associer la séance Polar de 18 h 05, 52 min</label><p class="hint">Entraînement fonctionnel · moyenne 131 bpm</p></div>
+<section class="card stack-sm" aria-labelledby="pl-c"><h2 class="part-label" id="pl-c"><span class="part-kind">Montre</span></h2><label class="check"><input type="checkbox" name="polar" value="w-1805" checked="checked" /> Associer la séance Polar de 18 h 05, 52 min</label><p class="hint">Entraînement fonctionnel · moyenne 131 bpm</p></section>
 <div class="actionbar actionbar-run"><button type="submit" class="btn btn-primary btn-block">Valider la séance</button><a class="btn btn-ghost" href="planifier-run-score.html">Revenir au score</a></div>
 </form>
 <form data-panel="pas-encore" hidden action="montre-seance.html" method="get" novalidate="novalidate" class="stack">
@@ -119,24 +185,24 @@
 <p class="rpe-say rpe-say-10"><strong>10 · Extrêmement difficile</strong> : tu n’aurais pas pu faire plus.</p>
 </div>
 </fieldset>
-<div class="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><p class="alert-body">Ta séance Polar n’est pas encore arrivée. Tu pourras l’associer plus tard, depuis la carte de la séance.</p></div>
+<section class="card stack-sm" aria-labelledby="pl-d"><h2 class="part-label" id="pl-d"><span class="part-kind">Montre</span></h2><p role="status">Pas encore là. Réessaie dans un instant, ou associe-la plus tard depuis la carte de la séance.</p><div class="btn-row"><button type="button" class="btn" data-state="recherche"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-search"/></svg> Réessayer</button></div></section>
 <div class="actionbar actionbar-run"><button type="submit" class="btn btn-primary btn-block">Valider la séance</button><a class="btn btn-ghost" href="planifier-run-score.html">Revenir au score</a></div>
 </form>
-<form data-panel="sans-montre" hidden action="montre-seance.html" method="get" novalidate="novalidate" class="stack">
+<form data-panel="sans-polar" hidden action="montre-seance.html" method="get" novalidate="novalidate" class="stack">
 <ol class="run-list stack"><li class="card stack-sm"><h2>Force 15′</h2><p class="muted">Back squat 5 × 3 @ 100 kg&#160;: comme prévu</p></li><li class="card stack-sm"><h2>AMRAP 14′</h2><p><strong class="num">6t + 12</strong></p><p class="muted">Wall ball, Burpee, Row&#160;: comme prévu</p></li></ol>
 <fieldset class="rpe stack-sm">
 <legend>Comment était ta séance, dans son ensemble&#8239;? (RPE) <span class="optional">(facultatif)</span></legend>
 <div class="rpe-grid">
-<div class="rpe-item"><input type="radio" id="rpe-sans-montre-1" name="rpe-sans-montre" value="1" /><label for="rpe-sans-montre-1" class="rpe-1 num">1</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-sans-montre-2" name="rpe-sans-montre" value="2" /><label for="rpe-sans-montre-2" class="rpe-2 num">2</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-sans-montre-3" name="rpe-sans-montre" value="3" /><label for="rpe-sans-montre-3" class="rpe-3 num">3</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-sans-montre-4" name="rpe-sans-montre" value="4" /><label for="rpe-sans-montre-4" class="rpe-4 num">4</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-sans-montre-5" name="rpe-sans-montre" value="5" /><label for="rpe-sans-montre-5" class="rpe-5 num">5</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-sans-montre-6" name="rpe-sans-montre" value="6" /><label for="rpe-sans-montre-6" class="rpe-6 num">6</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-sans-montre-7" name="rpe-sans-montre" value="7" /><label for="rpe-sans-montre-7" class="rpe-7 num">7</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-sans-montre-8" name="rpe-sans-montre" value="8" /><label for="rpe-sans-montre-8" class="rpe-8 num">8</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-sans-montre-9" name="rpe-sans-montre" value="9" /><label for="rpe-sans-montre-9" class="rpe-9 num">9</label></div>
-<div class="rpe-item"><input type="radio" id="rpe-sans-montre-10" name="rpe-sans-montre" value="10" /><label for="rpe-sans-montre-10" class="rpe-10 num">10</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-sans-polar-1" name="rpe-sans-polar" value="1" /><label for="rpe-sans-polar-1" class="rpe-1 num">1</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-sans-polar-2" name="rpe-sans-polar" value="2" /><label for="rpe-sans-polar-2" class="rpe-2 num">2</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-sans-polar-3" name="rpe-sans-polar" value="3" /><label for="rpe-sans-polar-3" class="rpe-3 num">3</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-sans-polar-4" name="rpe-sans-polar" value="4" /><label for="rpe-sans-polar-4" class="rpe-4 num">4</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-sans-polar-5" name="rpe-sans-polar" value="5" /><label for="rpe-sans-polar-5" class="rpe-5 num">5</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-sans-polar-6" name="rpe-sans-polar" value="6" /><label for="rpe-sans-polar-6" class="rpe-6 num">6</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-sans-polar-7" name="rpe-sans-polar" value="7" /><label for="rpe-sans-polar-7" class="rpe-7 num">7</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-sans-polar-8" name="rpe-sans-polar" value="8" /><label for="rpe-sans-polar-8" class="rpe-8 num">8</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-sans-polar-9" name="rpe-sans-polar" value="9" /><label for="rpe-sans-polar-9" class="rpe-9 num">9</label></div>
+<div class="rpe-item"><input type="radio" id="rpe-sans-polar-10" name="rpe-sans-polar" value="10" /><label for="rpe-sans-polar-10" class="rpe-10 num">10</label></div>
 </div>
 <div aria-live="polite">
 <p class="rpe-hint hint">Touche un chiffre pour voir ce qu’il veut dire.</p>
@@ -154,7 +220,7 @@
 </fieldset>
 <div class="actionbar actionbar-run"><button type="submit" class="btn btn-primary btn-block">Valider la séance</button><a class="btn btn-ghost" href="planifier-run-score.html">Revenir au score</a></div>
 </form>
-<p class="mock-note" lang="en">#878 (for #864). The run's summary (planifier-run-recap.html), unchanged above the RPE. Polar connected and a workout already received that overlaps the run: one checkbox, ticked, « Associer la séance Polar de 18 h 05, 52 min », its sport and mean heart rate under it; « Valider la séance » saves the session and links it, the athlete can untick it. The watch's workout often arrives some minutes after it is stopped: when none overlaps yet, an information line says it can be linked later, from the card, where the suggestion will appear once it has come. Without Polar connected: the summary as today.</p>
+<p class="mock-note" lang="en">#878 (owner, 2026-12-21). The run's summary (planifier-run-recap.html), unchanged above the RPE. The workout reaches Chalker only once the watch has synced to Polar Flow, so with Polar connected a card « Montre » under the RPE asks the athlete to sync first: « Synchronise ta montre avec Polar Flow, puis cherche ta séance. » and a secondary button « Chercher ma séance Polar ». The tap asks Polar at once (a short searching state, the button busy, a status line read by a screen reader; a few seconds at most). Found: the ticked checkbox « Associer la séance Polar de 18 h 05, 52 min », its sport and mean heart rate under it; « Valider la séance » saves and links it, untick to leave it. Not found: « Pas encore là. Réessaie dans un instant, ou associe-la plus tard depuis la carte de la séance. » with « Réessayer ». None of it blocks « Valider la séance »: the athlete can validate at any state, and the card offers the link once the workout arrives. Without the script the button posts and the summary comes back in the found or not-found state, the RPE kept. Sans Polar connecté: the summary as today.</p>
 </div>
 </main>
 </body>
