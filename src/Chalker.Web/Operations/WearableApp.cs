@@ -18,7 +18,7 @@ internal sealed record WearableApp(string Key, string Name, IReadOnlyList<string
     public static readonly WearableApp Withings = new("withings", "Withings", ["https://account.withings.com"], "assets/withings.png", a => a.WithingsConnectedAt);
 
     // flow.polar.com redirects to auth.polar.com (authorize, then login): without it the browser blocks the redirect (#876).
-    public static readonly WearableApp Polar = new("polar", "Polar", ["https://flow.polar.com", "https://auth.polar.com"], null, a => a.PolarConnectedAt);
+    public static readonly WearableApp Polar = new("polar", "Polar", ["https://flow.polar.com", "https://auth.polar.com"], "assets/polar.png", a => a.PolarConnectedAt);
 
     public static readonly IReadOnlyList<WearableApp> All = [Withings, Polar];
 
