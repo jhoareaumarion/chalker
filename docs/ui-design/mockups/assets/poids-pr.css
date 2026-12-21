@@ -8,3 +8,21 @@
 /* The line of a PR session: an info icon and the sentence, in secondary text, no colour. */
 [data-weight="context"] { display: flex; align-items: flex-start; gap: var(--s1); color: var(--ink-2); }
 [data-weight="context"] .icon { flex: none; margin-top: .1rem; }
+
+/* Variant B: the « kg | × ton poids » switch sits like the rep counts; the chart of the records against the weight:
+   dashed lines at multiples of the weight, a thin path joining the records in date order. */
+[data-weight="toggle"] { flex-direction: row; }
+[data-weight="toggle"] > * { flex: 1 1 0; }
+[data-weight="iso"] { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; }
+[data-weight="iso-label"] { fill: var(--ink-2); }
+[data-weight="path"] { fill: none; stroke: var(--ink-2); stroke-width: 1.25; }
+
+/* Variant C: the gauge of multiples of the weight. */
+[data-weight="gauge-track"] { fill: var(--surface-2, var(--line)); }
+[data-weight="gauge-fill"] { fill: var(--ink); }
+[data-weight="gauge-tick"] { stroke: var(--line); stroke-width: 1; }
+[data-weight="gauge-best"] { stroke: var(--ink); stroke-width: 2.5; }
+
+/* An option of the PR session line, shown for the owner to keep or drop. */
+[data-weight="option"] { outline: 2px dashed var(--line); outline-offset: 4px; }
+[data-weight="toggle"] [aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
