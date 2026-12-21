@@ -522,7 +522,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
 
         var csp = string.Join(",", (await browser.Get("/profile/withings/connect")).Headers.GetValues("Content-Security-Policy"));
 
-        Assert.Contains("form-action 'self' https://idp.test https://account.withings.com https://flow.polar.com", csp, StringComparison.Ordinal);
+        Assert.Contains("form-action 'self' https://idp.test https://account.withings.com https://flow.polar.com https://auth.polar.com", csp, StringComparison.Ordinal);
     }
 
     [Fact]

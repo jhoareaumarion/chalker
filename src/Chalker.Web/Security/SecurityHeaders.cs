@@ -11,7 +11,7 @@ internal static class SecurityHeaders
         // With Open Wearables (ADR 0058), the POST of « Continuer vers Withings » or « Continuer vers Polar » is
         // redirected to the consent page of the app.
         var keycloak = settings.Auth.Authority.GetLeftPart(UriPartial.Authority);
-        var apps = settings.Wearables is null ? "" : string.Concat(WearableApp.All.Select(a => " " + a.ConsentOrigin));
+        var apps = settings.Wearables is null ? "" : string.Concat(WearableApp.All.SelectMany(a => a.ConsentOrigins).Select(o => " " + o));
         var policy = string.Join("; ",
             "default-src 'self'",
             "script-src 'self'",

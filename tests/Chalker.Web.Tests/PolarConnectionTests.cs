@@ -73,7 +73,10 @@ public class PolarConnectionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Polar est connecté. Tes entraînements des 30 derniers jours vont être collectés\u202f; Chalker s'en servira dans une prochaine version.", Alert(profile, ".alert-success[role=status]"));
         var row = Assert.Single(profile.QuerySelectorAll("section[aria-labelledby=h-connections] .row"));
         Assert.Equal("Polar", row.QuerySelector(".row-title")!.TextContent);
-        Assert.Equal("P", row.QuerySelector(".app-initial")!.TextContent);
+        Assert.Equal("", row.QuerySelector("img.app-icon")!.GetAttribute("alt"));
+        var rowLogo = row.QuerySelector("img.app-icon")!.GetAttribute("src")!;
+        Assert.StartsWith("/assets/polar.png?v=", rowLogo, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, (await browser.Get(rowLogo)).StatusCode);
         Assert.StartsWith("Dernière synchro le ", row.QuerySelector(".muted")!.TextContent.Trim(), StringComparison.Ordinal);
         Assert.Equal(("/profile/polar/disconnect", "Déconnecter Polar"), (row.QuerySelector(".row-end a")!.GetAttribute("href"), row.QuerySelector(".row-end a")!.GetAttribute("aria-label")));
         Assert.Equal("Connecté", (await Page(browser, "/profile/apps")).QuerySelectorAll(".app-tile")[^1].QuerySelector(".app-tile-foot .tag")!.TextContent.Trim());

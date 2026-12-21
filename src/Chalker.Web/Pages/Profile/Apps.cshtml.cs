@@ -32,11 +32,11 @@ internal sealed class AppsModel(ChalkerDbContext db, ChalkerSettings settings, W
     internal static readonly IReadOnlyList<Entry> Entries =
     [
         new("Withings", WearableApp.Withings.ConnectPath, WearableApp.Withings.Icon),
-        new("Polar", WearableApp.Polar.ConnectPath),
-        new("Strava"),
-        new("Garmin"),
-        new("Google Fit"),
-        new("Samsung Health"),
+        new("Polar", WearableApp.Polar.ConnectPath, WearableApp.Polar.Icon),
+        new("Strava", Icon: "assets/strava.png"),
+        new("Garmin", Icon: "assets/garmin.png"),
+        new("Google Fit", Icon: "assets/google-fit.png"),
+        new("Samsung Health", Icon: "assets/samsung-health.png"),
     ];
 
     [BindProperty(SupportsGet = true, Name = "q")]
