@@ -1,9 +1,9 @@
 # 0059. The weight beside the PRs: a 7-day mean, as a ratio, on the lift page, after a PR, in the PR session and on « Progrès »
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-21, with both proposals of « Decided by the owner »; the text was brought into line at acceptance (older weigh-ins, the setting, the areas)
 - Date: 2026-12-21
 - Issues: #867 (epic #868)
-- Amends: [0057](0057-body-measurements.md) (« using the weight elsewhere is a later decision »: this is it)
+- Amends: [0057](0057-body-measurements.md) (« using the weight elsewhere is a later decision »: this is it), [0058](0058-withings-through-open-wearables.md) (the first connection brought the last 90 days only)
 - Builds on: [0005](0005-per-athlete-isolation.md), [0007](0007-catalogues-and-derived-state.md), [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md), [0025](0025-offline-mode.md), [0043](0043-time-zone-per-athlete.md), [0045](0045-pr-session-and-pr-offers.md), [0058](0058-withings-through-open-wearables.md)
 
 ## Context
@@ -50,14 +50,18 @@ The ratio of a record is its load divided by the weight of its date, shown with 
 1. **The lift page** (`/lifts/{id}`). Each record carries its ratio, when its date has a weight. Under the records, the weight curve (the 7-day mean) over the months the records cover, drawn by the server like the composition chart. When the best ratio of a rep count is not that of the PR, the page says so once: « Meilleur rapport : 1,82 × ton poids, 120 kg le 12/10 ». The PR stays the heaviest record. The page says in one sentence what the ratio is.
 2. **After saving a record**, typed or automatic (0045): the message gives the ratio of the new PR when its date has a weight, « Nouveau PR : 140 kg, soit 1,75 × ton poids ». A session validated offline gives none when it is sent.
 3. **The PR session** (`/prs/session`, its summary). On a chosen lift whose PR date and today both have a weight, and when the two differ by 2 % or more, one line: « PR de 140 kg le 12 avril, à 82,0 kg. Tu pèses 78,4 kg aujourd'hui. » Nothing more: no « plus difficile », no estimate changed. The 2 % is a design choice, above the day-to-day noise of a 7-day mean.
-4. **« Progrès »**, a page of its own (area `insights`), reached from the bar of the PR board. For each lift with at least two records that have a ratio, the ratios of its records over time, with the weight curve under them. It lists nothing else and is not linked while no lift qualifies.
+4. **« Progrès »**, a page of its own, reached from the bar of the PR board. For each lift with at least two records that have a ratio, the ratios of its records over time, with the weight curve under them. It lists nothing else and is not linked while no lift qualifies.
 
 The PR board does not change: a ratio beside each PR would crowd it on a phone.
 
 ### The athlete's choice and the tone
 
-- A setting in Profil, under « Taille et poids », hides the weight outside Profil: no ratio, no curve, no PR session line, no « Progrès ». It is on (shown) by default, one boolean column on `athletes`. An athlete who typed or received no weight sees none of it anyway, and no prompt to add one.
+- A setting in Profil, under « Taille et poids », hides the weight outside Profil: no ratio, no curve, no PR session line, no « Progrès ». It is on (shown) by default (owner, 2026-12-21), one boolean column on `athletes`. An athlete who typed or received no weight sees none of it anyway, and no prompt to add one.
 - No text presents a weight change as good or bad, and no colour marks one: a lighter weight is a fact, not a success. No level, no target, no advice (0058).
+
+### Older weigh-ins
+
+So that the records older than the connection get a ratio, Chalker brings in **once** every weigh-in Withings holds (owner, 2026-12-21): at the connection, and once for each athlete already connected. Open Wearables fetches them on request, up to 3650 days back (`POST /sync/historical`); Chalker then reads that range once, by the same rules as its usual reading (0058: recognised by their instant, nothing added twice, a weigh-in deleted in Chalker does not come back). The reading every 15 minutes stays on the last 100 days. This amends 0058, whose first connection brought the last 90 days only.
 
 ### Privacy and offline
 
@@ -84,18 +88,22 @@ The PR board does not change: a ratio beside each PR would crowd it on a phone.
 ## Consequences
 
 - No new table: one column on `athletes` for the setting; the weight of a day is a domain function tested on its edge cases (no weigh-in, several a day, a deleted one, a day at the edge of the window, the athlete's zone).
-- Today 3 of the owner's 9 records get a ratio. The others predate the 90 days that Open Wearables fetched at the connection. It can fetch older weigh-ins (up to 3650 days), but Chalker reads only the last 100 days; bringing them in is a separate decision (question 1).
+- Today 3 of the owner's 9 records get a ratio; the others get one once the older weigh-ins are in, if Withings holds weigh-ins of their dates.
 - « Progrès » will be empty for most athletes until they have two records of one lift with a weight: it comes last.
 - Open Wearables' `GET /summaries/body` names fat-free mass (Withings code 5) `muscle_mass_kg`. Chalker reads `/timeseries` with `skeletal_muscle_mass` (code 76), which is right; new code must keep it.
-- At acceptance, the status line of 0057 and its row in the index point here.
+- The status lines of 0057 and 0058 and their rows in the index point here.
+- Every story takes the epic's area, `rep-max` (a sub-issue takes its epic's area).
 - Stories, in order:
   1. Mockup: the lift page with ratios, curve and best ratio, the message after a PR, the PR session line and the setting.
-  2. The lift page, the message after a PR and the setting (`rep-max`).
-  3. The PR session line (`rep-max`).
-  4. Mockup: « Progrès ».
-  5. « Progrès » (`insights`).
+  2. The older weigh-ins, once (no screen).
+  3. The lift page, the message after a PR and the setting.
+  4. The PR session line.
+  5. Mockup: « Progrès ».
+  6. « Progrès ».
 
-## For the owner
+## Decided by the owner (2026-12-21)
 
-1. **Older weigh-ins.** Fetch once, at the connection or on request, the weigh-ins older than 90 days that Withings holds, so that older records get a ratio? Proposal: yes, once, at the connection and for athletes already connected; it amends 0058 (« the first connection brings the last 90 days »).
-2. **The setting**: shown by default (proposal), or hidden until the athlete turns it on?
+1. Only the weight, as a ratio, in the four places above; no DOTS (after the report).
+2. The weight of a day is the mean of the 7 days ending on it.
+3. A setting hides it; it is shown by default.
+4. The weigh-ins older than 90 days are brought in once.
