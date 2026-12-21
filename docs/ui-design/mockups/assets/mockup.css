@@ -169,3 +169,5 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .watch-offer { position: relative; z-index: 1; padding: var(--s2) var(--s3); border: var(--border) solid var(--line-soft); border-radius: var(--radius-sm); background: var(--bg); }
 .watch-offer .btn-row { flex-direction: row; }
 .watch-offer .btn-row > .btn { flex: none; white-space: nowrap; }
+/* The line under each choice of the Polar sensor (profil-polar.html): not bold as its label. */
+.sensor-hint { font-weight: 400; }

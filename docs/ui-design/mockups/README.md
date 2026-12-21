@@ -305,6 +305,8 @@ Proposal #864, mockup #878. The buttons at the top of a page switch its states. 
 | `montre-carte.html` | The session card: the suggestion with « Associer » and « Ignorer », the line of a linked session, nothing. | #878 |
 | `montre-a-associer.html` | The workouts not linked of the last 30 days: « Associer », « Créer une séance » from a cardio workout; empty. | #878 |
 | `montre-fin-run.html` | The run’s summary: a matching workout ticked, not arrived yet, without a watch. | #878 |
+| `profil-applis-polar.html` | Profil, « Applis et appareils » with Polar: its row is a link to the Polar page. | #878 |
+| `profil-polar.html` | Polar: state and last sync, the heart-rate sensor (« Déduire automatiquement », « Ceinture cardio », « Poignet »), « Déconnecter Polar » and its modal. | #878 |
 
 ### Planned WODs
 
