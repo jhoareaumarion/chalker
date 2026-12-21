@@ -214,12 +214,14 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-fig { margin: 0; }
 .prep-fig-name { font-size: var(--text-sm); color: var(--ink-2); }
 .prep-look-a .prep-band { fill: var(--info); fill-opacity: 0.2; stroke: var(--info); stroke-width: 1; }
-.prep-look-a .prep-band-label { fill: var(--info); font-weight: 700; }
 .prep-look-b .prep-band { fill: var(--accent); fill-opacity: 0.45; stroke: var(--accent-edge); stroke-width: 1; }
-.prep-look-b .prep-band-label { fill: var(--ink); font-weight: 700; }
 .prep-fig-value { font-size: var(--text-sm); }
-.prep-nights { stroke-width: 1.5; }
-.prep-mean { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.prep-nights { fill: none; stroke: var(--ink); stroke-width: 1.25; stroke-linejoin: round; }
+.prep-pt { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; }
+.prep-edge { fill: var(--ink); font-weight: 700; }
+.prep-legend { color: var(--ink-2); }
+.prep-track { fill: var(--bg); stroke: var(--line-soft); stroke-width: 1; }
+.prep-mean { stroke: var(--ink-2); stroke-width: 1.25; stroke-dasharray: 4 3; }
 .prep-fill { fill: var(--ink-2); }
 .prep-on-fill { fill: var(--surface); }
 .prep-usual { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 2; }
