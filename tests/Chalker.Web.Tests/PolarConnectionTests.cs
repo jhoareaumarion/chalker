@@ -42,6 +42,7 @@ public class PolarConnectionTests(PostgresServer postgres) : IAsyncLifetime
             ["tes entraînements, avec leur durée, leur fréquence cardiaque et leurs calories", "ton sommeil, ta récupération nocturne, ta fréquence cardiaque et ton activité du jour"],
             connect.QuerySelectorAll("ul.bullets li").Select(l => l.TextContent));
         Assert.Contains(connect.QuerySelectorAll("p"), p => p.TextContent.Contains("il s'en servira dans une prochaine version", StringComparison.Ordinal));
+        Assert.Contains(connect.QuerySelectorAll("p"), p => p.TextContent.Contains("Polar ne transmet pas ceux d'avant", StringComparison.Ordinal));
         Assert.Equal("Continuer vers Polar", connect.QuerySelector("form .actionbar button[type=submit]")!.TextContent);
 
         var leaving = await Connect(browser);
@@ -70,7 +71,7 @@ public class PolarConnectionTests(PostgresServer postgres) : IAsyncLifetime
 
         _wearables.PolarConnections[user] = ("active", new DateTimeOffset(2026, 12, 21, 14, 5, 0, TimeSpan.Zero));
         var profile = await Page(browser, "/profile?polar=connected");
-        Assert.Equal("Polar est connecté. Tes entraînements des 30 derniers jours vont être collectés\u202f; Chalker s'en servira dans une prochaine version.", Alert(profile, ".alert-success[role=status]"));
+        Assert.Equal("Polar est connecté. Tes entraînements seront collectés à partir de maintenant\u202f; Chalker s'en servira dans une prochaine version.", Alert(profile, ".alert-success[role=status]"));
         var row = Assert.Single(profile.QuerySelectorAll("section[aria-labelledby=h-connections] .row"));
         Assert.Equal("Polar", row.QuerySelector(".row-title")!.TextContent);
         Assert.Equal("", row.QuerySelector("img.app-icon")!.GetAttribute("alt"));

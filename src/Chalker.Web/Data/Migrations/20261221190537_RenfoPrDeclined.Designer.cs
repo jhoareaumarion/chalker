@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Chalker.Web.Data.Migrations;
 
 [DbContext(typeof(ChalkerDbContext))]
-[Migration("20261221183808_RenfoPrDeclined")]
-partial class _20261221183808_RenfoPrDeclined
+[Migration("20261221190537_RenfoPrDeclined")]
+partial class _20261221190537_RenfoPrDeclined
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -616,6 +616,15 @@ partial class _20261221183808_RenfoPrDeclined
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
+                b.Property<int?>("DurationSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("duration_seconds");
+
+                b.Property<string>("DurationSource")
+                    .HasMaxLength(5)
+                    .HasColumnType("character varying(5)")
+                    .HasColumnName("duration_source");
+
                 b.Property<bool>("IsPlanned")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("boolean")
@@ -669,6 +678,8 @@ partial class _20261221183808_RenfoPrDeclined
 
                 b.ToTable("sessions", t =>
                     {
+                        t.HasCheckConstraint("ck_sessions_duration", "(duration_seconds is null and duration_source is null) or (duration_seconds between 1 and 86400 and duration_source in ('run', 'typed') and not is_planned)");
+
                         t.HasCheckConstraint("ck_sessions_rpe", "rpe is null or (rpe between 1 and 10 and not is_planned)");
                     });
             });

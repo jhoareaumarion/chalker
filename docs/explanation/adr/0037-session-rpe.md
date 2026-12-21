@@ -1,6 +1,6 @@
 # 0037. One optional rating of effort per done session
 
-- Status: accepted by the owner on 2026-12-14
+- Status: accepted by the owner on 2026-12-14; « counts in no other figure » amended by [0061](0061-polar-data-in-chalker.md): the rating × the duration is the session load
 - Date: 2026-12-14
 - Issues: #391
 - Builds on: [0032](0032-run-a-planned-session.md), [0025](0025-offline-mode.md)

@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221183808_RenfoPrDeclined";
+    public override string LastMigrationId => "20261221190537_RenfoPrDeclined";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -618,6 +618,15 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
+                b.Property<int?>("DurationSeconds")
+                    .HasColumnType("integer")
+                    .HasColumnName("duration_seconds");
+
+                b.Property<string>("DurationSource")
+                    .HasMaxLength(5)
+                    .HasColumnType("character varying(5)")
+                    .HasColumnName("duration_source");
+
                 b.Property<bool>("IsPlanned")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("boolean")
@@ -671,6 +680,8 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("sessions", t =>
                     {
+                        t.HasCheckConstraint("ck_sessions_duration", "(duration_seconds is null and duration_source is null) or (duration_seconds between 1 and 86400 and duration_source in ('run', 'typed') and not is_planned)");
+
                         t.HasCheckConstraint("ck_sessions_rpe", "rpe is null or (rpe between 1 and 10 and not is_planned)");
                     });
             });

@@ -109,7 +109,12 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
         modelBuilder.Entity<Session>(session =>
         {
-            session.ToTable("sessions", t => t.HasCheckConstraint("ck_sessions_rpe", "rpe is null or (rpe between 1 and 10 and not is_planned)"));
+            session.ToTable("sessions", t =>
+            {
+                t.HasCheckConstraint("ck_sessions_rpe", "rpe is null or (rpe between 1 and 10 and not is_planned)");
+                t.HasCheckConstraint("ck_sessions_duration", "(duration_seconds is null and duration_source is null) or (duration_seconds between 1 and 86400 and duration_source in ('run', 'typed') and not is_planned)");
+            });
+            session.Property(s => s.DurationSource).HasConversion(d => d == null ? null : d == DurationSource.Run ? "run" : "typed", t => t == null ? null : t == "run" ? DurationSource.Run : DurationSource.Typed).HasMaxLength(5);
             session.Property(s => s.Id).ValueGeneratedNever();
             session.Property(s => s.Notes).HasMaxLength(Session.NotesMaxLength);
             session.Property(s => s.IsPlanned).HasDefaultValue(false);
