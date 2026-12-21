@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Chalker.Domain;
 
 namespace Chalker.Web.Operations;
 
@@ -35,6 +36,15 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
 
     /// <summary>Deletions call Withings first and can take over a minute.</summary>
     public static readonly TimeSpan DeleteTimeout = TimeSpan.FromSeconds(120);
+
+    /// <summary>One page of weigh-ins, read in the background.</summary>
+    public static readonly TimeSpan SyncTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>The most Open Wearables gives in a page.</summary>
+    private const int PageSize = 1000;
+
+    /// <summary>A hundred days of weigh-ins fit in a page or two: more means a cursor that does not move.</summary>
+    private const int MaxPages = 20;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -103,6 +113,52 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
         return new(true, withings is null ? null : new WithingsConnection(withings.Status ?? "", withings.LastSyncedAt));
     }
 
+    /// <summary>
+    /// The values of the user's weigh-ins from <paramref name="from"/> to <paramref name="to"/> (excluded): weight, fat
+    /// mass and muscle mass, one value per row, every page. Each instant takes the offset of the scale, or of
+    /// <paramref name="zone"/> when there is none. Null when Open Wearables did not answer, or answered wrong.
+    /// </summary>
+    public async Task<IReadOnlyList<ReceivedValue>?> WeighIns(Guid user, DateTimeOffset from, DateTimeOffset to, TimeZoneInfo zone, CancellationToken cancellationToken)
+    {
+        var values = new List<ReceivedValue>();
+        string? cursor = null;
+        for (var page = 0; page < MaxPages; page++)
+        {
+            var query = $"/api/v1/users/{user}/timeseries?start_time={Instant(from)}&end_time={Instant(to)}"
+                + $"&types={ReceivedValue.Weight}&types={ReceivedValue.FatMass}&types={ReceivedValue.MuscleMass}&provider=withings&limit={PageSize}"
+                + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}");
+            using var request = Request(HttpMethod.Get, query);
+            var answer = await Send<TimeSeries>(request, "read the weigh-ins", SyncTimeout, HttpStatusCode.OK, cancellationToken);
+            if (answer?.Data is null || answer.Pagination is null)
+            {
+                return null;
+            }
+
+            foreach (var sample in answer.Data)
+            {
+                if (sample.Type is { } type && sample.Value is { } value && sample.Timestamp is { } at)
+                {
+                    values.Add(new(at.ToOffset(Offset(sample.ZoneOffset) ?? zone.GetUtcOffset(at)), type, value));
+                }
+            }
+
+            if (!answer.Pagination.HasMore)
+            {
+                return values;
+            }
+
+            cursor = answer.Pagination.NextCursor;
+            if (string.IsNullOrEmpty(cursor))
+            {
+                logger.LogWarning("Open Wearables did not read the weigh-ins: it gave more without a cursor");
+                return null;
+            }
+        }
+
+        logger.LogWarning("Open Wearables did not read the weigh-ins: more than {Pages} pages", MaxPages);
+        return null;
+    }
+
     /// <summary>Deletes the user's Withings data and tokens; the connection stays, revoked. True when done (a 404 counts as done).</summary>
     public Task<bool> DeleteWithingsData(Guid user, CancellationToken cancellationToken) =>
         Delete($"/api/v1/users/{user}/connections/withings/data", "delete the Withings data", cancellationToken);
@@ -169,7 +225,22 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
         return source;
     }
 
+    private static string Instant(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>The offset of the scale, as <c>+01:00</c> or <c>-05:30</c>; null when absent or not one.</summary>
+    private static TimeSpan? Offset(string? zone) =>
+        zone is { Length: 6 } && (zone[0] is '+' or '-')
+        && TimeSpan.TryParseExact(zone[1..], @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out var offset) && offset <= TimeSpan.FromHours(14)
+            ? (zone[0] == '-' ? -offset : offset)
+            : null;
+
     private sealed record CreatedUser(Guid Id);
+
+    private sealed record TimeSeries(List<Sample>? Data, Pagination? Pagination);
+
+    private sealed record Sample(DateTimeOffset? Timestamp, [property: JsonPropertyName("zone_offset")] string? ZoneOffset, string? Type, double? Value);
+
+    private sealed record Pagination([property: JsonPropertyName("next_cursor")] string? NextCursor, [property: JsonPropertyName("has_more")] bool HasMore);
 
     private sealed record Authorization([property: JsonPropertyName("authorization_url")] string? AuthorizationUrl, string? State);
 

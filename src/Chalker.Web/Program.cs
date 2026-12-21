@@ -113,6 +113,8 @@ builder.Services.AddSingleton<SessionReminders>();
 builder.Services.AddHostedService(services => services.GetRequiredService<SessionReminders>());
 builder.Services.AddSingleton<MovementCompletionNotices>();
 builder.Services.AddHostedService(services => services.GetRequiredService<MovementCompletionNotices>());
+builder.Services.AddSingleton<WithingsSync>();
+builder.Services.AddHostedService(services => services.GetRequiredService<WithingsSync>());
 builder.Services.AddChalkerAuthentication(settings);
 builder.Services.AddChalkerRateLimiting(settings);
 builder.Services.AddAuthorization(o =>

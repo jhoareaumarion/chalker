@@ -41,7 +41,8 @@ internal abstract class WeightFormModel(ChalkerDbContext db, Clock clock) : Page
         }
 
         var now = await clock.Now();
-        var sameDay = await db.BodyWeights.SingleOrDefaultAsync(w => w.MeasuredOn == input.MeasuredOn);
+        // One typed weight a day: the weigh-ins received that day stay beside it (ADR 0058).
+        var sameDay = await WeightsModel.Typed(db.BodyWeights).SingleOrDefaultAsync(w => w.MeasuredOn == input.MeasuredOn);
         // The message is told once, in the protected cookie of TempData: a weight never goes in an address, which is logged.
         TempData[WeightsModel.SavedKey] = MeasureField.Kg(input.WeightKg);
         if (sameDay is not null && sameDay.Id != corrected?.Id)

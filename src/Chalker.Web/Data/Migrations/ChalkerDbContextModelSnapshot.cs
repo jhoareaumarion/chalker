@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221055011_WithingsConnection";
+    public override string LastMigrationId => "20261221070126_ReceivedWeighIns";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -182,6 +182,11 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
+                b.Property<decimal?>("FatMassKg")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasColumnName("fat_mass_kg");
+
                 b.Property<TimeOnly?>("MeasuredAt")
                     .HasColumnType("time without time zone")
                     .HasColumnName("measured_at");
@@ -190,11 +195,25 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("date")
                     .HasColumnName("measured_on");
 
+                b.Property<decimal?>("MuscleMassKg")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasColumnName("muscle_mass_kg");
+
+                b.Property<string>("Source")
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("source");
+
+                b.Property<DateTimeOffset?>("SourceAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("source_at");
+
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("updated_at");
 
-                b.Property<decimal>("WeightKg")
+                b.Property<decimal?>("WeightKg")
                     .HasPrecision(5, 2)
                     .HasColumnType("numeric(5,2)")
                     .HasColumnName("weight_kg");
@@ -202,10 +221,26 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("AthleteId", "MeasuredOn")
+                    .IsUnique()
+                    .HasFilter("source is null");
+
+                b.HasIndex("AthleteId", "Source", "SourceAt")
                     .IsUnique();
 
                 b.ToTable("body_weights", t =>
                     {
+                        t.HasCheckConstraint("ck_body_weights_deleted", "weight_kg is not null or (fat_mass_kg is null and muscle_mass_kg is null)");
+
+                        t.HasCheckConstraint("ck_body_weights_fat_mass", "fat_mass_kg between 0 and 300");
+
+                        t.HasCheckConstraint("ck_body_weights_muscle_mass", "muscle_mass_kg between 0 and 300");
+
+                        t.HasCheckConstraint("ck_body_weights_received", "source is null or source_at is not null");
+
+                        t.HasCheckConstraint("ck_body_weights_source", "source in ('withings')");
+
+                        t.HasCheckConstraint("ck_body_weights_typed", "source is not null or (weight_kg is not null and source_at is null and fat_mass_kg is null and muscle_mass_kg is null)");
+
                         t.HasCheckConstraint("ck_body_weights_weight", "weight_kg between 20 and 300");
                     });
             });

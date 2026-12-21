@@ -1,0 +1,49 @@
+@page "/profile/composition"
+@model CompositionModel
+@inject IStringLocalizer<Profile> T
+@inject IStringLocalizer<Common> Common
+@{
+    ViewData["Title"] = T["Composition.Title"].Value;
+    ViewData["Nav"] = "profile";
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    var last = Model.Last;
+}
+<div class="stack">
+<partial name="_SettingsTitle" model='T["Composition.Title"].Value' />
+<p>@T["Composition.Estimate"]</p>
+<section class="card stack-sm" aria-labelledby="h-last">
+<h2 class="item-title" id="h-last">@T["Composition.Last"]</h2>
+<dl class="dl">
+<dt>@T["Weight.Date"]</dt><dd>@T["WeighIn.At", last.MeasuredOn.ToString(Common["Date.Long"], culture), last.MeasuredAt?.ToString("HH:mm", culture) ?? ""]</dd>
+<dt>@T["Weight.Label"]</dt><dd class="num">@T["Weight.Kg", MeasureField.Kg(last.WeightKg)]</dd>
+@if (last.FatMassKg is { } fat)
+{
+<dt>@T["Composition.Fat"]</dt><dd class="num"><span class="nowrap">@T["Weight.Kg", MeasureField.Kg(fat)]</span> · <span class="nowrap">@T["Composition.Percent", last.FatPercent!]</span></dd>
+}
+@if (last.MuscleMassKg is { } muscle)
+{
+<dt>@T["Composition.Muscle"]</dt><dd class="num">@T["Weight.Kg", MeasureField.Kg(muscle)]</dd>
+}
+</dl>
+</section>
+@if (Model.Recent.Count >= 2)
+{
+<h2>@T["Composition.Days"]</h2>
+    foreach (var (id, title, chart) in Model.Charts)
+    {
+<section class="card stack-sm" aria-labelledby="h-@id">
+<h3 class="item-title" id="h-@id">@title</h3>
+@Html.Raw(chart)
+</section>
+    }
+<details class="stack-sm"><summary class="btn btn-block">@T["Composition.All"]</summary>
+<div class="card"><table class="sets"><caption class="visually-hidden">@T["Composition.Table"]</caption>
+<thead><tr><th scope="col">@T["Weight.Date"]</th><th scope="col">@T["Composition.Fat"]</th><th scope="col">@T["Composition.Muscle"]</th></tr></thead>
+<tbody>
+@foreach (var weighIn in Model.Recent)
+{
+<tr><td class="num nowrap">@weighIn.MeasuredOn.ToString(Common["Date.Short"], culture)</td><td class="num nowrap">@(weighIn.FatMassKg is { } f ? T["Weight.Kg", MeasureField.Kg(f)].Value : "")</td><td class="num nowrap">@(weighIn.MuscleMassKg is { } m ? T["Weight.Kg", MeasureField.Kg(m)].Value : "")</td></tr>
+}
+</tbody></table></div></details>
+}
+</div>

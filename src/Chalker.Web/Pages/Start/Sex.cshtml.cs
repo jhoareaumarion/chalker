@@ -106,5 +106,6 @@ internal sealed class SexModel(ChalkerDbContext db, Clock clock) : PageModel
 
     private Task<Athlete> Me() => db.Athletes.SingleAsync(a => a.Id == User.AthleteId()!.Value);
 
-    private Task<BodyWeight?> LastWeight() => db.BodyWeights.OrderByDescending(w => w.MeasuredOn).FirstOrDefaultAsync();
+    /// <summary>The latest typed weight: what this step shows and changes ignores the weigh-ins received (ADR 0058).</summary>
+    private Task<BodyWeight?> LastWeight() => WeightsModel.NewestFirst(WeightsModel.Typed(db.BodyWeights)).FirstOrDefaultAsync();
 }

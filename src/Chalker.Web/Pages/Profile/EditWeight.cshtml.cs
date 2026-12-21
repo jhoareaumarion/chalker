@@ -4,14 +4,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Pages.Profile;
 
-/// <summary>Corrects one of my weights (#828). Another athlete's weight is not found (ADR 0005).</summary>
+/// <summary>
+/// Corrects one of my typed weights (#828). Another athlete's weight is not found (ADR 0005), nor a received weigh-in,
+/// which is corrected at Withings (ADR 0058).
+/// </summary>
 internal sealed class EditWeightModel(ChalkerDbContext db, Clock clock) : WeightFormModel(db, clock)
 {
     public Guid Id { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(Guid id)
     {
-        var weight = await Db.BodyWeights.AsNoTracking().SingleOrDefaultAsync(w => w.Id == id);
+        var weight = await WeightsModel.Typed(Db.BodyWeights.AsNoTracking()).SingleOrDefaultAsync(w => w.Id == id);
         if (weight is null)
         {
             return NotFound();
@@ -24,7 +27,7 @@ internal sealed class EditWeightModel(ChalkerDbContext db, Clock clock) : Weight
 
     public async Task<IActionResult> OnPostAsync(Guid id)
     {
-        var weight = await Db.BodyWeights.SingleOrDefaultAsync(w => w.Id == id);
+        var weight = await WeightsModel.Typed(Db.BodyWeights).SingleOrDefaultAsync(w => w.Id == id);
         if (weight is null)
         {
             return NotFound();
