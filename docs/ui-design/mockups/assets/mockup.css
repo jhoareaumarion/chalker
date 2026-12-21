@@ -142,13 +142,21 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 
 /* M38 (#878): a watch workout on a done session. Proposed, not in the design system yet;
    the stories of #864 move what is kept into chalker.css with its specimens. */
-/* The five heart-rate zones behind the graph: one ink, darker for a higher zone. */
-.hr-band { fill: var(--ink); }
-.hr-band-1 { opacity: 0.03; }
-.hr-band-2 { opacity: 0.06; }
-.hr-band-3 { opacity: 0.09; }
-.hr-band-4 { opacity: 0.13; }
-.hr-band-5 { opacity: 0.18; }
+/* The five heart-rate zones, in Polar's colours (Polar Flow: grey, blue, green, yellow-orange, red),
+   shaded per theme so that each bar keeps 3:1 against the card. rgb() since only tokens.css holds hex
+   colours; the stories move them into tokens.css. Z1 to Z5 and the bpm ranges stay written beside them. */
+:root { --hrz-1: rgb(128 136 144); --hrz-2: rgb(31 122 196); --hrz-3: rgb(46 139 54); --hrz-4: rgb(192 122 0); --hrz-5: rgb(211 23 43); --hrz-band: 0.2; }
+@media (prefers-color-scheme: dark) {
+  :root { --hrz-1: rgb(143 152 157); --hrz-2: rgb(63 163 230); --hrz-3: rgb(92 191 79); --hrz-4: rgb(242 195 0); --hrz-5: rgb(255 77 87); --hrz-band: 0.22; }
+}
+[data-theme="light"] { --hrz-1: rgb(128 136 144); --hrz-2: rgb(31 122 196); --hrz-3: rgb(46 139 54); --hrz-4: rgb(192 122 0); --hrz-5: rgb(211 23 43); --hrz-band: 0.2; }
+[data-theme="dark"] { --hrz-1: rgb(143 152 157); --hrz-2: rgb(63 163 230); --hrz-3: rgb(92 191 79); --hrz-4: rgb(242 195 0); --hrz-5: rgb(255 77 87); --hrz-band: 0.22; }
+.hr-band { opacity: var(--hrz-band); }
+.hr-band-1 { fill: var(--hrz-1); }
+.hr-band-2 { fill: var(--hrz-2); }
+.hr-band-3 { fill: var(--hrz-3); }
+.hr-band-4 { fill: var(--hrz-4); }
+.hr-band-5 { fill: var(--hrz-5); }
 /* The figures of the « Montre » card, two per row at every width. */
 .watch-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin: 0; }
 .watch-figures dt { font-size: var(--text-sm); color: var(--ink-2); }
@@ -159,12 +167,11 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .zone-list > li { display: contents; }
 .zone-name { white-space: nowrap; }
 .zone-bar { display: block; width: 100%; height: 0.625rem; }
-.zone-bar rect { fill: var(--ink); }
-.hr-bar-1 { opacity: 0.35; }
-.hr-bar-2 { opacity: 0.5; }
-.hr-bar-3 { opacity: 0.65; }
-.hr-bar-4 { opacity: 0.8; }
-.hr-bar-5 { opacity: 1; }
+.zone-bar .hr-bar-1 { fill: var(--hrz-1); }
+.zone-bar .hr-bar-2 { fill: var(--hrz-2); }
+.zone-bar .hr-bar-3 { fill: var(--hrz-3); }
+.zone-bar .hr-bar-4 { fill: var(--hrz-4); }
+.zone-bar .hr-bar-5 { fill: var(--hrz-5); }
 /* The suggestion on a session card: an inset above the card's link, as its chips. */
 .watch-offer { position: relative; z-index: 1; padding: var(--s2) var(--s3); border: var(--border) solid var(--line-soft); border-radius: var(--radius-sm); background: var(--bg); }
 .watch-offer .btn-row { flex-direction: row; }
