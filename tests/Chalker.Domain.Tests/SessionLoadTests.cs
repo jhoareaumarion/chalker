@@ -19,3 +19,19 @@ public class SessionLoadTests
     [InlineData(7, 29)]
     public void Without_a_rating_or_a_duration_there_is_no_load(int? rating, int? seconds) => Assert.Null(SessionLoad.Of((short?)rating, seconds));
 }
+
+// #901, ADR 0061 section 3: the duration that counts is a typed one, then the linked workout's, then the run's.
+public class CountedDurationTests
+{
+    [Theory]
+    [InlineData(3000, DurationSource.Typed, 3120, 3000, DurationOrigin.Typed)]
+    [InlineData(3000, DurationSource.Run, 3120, 3120, DurationOrigin.Watch)]
+    [InlineData(null, null, 3120, 3120, DurationOrigin.Watch)]
+    [InlineData(3000, DurationSource.Run, null, 3000, DurationOrigin.Run)]
+    [InlineData(3000, DurationSource.Run, 0, 3000, DurationOrigin.Run)]
+    public void A_typed_duration_wins_then_the_watch_then_the_run(int? session, DurationSource? source, int? watch, int seconds, DurationOrigin origin) =>
+        Assert.Equal(new CountedDuration(seconds, origin), SessionLoad.Counted(session, source, watch));
+
+    [Fact]
+    public void Without_any_duration_none_counts() => Assert.Null(SessionLoad.Counted(null, null, null));
+}

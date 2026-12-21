@@ -82,17 +82,39 @@ else
 }
 @if (row.Load is { } load)
 {
-<dl class="watch-figures"><div><dt>@S["Effort.Load"]</dt><dd><span class="watch-big num">@load</span>@S["Effort.Load.Unit"]</dd><dd class="hint">@S["Effort.Load.Basis", row.Rpe!, Chalker.Domain.SessionLoad.Minutes(row.DurationSeconds)!, S["Effort.Source." + (row.DurationSource == Chalker.Domain.DurationSource.Typed ? "Typed" : "Run")]]</dd></div></dl>
+<dl class="watch-figures"><div><dt>@S["Effort.Load"]</dt><dd><span class="watch-big num">@load</span>@S["Effort.Load.Unit"]</dd><dd class="hint">@S["Effort.Load.Basis", row.Rpe!, Chalker.Domain.SessionLoad.Minutes(row.Duration!.Seconds)!, S["Effort.Source." + row.Duration.Origin]]</dd></div></dl>
 }
-@* #902: the watch's workout. Linked: its line and « Dissocier », with or without a watch app connected (#901 fills the block in). Not linked, with a watch app: the proposal, or the list. *@
+@* #902: the watch's workout. Linked: its « Montre » block (#901) and « Dissocier », with or without a watch app connected. Not linked, with a watch app: the proposal, or the list. *@
 @if (Model.Unlinked is { } provider)
 {
 <div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><div class="alert-body"><p class="alert-title">@S["Watch.Unlinked", provider]</p></div></div>
 }
 @if (Model.Linked is { } linked)
 {
-<div class="effort-watch stack-sm"><h3 class="label">@S["Watch.Block"]</h3><p class="muted small num">@S["Watch.Line", linked.Provider, linked.Time, linked.End.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), linked.Minutes]</p>
-<form method="post" asp-page="/Sessions/Workouts" asp-page-handler="Unlink"><input type="hidden" name="session" value="@row.Id" /><button type="submit" class="btn btn-sm" aria-label="@S["Watch.Unlink.Label", linked.Provider, linked.SpokenTime(S)]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @S["Watch.Unlink"]</button></form></div>
+<div class="effort-watch stack-sm"><h3 class="label">@S["Watch.Block"]</h3><p class="muted small num">@linked.Line</p>
+@if (linked.HasFigures)
+{
+<dl class="watch-figures">@if (linked.Dose is { } dose) {<div><dt>@S["Watch.Dose"]</dt><dd><span class="watch-big num">@dose</span></dd><dd class="hint">@S["Watch.Dose.Basis"]</dd></div>}@if (linked.Distance is { } distance) {<div><dt>@S["Watch.Distance"]</dt><dd><span class="watch-big num">@distance</span> @linked.DistanceUnit</dd></div>}@if (linked.Pace is { } pace) {<div><dt>@linked.PaceLabel</dt><dd><span class="watch-big num">@pace</span> @linked.PaceUnit</dd></div>}</dl>
+}
+@if (linked.HeartRate is not null || linked.Chart is not null)
+{
+<h3 class="label">@S["Watch.HeartRate"]</h3>
+@if (linked.HeartRate is { } heartRate)
+{
+<p class="muted small">@heartRate</p>
+}
+@linked.Chart
+}
+@if (linked.Zones.Count > 0)
+{
+<h3 class="label" id="watch-zones">@S["Watch.Zones"]</h3>
+<ul class="zone-list" aria-labelledby="watch-zones">@foreach (var z in linked.Zones) {<li><span class="zone-name"><strong>Z@(z.Number)</strong> <span class="muted">@z.Lower–@z.Upper</span></span><svg class="zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hr-bar-@z.Number" x="0" y="0" width="@z.Percent" height="10" rx="2"/></svg><span class="num">@S["Watch.Minutes", z.Minutes]</span></li>}</ul>
+}
+@if (linked.Wrist)
+{
+<div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@S["Watch.Wrist"]</p></div>
+}
+<form method="post" asp-page="/Sessions/Workouts" asp-page-handler="Unlink"><input type="hidden" name="session" value="@row.Id" /><button type="submit" class="btn btn-sm btn-ghost" aria-label="@S["Watch.Unlink.Label", linked.View.Provider, linked.View.SpokenTime(S)]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @S["Watch.Unlink"]</button></form></div>
 }
 else if (Model.Proposed is { } proposed)
 {

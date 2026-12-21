@@ -38,8 +38,8 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
     /// <summary>The watch app connected (#902): with one, « Effort » offers to link a workout; null without.</summary>
     public WearableApp? Watch { get; private set; }
 
-    /// <summary>The workout linked to the session, shown and dissociable with or without a watch app connected.</summary>
-    public WorkoutView? Linked { get; private set; }
+    /// <summary>The « Montre » block of the workout linked to the session (#901), shown and dissociable with or without a watch app connected.</summary>
+    public WatchBlock? Linked { get; private set; }
 
     /// <summary>The workout proposed to the session, when nothing is linked and a watch app is connected.</summary>
     public WorkoutView? Proposed { get; private set; }
@@ -78,9 +78,9 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
     {
         Unlinked = TempData["WorkoutUnlinked"] as string;
         var zone = await clock.Zone();
-        if ((await db.LinkedWorkouts([sessionId])).GetValueOrDefault(sessionId) is { } linked)
+        if (Row.Watch is { } linked)
         {
-            Linked = WorkoutView.Of(linked, zone, text);
+            Linked = WatchBlock.Of(linked, zone, text);
             return;
         }
 

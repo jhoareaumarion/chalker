@@ -91,6 +91,11 @@
   --family-legs: #3a6200;
   --family-rope: #005c7e;
   --family-cardio: #9b0062;
+  --hrz-1: #808890;
+  --hrz-2: #1f7ac4;
+  --hrz-3: #2e8b36;
+  --hrz-4: #c07a00;
+  --hrz-5: #d3172b;
 }
 
 [data-theme="dark"] {
@@ -169,6 +174,11 @@
   --family-legs: #8bde57;
   --family-rope: #1cd9db;
   --family-cardio: #ff85c8;
+  --hrz-1: #8f989d;
+  --hrz-2: #3fa3e6;
+  --hrz-3: #5cbf4f;
+  --hrz-4: #f2c300;
+  --hrz-5: #ff4d57;
 }
 
 /* The three "follow system / light / dark" buttons. */

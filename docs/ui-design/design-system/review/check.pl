@@ -212,6 +212,11 @@ my @pairs = (
   ["--on-effort-reserve", "--effort-reserve", 7, "percentage on the green fill of an effort pill"],
   ["--on-effort-near", "--effort-near", 7, "percentage on the yellow fill of an effort pill"],
   ["--on-effort-beyond", "--effort-beyond", 7, "percentage on the red fill of an effort pill"],
+  ["--hrz-1", "--surface", 3, "heart rate zone 1: its bar and swatch against the card"],
+  ["--hrz-2", "--surface", 3, "heart rate zone 2: its bar and swatch against the card"],
+  ["--hrz-3", "--surface", 3, "heart rate zone 3: its bar and swatch against the card"],
+  ["--hrz-4", "--surface", 3, "heart rate zone 4: its bar and swatch against the card"],
+  ["--hrz-5", "--surface", 3, "heart rate zone 5: its bar and swatch against the card"],
 );
 my @decor = (
   ["--line-soft", "--surface", "row separators (decorative, not required)"],

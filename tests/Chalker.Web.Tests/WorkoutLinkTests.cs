@@ -60,7 +60,7 @@ public class WorkoutLinkTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Null((await Page(browser, "/sessions")).QuerySelector($"#session-{session} .watch-offer"));
         var watch = (await Page(browser, $"/sessions/{session}")).QuerySelector("#effort .effort-watch");
         Assert.Equal("Montre", watch?.QuerySelector("h3")?.TextContent);
-        Assert.Equal("Polar · 18:05 – 18:57 · 52 min", watch?.QuerySelector("p.muted")?.TextContent);
+        Assert.Equal("Polar · ceinture cardio · 18:05 – 18:57 · 52 min", watch?.QuerySelector("p.muted")?.TextContent);
         Assert.Contains("Dissocier", watch?.QuerySelector("button")?.TextContent, StringComparison.Ordinal);
         // No health value is logged (ADR 0057): the mean heart rate, once the identifiers and the timings of requests are left out (#922).
         Assert.Empty(LoggedValues.Stating(_app.Logs.Lines, "131"));
