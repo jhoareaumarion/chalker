@@ -891,4 +891,37 @@
   <data name="Try.Date.Of" xml:space="preserve">
     <value>du {0}</value>
   </data>
+  <data name="Try.Current" xml:space="preserve">
+    <value>PR actuel</value>
+  </data>
+  <data name="Try.Possibly" xml:space="preserve">
+    <value>, possible</value>
+  </data>
+  <data name="Try.Home.Intro" xml:space="preserve">
+    <value>Tes séries récentes annoncent mieux que ton PR. Une estimation, à confirmer par une tentative.</value>
+  </data>
+  <data name="Try.Home.Plan" xml:space="preserve">
+    <value>Prévoir</value>
+  </data>
+  <data name="Try.Home.PlanLabel" xml:space="preserve">
+    <value>Prévoir une séance PR de {0}</value>
+  </data>
+  <data name="Try.Home.Planned" xml:space="preserve">
+    <value>Prévu le {0}</value>
+  </data>
+  <data name="Try.Home.PlanDate" xml:space="preserve">
+    <value>ddd d MMM</value>
+  </data>
+  <data name="Try.Home.IgnoreLabel" xml:space="preserve">
+    <value>Ignorer les PR à tenter de {0}</value>
+  </data>
+  <data name="Try.Home.More" xml:space="preserve">
+    <value>Voir les {0}</value>
+  </data>
+  <data name="Try.Saved.Title" xml:space="preserve">
+    <value>Nouveau PR à tenter : {0}</value>
+  </data>
+  <data name="Try.Saved.Text" xml:space="preserve">
+    <value>D’après {0} × {1} kg du {2}. Un WOD ne fait pas de record : ses séries ont pu être coupées.</value>
+  </data>
 </root>

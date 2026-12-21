@@ -13,6 +13,8 @@ internal static class PrRecorder
 {
     private const string Key = "PrsRecorded";
 
+    private const string TryKey = "PrsToTry";
+
     /// <summary>Removes the records that no set supports any more and adds those of the sets heavier than the PR; the records added.</summary>
     public static async Task<IReadOnlyList<RepMaxRecord>> Apply(ChalkerDbContext db, Session session, DateTimeOffset now)
     {
@@ -44,4 +46,20 @@ internal static class PrRecorder
     /// <summary>The ids told by <see cref="Tell"/>, once.</summary>
     public static IReadOnlyList<Guid> Told(ITempDataDictionary tempData) =>
         tempData[Key] is string ids && ids.StartsWith("ids:", StringComparison.Ordinal) ? [.. ids["ids:".Length..].Split(',').Select(Guid.Parse)] : [];
+
+    /// <summary>
+    /// Asks the page after the save to say which lifts a WOD set of the session raised a PR to attempt for (#875, ADR 0060).
+    /// Nothing for a plan, a session without a WOD part, or a save that waited in the outbox: it is not seen then.
+    /// </summary>
+    public static void TellToTry(ITempDataDictionary tempData, HttpRequest request, Session session)
+    {
+        if (!session.IsPlanned && !request.Headers.ContainsKey(AppliedOnce.Queued) && session.Parts.Any(p => p is AmrapPart or ForTimePart or EmomPart))
+        {
+            tempData[TryKey] = "session:" + session.Id;
+        }
+    }
+
+    /// <summary>The session told by <see cref="TellToTry"/>, once.</summary>
+    public static Guid? ToTry(ITempDataDictionary tempData) =>
+        tempData[TryKey] is string told && told.StartsWith("session:", StringComparison.Ordinal) ? Guid.Parse(told["session:".Length..]) : null;
 }

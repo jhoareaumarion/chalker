@@ -20,6 +20,7 @@
 <h2 class="visually-hidden anchor-target" id="seance-contenu">@S["Detail.Section.Content"]</h2>
 }
 <partial name="_PrsRecorded" model="Model.PrsRecorded" />
+<partial name="_PrsToTry" model="Model.PrsToTry" />
 @* What was changed on this session without a network and not sent yet (#269, #558). *@
 <ul class="stack-sm" data-outbox-pending="run" data-outbox-path="/sessions/@row.Id/run" hidden></ul>
 <ul class="stack-sm" data-outbox-pending="session" data-outbox-path="/sessions/@row.Id/rpe" hidden></ul>

@@ -50,6 +50,16 @@ public class PrsToAttemptTests
     }
 
     [Fact]
+    public void A_Force_set_of_a_lift_that_is_not_among_the_lifts_asked_for_is_left_out()
+    {
+        var other = Guid.NewGuid();
+
+        var attempts = Attempts([Force(Today, other, "5", "140"), Wod(PartType.ForTime, Today, Deadlift, "5", "100")], [Record(Deadlift, 1, 110)]);
+
+        Assert.Equal([115m], attempts.Select(a => a.EstimateKg));
+    }
+
+    [Fact]
     public void Twelve_reps_in_a_For_Time_read_as_five()
     {
         var attempts = Attempts([Wod(PartType.ForTime, Today, Deadlift, "12", "100")], [Record(Deadlift, 1, 110), Record(Deadlift, 3, 100)]);

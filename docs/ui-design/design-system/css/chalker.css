@@ -1149,6 +1149,18 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 .pr-try-actions { flex-direction: row; flex-wrap: wrap; }
 .pr-try-actions > * { flex: 0 1 auto; }
 
+/* The block « PR à tenter » of the home page and the line after a save (#875, ADR 0060): one card per lift, its rep counts
+   as « 1RM  105 kg → ≈ 110 kg », the set it comes from, then two buttons side by side. */
+.pr-try-line .lift-picto { flex: none; width: 2.5rem; height: 2.5rem; }
+.pr-try-line .row { align-items: flex-start; padding: 0; min-height: 0; }
+.pr-try-line .row-main,
+.pr-try-saved .row-main { display: flex; flex-direction: column; gap: var(--s1); }
+.pr-try-line .row-title { font-weight: 600; }
+.pr-try-counts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s1) var(--s2); align-items: baseline; }
+.pr-try-counts > div { display: contents; }
+.pr-try-counts dt { color: var(--ink-2); font-size: var(--text-sm); font-weight: 600; }
+.pr-try-counts dd { font-weight: 600; }
+
 /* Lift families and the muscle map -------------------------------------------------- */
 /* The map is inline SVG drawn by the server (assets/body-map.svg): a
    silhouette, then one <g data-intensity="0..3"> per muscle; the gradients

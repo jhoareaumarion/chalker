@@ -1,0 +1,11 @@
+@model IReadOnlyList<Chalker.Web.Pages.Prs.PrTryLine>
+@inject IStringLocalizer<Chalker.Web.Resources.Prs> T
+@{
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+}
+@* #875, ADR 0060: after the records, a lift a WOD set raised a PR to attempt for; the WOD made no record. It opens the home page. *@
+@foreach (var line in Model)
+{
+var source = line.Source;
+<a class="card card-link row pr-try-saved" href="/"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-target"/></svg><span class="row-main"><span class="row-title">@T["Try.Saved.Title", line.Name]</span><partial name="Prs/_PrTryCounts" model="line.Attempts" /><span class="muted small">@T["Try.Saved.Text", source.Reps, source.LoadKg.ToString("0.##", culture), T["Try.Part." + source.Part].Value]</span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a>
+}
