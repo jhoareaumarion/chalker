@@ -45,6 +45,9 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     /// <summary>The PRs the last save recorded, told once on the page it lands on.</summary>
     public IReadOnlyList<Recorded> PrsRecorded { get; private set; } = [];
 
+    /// <summary>The lifts a WOD set of the session just saved raised a PR to attempt for, told once (#875).</summary>
+    public IReadOnlyList<Prs.PrTryLine> PrsToTry { get; private set; } = [];
+
     /// <summary>The session's page, which is where saving, rating and finishing a run lead (#558).</summary>
     public static string PageUrl(Guid id) => $"/sessions/{id}";
 
@@ -64,6 +67,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     {
         Today = await clock.Today();
         PrsRecorded = await LoadRecorded(db, TempData);
+        PrsToTry = await LoadToTry(db, catalogue, TempData, Today);
         var all = await db.Sessions.AsNoTracking()
             .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .Select(s => new CalendarSession(
@@ -98,6 +102,24 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
         var all = await db.RepMaxRecords.AsNoTracking().Where(r => liftIds.Contains(r.MovementId)).ToListAsync();
         return [.. recorded.OrderBy(r => names[r.MovementId], StringComparer.CurrentCulture).ThenBy(r => r.Reps).Select(r =>
             new Recorded(names[r.MovementId], r.Reps, r.LoadKg, PrRules.PrsAtTheirDate(all.Where(x => x.MovementId == r.MovementId && x.Reps == r.Reps)).GetValueOrDefault(r.Id)))];
+    }
+
+    /// <summary>
+    /// The lifts whose PR to attempt a WOD set of the session just saved raised (#875, ADR 0060), with those rep counts:
+    /// the estimate is the highest of the lift and its set is the session's, or the session would not be its source.
+    /// </summary>
+    internal static async Task<IReadOnlyList<Prs.PrTryLine>> LoadToTry(ChalkerDbContext db, MovementCatalogue catalogue, Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataDictionary tempData, DateOnly today)
+    {
+        if (PrRecorder.ToTry(tempData) is not { } sessionId)
+        {
+            return [];
+        }
+
+        var read = await Prs.PrAttemptsReader.Load(db, catalogue, today);
+        var raised = read.Lifts
+            .Select(l => new LiftPrsToAttempt(l.LiftId, [.. l.Attempts.Where(a => a.Source.SessionId == sessionId && a.Source.Part is PrSourcePart.Amrap or PrSourcePart.ForTime or PrSourcePart.Emom)]))
+            .Where(l => l.Attempts.Count > 0);
+        return await Prs.PrTryLine.Of(db, catalogue, raised);
     }
 
     /// <summary>The list at a session's card, long enough to hold it.</summary>

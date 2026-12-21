@@ -1,0 +1,12 @@
+@model IReadOnlyList<Chalker.Domain.PrToAttempt>
+@inject IStringLocalizer<Chalker.Web.Resources.Prs> T
+@{
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+}
+@* #875: « 1RM  105 kg → ≈ 110 kg », one row per rep count; the screen reader hears the PR and the estimate. *@
+<dl class="pr-try-counts">
+@foreach (var attempt in Model)
+{
+<div><dt>@(attempt.Reps)RM</dt><dd class="num"><span class="visually-hidden">@T["Try.Current"] </span>@attempt.PrKg.ToString("0.##", culture)&#160;@T["Unit.Kg"] <span aria-hidden="true">→</span><span class="visually-hidden">@T["Try.Possibly"] </span> <span class="tag"><span aria-hidden="true">@T["Try.Approx"]</span><span class="visually-hidden">@T["Try.Estimated"] </span>@attempt.EstimateKg.ToString("0.##", culture)&#160;@T["Unit.Kg"]</span></dd></div>
+}
+</dl>

@@ -15,6 +15,7 @@
 <div class="stack">
 <div class="back-title"><a class="btn btn-ghost btn-icon" href="@Model.BackUrl" aria-label="@S["Detail.Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a><h1>@heading</h1>@if (row.IsModified) {<partial name="_ModifiedTag" />}</div>
 <partial name="_PrsRecorded" model="Model.PrsRecorded" />
+<partial name="_PrsToTry" model="Model.PrsToTry" />
 @* What was changed on this session without a network and not sent yet (#269, #558). *@
 <ul class="stack-sm" data-outbox-pending="run" data-outbox-path="/sessions/@row.Id/run" hidden></ul>
 <ul class="stack-sm" data-outbox-pending="session" data-outbox-path="/sessions/@row.Id/rpe" hidden></ul>

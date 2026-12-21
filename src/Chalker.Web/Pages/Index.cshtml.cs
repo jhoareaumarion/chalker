@@ -67,6 +67,18 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
     /// <summary>The question at the top of Mes PR; null when there is no candidate, a plan today or PR offers waiting.</summary>
     public Retest? RetestQuestion { get; private set; }
 
+    /// <summary>
+    /// « PR à tenter » (#875, ADR 0060): the lifts with a PR to attempt, the lift with the newest set first, at most
+    /// <see cref="PrsToAttempt.HomeLines"/>; empty with none, and the block is left out.
+    /// </summary>
+    public IReadOnlyList<Prs.PrTryLine> PrsToTry { get; private set; } = [];
+
+    /// <summary>How many lifts have a PR to attempt in all: « Voir les N » when it is more than the lines shown.</summary>
+    public int PrsToTryTotal { get; private set; }
+
+    /// <summary>For a lift of the block, the earliest plan of today or later that holds a Force set of it at a rep count to attempt.</summary>
+    public IReadOnlyDictionary<Guid, (Guid SessionId, DateOnly On)> Planned { get; private set; } = new Dictionary<Guid, (Guid, DateOnly)>();
+
     private const int PrDays = 90;
 
     private const int PrCount = 3;
@@ -110,7 +122,9 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         PastPlans = [.. rows.Skip(first + toRate.Count)];
         Offers = await Prs.OffersModel.Count(db);
         RecentPrs = await LoadRecentPrs();
-        RetestQuestion = PlansAreToday || Offers > 0 ? null : await LoadRetest();
+        await LoadPrsToTry();
+        // « PR à tenter » answers the same question as the retest one: while it shows, the question does not (ADR 0060).
+        RetestQuestion = PlansAreToday || Offers > 0 || PrsToTryTotal > 0 ? null : await LoadRetest();
         Regularity = await LoadRegularity(me);
         Review = await Muscles.MuscleReview.Load(db, movements, settings, DateOnly.FromDateTime(Today.DateTime));
 
@@ -176,6 +190,61 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
             var seeded = lift.IsSeeded ? movements.Find(lift.NameKey) : null;
             return new RecentPr(lift.Id, lift.Name, seeded is null ? null : BodyMap.BodyMapMarkup.Slug(seeded.Name), x.Record.Reps, x.Record.LoadKg, x.Record.PerformedOn, x.Gain);
         })];
+    }
+
+    private async Task LoadPrsToTry()
+    {
+        var read = await Prs.PrAttemptsReader.Load(db, movements, Day);
+        PrsToTryTotal = read.Lifts.Count;
+        var shown = read.Lifts.Take(PrsToAttempt.HomeLines).ToList();
+        PrsToTry = await Prs.PrTryLine.Of(db, movements, shown);
+        if (shown.Count == 0)
+        {
+            return;
+        }
+
+        var ids = shown.Select(l => l.LiftId).ToList();
+        var plans = await db.Sessions.AsNoTracking().Where(s => s.IsPlanned && s.PerformedOn >= Day)
+            .Where(s => s.Parts.OfType<StrengthPart>().Any(p => p.Sets.Any(x => !x.IsWarmup && ids.Contains(x.MovementId))))
+            .Include(s => s.Parts).ThenInclude(p => ((StrengthPart)p).Sets)
+            .OrderBy(s => s.PerformedOn).ThenBy(s => s.PerformedAt).ThenBy(s => s.CreatedAt).ThenBy(s => s.Id).ToListAsync();
+        var planned = new Dictionary<Guid, (Guid, DateOnly)>();
+        foreach (var lift in shown)
+        {
+            var reps = lift.Attempts.Select(a => (int)a.Reps).ToHashSet();
+            var plan = plans.FirstOrDefault(s => s.Parts.OfType<StrengthPart>().Any(p => p.Sets.Any(x => !x.IsWarmup && x.MovementId == lift.LiftId && reps.Contains(x.Reps))));
+            if (plan is not null)
+            {
+                planned[lift.LiftId] = (plan.Id, plan.PerformedOn);
+            }
+        }
+
+        Planned = planned;
+    }
+
+    /// <summary>
+    /// « Ignorer » on a line of « PR à tenter » (#875): hides the whole lift, one row per rep count, each until a set
+    /// gives a higher estimate there. Back to the home page; a lift with nothing to attempt stores nothing.
+    /// </summary>
+    public async Task<IActionResult> OnPostIgnoreTryAsync(Guid id)
+    {
+        var read = await Prs.PrAttemptsReader.Load(db, movements, await clock.Today(), id);
+        var now = time.GetUtcNow();
+        var stored = await db.PrAttemptDismissals.Where(d => d.MovementId == id).ToListAsync();
+        foreach (var attempt in read.Lifts.SelectMany(l => l.Attempts))
+        {
+            if (stored.FirstOrDefault(d => d.Reps == attempt.Reps) is { } row)
+            {
+                row.Ignore(attempt.EstimateKg, now);
+            }
+            else
+            {
+                db.PrAttemptDismissals.Add(new PrAttemptDismissal(id, attempt.Reps, attempt.EstimateKg, now));
+            }
+        }
+
+        await db.SaveChangesAsync();
+        return Redirect("/");
     }
 
     /// <summary>

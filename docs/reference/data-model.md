@@ -285,7 +285,7 @@ Index: (`athlete_id`, `movement_id`, `reps`, `performed_on`, `created_at`); (`se
 
 ### `pr_attempt_dismissals`
 
-A PR to attempt the athlete ignored (#874, ADR [0060](../explanation/adr/0060-prs-from-wod-and-renfo-lines.md)). The PRs to attempt themselves are derived on each view and never stored; this row only keeps what was ignored, so that it stays hidden until a set gives a higher estimate.
+A PR to attempt the athlete ignored (#874, ADR [0060](../explanation/adr/0060-prs-from-wod-and-renfo-lines.md)). The PRs to attempt themselves are derived on each view and never stored; this row only keeps what was ignored, so that it stays hidden until a set gives a higher estimate. « Ignorer » on a lift of the home page (#875) stores one row per rep count of the line; on the lift page, the row of the rep count shown (#874).
 
 | Column | Type | Rule |
 | --- | --- | --- |

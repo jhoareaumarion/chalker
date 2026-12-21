@@ -245,6 +245,7 @@ internal sealed class RunModel(
         var recorded = await PrRecorder.Apply(db, session, now);
         await db.SaveChangesAsync();
         PrRecorder.Tell(TempData, recorded);
+        PrRecorder.TellToTry(TempData, Request, session);
         var card = IndexModel.PageUrl(session.Id);
         // It waited on the phone, maybe for hours: the athlete is told it arrived.
         if (Request.Headers.ContainsKey(AppliedOnce.Queued))

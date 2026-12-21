@@ -26,6 +26,9 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
     /// <summary>The PRs the save that landed here has recorded, told once (#545).</summary>
     public IReadOnlyList<IndexModel.Recorded> PrsRecorded { get; private set; } = [];
 
+    /// <summary>The lifts a WOD set of this session raised a PR to attempt for, told once after the save (#875).</summary>
+    public IReadOnlyList<Prs.PrTryLine> PrsToTry { get; private set; } = [];
+
     /// <summary>The comparison of each attempt of a benchmark of the session with the athlete's previous ones (#9), in the order of its parts.</summary>
     public IReadOnlyList<ComparisonView> Comparisons { get; private set; } = [];
 
@@ -43,6 +46,7 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
         Marked = TempData["BenchmarkMarked"] as string;
         Today = await clock.Today();
         PrsRecorded = await IndexModel.LoadRecorded(db, TempData);
+        PrsToTry = await IndexModel.LoadToTry(db, catalogue, TempData, Today);
         Row = (await IndexModel.Of(db, catalogue, benchmarks, settings, User.AthleteId()!.Value, [session]))[0];
         if (!session.IsPlanned && Row.Parts.Any(p => p.BenchmarkKey is not null))
         {
