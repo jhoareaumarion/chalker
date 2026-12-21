@@ -1,6 +1,6 @@
-# 0060. A lift line of a WOD or a Renfo becomes a record at its rep count; a set of 1 to 10 reps gives an Epley estimate, offered as a PR to attempt
+# 0060. A Renfo set of a lift becomes a record at its rep count; a WOD line, counted as 5 reps at most, and any set of 1 to 10 reps give an Epley estimate, offered as a PR to attempt
 
-- Status: proposed; the owner answered its questions on 2026-12-21 (#882): 10 reps for every set, WOD included; Force sets feed rule 2; no PR to attempt without a record; 12 weeks, 2.5 kg and 3 lines kept; « PR à tenter » is a block of its own
+- Status: accepted by the owner on 2026-12-21 (#882), after answering its questions: 10 reps for Renfo and Force sets; Force sets feed rule 2; no PR to attempt without a record; 12 weeks, 2.5 kg and 3 lines kept; « PR à tenter » is a block of its own; a WOD line is split in ways Chalker does not know, so it never makes a record and counts as 5 reps at most (option A)
 - Date: 2026-12-21
 - Issues: #871, for #872, #873, #874 and #875 (epic #870)
 - Amends: [0045](0045-pr-session-and-pr-offers.md) (« movement lines of a WOD or a Renfo never count ») and [0048](0048-home-page-of-the-day.md) (a block « PR à tenter » in the order of the page, and the retest question); uses the estimate of [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md) (Epley, as amended by #463)
@@ -14,6 +14,8 @@ The owner asked on 2026-12-21 (#870):
 - with no 5RM, or a 5RM under 100 kg, the WOD's 5 × 100 kg becomes the 5RM;
 - with a 1RM or a 3RM, Epley estimates them from the set. An estimate above the current PR shows beside it: the real value and the estimated one;
 - a section of the home page lists the PRs worth attempting next, to plan or to ignore.
+
+The owner then pointed out (2026-12-21) that **a WOD line can be paced and split**: 12 Clean and jerks of a For Time may be done as 3 × 4, 2 × 6 or singles. Chalker stores the reps of the line, never how they were split. A Renfo or Force set is one set done in one go.
 
 What Chalker has:
 
@@ -35,7 +37,7 @@ Two athletes, 12 done sessions since 2026-12-05. There are 24 sets of a lift wit
 
 With the rules below:
 
-- **Rule 1 would create one record.** The owner's Strict press 5RM of 30 kg, from the Renfo of 2026-12-14. The owner's own example, the AMRAP of 2026-12-18 with 5 × 100 kg of Deadlift, creates nothing: their 5RM is 110 kg. The Bench press 5 × 45 kg of 2026-12-21 equals the 5RM; it is not heavier.
+- **Rule 1 would create one record.** The owner's Strict press 5RM of 30 kg, from the Renfo of 2026-12-14. The owner's own example, the AMRAP of 2026-12-18 with 5 × 100 kg of Deadlift, is a WOD line, which never makes a record; their 5RM is 110 kg anyway. The Renfo Bench press 5 × 45 kg of 2026-12-21 equals the 5RM; it is not heavier.
 - **Rule 2 would list no PR to attempt.** No estimate reaches a PR + 2.5 kg. The Deadlift set gives a 1RM of 115 kg against a record of 135 kg.
 - **Without the limit of 10 reps**, the Renfo set of 12 × 30 kg of Strict press of 2026-12-07 would give a 1RM of 40 kg (42.0 rounded down) against the record of 35 kg. Either Epley overestimates at 12 reps, or the 1RM of September is out of date. The two cannot be told apart, and the literature says not to use the equations there (below).
 
@@ -51,11 +53,11 @@ The research of ADR 0045 is in [lift-links.md](../../reference/lift-links.md#pre
 - The reps-at-%1RM relationship varies widely between individuals [21].
 - Epley is accurate enough at 3 to 5 reps. It is not validated on the Olympic lifts.
 
-A set inside a WOD or a Renfo is rarely taken to failure, and it often comes after other movements. Both make the estimate low, not high. Rule 2 errs on the side of a PR the athlete can attempt.
+A set inside a WOD or a Renfo is rarely taken to failure, and it often comes after other movements. Both make the estimate low, not high. The split of a WOD line works the other way: 12 reps done as 3 × 4 read as 12 would make the estimate far too high. Counting a WOD line as 5 reps at most removes the large error; a line split below 5 still reads about 3 % high for sets of 4 and 13 % for singles, which the PR attempt settles.
 
 ## Decision
 
-### The lines that count
+### The sets that count
 
 A **set of a movement line** counts when all of the following hold:
 
@@ -67,28 +69,32 @@ A **set of a movement line** counts when all of the following hold:
 
 A buy-in set counts like any other.
 
+**A WOD set (AMRAP, For Time, EMOM) counts as `min(reps, 5)` reps**, whatever its reps, because it may have been split (owner, 2026-12-21). **It never becomes a record**: it only feeds rule 2. A Renfo set counts its real reps, and is the only line that feeds rule 1.
+
 A Force set keeps ADR 0045's rules (not a warm-up, not failed). Free text in a part's description never counts.
 
 ### Rule 1: a record at the same rep count
 
-**A counted set of exactly 1, 3 or 5 reps becomes a record as a Force set does** (ADR 0045, « Automatic PRs »):
+**A Renfo set of exactly 1, 3 or 5 reps becomes a record as a Force set does** (ADR 0045, « Automatic PRs »):
 
 - per lift and rep count, the heaviest set, Force sets and lines together, strictly heavier than the PR among the records performed on or before the session's date, or with no record at that rep count;
 - performed on the session's date, linked to the session by `rep_max_records.session_id`, in the transaction of the save;
 - kept in step when the session is saved again, deleted with it;
 - listed on the page after the save, celebrated by the notification of 19:00, and marked « PR » in the session view on the line's set.
 
-Example: no 5RM of Deadlift, then a For Time with 5 × 100 kg of Deadlift → a 5RM of 100 kg, dated the session's day.
+Example: no 5RM of Deadlift, then a Renfo with a set of 5 × 100 kg of Deadlift → a 5RM of 100 kg, dated the session's day. The same 5 × 100 kg in a For Time records nothing: it is a PR to attempt if a record exists (rule 2), and the record comes from the attempt.
 
 Each rep count is independent, as in ADR 0045: a set of 5 never becomes a 3RM or a 1RM by itself. That is rule 2's job.
 
-**Sessions saved before this change** are never recorded by themselves. Their counted sets join « PR trouvés » (`PrOffers.Of`) beside the Force sets, with « Ajouter » and « Ignorer ». « Ignorer » sets **`part_movements.pr_declined`**, as `strength_sets.pr_declined` does for a Force set.
+**Sessions saved before this change** are never recorded by themselves. Their Renfo sets that would have been recorded join « PR trouvés » (`PrOffers.Of`) beside the Force sets, with « Ajouter » and « Ignorer ». « Ignorer » sets **`part_movements.pr_declined`**, as `strength_sets.pr_declined` does for a Force set.
 
 ### Rule 2: an estimate at the other rep counts
 
 **`PrAttempts` is computed on each view, never stored.** It is a new domain function; ADR 0045's ramp computation keeps its own name in the code.
 
-- **Sets read:** every counted set of 1 to **10 reps** (rule 1's lines, and Force sets that are neither a warm-up nor failed) of a done session in the last **12 weeks**, in the athlete's zone (ADR 0043).
+- **Sets read**, from the done sessions of the last **12 weeks**, in the athlete's zone (ADR 0043):
+  - every WOD set that counts, as `min(reps, 5)` reps;
+  - every Renfo set that counts, and every Force set that is neither a warm-up nor failed, of 1 to **10 reps**.
 - **The estimate:** `e1RM = load × (1 + reps / 30)`. For n = 1, 3 and 5, `e1RM / (1 + n / 30)`, rounded **down** to 2.5 kg, as the estimate of ADR 0045.
 - **A PR to attempt** is a lift and a rep count n where:
   - the athlete has a record at n;
@@ -101,7 +107,9 @@ Each rep count is independent, as in ADR 0045: a set of 5 never becomes a 3RM or
 
 Example: 1RM of Deadlift 110 kg, 3RM 100 kg. A WOD with 5 × 100 kg gives an e1RM of 116.7 kg. That makes a 1RM ≈ 115 kg and a 3RM ≈ 105 kg (106.1 rounded down), and both are PRs to attempt.
 
-Rule 1 and rule 2 can come from the same set. With a 5RM of 90 kg and a 1RM of 110 kg, 5 × 100 kg records a 5RM of 100 kg and offers a 1RM ≈ 115 kg.
+Example in a WOD: 12 × 100 kg of Deadlift in a For Time reads as 5 × 100 kg, so the same 1RM ≈ 115 kg, not 140 kg.
+
+Rule 1 and rule 2 can come from the same Renfo set. With a 5RM of 90 kg and a 1RM of 110 kg, a Renfo set of 5 × 100 kg records a 5RM of 100 kg and offers a 1RM ≈ 115 kg.
 
 ### Beside the PR
 
@@ -127,11 +135,11 @@ Unlike the retest question, the block is shown even when a plan is dated today o
 
 - `part_movements.pr_declined` boolean, not null, false by default.
 - `pr_attempt_dismissals`: `id` uuid primary key; `athlete_id` uuid not null, references `athletes(id)`; `movement_id` uuid not null, references `movements(id)`; `reps` smallint not null, 1, 3 or 5; `estimate_kg` numeric(5,2) not null; `created_at` timestamptz not null. Unique on (`athlete_id`, `movement_id`, `reps`).
-- `features.md` and `data-model.md` no longer say that a line's load never creates a record.
+- `features.md` and `data-model.md` say that a Renfo set's load can create a record, a WOD line's never.
 
 Each story adds the columns it uses in its own migration, with their defaults; no data is moved.
 
-The constants are conventions of `PrAttempts`: 10 reps, 3 reps for a `drop` lift, 12 weeks, 2.5 kg and 3 lines. Changing one needs no new ADR.
+The constants are conventions of `PrAttempts`: 10 reps, 5 reps for a WOD set, 3 reps for a `drop` lift, 12 weeks, 2.5 kg and 3 lines. Changing one needs no new ADR.
 
 ## Alternatives considered
 
@@ -139,13 +147,15 @@ The constants are conventions of `PrAttempts`: 10 reps, 3 reps for a `drop` lift
 - **No rep limit, or 15**: in the owner's data, 11 of 24 sets have 12 reps or more. At 12 reps, Strict press would give 40 kg against a 1RM of 35 kg. The literature advises against the equations above 10 reps [19].
 - **Storing estimates**: they change with each record and each session. Derived, they cannot drift, as `PrOffers` and `PrRetests`.
 - **A list at the top of Mes PR**: the first version of this ADR, as Mes PR already holds the retest question. The owner preferred a section of its own (2026-12-21), the « Pending PRs » of their request.
-- **A lower rep limit (6) for sets done in a WOD**: dropped (owner, 2026-12-21). A WOD set is rarely to failure and comes after other movements, so its estimate errs low; a lower limit would only hide PRs to attempt.
+- **A lower rep limit (6) for sets done in a WOD**: dropped (owner, 2026-12-21); a limit hides a set, while the cap of 5 reads it at a rep count it has likely been done at.
+- **A WOD line makes a record too, at 5RM at most** (option B): the owner's first request. A split Chalker cannot see would make records that were never done in one set, to delete by hand. A record stays a fact; a WOD gives an estimate.
+- **Asking the split on the line** (« en séries de … »): one more field on every WOD, left empty during a session.
 - **Brzycki or the NSCA table**: a second formula beside ADR 0020's single estimate (ADR 0021 already rejected it).
 
 ## Consequences
 
-- #873 builds rule 1: counted lines in the automatic record and in « PR trouvés », the « PR » mark on a line's set, `part_movements.pr_declined`.
-- #874 builds `PrAttempts` and its display beside the PR.
-- #875 builds the block « PR à tenter », « Prévoir », « Ignorer », `pr_attempt_dismissals`, and hides #614's question while the block is shown. ADR 0048's order of the page gains the block; its status line says so once this ADR is accepted.
-- A set typed wrong in a WOD now becomes a record, as a Force set already can. It is deleted from the lift page, and the athlete corrects the set (ADR 0045).
+- #873 builds rule 1: Renfo sets in the automatic record and in « PR trouvés », the « PR » mark on a Renfo set, `part_movements.pr_declined`.
+- #874 builds `PrAttempts`, with the cap of WOD sets, and its display beside the PR.
+- #875 builds the block « PR à tenter », « Prévoir », « Ignorer », `pr_attempt_dismissals`, and hides #614's question while the block is shown. ADR 0048's order of the page gains the block.
+- A set typed wrong in a Renfo now becomes a record, as a Force set already can; a WOD set never does. It is deleted from the lift page, and the athlete corrects the set (ADR 0045).
 - An athlete whose PR is out of date sees nothing from sets of more than 10 reps. The retest question still covers the age of a PR.
