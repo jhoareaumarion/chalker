@@ -528,6 +528,9 @@
   <data name="Composition.Table" xml:space="preserve">
     <value>Masse grasse et masse musculaire des 90 derniers jours</value>
   </data>
+  <data name="Apps.Add" xml:space="preserve">
+    <value>Connecter une appli ou un appareil</value>
+  </data>
   <data name="Withings.Name" xml:space="preserve">
     <value>Withings</value>
   </data>

@@ -524,6 +524,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .app-icon { width: 2.5rem; height: 2.5rem; }
 }
 
+/* The apps catalogue (#855): one tile per app, in a grid of 15 rem tiles. The initial stands for an app without a logo;
+   a tile that is not available yet (« Bientôt ») is dashed and flat. */
+.app-initial { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border: var(--border) solid var(--line-soft); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink); font-weight: 700; font-size: var(--text-md); }
+.app-tiles { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+.app-tile { position: relative; display: flex; flex-direction: column; gap: var(--s2); }
+.app-tile-head { display: flex; align-items: center; gap: var(--s3); }
+.app-tile-head h3 { margin: 0; min-width: 0; }
+.app-tile.is-soon { border-style: dashed; box-shadow: none; }
+.app-tile.is-soon .app-initial { border-style: dashed; }
+.app-tile-foot { margin-top: auto; display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); }
+
 /* Definition lists (details of a part, of a profile) ------------------ */
 .dl { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); gap: var(--s2) var(--s3); }
 .dl dt { color: var(--ink-2); font-size: var(--text-sm); padding-top: 2px; }

@@ -65,7 +65,7 @@
 {
 @* « Applis et appareils » (#832): one row for each application; the whole row is one link. Absent without Open Wearables. *@
 <section class="stack-sm" aria-labelledby="h-connections">
-<h2 id="h-connections">@T["Apps.Title"]</h2>
+<div class="section-head"><h2 id="h-connections">@T["Apps.Title"]</h2><a class="btn btn-ghost btn-icon" href="/profile/apps" aria-label="@T["Apps.Add"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a></div>
 <ul class="list">
 <li><a class="row" href="@(withings.Connected || withings.Status == WithingsStatus.Lost ? "/profile/withings" : "/profile/withings/connect")"><img class="app-icon" src="~/assets/withings.png" asp-append-version="true" alt="" width="40" height="40"><span class="row-main"><span class="row-title">@T["Withings.Name"]</span><br><span class="muted small">
 @if (withings.Status == WithingsStatus.Lost)

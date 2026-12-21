@@ -1,0 +1,62 @@
+@page "/profile/apps"
+@model AppsModel
+@inject IStringLocalizer<Profile> P
+@inject IStringLocalizer<Apps> T
+@{
+    ViewData["Title"] = T["Title"].Value;
+    ViewData["Nav"] = "profile";
+    var shown = Model.Tiles.Count;
+}
+@* The apps catalogue (#855). A search is a GET: it works without script. « Bientôt » tiles are plain: not links, not focusable. *@
+<div class="stack">
+<partial name="_SettingsTitle" model='T["Title"].Value' />
+<p>@T["Intro"]</p>
+<form method="get" class="filter" role="search">
+<div class="field"><label for="q">@T["Search.Label"]</label><input class="input" type="search" id="q" name="q" value="@Model.Filter" maxlength="60" autocomplete="off"></div>
+<button type="submit" class="btn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-search"/></svg><span class="visually-hidden">@T["Search.Submit"]</span></button>
+</form>
+@if (Model.Filter is not null)
+{
+<p role="status">@(shown switch
+{
+    0 => T["Search.None", Model.Filter],
+    1 => T["Search.One", AppsModel.Entries.Count, Model.Filter],
+    _ => T["Search.Some", shown, AppsModel.Entries.Count, Model.Filter],
+}) <a href="/profile/apps">@T["Search.Clear"]</a></p>
+}
+@if (shown > 0)
+{
+<ul class="app-tiles">
+@foreach (var tile in Model.Tiles)
+{
+<li class="app-tile card@(tile.Status == AppsModel.AppStatus.Soon ? " is-soon" : " card-link")"><div class="app-tile-head">
+@if (tile.Entry.Icon is { } icon)
+{
+<img class="app-icon" src="~/@icon" asp-append-version="true" alt="" width="40" height="40">
+}
+else
+{
+<span class="app-initial" aria-hidden="true">@tile.Name[..1]</span>
+}
+<h3>@if (tile.Status == AppsModel.AppStatus.Connectable){<a class="stretched" href="@tile.Entry.ConnectPath">@tile.Name</a>}else{@tile.Name}</h3>
+</div>
+<p class="muted small">@tile.Brings</p>
+<div class="app-tile-foot">
+@switch (tile.Status)
+{
+    case AppsModel.AppStatus.Connectable:
+<span class="btn btn-sm">@T["Connect"]</span>
+        break;
+    case AppsModel.AppStatus.Soon:
+<span class="tag">@T["Soon"]</span>
+        break;
+    default:
+<span class="tag"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Connected"]</span><a class="stretched" href="/profile">@T["SeeInProfile"]</a>
+        break;
+}
+</div>
+</li>
+}
+</ul>
+}
+</div>
