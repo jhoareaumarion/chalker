@@ -214,7 +214,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-fig { margin: 0; }
 .prep-fig-name { font-size: var(--text-sm); color: var(--ink-2); }
 .prep-look-a .prep-band { fill: var(--info); fill-opacity: 0.2; stroke: var(--info); stroke-width: 1; }
-.prep-look-b .prep-band { fill: var(--accent); fill-opacity: 0.45; stroke: var(--accent-edge); stroke-width: 1; }
 .prep-edge { fill: var(--ink); font-weight: 700; }
 .prep-track { fill: var(--bg); stroke: var(--line-soft); stroke-width: 1; }
 .prep-fill { fill: var(--ink-2); }
