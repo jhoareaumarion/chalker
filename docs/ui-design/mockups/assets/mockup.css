@@ -213,22 +213,16 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .run-start-title { font-size: var(--text-2xl); }
 .prep-fig { margin: 0; }
 .prep-fig-name { font-size: var(--text-sm); color: var(--ink-2); }
-.prep-chart { display: block; width: 100%; height: auto; overflow: visible; }
-.prep-fig-value { font-size: var(--text-sm); }
-.prep-track { fill: var(--bg); stroke: var(--line-soft); stroke-width: 1; }
-.prep-look-a .prep-band { fill: var(--info); fill-opacity: 0.2; stroke: var(--info); stroke-width: 1.5; }
+.prep-look-a .prep-band { fill: var(--info); fill-opacity: 0.2; stroke: var(--info); stroke-width: 1; }
 .prep-look-a .prep-band-label { fill: var(--info); font-weight: 700; }
-.prep-look-b .prep-band { fill: var(--accent); fill-opacity: 0.45; stroke: var(--accent-edge); stroke-width: 1.5; }
+.prep-look-b .prep-band { fill: var(--accent); fill-opacity: 0.45; stroke: var(--accent-edge); stroke-width: 1; }
 .prep-look-b .prep-band-label { fill: var(--ink); font-weight: 700; }
-.prep-night { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.prep-fig-value { font-size: var(--text-sm); }
 .prep-nights { stroke-width: 1.5; }
 .prep-mean { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .prep-fill { fill: var(--ink-2); }
-.prep-usual { stroke: var(--ink); stroke-width: 2; }
-.prep-usual { stroke-dasharray: 3 2; }
-.prep-dot { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
-.prep-label { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
-.prep-value { fill: var(--ink); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.prep-on-fill { fill: var(--surface); }
+.prep-usual { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 2; }
 .prep-actions { display: grid; gap: var(--s2); }
 .prep-off h3, .prep-off p { color: var(--ink-2); text-decoration: line-through; }
 .adj { white-space: nowrap; }
