@@ -1,0 +1,10 @@
+/* Mockup of the weight beside the PRs (#888, ADR 0059): the ratio of a record, its « Meilleur rapport » tag and the
+   line of a PR session. Everything else is chalker.css: records, tags, the chart of a PR session, the seg bar of
+   « Sexe ». The new pieces are hooked by data-weight attributes; with #890 and #891 they become classes of chalker.css. */
+
+/* The ratio of a record: a row of its own under the load and the date, the width of the record. */
+[data-weight="ratio"] { grid-column: 1 / -1; }
+
+/* The line of a PR session: an info icon and the sentence, in secondary text, no colour. */
+[data-weight="context"] { display: flex; align-items: flex-start; gap: var(--s1); color: var(--ink-2); }
+[data-weight="context"] .icon { flex: none; margin-top: .1rem; }
