@@ -5,16 +5,19 @@ using Chalker.Domain;
 
 namespace Chalker.Web.Operations;
 
-/// <summary>The state of an athlete's Withings connection as Open Wearables gives it (ADR 0058).</summary>
+/// <summary>The state of an athlete's connection to an app as Open Wearables gives it (ADR 0058).</summary>
 /// <param name="Status"><c>active</c>, <c>revoked</c> or <c>expired</c>.</param>
-/// <param name="LastSyncedAt">The last time Open Wearables read Withings; null before the first one.</param>
-internal sealed record WithingsConnection(string Status, DateTimeOffset? LastSyncedAt)
+/// <param name="LastSyncedAt">The last time Open Wearables read the app; null before the first one.</param>
+internal sealed record AppConnection(string Status, DateTimeOffset? LastSyncedAt)
 {
     public bool Active => Status == "active";
 }
 
-/// <summary>What Open Wearables answered about a connection: the connection, none, or no answer.</summary>
-internal sealed record ConnectionRead(bool Answered, WithingsConnection? Connection);
+/// <summary>What Open Wearables answered about the connections: by provider, or no answer.</summary>
+internal sealed record ConnectionsRead(bool Answered, IReadOnlyDictionary<string, AppConnection> Connections)
+{
+    public AppConnection? Of(WearableApp app) => Connections.GetValueOrDefault(app.Key);
+}
 
 /// <summary>
 /// The calls Chalker makes to Open Wearables 0.11.0 (ADR 0058; the contract is in a comment of #832). The user's
@@ -31,10 +34,10 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
     /// <summary>Creating a user and asking for the consent address.</summary>
     public static readonly TimeSpan ShortTimeout = TimeSpan.FromSeconds(10);
 
-    /// <summary>Handing the code over: Open Wearables exchanges it with Withings meanwhile.</summary>
+    /// <summary>Handing the code over: Open Wearables exchanges it with the provider meanwhile.</summary>
     public static readonly TimeSpan HandOverTimeout = TimeSpan.FromSeconds(25);
 
-    /// <summary>Deletions call Withings first and can take over a minute.</summary>
+    /// <summary>Deletions call the providers first and can take over a minute.</summary>
     public static readonly TimeSpan DeleteTimeout = TimeSpan.FromSeconds(120);
 
     /// <summary>One page of weigh-ins, read in the background.</summary>
@@ -59,10 +62,10 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
         return answer?.Id;
     }
 
-    /// <summary>The consent page of Withings for this user, and the single-use state that comes back with its answer. Null on failure.</summary>
-    public async Task<(Uri Url, string State)?> Authorize(Guid user, Uri returnUrl, CancellationToken cancellationToken)
+    /// <summary>The consent page of the app for this user, and the single-use state that comes back with its answer. Null on failure.</summary>
+    public async Task<(Uri Url, string State)?> Authorize(WearableApp app, Guid user, Uri returnUrl, CancellationToken cancellationToken)
     {
-        using var request = Request(HttpMethod.Get, $"/api/v1/oauth/withings/authorize?user_id={user}&redirect_uri={Uri.EscapeDataString(returnUrl.AbsoluteUri)}");
+        using var request = Request(HttpMethod.Get, $"/api/v1/oauth/{app.Key}/authorize?user_id={user}&redirect_uri={Uri.EscapeDataString(returnUrl.AbsoluteUri)}");
         var answer = await Send<Authorization>(request, "ask for the consent address", ShortTimeout, HttpStatusCode.OK, cancellationToken);
         if (answer is null || string.IsNullOrEmpty(answer.State)
             || !Uri.TryCreate(answer.AuthorizationUrl, UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps)
@@ -74,12 +77,12 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
     }
 
     /// <summary>
-    /// Hands the answer of Withings over to Open Wearables, without following its redirect. Only a 303 to the return
+    /// Hands the answer of the app over to Open Wearables, without following its redirect. Only a 303 to the return
     /// address Chalker gave is a success; any other answer, or none, is a failure.
     /// </summary>
-    public async Task<bool> HandOver(string code, string state, Uri returnUrl, CancellationToken cancellationToken)
+    public async Task<bool> HandOver(WearableApp app, string code, string state, Uri returnUrl, CancellationToken cancellationToken)
     {
-        using var request = Request(HttpMethod.Get, $"/api/v1/oauth/withings/callback?code={Uri.EscapeDataString(code)}&state={Uri.EscapeDataString(state)}");
+        using var request = Request(HttpMethod.Get, $"/api/v1/oauth/{app.Key}/callback?code={Uri.EscapeDataString(code)}&state={Uri.EscapeDataString(state)}");
         using var timeout = Timeout(HandOverTimeout, cancellationToken);
         try
         {
@@ -87,30 +90,32 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
             var success = response.StatusCode == HttpStatusCode.SeeOther && response.Headers.Location?.OriginalString == returnUrl.AbsoluteUri;
             if (!success)
             {
-                logger.LogWarning("Open Wearables did not connect Withings: it answered {Status}", (int)response.StatusCode);
+                logger.LogWarning("Open Wearables did not connect {App}: it answered {Status}", app.Name, (int)response.StatusCode);
             }
 
             return success;
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
-            logger.LogWarning("Open Wearables did not connect Withings: {Reason}", e.GetType().Name);
+            logger.LogWarning("Open Wearables did not connect {App}: {Reason}", app.Name, e.GetType().Name);
             return false;
         }
     }
 
-    /// <summary>The user's Withings connection, if any; <c>Answered</c> is false when Open Wearables did not answer in time.</summary>
-    public async Task<ConnectionRead> Withings(Guid user, CancellationToken cancellationToken)
+    /// <summary>The user's connections, by provider, in one call; <c>Answered</c> is false when Open Wearables did not answer in time.</summary>
+    public async Task<ConnectionsRead> Connections(Guid user, CancellationToken cancellationToken)
     {
         using var request = Request(HttpMethod.Get, $"/api/v1/users/{user}/connections");
         var connections = await Send<List<Connection>>(request, "read the connections", ReadTimeout, HttpStatusCode.OK, cancellationToken);
         if (connections is null)
         {
-            return new(false, null);
+            return new(false, new Dictionary<string, AppConnection>());
         }
 
-        var withings = connections.FirstOrDefault(c => c.Provider == "withings");
-        return new(true, withings is null ? null : new WithingsConnection(withings.Status ?? "", withings.LastSyncedAt));
+        return new(true, connections
+            .Where(c => c.Provider is not null)
+            .GroupBy(c => c.Provider!)
+            .ToDictionary(g => g.Key, g => new AppConnection(g.First().Status ?? "", g.First().LastSyncedAt)));
     }
 
     /// <summary>
@@ -159,9 +164,9 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
         return null;
     }
 
-    /// <summary>Deletes the user's Withings data and tokens; the connection stays, revoked. True when done (a 404 counts as done).</summary>
-    public Task<bool> DeleteWithingsData(Guid user, CancellationToken cancellationToken) =>
-        Delete($"/api/v1/users/{user}/connections/withings/data", "delete the Withings data", cancellationToken);
+    /// <summary>Deletes the user's data and tokens of the app; the connection stays, revoked. True when done (a 404 counts as done).</summary>
+    public Task<bool> DeleteData(WearableApp app, Guid user, CancellationToken cancellationToken) =>
+        Delete($"/api/v1/users/{user}/connections/{app.Key}/data", $"delete the {app.Name} data", cancellationToken);
 
     /// <summary>Deletes the user with all its connections and data. True when done (a 404 counts as done).</summary>
     public Task<bool> DeleteUser(Guid user, CancellationToken cancellationToken) =>

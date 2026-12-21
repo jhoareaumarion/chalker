@@ -12,7 +12,7 @@ namespace Chalker.Web.Pages.Profile;
 /// (case and accents ignored, as the lift catalogue). Tiles come in three groups: connectable, « Bientôt », already
 /// connected; alphabetical inside each. Adding an app is one entry of <see cref="Entries"/> and its two resource keys.
 /// </summary>
-internal sealed class AppsModel(ChalkerDbContext db, ChalkerSettings settings, WithingsAccount account, IStringLocalizer<Apps> t) : SettingsPageModel(db)
+internal sealed class AppsModel(ChalkerDbContext db, ChalkerSettings settings, WearablesAccount account, IStringLocalizer<Apps> t) : SettingsPageModel(db)
 {
     public enum AppStatus
     {
@@ -31,8 +31,8 @@ internal sealed class AppsModel(ChalkerDbContext db, ChalkerSettings settings, W
     /// <summary>Every app, in no particular order: the page sorts them.</summary>
     internal static readonly IReadOnlyList<Entry> Entries =
     [
-        new("Withings", "/profile/withings/connect", "assets/withings.png"),
-        new("Polar"),
+        new("Withings", WearableApp.Withings.ConnectPath, WearableApp.Withings.Icon),
+        new("Polar", WearableApp.Polar.ConnectPath),
         new("Strava"),
         new("Garmin"),
         new("Google Fit"),
@@ -60,8 +60,7 @@ internal sealed class AppsModel(ChalkerDbContext db, ChalkerSettings settings, W
             Filter = Filter[..QueryMaxLength];
         }
 
-        var withings = await account.State(athlete, HttpContext.RequestAborted);
-        var connected = withings.Connected || withings.Status == WithingsStatus.Lost ? new HashSet<string> { "Withings" } : [];
+        var connected = (await account.States(athlete, HttpContext.RequestAborted)).Where(s => s.Listed).Select(s => s.App.Name).ToHashSet();
         var key = Filter is null ? "" : MovementChoices.SearchKey(Filter);
         Tiles = [.. Entries
             .Select(e => new Tile(e, t[e.Key + ".Name"].Value, t[e.Key + ".Brings"].Value, connected.Contains(e.Key) ? AppStatus.Connected : e.ConnectPath is null ? AppStatus.Soon : AppStatus.Connectable))

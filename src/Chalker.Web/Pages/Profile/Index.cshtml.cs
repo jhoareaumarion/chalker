@@ -10,29 +10,33 @@ namespace Chalker.Web.Pages.Profile;
 internal sealed record SettingsRow(string Url, string Title, string Values);
 
 /// <summary>The profile: the menu of the settings pages, with the current value of each (#363).</summary>
-internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettings settings, SkillCatalogue skills, WithingsAccount withings) : SettingsPageModel(db)
+internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettings settings, SkillCatalogue skills, WearablesAccount wearables) : SettingsPageModel(db)
 {
-    /// <summary>The state of Withings (#832); null when Open Wearables is not configured, and then nothing names Withings.</summary>
-    public WithingsState? Withings { get; private set; }
+    /// <summary>
+    /// The state of each app of Open Wearables (#832, #862), with its last sync in the athlete's time zone; empty when
+    /// Open Wearables is not configured, and then nothing names an app.
+    /// </summary>
+    public IReadOnlyList<(ConnectionState State, DateTimeOffset? SyncedAt)> Apps { get; private set; } = [];
 
-    /// <summary>The last sync of Open Wearables, in the athlete's time zone.</summary>
-    public DateTimeOffset? WithingsSyncedAt { get; private set; }
-
-    /// <summary>How the way back from Withings, or « Déconnecter », ended: connected, refused, failed or disconnected.</summary>
-    [BindProperty(SupportsGet = true, Name = "withings")]
-    public string? WithingsReturn { get; set; }
+    /// <summary>The apps Profil lists: connected, or whose access was lost.</summary>
+    public IEnumerable<(ConnectionState State, DateTimeOffset? SyncedAt)> Listed => Apps.Where(a => a.State.Listed);
 
     /// <summary>
-    /// The message about Withings, from the state Open Wearables gives rather than from the address alone (#832): a
-    /// return that says connected shows nothing unless it is, and a failure that ended connected says connected.
+    /// The messages about the apps, from the state Open Wearables gives rather than from the address alone (#832): a
+    /// return that says connected shows nothing unless it is, and a failure that ended connected says connected. How
+    /// the way back, or « Déconnecter », ended is in <c>?withings=</c> or <c>?polar=</c>: connected, refused, failed or
+    /// disconnected.
     /// </summary>
-    public (string Key, string Kind)? WithingsMessage => (WithingsReturn, Withings?.Connected) switch
+    public IEnumerable<(string Key, string Kind)> AppMessages => Apps
+        .Select(a => Message(a.State.App.Name, Request.Query[a.State.App.Key].ToString(), a.State.Connected))
+        .OfType<(string, string)>();
+
+    private static (string Key, string Kind)? Message(string app, string outcome, bool connected) => (outcome, connected) switch
     {
-        (_, null) => null,
-        ("connected" or "refused" or "failed", true) => ("Withings.Connected", "success"),
-        ("refused", false) => ("Withings.Refused", "info"),
-        ("failed", false) => ("Withings.Failed", "error"),
-        ("disconnected", false) => ("Withings.Disconnected", "success"),
+        ("connected" or "refused" or "failed", true) => (app + ".Connected", "success"),
+        ("refused", false) => (app + ".Refused", "info"),
+        ("failed", false) => (app + ".Failed", "error"),
+        ("disconnected", false) => (app + ".Disconnected", "success"),
         _ => null,
     };
 
@@ -119,11 +123,16 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
 
         if (settings.Wearables is not null)
         {
-            Withings = await withings.State(athlete, HttpContext.RequestAborted);
-            WithingsSyncedAt = Withings.LastSyncedAt is { } synced ? await clock.ToLocal(synced) : null;
+            var apps = new List<(ConnectionState, DateTimeOffset?)>();
+            foreach (var state in await wearables.States(athlete, HttpContext.RequestAborted))
+            {
+                apps.Add((state, state.LastSyncedAt is { } synced ? await clock.ToLocal(synced) : null));
+            }
+
+            Apps = apps;
         }
 
-        Reset = new(await ResetCounts.Of(Db, skills), Refused: false, Withings: settings.Wearables is not null && athlete.WearablesUserId is not null);
+        Reset = new(await ResetCounts.Of(Db, skills), Refused: false, Wearables: settings.Wearables is not null && athlete.WearablesUserId is not null);
         DisplayName = athlete.DisplayName;
         JoinedAt = await clock.ToLocal(athlete.JoinedAt);
         Zone = (await clock.Zone()).Id;

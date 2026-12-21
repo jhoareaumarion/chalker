@@ -1,0 +1,26 @@
+@page "/profile/{app:regex(^(withings|polar)$)}/disconnect"
+@model AppDisconnectModel
+@inject IStringLocalizer<Profile> T
+@{
+    var name = Model.App.Name;
+    ViewData["Title"] = T[name + ".Disconnect"].Value;
+    ViewData["Nav"] = "profile";
+}
+<form method="post" class="stack-lg">
+<div class="back-title">
+<partial name="_Back" model='"/profile"' />
+<h1>@T[name + ".Disconnect.Title"]</h1>
+</div>
+@if (Model.Failed)
+{
+<div class="alert alert-error" role="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T[name + ".Disconnect.Error"]</p></div>
+}
+<div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body stack-sm">
+<p>@T[name + ".Disconnect.Stops"]</p>
+<p>@T[name + ".Disconnect.Access"]</p>
+</div></div>
+<div class="actionbar">
+<a class="btn btn-ghost" href="/profile">@T["Reset.Cancel"]</a>
+<button type="submit" class="btn btn-danger-solid">@T["Disconnect.Submit"]</button>
+</div>
+</form>

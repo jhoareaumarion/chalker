@@ -207,8 +207,14 @@ public class SecurityTests(PostgresServer postgres) : IAsyncLifetime
             .OfType<RouteEndpoint>()
             .Select(e => "/" + e.RoutePattern.RawText!.TrimStart('/'))
             .Distinct()
-            .Select(pattern => (pattern, Regex.Replace(pattern, @"\{[^}]+\}", m => m.Value.Contains(":int", StringComparison.Ordinal) ? "404" : Guid.NewGuid().ToString())))
+            .Select(pattern => (pattern, Regex.Replace(pattern, @"\{[^}]+\}", Sample)))
             .ToList();
+
+    /// <summary>A value the parameter's constraint accepts: a number, the first choice of a list (<c>regex(^(a|b)$)</c>, #862), or a Guid.</summary>
+    private static string Sample(Match parameter) =>
+        parameter.Value.Contains(":int", StringComparison.Ordinal) ? "404"
+        : Regex.Match(parameter.Value, @"regex\(\^\((\w+)\|") is { Success: true } choice ? choice.Groups[1].Value
+        : Guid.NewGuid().ToString();
 
     private static Task<HttpResponseMessage> Send(HttpClient client, HttpMethod method, string path, bool htmx = false)
     {

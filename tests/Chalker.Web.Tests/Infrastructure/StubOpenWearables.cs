@@ -15,6 +15,7 @@ public sealed class StubOpenWearables : HttpMessageHandler
     public const string Key = "stub-wearables-key-0123456789";
     public const string BaseUrl = "http://open-wearables.test:8000";
     public const string Consent = "https://account.withings.com/oauth2_user/authorize2?client_id=x&state=";
+    public const string PolarConsent = "https://flow.polar.com/oauth2/authorization?response_type=code&client_id=x&scope=accesslink.read_all&state=";
 
     private readonly ConcurrentQueue<Sent> _requests = new();
     private int _states;
@@ -28,6 +29,14 @@ public sealed class StubOpenWearables : HttpMessageHandler
 
     /// <summary>The Withings connection of each user: status and last sync; absent means none.</summary>
     public ConcurrentDictionary<Guid, (string Status, DateTimeOffset? LastSyncedAt)> Connections { get; } = new();
+
+    /// <summary>The Polar connection of each user (#862), as <see cref="Connections"/>.</summary>
+    public ConcurrentDictionary<Guid, (string Status, DateTimeOffset? LastSyncedAt)> PolarConnections { get; } = new();
+
+    private static readonly string[] Providers = ["withings", "polar"];
+
+    private ConcurrentDictionary<Guid, (string Status, DateTimeOffset? LastSyncedAt)> Of(string provider) =>
+        provider == "polar" ? PolarConnections : Connections;
 
     /// <summary>The weigh-in values of each user, one row per value, as the timeseries gives them.</summary>
     public ConcurrentDictionary<Guid, List<Sample>> Samples { get; } = new();
@@ -86,7 +95,7 @@ public sealed class StubOpenWearables : HttpMessageHandler
             }
         }
 
-        if (path == "/api/v1/oauth/withings/callback")
+        if (path is "/api/v1/oauth/withings/callback" or "/api/v1/oauth/polar/callback")
         {
             // No key is needed here: Withings calls it. A refusal or a state it does not know gives the error page or a 400.
             var known = States.Contains(query["state"] ?? "");
@@ -107,21 +116,23 @@ public sealed class StubOpenWearables : HttpMessageHandler
             return Json(HttpStatusCode.Created, new { id, first_name = (string?)null, email = (string?)null });
         }
 
-        if (request.Method == HttpMethod.Get && path == "/api/v1/oauth/withings/authorize")
+        if (request.Method == HttpMethod.Get && path is "/api/v1/oauth/withings/authorize" or "/api/v1/oauth/polar/authorize")
         {
             var state = $"stub-state-{Interlocked.Increment(ref _states)}-{Guid.NewGuid():N}";
             States.Enqueue(state);
             RedirectUri = query["redirect_uri"];
-            return Json(HttpStatusCode.OK, new { authorization_url = Consent + state, state });
+            return Json(HttpStatusCode.OK, new { authorization_url = (path.Contains("polar", StringComparison.Ordinal) ? PolarConsent : Consent) + state, state });
         }
 
         var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (parts is ["api", "v1", "users", var user, "connections"] && request.Method == HttpMethod.Get)
         {
             var id = Guid.Parse(user);
-            return Json(HttpStatusCode.OK, Connections.TryGetValue(id, out var c)
-                ? new object[] { new { id = Guid.NewGuid(), user_id = id, provider = "withings", status = c.Status, last_synced_at = c.LastSyncedAt } }
-                : []);
+            return Json(HttpStatusCode.OK, Providers
+                .Where(provider => Of(provider).ContainsKey(id))
+                .Select(provider => (provider, c: Of(provider)[id]))
+                .Select(p => new { id = Guid.NewGuid(), user_id = id, p.provider, status = p.c.Status, last_synced_at = p.c.LastSyncedAt })
+                .ToArray());
         }
 
         if (parts is ["api", "v1", "users", var reader, "timeseries"] && request.Method == HttpMethod.Get)
@@ -148,21 +159,23 @@ public sealed class StubOpenWearables : HttpMessageHandler
             });
         }
 
-        if (parts is ["api", "v1", "users", var owner, "connections", "withings", "data"] && request.Method == HttpMethod.Delete)
+        if (parts is ["api", "v1", "users", var owner, "connections", "withings" or "polar", "data"] && request.Method == HttpMethod.Delete)
         {
             var id = Guid.Parse(owner);
-            if (!Connections.TryGetValue(id, out var c))
+            var connections = Of(parts[5]);
+            if (!connections.TryGetValue(id, out var c))
             {
                 return Json(HttpStatusCode.NotFound, new { detail = "Not found" });
             }
 
-            Connections[id] = ("revoked", c.LastSyncedAt);
+            connections[id] = ("revoked", c.LastSyncedAt);
             return new HttpResponseMessage(HttpStatusCode.NoContent);
         }
 
         if (parts is ["api", "v1", "users", var deleted] && request.Method == HttpMethod.Delete)
         {
             Connections.TryRemove(Guid.Parse(deleted), out _);
+            PolarConnections.TryRemove(Guid.Parse(deleted), out _);
             return new HttpResponseMessage(HttpStatusCode.NoContent);
         }
 

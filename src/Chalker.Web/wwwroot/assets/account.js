@@ -136,14 +136,15 @@ const deviceSubscription = async () => {
 // fetched: a redirect is the success, and Profil opens on its message; anything else leaves the dialog open with the
 // error, and nothing has changed. Without the script the icon is a link to the same question as a page.
 {
-  const dialog = document.querySelector('[data-disconnect-dialog]');
-  if (dialog && typeof dialog.showModal === 'function') {
+  // One dialog per connected app (#862): the icon names its app, the dialog of that app opens.
+  let opener = null;
+  for (const dialog of document.querySelectorAll('[data-disconnect-dialog]')) {
+    if (typeof dialog.showModal !== 'function') break;
     const form = dialog.querySelector('[data-disconnect-form]');
     const error = dialog.querySelector('[data-disconnect-error]');
-    let opener = null;
     document.addEventListener('click', (event) => {
       const link = event.target.closest?.('[data-disconnect-open]');
-      if (!link) return;
+      if (!link || link.dataset.disconnectOpen !== dialog.dataset.disconnectDialog) return;
       event.preventDefault();
       opener = link;
       error.hidden = true;

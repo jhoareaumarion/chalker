@@ -301,12 +301,13 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
     public async Task The_disconnect_dialog_is_there_with_the_same_words_as_the_page()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        await Connected(browser);
+        _wearables.Connections[await Connected(browser)] = ("active", null);
 
         var profile = await Page(browser, "/profile");
 
-        var dialog = profile.QuerySelector("dialog.dialog[data-disconnect-dialog]")!;
-        Assert.Equal("disconnect-h", dialog.GetAttribute("aria-labelledby"));
+        var dialog = profile.QuerySelector("dialog.dialog[data-disconnect-dialog=withings]")!;
+        Assert.Equal("disconnect-withings-h", dialog.GetAttribute("aria-labelledby"));
+        Assert.Equal("withings", profile.QuerySelector("[data-disconnect-open]")!.GetAttribute("data-disconnect-open"));
         Assert.Equal("Déconnecter Withings\u202f?", dialog.QuerySelector("h2")!.TextContent);
         Assert.Equal(["Tes pesées n'arriveront plus dans Chalker. Celles déjà reçues y restent.", "L'accès donné à Chalker se retire ensuite dans ton compte Withings."], dialog.QuerySelectorAll("form > p").Select(p => p.TextContent));
         var form = dialog.QuerySelector("form")!;
@@ -417,7 +418,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var user = await Connected(browser);
-        Assert.Contains("Ta connexion à Withings", (await Page(browser, "/profile/reset")).QuerySelectorAll("#reset-what li").Select(l => l.TextContent));
+        Assert.Contains("Tes applis connectées et ce qu'elles ont collecté", (await Page(browser, "/profile/reset")).QuerySelectorAll("#reset-what li").Select(l => l.TextContent));
         _wearables.Clear();
 
         var reset = await browser.Post("/profile/reset", await browser.AntiforgeryToken("/profile/reset"), ("Word", "EFFACER"));
@@ -452,7 +453,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
     public async Task The_reset_of_an_athlete_without_a_user_asks_nothing_of_Open_Wearables()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        Assert.DoesNotContain("Ta connexion à Withings", (await Page(browser, "/profile")).QuerySelector("#reset-what")!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Tes applis connectées et ce qu'elles ont collecté", (await Page(browser, "/profile")).QuerySelector("#reset-what")!.TextContent, StringComparison.Ordinal);
 
         var reset = await browser.Post("/profile/reset", await browser.AntiforgeryToken("/profile/reset"), ("Word", "EFFACER"));
 
@@ -506,7 +507,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
         var answers = pages.Append(string.Join("\n", leaving.Headers.Select(h => string.Join(",", h.Value)))).ToList();
         Assert.All(answers, a => Assert.DoesNotContain(StubOpenWearables.Key, a, StringComparison.Ordinal));
         var logs = _app.Logs.Lines.ToList();
-        Assert.Contains(logs, l => l.Contains("GET /profile/withings/return answered 302", StringComparison.Ordinal));
+        Assert.Contains(logs, l => l.Contains("GET /profile/{app:regex(^(withings|polar)$)}/return answered 302", StringComparison.Ordinal));
         Assert.Contains(logs, l => l.Contains("connected Withings", StringComparison.Ordinal));
         Assert.DoesNotContain(logs, l => l.Contains(StubOpenWearables.Key, StringComparison.Ordinal));
         Assert.DoesNotContain(logs, l => l.Contains(code, StringComparison.Ordinal));
@@ -521,7 +522,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
 
         var csp = string.Join(",", (await browser.Get("/profile/withings/connect")).Headers.GetValues("Content-Security-Policy"));
 
-        Assert.Contains("form-action 'self' https://idp.test https://account.withings.com", csp, StringComparison.Ordinal);
+        Assert.Contains("form-action 'self' https://idp.test https://account.withings.com https://flow.polar.com", csp, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -179,7 +179,7 @@ public sealed class Athlete
     }
 
     /// <summary>
-    /// The athlete's user in Open Wearables (ADR 0058): created on the first connection to Withings, or written by the
+    /// The athlete's user in Open Wearables (ADR 0058): created on the first connection to Withings or Polar, or written by the
     /// operator for a user created in its portal. Null until then; kept after a disconnection.
     /// </summary>
     public Guid? WearablesUserId { get; private set; }
@@ -193,6 +193,13 @@ public sealed class Athlete
     public void WithingsConnected(DateTimeOffset now) => WithingsConnectedAt = now;
 
     public void WithingsDisconnected() => WithingsConnectedAt = null;
+
+    /// <summary>When Polar was connected, or first seen connected (#862): the same rule as <see cref="WithingsConnectedAt"/>.</summary>
+    public DateTimeOffset? PolarConnectedAt { get; private set; }
+
+    public void PolarConnected(DateTimeOffset now) => PolarConnectedAt = now;
+
+    public void PolarDisconnected() => PolarConnectedAt = null;
 
     /// <summary>
     /// Sets the three defaults (#98). Returns false and changes nothing when one is not a standard value. Logged
