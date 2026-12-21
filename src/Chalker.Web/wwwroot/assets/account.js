@@ -132,6 +132,47 @@ const deviceSubscription = async () => {
   }
 }
 
+// « Déconnecter » an app (#854). The icon on the row opens the question in a dialog instead of the page. The answer is
+// fetched: a redirect is the success, and Profil opens on its message; anything else leaves the dialog open with the
+// error, and nothing has changed. Without the script the icon is a link to the same question as a page.
+{
+  const dialog = document.querySelector('[data-disconnect-dialog]');
+  if (dialog && typeof dialog.showModal === 'function') {
+    const form = dialog.querySelector('[data-disconnect-form]');
+    const error = dialog.querySelector('[data-disconnect-error]');
+    let opener = null;
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest?.('[data-disconnect-open]');
+      if (!link) return;
+      event.preventDefault();
+      opener = link;
+      error.hidden = true;
+      dialog.showModal();
+      dialog.querySelector('[data-disconnect-cancel]').focus();
+    });
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog || event.target.closest('[data-disconnect-cancel]')) {
+        dialog.close();
+      }
+    });
+    dialog.addEventListener('close', () => opener?.focus());
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      error.hidden = true;
+      try {
+        const response = await fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin' });
+        if (response.redirected) {
+          window.location.assign(response.url);
+          return;
+        }
+      } catch {
+        // The error below is the answer.
+      }
+      error.hidden = false;
+    });
+  }
+}
+
 // Resetting the account (#554). The profile's button opens the dialog instead of the page; « Tout effacer » turns on
 // once the word shown is typed, any case, spaces around ignored. The server checks the word again. « Annuler »,
 // Escape and the backdrop close it, and delete nothing.
