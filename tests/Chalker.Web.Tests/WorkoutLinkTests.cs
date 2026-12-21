@@ -63,9 +63,7 @@ public class WorkoutLinkTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Polar · 18:05 – 18:57 · 52 min", watch?.QuerySelector("p.muted")?.TextContent);
         Assert.Contains("Dissocier", watch?.QuerySelector("button")?.TextContent, StringComparison.Ordinal);
         // No health value is logged (ADR 0057): the mean heart rate, once the identifiers and the timings of requests are left out (#922).
-        Assert.DoesNotContain(
-            _app.Logs.Lines.Where(l => !l.Contains("Chalker.Request", StringComparison.Ordinal)),
-            l => System.Text.RegularExpressions.Regex.IsMatch(System.Text.RegularExpressions.Regex.Replace(l, "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", ""), @"\b131\b"));
+        Assert.Empty(LoggedValues.Stating(_app.Logs.Lines, "131"));
     }
 
     [Fact]
