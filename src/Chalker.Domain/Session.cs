@@ -41,6 +41,32 @@ public sealed class Session
     /// </summary>
     public short? Rpe { get; private set; }
 
+    /// <summary>
+    /// How long the whole session lasted, rests, warm-up and cool-down included (#897, ADR 0061); null when unknown, for
+    /// a session done before and always for a plan (ADR 0029). <see cref="DurationSource"/> says where it comes from.
+    /// </summary>
+    public int? DurationSeconds { get; private set; }
+
+    /// <summary>Where <see cref="DurationSeconds"/> comes from; null when there is no duration.</summary>
+    public DurationSource? DurationSource { get; private set; }
+
+    /// <summary>
+    /// A run's duration, from its start to its end taken on the phone (#897). A plan has none, and a typed duration is
+    /// never overwritten by a run. False when nothing changed.
+    /// </summary>
+    public bool TimeRun(int seconds, DateTimeOffset now)
+    {
+        if (IsPlanned || DurationSource == Chalker.Domain.DurationSource.Typed || seconds <= 0)
+        {
+            return false;
+        }
+
+        DurationSeconds = seconds;
+        DurationSource = Chalker.Domain.DurationSource.Run;
+        UpdatedAt = now;
+        return true;
+    }
+
     /// <summary>Sets or erases the rating of a done session (#391); a plan has none.</summary>
     public void Rate(int? rpe, DateTimeOffset now)
     {
@@ -220,6 +246,12 @@ public sealed class Session
         Notes = input.Notes;
         IsPlanned = input.Planned;
         Rpe = input.Planned ? null : Rating(input.Rpe);
+        if (input.Planned)
+        {
+            DurationSeconds = null;
+            DurationSource = null;
+        }
+
         Parts.Clear();
         for (var i = 0; i < input.Parts.Count; i++)
         {
@@ -294,6 +326,13 @@ public enum PartSource
 {
     Manual,
     Image,
+}
+
+/// <summary>Where the duration of a session comes from (#897, ADR 0061): the run, or typed by the athlete.</summary>
+public enum DurationSource
+{
+    Run,
+    Typed,
 }
 
 /// <summary>

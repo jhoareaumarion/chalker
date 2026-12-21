@@ -307,6 +307,8 @@ Proposal #864, mockup #878. The buttons at the top of a page switch its states. 
 | `montre-fin-run.html` | The run’s summary: sync the watch, then « Chercher ma séance Polar »; searching, found and ticked, not there yet; without Polar connected. | #878 |
 | `profil-applis-polar.html` | Profil, « Applis et appareils » with Polar: its row is a link to the Polar page. | #878 |
 | `profil-polar.html` | Polar: state and last sync, the heart-rate sensor (« Déduire automatiquement », « Ceinture cardio », « Poignet »), « Déconnecter Polar » and its modal. | #878 |
+| `seance-duree.html` | The duration of a done session where the rating is asked (« Noter l’effort », end of a run, correction): the duration that counts and where it comes from; the watch offers its value beside a typed one, never replacing it; without one; then « durée saisie » in « Effort ». | #905 |
+| `seance-duree-roue.html` | The short page of the duration: the M31 wheel in minutes, from the run’s, the watch’s, or none. | #905 |
 
 ### Preparing a session
 

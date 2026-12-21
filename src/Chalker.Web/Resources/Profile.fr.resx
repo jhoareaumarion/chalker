@@ -625,7 +625,7 @@
     <value>Polar</value>
   </data>
   <data name="Polar.Connected" xml:space="preserve">
-    <value>Polar est connecté. Tes entraînements des 30 derniers jours vont être collectés ; Chalker s'en servira dans une prochaine version.</value>
+    <value>Polar est connecté. Tes entraînements seront collectés à partir de maintenant ; Chalker s'en servira dans une prochaine version.</value>
   </data>
   <data name="Polar.Refused" xml:space="preserve">
     <value>Polar n'est pas connecté. Rien n'a changé dans Chalker.</value>
@@ -649,7 +649,7 @@
     <value>ton sommeil, ta récupération nocturne, ta fréquence cardiaque et ton activité du jour</value>
   </data>
   <data name="Polar.Connect.When" xml:space="preserve">
-    <value>D'abord tes entraînements des 30 derniers jours, puis chaque nouveau, automatiquement. Chalker ne les montre pas encore : il s'en servira dans une prochaine version.</value>
+    <value>Tes entraînements arrivent à partir de maintenant, automatiquement : Polar ne transmet pas ceux d'avant. Ton sommeil et ta récupération des 28 derniers jours arrivent tout de suite. Chalker ne les montre pas encore : il s'en servira dans une prochaine version.</value>
   </data>
   <data name="Polar.Connect.Consent" xml:space="preserve">
     <value>Tu donnes ton accord sur le site de Polar. Chalker ne voit pas ton mot de passe et n'envoie rien à Polar.</value>

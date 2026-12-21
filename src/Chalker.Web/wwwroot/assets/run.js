@@ -1032,6 +1032,8 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
   // form is read, by the outbox or by a plain post.
   $('run-finish').addEventListener('formdata', ({ formData }) => {
     formData.append('startedAt', state.started ?? '');
+    // Taken here, when the form is read, so that a run saved later from the outbox is not lengthened (ADR 0061).
+    formData.append('endedAt', Date.now());
     let step = 0, n = 0;
     PARTS.forEach((part, i) => part.steps.forEach((s, index) => {
       // The rests between parts and between Force sets are the page's alone: the server does not count them.
