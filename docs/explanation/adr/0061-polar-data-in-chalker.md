@@ -1,6 +1,6 @@
 # 0061. Watch data in Chalker: Open Wearables' common model first, Polar's details apart; each value has a page and a use
 
-- Status: proposed
+- Status: accepted by the owner on 2026-12-21, by merging its pull request (#880); section 5 amended on 2026-12-21 by the owner, from mockup #908, by #920 (#909): the suggestion shows only on « Ta séance » and adjusts the session there, and the nocturnal RMSSD is shown in ms on a gauge
 - Date: 2026-12-21
 - Issues: #864, for the stories of M38 and the milestones after it (epic #865); archive #877, mockup #878, watch trial #861
 - Amends: [0037](0037-session-rpe.md) (« the rating counts in no other figure »: it counts in the session load); [0048](0048-home-page-of-the-day.md) (the session-RPE load « left out on purpose » comes back, as its own condition foresaw: runs store their duration)
@@ -121,9 +121,9 @@ Not read for a session: calories, Polar's Cardio Load and Training Load Pro, Mus
 
 | Value | Rule |
 | --- | --- |
-| Nocturnal RMSSD | the mean of ln RMSSD over the last 7 nights (at least 4 of them) against the baseline: the mean and standard deviation of ln RMSSD of the 28 nights before those 7, at least 14 of them. Shown as a gap in % (`exp` of the difference of the means, minus 1), never in ms |
+| Nocturnal RMSSD | the mean of ln RMSSD over the last 7 nights (at least 4 of them) against the baseline: the mean and standard deviation of ln RMSSD of the 28 nights before those 7, at least 14 of them. Shown in ms (`exp` of the 7-night mean) and as a gap in % (`exp` of the difference of the means, minus 1), on a horizontal gauge against the usual values: from `exp(mean − 0.5 SD)` to `exp(mean + 0.5 SD)` of ln RMSSD over the 28 nights before (owner, 2026-12-21, #908) |
 | Nocturnal heart rate | the same, on the mean heart rate, without the log; read beside the RMSSD, it does not change the suggestion |
-| Sleep | last night's duration against the median of the 28 nights before; its start and end against their median times |
+| Sleep | last night's duration against the median of the 28 nights before; its start and end against their median times. A short last night is shown on the same kind of gauge, in hours, with the usual duration marked |
 
 - **Active after 3 weeks** of nights (14 for the baseline, 4 of the 7), within the 2 to 4 weeks the review found; before that, nothing is shown, and nothing says it is coming.
 - **The baseline starts again** when the provider changes (section 1), and after 14 nights in a row without data (a break, a watch left in a drawer). A new watch of the same provider does not reset it: Open Wearables' common model does not say the device reliably.
@@ -133,8 +133,23 @@ Not read for a session: calories, Polar's Cardio Load and Training Load Pro, Mus
   - more than 1 SD below: active recovery, about 20 minutes easy;
   - a short night (under 85 % of the median duration, or under 6 hours): keep the strength, lighten the WOD's volume; with the RMSSD below the band, the RMSSD's suggestion wins.
 - **Wording**: a help to decide, measured on the athlete, not a diagnosis; the athlete chooses. No colour of alarm, no « fatigue » or « surentraînement ».
-- **Where**: the card of a planned session of today, which the reminder of ADR 0031 opens, the home page of the day (ADR 0048), and one line at the start of a run (ADR 0032). The text of the notification does not change: it shows on a locked screen and names no more than the time (ADR 0031). No notification of its own, so nothing at night.
-- **Values to tune.** The 7, 28, 14 and 4 nights, the 0.5 and 1 SD, the 85 % and 6 hours, the 25 % and 20 minutes are conventions, constants of the domain. They change as those of ADR 0036, recorded in a reference page of values written with the story; changing the method needs an ADR.
+- **Where** (owner, 2026-12-21, #908): only on « Ta séance », the start screen of the run of a planned session of today (ADR 0032), in a card « Avant ta séance ». It is not on the plan's card, on the home page or later in the run. The text of the notification does not change: it shows on a locked screen and names no more than the time (ADR 0031). There is no notification of its own, so nothing at night.
+- **Nothing to adjust**: no card, and « Commencer » as today. That is the case within the band, above it, and before 3 weeks of nights.
+- **The suggestion adjusts the session** (owner, 2026-12-21, #908):
+  - The main button applies it to this session before it starts: « Alléger la séance », « Passer en récup active », or « Alléger le WOD » for a short night alone.
+  - « Commencer » becomes « Commencer quand même ».
+  - Once applied, the card says what was done and offers « Annuler l'ajustement », and « Commencer » is the only button. The parts show the old value struck and the new one (« 100 → 75 kg », « 5 rounds → 4 »).
+  - Nothing is saved before « Commencer ». The run then follows the adjusted plan, as if the plan had been written so.
+- **Adjustment rules:**
+  - **Lighten:** loads and WOD volume (reps, rounds, the duration of a timed WOD) about −25 %.
+  - **Active recovery:** about 20 easy minutes in place of the parts.
+  - **Short night alone:** lightens the WOD only; the strength is kept.
+  - **Rounding:**
+    - barbell loads to 2.5 kg below;
+    - other loads to the athlete's standard just below, from Profil's standards (a kettlebell of 24 kg becomes 20 kg; dumbbells go down by their step);
+    - reps and rounds to the whole number below, never under 1;
+    - a timed WOD (AMRAP, EMOM, cap) to the whole minute.
+- **Values to tune.** The 7, 28, 14 and 4 nights, the 0.5 and 1 SD, the 85 % and 6 hours, the 25 % and 20 minutes, and the rounding steps are conventions, constants of the domain. They change as those of ADR 0036, recorded in a reference page of values written with the story; changing the method needs an ADR.
 
 ### 6. Trends over weeks
 
@@ -160,7 +175,7 @@ They see no « Montre » block, no « Associer », no band, no TRIMP and no slee
 Everything is in M38 (owner, 2026-12-21), one minor (0050). The stories follow in this order, each screen after its mockup (CLAUDE.md):
 
 1. **Session and association** (area `sessions`): #877; the session duration from the run; `workouts` drawn from the archive, with the matching; mockup #878 (with Polar's settings in Profil); the « Montre » block, the session load, associate and dissociate on the detail and the card; the list and « Créer une séance »; the end of a run; the heart rate sensor in Polar's settings.
-2. **Preparing** (area `insights`): `nights` drawn from the archive; its mockup; the bands and the suggestion on the card, the home page and the run.
+2. **Preparing** (area `insights`): `nights` drawn from the archive; its mockup (#908); the bands, and the suggestion that adjusts the session on « Ta séance ».
 3. **Trends** (area `insights`): one mockup for the section of the home page and the page « Tendances »; then the page « Tendances »; then the section of the home page, which links to it.
 
 The duration from the run and the drawing of `workouts` and `nights` show nothing and need no mockup. No story changes the notifications.
@@ -191,10 +206,11 @@ The duration from the run and the drawing of `workouts` and `nights` show nothin
 2. The raw archive (`wearable_records`) is kept; Chalker draws `workouts` (heart rate every 5 s) and `nights` into its own tables; all of it stays after « Déconnecter », the reset deletes it.
 3. A session has a duration, from the run, the watch or typed; the session load is rating × duration, for every athlete with a duration and a rating (2026-12-21; amends 0037). The rating is used as given, 1 to 10 (2026-12-21).
 4. A workout is proposed and confirmed, one session per workout and one workout per session (2026-12-21); « Dissocier » deletes nothing; the heart rate sensor can be set in Polar's settings in Profil (2026-12-21).
-5. The bands, the suggestion and their conventions, nothing signalled above the band (2026-12-21); delivered on the card, the home page and the run, the notification unchanged.
+5. The bands, the suggestion and their conventions, nothing signalled above the band (2026-12-21); the notification unchanged.
 6. A section of the home page sums up the trends (this week's load, the gap of the RMSSD) and links to the page « Tendances » (2026-12-21).
 7. The list of section 7 is not read.
 8. Everything in M38, in the order of section 9 (2026-12-21).
 9. A check at once on demand: « Chercher ma séance Polar » at the end of a run, after syncing the watch, and on opening an unlinked done session. Asked by the athlete, it runs every time, at most once every 15 s per athlete; started by opening a page, at most once every 5 minutes per athlete; it waits a few seconds at most and never blocks the save (2026-12-21).
 10. Time per zone: a histogram on the detail, a stacked bar on the card, in Polar's zone colours with labels (2026-12-21).
 11. A done session's detail has the sections « Contenu », « Effort » and « Corps », with a sticky anchor bar on every done session. « Effort » holds the RPE (or « RPE non noté »), the load and its calculation, and, with a watch app connected, the offer to link a workout or its block. « Corps » is left out when there is no muscle map (2026-12-21).
+12. Preparing a session, from mockup #908 (2026-12-21). The suggestion shows only on « Ta séance », and its button adjusts the session before it starts (« Commencer quand même », « Annuler l'ajustement »), with the adjustment and rounding rules of section 5. The nocturnal RMSSD is shown in ms and in %, on a gauge against the usual values. A short night is shown in hours. There is no card when there is nothing to adjust.
