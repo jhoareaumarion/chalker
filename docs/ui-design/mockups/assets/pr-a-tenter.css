@@ -1,0 +1,30 @@
+/* Mockup of the PRs to attempt (#872, ADR 0060): the block « PR à tenter » of the home page, the estimate in a cell of the
+   PR board and on the lift page, and the line after a save. Everything else is chalker.css: cards, rows, the outlined tag
+   of the estimates, buttons. The new pieces are hooked by data-pr-try attributes; with #874 and #875 they become classes
+   of chalker.css, with their specimens. */
+
+/* A line of the block: the lift pictogram, its name, its rep counts, the set it comes from, then the two buttons. */
+[data-pr-try="line"] .lift-picto { flex: none; width: 2.5rem; height: 2.5rem; }
+[data-pr-try="line"] .row { align-items: flex-start; }
+[data-pr-try="line"] .row-main,
+[data-pr-try="saved"] .row-main { display: flex; flex-direction: column; gap: var(--s1); }
+[data-pr-try="line"] .row-title { font-weight: 600; }
+
+/* The rep counts of a line: « 1RM  105 kg → ≈ 110 kg », one per row, the rep count in secondary text. */
+[data-pr-try="counts"] { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s1) var(--s2); align-items: baseline; }
+[data-pr-try="counts"] > div { display: contents; }
+[data-pr-try="counts"] dt { color: var(--ink-2); font-size: var(--text-sm); font-weight: 600; }
+[data-pr-try="counts"] dd { font-weight: 600; }
+
+/* The PR board: the estimate under the date of its cell, and the set it comes from under the cells. */
+[data-pr-try="cell"] { margin-top: var(--s1); }
+[data-pr-try="source"] { margin-top: var(--s2); }
+
+/* The lift page: the card under the current PR. */
+[data-pr-try="card"] .eyebrow { display: flex; align-items: center; gap: var(--s1); }
+
+/* The two buttons of a line or of the lift page's card stay side by side, even on a phone: two short words, and the
+   block must not outweigh « Nouvelle séance » above it. The row of a line loses its own padding inside the card. */
+[data-pr-try="actions"] { flex-direction: row; flex-wrap: wrap; }
+[data-pr-try="actions"] > * { flex: 0 1 auto; }
+[data-pr-try="line"] .row { padding: 0; min-height: 0; }
