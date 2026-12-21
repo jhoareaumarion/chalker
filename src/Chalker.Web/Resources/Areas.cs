@@ -25,3 +25,6 @@ public sealed class Sessions;
 
 /// <summary>The skill tree and achievements.</summary>
 public sealed class Skills;
+
+/// <summary>The apps catalogue (#855).</summary>
+public sealed class Apps;

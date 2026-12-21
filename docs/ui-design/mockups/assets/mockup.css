@@ -139,14 +139,3 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .mock-dialog-modal { position: fixed; inset: 0; z-index: calc(var(--z-nav) + 2); margin: auto; height: fit-content; max-height: calc(100dvh - 2 * var(--s4)); overflow-y: auto; }
 
 /* #769: one row per set of a movement, typed in place; three rows of figures fit at 360 px. */
-
-/* Connected apps in Profil and the apps catalogue (#853): proposed, not in the
-   design system yet; #854 and #855 move them into chalker.css. */
-.app-initial{flex:none;display:inline-flex;align-items:center;justify-content:center;width:2.5rem;height:2.5rem;border:var(--border) solid var(--line-soft);border-radius:var(--radius-sm);background:var(--bg);color:var(--ink);font-weight:700;font-size:var(--text-md)}
-.app-tiles{display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr))}
-.app-tile{position:relative;display:flex;flex-direction:column;gap:var(--s2)}
-.app-tile-head{display:flex;align-items:center;gap:var(--s3)}
-.app-tile-head h3{margin:0;min-width:0}
-.app-tile.is-soon{border-style:dashed;box-shadow:none}
-.app-tile.is-soon .app-initial{border-style:dashed}
-.app-tile-foot{margin-top:auto;display:flex;align-items:center;gap:var(--s2);min-height:var(--tap)}

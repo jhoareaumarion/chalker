@@ -36,6 +36,7 @@ A list of cards is a `ul.stack-sm` of `li.card`.
 - `.row-main` takes the room and wraps; `.row-title` is the name; a second line is `.muted.small`.
 - `.row-end`: a date, a state or a chevron, in secondary ink, never wrapping under the title.
 - `.app-icon`: the icon of an application, first in its row of « Applis et appareils » in Profil (#832): 40 px, 32 px below 360 px wide, the same image in both themes, decorative (`alt=""`).
+- `.app-tiles` / `.app-tile` (#855): the apps catalogue, one card per app in a grid of 15 rem tiles (one column at 320 px). `.app-tile-head` holds the `.app-icon` or, without a logo, `.app-initial`, and the name; `.app-tile-foot` the state. `.is-soon` makes a tile dashed and flat: « Bientôt », neither a link nor focusable.
 - A leading `.state-badge` is optional.
 - `.row.is-locked` dims the title of a locked skill; the padlock badge and the word carry the state.
 - A link row shows the pressed fill while held; hover tints it; focus draws the ring inside the row.

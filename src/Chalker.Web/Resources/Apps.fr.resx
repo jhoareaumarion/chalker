@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Applis et appareils</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Connecte une appli ou un appareil pour que Chalker reçoive tes mesures.</value>
+  </data>
+  <data name="Search.Label" xml:space="preserve">
+    <value>Chercher une appli</value>
+  </data>
+  <data name="Search.Submit" xml:space="preserve">
+    <value>Chercher</value>
+  </data>
+  <data name="Search.Clear" xml:space="preserve">
+    <value>Effacer la recherche</value>
+  </data>
+  <data name="Search.Some" xml:space="preserve">
+    <value>{0} applis sur {1} contiennent « {2} ».</value>
+  </data>
+  <data name="Search.One" xml:space="preserve">
+    <value>Une appli sur {0} contient « {1} ».</value>
+  </data>
+  <data name="Search.None" xml:space="preserve">
+    <value>Aucune appli ne contient « {0} ».</value>
+  </data>
+  <data name="Connect" xml:space="preserve">
+    <value>Connecter</value>
+  </data>
+  <data name="Soon" xml:space="preserve">
+    <value>Bientôt</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Connecté</value>
+  </data>
+  <data name="SeeInProfile" xml:space="preserve">
+    <value>Voir dans Profil</value>
+  </data>
+  <data name="Withings.Name" xml:space="preserve">
+    <value>Withings</value>
+  </data>
+  <data name="Withings.Brings" xml:space="preserve">
+    <value>Poids et composition corporelle</value>
+  </data>
+  <data name="Garmin.Name" xml:space="preserve">
+    <value>Garmin</value>
+  </data>
+  <data name="Garmin.Brings" xml:space="preserve">
+    <value>Montres et activités</value>
+  </data>
+  <data name="Google Fit.Name" xml:space="preserve">
+    <value>Google Fit</value>
+  </data>
+  <data name="Google Fit.Brings" xml:space="preserve">
+    <value>Activité et santé</value>
+  </data>
+  <data name="Polar.Name" xml:space="preserve">
+    <value>Polar</value>
+  </data>
+  <data name="Polar.Brings" xml:space="preserve">
+    <value>Montres et capteurs cardio</value>
+  </data>
+  <data name="Samsung Health.Name" xml:space="preserve">
+    <value>Samsung Health</value>
+  </data>
+  <data name="Samsung Health.Brings" xml:space="preserve">
+    <value>Activité et santé</value>
+  </data>
+  <data name="Strava.Name" xml:space="preserve">
+    <value>Strava</value>
+  </data>
+  <data name="Strava.Brings" xml:space="preserve">
+    <value>Tes activités</value>
+  </data>
+</root>
