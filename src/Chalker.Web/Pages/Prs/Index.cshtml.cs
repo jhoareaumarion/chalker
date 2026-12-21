@@ -10,9 +10,16 @@ namespace Chalker.Web.Pages.Prs;
 /// The PR board (#35): the athlete's current 1RM, 3RM and 5RM per lift, one card per family in the
 /// catalogue's order, then "Autres lifts" for lifts athletes added.
 /// </summary>
-internal sealed class IndexModel(ChalkerDbContext db, MovementCatalogue catalogue) : PageModel
+internal sealed class IndexModel(ChalkerDbContext db, MovementCatalogue catalogue, Clock clock) : PageModel
 {
-    public sealed record Row(Guid Id, string Name, string? PictogramSlug, IReadOnlyList<RepMaxRecord?> Prs);
+    public sealed record Row(Guid Id, string Name, string? PictogramSlug, IReadOnlyList<RepMaxRecord?> Prs, LiftPrsToAttempt? Try = null)
+    {
+        /// <summary>The PR to attempt at a rep count, if any (#874).</summary>
+        public PrToAttempt? TryAt(int reps) => Try?.Attempts.FirstOrDefault(a => a.Reps == reps);
+
+        /// <summary>The set the line under the cells names: the newest one, the lowest rep count among equals.</summary>
+        public PrSourceSet? TrySource => Try?.Attempts.OrderByDescending(a => a.Source.On).ThenBy(a => a.Reps).First().Source;
+    }
 
     /// <summary>A card: the family key, or null for "Autres lifts".</summary>
     public sealed record Group(string? Family, IReadOnlyList<Row> Rows);
@@ -28,6 +35,7 @@ internal sealed class IndexModel(ChalkerDbContext db, MovementCatalogue catalogu
         var records = await db.RepMaxRecords.AsNoTracking().ToListAsync();
         var liftIds = records.Select(r => r.MovementId).Distinct().ToList();
         var lifts = await db.Movements.AsNoTracking().Where(m => liftIds.Contains(m.Id)).ToListAsync();
+        var attempts = (await PrAttemptsReader.Load(db, catalogue, await clock.Today())).Lifts.ToDictionary(l => l.LiftId);
 
         var rows = lifts.Select(lift =>
         {
@@ -36,7 +44,7 @@ internal sealed class IndexModel(ChalkerDbContext db, MovementCatalogue catalogu
             var seeded = lift.IsSeeded ? catalogue.Find(lift.NameKey) : null;
             var ofLift = records.Where(r => r.MovementId == lift.Id).ToList();
             var prs = RepMaxRecord.RepChoices.Select(reps => PrRules.CurrentPr(ofLift.Where(r => r.Reps == reps))).ToList();
-            return (Family: seeded?.Family, Row: new Row(lift.Id, lift.Name, seeded is null ? null : BodyMapMarkup.Slug(seeded.Name), prs), lift.NameKey);
+            return (Family: seeded?.Family, Row: new Row(lift.Id, lift.Name, seeded is null ? null : BodyMapMarkup.Slug(seeded.Name), prs, attempts.GetValueOrDefault(lift.Id)), lift.NameKey);
         }).ToList();
 
         Groups = [.. MovementCatalogue.Families.Cast<string?>().Append(null)
