@@ -206,3 +206,15 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .effort-rpe { display: flex; align-items: center; gap: var(--s2); font-weight: 600; }
 .effort-watch { padding-top: var(--s3); border-top: var(--border) solid var(--line-soft); }
 .watch-figures > :only-child { grid-column: 1 / -1; }
+
+/* M38 (#910): trends. The weekly load as bars; the week in progress outlined and dashed; the mean of the 4 weeks
+   before as a dashed reference, never a limit; under the nights' lines, the same bars, faint. */
+.tr-bar { fill: var(--ink-2); }
+.tr-bar-now { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.tr-bar-faint { fill: var(--line-soft); }
+.tr-mean { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.tr-zero { stroke: var(--line); }
+.tr-weeks { grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr); }
+.tr-weeks dd { font-weight: 400; white-space: nowrap; }
+.tr-home { margin: 0; list-style: none; }
+.tr-home-name { display: block; color: var(--ink-2); font-size: var(--text-sm); }
