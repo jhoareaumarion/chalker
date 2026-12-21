@@ -36,23 +36,29 @@ public class AppsCatalogueTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Tiles_are_connectable_first_then_soon_alphabetically_and_only_Withings_is_a_link()
+    public async Task Tiles_are_connectable_first_then_soon_alphabetically_and_only_Polar_and_Withings_are_links()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var page = await Page(browser, "/profile/apps");
 
         Assert.Equal("Applis et appareils", page.QuerySelector("h1")!.TextContent);
-        Assert.Equal(["Withings", "Garmin", "Google Fit", "Polar", "Samsung Health", "Strava"], Names(page));
+        Assert.Equal(["Polar", "Withings", "Garmin", "Google Fit", "Samsung Health", "Strava"], Names(page));
         Assert.Null(page.QuerySelector("[role=status]"));
-        var withings = page.QuerySelector(".app-tile")!;
+        // Polar (#862): its initial, what it brings, and that Chalker uses it in a coming version.
+        var polar = page.QuerySelectorAll(".app-tile")[0];
+        Assert.Equal("/profile/polar/connect", polar.QuerySelector("h3 > a.stretched")!.GetAttribute("href"));
+        Assert.Equal("Connecter", polar.QuerySelector(".app-tile-foot")!.TextContent.Trim());
+        Assert.Equal("P", polar.QuerySelector(".app-initial")!.TextContent);
+        Assert.Equal("Entraînements, sommeil et cardio. Collectés dès maintenant, utilisés dans une prochaine version de Chalker", polar.QuerySelector("p.muted")!.TextContent);
+        var withings = page.QuerySelectorAll(".app-tile")[1];
         Assert.Equal("/profile/withings/connect", withings.QuerySelector("h3 > a.stretched")!.GetAttribute("href"));
         Assert.Equal("Connecter", withings.QuerySelector(".app-tile-foot")!.TextContent.Trim());
         Assert.StartsWith("/assets/withings.png?v=", withings.QuerySelector("img.app-icon")!.GetAttribute("src"), StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.OK, (await browser.Get(withings.QuerySelector("img.app-icon")!.GetAttribute("src")!)).StatusCode);
 
         var soon = page.QuerySelectorAll(".app-tile.is-soon").ToList();
-        Assert.Equal(5, soon.Count);
+        Assert.Equal(4, soon.Count);
         Assert.All(soon, tile =>
         {
             Assert.Empty(tile.QuerySelectorAll("a, button, [tabindex]"));
@@ -102,7 +108,7 @@ public class AppsCatalogueTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await Page(browser, "/profile/apps");
 
-        Assert.Equal(["Garmin", "Google Fit", "Polar", "Samsung Health", "Strava", "Withings"], Names(page));
+        Assert.Equal(["Polar", "Garmin", "Google Fit", "Samsung Health", "Strava", "Withings"], Names(page));
         var tile = page.QuerySelectorAll(".app-tile")[^1];
         Assert.Equal("Connecté", tile.QuerySelector(".app-tile-foot .tag")!.TextContent.Trim());
         Assert.Equal("Voir dans Profil", tile.QuerySelector("a.stretched")!.TextContent);

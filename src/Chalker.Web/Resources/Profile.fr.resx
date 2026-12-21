@@ -537,19 +537,19 @@
   <data name="Withings.Name" xml:space="preserve">
     <value>Withings</value>
   </data>
-  <data name="Withings.Row.Connected" xml:space="preserve">
+  <data name="Row.Connected" xml:space="preserve">
     <value>Connecté</value>
   </data>
-  <data name="Withings.Row.Waiting" xml:space="preserve">
+  <data name="Row.Waiting" xml:space="preserve">
     <value>Connecté · première synchro en attente</value>
   </data>
-  <data name="Withings.Row.Synced" xml:space="preserve">
+  <data name="Row.Synced" xml:space="preserve">
     <value>Dernière synchro le {0} à {1}</value>
   </data>
-  <data name="Withings.Row.Lost" xml:space="preserve">
+  <data name="Row.Lost" xml:space="preserve">
     <value>Connexion perdue</value>
   </data>
-  <data name="Withings.Row.Reconnect" xml:space="preserve">
+  <data name="Row.Reconnect" xml:space="preserve">
     <value>Reconnecter</value>
   </data>
   <data name="Withings.Connected" xml:space="preserve">
@@ -585,7 +585,7 @@
   <data name="Withings.Connect.Continue" xml:space="preserve">
     <value>Continuer vers Withings</value>
   </data>
-  <data name="Withings.Connect.Error" xml:space="preserve">
+  <data name="Connect.Error" xml:space="preserve">
     <value>La connexion n'a pas pu démarrer. Réessaie dans quelques minutes.</value>
   </data>
   <data name="Withings.Reconnect" xml:space="preserve">
@@ -594,7 +594,7 @@
   <data name="Withings.Disconnect" xml:space="preserve">
     <value>Déconnecter Withings</value>
   </data>
-  <data name="Withings.Disconnect.Short" xml:space="preserve">
+  <data name="Disconnect.Short" xml:space="preserve">
     <value>Déconnecter</value>
   </data>
   <data name="Withings.Disconnect.Title" xml:space="preserve">
@@ -606,16 +606,76 @@
   <data name="Withings.Disconnect.Access" xml:space="preserve">
     <value>L'accès donné à Chalker se retire ensuite dans ton compte Withings.</value>
   </data>
-  <data name="Withings.Disconnect.Submit" xml:space="preserve">
+  <data name="Disconnect.Submit" xml:space="preserve">
     <value>Déconnecter</value>
   </data>
   <data name="Withings.Disconnect.Error" xml:space="preserve">
     <value>Withings n'a pas été déconnecté. Réessaie dans quelques minutes.</value>
   </data>
-  <data name="Reset.Withings" xml:space="preserve">
-    <value>Ta connexion à Withings</value>
+  <data name="Reset.Wearables" xml:space="preserve">
+    <value>Tes applis connectées et ce qu'elles ont collecté</value>
   </data>
   <data name="Reset.WearablesFailed" xml:space="preserve">
     <value>Ton compte n'a pas été réinitialisé, et rien n'a été effacé. Tes données Withings n'ont pas pu être supprimées. Réessaie dans quelques minutes.</value>
+  </data>
+  <data name="Withings.Connect.Private" xml:space="preserve">
+    <value>Aucun autre athlète ne voit ces mesures.</value>
+  </data>
+  <data name="Polar.Name" xml:space="preserve">
+    <value>Polar</value>
+  </data>
+  <data name="Polar.Connected" xml:space="preserve">
+    <value>Polar est connecté. Tes entraînements des 30 derniers jours vont être collectés ; Chalker s'en servira dans une prochaine version.</value>
+  </data>
+  <data name="Polar.Refused" xml:space="preserve">
+    <value>Polar n'est pas connecté. Rien n'a changé dans Chalker.</value>
+  </data>
+  <data name="Polar.Failed" xml:space="preserve">
+    <value>Polar n'a pas pu être connecté. Rien n'a changé dans Chalker. Réessaie.</value>
+  </data>
+  <data name="Polar.Disconnected" xml:space="preserve">
+    <value>Polar est déconnecté et ses données collectées sont effacées. Chalker a aussi retiré son accès chez Polar : tu peux le vérifier dans les paramètres de ton compte Polar Flow.</value>
+  </data>
+  <data name="Polar.Connect.Title" xml:space="preserve">
+    <value>Connecter Polar</value>
+  </data>
+  <data name="Polar.Connect.Receives" xml:space="preserve">
+    <value>Chalker collectera de Polar :</value>
+  </data>
+  <data name="Polar.Connect.Workouts" xml:space="preserve">
+    <value>tes entraînements, avec leur durée, leur fréquence cardiaque et leurs calories</value>
+  </data>
+  <data name="Polar.Connect.Health" xml:space="preserve">
+    <value>ton sommeil, ta récupération nocturne, ta fréquence cardiaque et ton activité du jour</value>
+  </data>
+  <data name="Polar.Connect.When" xml:space="preserve">
+    <value>D'abord tes entraînements des 30 derniers jours, puis chaque nouveau, automatiquement. Chalker ne les montre pas encore : il s'en servira dans une prochaine version.</value>
+  </data>
+  <data name="Polar.Connect.Consent" xml:space="preserve">
+    <value>Tu donnes ton accord sur le site de Polar. Chalker ne voit pas ton mot de passe et n'envoie rien à Polar.</value>
+  </data>
+  <data name="Polar.Connect.Continue" xml:space="preserve">
+    <value>Continuer vers Polar</value>
+  </data>
+  <data name="Polar.Connect.Private" xml:space="preserve">
+    <value>Aucun autre athlète ne voit ces données.</value>
+  </data>
+  <data name="Polar.Reconnect" xml:space="preserve">
+    <value>Reconnecter Polar</value>
+  </data>
+  <data name="Polar.Disconnect" xml:space="preserve">
+    <value>Déconnecter Polar</value>
+  </data>
+  <data name="Polar.Disconnect.Title" xml:space="preserve">
+    <value>Déconnecter Polar ?</value>
+  </data>
+  <data name="Polar.Disconnect.Stops" xml:space="preserve">
+    <value>Tes entraînements ne seront plus collectés, et ceux déjà collectés sont effacés.</value>
+  </data>
+  <data name="Polar.Disconnect.Access" xml:space="preserve">
+    <value>Chalker retire aussi son accès chez Polar. Si Chalker y apparaît encore, retire-le dans les paramètres de ton compte Polar Flow.</value>
+  </data>
+  <data name="Polar.Disconnect.Error" xml:space="preserve">
+    <value>Polar n'a pas été déconnecté. Réessaie dans quelques minutes.</value>
   </data>
 </root>

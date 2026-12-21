@@ -1,0 +1,34 @@
+@page "/profile/{app:regex(^(withings|polar)$)}/connect"
+@model AppConnectModel
+@using Chalker.Web.Operations
+@inject IStringLocalizer<Profile> T
+@{
+    var name = Model.App.Name;
+    ViewData["Title"] = T[name + ".Connect.Title"].Value;
+    ViewData["Nav"] = "profile";
+    // What each app brings (#832, #862): Polar's is collected now and used in a coming version (M38).
+    var receives = Model.App == WearableApp.Withings ? new[] { "Weight", "Composition" } : new[] { "Workouts", "Health" };
+}
+@* Said before leaving for the app (#832, #862). Every way back lands on Profil, with a message. *@
+<form method="post" class="stack">
+<partial name="_SettingsTitle" model='T[name + ".Connect.Title"].Value' />
+@if (Model.Failed)
+{
+<div class="alert alert-error" role="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Connect.Error"]</p></div>
+}
+<div class="card stack-sm">
+<p>@T[name + ".Connect.Receives"]</p>
+<ul class="bullets">
+@foreach (var item in receives)
+{
+<li>@T[name + ".Connect." + item]</li>
+}
+</ul>
+</div>
+<p>@T[name + ".Connect.When"]</p>
+<p>@T[name + ".Connect.Consent"]</p>
+<p class="muted small">@T[name + ".Connect.Private"]</p>
+<div class="actionbar actionbar-above-tabs">
+<button type="submit" class="btn btn-primary">@T[name + ".Connect.Continue"]</button>
+</div>
+</form>

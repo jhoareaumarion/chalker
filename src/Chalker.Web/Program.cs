@@ -107,7 +107,7 @@ builder.Services.AddHttpClient<PhotoReader>().ConfigureHttpClient(c => c.Timeout
 builder.Services.AddHttpClient<OpenWearables>().ConfigureHttpClient(c => c.Timeout = Timeout.InfiniteTimeSpan)
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
     .RemoveAllLoggers();
-builder.Services.AddScoped<WithingsAccount>();
+builder.Services.AddScoped<WearablesAccount>();
 builder.Services.AddSingleton<PhotoReadLimit>();
 builder.Services.AddSingleton<SessionReminders>();
 builder.Services.AddHostedService(services => services.GetRequiredService<SessionReminders>());

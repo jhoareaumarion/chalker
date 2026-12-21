@@ -18,10 +18,10 @@
 <div class="alert alert-success" role="status"><p class="alert-body">@T[key]</p></div>
     }
 }
-@if (Model.WithingsMessage is { } withingsMessage)
+@foreach (var message in Model.AppMessages)
 {
-    var (role, icon) = withingsMessage.Kind == "error" ? ("alert", "i-warn") : ("status", withingsMessage.Kind == "info" ? "i-info" : "i-check");
-<div class="alert@(withingsMessage.Kind == "info" ? "" : " alert-" + withingsMessage.Kind)" role="@role"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@icon"/></svg><p class="alert-body">@T[withingsMessage.Key]</p></div>
+    var (role, icon) = message.Kind == "error" ? ("alert", "i-warn") : ("status", message.Kind == "info" ? "i-info" : "i-check");
+<div class="alert@(message.Kind == "info" ? "" : " alert-" + message.Kind)" role="@role"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@icon"/></svg><p class="alert-body">@T[message.Key]</p></div>
 }
 <div class="card stack-sm">
 <dl class="dl">
@@ -61,35 +61,39 @@
 </ul>
 <p class="muted small">@T["Body.Private"]</p>
 </section>
-@if (Model.Withings is { } withings)
+@if (Model.Apps.Count > 0)
 {
-@* « Applis et appareils » (#854): only the connected apps, one row each; a lost connection counts as connected. « › » opens the catalogue. Absent without Open Wearables. *@
-var listed = withings.Connected || withings.Status == WithingsStatus.Lost;
+@* « Applis et appareils » (#854, #862): only the connected apps, one row each; a lost connection counts as connected. « › » opens the catalogue. Absent without Open Wearables. *@
+var listed = Model.Listed.ToList();
 <section class="stack-sm" aria-labelledby="h-connections">
 <div class="section-head"><h2 id="h-connections">@T["Apps.Title"]</h2><a class="btn btn-ghost btn-icon" href="/profile/apps" aria-label="@T["Apps.Add"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a></div>
-@if (listed)
+@if (listed.Count > 0)
 {
 <ul class="list">
-<li><div class="row"><img class="app-icon" src="~/assets/withings.png" asp-append-version="true" alt="" width="40" height="40"><span class="row-main"><span class="row-title">@T["Withings.Name"]</span><br><span class="muted small">
-@if (withings.Status == WithingsStatus.Lost)
+@foreach (var (state, synced) in listed)
 {
-<span class="tag tag-modified"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg> @T["Withings.Row.Lost"]</span> <a href="/profile/withings/connect" aria-label="@T["Withings.Reconnect"]">@T["Withings.Row.Reconnect"]</a>
+    var app = state.App;
+<li><div class="row">@if (app.Icon is { } logo){<img class="app-icon" src="~/@logo" asp-append-version="true" alt="" width="40" height="40">}else{<span class="app-initial" aria-hidden="true">@app.Name[..1]</span>}<span class="row-main"><span class="row-title">@T[app.Name + ".Name"]</span><br><span class="muted small">
+@if (state.Status == ConnectionStatus.Lost)
+{
+<span class="tag tag-modified"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg> @T["Row.Lost"]</span> <a href="@app.ConnectPath" aria-label="@T[app.Name + ".Reconnect"]">@T["Row.Reconnect"]</a>
 }
-else if (withings.Status == WithingsStatus.Unknown)
+else if (state.Status == ConnectionStatus.Unknown)
 {
-@T["Withings.Row.Connected"]
+@T["Row.Connected"]
 }
-else if (Model.WithingsSyncedAt is { } synced)
+else if (synced is { } at)
 {
-@Html.Raw(System.Text.Encodings.Web.HtmlEncoder.Default.Encode(T["Withings.Row.Synced", "DATEMARK", "TIMEMARK"].Value)
-    .Replace("DATEMARK", "<span class=\"nowrap\">" + System.Text.Encodings.Web.HtmlEncoder.Default.Encode(synced.ToString(Common["Date.Short"], culture)) + "</span>", StringComparison.Ordinal)
-    .Replace("TIMEMARK", "<span class=\"nowrap\">" + synced.ToString("HH:mm", culture) + "</span>", StringComparison.Ordinal))
+@Html.Raw(System.Text.Encodings.Web.HtmlEncoder.Default.Encode(T["Row.Synced", "DATEMARK", "TIMEMARK"].Value)
+    .Replace("DATEMARK", "<span class=\"nowrap\">" + System.Text.Encodings.Web.HtmlEncoder.Default.Encode(at.ToString(Common["Date.Short"], culture)) + "</span>", StringComparison.Ordinal)
+    .Replace("TIMEMARK", "<span class=\"nowrap\">" + at.ToString("HH:mm", culture) + "</span>", StringComparison.Ordinal))
 }
 else
 {
-@T["Withings.Row.Waiting"]
+@T["Row.Waiting"]
 }
-</span></span><span class="row-end"><a class="btn btn-danger btn-icon" href="/profile/withings/disconnect" data-disconnect-open aria-label="@T["Withings.Disconnect"]" title="@T["Withings.Disconnect.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></a></span></div></li>
+</span></span><span class="row-end"><a class="btn btn-danger btn-icon" href="@app.DisconnectPath" data-disconnect-open="@app.Key" aria-label="@T[app.Name + ".Disconnect"]" title="@T["Disconnect.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></a></span></div></li>
+}
 </ul>
 }
 else
@@ -97,19 +101,23 @@ else
 <div class="card stack-sm"><p>@T["Apps.None"]</p><p><a href="/profile/apps">@T["Apps.Add"]</a></p></div>
 }
 </section>
-@* « Déconnecter » (#854): the script shows the question in this dialog; without it the icon opens the same question as a page (/profile/withings/disconnect). *@
-<dialog class="dialog stack" id="disconnect-dialog" aria-labelledby="disconnect-h" data-disconnect-dialog>
-<h2 id="disconnect-h">@T["Withings.Disconnect.Title"]</h2>
-<form action="/profile/withings/disconnect" method="post" asp-antiforgery="true" class="stack" data-disconnect-form>
-<p>@T["Withings.Disconnect.Stops"]</p>
-<p>@T["Withings.Disconnect.Access"]</p>
-<div class="alert alert-error" role="alert" hidden data-disconnect-error><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Withings.Disconnect.Error"]</p></div>
+@* « Déconnecter » (#854, #862): the script shows the question of the app in its dialog; without it the icon opens the same question as a page (/profile/{app}/disconnect). *@
+@foreach (var (state, _) in listed)
+{
+    var app = state.App;
+<dialog class="dialog stack" id="disconnect-@app.Key" aria-labelledby="disconnect-@(app.Key)-h" data-disconnect-dialog="@app.Key">
+<h2 id="disconnect-@(app.Key)-h">@T[app.Name + ".Disconnect.Title"]</h2>
+<form action="@app.DisconnectPath" method="post" asp-antiforgery="true" class="stack" data-disconnect-form>
+<p>@T[app.Name + ".Disconnect.Stops"]</p>
+<p>@T[app.Name + ".Disconnect.Access"]</p>
+<div class="alert alert-error" role="alert" hidden data-disconnect-error><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T[app.Name + ".Disconnect.Error"]</p></div>
 <div class="btn-row">
 <button type="button" class="btn btn-ghost" data-disconnect-cancel>@T["Reset.Cancel"]</button>
-<button type="submit" class="btn btn-danger-solid">@T["Withings.Disconnect.Submit"]</button>
+<button type="submit" class="btn btn-danger-solid">@T["Disconnect.Submit"]</button>
 </div>
 </form>
 </dialog>
+}
 }
 @if (Model.PushPublicKey is not null)
 {

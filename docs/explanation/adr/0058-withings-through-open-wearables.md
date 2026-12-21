@@ -1,8 +1,8 @@
 # 0058. Withings is connected through Open Wearables, whose users Chalker manages
 
-- Status: accepted by the owner on 2026-12-20, by merging its pull request; amended the same day by the owner (#831): Withings returns to Chalker, which always ends on Profil, and the height is not received
+- Status: accepted by the owner on 2026-12-20, by merging its pull request; amended the same day by the owner (#831): Withings returns to Chalker, which always ends on Profil, and the height is not received; amended on 2026-12-21 by #862: Polar is connected the same way (section « Polar »)
 - Date: 2026-12-20
-- Issues: #829, for #830, #831, #832 and #833 (epic #825)
+- Issues: #829, for #830, #831, #832 and #833 (epic #825); #861 and #862 for Polar (epic #863)
 - Amends: [0057](0057-body-measurements.md) ("height and weight only", the received height, how a received weight is recognised, and what happens to one deleted at the source)
 - Builds on: [0005](0005-per-athlete-isolation.md), [0012](0012-daily-database-dump.md), [0031](0031-planned-session-reminders.md), [0043](0043-time-zone-per-athlete.md)
 
@@ -26,7 +26,7 @@ What its code does was read in version 0.11.0, and the calls Chalker needs are l
 - With the consent address, Open Wearables gives a single-use `state`. Chalker keeps it for 15 minutes in a protected cookie, with the athlete it belongs to. A return whose `state` is not the one of the signed-in athlete is not handed over, and connects nothing.
 - Chalker hands the code over at once, since it is valid 30 seconds, through the cluster and without following the redirect it gets back. Any answer other than a success is a failure: an expired link, Withings or Open Wearables that does not answer.
 - Profil does not rely on the return alone: it asks Open Wearables for the state of the connection.
-- Once this redirect is in place, Withings can only be connected from Chalker, no longer from the portal. It is therefore set up with #832, after the trial of #831. Polar does not change.
+- Once this redirect is in place, Withings can only be connected from Chalker, no longer from the portal. It is therefore set up with #832, after the trial of #831. Polar gets the same redirect with #862 (section « Polar »).
 - `form-action` in the Content-Security-Policy must allow the Withings sign-in address.
 
 **Reading.** A task inside the application, as for the reminders (0031), reads every 15 minutes the weigh-ins of the last 100 days of each connected athlete, and adds, corrects or ignores them. Reading the same days again costs little and changes nothing, so there is no cursor to keep, and two pods running at once do no harm. Open Wearables asks Withings every hour: a weigh-in takes up to about an hour and a quarter to appear.
@@ -67,6 +67,17 @@ Open Wearables never removes what Withings deleted, and does not look at the mar
 - `WITHINGS_DEFAULT_SCOPE=user.info,user.metrics`. By default it also collects activity and sleep, which Chalker does not use. To confirm in #831 that the reading of weigh-ins works without them.
 
 **No common interface for applications.** Polar is a later epic, with its own decision on what a Polar workout brings to a session. It can use the same user and the same settings.
+
+## Polar (#862)
+
+Polar is connected and disconnected as Withings, with the same Open Wearables user and the same settings, as foreseen. What #861 found in Open Wearables 0.11.0 changes four details, none of them in what Chalker reads, since it reads nothing from Polar yet (M38):
+
+- **One access, not narrowed.** Polar AccessLink has a single scope, `accesslink.read_all`: Open Wearables collects workouts, sleep, nightly recharge, continuous heart rate, daily activity and cardio load. Polar gives only the last 30 days of workouts (28 of sleep), which is why Polar is connected before Chalker uses it.
+- **Registered at Polar.** On the callback, Open Wearables registers the user at AccessLink. Deleting its Polar data (« Déconnecter Polar ») or the user (« Réinitialiser mon compte ») deregisters it there first, which withdraws the access. It is best effort: if Polar does not answer, Open Wearables still revokes the connection on its side. Profil therefore says that the access can be checked and withdrawn in the settings of the Polar Flow account.
+- **Disconnecting deletes the collected Polar data**, as for Withings, but nothing of Polar was received in Chalker, so nothing stays.
+- **Its own column and cookie.** `athletes.polar_connected_at` tells a lost access from a disconnection, as `withings_connected_at`. The consent cookie is one per app, with its own Data Protection purpose: a `state` given for Withings connects nothing for Polar. `form-action` also allows `https://flow.polar.com`.
+
+The connection code takes the app as a parameter (`WearableApp`) rather than being copied: the two flows are the same calls with another provider name. Reading stays per app, as decided above: what a Polar workout brings to a session is the decision of M38.
 
 ## Security and privacy
 

@@ -19,9 +19,9 @@ internal sealed record ResetCounts(int Sessions, int Records, int Skills)
 }
 
 /// <summary>The question of the reset, as the dialog of the profile or as this page: the counts, and the word refused.</summary>
-/// <param name="Withings">The athlete has a user in Open Wearables (#832): the list names the connection.</param>
+/// <param name="Wearables">The athlete has a user in Open Wearables (#832, #862): the list names the connected apps.</param>
 /// <param name="WearablesFailed">Open Wearables did not delete it, so nothing was reset (ADR 0058).</param>
-internal sealed record ResetQuestion(ResetCounts Counts, bool Refused, bool Withings = false, bool WearablesFailed = false);
+internal sealed record ResetQuestion(ResetCounts Counts, bool Refused, bool Wearables = false, bool WearablesFailed = false);
 
 /// <summary>
 /// Resets the athlete's account (#554): deletes the athlete and everything they own, then signs them out of Chalker and
@@ -46,11 +46,11 @@ internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, Cha
 
     public async Task<IActionResult> OnGetAsync()
     {
-        Question = new(await ResetCounts.Of(db, skills), Refused: false, Withings: await WearablesUser() is not null);
+        Question = new(await ResetCounts.Of(db, skills), Refused: false, Wearables: await WearablesUser() is not null);
         return Page();
     }
 
-    /// <summary>The athlete's user in Open Wearables, when Withings is configured: the reset deletes it first (ADR 0058).</summary>
+    /// <summary>The athlete's user in Open Wearables, when it is configured: the reset deletes it first, Withings and Polar with it (ADR 0058).</summary>
     private async Task<Guid?> WearablesUser() =>
         settings.Wearables is null || User.AthleteId() is not { } id ? null
         : await db.Athletes.Where(a => a.Id == id).Select(a => a.WearablesUserId).SingleOrDefaultAsync();
@@ -65,14 +65,14 @@ internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, Cha
         var wearablesUser = await WearablesUser();
         if (!Confirms(Word))
         {
-            Question = new(await ResetCounts.Of(db, skills), Refused: true, Withings: wearablesUser is not null);
+            Question = new(await ResetCounts.Of(db, skills), Refused: true, Wearables: wearablesUser is not null);
             return Page();
         }
 
         // The user in Open Wearables goes first, with its health data: if it stays, nothing is reset (ADR 0058).
         if (wearablesUser is { } user && !await wearables.DeleteUser(user, HttpContext.RequestAborted))
         {
-            Question = new(await ResetCounts.Of(db, skills), Refused: false, Withings: true, WearablesFailed: true);
+            Question = new(await ResetCounts.Of(db, skills), Refused: false, Wearables: true, WearablesFailed: true);
             return Page();
         }
 
