@@ -127,7 +127,7 @@ Not read for a session: calories, Polar's Cardio Load and Training Load Pro, Mus
 
 ### 6. Trends over weeks
 
-A view « Tendances », opened from the home page as the muscle review opens its detail (ADR 0039), from Monday to Sunday weeks in the athlete's zone:
+**A section of the home page sums them up** (owner, 2026-12-21): this week's session load against the mean of the 4 weeks before, and the gap of the nocturnal RMSSD, with a link to the page « Tendances », which holds them all. A line that has no value is left out, and so is the section when no line has one. The weeks run Monday to Sunday in the athlete's zone. The page shows:
 
 | Shown | Rule |
 | --- | --- |
@@ -150,7 +150,7 @@ Everything is in M38 (owner, 2026-12-21), one minor (0050). The stories follow i
 
 1. **Session and association** (area `sessions`): #877; the session duration from the run; `workouts` drawn from the archive, with the matching; mockup #878 (with Polar's settings in Profil); the « Montre » block, the session load, associate and dissociate on the detail and the card; the list and « Créer une séance »; the end of a run; the heart rate sensor in Polar's settings.
 2. **Preparing** (area `insights`): `nights` drawn from the archive; its mockup; the bands and the suggestion on the card, the home page and the run.
-3. **Trends** (area `insights`): its mockup; the trends of section 6.
+3. **Trends** (area `insights`): one mockup for the section of the home page and the page « Tendances »; then the page « Tendances »; then the section of the home page, which links to it.
 
 The duration from the run and the drawing of `workouts` and `nights` show nothing and need no mockup. No story changes the notifications.
 
@@ -181,6 +181,6 @@ The duration from the run and the drawing of `workouts` and `nights` show nothin
 3. A session has a duration, from the run, the watch or typed; the session load is rating × duration, for every athlete with a duration and a rating (2026-12-21; amends 0037).
 4. A workout is proposed and confirmed, one session per workout and one workout per session (2026-12-21); « Dissocier » deletes nothing; the heart rate sensor can be set in Polar's settings in Profil (2026-12-21).
 5. The bands, the suggestion and their conventions, nothing signalled above the band (2026-12-21); delivered on the card, the home page and the run, the notification unchanged.
-6. A view « Tendances » opened from the home page.
+6. A section of the home page sums up the trends (this week's load, the gap of the RMSSD) and links to the page « Tendances » (2026-12-21).
 7. The list of section 7 is not read.
 8. Everything in M38, in the order of section 9 (2026-12-21).
