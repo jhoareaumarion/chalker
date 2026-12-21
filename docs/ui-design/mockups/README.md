@@ -22,6 +22,8 @@ Open `index.html` straight from the file system. There is no build step and no n
 index.html            gallery (English)
 README.md             this file
 assets/mockup.css     mockup-only: the black strip, the notes, the gallery, and the styles of the deferred paste pages
+assets/applis.css     mockup-only: the icon of an application in its row of Profil, for #832
+assets/withings.png   the icon of the Withings application, as on the Play Store
 *.html                one page per screen or state (French UI)
 
 Linked from ../design-system/ by every page, in this order:
@@ -85,7 +87,24 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `profil-poids-erreur.html` | A weight refused: day to come | #827, #828 |
 | `profil-poids-modifier.html` | Correct a weight | #827, #828 |
 | `profil-poids-supprimer.html` | Delete a weight, confirmation | #827, #828 |
+| `profil-withings.html` | Withings: not connected. Profil with a section « Applis et appareils », one row each; Withings with « Connecter ». | #830, #832 |
+| `profil-withings-connecter.html` | Withings: before leaving. What Chalker will receive, then « Continuer vers Withings ». | #830, #832 |
+| `profil-withings-connecter-erreur.html` | Withings: could not leave. Open Wearables does not answer. | #830, #832 |
+| `profil-withings-connecte.html` | Withings: back, connected. Profil; the first weigh-ins are on their way. | #830, #832 |
+| `profil-withings-refus.html` | Withings: back, refused. Profil says that nothing is connected. | #830, #832 |
+| `profil-withings-echec.html` | Withings: back, failed. An expired link or a failure of Withings: try again. | #830, #832 |
+| `profil-withings-synchro.html` | Withings: connected, every day. Last sync, weight from Withings, composition. | #830, #833 |
+| `profil-withings-poids-seul.html` | Withings: the weight alone. A scale without body composition. | #830, #833 |
+| `profil-withings-poids.html` | Withings: weight history. Received and typed weights together, several on a day. | #830, #833 |
+| `profil-withings-pesee-supprimer.html` | Withings: delete a weigh-in. Somebody else on a shared scale. | #830, #833 |
+| `profil-withings-composition.html` | Withings: body composition. The latest weigh-in and the trend over 90 days, an estimate of the scale. | #830, #833 |
+| `profil-withings-etat.html` | Withings: the connection. State, last sync, « Déconnecter Withings ». | #830, #832, #833 |
+| `profil-withings-perdue.html` | Withings: connection lost. Its row in Profil asks to connect again. | #830, #833 |
+| `profil-withings-etat-perdue.html` | Withings: connect again. « Reconnecter Withings ». | #830, #833 |
+| `profil-withings-deconnecter.html` | Withings: disconnect. What stays in Chalker, and where the access is withdrawn. | #830, #832 |
+| `profil-withings-deconnecte.html` | Withings: disconnected. Profil, with what is left to do at Withings. | #830, #832 |
 | `profile-reset.html`, `profile-reset-confirm.html`, `profile-reset-done.html` | Reset my account: the entry set apart at the bottom of Profil, the confirmation dialog with the typed word, the signed-out page that leads to the onboarding | #553, #554 |
+| `profile-reset-echec.html` | Profile: reset failed. Open Wearables does not answer: nothing is erased. | #830, #832 |
 | `access-denied.html` | 403 "no access" with sign-out button | #19 |
 | `signin-unavailable.html` | Sign-in unavailable | #17 |
 
