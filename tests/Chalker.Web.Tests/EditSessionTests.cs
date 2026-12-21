@@ -67,7 +67,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get(detail)).ReadHtml();
         Assert.Equal("Mer. 2 déc. 2026", page.QuerySelector("main .stack-sm p")!.TextContent);
         Assert.Null(page.QuerySelector("main .prewrap"));
-        Assert.Equal(["AMRAP 20′"], page.QuerySelectorAll("main section.card h2.part-label").Select(t => t.TextContent));
+        Assert.Equal(["AMRAP 20′"], page.QuerySelectorAll("main section.card:not(#effort) h2.part-label").Select(t => t.TextContent));
         Assert.Equal("18t + 3", page.QuerySelector("main .score-hero .num")!.TextContent);
         Assert.Equal(0, await Count("strength_sets"));
     }
@@ -129,7 +129,7 @@ public class EditSessionTests(PostgresServer postgres) : IAsyncLifetime
                 {
                     var page = await (await owner.Get(detail)).ReadHtml();
                     Assert.Equal("Jeu. 3 déc. 2026", page.QuerySelector("main .stack-sm p")!.TextContent);
-                    Assert.Equal(5, page.QuerySelectorAll("main section.card").Length);
+                    Assert.Equal(5, page.QuerySelectorAll("main section.card:not(#effort)").Length);
                 });
         });
 

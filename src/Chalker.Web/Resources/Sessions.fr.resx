@@ -3108,4 +3108,34 @@
   <data name="Validate.Parts" xml:space="preserve">
     <value>Corriger les parties</value>
   </data>
+  <data name="Detail.Sections" xml:space="preserve">
+    <value>Sections de la séance</value>
+  </data>
+  <data name="Detail.Section.Content" xml:space="preserve">
+    <value>Contenu</value>
+  </data>
+  <data name="Detail.Section.Effort" xml:space="preserve">
+    <value>Effort</value>
+  </data>
+  <data name="Detail.Section.Body" xml:space="preserve">
+    <value>Corps</value>
+  </data>
+  <data name="Effort.NoRpe" xml:space="preserve">
+    <value>RPE non noté</value>
+  </data>
+  <data name="Effort.Load" xml:space="preserve">
+    <value>Charge</value>
+  </data>
+  <data name="Effort.Load.Unit" xml:space="preserve">
+    <value> UA</value>
+  </data>
+  <data name="Effort.Load.Basis" xml:space="preserve">
+    <value>RPE {0} × {1} min · {2}</value>
+  </data>
+  <data name="Effort.Source.Run" xml:space="preserve">
+    <value>durée de la séance lancée</value>
+  </data>
+  <data name="Effort.Source.Typed" xml:space="preserve">
+    <value>durée saisie</value>
+  </data>
 </root>

@@ -237,7 +237,7 @@ public class CorrectInStepsTests(PostgresServer postgres) : IAsyncLifetime
         var after = await (await browser.Get(path)).ReadHtml();
         Assert.Null(after.QuerySelector("main .stack-sm .tag"));
         Assert.Contains("96 reps", after.QuerySelector("main .score-band")!.TextContent, StringComparison.Ordinal);
-        Assert.NotNull(after.QuerySelector("main .score-band .rpe-8"));
+        Assert.NotNull(after.QuerySelector("main #effort .rpe-8"));
     }
 
     /// <summary>The fields of the first part, as the page has them for the script.</summary>

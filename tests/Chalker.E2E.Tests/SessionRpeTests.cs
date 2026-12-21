@@ -24,7 +24,7 @@ public sealed class SessionRpeTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer" }).ClickAsync();
 
         await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sessions/[0-9a-f-]{36}$"));
-        await Assertions.Expect(page.Locator("main .score-band .rpe-chip")).ToHaveTextAsync("RPE 8 · Difficile");
+        await Assertions.Expect(page.Locator("main #effort .effort-rpe")).ToHaveTextAsync("RPE 8 Difficile");
 
         await phone.WaitForTheWorker();
         await phone.WaitForTheCopies();

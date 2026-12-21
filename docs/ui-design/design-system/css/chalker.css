@@ -2104,3 +2104,20 @@ select.set-edit-n { width: 4.5rem; }
 .set-edit > .btn { margin-left: auto; border-color: transparent; }
 .set-edit > .btn:disabled { opacity: 0.35; }
 .set-edit-warm { flex-basis: 100%; margin-left: 1.75rem; }
+
+/* The anchor bar of a done session's page (#899): in-page navigation, sticky, split evenly between its links; the
+   current one marked as the current item of the main navigation on wide screens (an ink bar under it; the accent stays
+   for the primary action and the PR). 44 px tall. */
+.anchor-bar { position: sticky; top: 0; z-index: var(--z-actionbar); background: var(--bg); border-bottom: var(--border) solid var(--line-soft); }
+.anchor-bar ul { display: flex; margin: 0; padding: 0; list-style: none; }
+.anchor-bar li { flex: 1 1 0; min-width: 0; }
+.anchor-bar a { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 var(--s1); border-bottom: 3px solid transparent; color: var(--ink-2); font-weight: 600; text-decoration: none; }
+.anchor-bar a[aria-current="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.anchor-target { scroll-margin-top: calc(var(--tap) + var(--s5)); }
+/* The « Effort » section of a done session: the RPE with its word, then the load. */
+.effort-rpe { display: flex; align-items: center; gap: var(--s2); font-weight: 600; }
+.watch-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin: 0; }
+.watch-figures dt { font-size: var(--text-sm); color: var(--ink-2); }
+.watch-figures dd { margin: 0; }
+.watch-figures > :only-child { grid-column: 1 / -1; }
+.watch-big { font-family: var(--font-display); font-weight: 700; font-size: var(--display-md); line-height: var(--lh-num); }

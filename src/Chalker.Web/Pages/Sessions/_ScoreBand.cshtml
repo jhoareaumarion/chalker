@@ -17,14 +17,14 @@
     var name = string.Join(" + ", Text.Names(row.PlannedSkills, row.PlannedLifts, row.Parts, Text.Title));
     var day = SessionDate.Heading(row.PerformedOn, S["List.Date"]);
 }
-@if (scores.Count > 0 || row.Rpe is not null || asks || due)
+@if (scores.Count > 0 || (Model.WithRpe && row.Rpe is not null) || asks || due)
 {
 <div class="score-band">
 @if (scores.Count > 0)
 {
 <p class="score-hero">@foreach (var (title, lines) in scores) {<span class="score-hero-item">@if (scores.Count > 1) {<span class="score-kind">@title</span> }<span class="num">@if (lines.Count > 1) {<span class="score-lines">@foreach (var line in lines) {<span>@line</span>}</span>} else {@lines[0]}</span></span>}</p>
 }
-@if (row.Rpe is { } rpe)
+@if (Model.WithRpe && row.Rpe is { } rpe)
 {
 <span class="rpe-chip rpe-@rpe num" title="@S["Rpe.Label." + rpe]">@S["Rpe.Chip", rpe]<span class="visually-hidden">@S["Rpe.Chip.Words", S["Rpe.Label." + rpe].Value]</span></span>
 }

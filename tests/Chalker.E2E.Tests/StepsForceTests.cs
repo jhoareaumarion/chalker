@@ -563,6 +563,6 @@ public sealed class StepsForceTests(PostgresServer postgres)
         Assert.Equal(4, part.Times);
         Assert.Null(part.BlockRounds);
         Assert.Equal("DB Row", Assert.Single(part.Lines())[0].Movement!.Name);
-        await Assertions.Expect(page.Locator("main .card .part-kind")).ToHaveTextAsync("4× Renfo");
+        await Assertions.Expect(page.Locator("main .card:not(#effort) .part-kind")).ToHaveTextAsync("4× Renfo");
     }
 }
