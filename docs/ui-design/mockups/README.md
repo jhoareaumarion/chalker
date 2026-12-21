@@ -308,6 +308,15 @@ Proposal #864, mockup #878. The buttons at the top of a page switch its states. 
 | `profil-applis-polar.html` | Profil, « Applis et appareils » with Polar: its row is a link to the Polar page. | #878 |
 | `profil-polar.html` | Polar: state and last sync, the heart-rate sensor (« Déduire automatiquement », « Ceinture cardio », « Poignet »), « Déconnecter Polar » and its modal. | #878 |
 
+### Preparing a session
+
+ADR 0061 section 5, mockup #908. The suggestion of the personal bands from the nights: a plain sentence and its values as gaps in %, never an alarm.
+
+| File | What it shows | Issues |
+| --- | --- | --- |
+| `preparer-suggestion.html` | The page of a planned session of today (opened by the reminder) with « Avant ta séance »: lighten by about 25 %, active recovery of about 20 minutes, short night, short night below the band, within the band; nothing above the band or before the bands are active. | #908 |
+| `preparer-lieux.html` | The same suggestion in one line on today’s card of « Aujourd’hui » and on the start screen of a run. | #908 |
+
 ### Planned WODs
 
 ADR 0049, mockup #644: their cards, their validation and their run.

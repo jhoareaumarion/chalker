@@ -206,3 +206,9 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .effort-rpe { display: flex; align-items: center; gap: var(--s2); font-weight: 600; }
 .effort-watch { padding-top: var(--s3); border-top: var(--border) solid var(--line-soft); }
 .watch-figures > :only-child { grid-column: 1 / -1; }
+
+/* M38 (#908): the suggestion to prepare a session. A plain sentence, the ink of the page, no alarm colour. */
+.prep-line { font-weight: 600; }
+.prep-short { margin: 0; font-weight: 600; color: var(--ink); }
+.run-start-title { font-size: var(--text-2xl); }
+.prep-values { grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); }
