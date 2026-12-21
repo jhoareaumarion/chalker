@@ -173,5 +173,5 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .sensor-hint { font-weight: 400; }
 /* A row that is a link, with its own button beside it, outside the link (profil-applis-polar.html). */
 .row-split { display: flex; align-items: center; gap: var(--tap-gap); padding-right: var(--s3); }
-.row-split > a.row { flex: 1 1 auto; min-width: 0; }
+.row-split > a.row { flex: 1 1 auto; min-width: 0; gap: var(--s2); padding-right: 0; }
 .row-split > .btn { flex: none; }
