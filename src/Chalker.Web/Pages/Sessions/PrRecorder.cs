@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>
-/// Keeps the records of a done session in step with its Force sets (#545, ADR 0045), in the transaction that saves
+/// Keeps the records of a done session in step with its Force sets and the sets of its Renfo (#545, #873, ADR 0045, ADR 0060), in the transaction that saves
 /// the session: the caller saves right after.
 /// </summary>
 internal static class PrRecorder
@@ -21,9 +21,11 @@ internal static class PrRecorder
             return [];
         }
 
-        var lifts = session.Parts.OfType<StrengthPart>().SelectMany(p => p.Sets).Select(s => s.MovementId).Distinct().ToList();
-        var records = await db.RepMaxRecords.Where(r => lifts.Contains(r.MovementId) || r.SessionId == session.Id).ToListAsync();
-        var outcome = AutomaticPrs.Apply(session, records, now);
+        var movements = session.Parts.OfType<StrengthPart>().SelectMany(p => p.Sets).Select(s => s.MovementId)
+            .Concat(session.Parts.OfType<AccessoryPart>().SelectMany(p => p.Movements).Select(m => m.MovementId)).Distinct().ToList();
+        var lifts = (await db.Movements.Where(m => m.IsLift && movements.Contains(m.Id)).Select(m => m.Id).ToListAsync()).ToHashSet();
+        var records = await db.RepMaxRecords.Where(r => movements.Contains(r.MovementId) || r.SessionId == session.Id).ToListAsync();
+        var outcome = AutomaticPrs.Apply(session, records, now, lifts);
         db.RepMaxRecords.RemoveRange(outcome.Removed);
         db.RepMaxRecords.AddRange(outcome.Added);
         return outcome.Added;

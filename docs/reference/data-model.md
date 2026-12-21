@@ -223,13 +223,14 @@ The movement lines of an AMRAP, For Time, EMOM or Renfo part (ADR 0013, ADR 0015
 | `movement_id` | uuid | not null; references `movements(id)` |
 | `interval_seconds` | smallint | null, or 10 to 600 (`ck_part_movements_interval`); how long the movement lasts in an EMOM whose movements are done in turn (#743, ADR 0053), the same on every set of the line. Such an EMOM is stored as intervals of 60 s. Null on a rest, on the other types, and on an EMOM whose lines are what is done in each interval |
 | `reps` | smallint | null, or 1 to 999 (#91) |
+| `pr_declined` | boolean | not null, false by default; the athlete chose « Ignorer » for this set of a Renfo in « PR trouvés », a set of a session saved before Renfo sets became records (#873, ADR 0060). Lost when the session is edited, since its rows are replaced |
 | `rest_seconds` | smallint | null, or 5 to 1800 (0:05 to 30:00) on a set of a rest line, which has no `reps` and no quantities (#95); each set its own (#561). In a Renfo done once, a rest said once has been taken after each set: the migration `RoundsAndRests` and each save write it for as many sets as the movement with the most (#791). Those that hold only one rest and no text become a `rest` part, when another part of the session trains |
 
 Only parts of type `amrap`, `for_time` and `emom` have rows here; that is an application rule. Such a part needs its `description`, at least one line, or both (#91).
 
 ### `part_movement_quantities`
 
-The quantities of a set of a movement line (#92, #138, ADR 0015): a unit and a value, at most one per unit. The session form keeps one per set, each set with its own unit and `pair` (#120, #138): a set saved before with several keeps its first, in unit order, when the session is edited. Replaced with the parts when a session is edited. A load here never creates a rep-max record.
+The quantities of a set of a movement line (#92, #138, ADR 0015): a unit and a value, at most one per unit. The session form keeps one per set, each set with its own unit and `pair` (#120, #138): a set saved before with several keeps its first, in unit order, when the session is edited. Replaced with the parts when a session is edited. The `kg` load of a set of a Renfo part (`accessory`) can create a rep-max record: a set of a lift at exactly 1, 3 or 5 reps, not a warm-up and not `pair`, becomes a record as a Force set does (#873, ADR 0060). The load of a line of an AMRAP, a For Time or an EMOM never does, since the line may have been split.
 
 | Column | Type | Rule |
 | --- | --- | --- |
