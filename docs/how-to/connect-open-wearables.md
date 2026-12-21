@@ -1,10 +1,10 @@
 # Connect Chalker to Open Wearables
 
-Chalker receives weigh-ins from Withings through [Open Wearables](https://github.com/the-momentum/open-wearables) ([ADR 0058](../explanation/adr/0058-withings-through-open-wearables.md)). This page gives Chalker its API key, replaces that key, links an athlete to a user who already exists in the portal, and checks with a real scale what the decision relies on. Athletes connect Withings from Profil, « Applis et appareils » (#832): Chalker creates their user in Open Wearables, and they never see its portal.
+Chalker receives weigh-ins from Withings, and will receive workouts from Polar, through [Open Wearables](https://github.com/the-momentum/open-wearables) ([ADR 0058](../explanation/adr/0058-withings-through-open-wearables.md)). This page gives Chalker its API key, replaces that key, links an athlete to a user who already exists in the portal, and checks with a real scale what the decision relies on. Athletes connect Withings from Profil, « Applis et appareils » (#832): Chalker creates their user in Open Wearables, and they never see its portal.
 
 This is an operator task. You need `kubectl` and `kubeseal` on the cluster, a checkout of `homelab-kubernetes-apps`, and the account of the [portal](https://open-wearables.hoareau-marion.eu). How Open Wearables itself is set up is in `apps/open-wearables/README.md` of that repository.
 
-Chalker reads these settings since #832, at start. Without them, no page mentions Withings. Connecting from Profil also needs the redirect of the gateway (`apps/open-wearables/route.yaml` in `homelab-kubernetes-apps`): Withings returns to the address of Open Wearables, and the gateway sends that `GET` on to Chalker's `/profile/withings/return`, with its query.
+Chalker reads these settings since #832, at start. Without them, no page mentions Withings. Connecting from Profil also needs the redirect of the gateway (`apps/open-wearables/route.yaml` in `homelab-kubernetes-apps`): the provider returns to the address of Open Wearables, and the gateway sends that `GET` on to Chalker's `/profile/withings/return` or `/profile/polar/return`, with its query. The Polar redirect is merged once the page that serves it is deployed (#862), or a return from Polar lands on a 404.
 
 | Variable | Where | Value |
 | --- | --- | --- |
@@ -153,3 +153,51 @@ unset key user
 ```
 
 After check 6, connect Withings again from Profil if you want to keep collecting your data.
+
+## Polar
+
+Polar goes the same way as Withings: the athlete connects from Profil, « Applis et appareils » (#862), Chalker creates their user in Open Wearables, and the gateway sends the return of Polar to Chalker. The facts below come from the source of Open Wearables 0.11.0 and from Polar's AccessLink documentation; the checks that need a watch are in the next section.
+
+### What is asked and collected
+
+- Polar's AccessLink has no fine-grained scopes. Open Wearables asks for `accesslink.read_all` (`POLAR_DEFAULT_SCOPE`, not set here): everything the account gives to a partner. It cannot be narrowed, as `WITHINGS_DEFAULT_SCOPE` narrows Withings.
+- At each hourly sync Open Wearables reads the workouts of the last 30 days (AccessLink only returns those), and the sleep, the daily activity (steps, calories, active time), the continuous heart rate, the nightly recharge, the cardio load and Polar's other recovery measures (SleepWise, skin temperature, SpO2, ECG) that the account has. A Polar workout only carries type, start, duration, average and maximum heart rate, calories and distance.
+- Open Wearables registers the athlete at AccessLink when they connect (`POST /v3/users`), which AccessLink requires before any data is given.
+- On the first connection Open Wearables asks for the last 90 days; Polar gives less: 30 days of workouts, about 28 days of sleep and nightly recharge. `PULL_SYNC_LOOKBACK` (7 days, for every provider) only widens the window of the following syncs.
+- Polar's webhooks are not set up here, so a workout arrives with the next hourly sync after the watch has uploaded it to Polar Flow, not at once.
+
+### Connect, and what the gateway does
+
+1. The redirect must be merged (`apps/open-wearables/route.yaml`): `GET /api/v1/oauth/polar/callback` goes to `https://chalker.hoareau-marion.eu/profile/polar/return` with its query. `HEAD` and the other methods still reach Open Wearables.
+2. The return address registered at Polar stays `https://open-wearables.hoareau-marion.eu/api/v1/oauth/polar/callback`.
+3. A Polar connection started from the portal now ends on Chalker's Profil with « échec » and connects nothing.
+
+### Check with a real watch
+
+To do once, after #862 is deployed and the redirect merged. Write the answers in #861 as yes or no: no identifier, no heart rate.
+
+1. In Chalker, connect Polar from Profil. Polar's consent page asks for the access to your data, and Profil then says that Polar is connected.
+2. Find your user in Open Wearables and open a way to the API as in "Prepare" of the Withings check (the steps 2 to 4, without the `weighins` function). Then list the workouts of the last 40 days:
+
+   ```bash
+   workouts() {
+     printf 'X-Open-Wearables-API-Key: %s' "$key" |
+       curl -sS --fail-with-body -G -H @- "http://localhost:8000/api/v1/users/$user/events/workouts" \
+         -d provider=polar -d limit=100 \
+         -d start_date="$(date -u -d '40 days ago' +%FT%TZ)" -d end_date="$(date -u -d tomorrow +%FT%TZ)" |
+       jq -c '.data[] | {start: .start_datetime, type, duration: .duration_seconds}'
+   }
+   ```
+
+3. Right after the connection, run `workouts` (choose **Sync now** on the Polar connection of your user in the portal first, and wait a minute): the workouts of the last 30 days must be there. A workout older than 30 days is not expected.
+4. Record a workout with the watch, synchronise the watch with Polar Flow, and note the time. Run `workouts` every 15 minutes: write the delay between the synchronisation and the line. The hourly sync is the expected upper bound.
+5. Last, withdraw the access (below) and look at Profil.
+
+Then close the way to the API and forget the key: `unset key user`.
+
+### Disconnect and withdraw
+
+- Chalker's « Déconnecter Polar » (#862) calls `DELETE /api/v1/users/<user>/connections/polar` on Open Wearables. Open Wearables first calls AccessLink's `DELETE /v3/users/<polar user>`, which revokes the access token and deregisters the athlete from the application, then revokes the connection and clears its tokens. The data already collected stays in Open Wearables.
+- Deleting the data (`DELETE /api/v1/users/<user>/connections/polar/data`) does the same and removes the workouts, sleep and other data of Polar. Deleting the Open Wearables user (`DELETE /api/v1/users/<user>`) deregisters every provider the same way, then deletes everything.
+- The deregistration is best-effort: if AccessLink does not answer, Open Wearables logs the failure and still revokes the connection on its side, and the access stays granted at Polar.
+- From the Polar side, the athlete can also withdraw their consents from the Settings page of Polar Flow, or at <https://account.polar.com>. Polar's documentation does not name a « connected applications » page, so the exact wording is not verified: read it on the screen, and write it here.
