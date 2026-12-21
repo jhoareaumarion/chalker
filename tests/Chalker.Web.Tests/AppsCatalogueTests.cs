@@ -45,11 +45,13 @@ public class AppsCatalogueTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Applis et appareils", page.QuerySelector("h1")!.TextContent);
         Assert.Equal(["Polar", "Withings", "Garmin", "Google Fit", "Samsung Health", "Strava"], Names(page));
         Assert.Null(page.QuerySelector("[role=status]"));
-        // Polar (#862): its initial, what it brings, and that Chalker uses it in a coming version.
+        // Polar (#862, #884): its logo, what it brings, and that Chalker uses it in a coming version.
         var polar = page.QuerySelectorAll(".app-tile")[0];
         Assert.Equal("/profile/polar/connect", polar.QuerySelector("h3 > a.stretched")!.GetAttribute("href"));
         Assert.Equal("Connecter", polar.QuerySelector(".app-tile-foot")!.TextContent.Trim());
-        Assert.Equal("P", polar.QuerySelector(".app-initial")!.TextContent);
+        Assert.Equal("", polar.QuerySelector("img.app-icon")!.GetAttribute("alt"));
+        Assert.StartsWith("/assets/polar.png?v=", polar.QuerySelector("img.app-icon")!.GetAttribute("src"), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, (await browser.Get(polar.QuerySelector("img.app-icon")!.GetAttribute("src")!)).StatusCode);
         Assert.Equal("Entraînements, sommeil et cardio. Collectés dès maintenant, utilisés dans une prochaine version de Chalker", polar.QuerySelector("p.muted")!.TextContent);
         var withings = page.QuerySelectorAll(".app-tile")[1];
         Assert.Equal("/profile/withings/connect", withings.QuerySelector("h3 > a.stretched")!.GetAttribute("href"));
@@ -59,12 +61,19 @@ public class AppsCatalogueTests(PostgresServer postgres) : IAsyncLifetime
 
         var soon = page.QuerySelectorAll(".app-tile.is-soon").ToList();
         Assert.Equal(4, soon.Count);
+        Dictionary<string, string> logos = new() { ["Garmin"] = "garmin", ["Google Fit"] = "google-fit", ["Samsung Health"] = "samsung-health", ["Strava"] = "strava" };
         Assert.All(soon, tile =>
         {
             Assert.Empty(tile.QuerySelectorAll("a, button, [tabindex]"));
             Assert.Equal("Bientôt", tile.QuerySelector(".app-tile-foot")!.TextContent.Trim());
-            Assert.Equal(tile.QuerySelector("h3")!.TextContent[..1], tile.QuerySelector(".app-initial")!.TextContent);
+            var logo = tile.QuerySelector("img.app-icon")!;
+            Assert.Equal("", logo.GetAttribute("alt"));
+            Assert.StartsWith($"/assets/{logos[tile.QuerySelector("h3")!.TextContent]}.png?v=", logo.GetAttribute("src"), StringComparison.Ordinal);
         });
+        foreach (var logo in soon.Select(tile => tile.QuerySelector("img.app-icon")!.GetAttribute("src")!))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await browser.Get(logo)).StatusCode);
+        }
     }
 
     [Fact]

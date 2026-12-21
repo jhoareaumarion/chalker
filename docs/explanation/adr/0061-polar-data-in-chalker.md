@@ -1,4 +1,4 @@
-# 0059. Watch data in Chalker: Open Wearables' common model first, Polar's details apart; each value has a page and a use
+# 0061. Watch data in Chalker: Open Wearables' common model first, Polar's details apart; each value has a page and a use
 
 - Status: proposed
 - Date: 2026-12-21
