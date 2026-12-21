@@ -40,6 +40,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
     public DbSet<WearableRecord> WearableRecords => Set<WearableRecord>();
 
+    public DbSet<Workout> Workouts => Set<Workout>();
+
     public DbSet<AppliedOperation> AppliedOperations => Set<AppliedOperation>();
 
     public DbSet<DeviceSubscription> PushSubscriptions => Set<DeviceSubscription>();
@@ -337,6 +339,34 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             // Received once: two pods reading at once add it once (#877).
             record.HasIndex(r => new { r.AthleteId, r.Provider, r.Kind, r.SourceId }).IsUnique();
             record.HasQueryFilter(OwnershipFilter, r => r.AthleteId == CurrentAthleteId);
+        });
+
+        modelBuilder.Entity<Workout>(workout =>
+        {
+            workout.ToTable("workouts", t =>
+            {
+                t.HasCheckConstraint("ck_workouts_provider", $"provider in ('{WearableRecord.Polar}')");
+                t.HasCheckConstraint("ck_workouts_times", "duration_seconds >= 0 and ends_at >= starts_at");
+                t.HasCheckConstraint("ck_workouts_heart_rate_source", $"heart_rate_source in ('{Workout.Chest}', '{Workout.Wrist}')");
+                // The zones come whole, or not at all (ADR 0061).
+                t.HasCheckConstraint("ck_workouts_zones", $"(zone_seconds is null and zone_lower_limits is null and zone_upper_limits is null) or (cardinality(zone_seconds) = {Workout.Zones} and cardinality(zone_lower_limits) = {Workout.Zones} and cardinality(zone_upper_limits) = {Workout.Zones})");
+            });
+            workout.Property(w => w.Id).ValueGeneratedNever();
+            workout.Property(w => w.Provider).HasMaxLength(16);
+            workout.Property(w => w.SourceId).HasMaxLength(WearableRecord.SourceIdMaxLength);
+            workout.Property(w => w.Sport).HasMaxLength(Workout.SportMaxLength);
+            workout.Property(w => w.HeartRateSource).HasMaxLength(5);
+            workout.HasOne<Athlete>().WithMany().HasForeignKey(w => w.AthleteId).OnDelete(DeleteBehavior.Restrict);
+            // Deleting a session takes away its link and its dismissed proposal, never the workout.
+            workout.HasOne<Session>().WithMany().HasForeignKey(w => w.SessionId).OnDelete(DeleteBehavior.SetNull);
+            workout.HasOne<Session>().WithMany().HasForeignKey(w => w.DismissedSessionId).OnDelete(DeleteBehavior.SetNull);
+            // Drawn once: two pods drawing at once add it once.
+            workout.HasIndex(w => new { w.AthleteId, w.Provider, w.SourceId }).IsUnique();
+            // One workout per session.
+            workout.HasIndex(w => w.SessionId).IsUnique();
+            workout.HasIndex(w => w.DismissedSessionId);
+            workout.HasIndex(w => new { w.AthleteId, w.StartsAt });
+            workout.HasQueryFilter(OwnershipFilter, w => w.AthleteId == CurrentAthleteId);
         });
 
         modelBuilder.Entity<AppliedOperation>(operation =>
