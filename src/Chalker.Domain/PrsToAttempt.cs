@@ -79,7 +79,12 @@ public static class PrsToAttempt
                     continue;
                 }
 
-                var drop = lifts[set.MovementId];
+                // A Force set of a lift with no record, or outside the lifts asked for, has no PR to attempt.
+                if (!lifts.TryGetValue(set.MovementId, out var drop))
+                {
+                    continue;
+                }
+
                 var epley = set.LoadKg * (1 + reps / 30m);
                 var source = new PrSourceSet(session.Id, Kind(part), reps, set.LoadKg, session.PerformedOn);
                 foreach (var n in RepMaxRecord.RepChoices)
