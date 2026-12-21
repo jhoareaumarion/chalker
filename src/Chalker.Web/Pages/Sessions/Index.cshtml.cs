@@ -19,7 +19,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
 {
     public const int PageSize = 20;
 
-    public sealed record Row(Guid Id, DateOnly PerformedOn, TimeOnly PerformedAt, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes, bool Planned, IReadOnlyList<string> PlannedSkills, IReadOnlyList<string> PlannedLifts, short? Rpe, string Version, string? AreaKey = null, IReadOnlySet<Guid>? PrSets = null, IReadOnlyDictionary<Guid, IReadOnlyList<PrescriptionDifference>>? Differences = null, int? DurationSeconds = null, DurationSource? DurationSource = null)
+    public sealed record Row(Guid Id, DateOnly PerformedOn, TimeOnly PerformedAt, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes, bool Planned, IReadOnlyList<string> PlannedSkills, IReadOnlyList<string> PlannedLifts, short? Rpe, string Version, string? AreaKey = null, IReadOnlySet<Guid>? PrSets = null, IReadOnlyDictionary<Guid, IReadOnlyList<PrescriptionDifference>>? Differences = null, int? DurationSeconds = null, DurationSource? DurationSource = null, Workout? Watch = null)
     {
         /// <summary>What a part changes against its benchmark version, null for a part that is not an attempt of a known benchmark (#616).</summary>
         public IReadOnlyList<PrescriptionDifference>? DifferencesOf(SessionPart part) => Differences?.GetValueOrDefault(part.Id);
@@ -30,8 +30,11 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
         /// <summary>A session just done and not rated yet asks for its rating (#391).</summary>
         public bool AsksRating(DateOnly today) => !Planned && Rpe is null && PerformedOn <= today && PerformedOn >= today.AddDays(-1);
 
+        /// <summary>The duration that counts (#901, ADR 0061): typed, then the linked workout's, then the run's.</summary>
+        public CountedDuration? Duration => SessionLoad.Counted(DurationSeconds, DurationSource, Watch?.DurationSeconds);
+
         /// <summary>The load of the session, its rating times its duration (#899, ADR 0061); null without one of the two.</summary>
-        public int? Load => SessionLoad.Of(Rpe, DurationSeconds);
+        public int? Load => SessionLoad.Of(Rpe, Duration?.Seconds);
 
         /// <summary>A plan whose day has come is to be validated (#204).</summary>
         public bool IsDue(DateOnly today) => Planned && PerformedOn <= today;
@@ -195,11 +198,14 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
         var lifts = sessions.Any(s => s.PlannedLifts.Length > 0)
             ? await db.Movements.AsNoTracking().Where(m => m.IsLift).ToDictionaryAsync(m => m.Id, m => m.Name)
             : [];
+        // The workout linked to each done session (#901): its block, and its duration in the load.
+        var done = sessions.Where(s => !s.IsPlanned).Select(s => s.Id).ToList();
+        IReadOnlyDictionary<Guid, Workout> watches = done.Count > 0 ? await db.LinkedWorkouts(done) : new Dictionary<Guid, Workout>();
         return [.. sessions.Select(s =>
         {
             var parts = s.Parts.OrderBy(p => p.Position).ToList();
             // A plan has worked no muscle yet.
-            return new Row(s.Id, s.PerformedOn, s.PerformedAt, s.Notes, parts, s.IsPlanned ? null : map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn), s.IsPlanned, s.PlannedSkills, [.. s.PlannedLifts.Where(lifts.ContainsKey).Select(id => lifts[id])], s.Rpe, EntryVersion.Of(s.UpdatedAt), s.AreaKey, s.IsPlanned ? null : maxes.PrSets(s), s.IsPlanned ? [] : Modifications(benchmarks, parts, loads), s.DurationSeconds, s.DurationSource);
+            return new Row(s.Id, s.PerformedOn, s.PerformedAt, s.Notes, parts, s.IsPlanned ? null : map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn), s.IsPlanned, s.PlannedSkills, [.. s.PlannedLifts.Where(lifts.ContainsKey).Select(id => lifts[id])], s.Rpe, EntryVersion.Of(s.UpdatedAt), s.AreaKey, s.IsPlanned ? null : maxes.PrSets(s), s.IsPlanned ? [] : Modifications(benchmarks, parts, loads), s.DurationSeconds, s.DurationSource, watches.GetValueOrDefault(s.Id));
         })];
     }
 

@@ -3171,6 +3171,99 @@
   <data name="Watch.Line" xml:space="preserve">
     <value>{0} · {1} – {2} · {3} min</value>
   </data>
+  <data name="Effort.Source.Watch" xml:space="preserve">
+    <value>durée d’après la montre</value>
+  </data>
+  <data name="Watch.Line.Source" xml:space="preserve">
+    <value>{0} · {1} · {2} – {3} · {4} min</value>
+  </data>
+  <data name="Watch.Source.chest" xml:space="preserve">
+    <value>ceinture cardio</value>
+  </data>
+  <data name="Watch.Source.wrist" xml:space="preserve">
+    <value>poignet</value>
+  </data>
+  <data name="Watch.Wrist" xml:space="preserve">
+    <value>Fréquence mesurée au poignet : peu fiable en force et en WOD.</value>
+  </data>
+  <data name="Watch.Dose" xml:space="preserve">
+    <value>Dose cardio</value>
+  </data>
+  <data name="Watch.Dose.Basis" xml:space="preserve">
+    <value>Minutes par zone × 1 à 5</value>
+  </data>
+  <data name="Watch.Distance" xml:space="preserve">
+    <value>Distance</value>
+  </data>
+  <data name="Watch.Pace" xml:space="preserve">
+    <value>Allure</value>
+  </data>
+  <data name="Watch.Speed" xml:space="preserve">
+    <value>Vitesse</value>
+  </data>
+  <data name="Watch.Pace.PerKilometre" xml:space="preserve">
+    <value>/km</value>
+  </data>
+  <data name="Watch.Pace.Per500Metres" xml:space="preserve">
+    <value>/500 m</value>
+  </data>
+  <data name="Watch.Pace.Per100Metres" xml:space="preserve">
+    <value>/100 m</value>
+  </data>
+  <data name="Watch.Pace.KilometresPerHour" xml:space="preserve">
+    <value>km/h</value>
+  </data>
+  <data name="Watch.HeartRate" xml:space="preserve">
+    <value>Fréquence cardiaque</value>
+  </data>
+  <data name="Watch.HeartRate.Both" xml:space="preserve">
+    <value>Moyenne {0} bpm · max {1} bpm</value>
+  </data>
+  <data name="Watch.HeartRate.Average" xml:space="preserve">
+    <value>Moyenne {0} bpm</value>
+  </data>
+  <data name="Watch.HeartRate.Max" xml:space="preserve">
+    <value>Max {0} bpm</value>
+  </data>
+  <data name="Watch.Chart" xml:space="preserve">
+    <value>Fréquence cardiaque de {0} à {1}</value>
+  </data>
+  <data name="Watch.Chart.Said" xml:space="preserve">
+    <value>{0} : {1}.</value>
+  </data>
+  <data name="Watch.Chart.Average" xml:space="preserve">
+    <value>moyenne {0} bpm</value>
+  </data>
+  <data name="Watch.Chart.Max" xml:space="preserve">
+    <value>max {0} bpm à {1}</value>
+  </data>
+  <data name="Watch.Chart.Zones" xml:space="preserve">
+    <value>Zones 1 à 5 en bandes de fond.</value>
+  </data>
+  <data name="Watch.Chart.Peak" xml:space="preserve">
+    <value>Max {0} bpm, à {1}</value>
+  </data>
+  <data name="Watch.Zones" xml:space="preserve">
+    <value>Temps par zone</value>
+  </data>
+  <data name="Watch.Card" xml:space="preserve">
+    <value>Montre · {0} min</value>
+  </data>
+  <data name="Watch.Card.Load" xml:space="preserve">
+    <value>charge {0} UA</value>
+  </data>
+  <data name="Watch.Card.Dose" xml:space="preserve">
+    <value>dose cardio {0}</value>
+  </data>
+  <data name="Watch.Stack.Label" xml:space="preserve">
+    <value>Temps par zone : {0}</value>
+  </data>
+  <data name="Watch.Stack.Zone" xml:space="preserve">
+    <value>Z{0} {1} min</value>
+  </data>
+  <data name="Watch.Stack.Key" xml:space="preserve">
+    <value>Z{0} {1}′</value>
+  </data>
   <data name="Watch.Unlink" xml:space="preserve">
     <value>Dissocier</value>
   </data>

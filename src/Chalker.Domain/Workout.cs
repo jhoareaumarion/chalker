@@ -124,19 +124,24 @@ public sealed class Workout
 
     /// <summary>
     /// The sports a session can be created from (#902, ADR 0061 section 3): run, row, bike, swim and walk, by Open
-    /// Wearables' type. No type of Open Wearables is a ski erg.
+    /// Wearables' type, those that have a pace (<see cref="WorkoutPace.Units"/>). No type of Open Wearables is a ski erg.
     /// </summary>
-    public static readonly IReadOnlySet<string> CardioSports = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "running", "trail_running", "treadmill",
-        "rowing", "rowing_machine",
-        "cycling", "indoor_cycling", "mountain_biking", "cyclocross",
-        "swimming", "pool_swimming", "open_water_swimming",
-        "walking",
-    };
+    public static readonly IReadOnlySet<string> CardioSports = new HashSet<string>(WorkoutPace.Units.Keys, StringComparer.Ordinal);
 
     /// <summary>Whether it is of a cardio sport, which has a distance and a pace.</summary>
     public bool IsCardio => CardioSports.Contains(Sport);
+
+    /// <summary>Its pace (#901): only for a cardio sport with a distance.</summary>
+    public WorkoutPace? Pace => WorkoutPace.Of(Sport, DistanceMeters, DurationSeconds);
+
+    /// <summary>Its « dose cardio », Edwards' TRIMP (#901); null without the zones of the pass-through.</summary>
+    public int? CardioDose => Domain.CardioDose.Of(ZoneSeconds);
+
+    /// <summary>
+    /// Whether its maximum heart rate is shown (#901, ADR 0061 section 3): not when measured at the wrist, where a single
+    /// artefact sets it.
+    /// </summary>
+    public bool ShowsMaximum => HeartRateSource != Wrist;
 
     /// <summary>
     /// A workout from Open Wearables' common model. A heart rate outside the plausible range, or a negative distance, is

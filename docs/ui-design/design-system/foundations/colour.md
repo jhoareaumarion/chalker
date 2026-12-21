@@ -44,6 +44,11 @@ The palette is quiet on purpose: a warm off-white page and near-white cards in l
 | `--effort-reserve` / `--on-effort-reserve` | `#14532d` / `#fffdf8` | `#7ee19a` / `#15181a` | Effort pill only: green, 2 reps or more in reserve. The fill, and the label on it. |
 | `--effort-near` / `--on-effort-near` | `#f2b300` / `#15181a` | `#ffd866` / `#15181a` | Effort pill only: yellow, near the predicted maximum. An amber, kept apart from the accent yellow. |
 | `--effort-beyond` / `--on-effort-beyond` | `#a1231c` / `#fffdf8` | `#ff9a90` / `#15181a` | Effort pill only: red, beyond the predicted maximum. Never alone: the pill also has the zone's icon and words. |
+| `--hrz-1` | `#808890` | `#8f989d` | Heart rate zone 1 of a watch's workout only (grey, Polar's colour; #901, ADR 0061): a band behind the heart rate chart (at 20 % opacity), the bar of its zone, its part of the stacked bar of a card and its swatch. |
+| `--hrz-2` | `#1f7ac4` | `#3fa3e6` | Heart rate zone 2 of a watch's workout only (blue, Polar's colour; #901, ADR 0061): a band behind the heart rate chart (at 20 % opacity), the bar of its zone, its part of the stacked bar of a card and its swatch. |
+| `--hrz-3` | `#2e8b36` | `#5cbf4f` | Heart rate zone 3 of a watch's workout only (green, Polar's colour; #901, ADR 0061): a band behind the heart rate chart (at 20 % opacity), the bar of its zone, its part of the stacked bar of a card and its swatch. |
+| `--hrz-4` | `#c07a00` | `#f2c300` | Heart rate zone 4 of a watch's workout only (yellow-orange, Polar's colour; #901, ADR 0061): a band behind the heart rate chart (at 20 % opacity), the bar of its zone, its part of the stacked bar of a card and its swatch. |
+| `--hrz-5` | `#d3172b` | `#ff4d57` | Heart rate zone 5 of a watch's workout only (red, Polar's colour; #901, ADR 0061): a band behind the heart rate chart (at 20 % opacity), the bar of its zone, its part of the stacked bar of a card and its swatch. Never alone: Z1 to Z5 are always written beside them. |
 | `--family-pulling` | `#1033b0` | `#63a9f4` | Skillset `pulling`: chip, achieved and available skill, progress bar. |
 | `--family-pushing` | `#b1010b` | `#fe817a` | Skillset `pushing`: chip, achieved and available skill, progress bar. |
 | `--family-inversion` | `#722699` | `#e089f4` | Skillset `inversion`: chip, achieved and available skill, progress bar. |
@@ -98,6 +103,11 @@ These are the only pairings the system uses. Ratios are computed by [`../review/
 | `--family-rope` on `--surface` | 7.29 | 9.08 | 3 | outline of an available skill, dot, progress bar |
 | `--inverse-ink` on `--family-cardio` | 8.04 | 8.02 | 7 | name on an achieved skill, current chip |
 | `--family-cardio` on `--surface` | 8.04 | 7.15 | 3 | outline of an available skill, dot, progress bar |
+| `--hrz-1` on `--surface` | 3.54 | 5.41 | 3 | bar and swatch of heart rate zone 1 on a card |
+| `--hrz-2` on `--surface` | 4.45 | 5.75 | 3 | bar and swatch of heart rate zone 2 on a card |
+| `--hrz-3` on `--surface` | 4.25 | 6.83 | 3 | bar and swatch of heart rate zone 3 on a card |
+| `--hrz-4` on `--surface` | 3.43 | 9.53 | 3 | bar and swatch of heart rate zone 4 on a card |
+| `--hrz-5` on `--surface` | 5.26 | 4.88 | 3 | bar and swatch of heart rate zone 5 on a card |
 | `--on-danger` on `--danger` | 6.43 | 7.78 | 4.5 | solid danger button |
 | `--danger` on `--bg` | 5.70 | 8.83 | 4.5 | error text, danger button on the page |
 | `--danger` on `--surface` | 6.43 | 7.78 | 4.5 | error text, danger button on a card |
