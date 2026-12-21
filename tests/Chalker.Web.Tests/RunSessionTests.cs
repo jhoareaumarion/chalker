@@ -249,6 +249,33 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Empty(await Sets("SELECT concat(reps, ' ', load_kg) AS \"Value\" FROM planned_sets"));
     }
 
+    // #897, ADR 0061: the end comes from the phone, so a late save from the outbox does not lengthen the run.
+    [Fact]
+    public async Task A_run_keeps_the_time_from_its_start_to_the_end_taken_on_the_phone()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, version, token) = await Renfo(browser);
+        var now = _app.Time.GetUtcNow().ToUnixTimeMilliseconds();
+
+        // Started 50 minutes ago, ended 5 minutes ago, saved now.
+        await browser.Post(run, token, ("version", version), ("startedAt", (now - 3_000_000).ToString(CultureInfo.InvariantCulture)),
+            ("endedAt", (now - 300_000).ToString(CultureInfo.InvariantCulture)), ("results[0].Step", "0"), ("results[0].Reps", "9"));
+
+        Assert.Equal(["2700 run"], await Sets("SELECT concat(duration_seconds, ' ', duration_source) AS \"Value\" FROM sessions"));
+    }
+
+    [Fact]
+    public async Task A_run_without_an_end_has_no_duration()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, version, token) = await Renfo(browser);
+        var now = _app.Time.GetUtcNow().ToUnixTimeMilliseconds();
+
+        await browser.Post(run, token, ("version", version), ("startedAt", (now - 3_000_000).ToString(CultureInfo.InvariantCulture)), ("results[0].Step", "0"), ("results[0].Reps", "9"));
+
+        Assert.Equal(["none"], await Sets("SELECT coalesce(duration_seconds::text, 'none') AS \"Value\" FROM sessions"));
+    }
+
     private async Task<List<string>> Sets(string sql)
     {
         await using var scope = _app.Services.CreateAsyncScope();
