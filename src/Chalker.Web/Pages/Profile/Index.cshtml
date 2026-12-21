@@ -63,43 +63,53 @@
 </section>
 @if (Model.Withings is { } withings)
 {
-@* « Applis et appareils » (#832): one row for each application; the whole row is one link. Absent without Open Wearables. *@
+@* « Applis et appareils » (#854): only the connected apps, one row each; a lost connection counts as connected. « › » opens the catalogue. Absent without Open Wearables. *@
+var listed = withings.Connected || withings.Status == WithingsStatus.Lost;
 <section class="stack-sm" aria-labelledby="h-connections">
 <div class="section-head"><h2 id="h-connections">@T["Apps.Title"]</h2><a class="btn btn-ghost btn-icon" href="/profile/apps" aria-label="@T["Apps.Add"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a></div>
+@if (listed)
+{
 <ul class="list">
-<li><a class="row" href="@(withings.Connected || withings.Status == WithingsStatus.Lost ? "/profile/withings" : "/profile/withings/connect")"><img class="app-icon" src="~/assets/withings.png" asp-append-version="true" alt="" width="40" height="40"><span class="row-main"><span class="row-title">@T["Withings.Name"]</span><br><span class="muted small">
+<li><div class="row"><img class="app-icon" src="~/assets/withings.png" asp-append-version="true" alt="" width="40" height="40"><span class="row-main"><span class="row-title">@T["Withings.Name"]</span><br><span class="muted small">
 @if (withings.Status == WithingsStatus.Lost)
 {
-<span class="tag tag-modified"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg> @T["Withings.Row.Lost"]</span><br>@T["Withings.Row.Reconnect"]
+<span class="tag tag-modified"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg> @T["Withings.Row.Lost"]</span> <a href="/profile/withings/connect" aria-label="@T["Withings.Reconnect"]">@T["Withings.Row.Reconnect"]</a>
 }
-else if (withings.Status == WithingsStatus.Unknown && withings.Connected)
+else if (withings.Status == WithingsStatus.Unknown)
 {
 @T["Withings.Row.Connected"]
 }
-else if (withings.Connected && Model.WithingsSyncedAt is { } synced)
+else if (Model.WithingsSyncedAt is { } synced)
 {
-@T["Withings.Row.Synced", synced.ToString(Common["Date.Short"], culture), synced.ToString("HH:mm", culture)]
+@Html.Raw(System.Text.Encodings.Web.HtmlEncoder.Default.Encode(T["Withings.Row.Synced", "DATEMARK", "TIMEMARK"].Value)
+    .Replace("DATEMARK", "<span class=\"nowrap\">" + System.Text.Encodings.Web.HtmlEncoder.Default.Encode(synced.ToString(Common["Date.Short"], culture)) + "</span>", StringComparison.Ordinal)
+    .Replace("TIMEMARK", "<span class=\"nowrap\">" + synced.ToString("HH:mm", culture) + "</span>", StringComparison.Ordinal))
 }
-else if (withings.Connected)
+else
 {
 @T["Withings.Row.Waiting"]
 }
-else
-{
-@T["Withings.Brings"]
-}
-</span></span><span class="row-end">
-@if (withings.Connected || withings.Status == WithingsStatus.Lost)
-{
-<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg>
-}
-else
-{
-<span class="btn btn-sm">@T["Withings.Connect"]</span>
-}
-</span></a></li>
+</span></span><span class="row-end"><a class="btn btn-danger btn-icon" href="/profile/withings/disconnect" data-disconnect-open aria-label="@T["Withings.Disconnect"]" title="@T["Withings.Disconnect.Short"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg></a></span></div></li>
 </ul>
+}
+else
+{
+<div class="card stack-sm"><p>@T["Apps.None"]</p><p><a href="/profile/apps">@T["Apps.Add"]</a></p></div>
+}
 </section>
+@* « Déconnecter » (#854): the script shows the question in this dialog; without it the icon opens the same question as a page (/profile/withings/disconnect). *@
+<dialog class="dialog stack" id="disconnect-dialog" aria-labelledby="disconnect-h" data-disconnect-dialog>
+<h2 id="disconnect-h">@T["Withings.Disconnect.Title"]</h2>
+<form action="/profile/withings/disconnect" method="post" asp-antiforgery="true" class="stack" data-disconnect-form>
+<p>@T["Withings.Disconnect.Stops"]</p>
+<p>@T["Withings.Disconnect.Access"]</p>
+<div class="alert alert-error" role="alert" hidden data-disconnect-error><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Withings.Disconnect.Error"]</p></div>
+<div class="btn-row">
+<button type="button" class="btn btn-ghost" data-disconnect-cancel>@T["Reset.Cancel"]</button>
+<button type="submit" class="btn btn-danger-solid">@T["Withings.Disconnect.Submit"]</button>
+</div>
+</form>
+</dialog>
 }
 @if (Model.PushPublicKey is not null)
 {

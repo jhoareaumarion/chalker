@@ -531,14 +531,11 @@
   <data name="Apps.Add" xml:space="preserve">
     <value>Connecter une appli ou un appareil</value>
   </data>
+  <data name="Apps.None" xml:space="preserve">
+    <value>Aucune appli connectée.</value>
+  </data>
   <data name="Withings.Name" xml:space="preserve">
     <value>Withings</value>
-  </data>
-  <data name="Withings.Brings" xml:space="preserve">
-    <value>Poids et composition corporelle</value>
-  </data>
-  <data name="Withings.Connect" xml:space="preserve">
-    <value>Connecter</value>
   </data>
   <data name="Withings.Row.Connected" xml:space="preserve">
     <value>Connecté</value>
@@ -547,13 +544,13 @@
     <value>Connecté · première synchro en attente</value>
   </data>
   <data name="Withings.Row.Synced" xml:space="preserve">
-    <value>Connecté · dernière synchro le {0} à {1}</value>
+    <value>Dernière synchro le {0} à {1}</value>
   </data>
   <data name="Withings.Row.Lost" xml:space="preserve">
     <value>Connexion perdue</value>
   </data>
   <data name="Withings.Row.Reconnect" xml:space="preserve">
-    <value>Reconnecte Withings pour recevoir tes pesées.</value>
+    <value>Reconnecter</value>
   </data>
   <data name="Withings.Connected" xml:space="preserve">
     <value>Withings est connecté. Tes pesées des 90 derniers jours vont arriver.</value>
@@ -591,35 +588,14 @@
   <data name="Withings.Connect.Error" xml:space="preserve">
     <value>La connexion n'a pas pu démarrer. Réessaie dans quelques minutes.</value>
   </data>
-  <data name="Withings.State" xml:space="preserve">
-    <value>État</value>
-  </data>
-  <data name="Withings.State.Connected" xml:space="preserve">
-    <value>Connecté</value>
-  </data>
-  <data name="Withings.State.Lost" xml:space="preserve">
-    <value>Connexion perdue</value>
-  </data>
-  <data name="Withings.LastSync" xml:space="preserve">
-    <value>Dernière synchro</value>
-  </data>
-  <data name="Withings.LastSync.Waiting" xml:space="preserve">
-    <value>En attente</value>
-  </data>
-  <data name="Withings.LastSync.At" xml:space="preserve">
-    <value>{0} à {1}</value>
-  </data>
-  <data name="Withings.NextWeighIn" xml:space="preserve">
-    <value>Une nouvelle pesée arrive automatiquement, en une heure et quart environ au plus.</value>
-  </data>
-  <data name="Withings.Lost" xml:space="preserve">
-    <value>Withings ne donne plus accès à tes mesures. Reconnecte ton compte pour recevoir tes prochaines pesées. Celles déjà reçues restent dans Chalker.</value>
-  </data>
   <data name="Withings.Reconnect" xml:space="preserve">
     <value>Reconnecter Withings</value>
   </data>
   <data name="Withings.Disconnect" xml:space="preserve">
     <value>Déconnecter Withings</value>
+  </data>
+  <data name="Withings.Disconnect.Short" xml:space="preserve">
+    <value>Déconnecter</value>
   </data>
   <data name="Withings.Disconnect.Title" xml:space="preserve">
     <value>Déconnecter Withings ?</value>

@@ -32,7 +32,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Profil_shows_Withings_in_Applis_et_appareils_with_Connecter()
+    public async Task With_no_app_connected_Profil_says_so_and_leads_to_the_catalogue()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
@@ -40,13 +40,13 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
 
         var section = page.QuerySelector("section[aria-labelledby=h-connections]")!;
         Assert.Equal("Applis et appareils", section.QuerySelector("h2")!.TextContent);
-        Assert.Equal(("/profile/withings/connect", "Withings", "Poids et composition corporelle", "Connecter"), Row(page));
-        var icon = section.QuerySelector("a.row > img.app-icon")!;
-        Assert.Equal("", icon.GetAttribute("alt"));
-        Assert.StartsWith("/assets/withings.png?v=", icon.GetAttribute("src"), StringComparison.Ordinal);
+        Assert.Empty(section.QuerySelectorAll(".row"));
+        Assert.Equal("Aucune appli connectée.", section.QuerySelector(".card p")!.TextContent);
+        var link = section.QuerySelector(".card a")!;
+        Assert.Equal(("/profile/apps", "Connecter une appli ou un appareil"), (link.GetAttribute("href"), link.TextContent));
+        Assert.Equal("/profile/apps", section.QuerySelector(".section-head > a.btn-icon")!.GetAttribute("href"));
         // Between « Taille et poids » and what follows, as in the mockup.
         Assert.Equal("h-body", section.PreviousElementSibling!.GetAttribute("aria-labelledby"));
-        Assert.Equal(HttpStatusCode.OK, (await browser.Get(icon.GetAttribute("src")!)).StatusCode);
         // Nothing is asked of Open Wearables for an athlete who has no user there.
         Assert.Empty(_wearables.Requests);
     }
@@ -91,7 +91,11 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
         _wearables.Connections[user] = ("active", null);
         var profile = await Page(browser, "/profile?withings=connected");
         Assert.Equal("Withings est connecté. Tes pesées des 90 derniers jours vont arriver.", Alert(profile, ".alert-success[role=status]"));
-        Assert.Equal(("/profile/withings", "Withings", "Connecté · première synchro en attente", ""), Row(profile));
+        Assert.Equal(("Withings", "Connecté · première synchro en attente", "Déconnecter Withings"), Row(profile));
+        var icon = profile.QuerySelector("section[aria-labelledby=h-connections] .row > img.app-icon")!;
+        Assert.Equal("", icon.GetAttribute("alt"));
+        Assert.StartsWith("/assets/withings.png?v=", icon.GetAttribute("src"), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, (await browser.Get(icon.GetAttribute("src")!)).StatusCode);
 
         // A second connection keeps the user: creating one is not idempotent.
         _wearables.Clear();
@@ -114,7 +118,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Null((await Athlete()).WithingsConnectedAt);
         var profile = await Page(browser, back.Headers.Location!.OriginalString);
         Assert.Equal("Withings n'est pas connecté. Rien n'a changé dans Chalker.", Alert(profile, ".alert[role=status]"));
-        Assert.Equal("Connecter", Row(profile).End);
+        Assert.Empty(profile.QuerySelectorAll("section[aria-labelledby=h-connections] .row"));
         Assert.DoesNotContain(_wearables.Requests, r => r.PathAndQuery.Contains("callback", StringComparison.Ordinal));
     }
 
@@ -143,7 +147,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Null((await Athlete()).WithingsConnectedAt);
         var profile = await Page(browser, back.Headers.Location!.OriginalString);
         Assert.Equal("Withings n'a pas pu être connecté. Rien n'a changé dans Chalker. Réessaie.", Alert(profile, ".alert-error[role=alert]"));
-        Assert.Equal("Connecter", Row(profile).End);
+        Assert.Empty(profile.QuerySelectorAll("section[aria-labelledby=h-connections] .row"));
     }
 
     [Fact]
@@ -156,7 +160,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
         var profile = await Page(browser, "/profile?withings=failed");
 
         Assert.Equal("Withings est connecté. Tes pesées des 90 derniers jours vont arriver.", Alert(profile, ".alert-success[role=status]"));
-        Assert.Null(profile.QuerySelector(".alert-error"));
+        Assert.Null(profile.QuerySelector(".alert-error:not([hidden])"));
     }
 
     [Fact]
@@ -166,8 +170,8 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
 
         var forged = await Page(browser, "/profile?withings=connected");
 
-        Assert.Empty(forged.QuerySelectorAll(".alert[role]"));
-        Assert.Equal("Connecter", Row(forged).End);
+        Assert.Empty(forged.QuerySelectorAll(".alert[role]:not([hidden])"));
+        Assert.Empty(forged.QuerySelectorAll("section[aria-labelledby=h-connections] .row"));
         Assert.Null((await Athlete()).WithingsConnectedAt);
     }
 
@@ -255,25 +259,29 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Connected_the_row_and_the_page_give_the_last_sync_and_the_way_to_disconnect()
+    public async Task A_connected_app_is_one_row_with_its_last_sync_in_the_time_zone_of_the_athlete()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var user = await Connected(browser);
         _wearables.Connections[user] = ("active", new DateTimeOffset(2026, 12, 4, 7, 15, 0, TimeSpan.Zero));
 
-        Assert.Equal(("/profile/withings", "Withings", "Connecté · dernière synchro le 4 déc. 2026 à 08:15", ""), Row(await Page(browser, "/profile")));
-        var page = await Page(browser, "/profile/withings");
-        Assert.Equal("Withings", page.QuerySelector("h1")!.TextContent);
-        Assert.Equal(["Connecté", "4 déc. 2026 à 08:15"], page.QuerySelectorAll(".dl dd").Select(d => d.TextContent));
-        Assert.Equal("/profile/withings/disconnect", page.QuerySelector("a.btn-danger")!.GetAttribute("href"));
-        Assert.Null(page.QuerySelector(".alert"));
+        var profile = await Page(browser, "/profile");
+
+        Assert.Equal(("Withings", "Dernière synchro le 4 déc. 2026 à 08:15", "Déconnecter Withings"), Row(profile));
+        var disconnect = profile.QuerySelector("section[aria-labelledby=h-connections] .row-end a.btn-danger.btn-icon")!;
+        Assert.Equal("/profile/withings/disconnect", disconnect.GetAttribute("href"));
+        Assert.NotNull(disconnect.QuerySelector("use[href$='#i-x']"));
+        Assert.Empty(profile.QuerySelectorAll("section[aria-labelledby=h-connections] a.row"));
+
+        await Execute(db => db.Database.ExecuteSqlAsync($"update athletes set time_zone = 'America/New_York'"));
+        Assert.Equal("Dernière synchro le 4 déc. 2026 à 02:15", Row(await Page(browser, "/profile")).Value);
 
         _wearables.Connections[user] = ("active", null);
-        Assert.Equal(["Connecté", "En attente"], (await Page(browser, "/profile/withings")).QuerySelectorAll(".dl dd").Select(d => d.TextContent));
+        Assert.Equal("Connecté · première synchro en attente", Row(await Page(browser, "/profile")).Value);
     }
 
     [Fact]
-    public async Task A_lost_access_asks_to_connect_again()
+    public async Task A_lost_access_stays_listed_with_a_way_to_reconnect_and_the_disconnect_icon()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var user = await Connected(browser);
@@ -281,19 +289,49 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
 
         var profile = await Page(browser, "/profile");
 
-        var row = profile.QuerySelector("section[aria-labelledby=h-connections] a.row")!;
-        Assert.Equal("/profile/withings", row.GetAttribute("href"));
+        var row = profile.QuerySelector("section[aria-labelledby=h-connections] .row")!;
         Assert.Equal("Connexion perdue", row.QuerySelector(".tag.tag-modified")!.TextContent.Trim());
-        Assert.Contains("Reconnecte Withings pour recevoir tes pesées.", row.TextContent, StringComparison.Ordinal);
-        Assert.Empty(profile.QuerySelectorAll(".alert[role]"));
+        var reconnect = row.QuerySelector(".muted a")!;
+        Assert.Equal(("/profile/withings/connect", "Reconnecter", "Reconnecter Withings"), (reconnect.GetAttribute("href"), reconnect.TextContent, reconnect.GetAttribute("aria-label")));
+        Assert.Equal("Déconnecter Withings", row.QuerySelector(".row-end a.btn-danger")!.GetAttribute("aria-label"));
+        Assert.Empty(profile.QuerySelectorAll(".alert[role]:not([hidden])"));
+    }
 
-        var page = await Page(browser, "/profile/withings");
-        Assert.StartsWith("Withings ne donne plus accès à tes mesures.", Alert(page, ".alert-warn"), StringComparison.Ordinal);
-        Assert.Equal(["Connexion perdue", "20 nov. 2026 à 07:15"], page.QuerySelectorAll(".dl dd").Select(d => d.TextContent));
-        var reconnect = page.QuerySelector("form[action='/profile/withings/connect']")!;
-        Assert.Equal("Reconnecter Withings", reconnect.QuerySelector("button")!.TextContent);
-        Assert.NotNull(reconnect.QuerySelector("input[name=__RequestVerificationToken]"));
-        Assert.Equal("Déconnecter Withings", page.QuerySelector("a.btn-danger")!.TextContent);
+    [Fact]
+    public async Task The_disconnect_dialog_is_there_with_the_same_words_as_the_page()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        await Connected(browser);
+
+        var profile = await Page(browser, "/profile");
+
+        var dialog = profile.QuerySelector("dialog.dialog[data-disconnect-dialog]")!;
+        Assert.Equal("disconnect-h", dialog.GetAttribute("aria-labelledby"));
+        Assert.Equal("Déconnecter Withings\u202f?", dialog.QuerySelector("h2")!.TextContent);
+        Assert.Equal(["Tes pesées n'arriveront plus dans Chalker. Celles déjà reçues y restent.", "L'accès donné à Chalker se retire ensuite dans ton compte Withings."], dialog.QuerySelectorAll("form > p").Select(p => p.TextContent));
+        var form = dialog.QuerySelector("form")!;
+        Assert.Equal(("/profile/withings/disconnect", "post"), (form.GetAttribute("action"), form.GetAttribute("method")));
+        Assert.NotNull(form.QuerySelector("input[name=__RequestVerificationToken]"));
+        Assert.Equal("Annuler", form.QuerySelector("button[type=button]")!.TextContent);
+        Assert.Equal("Déconnecter", form.QuerySelector("button.btn-danger-solid[type=submit]")!.TextContent);
+        Assert.True(form.QuerySelector("[data-disconnect-error]")!.HasAttribute("hidden"));
+        // The page is the way without script, from the same icon.
+        Assert.Equal("Déconnecter Withings\u202f?", (await Page(browser, "/profile/withings/disconnect")).QuerySelector("h1")!.TextContent);
+    }
+
+    [Fact]
+    public async Task The_detail_page_is_gone_its_address_lands_on_Profil_and_no_page_links_to_it()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var user = await Connected(browser);
+        _wearables.Connections[user] = ("revoked", null);
+
+        Assert.Equal("/profile", (await browser.Get("/profile/withings")).Headers.Location!.OriginalString);
+        foreach (var path in new[] { "/profile", "/profile/apps", "/profile/withings/connect", "/profile/withings/disconnect" })
+        {
+            var page = await Page(browser, path);
+            Assert.DoesNotContain(page.QuerySelectorAll("a[href]"), a => a.GetAttribute("href") == "/profile/withings");
+        }
     }
 
     [Fact]
@@ -317,13 +355,11 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
 
         var profile = await Page(browser, "/profile");
 
-        Assert.Empty(profile.QuerySelectorAll(".alert[role]"));
-        Assert.Equal(("/profile/withings", "Withings", "Connecté", ""), Row(profile));
-        var page = await Page(browser, "/profile/withings");
-        Assert.Equal(["Connecté"], page.QuerySelectorAll(".dl dd").Select(d => d.TextContent));
+        Assert.Empty(profile.QuerySelectorAll(".alert[role]:not([hidden])"));
+        Assert.Equal(("Withings", "Connecté", "Déconnecter Withings"), Row(profile));
 
         await Execute(db => db.Database.ExecuteSqlAsync($"update athletes set withings_connected_at = null"));
-        Assert.Equal("Connecter", Row(await Page(browser, "/profile")).End);
+        Assert.Empty((await Page(browser, "/profile")).QuerySelectorAll("section[aria-labelledby=h-connections] .row"));
     }
 
     [Fact]
@@ -348,8 +384,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
         var profile = await Page(browser, done.Headers.Location!.OriginalString);
         Assert.Equal("Withings est déconnecté. Tes mesures déjà reçues restent dans Chalker. Pour retirer l'accès donné à Chalker, va dans ton compte Withings.", Alert(profile, ".alert-success"));
         // Revoked in Open Wearables, but on purpose: Profil offers « Connecter », not « Connexion perdue ».
-        Assert.Equal(("/profile/withings/connect", "Withings", "Poids et composition corporelle", "Connecter"), Row(profile));
-        Assert.Equal("/profile/withings/connect", (await browser.Get("/profile/withings")).Headers.Location!.OriginalString);
+        Assert.Empty(profile.QuerySelectorAll("section[aria-labelledby=h-connections] .row"));
     }
 
     [Fact]
@@ -435,7 +470,8 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
         _wearables.Clear();
 
         // Everything B can do with Withings, including with A's identifier in the request.
-        await b.Get("/profile");
+        var profileB = await Page(b, "/profile");
+        Assert.Empty(profileB.QuerySelectorAll("section[aria-labelledby=h-connections] .row"));
         await b.Get($"/profile/withings?user_id={userA}");
         await Connect(b, ("user_id", userA.ToString()), ("WearablesUserId", userA.ToString()));
         var stateB = _wearables.States.Last();
@@ -462,7 +498,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
         const string code = "secret-withings-code-4242";
         var back = await browser.Get($"/profile/withings/return?code={code}&state={state}");
         _wearables.Connections[_wearables.Users.Single()] = ("active", DateTimeOffset.UtcNow);
-        foreach (var path in new[] { back.Headers.Location!.OriginalString, "/profile/withings", "/profile/withings/connect", "/profile/withings/disconnect", "/profile/reset" })
+        foreach (var path in new[] { back.Headers.Location!.OriginalString, "/profile", "/profile/withings/connect", "/profile/withings/disconnect", "/profile/reset" })
         {
             pages.Add(await (await browser.Get(path)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         }
@@ -536,10 +572,10 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
 
     private static string Alert(IHtmlDocument page, string selector) => page.QuerySelector(selector)!.TextContent.Trim();
 
-    private static (string Link, string Title, string Value, string End) Row(IHtmlDocument page)
+    private static (string Title, string Value, string Disconnect) Row(IHtmlDocument page)
     {
-        var row = page.QuerySelector("section[aria-labelledby=h-connections] a.row")!;
-        return (row.GetAttribute("href")!, row.QuerySelector(".row-title")!.TextContent, row.QuerySelector(".muted")!.TextContent.Trim(), row.QuerySelector(".row-end")!.TextContent.Trim());
+        var row = page.QuerySelector("section[aria-labelledby=h-connections] .row")!;
+        return (row.QuerySelector(".row-title")!.TextContent, row.QuerySelector(".muted")!.TextContent.Trim(), row.QuerySelector(".row-end a")!.GetAttribute("aria-label")!);
     }
 }
 
@@ -565,7 +601,7 @@ public class WithingsNotConfiguredTests(PostgresServer postgres) : IAsyncLifetim
         }
 
         var token = await browser.AntiforgeryToken("/profile");
-        foreach (var path in new[] { "/profile/withings", "/profile/withings/connect", "/profile/withings/return?code=c&state=s", "/profile/withings/disconnect" })
+        foreach (var path in new[] { "/profile/withings/connect", "/profile/withings/return?code=c&state=s", "/profile/withings/disconnect" })
         {
             Assert.Equal(HttpStatusCode.NotFound, (await browser.Get(path)).StatusCode);
         }

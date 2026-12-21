@@ -7,7 +7,7 @@
 }
 <form method="post" class="stack-lg">
 <div class="back-title">
-<partial name="_Back" model='"/profile/withings"' />
+<partial name="_Back" model='"/profile"' />
 <h1>@T["Withings.Disconnect.Title"]</h1>
 </div>
 @if (Model.Failed)
@@ -19,7 +19,7 @@
 <p>@T["Withings.Disconnect.Access"]</p>
 </div></div>
 <div class="actionbar">
-<a class="btn btn-ghost" href="/profile/withings">@T["Reset.Cancel"]</a>
+<a class="btn btn-ghost" href="/profile">@T["Reset.Cancel"]</a>
 <button type="submit" class="btn btn-danger-solid">@T["Withings.Disconnect.Submit"]</button>
 </div>
 </form>
