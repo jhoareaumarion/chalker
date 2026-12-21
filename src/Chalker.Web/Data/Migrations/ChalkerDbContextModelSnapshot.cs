@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221190537_RenfoPrDeclined";
+    public override string LastMigrationId => "20261221193111_PrAttemptDismissals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -533,6 +533,46 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("planned_sets");
+            });
+
+        modelBuilder.Entity("Chalker.Domain.PrAttemptDismissal", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AthleteId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("athlete_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<decimal>("EstimateKg")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasColumnName("estimate_kg");
+
+                b.Property<Guid>("MovementId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("movement_id");
+
+                b.Property<short>("Reps")
+                    .HasColumnType("smallint")
+                    .HasColumnName("reps");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MovementId");
+
+                b.HasIndex("AthleteId", "MovementId", "Reps")
+                    .IsUnique();
+
+                b.ToTable("pr_attempt_dismissals", t =>
+                    {
+                        t.HasCheckConstraint("ck_pr_attempt_dismissals_reps", "reps in (1, 3, 5)");
+                    });
             });
 
         modelBuilder.Entity("Chalker.Domain.RepMaxRecord", b =>
@@ -1468,6 +1508,21 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .WithMany("PlannedSets")
                     .HasForeignKey("SessionId")
                     .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Chalker.Domain.PrAttemptDismissal", b =>
+            {
+                b.HasOne("Chalker.Domain.Athlete", null)
+                    .WithMany()
+                    .HasForeignKey("AthleteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Chalker.Domain.Movement", null)
+                    .WithMany()
+                    .HasForeignKey("MovementId")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 

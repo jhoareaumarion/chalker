@@ -112,9 +112,10 @@ public static class AutomaticPrs
 
     /// <summary>
     /// The sets that can become a record, in the order of the session: the Force sets that are not warm-ups or failed,
-    /// and, with <paramref name="lifts"/>, the sets of a lift in a Renfo with reps and a load that is not a pair of bells, not a warm-up.
+    /// and, with <paramref name="lifts"/>, the sets of a lift in a Renfo with reps and a load that is not a pair of bells, not a warm-up;
+    /// with <paramref name="withWods"/> also those of an AMRAP, a For Time and an EMOM, which only feed the PRs to attempt (#874).
     /// </summary>
-    private static IEnumerable<(SessionPart Part, CountedSet Set)> Sets(Session session, IReadOnlySet<Guid>? lifts)
+    internal static IEnumerable<(SessionPart Part, CountedSet Set)> Sets(Session session, IReadOnlySet<Guid>? lifts, bool withWods = false)
     {
         foreach (var part in session.Parts)
         {
@@ -125,7 +126,7 @@ public static class AutomaticPrs
                     yield return (part, new(set.Id, set.MovementId, set.Reps, set.LoadKg, part.Position * 1000 + set.Position, set.PrDeclined, set.DeclinePr));
                 }
             }
-            else if (part is AccessoryPart && lifts is not null)
+            else if (lifts is not null && (part is AccessoryPart || (withWods && part is AmrapPart or ForTimePart or EmomPart)))
             {
                 foreach (var line in part.Movements.Where(m => !m.IsWarmup && m.Reps is not null && lifts.Contains(m.MovementId)))
                 {

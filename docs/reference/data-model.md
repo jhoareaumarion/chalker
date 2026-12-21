@@ -29,6 +29,8 @@ erDiagram
     movements ||--o{ part_movements : listed
     athletes ||--o{ rep_max_records : enters
     movements ||--o{ rep_max_records : "for (a lift)"
+    athletes ||--o{ pr_attempt_dismissals : ignores
+    movements ||--o{ pr_attempt_dismissals : "for (a lift)"
     athletes ||--o{ skill_achievements : marks
     athletes ||--o{ body_weights : weighs
     athletes ||--o{ wearable_records : "receives from a watch"
@@ -278,6 +280,21 @@ Index on `(athlete_id, movement_id)`.
 | `updated_at` | timestamptz | not null |
 
 Index: (`athlete_id`, `movement_id`, `reps`, `performed_on`, `created_at`); (`session_id`). `created_at` is set once and is not changed by an edit; it is the last tie-breaker of the PR rules below.
+
+### `pr_attempt_dismissals`
+
+A PR to attempt the athlete ignored (#874, ADR [0060](../explanation/adr/0060-prs-from-wod-and-renfo-lines.md)). The PRs to attempt themselves are derived on each view and never stored; this row only keeps what was ignored, so that it stays hidden until a set gives a higher estimate.
+
+| Column | Type | Rule |
+| --- | --- | --- |
+| `id` | uuid | primary key |
+| `athlete_id` | uuid | not null, references `athletes(id)` |
+| `movement_id` | uuid | not null, references `movements(id)`; a lift |
+| `reps` | smallint | not null, 1, 3 or 5 |
+| `estimate_kg` | numeric(5,2) | not null; the estimate that was ignored |
+| `created_at` | timestamptz | not null; ignoring again replaces the estimate and the date |
+
+Unique: (`athlete_id`, `movement_id`, `reps`). « Réinitialiser mon compte » deletes the rows. The home page block (#875) writes the same table, one row per rep count of the lift it ignores.
 
 ### `skill_achievements`
 

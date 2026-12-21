@@ -22,6 +22,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
     public DbSet<RepMaxRecord> RepMaxRecords => Set<RepMaxRecord>();
 
+    public DbSet<PrAttemptDismissal> PrAttemptDismissals => Set<PrAttemptDismissal>();
+
     public DbSet<Session> Sessions => Set<Session>();
 
     public DbSet<SessionPart> SessionParts => Set<SessionPart>();
@@ -105,6 +107,17 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             record.HasIndex(r => r.SessionId);
             record.HasIndex(r => new { r.AthleteId, r.MovementId, r.Reps, r.PerformedOn, r.CreatedAt });
             record.HasQueryFilter(OwnershipFilter, r => r.AthleteId == CurrentAthleteId);
+        });
+
+        modelBuilder.Entity<PrAttemptDismissal>(dismissal =>
+        {
+            dismissal.ToTable("pr_attempt_dismissals", t => t.HasCheckConstraint("ck_pr_attempt_dismissals_reps", "reps in (1, 3, 5)"));
+            dismissal.Property(d => d.Id).ValueGeneratedNever();
+            dismissal.Property(d => d.EstimateKg).HasPrecision(5, 2);
+            dismissal.HasOne<Athlete>().WithMany().HasForeignKey(d => d.AthleteId).OnDelete(DeleteBehavior.Restrict);
+            dismissal.HasOne<Movement>().WithMany().HasForeignKey(d => d.MovementId).OnDelete(DeleteBehavior.Restrict);
+            dismissal.HasIndex(d => new { d.AthleteId, d.MovementId, d.Reps }).IsUnique();
+            dismissal.HasQueryFilter(OwnershipFilter, d => d.AthleteId == CurrentAthleteId);
         });
 
         modelBuilder.Entity<Session>(session =>

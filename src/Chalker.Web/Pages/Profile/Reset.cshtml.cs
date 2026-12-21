@@ -81,6 +81,7 @@ internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, Cha
             // The ownership filter already limits each delete to the athlete; the condition says it again.
             // A session takes its parts, sets, lines, quantities, planned sets and the records it confirmed.
             await db.RepMaxRecords.Where(r => r.AthleteId == athleteId).ExecuteDeleteAsync();
+            await db.PrAttemptDismissals.Where(d => d.AthleteId == athleteId).ExecuteDeleteAsync();
             await db.Sessions.Where(s => s.AthleteId == athleteId).ExecuteDeleteAsync();
             await db.SkillAchievements.Where(a => a.AthleteId == athleteId).ExecuteDeleteAsync();
             await db.BodyWeights.Where(w => w.AthleteId == athleteId).ExecuteDeleteAsync();

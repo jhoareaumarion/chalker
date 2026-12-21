@@ -85,9 +85,9 @@ public class ResetAccountTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains("expires=Thu, 01 Jan 1970", cleared, StringComparison.OrdinalIgnoreCase);
 
         Assert.Null(await AthleteIdOrNull("reset-a"));
-        Assert.Equal(new OwnedCounts(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), await Owned(a));
+        Assert.Equal(new OwnedCounts(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), await Owned(a));
         Assert.Equal(before, await Owned(b));
-        Assert.True(before.Sessions > 0 && before.Records > 0 && before.Skills > 0 && before.Devices > 0 && before.Operations > 0 && before.Weights > 0 && before.SignIns > 0);
+        Assert.True(before.Sessions > 0 && before.Records > 0 && before.Skills > 0 && before.Devices > 0 && before.Operations > 0 && before.Weights > 0 && before.SignIns > 0 && before.Dismissals > 0);
 
         // The shared catalogue keeps every movement, the one the athlete added included, without its author.
         Assert.Equal(movements, await MovementCount());
@@ -173,7 +173,7 @@ public class ResetAccountTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(Authentication.FirstArrivalPath, callback.Headers.Location!.OriginalString);
         var fresh = await AthleteId("reset-again");
         Assert.NotEqual(old, fresh);
-        Assert.Equal(new OwnedCounts(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1), await Owned(fresh));
+        Assert.Equal(new OwnedCounts(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0), await Owned(fresh));
         var profile = await (await browser.Get("/profile")).ReadHtml();
         Assert.Equal(["0 séance", "0 record", "0 skill acquis", "Ta taille et tes poids", "Tes réglages : séance, standards, fuseau horaire"], Lines(profile.QuerySelector("dialog")!));
     }
@@ -195,6 +195,7 @@ public class ResetAccountTests(PostgresServer postgres) : IAsyncLifetime
         await using var scope = _app.Services.CreateAsyncScope();
         var options = scope.ServiceProvider.GetRequiredService<DbContextOptions<ChalkerDbContext>>();
         await using var db = new ChalkerDbContext(options, CurrentAthlete.For(athlete));
+        db.PrAttemptDismissals.Add(new PrAttemptDismissal(await LiftId("back squat"), 1, 110, DateTimeOffset.UtcNow));
         db.PushSubscriptions.Add(DeviceSubscription.Create(
             $"https://fcm.googleapis.com/fcm/send/{Guid.NewGuid()}", Base64Url.EncodeToString(new byte[65]), Base64Url.EncodeToString(new byte[16]), DateTimeOffset.UtcNow)!);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -211,7 +212,7 @@ public class ResetAccountTests(PostgresServer postgres) : IAsyncLifetime
     private static List<string> Lines(AngleSharp.Dom.IElement scope) =>
         [.. scope.QuerySelectorAll("#reset-what li").Select(li => li.TextContent.Trim())];
 
-    private sealed record OwnedCounts(int Athletes, int Sessions, int Parts, int Lines, int Quantities, int Sets, int Records, int Skills, int Devices, int Operations, int Weights, int SignIns);
+    private sealed record OwnedCounts(int Athletes, int Sessions, int Parts, int Lines, int Quantities, int Sets, int Records, int Skills, int Devices, int Operations, int Weights, int SignIns, int Dismissals);
 
     /// <summary>Every row of the athlete, which only a test reads across athletes: the application's filter hides them without one.</summary>
     private async Task<OwnedCounts> Owned(Guid athlete)
@@ -231,7 +232,8 @@ public class ResetAccountTests(PostgresServer postgres) : IAsyncLifetime
             await db.PushSubscriptions.IgnoreQueryFilters().CountAsync(s => s.AthleteId == athlete, cancel),
             await db.AppliedOperations.IgnoreQueryFilters().CountAsync(o => o.AthleteId == athlete, cancel),
             await db.BodyWeights.IgnoreQueryFilters().CountAsync(w => w.AthleteId == athlete, cancel),
-            await db.AuthSessions.CountAsync(s => s.AthleteId == athlete, cancel));
+            await db.AuthSessions.CountAsync(s => s.AthleteId == athlete, cancel),
+            await db.PrAttemptDismissals.IgnoreQueryFilters().CountAsync(d => d.AthleteId == athlete, cancel));
     }
 
     private async Task<int> MovementCount()
