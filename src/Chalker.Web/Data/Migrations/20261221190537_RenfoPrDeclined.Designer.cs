@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Chalker.Web.Data.Migrations;
 
 [DbContext(typeof(ChalkerDbContext))]
-[Migration("20261221192218_Workouts")]
-partial class _20261221192218_Workouts
+[Migration("20261221190537_RenfoPrDeclined")]
+partial class _20261221190537_RenfoPrDeclined
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -428,6 +428,12 @@ partial class _20261221192218_Workouts
                 b.Property<short>("Position")
                     .HasColumnType("smallint")
                     .HasColumnName("position");
+
+                b.Property<bool>("PrDeclined")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("pr_declined");
 
                 b.Property<short?>("Reps")
                     .HasColumnType("smallint")
@@ -965,111 +971,6 @@ partial class _20261221192218_Workouts
                         t.HasCheckConstraint("ck_wearable_records_kind", "kind in ('workout', 'night')");
 
                         t.HasCheckConstraint("ck_wearable_records_provider", "provider in ('polar')");
-                    });
-            });
-
-        modelBuilder.Entity("Chalker.Domain.Workout", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<Guid>("AthleteId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("athlete_id");
-
-                b.Property<short?>("AverageHeartRate")
-                    .HasColumnType("smallint")
-                    .HasColumnName("average_heart_rate");
-
-                b.Property<Guid?>("DismissedSessionId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("dismissed_session_id");
-
-                b.Property<int?>("DistanceMeters")
-                    .HasColumnType("integer")
-                    .HasColumnName("distance_meters");
-
-                b.Property<int>("DurationSeconds")
-                    .HasColumnType("integer")
-                    .HasColumnName("duration_seconds");
-
-                b.Property<DateTimeOffset>("EndsAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("ends_at");
-
-                b.PrimitiveCollection<short?[]>("HeartRate")
-                    .HasColumnType("smallint[]")
-                    .HasColumnName("heart_rate");
-
-                b.Property<string>("HeartRateSource")
-                    .HasMaxLength(5)
-                    .HasColumnType("character varying(5)")
-                    .HasColumnName("heart_rate_source");
-
-                b.Property<short?>("MaximumHeartRate")
-                    .HasColumnType("smallint")
-                    .HasColumnName("maximum_heart_rate");
-
-                b.Property<string>("Provider")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)")
-                    .HasColumnName("provider");
-
-                b.Property<Guid?>("SessionId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("session_id");
-
-                b.Property<string>("SourceId")
-                    .IsRequired()
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)")
-                    .HasColumnName("source_id");
-
-                b.Property<string>("Sport")
-                    .IsRequired()
-                    .HasMaxLength(40)
-                    .HasColumnType("character varying(40)")
-                    .HasColumnName("sport");
-
-                b.Property<DateTimeOffset>("StartsAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("starts_at");
-
-                b.PrimitiveCollection<short[]>("ZoneLowerLimits")
-                    .HasColumnType("smallint[]")
-                    .HasColumnName("zone_lower_limits");
-
-                b.PrimitiveCollection<int[]>("ZoneSeconds")
-                    .HasColumnType("integer[]")
-                    .HasColumnName("zone_seconds");
-
-                b.PrimitiveCollection<short[]>("ZoneUpperLimits")
-                    .HasColumnType("smallint[]")
-                    .HasColumnName("zone_upper_limits");
-
-                b.HasKey("Id");
-
-                b.HasIndex("DismissedSessionId");
-
-                b.HasIndex("SessionId")
-                    .IsUnique();
-
-                b.HasIndex("AthleteId", "StartsAt");
-
-                b.HasIndex("AthleteId", "Provider", "SourceId")
-                    .IsUnique();
-
-                b.ToTable("workouts", t =>
-                    {
-                        t.HasCheckConstraint("ck_workouts_heart_rate_source", "heart_rate_source in ('chest', 'wrist')");
-
-                        t.HasCheckConstraint("ck_workouts_provider", "provider in ('polar')");
-
-                        t.HasCheckConstraint("ck_workouts_times", "duration_seconds >= 0 and ends_at >= starts_at");
-
-                        t.HasCheckConstraint("ck_workouts_zones", "(zone_seconds is null and zone_lower_limits is null and zone_upper_limits is null) or (cardinality(zone_seconds) = 5 and cardinality(zone_lower_limits) = 5 and cardinality(zone_upper_limits) = 5)");
                     });
             });
 
@@ -1651,25 +1552,6 @@ partial class _20261221192218_Workouts
                     .HasForeignKey("AthleteId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
-            });
-
-        modelBuilder.Entity("Chalker.Domain.Workout", b =>
-            {
-                b.HasOne("Chalker.Domain.Athlete", null)
-                    .WithMany()
-                    .HasForeignKey("AthleteId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
-                b.HasOne("Chalker.Domain.Session", null)
-                    .WithMany()
-                    .HasForeignKey("DismissedSessionId")
-                    .OnDelete(DeleteBehavior.SetNull);
-
-                b.HasOne("Chalker.Domain.Session", null)
-                    .WithMany()
-                    .HasForeignKey("SessionId")
-                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("Chalker.Web.Data.AuthSession", b =>

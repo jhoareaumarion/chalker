@@ -227,6 +227,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             listed.HasIndex(m => new { m.PartId, m.Position, m.SetPosition }).IsUnique();
             listed.Property(m => m.SetPosition).HasDefaultValue((short)0);
             listed.Property(m => m.IsWarmup).HasDefaultValue(false);
+            listed.Property(m => m.PrDeclined).HasDefaultValue(false);
             listed.Property(m => m.IsBuyIn).HasDefaultValue(false);
             listed.Property(m => m.Block).HasDefaultValue((short)0);
             listed.HasIndex(m => m.MovementId);

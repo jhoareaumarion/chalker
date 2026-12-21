@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Chalker.Web.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261221192218_Workouts : Migration
+public partial class _20261221193240_Workouts : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

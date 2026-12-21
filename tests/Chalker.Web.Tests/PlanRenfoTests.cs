@@ -404,7 +404,8 @@ public class PlanRenfoTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await browser.Post("/skills/single-under", await browser.AntiforgeryToken("/skills/single-under"), ("Position", "5"), ("Date", "2026-06-01"));
         var clean = await MovementId("hang power clean");
-        browser = await Done(browser, clean, reps: "3", load: "40");
+        // 4 reps: a Renfo set of 1, 3 or 5 reps would now be a record (#873), and the load would come from it.
+        browser = await Done(browser, clean, reps: "4", load: "40");
 
         var lifted = await Page(browser, "/sessions/plan?skill=double-under");
         Assert.Equal(clean, lifted.QuerySelector("input[name='Parts[1].Movements[0]']")!.GetAttribute("value"));
