@@ -1,10 +1,10 @@
 # Connect Chalker to Open Wearables
 
-Chalker receives weigh-ins from Withings through [Open Wearables](https://github.com/the-momentum/open-wearables) ([ADR 0058](../explanation/adr/0058-withings-through-open-wearables.md)). This page gives Chalker its API key, replaces that key, links an athlete to a user who already exists in the portal, and checks with a real scale what the decision relies on.
+Chalker receives weigh-ins from Withings through [Open Wearables](https://github.com/the-momentum/open-wearables) ([ADR 0058](../explanation/adr/0058-withings-through-open-wearables.md)). This page gives Chalker its API key, replaces that key, links an athlete to a user who already exists in the portal, and checks with a real scale what the decision relies on. Athletes connect Withings from Profil, « Applis et appareils » (#832): Chalker creates their user in Open Wearables, and they never see its portal.
 
 This is an operator task. You need `kubectl` and `kubeseal` on the cluster, a checkout of `homelab-kubernetes-apps`, and the account of the [portal](https://open-wearables.hoareau-marion.eu). How Open Wearables itself is set up is in `apps/open-wearables/README.md` of that repository.
 
-Chalker does not read these settings yet: #832 does it. Until then they can be in place without any effect.
+Chalker reads these settings since #832, at start. Without them, no page mentions Withings. Connecting from Profil also needs the redirect of the gateway (`apps/open-wearables/route.yaml` in `homelab-kubernetes-apps`): Withings returns to the address of Open Wearables, and the gateway sends that `GET` on to Chalker's `/profile/withings/return`, with its query.
 
 | Variable | Where | Value |
 | --- | --- | --- |
@@ -61,9 +61,9 @@ If the key has leaked, delete it first. Chalker then receives nothing until it h
 
 ## Give an athlete a user created in the portal
 
-Chalker creates a user in Open Wearables when an athlete connects Withings for the first time. To keep the data of a user created in the portal before, write its identifier in the athlete's row **before** that first connection. The column arrives with #832.
+Chalker creates a user in Open Wearables when an athlete connects Withings for the first time. To keep the data of a user created in the portal before, write its identifier in the athlete's row **before** that first connection. Rarely needed: an athlete who connects from Profil gets a user of their own.
 
-Until #832, Withings is connected from the portal. With #832, its return goes through Chalker: Withings is then connected from Profil only, for such a user too.
+Since the redirect of the gateway, Withings is connected from Profil only, for such a user too: a connection made in the portal would come back to Chalker without the cookie of a consent asked there, and connect nothing. A user attached here that is already connected in Open Wearables shows as connected in Profil.
 
 1. In the portal, open the user and copy its **User ID**. Check that it is the right person: the athlete will see this user's weigh-ins.
 2. Open the database:
@@ -83,7 +83,7 @@ Until #832, Withings is connected from the portal. With #832, its return goes th
 
 ## Check with a real scale
 
-To do once, before #832 is built. Write the answers in #831 as yes or no: no weight and no identifier.
+To do once, before #833 is built, now that the connection is made from Profil. Write the answers in #831 as yes or no: no weight and no identifier.
 
 ### Prepare
 
@@ -99,7 +99,13 @@ To do once, before #832 is built. Write the answers in #831 as yes or no: no wei
    kubectl -n open-wearables rollout restart deployment api worker scheduler
    ```
 
-2. In the portal, open your user, or create one with **Add user**. If Withings is already connected, choose **Delete all data** in the menu of the connection: it was accepted with a wider access.
+2. In Chalker, connect Withings from Profil, « Applis et appareils ». If it was connected before with a wider access, choose « Déconnecter Withings » first, then connect again. Then find the identifier of your user in Open Wearables, which the commands below need:
+
+   ```bash
+   kubectl -n chalker exec deploy/postgres -- sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "select wearables_user_id from athletes where wearables_user_id is not null"'
+   ```
+
+   With several athletes connected, find yours in the portal: the user created last when you connected.
 3. In a second terminal, open a way to the API:
 
    ```bash
@@ -122,11 +128,11 @@ To do once, before #832 is built. Write the answers in #831 as yes or no: no wei
 
 ### Check
 
-After each change, choose **Sync now** on the Withings connection in the portal, wait a minute, and run `weighins`.
+After each change, choose **Sync now** on the Withings connection of your user in the portal, wait a minute, and run `weighins`.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| 1 | Connect Withings from the portal | The consent page asks for the body measurements, not for the activity or the sleep |
+| 1 | Connect Withings from Profil | The consent page asks for the body measurements, not for the activity or the sleep, and Profil then says « Withings est connecté » |
 | 2 | Weigh yourself, and wait until the Withings application shows it | The weigh-in arrives, although only the body measurements were accepted |
 | 3 | Look at its line | `weight`, `body_fat_mass` and `skeletal_muscle_mass` are on the same line, so at the same instant, with the values of the Withings application |
 | 4 | Correct the weight of a weigh-in of the last 7 days in the Withings application | The same instant shows the new weight, and there is no second line |
@@ -138,7 +144,7 @@ One more answer is useful to #832 and #833:
 
 | # | Do | Look at |
 | --- | --- | --- |
-| 6 | Last: withdraw the access of the application in your Withings account, and look at the connection in the portal 4 hours later | Does it say that the access is lost, or does it still look connected? |
+| 6 | Last: withdraw the access of the application in your Withings account, and look at the connection in the portal and at Profil 4 hours later | Does it say that the access is lost (« Connexion perdue » in Profil), or does it still look connected? |
 
 Then close the way to the API with Ctrl+C in the second terminal, and forget the key in the first one:
 
@@ -146,4 +152,4 @@ Then close the way to the API with Ctrl+C in the second terminal, and forget the
 unset key user
 ```
 
-After check 6, connect Withings again if you want to keep collecting your data.
+After check 6, connect Withings again from Profil if you want to keep collecting your data.

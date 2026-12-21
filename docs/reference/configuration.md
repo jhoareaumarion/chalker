@@ -63,6 +63,8 @@ A missing or malformed required setting stops the process at startup with a mess
 | `Chalker__PhotoReading__ReasoningEffort` | no | `low` | The `reasoning_effort` sent with each reading, so that the model thinks as little as it accepts (#491). LiteLLM maps it for Gemini: on Gemini 3 models `minimal` and `low` set the thinking level (`minimal` is accepted by the Flash models only, `low` by all), on Gemini 2.5 `low` is a budget of 1024 tokens (`none` is 0). Set `off` to send nothing and keep the model's own default; `off` for a model that does not reason, such as Mistral Medium on the cluster. |
 | `Chalker__PhotoReading__TimeoutSeconds` | no | `60` | How long the reading may take before it counts as failed. |
 | `Chalker__PhotoReading__ReadsPerHour` | no | `10` | Per athlete, counted in memory (reset at a restart); beyond it the answer is the failure page. |
+| `Chalker__Wearables__BaseUrl` | no | empty | Base URL of [Open Wearables](https://github.com/the-momentum/open-wearables) 0.11.0, through which Withings is connected (ADR [0058](../explanation/adr/0058-withings-through-open-wearables.md)); on the cluster its in-cluster address, `http://api.open-wearables.svc.cluster.local:8000`. Set it with the key (next row), or neither: no page mentions Withings, « Applis et appareils » is absent from Profil and the `/profile/withings` addresses answer 404. Half a configuration stops the start. |
+| `Chalker__Wearables__ApiKey` | no, secret | empty | An API key of Open Wearables, sent in the header `X-Open-Wearables-API-Key`. It opens the data of every user of Open Wearables: only the server uses it, it is never logged nor sent to the browser ([how-to](../how-to/connect-open-wearables.md)). |
 | `Logging__LogLevel__Default` | no | `Information` | Standard ASP.NET Core logging setting. |
 
 Nothing is read from files in the image. There is no `appsettings.Production.json` with environment-specific values.
@@ -92,6 +94,8 @@ The interface language is not a setting. The culture is fixed to `fr-FR` for tex
 | `/error/...` | error pages: rendered pages with fixed French text and no user data |
 | `/profile/reset/done` | where Keycloak returns after an athlete resets their account (#554): fixed French text, no user data |
 
+`/profile/withings/return`, where Withings comes back with the code and the `state`, is not public: it needs the session of the athlete who asked, and the protected cookie `__Host-chalker-withings` (Data Protection, bound to that athlete, 15 minutes, HttpOnly, Secure, SameSite=Lax) holds the `state` to compare. Neither the code nor the `state` is logged: the request line keeps the route, not the query, and the client of Open Wearables has no request logging.
+
 Every other registered route answers a request without a session with a redirect to Keycloak, or with 401 when the request comes from htmx (header `HX-Request`).
 
 ## What the cluster must provide
@@ -102,6 +106,9 @@ Every other registered route answers a request without a session with a redirect
 | Keycloak client | Confidential; standard flow; PKCE S256; redirect URI `<PublicUrl>/signin-oidc`; post-logout redirect URI `<PublicUrl>/signout-callback-oidc`; the client scope `organization` as a default scope, which adds the claim to the ID token ([how-to](../how-to/set-up-keycloak-client.md)). |
 | Outbound HTTPS to `api.github.com` | Only for bug reports and data requests (a movement an athlete added), when a token is set. |
 | Outbound HTTP to the photo-reading service | Only when `Chalker__PhotoReading__*` is set: the LiteLLM address, from the Chalker namespace. |
+| Outbound HTTP to Open Wearables | Only when `Chalker__Wearables__*` is set: its API, `api.open-wearables.svc.cluster.local:8000`, from the Chalker namespace. Calls: create a user, ask for the Withings consent address, hand over the code Withings returned (`/api/v1/oauth/withings/callback`, redirects not followed), read the connections (3-second limit: Profil opens without them), delete the Withings data or the user (up to 2 minutes: Open Wearables calls Withings first). Chalker never calls Withings itself. |
+| Gateway redirect for Withings | Only with Open Wearables: the return address registered at Withings stays the one of Open Wearables, and the gateway redirects its `GET` (not its `HEAD`) to `<PublicUrl>/profile/withings/return` with the query (`homelab-kubernetes-apps`, `apps/open-wearables/route.yaml`). Without it, connecting from Profil ends on a bare page of Open Wearables. |
+| Content-Security-Policy | With Open Wearables, `form-action` also allows `https://account.withings.com`, where « Continuer vers Withings » is redirected. |
 | Outbound HTTPS to the push services | Only for notifications, when the keys are set: `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com`, `*.notify.windows.com`. |
 | TLS and HTTP-to-HTTPS redirect | At the gateway. The application listens in plain HTTP. |
 | Probes | Liveness on `8081/healthz`, readiness on `8081/readyz`. |
