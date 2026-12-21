@@ -10,14 +10,15 @@ namespace Chalker.Web.Operations;
 /// </summary>
 /// <param name="Key">The provider's name in Open Wearables and in Chalker's addresses: <c>/profile/{Key}/connect</c>.</param>
 /// <param name="Name">The brand, also the prefix of its texts in <c>Profile.fr.resx</c>.</param>
-/// <param name="ConsentOrigin">Where Open Wearables sends the athlete to accept: allowed as a <c>form-action</c>.</param>
+/// <param name="ConsentOrigins">Every origin the consent goes through, from the first redirect to the last page: each is allowed as a <c>form-action</c>, because the browser checks the whole redirect chain.</param>
 /// <param name="Icon">Its logo under <c>wwwroot</c>; null shows its initial.</param>
 /// <param name="ConnectedAt">The athlete's column that remembers the connection.</param>
-internal sealed record WearableApp(string Key, string Name, string ConsentOrigin, string? Icon, Expression<Func<Athlete, DateTimeOffset?>> ConnectedAt)
+internal sealed record WearableApp(string Key, string Name, IReadOnlyList<string> ConsentOrigins, string? Icon, Expression<Func<Athlete, DateTimeOffset?>> ConnectedAt)
 {
-    public static readonly WearableApp Withings = new("withings", "Withings", "https://account.withings.com", "assets/withings.png", a => a.WithingsConnectedAt);
+    public static readonly WearableApp Withings = new("withings", "Withings", ["https://account.withings.com"], "assets/withings.png", a => a.WithingsConnectedAt);
 
-    public static readonly WearableApp Polar = new("polar", "Polar", "https://flow.polar.com", null, a => a.PolarConnectedAt);
+    // flow.polar.com redirects to auth.polar.com (authorize, then login): without it the browser blocks the redirect (#876).
+    public static readonly WearableApp Polar = new("polar", "Polar", ["https://flow.polar.com", "https://auth.polar.com"], null, a => a.PolarConnectedAt);
 
     public static readonly IReadOnlyList<WearableApp> All = [Withings, Polar];
 
