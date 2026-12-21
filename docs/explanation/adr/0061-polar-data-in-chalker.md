@@ -75,7 +75,7 @@ Another provider is a connection decision of its own (ADR 0058 pattern): Garmin 
 | Session load | Chalker | as above |
 | Mean and maximum heart rate | common model | the maximum only when the source is not the wrist: a single wrist artefact sets it |
 | Heart rate graph, coloured by zone | pass-through | drawn by the server, as the PR chart |
-| Time per zone | pass-through | five zones |
+| Time per zone | pass-through | a histogram of the five zones on the detail; one stacked bar on the card of a linked session (100 % of the duration, Z1 to Z5). The zones keep Polar's colours (grey, blue, green, yellow-orange, red), always with their labels, so that colour is never alone (owner, 2026-12-21) |
 | Edwards' TRIMP, « dose cardio » | Chalker | Σ minutes in zone *i* × *i*, *i* = 1 to 5, beside the session load, never in its place |
 | Distance, pace | common model | for a cardio sport only (run, row, bike, swim, ski erg and walk, by Open Wearables' type): min/km, min/500 m, km/h, min/100 m |
 | Source of the heart rate | inferred | « ceinture » or « poignet » when known; the wrist adds « peu fiable en force et en WOD »; unknown shows nothing |
@@ -100,7 +100,13 @@ Not read for a session: calories, Polar's Cardio Load and Training Load Pro, Mus
 
 1. **A done session**, its detail and its card. Linked: the « Montre » block, with « Dissocier ». Not linked, a workout proposed: « Séance Polar de 18 h 05, 52 min : l'associer ? », accepted or dismissed. Not linked, nothing proposed, Polar connected: « Associer une séance Polar », which opens the list.
 2. **The workouts not linked**, of the last 30 days: date, sport, duration, mean heart rate. One is chosen to associate with the session it was opened from. From the list opened by itself, a cardio workout can be « Créer une séance »: a done session at the workout's start, one Free-form part naming the sport and the distance, linked to the workout, the rating asked as at the end of a run.
-3. **The end of a run**: a workout already received that matches is offered at once; otherwise a line says that it can be associated later, from the card. Most workouts arrive after the run, since Open Wearables pulls every hour after the watch has synced with Polar Flow.
+3. **The end of a run**, when Polar is connected: the athlete first syncs the watch with Polar Flow, then taps « Chercher ma séance Polar ». Chalker then checks at once (below) and offers the overlapping workout, ticked. If none is found, it says « Pas encore là », with a retry, or later from the card. The check never blocks « Valider la séance ». No state says that a workout has not arrived unless the athlete asked.
+
+**Checking at once** (owner, 2026-12-21). A workout reaches Chalker through four steps: the watch syncs with Polar Flow (only the watch or its app can do that), Polar has the workout, Open Wearables reads it (hourly), and #877's archive reads it (hourly). Chalker shortens the last two on demand. For the athlete alone, it reads Polar's workouts through the pass-through list of #877, which is live: there is no need to wait for Open Wearables' pass, and `POST /api/v1/providers/polar/users/{id}/sync` is there if needed. It archives what is new, draws it into `workouts`, and matches as above.
+- It runs when the athlete asks at the end of a run.
+- It also runs when the card or the detail of a done session is opened and nothing is linked to it yet.
+- At most once every 5 minutes per athlete, whatever asks: a page view does not hammer Polar. A check asked within those 5 minutes shows what the last one found.
+- It waits a few seconds at most. If Polar or Open Wearables does not answer, the page shows what is already archived, and the hourly pass tries again.
 
 *To confirm in #861: whether workouts done before the connection arrive at all (AccessLink documents only those uploaded after registration).* The list shows what has arrived, whatever the answer.
 
@@ -184,3 +190,5 @@ The duration from the run and the drawing of `workouts` and `nights` show nothin
 6. A section of the home page sums up the trends (this week's load, the gap of the RMSSD) and links to the page « Tendances » (2026-12-21).
 7. The list of section 7 is not read.
 8. Everything in M38, in the order of section 9 (2026-12-21).
+9. A check at once on demand: « Chercher ma séance Polar » at the end of a run, after syncing the watch, and on opening an unlinked done session; at most once every 5 minutes per athlete; it never blocks the save (2026-12-21).
+10. Time per zone: a histogram on the detail, a stacked bar on the card, in Polar's zone colours with labels (2026-12-21).
