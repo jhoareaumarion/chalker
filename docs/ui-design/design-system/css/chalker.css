@@ -2140,3 +2140,9 @@ select.set-edit-n { width: 4.5rem; }
 .watch-figures dd { margin: 0; }
 .watch-figures > :only-child { grid-column: 1 / -1; }
 .watch-big { font-family: var(--font-display); font-weight: 700; font-size: var(--display-md); line-height: var(--lh-num); }
+/* The watch in « Effort » (#902): under the RPE and the load, a line above it. On a session card, the workout proposed
+   is an inset above the card's link, as its chips, so that a tap on its buttons does not open the session. */
+.effort-watch { padding-top: var(--s3); border-top: var(--border) solid var(--line-soft); }
+.watch-offer { position: relative; z-index: 1; padding: var(--s2) var(--s3); border: var(--border) solid var(--line-soft); border-radius: var(--radius-sm); background: var(--bg); }
+.watch-offer .btn-row { flex-direction: row; }
+.watch-offer .btn-row > .btn { flex: none; white-space: nowrap; }

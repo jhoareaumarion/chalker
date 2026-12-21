@@ -35,6 +35,18 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
     /// <summary>"Jackie · Rx", told once after a part was marked (#602).</summary>
     public string? Marked { get; private set; }
 
+    /// <summary>The watch app connected (#902): with one, « Effort » offers to link a workout; null without.</summary>
+    public WearableApp? Watch { get; private set; }
+
+    /// <summary>The workout linked to the session, shown and dissociable with or without a watch app connected.</summary>
+    public WorkoutView? Linked { get; private set; }
+
+    /// <summary>The workout proposed to the session, when nothing is linked and a watch app is connected.</summary>
+    public WorkoutView? Proposed { get; private set; }
+
+    /// <summary>The provider of the workout just dissociated, told once.</summary>
+    public string? Unlinked { get; private set; }
+
     public async Task<IActionResult> OnGetAsync(Guid id)
     {
         var session = await IndexModel.WithParts(db.Sessions.AsNoTracking().Where(s => s.Id == id)).SingleOrDefaultAsync();
@@ -54,7 +66,29 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
         }
 
         BackUrl = await IndexModel.CardUrl(db, session);
+        if (!session.IsPlanned)
+        {
+            await LoadWatch(session.Id);
+        }
+
         return Page();
+    }
+
+    private async Task LoadWatch(Guid sessionId)
+    {
+        Unlinked = TempData["WorkoutUnlinked"] as string;
+        var zone = await clock.Zone();
+        if ((await db.LinkedWorkouts([sessionId])).GetValueOrDefault(sessionId) is { } linked)
+        {
+            Linked = WorkoutView.Of(linked, zone, text);
+            return;
+        }
+
+        Watch = await db.ConnectedWatch(User.AthleteId()!.Value);
+        if (Watch is not null && await db.ProposedWorkout(sessionId, zone) is { } proposed)
+        {
+            Proposed = WorkoutView.Of(proposed, zone, text);
+        }
     }
 
     private async Task<IReadOnlyList<ComparisonView>> Compare(Session session)

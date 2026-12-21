@@ -378,14 +378,14 @@ The workouts of a watch, drawn from [`wearable_records`](#wearable_records) into
 | `zone_upper_limits` | smallint[] | null exactly when `zone_seconds` is; the upper limit of each zone |
 | `heart_rate` | smallint[] | null; pass-through: the heart rate every 5 seconds from the start, the mean of the samples (type 0) of each 5 s; a 5 s without a valid sample is a null element. Null when no samples were given. The samples per second stay in the archive |
 | `heart_rate_source` | varchar(5) | null; `chest` when the workout has RR intervals (sample type 11), which only a chest strap records; `wrist` is not inferred yet (#861 is to confirm that the absence of RR intervals means the wrist; #904 lets the athlete set it); null when unknown |
-| `session_id` | uuid | null; the done session the athlete linked it to (#902); set to null when that session is deleted |
-| `dismissed_session_id` | uuid | null; the session for which the athlete dismissed its proposal (#902), which is never made again; set to null when that session is deleted |
+| `session_id` | uuid | null; the done session the athlete linked it to (#902: « Associer », or « Créer une séance » from a cardio workout), of the same athlete; set to null by « Dissocier », and when that session is deleted |
+| `dismissed_session_id` | uuid | null; the session for which the athlete dismissed its proposal (« Ignorer », #902) or which they dissociated it from, to which it is never proposed again; set to null when it is linked, and when that session is deleted |
 
 Unique: (`athlete_id`, `provider`, `source_id`): drawn once, even by two pods at once; `session_id`: one workout per session.
 
 Checks: `provider` is `polar`; `ends_at` is not before `starts_at`; `heart_rate_source` is `chest` or `wrist`; the three zone columns are all null or all of five values.
 
-The proposal of a workout to a done session is worked out on each view, never stored (`WorkoutQueries.ProposedWorkout`, the rule `WorkoutMatching` of the domain): the session spans from its date and time in the athlete's zone for its `duration_seconds`, 2 hours without one, widened by 30 minutes on each side; a workout overlapping it is proposed only to the overlapping session whose start is closest to its own, and a session gets only the closest of such workouts. A plan, a session at 00:00, a linked session or workout, and a dismissed pair get none. The rows and their links stay after « Déconnecter Polar »; the reset deletes them.
+The proposal of a workout to a done session is worked out on each view, never stored (`WorkoutQueries.ProposedWorkouts`, the rule `WorkoutMatching` of the domain): the session spans from its date and time in the athlete's zone for its `duration_seconds`, 2 hours without one, widened by 30 minutes on each side; a workout overlapping it is proposed only to the overlapping session whose start is closest to its own, and a session gets only the closest of such workouts. A plan, a session at 00:00, a linked session or workout, and a dismissed pair get none. The rows and their links stay after « Déconnecter Polar »; the reset deletes them.
 
 ### `push_subscriptions`
 

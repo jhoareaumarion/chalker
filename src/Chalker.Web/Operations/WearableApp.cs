@@ -22,6 +22,9 @@ internal sealed record WearableApp(string Key, string Name, IReadOnlyList<string
 
     public static readonly IReadOnlyList<WearableApp> All = [Withings, Polar];
 
+    /// <summary>The apps that record workouts, proposed to done sessions (#902, ADR 0061): another one is added here.</summary>
+    public static readonly IReadOnlyList<WearableApp> Watches = [Polar];
+
     /// <summary>The route constraint of the connection pages: one of the keys.</summary>
     public const string RouteConstraint = "regex(^(withings|polar)$)";
 

@@ -84,6 +84,26 @@ else
 {
 <dl class="watch-figures"><div><dt>@S["Effort.Load"]</dt><dd><span class="watch-big num">@load</span>@S["Effort.Load.Unit"]</dd><dd class="hint">@S["Effort.Load.Basis", row.Rpe!, Chalker.Domain.SessionLoad.Minutes(row.DurationSeconds)!, S["Effort.Source." + (row.DurationSource == Chalker.Domain.DurationSource.Typed ? "Typed" : "Run")]]</dd></div></dl>
 }
+@* #902: the watch's workout. Linked: its line and « Dissocier », with or without a watch app connected (#901 fills the block in). Not linked, with a watch app: the proposal, or the list. *@
+@if (Model.Unlinked is { } provider)
+{
+<div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><div class="alert-body"><p class="alert-title">@S["Watch.Unlinked", provider]</p></div></div>
+}
+@if (Model.Linked is { } linked)
+{
+<div class="effort-watch stack-sm"><h3 class="label">@S["Watch.Block"]</h3><p class="muted small num">@S["Watch.Line", linked.Provider, linked.Time, linked.End.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), linked.Minutes]</p>
+<form method="post" asp-page="/Sessions/Workouts" asp-page-handler="Unlink"><input type="hidden" name="session" value="@row.Id" /><button type="submit" class="btn btn-sm" aria-label="@S["Watch.Unlink.Label", linked.Provider, linked.SpokenTime(S)]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @S["Watch.Unlink"]</button></form></div>
+}
+else if (Model.Proposed is { } proposed)
+{
+<div class="effort-watch stack-sm"><p><strong>@S["Watch.Offer", proposed.Provider, proposed.SpokenTime(S), proposed.Minutes]</strong></p><p class="muted small">@proposed.Sport@if (proposed.AverageHeartRate is { } average) {<text> · @S["Watch.Average", average]</text>}</p>
+<form class="btn-row" method="post" asp-page="/Sessions/Workouts" asp-page-handler="Link"><input type="hidden" name="workout" value="@proposed.Id" /><input type="hidden" name="session" value="@row.Id" /><button type="submit" class="btn btn-sm"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @S["Watch.Link"]</button><button type="submit" class="btn btn-sm btn-ghost" asp-page="/Sessions/Workouts" asp-page-handler="Ignore" aria-label="@S["Watch.Offer.Ignore.Label", proposed.Provider, proposed.SpokenTime(S)]">@S["Watch.Ignore"]</button></form>
+<p class="small"><a href="/sessions/workouts?session=@row.Id">@S["Watch.Other", Model.Watch!.Name]</a></p></div>
+}
+else if (Model.Watch is { } watch)
+{
+<div class="effort-watch"><a class="btn btn-sm" href="/sessions/workouts?session=@row.Id"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["Watch.Link.Open", watch.Name]</a></div>
+}
 </section>
 }
 @if (row.Muscles is { } muscles)

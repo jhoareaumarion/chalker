@@ -168,10 +168,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .zone-bar .hr-bar-3 { fill: var(--hrz-3); }
 .zone-bar .hr-bar-4 { fill: var(--hrz-4); }
 .zone-bar .hr-bar-5 { fill: var(--hrz-5); }
-/* The suggestion on a session card: an inset above the card's link, as its chips. */
-.watch-offer { position: relative; z-index: 1; padding: var(--s2) var(--s3); border: var(--border) solid var(--line-soft); border-radius: var(--radius-sm); background: var(--bg); }
-.watch-offer .btn-row { flex-direction: row; }
-.watch-offer .btn-row > .btn { flex: none; white-space: nowrap; }
 /* The line under each choice of the Polar sensor (profil-polar.html): not bold as its label. */
 .sensor-hint { font-weight: 400; }
 /* A row that is a link, with its own button beside it, outside the link (profil-applis-polar.html). */
@@ -189,7 +185,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .zone-sw-3 { background: var(--hrz-3); }
 .zone-sw-4 { background: var(--hrz-4); }
 .zone-sw-5 { background: var(--hrz-5); }
-.effort-watch { padding-top: var(--s3); border-top: var(--border) solid var(--line-soft); }
 
 /* M38 (#908): before a session, where the nights sit against the athlete's usual values, on gauges. Never an
    alarm colour; each chart has its words. */

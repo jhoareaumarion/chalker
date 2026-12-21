@@ -45,7 +45,7 @@ else
 {
 <li class="day-sep eyebrow@(row.PerformedOn == Model.Today ? " is-today" : "")" id="day-@day" data-when="@(Model.Rows[0].PerformedOn > Model.Today ? When(row.PerformedOn) : null)">@Day(row.PerformedOn)</li>
 }
-<partial name="_SessionCard" model="new SessionCard(row, i + 1, Model.Today)" />
+<partial name="_SessionCard" model="new SessionCard(row, i + 1, Model.Today, Proposed: Model.Proposals.GetValueOrDefault(row.Id))" />
 
 }
 </ul>
