@@ -22,6 +22,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
     public DbSet<RepMaxRecord> RepMaxRecords => Set<RepMaxRecord>();
 
+    public DbSet<PrAttemptDismissal> PrAttemptDismissals => Set<PrAttemptDismissal>();
+
     public DbSet<Session> Sessions => Set<Session>();
 
     public DbSet<SessionPart> SessionParts => Set<SessionPart>();
@@ -39,6 +41,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
     public DbSet<BodyWeight> BodyWeights => Set<BodyWeight>();
 
     public DbSet<WearableRecord> WearableRecords => Set<WearableRecord>();
+
+    public DbSet<Workout> Workouts => Set<Workout>();
 
     public DbSet<AppliedOperation> AppliedOperations => Set<AppliedOperation>();
 
@@ -105,6 +109,17 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             record.HasIndex(r => r.SessionId);
             record.HasIndex(r => new { r.AthleteId, r.MovementId, r.Reps, r.PerformedOn, r.CreatedAt });
             record.HasQueryFilter(OwnershipFilter, r => r.AthleteId == CurrentAthleteId);
+        });
+
+        modelBuilder.Entity<PrAttemptDismissal>(dismissal =>
+        {
+            dismissal.ToTable("pr_attempt_dismissals", t => t.HasCheckConstraint("ck_pr_attempt_dismissals_reps", "reps in (1, 3, 5)"));
+            dismissal.Property(d => d.Id).ValueGeneratedNever();
+            dismissal.Property(d => d.EstimateKg).HasPrecision(5, 2);
+            dismissal.HasOne<Athlete>().WithMany().HasForeignKey(d => d.AthleteId).OnDelete(DeleteBehavior.Restrict);
+            dismissal.HasOne<Movement>().WithMany().HasForeignKey(d => d.MovementId).OnDelete(DeleteBehavior.Restrict);
+            dismissal.HasIndex(d => new { d.AthleteId, d.MovementId, d.Reps }).IsUnique();
+            dismissal.HasQueryFilter(OwnershipFilter, d => d.AthleteId == CurrentAthleteId);
         });
 
         modelBuilder.Entity<Session>(session =>
@@ -225,6 +240,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             listed.HasIndex(m => new { m.PartId, m.Position, m.SetPosition }).IsUnique();
             listed.Property(m => m.SetPosition).HasDefaultValue((short)0);
             listed.Property(m => m.IsWarmup).HasDefaultValue(false);
+            listed.Property(m => m.PrDeclined).HasDefaultValue(false);
             listed.Property(m => m.IsBuyIn).HasDefaultValue(false);
             listed.Property(m => m.Block).HasDefaultValue((short)0);
             listed.HasIndex(m => m.MovementId);
@@ -336,6 +352,34 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             // Received once: two pods reading at once add it once (#877).
             record.HasIndex(r => new { r.AthleteId, r.Provider, r.Kind, r.SourceId }).IsUnique();
             record.HasQueryFilter(OwnershipFilter, r => r.AthleteId == CurrentAthleteId);
+        });
+
+        modelBuilder.Entity<Workout>(workout =>
+        {
+            workout.ToTable("workouts", t =>
+            {
+                t.HasCheckConstraint("ck_workouts_provider", $"provider in ('{WearableRecord.Polar}')");
+                t.HasCheckConstraint("ck_workouts_times", "duration_seconds >= 0 and ends_at >= starts_at");
+                t.HasCheckConstraint("ck_workouts_heart_rate_source", $"heart_rate_source in ('{Workout.Chest}', '{Workout.Wrist}')");
+                // The zones come whole, or not at all (ADR 0061).
+                t.HasCheckConstraint("ck_workouts_zones", $"(zone_seconds is null and zone_lower_limits is null and zone_upper_limits is null) or (cardinality(zone_seconds) = {Workout.Zones} and cardinality(zone_lower_limits) = {Workout.Zones} and cardinality(zone_upper_limits) = {Workout.Zones})");
+            });
+            workout.Property(w => w.Id).ValueGeneratedNever();
+            workout.Property(w => w.Provider).HasMaxLength(16);
+            workout.Property(w => w.SourceId).HasMaxLength(WearableRecord.SourceIdMaxLength);
+            workout.Property(w => w.Sport).HasMaxLength(Workout.SportMaxLength);
+            workout.Property(w => w.HeartRateSource).HasMaxLength(5);
+            workout.HasOne<Athlete>().WithMany().HasForeignKey(w => w.AthleteId).OnDelete(DeleteBehavior.Restrict);
+            // Deleting a session takes away its link and its dismissed proposal, never the workout.
+            workout.HasOne<Session>().WithMany().HasForeignKey(w => w.SessionId).OnDelete(DeleteBehavior.SetNull);
+            workout.HasOne<Session>().WithMany().HasForeignKey(w => w.DismissedSessionId).OnDelete(DeleteBehavior.SetNull);
+            // Drawn once: two pods drawing at once add it once.
+            workout.HasIndex(w => new { w.AthleteId, w.Provider, w.SourceId }).IsUnique();
+            // One workout per session.
+            workout.HasIndex(w => w.SessionId).IsUnique();
+            workout.HasIndex(w => w.DismissedSessionId);
+            workout.HasIndex(w => new { w.AthleteId, w.StartsAt });
+            workout.HasQueryFilter(OwnershipFilter, w => w.AthleteId == CurrentAthleteId);
         });
 
         modelBuilder.Entity<AppliedOperation>(operation =>

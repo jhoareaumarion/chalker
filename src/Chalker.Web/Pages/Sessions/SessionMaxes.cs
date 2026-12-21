@@ -20,7 +20,7 @@ internal sealed class SessionMaxes(IReadOnlyList<RepMaxRecord> records, IReadOnl
     }
 
     /// <summary>The sets of the session marked « PR » (#545).</summary>
-    public IReadOnlySet<Guid> PrSets(Session session) => AutomaticPrs.Marked(session, records);
+    public IReadOnlySet<Guid> PrSets(Session session) => AutomaticPrs.Marked(session, records, _byId.Keys.ToHashSet());
 
     /// <summary>The 1RM of every lift on that date, as the steps of a Force part show them (#745); a lift without one is missing.</summary>
     public IReadOnlyDictionary<Guid, LiftMaxView> OfAll(DateOnly asOf)

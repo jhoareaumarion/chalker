@@ -70,6 +70,17 @@ else
 {
     var current = Model.History[0].Record;
 <p><span class="muted">@T["History.Current"]</span> <strong class="num">@T["History.CurrentValue", Kg(current.LoadKg), Day(current.PerformedOn)]</strong></p>
+@if (Model.Attempt is { } attempt)
+{
+    var source = attempt.Source;
+    var wod = source.Part is PrSourcePart.Amrap or PrSourcePart.ForTime or PrSourcePart.Emom;
+    var sessionLabel = T["Try.Part." + source.Part].Value + " " + T["Try.Date.Of", source.On.ToString(T["Try.Date"], culture)].Value;
+<section class="card stack-sm pr-try" aria-labelledby="try-h"><h2 class="eyebrow" id="try-h"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-target"/></svg> @T["Try.Title"]</h2>
+<p class="num"><span class="tag"><span aria-hidden="true">@T["Try.Approx"]</span><span class="visually-hidden">@T["Try.Estimated"] </span>@attempt.EstimateKg.ToString("0.##", culture)&#160;@T["Unit.Kg"]</span> <strong>@T["Try.Possible", attempt.Reps]</strong></p>
+<p class="small muted">@T["Try.From", source.Reps, source.LoadKg.ToString("0.##", culture)] @if (Model.AttemptSessionUrl is { } sessionUrl) {<a href="@sessionUrl">@sessionLabel</a>} else {<text>@sessionLabel</text>}@(wod ? ", " + T["Try.Capped", Chalker.Domain.PrsToAttempt.WodMaxReps].Value : ".") @T["Try.Estimate"]</p>
+<div class="btn-row pr-try-actions"><a class="btn btn-sm" href="/prs/session?lift=@Model.Id&amp;reps-@Model.Id=@attempt.Reps"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg> @T["Try.Plan"]</a>
+<form method="post" asp-page-handler="Ignore" asp-route-id="@Model.Id" asp-route-reps="@attempt.Reps"><button type="submit" class="btn btn-sm btn-ghost">@T["Try.Ignore"]</button></form></div></section>
+}
 <p class="muted small">@T["History.Legend"]</p>
 <ul class="list">
 @foreach (var row in Model.History)

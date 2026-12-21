@@ -279,6 +279,12 @@
   <data name="Reset.Records.Other" xml:space="preserve">
     <value>records</value>
   </data>
+  <data name="Reset.Workouts.One" xml:space="preserve">
+    <value>entraînement reçu de ta montre</value>
+  </data>
+  <data name="Reset.Workouts.Other" xml:space="preserve">
+    <value>entraînements reçus de ta montre</value>
+  </data>
   <data name="Reset.Skills.One" xml:space="preserve">
     <value>skill acquis</value>
   </data>

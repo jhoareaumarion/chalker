@@ -11,11 +11,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Pages.Profile;
 
-/// <summary>What the reset deletes, counted for the athlete signed in (#554).</summary>
-internal sealed record ResetCounts(int Sessions, int Records, int Skills)
+/// <summary>What the reset deletes, counted for the athlete signed in (#554); the workouts received from a watch (#898).</summary>
+internal sealed record ResetCounts(int Sessions, int Records, int Skills, int Workouts = 0)
 {
     public static async Task<ResetCounts> Of(ChalkerDbContext db, SkillCatalogue skills) =>
-        new(await db.Sessions.CountAsync(), await db.RepMaxRecords.CountAsync(), (await db.SkillProgress(skills)).Achieved.Count);
+        new(await db.Sessions.CountAsync(), await db.RepMaxRecords.CountAsync(), (await db.SkillProgress(skills)).Achieved.Count, await db.Workouts.CountAsync());
 }
 
 /// <summary>The question of the reset, as the dialog of the profile or as this page: the counts, and the word refused.</summary>
@@ -81,6 +81,9 @@ internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, Cha
             // The ownership filter already limits each delete to the athlete; the condition says it again.
             // A session takes its parts, sets, lines, quantities, planned sets and the records it confirmed.
             await db.RepMaxRecords.Where(r => r.AthleteId == athleteId).ExecuteDeleteAsync();
+            await db.PrAttemptDismissals.Where(d => d.AthleteId == athleteId).ExecuteDeleteAsync();
+            // Before the sessions they are linked to, which would only unlink them.
+            await db.Workouts.Where(w => w.AthleteId == athleteId).ExecuteDeleteAsync();
             await db.Sessions.Where(s => s.AthleteId == athleteId).ExecuteDeleteAsync();
             await db.SkillAchievements.Where(a => a.AthleteId == athleteId).ExecuteDeleteAsync();
             await db.BodyWeights.Where(w => w.AthleteId == athleteId).ExecuteDeleteAsync();

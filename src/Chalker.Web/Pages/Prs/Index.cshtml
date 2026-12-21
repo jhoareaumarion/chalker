@@ -43,14 +43,14 @@ else
 {
     if (row.Prs[i] is { } pr)
     {
-<div class="pr-cell"><dt>@(reps[i])RM</dt><dd class="pr-cell-load">@pr.LoadKg.ToString("0.##", culture) <small>@T["Unit.Kg"]</small></dd><dd class="pr-cell-date">@pr.PerformedOn.ToString(Common["Date.Numeric"], culture)</dd></div>
+<div class="pr-cell"><dt>@(reps[i])RM</dt><dd class="pr-cell-load">@pr.LoadKg.ToString("0.##", culture) <small>@T["Unit.Kg"]</small></dd><dd class="pr-cell-date">@pr.PerformedOn.ToString(Common["Date.Numeric"], culture)</dd>@if (row.TryAt(reps[i]) is { } attempt) {<dd class="pr-cell-try"><span class="tag"><span aria-hidden="true">@T["Try.Approx"]</span><span class="visually-hidden">@T["Try.Estimated"] </span>@attempt.EstimateKg.ToString("0.##", culture)<span class="visually-hidden"> @T["Unit.Kg"]</span></span></dd>}</div>
     }
     else
     {
 <div class="pr-cell is-empty"><dt>@(reps[i])RM</dt><dd class="pr-cell-load"><span aria-hidden="true">-</span><span class="visually-hidden">@T["Board.NoRecord"]</span></dd></div>
     }
 }
-</dl></li>
+</dl>@if (row.TrySource is { } source) {<p class="muted small pr-try-source"><span aria-hidden="true">@T["Try.Approx"]</span> @T["Try.Source", source.Reps, source.LoadKg.ToString("0.##", culture), T["Try.Part." + source.Part].Value, source.On.ToString(T["Try.Date"], culture)]</p>}</li>
 }
 </ul></section></li>
 }

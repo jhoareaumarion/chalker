@@ -1141,6 +1141,13 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 .pr-cell-load small { font-size: 0.6em; }
 .pr-cell-date { font-size: var(--text-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pr-cell.is-empty .pr-cell-load { color: var(--ink-2); font-weight: 400; }
+/* A PR to attempt (#874, ADR 0060): the estimate under the date of a cell, the set it comes from under the cells, and the
+   card of the lift page. The two buttons stay side by side, even on a phone. */
+.pr-cell-try { margin-top: var(--s1); }
+.pr-try-source { margin-top: var(--s2); }
+.pr-try .eyebrow { display: flex; align-items: center; gap: var(--s1); }
+.pr-try-actions { flex-direction: row; flex-wrap: wrap; }
+.pr-try-actions > * { flex: 0 1 auto; }
 
 /* Lift families and the muscle map -------------------------------------------------- */
 /* The map is inline SVG drawn by the server (assets/body-map.svg): a

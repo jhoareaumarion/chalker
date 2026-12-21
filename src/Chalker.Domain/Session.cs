@@ -594,6 +594,11 @@ public sealed class PartMovement
     /// <summary>1 to 999, or null when not given (#91).</summary>
     public short? Reps { get; private set; }
 
+    /// <summary>The athlete chose not to add this set of a Renfo as a record from « PR trouvés » (#873, ADR 0060).</summary>
+    public bool PrDeclined { get; private set; }
+
+    public void DeclinePr() => PrDeclined = true;
+
     /// <summary>The length of this set of a rest line, 5 to 1800 seconds, when given (#95, #561); null on any other line.</summary>
     public short? RestSeconds { get; private set; }
 

@@ -12,7 +12,7 @@ namespace Chalker.Web.Pages.Lifts;
 /// and, after a save (#28), what the saved record means. <c>?saved=</c> names one of the athlete's own
 /// records: another athlete's, or an unknown one, is not found.
 /// </summary>
-internal sealed class LiftModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue) : PageModel
+internal sealed class LiftModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, TimeProvider time) : PageModel
 {
     /// <summary>A record of the history: <see cref="Gain"/> only for a PR at its date that is not the first.</summary>
     public sealed record HistoryRow(RepMaxRecord Record, bool IsCurrentPr, bool IsPastPr, decimal? Gain, string? SessionUrl = null);
@@ -36,6 +36,41 @@ internal sealed class LiftModel(ChalkerDbContext db, Clock clock, MovementCatalo
 
     /// <summary>The athlete just added this lift (#27): shown only to its author, right after adding.</summary>
     public bool JustAdded { get; private set; }
+
+    /// <summary>The PR to attempt at <see cref="Reps"/> (#874, ADR 0060), and the address of the session its set comes from.</summary>
+    public PrToAttempt? Attempt { get; private set; }
+
+    public string? AttemptSessionUrl { get; private set; }
+
+    /// <summary>
+    /// « Ignorer » (#874): stores the estimate shown for this rep count, which stays hidden until a set gives a higher one.
+    /// A rep count with no PR to attempt stores nothing.
+    /// </summary>
+    public async Task<IActionResult> OnPostIgnoreAsync(Guid id, int reps)
+    {
+        if (!await db.Movements.AnyAsync(m => m.Id == id && m.IsLift) || !RepMaxRecord.RepChoices.Contains(reps))
+        {
+            return NotFound();
+        }
+
+        var read = await Prs.PrAttemptsReader.Load(db, catalogue, await clock.Today(), id);
+        if (read.Lifts.SelectMany(l => l.Attempts).FirstOrDefault(a => a.Reps == reps) is { } attempt)
+        {
+            var now = time.GetUtcNow();
+            if (await db.PrAttemptDismissals.SingleOrDefaultAsync(d => d.MovementId == id && d.Reps == reps) is { } stored)
+            {
+                stored.Ignore(attempt.EstimateKg, now);
+            }
+            else
+            {
+                db.PrAttemptDismissals.Add(new PrAttemptDismissal(id, reps, attempt.EstimateKg, now));
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        return Redirect($"/lifts/{id}?reps={reps}");
+    }
 
     public async Task<IActionResult> OnGetAsync(Guid id, Guid? saved, int? reps, bool added = false)
     {
@@ -79,6 +114,16 @@ internal sealed class LiftModel(ChalkerDbContext db, Clock clock, MovementCatalo
         }
 
         History = history;
+        if (history.Count > 0)
+        {
+            var read = await Prs.PrAttemptsReader.Load(db, catalogue, Today, id);
+            Attempt = read.Lifts.SelectMany(l => l.Attempts).FirstOrDefault(a => a.Reps == Reps);
+            if (Attempt is not null && read.Sessions.TryGetValue(Attempt.Source.SessionId, out var source))
+            {
+                AttemptSessionUrl = await Sessions.IndexModel.CardUrl(db, source);
+            }
+        }
+
         return Page();
     }
 }
