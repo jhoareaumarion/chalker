@@ -171,3 +171,7 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .watch-offer .btn-row > .btn { flex: none; white-space: nowrap; }
 /* The line under each choice of the Polar sensor (profil-polar.html): not bold as its label. */
 .sensor-hint { font-weight: 400; }
+/* A row that is a link, with its own button beside it, outside the link (profil-applis-polar.html). */
+.row-split { display: flex; align-items: center; gap: var(--tap-gap); padding-right: var(--s3); }
+.row-split > a.row { flex: 1 1 auto; min-width: 0; }
+.row-split > .btn { flex: none; }
