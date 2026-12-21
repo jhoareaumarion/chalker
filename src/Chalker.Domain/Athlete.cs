@@ -179,6 +179,22 @@ public sealed class Athlete
     }
 
     /// <summary>
+    /// The athlete's user in Open Wearables (ADR 0058): created on the first connection to Withings, or written by the
+    /// operator for a user created in its portal. Null until then; kept after a disconnection.
+    /// </summary>
+    public Guid? WearablesUserId { get; private set; }
+
+    /// <summary>
+    /// When Withings was connected, or first seen connected (ADR 0058). Cleared by « Déconnecter »: Open Wearables says
+    /// <c>revoked</c> for a lost access and a disconnection alike, and this tells them apart.
+    /// </summary>
+    public DateTimeOffset? WithingsConnectedAt { get; private set; }
+
+    public void WithingsConnected(DateTimeOffset now) => WithingsConnectedAt = now;
+
+    public void WithingsDisconnected() => WithingsConnectedAt = null;
+
+    /// <summary>
     /// Sets the three defaults (#98). Returns false and changes nothing when one is not a standard value. Logged
     /// sessions keep their own values.
     /// </summary>

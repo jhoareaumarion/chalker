@@ -459,4 +459,118 @@
   <data name="Measure.Optional" xml:space="preserve">
     <value>(facultatif)</value>
   </data>
+  <data name="Apps.Title" xml:space="preserve">
+    <value>Applis et appareils</value>
+  </data>
+  <data name="Withings.Name" xml:space="preserve">
+    <value>Withings</value>
+  </data>
+  <data name="Withings.Brings" xml:space="preserve">
+    <value>Poids et composition corporelle</value>
+  </data>
+  <data name="Withings.Connect" xml:space="preserve">
+    <value>Connecter</value>
+  </data>
+  <data name="Withings.Row.Connected" xml:space="preserve">
+    <value>Connecté</value>
+  </data>
+  <data name="Withings.Row.Waiting" xml:space="preserve">
+    <value>Connecté · première synchro en attente</value>
+  </data>
+  <data name="Withings.Row.Synced" xml:space="preserve">
+    <value>Connecté · dernière synchro le {0} à {1}</value>
+  </data>
+  <data name="Withings.Row.Lost" xml:space="preserve">
+    <value>Connexion perdue</value>
+  </data>
+  <data name="Withings.Row.Reconnect" xml:space="preserve">
+    <value>Reconnecte Withings pour recevoir tes pesées.</value>
+  </data>
+  <data name="Withings.Connected" xml:space="preserve">
+    <value>Withings est connecté. Tes pesées des 90 derniers jours vont arriver.</value>
+  </data>
+  <data name="Withings.Refused" xml:space="preserve">
+    <value>Withings n'est pas connecté. Rien n'a changé dans Chalker.</value>
+  </data>
+  <data name="Withings.Failed" xml:space="preserve">
+    <value>Withings n'a pas pu être connecté. Rien n'a changé dans Chalker. Réessaie.</value>
+  </data>
+  <data name="Withings.Disconnected" xml:space="preserve">
+    <value>Withings est déconnecté. Tes mesures déjà reçues restent dans Chalker. Pour retirer l'accès donné à Chalker, va dans ton compte Withings.</value>
+  </data>
+  <data name="Withings.Connect.Title" xml:space="preserve">
+    <value>Connecter Withings</value>
+  </data>
+  <data name="Withings.Connect.Receives" xml:space="preserve">
+    <value>Chalker recevra de Withings :</value>
+  </data>
+  <data name="Withings.Connect.Weight" xml:space="preserve">
+    <value>ton poids</value>
+  </data>
+  <data name="Withings.Connect.Composition" xml:space="preserve">
+    <value>ta masse grasse et ta masse musculaire, si ta balance les estime</value>
+  </data>
+  <data name="Withings.Connect.When" xml:space="preserve">
+    <value>D'abord tes pesées des 90 derniers jours, puis chaque nouvelle pesée, automatiquement.</value>
+  </data>
+  <data name="Withings.Connect.Consent" xml:space="preserve">
+    <value>Tu donnes ton accord sur le site de Withings. Chalker ne voit pas ton mot de passe et n'envoie rien à Withings.</value>
+  </data>
+  <data name="Withings.Connect.Continue" xml:space="preserve">
+    <value>Continuer vers Withings</value>
+  </data>
+  <data name="Withings.Connect.Error" xml:space="preserve">
+    <value>La connexion n'a pas pu démarrer. Réessaie dans quelques minutes.</value>
+  </data>
+  <data name="Withings.State" xml:space="preserve">
+    <value>État</value>
+  </data>
+  <data name="Withings.State.Connected" xml:space="preserve">
+    <value>Connecté</value>
+  </data>
+  <data name="Withings.State.Lost" xml:space="preserve">
+    <value>Connexion perdue</value>
+  </data>
+  <data name="Withings.LastSync" xml:space="preserve">
+    <value>Dernière synchro</value>
+  </data>
+  <data name="Withings.LastSync.Waiting" xml:space="preserve">
+    <value>En attente</value>
+  </data>
+  <data name="Withings.LastSync.At" xml:space="preserve">
+    <value>{0} à {1}</value>
+  </data>
+  <data name="Withings.NextWeighIn" xml:space="preserve">
+    <value>Une nouvelle pesée arrive automatiquement, en une heure et quart environ au plus.</value>
+  </data>
+  <data name="Withings.Lost" xml:space="preserve">
+    <value>Withings ne donne plus accès à tes mesures. Reconnecte ton compte pour recevoir tes prochaines pesées. Celles déjà reçues restent dans Chalker.</value>
+  </data>
+  <data name="Withings.Reconnect" xml:space="preserve">
+    <value>Reconnecter Withings</value>
+  </data>
+  <data name="Withings.Disconnect" xml:space="preserve">
+    <value>Déconnecter Withings</value>
+  </data>
+  <data name="Withings.Disconnect.Title" xml:space="preserve">
+    <value>Déconnecter Withings ?</value>
+  </data>
+  <data name="Withings.Disconnect.Stops" xml:space="preserve">
+    <value>Tes pesées n'arriveront plus dans Chalker. Celles déjà reçues y restent.</value>
+  </data>
+  <data name="Withings.Disconnect.Access" xml:space="preserve">
+    <value>L'accès donné à Chalker se retire ensuite dans ton compte Withings.</value>
+  </data>
+  <data name="Withings.Disconnect.Submit" xml:space="preserve">
+    <value>Déconnecter</value>
+  </data>
+  <data name="Withings.Disconnect.Error" xml:space="preserve">
+    <value>Withings n'a pas été déconnecté. Réessaie dans quelques minutes.</value>
+  </data>
+  <data name="Reset.Withings" xml:space="preserve">
+    <value>Ta connexion à Withings</value>
+  </data>
+  <data name="Reset.WearablesFailed" xml:space="preserve">
+    <value>Ton compte n'a pas été réinitialisé, et rien n'a été effacé. Tes données Withings n'ont pas pu être supprimées. Réessaie dans quelques minutes.</value>
+  </data>
 </root>

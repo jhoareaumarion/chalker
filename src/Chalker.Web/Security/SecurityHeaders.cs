@@ -5,10 +5,15 @@ namespace Chalker.Web.Security;
 /// <summary>Headers sent on every response of the application port (#22, ADR 0002).</summary>
 internal static class SecurityHeaders
 {
+    /// <summary>Where Open Wearables sends an athlete to accept the access of Chalker.</summary>
+    public const string WithingsConsent = "https://account.withings.com";
+
     public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, ChalkerSettings settings)
     {
         // form-action must allow Keycloak: Chromium applies it to the redirect that follows the sign-out POST.
+        // With Withings (ADR 0058), the POST of « Continuer vers Withings » is redirected to its consent page.
         var keycloak = settings.Auth.Authority.GetLeftPart(UriPartial.Authority);
+        var withings = settings.Wearables is null ? "" : " " + WithingsConsent;
         var policy = string.Join("; ",
             "default-src 'self'",
             "script-src 'self'",
@@ -16,7 +21,7 @@ internal static class SecurityHeaders
             "object-src 'none'",
             "base-uri 'self'",
             "frame-ancestors 'none'",
-            $"form-action 'self' {keycloak}");
+            $"form-action 'self' {keycloak}{withings}");
 
         return app.Use((context, next) =>
         {

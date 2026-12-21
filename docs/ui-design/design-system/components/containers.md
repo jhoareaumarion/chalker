@@ -35,6 +35,7 @@ A list of cards is a `ul.stack-sm` of `li.card`.
 - `.row`: 56 px tall at least, full width: the whole row is the target. It is an `a` when it leads somewhere, a `div` otherwise. Rows touch, separated by a hairline; that is the one place where two targets have no gap.
 - `.row-main` takes the room and wraps; `.row-title` is the name; a second line is `.muted.small`.
 - `.row-end`: a date, a state or a chevron, in secondary ink, never wrapping under the title.
+- `.app-icon`: the icon of an application, first in its row of « Applis et appareils » in Profil (#832): 40 px, 32 px below 360 px wide, the same image in both themes, decorative (`alt=""`).
 - A leading `.state-badge` is optional.
 - `.row.is-locked` dims the title of a locked skill; the padlock badge and the word carry the state.
 - A link row shows the pressed fill while held; hover tints it; focus draws the ring inside the row.

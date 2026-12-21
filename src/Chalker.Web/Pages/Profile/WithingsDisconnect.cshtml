@@ -1,0 +1,25 @@
+@page "/profile/withings/disconnect"
+@model WithingsDisconnectModel
+@inject IStringLocalizer<Profile> T
+@{
+    ViewData["Title"] = T["Withings.Disconnect"].Value;
+    ViewData["Nav"] = "profile";
+}
+<form method="post" class="stack-lg">
+<div class="back-title">
+<partial name="_Back" model='"/profile/withings"' />
+<h1>@T["Withings.Disconnect.Title"]</h1>
+</div>
+@if (Model.Failed)
+{
+<div class="alert alert-error" role="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Withings.Disconnect.Error"]</p></div>
+}
+<div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body stack-sm">
+<p>@T["Withings.Disconnect.Stops"]</p>
+<p>@T["Withings.Disconnect.Access"]</p>
+</div></div>
+<div class="actionbar">
+<a class="btn btn-ghost" href="/profile/withings">@T["Reset.Cancel"]</a>
+<button type="submit" class="btn btn-danger-solid">@T["Withings.Disconnect.Submit"]</button>
+</div>
+</form>

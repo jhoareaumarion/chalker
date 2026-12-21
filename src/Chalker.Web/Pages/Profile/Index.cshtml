@@ -1,5 +1,6 @@
 @page "/profile"
 @model IndexModel
+@using Chalker.Web.Operations
 @inject IStringLocalizer<Profile> T
 @inject IStringLocalizer<Common> Common
 @inject IStringLocalizer<Feedback> Feedback
@@ -16,6 +17,11 @@
     {
 <div class="alert alert-success" role="status"><p class="alert-body">@T[key]</p></div>
     }
+}
+@if (Model.WithingsMessage is { } withingsMessage)
+{
+    var (role, icon) = withingsMessage.Kind == "error" ? ("alert", "i-warn") : ("status", withingsMessage.Kind == "info" ? "i-info" : "i-check");
+<div class="alert@(withingsMessage.Kind == "info" ? "" : " alert-" + withingsMessage.Kind)" role="@role"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@icon"/></svg><p class="alert-body">@T[withingsMessage.Key]</p></div>
 }
 <div class="card stack-sm">
 <dl class="dl">
@@ -50,6 +56,46 @@
 </ul>
 <p class="muted small">@T["Body.Private"]</p>
 </section>
+@if (Model.Withings is { } withings)
+{
+@* « Applis et appareils » (#832): one row for each application; the whole row is one link. Absent without Open Wearables. *@
+<section class="stack-sm" aria-labelledby="h-connections">
+<h2 id="h-connections">@T["Apps.Title"]</h2>
+<ul class="list">
+<li><a class="row" href="@(withings.Connected || withings.Status == WithingsStatus.Lost ? "/profile/withings" : "/profile/withings/connect")"><img class="app-icon" src="~/assets/withings.png" asp-append-version="true" alt="" width="40" height="40"><span class="row-main"><span class="row-title">@T["Withings.Name"]</span><br><span class="muted small">
+@if (withings.Status == WithingsStatus.Lost)
+{
+<span class="tag tag-modified"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg> @T["Withings.Row.Lost"]</span><br>@T["Withings.Row.Reconnect"]
+}
+else if (withings.Status == WithingsStatus.Unknown && withings.Connected)
+{
+@T["Withings.Row.Connected"]
+}
+else if (withings.Connected && Model.WithingsSyncedAt is { } synced)
+{
+@T["Withings.Row.Synced", synced.ToString(Common["Date.Short"], culture), synced.ToString("HH:mm", culture)]
+}
+else if (withings.Connected)
+{
+@T["Withings.Row.Waiting"]
+}
+else
+{
+@T["Withings.Brings"]
+}
+</span></span><span class="row-end">
+@if (withings.Connected || withings.Status == WithingsStatus.Lost)
+{
+<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg>
+}
+else
+{
+<span class="btn btn-sm">@T["Withings.Connect"]</span>
+}
+</span></a></li>
+</ul>
+</section>
+}
 @if (Model.PushPublicKey is not null)
 {
 <section class="stack-sm" aria-labelledby="h-device">

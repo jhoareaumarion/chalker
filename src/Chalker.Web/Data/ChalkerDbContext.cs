@@ -73,6 +73,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             athlete.Property(a => a.Id).ValueGeneratedNever();
             athlete.Property(a => a.DisplayName).HasMaxLength(Athlete.DisplayNameMaxLength);
             athlete.HasIndex(a => new { a.Issuer, a.Subject }).IsUnique();
+            athlete.HasIndex(a => a.WearablesUserId).IsUnique();
         });
 
         modelBuilder.Entity<Movement>(movement =>

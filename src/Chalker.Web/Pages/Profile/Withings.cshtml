@@ -1,0 +1,45 @@
+@page "/profile/withings"
+@model WithingsModel
+@using Chalker.Web.Operations
+@inject IStringLocalizer<Profile> T
+@inject IStringLocalizer<Common> Common
+@{
+    ViewData["Title"] = T["Withings.Name"].Value;
+    ViewData["Nav"] = "profile";
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    var lost = Model.State.Status == WithingsStatus.Lost;
+}
+<div class="stack">
+<partial name="_SettingsTitle" model='T["Withings.Name"].Value' />
+@if (lost)
+{
+<div class="alert alert-warn" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Withings.Lost"]</p></div>
+}
+<div class="card">
+<dl class="dl">
+<dt>@T["Withings.State"]</dt><dd>@T[lost ? "Withings.State.Lost" : "Withings.State.Connected"]</dd>
+@* When Open Wearables does not answer, the date is unknown: the line is left out rather than wrong. *@
+@if (Model.State.Status != WithingsStatus.Unknown)
+{
+<dt>@T["Withings.LastSync"]</dt>
+@if (Model.SyncedAt is { } synced)
+{
+<dd class="num">@T["Withings.LastSync.At", synced.ToString(Common["Date.Short"], culture), synced.ToString("HH:mm", culture)]</dd>
+}
+else
+{
+<dd>@T["Withings.LastSync.Waiting"]</dd>
+}
+}
+</dl>
+</div>
+@if (lost)
+{
+<form method="post" action="/profile/withings/connect" asp-antiforgery="true"><button type="submit" class="btn btn-primary btn-block">@T["Withings.Reconnect"]</button></form>
+}
+else
+{
+<p>@T["Withings.NextWeighIn"]</p>
+}
+<a class="btn btn-danger btn-block" href="/profile/withings/disconnect">@T["Withings.Disconnect"]</a>
+</div>
