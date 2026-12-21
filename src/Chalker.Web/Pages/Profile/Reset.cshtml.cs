@@ -1,6 +1,7 @@
 using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
+using Chalker.Web.Operations;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -18,7 +19,9 @@ internal sealed record ResetCounts(int Sessions, int Records, int Skills)
 }
 
 /// <summary>The question of the reset, as the dialog of the profile or as this page: the counts, and the word refused.</summary>
-internal sealed record ResetQuestion(ResetCounts Counts, bool Refused);
+/// <param name="Withings">The athlete has a user in Open Wearables (#832): the list names the connection.</param>
+/// <param name="WearablesFailed">Open Wearables did not delete it, so nothing was reset (ADR 0058).</param>
+internal sealed record ResetQuestion(ResetCounts Counts, bool Refused, bool Withings = false, bool WearablesFailed = false);
 
 /// <summary>
 /// Resets the athlete's account (#554): deletes the athlete and everything they own, then signs them out of Chalker and
@@ -26,7 +29,7 @@ internal sealed record ResetQuestion(ResetCounts Counts, bool Refused);
 /// posts here; without the script this page asks the same question. The athlete is the one of the session, never one
 /// named by the request, and the server checks the typed word.
 /// </summary>
-internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, ILogger<ResetModel> logger) : PageModel
+internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, ChalkerSettings settings, OpenWearables wearables, ILogger<ResetModel> logger) : PageModel
 {
     /// <summary>The word to type, any case, surrounding spaces ignored.</summary>
     public const string ConfirmationWord = "EFFACER";
@@ -43,9 +46,14 @@ internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, ILo
 
     public async Task<IActionResult> OnGetAsync()
     {
-        Question = new(await ResetCounts.Of(db, skills), Refused: false);
+        Question = new(await ResetCounts.Of(db, skills), Refused: false, Withings: await WearablesUser() is not null);
         return Page();
     }
+
+    /// <summary>The athlete's user in Open Wearables, when Withings is configured: the reset deletes it first (ADR 0058).</summary>
+    private async Task<Guid?> WearablesUser() =>
+        settings.Wearables is null || User.AthleteId() is not { } id ? null
+        : await db.Athletes.Where(a => a.Id == id).Select(a => a.WearablesUserId).SingleOrDefaultAsync();
 
     public async Task<IActionResult> OnPostAsync()
     {
@@ -54,9 +62,17 @@ internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, ILo
             return NotFound();
         }
 
+        var wearablesUser = await WearablesUser();
         if (!Confirms(Word))
         {
-            Question = new(await ResetCounts.Of(db, skills), Refused: true);
+            Question = new(await ResetCounts.Of(db, skills), Refused: true, Withings: wearablesUser is not null);
+            return Page();
+        }
+
+        // The user in Open Wearables goes first, with its health data: if it stays, nothing is reset (ADR 0058).
+        if (wearablesUser is { } user && !await wearables.DeleteUser(user, HttpContext.RequestAborted))
+        {
+            Question = new(await ResetCounts.Of(db, skills), Refused: false, Withings: true, WearablesFailed: true);
             return Page();
         }
 

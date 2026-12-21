@@ -47,6 +47,12 @@ internal sealed record PushSettings(string PublicKey, string PrivateKey);
 /// </summary>
 internal sealed record PhotoReadingSettings(Uri BaseUrl, string ApiKey, string Model, int MaxImageBytes, int TimeoutSeconds, int ReadsPerHour, int MaxImageSide = 1600, string? ReasoningEffort = "low");
 
+/// <summary>
+/// Where Withings is read, through Open Wearables (ADR 0058): its in-cluster address and its API key. Without both
+/// nothing mentions Withings. The key opens every user's data: it is never logged nor sent to the browser.
+/// </summary>
+internal sealed record WearablesSettings(Uri BaseUrl, string ApiKey);
+
 /// <summary>Every setting the web server needs, read once at startup. See docs/reference/configuration.md.</summary>
 internal sealed record ChalkerSettings(
     Uri PublicUrl,
@@ -58,7 +64,8 @@ internal sealed record ChalkerSettings(
     bool WarmupEnabled = true,
     BugReportSettings? BugReport = null,
     PushSettings? Push = null,
-    PhotoReadingSettings? PhotoReading = null)
+    PhotoReadingSettings? PhotoReading = null,
+    WearablesSettings? Wearables = null)
 {
     public static ChalkerSettings Load(IConfiguration config)
     {
@@ -82,6 +89,7 @@ internal sealed record ChalkerSettings(
 
         var push = reader.KeyPair("Chalker:Push:PublicKey", "Chalker:Push:PrivateKey");
         var photoReading = reader.PhotoReading();
+        var wearables = reader.Wearables();
 
         DatabaseSettings? database = null;
         try
@@ -94,7 +102,7 @@ internal sealed record ChalkerSettings(
         }
 
         reader.ThrowIfInvalid();
-        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup, bugReport, push, photoReading);
+        return new ChalkerSettings(publicUrl!, auth, database!, timeZone!, proxies, requestsPerSecond, warmup, bugReport, push, photoReading, wearables);
     }
 }
 
@@ -167,6 +175,31 @@ internal sealed class SettingsReader(IConfiguration config)
         }
 
         return new PhotoReadingSettings(baseUrl, key, model, maxBytes, timeout, perHour, side, effort.Equals("off", StringComparison.OrdinalIgnoreCase) ? null : effort);
+    }
+
+    /// <summary>Open Wearables (ADR 0058): the address and the key together, or neither: Withings is off.</summary>
+    public WearablesSettings? Wearables()
+    {
+        var url = Optional("Chalker:Wearables:BaseUrl", "");
+        var key = Optional("Chalker:Wearables:ApiKey", "");
+        if (url.Length == 0 && key.Length == 0)
+        {
+            return null;
+        }
+
+        if (url.Length == 0 || key.Length == 0)
+        {
+            Add("Chalker__Wearables__BaseUrl and Chalker__Wearables__ApiKey must both be set, or neither.");
+            return null;
+        }
+
+        if (!Uri.TryCreate(url.TrimEnd('/'), UriKind.Absolute, out var baseUrl) || baseUrl.Scheme is not ("http" or "https"))
+        {
+            Add("Chalker__Wearables__BaseUrl must be an absolute http or https URL.");
+            return null;
+        }
+
+        return new WearablesSettings(baseUrl, key);
     }
 
     public Uri? AbsoluteUrl(string key)

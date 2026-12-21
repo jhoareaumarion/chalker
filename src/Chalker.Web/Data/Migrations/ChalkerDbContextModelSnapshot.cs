@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220152430_BodyMeasurements";
+    public override string LastMigrationId => "20261221055011_WithingsConnection";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -132,11 +132,22 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(64)")
                     .HasColumnName("time_zone");
 
+                b.Property<Guid?>("WearablesUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("wearables_user_id");
+
                 b.Property<short?>("WeeklyTarget")
                     .HasColumnType("smallint")
                     .HasColumnName("weekly_target");
 
+                b.Property<DateTimeOffset?>("WithingsConnectedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("withings_connected_at");
+
                 b.HasKey("Id");
+
+                b.HasIndex("WearablesUserId")
+                    .IsUnique();
 
                 b.HasIndex("Issuer", "Subject")
                     .IsUnique();

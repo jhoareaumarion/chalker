@@ -172,8 +172,13 @@ public class BodyMeasurementsTests(PostgresServer postgres) : IAsyncLifetime
     public async Task The_day_is_the_one_of_the_athletes_time_zone()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
-        // 11 h UTC: already the next day on Kiritimati (UTC+14).
-        _app.Time.SetUtcNow(new DateTimeOffset(DateTime.SpecifyKind(_app.Time.GetUtcNow().UtcDateTime.Date.AddDays(1).AddHours(11), DateTimeKind.Utc)));
+        // From 10 h UTC it is already the next day on Kiritimati (UTC+14), not in Paris. The clock only moves forward, and
+        // by less than a day, which would end the sign-in session.
+        var now = _app.Time.GetUtcNow();
+        if (now.Hour < 11)
+        {
+            _app.Time.SetUtcNow(new DateTimeOffset(now.UtcDateTime.Date.AddHours(11), TimeSpan.Zero));
+        }
         await using (var scope = _app.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Athletes

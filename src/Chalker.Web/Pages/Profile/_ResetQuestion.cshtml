@@ -5,6 +5,10 @@
     // 0 and 1 take the singular in French; a line at 0 stays, so the list reads as complete.
     string Unit(string key, int count) => T[key + (count <= 1 ? ".One" : ".Other")].Value;
 }
+@if (Model.WearablesFailed)
+{
+<div class="alert alert-error" role="alert"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Reset.WearablesFailed"]</p></div>
+}
 <div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><div class="alert-body stack-sm" id="reset-what">
 <p class="alert-title">@T["Reset.Warning"]</p>
 <ul class="stack-sm">
@@ -12,6 +16,10 @@
 <li><strong class="num">@Model.Counts.Records</strong> @Unit("Reset.Records", Model.Counts.Records)</li>
 <li><strong class="num">@Model.Counts.Skills</strong> @Unit("Reset.Skills", Model.Counts.Skills)</li>
 <li>@T["Reset.Body"]</li>
+@if (Model.Withings)
+{
+<li>@T["Reset.Withings"]</li>
+}
 <li>@T["Reset.Settings"]</li>
 </ul>
 </div></div>

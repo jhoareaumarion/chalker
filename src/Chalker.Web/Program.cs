@@ -102,6 +102,12 @@ builder.Services.AddHttpClient<PushSender>(c => c.Timeout = TimeSpan.FromSeconds
 builder.Services.AddHttpClient<PhotoReader>().ConfigureHttpClient(c => c.Timeout = Timeout.InfiniteTimeSpan)
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
     .RemoveAllLoggers();
+// Open Wearables (ADR 0058): no redirect followed, since the answer to a code handed over is the redirect itself, and
+// no request line logged, since that line holds the code and the state.
+builder.Services.AddHttpClient<OpenWearables>().ConfigureHttpClient(c => c.Timeout = Timeout.InfiniteTimeSpan)
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
+    .RemoveAllLoggers();
+builder.Services.AddScoped<WithingsAccount>();
 builder.Services.AddSingleton<PhotoReadLimit>();
 builder.Services.AddSingleton<SessionReminders>();
 builder.Services.AddHostedService(services => services.GetRequiredService<SessionReminders>());

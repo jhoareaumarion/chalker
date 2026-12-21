@@ -1,8 +1,0 @@
-/* Mockup of the section « Applis et appareils » of Profil (#830). With #832 the rules become a class of chalker.css, with its specimen. */
-
-/* The icon of an application at the left of its row, the same image in both themes. Smaller on the narrowest phones,
-   where the description needs the width beside « Connecter ». */
-[data-app-icon] { flex: none; width: 2rem; height: 2rem; border-radius: var(--radius-sm); }
-@media (min-width: 360px) {
-  [data-app-icon] { width: 2.5rem; height: 2.5rem; }
-}

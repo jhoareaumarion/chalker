@@ -35,6 +35,9 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
     /// <summary>Stands in for the vision service that reads the whiteboard (ADR 0041).</summary>
     public HttpMessageHandler? PhotoService { get; set; }
 
+    /// <summary>Stands for Open Wearables (ADR 0058).</summary>
+    public HttpMessageHandler? Wearables { get; set; }
+
     /// <summary>Stands for the push services of the browsers (#216).</summary>
     public HttpMessageHandler? PushService { get; set; }
 
@@ -105,6 +108,11 @@ public class ChalkerFactory(PostgresServer postgres) : WebApplicationFactory<Pro
             if (PhotoService is { } photo)
             {
                 services.AddHttpClient(nameof(Operations.PhotoReader)).ConfigurePrimaryHttpMessageHandler(() => photo);
+            }
+
+            if (Wearables is { } wearables)
+            {
+                services.AddHttpClient(nameof(Operations.OpenWearables)).ConfigurePrimaryHttpMessageHandler(() => wearables);
             }
 
             if (PushService is { } push)
