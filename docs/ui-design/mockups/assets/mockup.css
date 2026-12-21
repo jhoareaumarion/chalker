@@ -190,5 +190,33 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .zone-sw-4 { background: var(--hrz-4); }
 .zone-sw-5 { background: var(--hrz-5); }
 .effort-watch { padding-top: var(--s3); border-top: var(--border) solid var(--line-soft); }
-/* The watch part of « Effort » (montre-seance.html), under a hairline. */
-.effort-watch { padding-top: var(--s3); border-top: var(--border) solid var(--line-soft); }
+
+/* M38 (#908): before a session, where the nights sit against the athlete's usual values, on gauges. Never an
+   alarm colour; each chart has its words. */
+.prep-line { font-weight: 600; }
+.run-start-title { font-size: var(--text-2xl); }
+.prep-fig { margin: 0; }
+.prep-fig-name { font-size: var(--text-sm); color: var(--ink-2); }
+.prep-look-a .prep-band { fill: var(--info); fill-opacity: 0.2; stroke: var(--info); stroke-width: 1; }
+.prep-edge { fill: var(--ink); font-weight: 700; }
+.prep-track { fill: var(--bg); stroke: var(--line-soft); stroke-width: 1; }
+.prep-fill { fill: var(--ink-2); }
+.prep-gauge { margin-top: var(--s1); }
+.prep-marker { stroke: var(--ink); stroke-width: 2; }
+.prep-usual { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 2; }
+.prep-actions { display: grid; gap: var(--s2); }
+.prep-off h3, .prep-off p { color: var(--ink-2); text-decoration: line-through; }
+.adj { white-space: nowrap; }
+.adj del { color: var(--ink-2); }
+
+/* M38 (#910): trends. The weekly load as bars; the week in progress outlined and dashed; the mean of the 4 weeks
+   before as a dashed reference, never a limit; under the nights' lines, the same bars, faint. */
+.tr-bar { fill: var(--ink-2); }
+.tr-bar-now { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.tr-bar-faint { fill: var(--line-soft); }
+.tr-mean { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.tr-zero { stroke: var(--line); }
+.tr-weeks { grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr); }
+.tr-weeks dd { font-weight: 400; white-space: nowrap; }
+.tr-home { margin: 0; list-style: none; }
+.tr-home-name { display: block; color: var(--ink-2); font-size: var(--text-sm); }

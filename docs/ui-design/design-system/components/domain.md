@@ -62,6 +62,7 @@ One `section.card.lift-group` per family of lifts that has a record (Squat, Dead
 
 - A cell: the rep-max as `dt`, the load as `dd.pr-cell-load` with "kg" in `small`, the date as `dd.pr-cell-date` in the numeric format.
 - `.pr-cell.is-empty`: a dash in secondary ink, with a hidden "aucun record"; no date.
+- A PR to attempt (#874, ADR 0060): under the date, `dd.pr-cell-try` holds the outlined `.tag` of the estimates, "≈" and the load without "kg" (a hidden "estimé" before and "kg" after, for screen readers). The set it comes from is one `p.muted.small.pr-try-source` under the cells. On the lift page, `section.card.pr-try` under the current PR: the tag, the set linked to its session, and `.pr-try-actions` with « Prévoir une séance PR » and « Ignorer » (a form post) side by side.
 - A row has three cells and is not a table with four columns, so that three loads with their full dates fit a narrow phone and a long lift name wraps above them.
 
 ## Record history
