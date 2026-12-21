@@ -65,7 +65,7 @@ Another provider is a connection decision of its own (ADR 0058 pattern): Garmin 
 - When the watch covers only the WOD, its duration is short and the session load too: the duration says where it comes from (« d'après la montre »), and the athlete corrects it. No rule guesses it.
 - A session without a duration has no session load. A plan has none (ADR 0029).
 
-**The session load is the rating of ADR 0037 × the duration in minutes**, in arbitrary units, rounded to a whole number. It is the main load figure, shown on the detail of a done session that has both, watch or not. It amends ADR 0037: the rating now counts in this figure, and only in it and the weekly load (section 6). Its figures do not compare with published CR-10 loads, as ADR 0037 already says.
+**The session load is the rating of ADR 0037 × the duration in minutes**, in arbitrary units, rounded to a whole number. It is the main load figure, shown on the detail of a done session that has both, watch or not. It amends ADR 0037: the rating now counts in this figure, and only in it and the weekly load (section 6). Its figures do not compare with published CR-10 loads, as ADR 0037 already says. **The rating is used as the athlete gave it, 1 to 10**, not turned back into OMNI's 0 to 10 (owner, 2026-12-21): Chalker shows only the athlete's own trends, with no threshold from the literature. The scale would only matter for a comparison with published loads, which no scale here allows anyway (the anchors of CR-10 and OMNI differ), and the rating as it is keeps all ten levels.
 
 **The « Montre » block** of a done session linked to a workout (its detail, and a line on its card):
 
@@ -178,7 +178,7 @@ The duration from the run and the drawing of `workouts` and `nights` show nothin
 
 1. Generic first, Polar apart; a baseline never mixes two providers (agreed 2026-12-21).
 2. The raw archive is kept; Chalker draws `workouts` (heart rate every 5 s) and `nights` into its own tables; all of it stays after « Déconnecter », the reset deletes it.
-3. A session has a duration, from the run, the watch or typed; the session load is rating × duration, for every athlete with a duration and a rating (2026-12-21; amends 0037).
+3. A session has a duration, from the run, the watch or typed; the session load is rating × duration, for every athlete with a duration and a rating (2026-12-21; amends 0037). The rating is used as given, 1 to 10 (2026-12-21).
 4. A workout is proposed and confirmed, one session per workout and one workout per session (2026-12-21); « Dissocier » deletes nothing; the heart rate sensor can be set in Polar's settings in Profil (2026-12-21).
 5. The bands, the suggestion and their conventions, nothing signalled above the band (2026-12-21); delivered on the card, the home page and the run, the notification unchanged.
 6. A section of the home page sums up the trends (this week's load, the gap of the RMSSD) and links to the page « Tendances » (2026-12-21).
