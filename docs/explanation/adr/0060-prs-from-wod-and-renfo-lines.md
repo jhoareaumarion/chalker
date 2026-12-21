@@ -1,9 +1,9 @@
 # 0060. A lift line of a WOD or a Renfo becomes a record at its rep count; a set of 1 to 10 reps gives an Epley estimate, offered as a PR to attempt
 
-- Status: proposed
+- Status: proposed; the owner answered its questions on 2026-12-21 (#882): 10 reps for every set, WOD included; Force sets feed rule 2; no PR to attempt without a record; 12 weeks, 2.5 kg and 3 lines kept; « PR à tenter » is a block of its own
 - Date: 2026-12-21
 - Issues: #871, for #872, #873, #874 and #875 (epic #870)
-- Amends: [0045](0045-pr-session-and-pr-offers.md) (« movement lines of a WOD or a Renfo never count ») and [0048](0048-home-page-of-the-day.md) (Mes PR); uses the estimate of [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md) (Epley, as amended by #463)
+- Amends: [0045](0045-pr-session-and-pr-offers.md) (« movement lines of a WOD or a Renfo never count ») and [0048](0048-home-page-of-the-day.md) (a block « PR à tenter » in the order of the page, and the retest question); uses the estimate of [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md) (Epley, as amended by #463)
 
 ## Context
 
@@ -109,7 +109,7 @@ On the PR board's tile and on the lift page, a PR to attempt shows **under the P
 
 ### « PR à tenter » on the home page
 
-**At the top of Mes PR (ADR 0048, A3 and B7), a list « PR à tenter »** holds the PRs to attempt:
+**A block « PR à tenter », of its own** (owner, 2026-12-21), holds the PRs to attempt. In ADR 0048's order of the page it comes **after Régularité and before Mes PR**: what to attempt next, then what was done. With no PR to attempt, the block is left out, as every block that has nothing to say (ADR 0048). It shows:
 
 - the newest set first, at most 3, then « Voir les N » to the PR board;
 - each line gives the lift with its pictogram, the rep count, the PR and the estimate (« 1RM · 110 → ≈ 115 kg »);
@@ -119,9 +119,9 @@ On the PR board's tile and on the lift page, a PR to attempt shows **under the P
 
 **« Ignorer »** is a form post, so it works without script. It stores **`pr_attempt_dismissals`**: athlete, movement, reps, `estimate_kg`, `created_at`, unique on (athlete, movement, reps). The line is hidden until a set gives a higher estimate at that lift and rep count. Ignoring again replaces the stored estimate. « Réinitialiser mon compte » deletes the rows (ADR 0005).
 
-**Mes PR is shown when it holds a PR to attempt**, even with no recent PR. **While « PR à tenter » holds a line, the retest question of #614 is not shown.** Both answer « which PR do I attempt next? », and a PR to attempt rests on a set, not on the age of a record. The lift picker's retest marks (#623) do not change.
+**While « PR à tenter » is shown, the retest question of #614 is not shown in Mes PR**; Mes PR then shows only when it has a recent PR. Both answer « which PR do I attempt next? », and a PR to attempt rests on a set, not on the age of a record. The lift picker's retest marks (#623) do not change.
 
-Unlike the retest question, « PR à tenter » is shown even when a plan is dated today or PR offers wait. It is a list to choose from later, not today's task.
+Unlike the retest question, the block is shown even when a plan is dated today or PR offers wait. It is a list to choose from later, not today's task.
 
 ### What changes in the data
 
@@ -138,13 +138,14 @@ The constants are conventions of `PrAttempts`: 10 reps, 3 reps for a `drop` lift
 - **Every rep count from every set, records included** (a 5 × 100 kg recorded as a 3RM of 100 kg): a 5-rep set would claim a 3RM below what it shows. ADR 0045 keeps the rep counts apart. The estimate says it better, and it says it as an estimate.
 - **No rep limit, or 15**: in the owner's data, 11 of 24 sets have 12 reps or more. At 12 reps, Strict press would give 40 kg against a 1RM of 35 kg. The literature advises against the equations above 10 reps [19].
 - **Storing estimates**: they change with each record and each session. Derived, they cannot drift, as `PrOffers` and `PrRetests`.
-- **A block of its own on the home page**: Mes PR already answers « my PRs and the next one to attempt ». A sixth block would split the same subject in two.
+- **A list at the top of Mes PR**: the first version of this ADR, as Mes PR already holds the retest question. The owner preferred a section of its own (2026-12-21), the « Pending PRs » of their request.
+- **A lower rep limit (6) for sets done in a WOD**: dropped (owner, 2026-12-21). A WOD set is rarely to failure and comes after other movements, so its estimate errs low; a lower limit would only hide PRs to attempt.
 - **Brzycki or the NSCA table**: a second formula beside ADR 0020's single estimate (ADR 0021 already rejected it).
 
 ## Consequences
 
 - #873 builds rule 1: counted lines in the automatic record and in « PR trouvés », the « PR » mark on a line's set, `part_movements.pr_declined`.
 - #874 builds `PrAttempts` and its display beside the PR.
-- #875 builds « PR à tenter », « Prévoir », « Ignorer », `pr_attempt_dismissals`, and hides #614's question while the list holds a line.
+- #875 builds the block « PR à tenter », « Prévoir », « Ignorer », `pr_attempt_dismissals`, and hides #614's question while the block is shown. ADR 0048's order of the page gains the block; its status line says so once this ADR is accepted.
 - A set typed wrong in a WOD now becomes a record, as a Force set already can. It is deleted from the lift page, and the athlete corrects the set (ADR 0045).
 - An athlete whose PR is out of date sees nothing from sets of more than 10 reps. The retest question still covers the age of a PR.
