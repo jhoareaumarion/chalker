@@ -193,12 +193,18 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .zone-sw-3 { background: var(--hrz-3); }
 .zone-sw-4 { background: var(--hrz-4); }
 .zone-sw-5 { background: var(--hrz-5); }
-/* The anchor bar of a session page with a « Montre » card (montre-seance.html): links in the look of the segments,
-   sticky under the title; the targets keep their heading clear of it. */
-.anchor-bar { position: sticky; top: 0; z-index: var(--z-actionbar); padding: var(--s2) 0; background: var(--bg); border-bottom: var(--border) solid var(--line-soft); }
-.anchor-bar ul { display: flex; gap: var(--tap-gap); margin: 0; padding: 0; list-style: none; }
-.anchor-bar li { flex: 1 1 0; }
-.anchor-bar a { display: flex; align-items: center; justify-content: center; min-height: var(--tap); padding: 0 var(--s2); border: var(--border) solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font-weight: 600; text-decoration: none; }
-.anchor-bar a:active { background: var(--pressed); }
-.anchor-bar a[aria-current="true"] { background: var(--inverse-bg); color: var(--inverse-ink); border-color: var(--inverse-bg); }
+/* The anchor bar of a session page with a « Montre » card (montre-seance.html): in-page navigation, sticky under
+   the title, the targets keeping their heading clear of it. A: text links, the current one marked as the current item
+   of the main navigation on wide screens (an ink bar under it; the accent stays for the primary action and the PR).
+   B: small outline chips, the current one lightly filled. Both 44 px tall through padding. */
+.anchor-bar, .anchor-chips { position: sticky; top: 0; z-index: var(--z-actionbar); background: var(--bg); border-bottom: var(--border) solid var(--line-soft); }
+.anchor-bar ul, .anchor-chips ul { display: flex; margin: 0; padding: 0; list-style: none; }
+.anchor-bar ul { gap: var(--s5); }
+.anchor-bar a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 var(--s1); border-bottom: 3px solid transparent; color: var(--ink-2); font-weight: 600; text-decoration: none; }
+.anchor-bar a[aria-current="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.anchor-chips ul { gap: var(--s2); }
+.anchor-chips a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink-2); text-decoration: none; }
+.anchor-chips a > span { padding: 2px var(--s3); border: var(--border) solid var(--line); border-radius: 999px; font-size: var(--text-sm); font-weight: 600; }
+.anchor-chips a[aria-current="true"] { color: var(--ink); }
+.anchor-chips a[aria-current="true"] > span { background: var(--pressed); border-color: var(--ink); font-weight: 700; }
 .anchor-target { scroll-margin-top: calc(var(--tap) + var(--s5)); }
