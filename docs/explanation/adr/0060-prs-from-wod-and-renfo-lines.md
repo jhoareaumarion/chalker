@@ -1,6 +1,6 @@
 # 0060. A Renfo set of a lift becomes a record at its rep count; a WOD line, counted as 5 reps at most, and any set of 1 to 10 reps give an Epley estimate, offered as a PR to attempt
 
-- Status: accepted by the owner on 2026-12-21 (#882), after answering its questions: 10 reps for Renfo and Force sets; Force sets feed rule 2; no PR to attempt without a record; 12 weeks, 2.5 kg and 3 lines kept; « PR à tenter » is a block of its own; a WOD line is split in ways Chalker does not know, so it never makes a record and counts as 5 reps at most (option A)
+- Status: accepted by the owner on 2026-12-21 (#882), after answering its questions: 10 reps for Renfo and Force sets; Force sets feed rule 2; no PR to attempt without a record; 12 weeks, 2.5 kg and 3 lines kept; « PR à tenter » is a block of its own; a WOD line is split in ways Chalker does not know, so it never makes a record and counts as 5 reps at most (option A); amended on 2026-12-21 when the owner merged the mockup #872 (#894): one line per lift in « PR à tenter », « Ignorer » hides the lift, « Ignorer » on the lift page too, a line after the save for a WOD set, the board cell without « kg »
 - Date: 2026-12-21
 - Issues: #871, for #872, #873, #874 and #875 (epic #870)
 - Amends: [0045](0045-pr-session-and-pr-offers.md) (« movement lines of a WOD or a Renfo never count ») and [0048](0048-home-page-of-the-day.md) (a block « PR à tenter » in the order of the page, and the retest question); uses the estimate of [0020](0020-muscle-load-by-hard-sets-and-one-rep-max.md) (Epley, as amended by #463)
@@ -113,23 +113,30 @@ Rule 1 and rule 2 can come from the same Renfo set. With a 5RM of 90 kg and a 1R
 
 ### Beside the PR
 
-On the PR board's tile and on the lift page, a PR to attempt shows **under the PR**, with the outlined « ≈ » of the estimates: « ≈ 115 kg possible · 5 × 100 kg, WOD du 21/12 ». It links to its session. The PR stays the heaviest record, as everywhere (vocabulary of `CLAUDE.md`). The mockup (#872) places it.
+On the PR board's tile, a PR to attempt shows **in its cell, under the PR and its date**, in the outlined « ≈ » tag of the estimates, **without « kg »** so that 112,5 fits a cell at 360 px (« kg » is still read by screen readers); the set it comes from is one line under the cells (« ≈ D’après 5 × 95 kg, For Time du 21 déc. »). The row stays one link to the lift page, so the session is not linked there.
+
+On the lift page, the tab of each rep count with a PR to attempt shows **a card under the current PR**: « ≈ 110 kg possible en 1RM », the set it comes from linked to its session, the reminder that a WOD set counts as 5 reps at most, and two buttons, « Prévoir une séance PR » (the picker with the lift at that rep count) and « Ignorer » (that rep count only). The PR stays the heaviest record, as everywhere (vocabulary of `CLAUDE.md`). The mockup (#872) places it.
 
 ### « PR à tenter » on the home page
 
 **A block « PR à tenter », of its own** (owner, 2026-12-21), holds the PRs to attempt. In ADR 0048's order of the page it comes **after Régularité and before Mes PR**: what to attempt next, then what was done. With no PR to attempt, the block is left out, as every block that has nothing to say (ADR 0048). It shows:
 
-- the newest set first, at most 3, then « Voir les N » to the PR board;
-- each line gives the lift with its pictogram, the rep count, the PR and the estimate (« 1RM · 110 → ≈ 115 kg »);
-- each line has two buttons, « Prévoir » and « Ignorer ».
+- **one line per lift** (amended, #872): a set usually raises its estimate at several rep counts at once (5 × 95 kg gives ≈ 110, ≈ 100 and ≈ 95 kg), so a line per rep count would fill the block with one lift;
+- the lifts by their newest set first, at most 3, then « Voir les N » to the PR board;
+- each line gives the lift with its pictogram and name, which opens the lift page, then one row per rep count to attempt, the PR, an arrow and the estimate (« 1RM  105 kg → ≈ 110 kg »), then the set it comes from (« D’après 5 × 95 kg, For Time du 21 déc. »);
+- each line has two buttons, « Prévoir » and « Ignorer », side by side, the first not the primary one: the block must not outweigh « Nouvelle séance ».
 
-**« Prévoir »** opens « Prévoir une séance PR » with the lift and rep count chosen (`/prs/session?lift=<id>&reps-<id>=<n>`, the address of #614). A plan of today or later that holds a Force part of that lift at that rep count shows « Prévu le 23/12 » in its place, linked to the plan.
+**« Prévoir »** opens « Prévoir une séance PR » with the lift chosen at its **lowest rep count to attempt** (`/prs/session?lift=<id>&reps-<id>=<n>`, the address of #614); the athlete changes it there. A plan of today or later that holds a Force part of that lift at one of its rep counts to attempt shows « Prévu le mer. 23 déc. » in its place, linked to the plan.
 
-**« Ignorer »** is a form post, so it works without script. It stores **`pr_attempt_dismissals`**: athlete, movement, reps, `estimate_kg`, `created_at`, unique on (athlete, movement, reps). The line is hidden until a set gives a higher estimate at that lift and rep count. Ignoring again replaces the stored estimate. « Réinitialiser mon compte » deletes the rows (ADR 0005).
+**« Ignorer »** is a form post, so it works without script, with no confirmation. On the home page it hides **the whole lift**: it stores one row of **`pr_attempt_dismissals`** per rep count of the line (athlete, movement, reps, `estimate_kg`, `created_at`, unique on (athlete, movement, reps)). On the lift page (below) it stores the row of the rep count shown. A rep count stays hidden until a set gives a higher estimate at that lift and rep count, and the lift's line comes back with it. Ignoring again replaces the stored estimate. « Réinitialiser mon compte » deletes the rows (ADR 0005).
 
 **While « PR à tenter » is shown, the retest question of #614 is not shown in Mes PR**; Mes PR then shows only when it has a recent PR. Both answer « which PR do I attempt next? », and a PR to attempt rests on a set, not on the age of a record. The lift picker's retest marks (#623) do not change.
 
 Unlike the retest question, the block is shown even when a plan is dated today or PR offers wait. It is a list to choose from later, not today's task.
+
+### After the save
+
+**The page after the save** (the end of a run, or the session after the form) lists the records as ADR 0045 says, a Renfo set's included. When a WOD set of the session raises a PR to attempt, **one line « Nouveau PR à tenter : Back squat »** follows the records, with its rep counts as in the block and « Un WOD ne fait pas de record : ses séries ont pu être coupées. »; it opens the home page (amended, #872). It names one lift per line, and nothing when the session raised no estimate. Saved offline, the line is left out: the outbox's notice of ADR 0032 names records only.
 
 ### What changes in the data
 
@@ -156,6 +163,7 @@ The constants are conventions of `PrAttempts`: 10 reps, 5 reps for a WOD set, 3 
 
 - #873 builds rule 1: Renfo sets in the automatic record and in « PR trouvés », the « PR » mark on a Renfo set, `part_movements.pr_declined`.
 - #874 builds `PrAttempts`, with the cap of WOD sets, and its display beside the PR.
-- #875 builds the block « PR à tenter », « Prévoir », « Ignorer », `pr_attempt_dismissals`, and hides #614's question while the block is shown. ADR 0048's order of the page gains the block.
+- #874 also builds the card of the lift page with its « Ignorer ».
+- #875 builds the block « PR à tenter », « Prévoir », « Ignorer », `pr_attempt_dismissals`, the line after the save, and hides #614's question while the block is shown. ADR 0048's order of the page gains the block.
 - A set typed wrong in a Renfo now becomes a record, as a Force set already can; a WOD set never does. It is deleted from the lift page, and the athlete corrects the set (ADR 0045).
 - An athlete whose PR is out of date sees nothing from sets of more than 10 reps. The retest question still covers the age of a PR.
