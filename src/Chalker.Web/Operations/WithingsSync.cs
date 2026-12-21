@@ -9,7 +9,7 @@ namespace Chalker.Web.Operations;
 /// Receives the Withings weigh-ins of the connected athletes, through Open Wearables (#833, ADR 0058). Every 15 minutes
 /// it reads the last 100 days of each athlete, with a context that sees only their rows (ADR 0005, as the reminders of
 /// ADR 0031), and adds the new weigh-ins, corrects those whose values changed and leaves alone those the athlete deleted.
-/// Reading the same days again changes nothing, so there is no cursor to keep, and two pods at once add nothing twice.
+/// Reading the same days again changes nothing, so there is no cursor to keep, and pods reading at once add nothing twice.
 /// No measurement is ever logged: only counts.
 /// </summary>
 internal sealed class WithingsSync(
@@ -95,37 +95,15 @@ internal sealed class WithingsSync(
         }
 
         var (weighIns, outOfRange) = ReceivedWeighIn.Group(values);
-        (int Added, int Corrected) counts;
-        try
-        {
-            counts = await Merge(db, weighIns, from, now, cancellation);
-        }
-        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            // Another pod has just added some of them: read what is there now, and add the rest.
-            db.ChangeTracker.Clear();
-            counts = await Merge(db, weighIns, from, now, cancellation);
-        }
-
-        if (counts.Added + counts.Corrected + outOfRange > 0)
-        {
-            logger.LogInformation(
-                "Withings sync for athlete {AthleteId}: {Added} weigh-ins added, {Corrected} corrected, {OutOfRange} out of range",
-                athlete, counts.Added, counts.Corrected, outOfRange);
-        }
-    }
-
-    private static async Task<(int Added, int Corrected)> Merge(ChalkerDbContext db, IReadOnlyList<ReceivedWeighIn> weighIns, DateTimeOffset from, DateTimeOffset now, CancellationToken cancellation)
-    {
-        var known = await db.BodyWeights.Where(w => w.Source == BodyWeight.Withings && w.SourceAt >= from).ToListAsync(cancellation);
-        var byInstant = known.ToDictionary(w => w.SourceAt!.Value.UtcDateTime);
-        var (added, corrected) = (0, 0);
+        var known = (await db.BodyWeights.Where(w => w.Source == BodyWeight.Withings && w.SourceAt >= from).ToListAsync(cancellation))
+            .ToDictionary(w => w.SourceAt!.Value.UtcDateTime);
+        var fresh = new List<ReceivedWeighIn>();
+        var corrected = 0;
         foreach (var weighIn in weighIns.Where(w => w.At >= from))
         {
-            if (!byInstant.TryGetValue(weighIn.At.UtcDateTime, out var weight))
+            if (!known.TryGetValue(weighIn.At.UtcDateTime, out var weight))
             {
-                db.BodyWeights.Add(BodyWeight.Receive(weighIn, now));
-                added++;
+                fresh.Add(weighIn);
             }
             else if (weight.Update(weighIn, now))
             {
@@ -134,6 +112,28 @@ internal sealed class WithingsSync(
         }
 
         await db.SaveChangesAsync(cancellation);
-        return (added, corrected);
+
+        // One at a time: a weigh-in another pod has just added is skipped, whatever the number of pods.
+        var added = 0;
+        foreach (var weighIn in fresh)
+        {
+            var entry = db.BodyWeights.Add(BodyWeight.Receive(weighIn, now));
+            try
+            {
+                await db.SaveChangesAsync(cancellation);
+                added++;
+            }
+            catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                entry.State = EntityState.Detached;
+            }
+        }
+
+        if (added + corrected + outOfRange > 0)
+        {
+            logger.LogInformation(
+                "Withings sync for athlete {AthleteId}: {Added} weigh-ins added, {Corrected} corrected, {OutOfRange} out of range",
+                athlete, added, corrected, outOfRange);
+        }
     }
 }

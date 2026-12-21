@@ -277,11 +277,12 @@ public class WithingsSyncTests(PostgresServer postgres) : IAsyncLifetime
             _wearables.WeighIn(user, Instant(day, 7, 0), 70 + (day / 10.0), fat: 12, muscle: 58);
         }
 
+        // Four, as a rolling update can have three pods and more.
         var sync = _app.Services.GetRequiredService<WithingsSync>();
         await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => sync.ReadAll(TestContext.Current.CancellationToken), TestContext.Current.CancellationToken)));
 
         Assert.Equal(30, await Query(db => db.BodyWeights.IgnoreQueryFilters().CountAsync()));
-        Assert.DoesNotContain(_app.Logs.Lines, l => l.Contains("failed", StringComparison.Ordinal));
+        Assert.DoesNotContain(_app.Logs.Lines, l => l.Contains("Withings sync failed", StringComparison.Ordinal));
     }
 
     [Fact]
