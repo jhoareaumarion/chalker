@@ -198,7 +198,7 @@ public class PolarConnectionTests(PostgresServer postgres) : IAsyncLifetime
         var question = await Page(browser, "/profile/polar/disconnect");
         Assert.Equal("Déconnecter Polar\u202f?", question.QuerySelector("h1")!.TextContent);
         Assert.Equal(
-            ["Tes entraînements ne seront plus collectés, et ceux déjà collectés sont effacés.", "Chalker retire aussi son accès chez Polar. Si Chalker y apparaît encore, retire-le dans les paramètres de ton compte Polar Flow."],
+            ["Tes entraînements et tes nuits n'arriveront plus dans Chalker. Ceux déjà reçus y restent.", "Chalker retire aussi son accès chez Polar. Si Chalker y apparaît encore, retire-le dans les paramètres de ton compte Polar Flow."],
             question.QuerySelectorAll(".alert-warn p").Select(p => p.TextContent));
         _wearables.Clear();
 
@@ -213,7 +213,7 @@ public class PolarConnectionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(user, athlete.WearablesUserId);
         Assert.Equal(("active", (DateTimeOffset?)null), _wearables.Connections[user]);
         var profile = await Page(browser, done.Headers.Location!.OriginalString);
-        Assert.Equal("Polar est déconnecté et ses données collectées sont effacées. Chalker a aussi retiré son accès chez Polar\u00a0: tu peux le vérifier dans les paramètres de ton compte Polar Flow.", Alert(profile, ".alert-success"));
+        Assert.Equal("Polar est déconnecté. Tes entraînements et tes nuits déjà reçus restent dans Chalker. Chalker a aussi retiré son accès chez Polar\u00a0: tu peux le vérifier dans les paramètres de ton compte Polar Flow.", Alert(profile, ".alert-success"));
         Assert.Equal(["Withings"], profile.QuerySelectorAll("section[aria-labelledby=h-connections] .row-title").Select(t => t.TextContent));
     }
 

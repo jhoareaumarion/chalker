@@ -1,0 +1,242 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using Chalker.Domain;
+using Chalker.Web.Data;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Chalker.Web.Operations;
+
+/// <summary>
+/// Keeps, raw, the Polar workouts and nights of the connected athletes as they arrive (#877, ADR 0058). Polar gives
+/// only 30 days of workouts and 28 of nights, Open Wearables drops a workout's zones and samples, and « Déconnecter »
+/// deletes Polar's data there: without this archive they would be lost. Nothing reads it yet (#864).
+/// Every hour, for each athlete with Polar connected, with a context that sees only their rows (ADR 0005):
+/// <list type="bullet">
+/// <item>the workouts Polar lists: each one not archived yet is read once with its samples and zones, never its route;</item>
+/// <item>the nights of the last 30 days: each new one, and those of the last 3 days again, since their values arrive
+/// late, with the heart rate, RMSSD and breathing rate of the night.</item>
+/// </list>
+/// The first pass, an hour after the start, so catches up the 30 days Polar still gives. No value is ever logged: only counts.
+/// </summary>
+internal sealed class PolarArchive(
+    IServiceScopeFactory scopes,
+    ChalkerSettings settings,
+    TimeProvider time,
+    ILogger<PolarArchive> logger) : BackgroundService
+{
+    private static readonly TimeSpan Period = TimeSpan.FromHours(1);
+
+    /// <summary>The nights read at each pass: what Polar still gives, and a margin.</summary>
+    public const int Days = 30;
+
+    /// <summary>The nights read again at each pass, since Polar computes their values after the athlete wakes up.</summary>
+    public const int RecentDays = 3;
+
+    /// <summary>Around a night, the margin in which its values are read.</summary>
+    public static readonly TimeSpan NightMargin = TimeSpan.FromHours(1);
+
+    /// <summary>The values of a night that #864 may use, in Open Wearables' common model.</summary>
+    public static readonly IReadOnlyList<string> NightSeries = ["heart_rate", "heart_rate_variability_rmssd", "respiratory_rate"];
+
+    /// <summary>One pass: every athlete with Polar connected, one after the other. One athlete's failure does not stop the others.</summary>
+    public async Task ReadAll(CancellationToken cancellation)
+    {
+        if (settings.Wearables is null)
+        {
+            return;
+        }
+
+        await using var scope = scopes.CreateAsyncScope();
+        var options = scope.ServiceProvider.GetRequiredService<DbContextOptions<ChalkerDbContext>>();
+        var wearables = scope.ServiceProvider.GetRequiredService<OpenWearables>();
+
+        await using var shared = new ChalkerDbContext(options);
+        var athletes = await shared.Athletes.AsNoTracking()
+            .Where(a => a.WearablesUserId != null && a.PolarConnectedAt != null)
+            .Select(a => new { a.Id, User = a.WearablesUserId!.Value, a.TimeZone })
+            .ToListAsync(cancellation);
+        foreach (var athlete in athletes)
+        {
+            try
+            {
+                await using var db = new ChalkerDbContext(options, CurrentAthlete.For(athlete.Id));
+                var zone = Clock.ZoneOf(athlete.TimeZone, settings.TimeZone);
+                var workouts = await Workouts(db, wearables, athlete.User, zone, cancellation);
+                var nights = await Nights(db, wearables, athlete.User, cancellation);
+                if (workouts + nights > 0)
+                {
+                    logger.LogInformation("Polar archive for athlete {AthleteId}: {Workouts} workouts, {Nights} nights", athlete.Id, workouts, nights);
+                }
+            }
+            catch (Exception e) when (!cancellation.IsCancellationRequested)
+            {
+                // The type only: a message could quote a value.
+                logger.LogError("Polar archive failed for athlete {AthleteId}: {Reason}", athlete.Id, e.GetType().Name);
+            }
+        }
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        if (settings.Wearables is null)
+        {
+            return;
+        }
+
+        using var timer = new PeriodicTimer(Period);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(stoppingToken))
+            {
+                try
+                {
+                    await ReadAll(stoppingToken);
+                }
+                catch (Exception e) when (!stoppingToken.IsCancellationRequested)
+                {
+                    logger.LogError("Polar archive failed: {Reason}", e.GetType().Name);
+                }
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    /// <summary>Archives the workouts not archived yet; the number added.</summary>
+    private async Task<int> Workouts(ChalkerDbContext db, OpenWearables wearables, Guid user, TimeZoneInfo zone, CancellationToken cancellation)
+    {
+        // Open Wearables already said why; the next pass tries again.
+        if (await wearables.PolarWorkouts(user, cancellation) is not { } listed)
+        {
+            return 0;
+        }
+
+        var known = (await db.WearableRecords
+                .Where(r => r.Provider == WearableRecord.Polar && r.Kind == WearableRecord.Workout)
+                .Select(r => r.SourceId)
+                .ToListAsync(cancellation))
+            .ToHashSet(StringComparer.Ordinal);
+        var added = 0;
+        foreach (var summary in listed)
+        {
+            if (Text(summary, "id") is not { Length: > 0 and <= WearableRecord.SourceIdMaxLength } id || known.Contains(id))
+            {
+                continue;
+            }
+
+            if (await wearables.PolarWorkout(user, id, cancellation) is not { } workout || WorkoutStart(workout, zone) is not { } start)
+            {
+                continue;
+            }
+
+            // Asked without it; never kept, should it come all the same.
+            workout.Remove("route");
+            if (await Add(db, WearableRecord.Receive(WearableRecord.Polar, WearableRecord.Workout, id, start, workout.ToJsonString(), time.GetUtcNow()), cancellation))
+            {
+                added++;
+            }
+        }
+
+        return added;
+    }
+
+    /// <summary>Archives the new nights and reads the recent ones again; the number added or replaced.</summary>
+    private async Task<int> Nights(ChalkerDbContext db, OpenWearables wearables, Guid user, CancellationToken cancellation)
+    {
+        var now = time.GetUtcNow();
+        if (await wearables.Sleeps(user, WearableRecord.Polar, now.AddDays(-Days), now.AddDays(1), cancellation) is not { } sleeps)
+        {
+            return 0;
+        }
+
+        var known = (await db.WearableRecords
+                .Where(r => r.Provider == WearableRecord.Polar && r.Kind == WearableRecord.Night)
+                .ToListAsync(cancellation))
+            .ToDictionary(r => r.SourceId, StringComparer.Ordinal);
+        var recent = now.AddDays(-RecentDays);
+        var done = 0;
+        foreach (var sleep in sleeps)
+        {
+            if (Text(sleep, "id") is not { Length: > 0 and <= WearableRecord.SourceIdMaxLength } id
+                || Instant(sleep, "start_time") is not { } start || Instant(sleep, "end_time") is not { } end)
+            {
+                continue;
+            }
+
+            known.TryGetValue(id, out var kept);
+            if (kept is not null && start < recent)
+            {
+                continue;
+            }
+
+            if (await wearables.Series(user, WearableRecord.Polar, start - NightMargin, end + NightMargin, NightSeries, cancellation) is not { } series)
+            {
+                continue;
+            }
+
+            var night = new JsonObject
+            {
+                ["sleep"] = sleep.DeepClone(),
+                ["series"] = new JsonArray([.. series.Select(s => s.DeepClone())]),
+            }.ToJsonString();
+            if (kept is null)
+            {
+                if (await Add(db, WearableRecord.Receive(WearableRecord.Polar, WearableRecord.Night, id, start, night, now), cancellation))
+                {
+                    done++;
+                }
+            }
+            // jsonb keeps its own order of keys: compared as JSON, not as text.
+            else if (!JsonNode.DeepEquals(JsonNode.Parse(kept.Data), JsonNode.Parse(night)))
+            {
+                kept.Replace(start, night, now);
+                await db.SaveChangesAsync(cancellation);
+                done++;
+            }
+        }
+
+        return done;
+    }
+
+    /// <summary>Adds one record; false when another pod has just added it.</summary>
+    private static async Task<bool> Add(ChalkerDbContext db, WearableRecord record, CancellationToken cancellation)
+    {
+        var entry = db.WearableRecords.Add(record);
+        try
+        {
+            await db.SaveChangesAsync(cancellation);
+            return true;
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            entry.State = EntityState.Detached;
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// The start of a Polar workout: <c>start_time</c> is the wall clock of the watch and <c>start_time_utc_offset</c> its
+    /// offset in minutes; without the offset, the athlete's zone. Null when it is not a date.
+    /// </summary>
+    private static DateTimeOffset? WorkoutStart(JsonObject workout, TimeZoneInfo zone)
+    {
+        if (!DateTime.TryParse(Text(workout, "start_time"), CultureInfo.InvariantCulture, DateTimeStyles.None, out var local))
+        {
+            return null;
+        }
+
+        local = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+        var offset = workout["start_time_utc_offset"] is JsonValue value && value.TryGetValue<int>(out var minutes) && Math.Abs(minutes) <= 14 * 60
+            ? TimeSpan.FromMinutes(minutes)
+            : zone.GetUtcOffset(local);
+        return new DateTimeOffset(local, offset);
+    }
+
+    private static DateTimeOffset? Instant(JsonObject row, string name) =>
+        DateTimeOffset.TryParse(Text(row, name), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at : null;
+
+    private static string? Text(JsonObject row, string name) =>
+        row[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+}

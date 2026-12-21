@@ -634,7 +634,7 @@
     <value>Polar n'a pas pu être connecté. Rien n'a changé dans Chalker. Réessaie.</value>
   </data>
   <data name="Polar.Disconnected" xml:space="preserve">
-    <value>Polar est déconnecté et ses données collectées sont effacées. Chalker a aussi retiré son accès chez Polar : tu peux le vérifier dans les paramètres de ton compte Polar Flow.</value>
+    <value>Polar est déconnecté. Tes entraînements et tes nuits déjà reçus restent dans Chalker. Chalker a aussi retiré son accès chez Polar : tu peux le vérifier dans les paramètres de ton compte Polar Flow.</value>
   </data>
   <data name="Polar.Connect.Title" xml:space="preserve">
     <value>Connecter Polar</value>
@@ -670,7 +670,7 @@
     <value>Déconnecter Polar ?</value>
   </data>
   <data name="Polar.Disconnect.Stops" xml:space="preserve">
-    <value>Tes entraînements ne seront plus collectés, et ceux déjà collectés sont effacés.</value>
+    <value>Tes entraînements et tes nuits n'arriveront plus dans Chalker. Ceux déjà reçus y restent.</value>
   </data>
   <data name="Polar.Disconnect.Access" xml:space="preserve">
     <value>Chalker retire aussi son accès chez Polar. Si Chalker y apparaît encore, retire-le dans les paramètres de ton compte Polar Flow.</value>

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Chalker.Domain;
 
@@ -164,6 +165,64 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
         return null;
     }
 
+    /// <summary>
+    /// Polar's workouts of the user, through the pass-through of Open Wearables: the last 30 days that Polar gives, as
+    /// Polar gives them, without samples, zones or route (#877). Null when Open Wearables did not answer, or answered wrong.
+    /// </summary>
+    public async Task<IReadOnlyList<JsonObject>?> PolarWorkouts(Guid user, CancellationToken cancellationToken)
+    {
+        using var request = Request(HttpMethod.Get, $"/api/v1/providers/polar/users/{user}/workouts?samples=false&zones=false&route=false");
+        var answer = await Send<JsonArray>(request, "read the Polar workouts", SyncTimeout, HttpStatusCode.OK, cancellationToken);
+        return answer?.OfType<JsonObject>().ToList();
+    }
+
+    /// <summary>One Polar workout with its samples and zones, never its route (#877). Null on failure.</summary>
+    public async Task<JsonObject?> PolarWorkout(Guid user, string id, CancellationToken cancellationToken)
+    {
+        using var request = Request(HttpMethod.Get, $"/api/v1/providers/polar/users/{user}/workouts/{Uri.EscapeDataString(id)}?samples=true&zones=true&route=false");
+        return await Send<JsonObject>(request, "read a Polar workout", SyncTimeout, HttpStatusCode.OK, cancellationToken);
+    }
+
+    /// <summary>The user's nights, naps included, from one provider, in Open Wearables' common model, every page. Null on failure.</summary>
+    public Task<IReadOnlyList<JsonObject>?> Sleeps(Guid user, string provider, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        Pages($"/api/v1/users/{user}/events/sleep?start_date={Instant(from)}&end_date={Instant(to)}&provider={provider}", "read the nights", cancellationToken);
+
+    /// <summary>The raw values of these types from one provider, from <paramref name="from"/> to <paramref name="to"/>, every page. Null on failure.</summary>
+    public Task<IReadOnlyList<JsonObject>?> Series(Guid user, string provider, DateTimeOffset from, DateTimeOffset to, IEnumerable<string> types, CancellationToken cancellationToken) =>
+        Pages($"/api/v1/users/{user}/timeseries?start_time={Instant(from)}&end_time={Instant(to)}{string.Concat(types.Select(t => "&types=" + t))}&provider={provider}", "read the series", cancellationToken);
+
+    /// <summary>Every page of a paginated answer, as received. Null when one page fails, or when the cursor does not move.</summary>
+    private async Task<IReadOnlyList<JsonObject>?> Pages(string query, string what, CancellationToken cancellationToken)
+    {
+        var rows = new List<JsonObject>();
+        string? cursor = null;
+        for (var page = 0; page < MaxPages; page++)
+        {
+            using var request = Request(HttpMethod.Get, $"{query}&limit={PageSize}" + (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}"));
+            var answer = await Send<RawPage>(request, what, SyncTimeout, HttpStatusCode.OK, cancellationToken);
+            if (answer?.Data is null || answer.Pagination is null)
+            {
+                return null;
+            }
+
+            rows.AddRange(answer.Data.OfType<JsonObject>());
+            if (!answer.Pagination.HasMore)
+            {
+                return rows;
+            }
+
+            cursor = answer.Pagination.NextCursor;
+            if (string.IsNullOrEmpty(cursor))
+            {
+                logger.LogWarning("Open Wearables did not {What}: it gave more without a cursor", what);
+                return null;
+            }
+        }
+
+        logger.LogWarning("Open Wearables did not {What}: more than {Pages} pages", what, MaxPages);
+        return null;
+    }
+
     /// <summary>Deletes the user's data and tokens of the app; the connection stays, revoked. True when done (a 404 counts as done).</summary>
     public Task<bool> DeleteData(WearableApp app, Guid user, CancellationToken cancellationToken) =>
         Delete($"/api/v1/users/{user}/connections/{app.Key}/data", $"delete the {app.Name} data", cancellationToken);
@@ -242,6 +301,8 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
     private sealed record CreatedUser(Guid Id);
 
     private sealed record TimeSeries(List<Sample>? Data, Pagination? Pagination);
+
+    private sealed record RawPage(JsonArray? Data, Pagination? Pagination);
 
     private sealed record Sample(DateTimeOffset? Timestamp, [property: JsonPropertyName("zone_offset")] string? ZoneOffset, string? Type, double? Value);
 
