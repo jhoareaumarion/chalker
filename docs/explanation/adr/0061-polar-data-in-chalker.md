@@ -56,11 +56,11 @@ Another provider is a connection decision of its own (ADR 0058 pattern): Garmin 
 
 ### 3. A done session
 
-**A session has a duration**: `sessions.duration_seconds` (integer, null) and where it comes from, `duration_source` (`run`, `watch` or `typed`).
+**A session has a duration of its own**: `sessions.duration_seconds` (integer, null), and where it comes from, `duration_source` (`run` or `typed`). The watch's duration stays on its workout and is never copied there. The duration that counts is chosen in this order: a typed one, then a linked workout's, then the run's.
 
 - The whole session counts, rests, warm-up and cool-down included (Foster).
 - **A run** writes the time from its start to its end. The end is taken on the phone, so that a run saved later from the outbox (ADR 0025) is not lengthened by the wait.
-- **A linked workout** gives its duration, replacing one from a run: the watch is what the athlete started and stopped on purpose.
+- **A linked workout** gives its duration, which counts in place of the run's: the watch is what the athlete started and stopped on purpose.
 - **The athlete can correct it** (the duration wheel of M31, where the rating is asked); a typed duration is never overwritten. The watch then offers its own value, it does not replace.
 - When the watch covers only the WOD, its duration is short and the session load too: the duration says where it comes from (« d'après la montre »), and the athlete corrects it. No rule guesses it.
 - A session without a duration has no session load. A plan has none (ADR 0029).
@@ -92,14 +92,14 @@ Not read for a session: calories, Polar's Cardio Load and Training Load Pro, Mus
 
 - **Proposed** for a done session when their times overlap: the session from its date and time (wall-clock in the athlete's zone, ADR 0018, 0043) for its duration, or 2 hours without one, widened by 30 minutes on each side for a watch started late or stopped late. With two sessions on a day, a workout is proposed to the one whose start is closest to its own only. A session at 00:00 (one saved before ADR 0018) gets no proposal, only the list. A plan is never proposed a workout; once validated, it is a done session.
 - **Linked**: a workout to one session at most, a session to one workout at most (owner, 2026-12-21: two watch workouts for one session does not happen).
-- **« Dissocier »** deletes nothing: the workout goes back to the list, and the session keeps a typed duration but loses one from the watch.
+- **« Dissocier »** deletes nothing: the workout goes back to the list. The session load falls back to the session's own duration, the run's or the one typed in, as for a session that never had a watch. With no duration of its own, the session has no load.
 - **A dismissed proposal** is not made again for that session; the workout stays in the list.
 - Changing a session's date or time keeps its link: the athlete confirmed it.
 
 **The views**, each with its mockup before its story (#878 for the first three):
 
-1. **A done session**, its detail and its card. Linked: the « Montre » block, with « Dissocier ». Not linked, a workout proposed: « Séance Polar de 18 h 05, 52 min : l'associer ? », accepted or dismissed. Not linked, nothing proposed, Polar connected: « Associer une séance Polar », which opens the list. **Every done session's detail has three sections**, with a sticky anchor bar « Contenu · Effort · Corps » above them (owner, 2026-12-21, #878). The bar uses plain `#anchor` text links in equal parts of the width, with the current one underlined.
-   - « Contenu » is the parts of the session.
+1. **A done session**, its detail and its card. Linked: the « Montre » block, with « Dissocier ». Not linked, a workout proposed: « Séance Polar de 18 h 05, 52 min : l'associer ? », accepted or dismissed. Not linked, nothing proposed, Polar connected: « Associer une séance Polar », which opens the list. **Every done session's detail has three sections**, with a sticky anchor bar « Contenu · Effort · Corps » above them (owner, 2026-12-21, #878). The bar uses plain text links to `#seance-contenu`, `#effort` and `#corps`, in equal parts of the width, with the current one underlined.
+   - « Contenu » is the parts of the session. Its anchor is `#seance-contenu`, because `#contenu` is already the target of the « Aller au contenu » skip link on every page.
    - « Effort » is in every done session. It holds the session's RPE, moved there from where the detail shows it today, or « RPE non noté » when it is not rated. When rated, it also holds the session load with its calculation. With a watch app connected (Polar now, others later through Open Wearables), it also holds the offer to link a workout, or the linked workout's « Montre » block (heart rate, zones, dose cardio, « Dissocier »). Without a connected app, it shows the RPE and the load only, with no mention of watches.
    - « Corps » is the muscle map. A session can lack one: one with Free-form parts only, such as a session created from a cardio workout, or one whose movements reach no level. « Corps » and its link are then left out.
    - « Contenu » and « Effort » are always there, so the bar shows on every done session's detail, with two or three links.
