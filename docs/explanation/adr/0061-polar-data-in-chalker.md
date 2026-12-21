@@ -8,7 +8,7 @@
 
 ## Context
 
-Polar is connected since M37 (#862, ADR 0058), and #877 archives the raw Polar workouts and nights as they arrive, before Polar's 30 days of workouts and 28 of nights run out. Nothing is read, shown or counted yet. The owner wants Polar data to give context to a done session, to help prepare the next one, and to show trends over weeks (#865).
+Polar is connected since M37 (#862, ADR 0058), and since #877 (v1.8.4, ADR 0058 « Polar archive ») Chalker archives them raw in `wearable_records`, every hour, before Polar's 30 days of workouts and 28 of nights run out: each workout once, with its samples (heart rate every second, RR intervals when the strap records them) and zones, never its route; each night with its heart rate, RMSSD and breathing rate, read again during its first 3 days. The archive stays after « Déconnecter Polar »; the reset deletes it. Nothing is read, shown or counted from it yet. The owner wants Polar data to give context to a done session, to help prepare the next one, and to show trends over weeks (#865).
 
 A literature review done with the owner on 2026-12-21 rated 31 Polar indicators: [Polar indicators](../../reference/polar-indicators.md) (French). In short:
 
@@ -39,9 +39,9 @@ Another provider is a connection decision of its own (ADR 0058 pattern): Garmin 
 
 ### 2. Storage
 
-**The raw archive of #877 stays**, as the only copy once Polar's windows have passed. It is never shown. It allows a figure to be worked out again when a rule changes, and a value left out now (breathing rate, skin temperature) to be added later from the nights already kept.
+**The raw archive, `wearable_records` (#877), stays**, as the only copy once Polar's windows have passed. It is never shown. It allows a figure to be worked out again when a rule changes, and a value left out now to be added later from what is already kept (the breathing rate of the nights is; skin temperature is not archived).
 
-**Chalker draws what it uses into its own typed tables**, so that the shape of Open Wearables' answers, which changes before its 1.0, stays in the code that draws, and no page reads `jsonb`. Both are athlete-owned (ADR 0005), drawn by the hourly pass of #877 right after it archives, and drawn again when an archived row is replaced.
+**Chalker draws what it uses into its own typed tables**, so that the shape of Open Wearables' answers, which changes before its 1.0, stays in the code that draws, and no page reads `jsonb`. Both are athlete-owned (ADR 0005), drawn by the hourly pass of #877 right after it archives: a workout once, as it is archived once; a night again each time its row is replaced during its first 3 days.
 
 | Table | One row per | What it holds |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ Not read for a session: calories, Polar's Cardio Load and Training Load Pro, Mus
 
 ### 7. Not read
 
-Calories; sleep stages and sleep score (mislabelled in Open Wearables); Nightly Recharge and ANS charge as scores; Cardio Load and its status; Muscle Load; Running Index; the VO2max estimate; SleepWise; SpO2; continuous heart rate; daily activity. They may sit in the raw archive; no page shows them. Later perhaps, as a sign of possible illness and with weak evidence: breathing rate and skin temperature off one's baseline.
+Calories; sleep stages and sleep score (mislabelled in Open Wearables); Nightly Recharge and ANS charge as scores; Cardio Load and its status; Muscle Load; Running Index; the VO2max estimate; SleepWise; SpO2; continuous heart rate; daily activity. They may sit in the raw archive; no page shows them. Later perhaps, as a sign of possible illness and with weak evidence: breathing rate (already archived) and skin temperature (would need archiving) off one's baseline.
 
 ### 8. Athletes without a watch
 
@@ -177,7 +177,7 @@ The duration from the run and the drawing of `workouts` and `nights` show nothin
 ## To be decided by the owner, by accepting this ADR
 
 1. Generic first, Polar apart; a baseline never mixes two providers (agreed 2026-12-21).
-2. The raw archive is kept; Chalker draws `workouts` (heart rate every 5 s) and `nights` into its own tables; all of it stays after « Déconnecter », the reset deletes it.
+2. The raw archive (`wearable_records`) is kept; Chalker draws `workouts` (heart rate every 5 s) and `nights` into its own tables; all of it stays after « Déconnecter », the reset deletes it.
 3. A session has a duration, from the run, the watch or typed; the session load is rating × duration, for every athlete with a duration and a rating (2026-12-21; amends 0037). The rating is used as given, 1 to 10 (2026-12-21).
 4. A workout is proposed and confirmed, one session per workout and one workout per session (2026-12-21); « Dissocier » deletes nothing; the heart rate sensor can be set in Polar's settings in Profil (2026-12-21).
 5. The bands, the suggestion and their conventions, nothing signalled above the band (2026-12-21); delivered on the card, the home page and the run, the notification unchanged.

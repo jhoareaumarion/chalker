@@ -31,6 +31,7 @@ erDiagram
     movements ||--o{ rep_max_records : "for (a lift)"
     athletes ||--o{ skill_achievements : marks
     athletes ||--o{ body_weights : weighs
+    athletes ||--o{ wearable_records : "receives from a watch"
     athletes ||--o{ push_subscriptions : "is notified on"
     athletes ||--o{ applied_operations : "has sent"
     athletes |o--o{ movements : "added by"
@@ -313,6 +314,25 @@ Unique: (`athlete_id`, `measured_on`) where `source` is null: another weight typ
 Checks: a typed weight has a weight and nothing received (no `source_at`, no composition); a received one has `source_at`; a row without weight has no composition.
 
 A received weigh-in deleted in Chalker keeps its row with `source`, `source_at` and its day, without `weight_kg`, `fat_mass_kg` and `muscle_mass_kg`: the next read finds it and does not add it again. It is shown nowhere. The reset deletes it with the others.
+
+### `wearable_records`
+
+The workouts and nights received from Polar through Open Wearables, kept raw as they arrived (#877, [ADR 0058](../explanation/adr/0058-withings-through-open-wearables.md)): Polar gives only 30 days of workouts and 28 of nights, Open Wearables drops a workout's zones and samples, and disconnecting deletes Polar's data there. Nothing reads them yet ([#864](https://github.com/jhoareaumarion/chalker/issues/864)).
+
+| Column | Type | Rule |
+| --- | --- | --- |
+| `id` | uuid | primary key |
+| `athlete_id` | uuid | not null |
+| `provider` | varchar(16) | not null; `polar` |
+| `kind` | varchar(16) | not null; `workout` or `night` |
+| `source_id` | varchar(64) | not null; Polar's identifier of the exercise, or Open Wearables' of the night |
+| `starts_at` | timestamptz | not null; the start of the workout (the watch's wall clock and its offset) or of the night |
+| `fetched_at` | timestamptz | not null; when it was last read |
+| `data` | jsonb | not null. A workout: the exercise as Polar gives it, with `samples` (heart rate every second, RR intervals when the strap records them) and `heart_rate_zones`, never the `route`. A night: `{"sleep": <the sleep session of Open Wearables>, "series": [<heart_rate, heart_rate_variability_rmssd and respiratory_rate from an hour before to an hour after>]}` |
+
+Unique: (`athlete_id`, `provider`, `kind`, `source_id`): received once, even by two pods reading at once.
+
+A workout is read once. A night is read again during its first 3 days, since Polar works its values out after the athlete wakes up, and replaced when they changed. The rows stay after « Déconnecter Polar »; the reset deletes them.
 
 ### `push_subscriptions`
 
