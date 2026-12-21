@@ -80,10 +80,23 @@ public sealed class StubOpenWearables : HttpMessageHandler
 
     private static readonly string[] Detail = ["samples", "heart_rate_zones", "route"];
 
-    /// <summary>Adds a Polar exercise started at <paramref name="start"/>, on a watch at UTC+1, with its heart rate every second.</summary>
-    public Dictionary<string, object?> PolarExercise(Guid user, string id, DateTimeOffset start, int minutes = 52, int average = 148)
+    /// <summary>
+    /// Adds a Polar exercise started at <paramref name="start"/>, on a watch at UTC+1, with its heart rate every second
+    /// and, recorded with a chest strap, its RR intervals. The keys of samples and zones have hyphens, as AccessLink
+    /// writes them and Open Wearables 0.11.0 passes them through.
+    /// </summary>
+    public Dictionary<string, object?> PolarExercise(Guid user, string id, DateTimeOffset start, int minutes = 52, int average = 148, bool strap = true, string sport = "OTHER", string? detail = null, double? distance = null)
     {
         var local = start.ToOffset(TimeSpan.FromHours(1));
+        var samples = new List<Dictionary<string, object>>
+        {
+            new() { ["recording-rate"] = 1, ["sample-type"] = "0", ["data"] = "92,95,101,118,131,140,142" },
+        };
+        if (strap)
+        {
+            samples.Add(new() { ["recording-rate"] = 0, ["sample-type"] = "11", ["data"] = "652,640,611,597" });
+        }
+
         var exercise = new Dictionary<string, object?>
         {
             ["id"] = id,
@@ -92,17 +105,18 @@ public sealed class StubOpenWearables : HttpMessageHandler
             ["start_time"] = local.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture),
             ["start_time_utc_offset"] = 60,
             ["duration"] = $"PT{minutes}M",
-            ["sport"] = "OTHER",
+            ["sport"] = sport,
+            ["detailed_sport_info"] = detail,
+            ["distance"] = distance,
             ["heart_rate"] = new { average, maximum = 184 },
-            ["samples"] = new[]
-            {
-                new { recording_rate = 1, sample_type = "0", data = "92,95,101,118,131" },
-                new { recording_rate = 0, sample_type = "11", data = "652,640,611,597" },
-            },
+            ["samples"] = samples,
             ["heart_rate_zones"] = new[]
             {
-                new { index = 1, lower_limit = 93, upper_limit = 111, in_zone = "PT8M" },
-                new { index = 5, lower_limit = 167, upper_limit = 185, in_zone = "PT8M12S" },
+                new Dictionary<string, object> { ["index"] = 1, ["lower-limit"] = 93, ["upper-limit"] = 111, ["in-zone"] = "PT8M" },
+                new Dictionary<string, object> { ["index"] = 2, ["lower-limit"] = 111, ["upper-limit"] = 130, ["in-zone"] = "PT10M" },
+                new Dictionary<string, object> { ["index"] = 3, ["lower-limit"] = 130, ["upper-limit"] = 148, ["in-zone"] = "PT15M" },
+                new Dictionary<string, object> { ["index"] = 4, ["lower-limit"] = 148, ["upper-limit"] = 167, ["in-zone"] = "PT10M50S" },
+                new Dictionary<string, object> { ["index"] = 5, ["lower-limit"] = 167, ["upper-limit"] = 185, ["in-zone"] = "PT8M12S" },
             },
             ["route"] = new[] { new { latitude = 48.85, longitude = 2.35, time = "PT0S" } },
         };

@@ -3,7 +3,7 @@ namespace Chalker.Domain;
 /// <summary>
 /// A workout or a night received from a provider through Open Wearables, kept raw as it arrived (#877, ADR 0058): Polar
 /// gives only 30 days of workouts and 28 of nights, Open Wearables drops a workout's zones and samples, and disconnecting
-/// deletes the provider's data there. Nothing reads it yet: how it is used is decided in #864.
+/// deletes the provider's data there. It is never shown: its workouts are drawn into <see cref="Workout"/> (#898, ADR 0061).
 /// </summary>
 public sealed class WearableRecord
 {

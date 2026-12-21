@@ -15,6 +15,11 @@
 <li><strong class="num">@Model.Counts.Sessions</strong> @Unit("Reset.Sessions", Model.Counts.Sessions)</li>
 <li><strong class="num">@Model.Counts.Records</strong> @Unit("Reset.Records", Model.Counts.Records)</li>
 <li><strong class="num">@Model.Counts.Skills</strong> @Unit("Reset.Skills", Model.Counts.Skills)</li>
+@* The workouts of a watch, for an athlete who connected one or has some: nothing about watches otherwise (ADR 0061). *@
+@if (Model.Wearables || Model.Counts.Workouts > 0)
+{
+<li><strong class="num">@Model.Counts.Workouts</strong> @Unit("Reset.Workouts", Model.Counts.Workouts)</li>
+}
 <li>@T["Reset.Body"]</li>
 @if (Model.Wearables)
 {
