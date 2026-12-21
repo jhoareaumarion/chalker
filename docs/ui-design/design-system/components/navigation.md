@@ -63,3 +63,11 @@ A detail page starts with the back `.text-link` to its list, then an optional `.
 - With `data-family-picker`, the first-party script keeps the row where the athlete left it from one skillset to the next (for the tab; else, or when that would hide the current skillset, it opens on the group of the current skillset), shows an arrow on each side and six evenly spaced dots under the row (lit for the three skillsets in sight), and moves the row once per device (never with reduced motion). Without script the row starts at its first skillset and still scrolls.
 - The arrows move a whole group of three; only a ring changes skillset.
 - From 50rem the six rings share the width, without arrows or dots.
+
+## Anchor bar
+
+`nav.anchor-bar[data-anchor-bar]` around `ul` of plain links to the sections of a long page (the page of a done session: Contenu, Effort, Corps). Sticky at the top, links in equal parts of the width, 44 px tall, no icons.
+
+- The current section has `aria-current="true"`: ink text and a 3 px ink bar under it. The accent stays for the primary action and the PR.
+- Each target carries `.anchor-target`, a scroll margin so that the bar does not hide its heading.
+- Without script the links are plain; the first-party script sets `aria-current` on the section in view.

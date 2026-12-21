@@ -31,7 +31,7 @@ public sealed class RestPartTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("free_form, rest 120, free_form", await Stored());
         var page = await (await browser.Get(card)).ReadHtml();
         Assert.Equal("Libre + Libre", page.QuerySelector("main h1")!.TextContent);
-        Assert.Equal(["Libre", "Repos 2:00", "Libre"], page.QuerySelectorAll("main .part-kind").Select(p => p.TextContent.Trim()));
+        Assert.Equal(["Libre", "Repos 2:00", "Libre"], page.QuerySelectorAll("main section.card:not(#effort) .part-kind").Select(p => p.TextContent.Trim()));
         var rest = page.QuerySelector("main section[aria-label='Repos 2:00']")!;
         Assert.Equal("Repos 2:00", rest.TextContent.Trim());
         Assert.Null(page.QuerySelector("main .score-band .score-hero"));

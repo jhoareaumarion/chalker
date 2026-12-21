@@ -19,7 +19,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
 {
     public const int PageSize = 20;
 
-    public sealed record Row(Guid Id, DateOnly PerformedOn, TimeOnly PerformedAt, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes, bool Planned, IReadOnlyList<string> PlannedSkills, IReadOnlyList<string> PlannedLifts, short? Rpe, string Version, string? AreaKey = null, IReadOnlySet<Guid>? PrSets = null, IReadOnlyDictionary<Guid, IReadOnlyList<PrescriptionDifference>>? Differences = null)
+    public sealed record Row(Guid Id, DateOnly PerformedOn, TimeOnly PerformedAt, string? Notes, IReadOnlyList<SessionPart> Parts, MuscleLevels? Muscles, IReadOnlyDictionary<Guid, LiftMaxView> Maxes, bool Planned, IReadOnlyList<string> PlannedSkills, IReadOnlyList<string> PlannedLifts, short? Rpe, string Version, string? AreaKey = null, IReadOnlySet<Guid>? PrSets = null, IReadOnlyDictionary<Guid, IReadOnlyList<PrescriptionDifference>>? Differences = null, int? DurationSeconds = null, DurationSource? DurationSource = null)
     {
         /// <summary>What a part changes against its benchmark version, null for a part that is not an attempt of a known benchmark (#616).</summary>
         public IReadOnlyList<PrescriptionDifference>? DifferencesOf(SessionPart part) => Differences?.GetValueOrDefault(part.Id);
@@ -29,6 +29,9 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
 
         /// <summary>A session just done and not rated yet asks for its rating (#391).</summary>
         public bool AsksRating(DateOnly today) => !Planned && Rpe is null && PerformedOn <= today && PerformedOn >= today.AddDays(-1);
+
+        /// <summary>The load of the session, its rating times its duration (#899, ADR 0061); null without one of the two.</summary>
+        public int? Load => SessionLoad.Of(Rpe, DurationSeconds);
 
         /// <summary>A plan whose day has come is to be validated (#204).</summary>
         public bool IsDue(DateOnly today) => Planned && PerformedOn <= today;
@@ -153,7 +156,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
         {
             var parts = s.Parts.OrderBy(p => p.Position).ToList();
             // A plan has worked no muscle yet.
-            return new Row(s.Id, s.PerformedOn, s.PerformedAt, s.Notes, parts, s.IsPlanned ? null : map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn), s.IsPlanned, s.PlannedSkills, [.. s.PlannedLifts.Where(lifts.ContainsKey).Select(id => lifts[id])], s.Rpe, EntryVersion.Of(s.UpdatedAt), s.AreaKey, s.IsPlanned ? null : maxes.PrSets(s), s.IsPlanned ? [] : Modifications(benchmarks, parts, loads));
+            return new Row(s.Id, s.PerformedOn, s.PerformedAt, s.Notes, parts, s.IsPlanned ? null : map.Of(parts, s.PerformedOn), maxes.Of(parts, s.PerformedOn), s.IsPlanned, s.PlannedSkills, [.. s.PlannedLifts.Where(lifts.ContainsKey).Select(id => lifts[id])], s.Rpe, EntryVersion.Of(s.UpdatedAt), s.AreaKey, s.IsPlanned ? null : maxes.PrSets(s), s.IsPlanned ? [] : Modifications(benchmarks, parts, loads), s.DurationSeconds, s.DurationSource);
         })];
     }
 

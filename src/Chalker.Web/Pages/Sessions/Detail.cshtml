@@ -14,6 +14,11 @@
 }
 <div class="stack">
 <div class="back-title"><a class="btn btn-ghost btn-icon" href="@Model.BackUrl" aria-label="@S["Detail.Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a><h1>@heading</h1>@if (row.IsModified) {<partial name="_ModifiedTag" />}</div>
+@if (!row.Planned)
+{
+<nav class="anchor-bar" aria-label="@S["Detail.Sections"]" data-anchor-bar><ul><li><a href="#seance-contenu">@S["Detail.Section.Content"]</a></li><li><a href="#effort">@S["Detail.Section.Effort"]</a></li>@if (row.Muscles is not null) {<li><a href="#corps">@S["Detail.Section.Body"]</a></li>}</ul></nav>
+<h2 class="visually-hidden anchor-target" id="seance-contenu">@S["Detail.Section.Content"]</h2>
+}
 <partial name="_PrsRecorded" model="Model.PrsRecorded" />
 @* What was changed on this session without a network and not sent yet (#269, #558). *@
 <ul class="stack-sm" data-outbox-pending="run" data-outbox-path="/sessions/@row.Id/run" hidden></ul>
@@ -33,7 +38,7 @@
 <p class="muted prewrap">@notes</p>
 }
 </div>
-<partial name="_ScoreBand" model="new ScoreBand(row, Model.Today)" />
+<partial name="_ScoreBand" model="new ScoreBand(row, Model.Today, false)" />
 @if (Model.Marked is { } marked)
 {
 <div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><div class="alert-body"><p class="alert-title">@S["Mark.Done", marked]</p></div></div>
@@ -63,9 +68,26 @@ else
 }
 </section>
 }
+@if (!row.Planned)
+{
+<section class="card stack-sm anchor-target" id="effort" aria-labelledby="effort-h"><h2 class="part-label" id="effort-h"><span class="part-kind">@S["Detail.Section.Effort"]</span></h2>
+@if (row.Rpe is { } rpe)
+{
+<p class="effort-rpe"><span class="rpe-chip rpe-@rpe num">@S["Rpe.Chip", rpe]</span> <span>@S["Rpe.Label." + rpe]</span></p>
+}
+else
+{
+<p class="muted">@S["Effort.NoRpe"]</p>
+}
+@if (row.Load is { } load)
+{
+<dl class="watch-figures"><div><dt>@S["Effort.Load"]</dt><dd><span class="watch-big num">@load</span>@S["Effort.Load.Unit"]</dd><dd class="hint">@S["Effort.Load.Basis", row.Rpe!, Chalker.Domain.SessionLoad.Minutes(row.DurationSeconds)!, S["Effort.Source." + (row.DurationSource == Chalker.Domain.DurationSource.Typed ? "Typed" : "Run")]]</dd></div></dl>
+}
+</section>
+}
 @if (row.Muscles is { } muscles)
 {
-<partial name="_MuscleCard" model='new Chalker.Web.BodyMap.MuscleCard(muscles, "session", S["Muscles.Basis"].Value, Nested: true)' />
+<div class="anchor-target" id="corps"><partial name="_MuscleCard" model='new Chalker.Web.BodyMap.MuscleCard(muscles, "session", S["Muscles.Basis"].Value, Nested: true)' /></div>
 }
 <div class="btn-row">
 @if (due)

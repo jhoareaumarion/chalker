@@ -158,10 +158,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .hr-band-4 { fill: var(--hrz-4); }
 .hr-band-5 { fill: var(--hrz-5); }
 /* The figures of the « Montre » card, two per row at every width. */
-.watch-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin: 0; }
-.watch-figures dt { font-size: var(--text-sm); color: var(--ink-2); }
-.watch-figures dd { margin: 0; }
-.watch-big { font-family: var(--font-display); font-weight: 700; font-size: var(--display-md); line-height: var(--lh-num); }
 /* Time per zone: name and range, a bar, the minutes. */
 .zone-list { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s2) var(--s3); align-items: center; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
 .zone-list > li { display: contents; }
@@ -193,19 +189,7 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .zone-sw-3 { background: var(--hrz-3); }
 .zone-sw-4 { background: var(--hrz-4); }
 .zone-sw-5 { background: var(--hrz-5); }
-/* The anchor bar of a session page with an « Effort » card (montre-seance.html): in-page navigation, sticky under
-   the title, split evenly between its links; the current one marked as the current item of the main navigation on
-   wide screens (an ink bar under it; the accent stays for the primary action and the PR). 44 px tall. */
-.anchor-bar { position: sticky; top: 0; z-index: var(--z-actionbar); background: var(--bg); border-bottom: var(--border) solid var(--line-soft); }
-.anchor-bar ul { display: flex; margin: 0; padding: 0; list-style: none; }
-.anchor-bar li { flex: 1 1 0; min-width: 0; }
-.anchor-bar a { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 var(--s1); border-bottom: 3px solid transparent; color: var(--ink-2); font-weight: 600; text-decoration: none; }
-.anchor-bar a[aria-current="true"] { color: var(--ink); border-bottom-color: var(--ink); }
-.anchor-target { scroll-margin-top: calc(var(--tap) + var(--s5)); }
-/* The « Effort » section of a done session: the RPE with its word, then what the watch adds, under a hairline. */
-.effort-rpe { display: flex; align-items: center; gap: var(--s2); font-weight: 600; }
 .effort-watch { padding-top: var(--s3); border-top: var(--border) solid var(--line-soft); }
-.watch-figures > :only-child { grid-column: 1 / -1; }
 
 /* M38 (#908): before a session, where the nights sit against the athlete's usual values, on gauges. Never an
    alarm colour; each chart has its words. */

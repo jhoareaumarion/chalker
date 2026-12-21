@@ -537,7 +537,7 @@ public sealed class StepsTests(PostgresServer postgres)
 
         // At its place on the page and the card; the title leaves it out.
         await Assertions.Expect(page.Locator("main h1")).ToHaveTextAsync("AMRAP 12′ + AMRAP 20′");
-        await Assertions.Expect(page.Locator("main .card .part-kind")).ToHaveTextAsync(["AMRAP 12′", "Repos 2:00", "AMRAP 20′"]);
+        await Assertions.Expect(page.Locator("main .card:not(#effort) .part-kind")).ToHaveTextAsync(["AMRAP 12′", "Repos 2:00", "AMRAP 20′"]);
         await phone.AssertNoHorizontalScroll();
         await page.Visit(new Uri(page.Url).AbsolutePath + "/edit?form=full");
 
@@ -615,7 +615,7 @@ public sealed class StepsTests(PostgresServer postgres)
         await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
         await Assertions.Expect(page.Locator("main .score-hero")).ToContainTextAsync("6t");
         Assert.Equal("AMRAP 12 6, rest 180, AMRAP 20 7", await Rests(phone));
-        await Assertions.Expect(page.Locator("main .card .part-kind")).ToHaveTextAsync(["AMRAP 12′", "Repos 3:00", "AMRAP 20′"]);
+        await Assertions.Expect(page.Locator("main .card:not(#effort) .part-kind")).ToHaveTextAsync(["AMRAP 12′", "Repos 3:00", "AMRAP 20′"]);
     }
 
     // From the home page, as an athlete does.
