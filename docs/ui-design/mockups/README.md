@@ -107,6 +107,15 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `access-denied.html` | 403 "no access" with sign-out button | #19 |
 | `signin-unavailable.html` | Sign-in unavailable | #17 |
 
+### Trends over weeks
+
+ADR 0061 section 6, mockup #910. Weeks run Monday to Sunday; every figure is described against the athlete’s own weeks, with no threshold, risk or label. Charts on `.load-chart`, bars in `assets/mockup.css` (`.tr-*`).
+
+| File | What it shows | Issues |
+| --- | --- | --- |
+| `tendances-accueil.html` | The section « Tendances » of the home page: this week’s load against the mean of the 4 weeks before, the gap of the « VFC de nuit », « Voir les tendances »; a line without value left out, the section left out when none has one. | #910 |
+| `tendances.html` | The page « Tendances »: « Charge par semaine » (sum, gap to the 4-week mean, sessions without load, dose cardio), « Nuits » (7-night gaps of the VFC and the nocturnal heart rate over the weekly load), « Sommeil » (mean duration, spread of the bedtimes); without a watch, the load only; fewer than 4 weeks. | #910 |
+
 ### Home page of the day
 
 ADR 0048, mockup #609. The new blocks' few styles are in `assets/accueil.css`, hooked by `data-home` and `data-retest` attributes, until #610 to #623 move them into the design system.
