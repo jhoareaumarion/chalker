@@ -32,6 +32,8 @@ erDiagram
     athletes ||--o{ skill_achievements : marks
     athletes ||--o{ body_weights : weighs
     athletes ||--o{ wearable_records : "receives from a watch"
+    athletes ||--o{ workouts : "recorded with a watch"
+    sessions |o--o| workouts : "linked to"
     athletes ||--o{ push_subscriptions : "is notified on"
     athletes ||--o{ applied_operations : "has sent"
     athletes |o--o{ movements : "added by"
@@ -107,7 +109,7 @@ ASP.NET Core data-protection key ring. The shape is defined by the framework's E
 
 ## Athlete-owned tables
 
-An athlete who resets their account from the profile (#554) deletes, in one transaction, their row of `athletes` and every row they own: their sessions (with their parts, sets, lines, quantities and planned sets), records, skill achievements, weights, push subscriptions and applied operations, and their `auth_sessions` (cascade), so that every device is signed out. The movements they added stay in `movements` with `created_by_athlete_id` cleared. Shared tables are otherwise unchanged. Their next sign-in creates a new row of `athletes`, with a new `id`.
+An athlete who resets their account from the profile (#554) deletes, in one transaction, their row of `athletes` and every row they own: their sessions (with their parts, sets, lines, quantities and planned sets), records, skill achievements, weights, the archive of their watch (`wearable_records`) and its workouts (`workouts`), push subscriptions and applied operations, and their `auth_sessions` (cascade), so that every device is signed out. The movements they added stay in `movements` with `created_by_athlete_id` cleared. Shared tables are otherwise unchanged. Their next sign-in creates a new row of `athletes`, with a new `id`.
 
 ### `sessions`
 
@@ -319,7 +321,7 @@ A received weigh-in deleted in Chalker keeps its row with `source`, `source_at` 
 
 ### `wearable_records`
 
-The workouts and nights received from Polar through Open Wearables, kept raw as they arrived (#877, [ADR 0058](../explanation/adr/0058-withings-through-open-wearables.md)): Polar gives only 30 days of workouts and 28 of nights, Open Wearables drops a workout's zones and samples, and disconnecting deletes Polar's data there. Nothing reads them yet ([#864](https://github.com/jhoareaumarion/chalker/issues/864)).
+The workouts and nights received from Polar through Open Wearables, kept raw as they arrived (#877, [ADR 0058](../explanation/adr/0058-withings-through-open-wearables.md)): Polar gives only 30 days of workouts and 28 of nights, Open Wearables drops a workout's zones and samples, and disconnecting deletes Polar's data there. They are never shown: the workouts are drawn into [`workouts`](#workouts) (ADR [0061](../explanation/adr/0061-polar-data-in-chalker.md)).
 
 | Column | Type | Rule |
 | --- | --- | --- |
@@ -335,6 +337,37 @@ The workouts and nights received from Polar through Open Wearables, kept raw as 
 Unique: (`athlete_id`, `provider`, `kind`, `source_id`): received once, even by two pods reading at once.
 
 A workout is read once. A night is read again during its first 3 days, since Polar works its values out after the athlete wakes up, and replaced when they changed. The rows stay after « Déconnecter Polar »; the reset deletes them.
+
+### `workouts`
+
+The workouts of a watch, drawn from [`wearable_records`](#wearable_records) into what Chalker's pages use (#898, ADR [0061](../explanation/adr/0061-polar-data-in-chalker.md) sections 1 and 2). The hourly pass of #877 draws each archived workout once, right after archiving it, and those archived before, also for an athlete who disconnected Polar. The columns from `sport` to `distance_meters` are those of Open Wearables' common model and name no provider; the zones, the heart rate and its source come only from Polar's pass-through and are null without it. Nothing derived is stored (session load, Edwards' TRIMP, pace), and no GPS trace. An exercise without a duration, or whose data is not a JSON object, gives no row; any other field missing or of the wrong shape is left null.
+
+| Column | Type | Rule |
+| --- | --- | --- |
+| `id` | uuid | primary key |
+| `athlete_id` | uuid | not null |
+| `provider` | varchar(16) | not null; `polar` |
+| `source_id` | varchar(64) | not null; the provider's identifier of the workout, as in `wearable_records` |
+| `sport` | varchar(40) | not null; Open Wearables' workout type (`running`, `strength_training`, `generic`...), mapped from Polar's `sport` and `detailed_sport_info` as Open Wearables 0.11.0 does; `other` when unknown |
+| `starts_at` | timestamptz | not null; the start of the workout, as archived |
+| `ends_at` | timestamptz | not null; the start plus the duration |
+| `duration_seconds` | integer | not null; 0 or more; the duration the watch measured |
+| `average_heart_rate` | smallint | null; bpm, 20 to 250 (a value out of range is left out) |
+| `maximum_heart_rate` | smallint | null; bpm, 20 to 250 |
+| `distance_meters` | integer | null; rounded to the metre |
+| `zone_seconds` | integer[] | null; pass-through: the seconds in zones 1 to 5, in that order. Kept only when the five zones are given |
+| `zone_lower_limits` | smallint[] | null exactly when `zone_seconds` is; the lower limit of each zone in bpm, as the watch gave it |
+| `zone_upper_limits` | smallint[] | null exactly when `zone_seconds` is; the upper limit of each zone |
+| `heart_rate` | smallint[] | null; pass-through: the heart rate every 5 seconds from the start, the mean of the samples (type 0) of each 5 s; a 5 s without a valid sample is a null element. Null when no samples were given. The samples per second stay in the archive |
+| `heart_rate_source` | varchar(5) | null; `chest` when the workout has RR intervals (sample type 11), which only a chest strap records; `wrist` is not inferred yet (#861 is to confirm that the absence of RR intervals means the wrist; #904 lets the athlete set it); null when unknown |
+| `session_id` | uuid | null; the done session the athlete linked it to (#902); set to null when that session is deleted |
+| `dismissed_session_id` | uuid | null; the session for which the athlete dismissed its proposal (#902), which is never made again; set to null when that session is deleted |
+
+Unique: (`athlete_id`, `provider`, `source_id`): drawn once, even by two pods at once; `session_id`: one workout per session.
+
+Checks: `provider` is `polar`; `ends_at` is not before `starts_at`; `heart_rate_source` is `chest` or `wrist`; the three zone columns are all null or all of five values.
+
+The proposal of a workout to a done session is worked out on each view, never stored (`WorkoutQueries.ProposedWorkout`, the rule `WorkoutMatching` of the domain): the session spans from its date and time in the athlete's zone for its `duration_seconds`, 2 hours without one, widened by 30 minutes on each side; a workout overlapping it is proposed only to the overlapping session whose start is closest to its own, and a session gets only the closest of such workouts. A plan, a session at 00:00, a linked session or workout, and a dismissed pair get none. The rows and their links stay after « Déconnecter Polar »; the reset deletes them.
 
 ### `push_subscriptions`
 
