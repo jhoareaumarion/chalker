@@ -32,7 +32,7 @@ var names = string.Join(", ", Model.Completed.Select(m => $"« {m.Name} »"));
 @if (Model.Shown is { } shown)
 {
 <ul class="stack-sm">
-@{ var card = new Chalker.Web.Pages.Sessions.SessionCard(shown, null, Model.Day, false, "h3"); }
+@{ var card = new Chalker.Web.Pages.Sessions.SessionCard(shown, null, Model.Day, false, "h3", Model.Proposals.GetValueOrDefault(shown.Id), Chalker.Web.Pages.Sessions.WorkoutsModel.FromHome); }
 <partial name="Sessions/_SessionCard" model="card" />
 </ul>
 }
@@ -52,7 +52,7 @@ else
 {
 <li class="day-sep eyebrow">@Chalker.Web.Pages.Sessions.SessionDate.Heading(session.PerformedOn, SessionsT["List.Day"])</li>
 }
-var card = new Chalker.Web.Pages.Sessions.SessionCard(session, null, Model.Day, false, "h3");
+var card = new Chalker.Web.Pages.Sessions.SessionCard(session, null, Model.Day, false, "h3", Model.Proposals.GetValueOrDefault(session.Id), Chalker.Web.Pages.Sessions.WorkoutsModel.FromHome);
 <partial name="Sessions/_SessionCard" model="card" />
 }
 @if (Model.Offers > 0)

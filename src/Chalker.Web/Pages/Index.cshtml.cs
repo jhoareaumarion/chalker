@@ -13,7 +13,7 @@ namespace Chalker.Web.Pages;
 /// tile of the muscle review (#386): the muscles to strengthen first (#388). Above them, the movements I added that the
 /// seed has completed since I last looked (#430).
 /// </summary>
-internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogue catalogue, MovementCatalogue movements, ChalkerSettings settings, TimeProvider time, BenchmarkCatalogue benchmarks) : PageModel
+internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogue catalogue, MovementCatalogue movements, ChalkerSettings settings, TimeProvider time, BenchmarkCatalogue benchmarks, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Sessions> sessionsText) : PageModel
 {
     /// <summary>A movement I added that the seed completed and I have not dismissed yet.</summary>
     public sealed record CompletedMovement(Guid Id, string Name);
@@ -39,6 +39,9 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
     public Sessions.IndexModel.Row? Shown { get; private set; }
 
     public DateOnly Day { get; private set; }
+
+    /// <summary>The watch's workout proposed to the done sessions of the cards, by session (#902).</summary>
+    public IReadOnlyDictionary<Guid, Sessions.WorkoutView> Proposals { get; private set; } = new Dictionary<Guid, Sessions.WorkoutView>();
 
     /// <summary>En attente (#611): my done sessions of today or yesterday with no rating, newest first, as list cards; not the one shown in Aujourd'hui.</summary>
     public IReadOnlyList<Sessions.IndexModel.Row> ToRate { get; private set; } = [];
@@ -120,6 +123,7 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         Shown = rows.Take(first).SingleOrDefault();
         ToRate = [.. rows.Skip(first).Take(toRate.Count)];
         PastPlans = [.. rows.Skip(first + toRate.Count)];
+        Proposals = await Sessions.IndexModel.ProposalsFor(db, clock, sessionsText, me!.Value, [.. rows.Take(first + toRate.Count)]);
         Offers = await Prs.OffersModel.Count(db);
         RecentPrs = await LoadRecentPrs();
         await LoadPrsToTry();

@@ -15,7 +15,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// <c>?at=date</c>, today by default, or its month with <c>?cal=month</c>. Only the athlete's own sessions are read
 /// (ADR 0005).
 /// </summary>
-internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, BenchmarkCatalogue benchmarks, ChalkerSettings settings) : PageModel
+internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, BenchmarkCatalogue benchmarks, ChalkerSettings settings, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Sessions> text) : PageModel
 {
     public const int PageSize = 20;
 
@@ -41,6 +41,9 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     }
 
     public IReadOnlyList<Row> Rows { get; private set; } = [];
+
+    /// <summary>The watch's workout proposed to a done session of the list, by session (#902); none without a watch app connected.</summary>
+    public IReadOnlyDictionary<Guid, WorkoutView> Proposals { get; private set; } = new Dictionary<Guid, WorkoutView>();
 
     /// <summary>One PR a save has just recorded (#545): the gain is null for the first record of a lift and rep count.</summary>
     public sealed record Recorded(string Lift, int Reps, decimal LoadKg, decimal? Gain);
@@ -152,6 +155,24 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
             .Take(Shown + 1)).ToListAsync();
         HasMore = sessions.Count > Shown;
         Rows = await Of(db, catalogue, benchmarks, settings, User.AthleteId()!.Value, sessions.Take(Shown).ToList());
+        Proposals = await ProposalsFor(db, clock, text, User.AthleteId()!.Value, Rows);
+    }
+
+    /// <summary>
+    /// The watch's workouts proposed to the done sessions among <paramref name="rows"/>, by session (#902, ADR 0061
+    /// section 4), as their cards show them; none without a watch app connected.
+    /// </summary>
+    internal static async Task<IReadOnlyDictionary<Guid, WorkoutView>> ProposalsFor(ChalkerDbContext db, Clock clock, Microsoft.Extensions.Localization.IStringLocalizer text, Guid athleteId, IReadOnlyCollection<Row> rows)
+    {
+        var done = rows.Where(r => !r.Planned).ToList();
+        if (done.Count == 0 || await db.ConnectedWatch(athleteId) is null)
+        {
+            return new Dictionary<Guid, WorkoutView>();
+        }
+
+        var zone = await clock.Zone();
+        var proposed = await db.ProposedWorkouts(done.Min(r => r.PerformedOn), done.Max(r => r.PerformedOn), zone);
+        return done.Where(r => proposed.ContainsKey(r.Id)).ToDictionary(r => r.Id, r => WorkoutView.Of(proposed[r.Id], zone, text));
     }
 
     /// <summary>The sessions with what a card or a page shows of them.</summary>

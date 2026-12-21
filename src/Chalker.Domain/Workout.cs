@@ -84,6 +84,61 @@ public sealed class Workout
     public Guid? DismissedSessionId { get; private set; }
 
     /// <summary>
+    /// Links it to a done session the athlete chose (#902, ADR 0061 section 4). False, and nothing changes, when it is
+    /// already linked: one session per workout. The data layer keeps one workout per session.
+    /// </summary>
+    public bool Link(Guid sessionId)
+    {
+        if (SessionId is not null)
+        {
+            return false;
+        }
+
+        (SessionId, DismissedSessionId) = (sessionId, null);
+        return true;
+    }
+
+    /// <summary>
+    /// « Dissocier » (#902): the workout goes back to the list, and is not proposed again to the session it leaves.
+    /// Nothing is deleted. False when it was not linked.
+    /// </summary>
+    public bool Unlink()
+    {
+        if (SessionId is not { } session)
+        {
+            return false;
+        }
+
+        (SessionId, DismissedSessionId) = (null, session);
+        return true;
+    }
+
+    /// <summary>« Ignorer » (#902): its proposal is not made again to that session; it stays in the list.</summary>
+    public void Dismiss(Guid sessionId)
+    {
+        if (SessionId is null)
+        {
+            DismissedSessionId = sessionId;
+        }
+    }
+
+    /// <summary>
+    /// The sports a session can be created from (#902, ADR 0061 section 3): run, row, bike, swim and walk, by Open
+    /// Wearables' type. No type of Open Wearables is a ski erg.
+    /// </summary>
+    public static readonly IReadOnlySet<string> CardioSports = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "running", "trail_running", "treadmill",
+        "rowing", "rowing_machine",
+        "cycling", "indoor_cycling", "mountain_biking", "cyclocross",
+        "swimming", "pool_swimming", "open_water_swimming",
+        "walking",
+    };
+
+    /// <summary>Whether it is of a cardio sport, which has a distance and a pace.</summary>
+    public bool IsCardio => CardioSports.Contains(Sport);
+
+    /// <summary>
     /// A workout from Open Wearables' common model. A heart rate outside the plausible range, or a negative distance, is
     /// left out; the end is never before the start.
     /// </summary>

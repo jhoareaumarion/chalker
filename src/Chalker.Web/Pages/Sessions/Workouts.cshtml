@@ -1,0 +1,57 @@
+@page "/sessions/workouts"
+@model WorkoutsModel
+@inject IStringLocalizer<Sessions> S
+@{
+    var title = S["Watch.Link.Open", Model.Watch.Name].Value;
+    ViewData["Title"] = title;
+    ViewData["Nav"] = "sessions";
+    var session = Model.Session;
+}
+@* #902, mockup montre-a-associer: the workouts linked to no session of the last 30 days, newest first, by day as the sessions list. *@
+<div class="stack">
+<div class="back-title">
+<partial name="_Back" model="Model.BackUrl" />
+<h1>@title</h1>
+</div>
+@if (session is not null)
+{
+<p>@Html.Raw(S["Watch.List.For", $"<strong>{Html.Encode(Model.SessionName)}</strong>", Html.Encode(SessionDate.Heading(session.PerformedOn, S["Watch.Day"]).ToLowerInvariant()), SessionDate.Time(session.PerformedAt)].Value)</p>
+}
+@if (Model.Workouts.Count == 0)
+{
+<div class="card stack-sm"><p>@S["Watch.List.Empty", Model.Watch.Name]</p><p class="muted small">@S["Watch.List.Empty.Hint", Model.Watch.Name]</p></div>
+}
+else
+{
+<p class="muted small">@S["Watch.List.Intro", Model.Watch.Name]</p>
+<ul class="stack-sm">
+@for (var i = 0; i < Model.Workouts.Count; i++)
+{
+    var workout = Model.Workouts[i];
+    var day = SessionDate.Heading(workout.Day, S["Watch.Day"]);
+    var spoken = day.ToLowerInvariant();
+@if (i == 0 || Model.Workouts[i - 1].Day != workout.Day)
+{
+<li class="day-sep eyebrow">@day</li>
+}
+<li class="card stack-sm"><p><strong class="num">@workout.Time</strong> · <strong>@workout.Sport</strong></p>
+<p class="muted small num">@S["Watch.Minutes", workout.Minutes]@if (workout.IsCardio && workout.Distance is { } distance) {<text> · @distance</text>}@if (workout.AverageHeartRate is { } average) {<text> · @S["Watch.Average", average]</text>}</p>
+@if (session is not null || workout.IsCardio)
+{
+<form class="btn-row" method="post" asp-page-handler="Link"><input type="hidden" name="workout" value="@workout.Id" />
+@if (session is not null)
+{
+<input type="hidden" name="session" value="@session.Id" />
+<button type="submit" class="btn btn-sm" aria-label="@S["Watch.List.Link.Label", workout.Provider, workout.Sport, spoken, workout.Time]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @S["Watch.Link"]</button>
+}
+@if (workout.IsCardio)
+{
+<button type="submit" class="btn btn-sm@(session is null ? null : " btn-ghost")" asp-page-handler="Create" aria-label="@S["Watch.List.Create.Label", workout.Sport, spoken, workout.Time]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @S["Watch.Create"]</button>
+}
+</form>
+}
+</li>
+}
+</ul>
+}
+</div>

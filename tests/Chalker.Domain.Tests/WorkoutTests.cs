@@ -82,4 +82,34 @@ public class WorkoutTests
 
         Assert.Equal(kept, workout.HeartRateSource);
     }
+
+    [Fact]
+    public void Linking_takes_one_session_and_unlinking_keeps_it_from_being_proposed_again_to_it()
+    {
+        var workout = Workout.Receive("polar", "Xk3aP0", "strength_training", Start, 3120, 148, 184, null);
+        var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+        workout.Dismiss(first);
+
+        Assert.True(workout.Link(first));
+        Assert.Equal((first, (Guid?)null), (workout.SessionId, workout.DismissedSessionId));
+        Assert.False(workout.Link(second));
+        workout.Dismiss(second);
+        Assert.Equal((first, (Guid?)null), (workout.SessionId, workout.DismissedSessionId));
+
+        Assert.True(workout.Unlink());
+        Assert.Equal(((Guid?)null, first), (workout.SessionId, workout.DismissedSessionId));
+        Assert.False(workout.Unlink());
+    }
+
+    [Theory]
+    [InlineData("running", true)]
+    [InlineData("rowing_machine", true)]
+    [InlineData("indoor_cycling", true)]
+    [InlineData("pool_swimming", true)]
+    [InlineData("walking", true)]
+    [InlineData("strength_training", false)]
+    [InlineData("generic", false)]
+    [InlineData("other", false)]
+    public void Only_a_run_a_row_a_ride_a_swim_or_a_walk_is_cardio(string sport, bool cardio) =>
+        Assert.Equal(cardio, Workout.Receive("polar", "Xk3aP0", sport, Start, 1800, null, null, null).IsCardio);
 }
