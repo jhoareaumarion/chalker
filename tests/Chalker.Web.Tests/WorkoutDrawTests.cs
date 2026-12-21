@@ -56,7 +56,7 @@ public class WorkoutDrawTests(PostgresServer postgres) : IAsyncLifetime
         _app.Time.Advance(TimeSpan.FromHours(1));
         await Pass();
         Assert.Single(await Workouts());
-        Assert.DoesNotContain(_app.Logs.Lines, l => l.Contains("151", StringComparison.Ordinal) || l.Contains("184", StringComparison.Ordinal));
+        Assert.Empty(LoggedValues.Stating(_app.Logs.Lines, "151", "184"));
     }
 
     [Fact]
