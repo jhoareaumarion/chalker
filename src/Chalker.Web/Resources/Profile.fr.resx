@@ -462,6 +462,72 @@
   <data name="Apps.Title" xml:space="preserve">
     <value>Applis et appareils</value>
   </data>
+  <data name="Weight.Summary.Withings" xml:space="preserve">
+    <value>{0} kg · {1} · Withings</value>
+  </data>
+  <data name="WeighIn.Hint" xml:space="preserve">
+    <value>Une pesée Withings se corrige chez Withings, dans les 7 jours. Supprimée là-bas, elle reste ici : supprime-la aussi dans Chalker.</value>
+  </data>
+  <data name="WeighIn.Delete.Name" xml:space="preserve">
+    <value>Supprimer la pesée Withings du {0} à {1}, {2} kg</value>
+  </data>
+  <data name="WeighIn.Delete" xml:space="preserve">
+    <value>Supprimer cette pesée</value>
+  </data>
+  <data name="WeighIn.Delete.Title" xml:space="preserve">
+    <value>Supprimer cette pesée ?</value>
+  </data>
+  <data name="WeighIn.Delete.Warning" xml:space="preserve">
+    <value>La suppression est définitive : la pesée ne reviendra pas à la prochaine synchro. Elle n'est pas supprimée chez Withings.</value>
+  </data>
+  <data name="WeighIn.At" xml:space="preserve">
+    <value>{0} à {1}</value>
+  </data>
+  <data name="WeighIn.Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="Composition.Title" xml:space="preserve">
+    <value>Composition</value>
+  </data>
+  <data name="Composition.Summary" xml:space="preserve">
+    <value>Masse grasse {0} kg · masse musculaire {1} kg</value>
+  </data>
+  <data name="Composition.Summary.Fat" xml:space="preserve">
+    <value>Masse grasse {0} kg</value>
+  </data>
+  <data name="Composition.Summary.Muscle" xml:space="preserve">
+    <value>Masse musculaire {0} kg</value>
+  </data>
+  <data name="Composition.Estimate" xml:space="preserve">
+    <value>Ces valeurs sont des estimations de ta balance, pas des mesures exactes. Leur évolution en dit plus qu'une pesée seule.</value>
+  </data>
+  <data name="Composition.Last" xml:space="preserve">
+    <value>Dernière pesée</value>
+  </data>
+  <data name="Composition.Fat" xml:space="preserve">
+    <value>Masse grasse</value>
+  </data>
+  <data name="Composition.Muscle" xml:space="preserve">
+    <value>Masse musculaire</value>
+  </data>
+  <data name="Composition.Percent" xml:space="preserve">
+    <value>{0} % du poids</value>
+  </data>
+  <data name="Composition.Days" xml:space="preserve">
+    <value>90 derniers jours</value>
+  </data>
+  <data name="Composition.Chart.Title" xml:space="preserve">
+    <value>{0}, en kg</value>
+  </data>
+  <data name="Composition.Chart.Description" xml:space="preserve">
+    <value>{0} du {1} au {2} : de {3} à {4} kg.</value>
+  </data>
+  <data name="Composition.All" xml:space="preserve">
+    <value>Toutes les valeurs</value>
+  </data>
+  <data name="Composition.Table" xml:space="preserve">
+    <value>Masse grasse et masse musculaire des 90 derniers jours</value>
+  </data>
   <data name="Apps.Add" xml:space="preserve">
     <value>Connecter une appli ou un appareil</value>
   </data>

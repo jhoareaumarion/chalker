@@ -24,6 +24,6 @@ internal sealed record MeasureField(string Key, string? Value, int Min, int Max,
     public static MeasureField Weight(string? value, bool first, string? error = null) =>
         new("Weight", value, Domain.BodyWeightInput.MinKg, Domain.BodyWeightInput.MaxKg, 70, error, first ? FirstWeights : null);
 
-    /// <summary>A weight as it is written in a field or a list: « 74,5 », « 75 ».</summary>
-    public static string Kg(decimal kg) => kg.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
+    /// <summary>A weight as it is written in a field or a list: « 74,5 », « 75 », « 74,52 » for a received one; empty for none.</summary>
+    public static string Kg(decimal? kg) => kg?.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture) ?? "";
 }

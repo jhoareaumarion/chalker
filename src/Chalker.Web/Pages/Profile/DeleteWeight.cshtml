@@ -3,23 +3,44 @@
 @inject IStringLocalizer<Profile> T
 @inject IStringLocalizer<Common> Common
 @{
-    ViewData["Title"] = T["Weight.Delete"].Value;
+    var weight = Model.Weight;
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    // A received weigh-in has no page to correct it: going back leads to the history (#833).
+    var back = weight.Received ? "/profile/weight" : $"/profile/weight/{weight.Id}/edit";
+    ViewData["Title"] = T[weight.Received ? "WeighIn.Delete" : "Weight.Delete"].Value;
     ViewData["Nav"] = "profile";
 }
 <form method="post" class="stack-lg">
 <div class="back-title">
-<partial name="_Back" model='$"/profile/weight/{Model.Weight.Id}/edit"' />
-<h1>@T["Weight.Delete.Title"]</h1>
+<partial name="_Back" model="back" />
+<h1>@T[weight.Received ? "WeighIn.Delete.Title" : "Weight.Delete.Title"]</h1>
 </div>
 <div class="card">
 <dl class="dl">
-<dt>@T["Weight.Label"]</dt><dd class="num">@T["Weight.Kg", MeasureField.Kg(Model.Weight.WeightKg)]</dd>
-<dt>@T["Weight.Date"]</dt><dd>@Model.Weight.MeasuredOn.ToString(Common["Date.Long"], System.Globalization.CultureInfo.CurrentCulture)</dd>
+<dt>@T["Weight.Label"]</dt><dd class="num">@T["Weight.Kg", MeasureField.Kg(weight.WeightKg)]</dd>
+@if (weight.Received)
+{
+    if (weight.FatMassKg is { } fat)
+    {
+<dt>@T["Composition.Fat"]</dt><dd class="num">@T["Weight.Kg", MeasureField.Kg(fat)]</dd>
+    }
+
+    if (weight.MuscleMassKg is { } muscle)
+    {
+<dt>@T["Composition.Muscle"]</dt><dd class="num">@T["Weight.Kg", MeasureField.Kg(muscle)]</dd>
+    }
+<dt>@T["Weight.Date"]</dt><dd>@T["WeighIn.At", weight.MeasuredOn.ToString(Common["Date.Long"], culture), weight.MeasuredAt?.ToString("HH:mm", culture) ?? ""]</dd>
+<dt>@T["WeighIn.Source"]</dt><dd>@T["Withings.Name"]</dd>
+}
+else
+{
+<dt>@T["Weight.Date"]</dt><dd>@weight.MeasuredOn.ToString(Common["Date.Long"], culture)</dd>
+}
 </dl>
 </div>
-<div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T["Weight.Delete.Warning"]</p></div>
+<div class="alert alert-warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><p class="alert-body">@T[weight.Received ? "WeighIn.Delete.Warning" : "Weight.Delete.Warning"]</p></div>
 <div class="actionbar">
-<a class="btn btn-ghost" href="/profile/weight/@Model.Weight.Id/edit">@T["Reset.Cancel"]</a>
+<a class="btn btn-ghost" href="@back">@T["Reset.Cancel"]</a>
 <button type="submit" class="btn btn-danger-solid"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Weight.Delete.Submit"]</button>
 </div>
 </form>

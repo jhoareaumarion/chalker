@@ -129,6 +129,6 @@ public class StartProfileTests(PostgresServer postgres) : IAsyncLifetime
         var db = scope.ServiceProvider.GetRequiredService<ChalkerDbContext>();
         var cancel = TestContext.Current.CancellationToken;
         var weights = await db.BodyWeights.IgnoreQueryFilters().AsNoTracking().OrderBy(w => w.MeasuredOn).ToListAsync(cancel);
-        return (await db.Athletes.Select(a => a.HeightCm).SingleAsync(cancel), [.. weights.Select(w => (w.WeightKg, w.MeasuredOn))]);
+        return (await db.Athletes.Select(a => a.HeightCm).SingleAsync(cancel), [.. weights.Select(w => (w.WeightKg!.Value, w.MeasuredOn))]);
     }
 }

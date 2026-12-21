@@ -288,11 +288,28 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
 
         modelBuilder.Entity<BodyWeight>(weight =>
         {
-            weight.ToTable("body_weights", t => t.HasCheckConstraint("ck_body_weights_weight", $"weight_kg between {BodyWeightInput.MinKg} and {BodyWeightInput.MaxKg}"));
+            weight.ToTable("body_weights", t =>
+            {
+                t.HasCheckConstraint("ck_body_weights_weight", $"weight_kg between {BodyWeightInput.MinKg} and {BodyWeightInput.MaxKg}");
+                t.HasCheckConstraint("ck_body_weights_fat_mass", $"fat_mass_kg between 0 and {BodyWeightInput.MaxKg}");
+                t.HasCheckConstraint("ck_body_weights_muscle_mass", $"muscle_mass_kg between 0 and {BodyWeightInput.MaxKg}");
+                t.HasCheckConstraint("ck_body_weights_source", $"source in ('{BodyWeight.Withings}')");
+                // A typed weight always has a weight, and nothing received (ADR 0058).
+                t.HasCheckConstraint("ck_body_weights_typed", "source is not null or (weight_kg is not null and source_at is null and fat_mass_kg is null and muscle_mass_kg is null)");
+                t.HasCheckConstraint("ck_body_weights_received", "source is null or source_at is not null");
+                // A received weigh-in deleted in Chalker keeps no value.
+                t.HasCheckConstraint("ck_body_weights_deleted", "weight_kg is not null or (fat_mass_kg is null and muscle_mass_kg is null)");
+            });
             weight.Property(w => w.Id).ValueGeneratedNever();
             weight.Property(w => w.WeightKg).HasPrecision(5, 2);
+            weight.Property(w => w.FatMassKg).HasPrecision(5, 2);
+            weight.Property(w => w.MuscleMassKg).HasPrecision(5, 2);
+            weight.Property(w => w.Source).HasMaxLength(16);
             weight.HasOne<Athlete>().WithMany().HasForeignKey(w => w.AthleteId).OnDelete(DeleteBehavior.Restrict);
-            weight.HasIndex(w => new { w.AthleteId, w.MeasuredOn }).IsUnique();
+            // One typed weight a day; received weigh-ins are not counted (ADR 0058).
+            weight.HasIndex(w => new { w.AthleteId, w.MeasuredOn }).IsUnique().HasFilter("source is null");
+            // A weigh-in is received once: two pods reading at once add it once.
+            weight.HasIndex(w => new { w.AthleteId, w.Source, w.SourceAt }).IsUnique();
             weight.HasQueryFilter(OwnershipFilter, w => w.AthleteId == CurrentAthleteId);
         });
 

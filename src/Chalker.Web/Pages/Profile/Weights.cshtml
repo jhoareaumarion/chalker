@@ -18,12 +18,25 @@
 <div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><p class="alert-body">@message</p></div>
 }
 <p><span class="muted">@T["Weight.Last"]</span> <strong class="num">@T["Weight.KgOn", MeasureField.Kg(Model.Weights[0].WeightKg), Day(Model.Weights[0].MeasuredOn)]</strong></p>
+@if (Model.AnyReceived)
+{
+<p class="muted small">@T["WeighIn.Hint"]</p>
+}
 <ul class="list">
 @for (var i = 0; i < Model.Weights.Count; i++)
 {
 var weight = Model.Weights[i];
 var kg = MeasureField.Kg(weight.WeightKg);
+if (weight.Received)
+{
+    @* A weigh-in received from Withings (#833): its time, and « Supprimer » since it is corrected at Withings. *@
+    var time = weight.MeasuredAt?.ToString("HH:mm", culture) ?? "";
+<li class="record" id="w-@(i + 1)"><p class="record-load">@T["Weight.Kg", kg]</p><p class="num nowrap">@Day(weight.MeasuredOn)</p><p class="record-note"><span class="tag">@T["Withings.Name"]</span> <span class="muted small num">@time</span></p><a class="text-link" href="/profile/weight/@weight.Id/delete" aria-label="@T["WeighIn.Delete.Name", Day(weight.MeasuredOn), time, kg]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trash"/></svg> @T["Weight.Delete.Submit"]</a></li>
+}
+else
+{
 <li class="record" id="w-@(i + 1)"><p class="record-load">@T["Weight.Kg", kg]</p><p class="num nowrap">@Day(weight.MeasuredOn)</p><p class="record-note"></p><a class="text-link" href="/profile/weight/@weight.Id/edit" aria-label="@T["Weight.Correct.Name", Day(weight.MeasuredOn), kg]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> @T["Weight.Correct"]</a></li>
+}
 }
 </ul>
 @if (Model.HasMore)

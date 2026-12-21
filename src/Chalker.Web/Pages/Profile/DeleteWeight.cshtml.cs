@@ -6,8 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Chalker.Web.Pages.Profile;
 
-/// <summary>Deletes one of my weights after confirmation (#828). Another athlete's weight is not found (ADR 0005).</summary>
-internal sealed class DeleteWeightModel(ChalkerDbContext db) : PageModel
+/// <summary>
+/// Deletes one of my weights after confirmation (#828). A weigh-in received from Withings keeps its row without its
+/// values, so that the next read does not bring it back (#833, ADR 0058). Another athlete's weight is not found (ADR 0005).
+/// </summary>
+internal sealed class DeleteWeightModel(ChalkerDbContext db, Clock clock) : PageModel
 {
     public BodyWeight Weight { get; private set; } = null!;
 
@@ -20,14 +23,22 @@ internal sealed class DeleteWeightModel(ChalkerDbContext db) : PageModel
             return NotFound();
         }
 
-        db.BodyWeights.Remove(Weight);
+        if (Weight.Received)
+        {
+            Weight.Forget(await clock.Now());
+        }
+        else
+        {
+            db.BodyWeights.Remove(Weight);
+        }
+
         await db.SaveChangesAsync();
-        return await db.BodyWeights.AnyAsync() ? Redirect("/profile/weight?deleted=true") : Redirect("/profile?weightDeleted=true");
+        return await db.BodyWeights.AnyAsync(w => w.WeightKg != null) ? Redirect("/profile/weight?deleted=true") : Redirect("/profile?weightDeleted=true");
     }
 
     private async Task<bool> Find(Guid id)
     {
-        Weight = (await db.BodyWeights.SingleOrDefaultAsync(w => w.Id == id))!;
+        Weight = (await db.BodyWeights.SingleOrDefaultAsync(w => w.Id == id && w.WeightKg != null))!;
         return Weight is not null;
     }
 }

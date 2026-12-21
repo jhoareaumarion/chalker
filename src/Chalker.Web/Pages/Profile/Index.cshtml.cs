@@ -73,8 +73,11 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
 
     public short? HeightCm { get; private set; }
 
-    /// <summary>The latest weight (#828); null when none was given.</summary>
+    /// <summary>The latest weight (#828), typed or received (#833); null when there is none.</summary>
     public BodyWeight? LastWeight { get; private set; }
+
+    /// <summary>The latest weigh-in that brought a body composition (#833); null when none did, and the row is not shown.</summary>
+    public BodyWeight? Composition { get; private set; }
 
     /// <summary>Which settings page has just saved, if one has.</summary>
     [BindProperty(SupportsGet = true)]
@@ -129,7 +132,8 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, ChalkerSettin
         Sex = athlete.Sex;
         WeeklyTarget = athlete.WeeklyTarget;
         HeightCm = athlete.HeightCm;
-        LastWeight = await Db.BodyWeights.AsNoTracking().OrderByDescending(w => w.MeasuredOn).FirstOrDefaultAsync();
+        LastWeight = await WeightsModel.NewestFirst(Db.BodyWeights.AsNoTracking()).FirstOrDefaultAsync();
+        Composition = await CompositionModel.Latest(Db).FirstOrDefaultAsync();
         return Page();
     }
 

@@ -51,8 +51,13 @@
 <ul class="list">
 <li><partial name="_SettingsRow" model='new SettingsRow("/profile/height", T["Height.Label"].Value, Model.HeightCm is { } cm ? T["Height.Cm", cm].Value : T["Body.None"].Value)' /></li>
 <li><partial name="_SettingsRow" model='Model.LastWeight is { } last
-    ? new SettingsRow("/profile/weight", T["Weight.Label"].Value, T["Weight.Summary", MeasureField.Kg(last.WeightKg), last.MeasuredOn.ToString(Common["Date.Short"], culture)].Value)
+    ? new SettingsRow("/profile/weight", T["Weight.Label"].Value, T[last.Received ? "Weight.Summary.Withings" : "Weight.Summary", MeasureField.Kg(last.WeightKg), last.MeasuredOn.ToString(Common["Date.Short"], culture)].Value)
     : new SettingsRow("/profile/weight/new", T["Weight.Label"].Value, T["Body.None"].Value)' /></li>
+@if (Model.Composition is { } composition)
+{
+@* Once a weigh-in brought a body composition (#833): the values of the latest that has one. *@
+<li><partial name="_SettingsRow" model='new SettingsRow("/profile/composition", T["Composition.Title"].Value, CompositionModel.Summary(composition, T))' /></li>
+}
 </ul>
 <p class="muted small">@T["Body.Private"]</p>
 </section>

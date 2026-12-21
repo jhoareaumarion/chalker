@@ -28,7 +28,8 @@ internal sealed class NewWeightModel(ChalkerDbContext db, Clock clock) : WeightF
 
     private async Task<decimal?> Last()
     {
-        var last = await Db.BodyWeights.OrderByDescending(w => w.MeasuredOn).Select(w => (decimal?)w.WeightKg).FirstOrDefaultAsync();
+        // A received weigh-in is not proposed: its 2 decimals are more than a typed weight takes (ADR 0058).
+        var last = await WeightsModel.NewestFirst(WeightsModel.Typed(Db.BodyWeights)).Select(w => w.WeightKg).FirstOrDefaultAsync();
         First = last is null;
         return last;
     }

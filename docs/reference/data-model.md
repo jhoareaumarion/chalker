@@ -291,19 +291,27 @@ Unique: (`athlete_id`, `skill_key`). Only the current level is kept, with its da
 
 ### `body_weights`
 
-The athlete's weights ([ADR 0057](../explanation/adr/0057-body-measurements.md)).
+The athlete's weights, typed ([ADR 0057](../explanation/adr/0057-body-measurements.md)) or received from Withings through Open Wearables (#833, [ADR 0058](../explanation/adr/0058-withings-through-open-wearables.md)).
 
 | Column | Type | Rule |
 | --- | --- | --- |
 | `id` | uuid | primary key |
 | `athlete_id` | uuid | not null |
-| `weight_kg` | numeric(5,2) | not null; 20 to 300; a weight typed by the athlete has one decimal at most |
-| `measured_on` | date | not null; not in the future, in the athlete's time zone |
-| `measured_at` | time | null; wall-clock time. A weight typed for today takes the current time, one typed for a past day has none |
+| `weight_kg` | numeric(5,2) | 20 to 300; a weight typed by the athlete has one decimal at most, a received one two. Null only for a received weigh-in the athlete deleted |
+| `measured_on` | date | not null; not in the future, in the athlete's time zone. Received: the day on the scale's clock (the instant plus its `zone_offset`) |
+| `measured_at` | time | null; wall-clock time. A weight typed for today takes the current time, one typed for a past day has none; a received one has the time of the scale, to the second |
+| `source` | varchar(16) | null for a typed weight; `withings` for a received one |
+| `source_at` | timestamptz | null for a typed weight; the instant of a received weigh-in, by which the next read recognises it |
+| `fat_mass_kg` | numeric(5,2) | null; 0 to 300; received only, never typed. The fat percentage is worked out from it and the weight, never stored |
+| `muscle_mass_kg` | numeric(5,2) | null; 0 to 300; received only, never typed |
 | `created_at` | timestamptz | not null |
 | `updated_at` | timestamptz | not null |
 
-Unique: (`athlete_id`, `measured_on`): another weight typed for the same day takes its place.
+Unique: (`athlete_id`, `measured_on`) where `source` is null: another weight typed for the same day takes its place, and received weigh-ins are not counted; (`athlete_id`, `source`, `source_at`): a weigh-in is received once, even by two pods reading at once.
+
+Checks: a typed weight has a weight and nothing received (no `source_at`, no composition); a received one has `source_at`; a row without weight has no composition.
+
+A received weigh-in deleted in Chalker keeps its row with `source`, `source_at` and its day, without `weight_kg`, `fat_mass_kg` and `muscle_mass_kg`: the next read finds it and does not add it again. It is shown nowhere. The reset deletes it with the others.
 
 ### `push_subscriptions`
 
