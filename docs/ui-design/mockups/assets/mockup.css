@@ -139,3 +139,33 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .mock-dialog-modal { position: fixed; inset: 0; z-index: calc(var(--z-nav) + 2); margin: auto; height: fit-content; max-height: calc(100dvh - 2 * var(--s4)); overflow-y: auto; }
 
 /* #769: one row per set of a movement, typed in place; three rows of figures fit at 360 px. */
+
+/* M38 (#878): a watch workout on a done session. Proposed, not in the design system yet;
+   the stories of #864 move what is kept into chalker.css with its specimens. */
+/* The five heart-rate zones behind the graph: one ink, darker for a higher zone. */
+.hr-band { fill: var(--ink); }
+.hr-band-1 { opacity: 0.03; }
+.hr-band-2 { opacity: 0.06; }
+.hr-band-3 { opacity: 0.09; }
+.hr-band-4 { opacity: 0.13; }
+.hr-band-5 { opacity: 0.18; }
+/* The figures of the « Montre » card, two per row at every width. */
+.watch-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin: 0; }
+.watch-figures dt { font-size: var(--text-sm); color: var(--ink-2); }
+.watch-figures dd { margin: 0; }
+.watch-big { font-family: var(--font-display); font-weight: 700; font-size: var(--display-md); line-height: var(--lh-num); }
+/* Time per zone: name and range, a bar, the minutes. */
+.zone-list { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s2) var(--s3); align-items: center; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.zone-list > li { display: contents; }
+.zone-name { white-space: nowrap; }
+.zone-bar { display: block; width: 100%; height: 0.625rem; }
+.zone-bar rect { fill: var(--ink); }
+.hr-bar-1 { opacity: 0.35; }
+.hr-bar-2 { opacity: 0.5; }
+.hr-bar-3 { opacity: 0.65; }
+.hr-bar-4 { opacity: 0.8; }
+.hr-bar-5 { opacity: 1; }
+/* The suggestion on a session card: an inset above the card's link, as its chips. */
+.watch-offer { position: relative; z-index: 1; padding: var(--s2) var(--s3); border: var(--border) solid var(--line-soft); border-radius: var(--radius-sm); background: var(--bg); }
+.watch-offer .btn-row { flex-direction: row; }
+.watch-offer .btn-row > .btn { flex: none; white-space: nowrap; }

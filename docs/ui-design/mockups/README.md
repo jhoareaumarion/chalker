@@ -295,6 +295,17 @@ ADR 0056, mockup #820. A PR session, a Renfo Haltéro and a Renfo Skill open on 
 | `proposee-date.html` | The date: A past date: refused, or the session is done. | #821, #822 |
 | `proposee-rien.html` | Nothing to propose: Nothing can be done in the place. | #822 |
 
+### A watch workout on a done session
+
+Proposal #864, mockup #878. The buttons at the top of a page switch its states. The few new styles (zone bands and bars, the figures, the suggestion inset) are in `assets/mockup.css` until the stories move what is kept into the design system.
+
+| File | What it shows | Issues |
+| --- | --- | --- |
+| `montre-seance.html` | The session page: the « Montre » card (times, load = RPE × duration, dose cardio = Edwards’ TRIMP, heart-rate graph with its zones, time per zone, distance and pace for cardio, the source, « Dissocier »); the suggestion; « Associer une séance Polar »; without a watch. | #878 |
+| `montre-carte.html` | The session card: the suggestion with « Associer » and « Ignorer », the line of a linked session, nothing. | #878 |
+| `montre-a-associer.html` | The workouts not linked of the last 30 days: « Associer », « Créer une séance » from a cardio workout; empty. | #878 |
+| `montre-fin-run.html` | The run’s summary: a matching workout ticked, not arrived yet, without a watch. | #878 |
+
 ### Planned WODs
 
 ADR 0049, mockup #644: their cards, their validation and their run.
