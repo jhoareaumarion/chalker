@@ -202,3 +202,7 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .anchor-bar a { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 var(--s1); border-bottom: 3px solid transparent; color: var(--ink-2); font-weight: 600; text-decoration: none; }
 .anchor-bar a[aria-current="true"] { color: var(--ink); border-bottom-color: var(--ink); }
 .anchor-target { scroll-margin-top: calc(var(--tap) + var(--s5)); }
+/* The « Effort » section of a done session: the RPE with its word, then what the watch adds, under a hairline. */
+.effort-rpe { display: flex; align-items: center; gap: var(--s2); font-weight: 600; }
+.effort-watch { padding-top: var(--s3); border-top: var(--border) solid var(--line-soft); }
+.watch-figures > :only-child { grid-column: 1 / -1; }
