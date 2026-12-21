@@ -84,6 +84,7 @@ internal sealed class ResetModel(ChalkerDbContext db, SkillCatalogue skills, Cha
             await db.Sessions.Where(s => s.AthleteId == athleteId).ExecuteDeleteAsync();
             await db.SkillAchievements.Where(a => a.AthleteId == athleteId).ExecuteDeleteAsync();
             await db.BodyWeights.Where(w => w.AthleteId == athleteId).ExecuteDeleteAsync();
+            await db.WearableRecords.Where(r => r.AthleteId == athleteId).ExecuteDeleteAsync();
             await db.PushSubscriptions.Where(s => s.AthleteId == athleteId).ExecuteDeleteAsync();
             await db.AppliedOperations.Where(o => o.AthleteId == athleteId).ExecuteDeleteAsync();
             // The movements they added stay in the shared catalogue, without an author.

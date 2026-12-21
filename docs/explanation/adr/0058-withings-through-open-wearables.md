@@ -1,8 +1,8 @@
 # 0058. Withings is connected through Open Wearables, whose users Chalker manages
 
-- Status: accepted by the owner on 2026-12-20, by merging its pull request; amended the same day by the owner (#831): Withings returns to Chalker, which always ends on Profil, and the height is not received; amended on 2026-12-21 by #862: Polar is connected the same way (section « Polar »)
+- Status: accepted by the owner on 2026-12-20, by merging its pull request; amended the same day by the owner (#831): Withings returns to Chalker, which always ends on Profil, and the height is not received; amended on 2026-12-21 by #862: Polar is connected the same way (section « Polar »); amended on 2026-12-21 by #877: the raw Polar workouts and nights are archived (section « Polar archive »)
 - Date: 2026-12-20
-- Issues: #829, for #830, #831, #832 and #833 (epic #825); #861 and #862 for Polar (epic #863)
+- Issues: #829, for #830, #831, #832 and #833 (epic #825); #861 and #862 for Polar (epic #863); #877 (epic #865)
 - Amends: [0057](0057-body-measurements.md) ("height and weight only", the received height, how a received weight is recognised, and what happens to one deleted at the source)
 - Builds on: [0005](0005-per-athlete-isolation.md), [0012](0012-daily-database-dump.md), [0031](0031-planned-session-reminders.md), [0043](0043-time-zone-per-athlete.md)
 
@@ -74,10 +74,18 @@ Polar is connected and disconnected as Withings, with the same Open Wearables us
 
 - **One access, not narrowed.** Polar AccessLink has a single scope, `accesslink.read_all`: Open Wearables collects workouts, sleep, nightly recharge, continuous heart rate, daily activity and cardio load. Polar gives only the last 30 days of workouts (28 of sleep), which is why Polar is connected before Chalker uses it.
 - **Registered at Polar.** On the callback, Open Wearables registers the user at AccessLink. Deleting its Polar data (« Déconnecter Polar ») or the user (« Réinitialiser mon compte ») deregisters it there first, which withdraws the access. It is best effort: if Polar does not answer, Open Wearables still revokes the connection on its side. Profil therefore says that the access can be checked and withdrawn in the settings of the Polar Flow account.
-- **Disconnecting deletes the collected Polar data**, as for Withings, but nothing of Polar was received in Chalker, so nothing stays.
+- **Disconnecting deletes the collected Polar data**, as for Withings. Since #877, what Chalker archived stays (below).
 - **Its own column and cookie.** `athletes.polar_connected_at` tells a lost access from a disconnection, as `withings_connected_at`. The consent cookie is one per app, with its own Data Protection purpose: a `state` given for Withings connects nothing for Polar. `form-action` also allows `https://flow.polar.com` and `https://auth.polar.com`: the first redirects to the second, and the browser checks every redirect against `form-action`.
 
 The connection code takes the app as a parameter (`WearableApp`) rather than being copied: the two flows are the same calls with another provider name. Reading stays per app, as decided above: what a Polar workout brings to a session is the decision of M38.
+
+## Polar archive (#877)
+
+Amended on 2026-12-21, before M38's ADR ([#864](https://github.com/jhoareaumarion/chalker/issues/864)), at the owner's request: without it, data would be lost while M38 is decided. Polar keeps 30 days of workouts and 28 of nights; Open Wearables keeps nights and a workout's summary but drops its zones, heart rate samples and RR intervals, which only its pass-through gives within those 30 days; and « Déconnecter Polar » deletes the athlete's Polar data in Open Wearables.
+
+So Chalker archives raw, in `wearable_records`, as they arrive: each Polar workout once, with its samples and zones and **never its route** (no GPS trace is kept); each night of the last 30 days, with the heart rate, RMSSD and breathing rate of the night, read again during its first 3 days. A task inside the application, as the Withings sync, does it every hour; one athlete's failure stops neither the others nor the application, and a first pass catches up what Polar still gives. Nothing is shown or counted from it: M38 decides. What was archived stays after « Déconnecter Polar », as the weigh-ins received from Withings; « Réinitialiser mon compte » deletes it. Profil now says so on disconnecting. No value is logged, only counts.
+
+The table carries a provider column, so that another provider can be archived the same way; only `polar` is allowed today.
 
 ## Security and privacy
 
