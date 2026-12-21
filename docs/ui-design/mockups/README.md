@@ -319,6 +319,14 @@ Proposal #864, mockup #878. The buttons at the top of a page switch its states. 
 | `seance-duree.html` | The duration of a done session where the rating is asked (« Noter l’effort », end of a run, correction): the duration that counts and where it comes from; the watch offers its value beside a typed one, never replacing it; without one; then « durée saisie » in « Effort ». | #905 |
 | `seance-duree-roue.html` | The short page of the duration: the M31 wheel in minutes, from the run’s, the watch’s, or none. | #905 |
 
+### Preparing a session
+
+ADR 0061 section 5, mockup #908. The suggestion of the personal bands from the nights, on « Ta séance » only, and the adjustment it offers before starting; never an alarm.
+
+| File | What it shows | Issues |
+| --- | --- | --- |
+| `preparer-suggestion.html` | « Ta séance », the start screen of a run of today's plan, with « Avant ta séance »: two gauges that read alike: the 7-night mean of the VFC (« 54 ms · −8 % ») against the usual values (56 to 62 ms, an info-blue band), the last night against its usual duration when short; the main button applies the suggestion (« Alléger la séance », « Passer en récup active », « Alléger le WOD »), « Commencer quand même » second; after it, the parts with the old value struck and « Annuler l’ajustement »; nothing to adjust: « Commencer » as today. | #908 |
+
 ### Planned WODs
 
 ADR 0049, mockup #644: their cards, their validation and their run.
