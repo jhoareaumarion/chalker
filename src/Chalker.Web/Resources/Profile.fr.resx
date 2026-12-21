@@ -462,6 +462,9 @@
   <data name="Apps.Title" xml:space="preserve">
     <value>Applis et appareils</value>
   </data>
+  <data name="Apps.Add" xml:space="preserve">
+    <value>Connecter une appli ou un appareil</value>
+  </data>
   <data name="Withings.Name" xml:space="preserve">
     <value>Withings</value>
   </data>
