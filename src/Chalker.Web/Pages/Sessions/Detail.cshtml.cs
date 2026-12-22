@@ -14,7 +14,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// list leads here; going back returns to the list at the session's card. Another athlete's session is not found
 /// (ADR 0005).
 /// </summary>
-internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, BenchmarkCatalogue benchmarks, ChalkerSettings settings, PartText partText, IStringLocalizer<Resources.Sessions> text) : PageModel
+internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, BenchmarkCatalogue benchmarks, ChalkerSettings settings, PartText partText, PolarCheck check, IStringLocalizer<Resources.Sessions> text) : PageModel
 {
     public IndexModel.Row Row { get; private set; } = null!;
 
@@ -88,6 +88,13 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
         if (Watch is not null && await db.ProposedWorkout(sessionId, zone) is { } proposed)
         {
             Proposed = WorkoutView.Of(proposed, zone, text);
+        }
+
+        // #903: nothing linked nor proposed, its workout may not have arrived yet. Checked for the next view, without
+        // slowing this one.
+        if (Watch is not null && Proposed is null && IndexModel.MayAwaitWorkout(Row, Today))
+        {
+            check.Open(User.AthleteId()!.Value);
         }
     }
 

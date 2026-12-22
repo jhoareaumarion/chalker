@@ -3165,6 +3165,24 @@
   <data name="Watch.Link.Open" xml:space="preserve">
     <value>Associer une séance {0}</value>
   </data>
+  <data name="Run.Watch.Sync.polar" xml:space="preserve">
+    <value>Synchronise ta montre avec Polar Flow, puis cherche ta séance.</value>
+  </data>
+  <data name="Run.Watch.Search" xml:space="preserve">
+    <value>Chercher ma séance {0}</value>
+  </data>
+  <data name="Run.Watch.Searching" xml:space="preserve">
+    <value>Recherche auprès de {0}…</value>
+  </data>
+  <data name="Run.Watch.Found" xml:space="preserve">
+    <value>Associer la séance {0} de {1}, {2} min</value>
+  </data>
+  <data name="Run.Watch.NotYet" xml:space="preserve">
+    <value>Pas encore là. Réessaie dans un instant, ou associe-la plus tard depuis la carte de la séance.</value>
+  </data>
+  <data name="Run.Watch.Retry" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
   <data name="Watch.Block" xml:space="preserve">
     <value>Montre</value>
   </data>

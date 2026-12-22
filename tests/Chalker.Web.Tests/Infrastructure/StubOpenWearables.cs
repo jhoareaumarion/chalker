@@ -171,6 +171,9 @@ public sealed class StubOpenWearables : HttpMessageHandler
     /// <summary>The address the callback redirects to on success; null redirects to the redirect_uri given at authorize.</summary>
     public string? RedirectUri { get; private set; }
 
+    /// <summary>Awaited before each answer: an Open Wearables, or a Polar, that is slow to answer (#903).</summary>
+    public Func<Task>? Delay { get; set; }
+
     public void Clear() => _requests.Clear();
 
     public static HttpResponseMessage Throw() => throw new HttpRequestException("Connection refused");
@@ -182,6 +185,10 @@ public sealed class StubOpenWearables : HttpMessageHandler
         var path = request.RequestUri!.AbsolutePath;
         var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
         _requests.Enqueue(new(request.Method, request.RequestUri.PathAndQuery, body, key));
+        if (Delay is { } delay)
+        {
+            await delay();
+        }
 
         foreach (var (prefix, fault) in Faults)
         {

@@ -1109,6 +1109,48 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
     try { localStorage.removeItem(KEY); } catch { /* nothing was kept */ }
     location.assign(destination);
   });
+  // « Chercher ma séance Polar » (#903, ADR 0061): the server checks Polar at once and answers what the card holds, the
+  // run's workout ticked, or « Pas encore là » with a retry. Offline nothing is offered, and the session is saved as
+  // without a watch; none of it holds « Valider » back.
+  const watch = $('run-watch');
+  if (watch) {
+    const off = document.querySelector('[data-net="off"]');
+    const showWatch = () => {
+      const found = watch.querySelector('input[name=workout]');
+      watch.hidden = !found && (!navigator.onLine || (off !== null && !off.hidden));
+    };
+    for (const event of ['chalker:offline', 'chalker:online']) document.addEventListener(event, showWatch);
+    for (const event of ['offline', 'online']) window.addEventListener(event, showWatch);
+    showWatch();
+    watch.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-watch-search]');
+      if (!button || button.disabled) return;
+      // Before it is disabled, which takes the focus away.
+      const focused = document.activeElement === button;
+      const searching = document.createElement('p');
+      searching.className = 'muted';
+      searching.textContent = button.dataset.searching;
+      watch.querySelector('[data-watch-said]')?.remove();
+      button.closest('.btn-row').before(searching);
+      button.disabled = true;
+      const token = $('run-finish').querySelector('input[name="__RequestVerificationToken"]');
+      let answer = null;
+      try {
+        const response = await fetch(watch.dataset.watch, {
+          method: 'POST',
+          body: new URLSearchParams([[token.name, token.value], ['startedAt', state.started ?? ''], ['endedAt', Date.now()]]),
+          redirect: 'manual',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(15000),
+        });
+        if (response.ok) answer = new DOMParser().parseFromString(await response.text(), 'text/html').body;
+      } catch { /* no answer: « Pas encore là », as when nothing is found */ }
+      watch.replaceChildren(...(answer ?? $('run-watch-later').content.cloneNode(true)).childNodes);
+      if (focused) watch.querySelector('input, button')?.focus();
+      showWatch();
+    });
+  }
+
   $('run-plan').hidden = true;
   root.hidden = false;
   setInterval(tick, 100);
