@@ -34,6 +34,29 @@ public class PrivacyPageTests(PostgresServer postgres) : IAsyncLifetime
             e => Assert.StartsWith("/", e.GetAttribute("src") ?? e.GetAttribute("href"), StringComparison.Ordinal));
     }
 
+    // #990: what Garmin sends, readable before the watch is connected.
+    [Fact]
+    public async Task The_page_describes_Garmin()
+    {
+        var page = await (await _app.CreateBrowser().Get("/privacy")).ReadHtml();
+
+        var card = page.QuerySelectorAll("main .card").Single(c => c.QuerySelector("h3")?.TextContent == "Garmin");
+        Assert.Collection(card.QuerySelectorAll("li"),
+            li => Assert.StartsWith("tes entraînements", li.TextContent, StringComparison.Ordinal),
+            li => Assert.StartsWith("tes nuits", li.TextContent, StringComparison.Ordinal),
+            li => Assert.Equal("à partir de la connexion seulement, rien d'avant", li.TextContent),
+            li => Assert.StartsWith("Open Wearables reçoit et garde aussi", li.TextContent, StringComparison.Ordinal));
+        Assert.Collection(card.QuerySelectorAll("p"),
+            p => Assert.StartsWith("Sur le site de Garmin, tu peux refuser", p.TextContent, StringComparison.Ordinal),
+            p => Assert.Contains("Ni lui ni Chalker ne gardent le tracé.", p.TextContent, StringComparison.Ordinal));
+        var text = page.QuerySelector("main")!.TextContent;
+        Assert.Contains("Withings, Polar et Garmin n'envoient rien", text, StringComparison.Ordinal);
+        Assert.Contains("de Polar ou de Garmin ne se suppriment pas un par un", text, StringComparison.Ordinal);
+        Assert.Contains("de Polar et de Garmin.", text, StringComparison.Ordinal);
+        Assert.Contains("vérifie dans ton compte Garmin Connect", text, StringComparison.Ordinal);
+        Assert.Contains("ce que Withings, Polar, Garmin et les autres services", text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task An_athlete_keeps_the_navigation_and_gets_the_way_back_to_the_profile()
     {

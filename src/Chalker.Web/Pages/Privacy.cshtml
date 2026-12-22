@@ -85,6 +85,17 @@ else
 </ul>
 <p>@T["Apps.Polar.NoRoute"]</p>
 </div>
+<div class="card stack-sm">
+<h3>@T["Apps.Garmin.Title"]</h3>
+<ul class="bullets">
+<li>@T["Apps.Garmin.Workouts"]</li>
+<li>@T["Apps.Garmin.Nights"]</li>
+<li>@T["Apps.Garmin.Since"]</li>
+<li>@T["Apps.Garmin.Others"]</li>
+</ul>
+<p>@T["Apps.Garmin.Refusal"]</p>
+<p>@T["Apps.Garmin.Route"]</p>
+</div>
 <p>@Fill("Apps.HealthData", $"<strong>{Encoder.Encode(T["Apps.HealthData.Strong"].Value)}</strong>")</p>
 </section>
 <section class="stack-sm" aria-labelledby="h-use">
@@ -152,6 +163,7 @@ else
 <li>@T["Delete.Disconnect.Received"]</li>
 <li>@T["Delete.Disconnect.Erased"]</li>
 <li>@T["Delete.Disconnect.Polar"]</li>
+<li>@T["Delete.Disconnect.Garmin"]</li>
 <li>@T["Delete.Disconnect.Withings"]</li>
 </ul>
 <h3>@T["Delete.Reset.Title"]</h3>
