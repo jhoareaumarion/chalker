@@ -1978,8 +1978,11 @@ html:has(.cal) { overflow-anchor: none; }
 .run-fill { fill: none; }
 .run-bubble .is-done .run-fill { fill: currentColor; }
 .run-ring { fill: none; stroke: currentColor; stroke-width: 3; }
-.run-next { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s3); color: var(--ink-2); padding-block: var(--s2); }
+/* What comes next: its detail under its name, which a long detail would crush beside it (#995). */
+.run-next { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--s3); color: var(--ink-2); padding-block: var(--s2); }
 .run-next > * { margin: 0; }
+.run-next > .eyebrow { grid-row: span 2; }
+.run-next > :last-child { grid-column: 2; }
 .run-next-name { font-weight: 700; }
 .part-fold-actions { flex-wrap: wrap; }
 .part-fold-actions .run-offer { flex-basis: 100%; }

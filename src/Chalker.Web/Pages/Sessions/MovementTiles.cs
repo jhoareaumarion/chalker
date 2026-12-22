@@ -6,9 +6,10 @@ namespace Chalker.Web.Pages.Sessions;
 /// <summary>
 /// One movement of a part as its closed card shows it (#402): the figure of the movement, its name, its sets or reps,
 /// and, for a lift with a 1RM, how heavy its heaviest set is against it. A part of a benchmark adds the quantity of the line
-/// (<c>Extra</c>) and marks what it changes against its version (#616).
+/// (<c>Extra</c>) and marks what it changes against its version (#616). <c>Side</c>, « par bras » or « par jambe », has a
+/// line of its own under the sets and reps (#995).
 /// </summary>
-internal sealed record MovementTile(string Name, string Scheme, SetEffortView? Effort, string? Extra = null, bool NameChanged = false, bool SchemeChanged = false, bool ExtraChanged = false);
+internal sealed record MovementTile(string Name, string Scheme, SetEffortView? Effort, string? Extra = null, bool NameChanged = false, bool SchemeChanged = false, bool ExtraChanged = false, string? Side = null);
 
 /// <summary>The tiles of a part, in the order of its movements.</summary>
 internal static class MovementTiles
@@ -50,7 +51,7 @@ internal static class MovementTiles
 
             if (differences is null)
             {
-                return new MovementTile(sets[0].Movement!.Name, scheme, effort);
+                return new MovementTile(sets[0].Movement!.Name, scheme, effort, Side: text.Side(part, sets));
             }
 
             // A line with reps shows its quantity after them; one without already has it in its scheme.

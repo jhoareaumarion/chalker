@@ -33,9 +33,9 @@ public sealed class RenfoBlockTests(PostgresServer postgres) : IAsyncLifetime
 
         Assert.Equal(Blocks, await Stored());
         var page = await (await browser.Get(card)).ReadHtml();
-        Assert.Equal(["3 rounds", "12 DB Row – 22,5 kg", "Plank – 45 s", "Puis 2 rounds", "Push-up – 30 s", "Row erg – 60 s"], Said(page.QuerySelector("main")!));
+        Assert.Equal(["3 rounds", "12 DB Row par bras – 22,5 kg", "Plank – 45 s", "Puis 2 rounds", "Push-up – 30 s", "Row erg – 60 s"], Said(page.QuerySelector("main")!));
         Assert.Equal("Renfo", page.QuerySelector("main .part-kind")!.TextContent.Trim());
-        Assert.Equal(["3 × 12", "3 × 45 s", "2 × 30 s", "2 × 60 s"], await Tiles(browser));
+        Assert.Equal(["3 × 12par bras", "3 × 45 s", "2 × 30 s", "2 × 60 s"], await Tiles(browser));
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed class RenfoBlockTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("4 / null / 1", await StoredTimes());
         var page = await (await browser.Get(card)).ReadHtml();
         Assert.Equal("4× Renfo", page.QuerySelector("main .part-kind")!.TextContent.Trim());
-        Assert.Equal(["12 DB Row – 22,5 kg", "Plank – 45 s", "Push-up – 30 s", "Row erg – 60 s"], Said(page.QuerySelector("main")!));
+        Assert.Equal(["12 DB Row par bras – 22,5 kg", "Plank – 45 s", "Push-up – 30 s", "Row erg – 60 s"], Said(page.QuerySelector("main")!));
         var edit = await (await browser.Get(Html.EditPath(card))).ReadHtml();
         Assert.Null(edit.QuerySelector("#session-form [data-blocks]"));
         Assert.Equal("4", edit.QuerySelector("#p1-times")!.GetAttribute("value"));
@@ -110,8 +110,8 @@ public sealed class RenfoBlockTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("3: db row 12 22.5kg, plank 45s, push-up 30s, row erg 60s", before);
         var page = await (await browser.Get(card)).ReadHtml();
         Assert.Equal("3× Renfo", page.QuerySelector("main .part-kind")!.TextContent.Trim());
-        Assert.Equal(["12 DB Row – 22,5 kg", "Plank – 45 s", "Push-up – 30 s", "Row erg – 60 s"], Said(page.QuerySelector("main")!));
-        Assert.Equal(["12", "45 s", "30 s", "60 s"], await Tiles(browser));
+        Assert.Equal(["12 DB Row par bras – 22,5 kg", "Plank – 45 s", "Push-up – 30 s", "Row erg – 60 s"], Said(page.QuerySelector("main")!));
+        Assert.Equal(["12par bras", "45 s", "30 s", "60 s"], await Tiles(browser));
         var edit = await (await browser.Get(Html.EditPath(card))).ReadHtml();
         Assert.Null(edit.QuerySelector("#session-form [data-blocks], #session-form [data-block]"));
         Assert.Equal("3", edit.QuerySelector("#p1-times")!.GetAttribute("value"));
@@ -231,8 +231,8 @@ public sealed class RenfoBlockTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(LoadedBlocks.Replace("2×12.5kg", "12.5kg", StringComparison.Ordinal), await Stored());
         Assert.Equal(["12.5"], (await Parts()).Single().Movements.SelectMany(m => m.Quantities).Where(q => q.Pair).Select(q => q.Value.ToString("0.##", CultureInfo.InvariantCulture)));
         var page = await (await browser.Get(card)).ReadHtml();
-        Assert.Equal(["3 rounds", "12 DB Row – 22,5 kg", "Plank – 45 s · 10 kg", "DB Row – 30 s · 2×12,5 kg", "Push-up – 40 s · 5 kg", "Puis 2 rounds", "Row erg – 60 s"], Said(page.QuerySelector("main")!));
-        Assert.Equal(["3 × 12", "3 × 45 s · 10 kg", "3 × 30 s · 2×12,5 kg", "3 × 40 s · 5 kg", "2 × 60 s"], await Tiles(browser));
+        Assert.Equal(["3 rounds", "12 DB Row par bras – 22,5 kg", "Plank – 45 s · 10 kg", "DB Row – 30 s · 2×12,5 kg", "Push-up – 40 s · 5 kg", "Puis 2 rounds", "Row erg – 60 s"], Said(page.QuerySelector("main")!));
+        Assert.Equal(["3 × 12par bras", "3 × 45 s · 10 kg", "3 × 30 s · 2×12,5 kg", "3 × 40 s · 5 kg", "2 × 60 s"], await Tiles(browser));
 
         // The form shows the load as the quantity of the line and the time beside it, and gives the same rows back.
         var path = Html.EditPath(card);

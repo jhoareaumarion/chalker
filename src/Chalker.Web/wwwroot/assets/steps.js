@@ -160,7 +160,11 @@ const flow = (() => {
     return alike(each) ? times(each.length, each[0]) : each.join(' · ');
   };
   // « 4 × 10 reps · 17,5 kg ×2 » (« 4 × 10 » on a tile), or « 10 · 8 · 10 · 12 reps · 20 à 40 kg » when the sets differ.
-  const rowsSaid = ({ cols, rows }, dashed, short) => cols.map((unit, c) => {
+  // #995: « par bras » or « par jambe » for a movement of a Renfo done one side after the other, as the page gave it with
+  // the movement; '' for any other. It follows the reps, on a line of its own on a tile.
+  const sideOf = (part, line) => (isRenfo(part) && $(`[data-group] a[data-id="${CSS.escape(line.id ?? '')}"]`)?.dataset.side) || '';
+  const sided = (counted, side, short) => (side ? `${counted}${short ? '\n' : ' '}${side}` : counted);
+  const rowsSaid = ({ cols, rows }, dashed, short, side) => cols.map((unit, c) => {
     const values = rows.map(({ v }) => v[c]);
     const given = values.filter((value) => value !== '');
     if (given.length === 0) return '';
@@ -171,18 +175,19 @@ const flow = (() => {
     }
     const inTime = unit === 's' && given.every((value) => /^\d+$/.test(value));
     // « 21-15-9 », as the page of a benchmark says it.
-    if (dashed && unit === 'reps' && given.length === values.length && !alike(values)) return values.join('-');
+    const beside = unit === 'reps' ? side : '';
+    if (dashed && unit === 'reps' && given.length === values.length && !alike(values)) return sided(values.join('-'), beside, short);
     const measure = (value) => (value === '' ? '–' : inTime ? clock(Number(value)) : value);
-    if (alike(values)) return times(values.length, unit === 'reps' ? (short ? values[0] : reps(Number(values[0]))) : inTime ? measure(values[0]) : `${values[0]} ${unit}`);
-    return `${values.map(measure).join(' · ')}${inTime ? '' : ` ${unit}`}`;
-  }).filter(Boolean).join(' · ');
-  const said = (line, short = false, dashed = false) => (line.rests ? restsSaid(line) : line.rows ? [line.hold ? times(line.rows.length, text.textHold) : '', rowsSaid(line, dashed || short, short)].filter(Boolean).join(' · ') : times(Number(line.series ?? 1), oneSaid(line, short)));
-  const oneSaid = (line, short) => [
-    line.max ? text.textMax : line.count === 's' ? clock(Number(line.seconds)) : line.count === 'reps' ? (short ? line.n : reps(Number(line.n))) : `${line.n} ${line.count}`,
+    if (alike(values)) return sided(times(values.length, unit === 'reps' ? (short ? values[0] : reps(Number(values[0]))) : inTime ? measure(values[0]) : `${values[0]} ${unit}`), beside, short);
+    return sided(`${values.map(measure).join(' · ')}${inTime ? '' : ` ${unit}`}`, beside, short);
+  }).filter(Boolean).join(side && short ? '\n' : ' · ');
+  const said = (line, short = false, dashed = false, side = '') => (line.rests ? restsSaid(line) : line.rows ? [line.hold ? times(line.rows.length, text.textHold) : '', rowsSaid(line, dashed || short, short, side)].filter(Boolean).join(' · ') : times(Number(line.series ?? 1), oneSaid(line, short, side)));
+  const oneSaid = (line, short, side) => [
+    line.max ? text.textMax : line.count === 's' ? clock(Number(line.seconds)) : line.count === 'reps' ? sided(short ? line.n : reps(Number(line.n)), side, short) : `${line.n} ${line.count}`,
     line.load && line.value ? `${line.value} ${loadUnit(line.load)}${line.pair ? ' ×2' : ''}` : '',
     // A movement of a Renfo held for a time, with its load (#746).
     line.count === 's' && line.kg ? `${line.kg} kg${line.kgPair ? ' ×2' : ''}` : '',
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(side && short && line.count === 'reps' ? '\n' : ' · ');
 
   // A time typed as digits (#744): « 13:42 » is 822 seconds, and « 1:75 » 135. Without a cap there is only a time.
   const secondsOf = (time) => {
@@ -472,7 +477,8 @@ const flow = (() => {
     const item = copy(kind);
     draw(item, line);
     $(name, item).textContent = line.rests ? typeName('rest') : line.name;
-    if (note) $(note, item).textContent = words;
+    // The side and the load of a movement done one side after the other have lines of their own on a tile (#995).
+    if (note) $(note, item).replaceChildren(...String(words).split('\n').flatMap((row, i) => (i ? [document.createElement('br'), row] : [row])));
     return item;
   };
 
@@ -782,7 +788,7 @@ const flow = (() => {
     const root = section(at.step);
     const lines = linesOf(at);
     $('[data-lines]', root).replaceChildren(...lines.map((line, i) => {
-      const item = fill('line', line, '.row-title', '.mv-sum', said(line));
+      const item = fill('line', line, '.row-title', '.mv-sum', said(line, false, false, sideOf(part(), line)));
       const menu = $('summary', item);
       menu.setAttribute('aria-label', format(menu.dataset.label, line.name));
       $('[data-edit]', item).addEventListener('click', (event) => {
@@ -881,7 +887,7 @@ const flow = (() => {
       const row = copy('block');
       const rounds = whole(block.rounds, 1, 99);
       $('.row-title', row).textContent = [format(text.textBlock, b + 1), ...(rounds ? [format(rounds === 1 ? text.textBlockOne : text.textBlockOther, rounds)] : [])].join(' · ');
-      $('[data-block-lines]', row).textContent = block.lines.map((line) => `${line.rests ? clock(Number(line.rests[0])) : line.count === 's' ? clock(Number(line.seconds)) : line.count === 'reps' ? line.n : `${line.n} ${line.count}`} ${line.name}`).join(', ');
+      $('[data-block-lines]', row).textContent = block.lines.map((line) => `${line.rests ? clock(Number(line.rests[0])) : line.count === 's' ? clock(Number(line.seconds)) : line.count === 'reps' ? line.n : `${line.n} ${line.count}`} ${[line.name, line.count === 'reps' ? sideOf(part(), line) : ''].filter(Boolean).join(' ')}`).join(', ');
       $('a', row).addEventListener('click', (event) => {
         event.preventDefault();
         go({ step: 'round', part: at.part, block: b, from: at.from });
@@ -1083,7 +1089,7 @@ const flow = (() => {
   };
 
   // The duration of a movement is left out when every one of the EMOM lasts a minute, as on the card of the session.
-  const onTile = (given, line) => said(isEmom(given) && given.lines.every((each) => each.seconds === '60') ? { ...line, count: '' } : line, true);
+  const onTile = (given, line) => said(isEmom(given) && given.lines.every((each) => each.seconds === '60') ? { ...line, count: '' } : line, true, false, sideOf(given, line));
   // A number stays with its unit: a tile is narrow.
   const unbroken = (words) => words.replace(/(\d) (?=[a-z])/g, '$1\u00a0');
   // The tiles of a part: its buy-in first, then one round; « 3 × 10 » for a line of a block of 3 rounds.
@@ -1251,7 +1257,7 @@ const flow = (() => {
         const { linesText, buyInText, emomText, blockText } = $('#st-chosen-h').dataset;
         $('#st-chosen-h').textContent = isEmom(part()) ? emomText : inBlocks(part()) ? blockText : at.list === 'buyIn' ? buyInText : linesText;
         $('[data-chosen] ul').replaceChildren(...linesOf(at).map((line, i) => {
-          const item = fill('pick', line, '.pick-name', '.pick-note', said(line));
+          const item = fill('pick', line, '.pick-name', '.pick-note', said(line, false, false, sideOf(part(), line)));
           $('a', item).addEventListener('click', (event) => {
             event.preventDefault();
             go(here({ step: 'figures', line: i }));
@@ -1798,7 +1804,7 @@ const flow = (() => {
     edit = correctSteps({
       sets,
       form, text, $, $$, section, copy, draw, whole, clock, kgText, go, replace, depth, fail, clear, changed, read, empty, forget, dayOf, drawTiles, address, sayMax, linesOf, shapeOf, scoreFieldsOf, problemOf, checkScore, started,
-      inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, inTurn, emomSeconds, warmSaid, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, forceLine, maxOf, loadUnit, buyInOf, linesIn, lineCount, forceSets, newBlock,
+      inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, inTurn, emomSeconds, warmSaid, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, sideOf, forceLine, maxOf, loadUnit, buyInOf, linesIn, lineCount, forceSets, newBlock,
       at: () => at,
       drawWay,
       ahead,

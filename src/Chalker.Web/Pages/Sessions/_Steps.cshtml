@@ -150,7 +150,7 @@
 <section class="stack-sm" data-group aria-labelledby="st-g-@group"><h2 class="part-label" id="st-g-@group" tabindex="-1">@T["Group." + group]</h2><ul class="picks picks-3 lift-picks">
 @foreach (var movement in movements)
 {
-<li><a class="pick" href="#" data-id="@movement.Id" data-name="@movement.Name" data-lift="@(movement.IsLift ? "1" : "")" data-max="@(movement.IsLift ? Model.MaxOf(movement) : "")" data-estimated="@(Model.IsEstimated(movement) ? "1" : "")" data-key="@Model.SearchKeys(movement)" data-count="@StepsFormModel.CountOf(movement)" data-load="@StepsFormModel.LoadOf(movement)" data-figure="@FigurePictogram.SymbolOf(movement.Name)">@FigurePictogram.Use(movement.Name)<span class="pick-name">@movement.Name</span></a></li>
+<li><a class="pick" href="#" data-id="@movement.Id" data-name="@movement.Name" data-lift="@(movement.IsLift ? "1" : "")" data-max="@(movement.IsLift ? Model.MaxOf(movement) : "")" data-estimated="@(Model.IsEstimated(movement) ? "1" : "")" data-key="@Model.SearchKeys(movement)" data-count="@StepsFormModel.CountOf(movement)" data-load="@StepsFormModel.LoadOf(movement)" data-side="@(Model.PerSide(movement) is { } side ? T["Side." + side].Value : null)" data-figure="@FigurePictogram.SymbolOf(movement.Name)">@FigurePictogram.Use(movement.Name)<span class="pick-name">@movement.Name</span></a></li>
 }
 </ul></section>
 }

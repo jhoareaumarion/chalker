@@ -288,6 +288,12 @@
   <data name="Unit.Reps" xml:space="preserve">
     <value>reps</value>
   </data>
+  <data name="Side.arm" xml:space="preserve">
+    <value>par bras</value>
+  </data>
+  <data name="Side.leg" xml:space="preserve">
+    <value>par jambe</value>
+  </data>
   <data name="Field.Result.Differs.One" xml:space="preserve">
     <value>Ce score n'a pas l'air de correspondre à la somme des mouvements ({0} rep). Tu peux l'enregistrer quand même.</value>
   </data>
@@ -1217,6 +1223,15 @@
   </data>
   <data name="Run.Reps" xml:space="preserve">
     <value>reps</value>
+  </data>
+  <data name="Run.Reps.arm" xml:space="preserve">
+    <value>reps par bras</value>
+  </data>
+  <data name="Run.Reps.leg" xml:space="preserve">
+    <value>reps par jambe</value>
+  </data>
+  <data name="Run.Side.Hint" xml:space="preserve">
+    <value>Si un côté en fait moins, note le plus petit nombre.</value>
   </data>
   <data name="Run.RoundOf" xml:space="preserve">
     <value>Tour {0} sur {1}</value>

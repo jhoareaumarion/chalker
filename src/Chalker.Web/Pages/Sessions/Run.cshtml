@@ -68,12 +68,17 @@
         _ => string.Join(" · ", new[]
         {
             step.Movement,
-            step.Reps is { } reps ? $"{reps} {T["Run.Reps"]}" : null,
+            step.Reps is { } reps ? $"{reps} {T[StepSide(step) is { } side ? "Run.Reps." + side : "Run.Reps"]}" : null,
             step.LoadKg is { } load ? $"{(step.Pair ? "2 × " : "")}{load.ToString("0.##", french)} kg" : null,
             step.Seconds is { } seconds ? PartText.Duration(seconds) : null,
             Others(step) is { Length: > 0 } others ? others : null,
         }.OfType<string>()),
     };
+    // #995: « arm » or « leg » when the reps of the step are those of each side; in a Renfo only.
+    string? StepSide(RunStep step) => step.Movement is { } movement ? Text.PerSide(step.Part, movement) : null;
+    // The same for each rung of its ladder, as a variant takes the place of the movement; null when none has sides.
+    string? LadderSides(RunStep step) => Model.Ladder(step) is { } ladder && ladder.Select(m => Text.PerSide(step.Part, m.Name)).ToList() is var sides && sides.Any(s => s is not null)
+        ? string.Join(',', sides) : null;
     string? Skillset(RunStep step) => !step.Part.IsWarmup && step.Movement is { } movement
         ? Model.Skillsets.GetValueOrDefault(Movement.KeyOf(movement))
         : null;
@@ -276,7 +281,7 @@ else if (block.Part.Description is { } description && block.Steps[0].Kind != Run
 @foreach (var step in block.Steps)
 {
 <li data-step data-kind="@step.Kind.ToString().ToLowerInvariant()" data-name="@(step.Kind switch { RunStepKind.Rest => T["Run.Rest"].Value, RunStepKind.Free => Name(block), RunStepKind.Wod => WodName(step.Part), _ => step.Movement })"
-    data-reps="@step.Reps" data-load="@(step.LoadKg is { } kg ? Number(kg) : null)" data-loadable="@(step.Loadable ? "true" : null)" data-pair="@(step.Pair ? "true" : null)" data-barbell="@(Model.UsesBar(step) ? "true" : null)" data-force="@(step.Kind == RunStepKind.Set && step.Force is not null ? "true" : null)" data-warmup="@(step.Force is { IsWarmup: true } ? "true" : null)" data-attempt="@(block.Part is StrengthPart attempt && PrAttempts.IsAttempt(attempt) && step.Force is { IsWarmup: false } ? "true" : null)" data-search="@Model.SearchAdds(step)" data-seconds="@step.Seconds" data-max="@step.MaxSeconds" data-cost="@step.Cost" data-between="@(step.BetweenParts ? "true" : null)" data-between-sets="@(step.BetweenSets ? "true" : null)"
+    data-reps="@step.Reps" data-side="@StepSide(step)" data-ladder-sides="@LadderSides(step)" data-load="@(step.LoadKg is { } kg ? Number(kg) : null)" data-loadable="@(step.Loadable ? "true" : null)" data-pair="@(step.Pair ? "true" : null)" data-barbell="@(Model.UsesBar(step) ? "true" : null)" data-force="@(step.Kind == RunStepKind.Set && step.Force is not null ? "true" : null)" data-warmup="@(step.Force is { IsWarmup: true } ? "true" : null)" data-attempt="@(block.Part is StrengthPart attempt && PrAttempts.IsAttempt(attempt) && step.Force is { IsWarmup: false } ? "true" : null)" data-search="@Model.SearchAdds(step)" data-seconds="@step.Seconds" data-max="@step.MaxSeconds" data-cost="@step.Cost" data-between="@(step.BetweenParts ? "true" : null)" data-between-sets="@(step.BetweenSets ? "true" : null)"
     data-round="@step.Round" data-rounds="@(SessionRun.Rounds(block.Part) > 1 ? SessionRun.Rounds(block.Part) : null)" data-skillset="@Skillset(step)" data-ladder="@(Model.Ladder(step) is { } ladder ? string.Join('|', ladder.Select(m => m.Name)) : null)" data-rung="@(Model.Ladder(step) is { } rungs ? rungs.ToList().FindIndex(m => Movement.KeyOf(m.Name) == Movement.KeyOf(step.Movement!)) : null)" data-ladder-box="@(Model.Ladder(step) is { } boxes ? string.Join(',', boxes.Select((m, n) => m.Unit == QuantityUnit.Cm ? n : -1).Where(n => n >= 0)) : null)" data-detail="@(step.Kind switch { RunStepKind.Free => step.Part.Description, RunStepKind.Wod => WodTarget(step.Part), _ => Others(step) })">@Line(step)</li>
 }
 </ol>
@@ -293,7 +298,7 @@ else if (block.Part.Description is { } description && block.Steps[0].Kind != Run
 </div>
 
 <div id="run" hidden data-countdown="@Model.Countdown" data-bar-kg="@Model.BarKg" data-box-cm="@Number(Model.BoxCm)" data-plates="@(barbell ? LoadingTables() : null)" data-l-plates-below="@T["Run.Plates.Below"]" data-l-plates-inexact="@T["Run.Plates.Inexact"]" data-l-finish="@T["Run.Finish"]" data-l-ready="@T["Run.Phase.Ready"]" data-l-now="@T["Run.Now"]" data-key="@Model.Session.Id:@Model.Session.UpdatedAt.UtcTicks@(Model.SetRests > 0 ? $":{Model.SetRests}" : null)@(Model.Applied is { } applied ? $":{RunModel.Code(applied)}" : null)"
-     data-l-round-of="@T["Run.RoundOf"]" data-l-reps="@T["Run.Reps"]" data-l-next="@T["Run.State.Next"]" data-l-current="@T["Run.State.Current"]"
+     data-l-round-of="@T["Run.RoundOf"]" data-l-reps="@T["Run.Reps"]" data-l-reps-arm="@T["Run.Reps.arm"]" data-l-reps-leg="@T["Run.Reps.leg"]" data-l-side-arm="@T["Side.arm"]" data-l-side-leg="@T["Side.leg"]" data-l-next="@T["Run.State.Next"]" data-l-current="@T["Run.State.Current"]"
      data-l-started="@T["Run.State.Started"]" data-l-done="@T["Run.State.Done"]" data-l-todo="@T["Run.State.Todo"]" data-l-changed="@T["Run.State.Changed"]"
      data-l-go="@T["Run.Phase.Go"]" data-l-rest="@T["Run.Phase.Rest"]" data-l-paused="@T["Run.Phase.Paused"]"
      data-l-set-done="@T["Run.SetDone"]" data-l-start="@T["Run.Start"]" data-l-finished="@T["Run.Finished"]" data-l-continue="@T["Run.Continue"]"
@@ -351,6 +356,7 @@ else if (block.Part.Description is { } description && block.Steps[0].Kind != Run
 <p id="run-wod-note" class="muted" hidden>@T["Run.Wod.Note"]</p>
 <p id="run-timer" class="run-timer" role="timer" hidden></p>
 <div id="run-sets" class="stack-sm"></div>
+<p id="run-sides" class="hint" hidden>@T["Run.Side.Hint"]</p>
 <div id="run-scale" class="run-scale" hidden>
 <button type="button" class="btn" id="run-easier" data-do="easier"><span><strong><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-down"/></svg> @T["Run.Scale.Easier"]</strong><span id="run-easier-name"></span></span></button>
 <button type="button" class="btn" id="run-harder" data-do="harder"><span><strong>@T["Run.Scale.Harder"] <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-up"/></svg></strong><span id="run-harder-name"></span></span></button>
