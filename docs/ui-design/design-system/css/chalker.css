@@ -1261,6 +1261,10 @@ progress.progress-bar::-moz-progress-bar { background: var(--family, var(--ink))
 .weight-context { display: flex; align-items: flex-start; gap: var(--s1); color: var(--ink-2); }
 .weight-context .icon { flex: none; margin-top: .1rem; }
 
+/* « Progrès » (#893): a series of one rep count, one record per line, its date and load then its ratio; the ratio
+   goes under them when the line is too narrow. */
+.ratio-series li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s3); padding: var(--s2) 0; border-top: var(--border) solid var(--line-soft); }
+
 /* Skills ----------------------------------------------------------------------------- */
 /* Skill families: the class sets --family; badges, chips, bars and tree nodes read it. */
 .family-pulling { --family: var(--family-pulling); }
@@ -2200,6 +2204,17 @@ select.set-edit-n { width: 4.5rem; }
 .zone-sw-3 { background: var(--hrz-3); }
 .zone-sw-4 { background: var(--hrz-4); }
 .zone-sw-5 { background: var(--hrz-5); }
+
+/* « Tendances » (#911, ADR 0061 section 6, mockup #910). The weekly load as bars; the week in progress outlined and
+   dashed; the mean of the 4 weeks before as a dashed reference, never a limit; under the nights' lines, the same bars,
+   faint, and 0 % a little stronger than the other lines. The weeks of sleep: a name, then the figures on one line. */
+.tr-bar { fill: var(--ink-2); }
+.tr-bar-now { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.tr-bar-faint { fill: var(--line-soft); }
+.tr-mean { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.tr-zero { stroke: var(--line); }
+.tr-weeks { grid-template-columns: max-content minmax(0, 1fr); }
+.tr-weeks dd { font-weight: 400; white-space: nowrap; }
 
 /* A row that is a link, with its own button beside it, outside the link (#904: the Polar row of Profil). */
 .row-split { display: flex; align-items: center; gap: var(--tap-gap); padding-right: var(--s3); }

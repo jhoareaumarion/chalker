@@ -1,0 +1,90 @@
+@page "/trends"
+@model TrendsModel
+@using System.Globalization
+@inject IStringLocalizer<Sessions> T
+@{
+    ViewData["Title"] = T["Trends.Title"].Value;
+    ViewData["Nav"] = "home";
+    var load = Model.Load;
+    var week = load.Current;
+    var lastMonday = Chalker.Domain.Trends.MondayOf(Model.Today).AddDays(-7);
+    var sleep = Model.Sleep.Count > 0 ? Model.Sleep[0] : null;
+    var anchors = Model.Nights is not null || sleep is not null;
+
+    // « lun. 21 » to « dim. 27 déc. », the month on the Monday too when it differs.
+    (string From, string To) Range(DateOnly monday)
+    {
+        var sunday = monday.AddDays(6);
+        return (monday.ToString(monday.Month == sunday.Month ? "ddd d" : "ddd d MMM", CultureInfo.CurrentCulture), sunday.ToString("ddd d MMM", CultureInfo.CurrentCulture));
+    }
+
+    string Hours(int seconds)
+    {
+        var minutes = (int)Math.Round(seconds / 60.0, MidpointRounding.AwayFromZero);
+        return T["Prep.Hours", minutes / 60, (minutes % 60).ToString("00", CultureInfo.InvariantCulture)].Value;
+    }
+
+    string Spread(int minutes) => minutes < 60
+        ? T["Trends.Sleep.Spread.Minutes", minutes].Value
+        : T["Trends.Sleep.Spread.Hours", minutes / 60, (minutes % 60).ToString("00", CultureInfo.InvariantCulture)].Value;
+
+    string Clock(int minutes) => new TimeOnly(minutes / 60, minutes % 60).ToString("HH:mm", CultureInfo.InvariantCulture);
+}
+<div class="stack">
+<div class="back-title"><a class="btn btn-ghost btn-icon" href="/" aria-label="@T["Trends.Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a><h1>@T["Trends.Title"]</h1></div>
+@if (anchors)
+{
+<nav class="anchor-bar" aria-label="@T["Trends.Sections"]" data-anchor-bar><ul><li><a href="#charge">@T["Trends.Section.Load"]</a></li>@if (Model.Nights is not null) {<li><a href="#nuits">@T["Trends.Section.Nights"]</a></li>}@if (sleep is not null) {<li><a href="#sommeil">@T["Trends.Section.Sleep"]</a></li>}</ul></nav>
+}
+<section class="card stack-sm anchor-target" id="charge" aria-labelledby="charge-h"><h2 class="part-label" id="charge-h"><span class="part-kind">@T["Trends.Load.Title"]</span></h2>
+@{ var now = Range(week.Monday); }
+<p class="muted small">@T["Trends.ThisWeek", now.From, now.To]</p>
+<dl class="watch-figures"><div><dt>@T["Trends.Load"]</dt><dd><span class="watch-big num">@TrendCharts.Whole(week.Load)</span>@T["Effort.Load.Unit"]</dd></div>@if (week.CardioDose is { } dose)
+{<div><dt>@T["Trends.Dose"]</dt><dd><span class="watch-big num">@TrendCharts.Whole(dose)</span></dd><dd class="hint">@T["Trends.Dose.Hint"]</dd></div>}</dl>
+@if (load.Gap is { } gap)
+{
+<p><strong>@TrendCharts.Gap(gap)</strong> @T["Trends.Gap", TrendCharts.Whole(load.Mean!.Value)]</p>
+}
+else if (load.Mean is null)
+{
+<p>@T["Trends.NoMean"]</p>
+}
+@if (week.Unloaded > 0)
+{
+<p class="muted small">@(week.Unloaded == 1 ? T["Trends.Unloaded.One"] : T["Trends.Unloaded.Many", week.Unloaded])</p>
+}
+@if (load.Weeks.Any(w => w.Load > 0))
+{
+@TrendCharts.Load(load, T)
+<ul class="lc-legend"><li><svg class="lc-key" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect class="tr-bar" x="3" y="3" width="10" height="12" rx="2"/></svg>@T["Trends.Legend.Week"]</li><li><svg class="lc-key" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect class="tr-bar tr-bar-now" x="3" y="3" width="10" height="12" rx="2"/></svg>@T["Trends.Legend.Now"]</li>@if (load.Mean is not null) {<li><svg class="lc-key" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="tr-mean" d="M1 8H15"/></svg>@T["Trends.Legend.Mean"]</li>}</ul>
+}
+else
+{
+<p class="muted">@T["Trends.NoLoad"]</p>
+}
+<p class="hint">@T["Trends.Load.Hint"]</p>
+</section>
+@if (Model.Nights is { } nights)
+{
+var today = nights[^1];
+<section class="card stack-sm anchor-target" id="nuits" aria-labelledby="nuits-h"><h2 class="part-label" id="nuits-h"><span class="part-kind">@T["Trends.Nights.Title"]</span></h2>
+<dl class="watch-figures"><div><dt>@T["Trends.Nights.Rmssd"]</dt><dd><span class="watch-big num">@TrendCharts.Gap(today.Rmssd!.Value)</span></dd><dd class="hint">@T["Trends.Nights.Over"]</dd></div>@if (today.HeartRate is { } rate)
+{<div><dt>@T["Trends.Nights.HeartRate"]</dt><dd><span class="watch-big num">@TrendCharts.Gap(rate)</span></dd><dd class="hint">@T["Trends.Nights.Over"]</dd></div>}</dl>
+<p class="muted small">@T["Trends.Nights.Note"]</p>
+@TrendCharts.Nights(nights, load, T)
+<ul class="lc-legend"><li><svg class="lc-key" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="lc-line" d="M1 8H15"/></svg>@T["Trends.Nights.Rmssd"]</li>@if (nights.Any(p => p.HeartRate is not null)) {<li><svg class="lc-key" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="lc-line lc-line-open" d="M1 8H15"/></svg>@T["Trends.Nights.HeartRate"]</li>}<li><svg class="lc-key" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect class="tr-bar tr-bar-faint" x="3" y="3" width="10" height="12" rx="2"/></svg>@T["Trends.Legend.Load"]</li></ul>
+</section>
+}
+@if (sleep is not null)
+{
+var range = Range(sleep.Monday);
+<section class="card stack-sm anchor-target" id="sommeil" aria-labelledby="sommeil-h"><h2 class="part-label" id="sommeil-h"><span class="part-kind">@T["Trends.Sleep.Title"]</span></h2>
+<p class="muted small">@T[sleep.Monday == lastMonday ? "Trends.Sleep.LastWeek" : "Trends.Sleep.Week", range.From, range.To]</p>
+<dl class="watch-figures"><div><dt>@T["Trends.Sleep.Mean"]</dt><dd><span class="watch-big num">@Hours(sleep.MeanSeconds)</span></dd></div><div><dt>@T["Trends.Sleep.Bedtime"]</dt><dd><span class="watch-big num">@Spread(sleep.SpreadMinutes)</span></dd><dd class="hint">@T["Trends.Sleep.Around", Clock(sleep.BedtimeMinutes)]</dd></div></dl>
+<p class="muted small">@T["Trends.Sleep.Weeks"]</p>
+<dl class="dl tr-weeks">@foreach (var row in Model.Sleep)
+{<dt>@T["Trends.Sleep.WeekName", TrendCharts.Day(row.Monday)]</dt><dd class="num">@T["Trends.Sleep.Row", Hours(row.MeanSeconds), Spread(row.SpreadMinutes)]</dd>}</dl>
+<p class="hint">@T["Trends.Sleep.Hint"]</p>
+</section>
+}
+</div>

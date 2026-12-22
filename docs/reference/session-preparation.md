@@ -51,3 +51,7 @@ With the RMSSD below the band, its suggestion wins over a short night.
 - **Lighten the WOD** (a short night alone): the same, on the WODs only.
 - **Active recovery:** the parts are replaced by one Free-form part of about 20 easy minutes.
 - **Rounding:** a dumbbell or a kettlebell goes to the next standard down of [`Standards`](../../src/Chalker.Domain/Standards.cs), the largest one strictly lighter than the load, else the load stays (24 kg kettlebell becomes 20 kg, 32 kg becomes 24 kg, 22.5 kg dumbbell becomes 20 kg, 12.5 kg becomes 10 kg); reps, rounds and intervals go down to the whole number, never under 1.
+
+## The same bands in « Tendances » (`Trends`, #911)
+
+The page « Tendances » draws, for each day of its 8 weeks, the gaps that `NightBands` reads that day (`NightBand.Gap` of the RMSSD and of the heart rate), with the same constants: a day before the bands are active has no point. Its own conventions are constants of `Trends`: 8 weeks drawn (`Weeks`), the mean of the 4 weeks before this one (`MeanWeeks`), the sleep of the 4 last full weeks (`SleepWeeks`), each with 3 nights at least (`LeastSleepNights`), its regularity the population standard deviation of the bedtimes, taken as minutes from noon so that a week across midnight is not split.

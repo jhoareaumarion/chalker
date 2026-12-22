@@ -3684,6 +3684,138 @@
   <data name="Prep.Change.Cap" xml:space="preserve">
     <value>Cap</value>
   </data>
+  <data name="Trends.Title" xml:space="preserve">
+    <value>Tendances</value>
+  </data>
+  <data name="Trends.Back" xml:space="preserve">
+    <value>Retour à l’accueil</value>
+  </data>
+  <data name="Trends.Sections" xml:space="preserve">
+    <value>Sections de la page</value>
+  </data>
+  <data name="Trends.Section.Load" xml:space="preserve">
+    <value>Charge</value>
+  </data>
+  <data name="Trends.Section.Nights" xml:space="preserve">
+    <value>Nuits</value>
+  </data>
+  <data name="Trends.Section.Sleep" xml:space="preserve">
+    <value>Sommeil</value>
+  </data>
+  <data name="Trends.Load.Title" xml:space="preserve">
+    <value>Charge par semaine</value>
+  </data>
+  <data name="Trends.ThisWeek" xml:space="preserve">
+    <value>Cette semaine, du {0} au {1}</value>
+  </data>
+  <data name="Trends.Load" xml:space="preserve">
+    <value>Charge</value>
+  </data>
+  <data name="Trends.Dose" xml:space="preserve">
+    <value>Dose cardio</value>
+  </data>
+  <data name="Trends.Dose.Hint" xml:space="preserve">
+    <value>avec la montre</value>
+  </data>
+  <data name="Trends.Gap" xml:space="preserve">
+    <value>par rapport à ta moyenne sur 4 semaines ({0} UA).</value>
+  </data>
+  <data name="Trends.NoMean" xml:space="preserve">
+    <value>Pas encore 4 semaines avant celle-ci pour comparer.</value>
+  </data>
+  <data name="Trends.Unloaded.One" xml:space="preserve">
+    <value>1 séance de la semaine sans charge (sans RPE ou sans durée).</value>
+  </data>
+  <data name="Trends.Unloaded.Many" xml:space="preserve">
+    <value>{0} séances de la semaine sans charge (sans RPE ou sans durée).</value>
+  </data>
+  <data name="Trends.NoLoad" xml:space="preserve">
+    <value>Aucune séance avec une charge sur ces 8 semaines.</value>
+  </data>
+  <data name="Trends.Legend.Week" xml:space="preserve">
+    <value>Semaine (lun. – dim.)</value>
+  </data>
+  <data name="Trends.Legend.Now" xml:space="preserve">
+    <value>Cette semaine, en cours</value>
+  </data>
+  <data name="Trends.Legend.Mean" xml:space="preserve">
+    <value>Moyenne des 4 semaines d’avant</value>
+  </data>
+  <data name="Trends.Legend.Load" xml:space="preserve">
+    <value>Charge par semaine</value>
+  </data>
+  <data name="Trends.Load.Hint" xml:space="preserve">
+    <value>La charge d’une séance : ton RPE × sa durée en minutes.</value>
+  </data>
+  <data name="Trends.Chart.Week" xml:space="preserve">
+    <value>Semaine du {0} : {1} UA</value>
+  </data>
+  <data name="Trends.Chart.Now" xml:space="preserve">
+    <value>Cette semaine : {0} UA</value>
+  </data>
+  <data name="Trends.Chart.Load" xml:space="preserve">
+    <value>Charge par semaine, du {0} à cette semaine : de {1} à {2} UA.</value>
+  </data>
+  <data name="Trends.Nights.Title" xml:space="preserve">
+    <value>Nuits</value>
+  </data>
+  <data name="Trends.Nights.Rmssd" xml:space="preserve">
+    <value>VFC de nuit</value>
+  </data>
+  <data name="Trends.Nights.HeartRate" xml:space="preserve">
+    <value>Fréquence de nuit</value>
+  </data>
+  <data name="Trends.Nights.Over" xml:space="preserve">
+    <value>sur 7 nuits</value>
+  </data>
+  <data name="Trends.Nights.Note" xml:space="preserve">
+    <value>Comparées à tes 4 semaines d’avant, sur fond de ta charge par semaine.</value>
+  </data>
+  <data name="Trends.Nights.Point" xml:space="preserve">
+    <value>VFC de nuit : {0}</value>
+  </data>
+  <data name="Trends.Nights.Aria" xml:space="preserve">
+    <value>VFC et fréquence de nuit sur 7 nuits, du {0} à aujourd’hui : la VFC au plus bas à {1} le {2}, à {3} aujourd’hui{4}.</value>
+  </data>
+  <data name="Trends.Nights.Aria.HeartRate" xml:space="preserve">
+    <value>; la fréquence à {0}</value>
+  </data>
+  <data name="Trends.Sleep.Title" xml:space="preserve">
+    <value>Sommeil</value>
+  </data>
+  <data name="Trends.Sleep.LastWeek" xml:space="preserve">
+    <value>La semaine dernière, du {0} au {1}</value>
+  </data>
+  <data name="Trends.Sleep.Week" xml:space="preserve">
+    <value>Semaine du {0} au {1}</value>
+  </data>
+  <data name="Trends.Sleep.Mean" xml:space="preserve">
+    <value>Durée moyenne</value>
+  </data>
+  <data name="Trends.Sleep.Bedtime" xml:space="preserve">
+    <value>Coucher</value>
+  </data>
+  <data name="Trends.Sleep.Around" xml:space="preserve">
+    <value>autour de {0}</value>
+  </data>
+  <data name="Trends.Sleep.Spread.Minutes" xml:space="preserve">
+    <value>± {0} min</value>
+  </data>
+  <data name="Trends.Sleep.Spread.Hours" xml:space="preserve">
+    <value>± {0} h {1}</value>
+  </data>
+  <data name="Trends.Sleep.Weeks" xml:space="preserve">
+    <value>Les 4 dernières semaines (durée moyenne · coucher)</value>
+  </data>
+  <data name="Trends.Sleep.WeekName" xml:space="preserve">
+    <value>Sem. du {0}</value>
+  </data>
+  <data name="Trends.Sleep.Row" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Trends.Sleep.Hint" xml:space="preserve">
+    <value>« Coucher ± 35 min » : tes heures de coucher de la semaine s’écartent de 35 min en moyenne. Plus c’est petit, plus tes nuits sont régulières.</value>
+  </data>
   <data name="Prs.Recorded.Ratio" xml:space="preserve">
     <value>, soit {0} × ton poids</value>
   </data>
