@@ -20,7 +20,10 @@ public class PolarArchiveTests(PostgresServer postgres) : IAsyncLifetime
     {
         _app.Settings["Chalker:Wearables:BaseUrl"] = StubOpenWearables.BaseUrl;
         _app.Settings["Chalker:Wearables:ApiKey"] = StubOpenWearables.Key;
-        _app.Settings["Chalker:Wearables:FirstPassDelay"] = "00:00:01";
+        // The service's own pass, soon after the start, only for the test about it: in the others, it would read Open
+        // Wearables at the same time as Archive() and its requests would be counted with theirs.
+        _app.Settings["Chalker:Wearables:FirstPassDelay"] =
+            TestContext.Current.TestMethod?.MethodName == nameof(The_service_runs_its_first_pass_soon_after_the_start_without_waiting_for_the_hour) ? "00:00:01" : "01:00:00";
         _app.Wearables = _wearables;
         return _app.InitializeAsync();
     }

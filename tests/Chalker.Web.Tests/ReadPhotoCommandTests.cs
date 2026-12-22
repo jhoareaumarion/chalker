@@ -13,16 +13,22 @@ public sealed class ReadPhotoCommandTests : IDisposable
 {
     private const string Key = "sk-secret-key";
     private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];
-    private readonly string _photo = Path.GetTempFileName();
+    // A folder of its own: other tests and programs write in the shared one at any time.
+    private readonly string _folder = Directory.CreateTempSubdirectory("chalker-read-photo-").FullName;
+    private readonly string _photo;
     private readonly StringWriter _output = new();
     private readonly StringWriter _error = new();
     private readonly Stub _service = new();
 
-    public ReadPhotoCommandTests() => File.WriteAllBytes(_photo, Jpeg);
+    public ReadPhotoCommandTests()
+    {
+        _photo = Path.Combine(_folder, "board.jpg");
+        File.WriteAllBytes(_photo, Jpeg);
+    }
 
     public void Dispose()
     {
-        File.Delete(_photo);
+        Directory.Delete(_folder, recursive: true);
         _output.Dispose();
         _error.Dispose();
         _service.Dispose();
@@ -69,11 +75,9 @@ public sealed class ReadPhotoCommandTests : IDisposable
     [Fact]
     public async Task It_leaves_no_file_behind_next_to_the_photo()
     {
-        var before = Directory.GetFiles(Path.GetTempPath()).Length;
-
         await Run([_photo], Configured());
 
-        Assert.Equal(before, Directory.GetFiles(Path.GetTempPath()).Length);
+        Assert.Equal([_photo], Directory.GetFiles(_folder));
     }
 
     [Fact]

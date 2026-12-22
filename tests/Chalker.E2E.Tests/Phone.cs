@@ -110,15 +110,31 @@ public sealed class Phone : IAsyncDisposable
     }
 
     /// <summary>Waits until the service worker has kept its files and controls the page.</summary>
-    public Task WaitForTheWorker() =>
+    public Task WaitForTheWorker() => WaitForTheWorker(Page);
+
+    /// <summary>
+    /// The same, for a given page. A page that is loading at the moment the worker becomes active is missed by its
+    /// <c>clients.claim()</c> and stays without it until the next load: that page is loaded again.
+    /// </summary>
+    internal static async Task WaitForTheWorker(IPage page)
+    {
+        if (!await Controlled(page))
+        {
+            await page.ReloadAsync();
+            Assert.True(await Controlled(page), $"The service worker does not control {page.Url}.");
+        }
+    }
+
+    /// <summary>Whether the worker, once active, controls the page, with 2 s for its claim to arrive.</summary>
+    private static Task<bool> Controlled(IPage page) =>
         // Not WaitForFunctionAsync: it evaluates a string, which the Content-Security-Policy refuses.
-        Page.EvaluateAsync(
+        page.EvaluateAsync<bool>(
             """
             async () => {
-              await navigator.serviceWorker.ready;
-              if (!navigator.serviceWorker.controller) {
-                await new Promise((done) => navigator.serviceWorker.addEventListener('controllerchange', done, { once: true }));
-              }
+              const { active } = await navigator.serviceWorker.ready;
+              while (active.state === 'activating') await new Promise((done) => setTimeout(done, 50));
+              for (let i = 0; i < 40 && !navigator.serviceWorker.controller; i++) await new Promise((done) => setTimeout(done, 50));
+              return Boolean(navigator.serviceWorker.controller);
             }
             """).WaitAsync(TimeSpan.FromMinutes(1));
 
