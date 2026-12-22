@@ -103,8 +103,8 @@ public sealed class TrendsPageTests(PostgresServer postgres) : IAsyncLifetime
 
         var sleep = main.QuerySelector("#sommeil")!;
         Assert.StartsWith("La semaine dernière, du ", sleep.QuerySelector("p.muted")?.TextContent, StringComparison.Ordinal);
-        Assert.Equal(["Durée moyenne 7 h 30", "Coucher ± 0 min autour de 23:00"], sleep.QuerySelectorAll(".watch-figures > div").Select(Figure));
-        Assert.Equal("7 h 30 · ± 0 min", sleep.QuerySelector(".tr-weeks dd")?.TextContent);
+        Assert.Equal(["Durée moyenne 7h30", "Coucher ± 0 min autour de 23:00"], sleep.QuerySelectorAll(".watch-figures > div").Select(Figure));
+        Assert.Equal("7h30 · ± 0 min", sleep.QuerySelector(".tr-weeks dd")?.TextContent);
 
         // No health value is logged (ADR 0057): the load and the dose.
         Assert.Empty(LoggedValues.Stating(_app.Logs.Lines, "364", "157"));

@@ -2025,33 +2025,52 @@ html:has(.cal) { overflow-anchor: none; }
 .run-gauge progress { display: block; width: 100%; }
 .run-gauge p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s3); margin-top: var(--s2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 
-/* Before a run of today (#909, #961, mockup #956): the card says what to do, with one row per night measure, each in
-   a colour of its own (--sleep, --hrv) and a mini scale drawn by the server. Never an alarm colour: the position on
-   the scale, the figure and the word for its status say it, each scale with its words (aria-label). */
+/* Before a run of today (#909, #961, #986, mockups #956 and #985): the card is a fold that says what to do, then why:
+   one finding per night measure, each in a colour of its own (--sleep, --hrv), with its figures and a chart drawn by the
+   server. Never an alarm colour: the arrow, the position on the chart, the figures and the words say it, each chart
+   with its words (aria-label). */
 .prep-c-hrv { --c: var(--hrv); --c-soft: var(--hrv-soft); }
 .prep-c-sleep { --c: var(--sleep); --c-soft: var(--sleep-soft); }
-.prep-dot-c { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--c); }
 .prep-title { font-size: var(--text-lg, 1.15rem); font-weight: 700; margin: 0; }
 .prep-why { display: flex; gap: 0.4em; align-items: flex-start; margin: 0; }
 .prep-why .icon, .prep-fold summary .icon, .prep-few .icon { width: 1.1em; height: 1.1em; flex: none; }
-.prep-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2, 0.6rem); }
-.prep-row { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "dot name val" ". mini status"; column-gap: 0.5em; row-gap: 2px; align-items: center; }
-.prep-row .prep-dot-c { grid-area: dot; }
-.prep-row-name { grid-area: name; }
-.prep-row-val { grid-area: val; font-weight: 700; font-variant-numeric: tabular-nums; }
-.prep-mini { grid-area: mini; width: 100%; height: 14px; }
-.prep-row-status { grid-area: status; color: var(--ink-2); font-size: var(--text-xs, 0.8rem); }
+.prep-section { font-family: var(--font-display); font-weight: 700; font-size: var(--text-xs, 0.8rem); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); margin: var(--s2, 0.6rem) 0 0; }
+.prep-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3, 1rem); }
+.prep-finding { display: grid; gap: 4px; }
+.prep-finding-head { display: flex; align-items: center; gap: 0.4em; margin: 0; }
+.prep-finding:not(.prep-drives) .prep-finding-head strong { font-weight: 600; }
+.prep-mark { width: 1.1em; height: 1.1em; flex: none; }
+.prep-mark-ok { color: var(--ok); }
+.prep-mark-down { color: var(--c); }
+.prep-facts { margin: 0 0 0 1.5em; color: var(--ink-2); font-size: var(--text-sm, 0.9rem); }
+.prep-facts-line, .prep-legend-item { display: block; }
+.prep-mini { display: block; width: 100%; height: auto; margin-top: 4px; }
 .prep-track { fill: var(--bg); stroke: var(--line-soft); stroke-width: 1; }
-.prep-row .prep-band { fill: var(--c-soft); stroke: var(--c); stroke-width: 1; }
-.prep-row .prep-fill { fill: var(--c-soft); }
-.prep-usual { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 2; }
-.prep-row .lc-pt { fill: var(--c); stroke: var(--surface); stroke-width: 1.5; }
-/* Nothing to adjust: one folded line, which opens to the rows (a details, without script). */
-.prep-fold summary { display: flex; align-items: center; gap: 0.5em; cursor: pointer; list-style: none; font-weight: 600; min-height: 44px; }
+.prep-finding .prep-band { fill: var(--c-soft); stroke: var(--c); stroke-width: 1; }
+.prep-finding .lc-pt { fill: var(--c); stroke: var(--surface); stroke-width: 1.5; }
+/* The last 7 nights, bedtime to wake-up on a clock scale: last night in --sleep, the 6 before in --sleep-soft, the usual
+   window neutral, a reference and not a measure. The chart and its legend are centred as a whole, axis labels included. */
+.prep-bars { max-width: 22rem; margin-inline: auto; }
+.prep-bars .prep-bar { fill: var(--sleep-soft); }
+.prep-bars .prep-bar-last { fill: var(--sleep); }
+.prep-bars .prep-grid { stroke: var(--line-soft); stroke-width: 1; }
+.prep-bars .prep-axis { fill: var(--ink-2); font-size: 9px; text-anchor: end; }
+.prep-bars .prep-day, .prep-bars .prep-bar-time { text-anchor: middle; }
+.prep-bars .prep-bar-time { fill: var(--sleep); font-weight: 700; }
+.prep-bars .prep-usual-band { fill: var(--bg); stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 2; }
+.prep-legend { display: block; text-align: center; color: var(--ink-2); font-size: var(--text-xs, 0.8rem); margin-top: 2px; }
+.prep-legend-item { white-space: nowrap; }
+.prep-swatch { display: inline-block; vertical-align: -0.1em; margin-right: 0.4em; width: 1.4em; height: 0.8em; background: var(--bg); border: 1px dashed var(--line); }
+/* Always a fold (a details, without script): open when something is suggested, folded otherwise. Folded, its title,
+   the main reason and the source; an arrow down when something is suggested, a check otherwise. */
+.prep-fold summary { display: flex; align-items: flex-start; gap: 0.5em; cursor: pointer; list-style: none; font-weight: 600; min-height: 44px; }
 .prep-fold summary::-webkit-details-marker { display: none; }
-.prep-fold summary > span { flex: 1; }
+.prep-fold summary > .icon { margin-top: 0.2em; }
 .prep-fold summary > .icon:first-child { color: var(--ok); }
+.prep-fold summary > .icon.prep-sum-down { color: var(--ink); }
 .prep-fold[open] summary > .icon:last-child { transform: rotate(90deg); }
+.prep-sum { flex: 1; display: grid; gap: 1px; }
+.prep-reason, .prep-sum > .muted { font-weight: 400; }
 /* Before the bands are active: the nights still needed. */
 .prep-few { display: flex; align-items: center; gap: 0.5em; color: var(--ink-2); margin: 0; }
 /* The watch's name, as text under the title of what shows its data (ADR 0062 section 6). */
