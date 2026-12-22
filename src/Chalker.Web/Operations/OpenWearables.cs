@@ -216,6 +216,40 @@ internal sealed class OpenWearables(HttpClient http, ChalkerSettings settings, I
     public Task<IReadOnlyList<JsonObject>?> Series(Guid user, string provider, DateTimeOffset from, DateTimeOffset to, IEnumerable<string> types, CancellationToken cancellationToken) =>
         Pages($"/api/v1/users/{user}/timeseries?start_time={Instant(from)}&end_time={Instant(to)}{string.Concat(types.Select(t => "&types=" + t))}&provider={provider}", "read the series", cancellationToken);
 
+    /// <summary>
+    /// The user's recovery scores from one provider recorded from <paramref name="from"/> to <paramref name="to"/>, every
+    /// page (#955): for Polar, its Nightly Recharge, one a night, with the night's RMSSD and heart rate in its
+    /// <c>components</c>. These pages go by <c>offset</c>, not by cursor. Null on failure.
+    /// </summary>
+    public async Task<IReadOnlyList<JsonObject>?> RecoveryScores(Guid user, string provider, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        var rows = new List<JsonObject>();
+        for (var page = 0; page < MaxPages; page++)
+        {
+            using var request = Request(HttpMethod.Get, $"/api/v1/users/{user}/health-scores?category=recovery&provider={provider}&start_date={Instant(from)}&end_date={Instant(to)}&limit={PageSize}&offset={rows.Count}");
+            var answer = await Send<RawPage>(request, "read the recovery scores", SyncTimeout, HttpStatusCode.OK, cancellationToken);
+            if (answer?.Data is null || answer.Pagination is null)
+            {
+                return null;
+            }
+
+            rows.AddRange(answer.Data.OfType<JsonObject>());
+            if (!answer.Pagination.HasMore)
+            {
+                return rows;
+            }
+
+            if (answer.Data.Count == 0)
+            {
+                logger.LogWarning("Open Wearables did not read the recovery scores: it gave more with an empty page");
+                return null;
+            }
+        }
+
+        logger.LogWarning("Open Wearables did not read the recovery scores: more than {Pages} pages", MaxPages);
+        return null;
+    }
+
     /// <summary>Every page of a paginated answer, as received. Null when one page fails, or when the cursor does not move.</summary>
     private async Task<IReadOnlyList<JsonObject>?> Pages(string query, string what, CancellationToken cancellationToken)
     {
