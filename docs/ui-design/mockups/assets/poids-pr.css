@@ -8,3 +8,7 @@
 /* The line of a PR session: an info icon and the sentence, in secondary text, no colour. */
 [data-weight="context"] { display: flex; align-items: flex-start; gap: var(--s1); color: var(--ink-2); }
 [data-weight="context"] .icon { flex: none; margin-top: .1rem; }
+
+/* « Progrès » (#892): a series of one rep count, one record per line, its date and load then its ratio; the ratio
+   goes under them when the line is too narrow. With #893 it becomes a class of chalker.css. */
+[data-weight="series"] li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s3); padding: var(--s2) 0; border-top: var(--border) solid var(--line-soft); }
