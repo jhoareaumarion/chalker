@@ -4,7 +4,7 @@
 // steps.js, which runs after this file, holds the state and the pages it shares with a new session, and hands them over.
 const correctSteps = (flow) => {
   const { form, text, $, $$, section, copy, draw, whole, clock, kgText, at, state, go, replace, depth, fail, clear, changed } = flow;
-  const { sets, inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, inTurn, emomSeconds, warmSaid, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, forceLine, maxOf, loadUnit, buyInOf, linesIn, lineCount, forceSets, newBlock } = flow;
+  const { sets, inBlocks, isForce, isRenfo, isRest, isText, isForTime, isEmom, inTurn, emomSeconds, warmSaid, isMax, scored, soleStep, soleRounds, titleOf, typeName, scoreOf, said, sideOf, forceLine, maxOf, loadUnit, buyInOf, linesIn, lineCount, forceSets, newBlock } = flow;
   // A plan whose day has come opens on the date and the score, then the RPE, and is done once saved (#768).
   const validating = text.edit === 'validate';
   const planned = text.edit === 'plan';
@@ -180,10 +180,10 @@ const correctSteps = (flow) => {
   const unbroken = (words) => words.replace(/(\d) (?=[a-z×])/g, '$1\u00a0').replace(/× (?=\d)/g, '×\u00a0');
   // « 15 Wall ball – 9 kg », « Echo bike – 15 cal », as the page of the session says them.
   const nameOf = (line) => (line.rests ? typeName('rest') : line.name);
-  const wordsOf = (line, dashed) => {
-    if (line.rests || line.rows || Number(line.series ?? 1) > 1) return unbroken([nameOf(line), said(line, false, dashed)].filter(Boolean).join(' – '));
+  const wordsOf = (line, dashed, side) => {
+    if (line.rests || line.rows || Number(line.series ?? 1) > 1) return unbroken([nameOf(line), said(line, false, dashed, side)].filter(Boolean).join(' – '));
     const load = line.load && line.value ? `${line.value} ${loadUnit(line.load)}${line.pair ? ' ×2' : ''}` : '';
-    const first = line.max ? `${text.textMax} ${line.name}` : line.count === 'reps' ? `${line.n} ${line.name}`
+    const first = line.max ? `${text.textMax} ${line.name}` : line.count === 'reps' ? [line.n, line.name, side].filter(Boolean).join(' ')
       : `${line.name} – ${line.count === 's' ? clock(Number(line.seconds)) : `${line.n} ${line.count}`}`;
     const held = line.count === 's' && line.kg ? `${line.kg} kg${line.kgPair ? ' ×2' : ''}` : '';
     return unbroken([first, load, held].filter(Boolean).join(' – '));
@@ -192,13 +192,13 @@ const correctSteps = (flow) => {
     const rounds = whole(block.rounds, 1, 99) ?? 1;
     return format(rounds === 1 ? text.textBlockOne : text.textBlockOther, rounds);
   };
-  const listOf = (title, lines, dashed) => {
+  const listOf = (title, lines, dashed, part) => {
     const list = document.createElement('ul');
     list.className = 'movement-lines';
     list.append(...lines.map((line) => {
       const item = copy('edit-line');
       draw(item, line);
-      $('.line-body', item).textContent = wordsOf(line, dashed);
+      $('.line-body', item).textContent = wordsOf(line, dashed, sideOf(part, line));
       return item;
     }));
     if (!title) return [list];
@@ -247,7 +247,7 @@ const correctSteps = (flow) => {
     if (inBlocks(part)) {
       const blocks = part.blocks.filter((block) => block.lines.length > 0);
       const plain = blocks.length === 1 && (whole(blocks[0].rounds, 1, 99) === 1 || (isRenfo(part) && soleRounds(part) > 1));
-      return blocks.flatMap((block, b) => listOf(plain ? '' : b === 0 ? roundsOf(block) : format(text.textBlockThen, roundsOf(block)), block.lines, part.attempt));
+      return blocks.flatMap((block, b) => listOf(plain ? '' : b === 0 ? roundsOf(block) : format(text.textBlockThen, roundsOf(block)), block.lines, part.attempt, part));
     }
     const buyIn = buyInOf(part);
     if (lineCount(part) === 0) return [];
@@ -577,7 +577,7 @@ const correctSteps = (flow) => {
         if (isForce(part)) $('svg', $('[data-open-line]', row)).remove();
         else draw($('[data-open-line]', row), line);
         $('.row-title', row).textContent = name;
-        $('.mv-sum', row).textContent = isForce(part) ? format(text.textKg, line.load) : unbroken(said(line, false, part.attempt));
+        $('.mv-sum', row).textContent = isForce(part) ? format(text.textKg, line.load) : unbroken(said(line, false, part.attempt, sideOf(part, line)));
         $('[data-open-line]', row).addEventListener('click', (event) => {
           event.preventDefault();
           go({ ...there, step: isForce(part) ? 'series' : 'figures', line: i });

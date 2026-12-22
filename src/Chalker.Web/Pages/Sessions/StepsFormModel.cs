@@ -53,6 +53,9 @@ internal abstract class StepsFormModel(ChalkerDbContext db, Clock clock, Movemen
     /// <summary>What a search compares: the name and the other names of a movement, apart from one another.</summary>
     public string SearchKeys(MovementChoice movement) => string.Join('|', [MovementChoices.SearchKey(movement.Name), .. aliases.KeysOf(movement.Name)]);
 
+    /// <summary>"arm" or "leg" for a movement whose reps are those of each side in a Renfo (#995); null for any other.</summary>
+    public string? PerSide(MovementChoice movement) => Catalogue.Find(Movement.KeyOf(movement.Name))?.PerSide;
+
     /// <summary>What a set of the movement is counted in: calories, metres, seconds, or reps.</summary>
     public static string CountOf(MovementChoice movement) => movement.DefaultUnit switch
     {

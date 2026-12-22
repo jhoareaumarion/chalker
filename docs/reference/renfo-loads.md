@@ -26,6 +26,8 @@ A step is 5 kg on a barbell (never down under the empty bar), the next standard 
 
 **A power movement does not step** (Hang power clean, Hang power snatch, Push jerk; decided with the owner for #357). Its load is always 65 % of its current 1RM, so it moves only when the 1RM does: with a target of exactly 3 reps, "every set at the top" would raise it at every session, and a power load is meant to stay light and fast. Without a 1RM, it is proposed with the heaviest load of the last plan it was done in, unchanged.
 
+**A movement done one side after the other** (`perSide` in the [seed file](data-model.md#seedmovementsjson), #995) has its reps, its load and its step counted for one side. The athlete notes one number for both sides, the lower one (owner, 2026-12-22): 12 on the left and 11 on the right is noted 11, and the next load follows it.
+
 ## Share of the 1RM
 
 The figures are those of `Prescription` (`RenfoPlanner.cs`, [ADR 0035](../explanation/adr/0035-types-of-renfo.md)):

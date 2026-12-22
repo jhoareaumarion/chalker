@@ -12,8 +12,18 @@ namespace Chalker.Web.Pages.Sessions;
 /// </summary>
 internal sealed class PartText(
     IStringLocalizer<Resources.Sessions> text, Chalker.Web.Operations.ChalkerSettings settings,
-    SkillCatalogue skills, IStringLocalizer<Resources.Skills> skillText, BenchmarkCatalogue benchmarks)
+    SkillCatalogue skills, IStringLocalizer<Resources.Skills> skillText, BenchmarkCatalogue benchmarks, MovementCatalogue movements)
 {
+    /// <summary>
+    /// "arm" or "leg" when the reps of this movement in this part are those of each side (#995): in a Renfo only, as in
+    /// a WOD the number is usually the total of both.
+    /// </summary>
+    public string? PerSide(SessionPart part, string movement) => part is AccessoryPart ? movements.Find(Movement.KeyOf(movement))?.PerSide : null;
+
+    /// <summary>"par bras" or "par jambe" for such a movement with reps; null otherwise.</summary>
+    public string? Side(SessionPart part, IReadOnlyList<PartMovement> sets) =>
+        sets.Any(s => s.Reps is not null) && PerSide(part, sets[0].Movement!.Name) is { } side ? text["Side." + side].Value : null;
+
     /// <summary>
     /// The benchmark and version a part is an attempt of; null for any other part, and for one whose key the catalogue no
     /// longer knows or whose type no longer fits, which is then shown as an ordinary part (ADR 0047).
@@ -299,6 +309,11 @@ internal sealed class PartText(
         if (!first.IsBuyIn && part is AmrapPart { IsMaxReps: true })
         {
             return $"{name} – {text["MaxReps.Line"].Value}{Quantities(first)}";
+        }
+
+        if (Side(part, sets) is { } side)
+        {
+            name = $"{name} {side}";
         }
 
         if (sets.Count == 1)
