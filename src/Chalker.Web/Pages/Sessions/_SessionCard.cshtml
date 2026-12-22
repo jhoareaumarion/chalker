@@ -57,7 +57,7 @@
 <ul class="tiles">
 @foreach (var tile in tiles)
 {
-<li class="tile">@Chalker.Web.FigurePictograms.FigurePictogram.Use(tile.Name)<span class="tile-name">@PartText.Changed(tile.Name, tile.NameChanged)</span><span class="tile-scheme num">@PartText.Changed(tile.Scheme, tile.SchemeChanged)@if (tile.Extra is { } extra) {<text> · </text>@PartText.Changed(extra, tile.ExtraChanged)}</span>@if (tile.Effort is { } effort) {<partial name="Sessions/_EffortPill" model="effort" />}</li>
+<li class="tile">@Chalker.Web.FigurePictograms.FigurePictogram.Use(tile.Name)<span class="tile-name">@PartText.Changed(tile.Name, tile.NameChanged)</span><span class="tile-scheme num">@PartText.Changed(tile.Scheme, tile.SchemeChanged)@if (tile.Side is { } side) {<br />@side}@if (tile.Extra is { } extra) {<text> · </text>@PartText.Changed(extra, tile.ExtraChanged)}</span>@if (tile.Effort is { } effort) {<partial name="Sessions/_EffortPill" model="effort" />}</li>
 }
 </ul>
 <button type="button" class="picker-arrow" data-step="1" aria-label="@S["Tiles.Next"]" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></button>

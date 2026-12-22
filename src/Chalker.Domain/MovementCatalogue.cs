@@ -18,7 +18,8 @@ public sealed record MuscleLevels(IReadOnlyList<string> Principal, IReadOnlyList
 /// <param name="InterferesWith">For a lift, the lifts it interferes with whatever the patterns say.</param>
 /// <param name="Ladder">The key of the ladder of scaling it is a rung of, such as <c>push-up</c> (#305); null for a movement in none. Not <paramref name="VariantOf"/>, which groups without ordering.</param>
 /// <param name="Rung">Its place on its ladder, from 1 for the easiest.</param>
-public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false, decimal? MaxRatio = null, bool Drop = false, string? VariantOf = null, bool Isolation = false, bool Power = false, IReadOnlyList<SkillSupport>? SupportedBy = null, bool TechniqueLimited = false, string? Pattern = null, IReadOnlyList<string>? Contains = null, IReadOnlyList<ExplicitInterference>? InterferesWith = null, string? Ladder = null, int? Rung = null)
+/// <param name="PerSide">"arm" or "leg" for a movement done one side after the other, whose reps are those of each side (#995); null for any other.</param>
+public sealed record SeedMovement(string Name, bool IsLift, string? Family, string? Group, MuscleLevels Muscles, QuantityUnit? Unit = null, IReadOnlyList<string>? Implements = null, bool IsRest = false, decimal? MaxRatio = null, bool Drop = false, string? VariantOf = null, bool Isolation = false, bool Power = false, IReadOnlyList<SkillSupport>? SupportedBy = null, bool TechniqueLimited = false, string? Pattern = null, IReadOnlyList<string>? Contains = null, IReadOnlyList<ExplicitInterference>? InterferesWith = null, string? Ladder = null, int? Rung = null, string? PerSide = null)
 {
     /// <summary>The patterns this lift contains besides its own.</summary>
     public IReadOnlyList<string> Contains { get; init; } = Contains ?? [];
@@ -232,6 +233,17 @@ public sealed partial class MovementCatalogue
                 errors.Add($"{label}: a rung of a ladder is neither a lift, a rest nor a movement timed or counted in calories.");
             }
 
+            if (entry.PerSide is not (null or "arm" or "leg"))
+            {
+                errors.Add($"{label}: 'perSide' is 'arm' or 'leg'.");
+            }
+
+            // #995: the mark says what the reps are for, so a movement without reps has none.
+            if (entry.PerSide is not null && (entry.Lift == true || entry.Rest == true || unit is QuantityUnit.Second or QuantityUnit.Minute or QuantityUnit.M or QuantityUnit.Cal or QuantityUnit.CalPerHour))
+            {
+                errors.Add($"{label}: only a movement counted in reps, neither a lift nor a rest, has 'perSide'.");
+            }
+
             if (entry.Isolation == true && entry.Power == true)
             {
                 errors.Add($"{label}: a movement is an isolation or a power one, not both.");
@@ -293,7 +305,7 @@ public sealed partial class MovementCatalogue
             errors.AddRange(listed.Where(m => !Muscles.Contains(m)).Distinct().Select(m => $"{label}: unknown muscle '{m}'."));
             errors.AddRange(listed.GroupBy(m => m).Where(g => g.Count() > 1).Select(g => $"{label}: the muscle '{g.Key}' is listed more than once."));
 
-            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit, implements, MaxRatio: entry.MaxRatio, Drop: entry.Drop ?? false, VariantOf: entry.VariantOf, Isolation: entry.Isolation ?? false, Power: entry.Power ?? false, SupportedBy: entry.SupportedBy, TechniqueLimited: entry.TechniqueLimited ?? false, Pattern: entry.Pattern, Contains: entry.Contains, InterferesWith: entry.InterferesWith, Ladder: entry.Ladder, Rung: entry.Rung));
+            movements.Add(new SeedMovement(name, entry.Lift ?? false, entry.Family, entry.Group, new MuscleLevels(levels[0], levels[1], levels[2]), unit, implements, MaxRatio: entry.MaxRatio, Drop: entry.Drop ?? false, VariantOf: entry.VariantOf, Isolation: entry.Isolation ?? false, Power: entry.Power ?? false, SupportedBy: entry.SupportedBy, TechniqueLimited: entry.TechniqueLimited ?? false, Pattern: entry.Pattern, Contains: entry.Contains, InterferesWith: entry.InterferesWith, Ladder: entry.Ladder, Rung: entry.Rung, PerSide: entry.PerSide));
         }
 
         errors.AddRange(LadderProblems(movements));
@@ -402,7 +414,7 @@ public sealed partial class MovementCatalogue
 
     private sealed record SeedFile(List<SeedEntry>? Movements);
 
-    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null, bool? Rest = null, decimal? MaxRatio = null, bool? Drop = null, string? VariantOf = null, bool? Isolation = null, bool? Power = null, List<SkillSupport>? SupportedBy = null, bool? TechniqueLimited = null, string? Pattern = null, List<string>? Contains = null, List<ExplicitInterference>? InterferesWith = null, string? Ladder = null, int? Rung = null);
+    private sealed record SeedEntry(string? Name, bool? Lift, string? Family, string? Group, SeedMuscles? Muscles, string? Unit = null, List<string>? Implements = null, bool? Rest = null, decimal? MaxRatio = null, bool? Drop = null, string? VariantOf = null, bool? Isolation = null, bool? Power = null, List<SkillSupport>? SupportedBy = null, bool? TechniqueLimited = null, string? Pattern = null, List<string>? Contains = null, List<ExplicitInterference>? InterferesWith = null, string? Ladder = null, int? Rung = null, string? PerSide = null);
 
     private sealed record SeedMuscles(List<string>? Principal, List<string>? Secondary, List<string>? Support);
 }

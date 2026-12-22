@@ -1,91 +1,111 @@
 @model RunModel
 @using Chalker.Domain
+@using System.Globalization
 @using Microsoft.AspNetCore.Html
 @inject IStringLocalizer<Sessions> T
 @{
-    // #909, #961, ADR 0061 section 5: the card « Avant ta séance » of the start of a run of today. It shows whatever the
-    // nights say once the bands are active, its title says what to do; before, a line says how many nights are missing.
+    // #909, #961, #986, ADR 0061 section 5: the card « Avant ta séance » of the start of a run of today. Always a fold: open
+    // when the nights suggest something, folded otherwise (a normal session, an adjustment already applied). Folded, it
+    // says what to do and the main reason; open, one finding per measure (the one that decides first) with its figures
+    // and chart, then what the suggestion changes, then the method. Before the bands are active, a line says how many
+    // nights are missing.
     var share = (int)(SessionAdjustment.Share * 100);
     var nights = Model.Nights;
     var source = RunModel.Source(nights?.Provider ?? Model.Waiting?.Provider ?? "");
-    string Ms(double value) => Math.Round(value).ToString("0", System.Globalization.CultureInfo.CurrentCulture);
+    string Ms(double value) => Math.Round(value).ToString("0", CultureInfo.CurrentCulture);
     string Gap(double gap) => Math.Round(gap * 100) switch
     {
         < 0 and var below => $"\u2212{-below:0}\u202f%",
         > 0 and var above => $"+{above:0}\u202f%",
         _ => "0\u202f%",
     };
-    string Hours(int seconds) => T["Prep.Hours", seconds / 3600, (seconds % 3600 / 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture)].Value;
+    string Hm(int hours, int minutes) => T["Prep.Hours", hours, minutes.ToString("00", CultureInfo.InvariantCulture)].Value;
+    string Hours(int seconds) => Hm(seconds / 3600, seconds % 3600 / 60);
+    // A time of the clock given in minutes from noon: « 23h10 », « 6h », « 22h ».
+    string Clock(int fromNoon)
+    {
+        var minutes = (fromNoon + 720) % 1440;
+        return minutes % 60 == 0 ? T["Prep.Hours.Round", minutes / 60].Value : Hm(minutes / 60, minutes % 60);
+    }
 
-    // One row per measure: a dot in its colour, its name, its value, its mini scale and the word for its status.
-    IHtmlContent Rows(NightReading reading)
+    // The findings: the one that decides first, each with an arrow down in its colour when it weighs in the conclusion,
+    // a check when it does not, its figures in small, then its chart.
+    async Task Finding(string measure, bool down, string sentence, IEnumerable<string> facts, IHtmlContent chart, string? legend = null)
+    {
+        <li class="prep-finding prep-c-@measure@(down ? " prep-drives" : "")">
+        <p class="prep-finding-head"><svg class="icon prep-mark @(down ? "prep-mark-down" : "prep-mark-ok")" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@(down ? "i-down" : "i-check")"/></svg><strong>@sentence</strong></p>
+        <p class="prep-facts">@foreach (var fact in facts) {<span class="prep-facts-line">@fact</span>}</p>
+        @chart
+        @if (legend is not null) {<span class="prep-legend" aria-hidden="true"><span class="prep-legend-item"><span class="prep-swatch"></span>@legend</span></span>}
+        </li>
+    }
+
+    async Task Findings(NightReading reading)
     {
         var band = reading.Rmssd;
         var where = band.Deviations < -NightBands.RecoverSd ? "Far" : band.Value < band.Low ? "Below" : band.Value > band.High ? "Above" : "Within";
         var (value, gap, low, high, status) = (Ms(band.Value), Gap(band.Gap), Ms(band.Low), Ms(band.High), T["Prep.Status." + where].Value);
-        var rows = new HtmlContentBuilder();
-        rows.AppendHtml("<ul class=\"prep-rows\">");
-        Row(rows, "hrv", T["Prep.Rmssd.Name"].Value, T["Prep.Rmssd.Val", value, gap].Value, status,
+        var hrvDown = where is "Far" or "Below";
+        Task Hrv() => Finding("hrv", hrvDown, T["Prep.Finding.Rmssd." + where].Value,
+            [T["Prep.Rmssd.Figures", value, gap].Value, T["Prep.Rmssd.Usual", low, high].Value],
             NightMini.Band(band.Value, band.Low, band.High, T["Prep.Rmssd.Aria", value, status, low, high]));
-        if (reading.Sleep is { } night)
+        async Task Sleep(LastNight night)
         {
+            var down = night.IsShort && reading.Suggestion is NightSuggestion.Lighten or NightSuggestion.LightenWod;
             var sleepStatus = T["Prep.Status." + (night.IsShort ? "Short" : "Within")].Value;
-            Row(rows, "sleep", T["Prep.Sleep.Name"].Value, Hours(night.Seconds), sleepStatus,
-                NightMini.Filled(night.Seconds / 3600.0, night.UsualSeconds / 3600.0, T["Prep.Sleep.Aria", Hours(night.Seconds), sleepStatus, Hours(night.UsualSeconds)]));
+            var last = night.Week[^1]!;
+            var others = string.Join(", ", night.Week.Take(night.Week.Count - 1).Select(n => n is null ? T["Prep.Night.None"].Value : T["Prep.Night.Span", Clock(n.Bed), Clock(n.Wake)].Value));
+            var aria = T["Prep.Sleep.Aria", Hours(night.Seconds), sleepStatus, Clock(last.Bed), Clock(last.Wake), Hours(night.UsualSeconds), Clock(night.UsualBed), Clock(night.UsualWake), others].Value;
+            await Finding("sleep", down, T["Prep.Finding.Sleep." + (night.IsShort ? "Short" : "Within")].Value,
+                [T["Prep.Sleep.Figures", Hours(night.Seconds), Hours(night.UsualSeconds)].Value],
+                NightMini.Bars(night, Clock, aria), T["Prep.Sleep.Legend", Clock(night.UsualBed), Clock(night.UsualWake)].Value);
         }
 
-        rows.AppendHtml("</ul>");
-        return rows;
+        <h3 class="prep-section">@T["Prep.Section.Why"]</h3>
+        <ul class="prep-findings">
+        @if (reading.Sleep is { } sleep && reading.Suggestion == NightSuggestion.LightenWod)
+        {
+            await Sleep(sleep);
+            await Hrv();
+        }
+        else
+        {
+            await Hrv();
+            if (reading.Sleep is { } night)
+            {
+                await Sleep(night);
+            }
+        }
+        </ul>
     }
 
-    void Row(HtmlContentBuilder rows, string measure, string name, string value, string status, IHtmlContent mini)
+    // The main reason, in a few words, under the title of the folded card.
+    string Reason(NightReading reading) => reading.Suggestion switch
     {
-        rows.AppendHtml($"<li class=\"prep-row prep-c-{measure}\"><span class=\"prep-dot-c\" aria-hidden=\"true\"></span><span class=\"prep-row-name\">");
-        rows.Append(name);
-        rows.AppendHtml("</span><span class=\"prep-row-val\">");
-        rows.Append(value);
-        rows.AppendHtml("</span>");
-        rows.AppendHtml(mini);
-        rows.AppendHtml("<span class=\"prep-row-status\">");
-        rows.Append(status);
-        rows.AppendHtml("</span></li>");
-    }
-
-    // Why the title says what it says, with the size of the change.
-    string Why(NightReading reading) => reading.Suggestion switch
-    {
-        NightSuggestion.Lighten when reading.Sleep is { IsShort: true } => T["Prep.Why.LightenShort", share].Value,
-        NightSuggestion.None => T["Prep.Why.None." + (reading.Rmssd.Value > reading.Rmssd.High ? "Above" : "Within") + (reading.Sleep is null ? "NoSleep" : "")].Value,
-        var kind => T["Prep.Why." + kind, share].Value,
+        NightSuggestion.Lighten when reading.Sleep is { IsShort: true } => T["Prep.Reason.LightenShort"].Value,
+        NightSuggestion.None => T["Prep.Reason.None." + (reading.Rmssd.Value > reading.Rmssd.High ? "Above" : "Within") + (reading.Sleep is null ? "NoSleep" : "")].Value,
+        var kind => T["Prep.Reason." + kind].Value,
     };
 }
+@if (nights is not null || Model.Applied is not null)
+{
+    var suggests = Model.Suggests;
+<details class="card prep-fold" open="@suggests" data-prep="@(Model.Applied is null ? "" : null)"><summary><svg class="icon@(suggests ? " prep-sum-down" : "")" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#@(suggests ? "i-down" : "i-check")"/></svg><span class="prep-sum"><span class="part-kind">@T["Prep.Title"]</span><span class="prep-title">@(Model.Applied is { } done ? T["Prep.Headed." + done] : T["Prep.Head." + nights!.Suggestion])</span>@if (nights is not null) {<span class="prep-reason">@Reason(nights)</span>}@if (source is not null) {<span class="muted small data-source">@source</span>}</span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></summary>
+<div class="stack-sm">
+@if (nights is not null) {await Findings(nights);}
 @if (Model.Applied is { } applied)
 {
-<section class="card stack-sm" aria-labelledby="prep-title">
-<p class="part-kind">@T["Prep.Title"]</p><h2 class="prep-title" id="prep-title">@T["Prep.Headed." + applied]</h2>
-@if (source is not null) {<p class="muted small data-source">@source</p>}
+<h3 class="prep-section">@T["Prep.Section.Changed"]</h3>
 <p class="prep-why"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg>@T["Prep.Why.Done." + applied, share, SessionAdjustment.RecoveryMinutes]</p>
-@if (nights is not null) {@Rows(nights)}
 <div class="btn-row" data-prep><a class="btn btn-sm" href="/sessions/@Model.Session.Id/run"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-x"/></svg> @T["Prep.Cancel"]</a></div>
-</section>
 }
-else if (nights is { Suggestion: NightSuggestion.None })
+else if (suggests)
 {
-<details class="card prep-fold" data-prep><summary><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><span>@T["Prep.Head.None"]@if (source is not null) {<span class="muted small data-source">@source</span>}</span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></summary>
-<div class="stack-sm"><p class="prep-why">@Why(nights)</p>
-@Rows(nights)
-<p class="muted small">@T["Prep.Note"]</p>
+<h3 class="prep-section">@T["Prep.Section.Does"]</h3>
+<p>@T["Prep.Does." + nights!.Suggestion, share]</p>
+}
+@if (nights is not null) {<p class="prep-few muted small"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><span>@T["Prep.Note"]</span></p>}
 </div></details>
-}
-else if (nights is not null)
-{
-<section class="card stack-sm" aria-labelledby="prep-title" data-prep>
-<p class="part-kind">@T["Prep.Title"]</p><h2 class="prep-title" id="prep-title">@T["Prep.Head." + nights.Suggestion]</h2>
-@if (source is not null) {<p class="muted small data-source">@source</p>}
-<p class="prep-why">@Why(nights)</p>
-@Rows(nights)
-<p class="muted small">@T["Prep.Note"]</p>
-</section>
 }
 else if (Model.Waiting is { } waiting)
 {

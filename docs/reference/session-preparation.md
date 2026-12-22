@@ -20,7 +20,7 @@ The nocturnal RMSSD of a night is the mean of the RMSSD series of its sleep when
 
 - **Nocturnal RMSSD.** Read on its natural log: the mean of the recent nights against the mean and the sample SD of the baseline. Shown in ms (`exp` of the recent mean), as a gap in % (`exp` of the difference of the means, minus 1), and against the usual values `exp(mean ± 0.5 SD)`.
 - **Nocturnal heart rate.** The same, without the log. It is read beside the RMSSD and changes no suggestion.
-- **Sleep.** Last night's duration against the median duration of the baseline.
+- **Sleep.** Last night's duration against the median duration of the baseline. Beside it, as context only (#986, ADR 0061 section 5): the clock times of the last 7 nights in the athlete's zone (`NightSpan`, minutes from noon, so that 23:30 and 0:30 are an hour apart) and the usual window, the medians of the bedtimes and of the wake-ups of the same nights as the usual duration (`LastNight.UsualBed`, `UsualWake`; at least `LeastBaseline`). A night without a duration has no span. No suggestion reads them.
 - **Which nights.** Those of the provider of the latest night (`Followed`; when two watches gave it, the one with more nights in the current baseline, #983), back to the last night of another provider (a night of another provider on a date this one also has is not a change: two watches worn together), and back to the last 14 dates in a row without a night. A new watch of the same provider does not start again: the common model of Open Wearables does not tell the device reliably.
 - **A baseline that does not vary** (SD 0) suggests nothing.
 
@@ -30,14 +30,14 @@ From DeBlauw 2021, below the band only:
 
 | Nights | Suggestion | Main button |
 | --- | --- | --- |
-| RMSSD within 0.5 SD of the baseline, or above it, and last night not short | None: the card is one folded line « Séance normale » | « Commencer » |
+| RMSSD within 0.5 SD of the baseline, or above it, and last night not short | None: the card is folded, « Séance normale » | « Commencer » |
 | RMSSD 0.5 to 1 SD below | Lighten the session | « Alléger la séance » |
 | RMSSD more than 1 SD below | Active recovery | « Passer en récup active » |
 | Last night short, RMSSD not below the band | Lighten the WOD only | « Alléger le WOD » |
 
 With the RMSSD below the band, its suggestion wins over a short night.
 
-The card shows whatever the nights say once the bands are active (#961): its title says what to do, one row per measure follows (the RMSSD, then last night when known). Before the bands are active it says « Encore N nuits avant tes valeurs habituelles », `NightBands.Wait`: N is the recent nights short of `LeastRecent` plus the baseline nights short of `LeastBaseline`, counted among the nights with an RMSSD of the provider the bands read; with no such night, nothing is shown.
+The card shows whatever the nights say once the bands are active (#961, #986): a fold, open when something is suggested and folded otherwise (a normal session, an adjustment applied). Its title says what to do, with the main reason; open, one finding per measure follows (the RMSSD, then last night when known; the one that decides first, an arrow down when it weighs in the conclusion, a check otherwise), its figures and its chart: the RMSSD as a gauge, the nights as bars from bedtime to wake-up on a 22h-10h clock scale with the usual window and its legend. Then what the suggestion changes, and the method. Before the bands are active it says « Encore N nuits avant tes valeurs habituelles », `NightBands.Wait`: N is the recent nights short of `LeastRecent` plus the baseline nights short of `LeastBaseline`, counted among the nights with an RMSSD of the provider the bands read; with no such night, nothing is shown.
 
 ## The adjustment (`SessionAdjustment`)
 

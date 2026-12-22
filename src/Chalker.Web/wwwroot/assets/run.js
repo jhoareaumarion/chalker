@@ -75,7 +75,7 @@
         force: d.force === 'true', warmup: d.warmup === 'true', attempt: d.attempt === 'true',
         search: d.search ? d.search.split(',').map(Number) : null, seconds: number(d.seconds), max: number(d.max), cost: Number(d.cost), round: Number(d.round), rounds: number(d.rounds), skillset: d.skillset,
         // The ladder of scaling of a set of a Renfo, easiest first, the place of the planned movement on it and the rungs done on a box (#305).
-        ladder: d.ladder ? d.ladder.split('|') : null, rung: number(d.rung), boxes: d.ladderBox ? d.ladderBox.split(',').map(Number) : [] };
+        ladder: d.ladder ? d.ladder.split('|') : null, side: d.side || null, ladderSides: d.ladderSides ? d.ladderSides.split(',') : [], rung: number(d.rung), boxes: d.ladderBox ? d.ladderBox.split(',').map(Number) : [] };
     }),
   }));
 
@@ -143,12 +143,15 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
   const boxOf = (index, i = state.part) => (scaled(index, i) && PARTS[i].steps[index].boxes.includes(rungOf(index, i)) ? Number(L.boxCm) : null);
   const changed = (i) => skips(i) > 0 || Object.keys(at(i).variants).length > 0 || at(i).added.length > 0 || Object.keys(at(i).failed).length > 0 || Object.keys(at(i).rir).length > 0 || PARTS[i].steps.some((step, index) => step.kind !== 'rest'
     && (repsOf(index, i) !== step.reps || (step.load !== null && loadOf(index, i) !== step.load)));
-  const target = (step, reps = step.reps, load = step.load) => [reps && `${reps} ${L.lReps}`, load !== null && `${step.pair ? '2 × ' : ''}${decimal(load)} kg`,
+  // #995: « arm » or « leg » when the reps are those of each side, said by the movement shown, a variant included.
+  const sideOf = (index, i = state.part) => (scaled(index, i) ? PARTS[i].steps[index].ladderSides[rungOf(index, i)] || null : PARTS[i].steps[index].side);
+  const repsWord = (side) => (side === 'arm' ? L.lRepsArm : side === 'leg' ? L.lRepsLeg : L.lReps);
+  const target = (step, reps = step.reps, load = step.load) => [reps && `${reps} ${repsWord(step.side)}`, load !== null && `${step.pair ? '2 × ' : ''}${decimal(load)} kg`,
     step.seconds && clock(step.seconds), step.kind !== 'free' && step.detail].filter(Boolean).join(' · ');
   const planned = (index, i = state.part) => target(PARTS[i].steps[index], repsOf(index, i), loadOf(index, i));
   // What a set was done with: the planned movement as planned, a variant by its reps and its box.
   const result = (index, i = state.part) => (scaled(index, i)
-    ? [`${repsOf(index, i)} ${L.lReps}`, boxOf(index, i) !== null && `${decimal(boxOf(index, i))} cm`].filter(Boolean).join(' · ') : planned(index, i));
+    ? [`${repsOf(index, i)} ${repsWord(sideOf(index, i))}`, boxOf(index, i) !== null && `${decimal(boxOf(index, i))} cm`].filter(Boolean).join(' · ') : planned(index, i));
 
   // Time is read from the clock, not counted, so a locked screen loses nothing.
   const left = () => (at().paused || !at().endsAt ? at().left : Math.max(0, Math.ceil((at().endsAt - Date.now()) / 1000)));
@@ -409,7 +412,7 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
   function doneSet(i, index) {
     const step = PARTS[i].steps[index], variant = scaled(index, i);
     const reps = repsOf(index, i), load = variant ? null : loadOf(index, i);
-    return { name: nameOf(index, i), reps, load, box: boxOf(index, i), failed: Boolean(at(i).failed[index]), reserve: at(i).rir[index],
+    return { name: nameOf(index, i), reps, load, box: boxOf(index, i), failed: Boolean(at(i).failed[index]), reserve: at(i).rir[index], side: sideOf(index, i),
       // A loaded hold is told by the seconds held (#358).
       seconds: step.max ? Math.round(at(i).held?.[index] ?? step.seconds) : step.seconds,
       adjusted: reps !== step.reps || (!variant && step.load !== null && load !== step.load) };
@@ -424,6 +427,8 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
       const reps = sets.map((set) => set.reps);
       const many = same('reps') ? `${count} × ${first.reps}` : count <= 6 ? reps.join('-') : `${count} × ${spread(reps)}`;
       const seconds = first.seconds ? length(first.seconds) : null;
+      // #995: the side, then the load, on lines of their own.
+      if (first.side) return [[count === 1 ? String(first.reps) : many, seconds].filter(Boolean).join(' · '), L[first.side === 'arm' ? 'lSideArm' : 'lSideLeg'], load].filter(Boolean).join('\n');
       return count === 1 && load && !seconds ? `${first.reps} × ${load}` : [count === 1 ? String(first.reps) : many, seconds, first.box !== null && `${decimal(first.box)} cm`, load].filter(Boolean).join(' · ');
     }
     // A hold or a distance has no reps: its length or its quantity, once a set.
@@ -471,11 +476,18 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
     });
   }
 
+  // The lines of a scheme are apart (#995).
+  function schemeOf(written) {
+    const node = element('span', { className: 'tile-scheme num' });
+    node.append(...written.split('\n').flatMap((line, i) => (i ? [element('br', {}), line] : [line])));
+    return node;
+  }
+
   function movementTile({ name, scheme: written, instead, tags }) {
     const item = element('li', { className: 'tile' });
     const figure = shape('svg', { class: 'lift-picto', viewBox: '0 0 48 48', 'aria-hidden': 'true', focusable: 'false' });
     figure.append(shape('use', { href: `#fig-${FIGURES[name] ?? 'neutral'}` }));
-    item.append(figure, element('span', { className: 'tile-name', textContent: name }), element('span', { className: 'tile-scheme num', textContent: written }),
+    item.append(figure, element('span', { className: 'tile-name', textContent: name }), schemeOf(written),
       ...(instead ? [element('span', { className: 'small muted', textContent: L.lInstead.replace('{0}', instead) })] : []),
       ...tags.map(({ text, className = 'tag' }) => element('span', { className, textContent: text })));
     return item;
@@ -574,7 +586,7 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
   function setRow(index) {
     const step = PARTS[state.part].steps[index];
     const row = element('div', { className: 'run-set' });
-    if (step.reps !== null) row.append(stepper(index, repsOf(index), L.lReps, repsOf(index) !== step.reps, 'less', 'plus'));
+    if (step.reps !== null) row.append(stepper(index, repsOf(index), repsWord(sideOf(index)), repsOf(index) !== step.reps, 'less', 'plus'));
     if (step.loadable && !scaled(index)) {
       const load = loadOf(index);
       row.append(stepper(index, load === null ? '–' : decimal(load), step.pair ? 'kg × 2' : 'kg', load !== step.load, 'lighter', 'heavier'));
@@ -694,7 +706,9 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
     $('run-name').textContent = nameOf(at().step);
     $('run-name').hidden = step.kind === 'rest' && step.seconds !== null;
     const variant = scaled(at().step), box = boxOf(at().step);
-    $('run-target').textContent = step.kind === 'rest' ? '' : variant ? (box === null ? '' : `${decimal(box)} cm`) : step.detail;
+    // #995: a movement done one side after the other says its set, and under the steppers which number to note.
+    const sided = step.reps !== null && sideOf(at().step) !== null;
+    $('run-target').textContent = step.kind === 'rest' ? '' : sided ? result(at().step).replace(/(\d) (?=kg|cm)|× /g, (found) => found.replace(' ', '\u00a0')) : variant ? (box === null ? '' : `${decimal(box)} cm`) : step.detail;
     // A variant says its place on the ladder and offers the way back to the planned movement (#305).
     $('run-variant').hidden = !variant;
     if (variant) {
@@ -706,6 +720,8 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
     if (asking) $('run-phase').textContent = L.lSetDone;
     const correctable = step.kind !== 'rest' && (step.reps !== null || step.loadable) && !advising && !asking;
     $('run-sets').replaceChildren(...(correctable ? [setRow(at().step)] : step.between ? setUp() : []));
+    // A copy of the page kept before #995 has no such line.
+    if ($('run-sides')) $('run-sides').hidden = !(correctable && sided);
     renderAdvice(step);
     renderReserve(step);
     // Easier and harder, each only where the ladder goes that way (#305).

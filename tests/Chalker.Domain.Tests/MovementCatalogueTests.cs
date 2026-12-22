@@ -183,12 +183,28 @@ public class MovementCatalogueTests
     [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "variantOf": "squat", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "the only movement of the family of variants 'squat'")]
     [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "isolation": true, "power": true, "muscles": { "principal": [], "secondary": [], "support": [] } }""", "an isolation or a power one, not both")]
     [InlineData("""{ "name": "Rest", "lift": false, "group": "rest", "rest": true, "power": true }""", "a rest is in the 'rest' group")]
+    [InlineData("""{ "name": "DB Row", "lift": false, "group": "weights", "perSide": "hand", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "'perSide' is 'arm' or 'leg'")]
+    [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "perSide": "leg", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "has 'perSide'")]
+    [InlineData("""{ "name": "Side plank", "lift": false, "group": "weights", "unit": "s", "perSide": "arm", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "has 'perSide'")]
+    [InlineData("""{ "name": "Rest", "lift": false, "group": "rest", "rest": true, "perSide": "arm" }""", "has 'perSide'")]
     [InlineData("""{ "name": "Back squat", "lift": true, "family": "squat", "colour": "red", "muscles": { "principal": [], "secondary": [], "support": [] } }""", "not valid")]
     public void A_movement_that_breaks_a_rule_is_refused(string movement, string expected)
     {
         var error = Assert.Throws<InvalidCatalogueException>(() => MovementCatalogue.Parse($$"""{ "movements": [{{movement}}] }"""));
 
         Assert.Contains(error.Errors, e => e.Contains(expected, StringComparison.Ordinal));
+    }
+
+    // #995: the movements whose reps are those of each side.
+    [Fact]
+    public void The_seeded_movements_done_one_side_after_the_other_say_which_side()
+    {
+        var catalogue = MovementCatalogue.Parse(File.ReadAllText(SeedFile()));
+
+        string[] Of(string side) => [.. catalogue.All.Where(m => m.PerSide == side).Select(m => m.Name).Order(StringComparer.Ordinal)];
+        Assert.Equal(["Bicep curl", "DB Row", "KB Bottom-up press", "KB Row", "Reverse wrist curl", "Wrist curl"], Of("arm"));
+        Assert.Equal(["DB Bulgarian split squat", "DB Single-leg Romanian deadlift", "DB Step-down", "Front rack lunge"], Of("leg"));
+        Assert.Null(catalogue.Find("db goblet squat")!.PerSide);
     }
 
     // #527, ADR 0046: the supports of each lift.

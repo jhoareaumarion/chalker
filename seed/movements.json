@@ -729,6 +729,7 @@
       "lift": false,
       "group": "weights",
       "isolation": true,
+      "perSide": "arm",
       "muscles": {
         "principal": ["biceps"],
         "secondary": ["forearms"],
@@ -832,6 +833,7 @@
       "group": "weights",
       "variantOf": "single-leg-squat",
       "implements": ["barbell"],
+      "perSide": "leg",
       "muscles": {
         "principal": ["quads", "glutes"],
         "secondary": ["hamstrings", "erectors", "abs"],
@@ -1395,6 +1397,7 @@
       "lift": false,
       "group": "weights",
       "variantOf": "row",
+      "perSide": "arm",
       "muscles": {
         "principal": ["lats"],
         "secondary": ["traps", "biceps", "forearms"],
@@ -1408,6 +1411,7 @@
       "lift": false,
       "group": "weights",
       "variantOf": "row",
+      "perSide": "arm",
       "muscles": {
         "principal": ["lats"],
         "secondary": ["traps", "biceps", "forearms"],
@@ -1447,6 +1451,7 @@
       "lift": false,
       "group": "weights",
       "isolation": true,
+      "perSide": "arm",
       "muscles": {
         "principal": ["delts"],
         "secondary": ["triceps", "forearms", "abs"],
@@ -1499,6 +1504,7 @@
       "lift": false,
       "group": "weights",
       "isolation": true,
+      "perSide": "arm",
       "muscles": {
         "principal": ["forearms"],
         "secondary": [],
@@ -1511,6 +1517,7 @@
       "implements": ["dumbbell"],
       "lift": false,
       "group": "weights",
+      "perSide": "arm",
       "muscles": {
         "principal": ["forearms"],
         "secondary": [],
@@ -1550,6 +1557,7 @@
       "lift": false,
       "group": "weights",
       "variantOf": "single-leg-squat",
+      "perSide": "leg",
       "muscles": {
         "principal": ["quads", "glutes"],
         "secondary": ["hamstrings"],
@@ -1563,6 +1571,7 @@
       "lift": false,
       "group": "weights",
       "variantOf": "hinge",
+      "perSide": "leg",
       "muscles": {
         "principal": ["glutes", "hamstrings", "erectors"],
         "secondary": ["forearms"],
@@ -1576,6 +1585,7 @@
       "lift": false,
       "group": "weights",
       "variantOf": "single-leg-squat",
+      "perSide": "leg",
       "muscles": {
         "principal": ["quads", "glutes"],
         "secondary": ["hamstrings"],

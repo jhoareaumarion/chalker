@@ -25,13 +25,15 @@ public sealed class RunPrepTests(PostgresServer postgres)
         await page.SetViewportSizeAsync(320, 640);
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
-        var card = page.Locator("#run-start section[aria-labelledby=prep-title]");
+        var card = page.Locator("#run-start details.prep-fold");
         await Assertions.Expect(card.GetByRole(AriaRole.Img).First).ToHaveAttributeAsync("aria-label", new Regex("^VFC de nuit, moyenne des 7 nuits"));
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Commencer quand même" })).ToBeVisibleAsync();
         await phone.AssertNoHorizontalScroll();
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Alléger la séance" }).ClickAsync();
         await Assertions.Expect(card).ToContainTextAsync("Séance allégée");
+        // Applied, the card is folded: the way to undo it is inside.
+        await card.Locator("summary").ClickAsync();
         await Assertions.Expect(page.Locator("#run-overview")).ToContainTextAsync("Devil press 20 devient → 17,5 kg");
         await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { Name = "Annuler l’ajustement" })).ToBeVisibleAsync();
         await phone.AssertNoHorizontalScroll();

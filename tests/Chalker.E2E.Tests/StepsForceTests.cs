@@ -423,7 +423,7 @@ public sealed class StepsForceTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("#st-chosen-h")).ToHaveTextAsync("Dans le round");
         await Continue(page);
         await AssertStep(page, "Que fais-tu ?");
-        await Assertions.Expect(page.Locator("[data-step=round] [data-lines] .mv-sum")).ToHaveTextAsync(["12 reps · 22,5 kg ×2", "0:45 · 10 kg"]);
+        await Assertions.Expect(page.Locator("[data-step=round] [data-lines] .mv-sum")).ToHaveTextAsync(["12 reps par bras · 22,5 kg ×2", "0:45 · 10 kg"]);
 
         // The second block: one movement that could be in reps is given a time, and the rower is in time.
         await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter un autre bloc" }).ClickAsync();
@@ -451,12 +451,12 @@ public sealed class StepsForceTests(PostgresServer postgres)
         await Continue(page, "Ajouter");
         await Continue(page);
         await Assertions.Expect(page.Locator("[data-step=round] [data-lines] .mv-sum")).ToHaveTextAsync(["0:30", "1:00"]);
-        await Assertions.Expect(page.Locator("[data-step=round] [data-blocks] a")).ToHaveTextAsync(["Bloc 1 · 3 rounds12 DB Row, 0:45 Plank"]);
+        await Assertions.Expect(page.Locator("[data-step=round] [data-blocks] a")).ToHaveTextAsync(["Bloc 1 · 3 rounds12 DB Row par bras, 0:45 Plank"]);
         await Continue(page);
 
         await AssertStep(page, "Une autre partie ?");
         await Assertions.Expect(page.Locator("[data-listed] .part-kind")).ToHaveTextAsync(["Renfo"]);
-        await Assertions.Expect(page.Locator("[data-listed] .tile-scheme")).ToHaveTextAsync(["3 × 12 · 22,5 kg ×2", "3 × 0:45 · 10 kg", "2 × 0:30", "2 × 1:00"]);
+        await Assertions.Expect(page.Locator("[data-listed] .tile-scheme")).ToHaveTextAsync(["3 × 12 par bras 22,5 kg ×2", "3 × 0:45 · 10 kg", "2 × 0:30", "2 × 1:00"], new() { UseInnerText = true });
         await phone.AssertNoHorizontalScroll();
         await Continue(page);
 
@@ -469,7 +469,7 @@ public sealed class StepsForceTests(PostgresServer postgres)
         await AssertStep(page, "Ta séance");
         await Assertions.Expect(page.Locator("[data-parts] a.stretched")).ToHaveTextAsync("Renfo");
         await Assertions.Expect(page.Locator("[data-parts] strong")).ToHaveTextAsync("");
-        await Assertions.Expect(page.Locator("[data-parts] .tile-scheme")).ToHaveTextAsync(["3 × 12 · 22,5 kg ×2", "3 × 0:45 · 10 kg", "2 × 0:30", "2 × 1:00"]);
+        await Assertions.Expect(page.Locator("[data-parts] .tile-scheme")).ToHaveTextAsync(["3 × 12 par bras 22,5 kg ×2", "3 × 0:45 · 10 kg", "2 × 0:30", "2 × 1:00"], new() { UseInnerText = true });
         await phone.AssertNoHorizontalScroll();
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la séance" }).ClickAsync();
         await page.WaitForURLAsync(Script.SessionPage);
