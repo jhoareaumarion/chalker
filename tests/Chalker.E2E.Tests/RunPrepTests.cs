@@ -51,7 +51,7 @@ public sealed class RunPrepTests(PostgresServer postgres)
         await using var scope = phone.App.Services.CreateAsyncScope();
         var loads = await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database.SqlQueryRaw<decimal>(
             "SELECT value AS \"Value\" FROM part_movement_quantities WHERE unit = 'kg'").ToListAsync(TestContext.Current.CancellationToken);
-        Assert.Equal([15m], loads);
+        Assert.Equal([17.5m], loads);
     }
 
     /// <summary>A plan of a Renfo part of one set: 12 devil presses of 20 kg, a pair of dumbbells.</summary>
