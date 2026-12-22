@@ -118,6 +118,15 @@ ADR 0061 section 6, mockup #910. Weeks run Monday to Sunday; every figure is des
 | `tendances-accueil.html` | The section « Tendances » of the home page: this week’s load against the mean of the 4 weeks before, the gap of the « VFC de nuit », « Voir les tendances »; a line without value left out, the section left out when none has one. | #910, #949 |
 | `tendances.html` | The page « Tendances »: « Charge par semaine » (sum, gap to the 4-week mean, sessions without load, dose cardio), « Nuits » (7-night gaps of the VFC and the nocturnal heart rate over the weekly load), « Sommeil » (mean duration, spread of the bedtimes); without a watch, the load only; fewer than 4 weeks. | #910, #949 |
 
+### Home in three sections (M46)
+
+Epic #1001, ADR #1002, mockup #1003. From the top: the date and welcome line, the message on completed movements, then « À faire », « Forme », « Progression »; nothing else. They supersede, for the home page, `home.html`, `home-first.html`, `home-muscle-review.html`, the pages of « Home page of the day » below, `tendances-accueil.html`, `accueil-pr-a-tenter.html` and `accueil-pr-a-tenter-etats.html` (kept, marked in the gallery). The few styles of the new blocks are in `assets/mockup.css` (`.todo-*`, `.home-lines`, `.prog-*`) until #1004 to #1006 move them into the design system; `assets/a-faire.js`, mockup only, moves the row and its count.
+
+| File | Shows | Issues |
+| --- | --- | --- |
+| `accueil-trois-parties.html` | The whole page with a watch app: the outbox banner above « À faire », three cards (plan of today, a session to rate, a plan of a past day), « Forme » in four lines, « Progression » in three; the open choices as notes | #1003 |
+| `accueil-trois-parties-etats.html` | « À faire » with one card, four, none, and nothing today but sessions waiting; without a watch app; the other lines of Forme and Progression (target reached, retest question, latest PR, provisional muscles); a new account; from 50rem | #1003 |
+
 ### Home page of the day
 
 ADR 0048, mockup #609. The new blocks' few styles are in `assets/accueil.css`, hooked by `data-home` and `data-retest` attributes, until #610 to #623 move them into the design system.

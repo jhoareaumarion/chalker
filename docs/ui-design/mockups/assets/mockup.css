@@ -195,3 +195,26 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-c-hrv .prep-band { fill: var(--hrv-soft); stroke: var(--hrv); stroke-width: 1; }
 .prep-c-hrv .lc-pt { fill: var(--hrv); stroke: var(--surface); stroke-width: 1.5; }
 .prep-fold summary > .icon.prep-sum-down { color: var(--ink); }
+
+/* Home in three sections (#1003): proposed for #1004 to #1006, not in the design system yet.
+   « À faire »: the skillset row (.family-tiles) with narrower cards, so that the next one peeks in at the right
+   edge; every card the same size, its action at the bottom. The count and the arrows sit in the title row and go
+   from 50rem, where the row is a grid. */
+.todo-row > li { flex-basis: min(17rem, 100% - 3.5rem); }
+.todo-card { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s1); min-height: 9rem; padding: var(--s3); }
+.todo-card .item-title { margin: 0; }
+.todo-card .todo-action { margin-top: auto; padding-top: var(--s2); display: flex; }
+.todo-card .todo-action > .btn:not(.stretched) { position: relative; z-index: 1; }
+.todo-nav { display: flex; align-items: center; gap: var(--s1); }
+.todo-nav .btn-icon[aria-disabled="true"] { opacity: 0.35; }
+@media (min-width: 50rem) { .todo-nav { display: none; } .todo-row > li { flex-basis: auto; } }
+/* « Forme » and « Progression »: one list each, the name of a line above its figure (as .tr-home-name). */
+.home-lines .row { align-items: center; }
+.home-lines .row-main > * + * { margin-top: var(--s1); }
+.home-lines div.row { padding-right: var(--s3); }
+.home-lines .progress-bar { display: block; max-width: 12rem; }
+.prog-next { font-weight: 700; }
+.prog-more { display: flex; padding: 0 var(--s3) var(--s2); }
+.home-lines .row-main > span:not([data-home]) { display: block; }
+.home-lines [data-home="week"] { display: flex; }
+.alert > .btn { flex: none; align-self: center; }
