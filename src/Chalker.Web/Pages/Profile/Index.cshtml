@@ -4,6 +4,7 @@
 @inject IStringLocalizer<Profile> T
 @inject IStringLocalizer<Common> Common
 @inject IStringLocalizer<Feedback> Feedback
+@inject IStringLocalizer<Privacy> Privacy
 @{
     ViewData["Title"] = T["Title"].Value;
     ViewData["Nav"] = "profile";
@@ -172,6 +173,7 @@ else
 {
 <li><a id="report-bug" class="row" href="/bug-report"><span class="row-main"><span class="row-title">@Feedback["Link"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
 }
+<li><a class="row" href="/privacy"><span class="row-main"><span class="row-title">@Privacy["Link"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
 </ul>
 </section>
 <div class="stack-sm">

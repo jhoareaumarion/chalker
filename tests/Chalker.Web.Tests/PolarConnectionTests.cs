@@ -38,6 +38,7 @@ public class PolarConnectionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("/profile/polar/connect", tile.QuerySelector("h3 a")!.GetAttribute("href"));
         var connect = await Page(browser, "/profile/polar/connect");
         Assert.Equal("Connecter Polar", connect.QuerySelector("h1")!.TextContent);
+        Assert.Equal("Ce que Chalker fait de tes données", connect.QuerySelector("form a.text-link[href='/privacy']")!.TextContent);
         Assert.Equal(
             ["tes entraînements, avec leur durée, leur fréquence cardiaque et leurs calories", "ton sommeil, ta récupération nocturne, ta fréquence cardiaque et ton activité du jour"],
             connect.QuerySelectorAll("ul.bullets li").Select(l => l.TextContent));

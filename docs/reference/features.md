@@ -9,6 +9,7 @@ Status: as built on 2026-12-13. Keep this page in step with the code: a pull req
 | Feature | Rules | Decision |
 | --- | --- | --- |
 | Sign-in | Through Keycloak (OIDC). Only members of the Keycloak organization get in ([invite an athlete](../how-to/invite-an-athlete.md)); anyone else sees "accès refusé". A sign-in lasts `Chalker__Auth__SessionLifetime`. | [0004](../explanation/adr/0004-oidc-server-side-session-and-group-gate.md), [0051](../explanation/adr/0051-access-by-keycloak-organization.md) |
+| Privacy page | `/privacy`, « Confidentialité » (#944): what Chalker keeps and receives, who else gets it, what disconnecting and the reset erase, the rights, and the date of the last change. Readable without signing in, and by someone signed in without access: no navigation, no cookie, nothing from another site. An athlete sees it inside the app's navigation, with the way back to Profil. Linked from « accès refusé », « Connexion indisponible », the page that follows a reset, Profil (« Application ») and each app's connection page (« Ce que Chalker fait de tes données »). The text describes the app: a change to what it describes changes it, and its date. | [0009](../explanation/adr/0009-french-only-ui-and-fixed-locale.md) |
 | Isolation | An athlete sees only their own sessions, records and profile. Another athlete's page answers 404. The movement catalogue is shared. | [0005](../explanation/adr/0005-per-athlete-isolation.md) |
 | Language | French only, fixed culture `fr-FR`, one time zone for everyone (`Chalker__TimeZone`). | [0009](../explanation/adr/0009-french-only-ui-and-fixed-locale.md) |
 
@@ -283,7 +284,7 @@ Pasting a workout as text to get its parts proposed ([0008](../explanation/adr/0
 
 ## Profile (`/profile`)
 
-The athlete's name and join date, then a menu of settings pages: each row shows the current values and opens a page with the way back and one « Enregistrer », which returns to the profile with its confirmation (#363). « Réglages » holds « Séance » (`/profile/run`: countdown, bar, rest between parts), « Standards par défaut » (`/profile/standards`) and « Fuseau horaire » (`/profile/time-zone`); « Cet appareil » holds « Notifications » (`/profile/notifications`, only where they are set up); « Application » holds « Nouveautés » and « Signaler un bug ».
+The athlete's name and join date, then a menu of settings pages: each row shows the current values and opens a page with the way back and one « Enregistrer », which returns to the profile with its confirmation (#363). « Réglages » holds « Séance » (`/profile/run`: countdown, bar, rest between parts), « Standards par défaut » (`/profile/standards`) and « Fuseau horaire » (`/profile/time-zone`); « Cet appareil » holds « Notifications » (`/profile/notifications`, only where they are set up); « Application » holds « Nouveautés », « Signaler un bug » and « Confidentialité » (`/privacy`, see Access).
 
 After « Réglages », a section « Sexe » holds the bar « Homme / Femme » of the onboarding (#707, [0047](../explanation/adr/0047-benchmarks.md)): a choice is saved as soon as it is made, with « Choix enregistré. » and the focus kept, and there is no « Enregistrer » button, so saving there needs JavaScript.
 
