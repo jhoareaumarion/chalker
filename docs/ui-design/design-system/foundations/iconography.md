@@ -10,7 +10,7 @@ Source of truth: [`../assets/icons.svg`](../assets/icons.svg). Specimen: [`../sp
 | --- | --- | --- |
 | `i-home` | House | "Accueil" in the navigation |
 | `i-sessions` | Clipboard | "Séances" in the navigation; empty state of sessions |
-| `i-prs` | Barbell | "PRs" in the navigation; empty state of records |
+| `i-prs` | Barbell | « Haltéro » in the navigation (ADR 0063); empty state of records |
 | `i-skills` | Tree of nodes | "Skills" in the navigation; the "Arbre" tab |
 | `i-profile` | Person | "Profil" in the navigation |
 | `i-plus` | Plus | Create or add: "Nouvelle séance", "Enregistrer un max", "Ajouter une série" |

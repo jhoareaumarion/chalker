@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>PRs · Chalker</title>
+<title>Haltéro · Chalker</title>
 <link rel="stylesheet" href="../design-system/css/tokens.css" />
 <link rel="stylesheet" href="../design-system/css/chalker.css" />
 <link rel="stylesheet" href="../design-system/review/theme-preview.css" />
@@ -59,7 +59,7 @@
 <ul>
 <li><a href="home.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-home"/></svg><span>Accueil</span></a></li>
 <li><a href="sessions.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sessions"/></svg><span>Séances</span></a></li>
-<li><a href="prs-tabs.html" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-prs"/></svg><span>PRs</span></a></li>
+<li><a href="prs-tabs.html" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-prs"/></svg><span>Haltéro</span></a></li>
 <li><a href="skills-tree.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-skills"/></svg><span>Skills</span></a></li>
 <li><a href="profile.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-profile"/></svg><span>Profil</span></a></li>
 </ul>
@@ -70,10 +70,10 @@
 <main id="contenu" class="page">
 <div class="stack">
 <nav class="mock-states" aria-label="États de la maquette"><button type="button" class="btn btn-sm" data-state="avec" aria-pressed="true">A · Avec ton poids</button><button type="button" class="btn btn-sm" data-state="masque" aria-pressed="false">B · Poids masqué</button><button type="button" class="btn btn-sm" data-state="vide" aria-pressed="false">C · Aucun record</button></nav>
-<h1>PRs</h1>
-<nav aria-label="Rubriques des PRs" data-panel="avec"><ul class="tabs"><li><a href="prs-tabs.html" aria-current="page">Records</a></li><li><a href="prs-tabs-progres.html">Progrès</a></li><li><a href="prs-tabs-lifts.html">Lifts</a></li></ul></nav>
-<nav aria-label="Rubriques des PRs" data-panel="masque" hidden><ul class="tabs"><li><a href="prs-tabs.html" aria-current="page">Records</a></li><li><a href="prs-tabs-lifts.html">Lifts</a></li></ul></nav>
-<nav aria-label="Rubriques des PRs" data-panel="vide" hidden><ul class="tabs"><li><a href="prs-tabs.html" aria-current="page">Records</a></li><li><a href="prs-tabs-progres.html">Progrès</a></li><li><a href="prs-tabs-lifts.html">Lifts</a></li></ul></nav>
+<h1>Haltéro</h1>
+<nav class="anchor-bar" aria-label="Rubriques d’Haltéro" data-panel="avec"><ul><li><a href="prs-tabs.html" aria-current="page">PR</a></li><li><a href="prs-tabs-progres.html">Progrès</a></li><li><a href="prs-tabs-lifts.html">Lifts</a></li></ul></nav>
+<nav class="anchor-bar" aria-label="Rubriques d’Haltéro" data-panel="masque" hidden><ul><li><a href="prs-tabs.html" aria-current="page">PR</a></li><li><a href="prs-tabs-lifts.html">Lifts</a></li></ul></nav>
+<nav class="anchor-bar" aria-label="Rubriques d’Haltéro" data-panel="vide" hidden><ul><li><a href="prs-tabs.html" aria-current="page">PR</a></li><li><a href="prs-tabs-progres.html">Progrès</a></li><li><a href="prs-tabs-lifts.html">Lifts</a></li></ul></nav>
 <div class="stack" data-panel="avec">
 <p class="muted small">Ton record le plus lourd par lift, en kg, avec sa date, rangé par famille.</p>
 <a class="card card-link row" href="records-offres.html"><span class="row-main"><span class="row-title">3 PR trouvés dans tes anciennes séances</span><span class="muted small">Des séries plus lourdes que ton PR, d’avant l’enregistrement automatique.</span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a>
@@ -112,7 +112,7 @@
 <p>Note ton 1RM, ton 3RM ou ton 5RM sur un lift&#160;: ton tableau de PRs se construira ici.</p>
 <a class="btn btn-primary btn-block" href="pr-record.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Enregistrer un max</a>
 </div>
-<p class="mock-note" lang="en">#971, story #972. The tabs are the link tabs of a lift page (1RM / 3RM / 5RM): one page per tab. « Lifts » replaces « Tous les lifts ». « Progrès » is always there, even with nothing to show yet, and goes only when the weight is hidden on « Poids » (B). The bar keeps two buttons: « Prévoir » (with the script it opens the sheet, prs-tabs-prevoir.html; without it, it follows its link to prs-tabs-choix.html) and « Enregistrer un max ». On a board with no record (C) the empty state is unchanged and there is no bar, as today.</p>
+<p class="mock-note" lang="en">#971, story #972, ADR 0063. The section « PRs » is named « Haltéro » (tab bar and title), its first tab « PR »; « PR » keeps its meaning everywhere else. The tabs take the look of the bar of a session's page (.anchor-bar), but each is a link to another page, marked aria-current="page"; the band stays at the top while the board scrolls. « Lifts » replaces « Tous les lifts ». « Progrès » is always there, even with nothing to show yet, and goes only when the weight is hidden on « Poids » (B). The bar keeps two buttons: « Prévoir » (with the script it opens the sheet, prs-tabs-prevoir.html; without it, it follows its link to prs-tabs-choix.html) and « Enregistrer un max ». On a board with no record (C) the empty state is unchanged and there is no bar, as today.</p>
 </div>
 </main>
 <script src="assets/mock-states.js"></script>
