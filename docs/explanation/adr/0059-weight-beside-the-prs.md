@@ -1,6 +1,6 @@
 # 0059. The weight beside the PRs: a 7-day mean, as a ratio, on the lift page, after a PR, in the PR session and on « Progrès »
 
-- Status: accepted by the owner on 2026-12-21, with both proposals of « Decided by the owner »; the text was brought into line at acceptance (older weigh-ins, the setting, the areas); amended by the owner (#888): « Meilleur ratio » in place of « Meilleur rapport » (2026-12-21), the setting on the page « Poids » (2026-12-22), and in the PR session the best ratio in kilos at today's weight (2026-12-22); of the three ways shown in the mockup, the ratio as text was chosen
+- Status: accepted by the owner on 2026-12-21, with both proposals of « Decided by the owner »; the text was brought into line at acceptance (older weigh-ins, the setting, the areas); amended by the owner (#888): « Meilleur ratio » in place of « Meilleur rapport » (2026-12-21), the setting on the page « Poids » (2026-12-22), and in the PR session the best ratio in kilos at today's weight (2026-12-22); of the three ways shown in the mockup, the ratio as text was chosen; section 4 amended by [0063](0063-tabs-for-the-pr-section.md) (2026-12-22): « Progrès » is a tab of the PR section, always there unless the weight is hidden
 - Date: 2026-12-21
 - Issues: #867 (epic #868)
 - Amends: [0057](0057-body-measurements.md) (« using the weight elsewhere is a later decision »: this is it), [0058](0058-withings-through-open-wearables.md) (the first connection brought the last 90 days only)

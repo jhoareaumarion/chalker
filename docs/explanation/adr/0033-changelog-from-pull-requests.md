@@ -1,6 +1,6 @@
 # 0033. The changelog is a file in the image, completed from pull request descriptions
 
-- Status: accepted by the owner on 2026-12-13; amended by [0050](0050-milestone-versions.md) (2026-12-17): the changelog is grouped by minor version, one per completed milestone
+- Status: accepted by the owner on 2026-12-13; amended by [0050](0050-milestone-versions.md) (2026-12-17): the changelog is grouped by minor version, one per completed milestone; the page « PRs » is named « Haltéro » in a `Changelog:` line from [0063](0063-tabs-for-the-pr-section.md) (2026-12-22)
 - Date: 2026-12-13
 
 ## Context
