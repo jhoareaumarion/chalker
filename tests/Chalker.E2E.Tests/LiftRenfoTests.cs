@@ -26,7 +26,9 @@ public sealed class LiftRenfoTests(PostgresServer postgres)
         }
 
         await page.Visit("/prs");
-        await page.GetByRole(AriaRole.Link, new() { Name = "Prévoir un renfo" }).ClickAsync();
+        // « Prévoir » opens its sheet, whose rows lead on (#972).
+        await page.GetByRole(AriaRole.Link, new() { Name = "Prévoir" }).ClickAsync();
+        await page.GetByRole(AriaRole.Dialog, new() { Name = "Prévoir" }).Locator("a[href='/prs/renfo']").ClickAsync();
         await page.WaitForURLAsync("**/prs/renfo");
         // Every lift can be chosen, one without a PR from its base (#681): only the limit of 2 disables a tile.
         await Assertions.Expect(page.Locator("input[data-name='Bench press']")).ToBeEnabledAsync();
