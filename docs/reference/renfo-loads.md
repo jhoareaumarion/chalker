@@ -109,7 +109,7 @@ A first load that is too light costs one session: the load steps up when every s
 - Approve, or change, the three shares.
 - Whether the Overhead hold should rather follow the Split jerk or Push jerk 1RM when the athlete has one. It is closer to the hold, but fewer athletes record it, and [12] gives only one average ratio.
 - A Front rack hold at 65 % of the front squat is near 80 % of a clean for many athletes (not measured here): it supposes the bar is taken from a rack. Without a rack, a lower share (0.75, so about half the front squat) is safer.
-- A kettlebell step is large (16, 24, 32 kg): a carry held 45 s with 24 kg steps up by a third and may then fall under 30 s, so the load may go up and down from one plan to the next.
+- A kettlebell step is large (16, 20, 24, 32 kg): a carry held 45 s with 24 kg steps up by a third and may then fall under 30 s, so the load may go up and down from one plan to the next.
 
 ### Notes for the developer
 

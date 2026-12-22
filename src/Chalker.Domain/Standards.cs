@@ -18,7 +18,7 @@ public static class Standards
 
     public static readonly IReadOnlyList<decimal> DumbbellKg = [10m, 12.5m, 15m, 17.5m, 20m, 22.5m];
 
-    public static readonly IReadOnlyList<decimal> KettlebellKg = [4m, 8m, 12m, 16m, 24m, 32m];
+    public static readonly IReadOnlyList<decimal> KettlebellKg = [4m, 8m, 12m, 16m, 20m, 24m, 32m];
 
     /// <summary>The defaults until an athlete chooses others (#97, #98).</summary>
     public const decimal DefaultBoxCm = 60m;

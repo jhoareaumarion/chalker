@@ -59,7 +59,7 @@ Farmer carry and the movements counted in seconds get 30 seconds and no load (si
 ### 7. Progression steps down too easily, by steps that are too large
 
 - One set under 12 reps lowers the load, though later sets fall naturally with 90 seconds of rest. Raising it needs every set at 15.
-- A barbell moves by 5 kg, about 17 % on a Strict press of 30 kg. A kettlebell goes from 16 to 24 kg, half as much again. Dumbbells stop at 22.5 kg.
+- A barbell moves by 5 kg, about 17 % on a Strict press of 30 kg. A kettlebell goes from 16 to 20 kg, a quarter more. Dumbbells stop at 22.5 kg.
 
 ### 8. Pairing and order
 
@@ -122,7 +122,7 @@ A movement without a mark takes the prescription of the type:
 - The owner approved on 2026-12-14 that Overhead squat has no mark. It is hard through mobility and balance, not speed, so it is not a power movement; and its load is a share of its own 1RM, which already holds its difficulty (reasoning, no study sought).
 - The owner approved the strength prescription on 2026-12-14: 5 sets, 5 reps prefilled with a target of 3 to 6, 85 % of the 1RM, 2 min 30 of rest.
 - The owner approved the power prescription on 2026-12-14, after this page was first written: 5 sets of 3 reps at 65 % of the 1RM, 2 minutes of rest, never in a superset, whatever the type of the skill. Short sets at a moderate load keep the bar fast [10].
-- Dumbbells stop at 22.5 kg and kettlebells go from 16 to 24 kg, so a strength Renfo will rest mostly on the barbell.
+- Dumbbells stop at 22.5 kg and kettlebells go from 16 to 20 kg, so a strength Renfo will rest mostly on the barbell.
 - The three power movements would get their short prescription at once, without waiting for a power type (weakness 5).
 
 ### Movements the owner wants to add
