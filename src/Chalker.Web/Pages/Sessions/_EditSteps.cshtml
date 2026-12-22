@@ -9,7 +9,7 @@
 {
 <partial name="_Conflict" model='(said, Common["Conflict.Again.Save"].Value)' />
 }
-<ul class="list" hidden="@Model.Validating"><li><a class="row" href="#" data-results><span class="row-main"><span class="row-title" data-all="@T["Edit.Results"]" data-no-score="@T["Edit.Results.NoScore"]" data-plan="@T["Steps.Summary.Date"]"></span><br><span class="muted small num" data-date></span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg></a></li></ul>
+<ul class="list" hidden="@Model.Validating"><li><a class="row" href="#" data-results><span class="row-main"><span class="row-title" data-all="@T[Model.Duration is not null ? "Edit.Results.Duration" : "Edit.Results"]" data-no-score="@T[Model.Duration is not null ? "Edit.Results.Duration.NoScore" : "Edit.Results.NoScore"]" data-plan="@T["Steps.Summary.Date"]"></span><br><span class="muted small num" data-date></span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg></a></li></ul>
 <div class="score-band" data-band-scores hidden><p class="score-hero"></p><span class="rpe-chip num" data-chip="@T["Rpe.Chip", "{0}"]" hidden></span></div>
 <div class="stack" data-cards></div>
 <div class="stack-sm"><button type="button" class="btn btn-block" data-new-part><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Add.Title"]</button>
@@ -34,5 +34,28 @@ else
 <partial name="_StepHead" model='new StepHead(Model.BackUrl, T["Steps.Rpe.Title"], T["Validate.Eyebrow.Rpe"])' />
 <partial name="_RpeFields" model='new RpeFields("rpe", "Rpe", Model.Rpe, Optional: true, Titled: true)' />
 <div class="actionbar"><button type="submit" class="btn" data-without-rpe>@T["Validate.NoRpe"]</button><button type="submit" class="btn btn-primary" data-save-session><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Edit.Save"]</button></div>
+</section>
+}
+
+@if (Model.Duration is not null && !Model.Validating)
+{
+@* #906, mockup seance-duree-roue.html: a page of its own, as the RPE of « Valider »; « Enregistrer la durée » keeps the minutes in the field posted with the form. *@
+<input type="hidden" name="DurationMinutes" id="duration-typed">
+<section class="stack" data-step="duration" hidden>
+<partial name="_StepHead" model='new StepHead(Model.BackUrl, T["Duration.Title"])' />
+<p class="hint">@T["Duration.Hint"]</p>
+<fieldset class="field" data-measure data-start="60"><legend class="label">@T["Duration.Legend"]</legend>
+<input type="text" id="edit-duration-field" hidden>
+<div class="stack-sm" data-wheeled hidden>
+<div class="seg seg-values duration-tiles" role="group" aria-label="@T["Duration.Tiles"]">
+@foreach (var tile in DurationModel.Usual)
+{
+<div class="seg-item"><input type="radio" id="edit-duration-@tile" name="edit-duration-tile" value="@tile" data-fill="edit-duration-field"><label for="edit-duration-@tile">@tile</label></div>
+}
+</div>
+<div class="wheel" role="group" aria-label="@T["Duration.Legend"]"><div class="wheel-unit"><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="@T["Duration.Wheel"]" aria-valuemin="@DurationModel.Least" aria-valuemax="@DurationModel.Most" data-wheel="edit-duration-field" data-by="1" data-text="@T["Steps.Minutes", "{0}"]"></div><span class="unit" aria-hidden="true">@T["Unit.Min"]</span></div></div>
+</div>
+</fieldset>
+<div class="actionbar"><button type="button" class="btn btn-primary" data-duration-save><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Duration.Save"]</button></div>
 </section>
 }

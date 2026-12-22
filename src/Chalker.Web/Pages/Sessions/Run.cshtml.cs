@@ -191,7 +191,7 @@ internal sealed class RunModel(
     /// Saves what was done (#266). A run finished without a network comes later from the outbox (#269, ADR 0025): a
     /// refusal is then answered with the page, never with a redirect, which would count as applied and drop it.
     /// </summary>
-    public async Task<IActionResult> OnPostAsync(Guid id, long version, long? startedAt, long? endedAt, List<StepResult> results, int? rpe = null, Dictionary<int, ScoreInput>? scores = null, Guid? workout = null)
+    public async Task<IActionResult> OnPostAsync(Guid id, long version, long? startedAt, long? endedAt, List<StepResult> results, int? rpe = null, Dictionary<int, ScoreInput>? scores = null, Guid? workout = null, int? durationMinutes = null)
     {
         if (await Find(id, tracked: true) is not { } session)
         {
@@ -244,6 +244,12 @@ internal sealed class RunModel(
             {
                 session.TimeRun((int)seconds, now);
             }
+        }
+
+        // #906: a duration typed at the end of the run is the session's, and nothing overwrites it.
+        if (durationMinutes is >= DurationModel.Least and <= DurationModel.Most)
+        {
+            session.TypeDuration(durationMinutes.Value * 60, now);
         }
 
         // The workout found at the end of the run, left ticked (#903): one of the athlete's, linked to no session yet.

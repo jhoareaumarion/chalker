@@ -67,6 +67,47 @@ public sealed class Session
         return true;
     }
 
+    /// <summary>The longest duration typed or timed, in seconds: a day.</summary>
+    public const int MaxDurationSeconds = 86400;
+
+    /// <summary>
+    /// The duration the athlete types or corrects (#906, ADR 0061 section 3): it is kept as typed, and a run or a watch
+    /// never overwrites it. False, and nothing changes, for a plan or a duration out of 1 s to a day.
+    /// </summary>
+    public bool TypeDuration(int seconds, DateTimeOffset now)
+    {
+        if (IsPlanned || seconds is <= 0 or > MaxDurationSeconds)
+        {
+            return false;
+        }
+
+        if (DurationSeconds != seconds || DurationSource != Chalker.Domain.DurationSource.Typed)
+        {
+            DurationSeconds = seconds;
+            DurationSource = Chalker.Domain.DurationSource.Typed;
+            UpdatedAt = now;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// « Prendre 52 min » (#906): drops the typed duration, so that the linked workout's counts again (#901). A duration
+    /// from the run stays. False when none was typed.
+    /// </summary>
+    public bool DropTypedDuration(DateTimeOffset now)
+    {
+        if (DurationSource != Chalker.Domain.DurationSource.Typed)
+        {
+            return false;
+        }
+
+        DurationSeconds = null;
+        DurationSource = null;
+        UpdatedAt = now;
+        return true;
+    }
+
     /// <summary>Sets or erases the rating of a done session (#391); a plan has none.</summary>
     public void Rate(int? rpe, DateTimeOffset now)
     {

@@ -276,6 +276,39 @@ public sealed class RunSessionTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(["none"], await Sets("SELECT coalesce(duration_seconds::text, 'none') AS \"Value\" FROM sessions"));
     }
 
+    // #906: the minutes typed at the end of the run are the session's, and the run's time never overwrites them.
+    [Fact]
+    public async Task A_duration_typed_at_the_end_of_the_run_is_kept_instead_of_the_runs_time()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, version, token) = await Renfo(browser);
+        var page = await (await browser.Get(run)).ReadHtml();
+        Assert.NotNull(page.QuerySelector("#run-end #run-duration-card"));
+        Assert.NotNull(page.QuerySelector("#run-duration [data-wheel=run-duration-field]"));
+        Assert.Equal("durationMinutes", page.QuerySelector("#run-typed")!.GetAttribute("name"));
+        var now = _app.Time.GetUtcNow().ToUnixTimeMilliseconds();
+
+        await browser.Post(run, token, ("version", version), ("startedAt", (now - 3_000_000).ToString(CultureInfo.InvariantCulture)),
+            ("endedAt", (now - 300_000).ToString(CultureInfo.InvariantCulture)), ("durationMinutes", "55"), ("results[0].Step", "0"), ("results[0].Reps", "9"));
+
+        Assert.Equal(["3300 typed"], await Sets("SELECT concat(duration_seconds, ' ', duration_source) AS \"Value\" FROM sessions"));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("241")]
+    public async Task A_duration_out_of_the_wheel_at_the_end_of_the_run_leaves_the_runs_time(string minutes)
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var (run, version, token) = await Renfo(browser);
+        var now = _app.Time.GetUtcNow().ToUnixTimeMilliseconds();
+
+        await browser.Post(run, token, ("version", version), ("startedAt", (now - 3_000_000).ToString(CultureInfo.InvariantCulture)),
+            ("endedAt", (now - 300_000).ToString(CultureInfo.InvariantCulture)), ("durationMinutes", minutes), ("results[0].Step", "0"), ("results[0].Reps", "9"));
+
+        Assert.Equal(["2700 run"], await Sets("SELECT concat(duration_seconds, ' ', duration_source) AS \"Value\" FROM sessions"));
+    }
+
     private async Task<List<string>> Sets(string sql)
     {
         await using var scope = _app.Services.CreateAsyncScope();

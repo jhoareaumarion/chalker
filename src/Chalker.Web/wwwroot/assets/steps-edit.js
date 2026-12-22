@@ -36,7 +36,7 @@ const correctSteps = (flow) => {
     if (proposing) for (const line of saved.parts.flatMap(linesIn)) line.proposed = true;
     return { ...saved, version: $('input[name="Version"]')?.value, ...(filled && { address: flow.address, asked: false }), at: { step: 'edit' } };
   };
-  const digest = (given) => JSON.stringify([given.parts.map(fieldsOf), given.date, given.rpe || null, given.notes]);
+  const digest = (given) => JSON.stringify([given.parts.map(fieldsOf), given.date, given.rpe || null, given.notes, $('#duration-typed')?.value || null]);
   const origin = digest(opened());
   const dirty = () => digest(state()) !== origin;
 
@@ -90,6 +90,10 @@ const correctSteps = (flow) => {
   const opens = () => state().opens ?? 'edit';
   const home = () => {
     const back = history.state?.home;
+    if (at().step === 'duration') {
+      replace({ step: 'end' });
+      return;
+    }
     if (filled && back === undefined && opens() === 'end') {
       if (at().step === 'part' && depth() > 0) history.back();
       else replace({ step: at().step === 'rpe' ? 'end' : 'edit' });
@@ -134,6 +138,7 @@ const correctSteps = (flow) => {
   const place = (to) => {
     const part = state().parts[to?.part];
     if (to?.step === 'end') return to;
+    if (to?.step === 'duration') return $('#duration-typed') ? to : { step: 'edit' };
     if (to?.step === 'rpe') return { step: (validating || filled) && !flow.ahead() ? 'rpe' : 'end' };
     if (to?.step === 'type') return { step: 'type', part: state().parts.length };
     if (!part || !to || to.step === 'edit') return { step: 'edit' };
@@ -723,6 +728,30 @@ const correctSteps = (flow) => {
     event.preventDefault();
     go({ step: 'edit' });
   });
+  // #906: the duration of the session on a page of its own, the wheel. Saved there, it is typed: the minutes go in a field
+  // posted with the form, and nothing changes unless it is saved.
+  const typed = $('#duration-typed');
+  if (typed) {
+    form.addEventListener('click', (event) => {
+      if (event.target.closest('[data-do="duration"]')) {
+        fillField('edit-duration-field', typed.value || $('[data-duration-card]').dataset.minutes || 60);
+        go({ step: 'duration' });
+      } else if (event.target.closest('[data-duration-save]')) {
+        typed.value = $('#edit-duration-field').value;
+        const card = $('[data-duration-card]');
+        $('[data-duration-line]', card).hidden = false;
+        $('[data-duration-none]', card).hidden = true;
+        $('[data-duration-minutes]', card).textContent = typed.value;
+        const source = $('[data-duration-source]', card);
+        source.textContent = source.dataset.typed;
+        const change = $('[data-duration-change]', card);
+        change.textContent = change.dataset.change;
+        changed();
+        if (depth() > 0) history.back();
+        else replace({ step: 'end' });
+      }
+    });
+  }
   $('[data-results]').addEventListener('click', (event) => {
     event.preventDefault();
     go({ step: 'end' });
@@ -798,7 +827,7 @@ const correctSteps = (flow) => {
     eyebrow: () => {
       const { step, part: p, block } = at();
       if (filled && (['edit', 'end'].includes(step) || (step === 'part' && state().parts[p]?.attempt))) return state().eyebrow ?? state().title;
-      if (step === 'end') return !validating ? text.textEdit : flow.ahead() ? text.textValidate : text.textValidateScore;
+      if (step === 'end' || step === 'duration') return !validating ? text.textEdit : flow.ahead() ? text.textValidate : text.textValidateScore;
       const part = state().parts[p];
       const number = format(text.textPart, p + 1);
       if (step === 'part' && part?.attempt) return [number, text.textBenchmark, typeName(part.type)].join(' · ');

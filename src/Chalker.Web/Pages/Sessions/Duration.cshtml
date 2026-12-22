@@ -1,0 +1,51 @@
+@page "/sessions/{id:guid}/duration"
+@model DurationModel
+@inject IStringLocalizer<Sessions> T
+@inject IStringLocalizer<Common> Common
+@{
+    ViewData["Title"] = T["Duration.Title"].Value;
+    ViewData["Nav"] = "sessions";
+    var heading = SessionDate.Heading(Model.Session.PerformedOn, Model.Session.PerformedAt, Common["Date.WithWeekday"]);
+    var invalid = Model.Error is null ? null : "true";
+}
+<form method="post" class="stack-lg" data-outbox="session" data-outbox-entry="yes" data-outbox-replace="yes" data-outbox-title="@T["Duration.Outbox"]" data-outbox-back="/sessions/@Model.Session.Id">
+<div class="back-title">
+<partial name="_Back" model='Model.BackUrl' />
+<h1>@T["Duration.Title"]</h1>
+</div>
+<input type="hidden" name="Version" value="@Model.Version">
+<input type="hidden" data-outbox-detail value="@heading">
+@if (Model.Conflict is { } said)
+{
+<partial name="_Conflict" model='(said, Common["Conflict.Again.Save"].Value)' />
+}
+<p class="item-title">@heading</p>
+@if (Model.Card.Counted is { } counted)
+{
+<p class="muted small">@if (Model.WatchTimes is { } times) { @T["Duration.Now.Watch", Model.Card.Minutes!, T["Duration.Source." + counted.Origin], times.Start.ToString("HH:mm"), times.End.ToString("HH:mm")] } else { @T["Duration.Now", Model.Card.Minutes!, T["Duration.Source." + counted.Origin]] }</p>
+}
+else
+{
+<p class="muted small">@T["Duration.Now.None"]</p>
+}
+<p class="hint">@T["Duration.Hint"]</p>
+@* Without the script, a field to type; with it, the tiles and the wheel (wheel.js, as for a height). *@
+<fieldset class="field" data-measure data-start="@Model.Minutes"><legend class="label">@T["Duration.Legend"]</legend>
+<div class="with-unit" data-typed><input class="input input-num input-w4" type="text" id="duration" name="Minutes" value="@Model.Minutes" aria-label="@T["Duration.Legend"]" aria-describedby="duration-hint@(Model.Error is null ? "" : " duration-err")" aria-invalid="@invalid" inputmode="numeric" maxlength="3" autocomplete="off"><span class="unit">@T["Unit.Min"]</span></div>
+@if (Model.Error is { } error)
+{
+<p class="error-msg" id="duration-err"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-warn"/></svg><span>@T[error, DurationModel.Least, DurationModel.Most]</span></p>
+}
+<p class="hint" id="duration-hint" data-typed>@T["Duration.Range", DurationModel.Least, DurationModel.Most]</p>
+<div class="stack-sm" data-wheeled hidden>
+<div class="seg seg-values duration-tiles" role="group" aria-label="@T["Duration.Tiles"]">
+@foreach (var tile in DurationModel.Usual)
+{
+<div class="seg-item"><input type="radio" id="duration-@tile" name="DurationTile" value="@tile" data-fill="duration" checked="@(Model.Minutes == tile.ToString())"><label for="duration-@tile">@tile</label></div>
+}
+</div>
+<div class="wheel" role="group" aria-label="@T["Duration.Legend"]"><div class="wheel-unit"><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="@T["Duration.Wheel"]" aria-valuemin="@DurationModel.Least" aria-valuemax="@DurationModel.Most" data-wheel="duration" data-by="1" data-text="@T["Steps.Minutes", "{0}"]"></div><span class="unit" aria-hidden="true">@T["Unit.Min"]</span></div></div>
+</div>
+</fieldset>
+<div class="actionbar"><button type="submit" class="btn btn-primary"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Duration.Save"]</button></div>
+</form>

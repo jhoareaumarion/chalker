@@ -268,7 +268,7 @@
 }
 
 <section class="stack" data-step="end" hidden>
-<partial name="_StepHead" model='new StepHead(back, T[edit is null or { Validating: true } ? "Steps.End.Title" : "Edit.Results"], TitleAhead: T[edit switch { null or { Validating: true } => "Steps.End.Title.Ahead", { Planning: true } => "Steps.Summary.Date", _ => "Edit.Results.NoScore" }])' />
+<partial name="_StepHead" model='new StepHead(back, T[edit is null or { Validating: true } ? "Steps.End.Title" : edit.Duration is not null ? "Edit.Results.Duration" : "Edit.Results"], TitleAhead: T[edit switch { null or { Validating: true } => "Steps.End.Title.Ahead", { Planning: true } => "Steps.Summary.Date", { Duration: not null } => "Edit.Results.Duration.NoScore", _ => "Edit.Results.NoScore" }])' />
 @if (filled is not null)
 {
 <ol class="stack-sm" data-wod hidden></ol>
@@ -292,6 +292,10 @@
 else if (edit is { Planning: false })
 {
 <div><partial name="_RpeFields" model='new RpeFields("rpe", "Rpe", Model.Rpe, Optional: true)' /></div>
+@if (edit.Duration is { } duration)
+{
+<partial name="_DurationCard" model="duration" />
+}
 }
 <div class="actionbar"><button type="button" class="btn btn-primary" data-next>@(filled is not null || edit is { Validating: true } ? T["Steps.Continue"].Value : next)</button></div>
 </section>

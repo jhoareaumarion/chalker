@@ -20,5 +20,6 @@
 }
 <p class="item-title">@SessionDate.Heading(Model.Session.PerformedOn, Model.Session.PerformedAt, Common["Date.WithWeekday"])</p>
 <partial name="_RpeFields" model='new RpeFields("rpe", "Rpe", Model.Rpe)' />
+<partial name="_DurationCard" model="Model.Duration" />
 <div class="actionbar"><button type="submit" class="btn btn-primary">@T["Rpe.Save"]</button></div>
 </form>

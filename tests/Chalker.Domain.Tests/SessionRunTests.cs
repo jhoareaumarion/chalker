@@ -321,9 +321,33 @@ public class SessionRunTests
         Assert.True(plan.TimeRun(1800, now));
         Assert.Equal(1800, plan.DurationSeconds);
 
-        // No way to type one yet (#906): set it as the correction will.
-        typeof(Session).GetProperty(nameof(Session.DurationSource))!.SetValue(plan, DurationSource.Typed);
+        Assert.True(plan.TypeDuration(1800, now));
         Assert.False(plan.TimeRun(900, now));
         Assert.Equal((1800, DurationSource.Typed), (plan.DurationSeconds, plan.DurationSource));
+    }
+
+    // #906, ADR 0061 section 3.
+    [Fact]
+    public void A_typed_duration_is_kept_as_typed_and_dropping_it_leaves_the_watch_to_count()
+    {
+        var plan = Plan(Superset());
+        var now = new DateTimeOffset(2026, 12, 5, 19, 0, 0, TimeSpan.Zero);
+
+        Assert.False(plan.TypeDuration(3300, now));
+        Assert.Null(plan.DurationSeconds);
+
+        Assert.True(SessionRun.Finish(plan, All(plan), Started, now));
+        Assert.False(plan.DropTypedDuration(now));
+        Assert.False(plan.TypeDuration(0, now));
+        Assert.False(plan.TypeDuration(Session.MaxDurationSeconds + 1, now));
+
+        Assert.True(plan.TypeDuration(3300, now));
+        Assert.Equal((3300, DurationSource.Typed), (plan.DurationSeconds, plan.DurationSource));
+        Assert.Equal(DurationOrigin.Typed, SessionLoad.Counted(plan.DurationSeconds, plan.DurationSource, 3120)!.Origin);
+
+        Assert.True(plan.DropTypedDuration(now));
+        Assert.Null(plan.DurationSeconds);
+        Assert.Null(plan.DurationSource);
+        Assert.Equal(DurationOrigin.Watch, SessionLoad.Counted(plan.DurationSeconds, plan.DurationSource, 3120)!.Origin);
     }
 }

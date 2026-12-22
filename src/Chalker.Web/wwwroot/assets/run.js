@@ -260,6 +260,17 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
       if (scoreErrors.length === 0) state.screen = 'end';
     },
     score() { state.screen = 'score'; },
+    // #906: the duration of the session corrected on a screen of its own; saved there it is typed, and nothing changes
+    // unless it is saved. It comes back to the summary, whose choices are kept.
+    duration() {
+      fillField('run-duration-field', state.typed ?? runMinutes() ?? 60);
+      state.screen = 'duration';
+    },
+    durationSave() {
+      state.typed = Number($('run-duration-field').value) || null;
+      state.screen = 'end';
+    },
+    durationBack() { state.screen = 'end'; },
     open(i) { state.started ??= Date.now(); go(i); },
     home() { close(); pause(); state.screen = 'start'; },
     // With no timer running, during a set, pausing only marks the athlete as away.
@@ -783,8 +794,28 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
     $('run-stop').hidden = !PARTS[state.part].search || !(step.search || (step.kind === 'rest' && step.extra)) || asking || at().advice;
   }
 
+  // The minutes of the run so far, from its start (the end is taken when the form is sent, ADR 0061); none for a run that
+  // was not begun or has kept for more than a day.
+  const runMinutes = () => {
+    const minutes = state.started ? Math.round((Date.now() - state.started) / 60000) : 0;
+    return minutes >= 1 && minutes <= 1440 ? minutes : null;
+  };
+  // #906: the duration that counts at the end of the run, typed or from the run, and where it comes from.
+  function renderDuration() {
+    const minutes = state.typed ?? runMinutes();
+    $('run-duration-card').hidden = false;
+    $('run-duration-line').hidden = minutes === null;
+    $('run-duration-none').hidden = minutes !== null;
+    $('run-duration-min').textContent = minutes ?? '';
+    const source = $('run-duration-source');
+    source.textContent = state.typed ? source.dataset.typed : source.dataset.run;
+    const change = $('run-duration-change');
+    change.textContent = minutes === null ? change.dataset.add : change.dataset.change;
+    $('run-typed').value = state.typed ?? '';
+  }
+
   function render() {
-    for (const screen of ['start', 'step', 'score', 'end']) $(`run-${screen}`).hidden = state.screen !== screen;
+    for (const screen of ['start', 'step', 'score', 'end', 'duration']) $(`run-${screen}`).hidden = state.screen !== screen;
     renderScores();
     if (state.screen === 'start') {
       list($('run-overview'));
@@ -802,7 +833,9 @@ const fresh = () => ({ part: 0, screen: 'start', started: null, scores: {}, part
       wireTileArrows($('run-summary'));
       renderFailed();
       renderFound();
+      renderDuration();
     }
+    if (state.screen === 'duration') window.scrollTo(0, 0);
     if (state.screen === 'step') renderStep();
     tick();
   }

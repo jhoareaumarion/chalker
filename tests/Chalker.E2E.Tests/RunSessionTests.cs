@@ -44,6 +44,16 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await Assertions.Expect(libre.Locator(".tag")).ToHaveTextAsync("1 passée");
         await phone.AssertNoHorizontalScroll();
 
+        // #906: the duration of the run is corrected on a screen of its own and comes back to the summary, typed.
+        await Assertions.Expect(page.Locator("#run-duration-card")).ToContainTextAsync("Pas de durée");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Ajouter la durée" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-wheel=run-duration-field]")).ToHaveAttributeAsync("aria-valuetext", "60 min");
+        await phone.AssertNoHorizontalScroll();
+        await page.Locator("#run-duration-45").CheckAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer la durée" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#run-duration-card")).ToContainTextAsync("45 min · durée saisie");
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Corriger la durée" })).ToBeVisibleAsync();
+
         // #266: validating saves a done session holding what was done.
         await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
         // #558: it lands on the page of the session, which is no longer planned.
@@ -51,6 +61,8 @@ public sealed class RunSessionTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("main .run-chip")).ToHaveCountAsync(0);
         await Assertions.Expect(page.Locator("main")).ToContainTextAsync("Retour au calme");
         await Assertions.Expect(page.Locator("main")).Not.ToContainTextAsync("Mobilité");
+        var saved = await StepsTests.SavedSession(phone);
+        Assert.Equal((2700, Chalker.Domain.DurationSource.Typed), (saved.DurationSeconds, saved.DurationSource));
     }
 
     // #298: pause, passing a rest, going back, the bubbles of the rounds and a bar that does not move.

@@ -486,6 +486,15 @@ break;
 <input type="hidden" data-outbox-detail value="@SessionDate.Heading(Model.Session.PerformedOn, Common["Date.WithWeekday"]) · @string.Join(" + ", Text.Names(Model.Session.PlannedSkills, Model.PlannedLifts, Model.Blocks.Select(b => b.Part), part => Name(Model.Blocks.First(b => b.Part == part))))">
 <input type="hidden" name="version" value="@Model.Session.UpdatedAt.UtcTicks">
 <partial name="_RpeFields" model='new RpeFields("rpe", "rpe", null, Optional: true)' />
+@* #906: the duration of the run, shown by the script, which corrects it on a screen of its own (the wheel); the minutes typed travel with the form, so with the outbox. *@
+<input type="hidden" name="durationMinutes" id="run-typed">
+<section class="card stack-sm" id="run-duration-card" aria-labelledby="run-duration-title" hidden>
+<h2 class="label" id="run-duration-title">@T["Duration.Card.Title"]</h2>
+<p id="run-duration-line"><span class="watch-big num" id="run-duration-min"></span> @T["Unit.Min"] <span class="muted small" id="run-duration-source" data-run="· @T["Duration.Source.Run"]" data-typed="· @T["Duration.Source.Typed"]"></span></p>
+<p class="muted" id="run-duration-none">@T["Duration.Card.None"]</p>
+<p class="hint">@T["Duration.Hint"]</p>
+<div class="btn-row"><button type="button" class="btn btn-sm" data-do="duration"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-edit"/></svg> <span id="run-duration-change" data-change="@T["Duration.Card.Change"]" data-add="@T["Duration.Card.Add"]"></span></button></div>
+</section>
 @if (Model.Watch is { } watch)
 {
 @* #903: the script searches the run's workout, never offline; nothing of it holds « Valider » back. *@
@@ -500,6 +509,27 @@ break;
 <button type="button" class="btn btn-ghost" data-do="score" id="run-end-score" hidden>@T["Run.Score.Back"]</button>
 </div>
 </form>
+</section>
+@* #906, mockup seance-duree-roue.html: a step of the run, as the score, which comes back to the summary with its choices kept. *@
+<section id="run-duration" class="stack" hidden>
+<div class="back-title">
+<button type="button" class="btn btn-ghost btn-icon" data-do="durationBack" aria-label="@Common["Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></button>
+<h1>@T["Duration.Title"]</h1>
+</div>
+<p class="hint">@T["Duration.Hint"]</p>
+<fieldset class="field" data-measure data-start="60"><legend class="label">@T["Duration.Legend"]</legend>
+<input type="text" id="run-duration-field" hidden>
+<div class="stack-sm" data-wheeled hidden>
+<div class="seg seg-values duration-tiles" role="group" aria-label="@T["Duration.Tiles"]">
+@foreach (var tile in DurationModel.Usual)
+{
+<div class="seg-item"><input type="radio" id="run-duration-@tile" name="run-duration-tile" value="@tile" data-fill="run-duration-field"><label for="run-duration-@tile">@tile</label></div>
+}
+</div>
+<div class="wheel" role="group" aria-label="@T["Duration.Legend"]"><div class="wheel-unit"><div class="wheel-col" role="spinbutton" tabindex="0" aria-label="@T["Duration.Wheel"]" aria-valuemin="@DurationModel.Least" aria-valuemax="@DurationModel.Most" data-wheel="run-duration-field" data-by="1" data-text="@T["Steps.Minutes", "{0}"]"></div><span class="unit" aria-hidden="true">@T["Unit.Min"]</span></div></div>
+</div>
+</fieldset>
+<div class="actionbar"><button type="button" class="btn btn-primary btn-block" data-do="durationSave"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Duration.Save"]</button></div>
 </section>
 </div>
 @* Asked by the script once the run is begun; without it, nothing is kept to lose. *@

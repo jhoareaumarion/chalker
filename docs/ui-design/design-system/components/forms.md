@@ -97,6 +97,7 @@ For a duration the athlete chooses, as in the steps of a WOD Libre (#740): the u
 - The columns share the whole width of the frame: one unit scrolls on all of it, two on a half each, with no dead area. A tap on a row chooses its value, beside the number too. The unit, beside the number, lets the gesture through.
 - Scroll, tap a value, or use the keys: the column is a `role="spinbutton"` with its `aria-valuenow` and `aria-valuetext` (arrows: one step, Page up and Page down: five, Home and End: the bounds).
 - The tiles and the wheel always show the same value. A value the wheel has and the tiles do not leaves no tile chosen.
+- The duration of a done session (#906) is chosen there too, in minutes (1 to 240, tiles 30 to 90): on a page of its own, or as a step of the page that holds the rest (the run's summary, a correction), never under the rating, which sits on a long page.
 
 ### Wheel for a measurement
 
