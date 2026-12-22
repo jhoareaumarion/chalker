@@ -43,7 +43,7 @@ public sealed class ReadOfflineTests(PostgresServer postgres)
         await Assertions.Expect(page.Locator("main a[href^='/sessions/choose']").First).Not.ToHaveAttributeAsync("aria-disabled", "true");
         await phone.AssertNoHorizontalScroll();
 
-        foreach (var (path, heading) in new[] { ("/", "Enzo"), ("/prs", "PR"), ("/skills/box-pull-up", "Box pull-up"), ("/skills/tree/core", "Skills") })
+        foreach (var (path, heading) in new[] { ("/", "Enzo"), ("/prs", "Haltéro"), ("/skills/box-pull-up", "Box pull-up"), ("/skills/tree/core", "Skills") })
         {
             await page.Visit(path);
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToContainTextAsync(heading);

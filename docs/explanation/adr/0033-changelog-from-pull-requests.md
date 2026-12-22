@@ -9,7 +9,7 @@ Athletes want to see what each version changed. A version is computed when a pul
 
 ## Decision
 
-- A pull request that changes something visible has one line per change in its description: `Changelog: <pages> | <text>`. Pages are Accueil, Séances, PRs, Skills, Profil (at most two) or Application. The text is French, at most 80 characters, and names the function without addressing the athlete. A change nobody sees has no line.
+- A pull request that changes something visible has one line per change in its description: `Changelog: <pages> | <text>`. Pages are Accueil, Séances, Haltéro, Skills, Profil (at most two) or Application. The text is French, at most 80 characters, and names the function without addressing the athlete. A change nobody sees has no line.
 - `src/Chalker.Web/Changelog/changelog.json` holds the history. `through` is the last version written by hand or checked; CI (`.github/scripts/changelog.py`) reads the pull requests of the later versions and appends their lines before it builds the image. Nothing is committed back.
 - A pull request run fails on a malformed line. A build of `main` skips it with a warning, so a release is never blocked by a description.
 - The page is `/changelog`. It lists visible changes only.

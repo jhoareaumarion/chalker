@@ -4,7 +4,7 @@
 @inject IStringLocalizer<Prs> T
 @inject IStringLocalizer<Common> Common
 @{
-    ViewData["Title"] = T["Progress.Title"].Value;
+    ViewData["Title"] = T["Tabs.PageTitle", T["Tabs.Progress"].Value].Value;
     ViewData["Nav"] = "prs";
     var culture = System.Globalization.CultureInfo.CurrentCulture;
     string Day(DateOnly date) => date.ToString(Common["Date.Short"], culture);
@@ -12,7 +12,18 @@
     string Weight(decimal kg) => kg.ToString("0.0", culture);
 }
 <div class="stack">
-<div class="back-title"><a class="btn btn-ghost btn-icon" href="/prs" aria-label="@T["Progress.Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a><h1>@T["Progress.Title"]</h1></div>
+<h1>@T["Board.Title"]</h1>
+<partial name="_SectionTabs" model='("/prs/progress", true)' />
+@if (Model.Cards.Count == 0)
+{
+<div class="empty">
+<svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-prs"/></svg>
+<h2>@T["Progress.Empty.Title"]</h2>
+<p>@T["Progress.Empty.Text"]</p>
+</div>
+}
+else
+{
 <p class="muted small">@T["Progress.Intro"]</p>
 @foreach (var card in Model.Cards)
 {
@@ -33,4 +44,5 @@
 <section class="card stack-sm" aria-labelledby="h-weight"><h2 class="item-title" id="h-weight">@T["Weight.Chart.Title"]</h2>
 @Chalker.Web.Pages.Prs.WeightChart.Render(Model.Curve, [.. Model.Days.Select(d => (d.Day, d.WeightKg, T["Weight.Chart.Day", Day(d.Day), Weight(d.WeightKg)].Value))], T, Common["Date.Short"], "Weight.Chart.Description.Progress")
 <p class="small muted">@T["Weight.Chart.Note.Days"]</p></section>
+}
 </div>

@@ -109,16 +109,46 @@
     <value>C'était ton PR à cette date : il apparaît comme ancien PR dans l'historique.</value>
   </data>
   <data name="Lift.Back" xml:space="preserve">
-    <value>PRs</value>
+    <value>Haltéro</value>
   </data>
   <data name="Lift.Record" xml:space="preserve">
     <value>Enregistrer un max</value>
   </data>
   <data name="Board.Title" xml:space="preserve">
-    <value>PRs</value>
+    <value>Haltéro</value>
   </data>
-  <data name="Board.AllLifts" xml:space="preserve">
-    <value>Tous les lifts</value>
+  <data name="Tabs.Label" xml:space="preserve">
+    <value>Rubriques d’Haltéro</value>
+  </data>
+  <data name="Tabs.Pr" xml:space="preserve">
+    <value>PR</value>
+  </data>
+  <data name="Tabs.Progress" xml:space="preserve">
+    <value>Progrès</value>
+  </data>
+  <data name="Tabs.Lifts" xml:space="preserve">
+    <value>Lifts</value>
+  </data>
+  <data name="Tabs.PageTitle" xml:space="preserve">
+    <value>Haltéro : {0}</value>
+  </data>
+  <data name="Plan.Title" xml:space="preserve">
+    <value>Prévoir</value>
+  </data>
+  <data name="Plan.PageBack" xml:space="preserve">
+    <value>Retour à Haltéro</value>
+  </data>
+  <data name="Plan.Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Plan.Renfo" xml:space="preserve">
+    <value>Renfo</value>
+  </data>
+  <data name="Plan.Session.Text" xml:space="preserve">
+    <value>Tenter un record, avec la montée en charge.</value>
+  </data>
+  <data name="Plan.Renfo.Text" xml:space="preserve">
+    <value>Le lift, lourd, puis des mouvements qui le font progresser.</value>
   </data>
   <data name="Board.Intro" xml:space="preserve">
     <value>Ton record le plus lourd par lift, en kg, avec sa date, rangé par famille.</value>
@@ -352,7 +382,7 @@
     <value>La même pour tous ces maxes. Ils apparaîtront à cette date dans l'historique de tes PRs.</value>
   </data>
   <data name="Start.Maxes.Other" xml:space="preserve">
-    <value>Un 3RM ou un 5RM&#8239;? Tu pourras l'ajouter depuis PRs.</value>
+    <value>Un 3RM ou un 5RM&#8239;? Tu pourras l'ajouter depuis Haltéro.</value>
   </data>
   <data name="Start.Maxes.Skip" xml:space="preserve">
     <value>Passer cette étape</value>
@@ -443,9 +473,6 @@
   </data>
   <data name="History.Session" xml:space="preserve">
     <value>Voir la séance</value>
-  </data>
-  <data name="Board.Session" xml:space="preserve">
-    <value>Prévoir une séance PR</value>
   </data>
   <data name="Session.Title" xml:space="preserve">
     <value>Séance PR</value>
@@ -780,9 +807,6 @@
   <data name="Plan.First.Step.Stop.Drop" xml:space="preserve">
     <value>Arrête au premier raté ou à la première faute de technique : ton dernier single réussi est ton 1RM.</value>
   </data>
-  <data name="Board.Renfo" xml:space="preserve">
-    <value>Prévoir un renfo</value>
-  </data>
   <data name="Renfo.Title" xml:space="preserve">
     <value>Renfo Haltéro</value>
   </data>
@@ -975,17 +999,14 @@
   <data name="Plan.Weight.BestRatio" xml:space="preserve">
     <value>À ton poids d'aujourd'hui, ton meilleur ratio ({0} × ton poids, {1}) vaut ≈ {2} kg.</value>
   </data>
-  <data name="Board.Progress" xml:space="preserve">
-    <value>Progrès</value>
-  </data>
-  <data name="Progress.Title" xml:space="preserve">
-    <value>Progrès</value>
-  </data>
-  <data name="Progress.Back" xml:space="preserve">
-    <value>Retour aux PRs</value>
-  </data>
   <data name="Progress.Intro" xml:space="preserve">
     <value>« × ton poids » : la charge du record divisée par ton poids moyen des 7 jours qui finissent ce jour-là. Un lift apparaît dès que deux de ses records ont ce ratio.</value>
+  </data>
+  <data name="Progress.Empty.Title" xml:space="preserve">
+    <value>Rien à montrer pour l’instant</value>
+  </data>
+  <data name="Progress.Empty.Text" xml:space="preserve">
+    <value>Un lift apparaît ici dès que deux de ses records ont une pesée dans les 7 jours qui finissent le jour du record.</value>
   </data>
   <data name="Weight.Chart.Description.Progress" xml:space="preserve">
     <value>Ton poids, moyenne sur 7 jours, du {0} au {1} : de {4} à {5} kg, entre {2} et {3} kg. Un rond par jour de record.</value>

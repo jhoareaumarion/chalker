@@ -191,7 +191,7 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
 
         var links = page.QuerySelectorAll(".mainnav a");
         Assert.Equal(["/", "/sessions", "/prs", "/skills", "/profile"], links.Select(a => a.GetAttribute("href")));
-        Assert.Equal(["Accueil", "Séances", "PRs", "Skills", "Profil"], links.Select(a => a.TextContent));
+        Assert.Equal(["Accueil", "Séances", "Haltéro", "Skills", "Profil"], links.Select(a => a.TextContent));
         Assert.Equal("/", Assert.Single(page.QuerySelectorAll(".mainnav a[aria-current=page]")).GetAttribute("href"));
     }
 

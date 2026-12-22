@@ -1,0 +1,6 @@
+@* What « Prévoir » offers (ADR 0063): the same rows in the action sheet of the PR board and on the page it is a link to. The most likely choice is lowest, nearest the thumb. *@
+@inject IStringLocalizer<Prs> T
+<ul class="list">
+<li><a class="row" href="/prs/session"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg><span class="row-main"><span class="row-title">@T["Session.Title"]</span><br /><span class="muted small">@T["Plan.Session.Text"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+<li><a class="row" href="/prs/renfo"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-dumbbell"/></svg><span class="row-main"><span class="row-title">@T["Plan.Renfo"]</span><br /><span class="muted small">@T["Plan.Renfo.Text"]</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></span></a></li>
+</ul>

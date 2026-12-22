@@ -27,17 +27,17 @@ public class LiftRenfoTests(PostgresServer postgres) : IAsyncLifetime
     private static string Minute(DateTime at) => at.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
 
     [Fact]
-    public async Task The_PR_board_offers_to_plan_a_Renfo_beside_the_PR_session()
+    public async Task The_sheet_of_the_PR_board_offers_to_plan_a_Renfo_under_the_PR_session()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await Record(browser, "back squat", 1, "105");
 
         var page = await Page(browser, "/prs");
 
-        var renfo = page.QuerySelector("main .actionbar a[href='/prs/renfo']")!;
-        Assert.Equal("Prévoir un renfo", renfo.TextContent.Trim());
+        var renfo = page.QuerySelector("dialog[data-sheet] a[href='/prs/renfo']")!;
+        Assert.Equal("Renfo", renfo.QuerySelector(".row-title")!.TextContent);
         Assert.EndsWith("#i-dumbbell", renfo.QuerySelector("use")!.GetAttribute("href"), StringComparison.Ordinal);
-        Assert.EndsWith("#i-trophy", page.QuerySelector("main .actionbar a[href='/prs/session'] use")!.GetAttribute("href"), StringComparison.Ordinal);
+        Assert.EndsWith("#i-trophy", page.QuerySelector("dialog[data-sheet] a[href='/prs/session'] use")!.GetAttribute("href"), StringComparison.Ordinal);
         Assert.Contains("id=\"i-dumbbell\"", await (await browser.Get("/assets/icons.svg")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 

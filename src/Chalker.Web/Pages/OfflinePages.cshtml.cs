@@ -58,6 +58,8 @@ internal sealed class OfflinePagesModel(ChalkerDbContext db, SkillCatalogue skil
             new($"/sessions?shown={shown}", "/sessions"),
             Same("/prs"),
             Same("/prs/new"),
+            // Where « Prévoir » leads without the script (ADR 0063).
+            Same("/prs/plan"),
             Same("/lifts"),
             .. runs.Select(run => Same($"/sessions/{run.Id}/run")),
             // A plan of today can be adjusted before its run (#909): each adjustment is a page of its own.

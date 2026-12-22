@@ -92,12 +92,12 @@ public class ChangelogTests(PostgresServer postgres) : IAsyncLifetime
     public void Grouping_puts_each_entry_once_under_the_first_page_of_the_navigation_order()
     {
         var view = Changelog.Group(
-            [E("0.129.1", "Application", "a"), E("0.129.2", "Skills, Accueil", "b"), E("0.129.3", "PRs, Séances", "c")], []);
+            [E("0.129.1", "Application", "a"), E("0.129.2", "Skills, Accueil", "b"), E("0.129.3", "Haltéro, Séances", "c")], []);
 
         Assert.Equal("0.128", view.Since!.After);
         Assert.Equal(["Accueil", "Séances", "Application"], view.Since.Pages.Select(p => p.Page));
         Assert.Equal("Skills", view.Since.Pages[0].Items[0].AlsoPage);
-        Assert.Equal("PRs", view.Since.Pages[1].Items[0].AlsoPage);
+        Assert.Equal("Haltéro", view.Since.Pages[1].Items[0].AlsoPage);
         Assert.Empty(view.Deliveries);
         Assert.Empty(view.Days);
     }
@@ -106,7 +106,7 @@ public class ChangelogTests(PostgresServer postgres) : IAsyncLifetime
     public void Grouping_assigns_the_versions_after_the_previous_minor_up_to_each_minor()
     {
         var view = Changelog.Group(
-            [E("0.132.1", "PRs", "since"), E("0.131.0", "PRs", "at"), E("0.130.5", "PRs", "b"), E("0.129.2", "PRs", "a")],
+            [E("0.132.1", "Haltéro", "since"), E("0.131.0", "Haltéro", "at"), E("0.130.5", "Haltéro", "b"), E("0.129.2", "Haltéro", "a")],
             [M("0.131.0", "Deux"), M("0.130.0", "Un")]);
 
         Assert.Equal("0.131", view.Since!.After);
@@ -117,7 +117,7 @@ public class ChangelogTests(PostgresServer postgres) : IAsyncLifetime
     [Fact]
     public void Every_entry_names_known_pages_and_a_short_text()
     {
-        string[] pages = ["Accueil", "Séances", "PRs", "Skills", "Profil", "Application"];
+        string[] pages = ["Accueil", "Séances", "Haltéro", "Skills", "Profil", "Application"];
 
         Assert.All(Changelog.Entries, e =>
         {

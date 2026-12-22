@@ -10,8 +10,8 @@ namespace Chalker.Web.Pages.Prs;
 /// <summary>
 /// « Progrès » (#893, ADR 0059): for each lift with at least two records that have a ratio, those ratios over time,
 /// rep count by rep count, then the athlete's weight from the first record listed to the last. It is not in the copies
-/// kept on the phone, which carry no weight. While no lift qualifies, or the athlete hid the weight, it leads back to
-/// the PR board, which does not link to it then.
+/// kept on the phone, which carry no weight. It is a tab of the section (ADR 0063): while no lift qualifies it says what
+/// fills it; when the athlete hid the weight it has no tab and leads back to the PR board.
 /// </summary>
 internal sealed class ProgressModel(ChalkerDbContext db, MovementCatalogue catalogue) : PageModel
 {
@@ -35,15 +35,20 @@ internal sealed class ProgressModel(ChalkerDbContext db, MovementCatalogue catal
 
     public async Task<IActionResult> OnGetAsync()
     {
-        if (await WeightBeside.Load(db, HttpContext) is not { } weights)
+        if (!await WeightBeside.Shown(db, HttpContext))
         {
             return Redirect("/prs");
+        }
+
+        if (await WeightBeside.Load(db, HttpContext) is not { } weights)
+        {
+            return Page();
         }
 
         var qualifying = Qualifying(await db.RepMaxRecords.AsNoTracking().ToListAsync(), weights).ToDictionary(g => g.Key, g => g.ToList());
         if (qualifying.Count == 0)
         {
-            return Redirect("/prs");
+            return Page();
         }
 
         var lifts = await db.Movements.AsNoTracking().Where(m => qualifying.Keys.Contains(m.Id)).ToListAsync();

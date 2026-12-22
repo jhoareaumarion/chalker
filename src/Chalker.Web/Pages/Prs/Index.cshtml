@@ -11,7 +11,8 @@
     var reps = Chalker.Domain.RepMaxRecord.RepChoices;
 }
 <div class="stack">
-<div class="page-head"><h1>@T["Board.Title"]</h1><a class="text-link" href="/lifts">@T["Board.AllLifts"] <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></a></div>
+<h1>@T["Board.Title"]</h1>
+<partial name="_SectionTabs" model='("/prs", Model.ShowsProgress)' />
 <ul class="stack-sm" data-outbox-pending="record" hidden></ul>
 @if (Model.Offers > 0)
 {
@@ -56,13 +57,16 @@ else
 }
 </ul>
 <div class="actionbar actionbar-above-tabs">
-@if (Model.HasProgress)
-{
-<a class="btn" href="/prs/progress"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-prs"/></svg> @T["Board.Progress"]</a>
-}
-<a class="btn" href="/prs/renfo"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-dumbbell"/></svg> @T["Board.Renfo"]</a>
-<a class="btn" href="/prs/session"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg> @T["Board.Session"]</a>
+<a class="btn" href="/prs/plan" data-sheet-open>@T["Plan.Title"]</a>
 <a class="btn btn-primary" href="/prs/new"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Lift.Record"]</a>
 </div>
 }
 </div>
+@if (Model.Groups.Count > 0)
+{
+<dialog class="dialog dialog-sheet stack" aria-labelledby="sheet-h" data-sheet>
+<h2 id="sheet-h">@T["Plan.Title"]</h2>
+<partial name="_PlanChoices" />
+<div class="btn-row"><button type="button" class="btn btn-ghost" data-sheet-close>@T["Plan.Cancel"]</button></div>
+</dialog>
+}
