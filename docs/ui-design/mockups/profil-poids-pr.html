@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Profil : ton poids avec tes PR · Chalker</title>
+<title>Poids : ton poids avec tes PR · Chalker</title>
 <link rel="stylesheet" href="../design-system/css/tokens.css" />
 <link rel="stylesheet" href="../design-system/css/chalker.css" />
 <link rel="stylesheet" href="../design-system/review/theme-preview.css" />
@@ -67,60 +67,28 @@
 <form action="index.html" method="get"><button type="submit" class="btn btn-sm">Se déconnecter</button></form></div>
 </header>
 <main id="contenu" class="page">
-<div class="stack-lg">
-<h1>Profil</h1>
-<div class="card stack-sm">
-<dl class="dl">
-<dt>Nom</dt><dd>Enzo MUZART</dd>
-<dt>Membre depuis</dt><dd>5 septembre 2025</dd>
-</dl>
-<p class="muted small">Ton nom vient de ton compte de connexion. Il ne se modifie pas dans Chalker.</p>
+<div class="stack">
+<div class="back-title">
+<a class="btn btn-ghost btn-icon" href="profil-withings-synchro.html" aria-label="Retour au profil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></a>
+<h1>Poids</h1>
 </div>
-<section class="stack-sm" aria-labelledby="h-settings">
-<h2 id="h-settings">Réglages</h2>
-<ul class="list">
-<li><a class="row" href="profile-run.html"><span class="row-main"><span class="row-title">Séance</span><br /><span class="muted small">Compte à rebours 3 s · barre 20 kg · repos 2 min</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></span></a></li>
-<li><a class="row" href="profile-objectif.html"><span class="row-main"><span class="row-title">Objectif de la semaine</span><br /><span class="muted small">3 séances</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></span></a></li>
-<li><a class="row" href="profile-standards.html"><span class="row-main"><span class="row-title">Standards par défaut</span><br /><span class="muted small">Box 60 cm · haltère 22,5 kg · kettlebell 24 kg</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></span></a></li>
-<li><a class="row" href="profile-time-zone.html"><span class="row-main"><span class="row-title">Fuseau horaire</span><br /><span class="muted small">Europe/Paris</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></span></a></li>
-</ul>
-</section>
-<section class="stack-sm" aria-labelledby="h-sex">
-<h2 id="h-sex">Sexe</h2>
-<form action="profile.html" method="get" novalidate="novalidate" class="card stack-sm">
-<fieldset class="field" aria-describedby="pl-hint"><legend class="visually-hidden">Sexe</legend><div class="seg"><div class="seg-item"><input type="radio" id="pl-men" name="sex" value="men" checked="checked" /><label for="pl-men">Homme</label></div><div class="seg-item"><input type="radio" id="pl-women" name="sex" value="women" /><label for="pl-women">Femme</label></div></div><p class="hint" id="pl-hint">Sert à choisir les charges prescrites des benchmarks.</p></fieldset>
+<p><span class="muted">Dernier poids&#160;:</span> <strong class="num">74,52 kg, le 4 déc. 2026</strong></p>
+<form action="profil-poids-pr.html" method="get" novalidate="novalidate" class="card stack-sm">
+<fieldset class="field" aria-describedby="pw-hint"><legend class="item-title">Ton poids avec tes PR</legend><div class="seg"><div class="seg-item"><input type="radio" id="pw-show" name="weightWithPrs" value="show" checked="checked" /><label for="pw-show">Afficher</label></div><div class="seg-item"><input type="radio" id="pw-hide" name="weightWithPrs" value="hide" /><label for="pw-hide">Masquer</label></div></div><p class="hint" id="pw-hint">Le ratio de chaque record à ton poids, sur la page d'un lift, après un PR et en séance PR. Ton poids reste ici dans tous les cas.</p></fieldset>
 </form>
-</section>
-<section class="stack-sm" aria-labelledby="h-body">
-<h2 id="h-body">Taille et poids</h2>
-<ul class="list">
-<li><a class="row" href="profil-taille.html"><span class="row-main"><span class="row-title">Taille</span><br /><span class="muted small">178 cm</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></span></a></li>
-<li><a class="row" href="profil-poids.html"><span class="row-main"><span class="row-title">Poids</span><br /><span class="muted small">74,5 kg · 4 déc. 2026</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></span></a></li>
-</ul>
-<p class="muted small">Aucun autre athlète ne voit ces mesures.</p>
-<form action="profile.html" method="get" novalidate="novalidate" class="card stack-sm">
-<fieldset class="field" aria-describedby="pw-hint"><legend class="item-title">Ton poids avec tes PR</legend><div class="seg"><div class="seg-item"><input type="radio" id="pw-show" name="weightWithPrs" value="show" checked="checked" /><label for="pw-show">Afficher</label></div><div class="seg-item"><input type="radio" id="pw-hide" name="weightWithPrs" value="hide" /><label for="pw-hide">Masquer</label></div></div><p class="hint" id="pw-hint">Le ratio de chaque record à ton poids, la courbe de ton poids sous tes records et le rappel en séance PR. Ton poids reste ici dans tous les cas.</p></fieldset>
-</form>
-</section>
-<p class="mock-note" lang="en">ADR 0059, #890. Under the two rows of « Taille et poids », the setting, built like « Sexe »: saved as soon as it is chosen (« Choix enregistré. »), so it needs JavaScript, as « Sexe » does. « Afficher » by default. With no weight at all the setting still shows: it changes nothing until a weight comes.</p>
-<section class="stack-sm" aria-labelledby="h-device">
-<h2 id="h-device">Cet appareil</h2>
-<ul class="list">
-<li><a class="row" href="profile-notifications.html"><span class="row-main"><span class="row-title">Notifications</span><br /><span class="muted small">Activées</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></span></a></li>
-</ul>
-</section>
-<section class="stack-sm" aria-labelledby="h-app">
-<h2 id="h-app">Application</h2>
-<ul class="list">
-<li><a class="row" href="changelog.html"><span class="row-main"><span class="row-title">Nouveautés</span><br /><span class="muted small">Version installée : 1.42.0</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></span></a></li>
-<li><a class="row" href="#"><span class="row-main"><span class="row-title">Signaler un bug</span></span><span class="row-end"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></span></a></li>
-</ul>
-</section>
-<div class="stack-sm">
-<form action="index.html" method="get">
-<button type="submit" class="btn btn-block"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-logout"/></svg> Se déconnecter</button>
-</form>
-<p class="muted small">La déconnexion ferme aussi ta session de connexion&#160;: il faudra saisir ton mot de passe la prochaine fois.</p>
+
+<p class="muted small">Une pesée Withings se corrige chez Withings, dans les 7 jours. Supprimée là-bas, elle reste ici&#160;: supprime-la aussi dans Chalker.</p>
+<ul class="list"><li class="record"><p class="record-load">74,52 kg</p><p class="num nowrap">4 déc. 2026</p><p class="record-note"><span class="tag">Withings</span> <span class="muted small num">07:42</span></p><a class="text-link" href="profil-withings-pesee-supprimer.html" aria-label="Supprimer la pesée Withings du 4 déc. 2026 à 07:42, 74,52 kg"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></li>
+<li class="record"><p class="record-load">61,35 kg</p><p class="num nowrap">2 déc. 2026</p><p class="record-note"><span class="tag">Withings</span> <span class="muted small num">19:10</span></p><a class="text-link" href="profil-withings-pesee-supprimer.html" aria-label="Supprimer la pesée Withings du 2 déc. 2026 à 19:10, 61,35 kg"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></li>
+<li class="record"><p class="record-load">74,8 kg</p><p class="num nowrap">2 déc. 2026</p><p class="record-note"><span class="tag">Withings</span> <span class="muted small num">07:38</span></p><a class="text-link" href="profil-withings-pesee-supprimer.html" aria-label="Supprimer la pesée Withings du 2 déc. 2026 à 07:38, 74,8 kg"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></li>
+<li class="record"><p class="record-load">74,94 kg</p><p class="num nowrap">29 nov. 2026</p><p class="record-note"><span class="tag">Withings</span> <span class="muted small num">08:20</span></p><a class="text-link" href="profil-withings-pesee-supprimer.html" aria-label="Supprimer la pesée Withings du 29 nov. 2026 à 08:20, 74,94 kg"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></li>
+<li class="record"><p class="record-load">75,06 kg</p><p class="num nowrap">27 nov. 2026</p><p class="record-note"><span class="tag">Withings</span> <span class="muted small num">07:40</span></p><a class="text-link" href="profil-withings-pesee-supprimer.html" aria-label="Supprimer la pesée Withings du 27 nov. 2026 à 07:40, 75,06 kg"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></li>
+<li class="record"><p class="record-load">75,2 kg</p><p class="num nowrap">27 nov. 2026</p><p class="record-note"></p><a class="text-link" href="profil-poids-modifier.html" aria-label="Modifier le poids du 27 nov. 2026, 75,2 kg"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Modifier</a></li>
+<li class="record"><p class="record-load">75,1 kg</p><p class="num nowrap">24 nov. 2026</p><p class="record-note"><span class="tag">Withings</span> <span class="muted small num">07:35</span></p><a class="text-link" href="profil-withings-pesee-supprimer.html" aria-label="Supprimer la pesée Withings du 24 nov. 2026 à 07:35, 75,1 kg"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg> Supprimer</a></li></ul>
+<a class="btn btn-block" href="profil-withings-poids.html">Afficher les poids plus anciens</a>
+<p class="mock-note" lang="en">ADR 0059, #890. The setting is on the page « Poids » (owner, 2026-12-22), under the latest weight and above the history, built like « Sexe »: saved as soon as it is chosen (« Choix enregistré. »), so it needs JavaScript, as « Sexe » does. « Afficher » by default. The row « Poids » of Profil does not change. With no weight yet, the page opens on the form, as today, and has no setting: it shows once a first weight exists.</p>
+<div class="actionbar actionbar-above-tabs">
+<a class="btn btn-primary" href="profil-poids-ajout.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Ajouter un poids</a>
 </div>
 </div>
 </main>
