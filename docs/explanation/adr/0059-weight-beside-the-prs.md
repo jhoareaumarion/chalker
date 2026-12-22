@@ -1,6 +1,6 @@
 # 0059. The weight beside the PRs: a 7-day mean, as a ratio, on the lift page, after a PR, in the PR session and on « Progrès »
 
-- Status: accepted by the owner on 2026-12-21, with both proposals of « Decided by the owner »; the text was brought into line at acceptance (older weigh-ins, the setting, the areas)
+- Status: accepted by the owner on 2026-12-21, with both proposals of « Decided by the owner »; the text was brought into line at acceptance (older weigh-ins, the setting, the areas); amended by the owner (#888): « Meilleur ratio » in place of « Meilleur rapport » (2026-12-21), the setting on the page « Poids » (2026-12-22), and in the PR session the best ratio in kilos at today's weight (2026-12-22); of the three ways shown in the mockup, the ratio as text was chosen
 - Date: 2026-12-21
 - Issues: #867 (epic #868)
 - Amends: [0057](0057-body-measurements.md) (« using the weight elsewhere is a later decision »: this is it), [0058](0058-withings-through-open-wearables.md) (the first connection brought the last 90 days only)
@@ -47,16 +47,16 @@ The ratio of a record is its load divided by the weight of its date, shown with 
 
 ### Where it shows
 
-1. **The lift page** (`/lifts/{id}`). Each record carries its ratio, when its date has a weight. Under the records, the weight curve (the 7-day mean) over the months the records cover, drawn by the server like the composition chart. When the best ratio of a rep count is not that of the PR, the page says so once: « Meilleur rapport : 1,82 × ton poids, 120 kg le 12/10 ». The PR stays the heaviest record. The page says in one sentence what the ratio is.
+1. **The lift page** (`/lifts/{id}`). Each record carries its ratio, when its date has a weight. Under the records, the weight curve (the 7-day mean) over the months the records cover, drawn by the server like the composition chart. When the best ratio of a rep count is not that of the PR, the page says so once: « Meilleur ratio : 1,82 × ton poids, 120 kg le 12/10 ». The PR stays the heaviest record. The page says in one sentence what the ratio is.
 2. **After saving a record**, typed or automatic (0045): the message gives the ratio of the new PR when its date has a weight, « Nouveau PR : 140 kg, soit 1,75 × ton poids ». A session validated offline gives none when it is sent.
-3. **The PR session** (`/prs/session`, its summary). On a chosen lift whose PR date and today both have a weight, and when the two differ by 2 % or more, one line: « PR de 140 kg le 12 avril, à 82,0 kg. Tu pèses 78,4 kg aujourd'hui. » Nothing more: no « plus difficile », no estimate changed. The 2 % is a design choice, above the day-to-day noise of a 7-day mean.
+3. **The PR session** (`/prs/session`, its summary). On a chosen lift whose PR date and today both have a weight, and when the two differ by 2 % or more, one line: « PR de 140 kg le 12 avril, à 82,0 kg. Tu pèses 78,4 kg aujourd'hui. » Under it, when the date of the best ratio of that lift and rep count has a weight too, a second line turns it into kilos at today's weight, rounded to the nearest 0.5 kg: « À ton poids d'aujourd'hui, ton meilleur ratio (1,30 × ton poids, juin 2026) vaut ≈ 107 kg. » (owner, 2026-12-22, #888). Nothing more: no « plus difficile », no load, target or estimate changed; the figure is information, not a target. The 2 % is a design choice, above the day-to-day noise of a 7-day mean.
 4. **« Progrès »**, a page of its own, reached from the bar of the PR board. For each lift with at least two records that have a ratio, the ratios of its records over time, with the weight curve under them. It lists nothing else and is not linked while no lift qualifies.
 
 The PR board does not change: a ratio beside each PR would crowd it on a phone.
 
 ### The athlete's choice and the tone
 
-- A setting in Profil, under « Taille et poids », hides the weight outside Profil: no ratio, no curve, no PR session line, no « Progrès ». It is on (shown) by default (owner, 2026-12-21), one boolean column on `athletes`. An athlete who typed or received no weight sees none of it anyway, and no prompt to add one.
+- A setting on the page « Poids » of Profil (owner, 2026-12-22) hides the weight outside Profil: no ratio, no curve, no PR session line, no « Progrès ». It is on (shown) by default (owner, 2026-12-21), one boolean column on `athletes`. An athlete who typed or received no weight sees none of it anyway, and no prompt to add one.
 - No text presents a weight change as good or bad, and no colour marks one: a lighter weight is a fact, not a success. No level, no target, no advice (0058).
 
 ### Older weigh-ins
