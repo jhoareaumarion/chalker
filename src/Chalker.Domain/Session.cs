@@ -254,6 +254,17 @@ public sealed class Session
         return session;
     }
 
+    /// <summary>
+    /// A plan whose parts give way to <paramref name="part"/> before a run (#909): nothing else changes, and its
+    /// <see cref="UpdatedAt"/> stays, which a run is checked against.
+    /// </summary>
+    internal void ReplacePartsWith(SessionPart part)
+    {
+        Parts.Clear();
+        part.Place(Id, 0, UpdatedAt);
+        Parts.Add(part);
+    }
+
     /// <summary>A plan done as it was written (#266): only its date, time and state change.</summary>
     internal void Complete(DateOnly on, TimeOnly at, DateTimeOffset now, IReadOnlyDictionary<int, int>? held = null)
     {
@@ -428,6 +439,9 @@ public abstract class SessionPart
     /// <see cref="Blocks"/> rather than this.
     /// </summary>
     public short[]? BlockRounds { get; private set; }
+
+    /// <summary>The rounds of each block of a part made of blocks, lessened before a run (#909).</summary>
+    internal void RoundBlocks(short[] rounds) => BlockRounds = rounds;
 
     /// <summary>The most rounds of a block (ADR 0053).</summary>
     public const int MaxBlockRounds = 99;
@@ -635,6 +649,9 @@ public sealed class PartMovement
     /// <summary>1 to 999, or null when not given (#91).</summary>
     public short? Reps { get; private set; }
 
+    /// <summary>Fewer reps, before a run (#909).</summary>
+    internal void Lessen(int reps) => Reps = (short)reps;
+
     /// <summary>The athlete chose not to add this set of a Renfo as a record from « PR trouvés » (#873, ADR 0060).</summary>
     public bool PrDeclined { get; private set; }
 
@@ -719,6 +736,9 @@ public sealed class LineQuantity
     /// <summary>Greater than 0, up to 2 decimals, at most <see cref="Quantity.Max"/>; for a pair, the load of one bell.</summary>
     public decimal Value { get; private set; }
 
+    /// <summary>A lighter load or a smaller count, before a run (#909).</summary>
+    internal void Lessen(decimal value) => Value = value;
+
     /// <summary>One dumbbell or kettlebell in each hand (#93); only on a kg quantity.</summary>
     public bool Pair { get; private set; }
 }
@@ -798,6 +818,9 @@ public sealed class AmrapPart : SessionPart
 
     public int DurationSeconds { get; private set; }
 
+    /// <summary>A shorter AMRAP, before a run (#909).</summary>
+    internal void Shorten(int seconds) => DurationSeconds = seconds;
+
     /// <summary>The complete rounds; null, with <see cref="ExtraReps"/>, for a part not done yet (ADR 0049).</summary>
     public int? Rounds { get; private set; }
 
@@ -860,6 +883,9 @@ public sealed class ForTimePart : SessionPart
 
     public int? TimeCapSeconds { get; private set; }
 
+    /// <summary>A shorter cap, before a run (#909).</summary>
+    internal void Shorten(int seconds) => TimeCapSeconds = seconds;
+
     /// <summary>Null for a part not done yet, which has no time and no reps at the cap either (ADR 0049).</summary>
     public ForTimeOutcome? Outcome { get; private set; }
 
@@ -919,6 +945,9 @@ public sealed class EmomPart : SessionPart
     public int IntervalSeconds { get; private set; }
 
     public int IntervalCount { get; private set; }
+
+    /// <summary>Fewer intervals, before a run (#909).</summary>
+    internal void Shorten(int intervals) => IntervalCount = intervals;
 
     /// <summary>
     /// The result, the reps of all the intervals added up, 1 to 99 999 (#490, #520). Null on a part of a plan (ADR 0049),
@@ -1062,6 +1091,9 @@ public sealed class StrengthSet
     public short Reps { get; private set; }
 
     public decimal LoadKg { get; private set; }
+
+    /// <summary>A lighter load, before a run (#909).</summary>
+    internal void Lighten(decimal loadKg) => LoadKg = loadKg;
 
     /// <summary>The athlete chose not to add this set as a record from « PR trouvés » (#545, ADR 0045).</summary>
     public bool PrDeclined { get; private set; }
