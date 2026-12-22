@@ -52,7 +52,7 @@ public class AppsCatalogueTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("", polar.QuerySelector("img.app-icon")!.GetAttribute("alt"));
         Assert.StartsWith("/assets/polar.png?v=", polar.QuerySelector("img.app-icon")!.GetAttribute("src"), StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.OK, (await browser.Get(polar.QuerySelector("img.app-icon")!.GetAttribute("src")!)).StatusCode);
-        Assert.Equal("Entraînements, sommeil et cardio. Collectés dès maintenant, utilisés dans une prochaine version de Chalker", polar.QuerySelector("p.muted")!.TextContent);
+        Assert.Equal("Entraînements, sommeil et cardio", polar.QuerySelector("p.muted")!.TextContent);
         var withings = page.QuerySelectorAll(".app-tile")[1];
         Assert.Equal("/profile/withings/connect", withings.QuerySelector("h3 > a.stretched")!.GetAttribute("href"));
         Assert.Equal("Connecter", withings.QuerySelector(".app-tile-foot")!.TextContent.Trim());

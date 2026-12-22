@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Localization;
 
 namespace Chalker.Web.Operations;
@@ -8,6 +9,23 @@ namespace Chalker.Web.Operations;
 /// </summary>
 internal sealed record ConnectedWatches(IReadOnlyList<WearableApp> Apps)
 {
+    /// <summary>
+    /// The source line of one record (ADR 0062 section 6): the brand, then the model when it is known
+    /// (« Garmin Forerunner 265 », its number kept with its name).
+    /// </summary>
+    public static string Source(string provider, string? device = null)
+    {
+        var brand = WearableApp.Find(provider)?.Name ?? provider;
+        return device is null ? brand : brand + " " + Regex.Replace(device, @" (?=\d+$)", "\u00a0", RegexOptions.None, TimeSpan.FromSeconds(1));
+    }
+
+    /// <summary>The source line of what is drawn from several records: « Polar », « Polar et Garmin »; null when they come from no watch.</summary>
+    public static string? SourcesOf(IEnumerable<string> providers, IStringLocalizer text)
+    {
+        var from = providers.ToHashSet(StringComparer.Ordinal);
+        return WearableApp.Watches.Where(w => from.Contains(w.Key)).ToList() is { Count: > 0 } apps ? new ConnectedWatches(apps).All(text) : null;
+    }
+
     private WearableApp First => Apps[0];
 
     private bool Several => Apps.Count > 1;

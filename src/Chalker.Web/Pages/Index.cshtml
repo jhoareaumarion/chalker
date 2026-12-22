@@ -88,7 +88,7 @@ var card = new Chalker.Web.Pages.Sessions.SessionCard(session, null, Model.Day, 
 @if (Model.TrendLoad is not null || Model.TrendRmssd is not null)
 {
 <section aria-labelledby="h-trends" class="stack-sm" data-home="trends">
-<div class="title-row"><h2 id="h-trends">@T["Home.Trends.Title"]</h2><div class="title-actions"><a class="btn btn-sm" href="/trends">@T["Home.Trends.All"]</a></div></div>
+<div class="title-row">@if (Chalker.Web.Operations.ConnectedWatches.SourcesOf(Model.TrendProviders, SessionsT) is { } source) {<div class="row-main"><h2 id="h-trends">@T["Home.Trends.Title"]</h2><p class="muted small data-source">@source</p></div>} else {<h2 id="h-trends">@T["Home.Trends.Title"]</h2>}<div class="title-actions"><a class="btn btn-sm" href="/trends">@T["Home.Trends.All"]</a></div></div>
 <ul class="card tr-home stack-sm">
 @if (Model.TrendLoad is { } trendLoad)
 {

@@ -78,7 +78,7 @@ public class WatchCheckTests(PostgresServer postgres) : IAsyncLifetime
         var (started, ended) = (now.AddMinutes(-60), now.AddMinutes(-5));
 
         var none = await Search(browser, run, token, started, ended);
-        Assert.Equal("Pas encore là. Réessaie dans un instant, ou associe-la plus tard depuis la carte de la séance.", none.QuerySelector("p")?.TextContent);
+        Assert.Equal("Pas encore là. Polar peut mettre quelques minutes à l’envoyer. Réessaie, ou associe-la plus tard depuis la carte de la séance.", none.QuerySelector("p")?.TextContent);
         Assert.Equal("Réessayer", none.QuerySelector("button[data-watch-search]")?.TextContent.Trim());
         Assert.Single(Lists(user));
 
@@ -277,7 +277,7 @@ public class WatchCheckTests(PostgresServer postgres) : IAsyncLifetime
         await _app.Services.GetRequiredService<WatchArchive>().CheckWorkouts(await AthleteId("athlete-a"), TestContext.Current.CancellationToken);
 
         var page = await Page(browser, $"/sessions/{session}");
-        Assert.StartsWith("Séance Garmin de", page.QuerySelector("#effort .effort-watch strong")!.TextContent, StringComparison.Ordinal);
+        Assert.StartsWith("Séance Garmin Forerunner\u00a0265 de", page.QuerySelector("#effort .effort-watch strong")!.TextContent, StringComparison.Ordinal);
         Assert.Contains(page.QuerySelectorAll("#effort a"), a => a.TextContent == "Choisir une autre séance de montre");
         var list = await Page(browser, $"/sessions/workouts?session={session}");
         Assert.Equal("Associer une séance de montre", list.QuerySelector("h1")!.TextContent);

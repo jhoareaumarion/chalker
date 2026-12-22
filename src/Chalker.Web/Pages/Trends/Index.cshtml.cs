@@ -28,13 +28,17 @@ internal sealed class TrendsModel(ChalkerDbContext db, Clock clock) : PageModel
     /// <summary>The sleep of the last full weeks, last week first; empty without enough nights.</summary>
     public IReadOnlyList<SleepWeek> Sleep { get; private set; } = [];
 
+    /// <summary>The watches of the workouts behind the loads and the dose (ADR 0062 section 6).</summary>
+    public IReadOnlyList<string> LoadProviders { get; private set; } = [];
+
     public async Task OnGetAsync()
     {
         Today = await clock.Today();
         var first = Domain.Trends.FirstDay(Today);
         Watch = await db.ConnectedWatch(User.AthleteId()!.Value) is not null;
 
-        Load = await TrendQueries.Load(db, Today, Watch);
+        (Load, var watched) = await TrendQueries.Load(db, Today, Watch);
+        LoadProviders = [.. watched.Where(w => w.InLoad || (w.InDose && w.Day >= Load.Current.Start)).Select(w => w.Provider).Distinct()];
 
         if (!Watch)
         {

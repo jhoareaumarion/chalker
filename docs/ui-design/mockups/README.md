@@ -318,7 +318,7 @@ ADR 0056, mockup #820. A PR session, a Renfo Haltéro and a Renfo Skill open on 
 
 ### A watch workout on a done session
 
-The watch screens, here and in the sections on preparing a session and on trends, are common to every watch (#949, ADR 0062): one page per screen for Polar and Garmin. The brand, with its model when known, is plain text under or beside the title of what shows its data (`.data-source`, in `assets/mockup.css`; not yet in the design system); a value or a block without data is left out.
+The watch screens, here and in the sections on preparing a session and on trends, are common to every watch (#949, ADR 0062): one page per screen for Polar and Garmin. The brand, with its model when known, is plain text under or beside the title of what shows its data (`.data-source`, in the design system's `chalker.css`); a value or a block without data is left out.
 
 Proposal #864, mockup #878. The buttons at the top of a page switch its states. The few new styles (zone bands and bars, the figures, the suggestion inset) are in `assets/mockup.css` until the stories move what is kept into the design system.
 

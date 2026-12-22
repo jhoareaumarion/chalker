@@ -34,7 +34,7 @@ else
 {
 <li class="day-sep eyebrow">@day</li>
 }
-<li class="card stack-sm"><p><strong class="num">@workout.Time</strong> · <strong>@workout.Sport</strong></p>
+<li class="card stack-sm"><div><p><strong class="num">@workout.Time</strong> · <strong>@workout.Sport</strong></p><p class="muted small data-source">@workout.Source</p></div>
 <p class="muted small num">@S["Watch.Minutes", workout.Minutes]@if (workout.IsCardio && workout.Distance is { } distance) {<text> · @distance</text>}@if (workout.AverageHeartRate is { } average) {<text> · @S["Watch.Average", average]</text>}</p>
 @if (session is not null || workout.IsCardio)
 {

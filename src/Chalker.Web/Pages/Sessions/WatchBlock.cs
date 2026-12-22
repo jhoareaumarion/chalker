@@ -37,8 +37,8 @@ internal sealed record WatchBlock(
         var view = WorkoutView.Of(workout, zone, text);
         var times = (view.Time, view.End.ToString("HH:mm", CultureInfo.InvariantCulture), view.Minutes);
         var line = source is not null
-            ? text["Watch.Line.Source", view.Provider, text["Watch.Source." + source], times.Item1, times.Item2, times.Minutes]
-            : text["Watch.Line", view.Provider, times.Item1, times.Item2, times.Minutes];
+            ? text["Watch.Line.Source", view.Source, text["Watch.Source." + source], times.Item1, times.Item2, times.Minutes]
+            : text["Watch.Line", view.Source, times.Item1, times.Item2, times.Minutes];
 
         // Distance and pace for a cardio sport only.
         var pace = workout.Pace;

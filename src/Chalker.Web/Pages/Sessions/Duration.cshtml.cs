@@ -98,7 +98,7 @@ internal sealed class DurationModel(ChalkerDbContext db, Clock clock, TimeProvid
 
         Session = session;
         var watch = (await db.LinkedWorkouts([session.Id])).GetValueOrDefault(session.Id);
-        Card = new(SessionLoad.Counted(session.DurationSeconds, session.DurationSource, watch?.DurationSeconds), watch?.DurationSeconds, null);
+        Card = new(SessionLoad.Counted(session.DurationSeconds, session.DurationSource, watch?.DurationSeconds), watch?.DurationSeconds, null, watch is null ? null : ConnectedWatches.Source(watch.Provider, watch.Device));
         if (Card.Counted?.Origin == DurationOrigin.Watch && watch is not null)
         {
             var zone = await clock.Zone();

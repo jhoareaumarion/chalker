@@ -21,14 +21,18 @@ public sealed record LoadTrend(IReadOnlyList<LoadBlock> Blocks, double? Mean)
     public double? Gap => Mean is > 0 and var mean ? (Current.Load / mean) - 1 : null;
 }
 
-/// <summary>A day of the nights' chart: the 7-night gaps of the RMSSD and of the heart rate, null before the bands are active.</summary>
-public sealed record NightGaps(DateOnly Day, double? Rmssd, double? HeartRate);
+/// <summary>
+/// A day of the nights' chart: the 7-night gaps of the RMSSD and of the heart rate, null before the bands are active,
+/// and the provider of the nights they are read from.
+/// </summary>
+public sealed record NightGaps(DateOnly Day, double? Rmssd, double? HeartRate, string? Provider = null);
 
 /// <summary>
 /// The sleep of a week: the mean duration of its nights; the mean bedtime, as minutes from midnight in the athlete's
-/// zone; and the spread of the bedtimes, their standard deviation in minutes.
+/// zone; and the spread of the bedtimes, their standard deviation in minutes. <see cref="Providers"/> are those of the
+/// nights counted.
 /// </summary>
-public sealed record SleepWeek(DateOnly Monday, int MeanSeconds, int BedtimeMinutes, int SpreadMinutes);
+public sealed record SleepWeek(DateOnly Monday, int MeanSeconds, int BedtimeMinutes, int SpreadMinutes, IReadOnlyList<string> Providers);
 
 /// <summary>
 /// Trends (#911, ADR 0061 section 6, ADR 0064 section 5): the load of the last 7 days against the mean of the 4 blocks
@@ -85,7 +89,7 @@ public static class Trends
         for (var day = FirstDay(today); day <= today; day = day.AddDays(1))
         {
             var reading = NightBands.Read(nights, day);
-            points.Add(new NightGaps(day, reading?.Rmssd.Gap, reading?.HeartRate?.Gap));
+            points.Add(new NightGaps(day, reading?.Rmssd.Gap, reading?.HeartRate?.Gap, reading?.Provider));
         }
 
         return points;
@@ -120,7 +124,8 @@ public static class Trends
                 monday,
                 (int)Math.Round(week.Average(n => n.DurationSeconds), MidpointRounding.AwayFromZero),
                 ((int)Math.Round(mean, MidpointRounding.AwayFromZero) + 720) % 1440,
-                (int)Math.Round(spread, MidpointRounding.AwayFromZero)));
+                (int)Math.Round(spread, MidpointRounding.AwayFromZero),
+                [.. week.Select(n => n.Provider).Distinct()]));
         }
 
         return weeks;

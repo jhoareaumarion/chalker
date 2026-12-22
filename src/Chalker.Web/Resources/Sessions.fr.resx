@@ -3211,7 +3211,7 @@
     <value>Associer la séance {0} de {1}, {2} min</value>
   </data>
   <data name="Run.Watch.NotYet" xml:space="preserve">
-    <value>Pas encore là. Réessaie dans un instant, ou associe-la plus tard depuis la carte de la séance.</value>
+    <value>Pas encore là. {0} peut mettre quelques minutes à l’envoyer. Réessaie, ou associe-la plus tard depuis la carte de la séance.</value>
   </data>
   <data name="Run.Watch.Retry" xml:space="preserve">
     <value>Réessayer</value>

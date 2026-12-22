@@ -7,7 +7,7 @@
     var name = Model.App.Name;
     ViewData["Title"] = T[name + ".Connect.Title"].Value;
     ViewData["Nav"] = "profile";
-    // What each app brings (#832, #862): Polar's is collected now and used in a coming version (M38).
+    // What each app brings (#832, #862).
     var receives = Model.App == WearableApp.Withings ? new[] { "Weight", "Composition" } : new[] { "Workouts", "Health" };
 }
 @* Said before leaving for the app (#832, #862). Every way back lands on Profil, with a message. *@

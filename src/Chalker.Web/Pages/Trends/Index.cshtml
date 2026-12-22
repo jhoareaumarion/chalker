@@ -11,6 +11,11 @@
     var sleep = Model.Sleep.Count > 0 ? Model.Sleep[0] : null;
     var anchors = Model.Nights is not null || sleep is not null;
 
+    // The watches each card's data comes from, and the page's (ADR 0062 section 6).
+    var nightProviders = Model.Nights?.Select(p => p.Provider).OfType<string>().Distinct().ToList() ?? [];
+    var sleepProviders = Model.Sleep.SelectMany(w => w.Providers).Distinct().ToList();
+    string? Named(IEnumerable<string> providers) => Chalker.Web.Operations.ConnectedWatches.SourcesOf(providers, T);
+
     // « lun. 21 » to « dim. 27 déc. » from a first day, the month on it too when it differs.
     (string From, string To) Range(DateOnly first)
     {
@@ -31,12 +36,12 @@
     string Clock(int minutes) => new TimeOnly(minutes / 60, minutes % 60).ToString("HH:mm", CultureInfo.InvariantCulture);
 }
 <div class="stack">
-<div class="back-title"><a class="btn btn-ghost btn-icon" href="/" aria-label="@T["Trends.Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a><h1>@T["Trends.Title"]</h1></div>
+<div class="back-title"><a class="btn btn-ghost btn-icon" href="/" aria-label="@T["Trends.Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a>@if (Named([.. Model.LoadProviders, .. nightProviders, .. sleepProviders]) is { } all) {<div class="row-main"><h1>@T["Trends.Title"]</h1><p class="muted small data-source">@all</p></div>} else {<h1>@T["Trends.Title"]</h1>}</div>
 @if (anchors)
 {
 <nav class="anchor-bar" aria-label="@T["Trends.Sections"]" data-anchor-bar><ul><li><a href="#charge">@T["Trends.Section.Load"]</a></li>@if (Model.Nights is not null) {<li><a href="#nuits">@T["Trends.Section.Nights"]</a></li>}@if (sleep is not null) {<li><a href="#sommeil">@T["Trends.Section.Sleep"]</a></li>}</ul></nav>
 }
-<section class="card stack-sm anchor-target" id="charge" aria-labelledby="charge-h"><h2 class="part-label" id="charge-h"><span class="part-kind">@T["Trends.Load.Title"]</span></h2>
+<section class="card stack-sm anchor-target" id="charge" aria-labelledby="charge-h"><h2 class="part-label" id="charge-h"><span class="part-kind">@T["Trends.Load.Title"]</span>@if (Named(Model.LoadProviders) is { } ofLoad) {<text> </text><span class="muted small data-source">@ofLoad</span>}</h2>
 @{ var now = Range(block.Start); }
 <p class="muted small">@T["Trends.Last7", now.From, now.To]</p>
 <dl class="watch-figures"><div><dt>@T["Trends.Load"]</dt><dd><span class="watch-big num">@TrendCharts.Whole(block.Load)</span>@T["Effort.Load.Unit"]</dd></div>@if (block.CardioDose is { } dose)
@@ -67,7 +72,7 @@ else
 @if (Model.Nights is { } nights)
 {
 var today = nights[^1];
-<section class="card stack-sm anchor-target" id="nuits" aria-labelledby="nuits-h"><h2 class="part-label" id="nuits-h"><span class="part-kind">@T["Trends.Nights.Title"]</span></h2>
+<section class="card stack-sm anchor-target" id="nuits" aria-labelledby="nuits-h"><h2 class="part-label" id="nuits-h"><span class="part-kind">@T["Trends.Nights.Title"]</span>@if (Named(nightProviders) is { } ofNights) {<text> </text><span class="muted small data-source">@ofNights</span>}</h2>
 <dl class="watch-figures"><div><dt>@T["Trends.Nights.Rmssd"]</dt><dd><span class="watch-big num">@TrendCharts.Gap(today.Rmssd!.Value)</span></dd><dd class="hint">@T["Trends.Nights.Over"]</dd></div>@if (today.HeartRate is { } rate)
 {<div><dt>@T["Trends.Nights.HeartRate"]</dt><dd><span class="watch-big num">@TrendCharts.Gap(rate)</span></dd><dd class="hint">@T["Trends.Nights.Over"]</dd></div>}</dl>
 <p class="muted small">@T["Trends.Nights.Note"]</p>
@@ -78,7 +83,7 @@ var today = nights[^1];
 @if (sleep is not null)
 {
 var range = Range(sleep.Monday);
-<section class="card stack-sm anchor-target" id="sommeil" aria-labelledby="sommeil-h"><h2 class="part-label" id="sommeil-h"><span class="part-kind">@T["Trends.Sleep.Title"]</span></h2>
+<section class="card stack-sm anchor-target" id="sommeil" aria-labelledby="sommeil-h"><h2 class="part-label" id="sommeil-h"><span class="part-kind">@T["Trends.Sleep.Title"]</span>@if (Named(sleepProviders) is { } ofSleep) {<text> </text><span class="muted small data-source">@ofSleep</span>}</h2>
 <p class="muted small">@T[sleep.Monday == lastMonday ? "Trends.Sleep.LastWeek" : "Trends.Sleep.Week", range.From, range.To]</p>
 <dl class="watch-figures"><div><dt>@T["Trends.Sleep.Mean"]</dt><dd><span class="watch-big num">@Hours(sleep.MeanSeconds)</span></dd></div><div><dt>@T["Trends.Sleep.Bedtime"]</dt><dd><span class="watch-big num">@Spread(sleep.SpreadMinutes)</span></dd><dd class="hint">@T["Trends.Sleep.Around", Clock(sleep.BedtimeMinutes)]</dd></div></dl>
 <p class="muted small">@T["Trends.Sleep.Weeks"]</p>
