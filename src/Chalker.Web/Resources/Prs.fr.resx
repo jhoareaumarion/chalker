@@ -969,4 +969,10 @@
   <data name="Weight.Chart.And" xml:space="preserve">
     <value> et </value>
   </data>
+  <data name="Plan.Weight.Changed" xml:space="preserve">
+    <value>PR de {0} kg le {1}, à {2} kg. Tu pèses {3} kg aujourd'hui.</value>
+  </data>
+  <data name="Plan.Weight.BestRatio" xml:space="preserve">
+    <value>À ton poids d'aujourd'hui, ton meilleur ratio ({0} × ton poids, {1}) vaut ≈ {2} kg.</value>
+  </data>
 </root>

@@ -4,6 +4,7 @@
 @model PrPlanModel.LiftCard
 @inject IStringLocalizer<Sessions> T
 @inject IStringLocalizer<Prs> P
+@inject IStringLocalizer<Common> Common
 @* A lift of a PR session: what to beat, its sets over time, then its sets. In the long form, on the summary, and in the answer to a change of its sets (#821). *@
 @{
     var pick = Model.Pick;
@@ -11,6 +12,8 @@
     string Picto(string? slug) => slug is null ? "" : LiftPictogram.Render(slug)?.ToString() ?? "";
     var culture = System.Globalization.CultureInfo.CurrentCulture;
     string Kg(decimal kg) => kg.ToString("0.##", culture);
+    string OneDecimal(decimal kg) => kg.ToString("0.0", culture);
+    string Day(DateOnly day) => day.ToString(Common["Date.Short"], culture);
 }
 <div class="stack-sm" data-lift-card>
 <div class="lift-head">@Html.Raw(Picto(pick.Slug))@if (Model.Index is null) {<h3 class="item-title">@pick.Lift.Name</h3>} else {<h2 class="item-title">@pick.Lift.Name</h2>}
@@ -27,6 +30,12 @@ default:
 break;
 }
 </div>
+@* #891, ADR 0059: my weight at the PR and today. It judges nothing and changes no load. *@
+@if (pick.Weight is { } weight && attempt.Pr is { } pr)
+{
+<p class="small weight-context"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><span>@P["Plan.Weight.Changed", Kg(pr.LoadKg), Day(pr.PerformedOn), OneDecimal(weight.PrKg), OneDecimal(weight.TodayKg)]</span></p>
+<p class="small weight-context"><span>@P["Plan.Weight.BestRatio", weight.BestRatio.ToString("0.00", culture), weight.Best.PerformedOn.ToString(Common["Date.Month"], culture), Kg(weight.BestAtTodayKg)]</span></p>
+}
 @if (attempt is { Basis: PrBasis.Record, TargetKg: null })
 {
 <p><strong>@T["Plan.Pr.NoTarget"]</strong> <span class="muted">@T["Plan.Pr.NoTarget.Hint", Kg(attempt.ReferenceKg!.Value)]</span></p>

@@ -29,7 +29,7 @@ internal sealed class PrPlanModel(
     public const int RepsCapMinutes = 15;
 
     /// <summary>A chosen lift: what to beat at the rep count, its sets, the cap and the figure.</summary>
-    public sealed record Pick(Movement Lift, SeedMovement Seed, int Reps, Beat Beat, PrAttempt Attempt, int CapMinutes, string? Slug);
+    public sealed record Pick(Movement Lift, SeedMovement Seed, int Reps, Beat Beat, PrAttempt Attempt, int CapMinutes, string? Slug, WeightSincePr? Weight);
 
     /// <summary>What the card of a lift shows: its place in the long form, where the first has its sets open, or null on the summary.</summary>
     public sealed record LiftCard(PrPlanModel Page, Pick Pick, int? Index);
@@ -182,6 +182,7 @@ internal sealed class PrPlanModel(
 
         var lifts = await Db.Movements.AsNoTracking().Where(m => m.IsLift).ToListAsync();
         var records = await Db.RepMaxRecords.AsNoTracking().ToListAsync();
+        var weights = await WeightBeside.Load(Db, HttpContext);
         var picks = new List<Pick>();
         foreach (var item in asked)
         {
@@ -194,7 +195,11 @@ internal sealed class PrPlanModel(
             }
 
             var cap = reps == 1 || seed.Drop ? OneRepMaxCapMinutes : RepsCapMinutes;
-            picks.Add(new Pick(lift, seed, reps, Prs.Beat.Of(lift, reps, lifts, records, Catalogue, Today), PrAttempts.For(lift, seed, reps, lifts, records, Catalogue, Today), cap, BodyMapMarkup.Slug(seed.Name)));
+            var attempt = PrAttempts.For(lift, seed, reps, lifts, records, Catalogue, Today);
+            var weight = weights is not null && attempt.Pr is { } pr
+                ? WeightSincePr.Of(weights, pr, records.Where(r => r.MovementId == id && r.Reps == reps), Today)
+                : null;
+            picks.Add(new Pick(lift, seed, reps, Prs.Beat.Of(lift, reps, lifts, records, Catalogue, Today), attempt, cap, BodyMapMarkup.Slug(seed.Name), weight));
         }
 
         Picks = picks;

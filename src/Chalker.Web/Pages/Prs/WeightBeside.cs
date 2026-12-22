@@ -17,11 +17,12 @@ internal static class WeightBeside
 
     /// <summary>
     /// A page fetched for the copies: the service worker says so, and, should an older one not, its fetch is not a
-    /// navigation, which every page an athlete opens is.
+    /// navigation, which every page an athlete opens is. Only a GET can be such a copy: a script's POST asks for an
+    /// answer it shows at once, as the card of a lift in a PR session (#891).
     /// </summary>
     public static bool IsCopy(HttpRequest request) =>
         request.Headers.ContainsKey(CopyHeader)
-        || (request.Headers.TryGetValue("Sec-Fetch-Mode", out var mode) && mode.ToString() != "navigate");
+        || (HttpMethods.IsGet(request.Method) && request.Headers.TryGetValue("Sec-Fetch-Mode", out var mode) && mode.ToString() != "navigate");
 
     public static async Task<WeightOfDay?> Load(ChalkerDbContext db, HttpContext http)
     {
