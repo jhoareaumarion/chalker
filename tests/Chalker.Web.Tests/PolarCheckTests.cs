@@ -187,7 +187,7 @@ public class PolarCheckTests(PostgresServer postgres) : IAsyncLifetime
         await _app.SignedInBrowser(StubUser.Member());
         var user = await Connected("athlete-a");
         _wearables.PolarExercise(user, "Xk3aP0", _app.Time.GetUtcNow().AddMinutes(-65));
-        var archive = _app.Services.GetRequiredService<PolarArchive>();
+        var archive = _app.Services.GetRequiredService<WatchArchive>();
         var athlete = await AthleteId("athlete-a");
 
         await Task.WhenAll(
@@ -216,7 +216,7 @@ public class PolarCheckTests(PostgresServer postgres) : IAsyncLifetime
         Assert.All(_wearables.Requests, r => Assert.DoesNotContain(a.ToString(), r.PathAndQuery, StringComparison.Ordinal));
         Assert.Single(Lists(b));
 
-        await _app.Services.GetRequiredService<PolarArchive>().CheckWorkouts(await AthleteId("isolation-athlete-a"), TestContext.Current.CancellationToken);
+        await _app.Services.GetRequiredService<WatchArchive>().CheckWorkouts(await AthleteId("isolation-athlete-a"), TestContext.Current.CancellationToken);
         var theirs = await Workout("Aa1");
         var saved = await browserB.Post(runB, tokenB, ("version", versionB), ("startedAt", Ms(now.AddMinutes(-60))), ("endedAt", Ms(now)),
             ("results[0].Step", "0"), ("results[0].Reps", "12"), ("results[0].Load", "20"), ("workout", theirs.Id.ToString()));

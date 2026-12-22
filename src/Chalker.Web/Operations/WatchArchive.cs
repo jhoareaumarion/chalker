@@ -9,25 +9,27 @@ using Npgsql;
 namespace Chalker.Web.Operations;
 
 /// <summary>
-/// Keeps, raw, the Polar workouts and nights of the connected athletes as they arrive (#877, ADR 0058). Polar gives
+/// Keeps, raw, the workouts and nights of the connected watches as they arrive (#877, ADR 0058; Garmin #982, ADR 0062). Polar gives
 /// only 30 days of workouts and 28 of nights, Open Wearables drops a workout's zones and samples, and « Déconnecter »
 /// deletes Polar's data there: without this archive they would be lost. Each archived workout is then drawn into
 /// <c>workouts</c> (#898, ADR 0061), and each night into <c>nights</c> (#907), for the athletes who disconnected too.
-/// Every hour, for each athlete with Polar connected, with a context that sees only their rows (ADR 0005):
+/// Every hour, for each athlete with a watch connected, with a context that sees only their rows (ADR 0005):
 /// <list type="bullet">
 /// <item>the workouts Polar lists: each one not archived yet is read once with its samples and zones, never its route;</item>
 /// <item>the nights of the last 30 days: each new one, and those of the last 3 days again, since their values arrive
-/// late, with the heart rate, RMSSD and breathing rate of the night, and the recovery score of its day (#955).</item>
+/// late, with the heart rate, RMSSD and breathing rate of the night, and the recovery score of its day (#955);</item>
+/// <item>Garmin's workouts, from Open Wearables' common model, those of the last 3 days again, since their zones can come
+/// after them; and its nights, as Polar's but without breathing rate nor recovery score.</item>
 /// </list>
 /// The first pass runs a minute after the start, then one every hour: deploys restart the pod often, and an hour of
 /// waiting would never come, so the nights would not be read. It catches up the 30 days Polar still gives. No value is ever logged: only counts.
 /// </summary>
-internal sealed class PolarArchive(
+internal sealed class WatchArchive(
     IServiceScopeFactory scopes,
     ChalkerSettings settings,
     TimeProvider time,
     IConfiguration configuration,
-    ILogger<PolarArchive> logger) : BackgroundService
+    ILogger<WatchArchive> logger) : BackgroundService
 {
     private static readonly TimeSpan Period = TimeSpan.FromHours(1);
 
@@ -37,7 +39,7 @@ internal sealed class PolarArchive(
     /// <summary>The nights read at each pass: what Polar still gives, and a margin.</summary>
     public const int Days = 30;
 
-    /// <summary>The nights read again at each pass, since Polar computes their values after the athlete wakes up.</summary>
+    /// <summary>What is read again at each pass: Polar computes a night's values after the athlete wakes up, and Garmin's zones come after the workout.</summary>
     public const int RecentDays = 3;
 
     /// <summary>Around a night, the margin in which its values are read.</summary>
@@ -46,10 +48,13 @@ internal sealed class PolarArchive(
     /// <summary>The values of a night that #864 may use, in Open Wearables' common model.</summary>
     public static readonly IReadOnlyList<string> NightSeries = ["heart_rate", "heart_rate_variability_rmssd", "respiratory_rate"];
 
+    /// <summary>The values of a night that Chalker uses, all it reads of Garmin's (ADR 0062 section 1).</summary>
+    public static readonly IReadOnlyList<string> GarminNightSeries = ["heart_rate", "heart_rate_variability_rmssd"];
+
     /// <summary>By athlete, the turn of the hourly pass and of the checks at once (#903).</summary>
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _turns = new();
 
-    /// <summary>One pass: every athlete with Polar connected, one after the other. One athlete's failure does not stop the others.</summary>
+    /// <summary>One pass: every athlete with a watch connected, one after the other. One athlete's failure does not stop the others.</summary>
     public async Task ReadAll(CancellationToken cancellation)
     {
         if (settings.Wearables is null)
@@ -62,10 +67,12 @@ internal sealed class PolarArchive(
         var wearables = scope.ServiceProvider.GetRequiredService<OpenWearables>();
 
         await using var shared = new ChalkerDbContext(options);
+        // Garmin only when it is offered (ADR 0062 section 7).
+        var garmin = settings.Wearables.Garmin;
         // Disconnected athletes too: what was archived before is drawn all the same (#898).
         var athletes = await shared.Athletes.AsNoTracking()
             .Where(a => a.WearablesUserId != null)
-            .Select(a => new Reader(a.Id, a.WearablesUserId!.Value, a.PolarConnectedAt != null, a.TimeZone))
+            .Select(a => new Reader(a.Id, a.WearablesUserId!.Value, a.PolarConnectedAt != null, garmin && a.GarminConnectedAt != null, a.TimeZone))
             .ToListAsync(cancellation);
         foreach (var athlete in athletes)
         {
@@ -76,7 +83,7 @@ internal sealed class PolarArchive(
             catch (Exception e) when (!cancellation.IsCancellationRequested)
             {
                 // The type only: a message could quote a value.
-                logger.LogError("Polar archive failed for athlete {AthleteId}: {Reason}", athlete.Id, e.GetType().Name);
+                logger.LogError("Watch archive failed for athlete {AthleteId}: {Reason}", athlete.Id, e.GetType().Name);
             }
         }
     }
@@ -98,7 +105,7 @@ internal sealed class PolarArchive(
         await using var shared = new ChalkerDbContext(options);
         var athlete = await shared.Athletes.AsNoTracking()
             .Where(a => a.Id == athleteId && a.WearablesUserId != null && a.PolarConnectedAt != null)
-            .Select(a => new Reader(a.Id, a.WearablesUserId!.Value, true, a.TimeZone))
+            .Select(a => new Reader(a.Id, a.WearablesUserId!.Value, true, false, a.TimeZone))
             .SingleOrDefaultAsync(cancellation);
         if (athlete is null)
         {
@@ -110,7 +117,11 @@ internal sealed class PolarArchive(
     }
 
     /// <summary>An athlete as the archive reads them: the Open Wearables user comes from their row, never from a request.</summary>
-    private sealed record Reader(Guid Id, Guid User, bool Connected, string? TimeZone);
+    private sealed record Reader(Guid Id, Guid User, bool Polar, bool Garmin, string? TimeZone)
+    {
+        /// <summary>The watches whose nights are read.</summary>
+        public IEnumerable<string> Watches => [.. Polar ? [WearableRecord.Polar] : Array.Empty<string>(), .. Garmin ? [WearableRecord.Garmin] : Array.Empty<string>()];
+    }
 
     /// <summary>
     /// One athlete's archive, with a context that sees only their rows (ADR 0005). The hourly pass and a check at once of
@@ -125,14 +136,21 @@ internal sealed class PolarArchive(
         {
             await using var db = new ChalkerDbContext(options, CurrentAthlete.For(athlete.Id));
             var zone = Clock.ZoneOf(athlete.TimeZone, settings.TimeZone);
-            var workouts = athlete.Connected ? await Workouts(db, wearables, athlete.User, zone, cancellation) : 0;
-            var (read, replaced) = athlete.Connected && nights ? await Nights(db, wearables, athlete.User, zone, cancellation) : (0, []);
-            var drawn = await Draw(db, cancellation);
+            var workouts = athlete.Polar ? await Workouts(db, wearables, athlete.User, zone, cancellation) : 0;
+            workouts += athlete.Garmin ? await GarminWorkoutsOf(db, wearables, athlete.User, cancellation) : 0;
+            var read = 0;
+            var replaced = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var provider in nights ? athlete.Watches : [])
+            {
+                read += await Nights(db, wearables, athlete.User, provider, zone, replaced, cancellation);
+            }
+
+            var drawn = await Draw(db, time.GetUtcNow().AddDays(-RecentDays - 1), cancellation);
             // The nights wait for the hourly pass, as they are read only then (#903).
             var nightsDrawn = nights ? await DrawNights(db, zone, replaced, cancellation) : 0;
             if (workouts + read + drawn + nightsDrawn > 0)
             {
-                logger.LogInformation("Polar archive for athlete {AthleteId}: {Workouts} workouts, {Nights} nights, {Drawn} workouts drawn, {NightsDrawn} nights drawn", athlete.Id, workouts, read, drawn, nightsDrawn);
+                logger.LogInformation("Watch archive for athlete {AthleteId}: {Workouts} workouts, {Nights} nights, {Drawn} workouts drawn, {NightsDrawn} nights drawn", athlete.Id, workouts, read, drawn, nightsDrawn);
             }
         }
         finally
@@ -160,7 +178,7 @@ internal sealed class PolarArchive(
                 }
                 catch (Exception e) when (!stoppingToken.IsCancellationRequested)
                 {
-                    logger.LogError("Polar archive failed: {Reason}", e.GetType().Name);
+                    logger.LogError("Watch archive failed: {Reason}", e.GetType().Name);
                 }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));
@@ -209,28 +227,73 @@ internal sealed class PolarArchive(
     }
 
     /// <summary>
-    /// Archives the new nights and reads the recent ones again; the number added or replaced, and the sources of those
-    /// replaced. Each night keeps, under <c>recovery</c>, the recovery score of its day of waking up (#955): Polar's
+    /// Archives Garmin's new workouts, from Open Wearables' common model (#982, ADR 0062 section 2), and replaces those of
+    /// the last <see cref="RecentDays"/> days that changed: the zones come from a file that can arrive after the workout.
+    /// Only what Chalker uses is kept (<see cref="GarminWorkouts.Keep"/>). The number added or replaced.
+    /// </summary>
+    private async Task<int> GarminWorkoutsOf(ChalkerDbContext db, OpenWearables wearables, Guid user, CancellationToken cancellation)
+    {
+        var now = time.GetUtcNow();
+        if (await wearables.Workouts(user, WearableRecord.Garmin, now.AddDays(-Days), now.AddDays(1), cancellation) is not { } listed)
+        {
+            return 0;
+        }
+
+        var known = (await db.WearableRecords
+                .Where(r => r.Provider == WearableRecord.Garmin && r.Kind == WearableRecord.Workout)
+                .ToListAsync(cancellation))
+            .ToDictionary(r => r.SourceId, StringComparer.Ordinal);
+        var recent = now.AddDays(-RecentDays);
+        var done = 0;
+        foreach (var workout in listed)
+        {
+            if (Text(workout, "id") is not { Length: > 0 and <= WearableRecord.SourceIdMaxLength } id || Instant(workout, "start_time") is not { } start)
+            {
+                continue;
+            }
+
+            var data = GarminWorkouts.Keep(workout).ToJsonString();
+            if (!known.TryGetValue(id, out var kept))
+            {
+                if (await Add(db, WearableRecord.Receive(WearableRecord.Garmin, WearableRecord.Workout, id, start, data, now), cancellation))
+                {
+                    done++;
+                }
+            }
+            else if (start >= recent && !JsonNode.DeepEquals(JsonNode.Parse(kept.Data), JsonNode.Parse(data)))
+            {
+                kept.Replace(start, data, now);
+                await db.SaveChangesAsync(cancellation);
+                done++;
+            }
+        }
+
+        return done;
+    }
+
+    /// <summary>
+    /// Archives a watch's new nights and reads the recent ones again; the number added or replaced, the sources of those
+    /// replaced being added to <paramref name="replaced"/>. Each Polar night keeps, under <c>recovery</c>, the recovery score of its day of waking up (#955): Polar's
     /// Nightly Recharge, where Open Wearables puts the night's RMSSD, as it holds no RMSSD series for Polar. An older
     /// night whose score arrived or changed takes it, without its series being read again.
     /// </summary>
-    private async Task<(int Done, HashSet<string> Replaced)> Nights(ChalkerDbContext db, OpenWearables wearables, Guid user, TimeZoneInfo zone, CancellationToken cancellation)
+    private async Task<int> Nights(ChalkerDbContext db, OpenWearables wearables, Guid user, string provider, TimeZoneInfo zone, HashSet<string> replaced, CancellationToken cancellation)
     {
         var now = time.GetUtcNow();
-        var replaced = new HashSet<string>(StringComparer.Ordinal);
-        if (await wearables.Sleeps(user, WearableRecord.Polar, now.AddDays(-Days), now.AddDays(1), cancellation) is not { } sleeps)
+        if (await wearables.Sleeps(user, provider, now.AddDays(-Days), now.AddDays(1), cancellation) is not { } sleeps)
         {
-            return (0, replaced);
+            return 0;
         }
 
-        // Without an answer, each night keeps the score it has.
-        var scores = await wearables.RecoveryScores(user, WearableRecord.Polar, now.AddDays(-Days - 2), now.AddDays(1), cancellation) is { } read
+        // Polar's alone. Without an answer, each night keeps the score it has.
+        var scores = provider == WearableRecord.Polar && await wearables.RecoveryScores(user, WearableRecord.Polar, now.AddDays(-Days - 2), now.AddDays(1), cancellation) is { } read
             ? ByDay(read)
             : null;
         var known = (await db.WearableRecords
-                .Where(r => r.Provider == WearableRecord.Polar && r.Kind == WearableRecord.Night)
+                .Where(r => r.Provider == provider && r.Kind == WearableRecord.Night)
                 .ToListAsync(cancellation))
             .ToDictionary(r => r.SourceId, StringComparer.Ordinal);
+        var listed = sleeps.Select(s => Text(s, "id")).ToHashSet(StringComparer.Ordinal);
         var recent = now.AddDays(-RecentDays);
         var done = 0;
         foreach (var sleep in sleeps)
@@ -241,7 +304,12 @@ internal sealed class PolarArchive(
                 continue;
             }
 
-            known.TryGetValue(id, out var kept);
+            if (known.TryGetValue(id, out var kept))
+            {
+                // Again, should the pass that added it have stopped before.
+                await Supersede(db, known, listed, start, end, replaced, cancellation);
+            }
+
             var keptData = kept is null ? null : JsonNode.Parse(kept.Data) as JsonObject;
             var recovery = scores is null
                 ? keptData?["recovery"]
@@ -258,14 +326,14 @@ internal sealed class PolarArchive(
             }
             else
             {
-                if (await wearables.Series(user, WearableRecord.Polar, start - NightMargin, end + NightMargin, NightSeries, cancellation) is not { } series)
+                if (await wearables.Series(user, provider, start - NightMargin, end + NightMargin, provider == WearableRecord.Garmin ? GarminNightSeries : NightSeries, cancellation) is not { } series)
                 {
                     continue;
                 }
 
                 night = new JsonObject
                 {
-                    ["sleep"] = sleep.DeepClone(),
+                    ["sleep"] = provider == WearableRecord.Garmin ? GarminWorkouts.KeepNight(sleep) : sleep.DeepClone(),
                     ["series"] = new JsonArray([.. series.Select(s => s.DeepClone())]),
                 };
             }
@@ -279,9 +347,10 @@ internal sealed class PolarArchive(
             var data = night.ToJsonString();
             if (kept is null)
             {
-                if (await Add(db, WearableRecord.Receive(WearableRecord.Polar, WearableRecord.Night, id, start, data, now), cancellation))
+                if (await Add(db, WearableRecord.Receive(provider, WearableRecord.Night, id, start, data, now), cancellation))
                 {
                     done++;
+                    await Supersede(db, known, listed, start, end, replaced, cancellation);
                 }
             }
             // jsonb keeps its own order of keys: compared as JSON, not as text.
@@ -294,7 +363,28 @@ internal sealed class PolarArchive(
             }
         }
 
-        return (done, replaced);
+        return done;
+    }
+
+    /// <summary>
+    /// Takes out of the archive the nights that a new one, from <paramref name="start"/> to <paramref name="end"/>, stands
+    /// for (#982): Open Wearables makes a night sent again, corrected or completed, a new one with another identifier, and
+    /// deletes the former. Both kept, a night would count twice. Only a night Open Wearables no longer lists and that
+    /// overlaps the new one goes; its day is drawn again.
+    /// </summary>
+    private static async Task Supersede(ChalkerDbContext db, Dictionary<string, WearableRecord> known, HashSet<string?> listed, DateTimeOffset start, DateTimeOffset end, HashSet<string> replaced, CancellationToken cancellation)
+    {
+        foreach (var former in known.Values.Where(r => !listed.Contains(r.SourceId)).ToList())
+        {
+            if (JsonNode.Parse(former.Data) is JsonObject data && data["sleep"] is JsonObject sleep
+                && Instant(sleep, "end_time") is { } formerEnd && former.StartsAt < end && formerEnd > start)
+            {
+                known.Remove(former.SourceId);
+                db.WearableRecords.Remove(former);
+                await db.SaveChangesAsync(cancellation);
+                replaced.Add(former.SourceId);
+            }
+        }
     }
 
     /// <summary>
@@ -407,9 +497,10 @@ internal sealed class PolarArchive(
 
     /// <summary>
     /// Draws into <c>workouts</c> each archived workout not drawn yet (#898): right after it is archived, and those
-    /// archived before. Each is drawn once; the number drawn.
+    /// archived before. Each is drawn once, but for Garmin's that started since <paramref name="recent"/>, drawn again as
+    /// their record may have been replaced (#982). The number drawn.
     /// </summary>
-    private static async Task<int> Draw(ChalkerDbContext db, CancellationToken cancellation)
+    private static async Task<int> Draw(ChalkerDbContext db, DateTimeOffset recent, CancellationToken cancellation)
     {
         var records = await db.WearableRecords.AsNoTracking()
             .Where(r => r.Kind == WearableRecord.Workout && !db.Workouts.Any(w => w.Provider == r.Provider && w.SourceId == r.SourceId))
@@ -418,20 +509,32 @@ internal sealed class PolarArchive(
         var drawn = 0;
         foreach (var record in records)
         {
-            if (record.Provider == WearableRecord.Polar && PolarWorkouts.Draw(record) is { } workout && await Add(db, db.Workouts, workout, cancellation))
+            if (DrawOne(record) is { } workout && await Add(db, db.Workouts, workout, cancellation))
             {
                 drawn++;
             }
         }
 
+        foreach (var kept in await db.Workouts.Where(w => w.Provider == WearableRecord.Garmin && w.StartsAt >= recent).ToListAsync(cancellation))
+        {
+            if (await db.WearableRecords.AsNoTracking().SingleOrDefaultAsync(r => r.Kind == WearableRecord.Workout && r.Provider == kept.Provider && r.SourceId == kept.SourceId, cancellation) is { } again
+                && DrawOne(again) is { } redrawn)
+            {
+                kept.Redraw(redrawn);
+                drawn += db.Entry(kept).State == EntityState.Modified ? 1 : 0;
+            }
+        }
+
+        await db.SaveChangesAsync(cancellation);
+
         // Zones drawn wrongly before #935 (numbered from 0): a workout without zones is drawn again from its record. The
         // link to a session and the dismissal stay, as only the zones are taken.
-        var bare = await db.Workouts.Where(w => w.ZoneSeconds == null).ToListAsync(cancellation);
+        var bare = await db.Workouts.Where(w => w.Provider == WearableRecord.Polar && w.ZoneSeconds == null).ToListAsync(cancellation);
         foreach (var kept in bare)
         {
             var source = await db.WearableRecords.AsNoTracking()
                 .SingleOrDefaultAsync(r => r.Kind == WearableRecord.Workout && r.Provider == kept.Provider && r.SourceId == kept.SourceId, cancellation);
-            if (source is { Provider: WearableRecord.Polar } && PolarWorkouts.Draw(source) is { ZoneSeconds: not null } again)
+            if (source is not null && PolarWorkouts.Draw(source) is { ZoneSeconds: not null } again)
             {
                 kept.TakeZones(again);
             }
@@ -445,6 +548,9 @@ internal sealed class PolarArchive(
 
         return drawn;
     }
+
+    private static Workout? DrawOne(WearableRecord record) =>
+        record.Provider == WearableRecord.Garmin ? GarminWorkouts.Draw(record) : PolarWorkouts.Draw(record);
 
     /// <summary>Adds one record; false when another pod has just added it.</summary>
     private static Task<bool> Add(ChalkerDbContext db, WearableRecord record, CancellationToken cancellation) =>

@@ -41,7 +41,7 @@ public class PolarArchiveTests(PostgresServer postgres) : IAsyncLifetime
 
         // A service of its own, started once the athlete is connected: the one the application runs has waited a day.
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Chalker:Wearables:FirstPassDelay"] = "00:00:01" }).Build();
-        using var service = ActivatorUtilities.CreateInstance<PolarArchive>(_app.Services, configuration);
+        using var service = ActivatorUtilities.CreateInstance<WatchArchive>(_app.Services, configuration);
         await service.StartAsync(TestContext.Current.CancellationToken);
         for (var i = 0; i < 100 && (await Records()).Count == 0; i++)
         {
@@ -101,7 +101,7 @@ public class PolarArchiveTests(PostgresServer postgres) : IAsyncLifetime
 
         var read = _wearables.Requests.Single(r => r.PathAndQuery.Contains("/events/sleep", StringComparison.Ordinal));
         Assert.Contains("&provider=polar", read.PathAndQuery, StringComparison.Ordinal);
-        Assert.Contains(_app.Logs.Lines, l => l.Contains("Polar archive for athlete", StringComparison.Ordinal) && l.Contains("2 workouts, 2 nights", StringComparison.Ordinal));
+        Assert.Contains(_app.Logs.Lines, l => l.Contains("Watch archive for athlete", StringComparison.Ordinal) && l.Contains("2 workouts, 2 nights", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -137,9 +137,9 @@ public class PolarArchiveTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Contains("61", replaced.Data, StringComparison.Ordinal);
 
         // Nothing changed: nothing replaced, nothing logged.
-        var lines = _app.Logs.Lines.Count(l => l.Contains("Polar archive for athlete", StringComparison.Ordinal));
+        var lines = _app.Logs.Lines.Count(l => l.Contains("Watch archive for athlete", StringComparison.Ordinal));
         await Archive();
-        Assert.Equal(lines, _app.Logs.Lines.Count(l => l.Contains("Polar archive for athlete", StringComparison.Ordinal)));
+        Assert.Equal(lines, _app.Logs.Lines.Count(l => l.Contains("Watch archive for athlete", StringComparison.Ordinal)));
         Assert.Equal(replaced.FetchedAt, (await Records()).Single(r => r.SourceId == recent.ToString()).FetchedAt);
     }
 
@@ -238,7 +238,7 @@ public class PolarArchiveTests(PostgresServer postgres) : IAsyncLifetime
     private async Task Archive()
     {
         _wearables.Clear();
-        await _app.Services.GetRequiredService<PolarArchive>().ReadAll(TestContext.Current.CancellationToken);
+        await _app.Services.GetRequiredService<WatchArchive>().ReadAll(TestContext.Current.CancellationToken);
     }
 
     /// <summary>Connects Polar as #862 does: a user in Open Wearables, and the connection Chalker remembers.</summary>
