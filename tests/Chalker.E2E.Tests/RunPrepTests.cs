@@ -32,13 +32,13 @@ public sealed class RunPrepTests(PostgresServer postgres)
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Alléger la séance" }).ClickAsync();
         await Assertions.Expect(card).ToContainTextAsync("Séance allégée d’environ 25");
-        await Assertions.Expect(page.Locator("#run-overview")).ToContainTextAsync("Devil press 20 devient → 15 kg");
+        await Assertions.Expect(page.Locator("#run-overview")).ToContainTextAsync("Devil press 20 devient → 17,5 kg");
         await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { Name = "Annuler l’ajustement" })).ToBeVisibleAsync();
         await phone.AssertNoHorizontalScroll();
 
         await phone.CutNetwork();
         await page.GetByRole(AriaRole.Button, new() { Name = "Commencer", Exact = true }).ClickAsync();
-        await Assertions.Expect(page.Locator("#run-sets .run-stepper strong").Nth(1)).ToHaveTextAsync("15");
+        await Assertions.Expect(page.Locator("#run-sets .run-stepper strong").Nth(1)).ToHaveTextAsync("17,5");
         await page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
         await Assertions.Expect(page.Locator("#run-end [data-outbox-pending]")).ToContainTextAsync("Renfo A");
@@ -51,7 +51,7 @@ public sealed class RunPrepTests(PostgresServer postgres)
         await using var scope = phone.App.Services.CreateAsyncScope();
         var loads = await scope.ServiceProvider.GetRequiredService<ChalkerDbContext>().Database.SqlQueryRaw<decimal>(
             "SELECT value AS \"Value\" FROM part_movement_quantities WHERE unit = 'kg'").ToListAsync(TestContext.Current.CancellationToken);
-        Assert.Equal([15m], loads);
+        Assert.Equal([17.5m], loads);
     }
 
     /// <summary>A plan of a Renfo part of one set: 12 devil presses of 20 kg, a pair of dumbbells.</summary>

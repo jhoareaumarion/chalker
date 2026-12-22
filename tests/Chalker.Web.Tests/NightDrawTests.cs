@@ -167,6 +167,83 @@ public class NightDrawTests(PostgresServer postgres) : IAsyncLifetime
         await Assert.ThrowsAsync<InvalidOperationException>(() => seenByB.SaveChangesAsync(TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task A_night_without_an_RMSSD_series_takes_the_RMSSD_of_Polars_Nightly_Recharge_of_the_day_it_wakes_up_in_the_athletes_zone()
+    {
+        await _app.SignedInBrowser(StubUser.Member());
+        var user = await Connected("athlete-a");
+        // As Open Wearables 0.11.0 holds Polar's nights (#955): a heart rate series, no RMSSD.
+        var last = _wearables.PolarNight(user, Ago(1, 22, 10), Ago(0, 6, 50), rmssd: null);
+        // Wakes up at 23:30 UTC, already the next day in Paris; no series at all.
+        var late = _wearables.PolarNight(user, Ago(3, 15, 30), Ago(3, 23, 30), rmssd: null, heartRate: false);
+        _wearables.PolarRecharge(user, Day(0), rmssd: 47.75, heartRate: 49);
+        _wearables.PolarRecharge(user, Day(2), rmssd: 43.25, heartRate: 57);
+        // A score without a night.
+        _wearables.PolarRecharge(user, Day(5), rmssd: 39);
+
+        await Pass();
+
+        var read = Assert.Single(_wearables.Requests, r => r.PathAndQuery.Contains("/health-scores?", StringComparison.Ordinal));
+        Assert.StartsWith($"/api/v1/users/{user}/health-scores?category=recovery&provider=polar&", read.PathAndQuery, StringComparison.Ordinal);
+        var nights = (await Nights()).ToDictionary(n => n.SourceIds.Single());
+        Assert.Equal(2, nights.Count);
+        // The heart rate of the series when there is one, else the score's.
+        Assert.Equal((Day(0), 47.75, 52.0), (nights[last.ToString()].WakeDate, nights[last.ToString()].MeanRmssd, nights[last.ToString()].MeanHeartRate));
+        Assert.Equal((Day(2), 43.25, 57.0), (nights[late.ToString()].WakeDate, nights[late.ToString()].MeanRmssd, nights[late.ToString()].MeanHeartRate));
+        Assert.Empty(LoggedValues.Stating(_app.Logs.Lines, "47.75", "47,75", "43.25", "43,25", "49", "57"));
+    }
+
+    [Fact]
+    public async Task A_night_archived_before_its_score_takes_it_on_a_later_pass_without_its_series_being_read_again()
+    {
+        await _app.SignedInBrowser(StubUser.Member());
+        var user = await Connected("athlete-a");
+        _wearables.PolarNight(user, Ago(10, 23, 0), Ago(9, 7, 0), rmssd: null);
+        await Pass();
+        var first = Assert.Single(await Nights());
+        Assert.Null(first.MeanRmssd);
+
+        _wearables.PolarRecharge(user, Day(9), rmssd: 45.5);
+        _app.Time.Advance(TimeSpan.FromHours(1));
+        await Pass();
+
+        Assert.DoesNotContain(_wearables.Requests, r => r.PathAndQuery.Contains("/timeseries?", StringComparison.Ordinal));
+        var again = Assert.Single(await Nights());
+        Assert.Equal((first.Id, 45.5), (again.Id, again.MeanRmssd));
+        Assert.Contains(_app.Logs.Lines, l => l.Contains("1 nights, 0 workouts drawn, 1 nights drawn", StringComparison.Ordinal));
+
+        // Nothing changed, or Open Wearables did not answer: the night keeps its score.
+        var lines = _app.Logs.Lines.Count(l => l.Contains("Polar archive for athlete", StringComparison.Ordinal));
+        await Pass();
+        _wearables.Faults[$"/api/v1/users/{user}/health-scores"] = () => new HttpResponseMessage(HttpStatusCode.InternalServerError);
+        await Pass();
+        Assert.Equal(lines, _app.Logs.Lines.Count(l => l.Contains("Polar archive for athlete", StringComparison.Ordinal)));
+        Assert.Equal(45.5, Assert.Single(await Nights()).MeanRmssd);
+        Assert.Contains(_app.Logs.Lines, l => l.Contains("Open Wearables did not read the recovery scores", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Each_athlete_takes_only_the_scores_of_their_own_user()
+    {
+        await _app.SignedInBrowser(StubUser.Member("isolation-athlete-a", "Athlete A"));
+        await _app.SignedInBrowser(StubUser.Member("isolation-athlete-b", "Athlete B"));
+        var a = await Connected("isolation-athlete-a");
+        var b = await Connected("isolation-athlete-b");
+        _wearables.PolarNight(a, Ago(1, 22, 10), Ago(0, 6, 50), rmssd: null);
+        _wearables.PolarNight(b, Ago(1, 22, 10), Ago(0, 6, 50), rmssd: null);
+        _wearables.PolarRecharge(a, Day(0), rmssd: 46.5);
+
+        await Pass();
+
+        var (athleteA, athleteB) = (await AthleteId("isolation-athlete-a"), await AthleteId("isolation-athlete-b"));
+        var rmssd = (await Nights()).ToDictionary(n => n.AthleteId, n => n.MeanRmssd);
+        Assert.Equal(46.5, rmssd[athleteA]);
+        Assert.Null(rmssd[athleteB]);
+    }
+
+    /// <summary>The UTC date <paramref name="daysAgo"/> days before today.</summary>
+    private DateOnly Day(int daysAgo) => DateOnly.FromDateTime(Ago(daysAgo, 0, 0).UtcDateTime);
+
     /// <summary>A UTC instant <paramref name="daysAgo"/> days before today, at that time of day, to the minute.</summary>
     private DateTimeOffset Ago(int daysAgo, int hour, int minute) =>
         new(_app.Time.GetUtcNow().UtcDateTime.Date.AddDays(-daysAgo).AddHours(hour).AddMinutes(minute), TimeSpan.Zero);

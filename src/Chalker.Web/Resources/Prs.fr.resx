@@ -924,4 +924,49 @@
   <data name="Try.Saved.Text" xml:space="preserve">
     <value>D’après {0} × {1} kg du {2}. Un WOD ne fait pas de record : ses séries ont pu être coupées.</value>
   </data>
+  <data name="History.Legend.Weight" xml:space="preserve">
+    <value>« × ton poids » : la charge divisée par ton poids moyen des 7 jours qui finissent le jour du record.</value>
+  </data>
+  <data name="Ratio" xml:space="preserve">
+    <value>{0} × ton poids</value>
+  </data>
+  <data name="Ratio.Weight" xml:space="preserve">
+    <value>({0} kg)</value>
+  </data>
+  <data name="BestRatio" xml:space="preserve">
+    <value>Meilleur ratio :</value>
+  </data>
+  <data name="BestRatio.Record" xml:space="preserve">
+    <value>{0} le {1}</value>
+  </data>
+  <data name="Tag.BestRatio" xml:space="preserve">
+    <value>Meilleur ratio</value>
+  </data>
+  <data name="Saved.NewPr.Ratio.Lead" xml:space="preserve">
+    <value>Soit</value>
+  </data>
+  <data name="Saved.NewPr.Ratio.Weight" xml:space="preserve">
+    <value>({0} kg sur 7 jours).</value>
+  </data>
+  <data name="Weight.Chart.Title" xml:space="preserve">
+    <value>Ton poids, moyenne sur 7 jours</value>
+  </data>
+  <data name="Weight.Chart.Description" xml:space="preserve">
+    <value>Ton poids, moyenne sur 7 jours, du {0} au {1} : de {2} à {3} kg. Un rond par record.</value>
+  </data>
+  <data name="Weight.Chart.Point" xml:space="preserve">
+    <value>{0} kg, le {1}</value>
+  </data>
+  <data name="Weight.Chart.Note" xml:space="preserve">
+    <value>Un rond par record.</value>
+  </data>
+  <data name="Weight.Chart.Missing.One" xml:space="preserve">
+    <value>Le {0} n'a pas de pesée dans les 7 jours : pas de ratio.</value>
+  </data>
+  <data name="Weight.Chart.Missing.Many" xml:space="preserve">
+    <value>Les records du {0} n'ont pas de pesée dans les 7 jours : pas de ratio.</value>
+  </data>
+  <data name="Weight.Chart.And" xml:space="preserve">
+    <value> et </value>
+  </data>
 </root>

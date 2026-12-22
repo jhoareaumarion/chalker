@@ -3684,4 +3684,7 @@
   <data name="Prep.Change.Cap" xml:space="preserve">
     <value>Cap</value>
   </data>
+  <data name="Prs.Recorded.Ratio" xml:space="preserve">
+    <value>, soit {0} × ton poids</value>
+  </data>
 </root>

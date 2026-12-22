@@ -431,6 +431,24 @@ const wireSexSave = () => {
 };
 wireSexSave();
 
+// « Ton poids avec tes PR » on « Poids » (#890): saved as soon as chosen, as « Sexe » above. The form names its field in
+// data-choice-save and the parameter of its redirect in data-choice-saved.
+const wireChoiceSave = () => {
+  for (const form of document.querySelectorAll('[data-choice-save]')) {
+    const name = form.dataset.choiceSave;
+    const choices = [...form.querySelectorAll(`input[name="${name}"]`)];
+    form.addEventListener('change', (event) => {
+      if (event.target.matches(`input[name="${name}"]`)) form.requestSubmit();
+    });
+    if (new URLSearchParams(location.search).has(form.dataset.choiceSaved)) {
+      form.querySelector(`input[name="${name}"]:checked`)?.focus();
+    } else if (choices.some((input) => input.checked && !input.defaultChecked)) {
+      form.requestSubmit();
+    }
+  }
+};
+wireChoiceSave();
+
 // The anchor bar of a done session's page (#899): the link of the section in view is the current one. Without this,
 // the bar is plain links to the sections. The bar sticks at the top, so a section is "in view" once it crosses the
 // line just under it.

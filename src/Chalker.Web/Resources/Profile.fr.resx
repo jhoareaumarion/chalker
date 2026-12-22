@@ -744,4 +744,16 @@
   <data name="Polar.Disconnect.Error" xml:space="preserve">
     <value>Polar n'a pas été déconnecté. Réessaie dans quelques minutes.</value>
   </data>
+  <data name="WeightWithPrs.Label" xml:space="preserve">
+    <value>Ton poids avec tes PR</value>
+  </data>
+  <data name="WeightWithPrs.Show" xml:space="preserve">
+    <value>Afficher</value>
+  </data>
+  <data name="WeightWithPrs.Hide" xml:space="preserve">
+    <value>Masquer</value>
+  </data>
+  <data name="WeightWithPrs.Hint" xml:space="preserve">
+    <value>Le ratio de chaque record à ton poids, sur la page d'un lift, après un PR et en séance PR. Ton poids reste ici dans tous les cas.</value>
+  </data>
 </root>

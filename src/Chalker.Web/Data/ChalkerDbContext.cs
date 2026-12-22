@@ -79,6 +79,8 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             athlete.Property(a => a.WeeklyTarget).HasColumnName("weekly_target");
             athlete.Property(a => a.PolarSensor).HasMaxLength(5);
             athlete.Property(a => a.PartRestSeconds).HasDefaultValue(Athlete.PartRests[1]);
+            // On for every athlete already there (#890); a new one is inserted with its value, false included.
+            athlete.Property(a => a.ShowsWeightWithPrs).HasDefaultValue(true).ValueGeneratedNever();
             athlete.ToTable("athletes");
             athlete.Property(a => a.Id).ValueGeneratedNever();
             athlete.Property(a => a.DisplayName).HasMaxLength(Athlete.DisplayNameMaxLength);
