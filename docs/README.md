@@ -39,6 +39,7 @@ A section's directory is created with its first real page. There are no placehol
 - [Weekly volume per muscle](reference/muscle-volume.md): what research says about weekly sets, maintenance and detraining, and the limits of comparing it with Chalker's scores.
 - [Muscle load of a WOD](reference/wod-muscle-load.md): whether the reps of a WOD can be turned into sets per muscle, what research and other applications say, and what stays a convention.
 - [Weekly regularity and training load](reference/training-load.md): what research says about session-RPE load, monotony, comparing a week with the previous ones, weekly targets and streaks, and a recommendation for the home page.
+- [Preparing a session from the nights: values](reference/session-preparation.md): the personal bands of the nights, the suggestion before a session and how it adjusts it.
 
 ### Tutorials
 

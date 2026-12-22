@@ -1,0 +1,168 @@
+namespace Chalker.Domain;
+
+/// <summary>What the nights suggest for today's session (#909, ADR 0061 section 5, from DeBlauw 2021).</summary>
+public enum NightSuggestion
+{
+    /// <summary>Within the usual values or above them: nothing to adjust, and nothing is shown.</summary>
+    None,
+
+    /// <summary>The RMSSD 0.5 to 1 SD below: loads and WOD volume about −25 %.</summary>
+    Lighten,
+
+    /// <summary>The RMSSD more than 1 SD below: about 20 easy minutes in place of the parts.</summary>
+    Recover,
+
+    /// <summary>A short last night alone: the WOD's volume lightened, the strength kept.</summary>
+    LightenWod,
+}
+
+/// <summary>
+/// A value of the last nights against the athlete's usual ones: <see cref="Value"/>, the mean of the recent nights back
+/// in its unit (ms or bpm); <see cref="Gap"/>, its gap to the baseline as a fraction (−0.08 for −8 %); <see cref="Low"/>
+/// and <see cref="High"/>, the usual values, the baseline's mean ± <see cref="NightBands.BandSd"/> SD back in the unit;
+/// <see cref="Deviations"/>, how many baseline SD the recent mean stands from the baseline's (negative below), 0 when
+/// the baseline does not vary.
+/// </summary>
+public sealed record NightBand(double Value, double Gap, double Low, double High, double Deviations);
+
+/// <summary>Last night's sleep, in seconds, against the median of the nights before it.</summary>
+public sealed record LastNight(int Seconds, int UsualSeconds, bool IsShort);
+
+/// <summary>
+/// The bands of an athlete's nights on a day (ADR 0061 section 5): the nocturnal RMSSD, which the suggestion follows;
+/// the nocturnal heart rate, read beside it (null without enough nights of it); last night's sleep (null without a
+/// night today, or without enough nights before it).
+/// </summary>
+public sealed record NightReading(NightBand Rmssd, NightBand? HeartRate, LastNight? Sleep, NightSuggestion Suggestion);
+
+/// <summary>
+/// Personal bands from the nights a watch recorded (#909, ADR 0061 section 5). The conventions are constants, listed
+/// in docs/reference/session-preparation.md; changing the method needs an ADR.
+/// </summary>
+public static class NightBands
+{
+    /// <summary>The recent nights: the last 7, today's waking included.</summary>
+    public const int RecentNights = 7;
+
+    /// <summary>The fewest of the recent nights with a value.</summary>
+    public const int LeastRecent = 4;
+
+    /// <summary>The baseline: the 28 nights before the recent ones.</summary>
+    public const int BaselineNights = 28;
+
+    /// <summary>The fewest nights of the baseline with a value. With <see cref="LeastRecent"/>, about 3 weeks of nights.</summary>
+    public const int LeastBaseline = 14;
+
+    /// <summary>So many nights in a row without data start the baseline again (a break, a watch left in a drawer).</summary>
+    public const int BreakNights = 14;
+
+    /// <summary>The usual values are the baseline's mean ± so many SD; within them, or above, nothing is suggested.</summary>
+    public const double BandSd = 0.5;
+
+    /// <summary>Further below than so many SD, active recovery is suggested rather than lightening.</summary>
+    public const double RecoverSd = 1.0;
+
+    /// <summary>A night shorter than this share of the usual one is short.</summary>
+    public const double ShortShare = 0.85;
+
+    /// <summary>A night shorter than this is short, whatever the usual one.</summary>
+    public const int ShortSeconds = 6 * 3600;
+
+    /// <summary>
+    /// The reading of <paramref name="nights"/>, the athlete's, on <paramref name="today"/>; null before the bands are
+    /// active: fewer than <see cref="LeastRecent"/> recent nights or <see cref="LeastBaseline"/> of baseline with an RMSSD.
+    /// </summary>
+    public static NightReading? Read(IEnumerable<Night> nights, DateOnly today)
+    {
+        var current = Current(nights, today);
+        var recentFrom = today.AddDays(1 - RecentNights);
+        var baselineFrom = recentFrom.AddDays(-BaselineNights);
+        var recent = current.Where(n => n.WakeDate >= recentFrom).ToList();
+        var baseline = current.Where(n => n.WakeDate >= baselineFrom && n.WakeDate < recentFrom).ToList();
+        // The RMSSD is read on its log, as the studies do: its spread grows with it.
+        if (Band(recent, baseline, n => n.MeanRmssd is { } ms ? Math.Log(ms) : null, Math.Exp) is not { } rmssd)
+        {
+            return null;
+        }
+
+        var sleep = Sleep(current, today);
+        var suggestion = rmssd.Deviations < -RecoverSd ? NightSuggestion.Recover
+            : rmssd.Deviations < -BandSd ? NightSuggestion.Lighten
+            : sleep is { IsShort: true } ? NightSuggestion.LightenWod
+            : NightSuggestion.None;
+        return new NightReading(rmssd, Band(recent, baseline, n => n.MeanHeartRate, value => value), sleep, suggestion);
+    }
+
+    /// <summary>
+    /// The nights the bands read: those of the provider of the latest night, back to the last change of provider or to
+    /// the last break of <see cref="BreakNights"/> nights without data. A night another provider recorded on a date this
+    /// one also has is not a change: two watches worn together.
+    /// </summary>
+    private static List<Night> Current(IEnumerable<Night> nights, DateOnly today)
+    {
+        var ordered = nights.Where(n => n.WakeDate <= today).OrderByDescending(n => n.WakeDate).ThenBy(n => n.Provider, StringComparer.Ordinal).ToList();
+        if (ordered.Count == 0)
+        {
+            return [];
+        }
+
+        var provider = ordered[0].Provider;
+        var mine = ordered.Where(n => n.Provider == provider).ToList();
+        var dates = mine.Select(n => n.WakeDate).ToHashSet();
+        var change = ordered.Where(n => n.Provider != provider && !dates.Contains(n.WakeDate)).Select(n => n.WakeDate).DefaultIfEmpty(DateOnly.MinValue).Max();
+        var kept = new List<Night>();
+        var after = today.AddDays(1);
+        foreach (var night in mine)
+        {
+            if (night.WakeDate <= change || after.DayNumber - night.WakeDate.DayNumber - 1 >= BreakNights)
+            {
+                break;
+            }
+
+            kept.Add(night);
+            after = night.WakeDate;
+        }
+
+        return kept;
+    }
+
+    private static NightBand? Band(List<Night> recent, List<Night> baseline, Func<Night, double?> value, Func<double, double> back)
+    {
+        var now = recent.Select(value).OfType<double>().ToList();
+        var before = baseline.Select(value).OfType<double>().ToList();
+        if (now.Count < LeastRecent || before.Count < LeastBaseline)
+        {
+            return null;
+        }
+
+        var mean = now.Average();
+        var usual = before.Average();
+        var sd = Math.Sqrt(before.Sum(v => (v - usual) * (v - usual)) / (before.Count - 1));
+        return new NightBand(
+            back(mean),
+            (back(mean) / back(usual)) - 1,
+            back(usual - (BandSd * sd)),
+            back(usual + (BandSd * sd)),
+            sd > 0 ? (mean - usual) / sd : 0);
+    }
+
+    // Last night against the median of the 28 nights before it.
+    private static LastNight? Sleep(List<Night> current, DateOnly today)
+    {
+        if (current.FirstOrDefault(n => n.WakeDate == today && n.DurationSeconds > 0) is not { } last)
+        {
+            return null;
+        }
+
+        var before = current.Where(n => n.WakeDate < today && n.WakeDate >= today.AddDays(-BaselineNights) && n.DurationSeconds > 0)
+            .Select(n => n.DurationSeconds).Order().ToList();
+        if (before.Count < LeastBaseline)
+        {
+            return null;
+        }
+
+        var half = before.Count / 2;
+        var median = before.Count % 2 == 1 ? before[half] : (before[half - 1] + before[half]) / 2;
+        return new LastNight(last.DurationSeconds, median, last.DurationSeconds < ShortShare * median || last.DurationSeconds < ShortSeconds);
+    }
+}

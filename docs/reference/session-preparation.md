@@ -1,0 +1,51 @@
+# Preparing a session from the nights: values
+
+The conventions behind the card « Avant ta séance » (#909, [ADR 0061](../explanation/adr/0061-polar-data-in-chalker.md) section 5): the personal bands of the nights, the suggestion read from them, and how a suggestion adjusts the session. Each value is a constant of the domain, named here; it changes by a pull request that updates this page, as the values of [ADR 0036](../explanation/adr/0036-estimated-muscle-fatigue.md) do. Changing the method needs an ADR. The research behind it is in [Polar éclaire la récupération](polar-indicators.md).
+
+## The bands (`NightBands`)
+
+| Value | Constant | What it is |
+| --- | --- | --- |
+| 7 nights | `RecentNights` | The recent nights: the last 7 dates of waking, today's included |
+| 4 nights | `LeastRecent` | The fewest recent nights with a value |
+| 28 nights | `BaselineNights` | The baseline: the 28 nights before the recent ones; for sleep, the 28 before last night |
+| 14 nights | `LeastBaseline` | The fewest baseline nights with a value; with the 4 above, about 3 weeks of nights before anything is read |
+| 14 nights | `BreakNights` | So many dates in a row without a night start the baseline again |
+| 0.5 SD | `BandSd` | The usual values: the baseline's mean ± 0.5 SD; within them, or above, nothing is suggested |
+| 1 SD | `RecoverSd` | Further below than 1 SD, active recovery rather than lightening |
+| 85 % | `ShortShare` | A night shorter than 85 % of the median of the baseline is short |
+| 6 h | `ShortSeconds` | A night shorter than 6 hours is short, whatever the usual one |
+
+- **Nocturnal RMSSD.** Read on its natural log: the mean of the recent nights against the mean and the sample SD of the baseline. Shown in ms (`exp` of the recent mean), as a gap in % (`exp` of the difference of the means, minus 1), and against the usual values `exp(mean ± 0.5 SD)`.
+- **Nocturnal heart rate.** The same, without the log. It is read beside the RMSSD and changes no suggestion.
+- **Sleep.** Last night's duration against the median duration of the baseline.
+- **Which nights.** Those of the provider of the latest night, back to the last night of another provider (a night of another provider on a date this one also has is not a change: two watches worn together), and back to the last 14 dates in a row without a night. A new watch of the same provider does not start again: the common model of Open Wearables does not tell the device reliably.
+- **A baseline that does not vary** (SD 0) suggests nothing.
+
+## The suggestion
+
+From DeBlauw 2021, below the band only:
+
+| Nights | Suggestion | Main button |
+| --- | --- | --- |
+| RMSSD within 0.5 SD of the baseline, or above it, and last night not short | None: no card | « Commencer » |
+| RMSSD 0.5 to 1 SD below | Lighten the session | « Alléger la séance » |
+| RMSSD more than 1 SD below | Active recovery | « Passer en récup active » |
+| Last night short, RMSSD not below the band | Lighten the WOD only | « Alléger le WOD » |
+
+With the RMSSD below the band, its suggestion wins over a short night.
+
+## The adjustment (`SessionAdjustment`)
+
+| Value | Constant | What it is |
+| --- | --- | --- |
+| 25 % | `Share` | Loads of Force and Renfo parts, and the volume of a WOD, go down by about this share |
+| 20 min | `RecoveryMinutes` | An active recovery: about 20 easy minutes in place of the parts |
+| 2.5 kg | `LoadStepKg` | A barbell load, or a load without a standard list, goes down to a multiple of 2.5 kg, never under 2.5 kg |
+| 1 min | `DurationStepSeconds` | The duration of an AMRAP and the cap of a For Time go down to the whole minute, never under a minute |
+
+- **Lighten the session:** every load of a Force part, warm-up sets included, so that the ramp stays one; every load of a Renfo; the volume of each WOD. A warm-up part is kept.
+- **The volume of a WOD:** an AMRAP's duration; an EMOM's intervals; a For Time's rounds (those of each block), or, done once, the reps of each line; and its cap. The loads of a WOD are kept. A benchmark lightened is no longer an attempt of it.
+- **Lighten the WOD** (a short night alone): the same, on the WODs only.
+- **Active recovery:** the parts are replaced by one Free-form part of about 20 easy minutes.
+- **Rounding:** a dumbbell or a kettlebell goes to the standard of [`Standards`](../../src/Chalker.Domain/Standards.cs) just below the lightened load, else to the lightest one under the load (the list has no 20 kg kettlebell: 24 kg becomes 16 kg); reps, rounds and intervals go down to the whole number, never under 1.
