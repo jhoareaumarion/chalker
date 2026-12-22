@@ -2,8 +2,8 @@
 
 - Status: accepted by the owner, by merging its pull request; the three sections, their names, the order of the cards of « À faire » and the merge of progression and priorities decided by the owner on 2026-12-22
 - Date: 2026-12-22
-- Issues: #1002, for #1003, #1004, #1005 and #1006 (milestone M46, epic #1001)
-- Supersedes: in [0048](0048-home-page-of-the-day.md), the order of the page, the blocks Aujourd'hui and En attente as two sections, and « Mes PR » as a section; in [0039](0039-muscle-review.md), the tile of the muscle review on the home page; in [0060](0060-prs-from-wod-and-renfo-lines.md), the block « PR à tenter » on the home page; in [0061](0061-polar-data-in-chalker.md) section 6, the section « Tendances » of the home page
+- Issues: #1002, for #1003, #1004, #1005, #1006 and #1012 (milestone M46, epic #1001)
+- Supersedes: in [0048](0048-home-page-of-the-day.md), the order of the page, the blocks Aujourd'hui and En attente as two sections, and « Mes PR » as a section; in [0039](0039-muscle-review.md), the tile of the muscle review on the home page; in [0060](0060-prs-from-wod-and-renfo-lines.md), the block « PR à tenter » on the home page; in [0061](0061-polar-data-in-chalker.md) section 6, the section « Tendances » of the home page and the calendar week of the load (the last 7 days instead)
 - Keeps: [0052](0052-one-new-session-button.md) (one button « Nouvelle séance »), and every rule that computes what the sections show
 - Builds on: [0036](0036-estimated-muscle-fatigue.md), [0045](0045-pr-session-and-pr-offers.md), [0059](0059-weight-beside-the-prs.md), [0061](0061-polar-data-in-chalker.md)
 
@@ -61,16 +61,31 @@ Validated by the owner on the mockup (#1003) on 2026-12-22.
 
 ### 3. Forme
 
-« Forme » says whether I am in a state to train this week (owner, 2026-12-22; « Récupération » was too narrow once Régularité is in it). It replaces Régularité and the section « Tendances », with « Voir le détail » to `/trends`. At most four lines, in plain text:
+Validated by the owner on the mockup (#1003) on 2026-12-22.
 
-1. **Régularité**: this week's done sessions, « 2 sur 3 cette semaine », with the bar and « Objectif atteint » when the target is met, or the count alone without a target (0048 B5). The line opens the setting of the target (`/profile/target`). The row of the last 8 weeks moves to « Tendances », as a first card « Régularité » (section 5).
-2. **Charge de la semaine**: the session load of the week against the mean of the 4 weeks before, « 1 240 UA, +18 % par rapport à ta moyenne sur 4 semaines » (0061 section 6).
-3. **VFC de nuit**: the gap of the 7-night mean of the RMSSD to the 4 weeks before, « −4 % sur 7 nuits » (0061 section 6), with a watch app.
-4. **Sommeil**: the mean duration of the last 7 nights, « 7 h 10 en moyenne sur 7 nuits », with a watch app. Seven nights, like the RMSSD, rather than last week as on « Tendances »: the section speaks of now.
+« Forme » says whether I am in a state to train now (owner, 2026-12-22; « Récupération » was too narrow once the regularity is in it). It replaces Régularité and the section « Tendances », with « Voir le détail » to `/trends`, and the watch named under the title when one is connected (#949). It is **four tiles, two by two on a phone, four in a row from 50rem** (owner, 2026-12-22: four sentences were too much text). A tile has a label with a chevron, one figure, what it is compared with, and a small chart; the whole tile is a link (a phone has no hover).
 
-The nocturnal heart rate stays on « Tendances »: it would repeat the RMSSD on the home page.
+| Tile | Figure | Under it | Chart | Opens |
+| --- | --- | --- | --- | --- |
+| **Séances** | this week's done sessions out of the target, « 1 / 3 », with « Atteint » when met; the count alone without a target | « 6 sem. sur 8 », the weeks that held the target (at least one session without a target); « Fixer un objectif » without one | the 8 last complete weeks, Monday to Sunday, one cell each (0048 B5) | the target (`/profile/target`) |
+| **Charge 7 j** | the session load of the last 7 days, today included, in UA | « +18 % vs 4 sem. »: the gap to the mean of the 4 blocks of 7 days before | 8 blocks of 7 days ending today, the last in full ink, the mean dashed | « Tendances », its load |
+| **VFC de nuit** | the gap in % of the 7-night mean of the RMSSD to the 4 weeks before (0061) | « dans ta zone » or « sous ta zone » / « au-dessus de ta zone »: where that mean sits in the personal band of « Avant ta séance » | the RMSSD of the 7 last nights over the band | « Tendances », the nights |
+| **Sommeil** | the mean duration of the last 7 nights, « 7 h 10 » | « moy. 7 nuits » | the 7 last nights, bars from zero, last night in the full hue, the usual duration (4 weeks) dashed | « Tendances », the sleep |
 
-Régularité and the load sit together because they are both « this week » and read together: three sessions and +40 % do not say what one session and +40 % say. A line without value is left out, as today; without a watch app the section holds Régularité and the load; the section is left out when no line has a value, which is the case of a new account. **No score, no threshold, no risk label, no colour for good or bad**, as 0061 decided for the trends: the section describes, the athlete decides. The suggestion before a session (« Avant ta séance », 0061 section 5) stays on « Ta séance » only.
+**The load over the last 7 days** (owner, 2026-12-22). The calendar week in progress against whole weeks misleads: on a Monday evening after one session it reads about −80 %. The last 7 days against the mean of the 4 blocks of 7 days before are right every day; a block without a session counts 0, as the weeks did. The regularity keeps the calendar weeks: it describes a habit, not a state. « Tendances » reads the load the same way (section 5), so the two pages give the same figure.
+
+**Colours.** The RMSSD and the sleep keep the colours of « Avant ta séance » (`--hrv`, `--sleep`, their soft hue for the band and the nights before last). The load and the sessions have no colour of their own: neutral ink, as on « Tendances ». **No colour for a rise or a fall, no score, no threshold, no risk label** (0061): the position against the dashed mean, the band or the usual duration is what the athlete reads.
+
+**A tile without a value keeps its place** with « — » and why, so the grid keeps its shape: the gap of the load before 4 blocks of history (« Repère après 4 sem. », the figure stays), the RMSSD before its band is active (« Zone après 14 nuits »), the sleep without nights. Without a watch app, « Séances » and « Charge 7 j » only, one row. The section is left out when the athlete has no done session, the case of a new account. The nocturnal heart rate stays on « Tendances »: it would repeat the RMSSD.
+
+**How each tile is read** (from the evidence reviews):
+
+- *Séances*: am I training regularly. A habit, not a state.
+- *Charge 7 j*: am I loading more or less than usual. A description, never a risk: the acute:chronic ratio is refuted as an injury predictor.
+- *VFC de nuit*: inside its zone is my usual variation; under it several nights running is a sign to cross with the load and how I feel, the only validated use being to lighten then (DeBlauw 2021). Alone it can mislead: it can rise in overreaching.
+- *Sommeil*: nights under the usual line. A short night costs strength-endurance (about −10 %) more than maximal strength (about −3 %) (Craven 2022): keep the strength, lighten the volume.
+
+The suggestion before a session (« Avant ta séance », 0061 section 5) stays on « Ta séance » only.
 
 ### 4. Progression
 
@@ -90,7 +105,7 @@ The section is always shown: each line has its empty state, which says how to fi
 
 ### 5. « Tendances »
 
-The page gets the row of the last 8 weeks of Régularité as its first card, with « Fixer un objectif » or « Modifier l'objectif », since the home page keeps only this week. The rest of the page does not change with this ADR. Two of its contents are to be reviewed with the owner before any change, in an issue of their own: the weekly « dose cardio » (Edwards' TRIMP), which follows the session load closely (r = 0.83–0.89) and covers only the sessions linked to a workout with zones; and the spread of the bedtimes, which none of the evidence reviews backs.
+The load of « Tendances » is read over blocks of 7 days ending today, as the tile (section 3): the figure is the last 7 days, its gap is to the mean of the 4 blocks before, and the chart shows 8 blocks of 7 days, the last one complete. This replaces the calendar week of 0061 section 6 for the load; the nights and the sleep do not change. The rest of the page does not change with this ADR. Two of its contents are to be reviewed with the owner before any change, in an issue of their own: the weekly « dose cardio » (Edwards' TRIMP), which follows the session load closely (r = 0.83–0.89) and covers only the sessions linked to a workout with zones; and the spread of the bedtimes, which none of the evidence reviews backs.
 
 ### 6. What does not change
 
@@ -104,7 +119,6 @@ The page gets the row of the last 8 weeks of Régularité as its first card, wit
 - Each domain loses its visual on the home page: the skillset rings, the body map, the cards of the sessions list. They stay one tap away.
 - A session to rate can be the third card of the row. The count and the next card at the edge are what keep it from being missed; if athletes still miss it, the order is the place to change, not a second section.
 - The cards of « À faire » are a new component of the design system, of one size for every kind; the card of the sessions list is no longer used on the home page.
-- The 8-week row of Régularité is one tap further away.
 - `features.md` (Home, Trends) and the mockup index change with the stories.
 
 ## Alternatives considered
@@ -121,5 +135,6 @@ The page gets the row of the last 8 weeks of Régularité as its first card, wit
 
 - #1003: mockup of the whole page, its states (one card, four, none; the banner; without a watch app; a new account; from 50rem), light and dark. The owner merges it.
 - #1004: « À faire », its cards and the banner.
-- #1005: « Forme », and the card « Régularité » on « Tendances ».
+- #1005: « Forme ».
+- #1012: the load of « Tendances » over the last 7 days.
 - #1006: « Progression ».
