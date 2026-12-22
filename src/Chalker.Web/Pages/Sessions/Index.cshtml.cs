@@ -15,7 +15,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// <c>?at=date</c>, today by default, or its month with <c>?cal=month</c>. Only the athlete's own sessions are read
 /// (ADR 0005).
 /// </summary>
-internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, BenchmarkCatalogue benchmarks, ChalkerSettings settings, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Sessions> text) : PageModel
+internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, BenchmarkCatalogue benchmarks, ChalkerSettings settings, PolarCheck check, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Sessions> text) : PageModel
 {
     public const int PageSize = 20;
 
@@ -158,14 +158,18 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
             .Take(Shown + 1)).ToListAsync();
         HasMore = sessions.Count > Shown;
         Rows = await Of(db, catalogue, benchmarks, settings, User.AthleteId()!.Value, sessions.Take(Shown).ToList());
-        Proposals = await ProposalsFor(db, clock, text, User.AthleteId()!.Value, Rows);
+        Proposals = await ProposalsFor(db, clock, text, check, User.AthleteId()!.Value, Rows);
     }
 
     /// <summary>
     /// The watch's workouts proposed to the done sessions among <paramref name="rows"/>, by session (#902, ADR 0061
     /// section 4), as their cards show them; none without a watch app connected.
     /// </summary>
-    internal static async Task<IReadOnlyDictionary<Guid, WorkoutView>> ProposalsFor(ChalkerDbContext db, Clock clock, Microsoft.Extensions.Localization.IStringLocalizer text, Guid athleteId, IReadOnlyCollection<Row> rows)
+    /// <remarks>
+    /// A card of a done session with nothing linked nor proposed, whose workout may not have arrived yet, starts a check
+    /// of Polar at once (#903), for the next view: this one is not slowed.
+    /// </remarks>
+    internal static async Task<IReadOnlyDictionary<Guid, WorkoutView>> ProposalsFor(ChalkerDbContext db, Clock clock, Microsoft.Extensions.Localization.IStringLocalizer text, PolarCheck check, Guid athleteId, IReadOnlyCollection<Row> rows)
     {
         var done = rows.Where(r => !r.Planned).ToList();
         if (done.Count == 0 || await db.ConnectedWatch(athleteId) is null)
@@ -175,8 +179,21 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
 
         var zone = await clock.Zone();
         var proposed = await db.ProposedWorkouts(done.Min(r => r.PerformedOn), done.Max(r => r.PerformedOn), zone);
+        var today = await clock.Today();
+        if (done.Any(r => !proposed.ContainsKey(r.Id) && MayAwaitWorkout(r, today)))
+        {
+            check.Open(athleteId);
+        }
+
         return done.Where(r => proposed.ContainsKey(r.Id)).ToDictionary(r => r.Id, r => WorkoutView.Of(proposed[r.Id], zone, text));
     }
+
+    /// <summary>
+    /// A done session with nothing linked, of the days Polar still gives (#903): its workout may arrive. A session at
+    /// 00:00 is never proposed one.
+    /// </summary>
+    internal static bool MayAwaitWorkout(Row row, DateOnly today) =>
+        !row.Planned && row.Watch is null && row.PerformedAt != TimeOnly.MinValue && row.PerformedOn >= today.AddDays(-WorkoutQueries.ListDays);
 
     /// <summary>The sessions with what a card or a page shows of them.</summary>
     internal static IQueryable<Session> WithParts(IQueryable<Session> sessions) => sessions

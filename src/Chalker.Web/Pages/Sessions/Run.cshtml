@@ -486,6 +486,14 @@ break;
 <input type="hidden" data-outbox-detail value="@SessionDate.Heading(Model.Session.PerformedOn, Common["Date.WithWeekday"]) · @string.Join(" + ", Text.Names(Model.Session.PlannedSkills, Model.PlannedLifts, Model.Blocks.Select(b => b.Part), part => Name(Model.Blocks.First(b => b.Part == part))))">
 <input type="hidden" name="version" value="@Model.Session.UpdatedAt.UtcTicks">
 <partial name="_RpeFields" model='new RpeFields("rpe", "rpe", null, Optional: true)' />
+@if (Model.Watch is { } watch)
+{
+@* #903: the script searches the run's workout, never offline; nothing of it holds « Valider » back. *@
+<section class="card stack-sm" id="run-watch" aria-labelledby="run-watch-title" aria-live="polite" data-watch="/sessions/@Model.Session.Id/run?handler=Watch" hidden>
+<partial name="_RunWatch" model="new RunWatch(watch, false, null)" />
+</section>
+<template id="run-watch-later"><partial name="_RunWatch" model="new RunWatch(watch, true, null)" /></template>
+}
 <div class="actionbar actionbar-run">
 <button type="submit" class="btn btn-primary btn-block">@T["Detail.Validate"]</button>
 <button type="button" class="btn btn-ghost" data-do="home" id="run-end-parts">@T["Run.BackToParts"]</button>

@@ -37,13 +37,18 @@ internal static class WorkoutQueries
     /// (#902): the sessions and workouts around them are read too, since another session closer to a workout's start
     /// takes it.
     /// </summary>
-    public static async Task<IReadOnlyDictionary<Guid, Workout>> ProposedWorkouts(this ChalkerDbContext db, DateOnly first, DateOnly last, TimeZoneInfo zone)
+    public static async Task<IReadOnlyDictionary<Guid, Workout>> ProposedWorkouts(this ChalkerDbContext db, DateOnly first, DateOnly last, TimeZoneInfo zone, MatchedSession? run = null)
     {
         var (from, to) = (first.AddDays(-Days), last.AddDays(Days));
         var sessions = await db.Sessions.AsNoTracking()
             .Where(s => s.PerformedOn >= from && s.PerformedOn <= to)
             .Select(s => new MatchedSession(s.Id, s.PerformedOn, s.PerformedAt, s.DurationSeconds, s.IsPlanned))
             .ToListAsync();
+        if (run is not null)
+        {
+            sessions = [.. sessions.Where(s => s.Id != run.Id), run];
+        }
+
         if (sessions.Count == 0)
         {
             return new Dictionary<Guid, Workout>();
@@ -62,6 +67,18 @@ internal static class WorkoutQueries
         var shown = sessions.Where(s => s.PerformedOn >= first && s.PerformedOn <= last).Select(s => s.Id).ToHashSet();
         var byId = workouts.ToDictionary(w => w.Id);
         return proposals.Where(p => shown.Contains(p.Key)).ToDictionary(p => p.Key, p => byId[p.Value]);
+    }
+
+    /// <summary>
+    /// The workout to offer at the end of a run (#903, ADR 0061 section 4, view 3): the one the plan would be proposed
+    /// once done as it was run, from <paramref name="started"/> to <paramref name="ended"/>, by the rules of a done session.
+    /// </summary>
+    public static async Task<Workout?> RunWorkout(this ChalkerDbContext db, Guid sessionId, DateTimeOffset started, DateTimeOffset ended, TimeZoneInfo zone)
+    {
+        var local = TimeZoneInfo.ConvertTime(started, zone).DateTime;
+        var seconds = (ended - started).TotalSeconds;
+        var run = new MatchedSession(sessionId, DateOnly.FromDateTime(local), new TimeOnly(local.Hour, local.Minute), seconds is > 0 and <= 86400 ? (int)seconds : null, false);
+        return (await db.ProposedWorkouts(run.PerformedOn, run.PerformedOn, zone, run)).GetValueOrDefault(sessionId);
     }
 
     /// <summary>The workouts linked to these sessions, by session.</summary>
