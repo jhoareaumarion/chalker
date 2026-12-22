@@ -236,3 +236,7 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prog-names { margin: 0; font-weight: 600; font-size: var(--text-sm); }
 .prog-note { margin-top: auto; padding-top: var(--s1); }
 .kpi-label .tag { font-weight: 400; }
+
+/* « PR à tenter » (#1003): the gain of each rep count in a column of its own, at the right. */
+.try-gain-grid[data-pr-try="counts"] { grid-template-columns: max-content minmax(0, 1fr) max-content; }
+.try-gain-grid .prog-gain { text-align: right; }

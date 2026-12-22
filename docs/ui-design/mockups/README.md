@@ -126,6 +126,7 @@ Epic #1001, ADR #1002, mockup #1003. From the top: the date and welcome line, th
 | --- | --- | --- |
 | `accueil-trois-parties.html` | The whole page with a watch app: the outbox banner above « À faire », three cards (plan of today, a session to rate, a plan of a past day), « Forme » in four tiles (Séances, Charge, VFC de nuit, Sommeil) with small charts, « Progression » in three; the open choices as notes | #1003 |
 | `accueil-trois-parties-etats.html` | « À faire » with one card, four, none, and nothing today but sessions waiting; without a watch app; the other tiles of Forme and lines of Progression (target reached, retest question, latest PR, provisional muscles); a new account; from 50rem | #1003 |
+| `pr-a-tenter-liste.html` | The page « PR à tenter », from the tile « Force »: every PR to attempt, one card per lift, the largest expected gain in % first, with « Prévoir » and « Ignorer »; then « À retester »; and the empty page. | #1003 |
 
 ### Home page of the day
 
