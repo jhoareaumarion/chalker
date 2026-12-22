@@ -185,15 +185,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .todo-nav { display: flex; align-items: center; gap: var(--s1); }
 .todo-nav .btn-icon[aria-disabled="true"] { opacity: 0.35; }
 @media (min-width: 50rem) { .todo-nav { display: none; } .todo-row > li { flex-basis: auto; } }
-/* « Forme » and « Progression »: one list each, the name of a line above its figure (as .tr-home-name). */
-.home-lines .row { align-items: center; }
-.home-lines .row-main > * + * { margin-top: var(--s1); }
-.home-lines div.row { padding-right: var(--s3); }
-.home-lines .progress-bar { display: block; max-width: 12rem; }
-.prog-next { font-weight: 700; }
-.prog-more { display: flex; padding: 0 var(--s3) var(--s2); }
-.home-lines .row-main > span:not([data-home]) { display: block; }
-.home-lines [data-home="week"] { display: flex; }
 .alert > .btn { flex: none; align-self: center; }
 
 /* « Forme » as four figures (#1003, owner 2026-12-22): a label with a chevron (the tile opens its card on « Tendances »),
@@ -224,3 +215,24 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .kpi-sbar-last { fill: var(--sleep); }
 .kpi-weeks { margin-top: auto; height: 0.5rem; }
 .kpi-weeks i.is-done { background: var(--ink-2); }
+
+/* « Progression » as tiles (#1003, owner 2026-12-22), in the language of « Forme »: Force across the width (it holds an
+   action), Skills and Muscles side by side; from 50rem Force takes two columns of four. The PR to attempt shown is the
+   one with the largest expected gain in % (ADR 0064), its gain beside the estimate. */
+.prog-force { grid-column: 1 / -1; }
+@media (min-width: 50rem) { .prog-force { grid-column: span 2; } }
+.prog-force-body { display: flex; align-items: center; gap: var(--s2); }
+.prog-force-body .lift-picto { flex: none; width: 2.5rem; height: 2.5rem; }
+.prog-force-main { flex: 1; min-width: 0; }
+.prog-force-main .kpi-value { white-space: normal; }
+.prog-gain { font-family: var(--font-body, inherit); font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
+.prog-action { position: relative; z-index: 1; }
+.prog-action { flex: none; }
+.prog-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: var(--s2); }
+.prog-foot a { position: relative; z-index: 1; }
+.prog-grid .prog-muscles .prog-names { overflow-wrap: anywhere; }
+.prog-next-skill { margin: 0; font-weight: 600; font-size: var(--text-sm); }
+.prog-gauge { height: 0.5rem; margin-top: var(--s1); }
+.prog-names { margin: 0; font-weight: 600; font-size: var(--text-sm); }
+.prog-note { margin-top: auto; padding-top: var(--s1); }
+.kpi-label .tag { font-weight: 400; }
