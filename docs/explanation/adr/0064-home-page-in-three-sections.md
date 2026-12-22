@@ -2,7 +2,7 @@
 
 - Status: accepted by the owner, by merging its pull request; the three sections, their names, the order of the cards of « À faire » and the merge of progression and priorities decided by the owner on 2026-12-22
 - Date: 2026-12-22
-- Issues: #1002, for #1003, #1004, #1005, #1006 and #1012 (milestone M46, epic #1001)
+- Issues: #1002, for #1003, #1004, #1005, #1006, #1012 and #1013 (milestone M46, epic #1001)
 - Supersedes: in [0048](0048-home-page-of-the-day.md), the order of the page, the blocks Aujourd'hui and En attente as two sections, and « Mes PR » as a section; in [0039](0039-muscle-review.md), the tile of the muscle review on the home page; in [0060](0060-prs-from-wod-and-renfo-lines.md), the block « PR à tenter » on the home page and the order of the PRs to attempt (the largest expected gain first, on the PR board too); in [0061](0061-polar-data-in-chalker.md) section 6, the section « Tendances » of the home page and the calendar week of the load (the last 7 days instead)
 - Keeps: [0052](0052-one-new-session-button.md) (one button « Nouvelle séance »), and every rule that computes what the sections show
 - Builds on: [0036](0036-estimated-muscle-fatigue.md), [0045](0045-pr-session-and-pr-offers.md), [0059](0059-weight-beside-the-prs.md), [0061](0061-polar-data-in-chalker.md)
@@ -92,12 +92,14 @@ The suggestion before a session (« Avant ta séance », 0061 section 5) stays o
 « Progression » holds both where I stand and what to work on next (owner, 2026-12-22): a priority only means something from a state. It replaces PR à tenter, Mes PR, the skillset tiles and the tile of the muscle review. **One line per domain**, each written as « where I stand → the next step » and each a link to its page. One line per domain also settles how the three kinds of suggestion are ordered: they are not mixed into one list.
 
 1. **Force**, to `/prs`:
-   - the first PR to attempt, **the one with the largest expected gain in %** (the estimate over the PR, minus 1; the newest set on a tie), with the lift's pictogram, « Back squat · 1RM », « 105 → ≈ 110 kg » and the gain « +5 % », « Prévoir » at the bottom, or « Prévu mer. 23 » when a plan holds it (0060), and « + 2 autres PR à tenter » to the PR board. The order replaces « the newest set first » of 0060, on the PR board too (owner, 2026-12-22): a 1RM varies by about 3.3 % from one test to the next and the smallest real change is about 5 % ([pr-attempts.md](../../reference/pr-attempts.md)), so the largest gain is the PR most worth a session, where the newest set says nothing of that. The set it comes from stays on the lift page and the PR board;
+   - the first PR to attempt, **the one with the largest expected gain in %** (the estimate over the PR, minus 1; the newest set on a tie), with the lift's pictogram, « Back squat · 1RM », « 105 → ≈ 110 kg » and the gain « +5 % », « Prévoir » at the bottom, or « Prévu mer. 23 » when a plan holds it (0060), and « + 2 autres PR à tenter » to the page « PR à tenter » (below). The order replaces « the newest set first » of 0060, on the PR board too (owner, 2026-12-22): a 1RM varies by about 3.3 % from one test to the next and the smallest real change is about 5 % ([pr-attempts.md](../../reference/pr-attempts.md)), so the largest gain is the PR most worth a session, where the newest set says nothing of that. The set it comes from stays on the lift page and the PR board;
    - else the lift to retest (0048 B7), its PR and its age, with « Retester »;
    - else the latest PR, « Dernier PR : … »;
    - with no record, « Aucun PR pour l'instant » and « Enregistrer un max ».
 2. **Skills**, to the tree of the skill's skillset: « 18/34 acquis → Strict pull-up ». The next skill is the most advanced started skill, in the athlete's order of skillsets (`/skills/order`); else the first available skill of the first skillset in that order. With every skill achieved, the count alone.
 3. **Muscles**, to `/muscles`: « À renforcer : ischios, mollets, pectoraux », the muscles of « Priorité haute » (0039), three at most, else those of the next level; « Rien à signaler. » with none; with no done session, one sentence that says to record one. « Provisoire » under 21 days of history, and the note « une suggestion, pas une mesure », as 0039 requires.
+
+**The page « PR à tenter »** (`/prs/attempts`, owner, 2026-12-22): the PR board shows a PR to attempt only as a « ≈ » in the cell of its lift, among every lift, so « + 2 autres » opens a page of its own, with a way back to the home page; it is not a tab of « Haltéro ». It lists every PR to attempt in the order of the tile, one card per lift as the former home block of 0060 (pictogram and name to the lift page, one row per rep count with its gain, the set it comes from linked to its session, « Prévoir » or « Prévu … », « Ignorer »), then « À retester », the lifts of 0048 B7 with « Retester », which had only a question on the home page. With neither, one sentence says what makes a PR to attempt appear.
 
 The section is always shown: each line has its empty state, which says how to fill it. The skillset rings and the body map leave the home page; they are on `/skills` and `/muscles` already. The list of the latest PRs leaves it too; the PR board shows them.
 
@@ -137,4 +139,5 @@ The load of « Tendances » is read over blocks of 7 days ending today, as the t
 - #1004: « À faire », its cards and the banner.
 - #1005: « Forme ».
 - #1012: the load of « Tendances » over the last 7 days.
+- #1013: the page « PR à tenter ».
 - #1006: « Progression ».
