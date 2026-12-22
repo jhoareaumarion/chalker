@@ -57,12 +57,6 @@
   <data name="Home.Title" xml:space="preserve">
     <value>Accueil</value>
   </data>
-  <data name="Home.Today.Title" xml:space="preserve">
-    <value>Aujourd’hui</value>
-  </data>
-  <data name="Home.Today.Nothing" xml:space="preserve">
-    <value>Rien de prévu aujourd’hui.</value>
-  </data>
   <data name="Home.Welcome" xml:space="preserve">
     <value>Bienvenue, {0}</value>
   </data>
@@ -315,16 +309,55 @@
   <data name="Home.Regularity.Weeks.Many" xml:space="preserve">
     <value>{0}&#160;semaines sur&#160;{1}</value>
   </data>
-  <data name="Home.Pending.Title" xml:space="preserve">
-    <value>En attente</value>
+  <data name="Home.ToDo.Title" xml:space="preserve">
+    <value>À faire</value>
   </data>
-  <data name="Home.Pending.Outbox.Text" xml:space="preserve">
-    <value>Sur ton téléphone. Elles partiront avec du réseau.</value>
+  <data name="Home.ToDo.Nothing" xml:space="preserve">
+    <value>Rien de prévu aujourd’hui.</value>
   </data>
-  <data name="Home.Pending.Plan" xml:space="preserve">
+  <data name="Home.ToDo.Previous" xml:space="preserve">
+    <value>Carte précédente</value>
+  </data>
+  <data name="Home.ToDo.Next" xml:space="preserve">
+    <value>Carte suivante</value>
+  </data>
+  <data name="Home.ToDo.PlannedToday" xml:space="preserve">
+    <value>Prévue aujourd’hui</value>
+  </data>
+  <data name="Home.ToDo.DoneToday" xml:space="preserve">
+    <value>Faite aujourd’hui</value>
+  </data>
+  <data name="Home.ToDo.DoneYesterday" xml:space="preserve">
+    <value>Hier</value>
+  </data>
+  <data name="Home.ToDo.Plan" xml:space="preserve">
     <value>Prévue {0}, à valider</value>
   </data>
-  <data name="Home.Pending.PlanDate" xml:space="preserve">
+  <data name="Home.ToDo.PlanDate" xml:space="preserve">
     <value>ddd d MMM</value>
+  </data>
+  <data name="Home.ToDo.Validate" xml:space="preserve">
+    <value>Valider</value>
+  </data>
+  <data name="Home.ToDo.Validate.Label" xml:space="preserve">
+    <value>Valider {0}, {1}</value>
+  </data>
+  <data name="Home.ToDo.More" xml:space="preserve">
+    <value>+{0}</value>
+  </data>
+  <data name="Home.ToDo.Offers.One" xml:space="preserve">
+    <value>1 PR trouvé</value>
+  </data>
+  <data name="Home.ToDo.Offers.Many" xml:space="preserve">
+    <value>{0} PR trouvés</value>
+  </data>
+  <data name="Home.ToDo.Offers.Text" xml:space="preserve">
+    <value>Dans tes anciennes séances, plus lourds que ton PR.</value>
+  </data>
+  <data name="Home.ToDo.Offers.See" xml:space="preserve">
+    <value>Voir les PR</value>
+  </data>
+  <data name="Home.Outbox.Text" xml:space="preserve">
+    <value>Sur ton téléphone. Elles partiront avec du réseau.</value>
   </data>
 </root>

@@ -5,7 +5,6 @@
 @inject IStringLocalizer<Chalker.Web.Resources.Prs> Muscles
 @inject IStringLocalizer<Chalker.Web.Resources.Sessions> SessionsT
 @inject IStringLocalizer<Chalker.Web.Resources.Prs> PrsT
-@inject Chalker.Web.Pages.Sessions.PartText Text
 @{
     ViewData["Title"] = T["Home.Title"].Value;
     ViewData["Nav"] = "home";
@@ -21,50 +20,30 @@ var names = string.Join(", ", Model.Completed.Select(m => $"« {m.Name} »"));
 <div class="alert" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-info"/></svg><div class="alert-body"><p>@T[Model.Completed.Count == 1 ? "Home.Completed.One" : "Home.Completed.Many", names]</p><form method="post" asp-page-handler="Seen">@foreach (var movement in Model.Completed)
 {<input type="hidden" name="ids" value="@movement.Id" />}<button type="submit" class="btn btn-sm">@T["Home.Completed.Seen"]</button></form></div></div>
 }
-@if (Model.Shown is not null || Model.ToRate.Count > 0)
+@* #1004, ADR 0064 section 2: the sessions the phone holds, counted by the script from its outbox; without the script, no outbox and no banner. *@
+<div class="alert" role="status" data-outbox-banner hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-offline"/></svg><div class="alert-body row-main"><p><strong data-one="@T["Outbox.Count.One"]" data-many="@T["Outbox.Count.Many"]" data-refused-one="@T["Outbox.Refused.One"]" data-refused-many="@T["Outbox.Refused.Many"]"></strong></p><p class="small" data-outbox-banner-text>@T["Home.Outbox.Text"]</p></div><a class="btn btn-sm" href="/outbox">@T["Outbox.See"]</a></div>
+@* #1004, ADR 0064 section 2: one row of cards in a fixed order: the session of today, the sessions to rate, the plans of past days, the PRs found. The arrows and the count are the script's; « Nouvelle séance » (ADR 0052) in every case. *@
+<section aria-labelledby="h-todo" class="stack-sm" data-todo>
+<div class="title-row"><h2 id="h-todo">@T["Home.ToDo.Title"]</h2>@if (Model.Cards > 1)
+{<div class="title-actions todo-nav" data-todo-nav hidden><button type="button" class="btn btn-icon btn-ghost" data-todo-step="-1" aria-label="@T["Home.ToDo.Previous"]" aria-disabled="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></button><span class="small muted num" data-todo-count>1 / @Model.Cards</span><button type="button" class="btn btn-icon btn-ghost" data-todo-step="1" aria-label="@T["Home.ToDo.Next"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></button></div>}</div>
+@if (Model.Cards > 0)
 {
-@* The figures of both blocks' cards, drawn once (#610, #611). *@
-@Chalker.Web.FigurePictograms.FigurePictogram.Defs(Chalker.Web.Pages.Sessions.MovementTiles.Names((Model.Shown is { } top ? [top, .. Model.ToRate] : Model.ToRate).SelectMany(r => r.Parts)))
+<ul class="family-tiles todo-row">
+@foreach (var row in new[] { Model.Shown }.OfType<Chalker.Web.Pages.Sessions.IndexModel.Row>().Concat(Model.ToRate).Concat(Model.PastPlans))
+{
+<partial name="_ToDoCard" model="new ToDoCard(row, Model.Day)" />
 }
-@* #604, #610, #693, ADR 0048: at most one session, as the card of the sessions list; « Nouvelle séance » (#704, ADR 0052) in every case. *@
-<section aria-labelledby="h-today" class="stack-sm">
-<div class="title-row"><h2 id="h-today">@T["Home.Today.Title"]</h2></div>
-@if (Model.Shown is { } shown)
+@if (Model.Offers > 0)
 {
-<ul class="stack-sm">
-@{ var card = new Chalker.Web.Pages.Sessions.SessionCard(shown, null, Model.Day, false, "h3", Model.Proposals.GetValueOrDefault(shown.Id), Chalker.Web.Pages.Sessions.WorkoutsModel.FromHome); }
-<partial name="Sessions/_SessionCard" model="card" />
+<li><article class="card card-link todo-card"><h3 class="item-title item-title-split">@T[Model.Offers == 1 ? "Home.ToDo.Offers.One" : "Home.ToDo.Offers.Many", Model.Offers]<svg class="icon session-head-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></h3><p class="muted small">@T["Home.ToDo.Offers.Text"]</p><p class="todo-action"><a class="btn btn-sm stretched" href="/records/offers"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg> @T["Home.ToDo.Offers.See"]</a></p></article></li>
+}
 </ul>
 }
 else
 {
-<p class="muted">@T["Home.Today.Nothing"]</p>
+<p class="muted">@T["Home.ToDo.Nothing"]</p>
 }
 <div class="btn-row"><a class="@(Model.Shown is null ? "btn btn-primary" : "btn")" href="/sessions/choose"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @SessionsT["New.Button"]</a></div>
-</section>
-@* #611, ADR 0048: what waits, one line each; left out when nothing does. The outbox is the phone's: its line and, when it is alone, the block are shown by the script. *@
-<section aria-labelledby="h-wait" class="stack-sm" data-pending hidden="@(!Model.HasPending)">
-<div class="title-row"><h2 id="h-wait">@T["Home.Pending.Title"]</h2></div>
-<ul class="stack-sm">
-@foreach (var (session, index) in Model.ToRate.Select((s, i) => (s, i)))
-{
-@if (index == 0 || Model.ToRate[index - 1].PerformedOn != session.PerformedOn)
-{
-<li class="day-sep eyebrow">@Chalker.Web.Pages.Sessions.SessionDate.Heading(session.PerformedOn, SessionsT["List.Day"])</li>
-}
-var card = new Chalker.Web.Pages.Sessions.SessionCard(session, null, Model.Day, false, "h3", Model.Proposals.GetValueOrDefault(session.Id), Chalker.Web.Pages.Sessions.WorkoutsModel.FromHome);
-<partial name="Sessions/_SessionCard" model="card" />
-}
-@if (Model.Offers > 0)
-{
-<li class="card card-link row"><span class="row-main"><a class="stretched row-title" href="/records/offers">@PrsT[Model.Offers == 1 ? "Board.Offers.One" : "Board.Offers.Many", Model.Offers]</a><br /><span class="muted small">@PrsT["Board.Offers.Text"]</span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></li>
-}
-<li class="card card-link row" data-pending-outbox hidden><span class="row-main"><a class="stretched row-title" href="/outbox" data-one="@T["Outbox.Count.One"]" data-many="@T["Outbox.Count.Many"]"></a><br /><span class="muted small">@T["Home.Pending.Outbox.Text"]</span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></li>
-@foreach (var plan in Model.PastPlans)
-{
-<li class="card card-link row"><span class="row-main"><a class="stretched row-title" href="/sessions/@plan.Id/edit">@string.Join(" + ", Text.Names(plan.PlannedSkills, plan.PlannedLifts, plan.Parts, Text.Title))</a><br /><span class="muted small">@T["Home.Pending.Plan", plan.PerformedOn.ToString(T["Home.Pending.PlanDate"], System.Globalization.CultureInfo.CurrentCulture)]</span></span><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></li>
-}
-</ul>
 </section>
 @* #613, ADR 0048: this week's done sessions and the weeks that held; left out before the first done session. *@
 @if (Model.Regularity is { } regularity)

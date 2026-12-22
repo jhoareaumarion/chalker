@@ -75,7 +75,7 @@ public class HomePrsTests(PostgresServer postgres) : IAsyncLifetime
         Assert.All(rows, r => Assert.StartsWith("/lifts/", r.GetAttribute("href"), StringComparison.Ordinal));
         Assert.Equal($"/lifts/{await LiftId("deadlift")}", rows[0].GetAttribute("href"));
         Assert.All(rows, r => Assert.NotNull(r.QuerySelector("svg.lift-picto")));
-        var previous = page.QuerySelector("main section[aria-labelledby=h-today]")!;
+        var previous = page.QuerySelector("main section[aria-labelledby=h-todo]")!;
         Assert.True(block.CompareDocumentPosition(previous).HasFlag(AngleSharp.Dom.DocumentPositions.Preceding));
     }
 

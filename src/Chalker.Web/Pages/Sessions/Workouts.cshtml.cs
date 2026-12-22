@@ -18,8 +18,8 @@ namespace Chalker.Web.Pages.Sessions;
 /// </summary>
 internal sealed class WorkoutsModel(ChalkerDbContext db, Clock clock, TimeProvider time, IStringLocalizer<Resources.Sessions> text, PartText partText) : PageModel
 {
-    /// <summary>Where the card's and the page's forms come back to: the list at the card, the home page, or the session's page.</summary>
-    public const string FromList = "list", FromHome = "home";
+    /// <summary>Where the card's and the page's forms come back to: the list at the card, or the session's page.</summary>
+    public const string FromList = "list";
 
     /// <summary>The watch app connected, which names the page.</summary>
     public ConnectedWatches Watch { get; private set; } = null!;
@@ -146,7 +146,6 @@ internal sealed class WorkoutsModel(ChalkerDbContext db, Clock clock, TimeProvid
 
     private async Task<IActionResult> Back(Session session, string? from) => from switch
     {
-        FromHome => Redirect("/"),
         FromList => Redirect(await IndexModel.CardUrl(db, session)),
         _ => Redirect(IndexModel.PageUrl(session.Id) + "#effort"),
     };

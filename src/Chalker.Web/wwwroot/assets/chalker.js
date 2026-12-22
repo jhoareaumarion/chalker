@@ -183,15 +183,56 @@ if (!window.htmx) {
   }
 }
 
-// En attente on the home page (#611, ADR 0048): the outbox is in the phone's IndexedDB, so its line is shown here, with
-// its count, when it is not empty; with nothing else waiting the block comes with it.
+// The banner of unsent sessions on the home page (#1004, ADR 0064 section 2): the outbox is in the phone's IndexedDB, so
+// the banner is shown here, with its count, when it is not empty; « à corriger » when the server refused one.
 {
-  const line = document.querySelector('[data-pending-outbox]');
-  window.chalkerOutbox?.count().then((count) => {
-    if (!line || !count) return;
-    const link = line.querySelector('[data-one]');
-    link.textContent = count === 1 ? link.dataset.one : link.dataset.many.replace('{0}', count);
-    line.hidden = false;
-    line.closest('[data-pending]').hidden = false;
-  }).catch(() => {});
+  const banner = document.querySelector('[data-outbox-banner]');
+  const outbox = window.chalkerOutbox;
+  if (banner && outbox) {
+    Promise.all([outbox.count(), outbox.refused()]).then(([count, refused]) => {
+      if (!count) return;
+      const title = banner.querySelector('[data-one]');
+      const [one, many, shown] = refused ? [title.dataset.refusedOne, title.dataset.refusedMany, refused] : [title.dataset.one, title.dataset.many, count];
+      title.textContent = shown === 1 ? one : many.replace('{0}', shown);
+      banner.querySelector('[data-outbox-banner-text]').hidden = refused > 0;
+      banner.hidden = false;
+    }).catch(() => {});
+  }
+}
+
+// The row of « À faire » on the home page (#1004, ADR 0064 section 2): « < » and « > » move one card, and the count says
+// which card is at the left edge. Shown only while the row does not fit: from 50rem it is a grid, and the style sheet
+// hides them too. Without the script the row is a list that wraps.
+for (const section of document.querySelectorAll('[data-todo]')) {
+  const nav = section.querySelector('[data-todo-nav]');
+  const row = section.querySelector('.todo-row');
+  if (!nav || !row) continue;
+  const count = nav.querySelector('[data-todo-count]');
+  const [previous, next] = ['-1', '1'].map((step) => nav.querySelector(`[data-todo-step="${step}"]`));
+  const cards = [...row.children];
+  const reach = () => row.scrollWidth - row.clientWidth;
+  // Where each card snaps; the last ones cannot reach the left edge.
+  const stops = () => cards.map((card) => Math.min(card.offsetLeft - cards[0].offsetLeft, reach()));
+  const at = () => stops().findLastIndex((stop) => stop <= row.scrollLeft + 1);
+  const sync = () => {
+    const shown = Math.max(0, at());
+    count.textContent = `${shown + 1} / ${cards.length}`;
+    previous.setAttribute('aria-disabled', String(shown === 0));
+    next.setAttribute('aria-disabled', String(shown === cards.length - 1));
+  };
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  for (const arrow of [previous, next]) {
+    arrow.addEventListener('click', () => {
+      const left = stops()[Math.max(0, at()) + (arrow === next ? 1 : -1)];
+      if (left !== undefined) row.scrollTo({ left, behavior: still.matches ? 'auto' : 'smooth' });
+    });
+  }
+  row.addEventListener('scroll', sync, { passive: true });
+  const measure = () => {
+    nav.hidden = reach() <= 1;
+    sync();
+  };
+  if ('ResizeObserver' in window) new ResizeObserver(measure).observe(row);
+  else window.addEventListener('resize', measure);
+  measure();
 }

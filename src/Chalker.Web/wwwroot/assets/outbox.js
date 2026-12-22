@@ -525,4 +525,7 @@ setInterval(sendAlone, 30000);
 // Once every script has run: the offline bar is then in place.
 window.addEventListener('DOMContentLoaded', () => paint().then(sendIfStaying));
 
-window.chalkerOutbox = { count };
+// The home page's banner (#1004) says « à corriger » for the entries the server did not apply, as the bar above does.
+const refusedCount = async () => (await own()).filter((item) => item.state !== 'waiting').length;
+
+window.chalkerOutbox = { count, refused: refusedCount };

@@ -42,17 +42,17 @@ public sealed partial class NotificationTests
         await AddedBy("author", "Yoke carry", completed: false);
 
         var home = await (await author.Get("/")).ReadHtml();
-        Assert.Equal("Ton mouvement « Sandbag carry » est maintenant complet : il compte dans tes cartes musculaires.", home.QuerySelector(".alert p")!.TextContent);
-        Assert.Null((await (await other.Get("/")).ReadHtml()).QuerySelector(".alert"));
+        Assert.Equal("Ton mouvement « Sandbag carry » est maintenant complet : il compte dans tes cartes musculaires.", home.QuerySelector(".alert:not([hidden]) p")!.TextContent);
+        Assert.Null((await (await other.Get("/")).ReadHtml()).QuerySelector(".alert:not([hidden])"));
 
         var ids = home.QuerySelectorAll("input[name=ids]").Select(i => ("ids", i.GetAttribute("value")!)).ToArray();
         var refused = await other.Post("/?handler=Seen", await other.AntiforgeryToken("/"), ids);
         Assert.Equal(HttpStatusCode.Redirect, refused.StatusCode);
-        Assert.NotNull((await (await author.Get("/")).ReadHtml()).QuerySelector(".alert"));
+        Assert.NotNull((await (await author.Get("/")).ReadHtml()).QuerySelector(".alert:not([hidden])"));
 
         var seen = await author.Post("/?handler=Seen", await author.AntiforgeryToken("/"), ids);
         Assert.Equal(HttpStatusCode.Redirect, seen.StatusCode);
-        Assert.Null((await (await author.Get("/")).ReadHtml()).QuerySelector(".alert"));
+        Assert.Null((await (await author.Get("/")).ReadHtml()).QuerySelector(".alert:not([hidden])"));
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed partial class NotificationTests
 
         var home = await (await author.Get("/")).ReadHtml();
 
-        var alert = Assert.Single(home.QuerySelectorAll(".alert"));
+        var alert = Assert.Single(home.QuerySelectorAll(".alert:not([hidden])"));
         Assert.Equal("Tes mouvements « Sandbag carry », « Yoke carry » sont maintenant complets : ils comptent dans tes cartes musculaires.", alert.QuerySelector("p")!.TextContent);
     }
 

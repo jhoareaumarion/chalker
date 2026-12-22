@@ -599,6 +599,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .alert > .icon { margin-top: 1px; color: var(--info); }
 .alert-body { min-width: 0; }
+/* An action at the end of an alert, as « Voir » on the banner of unsent sessions (#1004). */
+.alert > .btn { flex: none; align-self: center; }
 .alert-title { font-weight: 700; }
 .alert-success { background: var(--ok-bg); border-color: var(--ok); }
 .alert-success > .icon { color: var(--ok); }
@@ -1510,6 +1512,20 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .tile-nav .picker-arrow:not([hidden]) ~ .family-tiles { padding-inline: 0; scroll-padding-inline: 0; }
 .tile-nav .picker-arrow:not([hidden]) ~ .family-tiles > li { flex-basis: 100%; }
 @media (min-width: 50rem) { .tile-nav { margin-inline: 0; } .tile-nav .picker-arrow { display: none; } .tile-nav .family-tiles { grid-column: 1 / -1; } .tile-nav .picker-arrow ~ .family-tiles > li { flex-basis: auto; } }
+/* « À faire » (component, domain.md; #1004, ADR 0064 section 2): the first section of the home page, the row of the
+   family tiles with narrower cards, so that the next one peeks in at the right edge; every card the same size, as high
+   as the highest, its action at the bottom. The count and the arrows sit in the title row, shown by the script, and go
+   from 50rem, where the row is a grid. Without script the row is a list that wraps. */
+.todo-row > li { flex-basis: min(17rem, 100% - 3.5rem); }
+.todo-card { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s1); min-height: 9rem; padding: var(--s3); }
+.todo-card .item-title { margin: 0; }
+.todo-card .todo-moves { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.todo-card .todo-action { margin-top: auto; padding-top: var(--s2); display: flex; }
+.todo-card .todo-action > .btn:not(.stretched) { position: relative; z-index: 1; }
+.todo-nav { display: flex; align-items: center; gap: var(--s1); }
+.todo-nav .btn-icon[aria-disabled="true"] { opacity: 0.35; }
+@media (min-width: 50rem) { .todo-nav { display: none; } .todo-row > li { flex-basis: auto; } }
+@media (scripting: none) { .todo-row { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding: 0; } .todo-row > li { flex: 1 1 15rem; } }
 .picker-dots { grid-area: dots; margin-top: var(--s2); display: flex; justify-content: center; align-items: center; gap: var(--s3); min-height: 1rem; }
 .picker-dots i { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--family); opacity: 0.4; }
 .picker-dots i.is-shown { opacity: 1; }

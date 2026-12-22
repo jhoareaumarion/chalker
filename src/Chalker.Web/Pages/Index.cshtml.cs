@@ -9,11 +9,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages;
 
 /// <summary>
-/// My dashboard. Its Skills section has one tile per skillset: my level there and what to work on (#176). Under it, the
+/// My dashboard. « À faire » first (#1004, ADR 0064): one row of cards, what is left to do, the most useful first. Its Skills section has one tile per skillset: my level there and what to work on (#176). Under it, the
 /// tile of the muscle review (#386): the muscles to strengthen first (#388). Above them, the movements I added that the
 /// seed has completed since I last looked (#430).
 /// </summary>
-internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogue catalogue, MovementCatalogue movements, ChalkerSettings settings, TimeProvider time, BenchmarkCatalogue benchmarks, WatchCheck check, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Sessions> sessionsText) : PageModel
+internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogue catalogue, MovementCatalogue movements, ChalkerSettings settings, TimeProvider time, BenchmarkCatalogue benchmarks) : PageModel
 {
     /// <summary>A movement I added that the seed completed and I have not dismissed yet.</summary>
     public sealed record CompletedMovement(Guid Id, string Name);
@@ -33,17 +33,14 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
     public int Total => catalogue.All.Count;
 
     /// <summary>
-    /// The one session of Aujourd'hui (#610, #693), as the card of the sessions list: the earliest plan of today, else the
-    /// latest session done today without a rating, else the latest done today; null when there is none.
+    /// The session of today, the first card of « À faire » (#1004, ADR 0064; the rule of #610, #693): the earliest plan of
+    /// today, else the latest session done today without a rating, else the latest done today; null when there is none.
     /// </summary>
     public Sessions.IndexModel.Row? Shown { get; private set; }
 
     public DateOnly Day { get; private set; }
 
-    /// <summary>The watch's workout proposed to the done sessions of the cards, by session (#902).</summary>
-    public IReadOnlyDictionary<Guid, Sessions.WorkoutView> Proposals { get; private set; } = new Dictionary<Guid, Sessions.WorkoutView>();
-
-    /// <summary>En attente (#611): my done sessions of today or yesterday with no rating, newest first, as list cards; not the one shown in Aujourd'hui.</summary>
+    /// <summary>The sessions to rate (#611): my done sessions of today or yesterday with no rating, newest first; not the one of the first card.</summary>
     public IReadOnlyList<Sessions.IndexModel.Row> ToRate { get; private set; } = [];
 
     /// <summary>The PR offers waiting (ADR 0045); #614 reads the same count.</summary>
@@ -52,8 +49,8 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
     /// <summary>My plans of a past day, still to validate, newest first.</summary>
     public IReadOnlyList<Sessions.IndexModel.Row> PastPlans { get; private set; } = [];
 
-    /// <summary>Whether the server has something waiting; the outbox line is the script's (it is on the phone).</summary>
-    public bool HasPending => ToRate.Count > 0 || Offers > 0 || PastPlans.Count > 0;
+    /// <summary>How many cards « À faire » holds: the arrows and the count show from two.</summary>
+    public int Cards => (Shown is null ? 0 : 1) + ToRate.Count + PastPlans.Count + (Offers > 0 ? 1 : 0);
 
     /// <summary>Whether I have a plan today, shown or not: a lift is not offered for a retest then (#614).</summary>
     public bool PlansAreToday { get; private set; }
@@ -129,7 +126,6 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         Shown = rows.Take(first).SingleOrDefault();
         ToRate = [.. rows.Skip(first).Take(toRate.Count)];
         PastPlans = [.. rows.Skip(first + toRate.Count)];
-        Proposals = await Sessions.IndexModel.ProposalsFor(db, clock, sessionsText, check, me!.Value, [.. rows.Take(first + toRate.Count)]);
         Offers = await Prs.OffersModel.Count(db);
         RecentPrs = await LoadRecentPrs();
         await LoadPrsToTry();
