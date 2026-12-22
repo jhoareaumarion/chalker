@@ -7,10 +7,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Chalker.Web.Pages.Trends;
 
 /// <summary>
-/// « Tendances » (#911, ADR 0061 section 6, mockup #910): the weekly session load against the mean of the 4 weeks
-/// before, with the week's sessions without load; with a watch app connected, the weekly cardio dose of the linked
-/// workouts, the nights' 7-day gaps over the weekly load, and the sleep of the last weeks. Without a watch app, the load
-/// alone, and nothing about watches. Weeks run Monday to Sunday in the athlete's zone. Only the athlete's own sessions,
+/// « Tendances » (#911, ADR 0061 section 6, mockup #910): the session load of the last 7 days (#1012, ADR 0064 section 5) against the
+/// mean of the 4 blocks of 7 days before, with the sessions of the last 7 days without load; with a watch app connected, the cardio dose of the last 7 days of the linked
+/// workouts, the nights' 7-day gaps over the load, and the sleep of the last weeks. Without a watch app, the load
+/// alone, and nothing about watches. The sleep runs by weeks, Monday to Sunday in the athlete's zone. Only the athlete's own sessions,
 /// workouts and nights are read (ADR 0005); nothing is stored.
 /// </summary>
 internal sealed class TrendsModel(ChalkerDbContext db, Clock clock) : PageModel

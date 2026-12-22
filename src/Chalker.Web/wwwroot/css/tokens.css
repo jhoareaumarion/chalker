@@ -44,6 +44,8 @@
   --sleep-soft: #d9d2f2;    /* ... and the filled part of its mini scale */
   --hrv: #9a2f6b;           /* HRV, plum: no other measure uses these two hues */
   --hrv-soft: #f1d6e5;
+  --load: #a8650a;          /* the session load (#1012, ADR 0064): amber, warm like effort, none of the alarm hues; the last 7 days ... */
+  --load-soft: #f3e1c2;     /* ... and the blocks of 7 days before */
   --skip: #8a3b00;           /* skip a set of a run (#298): edge and icon */
   --skip-bg: #ffe6d1;
   --focus: #0b57d0;         /* focus ring */
@@ -210,6 +212,8 @@
     --sleep-soft: #3b3366;
     --hrv: #ec8fc0;
     --hrv-soft: #5a2c46;
+    --load: #d9963a;
+    --load-soft: #4d3a1c;
     --skip: #ffb27a;           /* skip a set of a run (#298): edge and icon */
     --skip-bg: #43260f;
     --focus: #8fc7ff;

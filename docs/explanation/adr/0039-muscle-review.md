@@ -1,6 +1,6 @@
 # 0039. The muscle review: a priority from the volume and the fatigue of each muscle
 
-- Status: accepted by the owner on 2026-12-15: the rules on 2026-12-14, the screens when the owner validated the [mockup](../../ui-design/mockups/home-muscle-review.html) on 2026-12-15.
+- Status: accepted by the owner on 2026-12-15: the rules on 2026-12-14, the screens when the owner validated the [mockup](../../ui-design/mockups/home-muscle-review.html) on 2026-12-15.; the tile on the home page superseded by [0064](0064-home-page-in-three-sections.md) on 2026-12-22 (a line « Muscles » in « Progression »)
 - Date: 2026-12-15
 - Issues: #383, #384, #385, #386, #387, #388, #400
 - Amends: in [0036](0036-estimated-muscle-fatigue.md), the "Fatigue estimée" map of the home page, which moves to the detail view

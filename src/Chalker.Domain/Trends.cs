@@ -4,20 +4,20 @@ namespace Chalker.Domain;
 public sealed record TrendSession(DateOnly PerformedOn, int? Load, int? CardioDose);
 
 /// <summary>
-/// A week, Monday to Sunday: the sum of its session loads, how many of its done sessions have no load, and the sum of
-/// the cardio doses of its linked workouts with zones (null when none has one).
+/// A block of 7 days, <see cref="Start"/> to six days after: the sum of its session loads, how many of its done sessions
+/// have no load, and the sum of the cardio doses of its linked workouts with zones (null when none has one).
 /// </summary>
-public sealed record WeekLoad(DateOnly Monday, int Load, int Unloaded, int? CardioDose);
+public sealed record LoadBlock(DateOnly Start, int Load, int Unloaded, int? CardioDose);
 
 /// <summary>
-/// The weekly loads of the chart, oldest first, this week last; <see cref="Mean"/>, the mean of the
-/// <see cref="Trends.MeanWeeks"/> weeks before this one, null before there are so many full weeks of sessions.
+/// The loads of the chart's blocks of 7 days, oldest first, the last 7 days (today included) last; <see cref="Mean"/>,
+/// the mean of the <see cref="Trends.MeanBlocks"/> blocks before it, null before the history goes back so far.
 /// </summary>
-public sealed record LoadTrend(IReadOnlyList<WeekLoad> Weeks, double? Mean)
+public sealed record LoadTrend(IReadOnlyList<LoadBlock> Blocks, double? Mean)
 {
-    public WeekLoad Current => Weeks[^1];
+    public LoadBlock Current => Blocks[^1];
 
-    /// <summary>This week against the mean, as a fraction (0.4 for +40 %); null without a mean, or a mean of 0.</summary>
+    /// <summary>The last 7 days against the mean, as a fraction (0.4 for +40 %); null without a mean, or a mean of 0.</summary>
     public double? Gap => Mean is > 0 and var mean ? (Current.Load / mean) - 1 : null;
 }
 
@@ -31,17 +31,17 @@ public sealed record NightGaps(DateOnly Day, double? Rmssd, double? HeartRate);
 public sealed record SleepWeek(DateOnly Monday, int MeanSeconds, int BedtimeMinutes, int SpreadMinutes);
 
 /// <summary>
-/// Trends over weeks (#911, ADR 0061 section 6): the weekly load against the mean of the weeks before, with no
-/// threshold, no risk and no label; the cardio dose beside it; the nights' 7-day gaps; the sleep's mean and regularity.
-/// Weeks run Monday to Sunday in the athlete's zone. Worked out on each view, never stored.
+/// Trends (#911, ADR 0061 section 6, ADR 0064 section 5): the load of the last 7 days against the mean of the 4 blocks
+/// of 7 days before, with no threshold, no risk and no label (#1012); the cardio dose beside it; the nights' 7-day gaps;
+/// the sleep's mean and regularity by week, Monday to Sunday in the athlete's zone. Worked out on each view, never stored.
 /// </summary>
 public static class Trends
 {
-    /// <summary>The weeks drawn, this one included.</summary>
-    public const int Weeks = 8;
+    /// <summary>The blocks of 7 days drawn, the last 7 days included.</summary>
+    public const int Blocks = 8;
 
-    /// <summary>The weeks before this one whose mean this week is compared with.</summary>
-    public const int MeanWeeks = 4;
+    /// <summary>The blocks before the last 7 days whose mean they are compared with.</summary>
+    public const int MeanBlocks = 4;
 
     /// <summary>The weeks of sleep listed, last week included.</summary>
     public const int SleepWeeks = 4;
@@ -52,28 +52,27 @@ public static class Trends
     /// <summary>The Monday of the week of <paramref name="day"/>.</summary>
     public static DateOnly MondayOf(DateOnly day) => Regularity.MondayOf(day);
 
-    /// <summary>The first day the chart covers: the Monday <see cref="Weeks"/> − 1 weeks before this one.</summary>
-    public static DateOnly FirstDay(DateOnly today) => MondayOf(today).AddDays(-7 * (Weeks - 1));
+    /// <summary>The first day the chart covers: <see cref="Blocks"/> blocks of 7 days end today.</summary>
+    public static DateOnly FirstDay(DateOnly today) => today.AddDays(-7 * Blocks + 1);
 
     /// <summary>
-    /// The weekly loads of the done sessions up to <paramref name="today"/>. The mean of the <see cref="MeanWeeks"/>
-    /// weeks before this one is given once the first done session, <paramref name="firstDone"/>, is on or before the
-    /// first of them: they are all weeks of the athlete's history, a week without sessions counting as 0.
+    /// The loads of the done sessions up to <paramref name="today"/>, by blocks of 7 days ending today. The mean of the
+    /// <see cref="MeanBlocks"/> blocks before the last one is given once the first done session, <paramref name="firstDone"/>,
+    /// is on or before the first of them: they are all days of the athlete's history, a block without sessions counting as 0.
     /// </summary>
     public static LoadTrend Load(IEnumerable<TrendSession> sessions, DateOnly today, DateOnly? firstDone)
     {
-        var monday = MondayOf(today);
-        var byWeek = sessions.Where(s => s.PerformedOn <= today && s.PerformedOn >= FirstDay(today)).ToLookup(s => MondayOf(s.PerformedOn));
-        var weeks = Enumerable.Range(0, Weeks).Select(i =>
+        var first = FirstDay(today);
+        var byBlock = sessions.Where(s => s.PerformedOn <= today && s.PerformedOn >= first).ToLookup(s => (s.PerformedOn.DayNumber - first.DayNumber) / 7);
+        var blocks = Enumerable.Range(0, Blocks).Select(i =>
         {
-            var start = FirstDay(today).AddDays(7 * i);
-            var week = byWeek[start].ToList();
-            var doses = week.Select(s => s.CardioDose).OfType<int>().ToList();
-            return new WeekLoad(start, week.Sum(s => s.Load ?? 0), week.Count(s => s.Load is null), doses.Count > 0 ? doses.Sum() : null);
+            var block = byBlock[i].ToList();
+            var doses = block.Select(s => s.CardioDose).OfType<int>().ToList();
+            return new LoadBlock(first.AddDays(7 * i), block.Sum(s => s.Load ?? 0), block.Count(s => s.Load is null), doses.Count > 0 ? doses.Sum() : null);
         }).ToList();
-        var before = monday.AddDays(-7 * MeanWeeks);
-        double? mean = firstDone is { } first && first <= before ? weeks.Skip(Weeks - 1 - MeanWeeks).Take(MeanWeeks).Average(w => w.Load) : null;
-        return new LoadTrend(weeks, mean);
+        var before = blocks[Blocks - 1 - MeanBlocks].Start;
+        double? mean = firstDone is { } done && done <= before ? blocks.Skip(Blocks - 1 - MeanBlocks).Take(MeanBlocks).Average(b => b.Load) : null;
+        return new LoadTrend(blocks, mean);
     }
 
     /// <summary>

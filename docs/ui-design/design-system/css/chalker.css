@@ -2271,8 +2271,8 @@ select.set-edit-n { width: 4.5rem; }
 /* « Tendances » (#911, ADR 0061 section 6, mockup #910). The weekly load as bars; the week in progress outlined and
    dashed; the mean of the 4 weeks before as a dashed reference, never a limit; under the nights' lines, the same bars,
    faint, and 0 % a little stronger than the other lines. The weeks of sleep: a name, then the figures on one line. */
-.tr-bar { fill: var(--ink-2); }
-.tr-bar-now { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.tr-bar { fill: var(--load-soft); }
+.tr-bar-now { fill: var(--load); }
 .tr-bar-faint { fill: var(--line-soft); }
 .tr-mean { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 3; }
 .tr-zero { stroke: var(--line); }

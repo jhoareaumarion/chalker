@@ -3823,10 +3823,10 @@
     <value>Sommeil</value>
   </data>
   <data name="Trends.Load.Title" xml:space="preserve">
-    <value>Charge par semaine</value>
+    <value>Charge sur 7 jours</value>
   </data>
-  <data name="Trends.ThisWeek" xml:space="preserve">
-    <value>Cette semaine, du {0} au {1}</value>
+  <data name="Trends.Last7" xml:space="preserve">
+    <value>7 derniers jours, du {0} au {1}</value>
   </data>
   <data name="Trends.Load" xml:space="preserve">
     <value>Charge</value>
@@ -3838,43 +3838,43 @@
     <value>avec la montre</value>
   </data>
   <data name="Trends.Gap" xml:space="preserve">
-    <value>par rapport à ta moyenne sur 4 semaines ({0} UA).</value>
+    <value>par rapport aux 4 semaines d’avant ({0} UA en moyenne).</value>
   </data>
   <data name="Trends.NoMean" xml:space="preserve">
-    <value>Pas encore 4 semaines avant celle-ci pour comparer.</value>
+    <value>Pas encore 4 semaines avant ces 7 jours pour comparer.</value>
   </data>
   <data name="Trends.Unloaded.One" xml:space="preserve">
-    <value>1 séance de la semaine sans charge (sans RPE ou sans durée).</value>
+    <value>1 séance des 7 derniers jours sans charge (sans RPE ou sans durée).</value>
   </data>
   <data name="Trends.Unloaded.Many" xml:space="preserve">
-    <value>{0} séances de la semaine sans charge (sans RPE ou sans durée).</value>
+    <value>{0} séances des 7 derniers jours sans charge (sans RPE ou sans durée).</value>
   </data>
   <data name="Trends.NoLoad" xml:space="preserve">
-    <value>Aucune séance avec une charge sur ces 8 semaines.</value>
+    <value>Aucune séance avec une charge sur ces 56 jours.</value>
   </data>
   <data name="Trends.Legend.Week" xml:space="preserve">
-    <value>Semaine (lun. – dim.)</value>
+    <value>7 jours</value>
   </data>
   <data name="Trends.Legend.Now" xml:space="preserve">
-    <value>Cette semaine, en cours</value>
+    <value>7 derniers jours</value>
   </data>
   <data name="Trends.Legend.Mean" xml:space="preserve">
     <value>Moyenne des 4 semaines d’avant</value>
   </data>
   <data name="Trends.Legend.Load" xml:space="preserve">
-    <value>Charge par semaine</value>
+    <value>Charge sur 7 jours</value>
   </data>
   <data name="Trends.Load.Hint" xml:space="preserve">
     <value>La charge d’une séance : ton RPE × sa durée en minutes.</value>
   </data>
-  <data name="Trends.Chart.Week" xml:space="preserve">
-    <value>Semaine du {0} : {1} UA</value>
+  <data name="Trends.Chart.Block" xml:space="preserve">
+    <value>Du {0} au {1} : {2} UA</value>
   </data>
   <data name="Trends.Chart.Now" xml:space="preserve">
-    <value>Cette semaine : {0} UA</value>
+    <value>7 derniers jours : {0} UA</value>
   </data>
   <data name="Trends.Chart.Load" xml:space="preserve">
-    <value>Charge par semaine, du {0} à cette semaine : de {1} à {2} UA.</value>
+    <value>Charge par blocs de 7 jours, du {0} aux 7 derniers jours : de {1} à {2} UA.</value>
   </data>
   <data name="Trends.Nights.Title" xml:space="preserve">
     <value>Nuits</value>

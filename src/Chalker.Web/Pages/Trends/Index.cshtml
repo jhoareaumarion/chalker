@@ -6,16 +6,16 @@
     ViewData["Title"] = T["Trends.Title"].Value;
     ViewData["Nav"] = "home";
     var load = Model.Load;
-    var week = load.Current;
+    var block = load.Current;
     var lastMonday = Chalker.Domain.Trends.MondayOf(Model.Today).AddDays(-7);
     var sleep = Model.Sleep.Count > 0 ? Model.Sleep[0] : null;
     var anchors = Model.Nights is not null || sleep is not null;
 
-    // « lun. 21 » to « dim. 27 déc. », the month on the Monday too when it differs.
-    (string From, string To) Range(DateOnly monday)
+    // « lun. 21 » to « dim. 27 déc. » from a first day, the month on it too when it differs.
+    (string From, string To) Range(DateOnly first)
     {
-        var sunday = monday.AddDays(6);
-        return (monday.ToString(monday.Month == sunday.Month ? "ddd d" : "ddd d MMM", CultureInfo.CurrentCulture), sunday.ToString("ddd d MMM", CultureInfo.CurrentCulture));
+        var last = first.AddDays(6);
+        return (first.ToString(first.Month == last.Month ? "ddd d" : "ddd d MMM", CultureInfo.CurrentCulture), last.ToString("ddd d MMM", CultureInfo.CurrentCulture));
     }
 
     string Hours(int seconds)
@@ -37,9 +37,9 @@
 <nav class="anchor-bar" aria-label="@T["Trends.Sections"]" data-anchor-bar><ul><li><a href="#charge">@T["Trends.Section.Load"]</a></li>@if (Model.Nights is not null) {<li><a href="#nuits">@T["Trends.Section.Nights"]</a></li>}@if (sleep is not null) {<li><a href="#sommeil">@T["Trends.Section.Sleep"]</a></li>}</ul></nav>
 }
 <section class="card stack-sm anchor-target" id="charge" aria-labelledby="charge-h"><h2 class="part-label" id="charge-h"><span class="part-kind">@T["Trends.Load.Title"]</span></h2>
-@{ var now = Range(week.Monday); }
-<p class="muted small">@T["Trends.ThisWeek", now.From, now.To]</p>
-<dl class="watch-figures"><div><dt>@T["Trends.Load"]</dt><dd><span class="watch-big num">@TrendCharts.Whole(week.Load)</span>@T["Effort.Load.Unit"]</dd></div>@if (week.CardioDose is { } dose)
+@{ var now = Range(block.Start); }
+<p class="muted small">@T["Trends.Last7", now.From, now.To]</p>
+<dl class="watch-figures"><div><dt>@T["Trends.Load"]</dt><dd><span class="watch-big num">@TrendCharts.Whole(block.Load)</span>@T["Effort.Load.Unit"]</dd></div>@if (block.CardioDose is { } dose)
 {<div><dt>@T["Trends.Dose"]</dt><dd><span class="watch-big num">@TrendCharts.Whole(dose)</span></dd><dd class="hint">@T["Trends.Dose.Hint"]</dd></div>}</dl>
 @if (load.Gap is { } gap)
 {
@@ -49,11 +49,11 @@ else if (load.Mean is null)
 {
 <p>@T["Trends.NoMean"]</p>
 }
-@if (week.Unloaded > 0)
+@if (block.Unloaded > 0)
 {
-<p class="muted small">@(week.Unloaded == 1 ? T["Trends.Unloaded.One"] : T["Trends.Unloaded.Many", week.Unloaded])</p>
+<p class="muted small">@(block.Unloaded == 1 ? T["Trends.Unloaded.One"] : T["Trends.Unloaded.Many", block.Unloaded])</p>
 }
-@if (load.Weeks.Any(w => w.Load > 0))
+@if (load.Blocks.Any(w => w.Load > 0))
 {
 @TrendCharts.Load(load, T)
 <ul class="lc-legend"><li><svg class="lc-key" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect class="tr-bar" x="3" y="3" width="10" height="12" rx="2"/></svg>@T["Trends.Legend.Week"]</li><li><svg class="lc-key" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect class="tr-bar tr-bar-now" x="3" y="3" width="10" height="12" rx="2"/></svg>@T["Trends.Legend.Now"]</li>@if (load.Mean is not null) {<li><svg class="lc-key" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="tr-mean" d="M1 8H15"/></svg>@T["Trends.Legend.Mean"]</li>}</ul>
