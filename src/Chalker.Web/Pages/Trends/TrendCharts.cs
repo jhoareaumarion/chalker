@@ -9,22 +9,22 @@ namespace Chalker.Web.Pages.Trends;
 
 /// <summary>
 /// The charts of « Tendances » (#911, ADR 0061 section 6), drawn as SVG by the server in the style of the PR chart
-/// (<c>.load-chart</c>; no script, no library: ADR 0002). The weekly load as bars, this week in progress outlined and
-/// dashed, the mean of the 4 weeks before as a dashed reference over them, never a limit, and no colour for a rise or a
+/// (<c>.load-chart</c>; no script, no library: ADR 0002). The load of the blocks of 7 days as bars, the last 7 days in the full hue
+/// and the blocks before soft (#1012), the mean of the 4 blocks before as a dashed reference over them, never a limit, and no colour for a rise or a
 /// fall. The nights' gaps as two lines over the same bars, faint.
 /// </summary>
 internal static class TrendCharts
 {
     private const double Left = 34, Right = 272, Top = 10, Bottom = 116;
 
-    private const double Slot = (Right - Left) / Domain.Trends.Weeks, BarWidth = 18.4;
+    private const double Slot = (Right - Left) / Domain.Trends.Blocks, BarWidth = 18.4;
 
-    /// <summary>The weekly load: bars, the mean line once there is a mean, a date under every other week.</summary>
+    /// <summary>The load of the blocks of 7 days: bars, the mean line once there is a mean, a date under every other block.</summary>
     public static IHtmlContent Load(LoadTrend trend, IStringLocalizer text)
     {
         var top = LoadTop(trend);
-        var weeks = trend.Weeks;
-        var svg = Open(text["Trends.Chart.Load", Day(weeks[0].Monday), Whole(weeks.Min(w => w.Load)), Whole(weeks.Max(w => w.Load))]);
+        var blocks = trend.Blocks;
+        var svg = Open(text["Trends.Chart.Load", Day(blocks[0].Start), Whole(blocks.Min(w => w.Load)), Whole(blocks.Max(w => w.Load))]);
         var step = top.Step;
         for (var load = 0; load <= top.Max; load += step)
         {
@@ -36,7 +36,7 @@ internal static class TrendCharts
         if (trend.Mean is { } mean)
         {
             var y = Y(mean, top.Max);
-            svg.Append(CultureInfo.InvariantCulture, $"""<line class="tr-mean" x1="{N(Left + (Slot * (Domain.Trends.Weeks - 1 - Domain.Trends.MeanWeeks)) + 2)}" x2="{N(Left + (Slot * (Domain.Trends.Weeks - 1)) - 2)}" y1="{N(y)}" y2="{N(y)}"/>""");
+            svg.Append(CultureInfo.InvariantCulture, $"""<line class="tr-mean" x1="{N(Left + (Slot * (Domain.Trends.Blocks - 1 - Domain.Trends.MeanBlocks)) + 2)}" x2="{N(Left + (Slot * (Domain.Trends.Blocks - 1)) - 2)}" y1="{N(y)}" y2="{N(y)}"/>""");
         }
 
         Dates(svg, trend);
@@ -45,7 +45,7 @@ internal static class TrendCharts
 
     /// <summary>
     /// The 7-night gaps of the RMSSD and of the heart rate, one point a day, broken where the bands are not active, over
-    /// the weekly load in faint bars; today's RMSSD marked.
+    /// the load in faint bars; today's RMSSD marked.
     /// </summary>
     public static IHtmlContent Nights(IReadOnlyList<NightGaps> points, LoadTrend trend, IStringLocalizer text)
     {
@@ -102,7 +102,7 @@ internal static class TrendCharts
     /// <summary>The top of the load's scale, in whole ticks of 1, 2, 2.5 or 5 × 10ⁿ, four at most.</summary>
     private static (int Max, int Step) LoadTop(LoadTrend trend)
     {
-        var highest = Math.Max(trend.Weeks.Max(w => w.Load), trend.Mean ?? 0);
+        var highest = Math.Max(trend.Blocks.Max(w => w.Load), trend.Mean ?? 0);
         for (var power = 1; ; power *= 10)
         {
             foreach (var step in new[] { power, 2 * power, (5 * power) / 2, 5 * power }.Where(s => s > 0))
@@ -120,23 +120,23 @@ internal static class TrendCharts
 
     private static void Bars(StringBuilder svg, LoadTrend trend, int max, bool faint, IStringLocalizer text)
     {
-        for (var i = 0; i < trend.Weeks.Count; i++)
+        for (var i = 0; i < trend.Blocks.Count; i++)
         {
-            var week = trend.Weeks[i];
-            var now = i == trend.Weeks.Count - 1;
-            var y = Y(week.Load, max);
+            var block = trend.Blocks[i];
+            var now = !faint && i == trend.Blocks.Count - 1;
+            var y = Y(block.Load, max);
             var kind = (faint ? " tr-bar-faint" : "") + (now ? " tr-bar-now" : "");
-            var title = now ? text["Trends.Chart.Now", Whole(week.Load)] : text["Trends.Chart.Week", Day(week.Monday), Whole(week.Load)];
+            var title = now ? text["Trends.Chart.Now", Whole(block.Load)] : text["Trends.Chart.Block", Day(block.Start), Day(block.Start.AddDays(6)), Whole(block.Load)];
             svg.Append(CultureInfo.InvariantCulture, $"""<rect class="tr-bar{kind}" x="{N(Left + (i * Slot) + ((Slot - BarWidth) / 2))}" y="{N(y)}" width="{N(BarWidth)}" height="{N(Bottom - y)}" rx="2"><title>{Attr(title)}</title></rect>""");
         }
     }
 
-    // The Monday of every other week, from the first.
+    // The first day of every other block, from the first.
     private static void Dates(StringBuilder svg, LoadTrend trend)
     {
-        for (var i = 0; i < trend.Weeks.Count; i += 2)
+        for (var i = 0; i < trend.Blocks.Count; i += 2)
         {
-            svg.Append(CultureInfo.InvariantCulture, $"""<text class="lc-tick" x="{N(Left + ((i + 0.5) * Slot))}" y="133" text-anchor="middle">{Attr(Day(trend.Weeks[i].Monday))}</text>""");
+            svg.Append(CultureInfo.InvariantCulture, $"""<text class="lc-tick" x="{N(Left + ((i + 0.5) * Slot))}" y="133" text-anchor="middle">{Attr(Day(trend.Blocks[i].Start))}</text>""");
         }
     }
 

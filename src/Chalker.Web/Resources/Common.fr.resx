@@ -271,10 +271,10 @@
     <value>Voir les tendances</value>
   </data>
   <data name="Home.Trends.Load" xml:space="preserve">
-    <value>Charge de la semaine</value>
+    <value>Charge sur 7 jours</value>
   </data>
   <data name="Home.Trends.Load.Gap" xml:space="preserve">
-    <value>, {0} par rapport à ta moyenne sur 4 semaines</value>
+    <value>, {0} par rapport aux 4 semaines d’avant</value>
   </data>
   <data name="Home.Trends.Rmssd" xml:space="preserve">
     <value>VFC de nuit</value>

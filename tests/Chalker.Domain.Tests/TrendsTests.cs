@@ -1,48 +1,79 @@
 namespace Chalker.Domain.Tests;
 
-// #911, ADR 0061 section 6: the weekly load against the 4 weeks before, the nights' gaps and the sleep's regularity.
+// #911, ADR 0061 section 6, #1012, ADR 0064 section 5: the load of the last 7 days against the 4 blocks of 7 days before, the nights' gaps and the sleep's regularity.
 public class TrendsTests
 {
-    // A Tuesday: this week runs from Monday 21 to Sunday 27 December.
+    // A Tuesday: the last 7 days run from Wednesday 16 to Tuesday 22 December.
     private static readonly DateOnly Today = new(2026, 12, 22);
 
     private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
 
     [Fact]
-    public void Weeks_run_Monday_to_Sunday_and_this_week_is_compared_with_the_mean_of_the_four_before()
+    public void The_last_7_days_today_included_are_compared_with_the_mean_of_the_four_blocks_of_7_days_before()
     {
         var sessions = new List<TrendSession>
         {
-            new(new(2026, 12, 21), 400, 120),
+            // The last 7 days: the first day, a Wednesday, and today.
+            new(new(2026, 12, 16), 400, 120),
             new(new(2026, 12, 22), 200, null),
             new(new(2026, 12, 22), null, null),
-            // Sunday: the week before.
-            new(new(2026, 12, 20), 500, null),
-            new(new(2026, 12, 14), 300, null),
-            new(new(2026, 12, 8), 400, null),
-            // Four weeks before this one: the last week of the mean.
-            new(new(2026, 11, 23), 400, null),
-            // A plan of tomorrow is not done.
+            // The block before: the Wednesday 9 to the Tuesday 15.
+            new(new(2026, 12, 15), 500, null),
+            new(new(2026, 12, 9), 300, null),
+            // Two blocks before, none the one after, then the fourth before: the Wednesday 18 to the Tuesday 24 November.
+            new(new(2026, 12, 2), 400, null),
+            new(new(2026, 11, 18), 400, null),
+            // Before the chart, and a plan of tomorrow: neither counts.
+            new(new(2026, 10, 27), 900, null),
             new(new(2026, 12, 23), 900, null),
         };
 
-        var trend = Trends.Load(sessions, Today, firstDone: new(2026, 11, 2));
+        var trend = Trends.Load(sessions, Today, firstDone: new(2026, 10, 27));
 
-        Assert.Equal(Trends.Weeks, trend.Weeks.Count);
-        Assert.Equal(new DateOnly(2026, 11, 2), trend.Weeks[0].Monday);
-        Assert.Equal(new WeekLoad(new(2026, 12, 21), 600, 1, 120), trend.Current);
-        Assert.Equal([400, 0, 400, 800], trend.Weeks.Skip(3).Take(4).Select(w => w.Load));
+        Assert.Equal(Trends.Blocks, trend.Blocks.Count);
+        Assert.Equal(new DateOnly(2026, 10, 28), trend.Blocks[0].Start);
+        Assert.Equal(new LoadBlock(new(2026, 12, 16), 600, 1, 120), trend.Current);
+        Assert.Equal([400, 0, 400, 800], trend.Blocks.Skip(3).Take(4).Select(b => b.Load));
         Assert.Equal(400, trend.Mean);
         Assert.Equal(0.5, trend.Gap);
     }
 
-    [Fact]
-    public void Before_four_full_weeks_of_sessions_there_is_no_mean_and_a_mean_of_0_gives_no_gap()
+    [Theory]
+    [InlineData(2026, 12, 21)] // a Monday
+    [InlineData(2026, 12, 27)] // a Sunday
+    public void The_blocks_end_today_whatever_the_day_of_the_week(int year, int month, int day)
     {
-        var sessions = new List<TrendSession> { new(new(2026, 12, 21), 400, null) };
+        var today = new DateOnly(year, month, day);
+        var sessions = new List<TrendSession> { new(today, 300, null), new(today.AddDays(-6), 100, null), new(today.AddDays(-7), 700, null) };
 
-        Assert.Null(Trends.Load(sessions, Today, firstDone: new(2026, 11, 24)).Mean);
-        var empty = Trends.Load(sessions, Today, firstDone: new(2026, 11, 23));
+        var trend = Trends.Load(sessions, today, firstDone: today.AddDays(-50));
+
+        Assert.Equal(today.AddDays(-6), trend.Current.Start);
+        Assert.Equal(400, trend.Current.Load);
+        Assert.Equal(700, trend.Blocks[^2].Load);
+        Assert.Equal(today.AddDays(-55), Trends.FirstDay(today));
+    }
+
+    [Fact]
+    public void A_block_without_a_session_counts_0_in_the_mean()
+    {
+        var sessions = new List<TrendSession> { new(Today.AddDays(-30), 800, null), new(Today, 100, null) };
+
+        var trend = Trends.Load(sessions, Today, firstDone: Today.AddDays(-34));
+
+        Assert.Equal([800, 0, 0, 0], trend.Blocks.Skip(3).Take(4).Select(b => b.Load));
+        Assert.Equal(200, trend.Mean);
+        Assert.Equal(-0.5, trend.Gap);
+    }
+
+    [Fact]
+    public void Before_four_blocks_of_history_there_is_no_mean_and_a_mean_of_0_gives_no_gap()
+    {
+        var sessions = new List<TrendSession> { new(Today, 400, null) };
+
+        // The first block of the mean starts 34 days before today.
+        Assert.Null(Trends.Load(sessions, Today, firstDone: Today.AddDays(-33)).Mean);
+        var empty = Trends.Load(sessions, Today, firstDone: Today.AddDays(-34));
         Assert.Equal(0, empty.Mean);
         Assert.Null(empty.Gap);
         Assert.Null(empty.Current.CardioDose);
@@ -55,7 +86,7 @@ public class TrendsTests
 
         var points = Trends.Nights(nights, Today);
 
-        Assert.Equal(51, points.Count);
+        Assert.Equal(56, points.Count);
         Assert.Equal((Trends.FirstDay(Today), Today), (points[0].Day, points[^1].Day));
         // The 14th night of baseline arrives 9 days ago.
         Assert.Equal(points.Select(p => p.Day >= Today.AddDays(-9)), points.Select(p => p.Rmssd is not null));
