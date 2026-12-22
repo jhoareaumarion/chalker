@@ -906,6 +906,24 @@
   <data name="Try.Possibly" xml:space="preserve">
     <value>, possible</value>
   </data>
+  <data name="Try.Page.Intro" xml:space="preserve">
+    <value>Tes séries récentes annoncent mieux que ton PR, le plus grand gain en premier. Une estimation, à confirmer par une tentative.</value>
+  </data>
+  <data name="Try.Page.IgnoreLabel" xml:space="preserve">
+    <value>Ignorer les PR à tenter de {0}</value>
+  </data>
+  <data name="Try.Page.Retest.Title" xml:space="preserve">
+    <value>À retester</value>
+  </data>
+  <data name="Try.Page.Retest.Intro" xml:space="preserve">
+    <value>Un PR d’au moins 12 semaines sur un lift travaillé depuis : de quoi faire mieux.</value>
+  </data>
+  <data name="Try.Page.Retest.Pr" xml:space="preserve">
+    <value>{0} · {1}&#160;kg</value>
+  </data>
+  <data name="Try.Page.Retest.Age" xml:space="preserve">
+    <value>Il y a {0} mois, travaillé depuis.</value>
+  </data>
   <data name="Try.Saved.Title" xml:space="preserve">
     <value>Nouveau PR à tenter : {0}</value>
   </data>

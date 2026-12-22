@@ -54,8 +54,7 @@ public class HomePrsToTryTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("+9\u202f%", Text(tile, ".prog-gain"));
         var more = tile.QuerySelector(".prog-foot a.text-link")!;
         Assert.Equal("+ 2 autres PR à tenter", more.TextContent);
-        // #1013 builds the page « PR à tenter »; until then the PR board.
-        Assert.Equal("/prs", more.GetAttribute("href"));
+        Assert.Equal("/prs/attempts", more.GetAttribute("href"));
         var plan = tile.QuerySelector(".prog-foot a.prog-action")!;
         Assert.Equal("Prévoir", plan.TextContent.Trim());
         Assert.Equal($"/prs/session?lift={squat}&reps-{squat}=5", plan.GetAttribute("href"));

@@ -1,0 +1,56 @@
+@page "/prs/attempts"
+@model AttemptsModel
+@inject IStringLocalizer<Prs> T
+@inject IStringLocalizer<Common> Common
+@{
+    ViewData["Title"] = T["Try.Title"].Value;
+    ViewData["Nav"] = "home";
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    string Kg(decimal load) => load.ToString("0.##", culture);
+}
+@* #1013: the tile « Force » of the home page opens it; each card is the one the home page had before ADR 0064, with the gain of each rep count. *@
+<div class="stack-lg">
+<div class="back-title"><partial name="_Back" model='"/"' /><h1>@T["Try.Title"]</h1></div>
+<div class="stack-lg">
+@if (Model.Cards.Count > 0)
+{
+<section class="stack-sm" aria-labelledby="h-try" data-attempts="try">
+<h2 id="h-try" class="visually-hidden">@T["Try.Title"]</h2>
+<p class="muted small">@T["Try.Page.Intro"]</p>
+<ul class="stack-sm">
+@foreach (var card in Model.Cards)
+{
+    var line = card.Line;
+    var source = line.Source;
+    // The abbreviated month of the date may end with a dot: one full stop, not two.
+    var origin = T["Try.Source", source.Reps, Kg(source.LoadKg), T["Try.Part." + source.Part].Value, source.On.ToString(T["Try.Date"], culture)].Value;
+<li class="card stack-sm pr-try-line" data-attempts="card"><div class="row">@if (line.PictogramSlug is { } slug) { @Chalker.Web.LiftPictograms.LiftPictogram.Render(slug) }<span class="row-main"><a class="row-title" href="/lifts/@line.LiftId">@line.Name</a>
+<dl class="pr-try-counts pr-try-gains">
+@foreach (var attempt in line.Attempts)
+{
+<div><dt>@(attempt.Reps)RM</dt><dd class="num"><span class="visually-hidden">@T["Try.Current"] </span>@Kg(attempt.PrKg)&#160;@T["Unit.Kg"] <span aria-hidden="true">→</span><span class="visually-hidden">@T["Try.Possibly"] </span> <span class="tag"><span aria-hidden="true">@T["Try.Approx"]</span><span class="visually-hidden">@T["Try.Estimated"] </span>@Kg(attempt.EstimateKg)&#160;@T["Unit.Kg"]</span></dd><dd class="prog-gain num">@Common["Home.Progression.Force.Gain", Math.Round(attempt.Gain * 100, MidpointRounding.AwayFromZero).ToString("0", culture)]</dd></div>
+}
+</dl>
+<a class="muted small" href="@Chalker.Web.Pages.Sessions.IndexModel.PageUrl(source.SessionId)">@(origin.EndsWith('.') ? origin : origin + ".")</a></span></div>
+<div class="btn-row pr-try-actions">@if (card.Planned is { } plan) {<a class="btn btn-sm" href="@Chalker.Web.Pages.Sessions.IndexModel.PageUrl(plan.SessionId)"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @Common["Home.Progression.Force.Planned", plan.On.ToString(Common["Home.Progression.Force.PlannedDate"], culture)]</a>} else {<a class="btn btn-sm" href="/prs/session?lift=@line.LiftId&amp;reps-@line.LiftId=@line.Best.Reps" aria-label="@Common["Home.Progression.Force.Plan.Label", line.Name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg> @Common["Home.Progression.Force.Plan"]</a>}<form method="post" asp-page-handler="Ignore" asp-route-id="@line.LiftId"><button type="submit" class="btn btn-sm btn-ghost" aria-label="@T["Try.Page.IgnoreLabel", line.Name]">@T["Try.Ignore"]</button></form></div></li>
+}
+</ul>
+</section>
+}
+@if (Model.Retests.Count > 0)
+{
+<section class="stack-sm" aria-labelledby="h-retest" data-attempts="retest">
+<div class="title-row"><h2 id="h-retest">@T["Try.Page.Retest.Title"]</h2></div>
+<p class="muted small">@T["Try.Page.Retest.Intro"]</p>
+<ul class="stack-sm">
+@foreach (var retest in Model.Retests)
+{
+    var reps = Common["Home.Progression.Force.Reps", retest.Reps].Value;
+<li class="card stack-sm pr-try-line" data-attempts="retest-card"><div class="row">@if (retest.PictogramSlug is { } slug) { @Chalker.Web.LiftPictograms.LiftPictogram.Render(slug) }<span class="row-main"><a class="row-title" href="/lifts/@retest.LiftId">@retest.Name</a><span class="num">@T["Try.Page.Retest.Pr", reps, Kg(retest.LoadKg)]</span><span class="muted small">@T["Try.Page.Retest.Age", retest.Months]</span></span></div>
+<div class="btn-row pr-try-actions"><a class="btn btn-sm" href="/prs/session?lift=@retest.LiftId&amp;reps-@retest.LiftId=@retest.Reps" aria-label="@Common["Home.Progression.Force.Retest.Label", reps, retest.Name]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-trophy"/></svg> @Common["Home.Progression.Force.Retest"]</a></div></li>
+}
+</ul>
+</section>
+}
+</div>
+</div>
