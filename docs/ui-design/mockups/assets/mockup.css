@@ -160,20 +160,38 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-mini { height: auto; display: block; }
 .prep-bars .prep-bar { fill: var(--sleep-soft); }
 .prep-bars .prep-bar-last { fill: var(--sleep); }
-.prep-row { grid-template-areas: "dot name val" "dot name status" ". mini mini"; row-gap: 0; }
-.prep-row .prep-dot-c { align-self: start; margin-top: 0.45em; }
-.prep-row-status { text-align: right; }
-.prep-row .prep-mini { margin-top: 4px; }
 /* #985, second pass: each night a floating bar from bedtime to wake-up on a clock scale, the usual window tinted. */
 .prep-bars .prep-grid { stroke: var(--line-soft); stroke-width: 1; }
 .prep-bars .prep-axis { fill: var(--ink-2); font-size: 9px; text-anchor: end; }
 .prep-bars .prep-day { text-anchor: middle; }
 .prep-bars .prep-usual-band { fill: var(--bg); stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 2; }
-.prep-row:has(.prep-legend) { grid-template-areas: "dot name val" "dot name status" ". mini mini" ". legend legend"; }
-.prep-legend { grid-area: legend; display: block; color: var(--ink-2); font-size: var(--text-xs, 0.8rem); margin-top: 2px; }
+.prep-legend { display: block; color: var(--ink-2); font-size: var(--text-xs, 0.8rem); margin-top: 2px; }
 .prep-swatch { display: inline-block; vertical-align: -0.1em; margin-right: 0.4em; width: 1.4em; height: 0.8em; background: var(--bg); border: 1px dashed var(--line); flex: none; }
-.prep-legend-item { display: block; }
 .prep-bars .prep-bar-time { text-anchor: middle; fill: var(--ink); font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 /* The nights' chart and its legend span the whole card, centred as a whole, its axis labels included. */
-.prep-row .prep-bars { grid-column: 1 / -1; grid-row: 3; width: 100%; max-width: 22rem; margin-inline: auto; }
-.prep-row .prep-legend { grid-column: 1 / -1; grid-row: 4; text-align: center; }
+
+/* #985, structure: the folded summary carries the conclusion and its main reason; open, « Pourquoi » lists one finding per measure, the one that decides first, then « Ce que ça change », then the method. */
+.prep-fold summary { align-items: flex-start; }
+.prep-fold summary > .icon { margin-top: 0.2em; }
+.prep-sum { display: grid; gap: 1px; }
+.prep-sum .prep-title { font-size: var(--text-lg, 1.15rem); }
+.prep-section { font-family: var(--font-display); font-weight: 700; font-size: var(--text-xs, 0.8rem); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); margin: var(--s2, 0.6rem) 0 0; }
+.prep-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3, 1rem); }
+.prep-finding { display: grid; gap: 4px; }
+.prep-finding-head { display: flex; align-items: center; gap: 0.4em; margin: 0; }
+.prep-mark { width: 1.1em; height: 1.1em; flex: none; }
+.prep-mark-ok { color: var(--ok); }
+.prep-c-hrv .prep-mark-down { color: var(--hrv); }
+.prep-c-sleep .prep-mark-down { color: var(--sleep); }
+.prep-facts-line, .prep-legend-item { display: block; }
+.prep-finding:not(.prep-drives) .prep-finding-head strong { font-weight: 600; }
+.prep-facts { margin: 0 0 0 1.5em; color: var(--ink-2); font-size: var(--text-sm, 0.9rem); }
+.prep-finding .prep-mini { margin-top: 4px; }
+.prep-finding .prep-bars { width: 100%; max-width: 22rem; margin-inline: auto; }
+.prep-finding .prep-legend { text-align: center; }
+.prep-sum > .muted { font-weight: 400; }
+.prep-reason { font-weight: 400; }
+.prep-finding .prep-mini { grid-area: auto; }
+.prep-c-hrv .prep-band { fill: var(--hrv-soft); stroke: var(--hrv); stroke-width: 1; }
+.prep-c-hrv .lc-pt { fill: var(--hrv); stroke: var(--surface); stroke-width: 1.5; }
+.prep-fold summary > .icon.prep-sum-down { color: var(--ink); }
