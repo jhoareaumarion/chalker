@@ -1,0 +1,5 @@
+/* Mockup of the reps per arm or per leg (#994). Everything else is chalker.css; to move there with #995:
+   « Ensuite » puts its detail under the name, which a longer detail would crush beside it. */
+.run-next { grid-template-columns: auto 1fr; row-gap: 0; }
+.run-next > .eyebrow { grid-row: span 2; }
+.run-next > :last-child { grid-column: 2; }
