@@ -443,6 +443,143 @@ public class WithingsSyncTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal([(null, 75m), (BodyWeight.Withings, 74.52m)], (await Weights()).OrderBy(w => w.Source).Select(w => (w.Source, w.WeightKg)));
     }
 
+    [Fact]
+    public async Task The_whole_history_is_asked_once_and_read_once_when_Open_Wearables_has_fetched_it()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var user = await Connected("athlete-a", history: false);
+        _wearables.WeighIn(user, Instant(2, 7, 0), 74.5);
+        _wearables.WeighIn(user, Instant(400, 7, 0), 80.1, fat: 14, muscle: 60);
+        _wearables.WeighIn(user, Instant(2000, 7, 0), 82.4);
+
+        // First pass: the usual 100 days, then the ask, of every day Open Wearables can fetch.
+        await Sync();
+        Assert.Equal(["GET", "POST"], _wearables.Requests.Select(r => r.Method.Method));
+        var ask = _wearables.Requests.Last();
+        Assert.Equal($"/api/v1/providers/withings/users/{user}/sync/historical?days=3650", ask.PathAndQuery);
+        Assert.Equal(StubOpenWearables.Key, ask.Key);
+        Assert.Equal([74.5m], (await Weights()).Select(w => w.WeightKg));
+        var asked = (await History()).AskedAt!.Value;
+        Assert.Equal(_app.Time.GetUtcNow(), asked, TimeSpan.FromSeconds(1));
+        Assert.Contains(_app.Logs.Lines, l => l.Contains("Withings history asked for athlete", StringComparison.Ordinal));
+
+        // Nothing recorded yet, then a fetch running: it waits, and does not ask again.
+        await Sync();
+        _wearables.History(user, "in_progress", asked.AddSeconds(5));
+        await Sync();
+        Assert.DoesNotContain(_wearables.Requests, r => r.Method == HttpMethod.Post);
+        var look = _wearables.Requests.Last();
+        Assert.StartsWith($"/api/v1/users/{user}/sync/history?scope=historical&provider=withings&since=", look.PathAndQuery, StringComparison.Ordinal);
+        Assert.Single(await Weights());
+
+        // Done: the whole range is read once, by the usual rules.
+        _wearables.HistoryRuns[user].Clear();
+        _wearables.History(user, "success", asked.AddSeconds(5));
+        await Sync();
+        var whole = _wearables.Requests.Last(r => r.PathAndQuery.Contains("/timeseries?", StringComparison.Ordinal));
+        var query = System.Web.HttpUtility.ParseQueryString(new Uri(StubOpenWearables.BaseUrl + whole.PathAndQuery).Query);
+        Assert.Equal(asked.AddDays(-3650), DateTimeOffset.Parse(query["start_time"]!, CultureInfo.InvariantCulture), TimeSpan.FromSeconds(1));
+        Assert.Equal([74.5m, 80.1m, 82.4m], (await Weights()).Select(w => w.WeightKg));
+        Assert.Equal((14m, 60m), ((await Weights())[1].FatMassKg!.Value, (await Weights())[1].MuscleMassKg!.Value));
+        Assert.NotNull((await History()).ReadAt);
+        Assert.Equal(["74,5 kg", "80,1 kg", "82,4 kg"], Loads(await Page(browser, "/profile/weight")));
+
+        // Never again: the next passes read the usual 100 days only.
+        await Sync();
+        Assert.Equal(["GET"], _wearables.Requests.Select(r => r.Method.Method));
+        Assert.DoesNotContain(_app.Logs.Lines, l => l.Contains("80.1", StringComparison.Ordinal) || l.Contains("80,1", StringComparison.Ordinal) || l.Contains("82.4", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task An_old_weigh_in_deleted_here_or_a_typed_weight_is_left_alone_by_the_history()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var user = await Connected("athlete-a");
+        var old = Instant(300, 7, 0);
+        _wearables.WeighIn(user, old, 80.1);
+        var typedDay = DateOnly.FromDateTime(Instant(500, 7, 0).ToOffset(TimeSpan.FromHours(1)).DateTime);
+        await Type(browser, "81", typedDay);
+
+        // A first history brought the weigh-in of 300 days ago; the athlete deleted it.
+        await Execute(db => db.Database.ExecuteSqlAsync($"update athletes set withings_history_asked_at = null, withings_history_read_at = null"));
+        await Sync();
+        _wearables.History(user, "success", _app.Time.GetUtcNow());
+        await Sync();
+        var weighIn = (await Weights()).Single(w => w.SourceAt == old);
+        await browser.Post($"/profile/weight/{weighIn.Id}/delete", await browser.AntiforgeryToken($"/profile/weight/{weighIn.Id}/delete"));
+
+        // A new connection brings the history in again.
+        await Execute(db => db.Database.ExecuteSqlAsync($"update athletes set withings_history_asked_at = null, withings_history_read_at = null"));
+        await Sync();
+        await Sync();
+
+        Assert.Null((await Weights()).Single(w => w.SourceAt == old).WeightKg);
+        Assert.Equal([(null, 81m), (BodyWeight.Withings, (decimal?)null)], (await Weights()).OrderBy(w => w.Source).Select(w => (w.Source, w.WeightKg)));
+    }
+
+    [Theory]
+    [InlineData("no-answer")]
+    [InlineData("failed")]
+    [InlineData("stale")]
+    [InlineData("nothing-for-a-day")]
+    public async Task A_history_Open_Wearables_could_not_fetch_is_asked_again(string failure)
+    {
+        await _app.SignedInBrowser(StubUser.Member());
+        var user = await Connected("athlete-a", history: false);
+        _wearables.WeighIn(user, Instant(400, 7, 0), 80.1);
+        if (failure == "no-answer")
+        {
+            _wearables.Faults[$"POST /api/v1/providers/withings/users/{user}/sync/historical"] = StubOpenWearables.Throw;
+        }
+
+        await Sync();
+        switch (failure)
+        {
+            case "no-answer":
+                Assert.Null((await History()).AskedAt);
+                Assert.Contains(_app.Logs.Lines, l => l.Contains("Open Wearables did not ask for the Withings history", StringComparison.Ordinal));
+                _wearables.Faults.Clear();
+                break;
+            case "nothing-for-a-day":
+                _app.Time.Advance(WithingsSync.HistoryPatience + TimeSpan.FromMinutes(1));
+                await Sync();
+                Assert.Null((await History()).AskedAt);
+                break;
+            default:
+                _wearables.History(user, failure, _app.Time.GetUtcNow());
+                await Sync();
+                Assert.Null((await History()).AskedAt);
+                Assert.Contains(_app.Logs.Lines, l => l.Contains("Withings history not fetched for athlete", StringComparison.Ordinal));
+                break;
+        }
+
+        // The next pass asks again, and the usual reading went on all along.
+        await Sync();
+        Assert.Contains(_wearables.Requests, r => r.Method == HttpMethod.Post);
+        Assert.NotNull((await History()).AskedAt);
+        Assert.Null((await History()).ReadAt);
+    }
+
+    [Fact]
+    public async Task Two_pods_ask_for_the_history_once()
+    {
+        await _app.SignedInBrowser(StubUser.Member());
+        var user = await Connected("athlete-a", history: false);
+        _wearables.Clear();
+
+        var sync = _app.Services.GetRequiredService<WithingsSync>();
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => sync.ReadAll(TestContext.Current.CancellationToken), TestContext.Current.CancellationToken)));
+
+        Assert.Single(_wearables.Requests, r => r.Method == HttpMethod.Post);
+        Assert.DoesNotContain(_app.Logs.Lines, l => l.Contains("Withings sync failed", StringComparison.Ordinal));
+    }
+
+    private async Task<(DateTimeOffset? AskedAt, DateTimeOffset? ReadAt)> History(string subject = "athlete-a")
+    {
+        var athlete = await Query(db => db.Athletes.AsNoTracking().SingleAsync(a => a.Subject == subject));
+        return (athlete.WithingsHistoryAskedAt, athlete.WithingsHistoryReadAt);
+    }
+
     /// <summary>A UTC instant <paramref name="daysAgo"/> days before now, at that time of day, to the second.</summary>
     private DateTimeOffset Instant(int daysAgo, int hour, int minute)
     {
@@ -461,12 +598,16 @@ public class WithingsSyncTests(PostgresServer postgres) : IAsyncLifetime
         await _app.Services.GetRequiredService<WithingsSync>().ReadAll(TestContext.Current.CancellationToken);
     }
 
-    /// <summary>Connects the athlete as #832 does: a user in Open Wearables, and the connection Chalker remembers.</summary>
-    private async Task<Guid> Connected(string subject)
+    /// <summary>
+    /// Connects the athlete as #832 does: a user in Open Wearables, and the connection Chalker remembers. Unless
+    /// <paramref name="history"/> is false, the history is already read (#889), so that only the usual reading is done.
+    /// </summary>
+    private async Task<Guid> Connected(string subject, bool history = true)
     {
         var user = Guid.NewGuid();
         var now = _app.Time.GetUtcNow();
-        await Execute(db => db.Database.ExecuteSqlAsync($"update athletes set wearables_user_id = {user}, withings_connected_at = {now} where subject = {subject}"));
+        DateTimeOffset? read = history ? now : null;
+        await Execute(db => db.Database.ExecuteSqlAsync($"update athletes set wearables_user_id = {user}, withings_connected_at = {now}, withings_history_asked_at = {read}, withings_history_read_at = {read} where subject = {subject}"));
         _wearables.Connections[user] = ("active", now);
         return user;
     }

@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222063923_Nights";
+    public override string LastMigrationId => "20261222083212_WithingsHistory";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -152,6 +152,14 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("WithingsConnectedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("withings_connected_at");
+
+                b.Property<DateTimeOffset?>("WithingsHistoryAskedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("withings_history_asked_at");
+
+                b.Property<DateTimeOffset?>("WithingsHistoryReadAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("withings_history_read_at");
 
                 b.HasKey("Id");
 
