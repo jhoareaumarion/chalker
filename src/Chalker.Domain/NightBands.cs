@@ -31,9 +31,15 @@ public sealed record LastNight(int Seconds, int UsualSeconds, bool IsShort);
 /// <summary>
 /// The bands of an athlete's nights on a day (ADR 0061 section 5): the nocturnal RMSSD, which the suggestion follows;
 /// the nocturnal heart rate, read beside it (null without enough nights of it); last night's sleep (null without a
-/// night today, or without enough nights before it).
+/// night today, or without enough nights before it); the provider of the nights it reads.
 /// </summary>
-public sealed record NightReading(NightBand Rmssd, NightBand? HeartRate, LastNight? Sleep, NightSuggestion Suggestion);
+public sealed record NightReading(NightBand Rmssd, NightBand? HeartRate, LastNight? Sleep, NightSuggestion Suggestion, string Provider);
+
+/// <summary>
+/// The bands are not active yet (#961): <see cref="Nights"/> is how many nights of the provider are still needed before
+/// they are, at least one; <see cref="Provider"/> is where the nights come from.
+/// </summary>
+public sealed record NightWait(int Nights, string Provider);
 
 /// <summary>
 /// Personal bands from the nights a watch recorded (#909, ADR 0061 section 5). The conventions are constants, listed
@@ -90,7 +96,28 @@ public static class NightBands
             : rmssd.Deviations < -BandSd ? NightSuggestion.Lighten
             : sleep is { IsShort: true } ? NightSuggestion.LightenWod
             : NightSuggestion.None;
-        return new NightReading(rmssd, Band(recent, baseline, n => n.MeanHeartRate, value => value), sleep, suggestion);
+        return new NightReading(rmssd, Band(recent, baseline, n => n.MeanHeartRate, value => value), sleep, suggestion, current[0].Provider);
+    }
+
+    /// <summary>
+    /// How many nights are still needed before the bands are active, when <see cref="Read"/> gives null (#961): the
+    /// recent nights short of <see cref="LeastRecent"/> plus the baseline nights short of <see cref="LeastBaseline"/>,
+    /// counted from the nights with an RMSSD. Null when there is no such night at all.
+    /// </summary>
+    public static NightWait? Wait(IEnumerable<Night> nights, DateOnly today)
+    {
+        var current = Current(nights, today).Where(n => n.MeanRmssd is not null).ToList();
+        if (current.Count == 0)
+        {
+            return null;
+        }
+
+        var recentFrom = today.AddDays(1 - RecentNights);
+        var baselineFrom = recentFrom.AddDays(-BaselineNights);
+        var recent = current.Count(n => n.WakeDate >= recentFrom);
+        var baseline = current.Count(n => n.WakeDate >= baselineFrom && n.WakeDate < recentFrom);
+        var missing = Math.Max(0, LeastRecent - recent) + Math.Max(0, LeastBaseline - baseline);
+        return missing == 0 ? null : new NightWait(missing, current[0].Provider);
     }
 
     /// <summary>

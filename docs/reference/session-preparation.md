@@ -1,6 +1,6 @@
 # Preparing a session from the nights: values
 
-The conventions behind the card « Avant ta séance » (#909, [ADR 0061](../explanation/adr/0061-polar-data-in-chalker.md) section 5): the personal bands of the nights, the suggestion read from them, and how a suggestion adjusts the session. Each value is a constant of the domain, named here; it changes by a pull request that updates this page, as the values of [ADR 0036](../explanation/adr/0036-estimated-muscle-fatigue.md) do. Changing the method needs an ADR. The research behind it is in [Polar éclaire la récupération](polar-indicators.md).
+The conventions behind the card « Avant ta séance » (#909, #961, [ADR 0061](../explanation/adr/0061-polar-data-in-chalker.md) section 5): the personal bands of the nights, the suggestion read from them, and how a suggestion adjusts the session. Each value is a constant of the domain, named here; it changes by a pull request that updates this page, as the values of [ADR 0036](../explanation/adr/0036-estimated-muscle-fatigue.md) do. Changing the method needs an ADR. The research behind it is in [Polar éclaire la récupération](polar-indicators.md).
 
 ## The bands (`NightBands`)
 
@@ -30,12 +30,14 @@ From DeBlauw 2021, below the band only:
 
 | Nights | Suggestion | Main button |
 | --- | --- | --- |
-| RMSSD within 0.5 SD of the baseline, or above it, and last night not short | None: no card | « Commencer » |
+| RMSSD within 0.5 SD of the baseline, or above it, and last night not short | None: the card is one folded line « Séance normale » | « Commencer » |
 | RMSSD 0.5 to 1 SD below | Lighten the session | « Alléger la séance » |
 | RMSSD more than 1 SD below | Active recovery | « Passer en récup active » |
 | Last night short, RMSSD not below the band | Lighten the WOD only | « Alléger le WOD » |
 
 With the RMSSD below the band, its suggestion wins over a short night.
+
+The card shows whatever the nights say once the bands are active (#961): its title says what to do, one row per measure follows (the RMSSD, then last night when known). Before the bands are active it says « Encore N nuits avant tes valeurs habituelles », `NightBands.Wait`: N is the recent nights short of `LeastRecent` plus the baseline nights short of `LeastBaseline`, counted among the nights with an RMSSD of the provider the bands read; with no such night, nothing is shown.
 
 ## The adjustment (`SessionAdjustment`)
 

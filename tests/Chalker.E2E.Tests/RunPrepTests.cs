@@ -26,12 +26,12 @@ public sealed class RunPrepTests(PostgresServer postgres)
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Faire la séance" }).ClickAsync();
         var card = page.Locator("#run-start section[aria-labelledby=prep-title]");
-        await Assertions.Expect(card.GetByRole(AriaRole.Img)).ToHaveAttributeAsync("aria-label", new Regex("^VFC de nuit, moyenne des 7 nuits"));
+        await Assertions.Expect(card.GetByRole(AriaRole.Img).First).ToHaveAttributeAsync("aria-label", new Regex("^VFC de nuit, moyenne des 7 nuits"));
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Commencer quand même" })).ToBeVisibleAsync();
         await phone.AssertNoHorizontalScroll();
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Alléger la séance" }).ClickAsync();
-        await Assertions.Expect(card).ToContainTextAsync("Séance allégée d’environ 25");
+        await Assertions.Expect(card).ToContainTextAsync("Séance allégée");
         await Assertions.Expect(page.Locator("#run-overview")).ToContainTextAsync("Devil press 20 devient → 17,5 kg");
         await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { Name = "Annuler l’ajustement" })).ToBeVisibleAsync();
         await phone.AssertNoHorizontalScroll();

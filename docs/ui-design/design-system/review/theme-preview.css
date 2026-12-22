@@ -54,6 +54,10 @@
   --warn-bg: #fff3bf;
   --info: #1d4f91;
   --info-bg: #e6ecf2;
+  --sleep: #5b45b0;
+  --sleep-soft: #d9d2f2;
+  --hrv: #9a2f6b;
+  --hrv-soft: #f1d6e5;
   --skip: #8a3b00;
   --skip-bg: #ffe6d1;
   --focus: #0b57d0;
@@ -137,6 +141,10 @@
   --warn-bg: #3d3400;
   --info: #9cc4f0;
   --info-bg: #22303b;
+  --sleep: #a898f2;
+  --sleep-soft: #3b3366;
+  --hrv: #ec8fc0;
+  --hrv-soft: #5a2c46;
   --skip: #ffb27a;
   --skip-bg: #43260f;
   --focus: #8fc7ff;
