@@ -40,6 +40,10 @@
   --warn-bg: #fff3bf;
   --info: #1d4f91;
   --info-bg: #e6ecf2;
+  --sleep: #5b45b0;         /* the night measures of « Avant ta séance » (#956): sleep, violet; edge and dot ... */
+  --sleep-soft: #d9d2f2;    /* ... and the filled part of its mini scale */
+  --hrv: #9a2f6b;           /* HRV, plum: no other measure uses these two hues */
+  --hrv-soft: #f1d6e5;
   --skip: #8a3b00;           /* skip a set of a run (#298): edge and icon */
   --skip-bg: #ffe6d1;
   --focus: #0b57d0;         /* focus ring */
@@ -202,6 +206,10 @@
     --warn-bg: #3d3400;
     --info: #9cc4f0;
     --info-bg: #22303b;
+    --sleep: #a898f2;
+    --sleep-soft: #3b3366;
+    --hrv: #ec8fc0;
+    --hrv-soft: #5a2c46;
     --skip: #ffb27a;           /* skip a set of a run (#298): edge and icon */
     --skip-bg: #43260f;
     --focus: #8fc7ff;

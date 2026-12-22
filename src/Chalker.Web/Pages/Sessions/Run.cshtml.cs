@@ -173,10 +173,19 @@ internal sealed class RunModel(
     public short Countdown { get; private set; }
 
     /// <summary>
-    /// What the nights suggest before a plan of today (#909, ADR 0061 section 5), shown in the card « Avant ta séance »;
-    /// null when there is nothing to adjust, before the bands are active, or once an adjustment is applied.
+    /// What the nights say before a plan of today (#909, #961, ADR 0061 section 5), shown in the card « Avant ta séance »
+    /// whatever they suggest; null before the bands are active, or for a session that is not today's.
     /// </summary>
     public NightReading? Nights { get; private set; }
+
+    /// <summary>How many nights are still needed before the bands are active (#961); null when there is no night at all, or the bands are active.</summary>
+    public NightWait? Waiting { get; private set; }
+
+    /// <summary>The nights suggest an adjustment that is not applied: the card offers it as the main button.</summary>
+    public bool Suggests => Applied is null && Nights is { Suggestion: not NightSuggestion.None };
+
+    /// <summary>The name of the app the nights come from, as the card says it under its title.</summary>
+    public static string? Source(string provider) => WearableApp.Find(provider)?.Name;
 
     /// <summary>The adjustment the run follows (#909), from <c>?adjust=</c> and posted again with what was done; null for the plan as written.</summary>
     public NightSuggestion? Applied { get; private set; }
@@ -227,21 +236,23 @@ internal sealed class RunModel(
         {
             Adjust(session, kind);
         }
-        else if (session.PerformedOn == await clock.Today())
+
+        if (session.PerformedOn == await clock.Today())
         {
-            Nights = await Suggestion();
+            await ReadNights();
         }
 
         return await Render(session);
     }
 
-    // The bands of the athlete's nights of the last weeks, when they suggest something.
-    private async Task<NightReading?> Suggestion()
+    // The bands of the athlete's nights of the last weeks, or how many nights they still need.
+    private async Task ReadNights()
     {
         var today = await clock.Today();
         var since = today.AddDays(-(NightBands.RecentNights + NightBands.BaselineNights));
         var nights = await db.Nights.AsNoTracking().Where(n => n.WakeDate > since && n.WakeDate <= today).ToListAsync();
-        return NightBands.Read(nights, today) is { Suggestion: not NightSuggestion.None } reading ? reading : null;
+        Nights = NightBands.Read(nights, today);
+        Waiting = Nights is null ? NightBands.Wait(nights, today) : null;
     }
 
     /// <summary>

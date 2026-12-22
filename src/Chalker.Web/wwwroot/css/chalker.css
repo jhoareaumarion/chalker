@@ -2004,19 +2004,38 @@ html:has(.cal) { overflow-anchor: none; }
 .run-gauge progress { display: block; width: 100%; }
 .run-gauge p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s3); margin-top: var(--s2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 
-/* Before a run of today (#909, mockup #908, look A): where the nights sit against the athlete's usual values, on
-   gauges drawn by the server. Never an alarm colour: the band is the calm info blue, and the position on the scale
-   and the figures say it, each gauge with its words (aria-label). */
-.prep-line { font-weight: 600; }
-.prep-fig { margin: 0; }
-.prep-fig-name { font-size: var(--text-sm); color: var(--ink-2); }
-.prep-gauge { margin-top: var(--s1); }
+/* Before a run of today (#909, #961, mockup #956): the card says what to do, with one row per night measure, each in
+   a colour of its own (--sleep, --hrv) and a mini scale drawn by the server. Never an alarm colour: the position on
+   the scale, the figure and the word for its status say it, each scale with its words (aria-label). */
+.prep-c-hrv { --c: var(--hrv); --c-soft: var(--hrv-soft); }
+.prep-c-sleep { --c: var(--sleep); --c-soft: var(--sleep-soft); }
+.prep-dot-c { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--c); }
+.prep-title { font-size: var(--text-lg, 1.15rem); font-weight: 700; margin: 0; }
+.prep-why { display: flex; gap: 0.4em; align-items: flex-start; margin: 0; }
+.prep-why .icon, .prep-fold summary .icon, .prep-few .icon { width: 1.1em; height: 1.1em; flex: none; }
+.prep-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2, 0.6rem); }
+.prep-row { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "dot name val" ". mini status"; column-gap: 0.5em; row-gap: 2px; align-items: center; }
+.prep-row .prep-dot-c { grid-area: dot; }
+.prep-row-name { grid-area: name; }
+.prep-row-val { grid-area: val; font-weight: 700; font-variant-numeric: tabular-nums; }
+.prep-mini { grid-area: mini; width: 100%; height: 14px; }
+.prep-row-status { grid-area: status; color: var(--ink-2); font-size: var(--text-xs, 0.8rem); }
 .prep-track { fill: var(--bg); stroke: var(--line-soft); stroke-width: 1; }
-.prep-band { fill: var(--info); fill-opacity: 0.2; stroke: var(--info); stroke-width: 1; }
-.prep-fill { fill: var(--ink-2); }
-.prep-edge { fill: var(--ink); font-weight: 700; }
-.prep-marker { stroke: var(--ink); stroke-width: 2; }
+.prep-row .prep-band { fill: var(--c-soft); stroke: var(--c); stroke-width: 1; }
+.prep-row .prep-fill { fill: var(--c-soft); }
 .prep-usual { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 2; }
+.prep-row .lc-pt { fill: var(--c); stroke: var(--surface); stroke-width: 1.5; }
+/* Nothing to adjust: one folded line, which opens to the rows (a details, without script). */
+.prep-fold summary { display: flex; align-items: center; gap: 0.5em; cursor: pointer; list-style: none; font-weight: 600; min-height: 44px; }
+.prep-fold summary::-webkit-details-marker { display: none; }
+.prep-fold summary > span { flex: 1; }
+.prep-fold summary > .icon:first-child { color: var(--ok); }
+.prep-fold[open] summary > .icon:last-child { transform: rotate(90deg); }
+/* Before the bands are active: the nights still needed. */
+.prep-few { display: flex; align-items: center; gap: 0.5em; color: var(--ink-2); margin: 0; }
+/* The watch's name, as text under the title of what shows its data (ADR 0062 section 6). */
+.data-source { display: block; margin: 0; font-family: var(--font-body); font-weight: 400; text-transform: none; letter-spacing: 0; }
+.data-source[hidden] { display: none; }
 /* What an adjustment changed: the old value struck, the new one; a part replaced, struck as a whole. */
 .prep-off h3, .prep-off p { color: var(--ink-2); text-decoration: line-through; }
 .adj { white-space: nowrap; }

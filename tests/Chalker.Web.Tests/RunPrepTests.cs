@@ -42,22 +42,63 @@ public sealed class RunPrepTests(PostgresServer postgres) : IAsyncLifetime
     private DateOnly Today => DateOnly.FromDateTime(LocalNow);
 
     [Fact]
-    public async Task Before_three_weeks_of_nights_or_within_the_band_there_is_no_card_and_Commencer_as_today()
+    public async Task Within_the_band_the_card_is_one_folded_line_with_Commencer_as_the_one_button()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var athlete = await AthleteOf(browser);
         var run = await Plan(athlete);
-
-        await Nights(athlete, i => i < 7 ? 40 : Baseline(i), count: 20);
-        AssertNoCard(await (await browser.Get(run)).ReadHtml());
-
-        await Execute(db => db.Nights.IgnoreQueryFilters().ExecuteDeleteAsync());
         await Nights(athlete, i => i < 7 ? 60 : Baseline(i));
-        AssertNoCard(await (await browser.Get(run)).ReadHtml());
+
+        var page = await (await browser.Get(run)).ReadHtml();
+
+        var card = page.QuerySelector("#run-start details.prep-fold[data-prep]")!;
+        Assert.Equal("Séance normale" + "Polar", card.QuerySelector("summary")!.TextContent.Trim());
+        Assert.Equal("VFC et sommeil dans tes valeurs.", card.QuerySelector(".prep-why")!.TextContent);
+        Assert.Equal(["habituelle", "habituelle"], card.QuerySelectorAll(".prep-row-status").Select(e => e.TextContent));
+        Assert.Equal("Dernière nuit : 7 h 30, habituelle ; 7 h 30 d’habitude.", card.QuerySelectorAll("svg.prep-mini")[1].GetAttribute("aria-label"));
+        Assert.Null(card.GetAttribute("open"));
+        Assert.Null(page.QuerySelector("#run-start .actionbar a"));
+        var begin = page.QuerySelector("#run-begin")!;
+        Assert.Equal("Commencer", begin.TextContent);
+        Assert.True(begin.ClassList.Contains("btn-primary"));
     }
 
     [Fact]
-    public async Task Below_the_band_the_card_shows_the_gauge_and_offers_to_lighten_the_session()
+    public async Task Above_the_band_the_card_says_so_without_suggesting_anything()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var athlete = await AthleteOf(browser);
+        var run = await Plan(athlete);
+        await Nights(athlete, i => i < 7 ? 75 : Baseline(i));
+
+        var card = (await (await browser.Get(run)).ReadHtml()).QuerySelector("#run-start details.prep-fold")!;
+
+        Assert.Equal("VFC au-dessus de tes valeurs, sommeil habituel.", card.QuerySelector(".prep-why")!.TextContent);
+        Assert.Equal("haute", card.QuerySelector(".prep-row-status")!.TextContent);
+    }
+
+    [Fact]
+    public async Task Before_three_weeks_a_line_says_how_many_nights_are_still_needed_and_with_no_night_there_is_nothing()
+    {
+        var browser = await _app.SignedInBrowser(StubUser.Member());
+        var athlete = await AthleteOf(browser);
+        var run = await Plan(athlete);
+        AssertNoCard(await (await browser.Get(run)).ReadHtml());
+
+        // 7 recent nights, 3 of the 14 of the baseline: 11 nights are missing.
+        await Nights(athlete, i => i < 7 ? 40 : Baseline(i), count: 10);
+        var page = await (await browser.Get(run)).ReadHtml();
+        Assert.Equal("Encore 11 nuits avant tes valeurs habituelles.Polar", page.QuerySelector("#run-start p.prep-few[data-prep]")!.TextContent);
+        Assert.Null(Card(page));
+        Assert.Equal("Commencer", page.QuerySelector("#run-begin")!.TextContent);
+
+        await Execute(db => db.Nights.IgnoreQueryFilters().ExecuteDeleteAsync());
+        await Nights(athlete, i => i < 7 ? 40 : Baseline(i), count: 20);
+        Assert.StartsWith("Encore 1 nuit avant", (await (await browser.Get(run)).ReadHtml()).QuerySelector("#run-start p.prep-few")!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Below_the_band_the_card_says_what_to_do_with_a_row_for_each_measure_and_offers_to_lighten_the_session()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var athlete = await AthleteOf(browser);
@@ -67,9 +108,13 @@ public sealed class RunPrepTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get(run)).ReadHtml();
 
         var card = Card(page)!;
-        var gauge = Assert.Single(card.QuerySelectorAll("svg[role=img]"));
-        Assert.Equal("VFC de nuit, moyenne des 7 nuits\u202f: 56 ms, \u22127\u202f%, sous tes valeurs habituelles, de 57 à 63 ms.", gauge.GetAttribute("aria-label"));
-        Assert.Equal("Suggestion : allège la séance d’environ 25\u202f%.", card.QuerySelector(".prep-line")!.TextContent);
+        Assert.Equal("Allège ta séance", card.QuerySelector("h2.prep-title")!.TextContent);
+        Assert.Equal("VFC sous tes valeurs sur 7 nuits. Charges et volume du WOD \u221225 %.", card.QuerySelector(".prep-why")!.TextContent);
+        var rows = card.QuerySelectorAll(".prep-row");
+        Assert.Equal(["prep-row prep-c-hrv", "prep-row prep-c-sleep"], rows.Select(r => r.ClassName));
+        Assert.Equal("VFC de nuit, moyenne des 7 nuits : 56 ms, basse ; tes valeurs habituelles, de 57 à 63 ms.", rows[0].QuerySelector("svg")!.GetAttribute("aria-label"));
+        Assert.Equal("56 ms · \u22127 %", rows[0].QuerySelector(".prep-row-val")!.TextContent);
+        Assert.Equal("basse", rows[0].QuerySelector(".prep-row-status")!.TextContent);
         var lighten = page.QuerySelector("#run-start .actionbar a.btn-primary[data-prep]")!;
         Assert.Equal(("Alléger la séance", $"{run}?adjust=lighten"), (lighten.TextContent, lighten.GetAttribute("href")));
         var begin = page.QuerySelector("#run-begin")!;
@@ -80,10 +125,10 @@ public sealed class RunPrepTests(PostgresServer postgres) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(1.5, 7.5, "Passer en récup active", "recover", 1)]
-    [InlineData(0, 5, "Alléger le WOD", "wod", 2)]
-    [InlineData(0.75, 5, "Alléger la séance", "lighten", 2)]
-    public async Task Well_below_offers_active_recovery_and_a_short_night_alone_the_WOD(double below, double lastHours, string button, string code, int gauges)
+    [InlineData(1.5, 7.5, "Passe en récup active", "Passer en récup active", "recover", "bien basse")]
+    [InlineData(0, 5, "Allège le WOD", "Alléger le WOD", "wod", "habituelle")]
+    [InlineData(0.75, 5, "Allège ta séance", "Alléger la séance", "lighten", "basse")]
+    public async Task Well_below_offers_active_recovery_and_a_short_night_alone_the_WOD(double below, double lastHours, string title, string button, string code, string status)
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var athlete = await AthleteOf(browser);
@@ -94,12 +139,15 @@ public sealed class RunPrepTests(PostgresServer postgres) : IAsyncLifetime
 
         var lighten = page.QuerySelector("#run-start .actionbar a[data-prep]")!;
         Assert.Equal((button, $"{run}?adjust={code}"), (lighten.TextContent, lighten.GetAttribute("href")));
-        var labels = Card(page)!.QuerySelectorAll("svg[role=img]").Select(svg => svg.GetAttribute("aria-label")!).ToList();
-        Assert.Equal(gauges, labels.Count);
-        if (gauges == 2)
+        var card = Card(page)!;
+        Assert.Equal(title, card.QuerySelector("h2.prep-title")!.TextContent);
+        Assert.Equal(status, card.QuerySelector(".prep-row-status")!.TextContent);
+        // HRV first, then last night, short or not.
+        Assert.Equal(["VFC de nuit\u00a0· 7\u00a0nuits", "Dernière nuit"], card.QuerySelectorAll(".prep-row-name").Select(e => e.TextContent));
+        Assert.Equal(lastHours == 5 ? "courte" : "habituelle", card.QuerySelectorAll(".prep-row-status")[1].TextContent);
+        if (lastHours == 5)
         {
-            // A short night alone reads first; with the RMSSD below its band, the RMSSD does.
-            Assert.Equal("Dernière nuit\u202f: 5 h 00, pour 7 h 30 d’habitude.", labels[code == "wod" ? 0 : 1]);
+            Assert.Equal("Dernière nuit : 5 h 00, courte ; 7 h 30 d’habitude.", card.QuerySelectorAll("svg.prep-mini")[1].GetAttribute("aria-label"));
         }
     }
 
@@ -114,9 +162,10 @@ public sealed class RunPrepTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get($"{run}?adjust=lighten")).ReadHtml();
 
         var card = Card(page)!;
-        Assert.Equal("Séance allégée d’environ 25\u202f%.", card.QuerySelector(".prep-line")!.TextContent);
+        Assert.Equal("Séance allégée", card.QuerySelector("h2.prep-title")!.TextContent);
+        Assert.Equal("Charges et volume du WOD \u221225\u202f%, détail ci-dessous.", card.QuerySelector(".prep-why")!.TextContent);
         Assert.Equal(run, card.QuerySelector("[data-prep] a")!.GetAttribute("href"));
-        Assert.Empty(card.QuerySelectorAll("svg[role=img]"));
+        Assert.Equal(2, card.QuerySelectorAll(".prep-row").Length);
         Assert.Null(page.QuerySelector("#run-start .actionbar a"));
         Assert.Equal("Commencer", page.QuerySelector("#run-begin")!.TextContent);
         var changes = page.QuerySelectorAll("template[data-changes]").Select(t => string.Join(' ', ((IHtmlTemplateElement)t).Content.TextContent.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))).ToList();
@@ -162,7 +211,10 @@ public sealed class RunPrepTests(PostgresServer postgres) : IAsyncLifetime
 
         var page = await (await browser.Get($"{run}?adjust=recover")).ReadHtml();
 
-        Assert.Equal("Séance remplacée par une récup active.", Card(page)!.QuerySelector(".prep-line")!.TextContent);
+        var card = Card(page)!;
+        Assert.Equal("Récup active", card.QuerySelector("h2.prep-title")!.TextContent);
+        Assert.Equal("La séance est remplacée par 20 minutes faciles.", card.QuerySelector(".prep-why")!.TextContent);
+        Assert.Empty(card.QuerySelectorAll(".prep-row"));
         Assert.Equal(["Force A", "Renfo B"], page.QuerySelectorAll("#run-start .prep-off h3").Select(h => h.TextContent));
         Assert.Equal(["Récup active · 20\u00a0min"], page.QuerySelectorAll("li[data-part]").Select(p => p.GetAttribute("data-title")));
         Assert.Equal("free", page.QuerySelector("[data-step]")!.GetAttribute("data-kind"));
@@ -222,7 +274,7 @@ public sealed class RunPrepTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get(run)).ReadHtml();
 
         Assert.Equal("Alléger le WOD", page.QuerySelector("#run-start .actionbar a[data-prep]")!.TextContent);
-        Assert.Equal("Dernière nuit\u202f: 5 h 00, pour 7 h 30 d’habitude.", Card(page)!.QuerySelector("svg[role=img]")!.GetAttribute("aria-label"));
+        Assert.Equal("Dernière nuit\u202f: 5 h 00, courte\u202f; 7 h 30 d’habitude.", Card(page)!.QuerySelectorAll("svg.prep-mini")[1].GetAttribute("aria-label"));
     }
 
     // ADR 0025: each adjustment of a plan of today is copied to the phone, so that it opens without a network.
@@ -244,6 +296,7 @@ public sealed class RunPrepTests(PostgresServer postgres) : IAsyncLifetime
     private static void AssertNoCard(IDocument page)
     {
         Assert.Null(Card(page));
+        Assert.Null(page.QuerySelector("#run-start .prep-fold, #run-start .prep-few"));
         Assert.Empty(page.QuerySelectorAll("[data-prep]"));
         var begin = page.QuerySelector("#run-begin")!;
         Assert.Equal("Commencer", begin.TextContent);
