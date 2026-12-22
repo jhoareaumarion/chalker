@@ -512,7 +512,7 @@ public class WithingsConnectionTests(PostgresServer postgres) : IAsyncLifetime
         var answers = pages.Append(string.Join("\n", leaving.Headers.Select(h => string.Join(",", h.Value)))).ToList();
         Assert.All(answers, a => Assert.DoesNotContain(StubOpenWearables.Key, a, StringComparison.Ordinal));
         var logs = _app.Logs.Lines.ToList();
-        Assert.Contains(logs, l => l.Contains("GET /profile/{app:regex(^(withings|polar)$)}/return answered 302", StringComparison.Ordinal));
+        Assert.Contains(logs, l => l.Contains("GET /profile/{app:regex(^(withings|polar|garmin)$)}/return answered 302", StringComparison.Ordinal));
         Assert.Contains(logs, l => l.Contains("connected Withings", StringComparison.Ordinal));
         Assert.DoesNotContain(logs, l => l.Contains(StubOpenWearables.Key, StringComparison.Ordinal));
         Assert.DoesNotContain(logs, l => l.Contains(code, StringComparison.Ordinal));
