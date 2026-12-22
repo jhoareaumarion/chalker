@@ -38,7 +38,7 @@ public sealed class RunPrepTests(PostgresServer postgres)
 
         await phone.CutNetwork();
         await page.GetByRole(AriaRole.Button, new() { Name = "Commencer", Exact = true }).ClickAsync();
-        await Assertions.Expect(page.Locator("#run-sets .run-stepper strong").Nth(1)).ToHaveTextAsync("15");
+        await Assertions.Expect(page.Locator("#run-sets .run-stepper strong").Nth(1)).ToHaveTextAsync("17,5");
         await page.GetByRole(AriaRole.Button, new() { Name = "Série terminée" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Valider" }).ClickAsync();
         await Assertions.Expect(page.Locator("#run-end [data-outbox-pending]")).ToContainTextAsync("Renfo A");
