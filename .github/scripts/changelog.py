@@ -7,7 +7,9 @@ import subprocess
 import sys
 
 FILE = pathlib.Path("src/Chalker.Web/Changelog/changelog.json")
-PAGES = ("Accueil", "Séances", "PRs", "Skills", "Profil", "Application")
+PAGES = ("Accueil", "Séances", "Haltéro", "Skills", "Profil", "Application")
+# The former names of pages (ADR 0063): the descriptions already merged are read at every build.
+FORMER = {"PRs": "Haltéro"}
 MAX_TEXT = 80
 
 
@@ -17,7 +19,7 @@ def parse(body):
     entries, errors = [], []
     for line in re.findall(r"^Changelog:(.*)$", body, flags=re.MULTILINE):
         area, separator, text = (part.strip() for part in line.partition("|"))
-        pages = [page.strip() for page in area.split(",")]
+        pages = [FORMER.get(page.strip(), page.strip()) for page in area.split(",")]
         if separator and len(pages) <= 2 and all(p in PAGES for p in pages) and 0 < len(text) <= MAX_TEXT:
             entries.append((", ".join(pages), text))
         else:

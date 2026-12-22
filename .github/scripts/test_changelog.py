@@ -5,8 +5,11 @@ from changelog import minors, parse
 
 class ParseTests(unittest.TestCase):
     def test_reads_each_line(self):
-        body = "Text\r\n\r\nChangelog: Séances | Correction du calendrier\r\nChangelog: PRs, Skills | Hors ligne\r\n"
-        self.assertEqual(([("Séances", "Correction du calendrier"), ("PRs, Skills", "Hors ligne")], []), parse(body))
+        body = "Text\r\n\r\nChangelog: Séances | Correction du calendrier\r\nChangelog: Haltéro, Skills | Hors ligne\r\n"
+        self.assertEqual(([("Séances", "Correction du calendrier"), ("Haltéro, Skills", "Hors ligne")], []), parse(body))
+
+    def test_reads_a_page_by_its_former_name(self):
+        self.assertEqual(([("Haltéro", "a")], []), parse("Changelog: PRs | a"))
 
     def test_ignores_comments_code_and_quotes_of_the_format(self):
         body = "<!--\nChangelog: PRs | a\n-->\n```\nChangelog: PRs | b\n```\nWrite `Changelog: PRs | c`."

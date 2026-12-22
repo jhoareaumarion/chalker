@@ -95,6 +95,33 @@ if (!window.htmx) {
   document.addEventListener('htmx:sendError', fail);
 }
 
+// The action sheet (design system D53, ADR 0063): « Prévoir » on the PR board is a link to a page with its choices,
+// which this opens in a native modal dialog instead.
+{
+  const sheet = document.querySelector('[data-sheet]');
+  if (sheet && typeof sheet.showModal === 'function') {
+    let opener = null;
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest?.('[data-sheet-open]');
+      // A click that asks for a new tab or window keeps the link.
+      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      opener = link;
+      sheet.showModal();
+      sheet.querySelector('a.row')?.focus();
+    });
+    sheet.addEventListener('click', (event) => {
+      // A tap on the backdrop is a click on the dialog itself.
+      if (event.target === sheet || event.target.closest('[data-sheet-close]')) {
+        sheet.close();
+      }
+    });
+    sheet.addEventListener('close', () => opener?.focus());
+    // Back from a row, the browser may show the page as it was left: without the sheet.
+    window.addEventListener('pagehide', () => sheet.close());
+  }
+}
+
 // Bug report (#180): remembers the last page seen and, on the report form, sends it with a description of the device.
 {
   const form = document.querySelector('form[data-bug-report]');

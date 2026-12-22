@@ -108,6 +108,25 @@ public sealed class OfflineCorrectionTests(PostgresServer postgres)
         await WaitForTheCopyOf(page, "/skills/ring-row/remove");
         await phone.CutNetwork();
 
+        // « Prévoir » opens its sheet, on the copy too (#972); closing it gives the focus back.
+        await page.Visit("/prs");
+        var plan = page.GetByRole(AriaRole.Link, new() { Name = "Prévoir" });
+        await plan.ClickAsync();
+        var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Prévoir" });
+        await Assertions.Expect(sheet.Locator("a[href='/prs/session']")).ToBeFocusedAsync();
+        await phone.AssertNoHorizontalScroll();
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(sheet).ToBeHiddenAsync();
+        await Assertions.Expect(plan).ToBeFocusedAsync();
+        await plan.ClickAsync();
+        await sheet.GetByRole(AriaRole.Button, new() { Name = "Annuler" }).ClickAsync();
+        await Assertions.Expect(sheet).ToBeHiddenAsync();
+        await plan.ClickAsync();
+        // The top of the screen is the backdrop.
+        await page.Mouse.ClickAsync(10, 10);
+        await Assertions.Expect(sheet).ToBeHiddenAsync();
+        await Assertions.Expect(plan).ToBeFocusedAsync();
+
         await page.Visit($"/prs/{record}/edit");
         await page.Locator("#load").FillAsync("105");
         await page.GetByRole(AriaRole.Button, new() { Name = "Enregistrer" }).ClickAsync();

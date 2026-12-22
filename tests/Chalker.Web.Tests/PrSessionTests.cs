@@ -31,9 +31,9 @@ public class PrSessionTests(PostgresServer postgres) : IAsyncLifetime
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await Record(browser, "back squat", 1, "105");
 
-        var action = (await Page(browser, "/prs")).QuerySelector("main .actionbar a[href='/prs/session']")!;
+        var action = (await Page(browser, "/prs")).QuerySelector("dialog[data-sheet] a[href='/prs/session']")!;
 
-        Assert.Equal("Prévoir une séance PR", action.TextContent.Trim());
+        Assert.Equal("Séance PR", action.QuerySelector(".row-title")!.TextContent);
         Assert.EndsWith("#i-trophy", action.QuerySelector("use")!.GetAttribute("href"), StringComparison.Ordinal);
         Assert.Contains("id=\"i-trophy\"", await (await browser.Get("/assets/icons.svg")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }

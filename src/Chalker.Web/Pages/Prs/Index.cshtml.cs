@@ -29,8 +29,8 @@ internal sealed class IndexModel(ChalkerDbContext db, MovementCatalogue catalogu
     /// <summary>The PRs found in sessions saved before the automatic PRs, still to add or ignore (#545).</summary>
     public int Offers { get; private set; }
 
-    /// <summary>« Progrès » is offered: at least one lift has something to show there (#893).</summary>
-    public bool HasProgress { get; private set; }
+    /// <summary>The section has its tab « Progrès » (ADR 0063).</summary>
+    public bool ShowsProgress { get; private set; }
 
     public async Task OnGetAsync()
     {
@@ -38,7 +38,7 @@ internal sealed class IndexModel(ChalkerDbContext db, MovementCatalogue catalogu
         var records = await db.RepMaxRecords.AsNoTracking().ToListAsync();
         var liftIds = records.Select(r => r.MovementId).Distinct().ToList();
         var lifts = await db.Movements.AsNoTracking().Where(m => liftIds.Contains(m.Id)).ToListAsync();
-        HasProgress = await WeightBeside.Load(db, HttpContext) is { } weights && ProgressModel.Qualifying(records, weights).Any();
+        ShowsProgress = await WeightBeside.Shown(db, HttpContext);
         var attempts = (await PrAttemptsReader.Load(db, catalogue, await clock.Today())).Lifts.ToDictionary(l => l.LiftId);
 
         var rows = lifts.Select(lift =>

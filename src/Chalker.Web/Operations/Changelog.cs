@@ -38,7 +38,7 @@ internal sealed record ChangelogView(
 internal static class Changelog
 {
     /// <summary>The pages in the order of the navigation, "Application" last.</summary>
-    private static readonly string[] Pages = ["Accueil", "Séances", "PRs", "Skills", "Profil", "Application"];
+    private static readonly string[] Pages = ["Accueil", "Séances", "Haltéro", "Skills", "Profil", "Application"];
 
     /// <summary>The last version of the history, before the first minor of ADR 0050: these are grouped by day.</summary>
     private const string HistoryThrough = "0.128";

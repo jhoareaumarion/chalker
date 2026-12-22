@@ -24,10 +24,16 @@ internal static class WeightBeside
         request.Headers.ContainsKey(CopyHeader)
         || (HttpMethods.IsGet(request.Method) && request.Headers.TryGetValue("Sec-Fetch-Mode", out var mode) && mode.ToString() != "navigate");
 
+    /// <summary>
+    /// The athlete did not hide the weight on the page « Poids », whether or not there is anything to show: what the tab
+    /// « Progrès » follows (ADR 0063), in the copies too.
+    /// </summary>
+    public static async Task<bool> Shown(ChalkerDbContext db, HttpContext http) =>
+        http.User.AthleteId() is { } id && await db.Athletes.AsNoTracking().AnyAsync(a => a.Id == id && a.ShowsWeightWithPrs);
+
     public static async Task<WeightOfDay?> Load(ChalkerDbContext db, HttpContext http)
     {
-        if (IsCopy(http.Request) || http.User.AthleteId() is not { } id
-            || !await db.Athletes.AsNoTracking().AnyAsync(a => a.Id == id && a.ShowsWeightWithPrs))
+        if (IsCopy(http.Request) || !await Shown(db, http))
         {
             return null;
         }

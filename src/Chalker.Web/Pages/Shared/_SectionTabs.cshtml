@@ -1,0 +1,4 @@
+@* The tabs of the section « Haltéro » (ADR 0063, mockup prs-tabs): links to its pages in the look of a session's bar. « Progrès » goes only when the athlete hid their weight. Model: the current page's address, and whether « Progrès » shows. *@
+@model (string Current, bool Progress)
+@inject IStringLocalizer<Prs> T
+<nav class="anchor-bar" aria-label="@T["Tabs.Label"]"><ul><li><a href="/prs" aria-current="@(Model.Current == "/prs" ? "page" : null)">@T["Tabs.Pr"]</a></li>@if (Model.Progress) {<li><a href="/prs/progress" aria-current="@(Model.Current == "/prs/progress" ? "page" : null)">@T["Tabs.Progress"]</a></li>}<li><a href="/lifts" aria-current="@(Model.Current == "/lifts" ? "page" : null)">@T["Tabs.Lifts"]</a></li></ul></nav>

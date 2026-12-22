@@ -1,0 +1,11 @@
+@page "/prs/plan"
+@inject IStringLocalizer<Prs> T
+@{
+    ViewData["Title"] = T["Plan.Title"].Value;
+    ViewData["Nav"] = "prs";
+}
+@* #972, ADR 0063, mockup prs-tabs-choix: where « Prévoir » leads without the script; with it, the PR board opens these rows in a sheet. *@
+<div class="stack">
+<div class="back-title"><a class="btn btn-ghost btn-icon" href="/prs" aria-label="@T["Plan.PageBack"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a><h1>@T["Plan.Title"]</h1></div>
+<partial name="_PlanChoices" />
+</div>

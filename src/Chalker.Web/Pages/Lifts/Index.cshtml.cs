@@ -2,6 +2,7 @@ using Chalker.Domain;
 using Chalker.Web.Auth;
 using Chalker.Web.Data;
 using Chalker.Web.Operations;
+using Chalker.Web.Pages.Prs;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +35,9 @@ internal sealed class IndexModel(ChalkerDbContext db, TimeProvider time, DataReq
     public IReadOnlyList<(Guid Id, string Name)> Lifts { get; private set; } = [];
 
     public int Total { get; private set; }
+
+    /// <summary>The section has its tab « Progrès » (ADR 0063).</summary>
+    public bool ShowsProgress { get; private set; }
 
     public AddError? Error { get; private set; }
 
@@ -99,6 +103,7 @@ internal sealed class IndexModel(ChalkerDbContext db, TimeProvider time, DataReq
 
     private async Task List()
     {
+        ShowsProgress = await WeightBeside.Shown(db, HttpContext);
         var lifts = db.Movements.AsNoTracking().Where(m => m.IsLift);
         Total = await lifts.CountAsync();
 

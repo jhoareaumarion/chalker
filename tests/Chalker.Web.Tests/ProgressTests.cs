@@ -20,26 +20,35 @@ public class ProgressTests(PostgresServer postgres) : IAsyncLifetime
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
     [Fact]
-    public async Task The_board_offers_it_once_a_lift_has_two_records_with_a_ratio()
+    public async Task Its_tab_is_always_there_and_it_says_what_fills_it_until_a_lift_has_two_records_with_a_ratio()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         var squat = await LiftId("back squat");
         var deadlift = await LiftId("deadlift");
+        // Without any weigh-in, then with records that give no lift two ratios.
+        await AssertEmpty(browser);
         await Weigh(browser, "80", "2026-12-03");
 
         // One record with a ratio per lift, and one without a weigh-in in its 7 days: no lift qualifies.
         await Record(browser, squat, 1, "100", "2026-12-03");
         await Record(browser, squat, 3, "90", "2026-10-01");
         await Record(browser, deadlift, 1, "150", "2026-12-03");
-        Assert.Null((await Page(browser, "/prs")).QuerySelector("a[href='/prs/progress']"));
-        Assert.Equal("/prs", (await browser.Get("/prs/progress")).Headers.Location!.OriginalString);
+        await AssertEmpty(browser);
 
         // Any rep counts make two.
         await Record(browser, squat, 5, "80", "2026-12-04");
-        var bar = (await Page(browser, "/prs")).QuerySelectorAll("main .actionbar a");
-        Assert.Equal(["/prs/progress", "/prs/renfo", "/prs/session", "/prs/new"], bar.Select(a => a.GetAttribute("href")));
-        Assert.Equal("Progrès", bar[0].TextContent.Trim());
-        Assert.Equal("Progrès", (await Page(browser, "/prs/progress")).QuerySelector("h1")!.TextContent);
+        var page = await Page(browser, "/prs/progress");
+        Assert.Null(page.QuerySelector("main .empty"));
+        Assert.Equal("Haltéro", page.QuerySelector("h1")!.TextContent);
+        Assert.Single(page.QuerySelectorAll("ul.ratio-series").Take(1));
+    }
+
+    private static async Task AssertEmpty(HttpClient browser)
+    {
+        var page = await Page(browser, "/prs/progress");
+        Assert.Equal("Rien à montrer pour l’instant", page.QuerySelector("main .empty h2")!.TextContent);
+        Assert.Empty(page.QuerySelectorAll("main section.card"));
+        Assert.NotNull((await Page(browser, "/prs")).QuerySelector("nav.anchor-bar a[href='/prs/progress']"));
     }
 
     [Fact]
@@ -111,14 +120,16 @@ public class ProgressTests(PostgresServer postgres) : IAsyncLifetime
         await Record(browser, squat, 1, "100", "2026-12-03");
         await Record(browser, squat, 1, "105", "2026-12-04");
 
-        var copies = await (await browser.Get("/offline-pages")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var copies = await (await browser.Get("/offline/pages")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.DoesNotContain("/prs/progress", copies, StringComparison.Ordinal);
         using var copy = new HttpRequestMessage(HttpMethod.Get, new Uri("/prs", UriKind.Relative));
         copy.Headers.Add("Chalker-Copy", "1");
-        Assert.Null((await (await browser.SendAsync(copy, TestContext.Current.CancellationToken)).ReadHtml()).QuerySelector("a[href='/prs/progress']"));
+        // The copy of the board keeps the tab, which the setting decides; the page itself is not copied.
+        Assert.NotNull((await (await browser.SendAsync(copy, TestContext.Current.CancellationToken)).ReadHtml()).QuerySelector("a[href='/prs/progress']"));
 
         await browser.Post("/profile/weight?handler=WithPrs", await browser.AntiforgeryToken("/profile/weight"), ("WeightWithPrs", "hide"));
         Assert.Null((await Page(browser, "/prs")).QuerySelector("a[href='/prs/progress']"));
+        Assert.Null((await Page(browser, "/lifts")).QuerySelector("a[href='/prs/progress']"));
         Assert.Equal("/prs", (await browser.Get("/prs/progress")).Headers.Location!.OriginalString);
     }
 
@@ -136,7 +147,7 @@ public class ProgressTests(PostgresServer postgres) : IAsyncLifetime
         await Record(b, deadlift, 1, "155", "2026-12-04");
 
         // The weigh-ins of another give B nothing.
-        Assert.Equal("/prs", (await b.Get("/prs/progress")).Headers.Location!.OriginalString);
+        Assert.Empty((await Page(b, "/prs/progress")).QuerySelectorAll("main section.card"));
 
         await Weigh(b, "60", "2026-12-03");
         var page = await Page(b, "/prs/progress");
