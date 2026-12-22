@@ -95,6 +95,9 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
     /// <summary>Tendances: the gap of the 7-night RMSSD to the 4 weeks before; null without a watch app or before the bands are active.</summary>
     public double? TrendRmssd { get; private set; }
 
+    /// <summary>The watches the lines of « Tendances » come from (ADR 0062 section 6).</summary>
+    public IReadOnlyList<string> TrendProviders { get; private set; } = [];
+
     public IReadOnlyList<SkillsetTile> Skillsets { get; private set; } = [];
 
     /// <summary>The review the tile is drawn from; no priority without a done session.</summary>
@@ -169,8 +172,14 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         // The queries of the page « Tendances » (#911): worked out once, there.
         var watch = await db.ConnectedWatch(me) is not null;
         var load = await Trends.TrendQueries.Load(db, Day, watch);
-        TrendLoad = load.Current.Load > 0 && load.Gap is { } gap ? (load.Current.Load, gap) : null;
-        TrendRmssd = watch ? await Trends.TrendQueries.RmssdGap(db, Day) : null;
+        var trend = load.Trend;
+        TrendLoad = trend.Current.Load > 0 && trend.Gap is { } gap ? (trend.Current.Load, gap) : null;
+        var night = watch ? await Trends.TrendQueries.Tonight(db, Day) : null;
+        TrendRmssd = night?.Rmssd.Gap;
+        // The gap of the load reads the blocks of its mean too.
+        var since = trend.Current.Start.AddDays(-7 * Domain.Trends.MeanBlocks);
+        TrendProviders = [.. load.Watched.Where(w => TrendLoad is not null && w.InLoad && w.Day >= since).Select(w => w.Provider)
+            .Concat(night is null ? [] : [night.Provider]).Distinct()];
     }
 
     private async Task<Regularity?> LoadRegularity(Guid? me)

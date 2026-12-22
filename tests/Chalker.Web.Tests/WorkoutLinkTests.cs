@@ -108,7 +108,7 @@ public class WorkoutLinkTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("Associer une séance Polar", list.QuerySelector("h1")?.TextContent);
         var rows = list.QuerySelectorAll("main li.card").Select(li => li.QuerySelectorAll("p").Select(p => p.TextContent.Trim()).ToList()).ToList();
         Assert.Equal(
-            [["13:20 · Entraînement", "48 min · moyenne 128 bpm"], ["07:05 · Course à pied", "31 min · 5,8 km · moyenne 156 bpm"]],
+            [["13:20 · Entraînement", "Polar", "48 min · moyenne 128 bpm"], ["07:05 · Course à pied", "Polar", "31 min · 5,8 km · moyenne 156 bpm"]],
             rows);
         Assert.Equal(2, list.QuerySelectorAll("main li.day-sep").Length);
         Assert.Single(list.QuerySelectorAll("main button[formaction*='Create']"));

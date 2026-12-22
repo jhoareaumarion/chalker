@@ -643,7 +643,7 @@
     <value>Polar</value>
   </data>
   <data name="Polar.Connected" xml:space="preserve">
-    <value>Polar est connecté. Tes entraînements seront collectés à partir de maintenant ; Chalker s'en servira dans une prochaine version.</value>
+    <value>Polar est connecté. Tes entraînements seront collectés à partir de maintenant.</value>
   </data>
   <data name="Polar.Refused" xml:space="preserve">
     <value>Polar n'est pas connecté. Rien n'a changé dans Chalker.</value>
@@ -667,7 +667,7 @@
     <value>ton sommeil, ta récupération nocturne, ta fréquence cardiaque et ton activité du jour</value>
   </data>
   <data name="Polar.Connect.When" xml:space="preserve">
-    <value>Tes entraînements arrivent à partir de maintenant, automatiquement : Polar ne transmet pas ceux d'avant. Ton sommeil et ta récupération des 28 derniers jours arrivent tout de suite. Chalker ne les montre pas encore : il s'en servira dans une prochaine version.</value>
+    <value>Tes entraînements arrivent à partir de maintenant, automatiquement : Polar ne transmet pas ceux d'avant. Ton sommeil et ta récupération des 28 derniers jours arrivent tout de suite.</value>
   </data>
   <data name="Polar.Connect.Consent" xml:space="preserve">
     <value>Tu donnes ton accord sur le site de Polar. Chalker ne voit pas ton mot de passe et n'envoie rien à Polar.</value>
@@ -745,7 +745,7 @@
     <value>Connexion</value>
   </data>
   <data name="Watch.Connection.Kept" xml:space="preserve">
-    <value>Tes séances {0} déjà reçues restent dans Chalker si tu déconnectes {0}.</value>
+    <value>Tes séances et tes nuits {0} déjà reçues restent dans Chalker si tu déconnectes {0}.</value>
   </data>
   <data name="Watch.Missing.Activities.Title" xml:space="preserve">
     <value>Tes entraînements n'arrivent pas</value>

@@ -11,7 +11,15 @@
 <form method="post" class="stack-lg" data-outbox="session" data-outbox-entry="yes" data-outbox-replace="yes" data-outbox-title="@T["Duration.Outbox"]" data-outbox-back="/sessions/@Model.Session.Id">
 <div class="back-title">
 <partial name="_Back" model='Model.BackUrl' />
+@* The wheel's page shows nothing of a watch beside a typed duration. *@
+@if (Model.WatchTimes is not null && Model.Card.Watch is { } source)
+{
+<div class="row-main"><h1>@T["Duration.Title"]</h1><p class="muted small data-source">@source</p></div>
+}
+else
+{
 <h1>@T["Duration.Title"]</h1>
+}
 </div>
 <input type="hidden" name="Version" value="@Model.Version">
 <input type="hidden" data-outbox-detail value="@heading">

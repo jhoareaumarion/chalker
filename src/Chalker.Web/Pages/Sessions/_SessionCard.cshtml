@@ -11,7 +11,7 @@
     var day = row.PerformedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 }
 <li class="card card-link session-fold@(row.Planned ? " planned" : "")" id="session-@row.Id" data-date="@day">
-<div class="session-head">@Html.Raw($"<{Model.HeadingTag} class=\"item-title\">")<a class="stretched"@(Model.Number is { } n ? Html.Raw($" id=\"s-{n}\"") : null) href="@IndexModel.PageUrl(row.Id)">@heading<span class="visually-hidden">, @SessionDate.Heading(row.PerformedOn, S["List.Date"])@if (row.IsModified) {<text>, @S["Modified.Tag"]</text>}</span></a>@Html.Raw($"</{Model.HeadingTag}>")@if (row.IsModified) {<partial name="Sessions/_ModifiedTag" />}@if (Model.Best) {<span class="tag tag-pr">@S["Cmp.Best.Tag"]</span>}@if (row.Planned) {<span class="tag">@S["List.Planned"]</span>}<svg class="icon session-head-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></div>
+<div class="session-head">@if (row.Watch is not null) {@Html.Raw("<div class=\"row-main\">")}@Html.Raw($"<{Model.HeadingTag} class=\"item-title\">")<a class="stretched"@(Model.Number is { } n ? Html.Raw($" id=\"s-{n}\"") : null) href="@IndexModel.PageUrl(row.Id)">@heading<span class="visually-hidden">, @SessionDate.Heading(row.PerformedOn, S["List.Date"])@if (row.IsModified) {<text>, @S["Modified.Tag"]</text>}</span></a>@Html.Raw($"</{Model.HeadingTag}>")@if (row.Watch is { } from) {<p class="muted small data-source">@Chalker.Web.Operations.ConnectedWatches.Source(from.Provider, from.Device)</p>@Html.Raw("</div>")}@if (row.IsModified) {<partial name="Sessions/_ModifiedTag" />}@if (Model.Best) {<span class="tag tag-pr">@S["Cmp.Best.Tag"]</span>}@if (row.Planned) {<span class="tag">@S["List.Planned"]</span>}<svg class="icon session-head-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></div>
 <partial name="Sessions/_ScoreBand" model="new ScoreBand(row, Model.Today)" />
 @if (row.Watch is { } watch)
 {
@@ -33,9 +33,9 @@
 @if (Model.Proposed is { } proposed)
 {
 @* #902: above the card's link, as its chips; both answers come back to the card. *@
-<div class="watch-offer stack-sm"><p class="small"><strong>@S["Watch.Offer", proposed.Provider, proposed.SpokenTime(S), proposed.Minutes]</strong></p>
+<div class="watch-offer stack-sm"><p class="small"><strong>@S["Watch.Offer", proposed.Source, proposed.SpokenTime(S), proposed.Minutes]</strong></p>
 <form class="btn-row" method="post" asp-page="/Sessions/Workouts" asp-page-handler="Link"><input type="hidden" name="workout" value="@proposed.Id" /><input type="hidden" name="session" value="@row.Id" /><input type="hidden" name="from" value="@Model.From" />
-<button type="submit" class="btn btn-sm" aria-label="@S["Watch.Offer.Link.Label", proposed.Provider, proposed.SpokenTime(S), heading]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @S["Watch.Link"]</button><button type="submit" class="btn btn-sm btn-ghost" asp-page="/Sessions/Workouts" asp-page-handler="Ignore" aria-label="@S["Watch.Offer.Ignore.Label", proposed.Provider, proposed.SpokenTime(S)]">@S["Watch.Ignore"]</button></form></div>
+<button type="submit" class="btn btn-sm" aria-label="@S["Watch.Offer.Link.Label", proposed.Source, proposed.SpokenTime(S), heading]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @S["Watch.Link"]</button><button type="submit" class="btn btn-sm btn-ghost" asp-page="/Sessions/Workouts" asp-page-handler="Ignore" aria-label="@S["Watch.Offer.Ignore.Label", proposed.Source, proposed.SpokenTime(S)]">@S["Watch.Ignore"]</button></form></div>
 }
 @* The closed card (#402): per part, its title, then a tile for each movement. *@
 <div class="session-fold-lines">

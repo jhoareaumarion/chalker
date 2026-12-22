@@ -7,9 +7,9 @@ namespace Chalker.Web.Pages.Sessions;
 
 /// <summary>
 /// A watch's workout as the pages show it (#902): its times in the athlete's zone (ADR 0043), its whole minutes, its sport
-/// in French and its provider's name.
+/// in French, its provider's name and its source line, which adds the watch's model (ADR 0062 section 6).
 /// </summary>
-internal sealed record WorkoutView(Guid Id, string Provider, DateTime Start, DateTime End, int Minutes, string Sport, string SportKey, short? AverageHeartRate, int? DistanceMeters, bool IsCardio)
+internal sealed record WorkoutView(Guid Id, string Provider, DateTime Start, DateTime End, int Minutes, string Sport, string SportKey, short? AverageHeartRate, int? DistanceMeters, bool IsCardio, string Source)
 {
     private const string SportPrefix = "Watch.Sport.";
 
@@ -41,7 +41,8 @@ internal sealed record WorkoutView(Guid Id, string Provider, DateTime Start, Dat
             workout.Sport,
             workout.AverageHeartRate,
             workout.DistanceMeters,
-            workout.IsCardio);
+            workout.IsCardio,
+            ConnectedWatches.Source(workout.Provider, workout.Device));
     }
 
     /// <summary>The French name of one of Open Wearables' types, « Autre sport » for one Chalker has no name for.</summary>

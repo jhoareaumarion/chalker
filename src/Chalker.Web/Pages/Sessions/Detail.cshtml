@@ -13,7 +13,7 @@
     ViewData["Nav"] = "sessions";
 }
 <div class="stack">
-<div class="back-title"><a class="btn btn-ghost btn-icon" href="@Model.BackUrl" aria-label="@S["Detail.Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a><h1>@heading</h1>@if (row.IsModified) {<partial name="_ModifiedTag" />}</div>
+<div class="back-title"><a class="btn btn-ghost btn-icon" href="@Model.BackUrl" aria-label="@S["Detail.Back"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-back"/></svg></a>@if (Model.Linked is { } watched) {<div class="row-main"><h1>@heading</h1><p class="muted small data-source">@watched.View.Source</p></div>} else {<h1>@heading</h1>}@if (row.IsModified) {<partial name="_ModifiedTag" />}</div>
 @if (!row.Planned)
 {
 <nav class="anchor-bar" aria-label="@S["Detail.Sections"]" data-anchor-bar><ul><li><a href="#seance-contenu">@S["Detail.Section.Content"]</a></li><li><a href="#effort">@S["Detail.Section.Effort"]</a></li>@if (row.Muscles is not null) {<li><a href="#corps">@S["Detail.Section.Body"]</a></li>}</ul></nav>
@@ -118,8 +118,8 @@ else
 }
 else if (Model.Proposed is { } proposed)
 {
-<div class="effort-watch stack-sm"><p><strong>@S["Watch.Offer", proposed.Provider, proposed.SpokenTime(S), proposed.Minutes]</strong></p><p class="muted small">@proposed.Sport@if (proposed.AverageHeartRate is { } average) {<text> · @S["Watch.Average", average]</text>}</p>
-<form class="btn-row" method="post" asp-page="/Sessions/Workouts" asp-page-handler="Link"><input type="hidden" name="workout" value="@proposed.Id" /><input type="hidden" name="session" value="@row.Id" /><button type="submit" class="btn btn-sm"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @S["Watch.Link"]</button><button type="submit" class="btn btn-sm btn-ghost" asp-page="/Sessions/Workouts" asp-page-handler="Ignore" aria-label="@S["Watch.Offer.Ignore.Label", proposed.Provider, proposed.SpokenTime(S)]">@S["Watch.Ignore"]</button></form>
+<div class="effort-watch stack-sm"><p><strong>@S["Watch.Offer", proposed.Source, proposed.SpokenTime(S), proposed.Minutes]</strong></p><p class="muted small">@proposed.Sport@if (proposed.AverageHeartRate is { } average) {<text> · @S["Watch.Average", average]</text>}</p>
+<form class="btn-row" method="post" asp-page="/Sessions/Workouts" asp-page-handler="Link"><input type="hidden" name="workout" value="@proposed.Id" /><input type="hidden" name="session" value="@row.Id" /><button type="submit" class="btn btn-sm"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @S["Watch.Link"]</button><button type="submit" class="btn btn-sm btn-ghost" asp-page="/Sessions/Workouts" asp-page-handler="Ignore" aria-label="@S["Watch.Offer.Ignore.Label", proposed.Source, proposed.SpokenTime(S)]">@S["Watch.Ignore"]</button></form>
 <p class="small"><a href="/sessions/workouts?session=@row.Id">@S["Watch.Other", Model.Watch!.OfSession(S)]</a></p></div>
 }
 else if (Model.Watch is { } watch)
