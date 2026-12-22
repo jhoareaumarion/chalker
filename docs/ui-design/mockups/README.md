@@ -89,6 +89,7 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `profil-withings.html` | Withings: not connected. Profil with a section « Applis et appareils », one row each; Withings with « Connecter ». | #830, #832 |
 | `profil-withings-connecter.html` | Withings: before leaving. What Chalker will receive, then « Continuer vers Withings ». | #830, #832 |
 | `profil-withings-connecter-erreur.html` | Withings: could not leave. Open Wearables does not answer. | #830, #832 |
+| `profil-polar-connecter.html` | Polar: before leaving. What Chalker will collect, then « Continuer vers Polar ». | #862, #943 |
 | `profil-withings-connecte.html` | Withings: back, connected. Profil; the first weigh-ins are on their way. | #830, #832 |
 | `profil-withings-refus.html` | Withings: back, refused. Profil says that nothing is connected. | #830, #832 |
 | `profil-withings-echec.html` | Withings: back, failed. An expired link or a failure of Withings: try again. | #830, #832 |
@@ -104,6 +105,7 @@ Class names changed when the mockups moved onto the design system; the old-to-ne
 | `profil-withings-deconnecte.html` | Withings: disconnected. Profil, with what is left to do at Withings. | #830, #832 |
 | `profile-reset.html`, `profile-reset-confirm.html`, `profile-reset-done.html` | Reset my account: the entry set apart at the bottom of Profil, the confirmation dialog with the typed word, the signed-out page that leads to the onboarding | #553, #554 |
 | `profile-reset-echec.html` | Profile: reset failed. Open Wearables does not answer: nothing is erased. | #830, #832 |
+| `confidentialite.html` | « Confidentialité », the public page at `/privacy`: what Chalker keeps and receives, who else gets it, disconnecting, the reset, the rights. Linked from `access-denied.html`, `signin-unavailable.html`, `profile-reset-done.html`, `profile.html` and each connection page. | #943, #944 |
 | `access-denied.html` | 403 "no access" with sign-out button | #19 |
 | `signin-unavailable.html` | Sign-in unavailable | #17 |
 
