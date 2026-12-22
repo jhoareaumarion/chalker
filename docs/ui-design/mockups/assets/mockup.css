@@ -160,7 +160,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-mini { height: auto; display: block; }
 .prep-bars .prep-bar { fill: var(--sleep-soft); }
 .prep-bars .prep-bar-last { fill: var(--sleep); }
-.prep-bars .prep-base { stroke: var(--line-soft); stroke-width: 1; }
 .prep-row { grid-template-areas: "dot name val" "dot name status" ". mini mini"; row-gap: 0; }
 .prep-row .prep-dot-c { align-self: start; margin-top: 0.45em; }
 .prep-row-status { text-align: right; }
