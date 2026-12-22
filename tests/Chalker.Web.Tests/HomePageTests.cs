@@ -20,20 +20,20 @@ public class HomePageTests(PostgresServer postgres) : IAsyncLifetime
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
     [Fact]
-    public async Task Today_comes_right_after_the_greeting_with_the_button_that_starts_a_session()
+    public async Task To_do_comes_right_after_the_greeting_and_the_banner_with_the_button_that_starts_a_session()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
 
         var page = await (await browser.Get("/")).ReadHtml();
 
-        var today = page.QuerySelector("main section[aria-labelledby=h-today]")!;
-        Assert.Equal("Aujourd’hui", today.QuerySelector("h2#h-today")!.TextContent);
+        var today = page.QuerySelector("main section[aria-labelledby=h-todo]")!;
+        Assert.Equal("À faire", today.QuerySelector("h2#h-todo")!.TextContent);
         Assert.Equal("Rien de prévu aujourd’hui.", today.QuerySelector("p.muted")!.TextContent);
         var button = today.QuerySelector(".btn-row a.btn.btn-primary")!;
         Assert.Equal("Nouvelle séance", button.TextContent.Trim());
         Assert.Equal("/sessions/choose", button.GetAttribute("href"));
         Assert.Contains("#i-plus", button.QuerySelector("use")!.GetAttribute("href"));
-        Assert.Same(today, page.QuerySelector("main h1")!.ParentElement!.NextElementSibling);
+        Assert.Same(today, page.QuerySelector("main h1")!.ParentElement!.NextElementSibling!.NextElementSibling);
         Assert.Single(today.QuerySelectorAll(".btn-row a"));
     }
 

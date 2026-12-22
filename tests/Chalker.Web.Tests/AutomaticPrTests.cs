@@ -175,11 +175,12 @@ public class AutomaticPrTests(PostgresServer postgres) : IAsyncLifetime
         await Force(browser, squat, [("1", "105")], "2026-12-03");
         await Exec("DELETE FROM rep_max_records");
 
-        var block = (await (await browser.Get("/")).ReadHtml()).QuerySelector("section[aria-labelledby=h-wait]")!;
+        var block = (await (await browser.Get("/")).ReadHtml()).QuerySelector("section[aria-labelledby=h-todo]")!;
 
-        Assert.False(block.HasAttribute("hidden"));
-        var link = block.QuerySelector("a[href='/records/offers']")!;
-        Assert.Equal("1 PR trouvé dans tes anciennes séances", link.TextContent);
+        // A card of « À faire » (#1004): the count in its title, its action the link.
+        var card = block.QuerySelector("article.todo-card:has(a[href='/records/offers'])")!;
+        Assert.Equal("1 PR trouvé", card.QuerySelector(".item-title")!.TextContent);
+        Assert.Equal("Voir les PR", card.QuerySelector("a[href='/records/offers']")!.TextContent.Trim());
     }
 
     [Fact]

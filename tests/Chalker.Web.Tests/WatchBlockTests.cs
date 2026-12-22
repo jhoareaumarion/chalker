@@ -112,11 +112,10 @@ public class WatchBlockTests(PostgresServer postgres) : IAsyncLifetime
         Assert.DoesNotContain("max", watch.QuerySelector("svg.load-chart")?.GetAttribute("aria-label"), StringComparison.Ordinal);
         Assert.Null(watch.QuerySelector("svg.load-chart circle"));
         Assert.Equal("Fréquence mesurée au poignet\u202f: peu fiable en force et en WOD.", watch.QuerySelector(".alert-warn")?.TextContent);
-        // Without a rating: no load, and the block is the same; on the list and on the home page, where it waits for its rating.
-        Assert.Contains((await Page(browser, "/sessions")).QuerySelectorAll($"#session-{session} p.muted"), p => p.TextContent == "Montre · 52 min · dose cardio 157");
-        var home = (await Page(browser, "/")).QuerySelector($"#session-{session}");
-        Assert.Contains(home!.QuerySelectorAll("p.muted"), p => p.TextContent == "Montre · 52 min · dose cardio 157");
-        Assert.NotNull(home.QuerySelector("svg.zone-stack"));
+        // Without a rating: no load, and the block is the same on the list. The home page sums the session up without it (#1004).
+        var card = (await Page(browser, "/sessions")).QuerySelector($"#session-{session}");
+        Assert.Contains(card!.QuerySelectorAll("p.muted"), p => p.TextContent == "Montre · 52 min · dose cardio 157");
+        Assert.NotNull(card.QuerySelector("svg.zone-stack"));
     }
 
     [Fact]

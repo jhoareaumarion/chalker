@@ -55,9 +55,9 @@ public sealed class OutboxTests(PostgresServer postgres)
         await using var phone = await Phone.Open(postgres);
         var page = phone.Page;
         await page.Visit("/prs/new");
-        var line = page.Locator("[data-pending-outbox]");
+        var banner = page.Locator("[data-outbox-banner]");
         await page.Visit("/");
-        await Assertions.Expect(page.Locator("[data-pending]")).ToBeHiddenAsync();
+        await Assertions.Expect(banner).ToBeHiddenAsync();
         await page.Visit("/prs/new");
 
         phone.App.LosingAnswers = true;
@@ -66,10 +66,10 @@ public sealed class OutboxTests(PostgresServer postgres)
         await Until(page, ["waiting 100"]);
         await page.Visit("/");
 
-        // The block is shown by the script, alone, with the line and its count (#611).
-        await Assertions.Expect(line).ToBeVisibleAsync();
-        await Assertions.Expect(line.Locator("a")).ToHaveTextAsync("1 saisie à envoyer");
-        await Assertions.Expect(page.Locator("[data-pending]")).ToBeVisibleAsync();
+        // The banner above « À faire » is shown by the script, with its count (#1004).
+        await Assertions.Expect(banner).ToBeVisibleAsync();
+        await Assertions.Expect(banner.Locator("strong")).ToHaveTextAsync("1 saisie à envoyer");
+        await Assertions.Expect(banner.Locator("a")).ToHaveAttributeAsync("href", "/outbox");
         // Errors stay expected to the end: the page may still be sending the record again, and lose that answer too.
     }
 

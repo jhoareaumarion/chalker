@@ -205,7 +205,7 @@ public class HomeRetestTests(PostgresServer postgres) : IAsyncLifetime
         var page = await (await browser.Get("/")).ReadHtml();
 
         Assert.NotNull(Question(page));
-        Assert.NotNull(page.QuerySelector("main section[aria-labelledby=h-today] li.card"));
+        Assert.NotNull(page.QuerySelector("main section[aria-labelledby=h-todo] article.todo-card"));
     }
 
     [Fact]

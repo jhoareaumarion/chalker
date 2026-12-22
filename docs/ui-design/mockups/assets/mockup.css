@@ -172,20 +172,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-c-hrv .lc-pt { fill: var(--hrv); stroke: var(--surface); stroke-width: 1.5; }
 .prep-c-sleep .lc-pt { fill: var(--sleep); stroke: var(--surface); stroke-width: 1.5; }
 
-/* Home in three sections (#1003): proposed for #1004 to #1006, not in the design system yet.
-   « À faire »: the skillset row (.family-tiles) with narrower cards, so that the next one peeks in at the right
-   edge; every card the same size, its action at the bottom. The count and the arrows sit in the title row and go
-   from 50rem, where the row is a grid. */
-.todo-row > li { flex-basis: min(17rem, 100% - 3.5rem); }
-.todo-card { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s1); min-height: 9rem; padding: var(--s3); }
-.todo-card .item-title { margin: 0; }
-.todo-card .todo-moves { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.todo-card .todo-action { margin-top: auto; padding-top: var(--s2); display: flex; }
-.todo-card .todo-action > .btn:not(.stretched) { position: relative; z-index: 1; }
-.todo-nav { display: flex; align-items: center; gap: var(--s1); }
-.todo-nav .btn-icon[aria-disabled="true"] { opacity: 0.35; }
-@media (min-width: 50rem) { .todo-nav { display: none; } .todo-row > li { flex-basis: auto; } }
-.alert > .btn { flex: none; align-self: center; }
 
 /* « Forme » as four figures (#1003, owner 2026-12-22): a label with a chevron (the tile opens its card on « Tendances »),
    one figure, what it is compared with, a small chart in the ink of the trends. No colour for good or bad (ADR 0061). */

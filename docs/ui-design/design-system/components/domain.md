@@ -95,6 +95,19 @@ The Skills section of the home page (#176): `ul.family-tiles`, one line swiped s
 - An empty block says so in secondary italic (`.tile-none`): "Pas encore", "Skillset complet".
 - On a phone, the script adds the arrows of the [skillset picker](navigation.md#skillset-picker) (`.picker-arrow`, in `div.tile-nav` with `data-tile-nav`, #335), each in its own column beside the tiles, never over them and centred on their height; one tile then fills the row. One tile per press, no loop, dimmed (`aria-disabled`) when there is no tile that way, instant with reduced motion. From 50rem, or without script, there are none.
 
+## À faire
+
+Specimen: [`../specimens/app-components.html`](../specimens/app-components.html#s-todo). Mockups: [accueil-trois-parties](../../mockups/accueil-trois-parties.html) and its [states](../../mockups/accueil-trois-parties-etats.html).
+
+The first section of the home page (#1004, [ADR 0064](../../../explanation/adr/0064-home-page-in-three-sections.md) section 2): what is left to do, in one row of cards, `section[data-todo]`.
+
+- **The row** is the row of the [skillset tiles](#skillset-tiles), `ul.family-tiles.todo-row`, with narrower cards (17rem at most, so that the next one peeks in at the right edge) and a grid of three columns from 50rem. Without script (`@media (scripting: none)`) it is a list that wraps.
+- **A card** is `li > article.card.card-link.todo-card`, of one size for every kind and as high as the highest of its row: an `h3.item-title.item-title-split` holding the title, a stretched link to its page, and the chevron (`.session-head-chev`: a phone has no hover); a line of context in `p.muted.small`; for a plan, its movements in `p.small.todo-moves`, cut by CSS at two lines, « +N » in `.muted`; then `p.todo-action` at the bottom with one action, a target of its own above the card's link: the `run-chip` « Lancer », the `rpe-ask-chip` « RPE », the `rpe-chip` of a rating given (not a button), a `btn btn-sm` « Valider ». A card with no page of its own (« 3 PR trouvés ») makes its action the stretched link.
+- **A session is summed up, never detailed**: the title of the sessions list, parts joined with « + »; the context says when (« Prévue aujourd'hui », « Hier · 9t + 12 », « Faite aujourd'hui · 18:05 », « Prévue dim. 20 déc., à valider »); no sets, reps, loads or pictograms.
+- **The count and the arrows** (`.title-actions.todo-nav`, two `btn btn-icon btn-ghost` around the count « 1 / 4 ») sit in the title row with two cards or more, hidden until the script shows them while the row does not fit; one card per press, dimmed (`aria-disabled`) at the ends. From 50rem they go.
+- **Unsent sessions are a banner above the section**, not a card: an `.alert` with `i-offline`, « 2 saisies à envoyer » (« 1 saisie à corriger » when the server refused one), « Sur ton téléphone. Elles partiront avec du réseau. » and « Voir » (`.alert > .btn`, at the end) to `/outbox`; drawn by the script from the phone's outbox, none without it.
+- **« Nouvelle séance »** stays under the row in every case, primary when no session of today is shown; with no card, « Rien de prévu aujourd'hui. » above it.
+
 ### Muscle review tile
 
 The "Bilan musculaire" section of the home page (#386, #388, [ADR 0039](../../../explanation/adr/0039-muscle-review.md)): a title row with the button "Voir le détail" and, when the volume is provisional, the word "Provisoire" beside the title, then one `a.family-tile.muscle-tile` to `/muscles`, with a blue top edge.

@@ -75,12 +75,12 @@ public class WorkoutLinkTests(PostgresServer postgres) : IAsyncLifetime
         _wearables.PolarExercise(user, "Xk3aP0", Ago(1, 7, 5));
         await Pass();
         var session = await Saved(athlete, 1, new TimeOnly(8, 0));
-        Assert.NotNull((await Page(browser, "/")).QuerySelector($"#session-{session} .watch-offer"));
+        Assert.NotNull((await Page(browser, "/sessions")).QuerySelector($"#session-{session} .watch-offer"));
 
-        var ignored = await browser.Post($"{Workouts}?handler=Ignore", await browser.AntiforgeryToken("/"), ("workout", (await Workout("Xk3aP0")).Id.ToString()), ("session", session.ToString()), ("from", "home"));
-        Assert.Equal("/", ignored.Headers.Location?.OriginalString);
+        var ignored = await browser.Post($"{Workouts}?handler=Ignore", await browser.AntiforgeryToken("/sessions"), ("workout", (await Workout("Xk3aP0")).Id.ToString()), ("session", session.ToString()), ("from", "list"));
+        Assert.EndsWith($"#session-{session}", ignored.Headers.Location?.OriginalString, StringComparison.Ordinal);
 
-        Assert.Null((await Page(browser, "/")).QuerySelector($"#session-{session} .watch-offer"));
+        Assert.Null((await Page(browser, "/sessions")).QuerySelector($"#session-{session} .watch-offer"));
         var effort = (await Page(browser, $"/sessions/{session}")).QuerySelector("#effort .effort-watch");
         Assert.Equal("Associer une séance Polar", effort?.TextContent.Trim());
         var list = await Page(browser, $"{Workouts}?session={session}");

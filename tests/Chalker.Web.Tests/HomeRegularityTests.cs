@@ -73,7 +73,7 @@ public class HomeRegularityTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal(2, block.QuerySelectorAll("[data-home=weeks] i.is-done").Length);
         Assert.Equal(2, block.QuerySelectorAll("[data-home=weeks] i").Length);
         var headings = page.QuerySelectorAll("main h2").Select(h => h.Id).ToList();
-        Assert.True(headings.IndexOf("h-today") < headings.IndexOf("h-regularity") && headings.IndexOf("h-regularity") < headings.IndexOf("h-skills"));
+        Assert.True(headings.IndexOf("h-todo") < headings.IndexOf("h-regularity") && headings.IndexOf("h-regularity") < headings.IndexOf("h-skills"));
     }
 
     [Fact]

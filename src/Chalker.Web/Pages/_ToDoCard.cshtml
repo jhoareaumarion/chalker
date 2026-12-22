@@ -1,0 +1,43 @@
+@* A session on a card of « À faire » (#1004, ADR 0064 section 2): its title as on the sessions list with a chevron, the whole
+   card opening its page; a line saying when; for a plan, its movements; one action at the bottom, a target of its own:
+   « Lancer » for a plan of today, « Valider » for one of a past day, the « RPE » chip, or the rating given. *@
+@using Chalker.Domain
+@using Chalker.Web.Pages.Sessions
+@model ToDoCard
+@inject IStringLocalizer<Common> T
+@inject IStringLocalizer<Chalker.Web.Resources.Sessions> S
+@inject PartText Text
+@{
+    var row = Model.Row;
+    var name = string.Join(" + ", Text.Names(row.PlannedSkills, row.PlannedLifts, row.Parts, Text.Title));
+    var day = SessionDate.Heading(row.PerformedOn, S["List.Date"]);
+    var today = row.PerformedOn == Model.Today;
+    string context;
+    if (row.Planned)
+    {
+        context = today ? T["Home.ToDo.PlannedToday"] : T["Home.ToDo.Plan", row.PerformedOn.ToString(T["Home.ToDo.PlanDate"], System.Globalization.CultureInfo.CurrentCulture)];
+    }
+    else
+    {
+        // The result of the first part that has one, else the time it was done.
+        var score = row.Parts.Select(p => p is StrengthPart force ? Text.HeaviestLifts(force).FirstOrDefault() : Text.Score(p)).FirstOrDefault(s => !string.IsNullOrEmpty(s));
+        context = $"{T[today ? "Home.ToDo.DoneToday" : "Home.ToDo.DoneYesterday"]} · {score ?? SessionDate.Time(row.PerformedAt)}";
+    }
+    var (moves, more) = row.Planned ? ToDoCard.Movements(row.Parts) : (Array.Empty<string>(), 0);
+}
+<li><article class="card card-link todo-card">
+<h3 class="item-title item-title-split"><a class="stretched" href="@Chalker.Web.Pages.Sessions.IndexModel.PageUrl(row.Id)">@name</a><svg class="icon session-head-chev" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-chevron"/></svg></h3>
+<p class="muted small num">@context</p>
+@if (moves.Count > 0)
+{
+<p class="small todo-moves">@string.Join(", ", moves)@if (more > 0) {<text> </text><span class="muted">@T["Home.ToDo.More", more]</span>}</p>
+}
+<p class="todo-action">@if (row.Planned && today)
+{<a class="run-chip" href="/sessions/@row.Id/run" aria-label="@S["Run.Chip.Label", name, day]"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-play"/></svg>@S["Run.Chip"]</a>}
+else if (row.Planned)
+{<a class="btn btn-sm" href="/sessions/@row.Id/edit" aria-label="@T["Home.ToDo.Validate.Label", name, day]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg> @T["Home.ToDo.Validate"]</a>}
+else if (row.Rpe is { } rpe)
+{<span class="rpe-chip rpe-@rpe num" title="@S["Rpe.Label." + rpe]">@S["Rpe.Chip", rpe]<span class="visually-hidden">@S["Rpe.Chip.Words", S["Rpe.Label." + rpe].Value]</span></span>}
+else
+{<a class="rpe-ask-chip" href="/sessions/@row.Id/rpe" aria-label="@S["Rpe.Chip.Ask.Label", name, day]"><svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-flame"/></svg>@S["Rpe.Chip.Ask"]</a>}</p>
+</article></li>
