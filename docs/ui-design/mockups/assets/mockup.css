@@ -173,4 +173,4 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-legend { grid-area: legend; display: block; color: var(--ink-2); font-size: var(--text-xs, 0.8rem); margin-top: 2px; }
 .prep-swatch { display: inline-block; vertical-align: -0.1em; margin-right: 0.4em; width: 1.4em; height: 0.8em; background: var(--bg); border: 1px dashed var(--line); flex: none; }
 .prep-legend-item { display: block; }
-.prep-swatch-last { background: var(--sleep); border: 1px solid var(--sleep); }
+.prep-bars .prep-bar-time { fill: var(--ink); font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
