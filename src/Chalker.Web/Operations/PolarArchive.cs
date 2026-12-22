@@ -12,7 +12,7 @@ namespace Chalker.Web.Operations;
 /// Keeps, raw, the Polar workouts and nights of the connected athletes as they arrive (#877, ADR 0058). Polar gives
 /// only 30 days of workouts and 28 of nights, Open Wearables drops a workout's zones and samples, and « Déconnecter »
 /// deletes Polar's data there: without this archive they would be lost. Each archived workout is then drawn into
-/// <c>workouts</c> (#898, ADR 0061), for the athletes who disconnected too.
+/// <c>workouts</c> (#898, ADR 0061), and each night into <c>nights</c> (#907), for the athletes who disconnected too.
 /// Every hour, for each athlete with Polar connected, with a context that sees only their rows (ADR 0005):
 /// <list type="bullet">
 /// <item>the workouts Polar lists: each one not archived yet is read once with its samples and zones, never its route;</item>
@@ -121,11 +121,13 @@ internal sealed class PolarArchive(
             await using var db = new ChalkerDbContext(options, CurrentAthlete.For(athlete.Id));
             var zone = Clock.ZoneOf(athlete.TimeZone, settings.TimeZone);
             var workouts = athlete.Connected ? await Workouts(db, wearables, athlete.User, zone, cancellation) : 0;
-            var read = athlete.Connected && nights ? await Nights(db, wearables, athlete.User, cancellation) : 0;
+            var (read, replaced) = athlete.Connected && nights ? await Nights(db, wearables, athlete.User, cancellation) : (0, []);
             var drawn = await Draw(db, cancellation);
-            if (workouts + read + drawn > 0)
+            // The nights wait for the hourly pass, as they are read only then (#903).
+            var nightsDrawn = nights ? await DrawNights(db, zone, replaced, cancellation) : 0;
+            if (workouts + read + drawn + nightsDrawn > 0)
             {
-                logger.LogInformation("Polar archive for athlete {AthleteId}: {Workouts} workouts, {Nights} nights, {Drawn} workouts drawn", athlete.Id, workouts, read, drawn);
+                logger.LogInformation("Polar archive for athlete {AthleteId}: {Workouts} workouts, {Nights} nights, {Drawn} workouts drawn, {NightsDrawn} nights drawn", athlete.Id, workouts, read, drawn, nightsDrawn);
             }
         }
         finally
@@ -199,13 +201,14 @@ internal sealed class PolarArchive(
         return added;
     }
 
-    /// <summary>Archives the new nights and reads the recent ones again; the number added or replaced.</summary>
-    private async Task<int> Nights(ChalkerDbContext db, OpenWearables wearables, Guid user, CancellationToken cancellation)
+    /// <summary>Archives the new nights and reads the recent ones again; the number added or replaced, and the sources of those replaced.</summary>
+    private async Task<(int Done, HashSet<string> Replaced)> Nights(ChalkerDbContext db, OpenWearables wearables, Guid user, CancellationToken cancellation)
     {
         var now = time.GetUtcNow();
+        var replaced = new HashSet<string>(StringComparer.Ordinal);
         if (await wearables.Sleeps(user, WearableRecord.Polar, now.AddDays(-Days), now.AddDays(1), cancellation) is not { } sleeps)
         {
-            return 0;
+            return (0, replaced);
         }
 
         var known = (await db.WearableRecords
@@ -250,11 +253,100 @@ internal sealed class PolarArchive(
             {
                 kept.Replace(start, night, now);
                 await db.SaveChangesAsync(cancellation);
+                replaced.Add(id);
                 done++;
             }
         }
 
-        return done;
+        return (done, replaced);
+    }
+
+    /// <summary>
+    /// Draws into <c>nights</c> (#907) each archived night not drawn yet, and those just replaced, whose values or day of
+    /// waking up may have changed. A night is one row per provider and day of waking up in the athlete's zone, drawn from
+    /// every session of that day (<see cref="NightDrawing"/>), so the sessions of a day are read together. The number
+    /// of nights added or redrawn.
+    /// </summary>
+    private static async Task<int> DrawNights(ChalkerDbContext db, TimeZoneInfo zone, HashSet<string> replaced, CancellationToken cancellation)
+    {
+        var sources = replaced.ToArray();
+        var pending = await db.WearableRecords.AsNoTracking()
+            .Where(r => r.Kind == WearableRecord.Night
+                && (sources.Contains(r.SourceId) || !db.Nights.Any(n => n.Provider == r.Provider && n.SourceIds.Contains(r.SourceId))))
+            .ToListAsync(cancellation);
+        var days = new HashSet<(string Provider, DateOnly Day)>();
+        foreach (var record in pending)
+        {
+            if (NightDrawing.Read(record) is { } session)
+            {
+                days.Add((record.Provider, NightDrawing.WakeDate(session, zone)));
+            }
+        }
+
+        // A replaced night may now wake up another day: the day it was drawn for is drawn again.
+        if (sources.Length > 0)
+        {
+            foreach (var night in await db.Nights.AsNoTracking().OrderByDescending(n => n.WakeDate).Take(Days + RecentDays + 2).ToListAsync(cancellation))
+            {
+                if (night.SourceIds.Any(replaced.Contains))
+                {
+                    days.Add((night.Provider, night.WakeDate));
+                }
+            }
+        }
+
+        var drawn = 0;
+        foreach (var (provider, day) in days)
+        {
+            // Sessions that end that day start at most a day before it.
+            var from = Midnight(day.AddDays(-1), zone);
+            var to = Midnight(day.AddDays(1), zone);
+            var sessions = (await db.WearableRecords.AsNoTracking()
+                    .Where(r => r.Kind == WearableRecord.Night && r.Provider == provider && r.StartsAt >= from && r.StartsAt < to)
+                    .ToListAsync(cancellation))
+                .Select(NightDrawing.Read)
+                .OfType<NightDrawing.Session>()
+                .Where(s => NightDrawing.WakeDate(s, zone) == day)
+                .ToList();
+            var kept = await db.Nights.SingleOrDefaultAsync(n => n.Provider == provider && n.WakeDate == day, cancellation);
+            if (sessions.Count == 0)
+            {
+                if (kept is not null)
+                {
+                    db.Nights.Remove(kept);
+                    await db.SaveChangesAsync(cancellation);
+                    drawn++;
+                }
+
+                continue;
+            }
+
+            var night = NightDrawing.Draw(provider, day, sessions);
+            if (kept is null)
+            {
+                if (await Add(db, db.Nights, night, cancellation))
+                {
+                    drawn++;
+                }
+            }
+            else
+            {
+                kept.Redraw(night.SourceIds, night.StartsAt, night.EndsAt, night.DurationSeconds, night.MeanRmssd, night.MeanHeartRate);
+                if (db.ChangeTracker.HasChanges())
+                {
+                    await db.SaveChangesAsync(cancellation);
+                    drawn++;
+                }
+            }
+        }
+
+        return drawn;
+    }
+
+    private static DateTimeOffset Midnight(DateOnly day, TimeZoneInfo zone)
+    {
+        var local = DateTime.SpecifyKind(day.ToDateTime(TimeOnly.MinValue), DateTimeKind.Unspecified);
+        return new DateTimeOffset(local, zone.GetUtcOffset(local)).ToUniversalTime();
     }
 
     /// <summary>

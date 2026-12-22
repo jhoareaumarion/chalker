@@ -36,6 +36,7 @@ erDiagram
     athletes ||--o{ wearable_records : "receives from a watch"
     athletes ||--o{ workouts : "recorded with a watch"
     sessions |o--o| workouts : "linked to"
+    athletes ||--o{ nights : "slept with a watch"
     athletes ||--o{ push_subscriptions : "is notified on"
     athletes ||--o{ applied_operations : "has sent"
     athletes |o--o{ movements : "added by"
@@ -112,7 +113,7 @@ ASP.NET Core data-protection key ring. The shape is defined by the framework's E
 
 ## Athlete-owned tables
 
-An athlete who resets their account from the profile (#554) deletes, in one transaction, their row of `athletes` and every row they own: their sessions (with their parts, sets, lines, quantities and planned sets), records, skill achievements, weights, the archive of their watch (`wearable_records`) and its workouts (`workouts`), push subscriptions and applied operations, and their `auth_sessions` (cascade), so that every device is signed out. The movements they added stay in `movements` with `created_by_athlete_id` cleared. Shared tables are otherwise unchanged. Their next sign-in creates a new row of `athletes`, with a new `id`.
+An athlete who resets their account from the profile (#554) deletes, in one transaction, their row of `athletes` and every row they own: their sessions (with their parts, sets, lines, quantities and planned sets), records, skill achievements, weights, the archive of their watch (`wearable_records`) and its workouts (`workouts`) and nights (`nights`), push subscriptions and applied operations, and their `auth_sessions` (cascade), so that every device is signed out. The movements they added stay in `movements` with `created_by_athlete_id` cleared. Shared tables are otherwise unchanged. Their next sign-in creates a new row of `athletes`, with a new `id`.
 
 ### `sessions`
 
@@ -340,7 +341,7 @@ A received weigh-in deleted in Chalker keeps its row with `source`, `source_at` 
 
 ### `wearable_records`
 
-The workouts and nights received from Polar through Open Wearables, kept raw as they arrived (#877, [ADR 0058](../explanation/adr/0058-withings-through-open-wearables.md)): Polar gives only 30 days of workouts and 28 of nights, Open Wearables drops a workout's zones and samples, and disconnecting deletes Polar's data there. They are never shown: the workouts are drawn into [`workouts`](#workouts) (ADR [0061](../explanation/adr/0061-polar-data-in-chalker.md)).
+The workouts and nights received from Polar through Open Wearables, kept raw as they arrived (#877, [ADR 0058](../explanation/adr/0058-withings-through-open-wearables.md)): Polar gives only 30 days of workouts and 28 of nights, Open Wearables drops a workout's zones and samples, and disconnecting deletes Polar's data there. They are never shown: the workouts are drawn into [`workouts`](#workouts) and the nights into [`nights`](#nights) (ADR [0061](../explanation/adr/0061-polar-data-in-chalker.md)).
 
 | Column | Type | Rule |
 | --- | --- | --- |
@@ -387,6 +388,29 @@ Unique: (`athlete_id`, `provider`, `source_id`): drawn once, even by two pods at
 Checks: `provider` is `polar`; `ends_at` is not before `starts_at`; `heart_rate_source` is `chest` or `wrist`; the three zone columns are all null or all of five values.
 
 The proposal of a workout to a done session is worked out on each view, never stored (`WorkoutQueries.ProposedWorkouts`, the rule `WorkoutMatching` of the domain): the session spans from its date and time in the athlete's zone for its `duration_seconds`, 2 hours without one, widened by 30 minutes on each side; a workout overlapping it is proposed only to the overlapping session whose start is closest to its own, and a session gets only the closest of such workouts. A plan, a session at 00:00, a linked session or workout, and a dismissed pair get none. The rows and their links stay after « Déconnecter Polar »; the reset deletes them.
+
+### `nights`
+
+The nights of a watch, drawn from [`wearable_records`](#wearable_records) (kind `night`) into what the bands of ADR [0061](../explanation/adr/0061-polar-data-in-chalker.md) section 5 use (#907). The hourly pass of #877 draws each archived night right after archiving it, those archived before (also for an athlete who disconnected Polar), and again each night whose archived row it has just replaced, which happens during the first 3 days. A check at once (#903) reads workouts only: the nights wait for the hourly pass. The columns are Open Wearables' common model (`sleep` session: `start_time`, `end_time`, `duration_seconds`, `is_nap`; timeseries `heart_rate` and `heart_rate_variability_rmssd`) and name no provider. A nap (`is_nap`), a session without a start or an end before it, and data that is not a JSON object give no row; any other field missing or of the wrong shape is left null. Nothing derived is stored (the bands and the trends).
+
+| Column | Type | Rule |
+| --- | --- | --- |
+| `id` | uuid | primary key |
+| `athlete_id` | uuid | not null |
+| `provider` | varchar(16) | not null; `polar` |
+| `wake_date` | date | not null; the day of the end of the sleep in the athlete's zone (`athletes.time_zone`, else the app's) |
+| `source_ids` | text[] | not null; the archived sleep sessions it is drawn from (`wearable_records.source_id`): two or more for a split night. What tells a night is drawn, and which rows to draw again |
+| `starts_at` | timestamptz | not null; the start of the first session |
+| `ends_at` | timestamptz | not null; the end of the last session |
+| `duration_seconds` | integer | not null; 0 or more; the sleep as Open Wearables gives it (`duration_seconds`, else the end minus the start) |
+| `mean_rmssd` | double precision | null; ms; the mean of the RMSSD samples of the series from the start to the end of the sleep; null without a sample |
+| `mean_heart_rate` | double precision | null; bpm; the mean of the heart rate samples from the start to the end of the sleep, 20 to 250 (a value out of range is left out); null without a sample |
+
+Unique: (`athlete_id`, `provider`, `wake_date`): one night a day, even drawn by two pods at once.
+
+Checks: `provider` is `polar`; `duration_seconds` is not negative and `ends_at` is not before `starts_at`.
+
+**Two sessions that end the same day are one night** (a night split by waking up): `starts_at` is the first start, `ends_at` the last end, `duration_seconds` the sum of the sessions' sleep, and the means are taken over the samples of both periods. When a replaced session now ends another day, or turns out to be a nap, the night of the day it leaves is drawn again, and deleted if no session is left. The rows stay after « Déconnecter Polar »; the reset deletes them.
 
 ### `push_subscriptions`
 
