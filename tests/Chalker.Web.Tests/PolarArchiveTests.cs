@@ -60,7 +60,7 @@ public class PolarArchiveTests(PostgresServer postgres) : IAsyncLifetime
         {
             Assert.True(json.RootElement.TryGetProperty("samples", out _));
             Assert.True(json.RootElement.TryGetProperty("heart_rate_zones", out var zones));
-            Assert.Equal(167, zones[4].GetProperty("lower-limit").GetInt32());
+            Assert.Equal(167, zones[4].GetProperty("lower_limit").GetInt32());
             Assert.False(json.RootElement.TryGetProperty("route", out _));
         }
 

@@ -368,6 +368,25 @@ internal sealed class PolarArchive(
             }
         }
 
+        // Zones drawn wrongly before #935 (numbered from 0): a workout without zones is drawn again from its record. The
+        // link to a session and the dismissal stay, as only the zones are taken.
+        var bare = await db.Workouts.Where(w => w.ZoneSeconds == null).ToListAsync(cancellation);
+        foreach (var kept in bare)
+        {
+            var source = await db.WearableRecords.AsNoTracking()
+                .SingleOrDefaultAsync(r => r.Kind == WearableRecord.Workout && r.Provider == kept.Provider && r.SourceId == kept.SourceId, cancellation);
+            if (source is { Provider: WearableRecord.Polar } && PolarWorkouts.Draw(source) is { ZoneSeconds: not null } again)
+            {
+                kept.TakeZones(again);
+            }
+        }
+
+        if (db.ChangeTracker.HasChanges())
+        {
+            drawn += bare.Count(w => w.ZoneSeconds is not null);
+            await db.SaveChangesAsync(cancellation);
+        }
+
         return drawn;
     }
 
