@@ -146,7 +146,7 @@ Not read for a session: calories, Polar's Cardio Load and Training Load Pro, Mus
   - **Short night alone:** lightens the WOD only; the strength is kept.
   - **Rounding:**
     - barbell loads to 2.5 kg below;
-    - other loads to the athlete's standard just below, from Profil's standards (a kettlebell of 24 kg becomes 20 kg; dumbbells go down by their step);
+    - other loads to the athlete's standard just below, from Profil's standards (a kettlebell of 24 kg becomes 20 kg; dumbbells too: 22.5 kg becomes 20 kg; owner, 2026-12-22, #954);
     - reps and rounds to the whole number below, never under 1;
     - a timed WOD (AMRAP, EMOM, cap) to the whole minute.
 - **Values to tune.** The 7, 28, 14 and 4 nights, the 0.5 and 1 SD, the 85 % and 6 hours, the 25 % and 20 minutes, and the rounding steps are conventions, constants of the domain. They change as those of ADR 0036, recorded in a reference page of values written with the story; changing the method needs an ADR.
