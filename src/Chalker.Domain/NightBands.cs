@@ -71,7 +71,10 @@ public static class NightBands
     /// <summary>A night shorter than this share of the usual one is short.</summary>
     public const double ShortShare = 0.85;
 
-    /// <summary>A night shorter than this is short, whatever the usual one.</summary>
+    /// <summary>
+    /// A night shorter than this is short, whatever the usual one; not for Garmin, which overestimates sleep, so that the
+    /// limit would miss real short nights (#983, ADR 0062 section 4).
+    /// </summary>
     public const int ShortSeconds = 6 * 3600;
 
     /// <summary>
@@ -121,7 +124,14 @@ public static class NightBands
     }
 
     /// <summary>
-    /// The nights the bands read: those of the provider of the latest night, back to the last change of provider or to
+    /// The provider the bands follow on <paramref name="today"/>, that of the latest night; null without a night. When two
+    /// watches gave it, the one with more nights in the current baseline, so that wearing a new watch beside the old one
+    /// starts nothing again (#983, ADR 0062 section 5).
+    /// </summary>
+    public static string? Followed(IEnumerable<Night> nights, DateOnly today) => Current(nights, today).FirstOrDefault()?.Provider;
+
+    /// <summary>
+    /// The nights the bands read: those of the provider followed, back to the last change of provider or to
     /// the last break of <see cref="BreakNights"/> nights without data. A night another provider recorded on a date this
     /// one also has is not a change: two watches worn together.
     /// </summary>
@@ -133,7 +143,14 @@ public static class NightBands
             return [];
         }
 
-        var provider = ordered[0].Provider;
+        var baselineEnd = today.AddDays(1 - RecentNights);
+        return ordered.Where(n => n.WakeDate == ordered[0].WakeDate)
+            .Select(n => Of(ordered, n.Provider, today))
+            .MaxBy(kept => (kept.Count(n => n.WakeDate < baselineEnd && n.WakeDate >= baselineEnd.AddDays(-BaselineNights)), kept.Count))!;
+    }
+
+    private static List<Night> Of(List<Night> ordered, string provider, DateOnly today)
+    {
         var mine = ordered.Where(n => n.Provider == provider).ToList();
         var dates = mine.Select(n => n.WakeDate).ToHashSet();
         var change = ordered.Where(n => n.Provider != provider && !dates.Contains(n.WakeDate)).Select(n => n.WakeDate).DefaultIfEmpty(DateOnly.MinValue).Max();
@@ -190,6 +207,6 @@ public static class NightBands
 
         var half = before.Count / 2;
         var median = before.Count % 2 == 1 ? before[half] : (before[half - 1] + before[half]) / 2;
-        return new LastNight(last.DurationSeconds, median, last.DurationSeconds < ShortShare * median || last.DurationSeconds < ShortSeconds);
+        return new LastNight(last.DurationSeconds, median, last.DurationSeconds < ShortShare * median || (last.Provider != WearableRecord.Garmin && last.DurationSeconds < ShortSeconds));
     }
 }

@@ -186,4 +186,38 @@ public class NightBandsTests
 
         Assert.Null(NightBands.Read(nights, Today)!.Sleep);
     }
+
+    // #983, ADR 0062 section 4: Garmin overestimates sleep, so only the athlete's own usual night counts.
+    [Theory]
+    [InlineData("polar", 5.9, true)]
+    [InlineData("garmin", 5.9, false)]
+    [InlineData("garmin", 5.4, true)]
+    public void For_Garmin_a_short_night_is_only_one_under_85_percent_of_the_usual(string provider, double hours, bool isShort)
+    {
+        // Usual nights of 6 h 30: 85 % is about 5 h 31.
+        var nights = Enumerable.Range(0, 35).Select(i => Night(i, i % 2 == 0 ? 66 : 55, hours: i == 0 ? hours : 6.5, provider: provider)).ToList();
+
+        Assert.Equal(isShort, NightBands.Read(nights, Today)!.Sleep!.IsShort);
+    }
+
+    // #983, ADR 0062 section 5.
+    [Theory]
+    [InlineData("garmin", "polar")]
+    [InlineData("polar", "garmin")]
+    public void When_two_watches_gave_the_last_night_the_one_with_more_nights_in_the_baseline_is_followed(string old, string recent)
+    {
+        var nights = Enumerable.Range(0, 35).Select(i => Night(i, i % 2 == 0 ? 66 : 55, provider: old)).ToList();
+        nights.AddRange(Enumerable.Range(0, 10).Select(i => Night(i, 90, provider: recent)));
+
+        Assert.Equal(old, NightBands.Read(nights, Today)!.Provider);
+        Assert.Equal(old, NightBands.Followed(nights, Today));
+
+        // The old one left aside last night: the bands start again with the new one, as on any change of watch.
+        nights.RemoveAll(n => n.Provider == old && n.WakeDate == Today);
+        Assert.Null(NightBands.Read(nights, Today));
+        Assert.Equal(recent, NightBands.Followed(nights, Today));
+    }
+
+    [Fact]
+    public void Without_a_night_no_watch_is_followed() => Assert.Null(NightBands.Followed([], Today));
 }

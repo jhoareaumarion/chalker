@@ -16,12 +16,12 @@ The nocturnal RMSSD of a night is the mean of the RMSSD series of its sleep when
 | 0.5 SD | `BandSd` | The usual values: the baseline's mean ± 0.5 SD; within them, or above, nothing is suggested |
 | 1 SD | `RecoverSd` | Further below than 1 SD, active recovery rather than lightening |
 | 85 % | `ShortShare` | A night shorter than 85 % of the median of the baseline is short |
-| 6 h | `ShortSeconds` | A night shorter than 6 hours is short, whatever the usual one |
+| 6 h | `ShortSeconds` | A night shorter than 6 hours is short, whatever the usual one; not for Garmin, which overestimates sleep: only the 85 % counts ([ADR 0062](../explanation/adr/0062-garmin-through-open-wearables.md) section 4) |
 
 - **Nocturnal RMSSD.** Read on its natural log: the mean of the recent nights against the mean and the sample SD of the baseline. Shown in ms (`exp` of the recent mean), as a gap in % (`exp` of the difference of the means, minus 1), and against the usual values `exp(mean ± 0.5 SD)`.
 - **Nocturnal heart rate.** The same, without the log. It is read beside the RMSSD and changes no suggestion.
 - **Sleep.** Last night's duration against the median duration of the baseline.
-- **Which nights.** Those of the provider of the latest night, back to the last night of another provider (a night of another provider on a date this one also has is not a change: two watches worn together), and back to the last 14 dates in a row without a night. A new watch of the same provider does not start again: the common model of Open Wearables does not tell the device reliably.
+- **Which nights.** Those of the provider of the latest night (`Followed`; when two watches gave it, the one with more nights in the current baseline, #983), back to the last night of another provider (a night of another provider on a date this one also has is not a change: two watches worn together), and back to the last 14 dates in a row without a night. A new watch of the same provider does not start again: the common model of Open Wearables does not tell the device reliably.
 - **A baseline that does not vary** (SD 0) suggests nothing.
 
 ## The suggestion

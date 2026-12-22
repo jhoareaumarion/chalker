@@ -22,7 +22,7 @@ internal sealed class WorkoutsModel(ChalkerDbContext db, Clock clock, TimeProvid
     public const string FromList = "list", FromHome = "home";
 
     /// <summary>The watch app connected, which names the page.</summary>
-    public WearableApp Watch { get; private set; } = null!;
+    public ConnectedWatches Watch { get; private set; } = null!;
 
     /// <summary>The session the list was opened from; null when opened by itself.</summary>
     public Session? Session { get; private set; }

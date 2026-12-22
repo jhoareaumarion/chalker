@@ -13,7 +13,7 @@ namespace Chalker.Web.Pages;
 /// tile of the muscle review (#386): the muscles to strengthen first (#388). Above them, the movements I added that the
 /// seed has completed since I last looked (#430).
 /// </summary>
-internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogue catalogue, MovementCatalogue movements, ChalkerSettings settings, TimeProvider time, BenchmarkCatalogue benchmarks, PolarCheck check, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Sessions> sessionsText) : PageModel
+internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogue catalogue, MovementCatalogue movements, ChalkerSettings settings, TimeProvider time, BenchmarkCatalogue benchmarks, WatchCheck check, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Sessions> sessionsText) : PageModel
 {
     /// <summary>A movement I added that the seed completed and I have not dismissed yet.</summary>
     public sealed record CompletedMovement(Guid Id, string Name);

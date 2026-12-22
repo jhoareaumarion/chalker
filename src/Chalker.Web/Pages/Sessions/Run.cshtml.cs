@@ -22,7 +22,7 @@ internal sealed class RunModel(
     MovementCatalogue catalogue,
     SkillCatalogue skills,
     PartText partText,
-    PolarCheck check,
+    WatchCheck check,
     IStringLocalizer<Resources.Sessions> text) : PageModel
 {
     /// <summary>A part with its steps and the letter it goes by in the row of parts; null for a warm-up.</summary>
@@ -167,7 +167,7 @@ internal sealed class RunModel(
     public IReadOnlyDictionary<string, string> Skillsets { get; private set; } = new Dictionary<string, string>();
 
     /// <summary>The watch app connected (#903): with one, the summary offers to search the run's workout; null without.</summary>
-    public WearableApp? Watch { get; private set; }
+    public ConnectedWatches? Watch { get; private set; }
 
     /// <summary>The athlete's get-ready countdown (#267).</summary>
     public short Countdown { get; private set; }

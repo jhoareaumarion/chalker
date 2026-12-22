@@ -14,7 +14,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// list leads here; going back returns to the list at the session's card. Another athlete's session is not found
 /// (ADR 0005).
 /// </summary>
-internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, BenchmarkCatalogue benchmarks, ChalkerSettings settings, PartText partText, PolarCheck check, IStringLocalizer<Resources.Sessions> text) : PageModel
+internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, BenchmarkCatalogue benchmarks, ChalkerSettings settings, PartText partText, WatchCheck check, IStringLocalizer<Resources.Sessions> text) : PageModel
 {
     public IndexModel.Row Row { get; private set; } = null!;
 
@@ -36,7 +36,7 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
     public string? Marked { get; private set; }
 
     /// <summary>The watch app connected (#902): with one, « Effort » offers to link a workout; null without.</summary>
-    public WearableApp? Watch { get; private set; }
+    public ConnectedWatches? Watch { get; private set; }
 
     /// <summary>The « Montre » block of the workout linked to the session (#901), shown and dissociable with or without a watch app connected.</summary>
     public WatchBlock? Linked { get; private set; }
@@ -80,7 +80,9 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
         var zone = await clock.Zone();
         if (Row.Watch is { } linked)
         {
-            var sensor = await db.Athletes.Where(a => a.Id == User.AthleteId()!.Value).Select(a => a.PolarSensor).SingleOrDefaultAsync();
+            // Each watch has its own choice of sensor (ADR 0062 section 3).
+            var athlete = await db.Athletes.AsNoTracking().SingleAsync(a => a.Id == User.AthleteId()!.Value);
+            var sensor = WearableApp.Find(linked.Provider)?.SensorOf(athlete);
             Linked = WatchBlock.Of(linked, zone, text, sensor);
             return;
         }

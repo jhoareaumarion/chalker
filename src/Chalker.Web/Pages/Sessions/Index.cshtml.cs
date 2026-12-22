@@ -15,7 +15,7 @@ namespace Chalker.Web.Pages.Sessions;
 /// <c>?at=date</c>, today by default, or its month with <c>?cal=month</c>. Only the athlete's own sessions are read
 /// (ADR 0005).
 /// </summary>
-internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, BenchmarkCatalogue benchmarks, ChalkerSettings settings, PolarCheck check, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Sessions> text) : PageModel
+internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatalogue catalogue, BenchmarkCatalogue benchmarks, ChalkerSettings settings, WatchCheck check, Microsoft.Extensions.Localization.IStringLocalizer<Resources.Sessions> text) : PageModel
 {
     public const int PageSize = 20;
 
@@ -173,7 +173,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     /// A card of a done session with nothing linked nor proposed, whose workout may not have arrived yet, starts a check
     /// of Polar at once (#903), for the next view: this one is not slowed.
     /// </remarks>
-    internal static async Task<IReadOnlyDictionary<Guid, WorkoutView>> ProposalsFor(ChalkerDbContext db, Clock clock, Microsoft.Extensions.Localization.IStringLocalizer text, PolarCheck check, Guid athleteId, IReadOnlyCollection<Row> rows)
+    internal static async Task<IReadOnlyDictionary<Guid, WorkoutView>> ProposalsFor(ChalkerDbContext db, Clock clock, Microsoft.Extensions.Localization.IStringLocalizer text, WatchCheck check, Guid athleteId, IReadOnlyCollection<Row> rows)
     {
         var done = rows.Where(r => !r.Planned).ToList();
         if (done.Count == 0 || await db.ConnectedWatch(athleteId) is null)

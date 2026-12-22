@@ -30,10 +30,10 @@ internal sealed record WatchBlock(
 {
     public bool HasFigures => Dose is not null || Distance is not null;
 
-    /// <param name="polarSensor">The athlete's choice of sensor for their Polar workouts (#904), null to infer.</param>
-    public static WatchBlock Of(Workout workout, TimeZoneInfo zone, IStringLocalizer text, string? polarSensor)
+    /// <param name="sensor">The athlete's choice of sensor for the workouts of this watch (#904, #983), null to infer.</param>
+    public static WatchBlock Of(Workout workout, TimeZoneInfo zone, IStringLocalizer text, string? sensor)
     {
-        var source = workout.SourceFor(polarSensor, PolarSensors.NoRrMeansWrist);
+        var source = workout.SourceFor(sensor, PolarSensors.NoRrMeansWrist);
         var view = WorkoutView.Of(workout, zone, text);
         var times = (view.Time, view.End.ToString("HH:mm", CultureInfo.InvariantCulture), view.Minutes);
         var line = source is not null

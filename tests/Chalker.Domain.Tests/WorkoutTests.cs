@@ -111,12 +111,15 @@ public class WorkoutTests
     }
 
     [Fact]
-    public void The_workout_of_another_provider_has_an_unknown_source()
+    public void Nothing_tells_the_source_of_a_Garmin_workout_but_the_athletes_choice()
     {
-        var workout = Workout.Receive("withings", "W1", "other", Start, 3120, null, null, null);
-        workout.SetHeartRateSource(Workout.Chest);
+        var workout = Workout.Receive("garmin", "G1", "other", Start, 3120, null, null, null);
+        workout.SetZones([.. Enumerable.Range(1, 5).Select(i => (i, (int?)(80 + (i * 15)), (int?)(95 + (i * 15)), (int?)60))]);
 
-        Assert.Null(workout.SourceFor(Workout.Wrist, noRrMeansWrist: true));
+        Assert.NotNull(workout.ZoneSeconds);
+        Assert.Null(workout.SourceFor(null, noRrMeansWrist: true));
+        Assert.Equal(Workout.Wrist, workout.SourceFor(Workout.Wrist, noRrMeansWrist: true));
+        Assert.Equal(Workout.Chest, workout.SourceFor(Workout.Chest, noRrMeansWrist: false));
     }
 
     [Fact]

@@ -89,9 +89,10 @@ internal sealed class WatchArchive(
     }
 
     /// <summary>
-    /// Checking at once (#903, ADR 0061 section 4): for one athlete with Polar connected, the workouts Polar lists now,
+    /// Checking at once (#903, ADR 0061 section 4): for one athlete with a watch connected, the workouts Polar lists now and
+    /// those Open Wearables received from Garmin (#983: Garmin itself cannot be asked),
     /// archived, drawn and so matched, as the hourly pass does them. The nights wait for the hourly pass. False when the
-    /// athlete has Polar not connected, or Open Wearables is not configured.
+    /// athlete has no watch connected, or Open Wearables is not configured.
     /// </summary>
     public async Task<bool> CheckWorkouts(Guid athleteId, CancellationToken cancellation)
     {
@@ -103,9 +104,10 @@ internal sealed class WatchArchive(
         await using var scope = scopes.CreateAsyncScope();
         var options = scope.ServiceProvider.GetRequiredService<DbContextOptions<ChalkerDbContext>>();
         await using var shared = new ChalkerDbContext(options);
+        var garmin = settings.Wearables.Garmin;
         var athlete = await shared.Athletes.AsNoTracking()
-            .Where(a => a.Id == athleteId && a.WearablesUserId != null && a.PolarConnectedAt != null)
-            .Select(a => new Reader(a.Id, a.WearablesUserId!.Value, true, false, a.TimeZone))
+            .Where(a => a.Id == athleteId && a.WearablesUserId != null && (a.PolarConnectedAt != null || (garmin && a.GarminConnectedAt != null)))
+            .Select(a => new Reader(a.Id, a.WearablesUserId!.Value, a.PolarConnectedAt != null, garmin && a.GarminConnectedAt != null, a.TimeZone))
             .SingleOrDefaultAsync(cancellation);
         if (athlete is null)
         {

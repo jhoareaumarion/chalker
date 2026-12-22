@@ -150,4 +150,35 @@ public class WorkoutMatchingTests
 
         Assert.Empty(Match([session], Watch(18, 5, 50)));
     }
+
+    // #983, ADR 0062 section 5: two watches recorded the same session.
+    [Fact]
+    public void Of_two_watches_within_the_same_minute_the_one_with_its_zones_is_proposed()
+    {
+        var session = Done(18, 0, minutes: 60);
+        var polar = Watch(18, 5, 52);
+        var garmin = Watch(18, 5, 52) with { Provider = "garmin", HasZones = true };
+        garmin = garmin with { StartsAt = garmin.StartsAt.AddSeconds(40) };
+
+        Assert.Equal(garmin.Id, Match([session], polar, garmin)[session.Id]);
+        // A minute closer wins over the zones.
+        Assert.Equal(polar.Id, Match([session], polar with { StartsAt = polar.StartsAt.AddMinutes(-1) }, garmin)[session.Id]);
+    }
+
+    [Fact]
+    public void Once_a_watch_is_linked_the_others_record_is_not_proposed_to_a_session_it_overlaps_less()
+    {
+        var session = Done(18, 0, minutes: 60);
+        var next = Done(19, 0, minutes: 60);
+        var linked = Watch(18, 5, 52, linked: session.Id);
+        var twin = Watch(18, 6, 51) with { Provider = "garmin" };
+
+        Assert.Empty(Match([session, next], linked, twin));
+        // Alone, or for the workout of that next session, the proposal is made.
+        Assert.Equal(twin.Id, Match([next], twin)[next.Id]);
+        var after = Watch(19, 3, 50) with { Provider = "garmin" };
+        Assert.Equal(after.Id, Match([session, next], linked, twin, after)[next.Id]);
+        // Another workout of the same watch is no record of the linked session.
+        Assert.Equal(next.Id, Assert.Single(Match([session, next], linked, twin with { Provider = "polar" })).Key);
+    }
 }

@@ -35,8 +35,8 @@ internal sealed record WearableApp(string Key, string Name, IReadOnlyList<string
 
     public static readonly IReadOnlyList<WearableApp> All = [Withings, Polar, Garmin];
 
-    /// <summary>The apps that record workouts, proposed to done sessions (#902, ADR 0061): another one is added here. Garmin's are not read yet (#950).</summary>
-    public static readonly IReadOnlyList<WearableApp> Watches = [Polar];
+    /// <summary>The apps that record workouts, proposed to done sessions (#902, ADR 0061): another one is added here.</summary>
+    public static readonly IReadOnlyList<WearableApp> Watches = [Polar, Garmin];
 
     /// <summary>The route constraint of the connection pages: one of the keys.</summary>
     public const string RouteConstraint = "regex(^(withings|polar|garmin)$)";

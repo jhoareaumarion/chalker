@@ -94,14 +94,14 @@ public static class Trends
 
     /// <summary>
     /// The sleep of the <see cref="SleepWeeks"/> full weeks before this one, last week first; a week with fewer than
-    /// <see cref="LeastSleepNights"/> nights is left out. Two watches worn the same night count once: the provider of
-    /// the latest night wins, as for the bands.
+    /// <see cref="LeastSleepNights"/> nights is left out. Two watches worn the same night count once: the one
+    /// the bands follow wins.
     /// </summary>
     public static IReadOnlyList<SleepWeek> Sleep(IEnumerable<Night> nights, DateOnly today, TimeZoneInfo zone)
     {
         var all = nights.Where(n => n.DurationSeconds > 0 && n.WakeDate < MondayOf(today)).ToList();
-        var latest = all.OrderByDescending(n => n.WakeDate).ThenBy(n => n.Provider, StringComparer.Ordinal).Select(n => n.Provider).FirstOrDefault();
-        var byDay = all.GroupBy(n => n.WakeDate).Select(g => g.OrderBy(n => n.Provider == latest ? 0 : 1).ThenBy(n => n.Provider, StringComparer.Ordinal).First());
+        var followed = NightBands.Followed(all, MondayOf(today).AddDays(-1));
+        var byDay = all.GroupBy(n => n.WakeDate).Select(g => g.OrderBy(n => n.Provider == followed ? 0 : 1).ThenBy(n => n.Provider, StringComparer.Ordinal).First());
         var byWeek = byDay.ToLookup(n => MondayOf(n.WakeDate));
         var weeks = new List<SleepWeek>();
         for (var i = 1; i <= SleepWeeks; i++)
