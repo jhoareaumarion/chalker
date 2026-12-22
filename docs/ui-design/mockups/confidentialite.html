@@ -67,7 +67,7 @@
 <li>Chalker est un carnet d'entraînement privé, pour un groupe d'amis, sans but commercial.</li>
 <li>Les autres athlètes ne voient pas tes séances, tes records ni tes mesures.</li>
 <li>Pas de publicité, pas de mesure d'audience, pas de vente de tes données.</li>
-<li>Withings et Polar n'envoient rien à Chalker tant que tu ne les connectes pas.</li>
+<li>Withings, Polar et Garmin n'envoient rien à Chalker tant que tu ne les connectes pas.</li>
 <li>Certaines actions font sortir des données du serveur de Chalker : photo du tableau, signalement de bug (lu aussi par une IA), notifications.</li>
 <li>« Réinitialiser mon compte » efface tes données d'entraînement, mais pas tout : le détail est plus bas.</li>
 </ul>
@@ -101,17 +101,28 @@
 <h3>Withings</h3>
 <ul class="bullets">
 <li>ton poids, ta masse grasse et ta masse musculaire (des estimations de ta balance)</li>
-<li>à la connexion, tes pesées des 90 derniers jours, puis chaque nouvelle pesée</li>
+<li>à la connexion, toutes tes pesées passées, puis chaque nouvelle pesée</li>
 </ul>
 </div>
 <div class="card stack-sm">
 <h3>Polar</h3>
 <ul class="bullets">
 <li>tes entraînements : sport, date, durée, distance, calories, zones et fréquence cardiaque, jusqu'à chaque seconde (et l'intervalle entre les battements, avec une ceinture)</li>
-<li>tes nuits : horaires et durée du sommeil, fréquence cardiaque, variabilité cardiaque, respiration</li>
-<li>Open Wearables reçoit aussi ta récupération nocturne, ta fréquence cardiaque en continu et ton activité du jour</li>
+<li>tes nuits : horaires et durée du sommeil, fréquence cardiaque, variabilité cardiaque, respiration, récupération nocturne calculée par Polar</li>
+<li>Open Wearables reçoit aussi ta fréquence cardiaque en continu et ton activité du jour</li>
 </ul>
 <p>Chalker ne garde pas le tracé GPS de tes entraînements.</p>
+</div>
+<div class="card stack-sm">
+<h3>Garmin</h3>
+<ul class="bullets">
+<li>tes entraînements : sport, date, durée, distance, fréquence cardiaque moyenne et maximale, temps par zone, modèle de ta montre</li>
+<li>tes nuits : horaires et durée du sommeil, fréquence cardiaque, variabilité cardiaque</li>
+<li>à partir de la connexion seulement, rien d'avant</li>
+<li>Open Wearables reçoit et garde aussi le reste de ces relevés, que Chalker n'utilise pas : calories, pas, étages, stress, fréquence cardiaque en continu, phases et score de sommeil</li>
+</ul>
+<p>Sur le site de Garmin, tu peux refuser l'envoi de tes entraînements ou de tes données de santé.</p>
+<p>Le fichier d'une séance peut contenir son tracé GPS : Open Wearables le lit pour le temps par zone. Ni lui ni Chalker ne gardent le tracé.</p>
 </div>
 <p>Poids, composition corporelle, fréquence cardiaque et sommeil sont des <strong>données de santé</strong>. Tu choisis de les donner : en connectant une appli, ou en saisissant ton poids, ce qui est facultatif.</p>
 </section>
@@ -174,12 +185,13 @@
 <section class="stack-sm" aria-labelledby="h-delete">
 <h2 id="h-delete">Effacer</h2>
 <h3>Un élément</h3>
-<p>Tu peux supprimer une séance, un record ou une pesée. D'une pesée reçue de Withings, il reste une ligne sans valeur (date et heure) pour qu'elle ne revienne pas. Une pesée supprimée chez Withings reste dans Chalker tant que tu ne la supprimes pas ici. Les entraînements et les nuits reçus de Polar ne se suppriment pas un par un.</p>
+<p>Tu peux supprimer une séance, un record ou une pesée. D'une pesée reçue de Withings, il reste une ligne sans valeur (date et heure) pour qu'elle ne revienne pas. Une pesée supprimée chez Withings reste dans Chalker tant que tu ne la supprimes pas ici. Les entraînements et les nuits reçus de Polar ou de Garmin ne se suppriment pas un par un.</p>
 <h3>Déconnecter une appli</h3>
 <ul class="bullets">
-<li>Ce que Chalker a déjà reçu reste : les pesées de Withings, les entraînements et les nuits de Polar.</li>
+<li>Ce que Chalker a déjà reçu reste : les pesées de Withings, les entraînements et les nuits de Polar et de Garmin.</li>
 <li>Les données et les clés de cette appli sont effacées d'Open Wearables.</li>
 <li>Polar : Chalker demande aussi le retrait de son accès ; vérifie dans ton compte Polar Flow.</li>
+<li>Garmin : Chalker demande aussi le retrait de son accès ; vérifie dans ton compte Garmin Connect.</li>
 <li>Withings : retire toi-même l'accès dans ton compte Withings.</li>
 </ul>
 <h3>Réinitialiser mon compte, dans Profil</h3>
@@ -190,7 +202,7 @@
 <li>les mouvements que tu as ajoutés, sans ton nom</li>
 <li>tes signalements de bug sur GitHub, avec ton nom et ton adresse e-mail</li>
 <li>les sauvegardes et les journaux, 14 jours au plus</li>
-<li>ce que Withings, Polar et les autres services ci-dessus ont de leur côté</li>
+<li>ce que Withings, Polar, Garmin et les autres services ci-dessus ont de leur côté</li>
 <li>d'éventuelles copies sur un autre téléphone, jusqu'à ta prochaine connexion sur celui-ci</li>
 </ul>
 <p>Pour faire supprimer ton compte de connexion ou tes signalements, écris à <span class="nowrap">jordan@hoareau-marion.eu</span>.</p>
@@ -206,9 +218,9 @@
 <p>La date en haut de la page change avec lui.</p>
 </section>
 <div class="stack-sm" lang="en">
-<p class="mock-note">#943, #944. A public page at <code>/privacy</code>, served without signing in: wordmark only, no navigation, no data of anyone. Signed in (from Profil or a connection page), the product keeps the app's navigation and adds the back arrow of the sub-pages; the text is the same. Nothing folds: the page is read once, searched in, and printed for Garmin's form.</p>
+<p class="mock-note">#943, #944, Garmin added by #989. A public page at <code>/privacy</code>, served without signing in: wordmark only, no navigation, no data of anyone. Signed in (from Profil or a connection page), the product keeps the app's navigation and adds the back arrow of the sub-pages; the text is the same. Nothing folds: the page is read once, searched in, and printed for Garmin's form.</p>
 <p class="mock-note">In the product, the contact address is a <code>mailto:</code> link and « cnil.fr » a link to the CNIL (the mockups have no external link). The date is the one of the last change of the text.</p>
-<p class="mock-note">The text describes Chalker on 2026-12-22 and is a commitment: the owner approves it by merging. It changes with what it describes: Garmin when it opens, older Withings weigh-ins (#889), the photo reading's provider or plan.</p>
+<p class="mock-note">The text describes Chalker on 2026-12-22 and is a commitment: the owner approves it by merging. It changes with what it describes: the photo reading's provider or plan.</p>
 </div>
 </div>
 </main>
