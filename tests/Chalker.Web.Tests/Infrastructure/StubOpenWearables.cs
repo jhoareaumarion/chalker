@@ -110,13 +110,14 @@ public sealed class StubOpenWearables : HttpMessageHandler
             ["distance"] = distance,
             ["heart_rate"] = new { average, maximum = 184 },
             ["samples"] = samples,
+            // Numbered from 0, with underscores, as AccessLink gives them (#935).
             ["heart_rate_zones"] = new[]
             {
-                new Dictionary<string, object> { ["index"] = 1, ["lower-limit"] = 93, ["upper-limit"] = 111, ["in-zone"] = "PT8M" },
-                new Dictionary<string, object> { ["index"] = 2, ["lower-limit"] = 111, ["upper-limit"] = 130, ["in-zone"] = "PT10M" },
-                new Dictionary<string, object> { ["index"] = 3, ["lower-limit"] = 130, ["upper-limit"] = 148, ["in-zone"] = "PT15M" },
-                new Dictionary<string, object> { ["index"] = 4, ["lower-limit"] = 148, ["upper-limit"] = 167, ["in-zone"] = "PT10M50S" },
-                new Dictionary<string, object> { ["index"] = 5, ["lower-limit"] = 167, ["upper-limit"] = 185, ["in-zone"] = "PT8M12S" },
+                new Dictionary<string, object> { ["index"] = 0, ["lower_limit"] = 93, ["upper_limit"] = 111, ["in_zone"] = "PT8M" },
+                new Dictionary<string, object> { ["index"] = 1, ["lower_limit"] = 111, ["upper_limit"] = 130, ["in_zone"] = "PT10M" },
+                new Dictionary<string, object> { ["index"] = 2, ["lower_limit"] = 130, ["upper_limit"] = 148, ["in_zone"] = "PT15M" },
+                new Dictionary<string, object> { ["index"] = 3, ["lower_limit"] = 148, ["upper_limit"] = 167, ["in_zone"] = "PT10M50S" },
+                new Dictionary<string, object> { ["index"] = 4, ["lower_limit"] = 167, ["upper_limit"] = 185, ["in_zone"] = "PT8M12S" },
             },
             ["route"] = new[] { new { latitude = 48.85, longitude = 2.35, time = "PT0S" } },
         };
