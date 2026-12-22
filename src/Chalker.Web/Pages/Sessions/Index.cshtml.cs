@@ -49,7 +49,8 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     public IReadOnlyDictionary<Guid, WorkoutView> Proposals { get; private set; } = new Dictionary<Guid, WorkoutView>();
 
     /// <summary>One PR a save has just recorded (#545): the gain is null for the first record of a lift and rep count.</summary>
-    public sealed record Recorded(string Lift, int Reps, decimal LoadKg, decimal? Gain);
+    /// <param name="Ratio">The load to the athlete's weight on its day (#890, ADR 0059), when it shows.</param>
+    public sealed record Recorded(string Lift, int Reps, decimal LoadKg, decimal? Gain, decimal? Ratio = null);
 
     /// <summary>The PRs the last save recorded, told once on the page it lands on.</summary>
     public IReadOnlyList<Recorded> PrsRecorded { get; private set; } = [];
@@ -75,7 +76,7 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     public async Task OnGetAsync(int shown = PageSize, string? cal = null, DateOnly? at = null)
     {
         Today = await clock.Today();
-        PrsRecorded = await LoadRecorded(db, TempData);
+        PrsRecorded = await LoadRecorded(db, TempData, HttpContext);
         PrsToTry = await LoadToTry(db, catalogue, TempData, Today);
         var all = await db.Sessions.AsNoTracking()
             .OrderByDescending(s => s.PerformedOn).ThenByDescending(s => s.PerformedAt).ThenByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
@@ -97,20 +98,23 @@ internal sealed class IndexModel(ChalkerDbContext db, Clock clock, MovementCatal
     }
 
     /// <summary>The PRs the last save recorded, told once: on the page the save lands on, a session's page or the list.</summary>
-    internal static async Task<IReadOnlyList<Recorded>> LoadRecorded(ChalkerDbContext db, Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataDictionary tempData)
+    internal static async Task<IReadOnlyList<Recorded>> LoadRecorded(ChalkerDbContext db, Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataDictionary tempData, HttpContext http)
     {
         var ids = PrRecorder.Told(tempData);
+        var queued = PrRecorder.ToldQueued(tempData);
         if (ids.Count == 0)
         {
             return [];
         }
+
+        var weights = queued ? null : await Prs.WeightBeside.Load(db, http);
 
         var recorded = await db.RepMaxRecords.AsNoTracking().Where(r => ids.Contains(r.Id)).ToListAsync();
         var liftIds = recorded.Select(r => r.MovementId).Distinct().ToList();
         var names = await db.Movements.AsNoTracking().Where(m => liftIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.Name);
         var all = await db.RepMaxRecords.AsNoTracking().Where(r => liftIds.Contains(r.MovementId)).ToListAsync();
         return [.. recorded.OrderBy(r => names[r.MovementId], StringComparer.CurrentCulture).ThenBy(r => r.Reps).Select(r =>
-            new Recorded(names[r.MovementId], r.Reps, r.LoadKg, PrRules.PrsAtTheirDate(all.Where(x => x.MovementId == r.MovementId && x.Reps == r.Reps)).GetValueOrDefault(r.Id)))];
+            new Recorded(names[r.MovementId], r.Reps, r.LoadKg, PrRules.PrsAtTheirDate(all.Where(x => x.MovementId == r.MovementId && x.Reps == r.Reps)).GetValueOrDefault(r.Id), weights?.RatioOf(r)))];
     }
 
     /// <summary>

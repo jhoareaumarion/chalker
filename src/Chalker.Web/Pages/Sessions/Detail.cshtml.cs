@@ -57,7 +57,7 @@ internal sealed class DetailModel(ChalkerDbContext db, Clock clock, MovementCata
 
         Marked = TempData["BenchmarkMarked"] as string;
         Today = await clock.Today();
-        PrsRecorded = await IndexModel.LoadRecorded(db, TempData);
+        PrsRecorded = await IndexModel.LoadRecorded(db, TempData, HttpContext);
         PrsToTry = await IndexModel.LoadToTry(db, catalogue, TempData, Today);
         Row = (await IndexModel.Of(db, catalogue, benchmarks, settings, User.AthleteId()!.Value, [session]))[0];
         if (!session.IsPlanned && Row.Parts.Any(p => p.BenchmarkKey is not null))

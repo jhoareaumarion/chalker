@@ -75,6 +75,7 @@ One row per member who has signed in (#23).
 | `withings_history_asked_at` | timestamptz | null; when Chalker asked Open Wearables to fetch every weigh-in Withings holds (#889, ADR 0059). Cleared when the fetch failed, so that the next pass asks again, and by « Déconnecter » |
 | `withings_history_read_at` | timestamptz | null; when Chalker read that whole history, once (#889, ADR 0059). Cleared by « Déconnecter »: a new connection brings the history again |
 | `polar_connected_at` | timestamptz | null; when Polar was connected, or first seen connected (#862, ADR 0058), the same rule as `withings_connected_at`. |
+| `shows_weight_with_prs` | boolean | not null, default true; the athlete's weight shows beside their records: ratios, weight curve, the ratio after a PR (#890, ADR 0059). Set on « Poids » |
 | `polar_sensor` | varchar(5) | null; check `chest` or `wrist`; the heart rate sensor the athlete says their Polar workouts are measured with, set in Polar's settings in Profil (#904, ADR [0061](../explanation/adr/0061-polar-data-in-chalker.md) section 3). Null: left to the inference. It applies to every Polar workout of the athlete, past ones included, and wins over `workouts.heart_rate_source`, which it never rewrites. Kept when Polar is disconnected; cleared with the row by a reset. |
 
 Unique: (`issuer`, `subject`); `wearables_user_id`. Email and username are not stored.

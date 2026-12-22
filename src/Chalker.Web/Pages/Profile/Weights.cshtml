@@ -18,6 +18,10 @@
 <div class="alert alert-success" role="status"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-check"/></svg><p class="alert-body">@message</p></div>
 }
 <p><span class="muted">@T["Weight.Last"]</span> <strong class="num">@T["Weight.KgOn", MeasureField.Kg(Model.Weights[0].WeightKg), Day(Model.Weights[0].MeasuredOn)]</strong></p>
+@* The weight beside the records (#890, ADR 0059): saved when a choice is made (sessions.js), as « Sexe » in Profil. *@
+<form method="post" action="/profile/weight?handler=WithPrs" class="card stack-sm" autocomplete="off" data-choice-save="WeightWithPrs" data-choice-saved="withPrsSaved">
+<fieldset class="field" aria-describedby="pw-hint"><legend class="item-title">@T["WeightWithPrs.Label"]</legend><div class="seg"><div class="seg-item"><input type="radio" id="pw-show" name="WeightWithPrs" value="@WeightsModel.Show" checked="@Model.WithPrs" /><label for="pw-show">@T["WeightWithPrs.Show"]</label></div><div class="seg-item"><input type="radio" id="pw-hide" name="WeightWithPrs" value="@WeightsModel.Hide" checked="@(!Model.WithPrs)" /><label for="pw-hide">@T["WeightWithPrs.Hide"]</label></div></div><p class="hint" id="pw-hint">@T["WeightWithPrs.Hint"]</p></fieldset>
+</form>
 @if (Model.AnyReceived)
 {
 <p class="muted small">@T["WeighIn.Hint"]</p>
