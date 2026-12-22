@@ -169,3 +169,6 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .prep-bars .prep-axis { fill: var(--ink-2); font-size: 9px; text-anchor: end; }
 .prep-bars .prep-day { text-anchor: middle; }
 .prep-bars .prep-usual-band { fill: var(--bg); stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 2; }
+.prep-row:has(.prep-legend) { grid-template-areas: "dot name val" "dot name status" ". mini mini" ". legend legend"; }
+.prep-legend { grid-area: legend; display: block; color: var(--ink-2); font-size: var(--text-xs, 0.8rem); margin-top: 2px; }
+.prep-swatch { display: inline-block; vertical-align: -0.1em; margin-right: 0.4em; width: 1.4em; height: 0.8em; background: var(--bg); border: 1px dashed var(--line); flex: none; }
