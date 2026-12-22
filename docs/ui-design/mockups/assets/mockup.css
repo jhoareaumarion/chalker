@@ -211,10 +211,10 @@ details.source > .wod-text { font-family: var(--font-mono); font-size: var(--tex
 .kpi-spark { display: block; width: 100%; height: 1.5rem; margin-top: auto; padding-top: var(--s1); box-sizing: content-box; }
 .kpi-label .prep-dot-c { display: inline-block; margin-right: 0.35em; vertical-align: 0.05em; }
 .kpi { position: relative; }
-/* Load: neutral, as on « Tendances » (no colour of its own). Eight blocks of 7 days ending today (owner, 2026-12-22), so the
-   last one is complete: in full ink, the 7 before lighter; the mean of the 4 blocks before the last one dashed. */
-.kpi-bar { fill: var(--line); }
-.kpi-bar-last { fill: var(--ink); }
+/* The load's bars, neutral here; their amber (--load, --load-soft) is in assets/forme.css until #1005 puts it in tokens.css. */
+.kpi-bar { fill: var(--line-soft); }
+.kpi-bar-last { fill: var(--ink-2); }
+.kpi-c-load .prep-dot-c { background: var(--ink-2); }
 .kpi-mean { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
 /* RMSSD and sleep in their colours of « Avant ta séance » (--hrv, --sleep): the usual zone in the soft hue with its edge,
    last night in the full hue, the nights before soft. */
