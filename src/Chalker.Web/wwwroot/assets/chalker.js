@@ -10,7 +10,29 @@
 // It changes nothing on a page opened with GET.
 history.replaceState(history.state, '', location.href);
 
-// Wires up the conveniences below in a page, or in the region htmx has just put in it.
+// The action sheet (design system D53, ADR 0063): « Prévoir » on the PR board is a link to a page with its choices,
+// which this opens in a native modal dialog instead.
+const wireSheet = (root) => {
+  const sheet = root.querySelector('[data-sheet]');
+  if (typeof sheet?.showModal !== 'function') return;
+  const opener = root.querySelector('[data-sheet-open]');
+  opener.addEventListener('click', (event) => {
+    // A click that asks for a new tab or window keeps the link.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    sheet.showModal();
+    sheet.querySelector('a.row')?.focus();
+  });
+  sheet.addEventListener('click', (event) => {
+    // A tap on the backdrop is a click on the dialog itself.
+    if (event.target === sheet || event.target.closest('[data-sheet-close]')) sheet.close();
+  });
+  sheet.addEventListener('close', () => opener.focus());
+};
+// Back from a row, the browser may show the page as it was left: without the sheet.
+window.addEventListener('pagehide', () => document.querySelector('[data-sheet][open]')?.close());
+
+// Wires up the conveniences below in a page, or in a region just put in it.
 const enhance = (root) => {
   requireFilled(root);
   showTotals(root);
@@ -23,6 +45,7 @@ const enhance = (root) => {
   nameLevels(root);
   limitPicks(root);
   wirePrPicker(root);
+  wireSheet(root);
 };
 
 if (!window.htmx) {
@@ -95,31 +118,51 @@ if (!window.htmx) {
   document.addEventListener('htmx:sendError', fail);
 }
 
-// The action sheet (design system D53, ADR 0063): « Prévoir » on the PR board is a link to a page with its choices,
-// which this opens in a native modal dialog instead.
+// The tabs of « Haltéro » (#991, ADR 0063) are links to pages: a tap brings the page and shows its content in place of
+// this one, without a step in the history. In every other case the link is followed: a copy kept on the phone, an answer
+// that is late or is not the page (offline, signed out, moved), another athlete, or a new release of the scripts and styles.
 {
-  const sheet = document.querySelector('[data-sheet]');
-  if (sheet && typeof sheet.showModal === 'function') {
-    let opener = null;
-    document.addEventListener('click', (event) => {
-      const link = event.target.closest?.('[data-sheet-open]');
-      // A click that asks for a new tab or window keeps the link.
-      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      opener = link;
-      sheet.showModal();
-      sheet.querySelector('a.row')?.focus();
-    });
-    sheet.addEventListener('click', (event) => {
-      // A tap on the backdrop is a click on the dialog itself.
-      if (event.target === sheet || event.target.closest('[data-sheet-close]')) {
-        sheet.close();
-      }
-    });
-    sheet.addEventListener('close', () => opener?.focus());
-    // Back from a row, the browser may show the page as it was left: without the sheet.
-    window.addEventListener('pagehide', () => sheet.close());
-  }
+  const PATIENT = 2000;
+  const files = (page) => [...page.querySelectorAll('head script[src], head link[rel="stylesheet"]')]
+    .map((file) => file.getAttribute('src') ?? file.getAttribute('href')).join();
+  let asked = null;
+
+  const bring = async (url) => {
+    const response = await fetch(url, { headers: { 'HX-Request': 'true' }, redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(PATIENT) });
+    if (!response.ok) return null;
+    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+    return page.body.dataset.athlete === document.body.dataset.athlete && files(page) === files(document) ? page : null;
+  };
+
+  document.addEventListener('click', async (event) => {
+    const control = event.target.closest?.('a, button');
+    if (!control) return;
+    // Whatever is tapped next takes the place of the tab still awaited.
+    asked = null;
+    if (!control.closest('[data-section-tabs]') || document.body.dataset.kept) return;
+    // A click that asks for a new tab or window keeps the link.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    asked = control;
+    const page = await bring(control.href).catch(() => null);
+    if (asked !== control) return;
+    asked = null;
+    if (!page) {
+      location.assign(control.href);
+      return;
+    }
+    const main = document.querySelector('main');
+    main.replaceChildren(...page.querySelector('main').childNodes);
+    document.title = page.title;
+    history.replaceState(null, '', control.href);
+    sessionStorage.setItem('lastPage', location.pathname);
+    enhance(main);
+    // offline.js and outbox.js: what cannot be written now, and what is not sent yet.
+    document.dispatchEvent(new Event('chalker:changed'));
+    paint().catch(() => {});
+    main.querySelector('[data-section-tabs] [aria-current]').focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  });
 }
 
 // Bug report (#180): remembers the last page seen and, on the report form, sends it with a description of the device.

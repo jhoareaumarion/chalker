@@ -2,7 +2,7 @@
 
 - Status: accepted by the owner, by merging its pull request; the owner decided the tabs, the sheet, the name « Haltéro » and the look of the tabs on 2026-12-22
 - Date: 2026-12-22
-- Issues: #973, for #971 and #972 (milestone M42)
+- Issues: #973, for #971 and #972 (milestone M42); #991 (decision 7, asked by the owner on 2026-12-22)
 - Amends: [0033](0033-changelog-from-pull-requests.md) (the names of the pages in a `Changelog:` line: « Haltéro » in place of « PRs »); [0052](0052-one-new-session-button.md) (the action sheet had no use left and was removed: « Prévoir » brings it back); [0059](0059-weight-beside-the-prs.md) (section 4: « Progrès » was not linked while no lift qualified)
 - Builds on: [0045](0045-pr-session-and-pr-offers.md), [0059](0059-weight-beside-the-prs.md)
 
@@ -23,6 +23,7 @@ The owner asked on 2026-12-22 whether tabs, as in the page of a session, could l
 4. **The bottom of « PR » keeps two buttons**: « Enregistrer un max », the primary one, and « Prévoir ».
 5. **« Prévoir » opens the action sheet** (design system D53, owner, 2026-12-22), as « Nouvelle séance » did before 0052: an `h2`, the rows « Séance PR » (`/prs/session`) and « Renfo » (`/prs/renfo`), each with an icon and one line saying what it prepares, then « Annuler ». The sheet is an enhancement of a link (architecture rules 3 and 9): without the script, « Prévoir » goes to a page with the same two choices. Both rows go to pages that work without the script and offline as before, so the sheet needs no exception of its own.
 6. The sheet comes back to the design system as it was removed (#704): its CSS, its section of `components/actions.md`, its specimen. Its use is now « Prévoir ».
+7. **A tab changes the content in place** (owner, 2026-12-22, #991). The three stay links to complete pages; the script fetches the page of the tab, puts its `main` in place of the current one, and sets the address and the title. It replaces the entry of the history, so « Retour » leaves the section instead of going back through the tabs. The link is followed as before whenever that cannot be done: no script, a copy kept on the phone, no answer within 2 seconds, a redirect or a sign-in that has ended, or a release that changed the scripts or styles. The three tabs are not loaded at once: the section would open more slowly and could show records that have changed since.
 
 The mockup (#971) settles the order of the rows, the texts of the empty state and of the page without script. The PR session, the Renfo and the form of a record do not change.
 
