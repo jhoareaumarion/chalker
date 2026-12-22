@@ -975,4 +975,25 @@
   <data name="Plan.Weight.BestRatio" xml:space="preserve">
     <value>À ton poids d'aujourd'hui, ton meilleur ratio ({0} × ton poids, {1}) vaut ≈ {2} kg.</value>
   </data>
+  <data name="Board.Progress" xml:space="preserve">
+    <value>Progrès</value>
+  </data>
+  <data name="Progress.Title" xml:space="preserve">
+    <value>Progrès</value>
+  </data>
+  <data name="Progress.Back" xml:space="preserve">
+    <value>Retour aux PRs</value>
+  </data>
+  <data name="Progress.Intro" xml:space="preserve">
+    <value>« × ton poids » : la charge du record divisée par ton poids moyen des 7 jours qui finissent ce jour-là. Un lift apparaît dès que deux de ses records ont ce ratio.</value>
+  </data>
+  <data name="Weight.Chart.Description.Progress" xml:space="preserve">
+    <value>Ton poids, moyenne sur 7 jours, du {0} au {1} : de {4} à {5} kg, entre {2} et {3} kg. Un rond par jour de record.</value>
+  </data>
+  <data name="Weight.Chart.Day" xml:space="preserve">
+    <value>Record du {0} : {1} kg</value>
+  </data>
+  <data name="Weight.Chart.Note.Days" xml:space="preserve">
+    <value>Un rond par jour de record.</value>
+  </data>
 </root>

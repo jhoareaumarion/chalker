@@ -1,8 +1,4 @@
-/* Mockup of the weight beside the PRs (#888, ADR 0059): its « Meilleur ratio » tag and the series of « Progrès ». The
-   ratio of a record is .record-ratio of chalker.css (#890) and the line of a PR session .weight-context (#891).
-   Everything else is chalker.css: records, tags, the chart of a PR session, the seg bar of « Sexe ». The pieces still
-   to build are hooked by data-weight attributes; they become classes of chalker.css with their story. */
-
-/* « Progrès » (#892): a series of one rep count, one record per line, its date and load then its ratio; the ratio
-   goes under them when the line is too narrow. With #893 it becomes a class of chalker.css. */
-[data-weight="series"] li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s3); padding: var(--s2) 0; border-top: var(--border) solid var(--line-soft); }
+/* Mockup of the weight beside the PRs (#888, ADR 0059): its « Meilleur ratio » tag. The ratio of a record is
+   .record-ratio of chalker.css (#890), the line of a PR session .weight-context (#891) and a series of « Progrès »
+   .ratio-series (#893). Everything else is chalker.css: records, tags, the chart of a PR session, the seg bar of
+   « Sexe ». */
