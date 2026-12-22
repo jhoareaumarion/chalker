@@ -112,7 +112,7 @@ internal sealed class EditModel(ChalkerDbContext db, Clock clock, MovementCatalo
 
         var recorded = await PrRecorder.Apply(Db, session, Now);
         await Db.SaveChangesAsync();
-        PrRecorder.Tell(TempData, recorded);
+        PrRecorder.Tell(TempData, recorded, Request);
         PrRecorder.TellToTry(TempData, Request, session);
         return ShowSession(session);
     }

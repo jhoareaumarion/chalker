@@ -3816,4 +3816,7 @@
   <data name="Trends.Sleep.Hint" xml:space="preserve">
     <value>« Coucher ± 35 min » : tes heures de coucher de la semaine s’écartent de 35 min en moyenne. Plus c’est petit, plus tes nuits sont régulières.</value>
   </data>
+  <data name="Prs.Recorded.Ratio" xml:space="preserve">
+    <value>, soit {0} × ton poids</value>
+  </data>
 </root>

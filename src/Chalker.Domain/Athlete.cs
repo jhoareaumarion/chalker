@@ -201,6 +201,14 @@ public sealed class Athlete
     }
 
     /// <summary>
+    /// Whether the athlete's weight shows beside their records (#890, ADR 0059): the ratios on the lift page, after a PR
+    /// and in a PR session. On by default; the weight itself stays in Profil either way.
+    /// </summary>
+    public bool ShowsWeightWithPrs { get; private set; } = true;
+
+    public void ShowWeightWithPrs(bool shown) => ShowsWeightWithPrs = shown;
+
+    /// <summary>
     /// When Chalker asked Open Wearables to fetch every weigh-in Withings holds (#889, ADR 0059). Null until asked, and
     /// again when Open Wearables could not fetch them, so that the next pass asks again.
     /// </summary>
