@@ -139,7 +139,7 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         {
             var best = attempts[0].Best;
             var liftId = attempts[0].LiftId;
-            return new Progression.Attempt(await Lift(liftId), best, await PlanHolding(liftId, attempts[0].Attempts), attempts.Sum(l => l.Attempts.Count) - 1, retests.Count);
+            return new Progression.Attempt(await Lift(liftId), best, await Prs.PrAttemptsReader.PlanHolding(db, Day, liftId, attempts[0].Attempts), attempts.Sum(l => l.Attempts.Count) - 1, retests.Count);
         }
 
         if (!plansToday && Offers == 0 && retests.Count > 0)
@@ -158,17 +158,6 @@ internal sealed class IndexModel(Clock clock, ChalkerDbContext db, SkillCatalogu
         var lift = await db.Movements.AsNoTracking().SingleAsync(m => m.Id == id);
         var seeded = lift.IsSeeded ? movements.Find(lift.NameKey) : null;
         return new Progression.Lift(lift.Id, lift.Name, seeded is null ? null : BodyMap.BodyMapMarkup.Slug(seeded.Name));
-    }
-
-    /// <summary>The earliest plan of today or later that holds a Force set of the lift at one of its rep counts to attempt (#875).</summary>
-    private async Task<(Guid SessionId, DateOnly On)?> PlanHolding(Guid liftId, IReadOnlyList<PrToAttempt> attempts)
-    {
-        var reps = attempts.Select(a => (int)a.Reps).ToList();
-        var plan = await db.Sessions.AsNoTracking().Where(s => s.IsPlanned && s.PerformedOn >= Day)
-            .Where(s => s.Parts.OfType<StrengthPart>().Any(p => p.Sets.Any(x => !x.IsWarmup && x.MovementId == liftId && reps.Contains(x.Reps))))
-            .OrderBy(s => s.PerformedOn).ThenBy(s => s.PerformedAt).ThenBy(s => s.CreatedAt).ThenBy(s => s.Id)
-            .Select(s => new { s.Id, s.PerformedOn }).FirstOrDefaultAsync();
-        return plan is null ? null : (plan.Id, plan.PerformedOn);
     }
 
     /// <summary>The line « Skills »: the achieved count and the next skill in my order of the skillsets (ADR 0064 section 4).</summary>

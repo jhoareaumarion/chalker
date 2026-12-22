@@ -37,4 +37,15 @@ internal static class PrAttemptsReader
             .ToDictionary(d => (d.MovementId, (int)d.Reps), d => d.EstimateKg);
         return new(PrsToAttempt.Of(sessions, records, lifts, today, dismissed), sessions.ToDictionary(s => s.Id));
     }
+
+    /// <summary>The earliest plan of today or later that holds a Force set of the lift at one of its rep counts to attempt (#875).</summary>
+    public static async Task<(Guid SessionId, DateOnly On)?> PlanHolding(ChalkerDbContext db, DateOnly today, Guid liftId, IReadOnlyList<PrToAttempt> attempts)
+    {
+        var reps = attempts.Select(a => (int)a.Reps).ToList();
+        var plan = await db.Sessions.AsNoTracking().Where(s => s.IsPlanned && s.PerformedOn >= today)
+            .Where(s => s.Parts.OfType<StrengthPart>().Any(p => p.Sets.Any(x => !x.IsWarmup && x.MovementId == liftId && reps.Contains(x.Reps))))
+            .OrderBy(s => s.PerformedOn).ThenBy(s => s.PerformedAt).ThenBy(s => s.CreatedAt).ThenBy(s => s.Id)
+            .Select(s => new { s.Id, s.PerformedOn }).FirstOrDefaultAsync();
+        return plan is null ? null : (plan.Id, plan.PerformedOn);
+    }
 }
