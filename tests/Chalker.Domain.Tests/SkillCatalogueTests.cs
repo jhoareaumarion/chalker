@@ -344,7 +344,7 @@ public class SkillCatalogueTests
     private static SkillProgress Progress(params (string Key, int Level)[] levels) =>
         Committed.Progress(levels.ToDictionary(l => l.Key, l => l.Level));
 
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(directory!.FullName, "Chalker.slnx")))

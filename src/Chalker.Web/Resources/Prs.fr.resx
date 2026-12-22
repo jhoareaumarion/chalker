@@ -300,26 +300,11 @@
   <data name="Review.Title" xml:space="preserve">
     <value>Bilan musculaire</value>
   </data>
-  <data name="Review.Detail" xml:space="preserve">
-    <value>Voir le détail</value>
-  </data>
   <data name="Review.Back" xml:space="preserve">
     <value>Retour à l'accueil</value>
   </data>
-  <data name="Priority.Principal" xml:space="preserve">
-    <value>Priorité haute</value>
-  </data>
-  <data name="Priority.Secondary" xml:space="preserve">
-    <value>Priorité moyenne</value>
-  </data>
-  <data name="Priority.Support" xml:space="preserve">
-    <value>Priorité faible</value>
-  </data>
   <data name="Review.Nothing" xml:space="preserve">
     <value>Rien à signaler.</value>
-  </data>
-  <data name="Review.Suggestion" xml:space="preserve">
-    <value>À renforcer en priorité : une suggestion, pas une mesure, d'après les muscles peu travaillés sur 21 jours et peu fatigués.</value>
   </data>
   <data name="Volume.Title" xml:space="preserve">
     <value>Volume d'entraînement</value>
@@ -920,27 +905,6 @@
   </data>
   <data name="Try.Possibly" xml:space="preserve">
     <value>, possible</value>
-  </data>
-  <data name="Try.Home.Intro" xml:space="preserve">
-    <value>Tes séries récentes annoncent mieux que ton PR. Une estimation, à confirmer par une tentative.</value>
-  </data>
-  <data name="Try.Home.Plan" xml:space="preserve">
-    <value>Prévoir</value>
-  </data>
-  <data name="Try.Home.PlanLabel" xml:space="preserve">
-    <value>Prévoir une séance PR de {0}</value>
-  </data>
-  <data name="Try.Home.Planned" xml:space="preserve">
-    <value>Prévu le {0}</value>
-  </data>
-  <data name="Try.Home.PlanDate" xml:space="preserve">
-    <value>ddd d MMM</value>
-  </data>
-  <data name="Try.Home.IgnoreLabel" xml:space="preserve">
-    <value>Ignorer les PR à tenter de {0}</value>
-  </data>
-  <data name="Try.Home.More" xml:space="preserve">
-    <value>Voir les {0}</value>
   </data>
   <data name="Try.Saved.Title" xml:space="preserve">
     <value>Nouveau PR à tenter : {0}</value>

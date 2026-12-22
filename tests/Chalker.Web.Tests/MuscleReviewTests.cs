@@ -17,51 +17,51 @@ public class MuscleReviewTests(PostgresServer postgres) : IAsyncLifetime
 
     public ValueTask DisposeAsync() => _app.DisposeAsync();
 
+    // #1006, ADR 0064 section 4: the tile Muscles of « Progression ».
     [Fact]
-    public async Task The_home_tile_shows_the_muscles_to_strengthen_by_priority_and_opens_the_review()
+    public async Task The_home_tile_shows_the_small_priority_map_over_the_muscles_to_strengthen_first_and_opens_the_review()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await LogSquats(browser, age: 0);
 
         var page = await (await browser.Get("/")).ReadHtml();
 
-        var section = page.QuerySelector("[aria-labelledby=h-review]")!;
-        Assert.Equal("Bilan musculaire Provisoire", section.QuerySelector("h2")!.TextContent);
-        Assert.Equal(["/muscles", "/muscles"], section.QuerySelectorAll("a").Select(a => a.GetAttribute("href")));
-        Assert.NotNull(section.QuerySelector("svg.bodymap.map-priority"));
-        Assert.Equal(
-            [
-                "Priorité haute: Mollets, Abdominaux, Grand dorsal, Trapèzes, Pectoraux, Épaules, Biceps, Triceps, Avant-bras",
-                "Priorité faible: Ischio-jambiers, Lombaires",
-            ],
-            section.QuerySelectorAll(".tile-block").Select(b => $"{b.QuerySelector(".tile-label")!.TextContent}: {string.Join(", ", b.QuerySelectorAll("li").Select(li => li.TextContent))}"));
-        Assert.Contains("une suggestion, pas une mesure", section.QuerySelector("p.muted")!.TextContent, StringComparison.Ordinal);
-        Assert.Contains("Calculé sur 7 jours d'historique", section.QuerySelector("p.muted")!.TextContent, StringComparison.Ordinal);
+        var tile = Tile(page);
+        var link = tile.QuerySelector("h3 a.stretched")!;
+        Assert.Equal("Muscles Provisoire", link.TextContent);
+        Assert.Equal("/muscles", link.GetAttribute("href"));
+        Assert.Equal("Muscles : à renforcer, Mollets, abdominaux, grand dorsal, trapèzes, pectoraux, épaules, biceps, triceps, avant-bras. Voir le bilan musculaire", link.GetAttribute("aria-label"));
+        Assert.NotNull(tile.QuerySelector("svg.bodymap.map-priority.prog-map"));
+        Assert.Equal("À renforcer", tile.QuerySelector("p.kpi-sub")!.TextContent);
+        Assert.Equal("Mollets, abdominaux +7", tile.QuerySelector(".prog-names")!.TextContent);
+        Assert.Equal("Une suggestion, pas une mesure. Sur 7 jours d’historique.", tile.QuerySelector(".prog-note")!.TextContent);
         Assert.Null(page.QuerySelector("#muscles-h"));
     }
 
     [Fact]
-    public async Task The_home_tile_is_not_provisional_after_21_days_and_names_what_was_neglected()
+    public async Task The_home_tile_is_not_provisional_after_21_days()
     {
         var browser = await _app.SignedInBrowser(StubUser.Member());
         await LogSquats(browser, age: 25);
 
-        var section = (await (await browser.Get("/")).ReadHtml()).QuerySelector("[aria-labelledby=h-review]")!;
+        var tile = Tile(await (await browser.Get("/")).ReadHtml());
 
-        Assert.Equal("Bilan musculaire", section.QuerySelector("h2")!.TextContent);
-        Assert.Equal(["Priorité haute"], section.QuerySelectorAll(".tile-label").Select(l => l.TextContent));
-        Assert.Equal(13, section.QuerySelectorAll(".tile-block li").Length);
+        Assert.Equal("Muscles", tile.QuerySelector("h3 a")!.TextContent);
+        Assert.EndsWith("+11", tile.QuerySelector(".prog-names")!.TextContent, StringComparison.Ordinal);
+        Assert.Equal("Une suggestion, pas une mesure.", tile.QuerySelector(".prog-note")!.TextContent);
     }
 
     [Fact]
     public async Task Without_a_done_session_the_home_tile_says_to_record_one_and_has_no_map()
     {
-        var page = await (await (await _app.SignedInBrowser(StubUser.Member())).Get("/")).ReadHtml();
+        var tile = Tile(await (await (await _app.SignedInBrowser(StubUser.Member())).Get("/")).ReadHtml());
 
-        var section = page.QuerySelector("[aria-labelledby=h-review]")!;
-        Assert.Contains("Enregistre une première séance pour obtenir un bilan.", section.TextContent, StringComparison.Ordinal);
-        Assert.Null(section.QuerySelector("svg"));
+        Assert.Equal("Enregistre une première séance pour obtenir un bilan.", tile.QuerySelector(".prog-names")!.TextContent);
+        Assert.Null(tile.QuerySelector("svg.bodymap"));
+        Assert.Equal("/muscles", tile.QuerySelector("h3 a")!.GetAttribute("href"));
     }
+
+    private static IElement Tile(AngleSharp.Html.Dom.IHtmlDocument page) => page.QuerySelector("main li[data-home=prog-muscles]")!;
 
     [Fact]
     public async Task Each_muscle_lists_its_sessions_with_the_movements_that_worked_it()
@@ -191,7 +191,7 @@ public class MuscleReviewTests(PostgresServer postgres) : IAsyncLifetime
         var other = await _app.SignedInBrowser(StubUser.Member("athlete-b", "B"));
         Assert.Empty(await Levels(other));
         Assert.Contains("Enregistre une première séance", (await (await other.Get("/muscles")).ReadHtml()).QuerySelector("main")!.TextContent, StringComparison.Ordinal);
-        Assert.Null((await (await other.Get("/")).ReadHtml()).QuerySelector("[aria-labelledby=h-review] svg"));
+        Assert.Null((await (await other.Get("/")).ReadHtml()).QuerySelector("main li[data-home=prog-muscles] svg.bodymap"));
         Assert.Empty((await (await other.Get("/muscles")).ReadHtml()).QuerySelectorAll("#m-quads li"));
     }
 

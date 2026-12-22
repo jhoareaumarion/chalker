@@ -85,9 +85,9 @@ Skills in a list are `.row` items with a leading `.state-badge`; the state word 
 
 ## Skillset tiles
 
-The Skills section of the home page (#176): `ul.family-tiles`, one line swiped sideways on a phone (a tile of 20rem, wide enough for the longest skill name on one line, and part of the next) and three columns from 50rem, one `li.family-<key>` per skillset holding an `a.family-tile` to the skillset's tree.
+The former Skills section of the home page (#176), replaced there by the tile Skills of [Progression](#progression) (#1006); its markup stays for the mockups that show it: `ul.family-tiles`, one line swiped sideways on a phone (a tile of 20rem, wide enough for the longest skill name on one line, and part of the next) and three columns from 50rem, one `li.family-<key>` per skillset holding an `a.family-tile` to the skillset's tree.
 
-- The athlete chooses their order: the `.btn-icon` with `i-sort` beside the section title opens `/skills/order`, a `.list` with up and down buttons per skillset.
+- The athlete chooses their order: the `.btn-icon` with `i-sort` beside the section title (on `/skills` since #1006) opens `/skills/order`, a `.list` with up and down buttons per skillset.
 - A 4 px top edge in the skillset colour; the head (`.family-tile-head`) holds the skillset name and its [ring](navigation.md), smaller than in the picker.
 - Two `.tile-block`s, split by a hairline: "Ton niveau", marked by a filled disc with `i-check` (`.tile-mark.is-achieved`), then "À travailler", marked by an outlined disc with `i-target` (`.tile-mark.is-available`): the same looks as the skill states.
 - Each skill on its own line (`ul.tile-names`) behind a bullet in the skillset colour, filled for the level, hollow for what to work on, with a hanging indent so a name on two lines still starts at its bullet. No "+n": every skill is listed.
@@ -120,9 +120,19 @@ The second section of the home page (#1005, [ADR 0064](../../../explanation/adr/
 - **Charts** are SVG drawn by the server, `svg.kpi-spark`, `viewBox="0 0 100 24"` stretched to the tile: 8 bars of 7 days (`.kpi-bar`, `.kpi-bar-last`); the RMSSD line (`.kpi-line`) over the usual zone (`.kpi-band`); 7 nights from zero (`.kpi-sbar`, `.kpi-sbar-last`); for the sessions, `span.gauge.kpi-weeks` with one cell per complete week, `.is-done` when it held.
 - **A tile without a value keeps its place**: « — » as the figure and the reason as the line under it (« Zone dans 6 nuits », « Repère après 4 sem. » keeps the figure), no chart.
 
+## Progression
+
+Specimen: [`../specimens/app-components.html`](../specimens/app-components.html#s-progression). Mockups: [accueil-trois-parties](../../mockups/accueil-trois-parties.html) and its [states](../../mockups/accueil-trois-parties-etats.html).
+
+The third section of the home page (#1006, [ADR 0064](../../../explanation/adr/0064-home-page-in-three-sections.md) section 4): for the lifts, the skills and the muscles, where the athlete stands and the next step, in the tiles of [Forme](#forme) (`ul.kpi-grid`, `li.card.card-link.kpi`, a label with its chevron, the whole tile one link). Always shown: each tile has its empty state.
+
+- **Force** (`.prog-force`) spans the grid, two of four columns from 50rem, since it holds an action. `.prog-force-body` holds the lift's pictogram (`svg.lift-picto`, 2.5rem; none for a lift the seed does not hold, nor for the latest PR) and `.prog-force-main`: the lift and the rep count as `p.kpi-sub`, the figure « 105 → ≈ 110 kg » as `p.kpi-value` that may wrap, the gain « +5 % » beside it in `.prog-gain`, smaller and secondary. `.prog-foot` puts « + 2 autres PR à tenter » (`a.text-link`, or « + 1 à retester ») at the left and the action at the right, `a.btn.btn-sm.prog-action`: « Prévoir » (`i-trophy`), « Prévu mer. 23 » (`i-check`), « Retester », « Enregistrer un max »; both are targets above the tile's stretched link. An empty `span` keeps the action at the right when there is no link.
+- **Skills** takes the colour of the next skill's skillset (`li.family-<key>`): the count as the figure, « → Strict pull-up » (`p.prog-next-skill`), its levels as a `span.gauge.prog-gauge` when started (one cell per level, `.is-done` up to the best set), the skillset and the best set, or « pour commencer », as `p.kpi-sub`. The count alone once every skill is achieved.
+- **Muscles**: the small priority map (`svg.bodymap.map-priority.prog-map`, 6.5rem wide, front and back, in the blues of the muscle review), « À renforcer » and the muscles of the highest level that has some, two named and « +N » (`p.prog-names`), then the note « Une suggestion, pas une mesure. » at the bottom (`p.prog-note`), with the days of history when provisional, and the tag « Provisoire » beside the label. Without a muscle to strengthen, « Rien à signaler. » and no map; without a done session, the sentence that says to record one.
+
 ### Muscle review tile
 
-The "Bilan musculaire" section of the home page (#386, #388, [ADR 0039](../../../explanation/adr/0039-muscle-review.md)): a title row with the button "Voir le détail" and, when the volume is provisional, the word "Provisoire" beside the title, then one `a.family-tile.muscle-tile` to `/muscles`, with a blue top edge.
+The former "Bilan musculaire" section of the home page, replaced there by the tile Muscles of [Progression](#progression) (#1006); its markup stays for the mockups that show it (#386, #388, [ADR 0039](../../../explanation/adr/0039-muscle-review.md)): a title row with the button "Voir le détail" and, when the volume is provisional, the word "Provisoire" beside the title, then one `a.family-tile.muscle-tile` to `/muscles`, with a blue top edge.
 
 - The priority map (`svg.bodymap.map-priority`, blue), then one `.tile-block.muscle-level-1` to `3` for each level that has a muscle, in the order "Priorité haute", "Priorité moyenne", "Priorité faible": a disc and a bullet in the colour of the step (`--priority-N-core`), the muscles in two columns. The darkest step ("Priorité haute") is close to the dark card, so its disc and bullets have an edge mixed with the ink, pale in the dark theme. The level is written, never told by colour alone.
 - Under the tile, in small secondary text, that it is a suggestion and not a measure, and, when provisional, over how many days.

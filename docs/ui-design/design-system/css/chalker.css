@@ -1553,6 +1553,26 @@ a.mt-node:active { box-shadow: inset 0 0 0 2px var(--family); }
 .kpi-sbar-last { fill: var(--sleep); }
 .kpi-weeks { margin-top: auto; height: 0.5rem; }
 .kpi-weeks i.is-done { background: var(--ink-2); }
+
+/* « Progression » (#1006, ADR 0064 section 4): three tiles in the language of « Forme » (.kpi). Force across the width, since
+   it holds an action, two of four columns from 50rem; Skills and Muscles side by side. The muscles to strengthen first over
+   the small priority map of the muscle review (0039), front and back. */
+.prog-force { grid-column: 1 / -1; }
+@media (min-width: 50rem) { .prog-force { grid-column: span 2; } }
+.prog-force-body { display: flex; align-items: center; gap: var(--s2); }
+.prog-force-body .lift-picto { flex: none; width: 2.5rem; height: 2.5rem; }
+.prog-force-main { flex: 1; min-width: 0; }
+.prog-force-main .kpi-value { white-space: normal; }
+.prog-gain { font-family: var(--font-body, inherit); font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
+.prog-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: var(--s2); }
+.prog-foot a { position: relative; z-index: 1; }
+.prog-action { flex: none; }
+.prog-next-skill { margin: 0; font-weight: 600; font-size: var(--text-sm); }
+.prog-gauge { height: 0.5rem; margin-top: var(--s1); }
+.prog-names { margin: 0; font-weight: 600; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.prog-note { margin-top: auto; padding-top: var(--s1); }
+.prog-map { max-width: 6.5rem; margin: var(--s1) auto 0; }
+.kpi-label .tag { font-weight: 400; }
 .picker-dots { grid-area: dots; margin-top: var(--s2); display: flex; justify-content: center; align-items: center; gap: var(--s3); min-height: 1rem; }
 .picker-dots i { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--family); opacity: 0.4; }
 .picker-dots i.is-shown { opacity: 1; }

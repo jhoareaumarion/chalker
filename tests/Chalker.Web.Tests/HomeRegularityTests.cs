@@ -75,7 +75,7 @@ public class HomeRegularityTests(PostgresServer postgres) : IAsyncLifetime
         Assert.Equal("##", Cells(tile));
         Assert.True(tile.QuerySelector(".kpi-weeks")!.HasAttribute("aria-hidden"));
         var headings = page.QuerySelectorAll("main h2").Select(h => h.Id).ToList();
-        Assert.True(headings.IndexOf("h-todo") < headings.IndexOf("h-forme") && headings.IndexOf("h-forme") < headings.IndexOf("h-skills"));
+        Assert.True(headings.IndexOf("h-todo") < headings.IndexOf("h-forme") && headings.IndexOf("h-forme") < headings.IndexOf("h-prog"));
         Assert.Null(page.QuerySelector("main [aria-labelledby=h-regularity]"));
         Assert.Null(page.QuerySelector("main [data-home=trends]"));
     }

@@ -8,7 +8,8 @@
 }
 <div class="stack">
 <ul class="stack-sm" data-outbox-pending="skill" hidden></ul>
-<div class="title-row"><h1>@Common["Nav.Skills"]</h1><a class="btn btn-sm" href="/skills/renfo"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Renfo.Button"]</a></div>
+@* #1006: the order of the skillsets left the home page with its skillset tiles; the tile Skills of « Progression » follows it. *@
+<div class="title-row"><h1>@Common["Nav.Skills"]</h1><div class="title-actions"><a class="btn btn-icon" href="/skills/order" aria-label="@T["Order.Button"]"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-sort"/></svg></a><a class="btn btn-sm" href="/skills/renfo"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-plus"/></svg> @T["Renfo.Button"]</a></div></div>
 @if (Model.Skillset is null)
 {
 <nav aria-label="@T["Tree.Jump"]"><ul class="chip-row">

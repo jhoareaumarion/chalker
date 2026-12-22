@@ -17,19 +17,26 @@ public enum PrSourcePart
 public sealed record PrSourceSet(Guid SessionId, PrSourcePart Part, int Reps, decimal LoadKg, DateOnly On);
 
 /// <summary>A PR worth attempting at one rep count: the current <see cref="PrKg"/>, the <see cref="EstimateKg"/> and its <see cref="Source"/>.</summary>
-public sealed record PrToAttempt(int Reps, decimal PrKg, decimal EstimateKg, PrSourceSet Source);
+public sealed record PrToAttempt(int Reps, decimal PrKg, decimal EstimateKg, PrSourceSet Source)
+{
+    /// <summary>The expected gain, the estimate over the PR minus 1 (ADR 0064): 0.05 for +5 %.</summary>
+    public decimal Gain => EstimateKg / PrKg - 1;
+}
 
-/// <summary>The PRs to attempt of one lift, by rep count (1, 3, 5), with the newest source set of the lift for ordering.</summary>
+/// <summary>The PRs to attempt of one lift, by rep count (1, 3, 5).</summary>
 public sealed record LiftPrsToAttempt(Guid LiftId, IReadOnlyList<PrToAttempt> Attempts)
 {
-    /// <summary>The date of the newest set among <see cref="Attempts"/>.</summary>
-    public DateOnly Newest => Attempts.Max(a => a.Source.On);
+    /// <summary>
+    /// The rep count most worth a session (ADR 0064): the largest expected gain, the newest set on a tie, then the
+    /// lowest rep count. It orders the lifts.
+    /// </summary>
+    public PrToAttempt Best => Attempts.OrderByDescending(a => a.Gain).ThenByDescending(a => a.Source.On).ThenBy(a => a.Reps).First();
 }
 
 /// <summary>
 /// The PRs worth attempting (#874, ADR 0060 rule 2): a lift and a rep count where the athlete has a record and where
 /// the sets of the last 12 weeks let them expect a higher one. Derived on each view from the done sessions, never stored.
-/// The home page block (#875) calls the same function.
+/// The tile « Force » of the home page (#1006), the PR board and the lift page call the same function.
 /// </summary>
 public static class PrsToAttempt
 {
@@ -48,12 +55,9 @@ public static class PrsToAttempt
     /// <summary>The estimate is rounded down to this step and must beat the PR by at least one (ADR 0060), in kg.</summary>
     public const decimal Step = 2.5m;
 
-    /// <summary>The block of the home page shows this many lifts at most (ADR 0060).</summary>
-    public const int HomeLines = 3;
-
     /// <summary>
-    /// The lifts with a PR to attempt, the lift whose newest set is the most recent first, each with its rep counts
-    /// in order. <paramref name="lifts"/> holds the lifts concerned, by id, with whether each is a drop lift (ADR 0045).
+    /// The lifts with a PR to attempt, the largest expected gain in % first and the newest set on a tie (ADR 0064,
+    /// replacing the newest set first of ADR 0060), each with its rep counts in order. <paramref name="lifts"/> holds the lifts concerned, by id, with whether each is a drop lift (ADR 0045).
     /// <paramref name="dismissed"/> holds the estimate stored when the athlete ignored a lift and rep count: it stays
     /// hidden until an estimate is higher. <paramref name="today"/> is the athlete's day (ADR 0043).
     /// </summary>
@@ -124,7 +128,7 @@ public static class PrsToAttempt
 
         return [.. attempts.GroupBy(a => a.LiftId)
             .Select(g => new LiftPrsToAttempt(g.Key, [.. g.Select(a => a.Attempt).OrderBy(a => a.Reps)]))
-            .OrderByDescending(l => l.Newest).ThenBy(l => l.LiftId)];
+            .OrderByDescending(l => l.Best.Gain).ThenByDescending(l => l.Best.Source.On).ThenBy(l => l.LiftId)];
     }
 
     private static PrSourcePart Kind(SessionPart part) => part switch
