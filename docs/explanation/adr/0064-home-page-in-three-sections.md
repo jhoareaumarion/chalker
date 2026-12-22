@@ -35,16 +35,27 @@ Nothing else stays on the home page. Each section is short, says what it is abou
 
 ### 2. À faire
 
-« À faire » replaces Aujourd'hui and En attente (owner, 2026-12-22; « Agenda » was set aside). It is **one row of cards of one size**, each with a title, one line of context and one action, scrolled sideways on a phone like the skillset tiles (#335), with « < » and « > », and a grid from 50rem. The cards come in a fixed order, the most useful first (owner, 2026-12-22):
+Validated by the owner on the mockup (#1003) on 2026-12-22.
+
+« À faire » replaces Aujourd'hui and En attente (owner, 2026-12-22; « Agenda » was set aside). It is **one row of cards**, scrolled sideways on a phone like the skillset tiles (#335), and a grid of three columns from 50rem. The cards come in a fixed order, the most useful first (owner, 2026-12-22):
 
 1. **the session of today**: the earliest plan dated today, with « Lancer »; else the latest session done today, with its RPE or the « RPE » chip; the rule of 0048 (#693) does not change;
-2. **the sessions to rate**: the done sessions of today and yesterday without a rating, other than the first card, with the « RPE » chip to the rating page;
+2. **the sessions to rate**: the done sessions of today and yesterday without a rating, with the « RPE » chip to the rating page; the session of the first card is not repeated;
 3. **the plans of past days**, the most recent first, with « Valider » to their edit page (0029);
-4. **the PRs found**: one card « N PR trouvés » to `/records/offers` (0045).
+4. **the PRs found**: one card « N PR trouvés » to `/records/offers` (0045), with « Voir les PR ».
 
-A sign shows that more cards follow: the next card shows at the right edge, and a count (« 1 / 3 ») says how many there are. The cards of the sessions are no longer the card of the sessions list (0048, #609): one size for every card is what makes a row readable. They keep the name of the session and its chip; the mockup draws them.
+**A card.** A title, a line of context, one action at the bottom; the cards of a row are as high as the highest. The whole card opens its page (the session, the plan, the PRs found), and **a chevron beside the title says so** (owner, 2026-12-22): a phone has no hover. The action is a target of its own: « Lancer », the « RPE » chip, « Valider », « Voir les PR ». A rating already given is shown as the RPE chip, not a button. The card of the sessions list (0048, #609) is no longer used on the home page.
 
-**Unsent sessions are a banner, not a card.** They are sessions that could be lost, not a task among others, so they stay in sight above the section whatever the position of the row. The script counts them from the phone's outbox, as today (`chalkerOutbox.count`); without the script there is no outbox and no banner.
+**A session on a card is summed up, never detailed** (owner, 2026-12-22, from a plan of a warm-up, a Renfo of four movements and a Force of 20 minutes):
+
+- the title is the sessions list's: the type and the duration or cap of each part, joined with « + » (« Renfo + Force 20 min »);
+- the context says when: « Prévue aujourd'hui », « Hier · 9 tours + 12 », « Faite aujourd'hui · 18:05 »;
+- for a plan, a line of movements: the warm-up left out (it counts in nothing), the lifts of the Force parts first, then the other movements in the order of the session; three names at most, then « +N », on two lines at most;
+- no sets, reps, loads or pictograms: the session page and « Ta séance » hold them.
+
+**More cards.** With two cards or more, the title row holds « < », the count (« 1 / 3 ») and « > »; the next card shows at the right edge. With one card, or from 50rem, neither the arrows nor the count.
+
+**Unsent sessions are a banner, not a card.** They are sessions that could be lost, not a task among others, so they stay in sight above the section whatever the position of the row: an alert with the offline icon, « 2 saisies à envoyer », « Sur ton téléphone. Elles partiront avec du réseau. » and « Voir » to `/outbox`; « 1 saisie à corriger » when the server refused one. The script counts them from the phone's outbox, as today (`chalkerOutbox.count`); without the script there is no outbox and no banner. The network bar of the shell (#196) does not change.
 
 **« Nouvelle séance »** (0052) stays under the row, in the same place in every case: the primary button when no session of today is shown, a plain one otherwise. With no card, the section says « Rien de prévu aujourd'hui. » above the button; it is never left out.
 
