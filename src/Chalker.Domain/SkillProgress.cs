@@ -35,6 +35,26 @@ public sealed class SkillProgress
         : skill.Requires.All(Achieved.Contains) ? SkillState.Available
         : SkillState.Locked;
 
+    /// <summary>
+    /// The next skill to work on (ADR 0064 section 4): in the first of <paramref name="skillsets"/> (the athlete's order)
+    /// that has something to work on, the started skill closest to its goal, else its first available skill, both in
+    /// tree order on a tie; a complete skillset is skipped. Null when every skill is achieved.
+    /// </summary>
+    public Skill? Next(IEnumerable<Skillset> skillsets)
+    {
+        foreach (var skillset in skillsets)
+        {
+            var next = skillset.Skills.Where(s => Started.Contains(s.Key)).OrderByDescending(s => (decimal)_levels[s.Key] / s.Full).FirstOrDefault()
+                ?? skillset.Skills.FirstOrDefault(s => StateOf(s) == SkillState.Available);
+            if (next is not null)
+            {
+                return next;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>The state of a skill at one of its levels.</summary>
     public static SkillState StateAt(Skill skill, int level) =>
         level >= skill.Full ? SkillState.Achieved

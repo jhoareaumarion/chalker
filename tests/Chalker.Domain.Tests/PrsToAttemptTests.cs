@@ -160,13 +160,25 @@ public class PrsToAttemptTests
         Assert.Single(Attempts([wod], records, new Dictionary<(Guid, int), decimal> { [(Squat, 3)] = 200m }));
     }
 
+    // ADR 0064: the largest expected gain in % first, which replaced the newest set first of ADR 0060.
     [Fact]
-    public void The_lifts_come_with_their_newest_set_first()
+    public void The_lifts_come_with_the_largest_expected_gain_first_then_the_newest_set()
     {
-        var records = new[] { Record(Squat, 1, 60), Record(Deadlift, 1, 60) };
+        var sessions = new[] { Wod(PartType.Amrap, Today.AddDays(-5), Squat, "5", "100"), Wod(PartType.Amrap, Today.AddDays(-1), Deadlift, "5", "100") };
 
-        var lifts = PrsToAttempt.Of([Wod(PartType.Amrap, Today.AddDays(-5), Squat, "5", "100"), Wod(PartType.Amrap, Today.AddDays(-1), Deadlift, "5", "100")], records, Lifts, Today);
+        var byGain = PrsToAttempt.Of(sessions, [Record(Squat, 1, 60), Record(Deadlift, 1, 100)], Lifts, Today);
+        var onATie = PrsToAttempt.Of(sessions, [Record(Squat, 1, 60), Record(Deadlift, 1, 60)], Lifts, Today);
 
-        Assert.Equal([Deadlift, Squat], lifts.Select(l => l.LiftId));
+        Assert.Equal([Squat, Deadlift], byGain.Select(l => l.LiftId));
+        Assert.Equal([Deadlift, Squat], onATie.Select(l => l.LiftId));
+    }
+
+    [Fact]
+    public void The_best_rep_count_of_a_lift_is_its_largest_expected_gain()
+    {
+        var lift = Assert.Single(PrsToAttempt.Of([Wod(PartType.ForTime, Today.AddDays(-1), Deadlift, "5", "100")], [Record(Deadlift, 1, 110), Record(Deadlift, 3, 95)], Lifts, Today));
+
+        Assert.Equal(3, lift.Best.Reps);
+        Assert.Equal(105m / 95m - 1, lift.Best.Gain);
     }
 }
