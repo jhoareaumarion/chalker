@@ -9,6 +9,8 @@ public sealed class WearableRecord
 {
     public const string Polar = "polar";
 
+    public const string Garmin = "garmin";
+
     public const string Workout = "workout";
 
     public const string Night = "night";
@@ -26,13 +28,13 @@ public sealed class WearableRecord
     /// <summary>Set by the data layer on insert, from the athlete it is read for (ADR 0005).</summary>
     public Guid AthleteId { get; private set; }
 
-    /// <summary>Where it comes from: <see cref="Polar"/>.</summary>
+    /// <summary>Where it comes from: <see cref="Polar"/> or <see cref="Garmin"/>.</summary>
     public string Provider { get; private set; } = "";
 
     /// <summary><see cref="Workout"/> or <see cref="Night"/>.</summary>
     public string Kind { get; private set; } = "";
 
-    /// <summary>Its identifier at the source: Polar's for a workout, Open Wearables' for a night.</summary>
+    /// <summary>Its identifier at the source: Polar's for a Polar workout, Open Wearables' otherwise.</summary>
     public string SourceId { get; private set; } = "";
 
     /// <summary>When the workout or the night started.</summary>

@@ -352,16 +352,16 @@ The workouts and nights received from Polar through Open Wearables, kept raw as 
 | --- | --- | --- |
 | `id` | uuid | primary key |
 | `athlete_id` | uuid | not null |
-| `provider` | varchar(16) | not null; `polar` |
+| `provider` | varchar(16) | not null; `polar` or `garmin` (#982) |
 | `kind` | varchar(16) | not null; `workout` or `night` |
-| `source_id` | varchar(64) | not null; Polar's identifier of the exercise, or Open Wearables' of the night |
+| `source_id` | varchar(64) | not null; Polar's identifier of its exercise; Open Wearables' of a night, or of a Garmin workout |
 | `starts_at` | timestamptz | not null; the start of the workout (the watch's wall clock and its offset) or of the night |
 | `fetched_at` | timestamptz | not null; when it was last read |
-| `data` | jsonb | not null. A workout: the exercise as Polar gives it, with `samples` (heart rate every second, RR intervals when the strap records them) and `heart_rate_zones`, never the `route`. A night: `{"sleep": <the sleep session of Open Wearables>, "series": [<heart_rate, heart_rate_variability_rmssd and respiratory_rate from an hour before to an hour after>], "recovery": <the recovery score of its day of waking up, when there is one>}`. The recovery score (#955) is Polar's Nightly Recharge as Open Wearables lists it (`/health-scores?category=recovery`, `components` with `heart_rate_variability_avg`, `heart_rate_avg`, `beat_to_beat_avg`, `breathing_rate_avg`, `ans_charge`, `ans_charge_status`), matched to the night by the date of its `recorded_at` at its `zone_offset` (Polar dates it by the day of waking up; Open Wearables keeps midnight UTC without an offset). It is kept with the night rather than as a kind of its own: it describes that night, and so follows its rules of archiving, reset and disconnection. An older night whose score arrives or changes takes it, without its series being read again |
+| `data` | jsonb | not null. A workout: the exercise as Polar gives it, with `samples` (heart rate every second, RR intervals when the strap records them) and `heart_rate_zones`, never the `route`. A night: `{"sleep": <the sleep session of Open Wearables>, "series": [<heart_rate, heart_rate_variability_rmssd and respiratory_rate from an hour before to an hour after>], "recovery": <the recovery score of its day of waking up, when there is one>}`. The recovery score (#955) is Polar's Nightly Recharge as Open Wearables lists it (`/health-scores?category=recovery`, `components` with `heart_rate_variability_avg`, `heart_rate_avg`, `beat_to_beat_avg`, `breathing_rate_avg`, `ans_charge`, `ans_charge_status`), matched to the night by the date of its `recorded_at` at its `zone_offset` (Polar dates it by the day of waking up; Open Wearables keeps midnight UTC without an offset). It is kept with the night rather than as a kind of its own: it describes that night, and so follows its rules of archiving, reset and disconnection. An older night whose score arrives or changes takes it, without its series being read again. **Garmin** ([ADR 0062](../explanation/adr/0062-garmin-through-open-wearables.md)): a workout is Open Wearables' common model cut to what Chalker uses (`id`, `type`, `start_time`, `end_time`, `zone_offset`, `duration_seconds`, `distance_meters`, `avg_heart_rate_bpm`, `max_heart_rate_bpm`, `hr_zones`, `source.device`): no calories, steps or position. A night has `sleep`, cut the same way (no stages, no efficiency), and `series` without breathing rate; no `recovery` |
 
 Unique: (`athlete_id`, `provider`, `kind`, `source_id`): received once, even by two pods reading at once.
 
-A workout is read once. A night is read again during its first 3 days, since Polar works its values out after the athlete wakes up, and replaced when they changed. The rows stay after « Déconnecter Polar »; the reset deletes them.
+A workout is read once. A night is read again during its first 3 days, since Polar works its values out after the athlete wakes up, and replaced when they changed. A Garmin workout too, since its zones come from a file that can arrive later. **A night sent again under another identifier takes the place of the former** (#982): Open Wearables makes a corrected or completed night a new one and deletes the old, so an archived night it no longer lists and that a new one of the same watch overlaps is deleted, and its day drawn again; otherwise the night would count twice. The rows stay after « Déconnecter » the watch; the reset deletes them.
 
 ### `workouts`
 
@@ -371,7 +371,7 @@ The workouts of a watch, drawn from [`wearable_records`](#wearable_records) into
 | --- | --- | --- |
 | `id` | uuid | primary key |
 | `athlete_id` | uuid | not null |
-| `provider` | varchar(16) | not null; `polar` |
+| `provider` | varchar(16) | not null; `polar` or `garmin` (#982) |
 | `source_id` | varchar(64) | not null; the provider's identifier of the workout, as in `wearable_records` |
 | `sport` | varchar(40) | not null; Open Wearables' workout type (`running`, `strength_training`, `generic`...), mapped from Polar's `sport` and `detailed_sport_info` as Open Wearables 0.11.0 does; `other` when unknown |
 | `starts_at` | timestamptz | not null; the start of the workout, as archived |
@@ -380,7 +380,8 @@ The workouts of a watch, drawn from [`wearable_records`](#wearable_records) into
 | `average_heart_rate` | smallint | null; bpm, 20 to 250 (a value out of range is left out) |
 | `maximum_heart_rate` | smallint | null; bpm, 20 to 250 |
 | `distance_meters` | integer | null; rounded to the metre |
-| `zone_seconds` | integer[] | null; pass-through: the seconds in zones 1 to 5, in that order. Kept only when the five zones are given |
+| `device` | varchar(64) | null when unknown; the model of the watch without its brand (« Forerunner 265 »), for Garmin only (#982, ADR [0062](../explanation/adr/0062-garmin-through-open-wearables.md) section 2) |
+| `zone_seconds` | integer[] | null; pass-through: the seconds in zones 1 to 5, in that order. Kept only when the five zones are given. For Garmin, from the common model (`hr_zones`), numbered from 0: 0 is the time below zone 1 and counts nowhere, 6 is above the last limit and counts in zone 5; any other shape gives none (to be confirmed on a real watch, #951) |
 | `zone_lower_limits` | smallint[] | null exactly when `zone_seconds` is; the lower limit of each zone in bpm, as the watch gave it |
 | `zone_upper_limits` | smallint[] | null exactly when `zone_seconds` is; the upper limit of each zone |
 | `heart_rate` | smallint[] | null; pass-through: the heart rate every 5 seconds from the start, the mean of the samples (type 0) of each 5 s; a 5 s without a valid sample is a null element. Null when no samples were given. The samples per second stay in the archive |
@@ -390,7 +391,7 @@ The workouts of a watch, drawn from [`wearable_records`](#wearable_records) into
 
 Unique: (`athlete_id`, `provider`, `source_id`): drawn once, even by two pods at once; `session_id`: one workout per session.
 
-Checks: `provider` is `polar`; `ends_at` is not before `starts_at`; `heart_rate_source` is `chest` or `wrist`; the three zone columns are all null or all of five values.
+Checks: `provider` is `polar` or `garmin`; `ends_at` is not before `starts_at`; `heart_rate_source` is `chest` or `wrist`; the three zone columns are all null or all of five values.
 
 The proposal of a workout to a done session is worked out on each view, never stored (`WorkoutQueries.ProposedWorkouts`, the rule `WorkoutMatching` of the domain): the session spans from its date and time in the athlete's zone for its `duration_seconds`, 2 hours without one, widened by 30 minutes on each side; a workout overlapping it is proposed only to the overlapping session whose start is closest to its own, and a session gets only the closest of such workouts. A plan, a session at 00:00, a linked session or workout, and a dismissed pair get none. The rows and their links stay after « Déconnecter Polar »; the reset deletes them.
 
@@ -402,7 +403,7 @@ The nights of a watch, drawn from [`wearable_records`](#wearable_records) (kind 
 | --- | --- | --- |
 | `id` | uuid | primary key |
 | `athlete_id` | uuid | not null |
-| `provider` | varchar(16) | not null; `polar` |
+| `provider` | varchar(16) | not null; `polar` or `garmin` (#982) |
 | `wake_date` | date | not null; the day of the end of the sleep in the athlete's zone (`athletes.time_zone`, else the app's) |
 | `source_ids` | text[] | not null; the archived sleep sessions it is drawn from (`wearable_records.source_id`): two or more for a split night. What tells a night is drawn, and which rows to draw again |
 | `starts_at` | timestamptz | not null; the start of the first session |
@@ -413,7 +414,7 @@ The nights of a watch, drawn from [`wearable_records`](#wearable_records) (kind 
 
 Unique: (`athlete_id`, `provider`, `wake_date`): one night a day, even drawn by two pods at once.
 
-Checks: `provider` is `polar`; `duration_seconds` is not negative and `ends_at` is not before `starts_at`.
+Checks: `provider` is `polar` or `garmin`; `duration_seconds` is not negative and `ends_at` is not before `starts_at`.
 
 **Two sessions that end the same day are one night** (a night split by waking up): `starts_at` is the first start, `ends_at` the last end, `duration_seconds` the sum of the sessions' sleep, and the means are taken over the samples of both periods. When a replaced session now ends another day, or turns out to be a nap, the night of the day it leaves is drawn again, and deleted if no session is left. The rows stay after « Déconnecter Polar »; the reset deletes them.
 

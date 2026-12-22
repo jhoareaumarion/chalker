@@ -269,7 +269,7 @@ public sealed class RunPrepTests(PostgresServer postgres) : IAsyncLifetime
         _wearables.PolarConnections[user] = ("active", now);
         var end = new DateTimeOffset(_app.Time.GetUtcNow().UtcDateTime.Date.AddHours(5), TimeSpan.Zero);
         _wearables.PolarNight(user, end.AddHours(-5), end, rmssd: 60);
-        await _app.Services.GetRequiredService<PolarArchive>().ReadAll(TestContext.Current.CancellationToken);
+        await _app.Services.GetRequiredService<WatchArchive>().ReadAll(TestContext.Current.CancellationToken);
 
         var page = await (await browser.Get(run)).ReadHtml();
 

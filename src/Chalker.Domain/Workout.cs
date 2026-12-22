@@ -24,6 +24,9 @@ public sealed class Workout
     /// <summary>The longest sport kept: Open Wearables' types are short snake-case words.</summary>
     public const int SportMaxLength = 40;
 
+    /// <summary>The longest model of a watch kept.</summary>
+    public const int DeviceMaxLength = 64;
+
     /// <summary>A heart rate outside this range is a sensor artefact, not a value.</summary>
     public const int MinHeartRate = 20, MaxHeartRate = 250;
 
@@ -76,6 +79,9 @@ public sealed class Workout
 
     /// <summary><see cref="Chest"/>, <see cref="Wrist"/>, or null when unknown.</summary>
     public string? HeartRateSource { get; private set; }
+
+    /// <summary>The model of the watch without its brand (« Forerunner 265 »); null when unknown (#982, ADR 0062 section 2).</summary>
+    public string? Device { get; private set; }
 
     /// <summary>The done session the athlete linked it to (#902); null, and set to null when that session is deleted.</summary>
     public Guid? SessionId { get; private set; }
@@ -210,6 +216,21 @@ public sealed class Workout
     /// <summary>Takes the zones of a workout drawn again from the same record (#935); the link to a session is kept.</summary>
     public void TakeZones(Workout drawn) =>
         (ZoneSeconds, ZoneLowerLimits, ZoneUpperLimits) = (drawn.ZoneSeconds, drawn.ZoneLowerLimits, drawn.ZoneUpperLimits);
+
+    /// <summary>The model of the watch, when it is known.</summary>
+    public void SetDevice(string? model) =>
+        Device = string.IsNullOrWhiteSpace(model) ? null : model.Length <= DeviceMaxLength ? model : model[..DeviceMaxLength];
+
+    /// <summary>
+    /// Takes everything the watch gives from the same workout drawn again (#982): a value that came late, as Garmin's
+    /// zones. The link to a session and the dismissed proposal are the athlete's: they stay.
+    /// </summary>
+    public void Redraw(Workout drawn)
+    {
+        (Sport, StartsAt, EndsAt, DurationSeconds) = (drawn.Sport, drawn.StartsAt, drawn.EndsAt, drawn.DurationSeconds);
+        (AverageHeartRate, MaximumHeartRate, DistanceMeters, Device) = (drawn.AverageHeartRate, drawn.MaximumHeartRate, drawn.DistanceMeters, drawn.Device);
+        TakeZones(drawn);
+    }
 
     /// <summary>The heart rate samples of the pass-through, one every <paramref name="recordingRateSeconds"/> from the start.</summary>
     public void SetHeartRate(IReadOnlyList<int?> samples, int recordingRateSeconds) =>

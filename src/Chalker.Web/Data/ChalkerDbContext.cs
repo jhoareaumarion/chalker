@@ -348,7 +348,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
         {
             record.ToTable("wearable_records", t =>
             {
-                t.HasCheckConstraint("ck_wearable_records_provider", $"provider in ('{WearableRecord.Polar}')");
+                t.HasCheckConstraint("ck_wearable_records_provider", $"provider in ('{WearableRecord.Polar}', '{WearableRecord.Garmin}')");
                 t.HasCheckConstraint("ck_wearable_records_kind", $"kind in ('{WearableRecord.Workout}', '{WearableRecord.Night}')");
             });
             record.Property(r => r.Id).ValueGeneratedNever();
@@ -366,7 +366,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
         {
             workout.ToTable("workouts", t =>
             {
-                t.HasCheckConstraint("ck_workouts_provider", $"provider in ('{WearableRecord.Polar}')");
+                t.HasCheckConstraint("ck_workouts_provider", $"provider in ('{WearableRecord.Polar}', '{WearableRecord.Garmin}')");
                 t.HasCheckConstraint("ck_workouts_times", "duration_seconds >= 0 and ends_at >= starts_at");
                 t.HasCheckConstraint("ck_workouts_heart_rate_source", $"heart_rate_source in ('{Workout.Chest}', '{Workout.Wrist}')");
                 // The zones come whole, or not at all (ADR 0061).
@@ -377,6 +377,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
             workout.Property(w => w.SourceId).HasMaxLength(WearableRecord.SourceIdMaxLength);
             workout.Property(w => w.Sport).HasMaxLength(Workout.SportMaxLength);
             workout.Property(w => w.HeartRateSource).HasMaxLength(5);
+            workout.Property(w => w.Device).HasMaxLength(Workout.DeviceMaxLength);
             workout.HasOne<Athlete>().WithMany().HasForeignKey(w => w.AthleteId).OnDelete(DeleteBehavior.Restrict);
             // Deleting a session takes away its link and its dismissed proposal, never the workout.
             workout.HasOne<Session>().WithMany().HasForeignKey(w => w.SessionId).OnDelete(DeleteBehavior.SetNull);
@@ -394,7 +395,7 @@ internal sealed class ChalkerDbContext(DbContextOptions<ChalkerDbContext> option
         {
             night.ToTable("nights", t =>
             {
-                t.HasCheckConstraint("ck_nights_provider", $"provider in ('{WearableRecord.Polar}')");
+                t.HasCheckConstraint("ck_nights_provider", $"provider in ('{WearableRecord.Polar}', '{WearableRecord.Garmin}')");
                 t.HasCheckConstraint("ck_nights_times", "duration_seconds >= 0 and ends_at >= starts_at");
             });
             night.Property(n => n.Id).ValueGeneratedNever();

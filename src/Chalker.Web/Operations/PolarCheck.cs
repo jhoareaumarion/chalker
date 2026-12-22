@@ -2,7 +2,7 @@ namespace Chalker.Web.Operations;
 
 /// <summary>
 /// Checking Polar at once (#903, ADR 0061 section 4): instead of waiting for the hourly pass, the archive reads one
-/// athlete's workouts now, through <see cref="PolarArchive.CheckWorkouts"/>. A check runs apart from the request that
+/// athlete's workouts now, through <see cref="WatchArchive.CheckWorkouts"/>. A check runs apart from the request that
 /// starts it, so that a page left or a wait given up does not stop it: what it archives late shows on the next view.
 /// <list type="bullet">
 /// <item><see cref="Ask"/>, when the athlete asks (« Chercher ma séance Polar », « Réessayer »): at most once every
@@ -12,7 +12,7 @@ namespace Chalker.Web.Operations;
 /// </list>
 /// The times are kept in memory, by athlete: Chalker runs in one pod. A failure is logged by its type only (ADR 0057).
 /// </summary>
-internal sealed class PolarCheck(PolarArchive archive, TimeProvider time, IHostApplicationLifetime lifetime, ILogger<PolarCheck> logger)
+internal sealed class PolarCheck(WatchArchive archive, TimeProvider time, IHostApplicationLifetime lifetime, ILogger<PolarCheck> logger)
 {
     /// <summary>The least time between two checks the athlete asks for.</summary>
     public static readonly TimeSpan AskedEvery = TimeSpan.FromSeconds(15);

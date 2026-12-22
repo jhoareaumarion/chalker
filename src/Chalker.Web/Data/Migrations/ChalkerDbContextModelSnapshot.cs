@@ -16,7 +16,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222123330_GarminConnection";
+    public override string LastMigrationId => "20261222134316_GarminArchive";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -470,7 +470,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("nights", t =>
                     {
-                        t.HasCheckConstraint("ck_nights_provider", "provider in ('polar')");
+                        t.HasCheckConstraint("ck_nights_provider", "provider in ('polar', 'garmin')");
 
                         t.HasCheckConstraint("ck_nights_times", "duration_seconds >= 0 and ends_at >= starts_at");
                     });
@@ -1101,7 +1101,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_wearable_records_kind", "kind in ('workout', 'night')");
 
-                        t.HasCheckConstraint("ck_wearable_records_provider", "provider in ('polar')");
+                        t.HasCheckConstraint("ck_wearable_records_provider", "provider in ('polar', 'garmin')");
                     });
             });
 
@@ -1118,6 +1118,11 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                 b.Property<short?>("AverageHeartRate")
                     .HasColumnType("smallint")
                     .HasColumnName("average_heart_rate");
+
+                b.Property<string>("Device")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("device");
 
                 b.Property<Guid?>("DismissedSessionId")
                     .HasColumnType("uuid")
@@ -1202,7 +1207,7 @@ partial class ChalkerDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_workouts_heart_rate_source", "heart_rate_source in ('chest', 'wrist')");
 
-                        t.HasCheckConstraint("ck_workouts_provider", "provider in ('polar')");
+                        t.HasCheckConstraint("ck_workouts_provider", "provider in ('polar', 'garmin')");
 
                         t.HasCheckConstraint("ck_workouts_times", "duration_seconds >= 0 and ends_at >= starts_at");
 
